@@ -21,7 +21,7 @@ ILLUMOS = "098e95820891f8a83fae679daece7fcf58b7b3a4"
 BUILDER = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
 FIRMWARE_SHA = "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
 R3_ARCHIVE_SHA = "f0a3fee1020c541f7582278b1449d79196026c83af5b5fc0d09ed09d943aee42"
-R4_OVERLAY_SHA = "45b1b5c8c3a8481ad568987dee24e70184710a950f5274f959846667c8548a00"
+R4_OVERLAY_SHA = "7c96c05201cabff528264d518a8768d9273e99c3aac897b6898cb5f482e3df66"
 R4_BASE_C_SHA = "a493a71dcd61b7064dacce4d3faaceb3ef45c8b4a55f66f209bc121cd3344080"
 R4_PROD_C_SHA = "16a23742792ee1caac3624574f498a3109ebd39a22d57f23573a721ca534ba62"
 R4_FINAL_C_SHA = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
@@ -135,6 +135,7 @@ def main() -> None:
             "RUN153_R4_PATCH_0030_SHA256=" + PATCH30_SHA,
             "RUN153_R4_PATCH_0031_SHA256=" + PATCH31_SHA,
             "RUN153_R4_DTRACE_COMPILE=PASS",
+            "RUN153_R4_OFFLINE_GATES=PASS",
             "RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM"):
             require(marker in r4id, "R4 guest source identity missing: " + marker)
         canonical_patch = ev("run153-r4-if_iwx.illumos.patch")
@@ -202,6 +203,7 @@ def main() -> None:
             "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=2/2 PASS", "DTRACE_CONTRACT=PASS"),
             "run153-r4-rx-qid-regression.log": ("256/256", "RUN153_RX_QID_NEGATIVE_CONTROLS=12/12 PASS", "RUN153_RX_QID_TESTS=PASS"),
             "run153-r4-dtrace-compile.log": (),
+            "run153-r4-offline-gates.log": ("OFFLINE_GATES_NEGATIVE_CONTROLS=4/4 PASS", "RUN153_OFFLINE_GATE_TESTS=PASS"),
         }
         for name, markers in r4_logs.items():
             p = ev(name)
@@ -293,7 +295,7 @@ def main() -> None:
             "run153-r4-source-identity.txt", "run153-r4-patch-replay.log",
             "run153-r4-patch-separation.log", "run153-r4-dtrace-contract.log",
             "run153-r4-rx-qid-regression.log", "run153-r4-dtrace-compile.log",
-            "run153-r4-generator-initial.log", "run153-r4-generator-update-1.log",
+            "run153-r4-offline-gates.log", "run153-r4-generator-initial.log", "run153-r4-generator-update-1.log",
             "run153-r4-generator-replay-1.log", "run153-r4-generator-update-2.log",
             "run153-r4-generator-replay-2.log", "run153-r4-original-command-log.tsv",
             "run153-r3-original-command-log.tsv", "run153-r3-command-log-reconciliation.md",
