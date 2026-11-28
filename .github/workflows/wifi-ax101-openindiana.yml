@@ -462,7 +462,7 @@ jobs:
           SOURCE_ARTIFACT_SHA256=71c31398a9dca4f2a7e6070a50d890189424d61f1db556f1d33b0704515f161c
 
           ROOT="$GITHUB_WORKSPACE/source-run128"
-          EVIDENCE="$ROOT/evidence"
+          EVIDENCE="$ROOT/artifact/evidence"
           mkdir -p "$ROOT/artifact" "$ROOT/logs" "$EVIDENCE"
 
           API="https://api.github.com/repos/$GITHUB_REPOSITORY"
@@ -523,7 +523,7 @@ jobs:
           set -Eeuo pipefail
           ROOT="$GITHUB_WORKSPACE/source-run128"
           ART="$ROOT/artifact"
-          EVIDENCE="$ROOT/evidence"
+          EVIDENCE="$ART/evidence"
           python3 -m py_compile \
             run106-support/verify-run128-provenance.py \
             run106-support/package-run106.py \
@@ -580,7 +580,7 @@ jobs:
             source-run128/artifact/postbuild-provenance-verified.txt
             source-run128/artifact/iso-provenance-verified.txt
             source-run128/artifact/target-kernel-provenance-verified.txt
-            source-run128/evidence/run128-provenance-manifest.json
-            source-run128/evidence/run128-provenance-negative-controls.log
+            source-run128/artifact/evidence/run128-provenance-manifest.json
+            source-run128/artifact/evidence/run128-provenance-negative-controls.log
           if-no-files-found: error
           retention-days: 90
