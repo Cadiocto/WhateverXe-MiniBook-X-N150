@@ -371,7 +371,7 @@ jobs:
           bash -n /tmp/ax101-native-build-inner.sh
           R4_TMP=$(mktemp -d)
           base64 --decode run153-r4/RUN153-R4-OVERLAY.zip.b64 > "$R4_TMP/r4.zip"
-          printf '%s  %s\n' "5c2d0f66d9e43096e9d76aa15ceba7ec004edf8114f1e06e2621e28da18f3df8" "$R4_TMP/r4.zip" | sha256sum -c -
+          printf '%s  %s\n' "0731357fbde8aaf33be6b30652e7e07772ca730e92b756848e5ba21da2ef0c68" "$R4_TMP/r4.zip" | sha256sum -c -
           unzip -tq "$R4_TMP/r4.zip"
           unzip -q "$R4_TMP/r4.zip" -d "$R4_TMP/source"
           bash -n "$R4_TMP"/source/offline/*.sh "$R4_TMP/source/diagnostics/load-and-verify-attach.sh" "$R4_TMP/source/generator/gen-illumos-src.sh"
