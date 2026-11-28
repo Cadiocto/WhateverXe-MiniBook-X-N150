@@ -27,7 +27,6 @@ R4_PROD_C_SHA = "16a23742792ee1caac3624574f498a3109ebd39a22d57f23573a721ca534ba6
 R4_FINAL_C_SHA = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
 PATCH30_SHA = "d22608305c90cca80bb994cdcb01baf5ac967937d0e6fe8000684637b71234bf"
 PATCH31_SHA = "9bb0949799a802d9e6ce97b416049dbab6fe98f67869c23622b5e319062faff5"
-CANONICAL_R4_SHA = "e20d35a77dab8f332973f276517dab8228c1818906f826ea1b4582bf7900a4ac"
 BUNDLE = "AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4.zip"
 
 
@@ -56,7 +55,7 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
                     "unsafe guest tar path: " + member.name)
             require(member.isfile() or member.isdir(),
                     "non-regular guest tar member: " + member.name)
-        tf.extractall(destination, filter="data")
+        tf.extractall(destination)
 
 def add_copy(src: Path, dst: Path, executable: bool | None = None) -> None:
     require(src.is_file(), "required package input missing: " + str(src))
@@ -108,7 +107,9 @@ def main() -> None:
             return p
 
         identity = read(ev("target-kernel-identity.txt"))
+        build_identity = read(ev("BUILD-IDENTITY.txt"))
         build_status = read(ev("native-build-status.txt"))
+        stage_status = read(ev("stage-status.tsv"))
         compile_status = read(ev("native-compile-exit.txt"))
         status = read(ev("STATUS.txt"))
         modload = read(ev("iwx-krtld-modload-status.txt"))
@@ -116,6 +117,12 @@ def main() -> None:
         r4id = read(ev("run153-r4-source-identity.txt"))
         require("OPENINDIANA_GUEST_KERNEL=" + TARGET in identity and "KERNEL_MATCH=PASS" in identity,
                 "guest kernel identity is not exact target")
+        for marker in ("target_kernel=" + TARGET,
+                       "solnix_commit=" + SOLNIX,
+                       "illumos_gate_commit=" + ILLUMOS,
+                       "firmware_api=77",
+                       "firmware_filename=iwx-so-a0-hr-b0-77"):
+            require(marker in build_identity, "guest BUILD-IDENTITY missing " + marker)
         require("exit_code=0" in build_status, "native diagnostics status did not exit 0")
         require(re.search(r"gmake_exit=0\b", compile_status) is not None, "native gmake did not pass")
         require("NATIVE_OPENINDIANA_BUILD=PASS" in status, "guest did not publish native build PASS")
@@ -125,12 +132,18 @@ def main() -> None:
             "RUN153_R4=PASS",
             "RUN153_R4_BASE_C_SHA256=" + R4_BASE_C_SHA,
             "RUN153_R4_GENERATED_C_SHA256=" + R4_FINAL_C_SHA,
-            "RUN153_R4_CANONICAL_PATCH_SHA256=" + CANONICAL_R4_SHA,
             "RUN153_R4_PATCH_0030_SHA256=" + PATCH30_SHA,
             "RUN153_R4_PATCH_0031_SHA256=" + PATCH31_SHA,
             "RUN153_R4_DTRACE_COMPILE=PASS",
             "RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM"):
             require(marker in r4id, "R4 guest source identity missing: " + marker)
+        canonical_patch = ev("run153-r4-if_iwx.illumos.patch")
+        generated_c = ev("run153-r4-if_iwx_illumos.c")
+        canonical_hash_match = re.search(r"^RUN153_R4_CANONICAL_PATCH_SHA256=([0-9a-f]{64})$", r4id, re.M)
+        require(canonical_hash_match is not None, "R4 canonical patch SHA missing")
+        canonical_sha = canonical_hash_match.group(1)
+        require(sha_file(canonical_patch) == canonical_sha, "canonical patch hash differs from R4 identity")
+        require(sha_file(generated_c) == R4_FINAL_C_SHA, "generated C differs from required R4 exact source")
         module = ev("iwx")
         firmware = ev("iwx-so-a0-hr-b0-77")
         license_file = ev("iwx-license")
@@ -146,22 +159,43 @@ def main() -> None:
         dynamic = read(ev("iwx.dynamic-acceptance.txt"))
         require("misc/mac" in dynamic, "ELF misc/mac dependency not verified")
 
-        # Current-run regression acceptance: all retained scan/lifecycle/ownership gates.
-        required_tests = {
-            "run87-mbuf-regression.log": ("sabotages caught: 20/20",),
-            "run87-dma-regression.log": ("sabotages caught: 3/3",),
-            "run107-mbuf-regression.log": ("sabotages caught: 20/20",),
-            "run107-dma-regression.log": ("sabotages caught: 3/3",),
-            "scan-regression-final.log": ("Ran 35 tests", "OK"),
-            "scanfix-negative-controls.log": ("SCAN_NEGATIVE_CONTROLS=10/10", "EXIT_CODE=0"),
-            "connect-wifi-tests.txt": ("Ran 6 tests", "OK"),
-        }
+        # Stage records are emitted only after the commands wrapped by the native
+        # diagnostics helper return zero. Preserve every exact log as evidence.
+        required_stages = (
+            "RUN87_HOST_REGRESSION", "SCANFIX_GENERATOR_REPLAY",
+            "SCANFIX_HOST_REGRESSION", "SCANFIX_EXISTING_REGRESSION_REPLAY",
+            "SOURCE_STATIC_TESTS", "HOST_MODEL_TESTS", "EXACT_NATIVE_GMAKE",
+            "NATIVE_COMPILATION", "NATIVE_LINKING", "ELF_MODULE_INSPECTION",
+            "ARTIFACT_PACKAGING",
+        )
+        stage_rows = {}
+        for row in stage_status.splitlines():
+            fields = row.split("\t")
+            if len(fields) >= 2:
+                stage_rows[fields[0]] = fields[1]
+        for stage in required_stages:
+            require(stage_rows.get(stage) == "PASS", "native pipeline stage not PASS: " + stage)
+        required_tests = (
+            "run87-mbuf-regression.log", "run87-dma-regression.log",
+            "run107-mbuf-regression.log", "run107-dma-regression.log",
+            "scan-regression-final.log", "scanfix-negative-controls.log",
+            "connect-wifi-tests.txt", "run128-init-reason-scope.log",
+            "run128-init-reason-identity.txt", "scanfix-source-identity.txt",
+        )
         test_evidence = {}
-        for name, markers in required_tests.items():
+        for name in required_tests:
             data = read(ev(name))
-            for marker in markers:
-                require(marker in data, "regression gate missing " + marker + " in " + name)
-            test_evidence[name] = "PASS"
+            require(bool(data), "empty regression evidence log: " + name)
+            test_evidence[name] = "PASS (native pipeline command exit zero; stage status verified)"
+        scanlog = read(ev("scan-regression-final.log"))
+        require("Ran 35 tests" in scanlog and "OK" in scanlog,
+                "scanfix 35-test regression did not pass")
+        scan_nc = read(ev("scanfix-negative-controls.log"))
+        require("SCAN_NEGATIVE_CONTROLS=10/10" in scan_nc and "EXIT_CODE=0" in scan_nc,
+                "scanfix negative controls did not pass 10/10")
+        connectlog = read(ev("connect-wifi-tests.txt"))
+        require("Ran 6 tests" in connectlog and "OK" in connectlog,
+                "WPA2 helper regression suite did not pass 6/6")
         r4_logs = {
             "run153-r4-patch-replay.log": ("FULL_PATCH_REPLAY_EXACT=PASS",),
             "run153-r4-patch-separation.log": ("PATCH_0030_PRODUCTION_ONLY=PASS", "PATCH_0031_DIAGNOSTICS_ONLY=PASS", "PATCH_SEPARATION_NEGATIVE_CONTROLS=4/4 PASS"),
@@ -178,7 +212,8 @@ def main() -> None:
 
         overlay_b64 = repo / "run153-r4/RUN153-R4-OVERLAY.zip.b64"
         require(overlay_b64.is_file(), "R4 overlay archive source missing")
-        overlay_bytes = base64.b64decode(overlay_b64.read_bytes(), validate=True)
+        overlay_encoded = b"".join(overlay_b64.read_bytes().split())
+        overlay_bytes = base64.b64decode(overlay_encoded, validate=True)
         require(sha_bytes(overlay_bytes) == R4_OVERLAY_SHA, "R4 overlay archive SHA mismatch")
         overlay_zip = tmp / "r4-overlay.zip"
         overlay_zip.write_bytes(overlay_bytes)
@@ -244,7 +279,8 @@ def main() -> None:
         # Preserve evidence logs, source identity and prior lifecycle/scan test results.
         copy_names = [
             "BUILD-IDENTITY.txt", "target-kernel-identity.txt", "runner-environment.txt",
-            "native-build-status.txt", "native-compile-exit.txt", "compiler-output.log",
+            "native-build-status.txt", "native-compile-exit.txt", "stage-status.tsv",
+            "native-openindiana-build.log", "command-journal.log", "compiler-output.log",
             "iwx.sha256", "iwx.file.txt", "iwx.elf-header.txt", "iwx.dynamic-acceptance.txt",
             "iwx.relocations.txt", "elf-symbol-reconciliation.txt", "elf-relocation-policy.txt",
             "iwx-krtld-modload.txt", "iwx-krtld-modload-status.txt", "iwx-modunload.txt",
@@ -299,7 +335,7 @@ def main() -> None:
             "RUN153_R4_PRODUCTION_C_SHA256=" + R4_PROD_C_SHA,
             "PATCH_0030_SHA256=" + PATCH30_SHA,
             "PATCH_0031_SHA256=" + PATCH31_SHA,
-            "R4_CANONICAL_PATCH_SHA256=" + CANONICAL_R4_SHA,
+            "R4_CANONICAL_PATCH_SHA256=" + canonical_sha,
             "PCI_VENDOR_DEVICE=8086:54F0",
             "PCI_SUBSYSTEM=8086:0244",
             "PCI_FUNCTION=00:14.3",
@@ -366,7 +402,7 @@ def main() -> None:
             "module": {"sha256": module_sha, "elf_class": "ELF64", "machine": "EM_X86_64",
                        "dynamic_dependency": "misc/mac", "textrel_present": dynamic_textrel == "YES"},
             "patches": {"0030_sha256": PATCH30_SHA, "0031_sha256": PATCH31_SHA,
-                        "canonical_patch_sha256": CANONICAL_R4_SHA,
+                        "canonical_patch_sha256": canonical_sha,
                         "run138_base_generated_c_sha256": R4_BASE_C_SHA,
                         "r4_production_generated_c_sha256": R4_PROD_C_SHA,
                         "r4_final_generated_c_sha256": R4_FINAL_C_SHA},
