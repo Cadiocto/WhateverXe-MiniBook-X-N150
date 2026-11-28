@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Independent verification of AX101-OpenIndiana-RUN107-SCANFIX-OFFLINE.zip."""
+"""Independent verification of the AX101 RUN128 offline installer and provenance."""
 from __future__ import annotations
 import argparse
 import hashlib
+import io
+import json
+import re
 from pathlib import Path
 import stat
 import zipfile
@@ -37,12 +40,27 @@ def main() -> None:
             "connect-wifi.py",
             "physical-ax101-validation.sh",
             "physical-ax101-scan.d",
+            "source/wifi-ax101/tests/run128-physical-ax101-validation.sh",
+            "source/wifi-ax101/tests/run128-physical-ax101-scan.d",
             "build-provenance.txt",
             "manifest.json",
             "SHA256SUMS",
             "evidence/guest-artifacts.tar.gz",
             "evidence/postbuild-provenance-verified.txt",
             "evidence/iso-provenance-verified.txt",
+            "evidence/target-kernel-provenance-verified.txt",
+            "evidence/run128-provenance-manifest.json",
+            "evidence/source-workflow-run.json",
+            "evidence/source-artifact-metadata.json",
+            "evidence/source-jobs-metadata.json",
+            "evidence/source-artifact.zip",
+            "evidence/source-job-logs.zip",
+            "evidence/original-run128-job.log",
+            "evidence/run128-provenance-negative-controls.log",
+            "evidence/guest-kernel-preflight-source.sh",
+            "evidence/vm_postBuild.original.sh",
+            "evidence/vm_postBuild.modified.sh",
+            "evidence/job-log-provenance-excerpt.txt",
             "source/scanfix-implementation.tar.gz",
             "source/scanfix-implementation/patches/0028-ax101-scan-notification-rx-fix.patch",
             "source/scanfix-implementation/tests/scan-regression.py",
@@ -91,7 +109,31 @@ def main() -> None:
             need(marker in physical_script,
                  "RUN128 physical validation script missing marker: " + marker)
         physical_dtrace = z.read("physical-ax101-scan.d")
-        need(sha(physical_dtrace) == "9365a852999e29b55e973f871738bf31dbe6dabb77b7171af36e68b545089a14",
+        source_physical_test = z.read("source/wifi-ax101/tests/run128-physical-ax101-validation.sh")
+        source_physical_dtrace = z.read("source/wifi-ax101/tests/run128-physical-ax101-scan.d")
+        need(source_physical_test == z.read("physical-ax101-validation.sh"),
+             "packaged RUN128 physical validation script differs from its exact source path")
+        need(source_physical_dtrace == physical_dtrace,
+             "packaged RUN128 DTrace file differs from its exact source path")
+        script_blob = hashlib.sha1(
+            b"blob " + str(len(source_physical_test)).encode("ascii") + bytes([0]) +
+            source_physical_test).hexdigest()
+        dtrace_blob = hashlib.sha1(
+            b"blob " + str(len(source_physical_dtrace)).encode("ascii") + bytes([0]) +
+            source_physical_dtrace).hexdigest()
+        need(script_blob == "207014beb6b3babecccc2c1546780465e9b28546",
+             "RUN128 physical validation source Git blob SHA-1 mismatch")
+        need(dtrace_blob == "e51c4ed5417edfc8ec95ccbbd1b318caf7ae83f0",
+             "RUN128 physical DTrace source Git blob SHA-1 mismatch")
+        build_markers = {
+            "PHYSICAL_VALIDATION_SCRIPT_SHA256=" + sha(source_physical_test),
+            "PHYSICAL_SCAN_DTRACE_SHA256=" + sha(source_physical_dtrace),
+            "PHYSICAL_VALIDATION_SCRIPT_GIT_BLOB=" + script_blob,
+            "PHYSICAL_SCAN_DTRACE_GIT_BLOB=" + dtrace_blob,
+        }
+        need(build_markers.issubset(set(provenance.splitlines())),
+             "physical validation source hashes are missing from build provenance")
+        need(sha(physical_dtrace) == "f7ad0098ff6508c682dae64101eed6f9f12da287147472855f894dea61ec7522",
              "RUN128 physical DTrace program SHA-256 mismatch")
         reason_log = z.read("evidence/run128-init-reason-scope.log").decode(errors="replace")
         need("INIT_REASON_SCOPE=PASS" in reason_log and
@@ -106,6 +148,162 @@ def main() -> None:
              "RUN128 patch 0029 hash missing from source identity")
         need("SCANFIX_NEGATIVE_CONTROLS=10/10" in source_identity,
              "source identity does not show all scanfix negative controls")
+        negative_controls = z.read("evidence/run128-provenance-negative-controls.log").decode(errors="replace")
+        need("RUN128_PROVENANCE_NEGATIVE_CONTROLS=18/18 PASS" in negative_controls,
+             "current-run provenance negative controls are not independently preserved 18/18")
+        need(all(("NC%02d " % i) in negative_controls for i in range(1, 19)),
+             "one or more current-run provenance negative-control cases are missing")
+        provenance_manifest = json.loads(z.read(
+            "evidence/run128-provenance-manifest.json").decode("utf-8"))
+        expected_provenance = {
+            "schema": "ax101.run128.provenance.v1",
+            "status": "VERIFIED",
+            "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
+            "source_run_id": "46138157866",
+            "source_run_number": 138,
+            "source_job_id": "140957989888",
+            "source_artifact_id": "15260823876",
+            "source_artifact_sha256": "71c31398a9dca4f2a7e6070a50d890189424d61f1db556f1d33b0704515f161c",
+            "source_branch": "ax101-r5-integration-validation",
+            "source_commit": "b1996d04a057f4ec056c781c12f22fdcf217a827",
+            "builder_commit": "25a7144f849eec4c6c31303b41dfd2593ef59cfd",
+            "postbuild_original_git_blob": "557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
+            "postbuild_modified_sha256": "f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26",
+            "iso_url": "https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
+            "iso_expected_sha256": "c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
+            "target_kernel": "illumos-c893fd03ad",
+            "target_kernel_probe_source": "run106-support/install-tools.sh",
+            "target_kernel_probe_source_git_blob": "5ff4160328cd38641c07d389b9412c01465e869e",
+            "target_kernel_probe_script_executes_uname_v": True,
+            "pkg_update": "SKIPPED",
+        }
+        for key, value in expected_provenance.items():
+            need(provenance_manifest.get(key) == value,
+                 "current-run provenance manifest mismatch: " + key)
+        original_job_log = z.read("evidence/original-run128-job.log")
+        source_artifact_zip = z.read("evidence/source-artifact.zip")
+        need(sha(original_job_log) == provenance_manifest.get("source_job_log_sha256"),
+             "immutable source job-log SHA-256 does not match provenance manifest")
+        source_job_log_archive = z.read("evidence/source-job-logs.zip")
+        need(sha(source_job_log_archive) == provenance_manifest.get("source_job_log_archive_sha256"),
+             "immutable source job-log archive SHA-256 does not match provenance manifest")
+        with zipfile.ZipFile(io.BytesIO(source_job_log_archive), "r") as log_archive:
+            need(log_archive.testzip() is None, "immutable source job-log archive has a CRC failure")
+            log_members = [item for item in log_archive.infolist() if not item.is_dir()]
+            need(len(log_members) == 1, "source job-log archive must contain exactly one log file")
+            need(log_archive.read(log_members[0]) == original_job_log,
+                 "preserved source job log differs from its immutable ZIP member")
+        need(sha(source_artifact_zip) == provenance_manifest.get("source_artifact_sha256"),
+             "immutable current-run source artifact SHA-256 does not match provenance manifest")
+        workflow_run_meta = json.loads(z.read("evidence/source-workflow-run.json").decode("utf-8"))
+        artifact_meta = json.loads(z.read("evidence/source-artifact-metadata.json").decode("utf-8"))
+        jobs_meta = json.loads(z.read("evidence/source-jobs-metadata.json").decode("utf-8"))
+        need(str(workflow_run_meta.get("id")) == "46138157866" and
+             str(workflow_run_meta.get("run_number")) == "138" and
+             workflow_run_meta.get("repository", {}).get("full_name") ==
+             "Cadiocto/WhateverXe-MiniBook-X-N150" and
+             workflow_run_meta.get("head_sha") == "b1996d04a057f4ec056c781c12f22fdcf217a827" and
+             workflow_run_meta.get("head_branch") == "ax101-r5-integration-validation" and
+             workflow_run_meta.get("status") == "completed" and
+             workflow_run_meta.get("conclusion") == "failure",
+             "immutable GitHub workflow-run metadata mismatch")
+        need(str(artifact_meta.get("id")) == "15260823876" and
+             artifact_meta.get("name") == "AX101-OpenIndiana-RUN128-46138157866" and
+             artifact_meta.get("expired") is False and
+             artifact_meta.get("digest") == "sha256:71c31398a9dca4f2a7e6070a50d890189424d61f1db556f1d33b0704515f161c" and
+             str((artifact_meta.get("workflow_run") or {}).get("id")) == "46138157866" and
+             (artifact_meta.get("workflow_run") or {}).get("head_sha") == "b1996d04a057f4ec056c781c12f22fdcf217a827" and
+             (artifact_meta.get("workflow_run") or {}).get("head_branch") == "ax101-r5-integration-validation",
+             "immutable GitHub artifact metadata mismatch")
+        jobs = jobs_meta.get("jobs", [])
+        source_job = next((item for item in jobs if str(item.get("id")) == "140957989888"), None)
+        need(source_job is not None and source_job.get("name") == "build-iwx" and
+             str(source_job.get("run_id")) == "46138157866" and
+             source_job.get("head_sha") == "b1996d04a057f4ec056c781c12f22fdcf217a827" and
+             source_job.get("head_branch") == "ax101-r5-integration-validation" and
+             source_job.get("status") == "completed" and
+             source_job.get("conclusion") == "failure",
+             "immutable GitHub source-job metadata missing or mismatched")
+        source_steps = source_job.get("steps", [])
+        native_step = next((x for x in source_steps
+                            if x.get("name") == "Run the single exact October 30 OpenIndiana guest build"), None)
+        package_step = next((x for x in source_steps
+                             if x.get("name") == "Capture target guest evidence and package RUN128"), None)
+        need(native_step is not None and native_step.get("conclusion") == "success",
+             "immutable GitHub metadata does not show native guest build PASS")
+        need(package_step is not None and package_step.get("conclusion") == "failure",
+             "immutable GitHub metadata does not show the observed RUN128 packaging failure")
+        evidence_map = provenance_manifest.get("evidence_files", {})
+        for name, expected_hash in evidence_map.items():
+            member = "evidence/" + name
+            need(member in entries, "manifest evidence file missing: " + member)
+            need(sha(z.read(member)) == expected_hash,
+                 "manifest evidence file SHA-256 mismatch: " + member)
+        postbuild_proof = z.read("evidence/postbuild-provenance-verified.txt").decode(errors="replace")
+        iso_proof = z.read("evidence/iso-provenance-verified.txt").decode(errors="replace")
+        kernel_proof = z.read("evidence/target-kernel-provenance-verified.txt").decode(errors="replace")
+        for marker in ("PROVENANCE_STATUS=VERIFIED", "RUN_ID=46138157866",
+                       "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
+                       "POSTBUILD_HOOK_INVOKED=PASS", "POSTBUILD_HOOK_EXECUTED=PASS",
+                       "POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
+                       "POSTBUILD_MODIFIED_SHA256=f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26",
+                       "PKG_UPDATE=SKIPPED"):
+            need(marker in postbuild_proof, "current-run postBuild proof marker missing: " + marker)
+        for marker in ("ISO_PROVENANCE_STATUS=VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG",
+                       "RUN_ID=46138157866", "OPENINDIANA_ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
+                       "OPENINDIANA_ISO_SHA256=c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
+                       "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
+                       "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG"):
+            need(marker in iso_proof, "current-run ISO proof marker missing: " + marker)
+        for marker in ("TARGET_KERNEL_PROVENANCE=VERIFIED", "RUN_ID=46138157866",
+                       "TARGET_KERNEL=illumos-c893fd03ad", "KERNEL_MATCH=PASS",
+                       "GUEST_KERNEL_PROBE_SOURCE=run106-support/install-tools.sh",
+                       "GUEST_KERNEL_PROBE_SOURCE_GIT_BLOB=5ff4160328cd38641c07d389b9412c01465e869e"):
+            need(marker in kernel_proof, "current-run kernel proof marker missing: " + marker)
+        kernel_probe_source = z.read("evidence/guest-kernel-preflight-source.sh")
+        kernel_probe_blob = hashlib.sha1(
+            b"blob " + str(len(kernel_probe_source)).encode("ascii") + bytes([0]) +
+            kernel_probe_source).hexdigest()
+        need(kernel_probe_blob == "5ff4160328cd38641c07d389b9412c01465e869e",
+             "exact source-commit guest uname probe Git blob mismatch")
+        need(b"uname -v" in kernel_probe_source and b"uname -a" in kernel_probe_source,
+             "included guest kernel probe does not run uname -v and uname -a")
+        original_postbuild = z.read("evidence/vm_postBuild.original.sh")
+        modified_postbuild = z.read("evidence/vm_postBuild.modified.sh")
+        original_blob = hashlib.sha1(b"blob " + str(len(original_postbuild)).encode() +
+                                     b"\0" + original_postbuild).hexdigest()
+        need(original_blob == "557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
+             "pinned original postBuild Git blob identity mismatch")
+        need(sha(modified_postbuild) == "f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26",
+             "modified postBuild SHA-256 mismatch")
+        old_postbuild = bytes([10]) + b"pkg update" + bytes([10])
+        new_postbuild = (bytes([10]) +
+                         b"echo 'RUN106: pkg update intentionally skipped to preserve the verified October 30 kernel'" +
+                         bytes([10]))
+        need(original_postbuild.count(old_postbuild) == 1 and
+             modified_postbuild == original_postbuild.replace(old_postbuild, new_postbuild, 1),
+             "modified postBuild is not the exact reviewed pinned-source transformation")
+        log_text = original_job_log.decode("utf-8", errors="replace")
+        for marker in ('echo "$EXPECTED_SHA256  build/openindiana.iso.download" | sha256sum -c -',
+                       "build/openindiana.iso.download: OK",
+                       "hooks/vm_postBuild.sh",
+                       "RUN106: pkg update intentionally skipped to preserve the verified October 30 kernel",
+                       "OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad"):
+            need(marker in log_text, "immutable source job log missing provenance event: " + marker)
+        event_needles = (
+            'curl -fL --retry 4 --retry-delay 3 "$ISO_URL" -o build/openindiana.iso.download',
+            'echo "$EXPECTED_SHA256  build/openindiana.iso.download" | sha256sum -c -',
+            "build/openindiana.iso.download: OK", "hooks/vm_postBuild.sh",
+            "RUN106: pkg update intentionally skipped to preserve the verified October 30 kernel",
+        )
+        event_positions = []
+        for needle in event_needles:
+            positions = [i for i, line in enumerate(log_text.splitlines())
+                         if re.match(r"^\d{4}-\d\d-\d\dT[^ ]+Z ", line) and needle in line]
+            need(bool(positions), "timestamped source log event missing: " + needle)
+            event_positions.append(positions[0])
+        need(event_positions == sorted(event_positions),
+             "timestamped ISO and postBuild source-log events are out of order")
         module = z.read("payload/iwx")
         firmware = z.read("payload/iwx-so-a0-hr-b0-77")
         provenance = z.read("build-provenance.txt").decode()
@@ -154,6 +352,9 @@ def main() -> None:
             "KERNEL_MATCH=PASS",
             "FIRMWARE_API=77",
             "PKG_UPDATE=SKIPPED",
+            "CURRENT_RUN_PROVENANCE=VERIFIED",
+            "CURRENT_SOURCE_ARTIFACT_ID=15260823876",
+            "GITHUB_ACTIONS_RUN_NUMBER=138",
             "PHYSICAL_PCI_ATTACH=USER_REPORTED_VERIFIED",
             "PHYSICAL_SCAN_DISCOVERY=NOT_YET_VERIFIED",
         ):

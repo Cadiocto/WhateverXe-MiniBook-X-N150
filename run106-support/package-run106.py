@@ -29,7 +29,7 @@ def sha256(path: Path) -> str:
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("RUN106 PACKAGE BLOCKED: " + message)
+        raise SystemExit("RUN128 PACKAGE BLOCKED: " + message)
 
 def read(path: Path) -> str:
     return path.read_text(errors="replace") if path.exists() else ""
@@ -67,13 +67,50 @@ def main() -> None:
             "verified postBuild/ISO provenance handoff is missing")
     postbuild_text = read(postbuild_proof)
     iso_text = read(iso_proof)
-    for marker in ("POSTBUILD_HOOK_INVOKED=PASS", "POSTBUILD_HOOK_EXECUTED=PASS",
+    provenance_manifest_path = art / "evidence/run128-provenance-manifest.json"
+    require(provenance_manifest_path.is_file(),
+            "current-run RUN128 provenance manifest is missing")
+    provenance_manifest = json.loads(read(provenance_manifest_path))
+    require(provenance_manifest.get("schema") == "ax101.run128.provenance.v1" and
+            provenance_manifest.get("status") == "VERIFIED",
+            "current-run provenance manifest schema/status mismatch")
+    for key, expected in (
+        ("repository", "Cadiocto/WhateverXe-MiniBook-X-N150"),
+        ("source_run_id", "46138157866"),
+        ("source_run_number", 138),
+        ("source_job_id", "140957989888"),
+        ("source_artifact_id", "15260823876"),
+        ("source_artifact_sha256", "71c31398a9dca4f2a7e6070a50d890189424d61f1db556f1d33b0704515f161c"),
+        ("source_branch", "ax101-r5-integration-validation"),
+        ("source_commit", "b1996d04a057f4ec056c781c12f22fdcf217a827"),
+        ("builder_commit", "25a7144f849eec4c6c31303b41dfd2593ef59cfd"),
+        ("target_kernel", TARGET),
+        ("postbuild_original_git_blob", "557c8e0217e5dc69612022d5b1e6c57cb13ca6ec"),
+        ("postbuild_modified_sha256", "f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26"),
+        ("iso_url", "https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso"),
+        ("iso_expected_sha256", ISO_SHA),
+        ("pkg_update", "SKIPPED"),
+    ):
+        require(provenance_manifest.get(key) == expected,
+                "current-run provenance manifest mismatch: " + key)
+    require(provenance_manifest.get("source_job_log_sha256") and
+            provenance_manifest.get("source_job_log_archive_sha256"),
+            "immutable source job-log hashes are missing from the current-run manifest")
+    for marker in ("PROVENANCE_STATUS=VERIFIED",
+                   "RUN_ID=46138157866",
+                   "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
+                   "SOURCE_ARTIFACT_ID=15260823876",
+                   "POSTBUILD_HOOK_INVOKED=PASS",
+                   "POSTBUILD_HOOK_EXECUTED=PASS",
                    "PKG_UPDATE=SKIPPED",
                    "POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
                    "POSTBUILD_MODIFIED_SHA256=f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26"):
         require(marker in postbuild_text, "verified postBuild proof is missing: " + marker)
-    for marker in ("ISO_PROVENANCE_STATUS=VERIFIED_FROM_RUN_LOG",
-                   "OPENINDIANA_ISO_VERIFICATION=PASS",
+    for marker in ("ISO_PROVENANCE_STATUS=VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG",
+                   "RUN_ID=46138157866",
+                   "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
+                   "SOURCE_ARTIFACT_ID=15260823876",
+                   "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
                    "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
                    "PKG_UPDATE=SKIPPED"):
         require(marker in iso_text, "verified ISO provenance is missing: " + marker)
@@ -235,7 +272,7 @@ def main() -> None:
             require(marker in physical_text, "RUN128 physical validation script is missing marker: " + marker)
         subprocess.run(["bash", "-n", str(physical_test)], check=True)
         physical_dtrace = repo / "wifi-ax101/tests/run128-physical-ax101-scan.d"
-        require(physical_dtrace.is_file() and sha256(physical_dtrace) == "9365a852999e29b55e973f871738bf31dbe6dabb77b7171af36e68b545089a14",
+        require(physical_dtrace.is_file() and sha256(physical_dtrace) == "f7ad0098ff6508c682dae64101eed6f9f12da287147472855f894dea61ec7522",
                 "RUN128 physical DTrace program is missing or has the wrong SHA-256")
         shutil.copy2(physical_test, package / "physical-ax101-validation.sh")
         (package / "physical-ax101-validation.sh").chmod(0o755)
@@ -303,6 +340,19 @@ def main() -> None:
         shutil.copy2(art / "evidence/job-log-provenance-excerpt.txt", package / "evidence/job-log-provenance-excerpt.txt")
         shutil.copy2(art / "evidence/vm_postBuild.original.sh", package / "evidence/vm_postBuild.original.sh")
         shutil.copy2(art / "evidence/vm_postBuild.modified.sh", package / "evidence/vm_postBuild.modified.sh")
+        shutil.copy2(art / "target-kernel-provenance-verified.txt",
+                     package / "evidence/target-kernel-provenance-verified.txt")
+        for provenance_name in (
+            "run128-provenance-manifest.json", "source-workflow-run.json",
+            "source-artifact-metadata.json", "source-jobs-metadata.json",
+            "source-artifact.zip", "source-job-logs.zip", "original-run128-job.log",
+            "run128-provenance-negative-controls.log",
+            "guest-kernel-preflight-source.sh",
+        ):
+            provenance_source = art / "evidence" / provenance_name
+            require(provenance_source.is_file(),
+                    "current-run immutable provenance input is missing: " + provenance_name)
+            shutil.copy2(provenance_source, package / "evidence" / provenance_name)
         shutil.copy2(evidence("BUILD-IDENTITY.txt"), package / "evidence/BUILD-IDENTITY.txt")
         shutil.copy2(evidence("r5-integration-replay/final-result.txt"),
                      package / "evidence/r5-integration-replay-final-result.txt")
@@ -331,14 +381,20 @@ def main() -> None:
             "PINNED_SOLNIX_COMMIT=" + SOLNIX,
             "PINNED_ILLUMOS_GATE_COMMIT=" + ILLUMOS,
             "OPENINDIANA_BUILDER_COMMIT=" + args.builder_commit,
-            "BASELINE_RUN106_GITHUB_ARTIFACT_ID=15229533467",
-            "BASELINE_RUN106_GITHUB_ARTIFACT_SHA256=107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
+            "BASELINE_RUN106_TRANSFER_ARTIFACT_ID=15229533467",
+            "BASELINE_RUN106_TRANSFER_ARTIFACT_SHA256=107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
+            "CURRENT_RUN_PROVENANCE=VERIFIED",
+            "CURRENT_RUN_PROVENANCE_MANIFEST_SHA256=" + sha256(provenance_manifest_path),
+            "CURRENT_SOURCE_ARTIFACT_ID=" + str(provenance_manifest["source_artifact_id"]),
+            "CURRENT_SOURCE_ARTIFACT_SHA256=" + provenance_manifest["source_artifact_sha256"],
+            "CURRENT_SOURCE_JOB_LOG_SHA256=" + provenance_manifest["source_job_log_sha256"],
+            "CURRENT_SOURCE_JOB_LOG_ARCHIVE_SHA256=" + provenance_manifest["source_job_log_archive_sha256"],
             "SCANFIX_PATCH_SHA256=9d469589bc5397efa89199a5c2fa86654a62956ab6ff4e0c33807e52b8e91f80",
             "INIT_REASON_PATCH_0029_SHA256=265e25c861f17823113889e340a12321968a26e7d6023455c7aa28b473ce17aa",
             "INIT_REASON_CHECKER_SHA256=e109282fbbfdafc980eb41e697477562db3606d710709566d6d5afb1e83c0491",
             "POSTBUILD_HOOK_EXECUTED=PASS",
             "PKG_UPDATE=SKIPPED",
-            "RUN106_BASELINE_EVIDENCE_REUSED=YES",
+            "BASELINE_RUN106_TRANSFER_INPUT=VERIFIED_AS_SOURCE_ANCESTRY",
             "SCANFIX_SOURCE_AND_REGRESSIONS=PASS",
             "PHYSICAL_SCAN_DISCOVERY=NOT_YET_VERIFIED",
             "PHYSICAL_PCI_ATTACH=USER_REPORTED_VERIFIED",
@@ -383,6 +439,9 @@ def main() -> None:
             "MBUF_NEGATIVE_CONTROLS=20/20",
             "DMA_NEGATIVE_CONTROLS=3/3",
             "GITHUB_ACTIONS_RUN_ID=" + args.run_id,
+            "GITHUB_ACTIONS_RUN_NUMBER=138",
+            "GITHUB_ACTIONS_JOB_ID=140957989888",
+            "GITHUB_ACTIONS_SOURCE_ARTIFACT_ID=15260823876",
             "",
             "=== COMPILER AND LINKER ===",
             compiler.rstrip(),
@@ -416,10 +475,15 @@ def main() -> None:
                 "0028 scan discovery fix sha256=9d469589bc5397efa89199a5c2fa86654a62956ab6ff4e0c33807e52b8e91f80",
                 "0029 init reason enum scope sha256=265e25c861f17823113889e340a12321968a26e7d6023455c7aa28b473ce17aa",
             ],
-            "source_github_artifact_id": 15229533467,
-            "source_github_artifact_sha256": "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
+            "baseline_transfer_artifact_id": 15229533467,
+            "baseline_transfer_artifact_sha256": "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
+            "source_github_artifact_id": int(provenance_manifest["source_artifact_id"]),
+            "source_github_artifact_sha256": provenance_manifest["source_artifact_sha256"],
+            "source_job_log_sha256": provenance_manifest["source_job_log_sha256"],
+            "source_job_log_archive_sha256": provenance_manifest["source_job_log_archive_sha256"],
+            "provenance_manifest_sha256": sha256(provenance_manifest_path),
             "postbuild_kernel_preservation_verified": True,
-            "iso_sha256_verified_in_original_job_log": True,
+            "iso_sha256_verified_in_current_source_job_log": True,
             "guest_evidence_archive_sha256": sha256(guest_tar),
             "source_commit": args.commit,
             "run_id": args.run_id,
