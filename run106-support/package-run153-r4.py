@@ -165,7 +165,7 @@ def main() -> None:
         # diagnostics helper return zero. Preserve every exact log as evidence.
         required_stages = (
             "RUN87_HOST_REGRESSION", "SCANFIX_GENERATOR_REPLAY",
-            "SCANFIX_HOST_REGRESSION", "SCANFIX_EXISTING_REGRESSION_REPLAY",
+            "SCANFIX_HOST_REGRESSION", "SCANFIX_EXISTING_REGRESSION_REPLAY", "RUN153_R4_SOURCE_INTEGRATION",
             "SOURCE_STATIC_TESTS", "HOST_MODEL_TESTS", "EXACT_NATIVE_GMAKE",
             "NATIVE_COMPILATION", "NATIVE_LINKING", "ELF_MODULE_INSPECTION",
             "ARTIFACT_PACKAGING",
