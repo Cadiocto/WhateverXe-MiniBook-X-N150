@@ -491,13 +491,16 @@ jobs:
           test -s "$ROOT/artifact/target-kernel-preflight.txt"
 
           curl -fLsS --retry 3 --retry-delay 2 "${AUTH[@]}" \
-            "$API/actions/jobs/$SOURCE_JOB_ID/logs" \
+            "$API/actions/runs/$SOURCE_RUN_ID/logs" \
             -o "$EVIDENCE/source-job-logs.zip"
           unzip -tq "$EVIDENCE/source-job-logs.zip"
           unzip -q "$EVIDENCE/source-job-logs.zip" -d "$ROOT/logs"
           mapfile -t LOG_FILES < <(find "$ROOT/logs" -type f -print)
-          test "${#LOG_FILES[@]}" -eq 1
-          cp -- "${LOG_FILES[0]}" "$EVIDENCE/original-run128-job.log"
+          mapfile -t BUILD_LOG_FILES < <(find "$ROOT/logs" -type f -iname '*build-iwx*' -print)
+          test "${#BUILD_LOG_FILES[@]}" -eq 1
+          cp -- "${BUILD_LOG_FILES[0]}" "$EVIDENCE/original-run128-job.log"
+          test -s "$EVIDENCE/original-run128-job.log"
+          grep -Fq "Run the single exact October 30 OpenIndiana guest build" "$EVIDENCE/original-run128-job.log"
 
           echo "SOURCE_RUN_ID=$SOURCE_RUN_ID"
           echo "SOURCE_RUN_NUMBER=$SOURCE_RUN_NUMBER"
