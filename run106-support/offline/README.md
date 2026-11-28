@@ -12,11 +12,15 @@ This offline bundle is the RUN128 native build candidate for the exact target ke
 
 ## Safe installation
 
-Run from the extracted bundle directory as root or via `pfexec`:
+Run from the extracted bundle directory as root or via `pfexec`.
+
+**Upgrade from an earlier RUN106 installation:** this bundle has an isolated RUN128 state file. It does not consume or overwrite `/var/adm/ax101-run106.state`. Before installing, use the rollback script from the original RUN106 bundle to unload/unregister that earlier driver and restore its previous files. Do not use this RUN128 bundle's `rollback.sh` to roll back RUN106. If the old driver cannot be cleanly unloaded or unregistered, stop and do not replace the module file.
+
+The RUN128 installer independently refuses to overwrite `iwx` while it is registered in `/etc/name_to_major` or loaded according to `modinfo -c`.
 
 1. `sh ./verify-bundle.sh`
 2. `sh ./preflight.sh`
-3. `sh ./install-manual.sh` — copies the module and firmware with backups; it does not register or load the driver.
+3. `sh ./install-manual.sh` — verifies there is no registered/loaded older `iwx`, then copies the module and firmware with backups; it does not register or load the driver.
 4. Review `sh ./diagnose-ax101.sh`.
 5. `sh ./register-driver.sh` — registers the PCI alias; it does not issue `modload`.
 

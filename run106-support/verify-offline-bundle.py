@@ -333,6 +333,11 @@ def main() -> None:
         need('/var/adm/ax101-run128.state' in install_script and
              '/var/adm/ax101-run128-backup-' in install_script,
              "RUN128 installer does not create a RUN128-specific state and backup")
+        need('/etc/name_to_major' in install_script and
+             'modinfo -c' in install_script and
+             'ERROR: iwx is already registered' in install_script and
+             'ERROR: iwx is currently loaded' in install_script,
+             "RUN128 installer does not fail closed when an earlier iwx is registered or loaded")
         need('/var/adm/ax101-run128.state' in register_script and
              'REGISTERED=NO' in register_script and
              'REGISTERED=YES' in register_script,

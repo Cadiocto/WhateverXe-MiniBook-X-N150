@@ -6,9 +6,18 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 MODULE_DST="/kernel/drv/amd64/iwx"
 FW_DIR="/kernel/firmware/iwx"
 FW_DST="$FW_DIR/iwx-so-a0-hr-b0-77"
+# Never replace an iwx image while an earlier driver is registered or loaded.
+if grep -Eq '^iwx[[:space:]]' /etc/name_to_major 2>/dev/null; then
+    echo "ERROR: iwx is already registered. Roll back the previous installation before replacing its module."
+    exit 1
+fi
+if modinfo -c 2>/dev/null | awk '$3 == "iwx" && $4 == "LOADED/INSTALLED" {found=1} END {exit !found}'; then
+    echo "ERROR: iwx is currently loaded. Controlled unload and prior-install rollback are required."
+    exit 1
+fi
 STATE="/var/adm/ax101-run128.state"
 [ ! -e "$STATE" ] || {
-    echo "ERROR: state file already exists; inspect it or run rollback.sh"
+    echo "ERROR: RUN128 state file already exists; inspect it or run this bundle's rollback.sh"
     exit 1
 }
 STAMP=$(date +%Y%m%d-%H%M%S)
