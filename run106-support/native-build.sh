@@ -283,6 +283,10 @@ python3 "$R4/tests/test-run153-rx-qid.py" "$IWX/build/if_iwx_illumos.c" \
 dtrace -e -Z -s "$R4/diagnostics/run153-firmware-alive.d" \
   > "$ART/run153-r4-dtrace-compile.log" 2>&1
 
+python3 "$R4/tests/test-run153-offline-gates.py" \
+  2>&1 | tee "$ART/run153-r4-offline-gates.log"
+cp "$R4/tests/test-run153-offline-gates.py" "$ART/run153-r4-test-offline-gates.py"
+
 cp "$IWX/build/if_iwx_illumos.c" "$ART/run153-r4-if_iwx_illumos.c"
 cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
 cp "$IWX/patches/0030-run153-rx-qid-namespace.patch" "$ART/run153-r4-0030.patch"
@@ -304,6 +308,7 @@ cp "$R4/tests/test-run153-rx-qid.py" "$ART/run153-r4-test-rx-qid.py"
   echo "RUN153_R4_PATCH_0030_SHA256=$(digest -a sha256 "$IWX/patches/0030-run153-rx-qid-namespace.patch" | awk '{print $NF}')"
   echo "RUN153_R4_PATCH_0031_SHA256=$(digest -a sha256 "$IWX/patches/0031-run153-fw-alive-rx-diagnostics.patch" | awk '{print $NF}')"
   echo "RUN153_R4_DTRACE_COMPILE=PASS"
+  echo "RUN153_R4_OFFLINE_GATES=PASS"
   echo "RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM"
 } | tee "$ART/run153-r4-source-identity.txt"
 
