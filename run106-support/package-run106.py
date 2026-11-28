@@ -105,7 +105,7 @@ def main() -> None:
         ("checksum_command", 'echo "$EXPECTED_SHA256  build/openindiana.iso.download" | sha256sum -c -'),
         ("checksum_stdout", "build/openindiana.iso.download: OK"),
         ("checksum_exit_code", 0),
-        ("checksum_exit_code_basis", "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the immediately following mv and subsequent builder setup were logged, and the source native-build step concluded success"),
+        ("checksum_exit_code_basis", "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation"),
         ("actual_sha256_basis", "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value"),
         ("checksum_stderr_capture", "NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG"),
     ):
@@ -155,7 +155,7 @@ def main() -> None:
                    "ISO_ACTUAL_SHA256=" + ISO_SHA,
                    "ISO_ACTUAL_SHA256_BASIS=sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
                    "ISO_CHECKSUM_EXIT_CODE=0 (inferred from OK + strict-shell continuation; not separately printed)",
-                   "ISO_CHECKSUM_EXIT_CODE_BASIS=sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the immediately following mv and subsequent builder setup were logged, and the source native-build step concluded success",
+                   "ISO_CHECKSUM_EXIT_CODE_BASIS=sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
                    "ISO_CHECKSUM_STDERR_CAPTURE=NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG"):
         require(marker in iso_text, "verified ISO provenance is missing: " + marker)
 
