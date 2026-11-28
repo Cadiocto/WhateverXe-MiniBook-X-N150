@@ -72,6 +72,51 @@ rm -rf "$STAGING"
 mkdir -p "$STAGING"
 cp -a "$RUNNER_INPUTS" "$STAGING/r5-runner-inputs"
 cp -a "$REPO_ROOT/wifi-ax101" "$STAGING/wifi-ax101"
+
+# RUN153 R4 additive source overlay: decode the already verified archive and
+# verify every manifest entry before passing it to the OpenIndiana guest.
+R4_B64="$REPO_ROOT/run153-r4/RUN153-R4-OVERLAY.zip.b64"
+R4_ZIP="$STAGING/run153-r4-overlay.zip"
+R4_ROOT="$STAGING/run153-r4"
+R4_ZIP_SHA256="6dc1e6fbdfc674ed281ed19b5b798e8ce5af4793758665e50d257c5799dc2e07"
+test -s "$R4_B64"
+base64 --decode "$R4_B64" > "$R4_ZIP"
+printf '%s  %s\\n' "$R4_ZIP_SHA256" "$R4_ZIP" | sha256sum -c -
+unzip -tq "$R4_ZIP"
+mkdir -p "$R4_ROOT"
+unzip -q "$R4_ZIP" -d "$R4_ROOT"
+python3 - "$R4_ROOT" <<'PY_R4_MANIFEST'
+from pathlib import Path
+import hashlib, json, sys
+root = Path(sys.argv[1])
+manifest_path = root / "manifest.json"
+sums_path = root / "SHA256SUMS"
+if not manifest_path.is_file() or not sums_path.is_file():
+    raise SystemExit("RUN153 R4 overlay manifest/checksums missing")
+m = json.loads(manifest_path.read_text())
+if m.get("schema") != "ax101.run153.r4.source-overlay.v1":
+    raise SystemExit("RUN153 R4 overlay manifest schema mismatch")
+expected = {x["path"]: x for x in m.get("files", [])}
+actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} - {"manifest.json", "SHA256SUMS"}
+if actual != set(expected):
+    raise SystemExit("RUN153 R4 overlay file set mismatch")
+for rel, item in expected.items():
+    data = (root / rel).read_bytes()
+    if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+        raise SystemExit("RUN153 R4 overlay content mismatch: " + rel)
+sum_rows = {}
+for line in sums_path.read_text().splitlines():
+    digest, rel = line.split("  ", 1)
+    sum_rows[rel] = digest
+if set(sum_rows) != set(expected) | {"manifest.json"}:
+    raise SystemExit("RUN153 R4 SHA256SUMS coverage mismatch")
+for rel, digest in sum_rows.items():
+    if hashlib.sha256((root / rel).read_bytes()).hexdigest() != digest:
+        raise SystemExit("RUN153 R4 SHA256SUMS mismatch: " + rel)
+print("RUN153_R4_OVERLAY_MANIFEST=PASS")
+print("RUN153_R4_OVERLAY_FILES=" + str(len(expected)))
+PY_R4_MANIFEST
+rm -f "$R4_ZIP"
 cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF
 source_repository=Cadiocto/WhateverXe-MiniBook-X-N150
 source_branch=ax101-r5-integration-validation
