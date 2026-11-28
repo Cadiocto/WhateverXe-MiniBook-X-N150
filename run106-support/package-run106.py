@@ -526,7 +526,9 @@ def main() -> None:
         }
         (package / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         sums = []
-        for p in sorted(x for x in package.rglob("*") if x.is_file() and x.name != "SHA256SUMS"):
+        for p in sorted(x for x in package.rglob("*")
+                         if x.is_file() and
+                         p.relative_to(package).as_posix() != "SHA256SUMS"):
             sums.append(sha256(p) + "  " + p.relative_to(package).as_posix())
         (package / "SHA256SUMS").write_text("\n".join(sums) + "\n")
 
