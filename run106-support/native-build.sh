@@ -238,6 +238,7 @@ cp build/ieee80211_input.c "$ART/run107-ieee80211_input.c"
 cp patches/ieee80211_input.illumos.patch "$ART/run107-ieee80211_input.illumos.patch"
 cd "$SRC"
 ax101_diag_pass SCANFIX_GENERATOR_REPLAY
+ax101_diag_stage RUN153_R4_SOURCE_INTEGRATION
 
 # RUN153 R4 is layered only after the canonical RUN138 source has replayed
 # exactly. The pinned source and 0028/0029 integration remain unchanged.
@@ -293,6 +294,8 @@ dtrace -e -Z -s "$R4/diagnostics/run153-firmware-alive.d" \
 python3 "$R4/tests/test-run153-offline-gates.py" \
   2>&1 | tee "$ART/run153-r4-offline-gates.log"
 cp "$R4/tests/test-run153-offline-gates.py" "$ART/run153-r4-test-offline-gates.py"
+
+ax101_diag_pass RUN153_R4_SOURCE_INTEGRATION
 
 cp "$IWX/build/if_iwx_illumos.c" "$ART/run153-r4-if_iwx_illumos.c"
 cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
