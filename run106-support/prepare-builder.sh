@@ -12,6 +12,7 @@ BUILDER_COMMIT=25a7144f849eec4c6c31303b41dfd2593ef59cfd
 ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso
 ISO_SHA256=c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a
 ORIGINAL_POSTBUILD_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec
+R4_ZIP_SHA256=4b84c2d02476c5d7e4aedfc6a8d3ec2357d0a8f8a9111d4a612bfe319aba7076
 
 mkdir -p "$ARTIFACTS"
 printf '%s\n' "$RUNNER_KERNEL" > "$ARTIFACTS/runner-host-kernel.txt"
@@ -42,7 +43,7 @@ if grep -Eq '^[[:space:]]*pkg[[:space:]]+update([[:space:]]|$)' "$POSTBUILD"; th
 fi
 MODIFIED_POSTBUILD_SHA=$(sha256sum "$POSTBUILD" | awk '{print $1}')
 
-cat > "$BUILDER/hooks/host_beforeBuild.sh" <<EOF
+cat > "$BUILDER/hooks/host_beforeBuild.sh" <<EOF_HOOK
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ISO_URL="$ISO_URL"
@@ -60,7 +61,7 @@ mv -f build/openindiana.iso.download build/openindiana.iso
   echo "POSTBUILD_MODIFIED_SHA256=$MODIFIED_POSTBUILD_SHA"
   echo "PKG_UPDATE=SKIPPED"
 } > build/run106-iso-provenance.txt
-EOF
+EOF_HOOK
 chmod 0755 "$BUILDER/hooks/host_beforeBuild.sh"
 
 cp "$REPO_ROOT/run106-support/install-tools.sh" "$BUILDER/run106-install-tools.sh"
@@ -73,51 +74,25 @@ mkdir -p "$STAGING"
 cp -a "$RUNNER_INPUTS" "$STAGING/r5-runner-inputs"
 cp -a "$REPO_ROOT/wifi-ax101" "$STAGING/wifi-ax101"
 
-# RUN153 R4 additive source overlay: decode the already verified archive and
-# verify every manifest entry before passing it to the OpenIndiana guest.
+# Decode, hash-check, CRC-check and validate manifest/SHA256SUMS before guest transfer.
 R4_B64="$REPO_ROOT/run153-r4/RUN153-R4-OVERLAY.zip.b64"
 R4_ZIP="$STAGING/run153-r4-overlay.zip"
 R4_ROOT="$STAGING/run153-r4"
-R4_ZIP_SHA256="4b84c2d02476c5d7e4aedfc6a8d3ec2357d0a8f8a9111d4a612bfe319aba7076"
 test -s "$R4_B64"
 base64 --decode "$R4_B64" > "$R4_ZIP"
-printf '%s  %s\\n' "$R4_ZIP_SHA256" "$R4_ZIP" | sha256sum -c -
-unzip -tq "$R4_ZIP"
-mkdir -p "$R4_ROOT"
-unzip -q "$R4_ZIP" -d "$R4_ROOT"
-python3 - "$R4_ROOT" <<'PY_R4_MANIFEST'
-from pathlib import Path
-import hashlib, json, sys
-root = Path(sys.argv[1])
-manifest_path = root / "manifest.json"
-sums_path = root / "SHA256SUMS"
-if not manifest_path.is_file() or not sums_path.is_file():
-    raise SystemExit("RUN153 R4 overlay manifest/checksums missing")
-m = json.loads(manifest_path.read_text())
-if m.get("schema") != "ax101.run153.r4.source-overlay.v1":
-    raise SystemExit("RUN153 R4 overlay manifest schema mismatch")
-expected = {x["path"]: x for x in m.get("files", [])}
-actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} - {"manifest.json", "SHA256SUMS"}
-if actual != set(expected):
-    raise SystemExit("RUN153 R4 overlay file set mismatch")
-for rel, item in expected.items():
-    data = (root / rel).read_bytes()
-    if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
-        raise SystemExit("RUN153 R4 overlay content mismatch: " + rel)
-sum_rows = {}
-for line in sums_path.read_text().splitlines():
-    digest, rel = line.split("  ", 1)
-    sum_rows[rel] = digest
-if set(sum_rows) != set(expected) | {"manifest.json"}:
-    raise SystemExit("RUN153 R4 SHA256SUMS coverage mismatch")
-for rel, digest in sum_rows.items():
-    if hashlib.sha256((root / rel).read_bytes()).hexdigest() != digest:
-        raise SystemExit("RUN153 R4 SHA256SUMS mismatch: " + rel)
-print("RUN153_R4_OVERLAY_MANIFEST=PASS")
-print("RUN153_R4_OVERLAY_FILES=" + str(len(expected)))
-PY_R4_MANIFEST
-rm -f "$R4_ZIP"
-cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF
+test -s "$R4_ZIP"
+ACTUAL_R4_SHA256=$(sha256sum -- "$R4_ZIP" | awk '{print $1}')
+if [[ "$ACTUAL_R4_SHA256" != "$R4_ZIP_SHA256" ]]; then
+    echo "ERROR: RUN153 R4 overlay SHA256 mismatch" >&2
+    echo "EXPECTED_R4_SHA256=$R4_ZIP_SHA256" >&2
+    echo "ACTUAL_R4_SHA256=$ACTUAL_R4_SHA256" >&2
+    exit 1
+fi
+echo "RUN153_R4_OVERLAY_SHA256=PASS"
+bash "$REPO_ROOT/run106-support/prepare-r4-overlay.sh" \
+    "$R4_ZIP" "$R4_ROOT"
+
+cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF_IDENTITY
 source_repository=Cadiocto/WhateverXe-MiniBook-X-N150
 source_branch=ax101-r5-integration-validation
 source_commit=$SOURCE_COMMIT
@@ -133,12 +108,14 @@ pci_vendor_device=8086:54F0
 pci_subsystem=8086:0244
 firmware_api=77
 firmware_filename=iwx-so-a0-hr-b0-77
-EOF
+r4_overlay_sha256=$R4_ZIP_SHA256
+EOF_IDENTITY
+
 tar -czf "$BUILDER/run106-inputs.tar.gz" -C "$STAGING" .
 sha256sum "$BUILDER/run106-inputs.tar.gz" | awk '{print $1}' > "$BUILDER/run106-inputs.tar.gz.sha256"
 rm -rf "$STAGING"
 
-cat > "$BUILDER/conf/run106.conf" <<EOF
+cat > "$BUILDER/conf/run106.conf" <<EOF_CONF
 VM_ISO_LINK="$ISO_URL"
 VM_OS_NAME="openindiana"
 VM_SSH_PORT=2222
@@ -155,7 +132,7 @@ VM_INSTALL_SCRIPT="$BUILDER/run106-install-tools.sh"
 VM_EXTRA_SCRIPT="$BUILDER/run106-native-build.sh"
 VM_OPTS="conf/openindiana-202610.opts.txt"
 VM_SYNC_METHODS="rsync,scp,sshfs,nfs,tar"
-EOF
+EOF_CONF
 
 {
     echo "BUILDER_COMMIT=$BUILDER_COMMIT"
@@ -167,6 +144,8 @@ EOF
     echo "RUN_ID=$RUN_ID"
     echo "RUNNER_HOST_KERNEL=$RUNNER_KERNEL"
     echo "TARGET_KERNEL=illumos-c893fd03ad"
+    echo "RUN153_R4_OVERLAY_SHA256=$R4_ZIP_SHA256"
+    echo "RUN153_R4_OVERLAY_VALIDATION=PASS"
 } > "$ARTIFACTS/builder-preparation.txt"
 
 test -s "$BUILDER/conf/run106.conf"
@@ -174,5 +153,6 @@ test -s "$BUILDER/run106-inputs.tar.gz"
 test -s "$BUILDER/run106-inputs.tar.gz.sha256"
 test -x "$BUILDER/hooks/host_beforeBuild.sh"
 echo "RUN106_BUILDER_PREPARATION=PASS"
+echo "RUN153_R4_OVERLAY_GUEST_TRANSFER=PASS"
 echo "RUN106_ISO_SHA256=$ISO_SHA256"
 echo "RUN106_BUILDER_COMMIT=$BUILDER_COMMIT"
