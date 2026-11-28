@@ -1,4 +1,4 @@
-name: AX101 RUN128 — exact October 30 target-kernel build
+name: AX101 RUN153 R4 — sequential OpenIndiana native build and offline candidate
 
 on:
   push:
@@ -355,10 +355,28 @@ jobs:
           test "$SOURCE_BRANCH" = "ax101-r5-integration-validation"
           ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
           mkdir -p "$ART"
-          python3 -m py_compile run106-support/receive-artifact.py run106-support/package-run106.py run106-support/verify-offline-bundle.py wifi-ax101/tests/check-iwx-init-reason-scope.py
+          python3 -m py_compile run106-support/receive-artifact.py run106-support/package-run153-r4.py run106-support/verify-run153-r4-bundle.py wifi-ax101/tests/check-iwx-init-reason-scope.py
           bash -n run106-support/prepare-builder.sh
           bash -n run106-support/install-tools.sh
           sh -n run106-support/native-build.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("run106-support/native-build.sh").read_text()
+          match = re.search(r"/usr/bin/bash -s <<'RUN106_BASH'\n(.*?)\nRUN106_BASH\n", source, re.S)
+          if not match:
+              raise SystemExit("embedded OpenIndiana Bash block not found")
+          Path("/tmp/ax101-native-build-inner.sh").write_text(match.group(1) + "\n")
+          PY
+          bash -n /tmp/ax101-native-build-inner.sh
+          R4_TMP=$(mktemp -d)
+          base64 --decode run153-r4/RUN153-R4-OVERLAY.zip.b64 > "$R4_TMP/r4.zip"
+          printf '%s  %s\n' "45b1b5c8c3a8481ad568987dee24e70184710a950f5274f959846667c8548a00" "$R4_TMP/r4.zip" | sha256sum -c -
+          unzip -tq "$R4_TMP/r4.zip"
+          unzip -q "$R4_TMP/r4.zip" -d "$R4_TMP/source"
+          bash -n "$R4_TMP"/source/offline/*.sh "$R4_TMP/source/diagnostics/load-and-verify-attach.sh" "$R4_TMP/source/generator/gen-illumos-src.sh"
+          python3 -m py_compile "$R4_TMP"/source/tests/*.py
+          rm -rf "$R4_TMP"
           RUNNER_HOST_KERNEL="$(uname -a)"
           printf '%s\n' "$RUNNER_HOST_KERNEL" > "$ART/runner-host-kernel.txt"
           python3 -u run106-support/receive-artifact.py --root "$ART" > "$ART/receiver.log" 2>&1 &
@@ -380,7 +398,7 @@ jobs:
           test "$(git -C "$BUILDER" rev-parse HEAD)" = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
           cd "$BUILDER"
           python3 build.py conf/run106.conf
-      - name: Capture target guest evidence and package RUN128
+      - name: Capture target guest evidence and package RUN153 R4
         if: always()
         shell: bash
         env:
@@ -396,26 +414,25 @@ jobs:
           if [ -s "$ART/guest-artifacts.tar.gz" ]; then
             mkdir -p "$ART/guest"
             tar -xzf "$ART/guest-artifacts.tar.gz" -C "$ART/guest"
-            echo "RUN106_GUEST_EVIDENCE=RECEIVED"
+            echo "RUN153_R4_GUEST_EVIDENCE=RECEIVED"
           else
-            echo "RUN106_GUEST_EVIDENCE=MISSING"
+            echo "RUN153_R4_GUEST_EVIDENCE=MISSING"
           fi
           if [ "$NATIVE_BUILD_OUTCOME" = "success" ]; then
-            python3 "$GITHUB_WORKSPACE/run106-support/package-run106.py" \
+            python3 "$GITHUB_WORKSPACE/run106-support/package-run153-r4.py" \
               --repo "$GITHUB_WORKSPACE" \
               --artifacts "$ART" \
               --run-id "$RUN_ID" \
               --commit "$SOURCE_COMMIT" \
               --branch "$SOURCE_BRANCH" \
               --runner-kernel "$(cat "$ART/runner-host-kernel.txt" 2>/dev/null)" \
-              --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd" \
-              --iso-sha256 "c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a"
+              --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
             exit $?
           fi
           {
             echo "NATIVE_BUILD_OUTCOME=$NATIVE_BUILD_OUTCOME"
             echo "KERNEL_MATCH=NOT_CONFIRMED"
-            echo "OFFLINE_BUNDLE=NOT_CREATED"
+            echo "RUN153_R4_OFFLINE_BUNDLE=NOT_CREATED"
             if [ -s "$ART/target-kernel-preflight.txt" ]; then
               echo "=== PRE-TOOL GUEST PREFLIGHT ==="
               cat "$ART/target-kernel-preflight.txt"
@@ -424,22 +441,21 @@ jobs:
               echo "=== RECEIVER LOG ==="
               cat "$ART/receiver.log"
             fi
-          } > "$ART/RUN106-FAILURE-SUMMARY.txt"
+          } > "$ART/RUN153-R4-FAILURE-SUMMARY.txt"
           exit 0
 
-      - name: Upload RUN128 build evidence and offline bundle
+      - name: Upload RUN153 R4 build evidence and offline bundle
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AX101-OpenIndiana-RUN128-${{ github.run_id }}
+          name: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-${{ github.run_id }}
           path: wifi-ax101-artifacts/
           if-no-files-found: warn
           retention-days: 30
 
   package-recovery:
-    # Explicit packaging-only commit: consumes the immutable RUN128 artifact/log.
-    # build-iwx is skipped by its existing inverse condition; no VM boot or native build occurs.
-    if: ${{ contains(github.event.head_commit.message || '', '[packaging-only]') }}
+    # Historical RUN128 recovery is opt-in only. R4 uses current-run evidence.
+    if: ${{ contains(github.event.head_commit.message || '', '[RUN128-recovery]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
