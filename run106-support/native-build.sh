@@ -255,6 +255,7 @@ BASE_SHA=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
 test "$BASE_SHA" = "a493a71dcd61b7064dacce4d3faaceb3ef45c8b4a55f66f209bc121cd3344080"
 cp "$R4/generator/gen-illumos-src.sh" "$IWX/gen-illumos-src.sh"
 chmod 0755 "$IWX/gen-illumos-src.sh"
+cp "$R4/patches/if_iwx.illumos.patch" "$IWX/patches/if_iwx.illumos.patch"
 cp "$R4/patches/0030-run153-rx-qid-namespace.patch" "$IWX/patches/"
 cp "$R4/patches/0031-run153-fw-alive-rx-diagnostics.patch" "$IWX/patches/"
 
@@ -275,6 +276,12 @@ R4_GENERATED_SHA_2=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{prin
 test "$R4_CANONICAL_SHA" = "$R4_CANONICAL_SHA_2"
 test "$R4_GENERATED_SHA_2" = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
 
+python3 "$R4/tests/test-run153-canonical-integration.py" \
+  "$IWX/upstream/if_iwx.c" "$IWX/patches/if_iwx.illumos.patch" \
+  "$R4/source/if_iwx_illumos.RUN153-R4.c" \
+  2>&1 | tee "$ART/run153-r4-canonical-integration.log"
+cp "$R4/tests/test-run153-canonical-integration.py" "$ART/run153-r4-test-canonical-integration.py"
+
 python3 "$R4/tests/test-run153-dtrace-contract.py" \
   "$IWX/build/if_iwx_illumos.c" "$R4/diagnostics/run153-firmware-alive.d" \
   2>&1 | tee "$ART/run153-r4-dtrace-contract.log"
@@ -287,6 +294,7 @@ python3 "$R4/tests/test-run153-offline-gates.py" \
   2>&1 | tee "$ART/run153-r4-offline-gates.log"
 cp "$R4/tests/test-run153-offline-gates.py" "$ART/run153-r4-test-offline-gates.py"
 
+cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
 cp "$IWX/build/if_iwx_illumos.c" "$ART/run153-r4-if_iwx_illumos.c"
 cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
 cp "$IWX/patches/0030-run153-rx-qid-namespace.patch" "$ART/run153-r4-0030.patch"
@@ -305,6 +313,7 @@ cp "$R4/tests/test-run153-rx-qid.py" "$ART/run153-r4-test-rx-qid.py"
   echo "RUN153_R4_BASE_C_SHA256=$BASE_SHA"
   echo "RUN153_R4_GENERATED_C_SHA256=$R4_GENERATED_SHA_2"
   echo "RUN153_R4_CANONICAL_PATCH_SHA256=$R4_CANONICAL_SHA_2"
+  echo "RUN153_R4_CANONICAL_INTEGRATION=PASS"
   echo "RUN153_R4_PATCH_0030_SHA256=$(digest -a sha256 "$IWX/patches/0030-run153-rx-qid-namespace.patch" | awk '{print $NF}')"
   echo "RUN153_R4_PATCH_0031_SHA256=$(digest -a sha256 "$IWX/patches/0031-run153-fw-alive-rx-diagnostics.patch" | awk '{print $NF}')"
   echo "RUN153_R4_DTRACE_COMPILE=PASS"
