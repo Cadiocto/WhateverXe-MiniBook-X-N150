@@ -136,6 +136,7 @@ def main() -> None:
             "RUN153_R4_PATCH_0031_SHA256=" + PATCH31_SHA,
             "RUN153_R4_DTRACE_COMPILE=PASS",
             "RUN153_R4_OFFLINE_GATES=PASS",
+            "RUN153_R4_CANONICAL_INTEGRATION=PASS",
             "RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM"):
             require(marker in r4id, "R4 guest source identity missing: " + marker)
         canonical_patch = ev("run153-r4-if_iwx.illumos.patch")
