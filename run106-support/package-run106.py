@@ -307,7 +307,7 @@ def main() -> None:
         source_archive.write_bytes(source_bytes)
         require(sha256(source_archive) == "f108bbabc11e37457a4fc4b2a49308ef69f1aba384d933c916582b6267f342c2",
                 "scan-fix source archive SHA-256 mismatch")
-        (package / "source").mkdir()
+        (package / "source").mkdir(exist_ok=True)
         shutil.copy2(source_archive, package / "source/scanfix-implementation.tar.gz")
         with tarfile.open(source_archive, "r:gz") as sf:
             sf.extractall(package / "source", filter="data")
