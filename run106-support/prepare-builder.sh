@@ -78,7 +78,7 @@ cp -a "$REPO_ROOT/wifi-ax101" "$STAGING/wifi-ax101"
 R4_B64="$REPO_ROOT/run153-r4/RUN153-R4-OVERLAY.zip.b64"
 R4_ZIP="$STAGING/run153-r4-overlay.zip"
 R4_ROOT="$STAGING/run153-r4"
-R4_ZIP_SHA256="7c96c05201cabff528264d518a8768d9273e99c3aac897b6898cb5f482e3df66"
+R4_ZIP_SHA256="e392ec1c9c5cfc134d4b4c0382cd4322f6149a578744244cd483e47802d229ca"
 test -s "$R4_B64"
 base64 --decode "$R4_B64" > "$R4_ZIP"
 printf '%s  %s\\n' "$R4_ZIP_SHA256" "$R4_ZIP" | sha256sum -c -
