@@ -549,6 +549,7 @@ jobs:
           cat "$ART/target-kernel-provenance-verified.txt"
 
       - name: Package RUN128 using the verified current-run inputs
+        id: package-bundle
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -570,7 +571,7 @@ jobs:
           sha256sum "$ART/AX101-OpenIndiana-RUN128-OFFLINE.zip"
 
       - name: Upload verified RUN128 offline installer and provenance
-        if: always()
+        if: steps.package-bundle.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: AX101-OpenIndiana-RUN128-OFFLINE-VERIFIED
@@ -584,3 +585,18 @@ jobs:
             source-run128/artifact/evidence/run128-provenance-negative-controls.log
           if-no-files-found: error
           retention-days: 90
+
+      - name: Upload RUN128 packaging diagnostics only (never an installer)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AX101-OpenIndiana-RUN128-PACKAGING-DIAGNOSTICS
+          path: |
+            source-run128/artifact/postbuild-provenance-verified.txt
+            source-run128/artifact/iso-provenance-verified.txt
+            source-run128/artifact/target-kernel-provenance-verified.txt
+            source-run128/artifact/evidence/run128-provenance-manifest.json
+            source-run128/artifact/evidence/run128-provenance-negative-controls.log
+            source-run128/evidence/
+          if-no-files-found: warn
+          retention-days: 30
