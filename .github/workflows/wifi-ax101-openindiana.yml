@@ -496,11 +496,19 @@ jobs:
           unzip -tq "$EVIDENCE/source-job-logs.zip"
           unzip -q "$EVIDENCE/source-job-logs.zip" -d "$ROOT/logs"
           mapfile -t LOG_FILES < <(find "$ROOT/logs" -type f -print)
-          mapfile -t BUILD_LOG_FILES < <(find "$ROOT/logs" -type f -iname '*build-iwx*' -print)
+          test "${#LOG_FILES[@]}" -ge 1
+          BUILD_LOG_FILES=()
+          for LOG_FILE in "${LOG_FILES[@]}"; do
+            if grep -Fq "build/openindiana.iso.download: OK" "$LOG_FILE" &&
+               grep -Fq "POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec" "$LOG_FILE" &&
+               grep -Fq "OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad" "$LOG_FILE"; then
+              BUILD_LOG_FILES+=("$LOG_FILE")
+            fi
+          done
           test "${#BUILD_LOG_FILES[@]}" -eq 1
           cp -- "${BUILD_LOG_FILES[0]}" "$EVIDENCE/original-run128-job.log"
           test -s "$EVIDENCE/original-run128-job.log"
-          grep -Fq "Run the single exact October 30 OpenIndiana guest build" "$EVIDENCE/original-run128-job.log"
+          echo "SOURCE_JOB_LOG_MEMBER=${BUILD_LOG_FILES[0]#"$ROOT/logs/"}"
 
           echo "SOURCE_RUN_ID=$SOURCE_RUN_ID"
           echo "SOURCE_RUN_NUMBER=$SOURCE_RUN_NUMBER"

@@ -188,11 +188,15 @@ def main() -> None:
         need(sha(source_job_log_archive) == provenance_manifest.get("source_job_log_archive_sha256"),
              "immutable source job-log archive SHA-256 does not match provenance manifest")
         with zipfile.ZipFile(io.BytesIO(source_job_log_archive), "r") as log_archive:
-            need(log_archive.testzip() is None, "immutable source job-log archive has a CRC failure")
+            need(log_archive.testzip() is None, "immutable source workflow-log archive has a CRC failure")
             log_members = [item for item in log_archive.infolist() if not item.is_dir()]
-            need(len(log_members) == 1, "source job-log archive must contain exactly one log file")
-            need(log_archive.read(log_members[0]) == original_job_log,
-                 "preserved source job log differs from its immutable ZIP member")
+            matching_log_members = [item for item in log_members
+                                    if log_archive.read(item) == original_job_log]
+            need(len(matching_log_members) == 1,
+                 "exactly one workflow-log member must byte-match the selected RUN138 build job log")
+            need(matching_log_members[0].filename ==
+                 provenance_manifest.get("source_job_log_archive_member"),
+                 "selected RUN138 source log archive member path differs from provenance manifest")
         need(sha(source_artifact_zip) == provenance_manifest.get("source_artifact_sha256"),
              "immutable current-run source artifact SHA-256 does not match provenance manifest")
         workflow_run_meta = json.loads(z.read("evidence/source-workflow-run.json").decode("utf-8"))

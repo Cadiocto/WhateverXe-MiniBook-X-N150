@@ -408,12 +408,13 @@ def main() -> None:
     with zipfile.ZipFile(log_archive, "r") as archive:
         bad_member = archive.testzip()
         if bad_member is not None:
-            fail("immutable RUN138 job-log ZIP CRC failure: " + bad_member)
+            fail("immutable RUN138 workflow-log ZIP CRC failure: " + bad_member)
         log_members = [item for item in archive.infolist() if not item.is_dir()]
-        if len(log_members) != 1:
-            fail("source GitHub job-log ZIP must contain exactly one immutable text log")
-        if archive.read(log_members[0]) != job_log.read_bytes():
-            fail("extracted source job log does not match its immutable ZIP member")
+        log_matches = [item for item in log_members
+                       if archive.read(item) == job_log.read_bytes()]
+        if len(log_matches) != 1:
+            fail("exactly one workflow-log archive member must byte-match the selected RUN138 build job log")
+        log_archive_member = log_matches[0].filename
 
     with tempfile.TemporaryDirectory(prefix="ax101-run128-builder-") as temp:
         builder = Path(temp) / "builder"
@@ -534,6 +535,7 @@ def main() -> None:
         "runner_host_kernel_is_not_target_kernel": True,
         "source_job_log_sha256": log_sha,
         "source_job_log_archive_sha256": log_zip_sha,
+        "source_job_log_archive_member": log_archive_member,
         "evidence_files": evidence_files,
         "event_order": [
             "ISO curl", "sha256sum -c command", "checksum result OK",
