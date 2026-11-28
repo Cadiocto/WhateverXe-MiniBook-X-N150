@@ -239,6 +239,74 @@ cp patches/ieee80211_input.illumos.patch "$ART/run107-ieee80211_input.illumos.pa
 cd "$SRC"
 ax101_diag_pass SCANFIX_GENERATOR_REPLAY
 
+# RUN153 R4 is layered only after the canonical RUN138 source has replayed
+# exactly. The pinned source and 0028/0029 integration remain unchanged.
+R4=/tmp/run106-inputs/run153-r4
+IWX="$SRC/src/ports/wifi/iwx"
+test -s "$R4/manifest.json"
+test -s "$R4/SHA256SUMS"
+python3 -m py_compile "$R4"/tests/*.py
+(cd "$R4" && python3 tests/test-run153-patch-replay.py) \
+  2>&1 | tee "$ART/run153-r4-patch-replay.log"
+(cd "$R4" && python3 tests/test-run153-patch-separation.py) \
+  2>&1 | tee "$ART/run153-r4-patch-separation.log"
+
+BASE_SHA=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
+test "$BASE_SHA" = "a493a71dcd61b7064dacce4d3faaceb3ef45c8b4a55f66f209bc121cd3344080"
+cp "$R4/generator/gen-illumos-src.sh" "$IWX/gen-illumos-src.sh"
+chmod 0755 "$IWX/gen-illumos-src.sh"
+cp "$R4/patches/0030-run153-rx-qid-namespace.patch" "$IWX/patches/"
+cp "$R4/patches/0031-run153-fw-alive-rx-diagnostics.patch" "$IWX/patches/"
+
+# First exact generation, then --update strips only 0031/0030 and refreshes
+# the canonical base. A second update must be stable, and final replay exact.
+(cd "$IWX" && ./gen-illumos-src.sh) 2>&1 | tee "$ART/run153-r4-generator-initial.log"
+R4_GENERATED_SHA=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
+test "$R4_GENERATED_SHA" = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
+(cd "$IWX" && ./gen-illumos-src.sh --update) 2>&1 | tee "$ART/run153-r4-generator-update-1.log"
+(cd "$IWX" && ./gen-illumos-src.sh) 2>&1 | tee "$ART/run153-r4-generator-replay-1.log"
+R4_CANONICAL_SHA=$(digest -a sha256 "$IWX/patches/if_iwx.illumos.patch" | awk '{print $NF}')
+R4_GENERATED_SHA=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
+test "$R4_GENERATED_SHA" = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
+(cd "$IWX" && ./gen-illumos-src.sh --update) 2>&1 | tee "$ART/run153-r4-generator-update-2.log"
+(cd "$IWX" && ./gen-illumos-src.sh) 2>&1 | tee "$ART/run153-r4-generator-replay-2.log"
+R4_CANONICAL_SHA_2=$(digest -a sha256 "$IWX/patches/if_iwx.illumos.patch" | awk '{print $NF}')
+R4_GENERATED_SHA_2=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
+test "$R4_CANONICAL_SHA" = "$R4_CANONICAL_SHA_2"
+test "$R4_GENERATED_SHA_2" = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
+
+python3 "$R4/tests/test-run153-dtrace-contract.py" \
+  "$IWX/build/if_iwx_illumos.c" "$R4/diagnostics/run153-firmware-alive.d" \
+  2>&1 | tee "$ART/run153-r4-dtrace-contract.log"
+python3 "$R4/tests/test-run153-rx-qid.py" "$IWX/build/if_iwx_illumos.c" \
+  2>&1 | tee "$ART/run153-r4-rx-qid-regression.log"
+dtrace -e -Z -s "$R4/diagnostics/run153-firmware-alive.d" \
+  > "$ART/run153-r4-dtrace-compile.log" 2>&1
+
+cp "$IWX/build/if_iwx_illumos.c" "$ART/run153-r4-if_iwx_illumos.c"
+cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
+cp "$IWX/patches/0030-run153-rx-qid-namespace.patch" "$ART/run153-r4-0030.patch"
+cp "$IWX/patches/0031-run153-fw-alive-rx-diagnostics.patch" "$ART/run153-r4-0031.patch"
+cp "$R4/diagnostics/run153-firmware-alive.d" "$ART/run153-r4-firmware-alive.d"
+cp "$R4/manifest.json" "$ART/run153-r4-overlay-manifest.json"
+cp "$R4/SHA256SUMS" "$ART/run153-r4-overlay-SHA256SUMS"
+cp "$R4/evidence/RUN153-R3-COMMAND-LOG-ORIGINAL.tsv" "$ART/run153-r3-original-command-log.tsv"
+cp "$R4/evidence/RUN153-R3-COMMAND-LOG-RECONCILIATION.md" "$ART/run153-r3-command-log-reconciliation.md"
+cp "$R4/tests/test-run153-dtrace-contract.py" "$ART/run153-r4-test-dtrace-contract.py"
+cp "$R4/tests/test-run153-patch-replay.py" "$ART/run153-r4-test-patch-replay.py"
+cp "$R4/tests/test-run153-patch-separation.py" "$ART/run153-r4-test-patch-separation.py"
+cp "$R4/tests/test-run153-rx-qid.py" "$ART/run153-r4-test-rx-qid.py"
+{
+  echo "RUN153_R4=PASS"
+  echo "RUN153_R4_BASE_C_SHA256=$BASE_SHA"
+  echo "RUN153_R4_GENERATED_C_SHA256=$R4_GENERATED_SHA_2"
+  echo "RUN153_R4_CANONICAL_PATCH_SHA256=$R4_CANONICAL_SHA_2"
+  echo "RUN153_R4_PATCH_0030_SHA256=$(digest -a sha256 "$IWX/patches/0030-run153-rx-qid-namespace.patch" | awk '{print $NF}')"
+  echo "RUN153_R4_PATCH_0031_SHA256=$(digest -a sha256 "$IWX/patches/0031-run153-fw-alive-rx-diagnostics.patch" | awk '{print $NF}')"
+  echo "RUN153_R4_DTRACE_COMPILE=PASS"
+  echo "RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM"
+} | tee "$ART/run153-r4-source-identity.txt"
+
 ax101_diag_stage SCANFIX_HOST_REGRESSION
 python3 -m py_compile "$SCANFIX_ROOT/tests/scan-regression.py"
 AX101_SOURCE_ROOT="$SRC/src/ports/wifi" python3 "$SCANFIX_ROOT/tests/scan-regression.py" 2>&1 | tee "$ART/scan-regression-final.log"
