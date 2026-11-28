@@ -176,18 +176,25 @@ def main() -> None:
                 stage_rows[fields[0]] = fields[1]
         for stage in required_stages:
             require(stage_rows.get(stage) == "PASS", "native pipeline stage not PASS: " + stage)
-        required_tests = (
-            "run87-mbuf-regression.log", "run87-dma-regression.log",
-            "run107-mbuf-regression.log", "run107-dma-regression.log",
-            "scan-regression-final.log", "scanfix-negative-controls.log",
-            "connect-wifi-tests.txt", "run128-init-reason-scope.log",
-            "run128-init-reason-identity.txt", "scanfix-source-identity.txt",
-        )
+        required_tests = {
+            "run87-mbuf-regression.log": ("sabotages caught: 20/20", "CLEAN:"),
+            "run87-dma-regression.log": ("sabotages caught: 3/3",),
+            "run107-mbuf-regression.log": ("sabotages caught: 20/20", "CLEAN:"),
+            "run107-dma-regression.log": ("sabotages caught: 3/3",),
+            "scan-regression-final.log": ("Ran 35 tests", "OK"),
+            "scanfix-negative-controls.log": ("SCAN_NEGATIVE_CONTROLS=10/10", "EXIT_CODE=0"),
+            "connect-wifi-tests.txt": ("Ran 6 tests", "OK"),
+            "run128-init-reason-scope.log": ("INIT_REASON_SCOPE_NEGATIVE_CONTROLS=3/3 PASS", "INIT_REASON_SCOPE=PASS"),
+            "run128-init-reason-identity.txt": ("INIT_REASON_ENUM_SCOPE=PASS", "INIT_REASON_NEGATIVE_CONTROLS=3/3"),
+            "scanfix-source-identity.txt": ("SCANFIX_REGRESSION=35/35", "SCANFIX_NEGATIVE_CONTROLS=10/10"),
+        }
         test_evidence = {}
-        for name in required_tests:
+        for name, markers in required_tests.items():
             data = read(ev(name))
             require(bool(data), "empty regression evidence log: " + name)
-            test_evidence[name] = "PASS (native pipeline command exit zero; stage status verified)"
+            for marker in markers:
+                require(marker in data, "regression evidence missing " + marker + " in " + name)
+            test_evidence[name] = "PASS (native pipeline command exit zero; exact result markers verified)"
         scanlog = read(ev("scan-regression-final.log"))
         require("Ran 35 tests" in scanlog and "OK" in scanlog,
                 "scanfix 35-test regression did not pass")
