@@ -151,14 +151,16 @@ def main() -> None:
         need("SCANFIX_NEGATIVE_CONTROLS=10/10" in source_identity,
              "source identity does not show all scanfix negative controls")
         negative_controls = z.read("evidence/run128-provenance-negative-controls.log").decode(errors="replace")
-        need("RUN128_PROVENANCE_NEGATIVE_CONTROLS=18/18 PASS" in negative_controls,
-             "current-run provenance negative controls are not independently preserved 18/18")
-        need(all(("NC%02d " % i) in negative_controls for i in range(1, 19)),
+        need("RUN128_PROVENANCE_NEGATIVE_CONTROLS=23/23 PASS" in negative_controls,
+             "current-run provenance negative controls are not independently preserved 23/23")
+        need("ISO_PKG_UPDATE_DECISION_MATRIX=4/4 PASS" in negative_controls,
+             "ISO/PKG_UPDATE independence decision matrix evidence is missing")
+        need(all(("NC%02d " % i) in negative_controls for i in range(1, 24)),
              "one or more current-run provenance negative-control cases are missing")
         provenance_manifest = json.loads(z.read(
             "evidence/run128-provenance-manifest.json").decode("utf-8"))
         expected_provenance = {
-            "schema": "ax101.run128.provenance.v1",
+            "schema": "ax101.run128.provenance.v2",
             "status": "VERIFIED",
             "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
             "source_run_id": "46138157866",
@@ -177,11 +179,39 @@ def main() -> None:
             "target_kernel_probe_source": "run106-support/install-tools.sh",
             "target_kernel_probe_source_git_blob": "5ff4160328cd38641c07d389b9412c01465e869e",
             "target_kernel_probe_script_executes_uname_v": True,
-            "pkg_update": "SKIPPED",
         }
         for key, value in expected_provenance.items():
             need(provenance_manifest.get(key) == value,
                  "current-run provenance manifest mismatch: " + key)
+        iso_meta = provenance_manifest.get("iso_provenance", {})
+        for key, value in {
+            "status": "VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG",
+            "url": "https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
+            "expected_sha256": "c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
+            "actual_sha256": "c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
+            "checksum_command": 'echo "$EXPECTED_SHA256  build/openindiana.iso.download" | sha256sum -c -',
+            "checksum_stdout": "build/openindiana.iso.download: OK",
+            "checksum_exit_code": 0,
+            "checksum_exit_code_basis": "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
+            "actual_sha256_basis": "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+            "checksum_stderr_capture": "NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG",
+            "source_job_log_sha256": provenance_manifest.get("source_job_log_sha256"),
+        }.items():
+            need(iso_meta.get(key) == value,
+                 "nested ISO provenance manifest mismatch: " + key)
+        need("PKG_UPDATE" not in json.dumps(iso_meta),
+             "ISO provenance metadata is coupled to the PKG_UPDATE decision")
+        pkg_meta = provenance_manifest.get("pkg_update_decision", {})
+        for key, value in {
+            "decision": "SKIPPED",
+            "reason": "Preserve the verified OpenIndiana target kernel illumos-c893fd03ad; do not mutate the guest with pkg update.",
+            "declaration_observed": True,
+            "runtime_marker_observed": True,
+            "modified_postbuild_contains_pkg_update": False,
+            "evidence_file": "pkg-update-decision.txt",
+        }.items():
+            need(pkg_meta.get(key) == value,
+                 "separate PKG_UPDATE decision manifest mismatch: " + key)
         original_job_log = z.read("evidence/original-run128-job.log")
         source_artifact_zip = z.read("evidence/source-artifact.zip")
         need(sha(original_job_log) == provenance_manifest.get("source_job_log_sha256"),
@@ -248,20 +278,36 @@ def main() -> None:
         postbuild_proof = z.read("evidence/postbuild-provenance-verified.txt").decode(errors="replace")
         iso_proof = z.read("evidence/iso-provenance-verified.txt").decode(errors="replace")
         kernel_proof = z.read("evidence/target-kernel-provenance-verified.txt").decode(errors="replace")
+        pkg_decision_proof = z.read("evidence/pkg-update-decision.txt").decode(errors="replace")
         for marker in ("PROVENANCE_STATUS=VERIFIED", "RUN_ID=46138157866",
                        "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
                        "POSTBUILD_HOOK_INVOKED=PASS", "POSTBUILD_HOOK_EXECUTED=PASS",
                        "POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
-                       "POSTBUILD_MODIFIED_SHA256=f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26",
-                       "PKG_UPDATE=SKIPPED"):
+                       "POSTBUILD_MODIFIED_SHA256=f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26"):
             need(marker in postbuild_proof, "current-run postBuild proof marker missing: " + marker)
+        need("PKG_UPDATE=" not in postbuild_proof,
+             "postBuild proof must not carry the independent PKG_UPDATE decision")
         for marker in ("ISO_PROVENANCE_STATUS=VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG",
                        "RUN_ID=46138157866", "OPENINDIANA_ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
                        "OPENINDIANA_ISO_SHA256=c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
-                       "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
-                       "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
-                       "PKG_UPDATE=SKIPPED"):
+                       "ISO_CHECKSUM_STDOUT=build/openindiana.iso.download: OK",
+                       "ISO_ACTUAL_SHA256=c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
+                       "ISO_ACTUAL_SHA256_BASIS=sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+                       "ISO_CHECKSUM_EXIT_CODE=0 (inferred from OK + strict-shell continuation; not separately printed)",
+                       "ISO_CHECKSUM_EXIT_CODE_BASIS=sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
+                       "ISO_CHECKSUM_STDERR_CAPTURE=NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG",
+                       "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG"):
             need(marker in iso_proof, "current-run ISO proof marker missing: " + marker)
+        need("PKG_UPDATE=" not in iso_proof,
+             "ISO proof must not carry the independent PKG_UPDATE decision")
+        for marker in ("PKG_UPDATE_DECISION=SKIPPED",
+                       "SOURCE_RUN_ID=46138157866",
+                       "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
+                       "TARGET_KERNEL=illumos-c893fd03ad",
+                       "POSTBUILD_RUNTIME_MARKER=RUN106: pkg update intentionally skipped to preserve the verified October 30 kernel",
+                       "PKG_UPDATE_COMMAND_IN_MODIFIED_POSTBUILD=ABSENT"):
+            need(marker in pkg_decision_proof,
+                 "independent PKG_UPDATE decision proof marker missing: " + marker)
         for marker in ("TARGET_KERNEL_PROVENANCE=VERIFIED", "RUN_ID=46138157866",
                        "TARGET_KERNEL=illumos-c893fd03ad", "KERNEL_MATCH=PASS",
                        "GUEST_KERNEL_PROBE_SOURCE=run106-support/install-tools.sh",
@@ -397,7 +443,7 @@ def main() -> None:
             "TARGET_LAPTOP_KERNEL=illumos-c893fd03ad",
             "KERNEL_MATCH=PASS",
             "FIRMWARE_API=77",
-            "PKG_UPDATE=SKIPPED",
+            "PKG_UPDATE_DECISION=SKIPPED",
             "CURRENT_RUN_PROVENANCE=VERIFIED",
             "CURRENT_SOURCE_ARTIFACT_ID=15260823876",
             "GITHUB_ACTIONS_RUN_NUMBER=138",

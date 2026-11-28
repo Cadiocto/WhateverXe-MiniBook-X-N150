@@ -67,11 +67,15 @@ def main() -> None:
             "verified postBuild/ISO provenance handoff is missing")
     postbuild_text = read(postbuild_proof)
     iso_text = read(iso_proof)
+    pkg_decision_path = art / "evidence/pkg-update-decision.txt"
+    require(pkg_decision_path.is_file(),
+            "independent PKG_UPDATE decision evidence is missing")
+    pkg_decision_text = read(pkg_decision_path)
     provenance_manifest_path = art / "evidence/run128-provenance-manifest.json"
     require(provenance_manifest_path.is_file(),
             "current-run RUN128 provenance manifest is missing")
     provenance_manifest = json.loads(read(provenance_manifest_path))
-    require(provenance_manifest.get("schema") == "ax101.run128.provenance.v1" and
+    require(provenance_manifest.get("schema") == "ax101.run128.provenance.v2" and
             provenance_manifest.get("status") == "VERIFIED",
             "current-run provenance manifest schema/status mismatch")
     for key, expected in (
@@ -89,10 +93,47 @@ def main() -> None:
         ("postbuild_modified_sha256", "f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26"),
         ("iso_url", "https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso"),
         ("iso_expected_sha256", ISO_SHA),
-        ("pkg_update", "SKIPPED"),
     ):
         require(provenance_manifest.get(key) == expected,
                 "current-run provenance manifest mismatch: " + key)
+    iso_meta = provenance_manifest.get("iso_provenance") or {}
+    for key, expected in (
+        ("status", "VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG"),
+        ("url", "https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso"),
+        ("expected_sha256", ISO_SHA),
+        ("actual_sha256", ISO_SHA),
+        ("checksum_command", 'echo "$EXPECTED_SHA256  build/openindiana.iso.download" | sha256sum -c -'),
+        ("checksum_stdout", "build/openindiana.iso.download: OK"),
+        ("checksum_exit_code", 0),
+        ("checksum_exit_code_basis", "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the immediately following mv and subsequent builder setup were logged, and the source native-build step concluded success"),
+        ("actual_sha256_basis", "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value"),
+        ("checksum_stderr_capture", "NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG"),
+    ):
+        require(iso_meta.get(key) == expected,
+                "current-run ISO provenance manifest mismatch: " + key)
+    require(iso_text and "PKG_UPDATE=" not in iso_text,
+            "ISO provenance receipt is coupled to a PKG_UPDATE decision")
+    pkg_meta = provenance_manifest.get("pkg_update_decision") or {}
+    for key, expected in (
+        ("decision", "SKIPPED"),
+        ("reason", "Preserve the verified OpenIndiana target kernel illumos-c893fd03ad; do not mutate the guest with pkg update."),
+        ("declaration_observed", True),
+        ("runtime_marker_observed", True),
+        ("modified_postbuild_contains_pkg_update", False),
+        ("evidence_file", "pkg-update-decision.txt"),
+    ):
+        require(pkg_meta.get(key) == expected,
+                "current-run PKG_UPDATE decision manifest mismatch: " + key)
+    for marker in (
+        "PKG_UPDATE_DECISION=SKIPPED",
+        "SOURCE_RUN_ID=46138157866",
+        "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
+        "TARGET_KERNEL=illumos-c893fd03ad",
+        "POSTBUILD_RUNTIME_MARKER=RUN106: pkg update intentionally skipped to preserve the verified October 30 kernel",
+        "PKG_UPDATE_COMMAND_IN_MODIFIED_POSTBUILD=ABSENT",
+    ):
+        require(marker in pkg_decision_text,
+                "independent PKG_UPDATE decision proof is missing: " + marker)
     require(provenance_manifest.get("source_job_log_sha256") and
             provenance_manifest.get("source_job_log_archive_sha256"),
             "immutable source job-log hashes are missing from the current-run manifest")
@@ -102,7 +143,6 @@ def main() -> None:
                    "SOURCE_ARTIFACT_ID=15260823876",
                    "POSTBUILD_HOOK_INVOKED=PASS",
                    "POSTBUILD_HOOK_EXECUTED=PASS",
-                   "PKG_UPDATE=SKIPPED",
                    "POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec",
                    "POSTBUILD_MODIFIED_SHA256=f014902780cae2a5c00f3309ed728c802cc664257d7a025e28432bcc000e4c26"):
         require(marker in postbuild_text, "verified postBuild proof is missing: " + marker)
@@ -111,8 +151,12 @@ def main() -> None:
                    "SOURCE_COMMIT=b1996d04a057f4ec056c781c12f22fdcf217a827",
                    "SOURCE_ARTIFACT_ID=15260823876",
                    "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
-                   "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
-                   "PKG_UPDATE=SKIPPED"):
+                   "ISO_CHECKSUM_STDOUT=build/openindiana.iso.download: OK",
+                   "ISO_ACTUAL_SHA256=" + ISO_SHA,
+                   "ISO_ACTUAL_SHA256_BASIS=sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+                   "ISO_CHECKSUM_EXIT_CODE=0 (inferred from OK + strict-shell continuation; not separately printed)",
+                   "ISO_CHECKSUM_EXIT_CODE_BASIS=sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the immediately following mv and subsequent builder setup were logged, and the source native-build step concluded success",
+                   "ISO_CHECKSUM_STDERR_CAPTURE=NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG"):
         require(marker in iso_text, "verified ISO provenance is missing: " + marker)
 
     guest_tar = art / "guest-artifacts.tar.gz"
@@ -363,9 +407,10 @@ def main() -> None:
         shutil.copy2(art / "target-kernel-provenance-verified.txt",
                      package / "evidence/target-kernel-provenance-verified.txt")
         for provenance_name in (
-            "run128-provenance-manifest.json", "source-workflow-run.json",
-            "source-artifact-metadata.json", "source-jobs-metadata.json",
-            "source-artifact.zip", "source-job-logs.zip", "original-run128-job.log",
+            "run128-provenance-manifest.json", "pkg-update-decision.txt",
+            "source-workflow-run.json", "source-artifact-metadata.json",
+            "source-jobs-metadata.json", "source-artifact.zip",
+            "source-job-logs.zip", "original-run128-job.log",
             "run128-provenance-negative-controls.log",
             "guest-kernel-preflight-source.sh",
         ):
@@ -417,7 +462,7 @@ def main() -> None:
             "INIT_REASON_PATCH_0029_SHA256=265e25c861f17823113889e340a12321968a26e7d6023455c7aa28b473ce17aa",
             "INIT_REASON_CHECKER_SHA256=e109282fbbfdafc980eb41e697477562db3606d710709566d6d5afb1e83c0491",
             "POSTBUILD_HOOK_EXECUTED=PASS",
-            "PKG_UPDATE=SKIPPED",
+            "PKG_UPDATE_DECISION=SKIPPED",
             "BASELINE_RUN106_TRANSFER_INPUT=VERIFIED_AS_SOURCE_ANCESTRY",
             "SCANFIX_SOURCE_AND_REGRESSIONS=PASS",
             "PHYSICAL_SCAN_DISCOVERY=NOT_YET_VERIFIED",

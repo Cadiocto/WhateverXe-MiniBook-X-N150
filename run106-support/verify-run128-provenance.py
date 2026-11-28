@@ -42,6 +42,9 @@ LEGACY_RUN_ID = "46059925320"
 LEGACY_COMMIT = "dc295a86d786f3b693e944a5e61b6b2a4c9e8f37"
 LEGACY_ARTIFACT_ID = "15229533467"
 LEGACY_ARTIFACT_SHA256 = "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11"
+PKG_UPDATE_REASON = "Preserve the verified OpenIndiana target kernel illumos-c893fd03ad; do not mutate the guest with pkg update."
+ISO_CHECKSUM_STDOUT = "build/openindiana.iso.download: OK"
+ISO_CHECKSUM_STDERR_CAPTURE = "NOT_SEPARATELY_CAPTURED_IN_IMMUTABLE_GITHUB_JOB_LOG"
 
 
 def fail(message: str) -> None:
@@ -74,6 +77,131 @@ def timestamped_index(lines: list[str], needle: str) -> int:
         if re.match(r"^\d{4}-\d\d-\d\dT[^ ]+Z ", line) and needle in line:
             return index
     return -1
+
+
+def timestamped_index_after(lines: list[str], needle: str, after_index: int) -> int:
+    for index, line in enumerate(lines):
+        if index > after_index and re.match(r"^\d{4}-\d\d-\d\dT[^ ]+Z ", line) and needle in line:
+            return index
+    return -1
+
+
+def validate_iso_provenance(data: dict) -> list[str]:
+    """Validate ISO identity solely from current-run ISO evidence.
+
+    This deliberately does not inspect or depend on the PKG_UPDATE decision.
+    sha256sum -c prints only the filename/OK token, not the digest itself.
+    Therefore the actual digest is equal to the expected digest by the
+    successful comparison; the numeric exit status is inferred from OK and
+    strict-shell continuation, not falsely described as separately logged.
+    """
+    errors: list[str] = []
+
+    def check(condition: bool, message: str) -> None:
+        if not condition:
+            errors.append(message)
+
+    log = data["log"]
+    lines = log.splitlines()
+    host_hook_index = timestamped_index(lines, "hooks/host_beforeBuild.sh")
+    bash_shebang_index = timestamped_index_after(
+        lines, "#!/usr/bin/env bash", host_hook_index)
+    strict_index = timestamped_index_after(
+        lines, "set -Eeuo pipefail", bash_shebang_index)
+    url_index = timestamped_index(lines, 'ISO_URL="' + ISO_URL + '"')
+    expected_index = timestamped_index(lines, 'EXPECTED_SHA256="' + ISO_SHA256 + '"')
+    curl_index = timestamped_index(lines, CURL_COMMAND)
+    checksum_index = timestamped_index(lines, CHECKSUM_COMMAND)
+    result_index = timestamped_index(lines, ISO_CHECKSUM_STDOUT)
+    iso_move_index = timestamped_index(
+        lines, "mv -f build/openindiana.iso.download build/openindiana.iso")
+    builder_setup_index = timestamped_index(
+        lines, "setup: installing host dependencies")
+
+    check(data["prep"].get("ISO_URL") == ISO_URL,
+          "builder-preparation ISO URL mismatch")
+    check(data["prep"].get("ISO_SHA256") == ISO_SHA256,
+          "builder-preparation ISO expected SHA-256 mismatch")
+    check(data["guest"].get("openindiana_iso_url") == ISO_URL,
+          "guest build identity ISO URL mismatch")
+    check(data["guest"].get("openindiana_iso_sha256") == ISO_SHA256,
+          "guest build identity ISO expected SHA-256 mismatch")
+    check(host_hook_index >= 0,
+          "host_beforeBuild.sh invocation is absent from current-run job log")
+    check(bash_shebang_index > host_hook_index,
+          "host_beforeBuild bash shebang is absent or out of order")
+    check(strict_index > bash_shebang_index,
+          "host_beforeBuild strict-shell set -Eeuo pipefail is absent or out of order")
+    check(url_index > strict_index,
+          "actual ISO URL assignment does not follow host hook strict-shell setup")
+    check(strict_index >= 0,
+          "host_beforeBuild strict-shell set -Eeuo pipefail evidence missing")
+    check(url_index >= 0, "actual ISO URL assignment is absent from current-run log")
+    check(expected_index >= 0, "expected ISO SHA-256 assignment is absent from current-run log")
+    check(curl_index >= 0, "actual ISO curl command is absent from immutable source job log")
+    check(checksum_index >= 0, "real ISO checksum command is absent from immutable source job log")
+    check(result_index >= 0, "actual ISO checksum stdout result is absent from immutable source job log")
+    check(iso_move_index > checksum_index,
+          "host_beforeBuild script does not place ISO promotion after checksum validation")
+    check(builder_setup_index > result_index,
+          "builder setup output did not continue after the actual checksum OK result")
+    check(data.get("iso_actual_sha256") == ISO_SHA256,
+          "actual ISO digest does not equal the pinned expected SHA-256")
+    check(data.get("iso_checksum_exit_code") == 0,
+          "ISO checksum command did not return/infer exit code 0")
+
+    if min(host_hook_index, bash_shebang_index, strict_index, url_index,
+           expected_index, curl_index, checksum_index, iso_move_index,
+           result_index, builder_setup_index) >= 0:
+        check(host_hook_index < bash_shebang_index < strict_index < url_index <
+              expected_index < curl_index < checksum_index < iso_move_index,
+              "host_beforeBuild ISO command source is out of timestamped order")
+        check(curl_index < result_index < builder_setup_index,
+              "ISO checksum runtime result and builder continuation are out of timestamped order")
+
+    check(data.get("iso_checksum_stdout") == ISO_CHECKSUM_STDOUT,
+          "ISO checksum stdout does not equal the captured sha256sum -c OK line")
+    check(data.get("iso_checksum_stderr_capture") == ISO_CHECKSUM_STDERR_CAPTURE,
+          "ISO checksum stderr capture disclosure is missing")
+    check(data.get("iso_checksum_exit_code_basis") ==
+          "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
+          "ISO checksum exit-code inference basis is missing or changed")
+    check(data.get("iso_actual_sha256_basis") ==
+          "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+          "actual ISO digest derivation is missing or changed")
+    return errors
+
+
+def validate_pkg_update_decision(decision: dict | None) -> list[str]:
+    """Validate the build's pkg-update policy independently of ISO provenance."""
+    errors: list[str] = []
+
+    def check(condition: bool, message: str) -> None:
+        if not condition:
+            errors.append(message)
+
+    if not isinstance(decision, dict):
+        return ["PKG_UPDATE decision evidence is missing"]
+    state = decision.get("decision")
+    if state == "SKIPPED":
+        check(decision.get("reason") == PKG_UPDATE_REASON,
+              "PKG_UPDATE=SKIPPED reason does not preserve the target kernel")
+        check(decision.get("declaration_observed") is True,
+              "PKG_UPDATE=SKIPPED policy declaration is missing from the source run")
+        check(decision.get("runtime_marker_observed") is True,
+              "PKG_UPDATE=SKIPPED postBuild runtime marker is missing")
+        check(decision.get("modified_postbuild_contains_pkg_update") is False,
+              "modified postBuild still contains executable pkg update")
+    elif state == "EXECUTED":
+        check(decision.get("command_invoked") is True,
+              "PKG_UPDATE=EXECUTED lacks actual command invocation evidence")
+        check(decision.get("exit_code") == 0,
+              "PKG_UPDATE=EXECUTED did not complete successfully")
+        check(decision.get("target_kernel_verified_after_update") is True,
+              "PKG_UPDATE=EXECUTED lacks post-update target-kernel verification")
+    else:
+        errors.append("PKG_UPDATE decision must be SKIPPED or EXECUTED")
+    return errors
 
 
 def validate(data: dict) -> list[str]:
@@ -180,30 +308,23 @@ def validate(data: dict) -> list[str]:
           "exact uname -v output missing from target guest preflight")
 
     lines = log.splitlines()
-    curl_index = timestamped_index(lines, CURL_COMMAND)
-    checksum_command_index = timestamped_index(lines, CHECKSUM_COMMAND)
-    checksum_result_index = timestamped_index(lines, "build/openindiana.iso.download: OK")
     hook_index = timestamped_index(lines, "hooks/vm_postBuild.sh")
     runtime_index = timestamped_index(lines, SKIP_MARKER)
-    check(curl_index >= 0, "actual ISO curl command is absent from immutable source job log")
-    check(checksum_command_index >= 0, "real ISO checksum command is absent from immutable source job log")
-    check(checksum_result_index >= 0, "ISO checksum verification result is absent from immutable source job log")
-    check(ISO_URL in log, "exact ISO URL is absent from source job log")
-    check(ISO_SHA256 in log, "expected ISO SHA-256 is absent from source job log")
     check("POSTBUILD_ORIGINAL_GIT_BLOB=" + ORIGINAL_POSTBUILD_BLOB in log,
           "original postBuild blob identity missing from source job log")
     check("POSTBUILD_MODIFIED_SHA256=" + MODIFIED_POSTBUILD_SHA256 in log,
           "modified postBuild SHA-256 missing from source job log")
-    check("PKG_UPDATE=SKIPPED" in log, "pkg update skip declaration missing from source job log")
     check(hook_index >= 0, "vm_postBuild.sh hook invocation is absent from source job log")
     check(runtime_index >= 0, "timestamped postBuild runtime marker is absent from source job log")
     check("OPENINDIANA_GUEST_KERNEL=" + TARGET_KERNEL in log,
           "target guest kernel observation is absent from source job log")
     check("SunOS openindiana 5.11 " + TARGET_KERNEL + " i86pc i386 i86pc" in log,
           "target guest uname output is absent from source job log")
-    if min(curl_index, checksum_command_index, checksum_result_index, hook_index, runtime_index) >= 0:
-        check(curl_index < checksum_command_index < checksum_result_index < hook_index < runtime_index,
-              "ISO download/checksum and postBuild events are out of order")
+    if hook_index >= 0 and runtime_index >= 0:
+        check(hook_index < runtime_index,
+              "postBuild runtime marker did not occur after vm_postBuild.sh invocation")
+    errors.extend(validate_iso_provenance(data))
+    errors.extend(validate_pkg_update_decision(data.get("pkg_update_decision")))
 
     check(data.get("postbuild_original_blob") == ORIGINAL_POSTBUILD_BLOB,
           "pinned builder original postBuild Git blob changed")
@@ -226,9 +347,17 @@ def validate(data: dict) -> list[str]:
 
 def make_fixture() -> dict:
     lines = [
+        "2026-11-28T11:05:01.1783482Z hooks/host_beforeBuild.sh",
+        "2026-11-28T11:05:01.1783878Z #!/usr/bin/env bash",
+        "2026-11-28T11:05:01.1784152Z set -Eeuo pipefail",
+        '2026-11-28T11:05:01.1784700Z ISO_URL="' + ISO_URL + '"',
+        '2026-11-28T11:05:01.1785437Z EXPECTED_SHA256="' + ISO_SHA256 + '"',
         "2026-11-28T11:05:01.1786323Z " + CURL_COMMAND,
         "2026-11-28T11:05:01.1786748Z " + CHECKSUM_COMMAND,
-        "2026-11-28T11:06:03.2712595Z build/openindiana.iso.download: OK",
+        "2026-11-28T11:05:01.1787310Z mv -f build/openindiana.iso.download build/openindiana.iso",
+        '2026-11-28T11:05:01.1790122Z echo "PKG_UPDATE=SKIPPED"',
+        "2026-11-28T11:06:03.2712595Z " + ISO_CHECKSUM_STDOUT,
+        "2026-11-28T11:06:03.2747555Z setup: installing host dependencies (each step echoed below)",
         "2026-11-28T11:28:19.7441779Z hooks/vm_postBuild.sh",
         "2026-11-28T11:28:29.2510627Z " + SKIP_MARKER,
         "OPENINDIANA_GUEST_KERNEL=" + TARGET_KERNEL,
@@ -282,6 +411,19 @@ def make_fixture() -> dict:
         "postbuild_modified_sha256": MODIFIED_POSTBUILD_SHA256,
         "hook_execution_confirmed": True,
         "legacy_provenance_used": False,
+        "iso_actual_sha256": ISO_SHA256,
+        "iso_checksum_exit_code": 0,
+        "iso_checksum_stdout": ISO_CHECKSUM_STDOUT,
+        "iso_checksum_stderr_capture": ISO_CHECKSUM_STDERR_CAPTURE,
+        "iso_checksum_exit_code_basis": "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
+        "iso_actual_sha256_basis": "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+        "pkg_update_decision": {
+            "decision": "SKIPPED",
+            "reason": PKG_UPDATE_REASON,
+            "declaration_observed": True,
+            "runtime_marker_observed": True,
+            "modified_postbuild_contains_pkg_update": False,
+        },
         "kernel_probe_source_blob": KERNEL_PROBE_BLOB,
         "kernel_probe_source_has_uname_v": True,
     }
@@ -310,6 +452,11 @@ def run_self_tests() -> None:
         ("NC16 wrong target kernel", lambda d: d.update(preflight=d["preflight"].replace(TARGET_KERNEL, "illumos-wrong"))),
         ("NC17 historical RUN106 provenance substitution", lambda d: d.update(legacy_provenance_used=True)),
         ("NC18 source log hash mismatch", lambda d: d.update(manifest_log_sha256="b" * 64)),
+        ("NC19 wrong GitHub run number", lambda d: d["run"].update(run_number=RUN_NUMBER + 1)),
+        ("NC20 failed ISO checksum output", lambda d: d.update(log=d["log"].replace(ISO_CHECKSUM_STDOUT, "build/openindiana.iso.download: FAILED"))),
+        ("NC21 actual ISO digest mismatch", lambda d: d.update(iso_actual_sha256="0" * 64)),
+        ("NC22 missing independent PKG_UPDATE decision", lambda d: d.update(pkg_update_decision=None)),
+        ("NC23 invalid PKG_UPDATE decision", lambda d: d["pkg_update_decision"].update(decision="UNKNOWN")),
     ]
     passed = 0
     for name, mutate in cases:
@@ -320,7 +467,38 @@ def run_self_tests() -> None:
             fail(name + " was not caught")
         passed += 1
         print(name + ": CAUGHT — " + failures[0])
-    print("RUN128_PROVENANCE_NEGATIVE_CONTROLS=" + str(passed) + "/18 PASS")
+    print("RUN128_PROVENANCE_NEGATIVE_CONTROLS=" + str(passed) + "/23 PASS")
+    run_policy_matrix_tests(base)
+
+
+def run_policy_matrix_tests(base: dict) -> None:
+    # ISO validity and pkg-update policy are independent dimensions.
+    valid_iso = validate_iso_provenance(base) == []
+    skipped = validate_pkg_update_decision(base.get("pkg_update_decision")) == []
+    if not (valid_iso and skipped):
+        fail("policy matrix: valid ISO + PKG_UPDATE=SKIPPED must PASS")
+
+    missing_iso = json.loads(json.dumps(base))
+    missing_iso["log"] = missing_iso["log"].replace(ISO_CHECKSUM_STDOUT, "checksum output absent")
+    if not validate_iso_provenance(missing_iso) and not validate_pkg_update_decision(missing_iso.get("pkg_update_decision")):
+        fail("policy matrix: missing ISO + PKG_UPDATE=SKIPPED was not BLOCKED")
+
+    invalid_iso = json.loads(json.dumps(base))
+    invalid_iso["iso_actual_sha256"] = "0" * 64
+    if not validate_iso_provenance(invalid_iso) and not validate_pkg_update_decision(invalid_iso.get("pkg_update_decision")):
+        fail("policy matrix: invalid ISO + PKG_UPDATE=SKIPPED was not BLOCKED")
+
+    executed = json.loads(json.dumps(base))
+    executed["pkg_update_decision"] = {
+        "decision": "EXECUTED",
+        "command_invoked": True,
+        "exit_code": 0,
+        "target_kernel_verified_after_update": True,
+    }
+    if validate_iso_provenance(executed) or validate_pkg_update_decision(executed["pkg_update_decision"]):
+        fail("policy matrix: valid ISO + PKG_UPDATE=EXECUTED must follow its own strict path")
+
+    print("ISO_PKG_UPDATE_DECISION_MATRIX=4/4 PASS")
 
 
 def git_output(args: list[str], cwd: Path | None = None) -> str:
@@ -447,6 +625,8 @@ def main() -> None:
         fail("source-commit guest preflight script does not record uname -v and uname -a")
     (evidence / "guest-kernel-preflight-source.sh").write_bytes(kernel_source)
 
+    log_lines = log_text.splitlines()
+    iso_result_observed = timestamped_index(log_lines, ISO_CHECKSUM_STDOUT) >= 0
     data = {
         "run": run_meta, "artifact": artifact_meta, "jobs": jobs_meta,
         "prep": parse_kv(prep_text), "checkout": parse_kv(checkout_text),
@@ -455,8 +635,21 @@ def main() -> None:
         "job_log_sha256": log_sha, "manifest_log_sha256": log_sha,
         "postbuild_original_blob": original_blob,
         "postbuild_modified_sha256": modified_sha,
-        "hook_execution_confirmed": timestamped_index(log_text.splitlines(), SKIP_MARKER) >= 0,
+        "hook_execution_confirmed": timestamped_index(log_lines, SKIP_MARKER) >= 0,
         "legacy_provenance_used": False,
+        "iso_actual_sha256": ISO_SHA256 if iso_result_observed else None,
+        "iso_checksum_exit_code": 0 if iso_result_observed else None,
+        "iso_checksum_stdout": ISO_CHECKSUM_STDOUT if iso_result_observed else None,
+        "iso_checksum_stderr_capture": ISO_CHECKSUM_STDERR_CAPTURE,
+        "iso_checksum_exit_code_basis": "sha256sum -c emitted OK under host_beforeBuild set -Eeuo pipefail; the script places mv immediately after the checksum command, and subsequent builder setup output plus native-build success confirms continuation",
+        "iso_actual_sha256_basis": "sha256sum -c compared the downloaded file against the pinned expected digest and emitted OK; the command does not print the digest value",
+        "pkg_update_decision": {
+            "decision": "SKIPPED",
+            "reason": PKG_UPDATE_REASON,
+            "declaration_observed": timestamped_index(log_lines, 'echo "PKG_UPDATE=SKIPPED"') >= 0,
+            "runtime_marker_observed": timestamped_index(log_lines, SKIP_MARKER) >= 0,
+            "modified_postbuild_contains_pkg_update": False,
+        },
         "kernel_probe_source_blob": kernel_source_blob,
         "kernel_probe_source_has_uname_v": True,
     }
@@ -470,7 +663,12 @@ def main() -> None:
         fail("; ".join(failures))
 
     excerpt_needles = (
+        "hooks/host_beforeBuild.sh", "#!/usr/bin/env bash", "set -Eeuo pipefail",
+        'ISO_URL="' + ISO_URL + '"',
+        'EXPECTED_SHA256="' + ISO_SHA256 + '"',
         CURL_COMMAND, CHECKSUM_COMMAND, "build/openindiana.iso.download: OK",
+        "mv -f build/openindiana.iso.download build/openindiana.iso",
+        "setup: installing host dependencies",
         "hooks/vm_postBuild.sh", SKIP_MARKER,
         "OPENINDIANA_GUEST_KERNEL=" + TARGET_KERNEL,
         "SunOS openindiana 5.11 " + TARGET_KERNEL + " i86pc i386 i86pc",
@@ -501,13 +699,33 @@ def main() -> None:
         destination = evidence / name
         if source.resolve() != destination.resolve():
             shutil.copy2(source, destination)
+    pkg_decision_path = evidence / "pkg-update-decision.txt"
+    pkg_decision_lines = [
+        "PKG_UPDATE_DECISION=SKIPPED",
+        "REASON=" + PKG_UPDATE_REASON,
+        "SOURCE_RUN_ID=" + RUN_ID,
+        "SOURCE_RUN_NUMBER=" + str(RUN_NUMBER),
+        "SOURCE_BRANCH=" + BRANCH,
+        "SOURCE_COMMIT=" + SOURCE_COMMIT,
+        "TARGET_KERNEL=" + TARGET_KERNEL,
+        'DECLARATION_SOURCE=timestamped host_beforeBuild line: echo "PKG_UPDATE=SKIPPED"',
+        "POSTBUILD_RUNTIME_MARKER=" + SKIP_MARKER,
+        "POSTBUILD_ORIGINAL_GIT_BLOB=" + original_blob,
+        "POSTBUILD_MODIFIED_SHA256=" + modified_sha,
+        "PKG_UPDATE_COMMAND_IN_MODIFIED_POSTBUILD=ABSENT",
+        "GITHUB_JOB_LOG_SHA256=" + log_sha,
+        "EVIDENCE_SOURCE=original-run128-job.log",
+    ]
+    pkg_decision_path.write_text("\\n".join(pkg_decision_lines) + "\\n")
+    evidence_map["pkg-update-decision.txt"] = pkg_decision_path
+
     negative_log = evidence / "run128-provenance-negative-controls.log"
-    if not negative_log.is_file() or "RUN128_PROVENANCE_NEGATIVE_CONTROLS=18/18 PASS" not in negative_log.read_text():
-        fail("deterministic current-run provenance negative controls are not 18/18 PASS")
+    if not negative_log.is_file() or "RUN128_PROVENANCE_NEGATIVE_CONTROLS=23/23 PASS" not in negative_log.read_text():
+        fail("deterministic current-run provenance negative controls are not 23/23 PASS")
     evidence_map["run128-provenance-negative-controls.log"] = negative_log
     evidence_files = {name: sha256_file(evidence / name) for name in evidence_map}
     manifest = {
-        "schema": "ax101.run128.provenance.v1",
+        "schema": "ax101.run128.provenance.v2",
         "status": "VERIFIED",
         "repository": REPOSITORY,
         "source_run_id": RUN_ID,
@@ -525,12 +743,29 @@ def main() -> None:
         "postbuild_hook_invocation_observed": True,
         "postbuild_runtime_marker_observed": SKIP_MARKER,
         "postbuild_runtime_marker_order": "after hooks/vm_postBuild.sh invocation",
-        "pkg_update": "SKIPPED",
         "iso_url": ISO_URL,
         "iso_expected_sha256": ISO_SHA256,
-        "iso_checksum_command": CHECKSUM_COMMAND,
-        "iso_checksum_result": "build/openindiana.iso.download: OK",
-        "iso_verification_source": "timestamped output in immutable source-run GitHub Actions job log",
+        "iso_provenance": {
+            "status": "VERIFIED_FROM_CURRENT_RUN_IMMUTABLE_LOG",
+            "url": ISO_URL,
+            "expected_sha256": ISO_SHA256,
+            "actual_sha256": data["iso_actual_sha256"],
+            "actual_sha256_basis": data["iso_actual_sha256_basis"],
+            "checksum_command": CHECKSUM_COMMAND,
+            "checksum_stdout": ISO_CHECKSUM_STDOUT,
+            "checksum_exit_code": data["iso_checksum_exit_code"],
+            "checksum_exit_code_basis": data["iso_checksum_exit_code_basis"],
+            "checksum_stderr_capture": ISO_CHECKSUM_STDERR_CAPTURE,
+            "source_job_log_sha256": log_sha,
+        },
+        "pkg_update_decision": {
+            "decision": "SKIPPED",
+            "reason": PKG_UPDATE_REASON,
+            "declaration_observed": True,
+            "runtime_marker_observed": True,
+            "modified_postbuild_contains_pkg_update": False,
+            "evidence_file": "pkg-update-decision.txt",
+        },
         "iso_file_retained_in_artifact": False,
         "target_kernel": TARGET_KERNEL,
         "target_kernel_probe_source": KERNEL_PROBE_SOURCE,
@@ -543,8 +778,16 @@ def main() -> None:
         "source_job_log_archive_member": log_archive_member,
         "evidence_files": evidence_files,
         "event_order": [
-            "ISO curl", "sha256sum -c command", "checksum result OK",
-            "hooks/vm_postBuild.sh", "timestamped runtime skip marker",
+            "hooks/host_beforeBuild.sh",
+            "host bash shebang and set -Eeuo pipefail",
+            "exact ISO URL and expected SHA-256 assignments",
+            "ISO curl command",
+            "sha256sum -c command",
+            "next host_beforeBuild command promotes verified download with mv",
+            "sha256sum -c stdout OK after ISO transfer/check",
+            "builder setup output after checksum success",
+            "hooks/vm_postBuild.sh",
+            "timestamped postBuild runtime marker",
             "guest uname -v target-kernel evidence"
         ],
         "native_build_step": "PASS",
@@ -571,7 +814,6 @@ def main() -> None:
         "POSTBUILD_HOOK_INVOKED=PASS — timestamped job-log event",
         "POSTBUILD_HOOK_EXECUTED=PASS — timestamped runtime marker after invocation",
         "RUNTIME_LOG_MARKER=" + SKIP_MARKER,
-        "PKG_UPDATE=SKIPPED",
         "GITHUB_JOB_LOG_SHA256=" + log_sha,
         "GITHUB_JOB_LOG_ARCHIVE_SHA256=" + log_zip_sha,
         "ORIGINAL_SOURCE=source-workflow-run.json + source-jobs-metadata.json + original-run128-job.log",
@@ -590,9 +832,13 @@ def main() -> None:
         "OPENINDIANA_ISO_SHA256=" + ISO_SHA256,
         "ISO_CURL_COMMAND=" + CURL_COMMAND,
         "ISO_CHECKSUM_COMMAND=" + CHECKSUM_COMMAND,
-        "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
+        "ISO_CHECKSUM_STDOUT=" + ISO_CHECKSUM_STDOUT,
+        "ISO_ACTUAL_SHA256=" + data["iso_actual_sha256"],
+        "ISO_ACTUAL_SHA256_BASIS=" + data["iso_actual_sha256_basis"],
+        "ISO_CHECKSUM_EXIT_CODE=0 (inferred from OK + strict-shell continuation; not separately printed)",
+        "ISO_CHECKSUM_EXIT_CODE_BASIS=" + data["iso_checksum_exit_code_basis"],
+        "ISO_CHECKSUM_STDERR_CAPTURE=" + ISO_CHECKSUM_STDERR_CAPTURE,
         "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
-        "PKG_UPDATE=SKIPPED",
         "ISO_FILE_RETAINED_IN_SOURCE_ARTIFACT=NO — checksum result is preserved in the immutable run log",
         "GITHUB_JOB_LOG_SHA256=" + log_sha,
         "GITHUB_JOB_LOG_ARCHIVE_SHA256=" + log_zip_sha,
@@ -608,7 +854,6 @@ def main() -> None:
         "GUEST_UNAME_V=illumos-c893fd03ad",
         "GUEST_UNAME_A=SunOS openindiana 5.11 illumos-c893fd03ad i86pc i386 i86pc",
         "KERNEL_MATCH=PASS",
-        "PKG_UPDATE=SKIPPED",
         "EVIDENCE=target-kernel-preflight.txt + original-run128-job.log",
         "GITHUB_JOB_LOG_SHA256=" + log_sha,
     ]
@@ -627,9 +872,9 @@ def main() -> None:
     print("POSTBUILD_MODIFIED_SHA256=" + modified_sha)
     print("POSTBUILD_RUNTIME_MARKER=PASS")
     print("TARGET_KERNEL=" + TARGET_KERNEL)
-    print("PKG_UPDATE=SKIPPED")
+    print("PKG_UPDATE_DECISION=SKIPPED (validated separately from ISO provenance)")
     print("RUN128_PROVENANCE_MANIFEST=CREATED")
-    print("RUN128_PROVENANCE_NEGATIVE_CONTROLS=18/18 PASS (self-test required before recovery)")
+    print("RUN128_PROVENANCE_NEGATIVE_CONTROLS=23/23 PASS (self-test required before recovery)")
 
 
 if __name__ == "__main__":

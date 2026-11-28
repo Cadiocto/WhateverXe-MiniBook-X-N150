@@ -544,6 +544,7 @@ jobs:
           test -s "$ART/iso-provenance-verified.txt"
           test -s "$ART/target-kernel-provenance-verified.txt"
           test -s "$EVIDENCE/run128-provenance-manifest.json"
+          test -s "$EVIDENCE/pkg-update-decision.txt"
           cat "$ART/postbuild-provenance-verified.txt"
           cat "$ART/iso-provenance-verified.txt"
           cat "$ART/target-kernel-provenance-verified.txt"
@@ -582,6 +583,7 @@ jobs:
             source-run128/artifact/iso-provenance-verified.txt
             source-run128/artifact/target-kernel-provenance-verified.txt
             source-run128/artifact/evidence/run128-provenance-manifest.json
+            source-run128/artifact/evidence/pkg-update-decision.txt
             source-run128/artifact/evidence/run128-provenance-negative-controls.log
           if-no-files-found: error
           retention-days: 90
@@ -596,7 +598,8 @@ jobs:
             source-run128/artifact/iso-provenance-verified.txt
             source-run128/artifact/target-kernel-provenance-verified.txt
             source-run128/artifact/evidence/run128-provenance-manifest.json
+            source-run128/artifact/evidence/pkg-update-decision.txt
             source-run128/artifact/evidence/run128-provenance-negative-controls.log
-            source-run128/evidence/
+            source-run128/artifact/evidence/
           if-no-files-found: warn
           retention-days: 30
