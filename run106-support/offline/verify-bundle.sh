@@ -22,4 +22,4 @@ for required in payload/iwx payload/iwx-so-a0-hr-b0-77 LICENSE.iwlwifi_firmware 
     [ -f "$required" ] || { echo "ERROR: required file absent: $required"; fail=1; }
 done
 [ "$fail" -eq 0 ] || exit 1
-echo "AX101_RUN106_BUNDLE_VERIFY=PASS"
+echo "AX101_RUN128_BUNDLE_VERIFY=PASS"

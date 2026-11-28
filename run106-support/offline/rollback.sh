@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: run as root"; exit 1; }
-STATE="/var/adm/ax101-run106.state"
-[ -f "$STATE" ] || { echo "ERROR: no RUN106 state file at $STATE"; exit 1; }
+STATE="/var/adm/ax101-run128.state"
+[ -f "$STATE" ] || { echo "ERROR: no RUN128 state file at $STATE"; exit 1; }
 . "$STATE"
 case "$BACKUP_DIR" in
-    /var/adm/ax101-run106-backup-*) ;;
+    /var/adm/ax101-run128-backup-*) ;;
     *) echo "ERROR: unsafe backup path in state file"; exit 1 ;;
 esac
 MODULE_DST="/kernel/drv/amd64/iwx"

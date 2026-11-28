@@ -6,13 +6,13 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 MODULE_DST="/kernel/drv/amd64/iwx"
 FW_DIR="/kernel/firmware/iwx"
 FW_DST="$FW_DIR/iwx-so-a0-hr-b0-77"
-STATE="/var/adm/ax101-run106.state"
+STATE="/var/adm/ax101-run128.state"
 [ ! -e "$STATE" ] || {
     echo "ERROR: state file already exists; inspect it or run rollback.sh"
     exit 1
 }
 STAMP=$(date +%Y%m%d-%H%M%S)
-BACKUP="/var/adm/ax101-run106-backup-$STAMP"
+BACKUP="/var/adm/ax101-run128-backup-$STAMP"
 mkdir -p "$BACKUP" "$(dirname "$MODULE_DST")" "$FW_DIR"
 MODULE_HAD_OLD=NO
 FIRMWARE_HAD_OLD=NO

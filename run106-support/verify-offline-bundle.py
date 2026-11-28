@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 import stat
+import subprocess
 import zipfile
 
 EXPECTED_FIRMWARE = "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
@@ -310,6 +311,40 @@ def main() -> None:
             event_positions.append(positions[0])
         need(event_positions == sorted(event_positions),
              "timestamped ISO and postBuild source-log events are out of order")
+        install_script = z.read("install-manual.sh").decode("utf-8", errors="strict")
+        register_script = z.read("register-driver.sh").decode("utf-8", errors="strict")
+        rollback_script = z.read("rollback.sh").decode("utf-8", errors="strict")
+        bundle_verify_script = z.read("verify-bundle.sh").decode("utf-8", errors="strict")
+        operational_shell = {
+            "install-manual.sh": install_script,
+            "register-driver.sh": register_script,
+            "rollback.sh": rollback_script,
+            "verify-bundle.sh": bundle_verify_script,
+        }
+        for filename, script_text in operational_shell.items():
+            need("/var/adm/ax101-run106.state" not in script_text and
+                 "/var/adm/ax101-run106-backup-" not in script_text,
+                 filename + " still uses the conflicting historical RUN106 install state")
+            syntax = subprocess.run(
+                ["sh", "-n"], input=script_text, text=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+            need(syntax.returncode == 0,
+                 filename + " shell syntax failed: " + syntax.stderr.strip())
+        need('/var/adm/ax101-run128.state' in install_script and
+             '/var/adm/ax101-run128-backup-' in install_script,
+             "RUN128 installer does not create a RUN128-specific state and backup")
+        need('/var/adm/ax101-run128.state' in register_script and
+             'REGISTERED=NO' in register_script and
+             'REGISTERED=YES' in register_script,
+             "RUN128 registration script is not bound to the RUN128 install state")
+        need('rem_drv iwx' in register_script,
+             "RUN128 registration script lacks partial-registration rollback")
+        need('/var/adm/ax101-run128.state' in rollback_script and
+             '/var/adm/ax101-run128-backup-' in rollback_script,
+             "RUN128 rollback does not use the RUN128 state and backup namespace")
+        need('AX101_RUN128_BUNDLE_VERIFY=PASS' in bundle_verify_script and
+             'AX101_RUN106_BUNDLE_VERIFY=PASS' not in bundle_verify_script,
+             "offline bundle verifier does not identify the RUN128 package")
         module = z.read("payload/iwx")
         firmware = z.read("payload/iwx-so-a0-hr-b0-77")
         provenance = z.read("build-provenance.txt").decode()
