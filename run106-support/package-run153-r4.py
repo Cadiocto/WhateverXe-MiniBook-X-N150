@@ -210,6 +210,12 @@ def main() -> None:
             "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=2/2 PASS", "DTRACE_CONTRACT=PASS"),
             "run153-r4-rx-qid-regression.log": ("256/256", "RUN153_RX_QID_NEGATIVE_CONTROLS=12/12 PASS", "RUN153_RX_QID_TESTS=PASS"),
             "run153-r4-dtrace-compile.log": (),
+            "run153-r4-canonical-integration.log": (
+                "CANONICAL_PATCH_REPLAY=PASS",
+                "CANONICAL_PATCH_INCLUDES_0030=PASS",
+                "CANONICAL_PATCH_INCLUDES_0031=PASS",
+                "CANONICAL_PATCH_NEGATIVE_CONTROLS=2/2 PASS",
+                "RUN153_R4_CANONICAL_INTEGRATION=PASS"),
             "run153-r4-offline-gates.log": ("OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS", "RUN153_OFFLINE_GATE_TESTS=PASS"),
         }
         for name, markers in r4_logs.items():
@@ -302,7 +308,8 @@ def main() -> None:
             "run153-r4-source-identity.txt", "run153-r4-patch-replay.log",
             "run153-r4-patch-separation.log", "run153-r4-dtrace-contract.log",
             "run153-r4-rx-qid-regression.log", "run153-r4-dtrace-compile.log",
-            "run153-r4-offline-gates.log", "run153-r4-generator-initial.log", "run153-r4-generator-update-1.log",
+            "run153-r4-canonical-integration.log", "run153-r4-offline-gates.log",
+            "run153-r4-test-canonical-integration.py", "run153-r4-generator-initial.log", "run153-r4-generator-update-1.log",
             "run153-r4-generator-replay-1.log", "run153-r4-generator-update-2.log",
             "run153-r4-generator-replay-2.log", "run153-r4-original-command-log.tsv",
             "run153-r3-original-command-log.tsv", "run153-r3-command-log-reconciliation.md",
