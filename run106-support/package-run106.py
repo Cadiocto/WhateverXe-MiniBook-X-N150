@@ -274,9 +274,29 @@ def main() -> None:
         physical_dtrace = repo / "wifi-ax101/tests/run128-physical-ax101-scan.d"
         require(physical_dtrace.is_file() and sha256(physical_dtrace) == "f7ad0098ff6508c682dae64101eed6f9f12da287147472855f894dea61ec7522",
                 "RUN128 physical DTrace program is missing or has the wrong SHA-256")
+        physical_test_bytes = physical_test.read_bytes()
+        physical_dtrace_bytes = physical_dtrace.read_bytes()
+        physical_test_blob = hashlib.sha1(
+            b"blob " + str(len(physical_test_bytes)).encode("ascii") +
+            bytes([0]) + physical_test_bytes).hexdigest()
+        physical_dtrace_blob = hashlib.sha1(
+            b"blob " + str(len(physical_dtrace_bytes)).encode("ascii") +
+            bytes([0]) + physical_dtrace_bytes).hexdigest()
+        require(physical_test_blob == "207014beb6b3babecccc2c1546780465e9b28546",
+                "RUN128 physical validation shell script Git blob identity mismatch")
+        require(physical_dtrace_blob == "e51c4ed5417edfc8ec95ccbbd1b318caf7ae83f0",
+                "RUN128 physical DTrace program Git blob identity mismatch")
+        physical_test_sha256 = sha256(physical_test)
+        physical_dtrace_sha256 = sha256(physical_dtrace)
         shutil.copy2(physical_test, package / "physical-ax101-validation.sh")
         (package / "physical-ax101-validation.sh").chmod(0o755)
         shutil.copy2(physical_dtrace, package / "physical-ax101-scan.d")
+        physical_source_dir = package / "source/wifi-ax101/tests"
+        physical_source_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(physical_test,
+                     physical_source_dir / "run128-physical-ax101-validation.sh")
+        shutil.copy2(physical_dtrace,
+                     physical_source_dir / "run128-physical-ax101-scan.d")
         source_parts_dir = repo / "wifi-ax101/scanfix-archive-parts"
         source_parts = sorted(source_parts_dir.glob("*.b64"))
         require([p.name for p in source_parts] == [f"{i:02d}.b64" for i in range(8)],
@@ -389,6 +409,10 @@ def main() -> None:
             "CURRENT_SOURCE_ARTIFACT_SHA256=" + provenance_manifest["source_artifact_sha256"],
             "CURRENT_SOURCE_JOB_LOG_SHA256=" + provenance_manifest["source_job_log_sha256"],
             "CURRENT_SOURCE_JOB_LOG_ARCHIVE_SHA256=" + provenance_manifest["source_job_log_archive_sha256"],
+            "PHYSICAL_VALIDATION_SCRIPT_GIT_BLOB=" + physical_test_blob,
+            "PHYSICAL_VALIDATION_SCRIPT_SHA256=" + physical_test_sha256,
+            "PHYSICAL_SCAN_DTRACE_GIT_BLOB=" + physical_dtrace_blob,
+            "PHYSICAL_SCAN_DTRACE_SHA256=" + physical_dtrace_sha256,
             "SCANFIX_PATCH_SHA256=9d469589bc5397efa89199a5c2fa86654a62956ab6ff4e0c33807e52b8e91f80",
             "INIT_REASON_PATCH_0029_SHA256=265e25c861f17823113889e340a12321968a26e7d6023455c7aa28b473ce17aa",
             "INIT_REASON_CHECKER_SHA256=e109282fbbfdafc980eb41e697477562db3606d710709566d6d5afb1e83c0491",
@@ -470,6 +494,16 @@ def main() -> None:
             "hardware": {"vendor_device": "8086:54F0", "subsystem": "8086:0244"},
             "firmware": {"api": 77, "filename": "iwx-so-a0-hr-b0-77", "sha256": FIRMWARE_SHA},
             "module": {"sha256": sha256(module), "elf_class": "ELF64", "machine": "EM_X86_64"},
+            "physical_validation": {
+                "source_path": "source/wifi-ax101/tests/run128-physical-ax101-validation.sh",
+                "git_blob": physical_test_blob,
+                "sha256": physical_test_sha256,
+            },
+            "physical_scan_dtrace": {
+                "source_path": "source/wifi-ax101/tests/run128-physical-ax101-scan.d",
+                "git_blob": physical_dtrace_blob,
+                "sha256": physical_dtrace_sha256,
+            },
             "patch_stack": [
                 "RUN80 base patches 0001-0024 plus R5 integration 0027",
                 "0028 scan discovery fix sha256=9d469589bc5397efa89199a5c2fa86654a62956ab6ff4e0c33807e52b8e91f80",
