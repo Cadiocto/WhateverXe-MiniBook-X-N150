@@ -259,8 +259,8 @@ cp "$R4/patches/if_iwx.illumos.patch" "$IWX/patches/if_iwx.illumos.patch"
 cp "$R4/patches/0030-run153-rx-qid-namespace.patch" "$IWX/patches/"
 cp "$R4/patches/0031-run153-fw-alive-rx-diagnostics.patch" "$IWX/patches/"
 
-# First exact generation, then --update strips only 0031/0030 and refreshes
-# the canonical base. A second update must be stable, and final replay exact.
+# The R4 canonical patch already contains 0030/0031; generation applies it
+# once. Two --update cycles must preserve the complete canonical stack exactly.
 (cd "$IWX" && ./gen-illumos-src.sh) 2>&1 | tee "$ART/run153-r4-generator-initial.log"
 R4_GENERATED_SHA=$(digest -a sha256 "$IWX/build/if_iwx_illumos.c" | awk '{print $NF}')
 test "$R4_GENERATED_SHA" = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
@@ -294,7 +294,6 @@ python3 "$R4/tests/test-run153-offline-gates.py" \
   2>&1 | tee "$ART/run153-r4-offline-gates.log"
 cp "$R4/tests/test-run153-offline-gates.py" "$ART/run153-r4-test-offline-gates.py"
 
-cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
 cp "$IWX/build/if_iwx_illumos.c" "$ART/run153-r4-if_iwx_illumos.c"
 cp "$IWX/patches/if_iwx.illumos.patch" "$ART/run153-r4-if_iwx.illumos.patch"
 cp "$IWX/patches/0030-run153-rx-qid-namespace.patch" "$ART/run153-r4-0030.patch"
