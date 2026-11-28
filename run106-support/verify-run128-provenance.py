@@ -233,6 +233,11 @@ def make_fixture() -> dict:
         "2026-11-28T11:28:29.2510627Z " + SKIP_MARKER,
         "OPENINDIANA_GUEST_KERNEL=" + TARGET_KERNEL,
         "SunOS openindiana 5.11 " + TARGET_KERNEL + " i86pc i386 i86pc",
+        "ISO_URL=" + ISO_URL,
+        "EXPECTED_SHA256=" + ISO_SHA256,
+        "POSTBUILD_ORIGINAL_GIT_BLOB=" + ORIGINAL_POSTBUILD_BLOB,
+        "POSTBUILD_MODIFIED_SHA256=" + MODIFIED_POSTBUILD_SHA256,
+        "PKG_UPDATE=SKIPPED",
     ]
     job = {
         "id": int(JOB_ID), "name": "build-iwx", "status": "completed", "conclusion": "failure",
