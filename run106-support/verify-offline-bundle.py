@@ -27,6 +27,7 @@ def main() -> None:
         bad = z.testzip()
         need(bad is None, "ZIP CRC failure: " + str(bad))
         entries = {x.filename: x for x in z.infolist()}
+        provenance = z.read("build-provenance.txt").decode("utf-8", errors="strict")
         required = (
             "payload/iwx",
             "payload/iwx-so-a0-hr-b0-77",
