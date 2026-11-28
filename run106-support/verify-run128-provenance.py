@@ -592,6 +592,7 @@ def main() -> None:
         "ISO_CHECKSUM_COMMAND=" + CHECKSUM_COMMAND,
         "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
         "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
+        "PKG_UPDATE=SKIPPED",
         "ISO_FILE_RETAINED_IN_SOURCE_ARTIFACT=NO — checksum result is preserved in the immutable run log",
         "GITHUB_JOB_LOG_SHA256=" + log_sha,
         "GITHUB_JOB_LOG_ARCHIVE_SHA256=" + log_zip_sha,

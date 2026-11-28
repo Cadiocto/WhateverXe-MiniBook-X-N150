@@ -257,7 +257,8 @@ def main() -> None:
                        "RUN_ID=46138157866", "OPENINDIANA_ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
                        "OPENINDIANA_ISO_SHA256=c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a",
                        "ISO_CHECKSUM_COMMAND_RESULT=build/openindiana.iso.download: OK",
-                       "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG"):
+                       "OPENINDIANA_ISO_VERIFICATION=PASS_FROM_TIMESTAMPED_SOURCE_JOB_LOG",
+                       "PKG_UPDATE=SKIPPED"):
             need(marker in iso_proof, "current-run ISO proof marker missing: " + marker)
         for marker in ("TARGET_KERNEL_PROVENANCE=VERIFIED", "RUN_ID=46138157866",
                        "TARGET_KERNEL=illumos-c893fd03ad", "KERNEL_MATCH=PASS",
