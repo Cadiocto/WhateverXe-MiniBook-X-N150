@@ -39,6 +39,9 @@ def rejected(module, source):
 
 def main():
     module = load_verifier()
+    probe_map = getattr(module, "DTRACE_PROBE_FUNCTIONS", None)
+    if not isinstance(probe_map, dict) or len(probe_map) != 15:
+        raise SystemExit("verifier must export exactly 15 DTRACE_PROBE_FUNCTIONS")
     source = valid_fixture(module)
     parsed = module.validate_dtrace_probe_consumers(source, module.DTRACE_PROBE_FUNCTIONS)
     if len(parsed) != 15:

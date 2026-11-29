@@ -18,6 +18,7 @@
 | RUN196 | 46217363218 | 95d2eff5c1a2028976cc2eb8d6d968d3da32cacb | 1 | FAILURE | SCANFIX_HOST_REGRESSION / incomplete R4 RX QID adaptation | INC-196 | FIX-004 | RUN197 |
 | RUN197 | 46223219701 | f81cf31b20fd0f9abc11a8b1961df3d870983d56 | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / Git blob SHA1 compared as SHA256 | INC-197 | FIX-005 | RUN198 |
 | RUN198 | 46227107204 | fc44790af875d0afb25442b039c0e06b7cd116db | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / DTrace probe prefix substring false positive | INC-198 | FIX-006 | RUN199 |
+| RUN199 | 46233644056 | 81b5c4116e4b949e57a4199ee97ef795f0e59903 | 1 | FAILURE | HOST_REGRESSION / DTrace probe map not exported at module scope | INC-199 | FIX-007 | RUN200 |
 
 ## INC-192 — исходный DTrace отказ
 
@@ -381,3 +382,48 @@
 | .ko | UNVERIFIED | реальный ELF module iwx присутствует, но literal .ko filename не создан; modload/modunload PASS |
 | OFFLINE BUNDLE | FAIL | candidate ZIP создан, но independent verifier остановился на ложном substring mismatch; финальная verification не прошла |
 | PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | VM devfsadm attach failed; физический ноутбук не тестировался |
+
+
+## INC-199 — regression test не нашёл module-level DTrace probe map
+
+- Время UTC отказа: 2026-11-29T06:28:50Z; workflow завершён 2026-11-29T06:28:53Z.
+- RUN: 199; run_id=46233644056; run_attempt=1; head_sha=81b5c4116e4b949e57a4199ee97ef795f0e59903; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46233644056
+- Job build-iwx: ID=141254766263, conclusion=failure. Job package-recovery: ID=141254767356, conclusion=skipped.
+- Step outcomes: steps 1–4 success; step 5 “Test CI diagnostics and exact replay checker harness” failure; step 6 “Run the single exact October 30 OpenIndiana guest build” skipped; steps 7–8 evidence capture/upload success; post-checkout/Complete job success.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46233644056; ID=15299161836; size=2,281,568 bytes; GitHub digest sha256:4ab50c75b7fcdb5693e8b56ffe073dfdaa4ffa0b88ba7ad50c04512c4a9420df.
+- Artifact verification: artifact скачан через Actions artifact API; локальный SHA-256 совпал с GitHub digest; ZIP integrity PASS; внешний ZIP содержит 15 host-evidence files. Внутри RUN199 guest-artifacts.tar.gz отсутствует, что согласуется с тем, что VM step был skipped.
+- Последняя команда отказа: python3 run106-support/tests/test_verify_run153_r4_bundle.py 2>&1 | tee wifi-ax101-artifacts/r4-bundle-verifier-tests-host.log; exit 1 (pipefail). Точная диагностика в r4-bundle-verifier-tests-host.log и job log: AttributeError: module 'r4_bundle_verifier' has no attribute 'DTRACE_PROBE_FUNCTIONS' (test line 42; verifier module loaded successfully).
+- Подтверждённая первопричина: FIX-006 добавил точный parser и test, но ожидаемый mapping probe_functions остался локальной переменной внутри verify-run153-r4-bundle.py::main(). Новый regression test импортирует verifier как module и ожидает module-level DTRACE_PROBE_FUNCTIONS; экспорт не был создан. Это дефект wiring теста/верификатора, не DTrace compiler error и не native C failure.
+- Host checks, достигнутые до отказа: exact R5 transfer validation PASS; diagnostics/replay harness PASS; scanfix adapter suite и negative controls PASS; package identity tests R4_PACKAGE_GIT_BLOB_IDENTITY=PASS 2/2 и R4_PACKAGE_IDENTITY_NEGATIVE_CONTROLS=PASS 2/2; Python py_compile verifier/test PASS. Regression test execution FAIL на отсутствующем module attribute.
+- Не достигнуты в RUN199: OpenIndiana VM boot; target kernel preflight; DTrace compiler; native build preparation; native C compilation; linking; ELF inspection; module load/unload; offline package creation/verification. NATIVE_BUILD_OUTCOME=skipped; RUN153_R4_GUEST_EVIDENCE=MISSING.
+- Причина подтверждена traceback и source layout. Гипотезы отсутствуют. UNVERIFIED для RUN199: target DTrace/native build/package, поскольку VM не запускалась.
+- Сохранённые результаты предыдущего RUN198 остаются отдельными доказательствами: target kernel match PASS; target DTrace compile PASS; native C/link/ELF PASS; controlled modload/modunload PASS; host offline packager был заблокирован другим verifier false positive INC-198. Эти PASS не переносить на RUN199.
+- Следующий fix обязан экспортировать точную карту как module-level constant и использовать её же в main(), чтобы verifier и regression test проверяли один контракт.
+
+## FIX-007 — экспортировать единый DTrace probe map из verifier
+
+- Исправляемый инцидент: INC-199 (RUN199, run_id=46233644056).
+- Первопричина: карта 15 ожидаемых DTrace consumers была объявлена внутри main(), тогда как тест импортирует verifier как модуль.
+- Изменённые файлы:
+  - run106-support/verify-run153-r4-bundle.py: карта перенесена в module-level DTRACE_PROBE_FUNCTIONS; main() использует эту же константу при validate_dtrace_probe_consumers(). Парсер и exact-set validation не ослаблены.
+  - run106-support/tests/test_verify_run153_r4_bundle.py: добавлена явная проверка, что verifier экспортирует dict ровно из 15 ожидаемых probe declarations; затем выполняются prefix-collision positive test и 6 negative controls.
+  - этот append-only журнал.
+- Локальные regression checks после исправления: Python py_compile обоих файлов PASS; тест на реальном DTrace script из проверенного RUN198 candidate bundle PASS, 15/15 exact declarations; старый prefix count воспроизводит 2, exact parser возвращает по одной записи для короткого и длинного probe; negative controls PASS 6/6; итоговые markers R4_BUNDLE_DTRACE_EXACT_MATCH=PASS и R4_BUNDLE_VERIFIER_TESTS=PASS. Эквивалентный host shell command block прошёл bash -n.
+- Target DTrace: RUN199 не дошёл до VM, поэтому новый target compiler result NOT RUN. Предыдущий реальный OpenIndiana DTrace compile в RUN198 был PASS; RUN200 обязан повторить dtrace -e -Z на target до native C build.
+- Точный commit SHA FIX-006: 81b5c4116e4b949e57a4199ee97ef795f0e59903 (RUN199 head_sha).
+- Commit message FIX-007: fix(ax101): expose exact DTrace probe contract to tests.
+- Commit SHA FIX-007: будет записан по head_sha единственного RUN200, вызванного этим fix commit; не создаётся отдельный journal-only commit.
+- Project invariants: AX101 PCI 8086:54F0 / subsystem 8086:0244 / PCI 00:14.3 / revision 0x370 / RF 0x10c000 / MAC SO / RF HR1 / iwx_cfg_so_a0_hr_b0 неизменны; firmware iwx-so-a0-hr-b0-77 и API77 неизменны; target kernel illumos-c893fd03ad/amd64 неизменён; Solnix 1cee7021091f3df92b7816ece2902ff59b37f1be, illumos-gate 098e95820891f8a83fae679daece7fcf58b7b3a4 и builder 25a7144f849eec4c6c31303b41dfd2593ef59cfd остаются pinned; production branch не меняется; concurrency group ax101-run106-exact-october30-openindiana-global и cancel-in-progress=false не меняются; acceptance gates не ослаблены.
+- Следующий запуск: один RUN200 после проверки завершённого RUN199 и свободной очереди.
+
+## Матрица состояния после RUN199
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| KERNEL MATCH | NOT RUN | RUN199 step 6 skipped; no guest kernel preflight artifact |
+| NATIVE C BUILD | NOT RUN | RUN199 NATIVE_BUILD_OUTCOME=skipped; no VM |
+| LINK / ELF | NOT RUN | native build not reached in RUN199 |
+| .ko | UNVERIFIED | RUN198 содержит реальный ELF module iwx и modload/modunload PASS, но literal .ko filename/install semantics не закрыты |
+| OFFLINE BUNDLE | FAIL | RUN198 independent verifier blocked; RUN199 host regression failed before VM/package |
+| PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | physical laptop not tested; RUN198 VM devfsadm attach failed |

@@ -10,6 +10,25 @@ import zipfile
 FIRMWARE_SHA = "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
 BUNDLE = "AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4.zip"
 
+DTRACE_PROBE_FUNCTIONS = {
+        "iwx_rx_packet_header": "iwx_rx_pkt",
+        "iwx_rx_packet_missing": "iwx_rx_pkt",
+        "iwx_rx_packet_generation": "iwx_rx_pkt",
+        "iwx_rx_packet_rejected": "iwx_rx_pkt",
+        "iwx_rx_packet_bad_host_qid": "iwx_rx_pkt",
+        "iwx_rx_packet_reserved_qid_bits": "iwx_rx_pkt",
+        "iwx_notif_intr_rx_error": "iwx_notif_intr",
+        "iwx_rx_packet_unknown": "iwx_rx_pkt",
+        "iwx_firmware_context_info_result": "iwx_load_firmware",
+        "iwx_firmware_alive_wait_begin": "iwx_load_firmware",
+        "iwx_firmware_alive_wait_return": "iwx_load_firmware",
+        "iwx_firmware_alive_dispatch": "iwx_rx_pkt",
+        "iwx_firmware_alive_received": "iwx_rx_pkt",
+        "iwx_firmware_alive_sc_uc_wake": "iwx_rx_pkt",
+        "iwx_firmware_alive_sc_uc_wake_return": "iwx_rx_pkt",
+    }
+
+
 
 _DTRACE_PROBE_RE = re.compile(r"sdt:([^:\\s]+):([^:\\s]+):([^:\\s]+)")
 
@@ -128,23 +147,7 @@ def main() -> None:
         if hashlib.sha256(firmware).hexdigest() != FIRMWARE_SHA:
             fail("firmware payload SHA mismatch")
         dtrace = read("run153-firmware-alive.d").decode("utf-8")
-        probe_functions = {
-            "iwx_rx_packet_header": "iwx_rx_pkt",
-            "iwx_rx_packet_missing": "iwx_rx_pkt",
-            "iwx_rx_packet_generation": "iwx_rx_pkt",
-            "iwx_rx_packet_rejected": "iwx_rx_pkt",
-            "iwx_rx_packet_bad_host_qid": "iwx_rx_pkt",
-            "iwx_rx_packet_reserved_qid_bits": "iwx_rx_pkt",
-            "iwx_notif_intr_rx_error": "iwx_notif_intr",
-            "iwx_rx_packet_unknown": "iwx_rx_pkt",
-            "iwx_firmware_context_info_result": "iwx_load_firmware",
-            "iwx_firmware_alive_wait_begin": "iwx_load_firmware",
-            "iwx_firmware_alive_wait_return": "iwx_load_firmware",
-            "iwx_firmware_alive_dispatch": "iwx_rx_pkt",
-            "iwx_firmware_alive_received": "iwx_rx_pkt",
-            "iwx_firmware_alive_sc_uc_wake": "iwx_rx_pkt",
-            "iwx_firmware_alive_sc_uc_wake_return": "iwx_rx_pkt",
-        }
+        probe_functions = DTRACE_PROBE_FUNCTIONS
         try:
             validate_dtrace_probe_consumers(dtrace, probe_functions)
         except ValueError as exc:
