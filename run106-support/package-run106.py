@@ -129,10 +129,11 @@ def main() -> None:
                      "connect-wifi-tests.txt", "elf-symbol-reconciliation.txt",
                      "iwx.dynamic-acceptance.txt", "iwx.relocations.txt",
                      "iwx.elf-header.txt", "compiler-output.log",
-                     "run106-scan-contract-tests.log", "run106-scan-fix.patch",
-                     "run106-scan-fix.patch.sha256",
-                     "run106-generated-iwx-source.sha256",
-                     "run106-canonical-iwx-patch.sha256"):
+                     "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
+                     "iwx_scan_wait.h", "run106-canonical-if_iwx.illumos.patch",
+                     "run106-canonical-if_iwx.illumos.patch.sha256",
+                     "run106-generated-iwx-source.c",
+                     "run106-generated-iwx-source.sha256"):
             evidence(name)
 
         scan_test_log = read(evidence("run106-scan-contract-tests.log"))
@@ -140,11 +141,23 @@ def main() -> None:
                 "NEGATIVE_CONTROL_OLD_WAIT=CAUGHT" in scan_test_log and
                 "NEGATIVE_CONTROL_OLD_FLAG_ORDER=CAUGHT" in scan_test_log,
                 "RUN106 scan regression or negative controls did not pass")
-        scan_fix = evidence("run106-scan-fix.patch")
-        scan_fix_sha = sha256(scan_fix)
-        scan_fix_sidecar = read(evidence("run106-scan-fix.patch.sha256")).split()
-        require(len(scan_fix_sidecar) >= 1 and scan_fix_sidecar[0] == scan_fix_sha,
-                "RUN106 scan patch SHA-256 sidecar mismatch")
+        scan_helper = evidence("apply-run106-scan-fix.py")
+        scan_header = evidence("iwx_scan_wait.h")
+        canonical_patch = evidence("run106-canonical-if_iwx.illumos.patch")
+        canonical_sidecar = read(evidence("run106-canonical-if_iwx.illumos.patch.sha256")).split()
+        canonical_sha = sha256(canonical_patch)
+        require(len(canonical_sidecar) >= 1 and canonical_sidecar[0] == canonical_sha,
+                "RUN106 canonical IWX patch SHA-256 sidecar mismatch")
+        generated_source = evidence("run106-generated-iwx-source.c")
+        generated_sidecar = read(evidence("run106-generated-iwx-source.sha256")).split()
+        generated_sha = sha256(generated_source)
+        require(len(generated_sidecar) >= 1 and generated_sidecar[0] == generated_sha,
+                "RUN106 generated IWX source SHA-256 sidecar mismatch")
+        scan_helper_sha = sha256(scan_helper)
+        scan_header_sha = sha256(scan_header)
+        require(b"replace_once" in scan_helper.read_bytes() and
+                b"iwx_scan_wait_classify" in scan_header.read_bytes(),
+                "RUN106 exact-count transform or scan-wait classifier is missing")
 
         module = evidence("iwx")
         firmware = evidence("iwx-so-a0-hr-b0-77")
@@ -194,9 +207,10 @@ def main() -> None:
             "iwx-modunload-status.txt", "modinfo-after-modload.txt",
             "modinfo-after-modunload.txt", "run87-mbuf-regression.log",
             "run87-dma-regression.log", "connect-wifi-tests.txt",
-            "run106-scan-contract-tests.log", "run106-scan-fix.patch",
-            "run106-scan-fix.patch.sha256", "run106-generated-iwx-source.sha256",
-            "run106-canonical-iwx-patch.sha256",
+            "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
+            "iwx_scan_wait.h", "run106-canonical-if_iwx.illumos.patch",
+            "run106-canonical-if_iwx.illumos.patch.sha256",
+            "run106-generated-iwx-source.c", "run106-generated-iwx-source.sha256",
             "net80211-header-closure.txt", "STATUS.txt"
         ]
         for name in evidence_names:
@@ -236,10 +250,12 @@ def main() -> None:
             "FIRMWARE_FILENAME=iwx-so-a0-hr-b0-77",
             "FIRMWARE_SHA256=" + FIRMWARE_SHA,
             "MODULE_SHA256=" + sha256(module),
-            "RUN106_SCAN_FIX_PATCH_SHA256=" + scan_fix_sha,
+            "RUN106_SCAN_FIX_TRANSFORM_SHA256=" + scan_helper_sha,
+            "RUN106_SCAN_WAIT_HEADER_SHA256=" + scan_header_sha,
+            "RUN106_CANONICAL_IWX_PATCH_SHA256=" + canonical_sha,
             "RUN106_SCAN_CONTRACT_TESTS=PASS",
             "RUN106_SCAN_NEGATIVE_CONTROLS=PASS",
-            "GENERATED_IWX_SOURCE_SHA256=" + read(evidence("run106-generated-iwx-source.sha256")).strip(),
+            "GENERATED_IWX_SOURCE_SHA256=" + generated_sha,
             "MODULE_ELF_CLASS=ELF64",
             "MODULE_ELF_MACHINE=EM_X86_64",
             "MODULE_DYNAMIC_DEPENDENCY=misc/mac",
@@ -283,7 +299,10 @@ def main() -> None:
             "run_id": args.run_id,
             "textrel_present": textrel_present,
             "scan_fix": {
-                "patch_sha256": scan_fix_sha,
+                "source_transform_sha256": scan_helper_sha,
+                "scan_wait_header_sha256": scan_header_sha,
+                "canonical_iwx_patch_sha256": canonical_sha,
+                "generated_iwx_source_sha256": generated_sha,
                 "contract_tests": "PASS",
                 "negative_controls": ["old_waiter_caught", "old_flag_order_caught"]
             },
