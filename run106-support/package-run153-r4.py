@@ -121,7 +121,9 @@ def main() -> None:
                        "solnix_commit=" + SOLNIX,
                        "illumos_gate_commit=" + ILLUMOS,
                        "firmware_api=77",
-                       "firmware_filename=iwx-so-a0-hr-b0-77"):
+                       "firmware_filename=iwx-so-a0-hr-b0-77",
+                       "r4_dtrace_stability_overlay=PASS",
+                       "r4_dtrace_raw_arguments=PASS"):
             require(marker in build_identity, "guest BUILD-IDENTITY missing " + marker)
         require("exit_code=0" in build_status, "native diagnostics status did not exit 0")
         require(re.search(r"gmake_exit=0\b", compile_status) is not None, "native gmake did not pass")
@@ -135,7 +137,9 @@ def main() -> None:
             "RUN153_R4_PATCH_0030_SHA256=" + PATCH30_SHA,
             "RUN153_R4_PATCH_0031_SHA256=" + PATCH31_SHA,
             "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS",
-            "RUN153_R4_DTRACE_CONTRACT_NEGATIVE_CONTROLS=3/3 PASS",
+            "RUN153_R4_DTRACE_CONTRACT_NEGATIVE_CONTROLS=6/6 PASS",
+            "RUN153_R4_DTRACE_RAW_ARGUMENTS=PASS",
+            "RUN153_R4_DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS",
             "RUN153_R4_DTRACE_COMPILE=PASS",
             "RUN153_R4_OFFLINE_GATES=PASS",
             "RUN153_R4_CANONICAL_INTEGRATION=PASS",
@@ -210,7 +214,7 @@ def main() -> None:
         r4_logs = {
             "run153-r4-patch-replay.log": ("FULL_PATCH_REPLAY_EXACT=PASS",),
             "run153-r4-patch-separation.log": ("PATCH_0030_PRODUCTION_ONLY=PASS", "PATCH_0031_DIAGNOSTICS_ONLY=PASS", "PATCH_SEPARATION_NEGATIVE_CONTROLS=4/4 PASS"),
-            "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=3/3 PASS", "DTRACE_STABILITY_NEGATIVE_CONTROL=PASS", "DTRACE_CONTRACT=PASS"),
+            "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=6/6 PASS", "DTRACE_STABILITY_NEGATIVE_CONTROL=PASS", "DTRACE_RAW_ARGUMENTS=PASS", "DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS", "DTRACE_CONTRACT=PASS"),
             "run153-r4-rx-qid-regression.log": ("256/256", "RUN153_RX_QID_NEGATIVE_CONTROLS=12/12 PASS", "RUN153_RX_QID_TESTS=PASS"),
             "run153-r4-dtrace-compile.log": (),
             "run153-r4-canonical-integration.log": (
@@ -262,8 +266,9 @@ def main() -> None:
         apply_script = repo / "run106-support/apply-r4-dtrace-stability.py"
         require(dtrace_apply_match is not None and sha_file(apply_script) == dtrace_apply_match.group(1),
                 "DTrace stability apply-script SHA differs from overlay record")
-        require("sdt:::" not in read(source_root / "diagnostics/run153-firmware-alive.d"),
-                "wildcard DTrace consumer remains in packaged source overlay")
+        packaged_dtrace = read(source_root / "diagnostics/run153-firmware-alive.d")
+        require("sdt:::" not in packaged_dtrace and "args[" not in packaged_dtrace,
+                "wildcard or args[] DTrace consumer remains in packaged source overlay")
         require(ev("run153-r4-dtrace-stability-overlay.txt").read_text() == overlay_record,
                 "guest and package DTrace stability records differ")
         require(ev("run153-r4-firmware-alive.d").read_bytes() ==
@@ -272,6 +277,9 @@ def main() -> None:
         require(ev("run153-r4-test-dtrace-contract.py").read_bytes() ==
                 (source_root / "tests/test-run153-dtrace-contract.py").read_bytes(),
                 "guest DTrace contract test differs from packaged source overlay")
+        require(ev("run153-r4-test-raw-args.py").read_bytes() ==
+                (source_root / "tests/r4_dtrace_raw_args.py").read_bytes(),
+                "guest raw DTrace argument helper differs from packaged source overlay")
         require(ev("run153-r4-overlay-manifest.json").read_bytes() ==
                 (source_root / "manifest.json").read_bytes(),
                 "guest and package post-overlay manifest differ")
@@ -316,6 +324,7 @@ def main() -> None:
         add_copy(repo / "run106-support/package-run153-r4.py", package / "source/package-run153-r4.py", False)
         add_copy(repo / "run106-support/verify-run153-r4-bundle.py", package / "source/verify-run153-r4-bundle.py", False)
         add_copy(apply_script, package / "source/apply-r4-dtrace-stability.py", False)
+        add_copy(repo / "run106-support/r4_dtrace_raw_args.py", package / "source/r4_dtrace_raw_args.py", False)
         journal = repo / "run106-support/RUN153-R5-ENGINEERING-JOURNAL.md"
         require(journal.is_file(), "append-only engineering journal missing")
         add_copy(journal, package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md", False)
@@ -418,6 +427,8 @@ def main() -> None:
             "R4_DTRACE_STATIC_CONTRACT=PASS",
             "R4_DTRACE_STABILITY_OVERLAY=PASS",
             "R4_DTRACE_STABILITY_NEGATIVE_CONTROL=PASS",
+            "R4_DTRACE_RAW_ARGUMENTS=PASS",
+            "R4_DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS",
             "R4_DTRACE_NATIVE_COMPILER=PASS",
             "R4_DTRACE_STABILITY_APPLY_SCRIPT_SHA256=" + dtrace_apply_match.group(1),
             "ENGINEERING_JOURNAL=INCLUDED",
@@ -478,7 +489,8 @@ def main() -> None:
                 "status": "PASS",
                 "record": "source/RUN153-R4-SOURCE-OVERLAY/ci-dtrace-stability-overlay.txt",
                 "apply_script_sha256": dtrace_apply_match.group(1),
-                "negative_control": "unstable wildcard SDT args[] consumer rejected",
+                "argument_access": "typed-raw-argN",
+                "negative_control": "wildcard SDT, args[], out-of-range and wrong-cast consumers rejected",
             }},
             "engineering_journal": {"path": "engineering/RUN153-R5-ENGINEERING-JOURNAL.md",
                                     "sha256": sha_file(package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md")},

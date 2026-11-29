@@ -39,7 +39,7 @@ def main() -> None:
             "connect-wifi.py", "README-RU.md", "README-EN.md",
             "source/if_iwx.illumos.patch", "source/0030-run153-rx-qid-namespace.patch",
             "source/0031-run153-fw-alive-rx-diagnostics.patch", "source/if_iwx_illumos.RUN153-R4.c",
-            "source/apply-r4-dtrace-stability.py",
+            "source/apply-r4-dtrace-stability.py", "source/r4_dtrace_raw_args.py",
             "source/RUN153-R4-SOURCE-OVERLAY/ci-dtrace-stability-overlay.txt",
             "engineering/RUN153-R5-ENGINEERING-JOURNAL.md"
         }
@@ -59,16 +59,16 @@ def main() -> None:
         if manifest.get("firmware", {}).get("sha256") != FIRMWARE_SHA:
             fail("manifest firmware SHA mismatch")
         dtrace_overlay = manifest.get("ci_overlays", {}).get("r4_dtrace_stability", {})
-        if dtrace_overlay.get("status") != "PASS":
-            fail("manifest does not record the stable SDT DTrace overlay")
+        if dtrace_overlay.get("status") != "PASS" or dtrace_overlay.get("argument_access") != "typed-raw-argN":
+            fail("manifest does not record typed raw-argument DTrace overlay")
         journal = read("engineering/RUN153-R5-ENGINEERING-JOURNAL.md")
         journal_meta = manifest.get("engineering_journal", {})
         if journal_meta.get("path") != "engineering/RUN153-R5-ENGINEERING-JOURNAL.md":
             fail("engineering journal path missing from manifest")
         if hashlib.sha256(journal).hexdigest() != journal_meta.get("sha256"):
             fail("engineering journal SHA mismatch")
-        if b"RUN193" not in journal or b"FIX-001" not in journal:
-            fail("engineering journal lacks RUN193 incident/fix history")
+        if not all(token in journal for token in (b"RUN192", b"RUN193", b"RUN194", b"FIX-001", b"FIX-002")):
+            fail("engineering journal lacks RUN192-RUN194 incident/fix history")
         if manifest.get("hardware_acceptance", {}).get("firmware_alive") != "NOT_RUN":
             fail("physical ALIVE must remain NOT_RUN in a build-only candidate")
         canonical = read("source/if_iwx.illumos.patch")
@@ -83,8 +83,8 @@ def main() -> None:
         if hashlib.sha256(firmware).hexdigest() != FIRMWARE_SHA:
             fail("firmware payload SHA mismatch")
         dtrace = read("run153-firmware-alive.d").decode("utf-8")
-        if "sdt:::" in dtrace or dtrace.count("sdt:iwx:") != 15:
-            fail("DTrace script still has wildcard/unstable SDT consumers")
+        if "sdt:::" in dtrace or dtrace.count("sdt:iwx:") != 15 or "args[" in dtrace:
+            fail("DTrace script still has wildcard or args[] consumers on unstable SDT probes")
         probe_functions = {
             "iwx_rx_packet_header": "iwx_rx_pkt",
             "iwx_rx_packet_missing": "iwx_rx_pkt",
@@ -128,8 +128,18 @@ def main() -> None:
         if read(overlay_root + "diagnostics/run153-firmware-alive.d") != read("run153-firmware-alive.d"):
             fail("bundle DTrace script differs from verified source overlay")
         contract = read(overlay_root + "tests/test-run153-dtrace-contract.py")
-        if b"DTRACE_STABILITY_NEGATIVE_CONTROL=PASS" not in contract or b"test_negative_unstable_probe_description" not in contract:
-            fail("packaged DTrace contract test lacks wildcard negative control")
+        if (b"DTRACE_STABILITY_NEGATIVE_CONTROL=PASS" not in contract
+                or b"DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS" not in contract
+                or b"test_negative_unstable_probe_description" not in contract
+                or b"test_negative_raw_arg_array" not in contract
+                or b"test_negative_out_of_range_arg" not in contract
+                or b"test_negative_wrong_raw_arg_cast" not in contract):
+            fail("packaged DTrace contract test lacks raw-argument negative controls")
+        overlay_helper = read(overlay_root + "tests/r4_dtrace_raw_args.py")
+        if b"DTRACE_TYPE_MAP" not in overlay_helper or b"validate_dtrace_consumers" not in overlay_helper:
+            fail("packaged overlay lacks typed raw-argument validator")
+        if read("source/r4_dtrace_raw_args.py") != overlay_helper:
+            fail("offline raw-argument helper differs from verified source overlay")
         stability_record = read(overlay_root + "ci-dtrace-stability-overlay.txt").decode("utf-8")
         if "status=PASS" not in stability_record or "source_archive_sha256=" not in stability_record:
             fail("post-overlay DTrace stability record is incomplete")

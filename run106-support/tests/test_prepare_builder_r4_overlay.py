@@ -117,6 +117,7 @@ def fixture(tmp: Path, b64_data: bytes | None = None):
     (repo / "run106-support/prepare-builder.sh").write_text(prepare_text)
     shutil.copy2(VALIDATE, repo / "run106-support/prepare-r4-overlay.sh")
     shutil.copy2(APPLY, repo / "run106-support/apply-r4-dtrace-stability.py")
+    shutil.copy2(SUPPORT / "r4_dtrace_raw_args.py", repo / "run106-support/r4_dtrace_raw_args.py")
     shutil.copy2(SUPPORT / "install-tools.sh", repo / "run106-support/install-tools.sh")
     shutil.copy2(SUPPORT / "native-build.sh", repo / "run106-support/native-build.sh")
     data = B64.read_bytes() if b64_data is None else b64_data
@@ -144,6 +145,8 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
     assert "RUN106_BUILDER_PREPARATION=PASS" in p.stdout
     assert "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in p.stdout
     assert "DTRACE_STABILITY_NEGATIVE_CONTROL=PASS" in p.stdout
+    assert "RUN153_R4_DTRACE_RAW_ARGUMENTS=PASS" in p.stdout
+    assert "DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS" in p.stdout
     assert "sha256sum:" not in p.stdout
     assert "No such file" not in p.stdout
 
@@ -162,6 +165,8 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
     assert "RUN153_R4_OVERLAY_VALIDATION=PASS" in info
     assert "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in info
     assert "RUN153_R4_DTRACE_CONTRACT=PASS" in info
+    assert "RUN153_R4_DTRACE_RAW_ARGUMENTS=PASS" in info
+    assert "RUN153_R4_DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS" in info
     assert f"RUN153_R4_OVERLAY_SHA256={EXPECTED}" in info
 
     # Verify exact staged paths from the tar handed to OpenIndiana guest.
@@ -171,6 +176,7 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
             "./run153-r4/manifest.json",
             "./run153-r4/SHA256SUMS",
             "./run153-r4/ci-dtrace-stability-overlay.txt",
+            "./run153-r4/tests/r4_dtrace_raw_args.py",
             "./run153-r4/patches/0030-run153-rx-qid-namespace.patch",
             "./run153-r4/patches/0031-run153-fw-alive-rx-diagnostics.patch",
             "./BUILD-IDENTITY.txt",
@@ -196,15 +202,20 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
         assert "sdt:::" not in dtrace_text
         assert "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_header" in dtrace_text
         assert "sdt:iwx:iwx_load_firmware:iwx_firmware_alive_wait_return" in dtrace_text
+        assert "args[" not in dtrace_text
+        assert "((uint8_t)arg0)" in dtrace_text
         overlay_record = tf.extractfile("./run153-r4/ci-dtrace-stability-overlay.txt")
         assert overlay_record is not None
         record_text = overlay_record.read().decode()
         assert "status=PASS" in record_text
+        assert "argument_access=typed-raw-argN" in record_text
+        assert "args_array_references=0" in record_text
         assert f"source_archive_sha256={EXPECTED}" in record_text
         id_member = tf.extractfile("./BUILD-IDENTITY.txt")
         assert id_member is not None
         guest_id = id_member.read().decode()
         assert "r4_dtrace_stability_overlay=PASS" in guest_id
+        assert "r4_dtrace_raw_arguments=PASS" in guest_id
         assert f"r4_overlay_sha256={EXPECTED}" in guest_id
         assert "firmware_api=77" in guest_id
         assert "pci_vendor_device=8086:54F0" in guest_id

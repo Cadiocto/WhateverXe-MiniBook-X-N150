@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Apply the CI-only stable SDT probe-description correction to RUN153 R4."""
+"""Apply CI-only typed raw-argument correction for unstable RUN153 R4 SDT probes."""
 from __future__ import annotations
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
+from r4_dtrace_raw_args import rewrite_dtrace_args
 
 PROBE_FUNCTIONS = {
     "iwx_rx_packet_header": "iwx_rx_pkt",
@@ -34,95 +35,20 @@ OLD_CONSUMER_BLOCK = r'''    # Every consumer must refer to a real probe and nev
         require(bool(used), f'DTrace consumer {name} does not read probe arguments')
         require(max(used) < probes[name],
                 f'DTrace consumer {name} reads args[{max(used)}] but probe arity is {probes[name]}')'''
-NEW_CONSUMER_BLOCK = r'''    # Fully qualify module and function: args[] is unsafe on wildcard SDT sets.
+NEW_CONSUMER_BLOCK = r'''    # Fully qualify provider/module/function/name and forbid args[] on unstable SDT probes.
     try:
         consumers = validate_dtrace_consumers(d, probes, c)
     except ValueError as exc:
         fail(str(exc))'''
 HELPERS = r'''
-PROBE_FUNCTIONS = {
-    'iwx_rx_packet_header': 'iwx_rx_pkt',
-    'iwx_rx_packet_missing': 'iwx_rx_pkt',
-    'iwx_rx_packet_generation': 'iwx_rx_pkt',
-    'iwx_rx_packet_rejected': 'iwx_rx_pkt',
-    'iwx_rx_packet_bad_host_qid': 'iwx_rx_pkt',
-    'iwx_rx_packet_reserved_qid_bits': 'iwx_rx_pkt',
-    'iwx_notif_intr_rx_error': 'iwx_notif_intr',
-    'iwx_rx_packet_unknown': 'iwx_rx_pkt',
-    'iwx_firmware_context_info_result': 'iwx_load_firmware',
-    'iwx_firmware_alive_wait_begin': 'iwx_load_firmware',
-    'iwx_firmware_alive_wait_return': 'iwx_load_firmware',
-    'iwx_firmware_alive_dispatch': 'iwx_rx_pkt',
-    'iwx_firmware_alive_received': 'iwx_rx_pkt',
-    'iwx_firmware_alive_sc_uc_wake': 'iwx_rx_pkt',
-    'iwx_firmware_alive_sc_uc_wake_return': 'iwx_rx_pkt',
-}
-
-
-def validate_dtrace_consumers(d: str, probes: dict[str, int], source: str):
-    """Reject wildcard/unstable descriptions before checking argument arity."""
-    pattern = re.compile(
-        r'(?m)^[ \t]*(sdt:[^\r\n]+)[ \t]*\r?\n[ \t]*\{(.*?)^[ \t]*\}',
-        re.S,
-    )
-    consumers = list(pattern.finditer(d))
-    if not consumers:
-        raise ValueError('no SDT consumers found in DTrace script')
-    names = []
-    for m in consumers:
-        description, body = m.group(1).strip(), m.group(2)
-        fields = description.split(':')
-        if (len(fields) != 4 or fields[0] != 'sdt' or fields[1] != 'iwx'
-                or not fields[2] or not fields[3] or '*' in description):
-            raise ValueError(
-                'unstable/wildcard SDT probe description must specify provider, module, function and name: '
-                + description
-            )
-        name = fields[3]
-        expected_function = PROBE_FUNCTIONS.get(name)
-        if expected_function is None:
-            raise ValueError('DTrace consumer has no reviewed function mapping: ' + name)
-        if fields[2] != expected_function:
-            raise ValueError(f'{name}: expected function {expected_function}, got {fields[2]}')
-        if name not in probes:
-            raise ValueError('DTrace consumer references unknown SDT probe ' + name)
-        if fields[2] == 'iwx_rx_pkt':
-            start = source.index('iwx_rx_pkt(struct iwx_softc *sc, struct iwx_rx_data *data')
-            end = source.index('\niwx_notif_intr(struct iwx_softc *sc)', start)
-        elif fields[2] == 'iwx_notif_intr':
-            start = source.index('\niwx_notif_intr(struct iwx_softc *sc)')
-            end = source.index('\nint\niwx_intr(', start)
-        else:
-            start = source.index('iwx_load_firmware(struct iwx_softc *sc)')
-            end = source.index('\nstatic ', start)
-        source_region = source[start:end]
-        probe_call = re.search(r'DTRACE_PROBE[1-6]\s*\(\s*' + re.escape(name) + r'\b', source_region)
-        if probe_call is None:
-            raise ValueError(f'{name}: qualified function {fields[2]} does not contain its DTRACE_PROBE call')
-        used = [int(x) for x in re.findall(r'args\[(\d+)\]', body)]
-        if not used:
-            raise ValueError('DTrace consumer ' + name + ' does not read probe arguments')
-        if max(used) >= probes[name]:
-            raise ValueError(f'{name} reads args[{max(used)}] but probe arity is {probes[name]}')
-        names.append(name)
-    if len(names) != len(set(names)):
-        raise ValueError('duplicate DTrace consumer description')
-    return consumers
-
-
-def test_negative_unstable_probe_description(d: str, probes: dict[str, int], source: str) -> int:
-    stable = 'sdt:iwx:iwx_rx_pkt:iwx_rx_packet_header'
-    mutant = 'sdt:::iwx_rx_packet_header'
-    if d.count(stable) != 1:
-        fail('stable RX header probe anchor is not unique for negative control')
-    broken = d.replace(stable, mutant, 1)
-    try:
-        validate_dtrace_consumers(broken, probes, source)
-    except ValueError as exc:
-        if 'unstable' not in str(exc).lower() and 'wildcard' not in str(exc).lower():
-            fail('wildcard negative control failed for an unrelated reason: ' + str(exc))
-        return 1
-    fail('negative control accepted unstable wildcard SDT args[] consumer')
+from r4_dtrace_raw_args import (
+    PROBE_FUNCTIONS,
+    validate_dtrace_consumers,
+    test_negative_unstable_probe_description,
+    test_negative_raw_arg_array,
+    test_negative_out_of_range_arg,
+    test_negative_wrong_raw_arg_cast,
+)
 '''
 
 
@@ -173,7 +99,7 @@ def validate_original_tree(root: Path) -> dict:
 def write_updated_integrity(root: Path, manifest: dict, overlay_record: str) -> None:
     (root / "ci-dtrace-stability-overlay.txt").write_text(overlay_record, encoding="utf-8")
     entries = {item["path"]: item for item in manifest["files"]}
-    for rel in ("diagnostics/run153-firmware-alive.d", "tests/test-run153-dtrace-contract.py", "ci-dtrace-stability-overlay.txt"):
+    for rel in ("diagnostics/run153-firmware-alive.d", "tests/test-run153-dtrace-contract.py", "tests/r4_dtrace_raw_args.py", "ci-dtrace-stability-overlay.txt"):
         p = root / rel
         require(p.is_file(), "post-overlay file missing: " + rel)
         entry = entries.get(rel, {"path": rel, "mode": "0644"})
@@ -182,7 +108,7 @@ def write_updated_integrity(root: Path, manifest: dict, overlay_record: str) -> 
         entries[rel] = entry
     manifest["files"] = [entries[k] for k in sorted(entries)]
     overlays = manifest.get("ci_overlays", [])
-    overlays.append({"name": "run153-r4-stable-sdt-probe-descriptions", "record": "ci-dtrace-stability-overlay.txt", "status": "PASS"})
+    overlays.append({"name": "run153-r4-typed-raw-sdt-arguments", "record": "ci-dtrace-stability-overlay.txt", "status": "PASS"})
     manifest["ci_overlays"] = overlays
     manifest_path = root / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -219,6 +145,13 @@ def main() -> None:
         d, count = old.subn(f"sdt:iwx:{function}:{name}", d)
         require(count == 1, "expected exactly one unstable DTrace consumer: " + name)
     require("sdt:::" not in d and not re.search(r"sdt:[^\n]*\*", d), "wildcard SDT consumer remains after qualification")
+    source_path = root / "source/if_iwx_illumos.RUN153-R4.c"
+    require(source_path.is_file(), "R4 generated C source missing for typed raw DTrace arguments")
+    try:
+        d = rewrite_dtrace_args(d, source_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        fail(str(exc))
+    require("args[" not in d, "DTrace args[] remains on unstable SDT probes")
     trace_path.write_text(d, encoding="utf-8")
     test = test_before.decode("utf-8")
     test = replace_once(test, OLD_CONSUMER_BLOCK, NEW_CONSUMER_BLOCK, "consumer validator")
@@ -227,16 +160,27 @@ def main() -> None:
         "    missing_consumers = sorted(required - {m.group(1).strip().split(':')[-1] for m in consumers})",
         "required consumer set")
     negative_old = "    negative_controls = test_negative_missing_inputs(source, trace)"
-    test = replace_once(test, negative_old, negative_old + "\n    negative_controls += test_negative_unstable_probe_description(d, probes, c)", "negative-control call")
+    negative_additions = (
+        "\n    negative_controls += test_negative_unstable_probe_description(d, probes, c)"
+        "\n    negative_controls += test_negative_raw_arg_array(d, probes, c)"
+        "\n    negative_controls += test_negative_out_of_range_arg(d, probes, c)"
+        "\n    negative_controls += test_negative_wrong_raw_arg_cast(d, probes, c)"
+    )
+    test = replace_once(test, negative_old, negative_old + negative_additions, "negative-control call")
     print_old = "    print(f'NEGATIVE_CONTROLS={negative_controls}/2 PASS (missing source; missing DTrace script)')"
     print_new = (
-        "    print(f'NEGATIVE_CONTROLS={negative_controls}/3 PASS "
-        "(missing source; missing DTrace script; unstable wildcard probe)')\n"
-        "    print('DTRACE_STABILITY_NEGATIVE_CONTROL=PASS')"
+        "    print(f'NEGATIVE_CONTROLS={negative_controls}/6 PASS "
+        "(missing source; missing DTrace script; wildcard; args[]; out-of-range arg; wrong cast)')\n"
+        "    print('DTRACE_STABILITY_NEGATIVE_CONTROL=PASS')\n"
+        "    print('DTRACE_RAW_ARGUMENTS=PASS')\n"
+        "    print('DTRACE_RAW_ARGUMENTS_NEGATIVE_CONTROL=PASS')"
     )
     test = replace_once(test, print_old, print_new, "negative-control result")
     test = replace_once(test, "def main() -> None:\n", HELPERS + "\n\ndef main() -> None:\n", "DTrace stability validator helpers")
     test_path.write_text(test, encoding="utf-8")
+    helper_source = Path(__file__).with_name("r4_dtrace_raw_args.py")
+    require(helper_source.is_file(), "raw DTrace argument helper missing")
+    (root / "tests/r4_dtrace_raw_args.py").write_bytes(helper_source.read_bytes())
     script_sha = sha(Path(__file__).read_bytes())
     record = [
         "status=PASS",
@@ -248,12 +192,16 @@ def main() -> None:
         "contract_patched_sha256=" + sha(test_path.read_bytes()),
         "module=iwx",
         "qualified_probe_consumers=" + str(len(PROBE_FUNCTIONS)),
+        "argument_access=typed-raw-argN",
+        "args_array_references=0",
+        "raw_argument_negative_controls=4/4",
     ]
     for name, function in sorted(PROBE_FUNCTIONS.items()):
         record.append(f"probe={name};function={function}")
     write_updated_integrity(root, manifest, "\n".join(record) + "\n")
     print("RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS")
     print("RUN153_R4_DTRACE_QUALIFIED_CONSUMERS=" + str(len(PROBE_FUNCTIONS)))
+    print("RUN153_R4_DTRACE_RAW_ARGUMENTS=PASS")
     print("RUN153_R4_POST_OVERLAY_MANIFEST=PASS")
     print("RUN153_R4_POST_OVERLAY_SHA256SUMS=PASS")
     print("RUN153_R4_ORIGINAL_ARCHIVE_UNCHANGED=PASS")
