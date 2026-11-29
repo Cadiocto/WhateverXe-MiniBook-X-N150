@@ -650,3 +650,42 @@
 | Actual laptop PCI enumeration | PASS | User-provided prtconf -pv Node 0x000009 shows AX101 8086:54F0 / 8086:0244 / 14,3 |
 | Physical PCI driver attach / firmware ALIVE | NOT RUN / UNVERIFIED | CI devfsadm attach failure remains; no new attach log provided |
 | Physical scan / WPA2 / DHCP / DNS / Internet | NOT RUN / UNVERIFIED | No physical operational Wi-Fi evidence provided |
+
+
+## INC-204 — RUN204 host regression stopped on a missing sys import in the FIX-011 integration harness
+
+- UTC workflow completion: 2026-11-29T13:08:38Z.
+- RUN: 204; run_id=46265871286; attempt=1; head_sha=92a1709e4b038bbf326d1374689c2f000398b8d8; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46265871286
+- Job build-iwx: ID=141355585856; conclusion=failure. Job package-recovery: ID=141355586973; skipped.
+- Step outcomes: steps 1–4 success; step 5 "Test CI diagnostics and exact replay checker harness" failure; step 6 "Run the single exact October 30 OpenIndiana guest build" skipped; step 7 evidence capture success; step 8 upload success; post-checkout and complete job success.
+- Diagnostic artifact: ID=15312182053; name=AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46265871286; size=2,292,819 bytes; GitHub digest and independently computed SHA-256 both equal d6a7089d07ff1dfe819f92f88b1a01758bab791c5cbad1b6598a830089f3a5ba. ZIP integrity: unzip -tq reported no errors. It contains 13 host evidence files; guest-artifacts.tar.gz is absent because the VM step was skipped.
+- Exact failure: NameError: name 'sys' is not defined. Traceback in job build-iwx points to run106-support/tests/test_prepare_builder_r4_overlay.py, line 329, in main(), at sys.executable used to launch the FIX-011 overlay applier. The module imported subprocess and tarfile but omitted sys.
+- Last workflow command: python3 run106-support/tests/test_prepare_builder_r4_overlay.py; exit code 1. Failure stage: host regression harness, before OpenIndiana guest build.
+- Confirmed successful host checks before this failure: scanfix adapter tests 17/17; QID negative controls 8/8; adapter negative controls 6/6; raw-argument controls 4/4; earlier native diagnostics, exact-tree and transfer validation completed successfully in the same step. The traceback happened before the new FIX-011 target-preflight integration checks could be reached.
+- Native C compilation, OpenIndiana boot, exact kernel guest preflight, DTrace target compiler, linking, ELF, module lifecycle and offline package generation were NOT RUN in RUN204. Do not classify this as a PCI parser failure or a native-build failure.
+- RUN204 commit introduced the integration test call to sys.executable while test_prepare_builder_r4_overlay.py did not import sys. This is a host test harness defect; the FIX-011 Node parser and preflight source were not reached or disproven by RUN204.
+- No new laptop evidence was collected by RUN204. The user's prtconf -pv Node 0x000009 still proves AX101 PCI enumeration only. Physical attach, firmware ALIVE/NVM/RF, scan, WPA2, TX/RX, DHCP, DNS and Internet remain NOT RUN / UNVERIFIED.
+
+## FIX-011-R1 — add the missing sys import to the overlay integration test
+
+- Corrects INC-204 / RUN204. The single source change is run106-support/tests/test_prepare_builder_r4_overlay.py: add import sys alongside the existing standard-library imports, because the test invokes the production overlay applier using sys.executable.
+- No parser, preflight, installer, overlay inventory, target kernel, firmware, driver C source or acceptance gate is changed in this correction.
+- Regression expectation: existing workflow host step 5 runs python3 run106-support/tests/test_prepare_builder_r4_overlay.py; with the import present it must reach the new overlay-apply/offline-gate checks, assert AX101_PRTCONF_NODE_SCOPE=PASS, AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS, AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS, and then proceed through the existing full prepare-builder regression. Target CI evidence remains pending RUN205.
+- The previous FIX-011 parser/preflight implementation remains in the same validation history and is not rolled back. Existing offline gates and all earlier acceptance tests remain mandatory.
+- This corrective source change and this journal entry form one commit. The next build must be a single sequential RUN205 after the validation HEAD, main, queued/in-progress/waiting Actions and global concurrency are rechecked.
+- Invariants preserved: AX101 8086:54F0 / subsystem 8086:0244 / function 00:14.3; firmware API77; target kernel illumos-c893fd03ad/amd64; pinned Solnix, illumos-gate and builder; production main untouched; global concurrency group and cancel-in-progress=false unchanged; hourly automation remains DISABLED.
+
+## Матрица после RUN204
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| FIX-011 parser direct-format fixture | NOT RUN in CI | RUN204 host step failed before FIX-011 integration test |
+| FIX-011 negative controls 15/15 | NOT RUN in CI | test_prepare_builder NameError occurred before offline gate runner |
+| Preflight/install fail-closed 2/2 | NOT RUN in CI | same host harness failure |
+| OpenIndiana kernel match | NOT RUN | guest step 6 skipped |
+| Native compile / link / ELF | NOT RUN | guest step 6 skipped |
+| Offline bundle | NOT CREATED | no guest artifacts |
+| Laptop PCI enumeration | PASS | user-provided prtconf Node 0x000009 |
+| Physical attach / firmware / scan / network | NOT RUN / UNVERIFIED | no new device logs |
+
