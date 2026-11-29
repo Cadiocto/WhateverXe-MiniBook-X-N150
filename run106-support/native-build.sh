@@ -183,7 +183,13 @@ python3 -m py_compile "$WIFI/ci/scanfix_r4_contract.py" \
     "$WIFI/ci/test_scanfix_r4_regression_adapter.py"
 python3 "$WIFI/ci/test_scanfix_r4_regression_adapter.py" \
     2>&1 | tee "$ART/scanfix-r4-adapter-tests-guest.log"
-grep -Fq 'SCANFIX_R4_QID_NEGATIVE_CONTROLS=6/6 PASS' \
+grep -Fq 'SCANFIX_R4_ADAPTER_TESTS=17/17 PASS' \
+    "$ART/scanfix-r4-adapter-tests-guest.log"
+grep -Fq 'SCANFIX_R4_QID_NEGATIVE_CONTROLS=8/8 PASS' \
+    "$ART/scanfix-r4-adapter-tests-guest.log"
+grep -Fq 'SCANFIX_R4_ADAPTER_NEGATIVE_CONTROLS=6/6 PASS' \
+    "$ART/scanfix-r4-adapter-tests-guest.log"
+grep -Fq 'SCANFIX_R4_ARCHIVE_ADAPTATION=PASS' \
     "$ART/scanfix-r4-adapter-tests-guest.log"
 cp "$SCANFIX_ROOT/tests/scan-regression.py" "$ART/scan-regression-original.py"
 python3 "$WIFI/ci/adapt-scanfix-regression-for-r4.py" \
@@ -384,8 +390,10 @@ cp "$SCANFIX_ROOT/evidence/source-candidate-verification.txt" "$ART/scanfix-sour
   echo "SCANFIX_REGRESSION=35/35"
   echo "SCANFIX_NEGATIVE_CONTROLS=10/10"
   echo "SCANFIX_R4_TEST_ADAPTATION=PASS"
-  echo "SCANFIX_R4_ADAPTER_TESTS=10/10 PASS"
-  echo "SCANFIX_R4_QID_NEGATIVE_CONTROLS=6/6 PASS"
+  echo "SCANFIX_R4_ADAPTER_TESTS=17/17 PASS"
+  echo "SCANFIX_R4_QID_NEGATIVE_CONTROLS=8/8 PASS"
+  echo "SCANFIX_R4_ADAPTER_NEGATIVE_CONTROLS=6/6 PASS"
+  echo "SCANFIX_R4_ARCHIVE_ADAPTATION=PASS"
 } > "$ART/scanfix-source-identity.txt"
 {
   echo "INIT_REASON_ENUM_SCOPE=PASS"
