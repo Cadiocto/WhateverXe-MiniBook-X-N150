@@ -1,0 +1,32 @@
+System Configuration: OpenIndiana Hipster 2026.10
+
+Node 0x000004
+    acpi-namespace: '_SB_.PC00.PCIE'
+    compatible: 'pciex8086,7a60.8086.0000.0' + ...
+    unit-address: '1d,0'
+    subsystem-id: 00000000
+    subsystem-vendor-id: 00008086
+    device-id: 00007a60
+    vendor-id: 00008086
+    device-name: 'PCI Express Root Port'
+
+Node 0x000009
+    acpi-namespace: '_SB_.PC00.CNVW'
+    compatible: 'pciex8086,54f0.8086.244.0' + ...
+    unit-address: '14,3'
+    subsystem-id: 00000244
+    subsystem-vendor-id: 00008086
+    device-id: 000054f0
+    vendor-id: 00008086
+    device-name: 'CNVi: Wi-Fi'
+    subsystem-name: 'Wi-Fi 6 AX101NGW'
+
+Node 0x00000a
+    acpi-namespace: '_SB_.PC00.SLOT'
+    compatible: 'pciex10ec,8125.10ec.8125.0' + ...
+    unit-address: '1f,0'
+    subsystem-id: 00008125
+    subsystem-vendor-id: 00010ec
+    device-id: 00008125
+    vendor-id: 000010ec
+    device-name: 'Ethernet Controller'

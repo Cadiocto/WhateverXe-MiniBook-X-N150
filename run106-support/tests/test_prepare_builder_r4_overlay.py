@@ -117,6 +117,7 @@ def fixture(tmp: Path, b64_data: bytes | None = None):
     (repo / "run106-support/prepare-builder.sh").write_text(prepare_text)
     shutil.copy2(VALIDATE, repo / "run106-support/prepare-r4-overlay.sh")
     shutil.copy2(APPLY, repo / "run106-support/apply-r4-dtrace-stability.py")
+    shutil.copytree(SUPPORT / "fix011", repo / "run106-support/fix011")
     shutil.copy2(SUPPORT / "r4_dtrace_raw_args.py", repo / "run106-support/r4_dtrace_raw_args.py")
     shutil.copy2(SUPPORT / "install-tools.sh", repo / "run106-support/install-tools.sh")
     shutil.copy2(SUPPORT / "native-build.sh", repo / "run106-support/native-build.sh")
@@ -324,6 +325,24 @@ def main() -> None:
         p = run(["bash", str(VALIDATE), str(path_with_spaces), str(root_with_spaces)], ok=True)
         assert "RUN153_R4_OVERLAY_MANIFEST=PASS" in p.stdout
         assert (root_with_spaces / "manifest.json").is_file()
+        fix011_apply = run([
+            sys.executable, str(APPLY), str(root_with_spaces),
+            "--source-archive-sha", EXPECTED,
+        ])
+        assert "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in fix011_apply.stdout
+        offline_gate = run([
+            sys.executable, str(root_with_spaces / "tests/test-run153-offline-gates.py")
+        ])
+        for marker in (
+            "OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS",
+            "AX101_PRTCONF_NODE_SCOPE=PASS",
+            "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS",
+            "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
+            "RUN153_OFFLINE_GATE_TESTS=PASS",
+        ):
+            assert marker in offline_gate.stdout, marker + "\\n" + offline_gate.stdout
+        print("FIX011_TARGET_NODE_PREFLIGHT_REGRESSION=PASS")
+        print("FIX011_INSTALL_FAIL_CLOSED=PASS")
         test_full_prepare_builder(tmp / "full prepare with spaces", raw)
         negatives = test_failure_cases(tmp / "failure cases", raw)
     print("RUN189_R4_OVERLAY_SHA256=PASS")

@@ -376,6 +376,24 @@ def main() -> None:
         require(actual_dtrace_test.returncode == 0 and
                 "R4_BUNDLE_DTRACE_EXACT_MATCH=PASS" in actual_dtrace_test.stdout,
                 "actual post-overlay DTrace verifier regression failed: " + actual_dtrace_test.stdout)
+        fix011_offline_test = subprocess.run(
+            [sys.executable, str(source_root / "tests/test-run153-offline-gates.py")],
+            cwd=str(source_root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, check=False)
+        fix011_markers = (
+            "OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS",
+            "AX101_PRTCONF_NODE_SCOPE=PASS",
+            "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS",
+            "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
+            "RUN153_OFFLINE_GATE_TESTS=PASS",
+        )
+        require(fix011_offline_test.returncode == 0 and
+                all(marker in fix011_offline_test.stdout for marker in fix011_markers),
+                "FIX-011 offline preflight/installer regression failed: " + fix011_offline_test.stdout)
+        test_evidence["FIX011_PRTCONF_NODE_PREFLIGHT"] = (
+            "PASS (15/15 wrong/missing PCI Node negative controls; "
+            "2/2 preflight/install fail-closed integration controls)"
+        )
         require(ev("run153-r4-test-dtrace-contract.py").read_bytes() ==
                 (source_root / "tests/test-run153-dtrace-contract.py").read_bytes(),
                 "guest DTrace contract test differs from packaged source overlay")
@@ -419,6 +437,8 @@ def main() -> None:
                      "verify-bundle.sh", "load-and-verify-attach.sh"):
             add_copy(source_root / "offline" / name, package / name,
                      name.endswith(".sh") and name != "README-RU.md")
+        add_copy(source_root / "offline/verify-ax101-prtconf.py",
+                 package / "verify-ax101-prtconf.py", False)
         add_copy(source_root / "diagnostics/run153-firmware-alive.d", package / "run153-firmware-alive.d", False)
         add_copy(source_root / "diagnostics/run153-firmware-alive.d", package / "source/diagnostics/run153-firmware-alive.d", False)
         # Complete exact source overlay is retained so patches/tests/generator are auditable offline.
@@ -428,6 +448,9 @@ def main() -> None:
         add_copy(repo / "run106-support/verify-run153-r4-bundle.py", package / "source/verify-run153-r4-bundle.py", False)
         add_copy(apply_script, package / "source/apply-r4-dtrace-stability.py", False)
         add_copy(repo / "run106-support/r4_dtrace_raw_args.py", package / "source/r4_dtrace_raw_args.py", False)
+        fix011_sources = repo / "run106-support/fix011"
+        require(fix011_sources.is_dir(), "FIX-011 source inputs missing")
+        shutil.copytree(fix011_sources, package / "source/fix011")
         add_copy(repo / "run106-support/tests/test_package_run153_r4_identity.py",
                  package / "source/test_package_run153_r4_identity.py", False)
         add_copy(repo / "run106-support/tests/test_verify_run153_r4_bundle.py",
@@ -480,6 +503,8 @@ def main() -> None:
             if p.is_file(): add_copy(p, package / "evidence" / optional.replace("/", "__"), False)
         add_copy(builder_prep, package / "evidence/builder-preparation.txt", False)
         add_copy(guest_tar, package / "evidence/guest-artifacts.tar.gz", False)
+        (package / "evidence/fix011-prtconf-regression.log").write_text(
+            fix011_offline_test.stdout, encoding="utf-8")
         add_copy(overlay_zip, package / "source/AX101-RUN153-REVISION-4-SOURCE-OVERLAY.zip", False)
 
         module_sha = sha_file(module)
@@ -518,6 +543,8 @@ def main() -> None:
             "IWX_CONFIGURATION=iwx_cfg_so_a0_hr_b0",
             "FIRMWARE_FILENAME=iwx-so-a0-hr-b0-77",
             "FIRMWARE_API=77",
+            "PREFLIGHT_PCI_NODE_SCOPED=PASS",
+            "PREFLIGHT_INSTALL_FAIL_CLOSED=PASS",
             "FIRMWARE_SHA256=" + firmware_sha,
             "MODULE_SHA256=" + module_sha,
             "MODULE_ELF_CLASS=ELF64",

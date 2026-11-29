@@ -577,3 +577,76 @@
 | Controlled module lifecycle | PASS | RUN202 modload/modunload status files, both exit 0 |
 | Offline bundle | FAIL | RUN202 package candidate SHA 9f16fdce...; independent verifier reports one missing nested SHA256SUMS record |
 | Physical PCI / firmware / scan / WPA2 / network | NOT RUN / UNVERIFIED | RUN202 guest add-drv.txt reports devfsadm driver failed to attach: iwx; no physical laptop test evidence |
+
+
+## RUN203 — FIX-010 build and offline bundle independently verified
+
+- RUN: 203; run_id=46248451027; run_attempt=1; head_sha=a3181307e1702a9f0ab615295f09a78206a8d50f; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46248451027
+- Job build-iwx: ID=141300895727; conclusion=success. Steps 1–8 all completed successfully; package-recovery was skipped. Step 5 host regressions completed, step 6 exact OpenIndiana guest build completed, step 7 packaging and independent verification completed, step 8 uploaded evidence and bundle.
+- Workflow artifact: ID=15305897268; name=AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46248451027; size=8,436,719 bytes; GitHub digest/verified SHA-256=81c3ef16577cd1e73c587e095437bbae2b7280de461e7a467df38d9b2bee0857.
+- Offline candidate ZIP: SHA-256=dc38b338af54e8aa4cc751cc03d35640dcce7ed5620ba719b59aa4cc34ce84de; size=3,205,872 bytes. Packager reports OFFLINE_BUNDLE_VERIFY=PASS. Independent verifier reports ZIP_CRC=PASS, MANIFEST_FILES=139, SHA256SUMS_COVERAGE=PASS, FIRMWARE_API77_SHA256=PASS, MODULE_ELF64_X86_64=PASS and RUN153_R4_OFFLINE_BUNDLE_VERIFY=PASS.
+- FIX-010 inventory regression: Ran 11 tests / OK; R4_BUNDLE_INVENTORY_REGRESSION=PASS 11/11. The exact nested source/RUN153-R4-SOURCE-OVERLAY/SHA256SUMS record is covered; root SHA256SUMS no longer excludes nested checksum files.
+- Native OpenIndiana evidence retained: target kernel illumos-c893fd03ad; native C compilation/link/ELF and controlled modload/modunload succeeded. Module iwx is 432,728 bytes, ELF64 LE ET_REL EM_AMD64, dependency misc/mac, SHA-256 95b88ff0311f5b1fe4d2731d1274037613dcf963bbded57ad3df37db268d2a19. Firmware iwx-so-a0-hr-b0-77, API77, SHA-256 bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8.
+- Open items carried forward: ELF TEXTREL review remains open; CI guest devfsadm reported driver failed to attach: iwx. Controlled module load/unload is not proof of PCI attach. Physical firmware ALIVE/NVM/RF, scan, WPA2, TX/RX, DHCP, DNS, internet and reboot persistence remain NOT RUN / UNVERIFIED.
+
+## INC-203 — real AX101 prtconf evidence was rejected by the old installer preflight
+
+- Date: 2026-11-29. The time and standalone filename of the user-provided laptop diagnostic were not included in the supplied evidence.
+- Context: after successful RUN203 offline bundle verification, the user ran the installer on the real Chuwi MiniBook X N150 under OpenIndiana and received PREFLIGHT=NOT_PROVEN: subsystem 8086:0244 absent.
+- Actual user-provided prtconf -pv excerpt identifies one node:
+  - Node 0x000009
+  - acpi-namespace: '_SB_.PC00.CNVW'
+  - compatible: 'pciex8086,54f0.8086.244.0' + ...
+  - unit-address: '14,3'
+  - subsystem-id: 00000244
+  - subsystem-vendor-id: 00008086
+  - device-id: 000054f0
+  - vendor-id: 00008086
+  - device-name: 'CNVi: Wi-Fi'
+  - subsystem-name: 'Wi-Fi 6 AX101NGW'
+- This is positive PCI enumeration evidence for the exact requested adapter: PCI 8086:54F0, subsystem 8086:0244, function 00:14.3. It does NOT prove driver attach, firmware ALIVE, scan, WPA2 or network functionality.
+- Confirmed preflight parser defect in the preserved R4 offline/preflight.sh:
+  - grep -Eiq 'pci8086,54f0' expects the wrong compatible spelling/order; the actual string starts pciex8086,54f0 and includes .8086.244.0.
+  - The subsystem AWK parser assumes legacy name='subsystem-*' followed by a separate value=... line. The real output uses direct properties such as subsystem-id: 00000244 and eight-digit hexadecimal values.
+  - The function check expects legacy unit-address= or PCI path forms; the real property is unit-address: '14,3'.
+- Therefore the message subsystem 8086:0244 absent is a parser false negative, not evidence that the hardware is absent. The old preflight is strict but does not parse the target OS real output format.
+- The production installer begins with set -Eeuo pipefail and invokes preflight.sh before install-manual.sh. The intended fail-closed ordering is retained; FIX-011 strengthens identity recognition rather than bypassing the preflight. Whether the original failed real-laptop attempt reached any later command is UNVERIFIED because a full install log was not supplied.
+
+## FIX-011 — parse one illumos prtconf Node and keep installer acceptance fail-closed
+
+- Fixes: INC-203, the post-RUN203 real-laptop installation preflight false negative.
+- run106-support/fix011/preflight.sh replaces basename/global-grep logic with a private mktemp capture of prtconf -pv, then calls a strict Python Node parser. It prints PREFLIGHT=PASS only after parser success; all missing tools, command errors, incomplete properties and identity conflicts remain PREFLIGHT=NOT_PROVEN with nonzero exit.
+- run106-support/fix011/verify-ax101-prtconf.py parses explicit Node 0x... block boundaries and properties scoped to each block. It supports both illumos direct property: value output and legacy name='property' followed by value=... output. Hex IDs are normalized numerically (including eight-digit values and optional 0x); it requires vendor 8086, device 54F0, subsystem vendor 8086, subsystem ID 0244, unit-address 14,3 and compatible pciex8086,54f0.8086.244.0 in exactly one Node. Conflicting duplicate properties and multiple matching nodes are rejected. The parser never combines values from neighboring nodes.
+- The actual diagnostic sample is retained as run106-support/fix011/tests/fixtures/prtconf-ax101-node-000009.txt, including the neighboring PCI root port and Realtek device to demonstrate Node scoping.
+- run106-support/fix011/tests/fixtures/install.sh is pinned by SHA-256 to the reviewed production installer bytes (ec0ffd2e02a88216c6809451ab1518c51565bde90af29b1a0bf5b87a3a2fca15) for the integration test. The test copies that script and substitutes only the external command outputs and following scripts.
+- run106-support/fix011/tests/test-ax101-prtconf.py tests the actual Node-format fixture, legacy name/value compatibility, parser Python syntax, preflight shell syntax, 15 negative controls (foreign PCI IDs, each absent required property, mismatched subsystem/compatible/function, split Node properties and ambiguous duplicate Node) and the real preflight/install fail-closed path. The failed identity must stop before install-manual.sh; a marker file makes any accidental manual-install invocation observable.
+- run106-support/apply-r4-dtrace-stability.py applies FIX-011 to the verified R4 overlay after preserving the original source archive SHA. It installs the preflight/parser/bilingual documentation, adds the regression fixture/test, chains the test after the original offline gate's five negative controls, sets executable mode on the shell preflight and refreshes the overlay manifest and nested SHA256SUMS.
+- run106-support/tests/test_prepare_builder_r4_overlay.py is extended to copy the FIX-011 support tree into its isolated fixture, run the production overlay applier, and execute the existing offline gate entry point. This is part of the already existing host Step 5; no workflow step is skipped.
+- run106-support/package-run153-r4.py executes the overlay offline-gates regression during actual packaging, stores evidence/fix011-prtconf-regression.log, adds the parser to the bundle root, retains all FIX-011 source/test/fixture files and records FIX011_PRTCONF_NODE_PREFLIGHT in the manifest regression evidence.
+- run106-support/verify-run153-r4-bundle.py requires the parser, FIX-011 source and fixture files, evidence log and all result markers. It compares the root installed preflight/parser with their verified overlay copies and compares the source copies of tests/fixtures/docs with the extracted overlay; it also verifies the installer fixture is byte-identical to the packaged install.sh. Existing exact kernel, firmware API77, ELF64/AMD64, DTrace, manifest, SHA256SUMS and physical NOT_RUN checks are unchanged.
+- Local candidate validation performed before creating the FIX-011 commit:
+  - python3 -m py_compile for the PCI identity parser and regression test — exit 0.
+  - bash -n run106-support/fix011/preflight.sh — exit 0.
+  - Direct real-format fixture: AX101_NODE=0x000009 and AX101_IDENTITY=PASS.
+  - AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS.
+  - AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS.
+  - Actual R4 overlay applier: RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS; qualified consumers=15; raw arguments PASS; post-overlay manifest and SHA256SUMS PASS; original R4 archive unchanged.
+  - Existing offline installer gates retained: OFFLINE_INSTALL_ORDER, ATTACH_ALIVE_GATES, BUNDLE_INTEGRITY_GATES and ROLLBACK_EBUSY_SAFETY PASS; OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS; RUN153_OFFLINE_GATE_TESTS=PASS.
+  - These are local host/source-overlay checks. The workflow Step 5, target native build, final bundle generation and independent verifier for FIX-011 remain pending the next single CI run.
+- Unchanged invariants: AX101 PCI 8086:54F0 / subsystem 8086:0244 / function 00:14.3 / revision 0x370 / RF ID 0x10c000 / SO / HR1 / iwx_cfg_so_a0_hr_b0; firmware iwx-so-a0-hr-b0-77 API77; kernel illumos-c893fd03ad/amd64; all pinned dependency commits; production main; concurrency group and cancel-in-progress: false; hourly automation stays disabled. No driver production C source, linker flags or driver acceptance gate is weakened.
+- This FIX-011 source/test/journal change is intended as one atomic commit on ax101-r5-integration-validation. The authoritative commit SHA is the resulting RUN204 head_sha; it cannot be embedded in its own commit tree.
+- Next action: after rechecking validation/main HEAD and all queued/in-progress/waiting Actions, push exactly one combined FIX-011 commit and let its push create one sequential RUN204. No manual workflow_dispatch, rerun or parallel build.
+
+## Матрица после RUN203 и перед RUN204
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| RUN203 native build / link / ELF | PASS | RUN203 job 141300895727, step 6 and guest evidence |
+| RUN203 offline bundle | PASS | Artifact 15305897268; independent verifier PASS; bundle SHA dc38b338... |
+| Target OpenIndiana kernel | PASS | RUN203 target-kernel-identity.txt: illumos-c893fd03ad |
+| FIX-011 parser against supplied prtconf fixture | PASS — local regression only | 15/15 negative controls; exact Node 0x000009 positive |
+| Preflight / installer rejection on bad identity | PASS — local integration only | 2/2 fail-closed controls; manual installer marker remains absent |
+| Actual laptop PCI enumeration | PASS | User-provided prtconf -pv Node 0x000009 shows AX101 8086:54F0 / 8086:0244 / 14,3 |
+| Physical PCI driver attach / firmware ALIVE | NOT RUN / UNVERIFIED | CI devfsadm attach failure remains; no new attach log provided |
+| Physical scan / WPA2 / DHCP / DNS / Internet | NOT RUN / UNVERIFIED | No physical operational Wi-Fi evidence provided |

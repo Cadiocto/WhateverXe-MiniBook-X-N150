@@ -188,6 +188,13 @@ def main() -> None:
             "install.sh", "rollback.sh", "diagnose-ax101.sh", "load-and-verify-attach.sh",
             "run153-firmware-alive.d", "physical-ax101-validation.sh", "physical-ax101-scan.d",
             "connect-wifi.py", "README-RU.md", "README-EN.md",
+            "verify-ax101-prtconf.py",
+            "source/fix011/preflight.sh", "source/fix011/verify-ax101-prtconf.py",
+            "source/fix011/README-RU.md", "source/fix011/README-EN.md",
+            "source/fix011/tests/test-ax101-prtconf.py",
+            "source/fix011/tests/fixtures/prtconf-ax101-node-000009.txt",
+            "source/fix011/tests/fixtures/install.sh",
+            "evidence/fix011-prtconf-regression.log",
             "source/if_iwx.illumos.patch", "source/0030-run153-rx-qid-namespace.patch",
             "source/0031-run153-fw-alive-rx-diagnostics.patch", "source/if_iwx_illumos.RUN153-R4.c",
             "source/apply-r4-dtrace-stability.py", "source/r4_dtrace_raw_args.py",
@@ -210,6 +217,9 @@ def main() -> None:
             fail("firmware API is not pinned to 77")
         if manifest.get("firmware", {}).get("sha256") != FIRMWARE_SHA:
             fail("manifest firmware SHA mismatch")
+        fix011_test_evidence = manifest.get("regression_tests", {}).get("FIX011_PRTCONF_NODE_PREFLIGHT")
+        if not isinstance(fix011_test_evidence, str) or not fix011_test_evidence.startswith("PASS "):
+            fail("manifest does not record verified FIX-011 Node-scoped preflight regression")
         dtrace_overlay = manifest.get("ci_overlays", {}).get("r4_dtrace_stability", {})
         if dtrace_overlay.get("status") != "PASS" or dtrace_overlay.get("argument_access") != "typed-raw-argN":
             fail("manifest does not record typed raw-argument DTrace overlay")
@@ -241,6 +251,32 @@ def main() -> None:
         except ValueError as exc:
             fail("DTrace probe contract failed: " + str(exc))
         overlay_root = "source/RUN153-R4-SOURCE-OVERLAY/"
+        if read("verify-ax101-prtconf.py") != read(overlay_root + "offline/verify-ax101-prtconf.py"):
+            fail("installed AX101 Node identity parser differs from verified source overlay")
+        fix011_pairs = (
+            ("preflight.sh", "offline/preflight.sh"),
+            ("verify-ax101-prtconf.py", "offline/verify-ax101-prtconf.py"),
+            ("tests/test-ax101-prtconf.py", "tests/test-ax101-prtconf.py"),
+            ("tests/fixtures/prtconf-ax101-node-000009.txt",
+             "tests/fixtures/prtconf-ax101-node-000009.txt"),
+            ("README-RU.md", "offline/README-RU.md"),
+            ("README-EN.md", "offline/README-EN.md"),
+        )
+        for source_rel, overlay_rel in fix011_pairs:
+            if read("source/fix011/" + source_rel) != read(overlay_root + overlay_rel):
+                fail("FIX-011 source replay differs from verified overlay: " + source_rel)
+        if read("source/fix011/tests/fixtures/install.sh") != read("install.sh"):
+            fail("FIX-011 install fail-closed fixture is not the packaged production installer")
+        fix011_log = read("evidence/fix011-prtconf-regression.log").decode("utf-8")
+        for marker in (
+            "OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS",
+            "AX101_PRTCONF_NODE_SCOPE=PASS",
+            "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS",
+            "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
+            "RUN153_OFFLINE_GATE_TESTS=PASS",
+        ):
+            if marker not in fix011_log:
+                fail("FIX-011 offline regression evidence missing: " + marker)
         overlay_manifest = json.loads(read(overlay_root + "manifest.json"))
         overlay_files = {x["path"]: x for x in overlay_manifest.get("files", [])}
         overlay_sums = {}

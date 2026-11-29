@@ -96,10 +96,60 @@ def validate_original_tree(root: Path) -> dict:
     return manifest
 
 
+
+
+def apply_fix011_preflight(root: Path) -> None:
+    """Stage strict Node-scoped AX101 PCI identity preflight and its regression."""
+    source_root = Path(__file__).with_name("fix011")
+    copies = (
+        ("preflight.sh", "offline/preflight.sh"),
+        ("verify-ax101-prtconf.py", "offline/verify-ax101-prtconf.py"),
+        ("tests/test-ax101-prtconf.py", "tests/test-ax101-prtconf.py"),
+        ("tests/fixtures/prtconf-ax101-node-000009.txt",
+         "tests/fixtures/prtconf-ax101-node-000009.txt"),
+        ("README-RU.md", "offline/README-RU.md"),
+        ("README-EN.md", "offline/README-EN.md"),
+    )
+    for source_rel, target_rel in copies:
+        source = source_root / source_rel
+        target = root / target_rel
+        require(source.is_file(), "FIX-011 source input missing: " + source_rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        target.chmod(0o755 if target_rel == "offline/preflight.sh" else 0o644)
+
+    # Chain FIX-011 into the existing offline-gate entry point. The existing
+    # five negative controls remain intact and execute before the new test.
+    gate = root / "tests/test-run153-offline-gates.py"
+    gate_text = gate.read_text(encoding="utf-8")
+    marker = "# FIX-011: execute strict AX101 prtconf Node-scope regression."
+    require(marker not in gate_text, "FIX-011 offline gate was already applied")
+    gate_text += (
+        "\n\n" + marker + "\n"
+        "if __name__ == '__main__':\n"
+        "    import runpy\n"
+        "    runpy.run_path(str(Path(__file__).with_name('test-ax101-prtconf.py')), "
+        "run_name='__main__')\n"
+    )
+    gate.write_text(gate_text, encoding="utf-8")
+
+
 def write_updated_integrity(root: Path, manifest: dict, overlay_record: str) -> None:
     (root / "ci-dtrace-stability-overlay.txt").write_text(overlay_record, encoding="utf-8")
     entries = {item["path"]: item for item in manifest["files"]}
-    for rel in ("diagnostics/run153-firmware-alive.d", "tests/test-run153-dtrace-contract.py", "tests/r4_dtrace_raw_args.py", "ci-dtrace-stability-overlay.txt"):
+    for rel in (
+        "diagnostics/run153-firmware-alive.d",
+        "tests/test-run153-dtrace-contract.py",
+        "tests/r4_dtrace_raw_args.py",
+        "ci-dtrace-stability-overlay.txt",
+        "offline/preflight.sh",
+        "offline/verify-ax101-prtconf.py",
+        "tests/test-run153-offline-gates.py",
+        "tests/test-ax101-prtconf.py",
+        "tests/fixtures/prtconf-ax101-node-000009.txt",
+        "offline/README-RU.md",
+        "offline/README-EN.md",
+    ):
         p = root / rel
         require(p.is_file(), "post-overlay file missing: " + rel)
         entry = entries.get(rel, {"path": rel, "mode": "0644"})
@@ -178,6 +228,7 @@ def main() -> None:
     test = replace_once(test, print_old, print_new, "negative-control result")
     test = replace_once(test, "def main() -> None:\n", HELPERS + "\n\ndef main() -> None:\n", "DTrace stability validator helpers")
     test_path.write_text(test, encoding="utf-8")
+    apply_fix011_preflight(root)
     helper_source = Path(__file__).with_name("r4_dtrace_raw_args.py")
     require(helper_source.is_file(), "raw DTrace argument helper missing")
     (root / "tests/r4_dtrace_raw_args.py").write_bytes(helper_source.read_bytes())
