@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 import sys
 import zipfile
@@ -37,7 +38,10 @@ def main() -> None:
             "run153-firmware-alive.d", "physical-ax101-validation.sh", "physical-ax101-scan.d",
             "connect-wifi.py", "README-RU.md", "README-EN.md",
             "source/if_iwx.illumos.patch", "source/0030-run153-rx-qid-namespace.patch",
-            "source/0031-run153-fw-alive-rx-diagnostics.patch", "source/if_iwx_illumos.RUN153-R4.c"
+            "source/0031-run153-fw-alive-rx-diagnostics.patch", "source/if_iwx_illumos.RUN153-R4.c",
+            "source/apply-r4-dtrace-stability.py",
+            "source/RUN153-R4-SOURCE-OVERLAY/ci-dtrace-stability-overlay.txt",
+            "engineering/RUN153-R5-ENGINEERING-JOURNAL.md"
         }
         absent = sorted(required - set(names))
         if absent:
@@ -54,6 +58,17 @@ def main() -> None:
             fail("firmware API is not pinned to 77")
         if manifest.get("firmware", {}).get("sha256") != FIRMWARE_SHA:
             fail("manifest firmware SHA mismatch")
+        dtrace_overlay = manifest.get("ci_overlays", {}).get("r4_dtrace_stability", {})
+        if dtrace_overlay.get("status") != "PASS":
+            fail("manifest does not record the stable SDT DTrace overlay")
+        journal = read("engineering/RUN153-R5-ENGINEERING-JOURNAL.md")
+        journal_meta = manifest.get("engineering_journal", {})
+        if journal_meta.get("path") != "engineering/RUN153-R5-ENGINEERING-JOURNAL.md":
+            fail("engineering journal path missing from manifest")
+        if hashlib.sha256(journal).hexdigest() != journal_meta.get("sha256"):
+            fail("engineering journal SHA mismatch")
+        if b"RUN193" not in journal or b"FIX-001" not in journal:
+            fail("engineering journal lacks RUN193 incident/fix history")
         if manifest.get("hardware_acceptance", {}).get("firmware_alive") != "NOT_RUN":
             fail("physical ALIVE must remain NOT_RUN in a build-only candidate")
         canonical = read("source/if_iwx.illumos.patch")
@@ -67,6 +82,60 @@ def main() -> None:
         firmware = read("payload/iwx-so-a0-hr-b0-77")
         if hashlib.sha256(firmware).hexdigest() != FIRMWARE_SHA:
             fail("firmware payload SHA mismatch")
+        dtrace = read("run153-firmware-alive.d").decode("utf-8")
+        if "sdt:::" in dtrace or dtrace.count("sdt:iwx:") != 15:
+            fail("DTrace script still has wildcard/unstable SDT consumers")
+        probe_functions = {
+            "iwx_rx_packet_header": "iwx_rx_pkt",
+            "iwx_rx_packet_missing": "iwx_rx_pkt",
+            "iwx_rx_packet_generation": "iwx_rx_pkt",
+            "iwx_rx_packet_rejected": "iwx_rx_pkt",
+            "iwx_rx_packet_bad_host_qid": "iwx_rx_pkt",
+            "iwx_rx_packet_reserved_qid_bits": "iwx_rx_pkt",
+            "iwx_notif_intr_rx_error": "iwx_notif_intr",
+            "iwx_rx_packet_unknown": "iwx_rx_pkt",
+            "iwx_firmware_context_info_result": "iwx_load_firmware",
+            "iwx_firmware_alive_wait_begin": "iwx_load_firmware",
+            "iwx_firmware_alive_wait_return": "iwx_load_firmware",
+            "iwx_firmware_alive_dispatch": "iwx_rx_pkt",
+            "iwx_firmware_alive_received": "iwx_rx_pkt",
+            "iwx_firmware_alive_sc_uc_wake": "iwx_rx_pkt",
+            "iwx_firmware_alive_sc_uc_wake_return": "iwx_rx_pkt",
+        }
+        for name, function in probe_functions.items():
+            if dtrace.count(f"sdt:iwx:{function}:{name}") != 1:
+                fail("DTrace consumer is not exactly qualified: " + name)
+        overlay_root = "source/RUN153-R4-SOURCE-OVERLAY/"
+        overlay_manifest = json.loads(read(overlay_root + "manifest.json"))
+        overlay_files = {x["path"]: x for x in overlay_manifest.get("files", [])}
+        overlay_sums = {}
+        for line in read(overlay_root + "SHA256SUMS").decode("utf-8").splitlines():
+            digest, rel = line.split("  ", 1)
+            if rel in overlay_sums:
+                fail("duplicate extracted-overlay SHA256SUMS path: " + rel)
+            overlay_sums[rel] = digest
+        if set(overlay_sums) != set(overlay_files) | {"manifest.json"}:
+            fail("extracted-overlay SHA256SUMS coverage mismatch")
+        for rel, item in overlay_files.items():
+            data = read(overlay_root + rel)
+            if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+                fail("extracted-overlay manifest mismatch: " + rel)
+        if hashlib.sha256(read(overlay_root + "manifest.json")).hexdigest() != overlay_sums["manifest.json"]:
+            fail("extracted-overlay manifest checksum mismatch")
+        for rel, digest in overlay_sums.items():
+            if hashlib.sha256(read(overlay_root + rel)).hexdigest() != digest:
+                fail("extracted-overlay SHA256SUMS mismatch: " + rel)
+        if read(overlay_root + "diagnostics/run153-firmware-alive.d") != read("run153-firmware-alive.d"):
+            fail("bundle DTrace script differs from verified source overlay")
+        contract = read(overlay_root + "tests/test-run153-dtrace-contract.py")
+        if b"DTRACE_STABILITY_NEGATIVE_CONTROL=PASS" not in contract or b"test_negative_unstable_probe_description" not in contract:
+            fail("packaged DTrace contract test lacks wildcard negative control")
+        stability_record = read(overlay_root + "ci-dtrace-stability-overlay.txt").decode("utf-8")
+        if "status=PASS" not in stability_record or "source_archive_sha256=" not in stability_record:
+            fail("post-overlay DTrace stability record is incomplete")
+        apply_sha_match = re.search(r"^apply_script_sha256=([0-9a-f]{64})$", stability_record, re.M)
+        if apply_sha_match is None or hashlib.sha256(read("source/apply-r4-dtrace-stability.py")).hexdigest() != apply_sha_match.group(1):
+            fail("DTrace stability apply-script SHA mismatch")
         module = read("payload/iwx")
         if len(module) < 64 or module[:4] != b"\x7fELF" or module[4] != 2 or module[5] != 1:
             fail("module is not ELF64 little-endian")

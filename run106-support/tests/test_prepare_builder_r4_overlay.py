@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SUPPORT = REPO_ROOT / "run106-support"
 PREPARE = SUPPORT / "prepare-builder.sh"
 VALIDATE = SUPPORT / "prepare-r4-overlay.sh"
+APPLY = SUPPORT / "apply-r4-dtrace-stability.py"
 B64 = REPO_ROOT / "run153-r4/RUN153-R4-OVERLAY.zip.b64"
 EXPECTED = "4b84c2d02476c5d7e4aedfc6a8d3ec2357d0a8f8a9111d4a612bfe319aba7076"
 PIN = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
@@ -115,6 +116,7 @@ def fixture(tmp: Path, b64_data: bytes | None = None):
     )
     (repo / "run106-support/prepare-builder.sh").write_text(prepare_text)
     shutil.copy2(VALIDATE, repo / "run106-support/prepare-r4-overlay.sh")
+    shutil.copy2(APPLY, repo / "run106-support/apply-r4-dtrace-stability.py")
     shutil.copy2(SUPPORT / "install-tools.sh", repo / "run106-support/install-tools.sh")
     shutil.copy2(SUPPORT / "native-build.sh", repo / "run106-support/native-build.sh")
     data = B64.read_bytes() if b64_data is None else b64_data
@@ -140,6 +142,8 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
     assert "RUN153_R4_OVERLAY_TRANSFER_TREE=PASS" in p.stdout
     assert "RUN153_R4_OVERLAY_GUEST_TRANSFER=PASS" in p.stdout
     assert "RUN106_BUILDER_PREPARATION=PASS" in p.stdout
+    assert "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in p.stdout
+    assert "DTRACE_STABILITY_NEGATIVE_CONTROL=PASS" in p.stdout
     assert "sha256sum:" not in p.stdout
     assert "No such file" not in p.stdout
 
@@ -156,6 +160,8 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
     assert (artifacts / "builder-preparation.txt").is_file()
     info = (artifacts / "builder-preparation.txt").read_text()
     assert "RUN153_R4_OVERLAY_VALIDATION=PASS" in info
+    assert "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in info
+    assert "RUN153_R4_DTRACE_CONTRACT=PASS" in info
     assert f"RUN153_R4_OVERLAY_SHA256={EXPECTED}" in info
 
     # Verify exact staged paths from the tar handed to OpenIndiana guest.
@@ -164,6 +170,7 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
         required = {
             "./run153-r4/manifest.json",
             "./run153-r4/SHA256SUMS",
+            "./run153-r4/ci-dtrace-stability-overlay.txt",
             "./run153-r4/patches/0030-run153-rx-qid-namespace.patch",
             "./run153-r4/patches/0031-run153-fw-alive-rx-diagnostics.patch",
             "./BUILD-IDENTITY.txt",
@@ -183,9 +190,21 @@ def test_full_prepare_builder(tmp: Path, raw_zip: bytes) -> None:
             assert tar_member in members, f"guest tar omitted checksum member: {rel}"
             actual = tf.extractfile(tar_member)
             assert actual is not None and sha(actual.read()) == digest, rel
+        dtrace_member = tf.extractfile("./run153-r4/diagnostics/run153-firmware-alive.d")
+        assert dtrace_member is not None
+        dtrace_text = dtrace_member.read().decode()
+        assert "sdt:::" not in dtrace_text
+        assert "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_header" in dtrace_text
+        assert "sdt:iwx:iwx_load_firmware:iwx_firmware_alive_wait_return" in dtrace_text
+        overlay_record = tf.extractfile("./run153-r4/ci-dtrace-stability-overlay.txt")
+        assert overlay_record is not None
+        record_text = overlay_record.read().decode()
+        assert "status=PASS" in record_text
+        assert f"source_archive_sha256={EXPECTED}" in record_text
         id_member = tf.extractfile("./BUILD-IDENTITY.txt")
         assert id_member is not None
         guest_id = id_member.read().decode()
+        assert "r4_dtrace_stability_overlay=PASS" in guest_id
         assert f"r4_overlay_sha256={EXPECTED}" in guest_id
         assert "firmware_api=77" in guest_id
         assert "pci_vendor_device=8086:54F0" in guest_id
@@ -246,12 +265,42 @@ def test_failure_cases(tmp: Path, raw: bytes) -> int:
     p = run(["bash", str(VALIDATE), str(bad_sums_zip), str(tmp / "bad sums extracted")], ok=False)
     assert "SHA256SUMS mismatch" in p.stdout, p.stdout
 
-    return 6
+    # 7: reject an unstable wildcard consumer even when the mutated input tree
+    # has a self-consistent manifest and SHA256SUMS.
+    bad_dtrace_root = tmp / "bad dtrace overlay tree"
+    bad_dtrace_root.mkdir()
+    with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+        zf.extractall(bad_dtrace_root)
+    dtrace_path = bad_dtrace_root / "diagnostics/run153-firmware-alive.d"
+    dtrace_text = dtrace_path.read_text()
+    assert dtrace_text.count("sdt:::iwx_rx_packet_header\n") == 1
+    dtrace_path.write_text(dtrace_text.replace(
+        "sdt:::iwx_rx_packet_header\n",
+        "sdt:::iwx_rx_packet_header_mutant\n", 1))
+    manifest_path = bad_dtrace_root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    for item in manifest["files"]:
+        path = bad_dtrace_root / item["path"]
+        data = path.read_bytes()
+        item["size"] = len(data)
+        item["sha256"] = sha(data)
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    sums = {}
+    for item in manifest["files"]:
+        sums[item["path"]] = sha((bad_dtrace_root / item["path"]).read_bytes())
+    sums["manifest.json"] = sha(manifest_path.read_bytes())
+    (bad_dtrace_root / "SHA256SUMS").write_text(
+        "".join(digest + "  " + rel + "\n" for rel, digest in sorted(sums.items())))
+    p = run(["python3", str(APPLY), str(bad_dtrace_root),
+             "--source-archive-sha", EXPECTED], ok=False)
+    assert "expected exactly one unstable DTrace consumer: iwx_rx_packet_header" in p.stdout, p.stdout
+
+    return 7
 
 
 def main() -> None:
-    if not PREPARE.is_file() or not VALIDATE.is_file() or not B64.is_file():
-        raise SystemExit("RUN189 regression fixtures are incomplete")
+    if not PREPARE.is_file() or not VALIDATE.is_file() or not APPLY.is_file() or not B64.is_file():
+        raise SystemExit("RUN189/R4 regression fixtures are incomplete")
     raw = decode_b64()
     if sha(raw) != EXPECTED:
         raise SystemExit("authoritative R4 ZIP SHA mismatch")
@@ -270,8 +319,8 @@ def main() -> None:
     print("RUN189_R4_ARCHIVE_PATH_WITH_SPACES=PASS")
     print("RUN189_FULL_PREPARE_BUILDER=PASS")
     print("RUN189_GUEST_INPUT_TRANSFER=PASS")
-    print("RUN189_PREPARE_NEGATIVE_CONTROLS=6/6 PASS")
-    print("RUN189_PREPARE_BUILDER_REGRESSION=8/8 PASS")
+    print("RUN189_PREPARE_NEGATIVE_CONTROLS=7/7 PASS")
+    print("RUN189_PREPARE_BUILDER_REGRESSION=9/9 PASS")
 
 
 if __name__ == "__main__":

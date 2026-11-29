@@ -92,6 +92,20 @@ echo "RUN153_R4_OVERLAY_SHA256=PASS"
 bash "$REPO_ROOT/run106-support/prepare-r4-overlay.sh" \
     "$R4_ZIP" "$R4_ROOT"
 
+# The immutable R4 archive has passed SHA/CRC/manifest checks. Apply a separate,
+# hash-recorded CI overlay that fully qualifies SDT probe descriptions before
+# any args[] consumer reaches the target DTrace compiler.
+DTRACE_STABILITY="$REPO_ROOT/run106-support/apply-r4-dtrace-stability.py"
+test -s "$DTRACE_STABILITY"
+python3 "$DTRACE_STABILITY" "$R4_ROOT" --source-archive-sha "$R4_ZIP_SHA256" \
+    2>&1 | tee "$ARTIFACTS/run153-r4-dtrace-stability-overlay.log"
+python3 "$R4_ROOT/tests/test-run153-dtrace-contract.py" \
+    "$R4_ROOT/source/if_iwx_illumos.RUN153-R4.c" \
+    "$R4_ROOT/diagnostics/run153-firmware-alive.d" \
+    2>&1 | tee "$ARTIFACTS/run153-r4-dtrace-contract-preflight.log"
+grep -Fq 'DTRACE_STABILITY_NEGATIVE_CONTROL=PASS' "$ARTIFACTS/run153-r4-dtrace-contract-preflight.log"
+grep -Fq 'DTRACE_CONTRACT=PASS' "$ARTIFACTS/run153-r4-dtrace-contract-preflight.log"
+
 cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF_IDENTITY
 source_repository=Cadiocto/WhateverXe-MiniBook-X-N150
 source_branch=ax101-r5-integration-validation
@@ -109,6 +123,7 @@ pci_subsystem=8086:0244
 firmware_api=77
 firmware_filename=iwx-so-a0-hr-b0-77
 r4_overlay_sha256=$R4_ZIP_SHA256
+r4_dtrace_stability_overlay=PASS
 EOF_IDENTITY
 
 tar -czf "$BUILDER/run106-inputs.tar.gz" -C "$STAGING" .
@@ -146,6 +161,9 @@ EOF_CONF
     echo "TARGET_KERNEL=illumos-c893fd03ad"
     echo "RUN153_R4_OVERLAY_SHA256=$R4_ZIP_SHA256"
     echo "RUN153_R4_OVERLAY_VALIDATION=PASS"
+    echo "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS"
+    echo "RUN153_R4_DTRACE_STABILITY_APPLY_SCRIPT_SHA256=$(sha256sum "$DTRACE_STABILITY" | awk '{print $1}')"
+    echo "RUN153_R4_DTRACE_CONTRACT=PASS"
 } > "$ARTIFACTS/builder-preparation.txt"
 
 test -s "$BUILDER/conf/run106.conf"

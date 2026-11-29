@@ -134,6 +134,8 @@ def main() -> None:
             "RUN153_R4_GENERATED_C_SHA256=" + R4_FINAL_C_SHA,
             "RUN153_R4_PATCH_0030_SHA256=" + PATCH30_SHA,
             "RUN153_R4_PATCH_0031_SHA256=" + PATCH31_SHA,
+            "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS",
+            "RUN153_R4_DTRACE_CONTRACT_NEGATIVE_CONTROLS=3/3 PASS",
             "RUN153_R4_DTRACE_COMPILE=PASS",
             "RUN153_R4_OFFLINE_GATES=PASS",
             "RUN153_R4_CANONICAL_INTEGRATION=PASS",
@@ -208,7 +210,7 @@ def main() -> None:
         r4_logs = {
             "run153-r4-patch-replay.log": ("FULL_PATCH_REPLAY_EXACT=PASS",),
             "run153-r4-patch-separation.log": ("PATCH_0030_PRODUCTION_ONLY=PASS", "PATCH_0031_DIAGNOSTICS_ONLY=PASS", "PATCH_SEPARATION_NEGATIVE_CONTROLS=4/4 PASS"),
-            "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=2/2 PASS", "DTRACE_CONTRACT=PASS"),
+            "run153-r4-dtrace-contract.log": ("DTRACE_PROBE_SIGNATURES=37", "DTRACE_CONSUMERS=15", "NEGATIVE_CONTROLS=3/3 PASS", "DTRACE_STABILITY_NEGATIVE_CONTROL=PASS", "DTRACE_CONTRACT=PASS"),
             "run153-r4-rx-qid-regression.log": ("256/256", "RUN153_RX_QID_NEGATIVE_CONTROLS=12/12 PASS", "RUN153_RX_QID_TESTS=PASS"),
             "run153-r4-dtrace-compile.log": (),
             "run153-r4-canonical-integration.log": (
@@ -238,6 +240,13 @@ def main() -> None:
         with zipfile.ZipFile(overlay_zip) as zf:
             require(zf.testzip() is None, "R4 source overlay ZIP CRC failure")
             zf.extractall(source_root)
+        dtrace_overlay = subprocess.run(
+            [sys.executable, str(repo / "run106-support/apply-r4-dtrace-stability.py"),
+             str(source_root), "--source-archive-sha", R4_OVERLAY_SHA],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+        require(dtrace_overlay.returncode == 0 and
+                "RUN153_R4_DTRACE_STABILITY_OVERLAY=PASS" in dtrace_overlay.stdout,
+                "offline source overlay DTrace correction failed: " + dtrace_overlay.stdout)
         overlay_manifest = json.loads((source_root / "manifest.json").read_text())
         require(overlay_manifest.get("schema") == "ax101.run153.r4.source-overlay.v1", "overlay manifest schema mismatch")
         require(overlay_manifest.get("generated_c", {}).get("run153_r4_final_sha256") == R4_FINAL_C_SHA,
@@ -246,6 +255,29 @@ def main() -> None:
                 "overlay 0030 patch hash mismatch")
         require(overlay_manifest.get("patches", {}).get("0031_run153_alive_diagnostics_sha256") == PATCH31_SHA,
                 "overlay 0031 patch hash mismatch")
+        overlay_record = read(source_root / "ci-dtrace-stability-overlay.txt")
+        require("status=PASS" in overlay_record and "source_archive_sha256=" + R4_OVERLAY_SHA in overlay_record,
+                "post-overlay DTrace stability record missing or mismatched")
+        dtrace_apply_match = re.search(r"^apply_script_sha256=([0-9a-f]{64})$", overlay_record, re.M)
+        apply_script = repo / "run106-support/apply-r4-dtrace-stability.py"
+        require(dtrace_apply_match is not None and sha_file(apply_script) == dtrace_apply_match.group(1),
+                "DTrace stability apply-script SHA differs from overlay record")
+        require("sdt:::" not in read(source_root / "diagnostics/run153-firmware-alive.d"),
+                "wildcard DTrace consumer remains in packaged source overlay")
+        require(ev("run153-r4-dtrace-stability-overlay.txt").read_text() == overlay_record,
+                "guest and package DTrace stability records differ")
+        require(ev("run153-r4-firmware-alive.d").read_bytes() ==
+                (source_root / "diagnostics/run153-firmware-alive.d").read_bytes(),
+                "guest-compiled DTrace script differs from packaged source overlay")
+        require(ev("run153-r4-test-dtrace-contract.py").read_bytes() ==
+                (source_root / "tests/test-run153-dtrace-contract.py").read_bytes(),
+                "guest DTrace contract test differs from packaged source overlay")
+        require(ev("run153-r4-overlay-manifest.json").read_bytes() ==
+                (source_root / "manifest.json").read_bytes(),
+                "guest and package post-overlay manifest differ")
+        require(ev("run153-r4-overlay-SHA256SUMS").read_bytes() ==
+                (source_root / "SHA256SUMS").read_bytes(),
+                "guest and package post-overlay SHA256SUMS differ")
 
         # Exact physical scan acceptance program from the preserved RUN128 scanfix path.
         physical = repo / "wifi-ax101/tests/run128-physical-ax101-validation.sh"
@@ -262,6 +294,7 @@ def main() -> None:
         (package / "payload").mkdir(parents=True)
         (package / "evidence").mkdir()
         (package / "source").mkdir()
+        (package / "engineering").mkdir()
         # Binary payload and firmware license.
         add_copy(module, package / "payload/iwx", False)
         add_copy(firmware, package / "payload/iwx-so-a0-hr-b0-77", False)
@@ -282,6 +315,10 @@ def main() -> None:
         shutil.copytree(source_root, overlay_copy)
         add_copy(repo / "run106-support/package-run153-r4.py", package / "source/package-run153-r4.py", False)
         add_copy(repo / "run106-support/verify-run153-r4-bundle.py", package / "source/verify-run153-r4-bundle.py", False)
+        add_copy(apply_script, package / "source/apply-r4-dtrace-stability.py", False)
+        journal = repo / "run106-support/RUN153-R5-ENGINEERING-JOURNAL.md"
+        require(journal.is_file(), "append-only engineering journal missing")
+        add_copy(journal, package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md", False)
 
         # Save the canonical replay artifacts from the OpenIndiana guest.
         add_copy(ev("run153-r4-if_iwx_illumos.c"), package / "source/if_iwx_illumos.RUN153-R4.c", False)
@@ -309,6 +346,7 @@ def main() -> None:
             "run153-r4-source-identity.txt", "run153-r4-patch-replay.log",
             "run153-r4-patch-separation.log", "run153-r4-dtrace-contract.log",
             "run153-r4-rx-qid-regression.log", "run153-r4-dtrace-compile.log",
+            "run153-r4-dtrace-stability-overlay.txt",
             "run153-r4-canonical-integration.log", "run153-r4-offline-gates.log",
             "run153-r4-test-canonical-integration.py", "run153-r4-generator-initial.log", "run153-r4-generator-update-1.log",
             "run153-r4-generator-replay-1.log", "run153-r4-generator-update-2.log",
@@ -378,7 +416,12 @@ def main() -> None:
             "R4_PATCH_REPLAY=PASS",
             "R4_PATCH_SEPARATION=PASS",
             "R4_DTRACE_STATIC_CONTRACT=PASS",
+            "R4_DTRACE_STABILITY_OVERLAY=PASS",
+            "R4_DTRACE_STABILITY_NEGATIVE_CONTROL=PASS",
             "R4_DTRACE_NATIVE_COMPILER=PASS",
+            "R4_DTRACE_STABILITY_APPLY_SCRIPT_SHA256=" + dtrace_apply_match.group(1),
+            "ENGINEERING_JOURNAL=INCLUDED",
+            "ENGINEERING_JOURNAL_SHA256=" + sha_file(package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md"),
             "R4_CANONICAL_PATCH_INCLUDES_0030_0031=PASS",
             "R4_QID_REGRESSION=PASS",
             "SCANFIX_REGRESSION=35/35",
@@ -431,6 +474,14 @@ def main() -> None:
             "hardware_acceptance": {k: "NOT_RUN" for k in (
                 "firmware_alive", "nvm", "pci_attach", "dev_iwx0", "mac_registration",
                 "gldv3_link", "wifi_scan", "essid_bssid", "wpa2", "dhcp", "dns", "internet")},
+            "ci_overlays": {"r4_dtrace_stability": {
+                "status": "PASS",
+                "record": "source/RUN153-R4-SOURCE-OVERLAY/ci-dtrace-stability-overlay.txt",
+                "apply_script_sha256": dtrace_apply_match.group(1),
+                "negative_control": "unstable wildcard SDT args[] consumer rejected",
+            }},
+            "engineering_journal": {"path": "engineering/RUN153-R5-ENGINEERING-JOURNAL.md",
+                                    "sha256": sha_file(package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md")},
             "provenance": {"branch": args.branch, "commit": args.commit, "run_id": args.run_id,
                            "run106_baseline_artifact_id": 15229533467,
                            "run106_baseline_artifact_sha256": "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
