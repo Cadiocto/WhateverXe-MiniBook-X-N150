@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Optional
 
 TARGET = {
     "vendor-id": 0x8086,
@@ -21,9 +22,16 @@ NODE_RE = re.compile(r"^\s*Node\s+(0x[0-9a-f]+)(?:\s.*)?$", re.IGNORECASE)
 DIRECT_RE = re.compile(r"^\s*([a-z][a-z0-9_-]*)\s*:\s*(.*?)\s*$", re.IGNORECASE)
 NAME_RE = re.compile(r"\bname\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE)
 VALUE_RE = re.compile(r"\bvalue\s*=\s*(.*?)\s*$", re.IGNORECASE)
-COMPAT_RE = re.compile(
-    r"(?:^|[^a-z0-9])pciex8086,54f0\.8086\.244\.0(?:$|[^a-z0-9])",
+COMPAT_TARGET_RE = re.compile(
+    r"^(?:pciex|pci)8086,54f0\.8086\.244(?:\.0)?$",
     re.IGNORECASE,
+)
+COMPAT_SUBSYSTEM_CANDIDATE_RE = re.compile(
+    r"^(?:pciex|pci)8086,54f0\.([0-9a-f]{4})\.([0-9a-f]{3,4})(?:\.0)?$",
+    re.IGNORECASE,
+)
+COMPAT_QUOTED_RE = re.compile(
+    r"""'([^']*)'|"([^"]*)"|‘([^’]*)’|“([^”]*)”"""
 )
 
 
@@ -109,11 +117,52 @@ def _numeric_property_matches(node: dict[str, object], key: str, expected: int) 
     return len(set(parsed)) == 1 and parsed[0] == expected
 
 
+def _compatible_tokens(node: dict[str, object]) -> list[str]:
+    """Extract every compatible alias from the complete prtconf property value."""
+    props = node.get("properties", {})
+    if not isinstance(props, dict):
+        return []
+    raw = props.get("compatible", [])
+    if not isinstance(raw, list) or not raw:
+        return []
+
+    tokens: list[str] = []
+    for value in raw:
+        line = str(value).strip()
+        quoted = COMPAT_QUOTED_RE.findall(line)
+        if quoted:
+            for groups in quoted:
+                token = next((item for item in groups if item != ""), "")
+                if token:
+                    tokens.append(token.strip())
+        else:
+            tokens.extend(
+                item.strip().strip("'\\\"")
+                for item in line.split(" + ")
+                if item.strip().strip("'\\\"")
+            )
+    return tokens
+
+
 def _compatible_matches(node: dict[str, object]) -> bool:
-    values = _property_values(node, "compatible")
-    # Conflicting duplicate compatible properties are ambiguous; reject closed.
-    return (bool(values) and len(set(values)) == 1 and
-            bool(COMPAT_RE.search(values[0])))
+    tokens = _compatible_tokens(node)
+    if not tokens:
+        return False
+
+    # Require at least one explicit vendor/device/subsystem alias. Generic
+    # pciex8086,54f0 and pci8086,54f0 aliases alone are insufficient.
+    if not any(COMPAT_TARGET_RE.fullmatch(token) for token in tokens):
+        return False
+
+    # If a full subsystem-qualified alias for this vendor/device is present,
+    # every such alias must agree with the pinned subsystem. Never accept a
+    # valid alias while silently ignoring a conflicting sibling alias.
+    for token in tokens:
+        candidate = COMPAT_SUBSYSTEM_CANDIDATE_RE.fullmatch(token)
+        if candidate and (int(candidate.group(1), 16) != 0x8086 or
+                          int(candidate.group(2), 16) != 0x0244):
+            return False
+    return True
 
 
 def _unit_address_matches(node: dict[str, object]) -> bool:

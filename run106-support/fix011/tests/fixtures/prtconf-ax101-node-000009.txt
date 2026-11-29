@@ -1,32 +1,61 @@
 System Configuration: OpenIndiana Hipster 2026.10
 
-Node 0x000004
-    acpi-namespace: '_SB_.PC00.PCIE'
-    compatible: 'pciex8086,7a60.8086.0000.0' + ...
-    unit-address: '1d,0'
-    subsystem-id: 00000000
-    subsystem-vendor-id: 00008086
-    device-id: 00007a60
-    vendor-id: 00008086
-    device-name: 'PCI Express Root Port'
+        Node 0x000008
+            assigned-addresses:  8300a210.00000060.01138000.00000000.00004000.8300a218.00000060.01145000.00000000.00001000
+            reg:  0000a200.00000000.00000000.00000000.00000000.0300a210.00000000.00000000.00000000.00004000.0300a218.00000000.00000000.00000000.00001000
+            compatible: 'pci8086,54ef.0' + 'pci8086,54ef,p' + 'pci8086,54ef' + 'pciclass,050000' + 'pciclass,0500'
+            power-consumption:  00000001.00000001
+            model:  'Ram'
+            devsel-speed:  00000000
+            max-latency:  00000000
+            min-grant:  00000000
+            unit-address:  '14,2'
+            class-code:  00050000
+            revision-id:  00000000
+            device-id:  000054ef
+            vendor-id:  00008086
+            name:  'pci8086,54ef'
+            vendor-name:  'Intel Corporation'
+            device-name:  'Alder Lake-N PCH Shared SRAM'
 
-Node 0x000009
-    acpi-namespace: '_SB_.PC00.CNVW'
-    compatible: 'pciex8086,54f0.8086.244.0' + ...
-    unit-address: '14,3'
-    subsystem-id: 00000244
-    subsystem-vendor-id: 00008086
-    device-id: 000054f0
-    vendor-id: 00008086
-    device-name: 'CNVi: Wi-Fi'
-    subsystem-name: 'Wi-Fi 6 AX101NGW'
+        Node 0x000009
+            acpi-namespace:  '\_SB_.PC00.CNVW'
+            assigned-addresses:  8300a310.00000060.01134000.00000000.00004000
+            reg:  0000a300.00000000.00000000.00000000.00000000.0300a310.00000000.00000000.00000000.00004000
+            compatible: 'pciex8086,54f0.8086.244.0' + 'pciex8086,54f0.8086.244' + 'pciex8086,54f0.0' + 'pciex8086,54f0' + 'pciexclass,028000' + 'pciexclass,0280' + 'pci8086,54f0.8086.244.0' + 'pci8086,54f0.8086.244' + 'pci8086,244,s' + 'pci8086,244' + 'pci8086,54f0.0' + 'pci8086,54f0,p' + 'pci8086,54f0' + 'pciclass,028000' + 'pciclass,0280'
+            power-consumption:  00000001.00000001
+            model:  'Network controller'
+            interrupts:  00000001
+            devsel-speed:  00000000
+            pcie-type:  00000009
+            unit-address:  '14,3'
+            subsystem-id:  00000244
+            subsystem-vendor-id:  00008086
+            class-code:  00028000
+            revision-id:  00000000
+            device-id:  000054f0
+            vendor-id:  00008086
+            name:  'pci8086,244'
+            vendor-name:  'Intel Corporation'
+            device-name:  'CNVi: Wi-Fi'
+            subsystem-name:  'Wi-Fi 6 AX101NGW'
 
-Node 0x00000a
-    acpi-namespace: '_SB_.PC00.SLOT'
-    compatible: 'pciex10ec,8125.10ec.8125.0' + ...
-    unit-address: '1f,0'
-    subsystem-id: 00008125
-    subsystem-vendor-id: 00010ec
-    device-id: 00008125
-    vendor-id: 000010ec
-    device-name: 'Ethernet Controller'
+        Node 0x00000a
+            acpi-namespace:  '\_SB_.PC00.I2C0'
+            assigned-addresses:  8300a810.00000000.00000000.00000000.00001000
+            reg:  0000a800.00000000.00000000.00000000.00000000.0300a810.00000000.00000000.00000000.00001000
+            compatible: 'pci8086,54e8.0' + 'pci8086,54e8,p' + 'pci8086,54e8' + 'pciclass,0c8000' + 'pciclass,0c80'
+            power-consumption:  00000001.00000001
+            model:  'Serial Bus Controller'
+            interrupts:  00000001
+            devsel-speed:  00000000
+            max-latency:  00000000
+            min-grant:  00000000
+            unit-address:  '15'
+            class-code:  000c8000
+            revision-id:  00000000
+            device-id:  000054e8
+            vendor-id:  00008086
+            name:  'pci8086,54e8'
+            vendor-name:  'Intel Corporation'
+            device-name:  'unknown device'
