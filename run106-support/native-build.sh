@@ -137,34 +137,48 @@ ax101_diag_stage RUN87_ADAPTATION
 python3 "$WIFI/ci/apply-run87-illumos-adaptation.py" --source-root "$SRC"
 ax101_diag_pass RUN87_ADAPTATION
 
-# Apply the RUN106 scan fix after replaying the exact historical source stack.
+# Apply both RUN106 production fixes with exact-count source transformations.
+# The generated-C change is persisted by gen-illumos-src.sh --update below.
 ax101_diag_stage RUN106_SCAN_FIX_APPLICATION
-test -s "$WIFI/patches/run106-scan-fix.patch"
+test -s "$WIFI/ci/apply-run106-scan-fix.py"
 test -s "$WIFI/patches/iwx_scan_wait.h"
-patch --batch --dry-run --fuzz=0 -d "$SRC/src/ports/wifi" -p1 < "$WIFI/patches/run106-scan-fix.patch"
-patch --batch --forward --fuzz=0 -d "$SRC/src/ports/wifi" -p1 < "$WIFI/patches/run106-scan-fix.patch"
-cp "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
-cmp -s "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
-cp "$WIFI/patches/run106-scan-fix.patch" "$ART/run106-scan-fix.patch"
-scan_patch_sha=$(digest -a sha256 "$WIFI/patches/run106-scan-fix.patch" | awk '{print $1}')
-printf '%s  run106-scan-fix.patch\n' "$scan_patch_sha" > "$ART/run106-scan-fix.patch.sha256"
+python3 "$WIFI/ci/apply-run106-scan-fix.py" --self-test
+ax101_diag_command run106-scan-source-transform python3 "$WIFI/ci/apply-run106-scan-fix.py" \
+  --source-root "$SRC" --wait-header "$WIFI/patches/iwx_scan_wait.h"
+cp "$WIFI/ci/apply-run106-scan-fix.py" "$ART/apply-run106-scan-fix.py"
+cp "$WIFI/patches/iwx_scan_wait.h" "$ART/iwx_scan_wait.h"
+digest -a sha256 "$ART/apply-run106-scan-fix.py" > "$ART/apply-run106-scan-fix.py.sha256"
+digest -a sha256 "$ART/iwx_scan_wait.h" > "$ART/iwx_scan_wait.h.sha256"
 echo "RUN106_SCAN_FIX_APPLIED=PASS"
 ax101_diag_pass RUN106_SCAN_FIX_APPLICATION
 
 ax101_diag_stage GENERATOR_REPLAY
 cd "$SRC/src/ports/wifi/iwx"
 bash ./gen-illumos-src.sh --update
-digest -a sha256 patches/if_iwx.illumos.patch > "$ART/run87-canonical-iwx-patch.sha256"
+test "$(grep -Fc '+	sc->sc_flags |= IWX_FLAG_SCANNING;' patches/if_iwx.illumos.patch)" -eq 1
+test "$(grep -Fc '+		sc->sc_flags &= ~IWX_FLAG_SCANNING;' patches/if_iwx.illumos.patch)" -eq 1
+cp patches/if_iwx.illumos.patch "$ART/run106-canonical-if_iwx.illumos.patch"
+cp patches/if_iwxvar.illumos.patch "$ART/run106-canonical-if_iwxvar.illumos.patch"
+digest -a sha256 "$ART/run106-canonical-if_iwx.illumos.patch" > "$ART/run106-canonical-if_iwx.illumos.patch.sha256"
+digest -a sha256 "$ART/run106-canonical-if_iwxvar.illumos.patch" > "$ART/run106-canonical-if_iwxvar.illumos.patch.sha256"
+
+# Two independent production generations must be byte-identical, not merely
+# represented by equal hash-file text.
 bash ./gen-illumos-src.sh
-digest -a sha256 build/if_iwx_illumos.c > "$ART/run87-generated-iwx-source-first.sha256"
+cp build/if_iwx_illumos.c "$ART/run106-generated-iwx-source-first.c"
+cp build/dev/pci/if_iwxvar.h "$ART/run106-generated-iwxvar-first.h"
 bash ./gen-illumos-src.sh
-digest -a sha256 build/if_iwx_illumos.c > "$ART/run87-generated-iwx-source-second.sha256"
-cmp -s "$ART/run87-generated-iwx-source-first.sha256" "$ART/run87-generated-iwx-source-second.sha256"
-cp patches/if_iwx.illumos.patch "$ART/run87-if_iwx.illumos.patch"
-cp build/if_iwx_illumos.c "$ART/run87-if_iwx_illumos.c"
-digest -a sha256 "$ART/run87-if_iwx.illumos.patch" > "$ART/run87-if_iwx.illumos.patch.sha256"
-digest -a sha256 "$ART/run87-if_iwx_illumos.c" > "$ART/run87-if_iwx_illumos.c.sha256"
+cmp -s "$ART/run106-generated-iwx-source-first.c" build/if_iwx_illumos.c
+cmp -s "$ART/run106-generated-iwxvar-first.h" build/dev/pci/if_iwxvar.h
+cp build/if_iwx_illumos.c "$ART/run106-generated-iwx-source.c"
+cp build/dev/pci/if_iwxvar.h "$ART/run106-generated-iwxvar.h"
+digest -a sha256 "$ART/run106-generated-iwx-source.c" > "$ART/run106-generated-iwx-source.sha256"
+digest -a sha256 "$ART/run106-generated-iwxvar.h" > "$ART/run106-generated-iwxvar.sha256"
+cmp -s "$ART/run106-generated-iwx-source-first.c" "$ART/run106-generated-iwx-source.c"
+cmp -s "$ART/run106-generated-iwxvar-first.h" "$ART/run106-generated-iwxvar.h"
 cd "$SRC"
+echo "RUN106_CANONICAL_GENERATOR_REPLAY=PASS"
+echo "RUN106_GENERATED_SOURCE_BYTE_COMPARISON=PASS"
 ax101_diag_pass GENERATOR_REPLAY
 
 ax101_diag_stage RUN87_SOURCE_STATIC
