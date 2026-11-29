@@ -29,6 +29,15 @@ def valid_fixture(module):
     ) + "\n"
 
 
+
+def test_parser_accepts_literal_s(module):
+    source = "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_missing\\n{\\n}\\n"
+    expected = {("sdt", "iwx", "iwx_rx_pkt", "iwx_rx_packet_missing")}
+    parsed = module.parse_dtrace_probe_declarations(source)
+    if parsed != expected:
+        raise SystemExit("parser rejected or altered literal s in SDT probe name")
+
+
 def rejected(module, source):
     try:
         module.validate_dtrace_probe_consumers(source, module.DTRACE_PROBE_FUNCTIONS)
@@ -42,6 +51,7 @@ def main():
     probe_map = getattr(module, "DTRACE_PROBE_FUNCTIONS", None)
     if not isinstance(probe_map, dict) or len(probe_map) != 15:
         raise SystemExit("verifier must export exactly 15 DTRACE_PROBE_FUNCTIONS")
+    test_parser_accepts_literal_s(module)
     source = valid_fixture(module)
     parsed = module.validate_dtrace_probe_consumers(source, module.DTRACE_PROBE_FUNCTIONS)
     if len(parsed) != 15:
@@ -79,6 +89,7 @@ def main():
     caught = sum(1 for mutant in mutations if rejected(module, mutant))
     if caught != len(mutations):
         raise SystemExit(f"DTrace verifier negative controls caught {caught}/{len(mutations)}")
+    print("R4_BUNDLE_DTRACE_LITERAL_S=PASS")
     print("R4_BUNDLE_DTRACE_EXACT_MATCH=PASS")
     print(f"R4_BUNDLE_DTRACE_NEGATIVE_CONTROLS=PASS {caught}/{len(mutations)}")
     print("R4_BUNDLE_VERIFIER_TESTS=PASS")

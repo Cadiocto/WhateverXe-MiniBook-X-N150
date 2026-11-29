@@ -30,7 +30,7 @@ DTRACE_PROBE_FUNCTIONS = {
 
 
 
-_DTRACE_PROBE_RE = re.compile(r"sdt:([^:\\s]+):([^:\\s]+):([^:\\s]+)")
+_DTRACE_PROBE_RE = re.compile(r"sdt:([^:\s]+):([^:\s]+):([^:\s]+)")
 
 
 def parse_dtrace_probe_declarations(dtrace: str) -> set[tuple[str, str, str, str]]:
