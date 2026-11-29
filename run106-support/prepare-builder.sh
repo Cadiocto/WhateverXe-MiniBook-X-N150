@@ -74,7 +74,9 @@ cp -a "$RUNNER_INPUTS" "$STAGING/r5-runner-inputs"
 cp -a "$REPO_ROOT/wifi-ax101" "$STAGING/wifi-ax101"
 cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF
 source_repository=Cadiocto/WhateverXe-MiniBook-X-N150
-source_branch=ax101-r5-integration-validation
+source_branch=ax101-run106-scan-fix
+source_branch_at_run106=ax101-r5-integration-validation
+source_base_commit=dc295a86d786f3b693e944a5e61b6b2a4c9e8f37
 source_commit=$SOURCE_COMMIT
 run_id=$RUN_ID
 runner_host_kernel=$RUNNER_KERNEL

@@ -46,8 +46,8 @@ def main() -> None:
 
     repo = args.repo.resolve()
     art = args.artifacts.resolve()
-    require(args.branch == "ax101-r5-integration-validation",
-            "source branch is not the validation branch")
+    require(args.branch == "ax101-run106-scan-fix",
+            "source branch is not the dedicated RUN106 fix branch")
     require(args.iso_sha256 == ISO_SHA,
             "October 30 ISO checksum does not match the official sidecar")
     require(args.builder_commit == "25a7144f849eec4c6c31303b41dfd2593ef59cfd",
@@ -57,8 +57,15 @@ def main() -> None:
     builder_prep_text = read(builder_prep)
     require("POSTBUILD_ORIGINAL_GIT_BLOB=557c8e0217e5dc69612022d5b1e6c57cb13ca6ec" in builder_prep_text,
             "postBuild hook base blob did not match the reviewed builder")
-    require("POSTBUILD_MODIFIED_SHA256=" in builder_prep_text and "PKG_UPDATE=SKIPPED" in builder_prep_text,
+    require("POSTBUILD_MODIFIED_SHA256=" in builder_prep_text,
             "postBuild kernel-preserving change is not recorded")
+    iso_provenance = art / "run106-iso-provenance.txt"
+    require(iso_provenance.is_file(), "actual builder ISO provenance is missing")
+    iso_provenance_text = read(iso_provenance)
+    require("PKG_UPDATE=SKIPPED" in iso_provenance_text and
+            "OPENINDIANA_ISO_VERIFICATION=PASS" in iso_provenance_text and
+            "BUILDER_COMMIT=25a7144f849eec4c6c31303b41dfd2593ef59cfd" in iso_provenance_text,
+            "actual host_beforeBuild ISO/kernel-preserving provenance is incomplete")
 
     guest_tar = art / "guest-artifacts.tar.gz"
     require(guest_tar.is_file(), "guest-artifacts.tar.gz was not received")
@@ -121,8 +128,23 @@ def main() -> None:
         for name in ("run87-mbuf-regression.log", "run87-dma-regression.log",
                      "connect-wifi-tests.txt", "elf-symbol-reconciliation.txt",
                      "iwx.dynamic-acceptance.txt", "iwx.relocations.txt",
-                     "iwx.elf-header.txt", "compiler-output.log"):
+                     "iwx.elf-header.txt", "compiler-output.log",
+                     "run106-scan-contract-tests.log", "run106-scan-fix.patch",
+                     "run106-scan-fix.patch.sha256",
+                     "run106-generated-iwx-source.sha256",
+                     "run106-canonical-iwx-patch.sha256"):
             evidence(name)
+
+        scan_test_log = read(evidence("run106-scan-contract-tests.log"))
+        require("RUN106_SCAN_CONTRACT=PASS" in scan_test_log and
+                "NEGATIVE_CONTROL_OLD_WAIT=CAUGHT" in scan_test_log and
+                "NEGATIVE_CONTROL_OLD_FLAG_ORDER=CAUGHT" in scan_test_log,
+                "RUN106 scan regression or negative controls did not pass")
+        scan_fix = evidence("run106-scan-fix.patch")
+        scan_fix_sha = sha256(scan_fix)
+        scan_fix_sidecar = read(evidence("run106-scan-fix.patch.sha256")).split()
+        require(len(scan_fix_sidecar) >= 1 and scan_fix_sidecar[0] == scan_fix_sha,
+                "RUN106 scan patch SHA-256 sidecar mismatch")
 
         module = evidence("iwx")
         firmware = evidence("iwx-so-a0-hr-b0-77")
@@ -172,6 +194,9 @@ def main() -> None:
             "iwx-modunload-status.txt", "modinfo-after-modload.txt",
             "modinfo-after-modunload.txt", "run87-mbuf-regression.log",
             "run87-dma-regression.log", "connect-wifi-tests.txt",
+            "run106-scan-contract-tests.log", "run106-scan-fix.patch",
+            "run106-scan-fix.patch.sha256", "run106-generated-iwx-source.sha256",
+            "run106-canonical-iwx-patch.sha256",
             "net80211-header-closure.txt", "STATUS.txt"
         ]
         for name in evidence_names:
@@ -181,6 +206,7 @@ def main() -> None:
         shutil.copy2(preflight_upload, package / "evidence/target-kernel-preflight-received.txt")
         shutil.copy2(art / "runner-host-kernel.txt", package / "evidence/runner-host-kernel.txt")
         shutil.copy2(builder_prep, package / "evidence/builder-preparation.txt")
+        shutil.copy2(iso_provenance, package / "evidence/run106-iso-provenance.txt")
         shutil.copy2(evidence("BUILD-IDENTITY.txt"), package / "evidence/BUILD-IDENTITY.txt")
 
         compiler = read(guest / "runner-environment.txt")
@@ -210,6 +236,10 @@ def main() -> None:
             "FIRMWARE_FILENAME=iwx-so-a0-hr-b0-77",
             "FIRMWARE_SHA256=" + FIRMWARE_SHA,
             "MODULE_SHA256=" + sha256(module),
+            "RUN106_SCAN_FIX_PATCH_SHA256=" + scan_fix_sha,
+            "RUN106_SCAN_CONTRACT_TESTS=PASS",
+            "RUN106_SCAN_NEGATIVE_CONTROLS=PASS",
+            "GENERATED_IWX_SOURCE_SHA256=" + read(evidence("run106-generated-iwx-source.sha256")).strip(),
             "MODULE_ELF_CLASS=ELF64",
             "MODULE_ELF_MACHINE=EM_X86_64",
             "MODULE_DYNAMIC_DEPENDENCY=misc/mac",
@@ -252,6 +282,11 @@ def main() -> None:
             "source_commit": args.commit,
             "run_id": args.run_id,
             "textrel_present": textrel_present,
+            "scan_fix": {
+                "patch_sha256": scan_fix_sha,
+                "contract_tests": "PASS",
+                "negative_controls": ["old_waiter_caught", "old_flag_order_caught"]
+            },
             "files": manifest_entries
         }
         (package / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

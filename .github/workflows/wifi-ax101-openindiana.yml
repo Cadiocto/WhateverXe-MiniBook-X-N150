@@ -2,10 +2,13 @@ name: AX101 RUN106 — exact October 30 target-kernel build
 
 on:
   push:
-    branches: [ax101-r5-integration-validation]
+    branches: [ax101-run106-scan-fix]
     paths:
       - "r5-integration-transfer/**"
       - "wifi-ax101/ci/**"
+      - "wifi-ax101/patches/**"
+      - "wifi-ax101/tests/**"
+      - "wifi-ax101/RUN106-SCAN-ROOT-CAUSE.md"
       - "run106-support/**"
       - ".github/workflows/wifi-ax101-openindiana.yml"
   workflow_dispatch:
@@ -39,7 +42,7 @@ jobs:
         id: verify-candidate
         shell: bash
         env:
-          EXPECTED_REF: refs/heads/ax101-r5-integration-validation
+          EXPECTED_REF: refs/heads/ax101-run106-scan-fix
           EXPECTED_COMMIT: ${{ github.sha }}
         run: |
           set -Eeuo pipefail
@@ -59,7 +62,7 @@ jobs:
             echo "checked_out_sha=$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
           } | tee "$ART/runner-checkout-identity.txt"
           test "$GITHUB_REF" = "$EXPECTED_REF"
-          test "$GITHUB_REF_NAME" = "ax101-r5-integration-validation"
+          test "$GITHUB_REF_NAME" = "ax101-run106-scan-fix"
           test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_COMMIT"
           test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
           test -s "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
@@ -347,7 +350,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
-          test "$SOURCE_BRANCH" = "ax101-r5-integration-validation"
+          test "$SOURCE_BRANCH" = "ax101-run106-scan-fix"
           ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
           mkdir -p "$ART"
           python3 -m py_compile run106-support/receive-artifact.py run106-support/package-run106.py
@@ -375,6 +378,8 @@ jobs:
           test "$(git -C "$BUILDER" rev-parse HEAD)" = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
           cd "$BUILDER"
           python3 build.py conf/run106.conf
+          test -s "$BUILDER/build/run106-iso-provenance.txt"
+          cp "$BUILDER/build/run106-iso-provenance.txt" "$ART/run106-iso-provenance.txt"
       - name: Capture target guest evidence and package RUN106
         if: always()
         shell: bash

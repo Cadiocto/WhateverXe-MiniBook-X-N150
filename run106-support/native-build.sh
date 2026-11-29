@@ -69,7 +69,9 @@ test -s /tmp/run106-inputs/BUILD-IDENTITY.txt
 cp /tmp/run106-inputs/BUILD-IDENTITY.txt "$ART/BUILD-IDENTITY.txt"
 test -s "$INPUTS/R5-TRANSFER-MANIFEST.tsv"
 
-echo "RUN106_SOURCE_BRANCH=ax101-r5-integration-validation"
+echo "RUN106_ORIGINAL_SOURCE_BRANCH=ax101-r5-integration-validation"
+echo "RUN106_FIX_BRANCH=ax101-run106-scan-fix"
+echo "RUN106_FIX_BASE_COMMIT=dc295a86d786f3b693e944a5e61b6b2a4c9e8f37"
 echo "RUN106_CANDIDATE_BASE_COMMIT=f530b111e03b966b863d40bd8cb11adf07f60650"
 echo "RUN106_TARGET_KERNEL=illumos-c893fd03ad"
 test -s "$INPUTS/R5-TRANSFER-MANIFEST.tsv"
@@ -135,6 +137,20 @@ ax101_diag_stage RUN87_ADAPTATION
 python3 "$WIFI/ci/apply-run87-illumos-adaptation.py" --source-root "$SRC"
 ax101_diag_pass RUN87_ADAPTATION
 
+# Apply the RUN106 scan fix after replaying the exact historical source stack.
+ax101_diag_stage RUN106_SCAN_FIX_APPLICATION
+test -s "$WIFI/patches/run106-scan-fix.patch"
+test -s "$WIFI/patches/iwx_scan_wait.h"
+patch --batch --dry-run --fuzz=0 -d "$SRC/src/ports/wifi" -p1 < "$WIFI/patches/run106-scan-fix.patch"
+patch --batch --forward --fuzz=0 -d "$SRC/src/ports/wifi" -p1 < "$WIFI/patches/run106-scan-fix.patch"
+cp "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
+cmp -s "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
+cp "$WIFI/patches/run106-scan-fix.patch" "$ART/run106-scan-fix.patch"
+scan_patch_sha=$(digest -a sha256 "$WIFI/patches/run106-scan-fix.patch" | awk '{print $1}')
+printf \"%s  run106-scan-fix.patch\\n\" "$scan_patch_sha" > "$ART/run106-scan-fix.patch.sha256"
+echo "RUN106_SCAN_FIX_APPLIED=PASS"
+ax101_diag_pass RUN106_SCAN_FIX_APPLICATION
+
 ax101_diag_stage GENERATOR_REPLAY
 cd "$SRC/src/ports/wifi/iwx"
 bash ./gen-illumos-src.sh --update
@@ -172,6 +188,14 @@ set -e
 test "$run87_dma_rc" -eq 0
 cd "$SRC"
 ax101_diag_pass RUN87_HOST_REGRESSION
+
+ax101_diag_stage RUN106_SCAN_REGRESSION
+python3 "$WIFI/tests/run106-scan-contract.py" \\
+  --source-root "$SRC" \\
+  --model "$WIFI/tests/run106-scan-wait-model.c" 2>&1 | tee "$ART/run106-scan-contract-tests.log"
+digest -a sha256 "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c" | awk '{print $1}' > "$ART/run106-generated-iwx-source.sha256"
+digest -a sha256 "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" | awk '{print $1}' > "$ART/run106-canonical-iwx-patch.sha256"
+ax101_diag_pass RUN106_SCAN_REGRESSION
 
 echo "CI_SOURCE_IDENTITY_VERIFIED=PASS"
 echo "PRODUCTION_SOURCE_ROOT=$SRC/src/ports/wifi/iwx"
