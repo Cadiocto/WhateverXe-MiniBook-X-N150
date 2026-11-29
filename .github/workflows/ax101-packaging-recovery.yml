@@ -141,7 +141,7 @@ jobs:
           unzip -tq "$BUNDLE"
           python3 run106-support/verify-run207-offline-bundle.py "$BUNDLE" \
             | tee "$ART/RUN207-OFFLINE-BUNDLE-INDEPENDENT-VERIFY.txt"
-          sha256sum -c "$BUNDLE.sha256"
+          ( cd "$ART" && sha256sum -c "$(basename "$BUNDLE").sha256" )
           sha256sum "$BUNDLE" | tee "$ART/RUN207-FINAL-OFFLINE-ZIP-SHA256.txt"
 
       - name: Upload RUN207 verified offline installer
