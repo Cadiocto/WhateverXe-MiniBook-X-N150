@@ -147,7 +147,7 @@ cp "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
 cmp -s "$WIFI/patches/iwx_scan_wait.h" "$SRC/src/ports/wifi/iwx/iwx_scan_wait.h"
 cp "$WIFI/patches/run106-scan-fix.patch" "$ART/run106-scan-fix.patch"
 scan_patch_sha=$(digest -a sha256 "$WIFI/patches/run106-scan-fix.patch" | awk '{print $1}')
-printf \"%s  run106-scan-fix.patch\\n\" "$scan_patch_sha" > "$ART/run106-scan-fix.patch.sha256"
+printf '%s  run106-scan-fix.patch\n' "$scan_patch_sha" > "$ART/run106-scan-fix.patch.sha256"
 echo "RUN106_SCAN_FIX_APPLIED=PASS"
 ax101_diag_pass RUN106_SCAN_FIX_APPLICATION
 
@@ -190,9 +190,7 @@ cd "$SRC"
 ax101_diag_pass RUN87_HOST_REGRESSION
 
 ax101_diag_stage RUN106_SCAN_REGRESSION
-python3 "$WIFI/tests/run106-scan-contract.py" \\
-  --source-root "$SRC" \\
-  --model "$WIFI/tests/run106-scan-wait-model.c" 2>&1 | tee "$ART/run106-scan-contract-tests.log"
+python3 "$WIFI/tests/run106-scan-contract.py" --source-root "$SRC" --model "$WIFI/tests/run106-scan-wait-model.c" 2>&1 | tee "$ART/run106-scan-contract-tests.log"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c" | awk '{print $1}' > "$ART/run106-generated-iwx-source.sha256"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" | awk '{print $1}' > "$ART/run106-canonical-iwx-patch.sha256"
 ax101_diag_pass RUN106_SCAN_REGRESSION
