@@ -70,6 +70,89 @@ def add_copy(src: Path, dst: Path, executable: bool | None = None) -> None:
     if executable is not None:
         dst.chmod(0o755 if executable else 0o644)
 
+
+def package_regular_files(package: Path) -> list[Path]:
+    """Return a deterministic regular-file inventory; reject links and special files."""
+    supplied = Path(package)
+    require(not supplied.is_symlink(), "package root must not be a symlink")
+    root = supplied.resolve()
+    require(root.is_dir(), "package root is not a directory: " + str(package))
+    paths = []
+    for path in root.rglob("*"):
+        try:
+            info = path.lstat()
+        except OSError as exc:
+            require(False, "cannot inspect package entry " + str(path) + ": " + str(exc))
+        rel = path.relative_to(root).as_posix()
+        if stat.S_ISLNK(info.st_mode):
+            require(False, "symbolic link is forbidden in package: " + rel)
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        require(stat.S_ISREG(info.st_mode), "non-regular package entry: " + rel)
+        posix = PurePosixPath(rel)
+        require(not posix.is_absolute() and bool(posix.parts) and
+                ".." not in posix.parts and posix.as_posix() == rel and
+                "\\" not in rel and "\n" not in rel and "\r" not in rel,
+                "unsafe package relative path: " + rel)
+        paths.append(path)
+    return sorted(paths, key=lambda item: item.relative_to(root).as_posix())
+
+
+def build_manifest_files(package: Path) -> list[dict]:
+    """Inventory payload files; exclude only root manifest/checksum control paths."""
+    root = Path(package).resolve()
+    root_manifest = root / "manifest.json"
+    root_sums = root / "SHA256SUMS"
+    rows = []
+    for path in package_regular_files(root):
+        if path == root_manifest or path == root_sums:
+            continue
+        info = path.stat()
+        rows.append({
+            "path": path.relative_to(root).as_posix(),
+            "size": info.st_size,
+            "sha256": sha_file(path),
+            "mode": "0755" if (info.st_mode & 0o111) else "0644",
+        })
+    return rows
+
+
+def write_package_manifest(package: Path, manifest: dict) -> None:
+    root = Path(package).resolve()
+    manifest["files"] = build_manifest_files(root)
+    (root / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
+def write_root_sha256sums(package: Path) -> None:
+    """Write root SHA256SUMS, excluding only that exact root file."""
+    root = Path(package).resolve()
+    root_sums = root / "SHA256SUMS"
+    sum_lines = []
+    for path in package_regular_files(root):
+        if path == root_sums:
+            continue
+        sum_lines.append(sha_file(path) + "  " + path.relative_to(root).as_posix())
+    root_sums.write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
+
+
+def write_bundle_zip(package: Path, output: Path) -> None:
+    """Write the package ZIP in deterministic POSIX path order."""
+    root = Path(package).resolve()
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED,
+                         compresslevel=9) as zf:
+        for path in package_regular_files(root):
+            rel = path.relative_to(root).as_posix()
+            mode = 0o755 if (path.stat().st_mode & 0o111) else 0o644
+            info = zipfile.ZipInfo(rel)
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | mode) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, path.read_bytes())
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", type=Path, required=True)
@@ -477,13 +560,7 @@ def main() -> None:
         ]
         (package / "build-provenance.txt").write_text("\n".join(provenance) + "\n")
 
-        # Bundle manifest covers all regular payload/source/evidence files except itself and SHA256SUMS.
-        files = []
-        for p in sorted(x for x in package.rglob("*") if x.is_file()):
-            rel = p.relative_to(package).as_posix()
-            files.append({"path": rel, "size": p.stat().st_size,
-                          "sha256": sha_file(p),
-                          "mode": "0755" if (p.stat().st_mode & 0o111) else "0644"})
+        # Root control files are generated after all payload has been staged.
         manifest = {
             "schema": "ax101.run153.r4.offline-bundle.v1",
             "bundle": BUNDLE,
@@ -522,36 +599,24 @@ def main() -> None:
                            "run106_baseline_artifact_id": 15229533467,
                            "run106_baseline_artifact_sha256": "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
                            "r3_recovery_sha256": R3_ARCHIVE_SHA, "r4_overlay_sha256": R4_OVERLAY_SHA},
-            "files": files,
+            "files": [],
         }
-        (package / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-        sum_lines = []
-        for p in sorted(x for x in package.rglob("*") if x.is_file() and x.name != "SHA256SUMS"):
-            sum_lines.append(sha_file(p) + "  " + p.relative_to(package).as_posix())
-        (package / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n")
+        write_package_manifest(package, manifest)
+        write_root_sha256sums(package)
 
         # Check no common secret patterns entered the evidence or source package.
         secret_patterns = [re.compile(rb"gh[pousr]_[A-Za-z0-9]{30,}"),
                            re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
                            re.compile(rb"AKIA[0-9A-Z]{16}")]
-        for p in package.rglob("*"):
-            if p.is_file():
-                for pattern in secret_patterns:
+        for p in package_regular_files(package):
+            for pattern in secret_patterns:
                     require(pattern.search(p.read_bytes()) is None,
                             "potential credential in bundle: " + p.relative_to(package).as_posix())
 
         out = art / BUNDLE
         out.parent.mkdir(parents=True, exist_ok=True)
         if out.exists(): out.unlink()
-        with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-            for p in sorted(x for x in package.rglob("*") if x.is_file()):
-                rel = p.relative_to(package).as_posix()
-                mode = 0o755 if (p.stat().st_mode & 0o111) else 0o644
-                info = zipfile.ZipInfo(rel)
-                info.create_system = 3
-                info.external_attr = (stat.S_IFREG | mode) << 16
-                info.compress_type = zipfile.ZIP_DEFLATED
-                zf.writestr(info, p.read_bytes())
+        write_bundle_zip(package, out)
         verifier = repo / "run106-support/verify-run153-r4-bundle.py"
         verify = subprocess.run([sys.executable, str(verifier), str(out)],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

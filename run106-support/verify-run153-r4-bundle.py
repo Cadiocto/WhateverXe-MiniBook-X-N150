@@ -76,6 +76,94 @@ def validate_dtrace_probe_consumers(dtrace: str, probe_functions: dict[str, str]
 def fail(msg: str) -> None:
     raise SystemExit("RUN153 R4 BUNDLE VERIFY BLOCKED: " + msg)
 
+
+def _validate_inventory_path(rel: str, context: str) -> None:
+    if (not isinstance(rel, str) or not rel or "\\" in rel or
+            "\n" in rel or "\r" in rel):
+        raise ValueError(context + ": invalid POSIX relative path")
+    path = PurePosixPath(rel)
+    if (path.is_absolute() or not path.parts or ".." in path.parts or
+            path.as_posix() != rel):
+        raise ValueError(context + ": unsafe or non-canonical path: " + rel)
+
+
+def parse_sha256sums(payload: bytes) -> dict[str, str]:
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("SHA256SUMS is not UTF-8") from exc
+    entries = {}
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if not line:
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2:
+            raise ValueError("malformed SHA256SUMS line " + str(line_number))
+        digest, rel = parts
+        if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("malformed SHA-256 digest at line " + str(line_number))
+        _validate_inventory_path(rel, "SHA256SUMS line " + str(line_number))
+        if rel in entries:
+            raise ValueError("duplicate SHA256SUMS path: " + rel)
+        entries[rel] = digest
+    return entries
+
+
+def verify_bundle_inventory(manifest: dict, sums_payload: bytes,
+                            archive_names: list[str], read_bytes) -> dict:
+    """Verify exact ZIP, manifest and SHA256SUMS coverage and all recorded bytes."""
+    if len(archive_names) != len(set(archive_names)):
+        raise ValueError("duplicate ZIP path")
+    for rel in archive_names:
+        _validate_inventory_path(rel, "ZIP")
+    rows = manifest.get("files") if isinstance(manifest, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("manifest files field is not a list")
+
+    file_rows = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("manifest file record is not an object")
+        rel = row.get("path")
+        _validate_inventory_path(rel, "manifest")
+        if rel in ("manifest.json", "SHA256SUMS"):
+            raise ValueError("manifest must not inventory root control file: " + rel)
+        if rel in file_rows:
+            raise ValueError("duplicate manifest path: " + rel)
+        size = row.get("size")
+        digest = row.get("sha256")
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError("invalid manifest size: " + rel)
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("invalid manifest SHA-256: " + rel)
+        file_rows[rel] = row
+
+    expected_zip = set(file_rows) | {"manifest.json", "SHA256SUMS"}
+    actual_zip = set(archive_names)
+    if actual_zip != expected_zip:
+        missing = sorted(expected_zip - actual_zip)
+        extra = sorted(actual_zip - expected_zip)
+        raise ValueError("manifest ZIP coverage mismatch: missing=" + ",".join(missing) +
+                         "; extra=" + ",".join(extra))
+
+    sums = parse_sha256sums(sums_payload)
+    expected_sums = set(file_rows) | {"manifest.json"}
+    if set(sums) != expected_sums:
+        missing = sorted(expected_sums - set(sums))
+        extra = sorted(set(sums) - expected_sums)
+        raise ValueError("SHA256SUMS coverage does not match manifest: missing=" +
+                         ",".join(missing) + "; extra=" + ",".join(extra))
+
+    for rel, wanted in sums.items():
+        actual = hashlib.sha256(read_bytes(rel)).hexdigest()
+        if actual != wanted:
+            raise ValueError("SHA256SUMS mismatch: " + rel)
+    for rel, row in file_rows.items():
+        data = read_bytes(rel)
+        if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+            raise ValueError("manifest content mismatch: " + rel)
+    return file_rows
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("usage: verify-run153-r4-bundle.py BUNDLE.zip")
@@ -198,30 +286,10 @@ def main() -> None:
             fail("module is not ELF64 little-endian")
         if int.from_bytes(module[18:20], "little") != 62:
             fail("module is not x86_64 EM_X86_64")
-        sums = {}
-        for line in read("SHA256SUMS").decode("utf-8").splitlines():
-            if not line.strip():
-                continue
-            parts = line.split("  ", 1)
-            if len(parts) != 2:
-                fail("malformed SHA256SUMS line")
-            digest, rel = parts
-            if rel in sums:
-                fail("duplicate SHA256SUMS path: " + rel)
-            sums[rel] = digest
-        file_rows = {x["path"]: x for x in manifest.get("files", [])}
-        if set(sums) != set(file_rows) | {"manifest.json"}:
-            fail("SHA256SUMS coverage does not match manifest")
-        for rel, want in sums.items():
-            if rel not in names:
-                fail("checksum path absent from ZIP: " + rel)
-            actual = hashlib.sha256(read(rel)).hexdigest()
-            if actual != want:
-                fail("SHA256SUMS mismatch: " + rel)
-        for rel, row in file_rows.items():
-            data = read(rel)
-            if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
-                fail("manifest content mismatch: " + rel)
+        try:
+            file_rows = verify_bundle_inventory(manifest, read("SHA256SUMS"), names, read)
+        except ValueError as exc:
+            fail(str(exc))
         executable = {
             "verify-bundle.sh", "preflight.sh", "install-manual.sh", "register-driver.sh",
             "install.sh", "rollback.sh", "diagnose-ax101.sh", "load-and-verify-attach.sh",

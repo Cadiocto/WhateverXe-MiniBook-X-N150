@@ -525,3 +525,55 @@
 | .ko | NOT RUN | guest-artifacts.tar.gz отсутствует |
 | OFFLINE BUNDLE | NOT RUN | `RUN153_R4_OFFLINE_BUNDLE=NOT_CREATED` |
 | PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | физический ноутбук в RUN201 не тестировался; отдельное RUN151 firmware/NVM preinit failure остаётся историческим negative evidence |
+
+
+## INC-202 — RUN202 native build completed; offline packaging failed on nested SHA256SUMS coverage
+
+- UTC завершения: 2026-11-29T08:27:33Z.
+- RUN: 202; run_id=46239976502; run_attempt=1; head_sha=2fb4e54e1f9a8c76363bc747e447091bd6b5fcaf; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46239976502
+- Job build-iwx: ID=141274330428; conclusion=failure. Job package-recovery: ID=141274331881; conclusion=skipped.
+- Step outcomes: steps 1–6 completed successfully; step 6, Run the single exact October 30 OpenIndiana guest build, succeeded; step 7, Capture target guest evidence and package RUN153 R4, failed; step 8 artifact upload succeeded. Workflow conclusion=failure.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46239976502; ID=15301844373; size=8,428,735 bytes; GitHub digest and independently computed SHA-256 both equal b2bafe235f7b3abe619059ac6de48ee11764249bd1a1c6ce3540f668833fa37e. Outer ZIP CRC: PASS; 252 entries. The original artifact was not modified.
+- The artifact contains the failed packaging candidate ZIP AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4.zip, size 3,199,443 bytes; its SHA-256 is 9f16fdce7985df55d2d856f5434c0972b11ab9d6286d776c1a689efebe906fdc; ZIP CRC passes. It is evidence only and MUST NOT be delivered as a verified offline bundle because the independent verifier rejected it.
+- Candidate inspection: manifest contains 139 file records; root SHA256SUMS contains 139 entries, includes manifest.json, and excludes itself. Exactly one required checksum entry is missing: source/RUN153-R4-SOURCE-OVERLAY/SHA256SUMS. The nested file exists, is in the manifest, and has independently computed SHA-256 db2677fb2a3afca2403a4ee3c956c7dfaeed559ede3d7f78a1172eafdb640ec5. No extra root checksum entries were found.
+- Last packaging command: python3 run106-support/package-run153-r4.py; exit code 1; failure stage HOST_OFFLINE_BUNDLE_PACKAGING. Exact output: RUN153 R4 PACKAGE BLOCKED: independent bundle verifier failed: RUN153 R4 BUNDLE VERIFY BLOCKED: SHA256SUMS coverage does not match manifest.
+- Confirmed source defect at RUN202 HEAD: run106-support/package-run153-r4.py blob c4e5c218eb73edcecbc9b7f7f189120e0a8420a5 used x.name != SHA256SUMS during recursive checksum inventory, excluding every file with this basename, including the nested source-overlay checksum file. The independent verifier run106-support/verify-run153-r4-bundle.py blob 5de0eaaf57a6e96d850192a4d287dec3c61017e1 correctly rejected the missing record. This is a packaging inventory defect, not a native build failure.
+- Preserved RUN202 guest evidence: target-kernel-identity.txt reports OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad, TARGET_LAPTOP_KERNEL=illumos-c893fd03ad, KERNEL_MATCH=PASS; target OpenIndiana DTrace compilation and R4 source-integration gates completed; scan-regression-final.log reports 35 tests / OK; RX QID regression reports exhaustive 256/256 and negative controls 12/12 PASS.
+- Native build evidence: native-build-status.txt has exit_code=0, gmake_exit=0; stage-status.tsv marks native compilation, linking and ELF module inspection PASS. Module iwx: 432,728 bytes; ELF64 little-endian, ET_REL, EM_AMD64, dependency misc/mac; SHA-256 95b88ff0311f5b1fe4d2731d1274037613dcf963bbded57ad3df37db268d2a19. Controlled modload_exit=0 and modunload_exit=0. Firmware iwx-so-a0-hr-b0-77: 1,500,532 bytes; API77; SHA-256 bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8.
+- ELF evidence contains FLAGS [TEXTREL]; relocation policy remains a separate technical review item. Guest add-drv.txt says devfsadm: driver failed to attach: iwx; controlled modload/modunload does not prove physical PCI attach. Laptop PCI attach, BAR/DMA/interrupts, physical firmware ALIVE/NVM/RF, scan, WPA2, TX/RX, DHCP, DNS, Internet, reconnect and reboot persistence remain NOT RUN / UNVERIFIED.
+- Last native guest command captured in command-journal.log: tar -czf /tmp/ax101-run106-artifacts.tar.gz ax101-run106-artifacts; exit code 0. Guest native-build-status.txt reports last_stage=ARTIFACT_PACKAGING and last_command=<none> because the diagnostics wrapper had already completed; this tar command was the final guest evidence-archive command.
+- No successful native stage is rolled back or relabelled. Target-kernel match, native compilation/link/ELF and controlled module lifecycle are retained as successful CI evidence. Offline-bundle acceptance remains FAIL until a corrected bundle passes independent offline verification.
+
+## FIX-010 — root-relative package inventory and exact independent coverage verification
+
+- Исправляет: INC-202 / RUN202 (run_id=46239976502).
+- Root cause: recursive packaging used a basename exclusion and omitted nested SHA256SUMS from the root checksum inventory.
+- run106-support/package-run153-r4.py:
+  - adds package_regular_files() to produce deterministic POSIX-path-sorted regular-file inventory and reject symbolic links, special files and unsafe/non-canonical relative paths;
+  - adds build_manifest_files(), write_package_manifest(), write_root_sha256sums() and write_bundle_zip() as the shared production inventory/serialization functions;
+  - manifest inventory excludes only the exact root paths package/manifest.json and package/SHA256SUMS; nested manifest.json and SHA256SUMS remain ordinary payload entries;
+  - root checksum inventory excludes only the exact path package/SHA256SUMS while including root manifest.json and every nested checksum file;
+  - secret scanning and ZIP creation use the same validated deterministic inventory.
+- run106-support/verify-run153-r4-bundle.py:
+  - adds strict parsing for lowercase 64-hex SHA-256 values and canonical POSIX relative paths;
+  - adds verify_bundle_inventory() to check unique records, exact ZIP entry coverage, exact manifest coverage, exact root-checksum coverage, the root manifest checksum and every payload byte/size/hash;
+  - rejects missing nested checksum records, extra checksum records, extra or missing ZIP entries, duplicate/non-canonical paths, malformed digests and root SHA256SUMS self-reference;
+  - retains all existing firmware API77, exact target kernel, ELF64/AMD64, DTrace/source-overlay and physical NOT_RUN acceptance checks.
+- run106-support/tests/test_verify_run153_r4_bundle.py now invokes the actual packager inventory functions and independent verifier function using temporary package trees and ZIP archives. Eleven fixture tests cover: root checksum self-exclusion; nested SHA256SUMS inclusion in manifest and root sums; exact manifest/ZIP coverage; root manifest checksum inclusion; missing nested checksum rejection; corrupted checksum rejection; nested-file mutation after inventory rejection; extra checksum record rejection; extra ZIP entry rejection; deterministic manifest/checksum/ZIP generation; and symlink rejection.
+- CI integration: existing workflow step 5 already executes this regression script before the OpenIndiana VM; the packager runs the same script again before packaging. No workflow acceptance step is removed or bypassed. Python syntax and the eleven new regression cases are pending execution in RUN203; this journal does not pre-claim them as PASS.
+- No driver production source, source-overlay ZIP, firmware API, AX101 PCI identity, target kernel, pinned Solnix/illumos/builder revisions, linker flags, native compiler stages, target DTrace compiler gate, scan/RX QID acceptance tests, installer/unloader/recovery scripts or production branch are intentionally changed by FIX-010.
+- The fix commit and this journal update are one atomic validation-branch commit. Its authoritative SHA is the resulting RUN203 head_sha; a commit cannot embed its own final SHA in its own tree without a circular object-hash dependency.
+- Workflow concurrency remains ax101-run106-exact-october30-openindiana-global with cancel-in-progress: false. Hourly automation 6b0b576300c08191af9847834154586f remains disabled.
+- Next action: after rechecking exact validation HEAD, main HEAD, all queued/in-progress workflow runs and automation state, update the validation branch once with this combined FIX-010 commit, producing one RUN203.
+
+## Матрица после RUN202 / до получения результата RUN203
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| Target kernel identity | PASS | RUN202 guest target-kernel-identity.txt, exact illumos-c893fd03ad |
+| Native C compilation | PASS | RUN202 native-build-status.txt, native-compile-exit.txt and stage-status.tsv |
+| Linking / ELF | PASS; TEXTREL review open | RUN202 ELF header/dynamic evidence; ELF64 ET_REL EM_AMD64, misc/mac dependency, TEXTREL present |
+| Controlled module lifecycle | PASS | RUN202 modload/modunload status files, both exit 0 |
+| Offline bundle | FAIL | RUN202 package candidate SHA 9f16fdce...; independent verifier reports one missing nested SHA256SUMS record |
+| Physical PCI / firmware / scan / WPA2 / network | NOT RUN / UNVERIFIED | RUN202 guest add-drv.txt reports devfsadm driver failed to attach: iwx; no physical laptop test evidence |
