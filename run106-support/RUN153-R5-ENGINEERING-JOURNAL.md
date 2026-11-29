@@ -17,6 +17,7 @@
 | RUN195 | 46212130554 | 111cf28f8396b32c293b47cb5eb3b1172cb11473 | 1 | FAILURE | SCANFIX_HOST_REGRESSION / stale literal RX QID assertions | INC-195 | FIX-003 | RUN196 |
 | RUN196 | 46217363218 | 95d2eff5c1a2028976cc2eb8d6d968d3da32cacb | 1 | FAILURE | SCANFIX_HOST_REGRESSION / incomplete R4 RX QID adaptation | INC-196 | FIX-004 | RUN197 |
 | RUN197 | 46223219701 | f81cf31b20fd0f9abc11a8b1961df3d870983d56 | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / Git blob SHA1 compared as SHA256 | INC-197 | FIX-005 | RUN198 |
+| RUN198 | 46227107204 | fc44790af875d0afb25442b039c0e06b7cd116db | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / DTrace probe prefix substring false positive | INC-198 | FIX-006 | RUN199 |
 
 ## INC-192 — исходный DTrace отказ
 
@@ -327,3 +328,56 @@
 | OFFLINE BUNDLE | FAIL | host packager заблокирован identity check; final ZIP и независимая verification не созданы |
 | PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM; guest devfsadm attach failed; ноутбук физически не тестировался |
 
+
+
+## INC-198 — bundle verifier ошибочно посчитал префиксное имя DTrace probe дубликатом
+
+- Время UTC отказа: 2026-11-29T05:35:42Z; workflow завершён 2026-11-29T05:35:46Z.
+- RUN: 198; run_id=46227107204; run_attempt=1; head_sha=fc44790af875d0afb25442b039c0e06b7cd116db; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46227107204
+- Job build-iwx: ID=141234541760, conclusion=failure. Job package-recovery: ID=141234542568, conclusion=skipped.
+- Step outcomes: steps 1–6 success, включая exact OpenIndiana guest build; step 7 “Capture target guest evidence and package RUN153 R4” failure; step 8 upload evidence success; post-checkout и Complete job success.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46227107204; ID=15297830079; size=8,409,293 bytes; GitHub digest sha256:f3d8880ef28077523ddd7ced5050254d31717450ca489200365367d1bf6ea7b8.
+- Artifact verification: artifact скачан через Actions artifact API; локальный SHA-256 совпал с GitHub digest; внешний ZIP integrity (unzip -tq) PASS; 251 entries. Внешний ZIP распакован, guest-artifacts.tar.gz распакован без ошибки (231 entries). Файлы проверены из artifact именно run_id=46227107204/head_sha=fc44790af875d0afb25442b039c0e06b7cd116db.
+- Точная host failure summary: RUN153-R4-FAILURE-SUMMARY.txt: NATIVE_BUILD_OUTCOME=success; FAILURE_STAGE=HOST_OFFLINE_BUNDLE_PACKAGING; LAST_COMMAND=python3 run106-support/package-run153-r4.py; EXIT_CODE=1.
+- Точная диагностика: RUN153-R4-OFFLINE-VERIFY.txt и package-run153-r4.log: “RUN153 R4 BUNDLE VERIFY BLOCKED: DTrace consumer is not exactly qualified: iwx_firmware_alive_sc_uc_wake”. Job log step 7 показывает wrapper: “RUN153 R4 PACKAGE BLOCKED: independent bundle verifier failed: ...”; workflow step 7 завершился exit 1.
+- Подтверждённая первопричина: verify-run153-r4-bundle.py проверял наличие probe через str.count(f"sdt:iwx:{function}:{name}") == 1. Имя iwx_firmware_alive_sc_uc_wake является префиксом отдельного имени iwx_firmware_alive_sc_uc_wake_return; строковый count короткого имени возвращает 2, хотя его точное DTrace declaration присутствует ровно один раз. В реальном DTrace script из candidate bundle обе строки существуют отдельно: sdt:iwx:iwx_rx_pkt:iwx_firmware_alive_sc_uc_wake и sdt:iwx:iwx_rx_pkt:iwx_firmware_alive_sc_uc_wake_return. Это false positive в offline verifier, не дефект DTrace source и не отказ target DTrace compiler.
+- Доказательство: внешний artifact/guest/ax101-run106-artifacts/run153-r4-firmware-alive.d и inner candidate bundle/run153-firmware-alive.d содержат 15 fully qualified consumers, без sdt::: и args[]. Старый substring count короткого probe равен 2; exact declaration count — 1. RUN153-R4-OFFLINE-VERIFY.txt фиксирует отказ именно на коротком имени.
+- Достигнутые guest stages: RUN153_R4_SOURCE_INTEGRATION=PASS; RUN153_R4_DTRACE_COMPILE=PASS на OpenIndiana target; SCANFIX_HOST_REGRESSION и существующие source/model regressions PASS; NATIVE_BUILD_PREPARATION=PASS; EXACT_NATIVE_GMAKE=PASS; NATIVE_COMPILATION=PASS (gmake_exit=0); NATIVE_LINKING=PASS; ELF_MODULE_INSPECTION=PASS; guest ARTIFACT_PACKAGING=PASS. Step 7 host verifier — единственный отказавший этап.
+- Kernel: target-kernel-identity.txt подтверждает OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad, TARGET_LAPTOP_KERNEL=illumos-c893fd03ad, KERNEL_MATCH=PASS.
+- Native module: guest file iwx, 432,728 bytes, ELFCLASS64, little-endian, ET_REL, EM_AMD64; SHA-256=95b88ff0311f5b1fe4d2731d1274037613dcf963bbded57ad3df37db268d2a19; dynamic dependency misc/mac; krtld modload_exit=0 и controlled modunload_exit=0. В illumos artifact имя модуля — iwx без суффикса .ko; не переименовывать его без проверки native install semantics. Literal *.ko filename этим RUN не создан.
+- Firmware: payload iwx-so-a0-hr-b0-77, API77, 1,500,532 bytes; SHA-256=bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8.
+- Остаточный ELF риск: elf-relocation-policy.txt подтверждает ELF_TEXTREL_PRESENT=YES. Это не причина RUN198 package failure и не скрывается; требуется отдельное обоснование/проверка relocation policy до окончательной доставки.
+- VM attach observation: add-drv.txt сообщает “driver failed to attach: iwx” (devfsadm exit status 1), несмотря на успешный controlled krtld modload/modunload. Причина не установлена; гипотеза об отсутствии AX101 PCI device в QEMU остаётся UNVERIFIED. Это не physical laptop test.
+- Не достигнуты: успешная независимая offline bundle verification и final offline delivery. Candidate ZIP был собран, но verifier отказал до PASS. Физические PCI/BAR/DMA/IRQ/firmware ALIVE/NVM/MAC/RF/GLDv3/scan/ESSID/BSSID/WPA2/DHCP/DNS/Internet на ноутбуке не проверялись.
+- Сохранённые PASS: builder/kernel identity; pinned Solnix/illumos/builder; R4 canonical patch integration; DTrace stability overlay и 6/6 negative controls; raw-argument negative controls; реальная target DTrace compilation; scan regression 35/35 и negative controls 10/10; RX QID 256/256 и 12/12 negative controls; native C compile/link/ELF; controlled modload/modunload; API77 firmware payload SHA; guest evidence upload.
+- Подтверждённая причина: substring false positive в bundle verifier. Гипотезы о причине devfsadm attach failure и приемлемости TEXTREL не подтверждены. UNVERIFIED: literal .ko naming/install semantics, TEXTREL policy closure, independent final bundle verification, physical hardware tests.
+
+## FIX-006 — точный парсер DTrace probe declarations в offline verifier
+
+- Исправляемый инцидент: INC-198 (RUN198, run_id=46227107204).
+- Первопричина: str.count() сравнивал подстроку имени probe, а не отдельное полное объявление; короткое iwx_firmware_alive_sc_uc_wake ошибочно совпадало с iwx_firmware_alive_sc_uc_wake_return.
+- Изменённые файлы:
+  - run106-support/verify-run153-r4-bundle.py: добавлены parse_dtrace_probe_declarations() и validate_dtrace_probe_consumers(); DTrace declarations разбираются построчно через anchored fullmatch, проверяются provider/module/function/name, уникальность, полный expected set из 15 probes, отсутствие wildcard и args[]. Подсчёт подстрок удалён.
+  - run106-support/tests/test_verify_run153_r4_bundle.py: новый regression suite. Он содержит prefix-collision positive case и шесть negative controls: missing declaration, duplicate declaration, wrong function, wildcard probe, args[] и malformed declaration.
+  - run106-support/package-run153-r4.py: regression suite выполняется на synthetic fixture и на фактическом post-overlay DTrace script; тест включается в source/ offline bundle.
+  - .github/workflows/wifi-ax101-openindiana.yml: py_compile и regression suite запускаются в host step 5 до QEMU/VM; обязательные PASS markers проверяются fail-closed.
+  - этот append-only журнал.
+- Локальные проверки: exact parser на реальном RUN198 candidate DTrace script — PASS, 15/15 exact declarations; воспроизведение старой ошибки prefix count — 2, exact declaration — 1; regression positive case PASS; negative controls 6/6 PASS; Python py_compile PASS. Новый target OpenIndiana DTrace compiler в этом fix не менялся; RUN198 уже подтвердил dtrace -e -Z PASS, RUN199 повторит target compiler gate до native C build.
+- Shell syntax: изменённый host command block состоит из bash-safe python3/grep команд; bash -n отдельного эквивалентного блока — PASS. Полный workflow YAML и target shell checks будут проверены RUN199 до VM.
+- Package verifier: candidate inner ZIP из RUN198 был создан и CRC-valid; до исправления независимая verifier execution остановилась на substring false positive. RUN199 должен собрать bundle заново с новым verifier/test, затем выполнить независимую verification и SHA256SUMS/manifest checks.
+- Commit message: fix(ax101): parse RUN153 DTrace consumers by exact declaration.
+- Commit SHA: будет зафиксирован по head_sha единственного RUN199, вызванного этим fix commit; это исключает самоссылочный SHA внутри commit, содержащего собственный journal.
+- Project invariants: AX101 PCI 8086:54F0 / subsystem 8086:0244 / PCI 00:14.3 / revision 0x370 / RF 0x10c000 / MAC SO / RF HR1 / iwx_cfg_so_a0_hr_b0 неизменны; firmware iwx-so-a0-hr-b0-77 и API77 неизменны; target kernel illumos-c893fd03ad/amd64 неизменён; Solnix 1cee7021091f3df92b7816ece2902ff59b37f1be, illumos-gate 098e95820891f8a83fae679daece7fcf58b7b3a4 и builder 25a7144f849eec4c6c31303b41dfd2593ef59cfd остаются pinned; production branch не меняется; concurrency group ax101-run106-exact-october30-openindiana-global и cancel-in-progress=false не меняются; acceptance gates не ослаблены.
+- Следующий запуск: ровно один RUN199, вызванный этим fix commit после повторной проверки пустой очереди.
+
+## Матрица состояния после RUN198
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| KERNEL MATCH | PASS | guest/ax101-run106-artifacts/target-kernel-identity.txt |
+| NATIVE C BUILD | PASS | stage-status.tsv: NATIVE_COMPILATION=PASS; native-compile-exit.txt: gmake_exit=0 |
+| LINK / ELF | PASS | stage-status.tsv: NATIVE_LINKING и ELF_MODULE_INSPECTION=PASS; iwx.elf-header.txt, iwx.dynamic-acceptance.txt |
+| .ko | UNVERIFIED | реальный ELF module iwx присутствует, но literal .ko filename не создан; modload/modunload PASS |
+| OFFLINE BUNDLE | FAIL | candidate ZIP создан, но independent verifier остановился на ложном substring mismatch; финальная verification не прошла |
+| PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | VM devfsadm attach failed; физический ноутбук не тестировался |

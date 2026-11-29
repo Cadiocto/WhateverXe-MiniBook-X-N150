@@ -10,6 +10,50 @@ import zipfile
 FIRMWARE_SHA = "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
 BUNDLE = "AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4.zip"
 
+
+_DTRACE_PROBE_RE = re.compile(r"sdt:([^:\\s]+):([^:\\s]+):([^:\\s]+)")
+
+
+def parse_dtrace_probe_declarations(dtrace: str) -> set[tuple[str, str, str, str]]:
+    """Parse exact SDT provider:module:function:name declaration lines."""
+    declarations = []
+    for line_number, line in enumerate(dtrace.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("//"):
+            continue
+        if stripped.startswith("sdt:"):
+            match = _DTRACE_PROBE_RE.fullmatch(stripped)
+            if match is None:
+                raise ValueError(f"malformed SDT probe description at line {line_number}")
+            declarations.append(("sdt", match.group(1), match.group(2), match.group(3)))
+    seen = set()
+    duplicates = set()
+    for declaration in declarations:
+        if declaration in seen:
+            duplicates.add(declaration)
+        seen.add(declaration)
+    if duplicates:
+        names = ", ".join(sorted(item[3] for item in duplicates))
+        raise ValueError("duplicate SDT probe declarations: " + names)
+    return seen
+
+
+def validate_dtrace_probe_consumers(dtrace: str, probe_functions: dict[str, str]) -> set[tuple[str, str, str, str]]:
+    """Require the exact qualified consumer set; do not count substrings."""
+    if "sdt:::" in dtrace:
+        raise ValueError("wildcard SDT probe description is forbidden")
+    if "args[" in dtrace:
+        raise ValueError("args[] is forbidden for unstable SDT probes")
+    expected = {("sdt", "iwx", function, name) for name, function in probe_functions.items()}
+    actual = parse_dtrace_probe_declarations(dtrace)
+    if actual != expected:
+        missing = sorted(item[3] for item in expected - actual)
+        unexpected = sorted(item[3] for item in actual - expected)
+        raise ValueError("exact SDT probe set mismatch: missing=" + ",".join(missing) +
+                         "; unexpected=" + ",".join(unexpected))
+    return actual
+
+
 def fail(msg: str) -> None:
     raise SystemExit("RUN153 R4 BUNDLE VERIFY BLOCKED: " + msg)
 
@@ -40,6 +84,7 @@ def main() -> None:
             "source/if_iwx.illumos.patch", "source/0030-run153-rx-qid-namespace.patch",
             "source/0031-run153-fw-alive-rx-diagnostics.patch", "source/if_iwx_illumos.RUN153-R4.c",
             "source/apply-r4-dtrace-stability.py", "source/r4_dtrace_raw_args.py",
+            "source/verify-run153-r4-bundle.py", "source/test_verify_run153_r4_bundle.py",
             "source/RUN153-R4-SOURCE-OVERLAY/ci-dtrace-stability-overlay.txt",
             "engineering/RUN153-R5-ENGINEERING-JOURNAL.md"
         }
@@ -83,8 +128,6 @@ def main() -> None:
         if hashlib.sha256(firmware).hexdigest() != FIRMWARE_SHA:
             fail("firmware payload SHA mismatch")
         dtrace = read("run153-firmware-alive.d").decode("utf-8")
-        if "sdt:::" in dtrace or dtrace.count("sdt:iwx:") != 15 or "args[" in dtrace:
-            fail("DTrace script still has wildcard or args[] consumers on unstable SDT probes")
         probe_functions = {
             "iwx_rx_packet_header": "iwx_rx_pkt",
             "iwx_rx_packet_missing": "iwx_rx_pkt",
@@ -102,9 +145,10 @@ def main() -> None:
             "iwx_firmware_alive_sc_uc_wake": "iwx_rx_pkt",
             "iwx_firmware_alive_sc_uc_wake_return": "iwx_rx_pkt",
         }
-        for name, function in probe_functions.items():
-            if dtrace.count(f"sdt:iwx:{function}:{name}") != 1:
-                fail("DTrace consumer is not exactly qualified: " + name)
+        try:
+            validate_dtrace_probe_consumers(dtrace, probe_functions)
+        except ValueError as exc:
+            fail("DTrace probe contract failed: " + str(exc))
         overlay_root = "source/RUN153-R4-SOURCE-OVERLAY/"
         overlay_manifest = json.loads(read(overlay_root + "manifest.json"))
         overlay_files = {x["path"]: x for x in overlay_manifest.get("files", [])}

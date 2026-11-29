@@ -358,6 +358,10 @@ jobs:
           python3 run106-support/tests/test_package_run153_r4_identity.py 2>&1 | tee wifi-ax101-artifacts/package-r4-identity-tests-host.log
           grep -Fq 'R4_PACKAGE_GIT_BLOB_IDENTITY=PASS 2/2' wifi-ax101-artifacts/package-r4-identity-tests-host.log
           grep -Fq 'R4_PACKAGE_IDENTITY_NEGATIVE_CONTROLS=PASS 2/2' wifi-ax101-artifacts/package-r4-identity-tests-host.log
+          python3 -m py_compile run106-support/verify-run153-r4-bundle.py run106-support/tests/test_verify_run153_r4_bundle.py
+          python3 run106-support/tests/test_verify_run153_r4_bundle.py 2>&1 | tee wifi-ax101-artifacts/r4-bundle-verifier-tests-host.log
+          grep -Fq 'R4_BUNDLE_DTRACE_EXACT_MATCH=PASS' wifi-ax101-artifacts/r4-bundle-verifier-tests-host.log
+          grep -Fq 'R4_BUNDLE_DTRACE_NEGATIVE_CONTROLS=PASS 6/6' wifi-ax101-artifacts/r4-bundle-verifier-tests-host.log
 
       - name: Run the single exact October 30 OpenIndiana guest build
         id: native-build

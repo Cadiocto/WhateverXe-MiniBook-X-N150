@@ -82,6 +82,12 @@ def main() -> None:
     args = ap.parse_args()
     repo = args.repo.resolve()
     art = args.artifacts.resolve()
+    verifier_test = subprocess.run(
+        [sys.executable, str(repo / "run106-support/tests/test_verify_run153_r4_bundle.py")],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    require(verifier_test.returncode == 0 and
+            "R4_BUNDLE_VERIFIER_TESTS=PASS" in verifier_test.stdout,
+            "bundle verifier regression suite failed: " + verifier_test.stdout)
     require(args.branch == "ax101-r5-integration-validation", "not the validation branch")
     require(args.builder_commit == BUILDER, "builder pin mismatch")
     require(args.commit and re.fullmatch(r"[0-9a-f]{40}", args.commit), "invalid source commit")
@@ -280,6 +286,13 @@ def main() -> None:
         require(ev("run153-r4-firmware-alive.d").read_bytes() ==
                 (source_root / "diagnostics/run153-firmware-alive.d").read_bytes(),
                 "guest-compiled DTrace script differs from packaged source overlay")
+        actual_dtrace_test = subprocess.run(
+            [sys.executable, str(repo / "run106-support/tests/test_verify_run153_r4_bundle.py"),
+             str(source_root / "diagnostics/run153-firmware-alive.d")],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+        require(actual_dtrace_test.returncode == 0 and
+                "R4_BUNDLE_DTRACE_EXACT_MATCH=PASS" in actual_dtrace_test.stdout,
+                "actual post-overlay DTrace verifier regression failed: " + actual_dtrace_test.stdout)
         require(ev("run153-r4-test-dtrace-contract.py").read_bytes() ==
                 (source_root / "tests/test-run153-dtrace-contract.py").read_bytes(),
                 "guest DTrace contract test differs from packaged source overlay")
@@ -334,6 +347,8 @@ def main() -> None:
         add_copy(repo / "run106-support/r4_dtrace_raw_args.py", package / "source/r4_dtrace_raw_args.py", False)
         add_copy(repo / "run106-support/tests/test_package_run153_r4_identity.py",
                  package / "source/test_package_run153_r4_identity.py", False)
+        add_copy(repo / "run106-support/tests/test_verify_run153_r4_bundle.py",
+                 package / "source/test_verify_run153_r4_bundle.py", False)
         journal = repo / "run106-support/RUN153-R5-ENGINEERING-JOURNAL.md"
         require(journal.is_file(), "append-only engineering journal missing")
         add_copy(journal, package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md", False)
