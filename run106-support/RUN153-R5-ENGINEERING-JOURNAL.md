@@ -689,3 +689,44 @@
 | Laptop PCI enumeration | PASS | user-provided prtconf Node 0x000009 |
 | Physical attach / firmware / scan / network | NOT RUN / UNVERIFIED | no new device logs |
 
+
+
+## INC-205 — RUN205 FIX-011 overlay applier stopped because the helper omitted shutil
+
+- UTC workflow completion: 2026-11-29T13:11:32Z.
+- RUN: 205; run_id=46266123894; attempt=1; head_sha=fdadf3765d1af5ed457a7bf7240b22edeb608bcf; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46266123894
+- Job build-iwx: ID=141356371501; conclusion=failure. package-recovery: ID=141356373046; skipped.
+- Steps 1–4 success; step 5 host regression failure; step 6 OpenIndiana guest build skipped; steps 7–8 evidence capture and upload succeeded.
+- Diagnostic artifact ID=15312152553; name=AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46266123894; size=2,294,128 bytes; GitHub digest and independently computed SHA-256 both equal 38696ad375c6181b890dc6082755eb8089dfaeb9be2f4fa66201862532f49b72. Outer ZIP CRC: PASS; 13 host evidence files; no guest-artifacts.tar.gz because step 6 was skipped.
+- Last failing workflow command: python3 run106-support/tests/test_prepare_builder_r4_overlay.py; exit code 1. The previously corrected missing sys import worked: test_prepare_builder reached the actual R4 overlay applier invocation.
+- Exact nested failure: run106-support/apply-r4-dtrace-stability.py, line 118 in apply_fix011_preflight(), called shutil.copy2(source, target); NameError: name 'shutil' is not defined. The applier's original imports did not include shutil, but FIX-011's new helper used it to stage the preflight/parser/tests/docs into the extracted R4 overlay.
+- This is a host-side FIX-011 overlay application failure, not a DTrace failure, parser test failure, target OpenIndiana failure, native C compile/link failure or packaging checksum failure. New FIX-011 parser/installer integration test still was not reached.
+- Confirmed successful checks before this exception include exact transfer preparation, native diagnostics regression, exact-tree checker, Python 3.9 overlay, scanfix adapter 17/17, QID negative controls 8/8, adapter negative controls 6/6 and DTrace raw-argument controls 4/4. The overlay applier was invoked only after those gates.
+- RUN205 did not boot the OpenIndiana VM. Kernel identity, target DTrace compile, C compilation, linking, ELF, controlled modload/unload, and offline bundle creation are NOT RUN in RUN205. Preserve RUN203 native success separately; do not transfer it to RUN205.
+- Laptop evidence is unchanged: user-provided prtconf Node 0x000009 proves exact AX101 PCI enumeration only. Physical attach, firmware ALIVE/NVM/RF, scan, WPA2, TX/RX, DHCP, DNS and Internet remain NOT RUN / UNVERIFIED.
+
+## FIX-011-R2 — import shutil for the overlay preflight staging helper
+
+- Corrects INC-205 / RUN205.
+- run106-support/apply-r4-dtrace-stability.py: adds the standard-library import shutil required by apply_fix011_preflight() for shutil.copy2. No other behavior is changed.
+- The previous corrective import sys in test_prepare_builder_r4_overlay.py is retained; RUN205 proves that the test now reaches the applier instead of failing at the test harness call site.
+- Existing regression path remains: the overlay integration test invokes the production applier, then executes tests/test-run153-offline-gates.py; that runner preserves the original five offline negative controls and then invokes the FIX-011 PCI parser / preflight / installer fail-closed suite.
+- Expected results for the next run remain: AX101_PRTCONF_NODE_SCOPE=PASS; identity negative controls 15/15; preflight/install fail-closed 2/2; original offline gates 5/5; then existing builder preparation/transfer gates. These are pending RUN206 and are not claimed PASS in this journal entry.
+- This correction, together with the journal append, is one commit on the validation branch. The next run is exactly RUN206 after checking validation/main HEAD, all queued/in-progress/waiting workflows, and the global concurrency slot.
+- All AX101 identity, firmware API77, target kernel, pinned dependencies, production branch, global concurrency and disabled automation invariants remain unchanged.
+
+## Матрица после RUN205
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| FIX-011 integration harness | PARTIAL | test_prepare_builder reached actual overlay applier after FIX-011-R1 |
+| Overlay application | FAIL | NameError: missing shutil import at apply_fix011_preflight |
+| PCI parser direct-format regression | NOT RUN in RUN205 | applier failed before test-run153-offline-gates invocation |
+| PCI identity negative controls 15/15 | NOT RUN in RUN205 | same |
+| Preflight/install fail-closed 2/2 | NOT RUN in RUN205 | same |
+| OpenIndiana kernel match / native build | NOT RUN | guest step 6 skipped |
+| Offline bundle | NOT CREATED | no guest evidence |
+| Laptop PCI enumeration | PASS | user's prtconf Node 0x000009 |
+| Physical attach / firmware / Wi-Fi | NOT RUN / UNVERIFIED | no physical operational logs |
+

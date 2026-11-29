@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 from r4_dtrace_raw_args import rewrite_dtrace_args
 
 PROBE_FUNCTIONS = {
