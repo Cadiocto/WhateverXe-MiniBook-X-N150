@@ -1,0 +1,172 @@
+name: AX101 RUN207 packaging-only recovery R2
+
+on:
+  push:
+    branches: [ax101-r5-integration-validation]
+    paths:
+      - "run106-support/package-run153-r4.py"
+      - "run106-support/verify-run207-offline-bundle.py"
+      - "run106-support/offline/verify-run207-bundle.sh"
+      - "run106-support/offline/README-INSTALL-RU.md"
+      - "run106-support/tests/test-run207-packaging-recovery.py"
+      - "run106-support/tests/test_run207_packager_markers.py"
+      - ".github/workflows/ax101-packaging-recovery.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+# Host packaging only; this workflow contains no OpenIndiana VM/native build.
+concurrency:
+  group: ax101-run106-exact-october30-openindiana-global
+  cancel-in-progress: false
+
+jobs:
+  package-run207:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact packaging revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download and independently verify immutable RUN207 artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+          REPO="$GITHUB_REPOSITORY"
+          API="https://api.github.com/repos/$REPO"
+          ARTIFACT_ID=15314273186
+          EXPECTED_ARTIFACT_SHA="3b7d643ba179dbe1716fb55962b5690257a93c5d067d6e8bdc7d2103e9dd30fa"
+          EXPECTED_GUEST_SHA="98069a3ced67c67e765591eb8ad6539804d013c7abd878476b748b29758fbcb1"
+          EXPECTED_COMMIT="ae16a9c3425b746359112784fb4f6ea39a7cab4a"
+          ROOT="$GITHUB_WORKSPACE/run207-recovery-input"
+          ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
+          mkdir -p "$ROOT" "$ART"
+
+          curl -fLsS --retry 3 --retry-delay 2 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$API/actions/artifacts/$ARTIFACT_ID" -o "$ROOT/artifact-metadata.json"
+          python3 - "$ROOT/artifact-metadata.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert data["id"] == 15314273186, data
+          assert data["expired"] is False, data
+          assert data["digest"] == "sha256:3b7d643ba179dbe1716fb55962b5690257a93c5d067d6e8bdc7d2103e9dd30fa", data
+          assert data["workflow_run"]["id"] == 46269799298, data
+          assert data["workflow_run"]["head_sha"] == "ae16a9c3425b746359112784fb4f6ea39a7cab4a", data
+          print("RUN207_ARTIFACT_METADATA=PASS")
+          PY
+
+          curl -fLsS --retry 3 --retry-delay 2 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$API/actions/artifacts/$ARTIFACT_ID/zip" -o "$ROOT/RUN207-external-artifact.zip"
+          printf '%s  %s\n' "$EXPECTED_ARTIFACT_SHA" "$ROOT/RUN207-external-artifact.zip" | sha256sum -c -
+          unzip -tq "$ROOT/RUN207-external-artifact.zip"
+          unzip -q "$ROOT/RUN207-external-artifact.zip" -d "$ART"
+          test -s "$ART/guest-artifacts.tar.gz"
+          printf '%s  %s\n' "$EXPECTED_GUEST_SHA" "$ART/guest-artifacts.tar.gz" | sha256sum -c -
+          tar -tzf "$ART/guest-artifacts.tar.gz" > "$ROOT/guest-tar-inventory.txt"
+          test "$(wc -l < "$ROOT/guest-tar-inventory.txt" | tr -d ' ')" = "231"
+          test -s "$ART/builder-preparation.txt"
+          test -s "$ART/runner-host-kernel.txt"
+
+          python3 - "$ART/guest-artifacts.tar.gz" "$EXPECTED_COMMIT" <<'PY'
+          import hashlib, sys, tarfile
+          archive, commit = sys.argv[1:]
+          with tarfile.open(archive, "r:gz") as tf:
+              names = set(tf.getnames())
+              root = "ax101-run106-artifacts/"
+              required = ("BUILD-IDENTITY.txt", "target-kernel-identity.txt",
+                          "native-build-status.txt", "iwx", "iwx-so-a0-hr-b0-77",
+                          "iwx-license", "run153-r4-source-identity.txt")
+              for rel in required:
+                  assert root + rel in names, rel
+              data = tf.extractfile(root + "BUILD-IDENTITY.txt").read().decode()
+              assert "source_commit=" + commit in data
+              assert "run_id=46269799298" in data
+              module = tf.extractfile(root + "iwx").read()
+              firmware = tf.extractfile(root + "iwx-so-a0-hr-b0-77").read()
+              license_data = tf.extractfile(root + "iwx-license").read()
+              assert hashlib.sha256(module).hexdigest() == "95b88ff0311f5b1fe4d2731d1274037613dcf963bbded57ad3df37db268d2a19"
+              assert hashlib.sha256(firmware).hexdigest() == "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
+              assert hashlib.sha256(license_data).hexdigest() == "16d5040c7cf851fc693b7542e20870935b99802533ea1bfd231c377a2305e5c5"
+              print("RUN207_GUEST_ARCHIVE=PASS")
+              print("RUN207_NATIVE_BINARIES=PASS")
+          PY
+          {
+            echo "RUN207_ARTIFACT_ID=$ARTIFACT_ID"
+            echo "RUN207_ARTIFACT_SHA256=$EXPECTED_ARTIFACT_SHA"
+            echo "RUN207_GUEST_ARCHIVE_SHA256=$EXPECTED_GUEST_SHA"
+            echo "RUN207_NATIVE_BUILD_REUSED=YES"
+            echo "RUN207_SOURCE_COMMIT=$EXPECTED_COMMIT"
+          } | tee "$ROOT/RUN207-RECOVERY-INPUT-VERIFICATION.txt"
+
+      - name: Run host-only packaging recovery and FIX-011 R2 package integration tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile \
+            run106-support/package-run153-r4.py \
+            run106-support/verify-run207-offline-bundle.py \
+            run106-support/tests/test-run207-packaging-recovery.py \
+            run106-support/tests/test_run207_packager_markers.py
+          bash -n run106-support/offline/verify-run207-bundle.sh
+          python3 run106-support/tests/test_run207_packager_markers.py
+          python3 run106-support/package-run153-r4.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --artifacts "$GITHUB_WORKSPACE/wifi-ax101-artifacts" \
+            --run-id "46269799298" \
+            --commit "ae16a9c3425b746359112784fb4f6ea39a7cab4a" \
+            --branch "ax101-r5-integration-validation" \
+            --runner-kernel "$(cat "$GITHUB_WORKSPACE/wifi-ax101-artifacts/runner-host-kernel.txt")" \
+            --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd" \
+            | tee "$GITHUB_WORKSPACE/wifi-ax101-artifacts/package-run207-recovery.log"
+
+      - name: Final independent ZIP verifier and SHA-256
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
+          BUNDLE="$ART/AX101-OpenIndiana-Hipster-2026.10-CHUWI-N150-OFFLINE-INSTALL.zip"
+          test -s "$BUNDLE"
+          unzip -tq "$BUNDLE"
+          python3 run106-support/verify-run207-offline-bundle.py "$BUNDLE" \
+            | tee "$ART/RUN207-OFFLINE-BUNDLE-INDEPENDENT-VERIFY.txt"
+          sha256sum -c "$BUNDLE.sha256"
+          sha256sum "$BUNDLE" | tee "$ART/RUN207-FINAL-OFFLINE-ZIP-SHA256.txt"
+
+      - name: Upload RUN207 verified offline installer
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AX101-OpenIndiana-Hipster-2026.10-CHUWI-N150-OFFLINE-INSTALL-RUN207-R2
+          path: |
+            wifi-ax101-artifacts/AX101-OpenIndiana-Hipster-2026.10-CHUWI-N150-OFFLINE-INSTALL.zip
+            wifi-ax101-artifacts/AX101-OpenIndiana-Hipster-2026.10-CHUWI-N150-OFFLINE-INSTALL.zip.sha256
+            wifi-ax101-artifacts/RUN207-OFFLINE-INSTALL-SHA256SUMS.txt
+            wifi-ax101-artifacts/RUN207-OFFLINE-BUNDLE-VERIFY.txt
+            wifi-ax101-artifacts/RUN207-OFFLINE-BUNDLE-INDEPENDENT-VERIFY.txt
+            wifi-ax101-artifacts/RUN207-FINAL-OFFLINE-ZIP-SHA256.txt
+            wifi-ax101-artifacts/package-run207-recovery.log
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload failure diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AX101-RUN207-PACKAGING-RECOVERY-DIAGNOSTICS
+          path: |
+            run207-recovery-input/
+            wifi-ax101-artifacts/
+          if-no-files-found: warn
+          retention-days: 30

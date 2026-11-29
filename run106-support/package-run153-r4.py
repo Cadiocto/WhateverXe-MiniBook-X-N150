@@ -27,7 +27,7 @@ R4_PROD_C_SHA = "16a23742792ee1caac3624574f498a3109ebd39a22d57f23573a721ca534ba6
 R4_FINAL_C_SHA = "0621240a50f0a13358fe9ab508f52f66124e83dacd1fccb9f880fceb6a41fa76"
 PATCH30_SHA = "d22608305c90cca80bb994cdcb01baf5ac967937d0e6fe8000684637b71234bf"
 PATCH31_SHA = "9bb0949799a802d9e6ce97b416049dbab6fe98f67869c23622b5e319062faff5"
-BUNDLE = "AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4.zip"
+BUNDLE = "AX101-OpenIndiana-Hipster-2026.10-CHUWI-N150-OFFLINE-INSTALL.zip"
 
 
 def sha_bytes(data: bytes) -> str:
@@ -51,7 +51,21 @@ def read(path: Path) -> str:
 
 def require(ok: bool, message: str) -> None:
     if not ok:
-        raise SystemExit("RUN153 R4 PACKAGE BLOCKED: " + message)
+        raise SystemExit("RUN207 PACKAGING RECOVERY BLOCKED: " + message)
+
+
+FIX011_R2_REQUIRED_MARKERS = (
+    "OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS",
+    "AX101_PRTCONF_NODE_SCOPE=PASS",
+    "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=21/21 PASS",
+    "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
+    "RUN153_OFFLINE_GATE_TESTS=PASS",
+)
+
+
+def fix011_r2_output_valid(return_code: int, output: str) -> bool:
+    """Do not accept RUN153's retired 15/15 PCI parser marker as R2."""
+    return return_code == 0 and all(marker in output for marker in FIX011_R2_REQUIRED_MARKERS)
 
 def safe_extract_tar(archive: Path, destination: Path) -> None:
     with tarfile.open(archive, "r:gz") as tf:
@@ -171,7 +185,16 @@ def main() -> None:
     require(verifier_test.returncode == 0 and
             "R4_BUNDLE_VERIFIER_TESTS=PASS" in verifier_test.stdout,
             "bundle verifier regression suite failed: " + verifier_test.stdout)
+    marker_test = subprocess.run(
+        [sys.executable, str(repo / "run106-support/tests/test_run207_packager_markers.py")],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    require(marker_test.returncode == 0 and
+            "RUN207_PACKAGER_MARKER_REGRESSION=PASS 4/4" in marker_test.stdout,
+            "RUN207 R2 marker regression failed: " + marker_test.stdout)
     require(args.branch == "ax101-r5-integration-validation", "not the validation branch")
+    require(args.run_id == "46269799298", "recovery input is not exact RUN207")
+    require(args.commit == "ae16a9c3425b746359112784fb4f6ea39a7cab4a",
+            "recovery source commit is not exact RUN207 commit")
     require(args.builder_commit == BUILDER, "builder pin mismatch")
     require(args.commit and re.fullmatch(r"[0-9a-f]{40}", args.commit), "invalid source commit")
 
@@ -179,6 +202,9 @@ def main() -> None:
     guest_tar = art / "guest-artifacts.tar.gz"
     require(builder_prep.is_file(), "builder-preparation.txt missing")
     require(guest_tar.is_file(), "guest-artifacts.tar.gz missing")
+    require(sha_file(guest_tar) ==
+            "98069a3ced67c67e765591eb8ad6539804d013c7abd878476b748b29758fbcb1",
+            "guest archive SHA differs from immutable RUN207 native output")
     builder_text = read(builder_prep)
     for marker in ("BUILDER_COMMIT=" + BUILDER,
                    "ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso",
@@ -380,19 +406,15 @@ def main() -> None:
             [sys.executable, str(source_root / "tests/test-run153-offline-gates.py")],
             cwd=str(source_root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, check=False)
-        fix011_markers = (
-            "OFFLINE_GATES_NEGATIVE_CONTROLS=5/5 PASS",
-            "AX101_PRTCONF_NODE_SCOPE=PASS",
-            "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=15/15 PASS",
-            "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
-            "RUN153_OFFLINE_GATE_TESTS=PASS",
-        )
-        require(fix011_offline_test.returncode == 0 and
-                all(marker in fix011_offline_test.stdout for marker in fix011_markers),
-                "FIX-011 offline preflight/installer regression failed: " + fix011_offline_test.stdout)
+        require(fix011_r2_output_valid(fix011_offline_test.returncode, fix011_offline_test.stdout),
+                "FIX-011 R2 offline preflight/installer regression failed: " + fix011_offline_test.stdout)
         test_evidence["FIX011_PRTCONF_NODE_PREFLIGHT"] = (
-            "PASS (15/15 wrong/missing PCI Node negative controls; "
+            "PASS (FIX-011 R2: 21/21 parser negative controls; "
             "2/2 preflight/install fail-closed integration controls)"
+        )
+        test_evidence["FIX011_R2_ACTIVE_INSTALLER_CHAIN"] = (
+            "PASS (root install.sh -> root preflight.sh -> canonical R2 parser; "
+            "21/21 negative controls; 2/2 fail-closed controls; stale parser caught)"
         )
         require(ev("run153-r4-test-dtrace-contract.py").read_bytes() ==
                 (source_root / "tests/test-run153-dtrace-contract.py").read_bytes(),
@@ -451,6 +473,21 @@ def main() -> None:
         fix011_sources = repo / "run106-support/fix011"
         require(fix011_sources.is_dir(), "FIX-011 source inputs missing")
         shutil.copytree(fix011_sources, package / "source/fix011")
+        # FIX-011 Revision 2 is the live installer parser, not an audit-only copy.
+        # Replace the R4 overlay's root preflight/parser with exact validation-tree files.
+        add_copy(fix011_sources / "preflight.sh", package / "preflight.sh", True)
+        add_copy(fix011_sources / "verify-ax101-prtconf.py",
+                 package / "verify-ax101-prtconf.py", False)
+        add_copy(repo / "run106-support/offline/verify-run207-bundle.sh",
+                 package / "verify-bundle.sh", True)
+        add_copy(repo / "run106-support/verify-run207-offline-bundle.py",
+                 package / "verify-run207-offline-bundle.py", False)
+        add_copy(repo / "run106-support/offline/README-INSTALL-RU.md",
+                 package / "README-INSTALL-RU.md", False)
+        add_copy(repo / "run106-support/tests/test-run207-packaging-recovery.py",
+                 package / "source/test-run207-packaging-recovery.py", False)
+        add_copy(repo / "run106-support/tests/test_run207_packager_markers.py",
+                 package / "source/test_run207_packager_markers.py", False)
         add_copy(repo / "run106-support/tests/test_package_run153_r4_identity.py",
                  package / "source/test_package_run153_r4_identity.py", False)
         add_copy(repo / "run106-support/tests/test_verify_run153_r4_bundle.py",
@@ -507,11 +544,41 @@ def main() -> None:
             fix011_offline_test.stdout, encoding="utf-8")
         add_copy(overlay_zip, package / "source/AX101-RUN153-REVISION-4-SOURCE-OVERLAY.zip", False)
 
+        # Execute FIX-011 R2 integration against the assembled root package tree.
+        r2_test = repo / "run106-support/tests/test-run207-packaging-recovery.py"
+        r2_result = subprocess.run(
+            [sys.executable, str(r2_test), str(package)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+        require(r2_result.returncode == 0 and
+                "RUN207_PACKAGING_RECOVERY_INSTALL_CHAIN=PASS" in r2_result.stdout and
+                "AX101_PRTCONF_IDENTITY_NEGATIVE_CONTROLS=21/21 PASS" in r2_result.stdout and
+                "AX101_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS" in r2_result.stdout,
+                "RUN207 FIX-011 R2 package-tree integration failed: " + r2_result.stdout)
+        (package / "evidence/run207-installer-chain-r2-regression.log").write_text(
+            r2_result.stdout, encoding="utf-8")
+
         module_sha = sha_file(module)
+        parser_sha = sha_file(package / "verify-ax101-prtconf.py")
+        preflight_sha = sha_file(package / "preflight.sh")
+        require(parser_sha == sha_file(fix011_sources / "verify-ax101-prtconf.py"),
+                "active parser does not byte-match canonical FIX-011 R2 parser")
+        require(preflight_sha == sha_file(fix011_sources / "preflight.sh"),
+                "active preflight does not byte-match canonical FIX-011 R2 preflight")
         firmware_sha = sha_file(firmware)
         dynamic_textrel = "YES" if "TEXTREL" in dynamic else "NO"
         provenance = [
-            "AX101_RUN=RUN153_R4",
+            "AX101_RUN=RUN207_PACKAGING_RECOVERY_R2",
+            "NATIVE_BUILD_REUSED=YES",
+            "NATIVE_BUILD_RUN_ID=46269799298",
+            "NATIVE_BUILD_SOURCE_COMMIT=ae16a9c3425b746359112784fb4f6ea39a7cab4a",
+            "RUN207_ARTIFACT_ID=15314273186",
+            "RUN207_ARTIFACT_SHA256=3b7d643ba179dbe1716fb55962b5690257a93c5d067d6e8bdc7d2103e9dd30fa",
+            "GUEST_ARCHIVE_SHA256=98069a3ced67c67e765591eb8ad6539804d013c7abd878476b748b29758fbcb1",
+            "FIX011_REVISION=R2",
+            "FIX011_R2_PARSER_SHA256=" + parser_sha,
+            "FIX011_R2_PREFLIGHT_SHA256=" + preflight_sha,
+            "FIX011_R2_PARSER_NEGATIVE_CONTROLS=21/21 PASS",
+            "FIX011_R2_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS",
             "SOURCE_REPOSITORY=Cadiocto/WhateverXe-MiniBook-X-N150",
             "SOURCE_BRANCH=" + args.branch,
             "SOURCE_COMMIT=" + args.commit,
@@ -544,6 +611,9 @@ def main() -> None:
             "FIRMWARE_FILENAME=iwx-so-a0-hr-b0-77",
             "FIRMWARE_API=77",
             "PREFLIGHT_PCI_NODE_SCOPED=PASS",
+            "PREFLIGHT_ACTIVE_PARSER=FIX-011-R2",
+            "PREFLIGHT_ACTIVE_PARSER_SHA256=" + parser_sha,
+            "PREFLIGHT_ACTIVE_PREFLIGHT_SHA256=" + preflight_sha,
             "PREFLIGHT_INSTALL_FAIL_CLOSED=PASS",
             "FIRMWARE_SHA256=" + firmware_sha,
             "MODULE_SHA256=" + module_sha,
@@ -589,11 +659,11 @@ def main() -> None:
 
         # Root control files are generated after all payload has been staged.
         manifest = {
-            "schema": "ax101.run153.r4.offline-bundle.v1",
+            "schema": "ax101.run207.offline-bundle.v1",
             "bundle": BUNDLE,
-            "revision": "RUN153-R4",
+            "revision": "RUN207-PACKAGING-RECOVERY-R2",
             "status": "NATIVE_BUILD_VERIFIED_PHYSICAL_HARDWARE_NOT_RUN",
-            "target": {"os": "OpenIndiana Hipster 2026.10", "kernel": TARGET,
+            "target": {"os": "OpenIndiana Hipster 2026.10", "kernel": TARGET, "architecture": "amd64",
                        "pci_vendor_device": "8086:54F0", "pci_subsystem": "8086:0244",
                        "pci_function": "00:14.3", "revision": "0x370", "rf_id": "0x10c000",
                        "mac_family": "SO", "rf_family": "HR1", "configuration": "iwx_cfg_so_a0_hr_b0",
@@ -608,7 +678,19 @@ def main() -> None:
                         "r4_production_generated_c_sha256": R4_PROD_C_SHA,
                         "r4_final_generated_c_sha256": R4_FINAL_C_SHA},
             "native_build": {"compilation": "PASS", "module_link": "PASS", "elf_inspection": "PASS",
-                             "native_modload": "PASS", "native_modunload": "PASS", "dtrace_e_compile": "PASS"},
+                             "native_modload": "PASS", "native_modunload": "PASS", "dtrace_e_compile": "PASS",
+                             "reused": True, "run_id": 46269799298,
+                             "source_commit": "ae16a9c3425b746359112784fb4f6ea39a7cab4a",
+                             "artifact_id": 15314273186},
+            "fix011": {"revision": "R2",
+                       "parser_path": "verify-ax101-prtconf.py",
+                       "parser_sha256": parser_sha,
+                       "canonical_source_path": "source/fix011/verify-ax101-prtconf.py",
+                       "preflight_path": "preflight.sh",
+                       "preflight_sha256": preflight_sha,
+                       "preflight_parser_invocation": 'python3 "$ROOT/verify-ax101-prtconf.py" "$TMP"',
+                       "identity_negative_controls": "21/21 PASS",
+                       "preflight_install_fail_closed": "2/2 PASS"},
             "regression_tests": test_evidence,
             "hardware_acceptance": {k: "NOT_RUN" for k in (
                 "firmware_alive", "nvm", "pci_attach", "dev_iwx0", "mac_registration",
@@ -623,6 +705,11 @@ def main() -> None:
             "engineering_journal": {"path": "engineering/RUN153-R5-ENGINEERING-JOURNAL.md",
                                     "sha256": sha_file(package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md")},
             "provenance": {"branch": args.branch, "commit": args.commit, "run_id": args.run_id,
+                           "native_build_run_id": 46269799298,
+                           "native_build_source_commit": "ae16a9c3425b746359112784fb4f6ea39a7cab4a",
+                           "artifact_id": 15314273186,
+                           "artifact_sha256": "3b7d643ba179dbe1716fb55962b5690257a93c5d067d6e8bdc7d2103e9dd30fa",
+                           "guest_archive_sha256": "98069a3ced67c67e765591eb8ad6539804d013c7abd878476b748b29758fbcb1",
                            "run106_baseline_artifact_id": 15229533467,
                            "run106_baseline_artifact_sha256": "107ce8e4c2381d5c91dece0d0b2ea29539c49389d177af605882ee2a20880f11",
                            "r3_recovery_sha256": R3_ARCHIVE_SHA, "r4_overlay_sha256": R4_OVERLAY_SHA},
@@ -644,25 +731,39 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         if out.exists(): out.unlink()
         write_bundle_zip(package, out)
-        verifier = repo / "run106-support/verify-run153-r4-bundle.py"
+        verifier = repo / "run106-support/verify-run207-offline-bundle.py"
         verify = subprocess.run([sys.executable, str(verifier), str(out)],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, check=False)
-        (art / "RUN153-R4-OFFLINE-VERIFY.txt").write_text(
+        (art / "RUN207-OFFLINE-BUNDLE-VERIFY.txt").write_text(
             verify.stdout + "exit_code=" + str(verify.returncode) + "\n")
         require(verify.returncode == 0, "independent bundle verifier failed: " + verify.stdout)
         digest_report = (
+            "NATIVE_BUILD_REUSED_FROM_RUN207=PASS\n"
+            "RUN207_RUN_ID=46269799298\n"
+            "RUN207_SOURCE_COMMIT=ae16a9c3425b746359112784fb4f6ea39a7cab4a\n"
+            "RUN207_ARTIFACT_ID=15314273186\n"
+            "RUN207_ARTIFACT_SHA256=3b7d643ba179dbe1716fb55962b5690257a93c5d067d6e8bdc7d2103e9dd30fa\n"
+            "GUEST_ARCHIVE_SHA256=98069a3ced67c67e765591eb8ad6539804d013c7abd878476b748b29758fbcb1\n"
+            "FIX011_R2_PARSER_SHA256=" + parser_sha + "\n" +
+            "FIX011_R2_PREFLIGHT_SHA256=" + preflight_sha + "\n" +
             "MODULE_SHA256=" + module_sha + "\n" +
             "FIRMWARE_SHA256=" + firmware_sha + "\n" +
-            "R4_OVERLAY_SHA256=" + R4_OVERLAY_SHA + "\n" +
-            "OFFLINE_BUNDLE=" + str(out) + "\n" +
+            "OFFLINE_BUNDLE=" + out.name + "\n" +
             "OFFLINE_BUNDLE_SHA256=" + sha_file(out) + "\n" +
             "OFFLINE_BUNDLE_SIZE=" + str(out.stat().st_size) + "\n" +
-            "NATIVE_BUILD=PASS\nPHYSICAL_HARDWARE_ACCEPTANCE=NOT_RUN\n"
+            "PHYSICAL_HARDWARE_ACCEPTANCE=NOT_RUN\n"
         )
-        (art / "RUN153-R4-ARTIFACT-SHA256SUMS.txt").write_text(digest_report)
-        print("RUN153_R4_NATIVE_BUILD=PASS")
-        print("RUN153_R4_PHYSICAL_HARDWARE=NOT_RUN")
+        (art / "RUN207-OFFLINE-INSTALL-SHA256SUMS.txt").write_text(digest_report)
+        (art / (BUNDLE + ".sha256")).write_text(
+            sha_file(out) + "  " + BUNDLE + "\n", encoding="utf-8")
+        print("RUN207_NATIVE_BUILD_REUSED=PASS")
+        print("RUN207_RUN_ID=46269799298")
+        print("RUN207_SOURCE_COMMIT=ae16a9c3425b746359112784fb4f6ea39a7cab4a")
+        print("FIX011_R2_PARSER_SHA256=" + parser_sha)
+        print("FIX011_R2_IDENTITY_NEGATIVE_CONTROLS=21/21 PASS")
+        print("FIX011_R2_PREFLIGHT_INSTALL_FAIL_CLOSED=2/2 PASS")
+        print("PHYSICAL_HARDWARE=NOT_RUN")
         print("MODULE_SHA256=" + module_sha)
         print("FIRMWARE_SHA256=" + firmware_sha)
         print("OFFLINE_BUNDLE=" + str(out))
