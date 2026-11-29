@@ -14,6 +14,7 @@
 | RUN192 | 46194533559 | 46a5679ac8f9a8a8a0f0a14c3ec5b357f23b7d1b | 1 | FAILURE | RUN153_R4_SOURCE_INTEGRATION / target DTrace compile | INC-192 | FIX-001 | RUN193 |
 | RUN193 | 46194563371 | 78f700f83b446ac789f6e03097dd6bf0d58692ea | 1 | FAILURE | RUN153_R4_SOURCE_INTEGRATION / target DTrace compile | INC-193 | FIX-001 | RUN194 |
 | RUN194 | 46207163770 | 42b429c15452b231bf6ecfcab54add6b2aef1b2a | 1 | FAILURE | RUN153_R4_SOURCE_INTEGRATION / target DTrace compile (fully qualified SDT still rejects args[]) | INC-194 | FIX-002 | RUN195 |
+| RUN195 | 46212130554 | 111cf28f8396b32c293b47cb5eb3b1172cb11473 | 1 | FAILURE | SCANFIX_HOST_REGRESSION / stale literal RX QID assertions | INC-195 | FIX-003 | RUN196 |
 
 ## INC-192 — исходный DTrace отказ
 
@@ -158,3 +159,63 @@
 | OFFLINE BUNDLE | NOT RUN | RUN194 artifact — guest evidence, не installable binary bundle |
 | PHYSICAL PCI / firmware / scan / WPA2 / network | NOT RUN / UNVERIFIED | RUN194 выполнялся в VM; физический ноутбук не тестировался |
 
+
+## INC-195 — legacy scanfix assertions несовместимы с семантикой RUN153 R4
+
+- Время отказа UTC: 2026-11-29T02:11:02Z; workflow завершился 2026-11-29T02:11:08Z.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46212130554
+- Run: 46212130554, run_number=195, run_attempt=1, branch=ax101-r5-integration-validation, head_sha=111cf28f8396b32c293b47cb5eb3b1172cb11473.
+- Job: build-iwx, ID 141187973318, conclusion=failure. package-recovery ID 141187974840, skipped.
+- Steps: 1–5 success; step 6 “Run the single exact October 30 OpenIndiana guest build” failure; steps 7–8 capture/upload evidence success; post-checkout/complete success.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46212130554, ID 15290897663, size 3,381,374 bytes, GitHub digest sha256:4dda28d0ba41871dc9388b0346aa63d0300f0b1c9d39dada0d28ffd7396c3211.
+- Проверка artifact: ZIP скачан через Actions artifact API; локальный SHA-256 совпал с GitHub digest; unzip -tq — PASS; вложенный guest-artifacts.tar.gz успешно перечислен и распакован.
+- Job logs: получены через Actions job logs API; 2,940 строк. Лог подтверждает RUN153_R4_DTRACE_COMPILE=PASS, затем SCANFIX_HOST_REGRESSION, после чего Python regression завершился ошибкой.
+- Точный failure evidence: guest/ax101-run106-artifacts/failure-summary.txt: stage=SCANFIX_HOST_REGRESSION, exit_code=1, last_command=tee "$ART/scan-regression-final.log". command-journal.log показывает запуск python3 /tmp/run106-inputs/wifi-ax101/scanfix-implementation/scanfix-implementation/tests/scan-regression.py с tee и pipeline rc=1.
+- Точные ошибки в guest/ax101-run106-artifacts/scan-regression-final.log:
+  - test_03_unsolicited_qid_bit_is_normalized: AssertionError в check_rx_contract, строка 213, потому что тест требовал буквальную строку qid = raw_qid & ~IWX_RX_QID_UNSOLICITED;.
+  - test_04_invalid_qid_never_indexes_txq: ValueError, строка 310, потому что тест искал буквальную строку if (qid >= IWX_NUM_TX_QUEUES).
+  - Всего Ran 35 tests: 10/10 legacy negative controls прошли; 23/25 обычных тестов прошли; один FAIL и один ERROR.
+- Подтверждённая причина: устаревшие строковые ожидания RUN107 scan-regression не были обновлены под фактическую семантику RUN153 R4. В итоговом R4 source guest/ax101-run106-artifacts/run153-r4-if_iwx_illumos.c функция iwx_rx_pkt() захватывает raw_qid, отдельно извлекает unsolicited, нормализует qid через IWX_RX_QID_QUEUE_MASK, отвергает IWX_RX_QID_RESERVED_MASK, проверяет host queue условием if (!unsolicited && qid >= IWX_NUM_TX_QUEUES) до ring = &sc->txq[qid] и пропускает command completion для unsolicited через if (handled && !unsolicited). Старый тест ожидал более раннюю буквальную форму и не распознавал эквивалентную R4 реализацию.
+- Независимая проверка источника: фактический run153-r4-if_iwx_illumos.c из RUN195 artifact прошёл локальный semantic checker assert_r4_qid_contract; это не заменяет повторный полный scan regression в следующем guest.
+- Доказательство сохранённой корректности R4 QID: guest/ax101-run106-artifacts/run153-r4-rx-qid-regression.log — exhaustive raw qid byte model 256/256 и negative controls 12/12 PASS; run153-r4-offline-gates.log — negative controls 5/5 PASS.
+- DTrace: guest/ax101-run106-artifacts/run153-r4-dtrace-stability-overlay.txt показывает status=PASS, 15 qualified consumers, args_array_references=0, raw argument negative controls 4/4; run153-r4-source-identity.txt содержит RUN153_R4_DTRACE_COMPILE=PASS. Target OpenIndiana DTrace compiler впервые прошёл после FIX-002. Это не native C build.
+- Kernel preflight: guest/ax101-run106-artifacts/target-kernel-preflight-before-tools.txt и target-kernel-identity.txt подтверждают OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad, TARGET_LAPTOP_KERNEL=illumos-c893fd03ad, KERNEL_MATCH=PASS. Внешний RUN153-R4-FAILURE-SUMMARY.txt содержит fallback KERNEL_MATCH=NOT_CONFIRMED, но подробные guest identity/preflight и job log подтверждают совпадение.
+- Диагностическая оговорка: native-build-status.txt сообщает exit_code=1, last_stage=SCANFIX_HOST_REGRESSION, но last_command=<none> и last_command_exit_code=0; last-command.txt также <none>. Эти два sidecar поля не отражают реальный pipeline failure. Для причины использованы failure-summary.txt, command-journal.log, полный job log и scan-regression-final.log.
+- Guest wrapper сообщил VM_EXTRA_SCRIPT ... run106-native-build.sh FAILED rc=1; это отказ host-side source regression внутри OpenIndiana guest, не DTrace, не native C compiler и не artifact transfer.
+- Не достигнуты: NATIVE_BUILD_PREPARATION, EXACT_NATIVE_GMAKE, NATIVE_COMPILATION, NATIVE_LINKING, ELF_MODULE_INSPECTION, .ko, native modload/modunload и ARTIFACT_PACKAGING.
+- Сохранённые PASS: source transfer и builder preparation; pinned Solnix checkout; patch stack/replay; RUN153 R4 canonical integration; DTrace static contract 6/6 negative controls; raw argument negative controls 4/4; реальная target DTrace compilation; RX QID model 256/256 и negative controls 12/12; offline gates negative controls 5/5; kernel match; guest evidence upload.
+- Подтверждённая первопричина — устаревшие literal assertions в regression test. Гипотеза о дефекте production RX QID logic не подтверждена; имеющиеся R4 source и RX QID evidence показывают, что тест не соответствует фактической реализации. Native C compilation не запускалась.
+
+## FIX-003 — R4-aware semantic adapter для recovered scan regression
+
+- Инцидент: INC-195.
+- Первопричина: старый recovered RUN107 test требовал конкретные source substrings, тогда как RUN153 R4 законно использует отдельную маску очереди, явную проверку reserved bits и host-only queue bound guard. Исправление не должно менять рабочую RX логику или ослаблять отрицательные контроли.
+- Техническое решение: immutable scanfix archive и production C source не переписываются. После распаковки архива CI адаптирует только временную копию scan-regression.py: две устаревшие literal assertions заменяются вызовами semantic contract helper.
+- Новый wifi-ax101/ci/scanfix_r4_contract.py проверяет raw qid capture, отдельное извлечение unsolicited bit, одну из двух допустимых форм qid normalization, reserved-bit rejection, host-only TX queue bound, порядок обоих guard checks до sc->txq[qid] и suppression command completion для unsolicited notification.
+- Новый wifi-ax101/ci/adapt-scanfix-regression-for-r4.py выполняет ровно две ожидаемые замены, требует единственный main guard, прекращает работу при отсутствующем/дублированном anchor, помещает contract module рядом с extracted test и печатает SHA-256 адаптированного теста и helper.
+- Новый wifi-ax101/ci/test_scanfix_r4_regression_adapter.py: 10/10 tests PASS; 6/6 QID negative controls PASS (raw qid, unsolicited flag, reserved bits, host queue guard, guard-before-index ordering, completion suppression); 2/2 adapter negative controls PASS (missing normalization anchor и duplicate guard anchor).
+- Локальная проверка: python3 -m py_compile всех трёх новых Python files — PASS; host test — 10/10 PASS; semantic contract на фактическом run153-r4-if_iwx_illumos.c из RUN195 artifact — PASS; shell fragment для новых guest commands прошёл bash -n и sh -n. Полный native-build.sh и workflow syntax gates для новой ревизии будут подтверждены RUN196 до запуска VM.
+- Изменения в одном fix commit:
+  - .github/workflows/wifi-ax101-openindiana.yml — host-side py_compile и adapter regression gate в step 5; лог сохраняется в wifi-ax101-artifacts/scanfix-r4-adapter-tests-host.log;
+  - run106-support/native-build.sh — guest-side py_compile/test, adaptation извлечённого test script, проверка semantic contract, сохранение original/adapted scripts и logs в guest evidence;
+  - wifi-ax101/ci/scanfix_r4_contract.py — новый semantic contract helper;
+  - wifi-ax101/ci/adapt-scanfix-regression-for-r4.py — новый fail-closed adapter;
+  - wifi-ax101/ci/test_scanfix_r4_regression_adapter.py — новый host regression/negative-control suite;
+  - этот журнал.
+- Ожидаемый guest gate после адаптации остаётся строгим: Ran 35 tests, все 35 PASS, SCANFIX_NEGATIVE_CONTROLS=10/10, затем существующие RUN107 mbuf/DMA regression gates. Ни один тест не удаляется и количество negative controls не уменьшается.
+- Target DTrace compiler уже PASS в RUN195 и DTrace script/source не меняются; RUN196 повторно выполнит обязательный dtrace -e -Z до native C build.
+- Commit message: AX101 RUN196: align scan regression with R4 RX QID contract. Точный commit SHA будет взят из head_sha единственного RUN196 после создания Git object; SHA заранее не угадывается и не подменяется.
+- Project invariants: AX101 PCI 8086:54F0 / subsystem 8086:0244 / PCI 00:14.3 / revision 0x370 / RF 0x10c000 / MAC SO / RF HR1 / iwx_cfg_so_a0_hr_b0 не меняются; firmware iwx-so-a0-hr-b0-77, API77 не меняется; Solnix 1cee7021091f3df92b7816ece2902ff59b37f1be, illumos-gate 098e95820891f8a83fae679daece7fcf58b7b3a4, builder 25a7144f849eec4c6c31303b41dfd2593ef59cfd остаются pinned; target kernel illumos-c893fd03ad/amd64 не меняется; production branch не затрагивается; acceptance gates не ослабляются.
+- Concurrency перед подготовкой commit: все repository runs со статусами queued/in_progress/waiting/pending — 0; validation HEAD был 111cf28f8396b32c293b47cb5eb3b1172cb11473; production HEAD 5b3cdf5eea7d4decbdd655c77ab4c57a73f8f2c3. Основной workflow сохраняет global group ax101-run106-exact-october30-openindiana-global, cancel-in-progress=false. Packaging-recovery workflow в репозитории использует ту же group с cancel-in-progress=true, но не запускается этим набором изменённых путей; active/queued runs отсутствовали, файл concurrency не изменялся.
+- Следующий запуск: один RUN196, вызванный этим fix commit после успешного compare-and-swap update validation branch.
+
+## Матрица состояния после RUN195
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| KERNEL MATCH | PASS | RUN195 artifact guest/ax101-run106-artifacts/target-kernel-preflight-before-tools.txt |
+| NATIVE C BUILD | NOT RUN | RUN195 stage-status.tsv: NATIVE_COMPILATION=NOT_RUN |
+| LINK / ELF | NOT RUN | RUN195 stage-status.tsv: NATIVE_LINKING и ELF_MODULE_INSPECTION=NOT_RUN |
+| .ko | NOT RUN | SCANFIX_HOST_REGRESSION остановил выполнение до native build |
+| OFFLINE BUNDLE | NOT RUN | RUN195 artifact содержит source/guest evidence, не installable binary bundle |
+| PHYSICAL PCI / firmware / scan / WPA2 / network | NOT RUN / UNVERIFIED | RUN195 VM: RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM; физический ноутбук не тестировался |

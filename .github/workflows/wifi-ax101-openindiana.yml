@@ -342,6 +342,10 @@ jobs:
           bash -n wifi-ax101/ci/native-diagnostics.sh
           python3 wifi-ax101/ci/test_native_diagnostics.py
           python3 wifi-ax101/ci/test_verify_integration_tree.py "$GITHUB_WORKSPACE/r5-runner-inputs/wifi-ax101/tests/verify-integration-tree.py"
+          python3 -m py_compile wifi-ax101/ci/scanfix_r4_contract.py wifi-ax101/ci/adapt-scanfix-regression-for-r4.py wifi-ax101/ci/test_scanfix_r4_regression_adapter.py
+          python3 wifi-ax101/ci/test_scanfix_r4_regression_adapter.py 2>&1 | tee wifi-ax101-artifacts/scanfix-r4-adapter-tests-host.log
+          grep -Fq 'SCANFIX_R4_QID_NEGATIVE_CONTROLS=6/6 PASS' wifi-ax101-artifacts/scanfix-r4-adapter-tests-host.log
+          grep -Fq 'SCANFIX_R4_ADAPTER_NEGATIVE_CONTROLS=2/2 PASS' wifi-ax101-artifacts/scanfix-r4-adapter-tests-host.log
           bash -n run106-support/prepare-builder.sh
           bash -n run106-support/prepare-r4-overlay.sh
           python3 -m py_compile run106-support/apply-r4-dtrace-stability.py run106-support/r4_dtrace_raw_args.py

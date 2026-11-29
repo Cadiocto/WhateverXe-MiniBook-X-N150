@@ -178,6 +178,18 @@ rm -rf "$SCANFIX_ROOT"
 mkdir -p "$SCANFIX_ROOT"
 tar -xzf "$SCANFIX_ARCHIVE" -C "$SCANFIX_ROOT"
 SCANFIX_ROOT="$SCANFIX_ROOT/scanfix-implementation"
+python3 -m py_compile "$WIFI/ci/scanfix_r4_contract.py" \
+    "$WIFI/ci/adapt-scanfix-regression-for-r4.py" \
+    "$WIFI/ci/test_scanfix_r4_regression_adapter.py"
+python3 "$WIFI/ci/test_scanfix_r4_regression_adapter.py" \
+    2>&1 | tee "$ART/scanfix-r4-adapter-tests-guest.log"
+grep -Fq 'SCANFIX_R4_QID_NEGATIVE_CONTROLS=6/6 PASS' \
+    "$ART/scanfix-r4-adapter-tests-guest.log"
+cp "$SCANFIX_ROOT/tests/scan-regression.py" "$ART/scan-regression-original.py"
+python3 "$WIFI/ci/adapt-scanfix-regression-for-r4.py" \
+    "$SCANFIX_ROOT/tests/scan-regression.py" \
+    "$WIFI/ci/scanfix_r4_contract.py" \
+    2>&1 | tee "$ART/scanfix-r4-test-adaptation.log"
 SCANFIX_PATCH="$SCANFIX_ROOT/patches/0028-ax101-scan-notification-rx-fix.patch"
 test -s "$SCANFIX_PATCH"
 digest -a sha256 "$SCANFIX_PATCH" > "$ART/scanfix-patch.sha256"
@@ -332,7 +344,7 @@ cp "$R4/tests/test-run153-rx-qid.py" "$ART/run153-r4-test-rx-qid.py"
 } | tee "$ART/run153-r4-source-identity.txt"
 
 ax101_diag_stage SCANFIX_HOST_REGRESSION
-python3 -m py_compile "$SCANFIX_ROOT/tests/scan-regression.py"
+python3 -m py_compile "$SCANFIX_ROOT/tests/scan-regression.py" "$SCANFIX_ROOT/tests/scanfix_r4_contract.py"
 AX101_SOURCE_ROOT="$SRC/src/ports/wifi" python3 "$SCANFIX_ROOT/tests/scan-regression.py" 2>&1 | tee "$ART/scan-regression-final.log"
 grep -Fq 'Ran 35 tests' "$ART/scan-regression-final.log"
 grep -Fq 'OK' "$ART/scan-regression-final.log"
@@ -353,7 +365,12 @@ ax101_diag_pass SCANFIX_EXISTING_REGRESSION_REPLAY
 # Retain the complete reviewed source-fix materials in the guest evidence.
 mkdir -p "$ART/scanfix-source"
 cp "$SCANFIX_PATCH" "$ART/scanfix-source/"
+cp "$ART/scan-regression-original.py" "$ART/scanfix-source/"
 cp "$SCANFIX_ROOT/tests/scan-regression.py" "$ART/scanfix-source/"
+cp "$SCANFIX_ROOT/tests/scanfix_r4_contract.py" "$ART/scanfix-source/"
+cp "$WIFI/ci/adapt-scanfix-regression-for-r4.py" "$ART/scanfix-source/"
+cp "$ART/scanfix-r4-test-adaptation.log" "$ART/scanfix-source/"
+cp "$ART/scanfix-r4-adapter-tests-guest.log" "$ART/scanfix-source/"
 cp "$SCANFIX_ROOT/tests/run-ax101-scan-validation.sh" "$ART/scanfix-source/"
 cp "$SCANFIX_ROOT/diagnostics/ax101-scan.d" "$ART/scanfix-source/"
 cp "$SCANFIX_ROOT/engineering/SCAN-DISCOVERY-ROOT-CAUSE.md" "$ART/scanfix-source/"
@@ -366,6 +383,9 @@ cp "$SCANFIX_ROOT/evidence/source-candidate-verification.txt" "$ART/scanfix-sour
   echo "ILLUMOS_GATE_PIN=$ILLUMOS_PIN"
   echo "SCANFIX_REGRESSION=35/35"
   echo "SCANFIX_NEGATIVE_CONTROLS=10/10"
+  echo "SCANFIX_R4_TEST_ADAPTATION=PASS"
+  echo "SCANFIX_R4_ADAPTER_TESTS=10/10 PASS"
+  echo "SCANFIX_R4_QID_NEGATIVE_CONTROLS=6/6 PASS"
 } > "$ART/scanfix-source-identity.txt"
 {
   echo "INIT_REASON_ENUM_SCOPE=PASS"
