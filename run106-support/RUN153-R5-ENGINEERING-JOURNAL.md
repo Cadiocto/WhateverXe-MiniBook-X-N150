@@ -20,6 +20,7 @@
 | RUN198 | 46227107204 | fc44790af875d0afb25442b039c0e06b7cd116db | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / DTrace probe prefix substring false positive | INC-198 | FIX-006 | RUN199 |
 | RUN199 | 46233644056 | 81b5c4116e4b949e57a4199ee97ef795f0e59903 | 1 | FAILURE | HOST_REGRESSION / DTrace probe map not exported at module scope | INC-199 | FIX-007 | RUN200 |
 | RUN200 | 46233770525 | 424620d0ae730a44391add0d691f4f0ea82f1f05 | 1 | FAILURE | HOST_REGRESSION / parser rejected literal `s` in probe token | INC-200 | FIX-008 | RUN201 |
+| RUN201 | 46239851041 | b9f0d9b6e132014ca09b46370fcffa94a4597cce | 1 | FAILURE | HOST_REGRESSION / literal-s fixture used escaped backslash-n | INC-201 | FIX-009 | RUN202 |
 
 ## INC-192 — исходный DTrace отказ
 
@@ -478,3 +479,49 @@
 | .ko | NOT RUN | RUN200 не создал guest evidence; `guest-artifacts.tar.gz` отсутствует |
 | OFFLINE BUNDLE | NOT RUN | `RUN153_R4_OFFLINE_BUNDLE=NOT_CREATED` |
 | PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | RUN200 не запускал physical laptop tests; отдельное RUN151 firmware/NVM preinit failure остаётся историческим hardware evidence |
+
+
+## INC-201 — literal-s regression fixture содержал текстовые \\n вместо переводов строки
+
+- Время отказа UTC: 2026-11-29T07:51:03.752Z; workflow завершился 2026-11-29T07:51:07Z.
+- RUN: 201; run_id=46239851041; run_attempt=1; head_sha=b9f0d9b6e132014ca09b46370fcffa94a4597cce; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46239851041
+- Job build-iwx: ID=141273946927, conclusion=failure. Job package-recovery: ID=141273948254, conclusion=skipped.
+- Step outcomes: steps 1–4 success; step 5 “Test CI diagnostics and exact replay checker harness” failure; step 6 “Run the single exact October 30 OpenIndiana guest build” skipped; steps 7–8 capture/upload evidence success; post-checkout и Complete job success.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46239851041; ID=15302000625; size=2,285,253 bytes; GitHub digest sha256:a39fa6b2a00f97699754c1bb270f484565ac866b32b6abf5f720116e5fb3b6c7.
+- Artifact verification: скачан через Actions artifact API; локальный SHA-256 совпал с GitHub digest; `unzip -tq` — PASS; архив содержит 15 host-evidence files. `guest-artifacts.tar.gz` отсутствует, VM step 6 skipped.
+- Последняя команда: `python3 run106-support/tests/test_verify_run153_r4_bundle.py 2>&1 | tee wifi-ax101-artifacts/r4-bundle-verifier-tests-host.log`; exit code 1. Непосредственно перед этим `python3 -m py_compile run106-support/verify-run153-r4-bundle.py run106-support/tests/test_verify_run153_r4_bundle.py` завершился успешно.
+- Точная диагностика в artifact `r4-bundle-verifier-tests-host.log`: `parser rejected or altered literal s in SDT probe name`. Job log подтверждает, что исключение возникло внутри нового `test_parser_accepts_literal_s()`, до общей fixture и до фактического DTrace script test.
+- Подтверждённая первопричина: FIX-008 исправил regex parser, но сам новый test fixture был записан как Python string с двумя обратными слешами перед `n`: source line содержал `\\n`. Python создал одну физическую строку с буквальными символами backslash+n, а не три строки SDT declaration / action block. Parser корректно извлёк имя с этим буквальным суффиксом, поэтому exact tuple comparison не совпал. Это дефект нового regression test, а не отказ исправленного parser.
+- Независимая проверка после RUN201 на фактическом DTrace script из проверенного RUN198 artifact: исправленный regex дал 15/15 exact declarations; fixture с реальными newline прошёл literal-`s` positive control; exact-contract negative controls прошли 6/6. Это host-side validation, не target DTrace compiler.
+- Подтверждённые успешные host gates RUN201: exact R5 transfer validation; exact-tree checker; portability/Python 3.9/replay-order overlays; native diagnostics tests 7/7; integration-tree tests 4/4; scanfix adapter tests 17/17, QID negative controls 8/8, adapter negative controls 6/6; raw-argument controls 4/4; prepare-builder regression 9/9 и negative controls 7/7; package identity tests 4/4; Python py_compile verifier/test PASS.
+- `RUN153-R4-FAILURE-SUMMARY.txt`: `NATIVE_BUILD_OUTCOME=skipped`, `KERNEL_MATCH=NOT_CONFIRMED`, `RUN153_R4_OFFLINE_BUNDLE=NOT_CREATED`. Job log: `RUN153_R4_GUEST_EVIDENCE=MISSING`.
+- Не достигнуты: OpenIndiana VM boot; target kernel preflight; target DTrace compiler; native build preparation; native C compilation; linking; ELF inspection; module load/unload; offline package creation/verification. Не классифицировать RUN201 как target DTrace failure.
+- Гипотезы: отсутствуют. UNVERIFIED для RUN201: target DTrace/native build/package и все физические проверки ноутбука.
+
+## FIX-009 — формировать literal-s DTrace fixture с реальными newline
+
+- Исправляемый инцидент: INC-201 (RUN201, run_id=46239851041).
+- Первопричина: test fixture использовал `\\n` в Python source и создавал буквальные backslash+n, поэтому parser видел одну строку.
+- Изменённые файлы:
+  - `run106-support/tests/test_verify_run153_r4_bundle.py`: fixture теперь строится через `"\n".join((probe, "{", "}")) + "\n"`; перед parse добавлена проверка `source.splitlines()` на ровно три физические строки. Это ловит повторное двойное экранирование.
+  - `run106-support/verify-run153-r4-bundle.py` не менялся: FIX-008 regex `r"sdt:([^:\\s]+):([^:\\s]+):([^:\\s]+)"` остаётся корректным.
+  - этот append-only журнал.
+- Regression checks после RUN201: fixture с реальными newline — PASS; literal `s` в `iwx_rx_packet_missing` — PASS; фактический RUN198 DTrace script — 15/15 exact declarations PASS; wildcard/duplicate/wrong-function/malformed/trailing-token/args[] negative controls — 6/6 PASS.
+- Python syntax: RUN201 подтвердил `py_compile` verifier и test до запуска regression; новый fixture block дополнительно проверяется в RUN202 host step 5 вместе с полным test. Локальный Python harness прошёл. Shell files не менялись.
+- Target toolchain: RUN201 не дошёл до VM; target DTrace compiler NOT RUN. RUN202 обязан выполнить реальный OpenIndiana `dtrace -e -Z` до native C compilation.
+- Commit message: `fix(ax101): build literal-s DTrace fixture with actual newlines`.
+- Commit SHA: будет подтверждён по head_sha единственного RUN202, вызванного этим commit; отдельный journal-only commit не создаётся.
+- Project invariants: AX101 PCI 8086:54F0 / subsystem 8086:0244 / PCI 00:14.3 / revision 0x370 / RF ID 0x10c000 / MAC SO / RF HR1 / `iwx_cfg_so_a0_hr_b0` не меняются; firmware `iwx-so-a0-hr-b0-77` и API77 не меняются; target kernel `illumos-c893fd03ad/amd64` не меняется; Solnix `1cee7021091f3df92b7816ece2902ff59b37f1be`, illumos-gate `098e95820891f8a83fae679daece7fcf58b7b3a4` и builder `25a7144f849eec4c6c31303b41dfd2593ef59cfd` остаются pinned; production branch не изменяется; concurrency group `ax101-run106-exact-october30-openindiana-global` и `cancel-in-progress=false` не меняются; acceptance gates не ослаблены.
+- Следующий запуск: один RUN202 после push единственного fix commit. Цепочка продолжается без лимита до независимо проверенного offline driver bundle.
+
+## Матрица состояния после RUN201
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| KERNEL MATCH | NOT RUN | RUN201 failure summary: `KERNEL_MATCH=NOT_CONFIRMED`; VM step 6 skipped |
+| NATIVE C BUILD | NOT RUN | RUN201 failure summary: `NATIVE_BUILD_OUTCOME=skipped` |
+| LINK / ELF | NOT RUN | native guest stage не запускался |
+| .ko | NOT RUN | guest-artifacts.tar.gz отсутствует |
+| OFFLINE BUNDLE | NOT RUN | `RUN153_R4_OFFLINE_BUNDLE=NOT_CREATED` |
+| PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | физический ноутбук в RUN201 не тестировался; отдельное RUN151 firmware/NVM preinit failure остаётся историческим negative evidence |

@@ -31,12 +31,19 @@ def valid_fixture(module):
 
 
 def test_parser_accepts_literal_s(module):
-    source = "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_missing\\n{\\n}\\n"
+    source = "\n".join((
+        "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_missing",
+        "{",
+        "}",
+    )) + "\n"
+    if source.splitlines() != [
+        "sdt:iwx:iwx_rx_pkt:iwx_rx_packet_missing", "{", "}"
+    ]:
+        raise SystemExit("literal-s regression fixture must contain three physical lines")
     expected = {("sdt", "iwx", "iwx_rx_pkt", "iwx_rx_packet_missing")}
     parsed = module.parse_dtrace_probe_declarations(source)
     if parsed != expected:
         raise SystemExit("parser rejected or altered literal s in SDT probe name")
-
 
 def rejected(module, source):
     try:
