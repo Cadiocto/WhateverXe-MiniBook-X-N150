@@ -354,6 +354,10 @@ jobs:
           python3 -m py_compile run106-support/tests/test_prepare_builder_r4_overlay.py run106-support/tests/test_r4_dtrace_raw_args.py
           python3 run106-support/tests/test_r4_dtrace_raw_args.py
           python3 run106-support/tests/test_prepare_builder_r4_overlay.py
+          python3 -m py_compile run106-support/package-run153-r4.py run106-support/tests/test_package_run153_r4_identity.py
+          python3 run106-support/tests/test_package_run153_r4_identity.py 2>&1 | tee wifi-ax101-artifacts/package-r4-identity-tests-host.log
+          grep -Fq 'R4_PACKAGE_GIT_BLOB_IDENTITY=PASS 2/2' wifi-ax101-artifacts/package-r4-identity-tests-host.log
+          grep -Fq 'R4_PACKAGE_IDENTITY_NEGATIVE_CONTROLS=PASS 2/2' wifi-ax101-artifacts/package-r4-identity-tests-host.log
 
       - name: Run the single exact October 30 OpenIndiana guest build
         id: native-build
@@ -434,6 +438,7 @@ jobs:
             echo "RUN153_R4_GUEST_EVIDENCE=MISSING"
           fi
           if [ "$NATIVE_BUILD_OUTCOME" = "success" ]; then
+            set +e
             python3 "$GITHUB_WORKSPACE/run106-support/package-run153-r4.py" \
               --repo "$GITHUB_WORKSPACE" \
               --artifacts "$ART" \
@@ -441,8 +446,23 @@ jobs:
               --commit "$SOURCE_COMMIT" \
               --branch "$SOURCE_BRANCH" \
               --runner-kernel "$(cat "$ART/runner-host-kernel.txt" 2>/dev/null)" \
-              --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
-            exit $?
+              --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd" \
+              > "$ART/package-run153-r4.log" 2>&1
+            PACKAGE_RC=$?
+            set -e
+            cat "$ART/package-run153-r4.log"
+            if [ "$PACKAGE_RC" -ne 0 ]; then
+              {
+                echo "NATIVE_BUILD_OUTCOME=success"
+                echo "FAILURE_STAGE=HOST_OFFLINE_BUNDLE_PACKAGING"
+                echo "LAST_COMMAND=python3 run106-support/package-run153-r4.py"
+                echo "EXIT_CODE=$PACKAGE_RC"
+                echo "=== PACKAGER OUTPUT ==="
+                cat "$ART/package-run153-r4.log"
+              } > "$ART/RUN153-R4-FAILURE-SUMMARY.txt"
+              exit "$PACKAGE_RC"
+            fi
+            exit 0
           fi
           {
             echo "NATIVE_BUILD_OUTCOME=$NATIVE_BUILD_OUTCOME"

@@ -16,6 +16,7 @@
 | RUN194 | 46207163770 | 42b429c15452b231bf6ecfcab54add6b2aef1b2a | 1 | FAILURE | RUN153_R4_SOURCE_INTEGRATION / target DTrace compile (fully qualified SDT still rejects args[]) | INC-194 | FIX-002 | RUN195 |
 | RUN195 | 46212130554 | 111cf28f8396b32c293b47cb5eb3b1172cb11473 | 1 | FAILURE | SCANFIX_HOST_REGRESSION / stale literal RX QID assertions | INC-195 | FIX-003 | RUN196 |
 | RUN196 | 46217363218 | 95d2eff5c1a2028976cc2eb8d6d968d3da32cacb | 1 | FAILURE | SCANFIX_HOST_REGRESSION / incomplete R4 RX QID adaptation | INC-196 | FIX-004 | RUN197 |
+| RUN197 | 46223219701 | f81cf31b20fd0f9abc11a8b1961df3d870983d56 | 1 | FAILURE | HOST_OFFLINE_BUNDLE_PACKAGING / Git blob SHA1 compared as SHA256 | INC-197 | FIX-005 | RUN198 |
 
 ## INC-192 — исходный DTrace отказ
 
@@ -273,3 +274,56 @@
 | .ko | NOT RUN | RUN196 failure-summary.txt; packaging stage not reached |
 | OFFLINE BUNDLE | NOT RUN | RUN196 artifact is diagnostic/source evidence, no installable binary bundle |
 | PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | NOT RUN / UNVERIFIED | RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM; no new physical laptop log |
+
+## INC-197 — host packager отклонил неизменённые physical scan acceptance files из-за неверного алгоритма hash
+
+- Время UTC: workflow создан 2026-11-29T04:05:11Z, job завершён 2026-11-29T04:38:59Z, workflow завершён 2026-11-29T04:39:00Z.
+- RUN: 197; run_id=46223219701; run_attempt=1; commit=f81cf31b20fd0f9abc11a8b1961df3d870983d56; branch=ax101-r5-integration-validation.
+- Workflow: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/46223219701
+- Job build-iwx: ID=141222367142, conclusion=failure. Job package-recovery: ID=141222368189, conclusion=skipped.
+- Outcomes: steps 1–6 success, включая точный OpenIndiana guest build; step 7 “Capture target guest evidence and package RUN153 R4” failure; step 8 upload evidence success; post-checkout и Complete job success.
+- Artifact: AX101-OpenIndiana-Hipster-2026.10-RUN153-OFFLINE-PATCH-R4-46223219701; ID=15295907295; size=5,232,306 bytes; GitHub digest sha256:a4e1be913e8b65b40f1105ad3b6bfa3d4fd41c342c0a231079125bc769886f84.
+- Независимая проверка artifact: скачан через GitHub Actions artifact API; локальный SHA-256 совпал с GitHub digest; unzip -tq PASS; внешний ZIP содержит 246 entries; guest-artifacts.tar.gz распакован без ошибки (231 tar entries, 227 regular files). В artifact сохранена копия журнала до INC-197.
+- Точный host failure из job log, step 7: команда python3 "$GITHUB_WORKSPACE/run106-support/package-run153-r4.py" --repo ... --artifacts ... --run-id 46223219701 --commit f81cf31b20fd0f9abc11a8b1961df3d870983d56 --branch ax101-r5-integration-validation --runner-kernel ... --builder-commit 25a7144f849eec4c6c31303b41dfd2593ef59cfd завершилась exit 1.
+- Точная диагностика: “RUN153 R4 PACKAGE BLOCKED: preserved physical scan script identity mismatch”.
+- Доказательство в repository source: package-run153-r4.py, строки 293–296, сравнивал sha_file(path) с 40-символьными константами 207014beb6b3babecccc2c1546780465e9b28546 и e51c4ed5417edfc8ec95ccbbd1b318caf7ae83f0. sha_file() возвращает SHA-256 (64 hex), а обе ожидаемые величины являются Git blob SHA-1 (40 hex). GitHub Contents API независимо подтвердил эти же blob SHA для wifi-ax101/tests/run128-physical-ax101-validation.sh и wifi-ax101/tests/run128-physical-ax101-scan.d соответственно. Следовательно, сообщение об identity mismatch было ложным отрицанием из-за смешения алгоритмов, а не доказательством изменения физических acceptance scripts.
+- Последняя команда и exit code: host step 7, python3 run106-support/package-run153-r4.py ..., exit_code=1. Диагностика находится в Actions job log около 2026-11-29T04:38:56Z. Гостевой failure-summary.txt внутри tar пустой; native-build-status.txt фиксирует guest exit_code=0 и last_stage=ARTIFACT_PACKAGING. Это ожидаемо для host-side packaging failure, но workflow не сохранил отдельный host failure summary; FIX-005 добавляет такой capture.
+- Достигнутые guest stages: RUN153_R4_SOURCE_INTEGRATION=PASS; target DTrace dtrace -e -Z compile PASS; scan regression 35/35 PASS; scan negative controls 10/10 PASS; R4 RX QID model 256/256 и negative controls 12/12 PASS; NATIVE_BUILD_PREPARATION=PASS; EXACT_NATIVE_GMAKE=PASS; NATIVE_COMPILATION=PASS (gmake_exit=0); NATIVE_LINKING=PASS; ELF_MODULE_INSPECTION=PASS; guest ARTIFACT_PACKAGING=PASS.
+- Native module evidence: guest artifact file iwx, 432,728 bytes, ELF64 little-endian, ET_REL, EM_AMD64; module SHA-256=95b88ff0311f5b1fe4d2731d1274037613dcf963bbded57ad3df37db268d2a19; dynamic dependency misc/mac; ELF_TEXTREL_PRESENT=YES (требует отдельного review, не скрывать). Firmware payload iwx-so-a0-hr-b0-77, 1,500,532 bytes, SHA-256=bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8. krtld modload_exit=0, module ID=274, controlled modunload_exit=0.
+- Ограничение названия: OpenIndiana guest выдал native module file "iwx" без суффикса .ko. Это реальный ELF module artifact, но literal file named *.ko не создавался. Не переименовывать illumos module без проверки install semantics.
+- Отдельное guest attach observation: add-drv.txt сообщает “devfsadm: driver failed to attach: iwx”, exit status 1, при том что driver был добавлен. Причина отказа attach не установлена; гипотеза о том, что QEMU VM не содержит AX101 PCI device, остаётся UNVERIFIED. Это не physical laptop PASS и не причина host packager failure.
+- Kernel: target-kernel-identity.txt подтверждает OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad, TARGET_LAPTOP_KERNEL=illumos-c893fd03ad, KERNEL_MATCH=PASS.
+- Host offline bundle: не создан. Независимый bundle verifier не запускался. Final artifact ZIP содержит guest diagnostics/evidence, но не installable offline bundle.
+- Не достигнуто: host package ZIP creation, independent offline bundle verification, final offline delivery. Physical PCI/BAR/DMA/IRQ/firmware ALIVE/NVM/MAC/RF/GLDv3/scan/ESSID/BSSID/WPA2/DHCP/DNS/Internet не проверялись на ноутбуке.
+- Сохранённые результаты: exact builder/kernel identity; DTrace target compiler; native C compile/link/ELF; native module modload/unload; firmware API77 payload hash; all existing guest regression gates; complete guest evidence artifact.
+- Подтверждённая первопричина: сравнение SHA-256 с Git blob SHA-1 в host packager. Гипотеза о причине guest devfsadm attach failure не подтверждена. UNVERIFIED: literal .ko naming/installer ABI closure, TEXTREL acceptability, physical hardware tests.
+
+## FIX-005 — разделить Git blob identity и SHA-256 integrity в offline packager
+
+- Исправляемый инцидент: INC-197 (RUN197, run_id=46223219701).
+- Первопричина: package-run153-r4.py использовал sha_file() (SHA-256) для проверки двух 40-hex Git blob IDs. Это гарантированно не могло совпасть даже при неизменённых файлах.
+- Изменённые файлы:
+  - run106-support/package-run153-r4.py: добавлен git_blob_sha(path), вычисляющий SHA-1 Git blob object ID с префиксом "blob <size>\0"; две проверки physical scan script/DTrace переключены на этот helper. sha_file() остаётся SHA-256 для payload, manifest и SHA256SUMS.
+  - run106-support/tests/test_package_run153_r4_identity.py: новый host regression suite — две проверки реальных Git blob identities, проверка различия SHA-256/SHA-1 и negative control для изменённого physical scan script.
+  - .github/workflows/wifi-ax101-openindiana.yml: новый identity regression gate выполняется в host step 5 до запуска QEMU; step 7 сохраняет package-run153-r4.log и RUN153-R4-FAILURE-SUMMARY.txt при host packager failure.
+  - offline bundle packager дополнительно включает regression test в source/ для аудита.
+  - этот append-only journal.
+- Regression/negative controls: локальная проверка алгоритма на временном файле — GIT_BLOB_SHA_HELPER_FIXTURE=PASS, GIT_HASH_OBJECT_EQUIVALENCE=PASS, SHA1_VS_SHA256_NEGATIVE_CONTROL=PASS, MUTATION_IDENTITY_NEGATIVE_CONTROL=PASS (4/4). GitHub Contents API подтвердил, что оба pinned значения совпадают с фактическими Git blob SHA текущего validation HEAD. Полный test_package_run153_r4_identity.py запускается в RUN198 до VM и обязан показать R4_PACKAGE_GIT_BLOB_IDENTITY=PASS 2/2 и R4_PACKAGE_IDENTITY_NEGATIVE_CONTROLS=PASS 2/2.
+- Shell/Python проверки: helper fixture и алгоритмические negative controls выполнены локально; полная py_compile и реальный host regression test включены как обязательный RUN198 pre-VM gate. bash -n для изменённого step-7 shell block выполняется до commit; полный target OpenIndiana DTrace source не менялся, RUN197 уже подтвердил dtrace -e -Z PASS и RUN198 повторит этот gate.
+- Target/toolchain: native OpenIndiana GCC 14.3.0-oi-4 gmake и target DTrace compile не менялись. Новый fix затрагивает только host packaging identity check; native guest build будет повторён одним RUN198 после commit.
+- Commit message: fix(ax101): compare RUN153 physical scan identities as Git blob IDs.
+- Commit SHA: GitHub назначит SHA после создания единственного commit с этим исправлением, regression test и журналом; точное значение будет зафиксировано в следующей append-only записи по Actions API (head_sha RUN198).
+- Project invariants: AX101 8086:54F0 / subsystem 8086:0244 / PCI 00:14.3 / revision 0x370 / RF 0x10c000 / MAC SO / RF HR1 / iwx_cfg_so_a0_hr_b0 неизменны; firmware iwx-so-a0-hr-b0-77 и API77 неизменны; target kernel illumos-c893fd03ad/amd64 неизменён; Solnix 1cee7021091f3df92b7816ece2902ff59b37f1be, illumos-gate 098e95820891f8a83fae679daece7fcf58b7b3a4 и builder 25a7144f849eec4c6c31303b41dfd2593ef59cfd остаются pinned; production branch не меняется; concurrency group ax101-run106-exact-october30-openindiana-global и cancel-in-progress=false не меняются; acceptance gates не ослаблены.
+- Следующий запуск: один RUN198, вызванный одним fix commit после повторной проверки пустой очереди.
+
+## Матрица состояния после RUN197
+
+| Проверка | Статус | Доказательство |
+|---|---|---|
+| KERNEL MATCH | PASS | guest/ax101-run106-artifacts/target-kernel-identity.txt |
+| NATIVE C BUILD | PASS | stage-status.tsv: NATIVE_COMPILATION=PASS; native-compile-exit.txt: gmake_exit=0 |
+| LINK / ELF | PASS | stage-status.tsv: NATIVE_LINKING и ELF_MODULE_INSPECTION=PASS; iwx.elf-header.txt, iwx.dynamic-acceptance.txt |
+| .ko | UNVERIFIED | реальный illumos ELF module находится в файле iwx; literal *.ko filename не создан |
+| OFFLINE BUNDLE | FAIL | host packager заблокирован identity check; final ZIP и независимая verification не созданы |
+| PHYSICAL PCI / firmware / scan / WPA2 / DHCP / DNS / Internet | UNVERIFIED | RUN153_R4_HARDWARE_VALIDATION=NOT_RUN_IN_BUILD_VM; guest devfsadm attach failed; ноутбук физически не тестировался |
+

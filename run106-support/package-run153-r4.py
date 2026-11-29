@@ -40,6 +40,12 @@ def sha_file(path: Path) -> str:
             h.update(chunk)
     return h.hexdigest()
 
+def git_blob_sha(path: Path) -> str:
+    """Return Git's blob object ID (SHA-1), not a content SHA-256 digest."""
+    data = path.read_bytes()
+    header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+    return hashlib.sha1(header + data).hexdigest()
+
 def read(path: Path) -> str:
     return path.read_text(errors="replace") if path.is_file() else ""
 
@@ -290,10 +296,11 @@ def main() -> None:
         # Exact physical scan acceptance program from the preserved RUN128 scanfix path.
         physical = repo / "wifi-ax101/tests/run128-physical-ax101-validation.sh"
         physical_d = repo / "wifi-ax101/tests/run128-physical-ax101-scan.d"
-        require(physical.is_file() and sha_file(physical) == "207014beb6b3babecccc2c1546780465e9b28546",
-                "preserved physical scan script identity mismatch")
-        require(physical_d.is_file() and sha_file(physical_d) == "e51c4ed5417edfc8ec95ccbbd1b318caf7ae83f0",
-                "preserved physical scan DTrace identity mismatch")
+        # These 40-hex values are Git blob object IDs (SHA-1), not SHA-256.
+        require(physical.is_file() and git_blob_sha(physical) == "207014beb6b3babecccc2c1546780465e9b28546",
+                "preserved physical scan script Git blob identity mismatch")
+        require(physical_d.is_file() and git_blob_sha(physical_d) == "e51c4ed5417edfc8ec95ccbbd1b318caf7ae83f0",
+                "preserved physical scan DTrace Git blob identity mismatch")
         subprocess.run(["bash", "-n", str(physical)], check=True)
         connect = repo / "wifi-ax101/connect-wifi.py"
         require(connect.is_file(), "connect-wifi.py missing")
@@ -325,6 +332,8 @@ def main() -> None:
         add_copy(repo / "run106-support/verify-run153-r4-bundle.py", package / "source/verify-run153-r4-bundle.py", False)
         add_copy(apply_script, package / "source/apply-r4-dtrace-stability.py", False)
         add_copy(repo / "run106-support/r4_dtrace_raw_args.py", package / "source/r4_dtrace_raw_args.py", False)
+        add_copy(repo / "run106-support/tests/test_package_run153_r4_identity.py",
+                 package / "source/test_package_run153_r4_identity.py", False)
         journal = repo / "run106-support/RUN153-R5-ENGINEERING-JOURNAL.md"
         require(journal.is_file(), "append-only engineering journal missing")
         add_copy(journal, package / "engineering/RUN153-R5-ENGINEERING-JOURNAL.md", False)
