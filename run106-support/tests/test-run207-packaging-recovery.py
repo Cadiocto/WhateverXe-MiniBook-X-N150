@@ -188,22 +188,30 @@ def main():
                 fail_closed += 1
     check(fail_closed == 2, "installer continued after failed preflight")
 
-    # Adversarial package: source/fix011 has R2, but root active parser is the
-    # old R4 parser. The package binding assertion must reject this arrangement.
-    old_parser = root / "source/RUN153-R4-SOURCE-OVERLAY/offline/verify-ax101-prtconf.py"
+    # Adversarial package: canonical R2 remains in source/fix011, but the
+    # active root parser is replaced with a deterministic legacy first-token
+    # parser stub. The preflight still points at that root path, so the binding
+    # guard must catch the stale installed copy.
     stale_caught = False
-    if old_parser.is_file():
-        with tempfile.TemporaryDirectory(prefix="ax101-stale-parser-negative-") as td:
-            mutant_root = Path(td)
-            (mutant_root / "source/fix011").mkdir(parents=True)
-            shutil.copy2(root / "preflight.sh", mutant_root / "preflight.sh")
-            shutil.copy2(root / "source/fix011/verify-ax101-prtconf.py",
-                         mutant_root / "source/fix011/verify-ax101-prtconf.py")
-            shutil.copy2(old_parser, mutant_root / "verify-ax101-prtconf.py")
-            try:
-                assert_r2_binding(mutant_root)
-            except ValueError:
-                stale_caught = True
+    with tempfile.TemporaryDirectory(prefix="ax101-stale-parser-negative-") as td:
+        mutant_root = Path(td)
+        (mutant_root / "source/fix011").mkdir(parents=True)
+        shutil.copy2(root / "preflight.sh", mutant_root / "preflight.sh")
+        shutil.copy2(root / "source/fix011/verify-ax101-prtconf.py",
+                     mutant_root / "source/fix011/verify-ax101-prtconf.py")
+        legacy_parser = (
+            "#!/usr/bin/env python3\\n"
+            "# simulated obsolete FIX-011 single-compatible-token parser\\n"
+            "import sys\\n"
+            "print('AX101_IDENTITY=NOT_PROVEN: legacy parser')\\n"
+            "raise SystemExit(2)\\n"
+        )
+        (mutant_root / "verify-ax101-prtconf.py").write_text(
+            legacy_parser, encoding="utf-8")
+        try:
+            assert_r2_binding(mutant_root)
+        except ValueError:
+            stale_caught = True
     check(stale_caught, "stale root parser negative control was not caught")
 
     print("AX101_PRTCONF_NODE_SCOPE=PASS")
