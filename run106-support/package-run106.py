@@ -46,8 +46,8 @@ def main() -> None:
 
     repo = args.repo.resolve()
     art = args.artifacts.resolve()
-    require(args.branch == "ax101-run106-scan-fix",
-            "source branch is not the dedicated RUN106 fix branch")
+    require(args.branch == "ax101-run106-rx-ownership-validation",
+            "source branch is not the dedicated RUN106 RX ownership validation branch")
     require(args.iso_sha256 == ISO_SHA,
             "October 30 ISO checksum does not match the official sidecar")
     require(args.builder_commit == "25a7144f849eec4c6c31303b41dfd2593ef59cfd",
@@ -130,7 +130,9 @@ def main() -> None:
                      "iwx.dynamic-acceptance.txt", "iwx.relocations.txt",
                      "iwx.elf-header.txt", "compiler-output.log",
                      "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
-                     "iwx_scan_wait.h", "run106-canonical-if_iwx.illumos.patch",
+                     "run106-rx-ownership-contract.log", "apply-run106-rx-ownership-fix.py",
+                     "apply-run106-rx-ownership-fix.py.sha256", "dtrace-target-compile.log",
+                     "run106-canonical-if_iwx.illumos.patch",
                      "run106-canonical-if_iwx.illumos.patch.sha256",
                      "run106-generated-iwx-source.c",
                      "run106-generated-iwx-source.sha256"):
@@ -141,6 +143,19 @@ def main() -> None:
                 "NEGATIVE_CONTROL_OLD_WAIT=CAUGHT" in scan_test_log and
                 "NEGATIVE_CONTROL_OLD_FLAG_ORDER=CAUGHT" in scan_test_log,
                 "RUN106 scan regression or negative controls did not pass")
+        rx_ownership_log = read(evidence("run106-rx-ownership-contract.log"))
+        require("RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS" in rx_ownership_log and
+                "RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)" in rx_ownership_log and
+                "RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS" in rx_ownership_log,
+                "RUN106 RX ownership production regression or mutation controls failed")
+        dtrace_compile = read(evidence("dtrace-target-compile.log"))
+        require("DTRACE_TARGET_COMPILE=PASS" in dtrace_compile,
+                "OpenIndiana target DTrace compile gate did not pass")
+        rx_fix = evidence("apply-run106-rx-ownership-fix.py")
+        rx_fix_sidecar = read(evidence("apply-run106-rx-ownership-fix.py.sha256")).split()
+        require(len(rx_fix_sidecar) >= 1 and
+                rx_fix_sidecar[0] == sha256(rx_fix),
+                "RUN106 RX ownership transform SHA-256 sidecar mismatch")
         scan_helper = evidence("apply-run106-scan-fix.py")
         scan_header = evidence("iwx_scan_wait.h")
         canonical_patch = evidence("run106-canonical-if_iwx.illumos.patch")
@@ -208,6 +223,8 @@ def main() -> None:
             "modinfo-after-modunload.txt", "run87-mbuf-regression.log",
             "run87-dma-regression.log", "connect-wifi-tests.txt",
             "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
+            "run106-rx-ownership-contract.log", "apply-run106-rx-ownership-fix.py",
+            "apply-run106-rx-ownership-fix.py.sha256", "dtrace-target-compile.log",
             "iwx_scan_wait.h", "run106-canonical-if_iwx.illumos.patch",
             "run106-canonical-if_iwx.illumos.patch.sha256",
             "run106-generated-iwx-source.c", "run106-generated-iwx-source.sha256",
@@ -254,6 +271,10 @@ def main() -> None:
             "RUN106_SCAN_WAIT_HEADER_SHA256=" + scan_header_sha,
             "RUN106_CANONICAL_IWX_PATCH_SHA256=" + canonical_sha,
             "RUN106_SCAN_CONTRACT_TESTS=PASS",
+            "RUN106_RX_OWNERSHIP_FIX=PASS",
+            "RUN106_RX_OWNERSHIP_PRODUCTION_REGRESSION=PASS",
+            "RUN106_RX_OWNERSHIP_MUTATIONS_CAUGHT=10",
+            "DTRACE_TARGET_COMPILE=PASS",
             "RUN106_SCAN_NEGATIVE_CONTROLS=PASS",
             "GENERATED_IWX_SOURCE_SHA256=" + generated_sha,
             "MODULE_ELF_CLASS=ELF64",
@@ -304,6 +325,11 @@ def main() -> None:
                 "canonical_iwx_patch_sha256": canonical_sha,
                 "generated_iwx_source_sha256": generated_sha,
                 "contract_tests": "PASS",
+                "rx_ownership": "PASS",
+                "rx_ownership_fix_sha256": sha256(rx_fix),
+                "rx_ownership_test": "HOST_COMPILED_PRODUCTION_PREDICATE_SOURCE_CONTRACT",
+                "rx_ownership_mutations_caught": 10,
+                "target_dtrace_compile": "PASS",
                 "negative_controls": ["old_waiter_caught", "old_flag_order_caught"]
             },
             "files": manifest_entries

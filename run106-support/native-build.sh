@@ -70,7 +70,9 @@ cp /tmp/run106-inputs/BUILD-IDENTITY.txt "$ART/BUILD-IDENTITY.txt"
 test -s "$INPUTS/R5-TRANSFER-MANIFEST.tsv"
 
 echo "RUN106_ORIGINAL_SOURCE_BRANCH=ax101-r5-integration-validation"
-echo "RUN106_FIX_BRANCH=ax101-run106-scan-fix"
+RUN106_FIX_BRANCH=$(sed -n 's/^source_branch=//p' /tmp/run106-inputs/BUILD-IDENTITY.txt)
+test "$RUN106_FIX_BRANCH" = "ax101-run106-rx-ownership-validation"
+echo "RUN106_FIX_BRANCH=$RUN106_FIX_BRANCH"
 echo "RUN106_FIX_BASE_COMMIT=dc295a86d786f3b693e944a5e61b6b2a4c9e8f37"
 echo "RUN106_CANDIDATE_BASE_COMMIT=f530b111e03b966b863d40bd8cb11adf07f60650"
 echo "RUN106_TARGET_KERNEL=illumos-c893fd03ad"
@@ -137,7 +139,16 @@ ax101_diag_stage RUN87_ADAPTATION
 python3 "$WIFI/ci/apply-run87-illumos-adaptation.py" --source-root "$SRC"
 ax101_diag_pass RUN87_ADAPTATION
 
-# Apply both RUN106 production fixes with exact-count source transformations.
+# Correct the R5 RX ownership predicate before any source gate or native build.
+ax101_diag_stage RUN106_RX_OWNERSHIP_FIX
+test -s "$WIFI/ci/apply-run106-rx-ownership-fix.py"
+python3 "$WIFI/ci/apply-run106-rx-ownership-fix.py" --self-test
+ax101_diag_command rx-ownership-source-transform python3 "$WIFI/ci/apply-run106-rx-ownership-fix.py" --source-root "$SRC"
+cp "$WIFI/ci/apply-run106-rx-ownership-fix.py" "$ART/apply-run106-rx-ownership-fix.py"
+digest -a sha256 "$ART/apply-run106-rx-ownership-fix.py" > "$ART/apply-run106-rx-ownership-fix.py.sha256"
+ax101_diag_pass RUN106_RX_OWNERSHIP_FIX
+
+# Apply both RUN106 scan fixes with exact-count source transformations.
 # The generated-C change is persisted by gen-illumos-src.sh --update below.
 ax101_diag_stage RUN106_SCAN_FIX_APPLICATION
 test -s "$WIFI/ci/apply-run106-scan-fix.py"
@@ -207,7 +218,24 @@ ax101_diag_stage RUN106_SCAN_REGRESSION
 python3 "$WIFI/tests/run106-scan-contract.py" --source-root "$SRC" --model "$WIFI/tests/run106-scan-wait-model.c" 2>&1 | tee "$ART/run106-scan-contract-tests.log"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c" | awk '{print $1}' > "$ART/run106-generated-iwx-source.sha256"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" | awk '{print $1}' > "$ART/run106-canonical-iwx-patch.sha256"
+python3 "$WIFI/tests/rx-ownership-production-contract.py" --source-root "$SRC" --cc "$CC" --canonical-patch "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" 2>&1 | tee "$ART/run106-rx-ownership-contract.log"
+cp "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" "$ART/run106-canonical-if_iwx.illumos.patch"
+digest -a sha256 "$ART/run106-canonical-if_iwx.illumos.patch" > "$ART/run106-canonical-if_iwx.illumos.patch.sha256"
 ax101_diag_pass RUN106_SCAN_REGRESSION
+ax101_diag_pass RUN106_RX_OWNERSHIP_REGRESSION
+
+# Compile the shipped diagnostic DTrace script with the actual target OpenIndiana compiler.
+# -Z allows FBT probes to be absent in this compile-only VM stage; -e never enables probes.
+ax101_diag_stage DTRACE_TARGET_COMPILE
+DTRACE_SCRIPT="$WIFI/diagnostics/ax101-rx-ownership-compile.d"
+test -s "$DTRACE_SCRIPT"
+set +e
+ax101_diag_command target-dtrace-compile /usr/sbin/dtrace -e -Z -s "$DTRACE_SCRIPT" > "$ART/dtrace-target-compile.log" 2>&1
+dtrace_rc=$?
+set -e
+test "$dtrace_rc" -eq 0
+echo "DTRACE_TARGET_COMPILE=PASS" >> "$ART/dtrace-target-compile.log"
+ax101_diag_pass DTRACE_TARGET_COMPILE
 
 echo "CI_SOURCE_IDENTITY_VERIFIED=PASS"
 echo "PRODUCTION_SOURCE_ROOT=$SRC/src/ports/wifi/iwx"

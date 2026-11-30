@@ -2,7 +2,7 @@ name: AX101 RUN106 — exact October 30 target-kernel build
 
 on:
   push:
-    branches: [ax101-run106-scan-fix]
+    branches: [ax101-run106-rx-ownership-validation]
     paths:
       - "r5-integration-transfer/**"
       - "wifi-ax101/ci/**"
@@ -42,7 +42,7 @@ jobs:
         id: verify-candidate
         shell: bash
         env:
-          EXPECTED_REF: refs/heads/ax101-run106-scan-fix
+          EXPECTED_REF: refs/heads/ax101-run106-rx-ownership-validation
           EXPECTED_COMMIT: ${{ github.sha }}
         run: |
           set -Eeuo pipefail
@@ -62,7 +62,7 @@ jobs:
             echo "checked_out_sha=$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
           } | tee "$ART/runner-checkout-identity.txt"
           test "$GITHUB_REF" = "$EXPECTED_REF"
-          test "$GITHUB_REF_NAME" = "ax101-run106-scan-fix"
+          test "$GITHUB_REF_NAME" = "ax101-run106-rx-ownership-validation"
           test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_COMMIT"
           test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
           test -s "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
@@ -350,7 +350,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -Eeuo pipefail
-          test "$SOURCE_BRANCH" = "ax101-run106-scan-fix"
+          test "$SOURCE_BRANCH" = "ax101-run106-rx-ownership-validation"
           ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
           mkdir -p "$ART"
           python3 -m py_compile run106-support/receive-artifact.py run106-support/package-run106.py
@@ -373,7 +373,8 @@ jobs:
             "$ART" \
             "$SOURCE_COMMIT" \
             "$RUN_ID" \
-            "$RUNNER_HOST_KERNEL"
+            "$RUNNER_HOST_KERNEL" \
+            "$SOURCE_BRANCH"
           BUILDER="$GITHUB_WORKSPACE/anyvm-openindiana-builder"
           test "$(git -C "$BUILDER" rev-parse HEAD)" = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
           cd "$BUILDER"

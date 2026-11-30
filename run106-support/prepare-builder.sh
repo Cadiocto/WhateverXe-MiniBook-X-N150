@@ -7,6 +7,7 @@ ARTIFACTS=${3:?artifact output directory required}
 SOURCE_COMMIT=${4:?source commit required}
 RUN_ID=${5:?GitHub run id required}
 RUNNER_KERNEL=${6:?runner host kernel required}
+SOURCE_BRANCH=${7:?source branch required}
 
 BUILDER_COMMIT=25a7144f849eec4c6c31303b41dfd2593ef59cfd
 ISO_URL=https://dlc.openindiana.org/isos/hipster/20261030/OI-hipster-text-20261030.iso
@@ -74,7 +75,7 @@ cp -a "$RUNNER_INPUTS" "$STAGING/r5-runner-inputs"
 cp -a "$REPO_ROOT/wifi-ax101" "$STAGING/wifi-ax101"
 cat > "$STAGING/BUILD-IDENTITY.txt" <<EOF
 source_repository=Cadiocto/WhateverXe-MiniBook-X-N150
-source_branch=ax101-run106-scan-fix
+source_branch=$SOURCE_BRANCH
 source_branch_at_run106=ax101-r5-integration-validation
 source_base_commit=dc295a86d786f3b693e944a5e61b6b2a4c9e8f37
 source_commit=$SOURCE_COMMIT
