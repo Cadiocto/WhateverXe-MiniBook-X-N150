@@ -218,7 +218,17 @@ ax101_diag_stage RUN106_SCAN_REGRESSION
 python3 "$WIFI/tests/run106-scan-contract.py" --source-root "$SRC" --model "$WIFI/tests/run106-scan-wait-model.c" 2>&1 | tee "$ART/run106-scan-contract-tests.log"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c" | awk '{print $1}' > "$ART/run106-generated-iwx-source.sha256"
 digest -a sha256 "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" | awk '{print $1}' > "$ART/run106-canonical-iwx-patch.sha256"
-python3 "$WIFI/tests/rx-ownership-production-contract.py" --source-root "$SRC" --cc "$CC" --canonical-patch "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" 2>&1 | tee "$ART/run106-rx-ownership-contract.log"
+cp "$WIFI/tests/rx-ownership-production-contract.py" "$ART/rx-ownership-production-contract.py"
+digest -a sha256 "$ART/rx-ownership-production-contract.py" > "$ART/rx-ownership-production-contract.py.sha256"
+set +e
+ax101_diag_command rx-ownership-production-regression python3 "$WIFI/tests/rx-ownership-production-contract.py" --source-root "$SRC" --cc "$CC" --canonical-patch "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" 2>&1 | tee "$ART/run106-rx-ownership-contract.log"
+rx_ownership_rc=${PIPESTATUS[0]}
+set -e
+test "$rx_ownership_rc" -eq 0
+test -s "$ART/run106-rx-ownership-contract.log"
+grep -Fq 'RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS' "$ART/run106-rx-ownership-contract.log"
+grep -Fq 'RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)' "$ART/run106-rx-ownership-contract.log"
+grep -Fq 'RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS' "$ART/run106-rx-ownership-contract.log"
 cp "$SRC/src/ports/wifi/iwx/patches/if_iwx.illumos.patch" "$ART/run106-canonical-if_iwx.illumos.patch"
 digest -a sha256 "$ART/run106-canonical-if_iwx.illumos.patch" > "$ART/run106-canonical-if_iwx.illumos.patch.sha256"
 ax101_diag_pass RUN106_SCAN_REGRESSION

@@ -130,8 +130,10 @@ def main() -> None:
                      "iwx.dynamic-acceptance.txt", "iwx.relocations.txt",
                      "iwx.elf-header.txt", "compiler-output.log",
                      "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
-                     "run106-rx-ownership-contract.log", "apply-run106-rx-ownership-fix.py",
-                     "apply-run106-rx-ownership-fix.py.sha256", "dtrace-target-compile.log",
+                     "run106-rx-ownership-contract.log", "rx-ownership-production-contract.py",
+                     "rx-ownership-production-contract.py.sha256",
+                     "apply-run106-rx-ownership-fix.py", "apply-run106-rx-ownership-fix.py.sha256",
+                     "dtrace-target-compile.log",
                      "run106-canonical-if_iwx.illumos.patch",
                      "run106-canonical-if_iwx.illumos.patch.sha256",
                      "run106-generated-iwx-source.c",
@@ -144,10 +146,20 @@ def main() -> None:
                 "NEGATIVE_CONTROL_OLD_FLAG_ORDER=CAUGHT" in scan_test_log,
                 "RUN106 scan regression or negative controls did not pass")
         rx_ownership_log = read(evidence("run106-rx-ownership-contract.log"))
+        require(bool(rx_ownership_log.strip()),
+                "RUN106 RX ownership regression log is empty; refusing false PASS")
         require("RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS" in rx_ownership_log and
                 "RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)" in rx_ownership_log and
                 "RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS" in rx_ownership_log,
                 "RUN106 RX ownership production regression or mutation controls failed")
+        rx_test = evidence("rx-ownership-production-contract.py")
+        rx_test_sidecar = read(evidence("rx-ownership-production-contract.py.sha256")).split()
+        require(len(rx_test_sidecar) >= 1 and
+                rx_test_sidecar[0] == sha256(rx_test),
+                "RUN106 RX ownership regression source SHA-256 sidecar mismatch")
+        require(b'if __name__ == "__main__"' in rx_test.read_bytes() and
+                b"raise SystemExit(main())" in rx_test.read_bytes(),
+                "RUN106 RX ownership test has no executable main entry point")
         dtrace_compile = read(evidence("dtrace-target-compile.log"))
         require("DTRACE_TARGET_COMPILE=PASS" in dtrace_compile,
                 "OpenIndiana target DTrace compile gate did not pass")
@@ -223,7 +235,8 @@ def main() -> None:
             "modinfo-after-modunload.txt", "run87-mbuf-regression.log",
             "run87-dma-regression.log", "connect-wifi-tests.txt",
             "run106-scan-contract-tests.log", "apply-run106-scan-fix.py",
-            "run106-rx-ownership-contract.log", "apply-run106-rx-ownership-fix.py",
+            "run106-rx-ownership-contract.log", "rx-ownership-production-contract.py",
+            "rx-ownership-production-contract.py.sha256", "apply-run106-rx-ownership-fix.py",
             "apply-run106-rx-ownership-fix.py.sha256", "dtrace-target-compile.log",
             "iwx_scan_wait.h", "run106-canonical-if_iwx.illumos.patch",
             "run106-canonical-if_iwx.illumos.patch.sha256",
@@ -274,6 +287,7 @@ def main() -> None:
             "RUN106_RX_OWNERSHIP_FIX=PASS",
             "RUN106_RX_OWNERSHIP_PRODUCTION_REGRESSION=PASS",
             "RUN106_RX_OWNERSHIP_MUTATIONS_CAUGHT=10",
+            "RUN106_RX_OWNERSHIP_TEST_SHA256=" + sha256(rx_test),
             "DTRACE_TARGET_COMPILE=PASS",
             "RUN106_SCAN_NEGATIVE_CONTROLS=PASS",
             "GENERATED_IWX_SOURCE_SHA256=" + generated_sha,
@@ -329,6 +343,7 @@ def main() -> None:
                 "rx_ownership_fix_sha256": sha256(rx_fix),
                 "rx_ownership_test": "HOST_COMPILED_PRODUCTION_PREDICATE_SOURCE_CONTRACT",
                 "rx_ownership_mutations_caught": 10,
+                "rx_ownership_test_sha256": sha256(rx_test),
                 "target_dtrace_compile": "PASS",
                 "negative_controls": ["old_waiter_caught", "old_flag_order_caught"]
             },

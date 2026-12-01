@@ -94,8 +94,8 @@ static int reject_owner(const struct fake_rx_data *data, const void *m0)
     if (EXPR) return 1;
     return 0;
 }
-#define MUST(expr, label) do { if (!(expr)) { \\
-    fprintf(stderr, "FAIL: %s\\n", label); return 1; } } while (0)
+#define MUST(expr, label) do { if (!(expr)) { \
+    fprintf(stderr, "FAIL: %s\n", label); return 1; } } while (0)
 int main(void)
 {
     int a = 1, b = 2, c = 3;
@@ -272,3 +272,7 @@ def main() -> int:
     print("RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS")
     print("RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS")
     print("CLASSIFICATION=HOST_COMPILED_PRODUCTION_PREDICATE + SOURCE_CONTRACT; NOT KERNEL_RUNTIME")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
