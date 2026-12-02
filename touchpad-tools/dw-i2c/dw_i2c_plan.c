@@ -148,3 +148,38 @@ dw_i2c_plan_data_complete(const dw_i2c_plan_t *plan)
 	    plan->read_received == plan->read_length &&
 	    plan->read_consumed == plan->read_length);
 }
+
+
+dw_i2c_abort_kind_t
+dw_i2c_abort_decode(uint32_t source)
+{
+	const uint32_t addr_nack = DW_IC_TX_ABRT_7B_ADDR_NOACK |
+	    DW_IC_TX_ABRT_10ADDR1_NOACK | DW_IC_TX_ABRT_10ADDR2_NOACK |
+	    DW_IC_TX_ABRT_GCALL_NOACK;
+	const uint32_t data_nack = DW_IC_TX_ABRT_TXDATA_NOACK;
+	const uint32_t bad_ack = DW_IC_TX_ABRT_GCALL_READ |
+	    DW_IC_TX_ABRT_SBYTE_ACKDET;
+	const uint32_t driver = DW_IC_TX_ABRT_SBYTE_NORSTRT |
+	    DW_IC_TX_ABRT_10B_RD_NORSTRT | DW_IC_TX_ABRT_MASTER_DIS;
+	const uint32_t known = addr_nack | data_nack | bad_ack | driver |
+	    DW_IC_TX_ARB_LOST;
+
+	if (source == 0)
+		return (DW_I2C_ABORT_INTERNAL);
+
+	/* Arbitration loss supersedes incidental NACK bits in the register. */
+	if ((source & DW_IC_TX_ARB_LOST) != 0)
+		return (DW_I2C_ABORT_ARB_LOST);
+	if ((source & addr_nack) != 0)
+		return (DW_I2C_ABORT_ADDR_NACK);
+	if ((source & data_nack) != 0)
+		return (DW_I2C_ABORT_DATA_NACK);
+	if ((source & bad_ack) != 0)
+		return (DW_I2C_ABORT_BAD_ACK);
+	if ((source & driver) != 0)
+		return (DW_I2C_ABORT_DRIVER);
+	if ((source & ~known) != 0)
+		return (DW_I2C_ABORT_INTERNAL);
+
+	return (DW_I2C_ABORT_INTERNAL);
+}

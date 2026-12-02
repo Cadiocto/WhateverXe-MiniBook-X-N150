@@ -39,6 +39,28 @@ typedef enum dw_i2c_plan_error {
 	DW_I2C_PLAN_EPROTO
 } dw_i2c_plan_error_t;
 
+typedef enum dw_i2c_abort_kind {
+	DW_I2C_ABORT_INTERNAL = 0,
+	DW_I2C_ABORT_DRIVER,
+	DW_I2C_ABORT_ADDR_NACK,
+	DW_I2C_ABORT_DATA_NACK,
+	DW_I2C_ABORT_BAD_ACK,
+	DW_I2C_ABORT_ARB_LOST
+} dw_i2c_abort_kind_t;
+
+/* DW_IC_TX_ABRT_SOURCE bit positions from the DesignWare register spec. */
+#define DW_IC_TX_ABRT_7B_ADDR_NOACK       (UINT32_C(1) << 0)
+#define DW_IC_TX_ABRT_10ADDR1_NOACK       (UINT32_C(1) << 1)
+#define DW_IC_TX_ABRT_10ADDR2_NOACK       (UINT32_C(1) << 2)
+#define DW_IC_TX_ABRT_TXDATA_NOACK        (UINT32_C(1) << 3)
+#define DW_IC_TX_ABRT_GCALL_NOACK         (UINT32_C(1) << 4)
+#define DW_IC_TX_ABRT_GCALL_READ          (UINT32_C(1) << 5)
+#define DW_IC_TX_ABRT_SBYTE_ACKDET        (UINT32_C(1) << 7)
+#define DW_IC_TX_ABRT_SBYTE_NORSTRT       (UINT32_C(1) << 9)
+#define DW_IC_TX_ABRT_10B_RD_NORSTRT      (UINT32_C(1) << 10)
+#define DW_IC_TX_ABRT_MASTER_DIS          (UINT32_C(1) << 11)
+#define DW_IC_TX_ARB_LOST                 (UINT32_C(1) << 12)
+
 typedef struct dw_i2c_plan {
 	uint16_t address;
 	dw_i2c_address_type_t address_type;
@@ -83,6 +105,9 @@ int dw_i2c_plan_rx_consumed(dw_i2c_plan_t *plan, uint16_t count);
 
 /* All commands submitted, all reads received and drained. STOP_DET is separate. */
 bool dw_i2c_plan_data_complete(const dw_i2c_plan_t *plan);
+
+/* Convert TX_ABRT_SOURCE into the generic I2C controller error class. */
+dw_i2c_abort_kind_t dw_i2c_abort_decode(uint32_t abort_source);
 
 #ifdef __cplusplus
 }

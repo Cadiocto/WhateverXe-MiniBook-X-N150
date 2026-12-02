@@ -61,6 +61,14 @@ def main() -> int:
                 "if (occupied >= next.rx_fifo_depth)\n\t\t\tbreak;",
                 "if (occupied >= next.rx_fifo_depth)\n\t\t\t(void)occupied;",
             ),
+            "data-nack-misclassified-as-address-nack": (
+                "return (DW_I2C_ABORT_DATA_NACK);",
+                "return (DW_I2C_ABORT_ADDR_NACK);",
+            ),
+            "arbitration-loss-misclassified": (
+                "return (DW_I2C_ABORT_ARB_LOST);",
+                "return (DW_I2C_ABORT_INTERNAL);",
+            ),
         }
         for name, (old, new) in mutations.items():
             if original.count(old) != 1:

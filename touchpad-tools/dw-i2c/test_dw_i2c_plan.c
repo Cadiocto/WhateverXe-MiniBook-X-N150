@@ -171,6 +171,39 @@ test_partial_output_capacity_is_respected(void)
 	assert(plan.write_issued == 1);
 }
 
+
+static void
+test_tx_abort_sources_map_to_precise_controller_errors(void)
+{
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_7B_ADDR_NOACK) ==
+	    DW_I2C_ABORT_ADDR_NACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_10ADDR1_NOACK) ==
+	    DW_I2C_ABORT_ADDR_NACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_10ADDR2_NOACK) ==
+	    DW_I2C_ABORT_ADDR_NACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_GCALL_NOACK) ==
+	    DW_I2C_ABORT_ADDR_NACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_TXDATA_NOACK) ==
+	    DW_I2C_ABORT_DATA_NACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_GCALL_READ) ==
+	    DW_I2C_ABORT_BAD_ACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_SBYTE_ACKDET) ==
+	    DW_I2C_ABORT_BAD_ACK);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ARB_LOST) ==
+	    DW_I2C_ABORT_ARB_LOST);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_MASTER_DIS) ==
+	    DW_I2C_ABORT_DRIVER);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_SBYTE_NORSTRT) ==
+	    DW_I2C_ABORT_DRIVER);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ABRT_10B_RD_NORSTRT) ==
+	    DW_I2C_ABORT_DRIVER);
+	assert(dw_i2c_abort_decode(0) == DW_I2C_ABORT_INTERNAL);
+	assert(dw_i2c_abort_decode(UINT32_C(1) << 20) ==
+	    DW_I2C_ABORT_INTERNAL);
+	assert(dw_i2c_abort_decode(DW_IC_TX_ARB_LOST |
+	    DW_IC_TX_ABRT_7B_ADDR_NOACK) == DW_I2C_ABORT_ARB_LOST);
+}
+
 int
 main(void)
 {
@@ -180,6 +213,7 @@ main(void)
 	test_invalid_requests_leave_plan_unchanged();
 	test_bad_fifo_observation_and_rx_accounting_fail_closed();
 	test_partial_output_capacity_is_respected();
+	test_tx_abort_sources_map_to_precise_controller_errors();
 	(void) puts("DW_I2C_PLAN_TESTS=PASS");
 	return (0);
 }
