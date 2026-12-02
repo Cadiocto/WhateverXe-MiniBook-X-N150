@@ -13,8 +13,8 @@ and does not decide which field represents X, Y, Tip Switch, or a button.
 
 ## Host regression
 
-\`\`\`sh
-cc -std=c99 -Wall -Wextra -Werror -pedantic \\
+```sh
+cc -std=c99 -Wall -Wextra -Werror -pedantic \
   -I. tp_hid_field.c test_tp_hid_field.c -o test_tp_hid_field
 ./test_tp_hid_field
-\`\`\`
+```
