@@ -54,8 +54,7 @@ pure planner. No controller register is read or written here.
 ## Deterministic host tests
 
 ```sh
-cc -std=c99 -Wall -Wextra -Werror -pedantic -I. \\
-  dw_i2c_plan.c test_dw_i2c_plan.c -o /tmp/test_dw_i2c_plan
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I. dw_i2c_plan.c test_dw_i2c_plan.c -o /tmp/test_dw_i2c_plan
 /tmp/test_dw_i2c_plan
 python3 test-dw-i2c-plan.py
 ```
