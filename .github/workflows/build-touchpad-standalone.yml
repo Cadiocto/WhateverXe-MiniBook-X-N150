@@ -44,7 +44,9 @@ jobs:
             cd "$WORKSPACE"
             git clone https://github.com/illumos/illumos-gate.git
             cd illumos-gate
-            git checkout 098e95820891f8a83fae679daece7fcf58b7b3a4
+            test "$(git rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+            test "$(git rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+            git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
             echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" | tee "$LOGDIR/source-commit.txt"
 
             I2CDIAG="$GITHUB_WORKSPACE/illumos_i2c_diag"
@@ -65,7 +67,7 @@ jobs:
             export PATH="/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin"
             cp tools/env/illumos.sh /tmp/touchpad-illumos.env
             grep -q "NIGHTLY_OPTIONS='-FnCDAmprt'" /tmp/touchpad-illumos.env
-            echo "export VERSION=illumos-098e958-touchpad-standalone" >> /tmp/touchpad-illumos.env
+            echo "export VERSION=illumos-c893fd03ad" >> /tmp/touchpad-illumos.env
 
             set +e
             ksh93 -x tools/scripts/nightly /tmp/touchpad-illumos.env \
