@@ -8,6 +8,10 @@ on:
       - ".github/workflows/build-touchpad-standalone.yml"
   workflow_dispatch:
 
+concurrency:
+  group: touchpad-standalone-openindiana
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -44,9 +48,9 @@ jobs:
             cd "$WORKSPACE"
             git clone https://github.com/illumos/illumos-gate.git
             cd illumos-gate
+            git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
             test "$(git rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
             test "$(git rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-            git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
             echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" | tee "$LOGDIR/source-commit.txt"
 
             I2CDIAG="$GITHUB_WORKSPACE/illumos_i2c_diag"
