@@ -33,3 +33,31 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Tests: workflow text replacement anchored to exact live blob SHA; remote blob fetched back and compared byte-for-byte. Full YAML parser/actionlint and OpenIndiana guest validation are NOT RUN in this automation pass.
 - Commit: pending at journal creation.
 - Next: exactly one push-triggered RUN 3 after this combined workflow+journal commit. Do not start another run until RUN 3 is terminal and analyzed.
+
+
+## RUN index update — RUN #3
+
+| 3 | 47214788622 | 1 | e6fb786646a6d3c0d547b76b55e21b0dedfec81c | FAILURE | registration patch preflight | INC-003 | FIX-003 | RUN 4 |
+
+## INC-003 — malformed registration patch
+
+- Timestamp: 2026-12-04 00:46 Europe/Helsinki (2026-12-03 22:46 UTC).
+- Status: CONFIRMED from GitHub Actions job log; workflow run https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47214788622.
+- Run ID 47214788622; run number 3; attempt 1; branch touchpad-standalone; commit e6fb786646a6d3c0d547b76b55e21b0dedfec81c.
+- Job build-touchpad-diagnostic, ID 144641330281, conclusion FAILURE. Checkout, log-directory creation, VM provisioning and package preparation succeeded. Guest build step failed; upload step ran but found no files.
+- Exact failure: `git apply --check "$I2CDIAG/patches/0001-register-intel-lpss-i2c-driver.patch"` exited 128 with `error: corrupt patch ...:6`; SSH exited 128.
+- Before failure, guest cloned and checked out exact target illumos commit c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 and verified tree 9d4100ed5e07833d4ccabb21341749c11dbfb6ee. This target identity is CONFIRMED.
+- Root cause: unified-diff context lines in the committed patch omitted the mandatory leading space marker. The patch body showed raw tab-prefixed Makefile lines, so the parser treated the hunk as malformed. This is a patch-format failure, not a C compiler or illumos API failure.
+- Native patch application, nightly, C compilation, linking, ELF inspection and module creation were NOT RUN. Artifact list is empty; upload warning says no files found.
+- Independent target source lookup at the pinned illumos commit confirms the insertion point: lines 247–249 are intel_nhm, ip, ip6. Target Makefile blob SHA: 334ced6f193ca2f650197c8cf2a088095aa5dd97.
+
+## FIX-003 — repair unified diff and add parser regression test
+
+- Addresses INC-003.
+- Correct the unified diff so every context line has its required leading space and add the driver registration between intel_nhm and ip.
+- Add a deterministic shell regression test that applies the patch to a fixture matching the pinned target context, then asserts exactly one registration line. The old malformed patch is the negative control: its line-6 parser failure demonstrates the regression test's failure mode.
+- Add the test as a pre-VM workflow step so malformed patch data is rejected before provisioning an OpenIndiana guest.
+- Target source context is confirmed from the exact pinned commit. Host execution of the new test is NOT RUN in this automation environment; the next workflow will run it. Do not claim it passed before RUN 4.
+- Protected kernel SHA/tree, VERSION, NIGHTLY_OPTIONS, firmware and hardware identities remain unchanged. No production runtime or unrelated branch is touched.
+- Commit and next run: pending publication; only one combined fix+test+journal commit is permitted after fresh zero-active-run check.
+

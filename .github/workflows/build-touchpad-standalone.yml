@@ -28,6 +28,9 @@ jobs:
       - name: Create build log directory
         run: mkdir -p "$GITHUB_WORKSPACE/touchpad-build-logs"
 
+      - name: Validate registration patch (positive and negative controls)
+        run: sh illumos_i2c_diag/tests/check-registration-patch.sh
+
       - name: Build pinned illumos in OpenIndiana VM
         uses: vmactions/openindiana-vm@v1
         with:
