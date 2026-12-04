@@ -61,3 +61,26 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Protected kernel SHA/tree, VERSION, NIGHTLY_OPTIONS, firmware and hardware identities remain unchanged. No production runtime or unrelated branch is touched.
 - Commit and next run: pending publication; only one combined fix+test+journal commit is permitted after fresh zero-active-run check.
 
+
+
+## RUN index update — RUN #4
+
+| 4 | 47221073341 | 1 | f1ed777116163f7ccfe98422187ecd9ca29fe484 | FAILURE | nightly returned nonzero; internal failing stage BLOCKED | INC-004 | no code fix yet; evidence capture required | improve guest log/artifact handoff, then one controlled rerun |
+
+## INC-004 — RUN #4: nightly returned 1 but guest diagnostics were not retained
+
+- Timestamp: 2026-12-04 00:19:25 UTC (terminal VM step).
+- Status: CONFIRMED for target identity, patch application, nightly invocation, exit status, and missing artifacts; exact internal nightly failure stage is BLOCKED/UNVERIFIED.
+- Workflow run: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47221073341
+- Run ID 47221073341; run number 4; attempt 1; branch touchpad-standalone; head commit f1ed777116163f7ccfe98422187ecd9ca29fe484.
+- Job: build-touchpad-diagnostic; job ID 144663162655; conclusion FAILURE.
+- Steps: checkout SUCCESS; log directory creation SUCCESS; registration patch positive/negative controls SUCCESS; OpenIndiana VM build step FAILURE; artifact upload step SUCCESS but warned that no files were found; post-job cleanup SUCCESS.
+- Target identity: CONFIRMED inside guest. git rev-parse HEAD matched c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 and git rev-parse HEAD^{tree} matched 9d4100ed5e07833d4ccabb21341749c11dbfb6ee.
+- Patch: git apply --check and git apply both passed. The patched target Makefile contained DRV_KMODS += intel_lpss_i2c at line 248. Driver source and module Makefile copies passed non-empty checks.
+- Nightly: ksh93 -x tools/scripts/nightly /tmp/touchpad-illumos.env was invoked. The shell captured rc=1; the final guest command was exit "$rc", and the VM action reported ssh exited with code 1.
+- Exact compiler/linker error: UNVERIFIED. The job log does not contain the contents of nightly-console.log; it only shows the redirection to that file and later grep/copy commands. No artifact was uploaded; GitHub's artifact API returned an empty list. Therefore the exact failing substage (environment validation, build preparation, C compilation, linking, or later nightly phase) cannot be established from retained evidence.
+- Root cause: BLOCKED. The known failure is a nonzero nightly result, but the workflow did not successfully transport the guest log directory into the host artifact workspace. Do not label this a C compiler failure and do not make a speculative driver source change.
+- Last observed command/exit: guest exit "$rc" with rc 1; outer VM action ended ssh exited with code 1.
+- Native C compilation, module link, ELF inspection, module packaging: UNVERIFIED/NOT CONFIRMED. No .ko or build artifact was retained.
+- Next action: repair and test the guest-to-host diagnostic/artifact handoff without weakening the exact-kernel or build gates. Then, only after zero active/queued runs and a fully reviewed change, perform one push-triggered run. Obtain the complete nightly console and build logs before diagnosing the next failure.
+- Evidence: run/job logs above; artifacts API returned an empty list. This entry records only what those sources establish.
