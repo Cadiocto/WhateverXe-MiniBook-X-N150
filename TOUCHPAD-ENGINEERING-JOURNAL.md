@@ -153,3 +153,24 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Regression tests run on the authoring host: registration patch positive test PASSED; kernel-module verifier positive control and 5 negative controls PASSED; workflow/prerequisite check positive control and 7 negative controls PASSED; shell syntax checks PASSED; YAML parser check PASSED. The verifier's checks are mock-tested only at this stage.
 - Guest-side verification of the actual .ko, actual elfdump output format, artifact upload, digest, and exact target source are NOT YET RUN under FIX-007. The next single push-triggered workflow must prove these before claiming a verified module artifact.
 - No physical load/attach or pointer validation is included. This FIX-007 only closes the build-evidence and module-artifact gap.
+
+
+## RUN index update — RUN #7
+
+| 7 | 47291946918 | 1 | 442b38581ed130a14db264a01a5af704542a599a | FAILURE | host prerequisite regression step; VM build skipped | INC-008 | FIX-008: set kernel-module verifier Git mode executable | one push-triggered validation |
+
+## INC-008 — RUN #7: prerequisite gate rejected the verifier's non-executable Git mode
+
+- Run: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47291946918; run_id 47291946918; run number 7; attempt 1; branch touchpad-standalone; HEAD 442b38581ed130a14db264a01a5af704542a599a.
+- Job: build-touchpad-diagnostic; job ID 144902205371; conclusion FAILURE. Checkout succeeded. The registration patch positive/negative test succeeded. The OpenIndiana prerequisite step failed before provisioning the VM. The VM build step was skipped. Artifact upload ran but no files were available.
+- Exact error from the job log: kernel module verifier is not executable.
+- Root cause: illumos_i2c_diag/tests/check-build-prerequisites.sh correctly asserts test -x for verify-kernel-module.sh, but FIX-007's Git tree stored that verifier with mode 100644. The verifier is intentionally called through sh in the guest script, but the explicit prerequisite gate also demands executable mode. This is a Git file-mode packaging error, not a verifier logic, C compiler, or driver defect.
+- No OpenIndiana guest was provisioned and no build ran in RUN #7. No new module or build artifact was produced. Target C compile/link evidence remains the historical RUN #6 evidence only.
+
+## FIX-008 — mark kernel-module verifier executable in Git
+
+- Addresses INC-008.
+- Change only the Git file mode for illumos_i2c_diag/tests/verify-kernel-module.sh from 100644 to 100755. Its contents and verifier assertions remain unchanged.
+- Keep the exact target illumos commit/tree, VERSION, NIGHTLY_OPTIONS, architecture, OpenIndiana release, Perl 5.22 pin, concurrency group, and no-cancel policy unchanged.
+- Validation: RUN #7 proved the registration patch check passes and pinpointed the verifier mode failure. The seven workflow invariant negative controls and five module-verifier mock negative controls had passed on the authoring host before publication of FIX-007. The next workflow must re-run those tests after the mode-only fix and proceed to the guest only if all pass.
+- No parallel build is active or queued at the time of this journal update. Exactly one further push-triggered validation is permitted. Do not manually dispatch or rerun.
