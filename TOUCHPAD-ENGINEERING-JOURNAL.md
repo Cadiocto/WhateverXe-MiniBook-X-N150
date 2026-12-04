@@ -203,3 +203,31 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - No driver implementation, target source identity, target build options, toolchain pin, branch, or hardware assumptions changed. No source or production branch outside touchpad-standalone was touched.
 - Static review: source-level cause is confirmed against illumos nightly at the exact pinned commit. A local shell fixture reproduced the timestamped log directory and relative `latest` symlink; `log/latest/nightly.log` resolved, the old `log/nightly.log` path remained absent, the copy/find checks passed, and `sh -n` accepted the changed shell fragment. The full prerequisite suite and YAML parser are not independently run in this authoring turn; the workflow's host-side prerequisite step will run the full regression suite in RUN #9.
 - Next: verify current branch HEAD and global queue/in-progress are both clear; publish this combined workflow+test+journal change as one commit; permit exactly one push-triggered RUN #9. Do not manually dispatch or rerun.
+
+## RUN index update — RUN #9
+
+| 9 | 47303014780 | 1 | 6e316aa4966753e364a123d2f6220470e819a7c5 | SUCCESS (workflow/module gate); full nightly FAILURE | unrelated illumos Perl XS install stage | INC-010 | module build + ELF evidence captured; Stage 1 source safety audit opened | harden Stage 1 read-only/PCI-match contract, then Stage 2 I2C provider |
+
+## INC-010 — RUN #9: exact-target amd64 diagnostic module built and verified; global nightly remained failed
+
+- Timestamp: 2026-12-04 10:43:24 UTC (GitHub Actions terminal update).
+- Status: CONFIRMED from Actions API, job log, downloaded artifact, and guest-generated reports.
+- Workflow run: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47303014780
+- Run ID 47303014780; run number 9; attempt 1; event push; branch touchpad-standalone; head commit 6e316aa4966753e364a123d2f6220470e819a7c5; branch tree a4a18eee4918a0f698eb0cec43109d644ba0cf05.
+- Job: build-touchpad-diagnostic; job ID 144938984776; conclusion SUCCESS. Steps 1–7 completed SUCCESS, including registration patch validation, prerequisite checks, pinned illumos build/module verification, and artifact upload.
+- Exact target source identity inside guest: CONFIRMED. ILLUMOS_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67; ILLUMOS_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee. Required VERSION and NIGHTLY_OPTIONS were preserved.
+- Driver build evidence in full nightly.log: amd64 compile of ../../intel/io/intel_lpss_i2c.c to debug64/intel_lpss_i2c.o; ctfconvert; link using ld -ztype=kmod; ctfmerge; install into proto/root_i386/kernel/drv/amd64/intel_lpss_i2c. The workflow's evidence greps for all four stages passed.
+- Module artifact: artifact ID 15830734739; name touchpad-standalone-module-47303014780; size 4,509,298 bytes; GitHub digest sha256:54bdfadc693c443b3c9a36bbc701776150c9f8cd45b025a792ffc7ba7013b3b9. Downloaded ZIP SHA-256 independently matched this digest and unzip integrity test passed.
+- Built artifact module: module-verification/intel_lpss_i2c.ko; size 11,640 bytes; SHA-256 08820e3cec21d47aaf4634d84db502eed56d611207e204e7df6672616e152f6d. Guest file/elfdump reports confirm ELFCLASS64, ELFDATA2LSB, ELFOSABI_SOLARIS, EM_AMD64, ET_REL, .SUNW_ctf, and symbols _init, _fini, _info.
+- Verification scope limitation: the current verifier did not run elfdump -d and did not verify the module dependency table or target kernel module metadata/ABI details beyond exact-source build identity and the above ELF properties. These remain UNVERIFIED. Artifact contains the module and ELF reports; no physical load was attempted.
+- Full nightly result is distinct from the module gate: nightly-exit-code.txt contains 1 and nightly-status.txt reports full_nightly=FAIL. nightly.log shows Perl XS installation failures because /usr/perl5/5.22/bin/i386/perl and /usr/perl5/5.22/bin/amd64/perl do not exist; dmake reports error 127. This is not a failure of the target driver's C compile/link/install segment, but the complete illumos nightly has NOT passed.
+- No physical PCI attach, BAR mapping on the laptop, interrupt delivery, I2C transaction, ACPI TPAD child discovery, HID-over-I2C, HID report reception, pointer movement, or button mapping was tested. All remain NOT RUN/UNVERIFIED.
+
+## STAGE 1 SOURCE AUDIT — confirmed safety gaps found after RUN #9
+
+- Audit base: branch commit 6e316aa4966753e364a123d2f6220470e819a7c5; source blob illumos_i2c_diag/intel_lpss_i2c.c = b339eada0aaeeab3e6ef8f338af408d08fa39af2.
+- CONFIRMED: intel_lpss_i2c_probe_interrupt(sc) is called during attach at source line 466 and its helper invokes ddi_intr_alloc at approximately line 235. This contradicts the Stage 1 boundary that prohibits interrupt allocation, even though no ISR is installed and the interrupt is not enabled.
+- CONFIRMED: intel_lpss_i2c_read_snapshot() reads COMP_VERSION, COMP_PARAM_1, STATUS, TXFLR, and RXFLR immediately after COMP_TYPE, then checks COMP_TYPE at line 307. The required COMP_TYPE guard therefore occurs too late; a mismatched hardware block is read before it is rejected.
+- CONFIRMED: the driver reads and logs vendor-id/device-id properties (lines 176–178) but does not reject values other than the supplied laptop PCI identity 8086:54EB. No physical binding/attach has been proven; an explicit PCI match/alias path remains to be implemented and verified.
+- Safety decision: do not load this current diagnostic module on the laptop or treat it as a safe hardware probe until these Stage 1 gaps are fixed, regression-tested, and rebuilt. The successful RUN #9 establishes native module compilation and ELF architecture, not correctness of hardware attach.
+- Next implementation: remove all DDI interrupt allocation/probe code from Stage 1; guard COMP_TYPE immediately after its read and return before any other MMIO register reads on mismatch; enforce vendor/device ID validation before BAR mapping; add deterministic positive/negative regression tests. Keep Stage 1 read-only and preserve the exact target commit/tree. Combine those changes with this journal update in the next source commit where feasible.
