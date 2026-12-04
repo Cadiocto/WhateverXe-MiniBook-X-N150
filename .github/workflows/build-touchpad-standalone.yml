@@ -34,6 +34,7 @@ jobs:
       - name: Build pinned illumos in OpenIndiana VM
         uses: vmactions/openindiana-vm@v1
         with:
+          sync: sshfs
           release: "202610-build"
           arch: x86_64
           mem: 8192

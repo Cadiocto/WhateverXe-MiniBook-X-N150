@@ -84,3 +84,15 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Native C compilation, module link, ELF inspection, module packaging: UNVERIFIED/NOT CONFIRMED. No .ko or build artifact was retained.
 - Next action: repair and test the guest-to-host diagnostic/artifact handoff without weakening the exact-kernel or build gates. Then, only after zero active/queued runs and a fully reviewed change, perform one push-triggered run. Obtain the complete nightly console and build logs before diagnosing the next failure.
 - Evidence: run/job logs above; artifacts API returned an empty list. This entry records only what those sources establish.
+
+
+## INC-005 / FIX-005 — preserve guest logs when nightly exits nonzero
+
+- Timestamp: 2026-12-04 01:39 UTC.
+- Evidence: RUN #4's guest nightly command returned rc=1, but the job artifact API returned no artifacts and the host upload step reported no files. The host job log contains only the guest command trace, not nightly-console.log contents. This prevented diagnosis of the first internal nightly failure.
+- Root cause of evidence loss: CONFIRMED at the workflow boundary: the guest-generated log files were not present in the host artifact workspace after the VM action returned failure. The underlying nightly failure remains BLOCKED/UNVERIFIED.
+- Change: configure vmactions/openindiana-vm to use sync=sshfs. The VM Actions documentation describes sshfs as a live workspace mount, so guest-created log files should be visible to subsequent host artifact upload even when the VM run command exits nonzero. This is a telemetry/diagnostic change only; it does not change target source, build flags, target SHA/tree, or acceptance gates.
+- Validation basis: official VM Actions documentation describes sshfs/nfs as live mounts and rsync/scp as copy-based synchronization. Documentation: https://github.com/vmactions/solaris-vm and https://github.com/vmactions/openindiana-vm. Actual OpenIndiana workflow behavior remains to be verified by the next run.
+- Test status: no separate host YAML parser is available in this pass (NOT RUN). Existing registration patch regression test remains unchanged. The next run must prove that a guest-created marker/log is visible to host upload and retain the nightly console even on failure.
+- Driver status: no source fix made; RUN #4 did not provide enough evidence to identify a driver/compiler defect.
+- Next: exactly one push-triggered RUN after this commit; do not make further changes until that run is terminal and analyzed.
