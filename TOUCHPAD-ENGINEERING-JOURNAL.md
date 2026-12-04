@@ -96,3 +96,33 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Test status: no separate host YAML parser is available in this pass (NOT RUN). Existing registration patch regression test remains unchanged. The next run must prove that a guest-created marker/log is visible to host upload and retain the nightly console even on failure.
 - Driver status: no source fix made; RUN #4 did not provide enough evidence to identify a driver/compiler defect.
 - Next: exactly one push-triggered RUN after this commit; do not make further changes until that run is terminal and analyzed.
+
+
+## RUN index update — RUN #5
+
+| 5 | 47245399144 | 1 | 7dd2ed38775c18effc9d6a15344d7e6a1daf2d9a | FAILURE | full nightly build / prerequisite environment | INC-006 | FIX-006 | RUN 6 |
+
+## INC-006 — RUN #5 full nightly failed on host Perl runtime assumptions
+
+- Timestamp: 2026-12-04 02:49:55 UTC (GitHub terminal update).
+- Status: CONFIRMED from downloaded artifact and GitHub Actions API.
+- Run: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47245399144; run_id 47245399144; run number 5; attempt 1; branch touchpad-standalone; head 7dd2ed38775c18effc9d6a15344d7e6a1daf2d9a.
+- Job: build-touchpad-diagnostic; job ID 144747277384; FAILURE. Checkout SUCCESS; log directory SUCCESS; registration patch positive/negative controls SUCCESS; OpenIndiana VM/nightly FAILURE; artifact upload SUCCESS.
+- Artifact: ID 15803905907; name touchpad-standalone-build-logs-47245399144; GitHub digest sha256:6f22670cd16358b355c8c3952b1aeaf11b53935035eb4a84a4b826b482c41d62. Downloaded ZIP SHA-256 independently equals that digest. ZIP integrity test passed. Contents: build-exit-code.txt, compiler-errors.txt, intel_lpss_i2c-build-context.txt, mail_msg, nightly-console.log, nightly.log, source-commit.txt. ZIP contains no driver .ko.
+- Exact source identity: source-commit.txt confirms ILLUMOS_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67. The workflow's earlier assertions verified tree 9d4100ed5e07833d4ccabb21341749c11dbfb6ee. Build VERSION in mail_msg is illumos-c893fd03ad.
+- Nightly start/end: 2026-12-04 01:46:12 UTC to 02:49:36 UTC; build-exit-code.txt=1. Last nightly phase was Make check, then nightly exit 1. cstyle/hdrchk and check-paths reports were empty.
+- Confirmed fatal Perl failures: repeated `sh: /usr/perl5/5.10.0/bin/i386/perl: not found [No such file or directory]` and `sh: /usr/perl5/5.10.0/bin/amd64/perl: not found [No such file or directory]`; dmake target `perl` failed with command exit 127. OpenIndiana build environment did not supply the legacy Perl 5.10 executable path expected by the unmodified illumos.sh defaults.
+- Additional confirmed error: `fatal: No tags can describe 'c893fd03ad8b8be59f62b9f3a1573835ff5b1b67'. Try --always, or create some tags.` from BUILDVERSION_EXEC=`git describe --all --long --dirty`, causing nsadmin install failure (exit 128). It is independent of the Perl failures.
+- This is not a touchpad driver C compiler failure. The captured compiler-errors.txt is empty. The nightly reached broad userland build work and failed on environment/version metadata prerequisites. No proof that intel_lpss_i2c C compilation/linking occurred; module path and ELF inspection remain NOT RUN/UNVERIFIED.
+- Guest uname in mail_msg: SunOS openindiana 5.11 illumos-336772c3cc i86pc i386 i86pc. This describes the VM's running host kernel; it does not replace the separately confirmed target source commit/tree preflight. Physical laptop kernel/module compatibility remains unverified.
+
+## FIX-006 — pin OpenIndiana Perl runtime and tolerate untagged target commit metadata
+
+- Addresses INC-006.
+- Root cause evidence: RUN #5 repeatedly invoked /usr/perl5/5.10.0/bin/{i386,amd64}/perl, but those executables were absent. Official illumos build documentation for OpenIndiana specifies PERL_VERSION="5.22" and PERL_PKGVERS="-522"; OpenIndiana IPS package is runtime/perl-522. The same run's nsadmin install called git describe without --always and failed because no reachable tag described the exact target commit.
+- Changes: add runtime/perl-522 to VM package provisioning; append PERL_VERSION="5.22" and PERL_PKGVERS="-522" to the build environment; set BUILDVERSION_EXEC to git describe --always --all --long --dirty so an untagged exact commit receives a deterministic hash-based description. The required VERSION and target commit/tree checks remain unchanged.
+- Regression test: add check-build-prerequisites.sh, run before VM provisioning. It asserts the package and all three environment settings; negative control removes the Perl override and must be rejected.
+- Static test execution in this authoring turn: NOT RUN against OpenIndiana; workflow will execute it on Ubuntu host before VM. Target guest availability of /usr/perl5/5.22 remains to be verified by RUN #6.
+- No driver source implementation change. Stage 1 native driver compile/link, .ko output, ELF validation and physical attach remain NOT RUN/UNVERIFIED.
+- Evidence: artifact ZIP digest/integrity verified; nightly.log and mail_msg retained in artifact. Official build guidance: https://illumos.github.io/docs/developers/build/ and OpenIndiana package guidance: https://www.openindiana.org/packages/.
+- Next: exactly one push-triggered RUN #6. Preserve target commit/tree and do not publish further changes until RUN #6 is terminal and analyzed.

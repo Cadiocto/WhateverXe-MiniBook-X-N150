@@ -31,6 +31,9 @@ jobs:
       - name: Validate registration patch (positive and negative controls)
         run: sh illumos_i2c_diag/tests/check-registration-patch.sh
 
+      - name: Validate OpenIndiana build prerequisites
+        run: sh illumos_i2c_diag/tests/check-build-prerequisites.sh
+
       - name: Build pinned illumos in OpenIndiana VM
         uses: vmactions/openindiana-vm@v1
         with:
@@ -42,7 +45,7 @@ jobs:
           prepare: |
             set -eux
             pkg refresh
-            pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93
+            pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-522
           run: |
             set -eux
             LOGDIR="$GITHUB_WORKSPACE/touchpad-build-logs"
@@ -76,6 +79,13 @@ jobs:
             cp tools/env/illumos.sh /tmp/touchpad-illumos.env
             grep -q "NIGHTLY_OPTIONS='-FnCDAmprt'" /tmp/touchpad-illumos.env
             echo "export VERSION=illumos-c893fd03ad" >> /tmp/touchpad-illumos.env
+            # OpenIndiana Hipster ships Perl 5.22, while illumos.sh defaults to
+            # the legacy 5.10 path. Pin the runtime to the installed IPS package.
+            echo 'export PERL_VERSION="5.22"' >> /tmp/touchpad-illumos.env
+            echo 'export PERL_PKGVERS="-522"' >> /tmp/touchpad-illumos.env
+            # The pinned laptop commit is not guaranteed to be reachable from
+            # a named ref/tag. Preserve a deterministic commit fallback.
+            echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/touchpad-illumos.env
 
             set +e
             ksh93 -x tools/scripts/nightly /tmp/touchpad-illumos.env \
