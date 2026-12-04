@@ -23,6 +23,7 @@ check_workflow() {
 	! grep -Fq 'runtime/perl-544' "$workflow" &&
 	grep -Fq 'verify-kernel-module.sh' "$workflow" &&
 	grep -Fq 'intel_lpss_i2c-build-context.txt' "$workflow" &&
+	grep -Fq 'NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"' "$workflow" &&
 	grep -Fq '"$LOGDIR/nightly.log"' "$workflow" &&
 	grep -Fq 'nightly-exit-code.txt' "$workflow" &&
 	grep -Fq 'proto/root_i386/kernel/drv/amd64/intel_lpss_i2c' "$workflow"
@@ -98,5 +99,12 @@ if check_workflow "$TMP/cancel-running.yml"; then
 	exit 1
 fi
 
+# Negative control 8: the rotated nightly log path must be used after cleanup.
+sed '/log\/latest\/nightly\.log/d' "$WF" > "$TMP/no-rotated-nightly-log.yml"
+if check_workflow "$TMP/no-rotated-nightly-log.yml"; then
+	echo "negative control failed: unrotated nightly log path assumption was accepted" >&2
+	exit 1
+fi
+
 sh "$VERIFY_TEST"
-echo "OpenIndiana workflow prerequisite checks passed (positive control and 7 negative controls)"
+echo "OpenIndiana workflow prerequisite checks passed (positive control and 8 negative controls)"

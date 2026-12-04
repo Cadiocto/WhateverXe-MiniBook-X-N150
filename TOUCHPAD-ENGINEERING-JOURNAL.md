@@ -174,3 +174,32 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Keep the exact target illumos commit/tree, VERSION, NIGHTLY_OPTIONS, architecture, OpenIndiana release, Perl 5.22 pin, concurrency group, and no-cancel policy unchanged.
 - Validation: RUN #7 proved the registration patch check passes and pinpointed the verifier mode failure. The seven workflow invariant negative controls and five module-verifier mock negative controls had passed on the authoring host before publication of FIX-007. The next workflow must re-run those tests after the mode-only fix and proceed to the guest only if all pass.
 - No parallel build is active or queued at the time of this journal update. Exactly one further push-triggered validation is permitted. Do not manually dispatch or rerun.
+
+## RUN index update — RUN #8
+
+| 8 | 47292166363 | 1 | a7d7ce1017b62563a307f551e326c9382d311457 | FAILURE | post-nightly log collection used the pre-rotation path | INC-009 | FIX-009: collect log/latest/nightly.log and add regression control | one push-triggered RUN #9 |
+
+## INC-009 — RUN #8: nightly log was rotated before the workflow tried to copy it
+
+- Timestamp: 2026-12-04 08:58:20 UTC (GitHub Actions terminal update).
+- Workflow run: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47292166363; run ID 47292166363; run number 8; attempt 1; branch touchpad-standalone; commit a7d7ce1017b62563a307f551e326c9382d311457.
+- Job: build-touchpad-diagnostic; job ID 144902924551; conclusion FAILURE. Checkout, registration patch positive/negative controls, and OpenIndiana prerequisite positive/negative controls succeeded. The OpenIndiana VM ran and the guest nightly command returned 1. Artifact upload succeeded.
+- Exact target source identity: CONFIRMED in the guest. Commit c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 and tree 9d4100ed5e07833d4ccabb21341749c11dbfb6ee.
+- Exact workflow failure: after capturing nightly_rc=1, the workflow tested for `$CODEMGR_WS/log/nightly.log`, did not find it, printed `nightly.log was not produced by the guest`, and exited 1. This was the final failing guest command; the VM action reported ssh exited with code 1.
+- Root cause: CONFIRMED from the exact illumos nightly script at the pinned source commit. Its `logshuffle()` computes `RELLOG="log.$(date ...)" `, creates `$ATLOG/$RELLOG` as a directory, moves `$LOGFILE` into that directory, and creates `$ATLOG/latest` as a symlink to it. After normal cleanup, the actual log is therefore available at `$CODEMGR_WS/log/latest/nightly.log`, not at `$CODEMGR_WS/log/nightly.log`. The workflow looked for the pre-rotation path after nightly had already rotated it.
+- Artifact: ID 15824855599; name touchpad-standalone-module-47292166363; size 3,895 bytes; SHA-256 `f4a36d626099f89d6702baf63e3a72be4c4ce8f07d41c07c8de72eaa07409c8e`. Downloaded ZIP SHA-256 matched the GitHub digest. It contains only nightly-console.log, source-commit.txt, source-tree.txt and nightly-exit-code.txt; no full nightly.log, no module, and no ELF verifier output.
+- Nightly status: exit code 1 is CONFIRMED. The internal nightly failure stage and cause are UNVERIFIED because the workflow discarded the rotated full log. Do not infer this is a C compiler/linker error or attribute it to the historical Perl failure without the actual log.
+- Target driver compile/link/install, module ELF verification, module size/hash, and physical attach remain UNVERIFIED for RUN #8. The 10.6 KB console trace ends after nightly redirects build output into its private build-noise file; it does not contain the build diagnostics.
+- The guest VM was ephemeral and the missing rotated log was not uploaded. RUN #8's full nightly output cannot be recovered from its artifact.
+- No driver C source, module Makefile, registration patch, target illumos SHA/tree, VERSION, NIGHTLY_OPTIONS, architecture, OpenIndiana release or Perl pin was changed.
+
+## FIX-009 — follow illumos nightly log rotation and test the rotated path
+
+- Addresses INC-009.
+- Workflow now reads `$CODEMGR_WS/log/latest/nightly.log` after the nightly command returns. This follows the symlink created by illumos `logshuffle()` to the current timestamped log directory.
+- If the expected latest log is absent, the workflow now prints the available guest log files (up to depth 4) before exiting, preserving useful failure evidence.
+- Log collection depth increased from 3 to 4 so timestamped log directories and their files are included in the artifact sidecar collection.
+- Prerequisite checker now requires the exact rotated-log path and adds a negative control that removes it; the checker must reject a workflow that reintroduces the pre-rotation path assumption. Expected negative controls increase from 7 to 8. The other seven existing controls remain unchanged.
+- No driver implementation, target source identity, target build options, toolchain pin, branch, or hardware assumptions changed. No source or production branch outside touchpad-standalone was touched.
+- Static review: source-level cause is confirmed against illumos nightly at the exact pinned commit. A local shell fixture reproduced the timestamped log directory and relative `latest` symlink; `log/latest/nightly.log` resolved, the old `log/nightly.log` path remained absent, the copy/find checks passed, and `sh -n` accepted the changed shell fragment. The full prerequisite suite and YAML parser are not independently run in this authoring turn; the workflow's host-side prerequisite step will run the full regression suite in RUN #9.
+- Next: verify current branch HEAD and global queue/in-progress are both clear; publish this combined workflow+test+journal change as one commit; permit exactly one push-triggered RUN #9. Do not manually dispatch or rerun.

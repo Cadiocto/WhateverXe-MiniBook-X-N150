@@ -95,13 +95,17 @@ jobs:
             set -e
             echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
 
-            if [ -s "$CODEMGR_WS/log/nightly.log" ]; then
-              cp "$CODEMGR_WS/log/nightly.log" "$LOGDIR/nightly.log"
+            # illumos nightly rotates log/nightly.log into log/log.<timestamp>/nightly.log
+            # during cleanup, then points log/latest at that directory.
+            NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"
+            if [ -s "$NIGHTLY_LOG" ]; then
+              cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"
             else
-              echo "nightly.log was not produced by the guest" >&2
+              echo "nightly.log was not found at log/latest/nightly.log; available guest log files:" >&2
+              find "$CODEMGR_WS/log" -maxdepth 4 -type f -print >&2 || true
               exit 1
             fi
-            find "$CODEMGR_WS/log" -maxdepth 3 -type f -exec cp -p {} "$LOGDIR/" \; 2>/dev/null || true
+            find "$CODEMGR_WS/log" -maxdepth 4 -type f -exec cp -p {} "$LOGDIR/" \; 2>/dev/null || true
 
             # Driver evidence is in nightly.log, not the short console wrapper log.
             grep -n -i -B 4 -A 8 "intel_lpss_i2c" "$LOGDIR/nightly.log" \
