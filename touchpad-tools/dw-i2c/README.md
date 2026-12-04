@@ -7,17 +7,18 @@ It is not a controller driver and must not be used to access I2C3 directly.
 
 ## illumos provider contract
 
-The pinned illumos I2C API is at
-`illumos-gate@098e95820891f8a83fae679daece7fcf58b7b3a4`:
+The required illumos I2C API is pinned to
+`illumos-gate@c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` (tree
+`9d4100ed5e07833d4ccabb21341749c11dbfb6ee`):
 
 - `sys/i2c/controller.h` requires the I2C controller provider callbacks,
   including `i2c_io_i2c_f` for `I2C_CTRL_TYPE_I2C`.
 - `sys/i2c/i2c.h` defines `i2c_req_t`, `I2C_REQ_MAX` (256 bytes per direction),
   7-bit/10-bit address types, and the request polling flag.
-- If a provider omits `i2c_io_i2c_f`, `i2cnex` attempts to translate I2C
-  requests into a restricted SMBus command set. That is not suitable as the
-  intended general HID-over-I2C transport, so the LPSS driver must implement
-  the native I2C callback directly.
+- For `I2C_CTRL_TYPE_I2C`, the target revision's
+  `i2c_ctrl_register()` validation requires `i2c_io_i2c_f`; registration
+  fails if this callback is absent. There is no SMBus fallback for an I2C
+  provider. The LPSS driver must implement the native I2C callback directly.
 - Provider registration also requires `i2c_port_name_f`,
   `i2c_prop_info_f`, `i2c_prop_get_f`, `I2C_PROP_MAX_READ` and
   `I2C_PROP_MAX_WRITE` properties, and module bus ops initialized through

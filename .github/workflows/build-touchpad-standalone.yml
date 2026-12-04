@@ -31,6 +31,9 @@ jobs:
       - name: Validate registration patch (positive and negative controls)
         run: sh illumos_i2c_diag/tests/check-registration-patch.sh
 
+      - name: Validate Stage 1 read-only safety contract (positive and negative controls)
+        run: python3 illumos_i2c_diag/tests/check-stage1-safety.py
+
       - name: Validate OpenIndiana build and module-verification prerequisites
         run: sh illumos_i2c_diag/tests/check-build-prerequisites.sh
 

@@ -27,10 +27,8 @@
  * This first-stage module is intentionally read-only:
  *   - maps PCI BAR0 (PCI register set 1);
  *   - reads DesignWare identification/status/FIFO-level registers;
- *   - publishes a snapshot through kstat;
- *   - optionally allocates (but does not add a handler to or enable)
- *     one DDI interrupt handle, solely to report whether the nexus can
- *     provide an interrupt resource.
+ *   - publishes a snapshot through kstat.
+ * It does not allocate interrupt resources or alter controller state.
  *
  * It does NOT:
  *   - write any MMIO register;
@@ -39,8 +37,9 @@
  *   - register an I2C controller provider;
  *   - create a character minor or expose ioctl operations.
  *
- * PCI matching is intentionally not hard-coded. Add a driver alias only
- * after the actual PCI device-id has been collected from the target laptop.
+ * Attach is restricted to the collected target PCI identity 8086:54EB.
+ * This driver still requires an explicit, reviewed binding/alias before
+ * the operating system can attach it to the physical controller.
  */
 
 #include <sys/types.h>
@@ -50,7 +49,6 @@
 #include <sys/modctl.h>
 #include <sys/ddi.h>
 #include <sys/sunddi.h>
-#include <sys/ddi_intr.h>
 #include <sys/kstat.h>
 #include <sys/cmn_err.h>
 #include <sys/errno.h>
@@ -67,14 +65,17 @@
 #define DW_IC_STATUS                 0x70
 #define DW_IC_TXFLR                  0x78
 #define DW_IC_RXFLR                  0x7c
-#define DW_IC_COMP_TYPE              0xf4
+#define LPSS_PCI_VENDOR_ID           0x8086
+#define LPSS_PCI_DEVICE_ID           0x54eb
+
+#define DW_IC_COMP_PARAM_1           0xf4
 #define DW_IC_COMP_VERSION           0xf8
-#define DW_IC_COMP_PARAM_1           0xfc
+#define DW_IC_COMP_TYPE              0xfc
 
 #define LPSS_BAR0_MIN_SIZE           0x100
 #define DW_IC_COMP_TYPE_EXPECTED     0x44570140U
 
-#define LPSS_KSTAT_NDATA             15
+#define LPSS_KSTAT_NDATA             10
 
 typedef struct intel_lpss_i2c {
 	dev_info_t		*sc_dip;
@@ -88,17 +89,6 @@ typedef struct intel_lpss_i2c {
 	caddr_t			sc_regs;
 	ddi_acc_handle_t	sc_reg_handle;
 	boolean_t		sc_regs_mapped;
-
-	/*
-	 * Optional allocation-only interrupt probe. No handler is added and
-	 * the interrupt is never enabled in this diagnostic driver.
-	 */
-	ddi_intr_handle_t	sc_intr_handle;
-	boolean_t		sc_intr_allocated;
-	int			sc_intr_type;
-	uint_t			sc_intr_pri;
-	int			sc_intr_caps;
-	int			sc_intr_alloc_status;
 
 	uint32_t		sc_comp_type;
 	uint32_t		sc_comp_version;
@@ -164,7 +154,7 @@ intel_lpss_i2c_get32(intel_lpss_i2c_t *sc, uint32_t offset)
  * NOT an integer-array property, and must not be passed to
  * ddi_prop_lookup_int_array().
  */
-static void
+static boolean_t
 intel_lpss_i2c_read_pci_properties(intel_lpss_i2c_t *sc)
 {
 	int *regp = NULL;
@@ -178,6 +168,19 @@ intel_lpss_i2c_read_pci_properties(intel_lpss_i2c_t *sc)
 	sc->sc_device_id = ddi_prop_get_int(DDI_DEV_T_ANY, sc->sc_dip,
 	    DDI_PROP_DONTPASS, "device-id", -1);
 
+	/*
+	 * Reject every non-target PCI function before asking DDI to map BAR0.
+	 * The IDs were collected from the target laptop's PCI inventory.
+	 */
+	if (sc->sc_vendor_id != LPSS_PCI_VENDOR_ID ||
+	    sc->sc_device_id != LPSS_PCI_DEVICE_ID) {
+		cmn_err(CE_WARN, "%s%d: refusing PCI %04x:%04x; expected %04x:%04x",
+		    LPSS_DRIVER_NAME, sc->sc_instance,
+		    (uint_t)sc->sc_vendor_id, (uint_t)sc->sc_device_id,
+		    LPSS_PCI_VENDOR_ID, LPSS_PCI_DEVICE_ID);
+		return (B_FALSE);
+	}
+
 	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, sc->sc_dip,
 	    DDI_PROP_DONTPASS, "reg", &regp, &nreg) == DDI_PROP_SUCCESS) {
 		sc->sc_reg_cells = nreg;
@@ -185,8 +188,8 @@ intel_lpss_i2c_read_pci_properties(intel_lpss_i2c_t *sc)
 	}
 
 	/*
-	 * "compatible" is a string array. Log it to make the eventual
-	 * driver_aliases entry auditable after the hardware ID is known.
+	 * "compatible" is a string array. Preserve it as diagnostic evidence;
+	 * it is not used as a substitute for the exact PCI ID check above.
 	 */
 	if (ddi_prop_lookup_string_array(DDI_DEV_T_ANY, sc->sc_dip,
 	    DDI_PROP_DONTPASS, "compatible", &compat, &ncompat) ==
@@ -203,113 +206,36 @@ intel_lpss_i2c_read_pci_properties(intel_lpss_i2c_t *sc)
 	    (uint32_t)sc->sc_vendor_id, (uint32_t)sc->sc_device_id,
 	    sc->sc_reg_cells);
 
-	if (sc->sc_device_id == -1) {
-		cmn_err(CE_WARN, "%s%d: device-id property unavailable; "
-		    "PCI binding alias still requires hardware inventory",
-		    LPSS_DRIVER_NAME, sc->sc_instance);
-	}
-}
-
-/*
- * Probe the interrupt resource without installing or enabling an ISR.
- * This is optional: lack of an allocatable interrupt must not prevent this
- * read-only register diagnostic from attaching.
- */
-static int
-intel_lpss_i2c_try_intr_type(intel_lpss_i2c_t *sc, int type)
-{
-	int nintrs = 0;
-	int navail = 0;
-	int actual = 0;
-	int ret;
-
-	ret = ddi_intr_get_nintrs(sc->sc_dip, type, &nintrs);
-	if (ret != DDI_SUCCESS || nintrs < 1)
-		return (DDI_FAILURE);
-
-	ret = ddi_intr_get_navail(sc->sc_dip, type, &navail);
-	if (ret != DDI_SUCCESS || navail < 1)
-		return (DDI_FAILURE);
-
-	sc->sc_intr_handle = NULL;
-	ret = ddi_intr_alloc(sc->sc_dip, &sc->sc_intr_handle, type,
-	    0, 1, &actual, DDI_INTR_ALLOC_NORMAL);
-
-	if (ret != DDI_SUCCESS || actual != 1) {
-		if (actual > 0 && sc->sc_intr_handle != NULL)
-			(void) ddi_intr_free(sc->sc_intr_handle);
-		sc->sc_intr_handle = NULL;
-		return (DDI_FAILURE);
-	}
-
-	sc->sc_intr_allocated = B_TRUE;
-	sc->sc_intr_type = type;
-
-	ret = ddi_intr_get_pri(sc->sc_intr_handle, &sc->sc_intr_pri);
-	if (ret != DDI_SUCCESS)
-		goto fail;
-
-	ret = ddi_intr_get_cap(sc->sc_intr_handle, &sc->sc_intr_caps);
-	if (ret != DDI_SUCCESS)
-		goto fail;
-
-	return (DDI_SUCCESS);
-
-fail:
-	(void) ddi_intr_free(sc->sc_intr_handle);
-	sc->sc_intr_handle = NULL;
-	sc->sc_intr_allocated = B_FALSE;
-	sc->sc_intr_type = 0;
-	sc->sc_intr_pri = 0;
-	sc->sc_intr_caps = 0;
-	return (DDI_FAILURE);
-}
-
-static void
-intel_lpss_i2c_probe_interrupt(intel_lpss_i2c_t *sc)
-{
-	int types = 0;
-
-	sc->sc_intr_alloc_status = DDI_FAILURE;
-
-	if (ddi_intr_get_supported_types(sc->sc_dip, &types) != DDI_SUCCESS)
-		return;
-
-	if ((types & DDI_INTR_TYPE_MSI) != 0 &&
-	    intel_lpss_i2c_try_intr_type(sc, DDI_INTR_TYPE_MSI) ==
-	    DDI_SUCCESS) {
-		sc->sc_intr_alloc_status = DDI_SUCCESS;
-		return;
-	}
-
-	if ((types & DDI_INTR_TYPE_FIXED) != 0 &&
-	    intel_lpss_i2c_try_intr_type(sc, DDI_INTR_TYPE_FIXED) ==
-	    DDI_SUCCESS) {
-		sc->sc_intr_alloc_status = DDI_SUCCESS;
-		return;
-	}
+	return (B_TRUE);
 }
 
 /*
  * Snapshot only the explicitly approved read-only registers.
  * IC_ENABLE and every other control register are deliberately untouched.
  */
-static void
+static boolean_t
 intel_lpss_i2c_read_snapshot(intel_lpss_i2c_t *sc)
 {
+	/*
+	 * COMP_TYPE is the identity gate. Do not read any other DesignWare
+	 * register until this value has been confirmed.
+	 */
 	sc->sc_comp_type = intel_lpss_i2c_get32(sc, DW_IC_COMP_TYPE);
+	if (sc->sc_comp_type != DW_IC_COMP_TYPE_EXPECTED) {
+		cmn_err(CE_WARN, "%s%d: IC_COMP_TYPE=0x%08x, expected "
+		    "0x%08x; refusing further MMIO reads",
+		    LPSS_DRIVER_NAME, sc->sc_instance, sc->sc_comp_type,
+		    DW_IC_COMP_TYPE_EXPECTED);
+		return (B_FALSE);
+	}
+
 	sc->sc_comp_version = intel_lpss_i2c_get32(sc, DW_IC_COMP_VERSION);
 	sc->sc_comp_param_1 = intel_lpss_i2c_get32(sc, DW_IC_COMP_PARAM_1);
 	sc->sc_status = intel_lpss_i2c_get32(sc, DW_IC_STATUS);
 	sc->sc_txflr = intel_lpss_i2c_get32(sc, DW_IC_TXFLR);
 	sc->sc_rxflr = intel_lpss_i2c_get32(sc, DW_IC_RXFLR);
 
-	if (sc->sc_comp_type != DW_IC_COMP_TYPE_EXPECTED) {
-		cmn_err(CE_WARN, "%s%d: IC_COMP_TYPE=0x%08x, expected "
-		    "0x%08x; preserving snapshot without touching hardware",
-		    LPSS_DRIVER_NAME, sc->sc_instance, sc->sc_comp_type,
-		    DW_IC_COMP_TYPE_EXPECTED);
-	}
+	return (B_TRUE);
 }
 
 static int
@@ -356,21 +282,6 @@ intel_lpss_i2c_kstat_init(intel_lpss_i2c_t *sc)
 	kstat_named_init(&kn[9], "rxflr", KSTAT_DATA_UINT32);
 	kn[9].value.ui32 = sc->sc_rxflr;
 
-	kstat_named_init(&kn[10], "intr_allocated", KSTAT_DATA_UINT32);
-	kn[10].value.ui32 = sc->sc_intr_allocated ? 1 : 0;
-
-	kstat_named_init(&kn[11], "intr_type", KSTAT_DATA_UINT32);
-	kn[11].value.ui32 = (uint32_t)sc->sc_intr_type;
-
-	kstat_named_init(&kn[12], "intr_pri", KSTAT_DATA_UINT32);
-	kn[12].value.ui32 = (uint32_t)sc->sc_intr_pri;
-
-	kstat_named_init(&kn[13], "intr_caps", KSTAT_DATA_UINT32);
-	kn[13].value.ui32 = (uint32_t)sc->sc_intr_caps;
-
-	kstat_named_init(&kn[14], "intr_alloc_status", KSTAT_DATA_UINT32);
-	kn[14].value.ui32 = (uint32_t)sc->sc_intr_alloc_status;
-
 	kstat_install(ksp);
 	return (0);
 }
@@ -384,12 +295,6 @@ intel_lpss_i2c_cleanup(intel_lpss_i2c_t *sc)
 	if (sc->sc_ksp != NULL) {
 		kstat_delete(sc->sc_ksp);
 		sc->sc_ksp = NULL;
-	}
-
-	if (sc->sc_intr_allocated) {
-		(void) ddi_intr_free(sc->sc_intr_handle);
-		sc->sc_intr_handle = NULL;
-		sc->sc_intr_allocated = B_FALSE;
 	}
 
 	if (sc->sc_regs_mapped) {
@@ -432,9 +337,8 @@ intel_lpss_i2c_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
 
 	sc->sc_dip = dip;
 	sc->sc_instance = instance;
-	sc->sc_intr_alloc_status = DDI_FAILURE;
-
-	intel_lpss_i2c_read_pci_properties(sc);
+	if (!intel_lpss_i2c_read_pci_properties(sc))
+		goto fail;
 
 	/*
 	 * PCI register set 1 is BAR0. Obtain its size from DDI rather than
@@ -459,16 +363,10 @@ intel_lpss_i2c_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
 	sc->sc_regs_mapped = B_TRUE;
 
 	/*
-	 * Best-effort DDI interrupt resource allocation after MMIO mapping.
-	 * Do not add an ISR and do not enable the interrupt in this
-	 * diagnostic-only module.
-	 */
-	intel_lpss_i2c_probe_interrupt(sc);
-
-	/*
 	 * Read-only snapshot. No writes, no controller enable, no I2C traffic.
 	 */
-	intel_lpss_i2c_read_snapshot(sc);
+	if (!intel_lpss_i2c_read_snapshot(sc))
+		goto fail;
 
 	if (intel_lpss_i2c_kstat_init(sc) != 0) {
 		cmn_err(CE_WARN, "%s%d: kstat creation failed",

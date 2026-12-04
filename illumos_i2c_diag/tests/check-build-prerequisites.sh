@@ -4,6 +4,7 @@ HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 WF="$HERE/../../.github/workflows/build-touchpad-standalone.yml"
 VERIFY="$HERE/verify-kernel-module.sh"
 VERIFY_TEST="$HERE/check-module-verification.sh"
+SAFETY_TEST="$HERE/check-stage1-safety.py"
 
 check_workflow() {
 	workflow=$1
@@ -22,6 +23,7 @@ check_workflow() {
 	grep -Fq 'PERL_PKGVERS="-522"' "$workflow" &&
 	! grep -Fq 'runtime/perl-544' "$workflow" &&
 	grep -Fq 'verify-kernel-module.sh' "$workflow" &&
+	grep -Fq 'python3 illumos_i2c_diag/tests/check-stage1-safety.py' "$workflow" &&
 	grep -Fq 'intel_lpss_i2c-build-context.txt' "$workflow" &&
 	grep -Fq 'NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"' "$workflow" &&
 	grep -Fq '"$LOGDIR/nightly.log"' "$workflow" &&
@@ -44,6 +46,10 @@ test -x "$VERIFY" || {
 }
 test -s "$VERIFY_TEST" || {
 	echo "missing kernel module verifier regression test" >&2
+	exit 1
+}
+test -s "$SAFETY_TEST" || {
+	echo "missing Stage 1 safety regression test" >&2
 	exit 1
 }
 
@@ -106,5 +112,12 @@ if check_workflow "$TMP/no-rotated-nightly-log.yml"; then
 	exit 1
 fi
 
+# Negative control 9: the Stage 1 read-only safety gate must run before the VM.
+sed '/check-stage1-safety\.py/d' "$WF" > "$TMP/no-stage1-safety-gate.yml"
+if check_workflow "$TMP/no-stage1-safety-gate.yml"; then
+	echo "negative control failed: missing Stage 1 safety gate was accepted" >&2
+	exit 1
+fi
+
 sh "$VERIFY_TEST"
-echo "OpenIndiana workflow prerequisite checks passed (positive control and 8 negative controls)"
+echo "OpenIndiana workflow prerequisite checks passed (positive control and 9 negative controls)"
