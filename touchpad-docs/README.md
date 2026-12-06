@@ -1,76 +1,75 @@
-# Документация проекта: драйвер тачпада CHUWI MiniBook X N150
+# Документация проекта: нативный драйвер тачпада CHUWI MiniBook X N150
 
-**Состояние на:** 3 декабря 2026 года  
-**Репозиторий:** [Cadiocto/WhateverXe-MiniBook-X-N150](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150)  
-**Рабочая ветка:** [`touchpad-standalone`](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/touchpad-standalone)  
-**Целевая система:** OpenIndiana Hipster 2026.10, x86_64  
-**Ядро физического ноутбука:** `illumos-c893fd03ad`
+**Обновлено:** 6 декабря 2026 года  
+**Репозиторий:** Cadiocto/WhateverXe-MiniBook-X-N150  
+**Рабочая ветка:** `touchpad-standalone`  
+**Целевая ОС:** OpenIndiana Hipster 2026.10, x86_64  
+**Целевой illumos commit:** `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`  
+**Ожидаемый Git tree:** `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`
 
-Это отдельная документация самостоятельной работы над нативным драйвером тачпада. Основной README репозитория относится к WhateverXe и не заменяется документацией этого проекта.
+Корневой README репозитория относится к проекту WhateverXe/macOS и намеренно не изменён. Эта документация описывает отдельный проект нативного touchpad driver.
 
-## Главный документ передачи проекта
+## Текущие документы
 
-**[Полный PROJECT SNAPSHOT — 3 декабря 2026](PROJECT-SNAPSHOT-2026-12-03.md)**
+- [Phase E checkpoint](PHASE-E-CHECKPOINT-2026-12-06.md) — что реализовано, какие тесты пройдены и что пока не подтверждено.
+- [Master handoff](MASTER-HANDOFF-2026-12-06.md) — аппаратная идентификация, архитектура, ограничения, история и порядок продолжения.
+- [Исторический проектный snapshot от 3 декабря](PROJECT-SNAPSHOT-2026-12-03.md) — сохранён для истории; его статусы и старый kernel pin устарели и не являются текущей точкой истины.
 
-В нём собраны аппаратные данные, ACPI и Linux runtime evidence, HID Report Descriptor и raw capture, анализ кнопок, состояние GitHub и исходников, результаты тестов, исследованный illumos I2C framework, архитектура, риски, приоритеты, критерии приёмки и ограничения безопасности. Документ сохранён целиком; этот README — краткая точка входа.
+## Аппаратная идентификация
+
+Linux runtime evidence с физического CHUWI MiniBook X N150 подтверждает цепочку:
+
+`PCI 0000:00:15.3 (8086:54EB) → Intel I²C3 / i2c-3 → ACPI XXXX0000:05 → HID 0911:5288`.
+
+ACPI endpoint: `\\_SB.PC00.I2C3.TPAD`; `_HID=XXXX0000`, `_CID=PNP0C50`, `_STA=0x0F` в захваченном Linux boot.
+
+AML содержит кандидатные значения address `0x2C`, speed `400000 Hz`, HID descriptor register `0x20`. В OpenIndiana драйвер обязан использовать фактически evaluated `_CRS`, а не полагаться на безусловно зашитые значения. TPAD GPIO-to-GSI mapping остаётся неизвестным.
+
+Исторический HID Report Descriptor имеет размер 686 байт и SHA-256 `f10d3395fce4e4b7ee3718623f52df1ff7176634f5f918ff5abfd7c55172f599`. В историческом capture было 2744 reports: Report ID 1 наблюдался, Report ID 2 присутствовал в descriptor, но не был зафиксирован в capture. Эти данные не являются live OpenIndiana HID traffic.
 
 ## Текущий статус
 
-**Статус проекта: аппаратная разведка и portable foundation завершены частично; полноценный OpenIndiana kernel driver ещё не реализован и не подтверждён.**
+**Phase E: локальный production-driver candidate и i2cnex framework candidate подготовлены и host-tested. Точная target-tree интеграция и kernel build ещё не выполнены.**
 
-### Подтверждено фактическими материалами
+В Phase D/E подготовлены ACPICA `_STA`/`_CRS` adapter, I²C SerialBus/GPIO normalizer, i2cnex firmware endpoint API, two-phase client publication, Intel LPSS I²C3 PCI/DDI provider candidate, DesignWare planner/PIO executor/probe, BXT timing и IC_TAR retarget helpers, семь упорядоченных патчей и regression tests.
 
-- Целевое I2C PCI-устройство: Intel `8086:54EB`, BDF `00:15.3`, связанное с ACPI-контроллером `\\_SB_.PC00.I2C3`.
-- На Linux этого ноутбука активен endpoint `TPAD`: HID `XXXX0000`, CID `PNP0C50`, HID-устройство `0911:5288`, через `i2c_designware.3` / `i2c-3`.
-- ACPI-коллекция OpenIndiana содержит 35 непустых бинарных таблиц `.dat` и 14 непустых `.dsl`; контроль manifest/disassembly прошёл.
-- Статический AML для `TPAD` описывает I2C address `0x2C` и speed `400000 Hz`. Это подтверждённое статическое описание; оно само по себе не доказывает runtime enumeration в OpenIndiana.
-- Получен реальный HID **Report Descriptor** размером 686 байт и 2 744 raw Input Reports. Capture integrity и соответствие binary/TSV подтверждены.
-- В descriptor определены Input Report ID 1 и ID 2. В raw capture наблюдался ID 1; ID 2 в этой сессии не зафиксирован.
-- Implementation-review сообщил 21/21 успешную host-команду для portable-компонентов. Эти проверки не являются сборкой kernel-модуля или проверкой физического устройства.
+Phase E исправила controller naming, BXT timing profile (133 MHz, SCL fall 208 ns, SDA fall 171 ns, SDA hold 42 ns), HCNT/LCNT, SDA_HOLD, безопасный IC_TAR retarget, firmware reservation accounting, lock/identity handling и cleanup.
 
-### Сильные выводы, но не аппаратная приёмка
+Host-side evidence: базовые portable checks 17 PASS / 0 FAIL; BXT timing 4 cases PASS; IC_TAR retarget 7 groups / 11 scenarios PASS; cleanup fault injection 3 PASS; firmware lifecycle model PASS; ASan/UBSan PASS. Это не kernel build и не hardware validation.
 
-- Отсутствие нужного ACPI I2C resource enumeration в illumos — один из ключевых блокеров для появления native I2C client под I2C3.
-- Для дальнейшей реализации нужен корректный DDI PCI/I2C controller provider и ACPI-to-I2C child bridge; нельзя подменять I2C3 SMBus-контроллером.
-- Устройство имеет признаки clickpad/buttonpad. Один наблюдавшийся hardware button usage не доказывает невозможность логического правого клика.
-- BAR нужно получать и отображать через DDI; адреса BAR из снимков OpenIndiana/Linux не должны быть зашиты в код.
+## Что пока НЕ подтверждено
 
-### Не подтверждено / остаётся открытым
+- Полный checkout illumos-gate на точном target commit в рабочей среде.
+- Применение всех семи патчей к полному target tree.
+- Компиляция modified i2cnex и production I²C3 provider.
+- ELF/CTF/module verification production provider.
+- Реальный PCI attach, MMIO и I²C transaction на ноутбуке.
+- HID-over-I²C client и чтение HID Descriptor Register Block.
+- Live HID input reports.
+- Native VUID/STREAMS publisher.
+- Физическое движение курсора и работа физических кнопок.
 
-- Успешная OpenIndiana kernel-module build именно для целевого ядра и ABI.
-- PCI attach, корректный BAR mapping, идентификация реального controller в OpenIndiana.
-- Финальный IRQ/GSI, регистрация и доставка прерываний для TPAD.
-- Создание native I2C client node под I2C3, HID-over-I2C transactions и физическое чтение отчётов в OpenIndiana.
-- Native input/VUID publication, относительное движение системного курсора и отсутствие начального скачка.
-- Фактические down/up события правой кнопки и точный механизм определения правого клика.
-- Текущий local git status и незакоммиченные файлы Implementation Agent.
+## Следующий этап — Phase F
 
-## Текущее состояние кода и тестов
+1. Получить полный immutable illumos source строго на commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` и проверить tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
+2. Применить семь Phase D/E patches по `PATCH-APPLICATION-ORDER.md` в чистое exact source tree.
+3. Исправить фактические API/build/lifecycle integration defects.
+4. Собрать затронутые kernel objects и production provider.
+5. Проверить ELF, symbols, CTF, PCI aliases и packaging.
+6. После kernel-build gate перейти к HID-over-I²C, затем native VUID/STREAMS.
 
-На зафиксированном baseline в ветке есть read-only диагностический PCI probe Intel LPSS I2C и инструменты/portable foundations. Он не реализует полный controller provider, I2C transport, HID client и mouse event publisher.
+## Workflow и безопасность
 
-Portable implementation-review patch подготовлен отдельно и не был интегрирован в baseline на момент снапшота. Его нельзя считать частью удалённой ветки, пока это не подтверждено отдельным commit/diff.
+Существующий `.github/workflows/build-touchpad-standalone.yml` — Stage 1 diagnostic workflow. Он не подтверждает production driver. В Phase E он не запускался и не менялся. Production build workflow нельзя объявлять готовым до exact-tree integration.
 
-На baseline commit `0f4691717141228b6ab4acac279d2377edbf2994` были проверены GitHub Actions события `push`, `pull_request` и `workflow_dispatch`; запусков для этого SHA не обнаружено.
+На момент checkpoint в GitHub Actions для `touchpad-standalone` было 0 queued и 0 in-progress runs. Scheduled automation остаётся выключенной.
 
-## Следующий технический порядок
+Физический MMIO/I²C, установка модуля на ноутбук и изменение GPIO/IRQ не разрешены автоматически; для этого потребуется отдельное разрешение.
 
-1. Получить от Implementation Agent фактический local checkpoint: branch, HEAD, `git status`, modified/untracked files, локальный patch и CI run IDs. Ничего не сбрасывать и не удалять.
-2. Проверить и аккуратно интегрировать portable patch только после review; добавить реальный 686-byte Report Descriptor как golden fixture и deterministic tests.
-3. Реализовать узкий PCI/DDI Stage 1 для `8086:54EB`: attach/detach/rollback, динамический BAR mapping, read-only DesignWare identification/status. Пока без MMIO writes и I2C transfers.
-4. После согласования выполнить один OpenIndiana guest build; не запускать параллельные длительные CI.
-5. Затем — native provider, ACPI bridge, HID-over-I2C, HID parsing и native relative mouse publisher.
-6. Физическая загрузка экспериментального модуля и любые аппаратные операции — только после отдельного разрешения Team Lead.
+## Где находится Phase E исходный пакет
 
-## Неизменные ограничения
-
-- Не менять pinned illumos-gate: `098e95820891f8a83fae679daece7fcf58b7b3a4`.
-- Не трогать Wi-Fi/AX101, ROTFB, Goodix touchscreen и внешнюю USB mouse implementation.
-- Не сканировать I2C-адреса; не выполнять произвольные MMIO/EC/I2C writes, reset/power/clock операции или произвольный ACPI AML.
-- Не загружать экспериментальный драйвер на физический ноутбук без отдельного разрешения.
-- Не запускать параллельные длительные CI builds.
-- Host tests, kernel build, module load и physical input acceptance — разные уровни доказательств.
+Полный локальный пакет Implementation Agent: `CHUWI-PHASE-E-LOCAL-IMPLEMENTATION-2026-12-06.zip`, SHA-256 `a505d72a033e40c52cb0e72ea33e581402bd00a9c903288fe1a71d2b09d81a29`. Он использовался как основание этого checkpoint. Бинарный пакет-кандидат ещё не размещён в GitHub repository; он не должен выдаваться за интегрированный target source. После exact-tree проверки исходники, patches, тесты и build evidence будут опубликованы единым согласованным changeset.
 
 ## Правило актуальности
 
-Этот документ — зафиксированный checkpoint на 3 декабря 2026 года. При следующем запросе статуса нужно заново сверить GitHub branch HEAD, commits, local working tree исполнителя и Actions. Не считать старые данные автоматически актуальными.
+Разделяйте статусы `reviewed`, `host-tested`, `exact-tree applied`, `kernel-built`, `module-verified`, `hardware-tested` и `physically accepted`. Любое утверждение должно подтверждаться конкретным source, log или воспроизводимым тестом.

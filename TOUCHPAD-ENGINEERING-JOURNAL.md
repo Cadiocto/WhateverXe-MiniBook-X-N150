@@ -243,3 +243,20 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Safety boundary: read-only diagnostic only. No interrupt resources, MMIO writes, controller reset/enable, I2C transactions, automatic driver binding, physical attach, Stage 2 provider, or laptop access.
 - RUN #9 remains separate evidence: target driver compile/link/install and basic ELF checks passed; the full illumos nightly returned 1 because Perl 5.22 arch-qualified xsubpp paths were absent. This correction does not change Perl pins or claim a full-nightly pass.
 - Source evidence: target illumos `usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c` and `usr/src/uts/common/sys/i2c/controller.h`; Synopsys DW_apb_i2c Databook component register map. No Linux-specific power/reset sequence is adopted.
+
+## 2026-12-06 — Phase E checkpoint documentation publication
+
+- Branch: `touchpad-standalone`.
+- Parent HEAD at publication: `7f9677e28e0155c5abadfa5e50e9bf6d569a8953`; parent tree: `1ca62812f8d09da53474a783a30245d69fe4aeda`.
+- Target illumos commit/tree: `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` / `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
+- Phase E package checksum verified: `a505d72a033e40c52cb0e72ea33e581402bd00a9c903288fe1a71d2b09d81a29`.
+- Phase E contains candidate ACPICA adapter, ACPI SerialBus/GPIO normalizer, i2cnex firmware endpoint API, Intel LPSS I²C3 PCI/DDI provider, DesignWare planner/executor/probe, BXT timing and IC_TAR retarget helpers, seven ordered patches and host tests.
+- Phase E corrections: `chuwii2c3` naming; BXT profile 133 MHz, SCL fall 208 ns, SDA fall 171 ns, SDA hold 42 ns; HCNT/LCNT/SDA_HOLD; safe IC_TAR retarget; firmware-only reservation accounting; firmware identity/locking; cleanup preservation.
+- Host evidence: portable suite 17 PASS/0 FAIL; BXT 4 cases PASS; IC_TAR 7 groups/11 scenarios PASS; cleanup fault injection 3 PASS; firmware lifecycle model PASS; static checks PASS; ASan/UBSan PASS. All are host/static evidence only.
+- Seven patches pass `git apply --stat`. Patches 0005 and 0007 received synthetic apply/check with byte comparison; 0006 received a synthetic detach fixture check. No complete exact-tree `git apply --check` was performed.
+- Phase F source retrieval did not obtain a complete illumos checkout; Git and direct archive methods failed DNS. Exact commit/tree metadata was verified through GitHub API only. No kernel build, ELF/CTF/module verification was run.
+- No PCI attach, physical MMIO, I²C transaction, HID read, live report, native input event or physical touchpad acceptance occurred.
+- GitHub documentation update: `touchpad-docs/README.md`, `touchpad-docs/PHASE-E-CHECKPOINT-2026-12-06.md`, `touchpad-docs/MASTER-HANDOFF-2026-12-06.md`, and this journal were updated together in a documentation checkpoint. Root README, Stage 1 diagnostic driver and existing workflow were not changed.
+- The binary Phase E implementation package remains a local handoff artifact and has not been uploaded into the repository. Candidate patches are not represented as integrated kernel source.
+- No GitHub Actions run was triggered. Queue and in-progress checks for `touchpad-standalone` were both zero immediately before publication.
+- Next: agent should continue with exact source acquisition and exact-blob patch verification where possible, complete remaining patch reviews and tests, then obtain full source to apply the complete series and compile. No CI or physical operations without separate authorization.
