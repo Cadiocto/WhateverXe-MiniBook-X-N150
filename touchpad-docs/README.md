@@ -1,6 +1,6 @@
 # Документация проекта: нативный драйвер тачпада CHUWI MiniBook X N150
 
-**Обновлено:** 6 декабря 2026 года  
+**Обновлено:** 7 декабря 2026 года  
 **Репозиторий:** Cadiocto/WhateverXe-MiniBook-X-N150  
 **Рабочая ветка:** `touchpad-standalone`  
 **Целевая ОС:** OpenIndiana Hipster 2026.10, x86_64  
@@ -9,11 +9,12 @@
 
 Корневой README репозитория относится к проекту WhateverXe/macOS и намеренно не изменён. Эта документация описывает отдельный проект нативного touchpad driver.
 
-## Текущие документы
+## Актуальные документы
 
-- [Phase E checkpoint](PHASE-E-CHECKPOINT-2026-12-06.md) — что реализовано, какие тесты пройдены и что пока не подтверждено.
-- [Master handoff](MASTER-HANDOFF-2026-12-06.md) — аппаратная идентификация, архитектура, ограничения, история и порядок продолжения.
-- [Исторический проектный snapshot от 3 декабря](PROJECT-SNAPSHOT-2026-12-03.md) — сохранён для истории; его статусы и старый kernel pin устарели и не являются текущей точкой истины.
+- [Phase H takeover checkpoint — 7 декабря](PHASE-H-TAKEOVER-AUDIT-2026-12-07.md) — проверка handoff-пакета, текущего remote HEAD, workflow Run #10, regressions и точный статус готовности.
+- [Phase E checkpoint — 6 декабря](PHASE-E-CHECKPOINT-2026-12-06.md) — историческое состояние Phase E.
+- [Master handoff — 6 декабря](MASTER-HANDOFF-2026-12-06.md) — аппаратная идентификация, архитектура и исторические решения.
+- [Проектный snapshot от 3 декабря](PROJECT-SNAPSHOT-2026-12-03.md) — сохранён для истории; его старые статусы не являются текущей точкой истины.
 
 ## Аппаратная идентификация
 
@@ -23,53 +24,36 @@ Linux runtime evidence с физического CHUWI MiniBook X N150 подт�
 
 ACPI endpoint: `\\_SB.PC00.I2C3.TPAD`; `_HID=XXXX0000`, `_CID=PNP0C50`, `_STA=0x0F` в захваченном Linux boot.
 
-AML содержит кандидатные значения address `0x2C`, speed `400000 Hz`, HID descriptor register `0x20`. В OpenIndiana драйвер обязан использовать фактически evaluated `_CRS`, а не полагаться на безусловно зашитые значения. TPAD GPIO-to-GSI mapping остаётся неизвестным.
+AML содержит исторические кандидатные значения address `0x2C`, speed `400000 Hz`, HID descriptor register `0x20`. В OpenIndiana драйвер обязан использовать фактически evaluated `_CRS`, а не полагаться на безусловно зашитые значения. TPAD GPIO-to-GSI mapping остаётся неизвестным.
 
-Исторический HID Report Descriptor имеет размер 686 байт и SHA-256 `f10d3395fce4e4b7ee3718623f52df1ff7176634f5f918ff5abfd7c55172f599`. В историческом capture было 2744 reports: Report ID 1 наблюдался, Report ID 2 присутствовал в descriptor, но не был зафиксирован в capture. Эти данные не являются live OpenIndiana HID traffic.
+Исторический HID Report Descriptor имеет размер 686 байт и SHA-256 `f10d3395fce4e4b7ee3718623f52df1ff7176634f5f918ff5abfd7c55172f599`. В историческом capture было 2744 reports. Эти данные не являются live OpenIndiana HID traffic.
 
-## Текущий статус
+## Текущее состояние — Phase H takeover
 
-**Phase E: локальный production-driver candidate и i2cnex framework candidate подготовлены и host-tested. Точная target-tree интеграция и kernel build ещё не выполнены.**
+**Production driver и installable package пока не готовы.** Handoff-пакет Phase H проверен: SHA-256 совпал с ожидаемым, ZIP integrity PASS, внутренний манифест — 524/524 файлов без расхождений. Последовательные host regressions прошли.
 
-В Phase D/E подготовлены ACPICA `_STA`/`_CRS` adapter, I²C SerialBus/GPIO normalizer, i2cnex firmware endpoint API, two-phase client publication, Intel LPSS I²C3 PCI/DDI provider candidate, DesignWare planner/PIO executor/probe, BXT timing и IC_TAR retarget helpers, семь упорядоченных патчей и regression tests.
+В handoff сохранены Phase D/E/F/G/H, патчи 0001–0013, candidate kernel overlay, host HID/HMT/pointer/VUID components, тесты, журналы и отчёты. Но Phase H исходники/патчи пока не интегрированы в текущее удалённое дерево как production implementation. Текущие проверки не заменяют exact-tree patch application или kernel build.
 
-Phase E исправила controller naming, BXT timing profile (133 MHz, SCL fall 208 ns, SDA fall 171 ns, SDA hold 42 ns), HCNT/LCNT, SDA_HOLD, безопасный IC_TAR retarget, firmware reservation accounting, lock/identity handling и cleanup.
+### Подтверждённое runner evidence
 
-Host-side evidence: базовые portable checks 17 PASS / 0 FAIL; BXT timing 4 cases PASS; IC_TAR retarget 7 groups / 11 scenarios PASS; cleanup fault injection 3 PASS; firmware lifecycle model PASS; ASan/UBSan PASS. Это не kernel build и не hardware validation.
+GitHub Actions Run #10 [47340897950](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/47340897950) получил полный illumos source и проверил commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` и tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`. В рамках этого запуска был собран и проверен только Stage 1 read-only diagnostic module `intel_lpss_i2c.ko`. Сам nightly завершился кодом 1 из-за глобальной Perl/XSubpp проблемы; workflow отдельно подтвердил diagnostic module. Это не сборка нативного HID touchpad driver.
 
-## Что пока НЕ подтверждено
+### Что ещё не выполнено
 
-- Полный checkout illumos-gate на точном target commit в рабочей среде.
-- Применение всех семи патчей к полному target tree.
-- Компиляция modified i2cnex и production I²C3 provider.
-- ELF/CTF/module verification production provider.
-- Реальный PCI attach, MMIO и I²C transaction на ноутбуке.
-- HID-over-I²C client и чтение HID Descriptor Register Block.
-- Live HID input reports.
-- Native VUID/STREAMS publisher.
-- Физическое движение курсора и работа физических кнопок.
+- Применение патчей 0001–0013 к полному exact target tree с `git apply --check` и фактическим apply.
+- Production kernel HID Core, Input Report polling/dispatch, kernel HMT/pointer pipeline.
+- Native STREAMS/VUID publisher и device endpoint.
+- Полный production target build, ELF/CTF/dependency verification.
+- Настоящий install package, installer, uninstaller и rollback.
 
-## Следующий этап — Phase F
+### Регрессионные проверки handoff
 
-1. Получить полный immutable illumos source строго на commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` и проверить tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
-2. Применить семь Phase D/E patches по `PATCH-APPLICATION-ORDER.md` в чистое exact source tree.
-3. Исправить фактические API/build/lifecycle integration defects.
-4. Собрать затронутые kernel objects и production provider.
-5. Проверить ELF, symbols, CTF, PCI aliases и packaging.
-6. После kernel-build gate перейти к HID-over-I²C, затем native VUID/STREAMS.
+Sequential suite: native adapter 9 cases; DDI host syntax 3 objects against mock headers; raw I²C V1 contract 24 checks; runtime DSM contract 16 checks; `tp_iichid` source contract 19 checks; GPIO-less polling 6 checks; Phase G 17 PASS / 0 FAIL. Patch parsing in the suite is explicitly `git apply --stat only`, not full-tree application.
 
-## Workflow и безопасность
+## Безопасность
 
-Существующий `.github/workflows/build-touchpad-standalone.yml` — Stage 1 diagnostic workflow. Он не подтверждает production driver. В Phase E он не запускался и не менялся. Production build workflow нельзя объявлять готовым до exact-tree integration.
+Физический MMIO/I²C, GPIO/IRQ, загрузка модуля и установка на ноутбук не выполнялись. Они остаются NOT RUN и не разрешены этой работой. Не устанавливать и не загружать handoff-архив как production driver.
 
-На момент checkpoint в GitHub Actions для `touchpad-standalone` было 0 queued и 0 in-progress runs. Scheduled automation остаётся выключенной.
+## Актуальность
 
-Физический MMIO/I²C, установка модуля на ноутбук и изменение GPIO/IRQ не разрешены автоматически; для этого потребуется отдельное разрешение.
-
-## Где находится Phase E исходный пакет
-
-Полный локальный пакет Implementation Agent: `CHUWI-PHASE-E-LOCAL-IMPLEMENTATION-2026-12-06.zip`, SHA-256 `a505d72a033e40c52cb0e72ea33e581402bd00a9c903288fe1a71d2b09d81a29`. Он использовался как основание этого checkpoint. Бинарный пакет-кандидат ещё не размещён в GitHub repository; он не должен выдаваться за интегрированный target source. После exact-tree проверки исходники, patches, тесты и build evidence будут опубликованы единым согласованным changeset.
-
-## Правило актуальности
-
-Разделяйте статусы `reviewed`, `host-tested`, `exact-tree applied`, `kernel-built`, `module-verified`, `hardware-tested` и `physically accepted`. Любое утверждение должно подтверждаться конкретным source, log или воспроизводимым тестом.
+Разделяйте статусы `candidate`, `host-tested`, `exact-tree applied`, `kernel-built`, `module-verified` и `hardware-tested`. Любое утверждение должно подтверждаться конкретным source, log или воспроизводимым тестом. Подробный актуальный статус находится в [Phase H takeover checkpoint](PHASE-H-TAKEOVER-AUDIT-2026-12-07.md).
