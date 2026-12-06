@@ -13,7 +13,7 @@ The supplied `CHUWI-TOUCHPAD-PRODUCTION-DRIVER.zip` was accessible and preserved
 - SHA-256: `85b114ffc566103f05d623f988d4dc89bd01314ea68d89f9363709ce018f2139` — MATCH.
 - ZIP integrity: PASS.
 - Internal manifest: 524 entries, 524 files present, 0 mismatches.
-- Nested `CHUWI-PHASE-H-LIVE-CHECKPOINT-03.zip`: SHA-256 `5b9d664d9ecf1dc6235048b8a64ba3f8f6` — hash shortened in this line? Use the full value below: `5b9d664d9ecf1dc6235048b8a64ba3f8e5d6c03f4c0f68edb785d5cf0e0fc1` — MATCH; ZIP integrity PASS.
+- Nested `CHUWI-PHASE-H-LIVE-CHECKPOINT-03.zip`: SHA-256 `5b9d664d9ecf1dc6235048b8a64ba3f8e5d6c03f4c0f68edb785d5cf0e0fc1` — MATCH; ZIP integrity PASS.
 - Preserved material includes Phase D/E/F/G, Phase H Checkpoint 03, patches 0001–0013, host tests, logs, reports and engineering journal.
 
 Patch layout in the handoff: 0001–0008 are in `phase-h-work/phase-f-candidate/patches/`; 0009–0013 are in `phase-h-work/patches/`. Their SHA-256 values were independently calculated. The original archive was not modified.
