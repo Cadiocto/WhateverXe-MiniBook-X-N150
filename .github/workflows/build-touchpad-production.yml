@@ -57,9 +57,9 @@ jobs:
               test -x "$PERLROOT/bin/$arch/perl"
               "$PERLROOT/bin/$arch/perl" -e 'die "wrong Perl version: $]" unless $] =~ /^5\.022/'
             done
-        run: |
-          set -eux
-          ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
+          run: |
+            set -eux
+            ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
 
       - name: Upload target compiler logs, modules and installer package
         if: always()
