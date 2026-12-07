@@ -51,9 +51,26 @@ for line in manifest.read_text().splitlines():
     if actual != digest:
         raise SystemExit(f"bootstrap patch checksum mismatch: {rel.strip()}")
 
-patches = sorted((bundle / "patches").glob("*.patch"))
-if len(patches) != 13:
-    raise SystemExit(f"expected exactly 13 bootstrap patches; found {len(patches)}")
+patches = bundle / "patches"
+if len(list(patches.glob("*.patch"))) != 13:
+    raise SystemExit("expected exactly 13 bootstrap patches")
+
+# The original bootstrap patch series was produced against a nearby i2cnex
+# layout. Rebase only the two stale hunk line coordinates against the immutable
+# c893fd03ad source. Hunk content and implementation are not rewritten.
+patch1 = patches / "0001-i2cnex-firmware-children.patch"
+text = patch1.read_text()
+rebases = (
+    ("@@ -105,12 +106,28 @@", "@@ -104,12 +105,28 @@"),
+    ("@@ -1839,5 +1850,11 @@", "@@ -1842,5 +1853,11 @@"),
+)
+for old, new in rebases:
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(f"expected exactly one target hunk header {old!r}; found {count}")
+    text = text.replace(old, new, 1)
+patch1.write_text(text)
 print(f"BOOTSTRAP_ARCHIVE_SHA256={actual_sha256}")
 print("PHASE_D_G_PHASE_H_PATCH_BUNDLE=PASS")
 print("BOOTSTRAP_PATCHES=13")
+print("PATCH_0001_TARGET_HUNK_REBASE=PASS")

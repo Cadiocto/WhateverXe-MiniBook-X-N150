@@ -281,3 +281,12 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Corrected patch 0017 to add the queue lookup helper once, and corrected patch 0014 Makefile continuations to one backslash each. The object list is the nine expected objects with no duplicates.
 - Added a production OpenIndiana workflow which checks out only illumos commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, verifies tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`, applies patches 0001–0017 sequentially on a pristine tree, compares the integrated driver sources to the published overlay, then builds and verifies the native modules and creates a checksummed installer package.
 - Target-tree application and target compilation are not claimed until the production workflow produces logs and artifacts. Physical laptop installation and hardware testing remain NOT RUN.
+
+
+## 2026-12-07 — Production Run #1: exact-target patch blocker and correction
+
+- Production Actions run: `47809489339`, job `146595914057`. It verified the exact target identity before patching: commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
+- The first target application failed in patch `0001-i2cnex-firmware-children.patch` at two stale hunk coordinates. The actual target source contains the exact required context, but at `i2cnex.h:104` (not 105) and `i2cnex.c:1842` (not 1839).
+- The correction changes only the two hunk coordinates: `@@ -105,12 +106,28 @@` to `@@ -104,12 +105,28 @@`; and `@@ -1839,5 +1850,11 @@` to `@@ -1842,5 +1853,11 @@`. The source implementation/context is not changed.
+- Updated `prepare-patches.py` to verify the immutable archive and internal SHA manifest first, then deterministically rebase those two exact hunk coordinates and fail closed if either expected header is missing or duplicated.
+- Target patch application stopped before any kernel compilation. No target object or module was produced in Run #1. The next production run will be started only after this correction is committed.

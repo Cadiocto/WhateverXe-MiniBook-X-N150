@@ -20,4 +20,13 @@ Target commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d
 16. 0016-tp-iichid-consms-dacf-link.patch
 17. 0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
 
-The production workflow applies each patch sequentially to a fresh checkout, running `git apply --stat`, `git apply --check`, `git apply`, and `git diff --check` before proceeding. No synthetic source tree is accepted as exact-target validation.
+The production workflow first verifies the immutable bootstrap archive SHA-256 and
+its internal file manifest. It then rebases two stale line coordinates in patch
+0001 to the actual exact-target locations verified on illumos commit
+c893fd03ad8b8be59f62b9f3a1573835ff5b1b67:
+- i2cnex.h device struct begins at line 104 (not 105)
+- i2cnex.c detach guard begins at line 1842 (not 1839)
+
+Only hunk coordinates change; source context and implementation remain intact.
+Each patch is then applied in order to a pristine exact-target checkout using
+`git apply --stat`, `git apply --check`, `git apply`, and `git diff --check`.
