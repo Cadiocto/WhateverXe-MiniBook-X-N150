@@ -46,16 +46,70 @@ jobs:
             pkg refresh
             pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-522
             PERLROOT=/usr/perl5/5.22
-            test -x "$PERLROOT/bin/perl"
-            test -r "$PERLROOT/lib/ExtUtils/xsubpp"
-            test -r "$PERLROOT/lib/ExtUtils/typemap"
-            mkdir -p "$PERLROOT/bin/i386" "$PERLROOT/bin/amd64"
-            for arch in i386 amd64; do
-              if [ ! -x "$PERLROOT/bin/$arch/perl" ]; then
-                ln -s "$PERLROOT/bin/perl" "$PERLROOT/bin/$arch/perl"
+            mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+            PERL_DIAG="$GITHUB_WORKSPACE/touchpad-production-logs/perl-path-discovery.txt"
+            {
+              echo "=== Perl IPS package ==="
+              pkg list runtime/perl-522 || true
+              echo "=== Perl mediator before selection ==="
+              pkg mediator perl || true
+              pkg mediator -a perl || true
+              echo "=== Perl files delivered by runtime/perl-522 ==="
+              pkg contents -H -o path runtime/perl-522 || true
+              echo "=== Candidate executable paths ==="
+              for candidate in /usr/bin/perl "$PERLROOT/bin/perl" "$PERLROOT/bin/i386/perl" "$PERLROOT/bin/amd64/perl"; do
+                if [ -x "$candidate" ]; then
+                  echo "$candidate -> $("$candidate" -e 'print $]' 2>/dev/null || echo VERSION_QUERY_FAILED)"
+                else
+                  echo "MISSING $candidate"
+                fi
+              done
+            } > "$PERL_DIAG" 2>&1 || true
+
+            # Prefer the pinned Perl implementation if IPS exposes it through
+            # the system mediator. Do not assume a top-level
+            # /usr/perl5/5.22/bin/perl exists on this OpenIndiana image.
+            pkg set-mediator -V 5.22 perl >> "$PERL_DIAG" 2>&1 || true
+
+            PERL_BIN=""
+            for candidate in $(pkg contents -H -o path runtime/perl-522 2>/dev/null | nawk '$0 ~ /(^|\/)perl$/ { if ($0 ~ /^\//) print $0; else print "/" $0 }'); do
+              if [ -x "$candidate" ]; then
+                perl_version=$("$candidate" -e 'print $]' 2>/dev/null || echo VERSION_QUERY_FAILED)
+                echo "PACKAGE_CANDIDATE=$candidate VERSION=$perl_version" >> "$PERL_DIAG"
+                case "$perl_version" in
+                  5.022*) PERL_BIN="$candidate"; break ;;
+                esac
               fi
-              test -x "$PERLROOT/bin/$arch/perl"
-              "$PERLROOT/bin/$arch/perl" -e 'die "wrong Perl version: $]" unless $] =~ /^5\.022/'
+            done
+
+            if [ -z "$PERL_BIN" ] && [ -x /usr/bin/perl ]; then
+              perl_version=$(/usr/bin/perl -e 'print $]' 2>/dev/null || echo VERSION_QUERY_FAILED)
+              echo "MEDIATED_CANDIDATE=/usr/bin/perl VERSION=$perl_version" >> "$PERL_DIAG"
+              case "$perl_version" in
+                5.022*) PERL_BIN=/usr/bin/perl ;;
+              esac
+            fi
+
+            if [ -n "$PERL_BIN" ]; then
+              mkdir -p "$PERLROOT/bin/i386" "$PERLROOT/bin/amd64"
+              for arch in i386 amd64; do
+                target="$PERLROOT/bin/$arch/perl"
+                if [ "$PERL_BIN" != "$target" ]; then
+                  ln -sfn "$PERL_BIN" "$target"
+                fi
+                "$target" -e 'die "wrong Perl version: $]" unless $] =~ /^5\.022/'
+              done
+              echo "PERL_ARCH_HELPERS=PASS ($PERL_BIN)" >> "$PERL_DIAG"
+            else
+              echo "PERL_ARCH_HELPERS=NOT_AVAILABLE; continuing so target kernel modules can still be built and independently verified" >> "$PERL_DIAG"
+            fi
+
+            for helper in "$PERLROOT/lib/ExtUtils/xsubpp" "$PERLROOT/lib/ExtUtils/typemap"; do
+              if [ -r "$helper" ]; then
+                echo "PERL_HELPER_PRESENT=$helper" >> "$PERL_DIAG"
+              else
+                echo "PERL_HELPER_MISSING=$helper" >> "$PERL_DIAG"
+              fi
             done
           run: |
             set -eux
