@@ -100,12 +100,33 @@ cd "$TARGET/usr/src"
 export CODEMGR_WS="$TARGET"
 export GATE="$CODEMGR_WS"
 export PATH="/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin"
-cp tools/env/illumos.sh /tmp/chuwi-touchpad-illumos.env
-grep -q "NIGHTLY_OPTIONS='-FnCDAmprt'" /tmp/chuwi-touchpad-illumos.env
+# Use the OpenIndiana 202610 build host's supported toolchain and Perl.
+# The bundled /opt/onbld is the bootstrap toolset; do not recursively rebuild
+# onbld/smatch from this target tree in the driver build job.
+sed \
+    -e "s|^export NIGHTLY_OPTIONS=.*|export NIGHTLY_OPTIONS='-FnD'|" \
+    -e 's|^export ENABLE_SMATCH=1$|export ENABLE_SMATCH=0|' \
+    -e 's|^export SHADOW_CCS=.*$|export SHADOW_CCS=|' \
+    -e 's|^export SHADOW_CCCS=.*$|export SHADOW_CCCS=|' \
+    tools/env/illumos.sh > /tmp/chuwi-touchpad-illumos.env
+grep -Fq "export NIGHTLY_OPTIONS='-FnD'" /tmp/chuwi-touchpad-illumos.env
+grep -Fq 'export ENABLE_SMATCH=0' /tmp/chuwi-touchpad-illumos.env
+grep -Fq 'export SHADOW_CCS=' /tmp/chuwi-touchpad-illumos.env
 echo 'export VERSION=illumos-c893fd03ad' >> /tmp/chuwi-touchpad-illumos.env
-echo 'export PERL_VERSION="5.22"' >> /tmp/chuwi-touchpad-illumos.env
-echo 'export PERL_PKGVERS="-522"' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export PERL_VERSION="5.42"' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export PERL_PKGVERS="-542"' >> /tmp/chuwi-touchpad-illumos.env
 echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/chuwi-touchpad-illumos.env
+{
+    echo "NIGHTLY_OPTIONS=-FnD"
+    echo "ENABLE_SMATCH=0"
+    echo "SHADOW_CCS=disabled"
+    echo "SHADOW_CCCS=disabled"
+    echo "BUILD_TOOLS=/opt (preinstalled OpenIndiana build tools)"
+    echo "PERL_VERSION=5.42"
+    echo "PERL_PKGVERS=-542"
+    echo "PERL_RUNTIME=$(/usr/bin/perl -e 'print $]')"
+    echo "ONBLD_ROOT=/opt/onbld"
+} > "$LOGDIR/build-environment.txt"
 
 set +e
 ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env > "$LOGDIR/nightly-console.log" 2>&1
