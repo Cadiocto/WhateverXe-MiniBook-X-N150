@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Checkout published touchpad source
+        uses: actions/checkout@v4
+        with:
+          ref: touchpad-standalone
+          path: repository
+
       - name: Clone and verify immutable illumos target
         shell: bash
         run: |
@@ -35,10 +41,16 @@ jobs:
           } > "$RUNNER_TEMP/export/source-identity.txt"
           tar -czf "$RUNNER_TEMP/export/illumos-gate-c893fd03ad.tar.gz" -C "$RUNNER_TEMP" illumos-gate
 
-      - name: Upload pristine checkout
+      - name: Export current published production source and journal
+        shell: bash
+        run: |
+          set -euxo pipefail
+          tar -czf "$RUNNER_TEMP/export/touchpad-production-source.tar.gz" -C "$GITHUB_WORKSPACE/repository" touchpad-production TOUCHPAD-ENGINEERING-JOURNAL.md
+
+      - name: Upload source and pristine checkout
         uses: actions/upload-artifact@v4
         with:
-          name: illumos-exact-target-checkout
+          name: exact-target-and-published-touchpad-source
           path: ${{ runner.temp }}/export/
           if-no-files-found: error
           retention-days: 7
