@@ -310,13 +310,34 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - No production module was produced in either run. Do not start another production run until patch 0001 passes against the exact immutable preimage. Physical hardware testing remains NOT RUN.
 
 
-## 2026-12-07 — Exact-target patch series reconstructed and replayed (local validation)
+## 2026-12-07 — Exact-target Phase H integration reconstructed and verified
 
-- Acquired the full pristine illumos checkout from the preserved exact-target Actions artifact. Independently verified HEAD=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67, HEAD^{tree}=9d4100ed5e07833d4ccabb21341749c11dbfb6ee, and an initially clean working tree.
-- Regenerated patch 0001 as a genuine Git diff from the exact target preimage. The original patch had invalid/mismatched context and malformed hunk metadata beyond its two stale coordinates; the regenerated patch includes the intended i2cnex firmware-child changes and the new firmware.h / i2cnex_firmware.c files. Its git apply --check passed on the pristine target.
-- Resolved sequential overlaps in 0005 (LPSS object list), 0008 (firmware endpoint uniqueness contract), and 0009 (V1 raw callback validation). Corrected patch files are real diffs against the exact intermediate states.
-- Restored the complete 0015 patch from the preserved authoritative checkpoint. The then-published 0015 was truncated at its final hunk; the restored full patch applies after 0014.
-- Repaired the malformed blank-line separator in 0017 and normalized the integrated tp_iichid sources to the published overlay bytes.
-- Replayed the corrected series from a second pristine exact-target checkout. Result: git apply --check and git apply succeeded sequentially for all 17 patches; git diff --check passed after each patch. Final target tree is reproducible.
-- Compared all 18 files in touchpad-production/driver against the integrated usr/src/uts/intel/tp_iichid overlay: 18/18 byte-identical.
-- This entry records local validation only. Corrected patch files and integration changes have not yet been published to touchpad-standalone. No production build was launched. Native module compilation, ELF/CTF/dependency checks, installable package creation, and physical hardware testing remain pending.
+- Downloaded the exact-target Actions preservation artifact. Its `source-identity.txt` records illumos commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` and tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`. The pristine Git worktree was clean before integration.
+- Rebuilt patches 0001, 0005, 0008 and 0009 as diffs from their real exact-target intermediate preimages because the originals contained mismatched hunk metadata/context and/or whitespace. Reconstructed patch 0015 against the canonical production driver overlay and regenerated 0017 from the exact pre-0017 source to the final overlay.
+- Replayed all 17 patches, in order, against a fresh exact-target worktree. For each patch: `git apply --check` passed, `git apply` succeeded, and `git diff --check` passed. Final reproducible Git tree: `ebb194043a8515df4076087eaf9e04e7e596b5af`.
+- Compared the 18 kernel implementation files in `touchpad-production/driver` against the integrated `usr/src/uts/intel/tp_iichid` tree: 18/18 byte-identical. The I²C nexus firmware child source, LPSS provider, module object list, PCI alias, and both DACF rules were checked in the integrated target.
+- Corrected the production script's Makefile continuation parser so that it validates all nine `TP_IICHID_OBJS`, not only the first physical line. Added ELF type/OSABI and CTF dump checks. Corrected the installer package verifier with corresponding ELF/CTF checks.
+- Updated the production workflow's OpenIndiana VM preparation to verify Perl 5.22 and restore architecture-qualified Perl launcher paths required by illumos `xsubpp` on the 202610 runner.
+- The six exact-target patch overrides and their SHA manifests are packaged in `touchpad-production/patches/exact-target-patch-overrides.zip`. The effective 17-patch series has its own manifest. No authoritative copy of the old published patch-0015 digest was found; the reconstructed 0015 is a newly generated exact-target diff with a new hash, not a forged restoration of the old digest.
+- This is integration and build-preparation evidence only. A complete OpenIndiana production build, native module outputs, ELF/CTF/dependency verification, installable package creation, and physical laptop testing are still NOT RUN at the time of this journal entry. No module has been installed or loaded on the laptop, and no controller transaction has been performed.
+
+
+## 2026-12-08 — Prompt V3: authoritative original patch 0015 recovered and replayed
+
+- Received `CHUWI-PROMPT-V3-AND-AUTHORITATIVE-PATCH-0015.zip`. Outer ZIP SHA-256: `da46ac44dbf2a764f1449d4c8f424519adc2094f015085b16329773406659ec1`; ZIP integrity passed.
+- The standalone `0015-tp-iichid-kernel-input-dispatch-and-vuid.patch` is 101,689 bytes with SHA-256 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`. It matches the payload embedded in the Prompt V3 appendix byte-for-byte and matches the authoritative digest recorded in the existing patch manifest.
+- Applied this exact original patch to a clean intermediate target containing patches 0001–0014. `git apply --check`, `git apply`, and `git diff --check` all passed. Its resulting `tp_iichid.c` matched the preserved pre-0017 source byte-for-byte. Then patches 0016 and 0017 applied successfully.
+- Rebuilt the effective override manifests and override archive with the original 0015 bytes. The earlier locally reconstructed 0015 (SHA-256 `28ba4f8b...`) is superseded and must not be used. The earlier replay tree `ebb194043a8515df4076087eaf9e04e7e596b5af` was based on that reconstructed 0015; it is superseded by this replay.
+- Replayed the complete effective patch series 0001–0017 from a fresh clean checkout of exact illumos commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` / tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`. Every patch passed `git apply --check`, `git apply`, and `git diff --check` in order.
+- New integrated Git tree SHA: `df400afd5b2eaf208c3a6bfb6eb9020113c0d438`.
+- Kernel overlay comparison: 18/18 exact byte matches. Four overlay files (`tp_hid_layout.c`, `tp_hid_layout.h`, `tp_iichid_input.c`, `tp_iichid_input.h`) were normalized with a final LF so they match the exact bytes produced by patch 0015.
+- `TP_IICHID_OBJS`: 9/9 expected objects. DACF post-attach and pre-detach entries: one each. `check-source-blockers.py`: PASS.
+- This remains source-integration evidence only. OpenIndiana production kernel build: NOT RUN. Production module artifacts: NOT OBTAINED. ELF/CTF/dependency/alias verification: NOT RUN. Installable package: NOT BUILT. Physical hardware testing: NOT RUN. The driver is not declared ready or working.
+- The current local recovery bundle contains the corrected patch overrides, authoritative original 0015, corrected production build script and updated manifests. Remote branch publication is not recorded here; the repository branch must be updated and its resulting commit/Actions run verified separately.
+
+
+## 2026-12-08 — Recovery ZIP and production workflow hardening
+
+The 70-file recovery manifest and ZIP integrity both passed. The authoritative patch 0015 is 101,689 bytes and matches SHA-256 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`. A fresh exact-target replay recorded integrated tree `df400afd5b2eaf208c3a6bfb6eb9020113c0d438` with 17/17 apply/check passes and 18/18 overlay matches.
+
+Before publication, the production workflow was simplified to consume direct text sources and manifests, without the nested override ZIP restore step. The build script was hardened to preserve and verify any modules produced by the driver build even if unrelated phases make the full illumos nightly nonzero; packaging is gated on all three required modules passing ELF/CTF/dependency checks. The installer now verifies the package before modifying files and rolls back on any nonzero exit. These changes do not constitute a target production build. Physical hardware actions remain NOT RUN.

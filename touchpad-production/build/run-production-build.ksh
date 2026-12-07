@@ -5,6 +5,7 @@ LOGDIR="$GITHUB_WORKSPACE/touchpad-production-logs"
 WORKSPACE="$HOME/illumos-touchpad-production"
 mkdir -p "$LOGDIR" "$WORKSPACE"
 cd "$WORKSPACE"
+rm -rf "$WORKSPACE/illumos-gate"
 git clone https://github.com/illumos/illumos-gate.git
 cd illumos-gate
 git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
@@ -38,15 +39,23 @@ PATCHES="
 : > "$LOGDIR/patch-application.log"
 for name in $PATCHES; do
     case "$name" in
-        0001-*|0002-*|0003-*|0004-*|0005-*|0006-*|0007-*|0008-*|0009-*|0010-*|0011-*|0012-*|0013-*) patch="$BOOT/$name" ;;
+        0001-*|0002-*|0003-*|0004-*|0005-*|0006-*|0007-*|0008-*|0009-*|0010-*|0011-*|0012-*|0013-*)
+            if [ -s "$LATE/$name" ]; then
+                patch="$LATE/$name"
+            else
+                patch="$BOOT/$name"
+            fi
+            ;;
         *) patch="$LATE/$name" ;;
     esac
     test -s "$patch"
-    echo "APPLY $name" | tee -a "$LOGDIR/patch-application.log"
+    patch_sha=$(/usr/bin/digest -a sha256 "$patch")
+    echo "APPLY $name SHA256=$patch_sha" | tee -a "$LOGDIR/patch-application.log"
     git apply --stat "$patch" >> "$LOGDIR/patch-application.log"
     git apply --check "$patch" 2>&1 | tee -a "$LOGDIR/patch-application.log"
     git apply "$patch"
-    git diff --check
+    git diff --check 2>&1 | tee -a "$LOGDIR/patch-application.log"
+    echo "PASS $name" | tee -a "$LOGDIR/patch-application.log"
 done
 
 TARGET="$WORKSPACE/illumos-gate"
@@ -58,17 +67,29 @@ done
 test "$(grep -c '^[[:space:]]*tp_iichid_find_wqueue_locked(queue_t \*wq)$' "$DRIVER/tp_iichid.c")" -eq 1
 python3 - "$TARGET/usr/src/uts/common/Makefile.files" <<'PY'
 import re, sys
-text = open(sys.argv[1]).read()
-m = re.search(r"^TP_IICHID_OBJS\s*\+=([^\n]*(?:\\\n[^\n]*)*)", text, re.M)
-assert m, "TP_IICHID_OBJS assignment missing"
-names = re.findall(r"\b[a-zA-Z0-9_]+\.o\b", m.group(1))
-expected = ["tp_iichid.o", "tp_ihid_wire.o", "tp_ihid_illumos_adapter.o", "tp_hid_layout.o", "tp_hid_field.o", "tp_hmt_core.o", "tp_pointer_core.o", "tp_iichid_input.o", "tp_vuid_map.o"]
+lines = open(sys.argv[1]).read().splitlines()
+start = next((i for i, line in enumerate(lines)
+    if re.match(r"^TP_IICHID_OBJS\s*\+=", line)), None)
+assert start is not None, "TP_IICHID_OBJS assignment missing"
+continued = [lines[start]]
+while continued[-1].rstrip().endswith("\\"):
+    start += 1
+    assert start < len(lines), "unterminated TP_IICHID_OBJS continuation"
+    continued.append(lines[start])
+names = re.findall(r"\b[a-zA-Z0-9_]+\.o\b", " ".join(continued))
+expected = ["tp_iichid.o", "tp_ihid_wire.o", "tp_ihid_illumos_adapter.o",
+    "tp_hid_layout.o", "tp_hid_field.o", "tp_hmt_core.o",
+    "tp_pointer_core.o", "tp_iichid_input.o", "tp_vuid_map.o"]
 assert names == expected, (names, expected)
+print("TP_IICHID_OBJECT_LIST=PASS (" + str(len(names)) + ")")
 PY
+
 DACF="$TARGET/usr/src/uts/intel/os/dacf.conf"
 test "$(grep -Fxc 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -' "$DACF")" -eq 1
 test "$(grep -Fxc 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -' "$DACF")" -eq 1
 test -s "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
+grep -Fq 'vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
+grep -Fq 'name="intel_lpss_i2c" parent="pci" vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
 test -s "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c"
 git status --short > "$LOGDIR/target-changed-paths.txt"
 git diff --stat > "$LOGDIR/target-diff-stat.txt"
@@ -102,30 +123,131 @@ find "$CODEMGR_WS/log" -maxdepth 4 -type f | while read f; do cp -p "$f" "$LOGDI
 grep -n -i -B 4 -A 8 -E "tp_iichid|intel_lpss_i2c|i2cnex" "$LOGDIR/nightly.log" > "$LOGDIR/touchpad-build-context.txt" || true
 grep -n -i -B 3 -A 6 -E "error:|fatal error:|undefined symbol|cannot find|make: \*\*\*" "$LOGDIR/nightly.log" > "$LOGDIR/compiler-linker-errors.txt" || true
 
+if [ "$nightly_rc" -eq 0 ]; then
+    echo "FULL_NIGHTLY=PASS" > "$LOGDIR/nightly-status.txt"
+else
+    echo "FULL_NIGHTLY=FAIL" > "$LOGDIR/nightly-status.txt"
+    echo "nightly_exit_code=$nightly_rc" >> "$LOGDIR/nightly-status.txt"
+    echo "::warning::The full illumos nightly returned $nightly_rc; checking whether all three requested kernel modules were nevertheless built and verified."
+fi
+
 PROTO="$CODEMGR_WS/proto/root_i386"
 verify_module() {
     module="$1"
     path="$PROTO/kernel/drv/amd64/$module"
-    test -s "$path"
-    /usr/bin/file "$path" > "$LOGDIR/$module-file.txt"
-    /usr/bin/elfdump -e "$path" > "$LOGDIR/$module-elf-header.txt"
-    /usr/bin/elfdump -c "$path" > "$LOGDIR/$module-elf-sections.txt"
-    /usr/bin/elfdump -s "$path" > "$LOGDIR/$module-elf-symbols.txt"
-    /usr/bin/elfdump -d "$path" > "$LOGDIR/$module-elf-dependencies.txt"
-    grep -Eq 'ELFCLASS64|ELF 64-bit' "$LOGDIR/$module-elf-header.txt"
-    grep -Eq 'EM_AMD64|AMD64' "$LOGDIR/$module-elf-header.txt"
-    grep -Fq '.SUNW_ctf' "$LOGDIR/$module-elf-sections.txt"
-    for symbol in _init _fini _info; do grep -Fq "$symbol" "$LOGDIR/$module-elf-symbols.txt"; done
-    /usr/bin/digest -a sha256 "$path" > "$LOGDIR/$module-sha256.txt"
+
+    if [ ! -s "$path" ]; then
+        echo "MODULE_MISSING=$module path=$path" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/file "$path" > "$LOGDIR/$module-file.txt"; then
+        echo "FILE_PROBE_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/elfdump -e "$path" > "$LOGDIR/$module-elf-header.txt"; then
+        echo "ELFDUMP_HEADER_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/elfdump -c "$path" > "$LOGDIR/$module-elf-sections.txt"; then
+        echo "ELFDUMP_SECTIONS_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/elfdump -s "$path" > "$LOGDIR/$module-elf-symbols.txt"; then
+        echo "ELFDUMP_SYMBOLS_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/elfdump -d "$path" > "$LOGDIR/$module-elf-dependencies.txt"; then
+        echo "ELFDUMP_DEPENDENCIES_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! grep -Eq 'ELFCLASS64|ELF 64-bit' "$LOGDIR/$module-elf-header.txt"; then
+        echo "ELFCLASS64_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! grep -Eq 'EM_AMD64|AMD64' "$LOGDIR/$module-elf-header.txt"; then
+        echo "EM_AMD64_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! grep -Eiq 'e_type:.*ET_REL|Type:.*REL' "$LOGDIR/$module-elf-header.txt"; then
+        echo "ET_REL_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! grep -Eiq 'ei_osabi:.*ELFOSABI_SOLARIS|OS ABI:.*Solaris' "$LOGDIR/$module-elf-header.txt"; then
+        echo "SOLARIS_OSABI_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! grep -Fq '.SUNW_ctf' "$LOGDIR/$module-elf-sections.txt"; then
+        echo "SUNW_CTF_SECTION_MISSING=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/ctfdump -h "$path" > "$LOGDIR/$module-ctf-header.txt"; then
+        echo "CTFDUMP_HEADER_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if ! /usr/bin/ctfdump -t "$path" > "$LOGDIR/$module-ctf-types.txt"; then
+        echo "CTFDUMP_TYPES_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    if [ ! -s "$LOGDIR/$module-ctf-header.txt" ] || [ ! -s "$LOGDIR/$module-ctf-types.txt" ]; then
+        echo "CTF_DATA_EMPTY=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
+    for symbol in _init _fini _info; do
+        if ! grep -Fq "$symbol" "$LOGDIR/$module-elf-symbols.txt"; then
+            echo "KERNEL_MODULE_SYMBOL_MISSING=$module:$symbol" | tee -a "$LOGDIR/module-verification-errors.txt"
+            return 1
+        fi
+    done
+    if ! /usr/bin/digest -a sha256 "$path" > "$LOGDIR/$module-sha256.txt"; then
+        echo "MODULE_HASH_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        return 1
+    fi
     ls -l "$path" > "$LOGDIR/$module-size.txt"
+    echo "MODULE_VERIFY=PASS $module" | tee -a "$LOGDIR/module-verification.log"
+    return 0
 }
-verify_module i2cnex
-verify_module intel_lpss_i2c
-verify_module tp_iichid
-grep -Fq 'i2cnex' "$LOGDIR/tp_iichid-elf-dependencies.txt"
-grep -Fq 'i2cnex' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"
-grep -Fq 'acpica' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"
+
+: > "$LOGDIR/module-verification.log"
+: > "$LOGDIR/module-verification-errors.txt"
+module_fail=0
+for module in i2cnex intel_lpss_i2c tp_iichid; do
+    if verify_module "$module"; then
+        :
+    else
+        module_fail=1
+    fi
+done
+
+if [ "$module_fail" -ne 0 ]; then
+    echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=FAIL" > "$LOGDIR/module-verification-status.txt"
+    {
+        echo "FULL_NIGHTLY_EXIT_CODE=$nightly_rc"
+        echo "TARGET_MODULES=FAIL"
+        echo "kernel_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+        echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+        echo "physical_hardware_test=NOT_RUN"
+    } > "$LOGDIR/build-summary.txt"
+    exit 1
+fi
+
+if ! grep -Fq 'i2cnex' "$LOGDIR/tp_iichid-elf-dependencies.txt"; then
+    echo "TP_IICHID_I2CNEX_DEPENDENCY_MISSING" > "$LOGDIR/module-verification-errors.txt"
+    echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=FAIL" > "$LOGDIR/module-verification-status.txt"
+    exit 1
+fi
+if ! grep -Fq 'i2cnex' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"; then
+    echo "LPSS_I2CNEX_DEPENDENCY_MISSING" > "$LOGDIR/module-verification-errors.txt"
+    echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=FAIL" > "$LOGDIR/module-verification-status.txt"
+    exit 1
+fi
+if ! grep -Fq 'acpica' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"; then
+    echo "LPSS_ACPICA_DEPENDENCY_MISSING" > "$LOGDIR/module-verification-errors.txt"
+    echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=FAIL" > "$LOGDIR/module-verification-status.txt"
+    exit 1
+fi
+
 echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=PASS" > "$LOGDIR/module-verification-status.txt"
+echo "REQUIRED_DRIVER_MODULES=PASS" > "$LOGDIR/required-driver-modules-status.txt"
 
 PKGNAME="CHUWI-TOUCHPAD-OPENINDIANA-2026.10"
 PKGROOT="$LOGDIR/$PKGNAME"
@@ -156,7 +278,17 @@ cd "$LOGDIR/package-clean-reextract/$PKGNAME"
 /usr/bin/digest -a sha256 "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/$PKGNAME.tar.gz.sha256"
 ls -l "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/package-size.txt"
 echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
-echo "nightly_exit_code=$nightly_rc" > "$LOGDIR/build-summary.txt"
-echo "kernel_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" >> "$LOGDIR/build-summary.txt"
-echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee" >> "$LOGDIR/build-summary.txt"
-echo "physical_hardware_test=NOT_RUN" >> "$LOGDIR/build-summary.txt"
+{
+    echo "FULL_NIGHTLY_EXIT_CODE=$nightly_rc"
+    if [ "$nightly_rc" -eq 0 ]; then
+        echo "FULL_NIGHTLY=PASS"
+    else
+        echo "FULL_NIGHTLY=FAIL_UNRELATED_PHASES_MAY_HAVE_FAILED"
+    fi
+    echo "EXACT_TARGET_KERNEL_MODULES=PASS"
+    echo "ELF_CTF_DEPENDENCIES=PASS"
+    echo "INSTALLABLE_PACKAGE=PASS"
+    echo "kernel_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+    echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+    echo "physical_hardware_test=NOT_RUN"
+} > "$LOGDIR/build-summary.txt"

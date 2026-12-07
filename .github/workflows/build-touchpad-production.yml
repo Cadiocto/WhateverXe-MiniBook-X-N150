@@ -6,6 +6,7 @@ on:
     paths:
       - "touchpad-production/**"
       - ".github/workflows/build-touchpad-production.yml"
+      - "!touchpad-production/PHASE-H-EXECUTION-JOURNAL.md"
   workflow_dispatch:
 
 permissions:
@@ -44,9 +45,21 @@ jobs:
             set -eux
             pkg refresh
             pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-522
-          run: |
-            set -eux
-            ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
+            PERLROOT=/usr/perl5/5.22
+            test -x "$PERLROOT/bin/perl"
+            test -r "$PERLROOT/lib/ExtUtils/xsubpp"
+            test -r "$PERLROOT/lib/ExtUtils/typemap"
+            mkdir -p "$PERLROOT/bin/i386" "$PERLROOT/bin/amd64"
+            for arch in i386 amd64; do
+              if [ ! -x "$PERLROOT/bin/$arch/perl" ]; then
+                ln -s "$PERLROOT/bin/perl" "$PERLROOT/bin/$arch/perl"
+              fi
+              test -x "$PERLROOT/bin/$arch/perl"
+              "$PERLROOT/bin/$arch/perl" -e 'die "wrong Perl version: $]" unless $] =~ /^5\.022/'
+            done
+        run: |
+          set -eux
+          ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
 
       - name: Upload target compiler logs, modules and installer package
         if: always()

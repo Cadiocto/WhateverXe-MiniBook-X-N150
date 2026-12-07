@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath
 import base64
 import hashlib
 import io
+import shutil
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,8 @@ if actual_sha256 != expected_sha256:
     raise SystemExit(f"bootstrap archive SHA-256 mismatch: {actual_sha256}")
 
 destination = bootstrap / "extracted"
+if destination.exists():
+    shutil.rmtree(destination)
 destination.mkdir(parents=True, exist_ok=True)
 with tarfile.open(fileobj=io.BytesIO(archive), mode="r:bz2") as tf:
     for member in tf.getmembers():
@@ -55,22 +58,67 @@ patches = bundle / "patches"
 if len(list(patches.glob("*.patch"))) != 13:
     raise SystemExit("expected exactly 13 bootstrap patches")
 
-# The original bootstrap patch series was produced against a nearby i2cnex
-# layout. Rebase only the two stale hunk line coordinates against the immutable
-# c893fd03ad source. Hunk content and implementation are not rewritten.
-patch1 = patches / "0001-i2cnex-firmware-children.patch"
-text = patch1.read_text()
-rebases = (
-    ("@@ -105,12 +106,28 @@", "@@ -104,12 +105,28 @@"),
-    ("@@ -1839,5 +1850,11 @@", "@@ -1842,5 +1853,11 @@"),
-)
-for old, new in rebases:
-    count = text.count(old)
-    if count != 1:
-        raise SystemExit(f"expected exactly one target hunk header {old!r}; found {count}")
-    text = text.replace(old, new, 1)
-patch1.write_text(text)
+# Exact-target replacement patches are committed as ordinary, reviewable text
+# files. Do not require a nested ZIP or a Base64 transport step.
+override_names = {
+    "0001-i2cnex-firmware-children.patch",
+    "0005-phase-e-provider-safety-and-timing.patch",
+    "0008-phase-f-acpica-boundary-and-contract-fixes.patch",
+    "0009-i2c-client-v1-raw-transfer.patch",
+    "0015-tp-iichid-kernel-input-dispatch-and-vuid.patch",
+    "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch",
+}
+
+# Exact-target replacement patches are independently checksum-verified.
+override_manifest = ROOT / "patches" / "SHA256SUMS-PRODUCTION-OVERRIDES.txt"
+if not override_manifest.is_file():
+    raise SystemExit("production override SHA manifest missing")
+override_count = 0
+for line in override_manifest.read_text().splitlines():
+    if not line.strip():
+        continue
+    digest, rel = line.split(None, 1)
+    override = ROOT / "patches" / rel.strip()
+    if not override.is_file():
+        raise SystemExit(f"production override missing: {rel.strip()}")
+    actual = hashlib.sha256(override.read_bytes()).hexdigest()
+    if actual != digest:
+        raise SystemExit(f"production override checksum mismatch: {rel.strip()}")
+    override_count += 1
+if override_count != 6:
+    raise SystemExit(f"expected 6 exact-target overrides, found {override_count}")
+
+series_manifest = ROOT / "patches" / "SHA256SUMS-PATCH-SERIES-0001-0017.txt"
+if not series_manifest.is_file():
+    raise SystemExit("effective patch-series SHA manifest missing")
+series_count = 0
+for line in series_manifest.read_text().splitlines():
+    if not line.strip():
+        continue
+    digest, rel = line.split(None, 1)
+    rel = rel.strip()
+    origin, name = rel.split("/", 1)
+    if origin == "OVERRIDE":
+        candidate = ROOT / "patches" / name
+    elif origin == "BOOTSTRAP":
+        candidate = patches / name
+    elif origin == "LATE":
+        candidate = ROOT / "patches" / name
+    else:
+        raise SystemExit(f"unknown patch-series source: {origin}")
+    if not candidate.is_file():
+        raise SystemExit(f"effective patch missing: {rel}")
+    actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+    if actual != digest:
+        raise SystemExit(f"effective patch checksum mismatch: {rel}")
+    series_count += 1
+if series_count != 17:
+    raise SystemExit(f"expected 17 effective patches, found {series_count}")
+
 print(f"BOOTSTRAP_ARCHIVE_SHA256={actual_sha256}")
 print("PHASE_D_G_PHASE_H_PATCH_BUNDLE=PASS")
 print("BOOTSTRAP_PATCHES=13")
-print("PATCH_0001_TARGET_HUNK_REBASE=PASS")
+print("EXACT_TARGET_PATCH_OVERRIDES=6")
+print("PATCH_OVERRIDE_STORAGE=DIRECT_TEXT_FILES")
+print("PATCH_OVERRIDE_MANIFEST=PASS")
+print("EFFECTIVE_PATCH_SERIES_17=PASS")

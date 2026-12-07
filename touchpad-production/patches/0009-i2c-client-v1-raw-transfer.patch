@@ -1,0 +1,332 @@
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex.h b/usr/src/uts/common/io/i2c/nexus/i2cnex.h
+index 71ff0ec4cb7d27d42dc8295bc62be65898634bbd..a0bc689ce91f8e83e72ea964b6721570017f6709 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex.h
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex.h
+@@ -193,6 +193,7 @@ typedef struct i2c_ctrl_limit {
+ struct i2c_ctrl {
+ 	list_node_t ic_link;
+ 	i2c_root_t *ic_root;
++	uint32_t ic_vers;
+ 	void *ic_drv;
+ 	const i2c_ctrl_ops_t *ic_ops;
+ 	i2c_ctrl_type_t ic_type;
+@@ -504,6 +505,8 @@ extern bool i2c_ctrl_io_smbus(i2c_txn_t *, i2c_ctrl_t *, i2c_port_t *,
+     smbus_req_t *);
+ extern bool i2c_ctrl_io_i2c(i2c_txn_t *, i2c_ctrl_t *, i2c_port_t *,
+     i2c_req_t *);
++extern bool i2c_ctrl_io_raw(i2c_txn_t *, i2c_ctrl_t *, i2c_port_t *,
++    i2c_raw_req_t *);
+ 
+ /*
+  * Mux related functions.
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
+index a8aa7185b00da228ed6679059dbb61fffd1cccab..f7737b0b35b152be296c8391ac30a69bc83e5e51 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
+@@ -561,6 +561,60 @@ i2c_client_submit(i2c_client_t *client, bool smbus)
+ 	return (ret);
+ }
+ 
++bool
++i2c_client_transfer(i2c_txn_t *txn, i2c_client_t *client,
++    const void *wdata, uint32_t wlen, void *rdata, uint32_t rlen,
++    i2c_req_flags_t flags, i2c_error_t *errp)
++{
++	i2c_raw_req_t req;
++	i2c_error_t local_error;
++	bool ret;
++
++	if (errp == NULL)
++		errp = &local_error;
++	if (client == NULL) {
++		return (i2c_error(errp, I2C_CLIENT_E_BAD_DIP,
++		    I2C_CTRL_E_DRIVER));
++	}
++	if ((flags & ~I2C_IO_REQ_F_POLL) != 0) {
++		return (i2c_error(errp, I2C_CLIENT_E_BAD_IO_FLAGS,
++		    I2C_CTRL_E_UNSUP_CMD));
++	}
++	if (wlen > I2C_RAW_REQ_MAX) {
++		return (i2c_error(errp, I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN,
++		    I2C_CTRL_E_DRIVER));
++	}
++	if (rlen > I2C_RAW_REQ_MAX) {
++		return (i2c_error(errp, I2C_CORE_E_BAD_I2C_REQ_READ_LEN,
++		    I2C_CTRL_E_DRIVER));
++	}
++	if ((wlen != 0 && wdata == NULL) || (rlen != 0 && rdata == NULL)) {
++		return (i2c_error(errp,
++		    wlen != 0 && wdata == NULL ?
++		    I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
++		    I2C_CORE_E_BAD_I2C_REQ_READ_LEN, I2C_CTRL_E_DRIVER));
++	}
++	if (wlen == 0 && rlen == 0) {
++		return (i2c_error(errp, I2C_CORE_E_NEED_READ_OR_WRITE,
++		    I2C_CTRL_E_DRIVER));
++	}
++	if (!i2c_client_io_acquire(txn, client, errp))
++		return (false);
++
++	bzero(&req, sizeof (req));
++	req.irr_addr = client->icli_addr;
++	req.irr_flags = flags;
++	req.irr_wdata = wdata;
++	req.irr_wlen = wlen;
++	req.irr_rdata = rdata;
++	req.irr_rlen = rlen;
++	ret = i2c_ctrl_io_raw(client->icli_txn, client->icli_ctrl,
++	    client->icli_io_port, &req);
++	*errp = req.irr_error;
++	i2c_client_io_release(client);
++	return (ret);
++}
++
+ bool
+ smbus_client_send_byte(i2c_txn_t *txn, i2c_client_t *client, uint8_t data,
+     i2c_error_t *errp)
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+index 68de77e9167e49de4113ec15fe1b413151cf9d11..fb55917a43d9ff4abb6fbbc153e330880e1b57cc 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+@@ -213,12 +213,12 @@ i2c_ctrl_register_alloc(uint32_t vers, i2c_ctrl_register_t **regp)
+ {
+ 	i2c_ctrl_register_t *reg;
+ 
+-	if (vers != I2C_CTRL_PROVIDER_V0) {
++	if (vers != I2C_CTRL_PROVIDER_V0 && vers != I2C_CTRL_PROVIDER_V1) {
+ 		return (I2C_CTRL_REG_E_BAD_VERS);
+ 	}
+ 
+ 	reg = kmem_zalloc(sizeof (i2c_ctrl_register_t), KM_SLEEP);
+-	reg->ic_vers = I2C_CTRL_PROVIDER_V0;
++	reg->ic_vers = vers;
+ 
+ 	*regp = reg;
+ 	return (I2C_CTRL_REG_E_OK);
+@@ -454,7 +454,8 @@ i2c_ctrl_register(const i2c_ctrl_register_t *reg, i2c_ctrl_hdl_t **hdlp)
+ 		return (I2C_CTRL_REG_E_NULL_ARG);
+ 	}
+ 
+-	if (reg->ic_vers != I2C_CTRL_PROVIDER_V0) {
++	if (reg->ic_vers != I2C_CTRL_PROVIDER_V0 &&
++	    reg->ic_vers != I2C_CTRL_PROVIDER_V1) {
+ 		return (I2C_CTRL_REG_E_BAD_VERS);
+ 	}
+ 
+@@ -479,6 +480,10 @@ i2c_ctrl_register(const i2c_ctrl_register_t *reg, i2c_ctrl_hdl_t **hdlp)
+ 		if (reg->ic_ops->i2c_io_i2c_f == NULL) {
+ 			return (EINVAL);
+ 		}
++		if (reg->ic_vers == I2C_CTRL_PROVIDER_V1 &&
++		    reg->ic_ops->i2c_io_raw_f == NULL) {
++			return (I2C_CTRL_REG_E_BAD_OPS);
++		}
+ 		break;
+ 	case I2C_CTRL_TYPE_SMBUS:
+ 		if (reg->ic_ops->i2c_io_smbus_f == NULL) {
+@@ -550,6 +555,7 @@ i2c_ctrl_register(const i2c_ctrl_register_t *reg, i2c_ctrl_hdl_t **hdlp)
+ 	ctrl->ic_fw_dying = B_FALSE;
+ 	ctrl->ic_drv = reg->ic_drv;
+ 	ctrl->ic_ops = reg->ic_ops;
++	ctrl->ic_vers = reg->ic_vers;
+ 	ctrl->ic_type = reg->ic_type;
+ 	ctrl->ic_nexus = i2cnex_nex_alloc(I2C_NEXUS_T_CTRL, reg->ic_dip, NULL,
+ 	    NULL, namep, ctrl);
+@@ -821,7 +827,100 @@ i2c_ctrl_io_i2c(i2c_txn_t *txn, i2c_ctrl_t *ctrl, i2c_port_t *port,
+ }
+ 
+ /*
+- * Translate I/O into an I2C request and then back into the corresponding
++ * Submit a pointer/length raw I2C request. The controller transaction is
++ * already held by the client layer, so mux programming and controller access
++ * remain serialized in the same order as the legacy request path.
++ */
++bool
++i2c_ctrl_io_raw(i2c_txn_t *txn, i2c_ctrl_t *ctrl, i2c_port_t *port,
++    i2c_raw_req_t *req)
++{
++	if (req == NULL || !i2c_txn_held(txn) || txn->txn_ctrl != ctrl) {
++		if (req != NULL)
++			i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_CONTROLLER,
++			    I2C_CTRL_E_DRIVER);
++		return (false);
++	}
++
++	if ((req->irr_flags & ~I2C_IO_REQ_F_POLL) != 0) {
++		i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_BAD_I2C_REQ_FLAGS,
++		    I2C_CTRL_E_UNSUP_CMD);
++		return (false);
++	}
++	if (req->irr_wlen > I2C_RAW_REQ_MAX || req->irr_wlen > UINT16_MAX ||
++	    (req->irr_wlen != 0 && req->irr_wdata == NULL)) {
++		i2c_ctrl_io_error(&req->irr_error,
++		    I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN, I2C_CTRL_E_DRIVER);
++		return (false);
++	}
++	if (req->irr_rlen > I2C_RAW_REQ_MAX || req->irr_rlen > UINT16_MAX ||
++	    (req->irr_rlen != 0 && req->irr_rdata == NULL)) {
++		i2c_ctrl_io_error(&req->irr_error,
++		    I2C_CORE_E_BAD_I2C_REQ_READ_LEN, I2C_CTRL_E_DRIVER);
++		return (false);
++	}
++	if (req->irr_wlen == 0 && req->irr_rlen == 0) {
++		i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_NEED_READ_OR_WRITE,
++		    I2C_CTRL_E_DRIVER);
++		return (false);
++	}
++	if (ctrl->ic_type != I2C_CTRL_TYPE_I2C) {
++		i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_CANT_XLATE_REQ,
++		    I2C_CTRL_E_UNSUP_CMD);
++		return (false);
++	}
++
++	/*
++	 * Preserve old provider compatibility without reading past a V0 ops
++	 * structure. The legacy callback is used only for the original fixed
++	 * request size and without flags whose semantics might be new to V0.
++	 */
++	if (ctrl->ic_vers == I2C_CTRL_PROVIDER_V0) {
++		i2c_req_t *legacy = &ctrl->ic_reqs.req_i2c;
++		if (req->irr_flags != 0 || req->irr_wlen > I2C_REQ_MAX ||
++		    req->irr_rlen > I2C_REQ_MAX) {
++			i2c_ctrl_io_error(&req->irr_error,
++			    I2C_CORE_E_CANT_XLATE_REQ, I2C_CTRL_E_UNSUP_CMD);
++			return (false);
++		}
++		bzero(legacy, sizeof (*legacy));
++		legacy->ir_addr = req->irr_addr;
++		legacy->ir_wlen = (uint16_t)req->irr_wlen;
++		legacy->ir_rlen = (uint16_t)req->irr_rlen;
++		if (legacy->ir_wlen != 0)
++			bcopy(req->irr_wdata, legacy->ir_wdata, legacy->ir_wlen);
++		bool ret = i2c_ctrl_io_i2c(txn, ctrl, port, legacy);
++		req->irr_error = legacy->ir_error;
++		if (ret && legacy->ir_rlen != 0)
++			bcopy(legacy->ir_rdata, req->irr_rdata, legacy->ir_rlen);
++		return (ret);
++	}
++
++	if (ctrl->ic_ops->i2c_io_raw_f == NULL) {
++		i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_CANT_XLATE_REQ,
++		    I2C_CTRL_E_UNSUP_CMD);
++		return (false);
++	}
++	if (!i2c_mux_update(txn, ctrl, port, &req->irr_error))
++		return (false);
++
++	req->irr_error.i2c_error = INT32_MAX;
++	req->irr_error.i2c_ctrl = INT32_MAX;
++	const i2c_port_t *ctrl_port = list_head(&ctrl->ic_mux_active);
++	VERIFY3P(ctrl_port, !=, NULL);
++	ctrl->ic_ops->i2c_io_raw_f(ctrl->ic_drv, ctrl_port->ip_portno, req);
++	if (req->irr_error.i2c_error == INT32_MAX ||
++	    req->irr_error.i2c_ctrl == INT32_MAX) {
++		dev_err(ctrl->ic_nexus->in_pdip, CE_WARN, "controller failed to "
++		    "set raw I2C error information");
++		i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_CONTROLLER,
++		    I2C_CTRL_E_DRIVER);
++	}
++	return (req->irr_error.i2c_error == I2C_CORE_E_OK);
++}
++
++/*
++ * Translate I/O into I2C request and then back into the corresponding
+  * results for SMBus. Most of these are straightforward. Unfortunately, the
+  * variable size requests require controller support and we don't handle them
+  * right now.
+diff --git a/usr/src/uts/common/mapfiles/i2c.mapfile b/usr/src/uts/common/mapfiles/i2c.mapfile
+index c7a9612e95bd3406272a71262fb4e50965b9a052..1bf8c170f4cdafe27e4ace2a8607d0fe859a9218 100644
+--- a/usr/src/uts/common/mapfiles/i2c.mapfile
++++ b/usr/src/uts/common/mapfiles/i2c.mapfile
+@@ -43,6 +43,7 @@ SYMBOL_SCOPE {
+ 	i2c_client_ctrl_errtostr		{ FLAGS = EXTERN };
+ 	i2c_client_destroy			{ FLAGS = EXTERN };
+ 	i2c_client_errtostr			{ FLAGS = EXTERN };
++	i2c_client_transfer			{ FLAGS = EXTERN };
+ 	i2c_client_init				{ FLAGS = EXTERN };
+ 	i2c_client_init_by_dti			{ FLAGS = EXTERN };
+ 	i2c_client_ksensor_create_scalar	{ FLAGS = EXTERN };
+diff --git a/usr/src/uts/common/sys/i2c/client.h b/usr/src/uts/common/sys/i2c/client.h
+index 05d76fd42039354f9e0425aa95f17387bb4aea68..ba7b67818a1857aee67198bc354b1658b25638b8 100644
+--- a/usr/src/uts/common/sys/i2c/client.h
++++ b/usr/src/uts/common/sys/i2c/client.h
+@@ -90,6 +90,17 @@ typedef enum {
+ 
+ extern i2c_errno_t i2c_bus_lock(i2c_client_t *, i2c_bus_lock_flags_t,
+     i2c_txn_t **);
++
++/*
++ * Submit one synchronous raw I2C transaction. A combined write/read request
++ * is issued with a repeated START by the controller. The caller retains
++ * ownership of both buffers and may release them when this function returns.
++ * V0 providers support the legacy 256-byte path only and only with flags 0;
++ * V1 providers may support up to I2C_RAW_REQ_MAX bytes and polling requests.
++ */
++extern bool i2c_client_transfer(i2c_txn_t *, i2c_client_t *,
++    const void *, uint32_t, void *, uint32_t, i2c_req_flags_t, i2c_error_t *);
++
+ extern void i2c_bus_unlock(i2c_txn_t *);
+ 
+ /*
+diff --git a/usr/src/uts/common/sys/i2c/controller.h b/usr/src/uts/common/sys/i2c/controller.h
+index 242baeb00be03c74c27bb4f0211e3b37f47b1065..832fb3ae658049d3e826a80d248ca0b8e9fcb492 100644
+--- a/usr/src/uts/common/sys/i2c/controller.h
++++ b/usr/src/uts/common/sys/i2c/controller.h
+@@ -32,6 +32,7 @@ extern "C" {
+  * Current version of the interface expected by the i2c controller provider.
+  */
+ #define	I2C_CTRL_PROVIDER_V0	0
++#define	I2C_CTRL_PROVIDER_V1	1
+ #define	I2C_CTRL_PROVIDER	I2C_CTRL_PROVIDER_V0
+ 
+ typedef struct i2c_prop_info i2c_prop_info_t;
+@@ -43,6 +44,8 @@ typedef struct i2c_ctrl_ops {
+ 	i2c_errno_t (*i2c_prop_info_f)(void *, i2c_prop_t, i2c_prop_info_t *);
+ 	i2c_errno_t (*i2c_prop_get_f)(void *, i2c_prop_t, void *, size_t);
+ 	i2c_errno_t (*i2c_prop_set_f)(void *, i2c_prop_t, const void *, size_t);
++	/* V1 extension. Access only when ic_vers is I2C_CTRL_PROVIDER_V1. */
++	void (*i2c_io_raw_f)(void *, uint32_t, i2c_raw_req_t *);
+ } i2c_ctrl_ops_t;
+ 
+ typedef struct i2c_ctrl_register {
+diff --git a/usr/src/uts/common/sys/i2c/i2c.h b/usr/src/uts/common/sys/i2c/i2c.h
+index 98af2251efa5b98c7c2982fae3c2f0036aac2c5d..00bba57c8db478a6c51434114ba209b29475deed 100644
+--- a/usr/src/uts/common/sys/i2c/i2c.h
++++ b/usr/src/uts/common/sys/i2c/i2c.h
+@@ -456,6 +456,13 @@ typedef enum {
+ #define	SMBUS_V3_MAX_BLOCK	255
+ #define	I2C_REQ_MAX		256
+ 
++/*
++ * Maximum synchronous raw I2C transfer size for versioned V1 providers.
++ * This is deliberately separate from I2C_REQ_MAX: the latter sizes the
++ * stable fixed-layout I2C and SMBus request structures and must not grow.
++ */
++#define	I2C_RAW_REQ_MAX		4096U
++
+ typedef enum smbus_op {
+ 	SMBUS_OP_QUICK_COMMAND,
+ 	SMBUS_OP_SEND_BYTE,
+@@ -515,6 +522,22 @@ typedef struct i2c_req {
+ 	uint8_t ir_rdata[I2C_REQ_MAX];
+ } i2c_req_t;
+ 
++/*
++ * Pointer/length request used by the V1 kernel-only raw transfer API.
++ * The controller callback is synchronous: neither buffer may be retained
++ * after the callback returns. A non-zero write length followed by a
++ * non-zero read length is one combined transaction with a repeated START.
++ */
++typedef struct i2c_raw_req {
++	i2c_error_t irr_error;
++	i2c_req_flags_t irr_flags;
++	i2c_addr_t irr_addr;
++	const uint8_t *irr_wdata;
++	uint8_t *irr_rdata;
++	uint32_t irr_wlen;
++	uint32_t irr_rlen;
++} i2c_raw_req_t;
++
+ typedef enum i2c_prop_type {
+ 	/*
+ 	 * A property that is a standard, scalar uint32_t.

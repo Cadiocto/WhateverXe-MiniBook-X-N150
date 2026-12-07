@@ -1,4 +1,4 @@
 014cd091299730ae20013cdb5f98e5ef8ef015e7f379f6c0b1fa13f358031f76  0014-tp-iichid-kernel-input-objects.patch
 55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09  0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
 55e09d187f5c5a854cfd118b7cb103a6ec79a1067edce58d6cac9064e6cc443a  0016-tp-iichid-consms-dacf-link.patch
-b4e6563d9e737864981ecde851cd8945da063bd6e83095d3a0d970db4077bc2c  0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+454b9aa6ad6ea75a395e60b4810db5acfe5ebbed6a50948611a6d27dc8424511  0017-tp-iichid-streams-ioctl-and-recovery-fix.patch

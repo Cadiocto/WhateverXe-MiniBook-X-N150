@@ -16,7 +16,19 @@ for mod in i2cnex intel_lpss_i2c tp_iichid; do
     /usr/bin/elfdump -s "$file" > "$ROOT/.verify-$mod-symbols.txt"
     grep -Eq 'ELFCLASS64|ELF 64-bit' "$ROOT/.verify-$mod-elf.txt"
     grep -Eq 'EM_AMD64|AMD64' "$ROOT/.verify-$mod-elf.txt"
+    grep -Eiq 'e_type:.*ET_REL|Type:.*REL' "$ROOT/.verify-$mod-elf.txt"
+    grep -Eiq 'ei_osabi:.*ELFOSABI_SOLARIS|OS ABI:.*Solaris' "$ROOT/.verify-$mod-elf.txt"
     grep -Fq '.SUNW_ctf' "$ROOT/.verify-$mod-ctf.txt"
+    /usr/bin/ctfdump -h "$file" > "$ROOT/.verify-$mod-ctf-header.txt"
+    /usr/bin/ctfdump -t "$file" > "$ROOT/.verify-$mod-ctf-types.txt"
+    test -s "$ROOT/.verify-$mod-ctf-header.txt"
     for symbol in _init _fini _info; do grep -Fq "$symbol" "$ROOT/.verify-$mod-symbols.txt"; done
 done
+CONF="$ROOT/kernel/drv/intel_lpss_i2c.conf"
+[ -s "$CONF" ] || { echo "missing controller alias config" >&2; exit 1; }
+grep -Fq 'vendor-id=0x8086 device-id=0x54eb' "$CONF"
+[ -s "$ROOT/tp_iichid.dacf" ] || { echo "missing tp_iichid DACF rules" >&2; exit 1; }
+grep -Fq 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -' "$ROOT/tp_iichid.dacf"
+grep -Fq 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -' "$ROOT/tp_iichid.dacf"
+[ -s "$ROOT/package-manifest.p5m" ] || { echo "missing IPS package manifest" >&2; exit 1; }
 echo "PACKAGE_VERIFY=PASS"

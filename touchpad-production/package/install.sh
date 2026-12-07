@@ -10,11 +10,7 @@ fail() { echo "CHUWI touchpad install: $*" >&2; exit 1; }
 [ "$(uname -v)" = "$EXPECTED_VERSION" ] || fail "requires kernel $EXPECTED_VERSION (found $(uname -v))"
 [ "$(isainfo -k)" = "amd64" ] || fail "requires amd64 kernel"
 [ -s "$MANIFEST" ] || fail "missing PACKAGE.SHA256"
-while read -r expected relpath; do
-    [ -n "$expected" ] || continue
-    actual=$(/usr/bin/digest -a sha256 "$PKGDIR/$relpath") || fail "cannot hash $relpath"
-    [ "$actual" = "$expected" ] || fail "checksum mismatch: $relpath"
-done < "$MANIFEST"
+"$PKGDIR/verify-package.sh" || fail "package verification failed"
 mkdir -p "$BACKUP"
 copy_or_mark_absent() {
     rel="$1"
@@ -34,11 +30,18 @@ install_one() {
     cp -p "$PKGDIR/$rel" "/$rel"
 }
 rollback_on_error() {
-    echo "Installation failed; restoring files from $BACKUP" >&2
-    "$PKGDIR/rollback.sh" "$BACKUP" || true
-    exit 1
+    status=$?
+    trap - 0 HUP INT TERM
+    if [ "$status" -ne 0 ]; then
+        echo "Installation failed (status $status); restoring files from $BACKUP" >&2
+        "$PKGDIR/rollback.sh" "$BACKUP" || true
+    fi
+    exit "$status"
 }
-trap rollback_on_error HUP INT TERM
+trap rollback_on_error 0
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 install_one kernel/drv/amd64/i2cnex
 install_one kernel/drv/amd64/intel_lpss_i2c
 install_one kernel/drv/amd64/tp_iichid

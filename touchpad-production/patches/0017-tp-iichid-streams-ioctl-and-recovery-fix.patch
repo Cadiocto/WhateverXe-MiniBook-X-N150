@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
-index e99e119..2270554 100644
+index e99e1199f6ca4423aef7dd4de5d29bbd7d5870d6..cc32c9132d3a4fa2985913e2e5f9f17ce5627ef5 100644
 --- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
 +++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
 @@ -87,6 +87,12 @@ typedef struct tp_iichid {
@@ -28,7 +28,7 @@ index e99e119..2270554 100644
  static void tp_iichid_instance_add_locked(tp_iichid_t *);
  static void tp_iichid_instance_remove_locked(tp_iichid_t *);
  
-@@ -181,6 +190,19 @@ static tp_iichid_t *
+@@ -181,6 +190,21 @@ static tp_iichid_t *
          return (NULL);
  }
  
@@ -45,11 +45,12 @@ index e99e119..2270554 100644
 +        return (NULL);
 +}
 +
-
++
++
  static void
   tp_iichid_instance_add_locked(tp_iichid_t *sc)
  {
-@@ -337,24 +372,45 @@ static void
+@@ -337,24 +361,45 @@ static void
          mutex_exit(&sc->ti_lock);
  }
  
@@ -101,7 +102,7 @@ index e99e119..2270554 100644
  
                  switch (events[i].type) {
                  case TP_POINTER_EVENT_REL_X:
-@@ -363,27 +419,42 @@ static void
+@@ -363,27 +408,42 @@ static void
                  case TP_POINTER_EVENT_REL_Y:
                          kind = TP_VUID_REL_Y;
                          break;
@@ -161,7 +162,7 @@ index e99e119..2270554 100644
  }
  
  static void
-@@ -416,8 +487,22 @@ static void
+@@ -416,8 +476,22 @@ static void
           * report cannot leave a button logically held across recovery.
           */
          recover_status = tp_iichid_power_reset(sc);
@@ -185,7 +186,7 @@ index e99e119..2270554 100644
  }
  
  static void
-@@ -475,8 +560,12 @@ static int
+@@ -475,8 +549,12 @@ static int
   tp_iichid_poll_start(tp_iichid_t *sc)
  {
          mutex_enter(&sc->ti_lock);
@@ -199,7 +200,7 @@ index e99e119..2270554 100644
                  mutex_exit(&sc->ti_lock);
                  return (EINVAL);
          }
-@@ -704,6 +793,7 @@ static int
+@@ -704,6 +782,7 @@ static int
                  return (EBUSY);
          }
          sc->ti_readq = rq;
@@ -207,7 +208,7 @@ index e99e119..2270554 100644
          sc->ti_stream_open = B_TRUE;
          rq->q_ptr = sc;
          WR(rq)->q_ptr = sc;
-@@ -742,6 +832,7 @@ static int
+@@ -742,6 +821,7 @@ static int
          tp_iichid_poll_stop(sc, B_TRUE);
          mutex_enter(&sc->ti_lock);
          sc->ti_readq = NULL;
@@ -215,7 +216,7 @@ index e99e119..2270554 100644
          sc->ti_stream_open = B_FALSE;
          /* q_ptr may now belong to consms; do not overwrite its linkage. */
          mutex_exit(&sc->ti_lock);
-@@ -754,70 +845,162 @@ static int
+@@ -754,70 +834,162 @@ static int
   tp_iichid_stream_wput(queue_t *q, mblk_t *mp)
  {
          struct iocblk *iocp;
@@ -396,7 +397,7 @@ index e99e119..2270554 100644
                  break;
          case M_FLUSH:
                  if (*mp->b_rptr & FLUSHW)
-@@ -832,6 +1015,11 @@ static int
+@@ -832,6 +1004,11 @@ static int
                  break;
          }
          return (0);
@@ -408,7 +409,7 @@ index e99e119..2270554 100644
  }
  
  static int
-@@ -885,6 +1073,8 @@ static int
+@@ -885,6 +1062,8 @@ static int
                          return (DDI_FAILURE);
                  }
                  mutex_enter(&sc->ti_lock);
@@ -417,7 +418,7 @@ index e99e119..2270554 100644
                  sc->ti_suspended = B_FALSE;
                  mutex_exit(&sc->ti_lock);
                  if (sc->ti_stream_open && tp_iichid_poll_start(sc) != 0) {
-@@ -913,6 +1103,10 @@ static int
+@@ -913,6 +1092,10 @@ static int
          sc = kmem_zalloc(sizeof (*sc), KM_SLEEP);
          *slot = sc;
          sc->ti_dip = dip;

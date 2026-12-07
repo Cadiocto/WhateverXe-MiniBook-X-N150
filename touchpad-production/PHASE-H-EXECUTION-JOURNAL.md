@@ -1,0 +1,126 @@
+# CHUWI MiniBook X N150 — Phase H execution journal
+
+Date: 7 December 2026  
+Target: OpenIndiana Hipster 2026.10, x86_64  
+Immutable kernel: `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`  
+Expected kernel tree: `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`  
+Project branch: `touchpad-standalone`
+
+## Checkpoint: exact-target source integration repaired
+
+The current branch HEAD was read before editing: `b9afbcf0a0381ec97c7cdc152b799db92a0cb0b9`, tree `dadeff26e7aea9e92e4661ccc3516478b0189194`. No other branch was modified. No GitHub write or production workflow dispatch has been performed yet.
+
+The three supplied project ZIPs were verified against the SHA-256 values in the Team Lead directive and all passed ZIP integrity checks. The upstream target was obtained from the successful GitHub Actions exact-source export; its clean Git checkout independently reported the expected commit and tree above. No full upstream source archive was requested from the owner.
+
+### Patch failure analysis and corrected patch sources
+
+The previous production runs `47809489339` and `47811158467` stopped at patch 0001 before the kernel build. The current bootstrap series was not applicable to the immutable target as published.
+
+Six effective patches were regenerated and retained as exact-target replacements:
+
+- **0001**: rebuilt against actual `i2cnex.h` / `i2cnex.c` preimages. The old diff had stale context, an incorrect hunk line count, and a whitespace mismatch. This is a structural diff correction, not a line-number-only edit.
+- **0005**: rebuilt against the intermediate Makefile state after 0001–0004; the original continuation context differed in tabs versus spaces.
+- **0008**: reconciled against the 0007 ACPI firmware-child state; clarified the controller-scoped duplicate endpoint contract and corrected the conflicting context.
+- **0009**: regenerated against the actual 0008 intermediate state, including the exact target comment context.
+- **0015**: reconstructed from the canonical production `driver/` overlay. The previously published 35,260-byte patch was incomplete and did not match the SHA in its earlier manifest. The new patch does not claim that historical SHA.
+- **0017**: regenerated as the exact delta from the reconstructed pre-0017 state to the final canonical `tp_iichid.c` overlay; the earlier diff omitted trailing source content.
+
+The six replacement patches are in `patches/exact-target-patch-overrides.zip`, SHA-256:
+`6a6f5b8d6c9c603a6430169dfcb7a0247fa559e75f9f36ac07e8fb419eb1e51b`.
+
+The full effective patch order and individual patch SHA-256 values are recorded in:
+- `patches/SHA256SUMS-PRODUCTION-OVERRIDES.txt`
+- `patches/SHA256SUMS-0014-0017.txt`
+- `patches/SHA256SUMS-PATCH-SERIES-0001-0017.txt`
+
+The original bootstrap archive and its internal manifest remain unchanged as provenance.
+
+### Reproducible exact-target replay
+
+A new clean worktree was created from the pristine exact target. Patches 0001 through 0017 were then applied sequentially. Every patch passed:
+1. `git apply --check`
+2. `git apply`
+3. `git diff --check`
+
+Resulting integrated source tree SHA-1:
+`ebb194043a8515df4076087eaf9e04e7e596b5af`.
+
+Verification after integration:
+- 18 of 18 production kernel overlay files are byte-for-byte identical to the canonical driver overlay.
+- `TP_IICHID_OBJS` resolves to the full expected nine-object list.
+- `tp_iichid:mouse` DACF post-attach and pre-detach rules each occur exactly once.
+- Intel LPSS I²C3 configuration matches the inventoried PCI identity `8086:54EB` (`00:15.3` is the recorded candidate BDF).
+- `git diff --check` passes.
+
+Local source checks:
+- `check-source-blockers.py`: PASS.
+- revised `prepare-patches.py`: PASS for the preserved bootstrap archive, ZIP integrity, six overrides and complete 17-patch SHA manifest.
+- production build script shell syntax check: PASS.
+- object-list verifier: PASS (9 objects).
+
+### Production build preparation
+
+The production workflow retains concurrency group `touchpad-standalone-openindiana` with `cancel-in-progress: false`, so overlapping builds are not cancelled or started concurrently.
+
+Run #10 evidence showed the OpenIndiana runner lacked the architecture-qualified Perl 5.22 executable paths used by illumos `Makefile.perl` (`.../bin/i386/perl` and `.../bin/amd64/perl`). The workflow preparation now checks the installed Perl 5.22 runtime and xsubpp files, then creates the missing architecture-qualified interpreter symlinks to the installed Perl 5.22 executable. The build remains pinned to the target kernel and still uses the normal illumos `nightly` build.
+
+The production verifier was corrected to parse Makefile continuation lines correctly (all nine objects, not just the first three), fail closed on a non-zero `nightly` exit status, inspect ELF class/machine/type/Solaris OSABI, and parse CTF headers and type data using `ctfdump`.
+
+## Acceptance state
+
+| Criterion | State |
+|---|---|
+| Exact target commit/tree verified | PASS |
+| Sequential 17-patch application on a clean exact-target worktree | PASS |
+| Kernel overlay equality (18/18) | PASS |
+| Makefile object list (9/9) | PASS |
+| DACF rule uniqueness | PASS |
+| OpenIndiana production kernel build | NOT RUN |
+| Production module artifacts | NOT BUILT |
+| ELF/CTF/dependency/alias verification | NOT RUN |
+| Installable package | NOT BUILT |
+| Physical laptop install / module load / I²C transactions | NOT RUN — requires owner authorization |
+
+This checkpoint is not a claim that the touchpad driver is built, installable, or physically working. The next acceptance evidence must come from the single production OpenIndiana Actions run against the exact target. Any physical hardware verification remains separate and requires explicit owner authorization.
+
+
+## 2026-12-08 — Authoritative 0015 V3 recovery
+
+- Prompt V3 outer archive SHA-256: `da46ac44dbf2a764f1449d4c8f424519adc2094f015085b16329773406659ec1`; ZIP integrity PASS.
+- Authoritative patch 0015: 101,689 bytes, SHA-256 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`; exact byte match to the appendix payload.
+- Patch 0015 applied successfully on the exact post-0014 preimage. 0016 and corrected 0017 then applied sequentially. A full fresh replay of 0001–0017 on exact illumos commit/tree passed `git apply --check`, `git apply`, and `git diff --check` for each patch.
+- Integrated tree SHA: `df400afd5b2eaf208c3a6bfb6eb9020113c0d438`. Kernel overlay equality 18/18; expected kernel object list 9/9; DACF post/pre attach rules each occur once.
+- Supersedes the previous reconstructed-0015 replay tree `ebb194043a8515df4076087eaf9e04e7e596b5af`. Do not use the reconstructed patch digest `28ba4f8b...`; use `55d3eab7...`.
+- Production build, module artifacts, ELF/CTF/dependency verification, installable package, and physical hardware test remain NOT RUN.
+
+### Updated acceptance state
+
+| Criterion | State |
+|---|---|
+| Exact target commit/tree verified | PASS |
+| Original authoritative patch 0015 hash and bytes verified | PASS |
+| Sequential 17-patch application on a clean exact-target worktree | PASS |
+| Kernel overlay equality | PASS (18/18) |
+| Makefile object list | PASS (9/9) |
+| DACF rule uniqueness | PASS |
+| OpenIndiana production kernel build | NOT RUN |
+| Production module artifacts | NOT OBTAINED |
+| ELF/CTF/dependency/alias verification | NOT RUN |
+| Installable package | NOT BUILT |
+| Physical laptop install / module load / I²C transactions | NOT RUN |
+
+
+## 2026-12-08 — Production execution hardening before publication
+
+- Recovery ZIP SHA-256 verified; all 70 files listed in its root manifest matched. The ZIP integrity test passed.
+- Full authoritative patch 0015 SHA-256 verified as `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09` (101,689 bytes).
+- Locally reran `prepare-patches.py`: bootstrap archive, all 13 bootstrap patch hashes, six exact-target override hashes, and the complete effective 17-patch manifest passed. `check-source-blockers.py` also passed.
+- Production patch overrides are being published as direct text patch files; the workflow no longer depends on a nested override ZIP or a Base64-encoded full-project payload.
+- Hardened `run-production-build.ksh`: it now records the full-nightly result but continues to inspect all three required target modules even if unrelated nightly phases fail. It packages only if `i2cnex`, `intel_lpss_i2c`, and `tp_iichid` all exist and each passes ELF64/AMD64/ET_REL/Solaris-OSABI, CTF, symbol and dependency verification. A failed/missing module still fails the workflow and leaves logs for diagnosis.
+- Hardened the installer to run package verification before writes and to invoke rollback on any nonzero exit, not only signals.
+- These are workflow/package safety changes only. Production build and hardware test remain NOT RUN at journal time.
+
+
+## 2026-12-08 — Direct-file publication format
+
+This entry supersedes earlier packaging notes that described `exact-target-patch-overrides.zip` as a production prerequisite. The effective six exact-target overrides are committed as direct text files under `patches/`; `prepare-patches.py` verifies them using `SHA256SUMS-PRODUCTION-OVERRIDES.txt` and the complete 17-patch manifest. The workflow no longer restores a nested source-update archive. This keeps source changes reviewable and removes the large Base64 packaging loop from the production path.

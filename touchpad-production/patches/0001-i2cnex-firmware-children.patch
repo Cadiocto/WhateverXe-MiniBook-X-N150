@@ -1,0 +1,967 @@
+diff --git a/usr/src/pkg/manifests/system-i2c.p5m b/usr/src/pkg/manifests/system-i2c.p5m
+index d5f467d48f3227f96ca6353ab2b6b5b2be7bdc3b..b7f032140ca24bd37d94e2534da9c63b0bb10745 100644
+--- a/usr/src/pkg/manifests/system-i2c.p5m
++++ b/usr/src/pkg/manifests/system-i2c.p5m
+@@ -41,6 +41,7 @@ file path=usr/include/sys/gpio/ltc4306.h mode=0644
+ file path=usr/include/sys/gpio/pca953x.h mode=0644
+ dir  path=usr/include/sys/i2c
+ file path=usr/include/sys/i2c/controller.h mode=0644
++file path=usr/include/sys/i2c/firmware.h mode=0644
+ file path=usr/include/sys/i2c/i2c.h mode=0644
+ file path=usr/include/sys/i2c/ioctl.h mode=0644
+ file path=usr/include/sys/i2c/mux.h mode=0644
+diff --git a/usr/src/uts/common/Makefile.files b/usr/src/uts/common/Makefile.files
+index 8a2b3a5580ce438d080c74e236b8463e5f1aee47..7ab7c715102a062e5e0962910f6e4c4a1ac9b366 100644
+--- a/usr/src/uts/common/Makefile.files
++++ b/usr/src/uts/common/Makefile.files
+@@ -2387,7 +2387,7 @@ EEDEV_OBJS += eedev.o
+ # I2C controllers, muxes, drivers, and nexus
+ #
+ I2CNEX_OBJS +=	i2cnex.o i2cnex_addr.o i2cnex_client.o i2cnex_ctrl.o \
+-		i2cnex_device.o i2cnex_user.o i2cnex_mux.o i2cnex_txn.o \
++		i2cnex_device.o i2cnex_firmware.o i2cnex_user.o i2cnex_mux.o i2cnex_txn.o \
+ 		i2cnex_props.o i2cnex_util.o
+ I2CSIM_OBJS += i2csim.o
+ ISMT_OBJS += ismt.o
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex.c b/usr/src/uts/common/io/i2c/nexus/i2cnex.c
+index bff965e876a6d89f465bf77da6e72bf093323062..de451893d2d94b557e9650921a04894eb2f2057f 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex.c
+@@ -1187,6 +1187,8 @@ i2c_nex_bus_config_dev(i2c_nexus_t *nex)
+ 			return (false);
+ 		}
+ 	}
++	if (dev->id_has_fw && !i2c_fw_device_props(dev, nex->in_dip))
++		return (false);
+ 
+ 	/*
+ 	 * Create the minor for this device in the parent, not on the device
+@@ -1391,10 +1393,15 @@ i2c_nex_bus_config(dev_info_t *pdip, uint_t flags, ddi_bus_config_op_t op,
+ 		break;
+ 	case I2C_NEXUS_T_PORT:
+ 		port = nex->in_data.in_port;
++		if (!i2c_fw_port_config(txn, port))
++			conf.inbc_ret = NDI_FAILURE;
+ 		for (i2c_dev_t *dev = avl_first(&port->ip_devices); dev != NULL;
+ 		    dev = AVL_NEXT(&port->ip_devices, dev)) {
+ 			i2c_nex_bus_config_one(dev->id_nex, &conf);
+ 		}
++		i2c_fw_port_config_fini(txn, port,
++		    conf.inbc_ret == NDI_SUCCESS &&
++		    (op != BUS_CONFIG_ONE || conf.inbc_matched));
+ 		break;
+ 	case I2C_NEXUS_T_DEV:
+ 		dev = nex->in_data.in_dev;
+@@ -1568,8 +1575,12 @@ i2c_nex_port_empty(i2c_nexus_t *nex)
+ 	}
+ 
+ 	for (uint32_t i = 0; i < nports; i++) {
+-		if (avl_numnodes(&ports[i].ip_devices) > 0 ||
+-		    ports[i].ip_ndevs_ds > 0) {
++		if (avl_numnodes(&ports[i].ip_devices) > 0 &&
++		    (nex->in_type != I2C_NEXUS_T_PORT ||
++		    !i2c_fw_port_devices_empty(&ports[i]))) {
++			return (false);
++		}
++		if (ports[i].ip_ndevs_ds > 0) {
+ 			return (false);
+ 		}
+ 	}
+@@ -1844,6 +1855,12 @@ i2c_nex_detach(dev_info_t *dip, ddi_detach_cmd_t cmd)
+ 		i2c_txn_free(txn);
+ 		return (DDI_FAILURE);
+ 	}
++	if (nex->in_type == I2C_NEXUS_T_PORT &&
++	    !i2c_fw_port_detach(txn, nex->in_data.in_port)) {
++		i2c_txn_ctrl_unlock(txn);
++		i2c_txn_free(txn);
++		return (DDI_FAILURE);
++	}
+ 
+ 	i2c_nex_port_deactivate(txn, nex);
+ 
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex.h b/usr/src/uts/common/io/i2c/nexus/i2cnex.h
+index d58c27a0658b5377e1483b53d0e2ce8a55adfaa9..71ff0ec4cb7d27d42dc8295bc62be65898634bbd 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex.h
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex.h
+@@ -26,6 +26,7 @@
+ #include <sys/types.h>
+ #include <sys/mkdev.h>
+ #include <sys/i2c/controller.h>
++#include <sys/i2c/firmware.h>
+ #include <sys/i2c/client.h>
+ #include <sys/i2c/mux.h>
+ #include <sys/i2c/ioctl.h>
+@@ -109,11 +110,27 @@ struct i2c_dev {
+ 	i2c_addr_t id_addr;
+ 	char **id_ucompat;
+ 	uint_t id_nucompat;
++	i2c_fw_client_desc_t id_fw;
++	boolean_t id_has_fw;
+ 	i2c_nexus_t *id_nex;
+ 	i2c_mux_t *id_mux;
+ 	list_t id_clients;
+ };
+ 
++/*
++ * Firmware endpoint handle is owned by i2cnex. Its descriptor is a full
++ * pointer-free copy; ifh_dev exists only while the matching port is live.
++ */
++struct i2c_fw_client_hdl {
++	list_node_t ifh_link;
++	i2c_ctrl_t *ifh_ctrl;
++	i2c_port_t *ifh_port;
++	i2c_dev_t *ifh_dev;
++	i2c_fw_client_desc_t ifh_desc;
++	boolean_t ifh_busy;
++	boolean_t ifh_config_pending;
++};
++
+ /*
+  * This represents information about a single mux. This is used when a device
+  * registers with the mux framework.
+@@ -212,6 +229,10 @@ struct i2c_ctrl {
+ 	 */
+ 	kmutex_t ic_txn_lock;
+ 	list_t ic_txns;
++	/* Firmware descriptors and materialized endpoints are protected here. */
++	kmutex_t ic_fw_lock;
++	list_t ic_fw_clients;
++	boolean_t ic_fw_dying;
+ };
+ 
+ typedef enum {
+@@ -513,10 +534,15 @@ extern i2c_dev_t *i2c_device_init(i2c_txn_t *, i2c_port_t *, const i2c_addr_t *,
+ extern bool i2c_device_config(i2c_port_t *, i2c_dev_t *);
+ extern bool i2c_device_unconfig(i2c_port_t *, i2c_dev_t *);
+ extern void i2c_device_fini(i2c_txn_t *, i2c_port_t *, i2c_dev_t *);
++extern boolean_t i2c_fw_device_props(i2c_dev_t *, dev_info_t *);
++extern boolean_t i2c_fw_port_config(i2c_txn_t *, i2c_port_t *);
++extern void i2c_fw_port_config_fini(i2c_txn_t *, i2c_port_t *, boolean_t);
++extern boolean_t i2c_fw_port_detach(i2c_txn_t *, i2c_port_t *);
++extern boolean_t i2c_fw_port_devices_empty(i2c_port_t *);
+ 
+ /*
+  * Misc. client related functions that are shared.
+- */
++*/
+ extern bool i2c_dip_is_dev(dev_info_t *);
+ extern i2c_nexus_t *i2c_dev_to_nexus(dev_info_t *);
+ 
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+index e45c03cf549948dc9b33a246f08019349716031d..68de77e9167e49de4113ec15fe1b413151cf9d11 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+@@ -253,6 +253,10 @@ i2c_ctrl_lock_init(i2c_ctrl_lock_t *lock)
+ static void
+ i2c_ctrl_cleanup(i2c_ctrl_t *ctrl)
+ {
++	VERIFY(list_is_empty(&ctrl->ic_fw_clients));
++	list_destroy(&ctrl->ic_fw_clients);
++	mutex_destroy(&ctrl->ic_fw_lock);
++
+ 	i2cnex_nex_free(ctrl->ic_nexus);
+ 	ctrl->ic_nexus = NULL;
+ 
+@@ -285,6 +289,13 @@ i2c_ctrl_unregister(i2c_ctrl_hdl_t *hdl)
+ 	}
+ 
+ 	ctrl = (i2c_ctrl_t *)hdl;
++	mutex_enter(&ctrl->ic_fw_lock);
++	if (!list_is_empty(&ctrl->ic_fw_clients)) {
++		mutex_exit(&ctrl->ic_fw_lock);
++		return (I2C_CTRL_REG_E_NEXUS);
++	}
++	ctrl->ic_fw_dying = B_TRUE;
++	mutex_exit(&ctrl->ic_fw_lock);
+ 
+ 	/*
+ 	 * If we made it here, by definition we have no children and there are
+@@ -533,6 +544,10 @@ i2c_ctrl_register(const i2c_ctrl_register_t *reg, i2c_ctrl_hdl_t **hdlp)
+ 	list_create(&ctrl->ic_txns, sizeof (i2c_txn_t),
+ 	    offsetof(i2c_txn_t, txn_link));
+ 	mutex_init(&ctrl->ic_txn_lock, NULL, MUTEX_DRIVER, NULL);
++	mutex_init(&ctrl->ic_fw_lock, NULL, MUTEX_DRIVER, NULL);
++	list_create(&ctrl->ic_fw_clients, sizeof (i2c_fw_client_hdl_t),
++	    offsetof(i2c_fw_client_hdl_t, ifh_link));
++	ctrl->ic_fw_dying = B_FALSE;
+ 	ctrl->ic_drv = reg->ic_drv;
+ 	ctrl->ic_ops = reg->ic_ops;
+ 	ctrl->ic_type = reg->ic_type;
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c2c3c818f28ce55b3f9cd541bbd1c0e0b781809
+--- /dev/null
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c
+@@ -0,0 +1,671 @@
++/*
++ * CDDL HEADER START
++ *
++ * Copyright 2026 CHUWI MiniBook X N150 touchpad driver contributors.
++ *
++ * This file and its contents are supplied under the terms of the
++ * Common Development and Distribution License ("License").
++ * CDDL HEADER END
++ */
++#include <sys/types.h>
++#include <sys/errno.h>
++#include <sys/kmem.h>
++#include <sys/systm.h>
++#include <sys/sunddi.h>
++#include <sys/sunndi.h>
++#include <sys/i2c/firmware.h>
++
++#include "i2cnex.h"
++
++static boolean_t
++i2c_fw_string_valid(const char *s, size_t max, boolean_t allow_empty)
++{
++        size_t len;
++
++        if (s == NULL)
++                return (B_FALSE);
++        len = strnlen(s, max);
++        return (len < max && (allow_empty || len != 0));
++}
++
++static i2c_errno_t
++i2c_fw_desc_validate(const i2c_fw_client_desc_t *d, uint32_t nports)
++{
++        if (d == NULL || d->ifc_version != I2C_FW_CLIENT_DESC_V0 ||
++            d->ifc_port >= nports || d->ifc_addr.ia_type != I2C_ADDR_7BIT ||
++            d->ifc_addr.ia_addr < 0x08 || d->ifc_addr.ia_addr > 0x77 ||
++            d->ifc_bus_speed_hz == 0 || d->ifc_bus_speed_hz > 400000 ||
++            !i2c_fw_string_valid(d->ifc_name, sizeof (d->ifc_name), B_FALSE) ||
++            !i2c_fw_string_valid(d->ifc_acpi_path,
++            sizeof (d->ifc_acpi_path), B_FALSE) ||
++            !i2c_fw_string_valid(d->ifc_acpi_hid,
++            sizeof (d->ifc_acpi_hid), B_FALSE) ||
++            !i2c_fw_string_valid(d->ifc_i2c_controller_path,
++            sizeof (d->ifc_i2c_controller_path), B_FALSE) ||
++            d->ifc_compatible_count == 0 ||
++            d->ifc_compatible_count > I2C_FW_MAX_COMPAT ||
++            d->ifc_gpio_count == 0 || d->ifc_gpio_count > I2C_FW_MAX_GPIO)
++                return (I2C_PROP_E_BAD_VAL);
++
++        if (d->ifc_access_mode != 0 || d->ifc_slave_mode != 0 ||
++            d->ifc_producer_consumer > 1 || d->ifc_connection_sharing > 1)
++                return (I2C_PROP_E_BAD_VAL);
++        for (uint32_t i = 0; i < d->ifc_compatible_count; i++) {
++                if (!i2c_fw_string_valid(d->ifc_compatible[i],
++                    sizeof (d->ifc_compatible[i]), B_FALSE))
++                        return (I2C_PROP_E_BAD_VAL);
++        }
++        for (uint32_t i = 0; i < d->ifc_gpio_count; i++) {
++                const i2c_fw_gpio_t *g = &d->ifc_gpio[i];
++                if (!i2c_fw_string_valid(g->ifg_controller_path,
++                    sizeof (g->ifg_controller_path), B_FALSE) ||
++                    g->ifg_pin_count == 0 ||
++                    g->ifg_pin_count > I2C_FW_MAX_GPIO_PINS ||
++                    g->ifg_pin_config > 3 || g->ifg_sharing > 1 ||
++                    g->ifg_wake_capable > 1 || g->ifg_triggering > 1 ||
++                    g->ifg_polarity > 2)
++                        return (I2C_PROP_E_BAD_VAL);
++        }
++        return (I2C_CORE_E_OK);
++}
++
++static boolean_t
++i2c_fw_same_key(const i2c_fw_client_desc_t *a,
++    const i2c_fw_client_desc_t *b)
++{
++        return (a->ifc_port == b->ifc_port &&
++            a->ifc_addr.ia_type == b->ifc_addr.ia_type &&
++            a->ifc_addr.ia_addr == b->ifc_addr.ia_addr);
++}
++
++static boolean_t
++i2c_fw_duplicate_locked(i2c_ctrl_t *ctrl, i2c_fw_client_hdl_t *self,
++    const i2c_fw_client_desc_t *desc)
++{
++        i2c_fw_client_hdl_t *cur;
++
++        VERIFY(MUTEX_HELD(&ctrl->ic_fw_lock));
++        for (cur = list_head(&ctrl->ic_fw_clients); cur != NULL;
++            cur = list_next(&ctrl->ic_fw_clients, cur)) {
++                if (cur != self && (i2c_fw_same_key(&cur->ifh_desc, desc) ||
++                    (cur->ifh_desc.ifc_port == desc->ifc_port &&
++                    strcmp(cur->ifh_desc.ifc_acpi_path,
++                    desc->ifc_acpi_path) == 0)))
++                        return (B_TRUE);
++        }
++        return (B_FALSE);
++}
++
++/*
++ * Publish copied firmware metadata on the child before binding. Called only
++ * by i2cnex_bus_config_dev(), while i2cnex owns child creation and parent-data.
++ */
++boolean_t
++i2c_fw_device_props(i2c_dev_t *dev, dev_info_t *dip)
++{
++        const i2c_fw_client_desc_t *d;
++        int pins[I2C_FW_MAX_GPIO_PINS];
++        char prop[64];
++
++        if (dev == NULL || dip == NULL || !dev->id_has_fw)
++                return (B_TRUE);
++        d = &dev->id_fw;
++
++#define FW_STR_PROP(name, value) \
++        do { if (ndi_prop_update_string(DDI_DEV_T_NONE, dip, (name), \
++            (char *)(value)) != NDI_SUCCESS) return (B_FALSE); } while (0)
++#define FW_INT_PROP(name, value) \
++        do { if (ndi_prop_update_int(DDI_DEV_T_NONE, dip, (name), \
++            (int)(value)) != NDI_SUCCESS) return (B_FALSE); } while (0)
++
++        FW_STR_PROP("acpi-path", d->ifc_acpi_path);
++        FW_STR_PROP("acpi-hid", d->ifc_acpi_hid);
++        FW_STR_PROP("acpi-i2c-controller-path", d->ifc_i2c_controller_path);
++        FW_INT_PROP("acpi-i2c-source-index", d->ifc_i2c_source_index);
++        FW_INT_PROP("acpi-i2c-serial-revision", d->ifc_serial_revision);
++        FW_INT_PROP("acpi-i2c-type-revision", d->ifc_serial_type_revision);
++        FW_INT_PROP("acpi-i2c-producer-consumer", d->ifc_producer_consumer);
++        FW_INT_PROP("acpi-i2c-slave-mode", d->ifc_slave_mode);
++        FW_INT_PROP("acpi-i2c-access-mode", d->ifc_access_mode);
++        FW_INT_PROP("acpi-i2c-connection-sharing", d->ifc_connection_sharing);
++        FW_INT_PROP("clock-frequency", d->ifc_bus_speed_hz);
++        FW_INT_PROP("acpi-gpio-count", d->ifc_gpio_count);
++
++        for (uint32_t i = 0; i < d->ifc_gpio_count; i++) {
++                const i2c_fw_gpio_t *g = &d->ifc_gpio[i];
++                int n = snprintf(prop, sizeof (prop),
++                    "acpi-gpio%u-controller", i);
++                if (n < 0 || n >= sizeof (prop) ||
++                    ndi_prop_update_string(DDI_DEV_T_NONE, dip, prop,
++                    (char *)g->ifg_controller_path) != NDI_SUCCESS)
++                        return (B_FALSE);
++#define FW_GPIO_INT(suffix, val) \
++                do { \
++                        n = snprintf(prop, sizeof (prop), "acpi-gpio%u-%s", \
++                            i, (suffix)); \
++                        if (n < 0 || n >= sizeof (prop) || \
++                            ndi_prop_update_int(DDI_DEV_T_NONE, dip, prop, \
++                            (int)(val)) != NDI_SUCCESS) \
++                                return (B_FALSE); \
++                } while (0)
++                FW_GPIO_INT("source-index", g->ifg_source_index);
++                FW_GPIO_INT("pin-config", g->ifg_pin_config);
++                FW_GPIO_INT("sharing", g->ifg_sharing);
++                FW_GPIO_INT("wake-capable", g->ifg_wake_capable);
++                FW_GPIO_INT("triggering", g->ifg_triggering);
++                FW_GPIO_INT("polarity", g->ifg_polarity);
++                FW_GPIO_INT("drive-strength", g->ifg_drive_strength);
++                FW_GPIO_INT("debounce-timeout", g->ifg_debounce_timeout);
++                FW_GPIO_INT("pin-count", g->ifg_pin_count);
++#undef FW_GPIO_INT
++                for (uint32_t p = 0; p < g->ifg_pin_count; p++)
++                        pins[p] = g->ifg_pins[p];
++                n = snprintf(prop, sizeof (prop), "acpi-gpio%u-pins", i);
++                if (n < 0 || n >= sizeof (prop) ||
++                    ndi_prop_update_int_array(DDI_DEV_T_NONE, dip, prop,
++                    pins, g->ifg_pin_count) != NDI_SUCCESS)
++                        return (B_FALSE);
++        }
++#undef FW_STR_PROP
++#undef FW_INT_PROP
++        return (B_TRUE);
++}
++
++/*
++ * Called from the normal port BUS_CONFIG path with both the port NDI hold and
++ * controller transaction lock already held. It only reserves/allocates the
++ * internal i2c_dev; i2c_nex_bus_config_one() then constructs the real DDI child.
++ */
++boolean_t
++i2c_fw_port_config(i2c_txn_t *txn, i2c_port_t *port)
++{
++        i2c_ctrl_t *ctrl;
++        i2c_fw_client_hdl_t *hdl;
++        boolean_t ok = B_TRUE;
++
++        if (txn == NULL || port == NULL || port->ip_nex == NULL ||
++            port->ip_nex->in_dip == NULL)
++                return (B_FALSE);
++        ctrl = port->ip_nex->in_ctrl;
++        VERIFY(i2c_txn_held(txn));
++        VERIFY3P(txn->txn_ctrl, ==, ctrl);
++
++        /*
++         * Never hold ic_fw_lock across i2c_device_init(): it allocates with
++         * KM_SLEEP. Claim one descriptor under the lock, copy it, then do the
++         * allocation while the caller's NDI hold and controller transaction
++         * provide the port lifetime/serialization guarantees.
++         */
++        for (;;) {
++                i2c_fw_client_desc_t desc;
++                i2c_error_t error = { I2C_CORE_E_OK, I2C_CTRL_E_OK };
++                i2c_dev_t *dev;
++                char *compat[I2C_FW_MAX_COMPAT];
++
++                hdl = NULL;
++                mutex_enter(&ctrl->ic_fw_lock);
++                for (i2c_fw_client_hdl_t *cur = list_head(
++                    &ctrl->ic_fw_clients); cur != NULL;
++                    cur = list_next(&ctrl->ic_fw_clients, cur)) {
++                        if (cur->ifh_desc.ifc_port == port->ip_portno &&
++                            cur->ifh_dev == NULL && !cur->ifh_busy) {
++                                hdl = cur;
++                                hdl->ifh_busy = B_TRUE;
++                                desc = hdl->ifh_desc;
++                                break;
++                        }
++                }
++                mutex_exit(&ctrl->ic_fw_lock);
++                if (hdl == NULL)
++                        break;
++
++                for (uint32_t i = 0; i < desc.ifc_compatible_count; i++)
++                        compat[i] = desc.ifc_compatible[i];
++                dev = i2c_device_init(txn, port, &desc.ifc_addr,
++                    desc.ifc_name, compat, desc.ifc_compatible_count, &error);
++
++                mutex_enter(&ctrl->ic_fw_lock);
++                if (dev != NULL) {
++                        dev->id_fw = desc;
++                        dev->id_has_fw = B_TRUE;
++                        hdl->ifh_port = port;
++                        hdl->ifh_dev = dev;
++                        hdl->ifh_config_pending = B_TRUE;
++                } else {
++                        ok = B_FALSE;
++                }
++                hdl->ifh_busy = B_FALSE;
++                mutex_exit(&ctrl->ic_fw_lock);
++
++                if (!ok) {
++                        dev_err(port->ip_nex->in_dip, CE_WARN,
++                            "failed to reserve firmware I2C client %s at %x:%x: %x/%x",
++                            desc.ifc_name, desc.ifc_addr.ia_type,
++                            desc.ifc_addr.ia_addr, error.i2c_error,
++                            error.i2c_ctrl);
++                        break;
++                }
++        }
++
++        if (!ok) {
++                /* Roll back only entries allocated during this invocation. */
++                for (;;) {
++                        i2c_dev_t *dev = NULL;
++                        hdl = NULL;
++                        mutex_enter(&ctrl->ic_fw_lock);
++                        for (i2c_fw_client_hdl_t *cur = list_head(
++                            &ctrl->ic_fw_clients); cur != NULL;
++                            cur = list_next(&ctrl->ic_fw_clients, cur)) {
++                                if (cur->ifh_port == port &&
++                                    cur->ifh_dev != NULL &&
++                                    cur->ifh_config_pending &&
++                                    !cur->ifh_busy) {
++                                        hdl = cur;
++                                        hdl->ifh_busy = B_TRUE;
++                                        dev = hdl->ifh_dev;
++                                        break;
++                                }
++                        }
++                        mutex_exit(&ctrl->ic_fw_lock);
++                        if (hdl == NULL)
++                                break;
++                        i2c_device_fini(txn, port, dev);
++                        mutex_enter(&ctrl->ic_fw_lock);
++                        hdl->ifh_dev = NULL;
++                        hdl->ifh_port = NULL;
++                        hdl->ifh_config_pending = B_FALSE;
++                        hdl->ifh_busy = B_FALSE;
++                        mutex_exit(&ctrl->ic_fw_lock);
++                }
++        }
++        return (ok);
++}
++
++/*
++ * Complete the firmware portion of a BUS_CONFIG operation. This is called
++ * under the same port NDI hold and controller transaction as port_config().
++ * If the requested DDI child/property publication failed, remove only the
++ * reservations created by that BUS_CONFIG attempt; existing clients survive.
++ */
++void
++i2c_fw_port_config_fini(i2c_txn_t *txn, i2c_port_t *port, boolean_t commit)
++{
++        i2c_ctrl_t *ctrl;
++        i2c_fw_client_hdl_t *hdl;
++
++        (void)commit;
++        VERIFY(txn != NULL && port != NULL && port->ip_nex != NULL);
++        ctrl = port->ip_nex->in_ctrl;
++        VERIFY(i2c_txn_held(txn));
++        VERIFY3P(txn->txn_ctrl, ==, ctrl);
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        for (hdl = list_head(&ctrl->ic_fw_clients); hdl != NULL;
++            hdl = list_next(&ctrl->ic_fw_clients, hdl)) {
++                if (hdl->ifh_port != port || hdl->ifh_dev == NULL ||
++                    !hdl->ifh_config_pending || hdl->ifh_busy)
++                        continue;
++                /*
++                 * BUS_CONFIG_ONE may have matched an unrelated child. Do
++                 * not retain an address reservation unless i2cnex actually
++                 * created this endpoint's DDI child. Conversely, a child
++                 * successfully created earlier in a multi-child pass keeps
++                 * its reservation even if a later child failed.
++                 */
++                if (hdl->ifh_dev->id_nex->in_dip == NULL) {
++                        i2c_device_fini(txn, port, hdl->ifh_dev);
++                        hdl->ifh_dev = NULL;
++                        hdl->ifh_port = NULL;
++                }
++                hdl->ifh_config_pending = B_FALSE;
++        }
++        mutex_exit(&ctrl->ic_fw_lock);
++}
++
++/*
++ * Called during port detach after children have been BUS_UNCONFIGured. It
++ * releases firmware address reservations but leaves copied descriptors queued
++ * on the controller, so a later port re-attach can recreate the child.
++ */
++/*
++ * A port may be detached when its only remaining reservations belong to
++ * firmware endpoints whose DDI children have already been unconfigured.
++ * Non-firmware clients and live firmware children still block detach.
++ */
++boolean_t
++i2c_fw_port_devices_empty(i2c_port_t *port)
++{
++        i2c_dev_t *dev;
++
++        if (port == NULL)
++                return (B_FALSE);
++        for (dev = avl_first(&port->ip_devices); dev != NULL;
++            dev = AVL_NEXT(&port->ip_devices, dev)) {
++                if (!dev->id_has_fw || dev->id_nex->in_dip != NULL)
++                        return (B_FALSE);
++        }
++        return (B_TRUE);
++}
++
++boolean_t
++i2c_fw_port_detach(i2c_txn_t *txn, i2c_port_t *port)
++{
++        i2c_ctrl_t *ctrl;
++        i2c_fw_client_hdl_t *hdl;
++        boolean_t ok = B_TRUE;
++
++        if (txn == NULL || port == NULL || port->ip_nex == NULL)
++                return (B_FALSE);
++        ctrl = port->ip_nex->in_ctrl;
++        VERIFY(i2c_txn_held(txn));
++        VERIFY3P(txn->txn_ctrl, ==, ctrl);
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        for (hdl = list_head(&ctrl->ic_fw_clients); hdl != NULL;
++            hdl = list_next(&ctrl->ic_fw_clients, hdl)) {
++                if (hdl->ifh_port != port || hdl->ifh_dev == NULL)
++                        continue;
++                if (hdl->ifh_busy || hdl->ifh_dev->id_nex->in_dip != NULL) {
++                        ok = B_FALSE;
++                        break;
++                }
++                i2c_device_fini(txn, port, hdl->ifh_dev);
++                hdl->ifh_dev = NULL;
++                hdl->ifh_port = NULL;
++                hdl->ifh_config_pending = B_FALSE;
++        }
++        mutex_exit(&ctrl->ic_fw_lock);
++        return (ok);
++}
++
++static i2c_errno_t
++i2c_fw_materialize_busy(i2c_fw_client_hdl_t *hdl)
++{
++        i2c_ctrl_t *ctrl = hdl->ifh_ctrl;
++        i2c_port_t *port;
++        i2c_nexus_t *nex;
++        i2c_txn_t *txn;
++        i2c_error_t error = { I2C_CORE_E_OK, I2C_CTRL_E_OK };
++        i2c_dev_t *dev;
++        char *compat[I2C_FW_MAX_COMPAT];
++        i2c_errno_t ret;
++
++        if (hdl->ifh_dev != NULL)
++                return (I2C_CORE_E_OK);
++        port = &ctrl->ic_ports[hdl->ifh_desc.ifc_port];
++        if (port->ip_nex == NULL || port->ip_nex->in_dip == NULL)
++                return (I2C_CORE_E_OK); /* queued until the nexus port attaches */
++
++        nex = port->ip_nex;
++        ndi_devi_enter(nex->in_dip);
++        txn = i2c_txn_alloc(ctrl, I2C_LOCK_TAG_USER_DEV_ADD, hdl);
++        ret = i2c_txn_ctrl_lock(txn, B_TRUE);
++        if (ret != I2C_CORE_E_OK) {
++                i2c_txn_free(txn);
++                ndi_devi_exit(nex->in_dip);
++                goto out_busy;
++        }
++        for (uint32_t i = 0; i < hdl->ifh_desc.ifc_compatible_count; i++)
++                compat[i] = hdl->ifh_desc.ifc_compatible[i];
++        dev = i2c_device_init(txn, port, &hdl->ifh_desc.ifc_addr,
++            hdl->ifh_desc.ifc_name, compat,
++            hdl->ifh_desc.ifc_compatible_count, &error);
++        if (dev != NULL) {
++                dev->id_fw = hdl->ifh_desc;
++                dev->id_has_fw = B_TRUE;
++                hdl->ifh_port = port;
++                hdl->ifh_dev = dev;
++                hdl->ifh_config_pending = B_FALSE;
++        }
++        i2c_txn_ctrl_unlock(txn);
++        i2c_txn_free(txn);
++        if (dev == NULL) {
++                ndi_devi_exit(nex->in_dip);
++                ret = error.i2c_error == I2C_CORE_E_OK ?
++                    I2C_IOCTL_E_NEXUS : error.i2c_error;
++                goto out_busy;
++        }
++        if (!i2c_device_config(port, dev)) {
++                txn = i2c_txn_alloc(ctrl, I2C_LOCK_TAG_USER_DEV_ADD, hdl);
++                ret = i2c_txn_ctrl_lock(txn, B_TRUE);
++                if (ret == I2C_CORE_E_OK) {
++                        i2c_device_fini(txn, port, dev);
++                        i2c_txn_ctrl_unlock(txn);
++                        hdl->ifh_dev = NULL;
++                        hdl->ifh_port = NULL;
++                }
++                i2c_txn_free(txn);
++                ndi_devi_exit(nex->in_dip);
++                ret = ret == I2C_CORE_E_OK ? I2C_IOCTL_E_NEXUS : ret;
++                goto out_busy;
++        }
++        ndi_devi_exit(nex->in_dip);
++        ret = I2C_CORE_E_OK;
++out_busy:
++        return (ret);
++}
++
++static i2c_errno_t
++i2c_fw_unmaterialize_busy(i2c_fw_client_hdl_t *hdl)
++{
++        i2c_ctrl_t *ctrl = hdl->ifh_ctrl;
++        i2c_dev_t *dev;
++        i2c_port_t *port;
++        i2c_nexus_t *nex;
++        i2c_txn_t *txn;
++        i2c_errno_t ret;
++
++        if (hdl->ifh_dev == NULL)
++                return (I2C_CORE_E_OK);
++        dev = hdl->ifh_dev;
++        port = hdl->ifh_port;
++
++        if (port == NULL || port->ip_nex == NULL || port->ip_nex->in_dip == NULL) {
++                ret = I2C_IOCTL_E_NEXUS;
++                goto out_busy;
++        }
++        nex = port->ip_nex;
++        ndi_devi_enter(nex->in_dip);
++        if (!i2c_device_unconfig(port, dev)) {
++                ndi_devi_exit(nex->in_dip);
++                ret = I2C_IOCTL_E_NEXUS;
++                goto out_busy;
++        }
++        txn = i2c_txn_alloc(ctrl, I2C_LOCK_TAG_USER_DEV_RM, hdl);
++        ret = i2c_txn_ctrl_lock(txn, B_TRUE);
++        if (ret == I2C_CORE_E_OK) {
++                i2c_device_fini(txn, port, dev);
++                i2c_txn_ctrl_unlock(txn);
++                hdl->ifh_dev = NULL;
++                hdl->ifh_port = NULL;
++        }
++        i2c_txn_free(txn);
++        ndi_devi_exit(nex->in_dip);
++out_busy:
++        return (ret);
++}
++
++static i2c_errno_t
++i2c_fw_materialize(i2c_fw_client_hdl_t *hdl)
++{
++        i2c_ctrl_t *ctrl = hdl->ifh_ctrl;
++        i2c_errno_t ret;
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        if (hdl->ifh_busy) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_LOCK_WOULD_BLOCK);
++        }
++        if (hdl->ifh_dev != NULL) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_OK);
++        }
++        hdl->ifh_busy = B_TRUE;
++        mutex_exit(&ctrl->ic_fw_lock);
++        ret = i2c_fw_materialize_busy(hdl);
++        mutex_enter(&ctrl->ic_fw_lock);
++        hdl->ifh_busy = B_FALSE;
++        mutex_exit(&ctrl->ic_fw_lock);
++        return (ret);
++}
++
++static i2c_errno_t
++i2c_fw_unmaterialize(i2c_fw_client_hdl_t *hdl)
++{
++        i2c_ctrl_t *ctrl = hdl->ifh_ctrl;
++        i2c_errno_t ret;
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        if (hdl->ifh_busy) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_LOCK_WOULD_BLOCK);
++        }
++        if (hdl->ifh_dev == NULL) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_OK);
++        }
++        hdl->ifh_busy = B_TRUE;
++        mutex_exit(&ctrl->ic_fw_lock);
++        ret = i2c_fw_unmaterialize_busy(hdl);
++        mutex_enter(&ctrl->ic_fw_lock);
++        hdl->ifh_busy = B_FALSE;
++        mutex_exit(&ctrl->ic_fw_lock);
++        return (ret);
++}
++
++i2c_errno_t
++i2c_ctrl_fw_client_register(i2c_ctrl_hdl_t *ctrl_hdl,
++    const i2c_fw_client_desc_t *desc, i2c_fw_client_hdl_t **hdl_out)
++{
++        i2c_ctrl_t *ctrl = (i2c_ctrl_t *)ctrl_hdl;
++        i2c_fw_client_hdl_t *hdl;
++        i2c_errno_t ret;
++
++        if (hdl_out == NULL || ctrl_hdl == NULL)
++                return (I2C_PROP_E_BAD_VAL);
++        *hdl_out = NULL;
++        ret = i2c_fw_desc_validate(desc, ctrl->ic_nports);
++        if (ret != I2C_CORE_E_OK)
++                return (ret);
++        hdl = kmem_zalloc(sizeof (*hdl), KM_SLEEP);
++        hdl->ifh_ctrl = ctrl;
++        hdl->ifh_desc = *desc;
++        mutex_enter(&ctrl->ic_fw_lock);
++        if (ctrl->ic_fw_dying || i2c_fw_duplicate_locked(ctrl, NULL, desc)) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                kmem_free(hdl, sizeof (*hdl));
++                return (I2C_CORE_E_ADDR_IN_USE);
++        }
++        list_insert_tail(&ctrl->ic_fw_clients, hdl);
++        mutex_exit(&ctrl->ic_fw_lock);
++
++        ret = i2c_fw_materialize(hdl);
++        if (ret == I2C_CORE_E_LOCK_WOULD_BLOCK) {
++                /* A concurrent port BUS_CONFIG owns the handle and will publish it. */
++                *hdl_out = hdl;
++                return (I2C_CORE_E_OK);
++        }
++        if (ret != I2C_CORE_E_OK) {
++                mutex_enter(&ctrl->ic_fw_lock);
++                if (hdl->ifh_dev == NULL && !hdl->ifh_busy) {
++                        list_remove(&ctrl->ic_fw_clients, hdl);
++                        mutex_exit(&ctrl->ic_fw_lock);
++                        kmem_free(hdl, sizeof (*hdl));
++                } else {
++                        mutex_exit(&ctrl->ic_fw_lock);
++                        *hdl_out = hdl; /* caller must retry unregister */
++                }
++                return (ret);
++        }
++        *hdl_out = hdl;
++        return (I2C_CORE_E_OK);
++}
++
++i2c_errno_t
++i2c_ctrl_fw_client_update(i2c_fw_client_hdl_t *hdl,
++    const i2c_fw_client_desc_t *desc)
++{
++        i2c_ctrl_t *ctrl;
++        i2c_fw_client_desc_t old;
++        i2c_errno_t ret, cleanup, rollback;
++
++        if (hdl == NULL || desc == NULL)
++                return (I2C_PROP_E_BAD_VAL);
++        ctrl = hdl->ifh_ctrl;
++        ret = i2c_fw_desc_validate(desc, ctrl->ic_nports);
++        if (ret != I2C_CORE_E_OK)
++                return (ret);
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        if (hdl->ifh_busy || i2c_fw_duplicate_locked(ctrl, hdl, desc)) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_ADDR_IN_USE);
++        }
++        old = hdl->ifh_desc;
++        hdl->ifh_busy = B_TRUE;
++        mutex_exit(&ctrl->ic_fw_lock);
++
++        ret = i2c_fw_unmaterialize_busy(hdl);
++        if (ret != I2C_CORE_E_OK)
++                goto out_busy;
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        hdl->ifh_desc = *desc;
++        mutex_exit(&ctrl->ic_fw_lock);
++        ret = i2c_fw_materialize_busy(hdl);
++        if (ret == I2C_CORE_E_OK)
++                goto out_busy;
++
++        /* Remove any partially-created new endpoint before restoring old. */
++        cleanup = i2c_fw_unmaterialize_busy(hdl);
++        if (cleanup != I2C_CORE_E_OK) {
++                ret = I2C_IOCTL_E_NEXUS;
++                goto out_busy;
++        }
++        mutex_enter(&ctrl->ic_fw_lock);
++        hdl->ifh_desc = old;
++        mutex_exit(&ctrl->ic_fw_lock);
++        rollback = i2c_fw_materialize_busy(hdl);
++        if (rollback != I2C_CORE_E_OK)
++                ret = I2C_IOCTL_E_NEXUS;
++out_busy:
++        mutex_enter(&ctrl->ic_fw_lock);
++        hdl->ifh_busy = B_FALSE;
++        mutex_exit(&ctrl->ic_fw_lock);
++        return (ret);
++}
++
++i2c_errno_t
++i2c_ctrl_fw_client_unregister(i2c_fw_client_hdl_t *hdl)
++{
++        i2c_ctrl_t *ctrl;
++        i2c_errno_t ret;
++
++        if (hdl == NULL)
++                return (I2C_PROP_E_BAD_VAL);
++        ctrl = hdl->ifh_ctrl;
++
++        /* Claim the handle until it is removed from the controller list. */
++        mutex_enter(&ctrl->ic_fw_lock);
++        if (hdl->ifh_busy) {
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (I2C_CORE_E_LOCK_WOULD_BLOCK);
++        }
++        hdl->ifh_busy = B_TRUE;
++        mutex_exit(&ctrl->ic_fw_lock);
++
++        ret = i2c_fw_unmaterialize_busy(hdl);
++        if (ret != I2C_CORE_E_OK) {
++                mutex_enter(&ctrl->ic_fw_lock);
++                hdl->ifh_busy = B_FALSE;
++                mutex_exit(&ctrl->ic_fw_lock);
++                return (ret);
++        }
++
++        mutex_enter(&ctrl->ic_fw_lock);
++        VERIFY(hdl->ifh_busy);
++        list_remove(&ctrl->ic_fw_clients, hdl);
++        mutex_exit(&ctrl->ic_fw_lock);
++        kmem_free(hdl, sizeof (*hdl));
++        return (I2C_CORE_E_OK);
++}
+diff --git a/usr/src/uts/common/sys/i2c/firmware.h b/usr/src/uts/common/sys/i2c/firmware.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..bcedf3374ec098dd7c41d4c446736aca5d3ac3ab
+--- /dev/null
++++ b/usr/src/uts/common/sys/i2c/firmware.h
+@@ -0,0 +1,94 @@
++/*
++ * CDDL HEADER START
++ *
++ * Copyright 2026 CHUWI MiniBook X N150 touchpad driver contributors.
++ *
++ * This file and its contents are supplied under the terms of the
++ * Common Development and Distribution License ("License").
++ * CDDL HEADER END
++ */
++#ifndef _SYS_I2C_FIRMWARE_H
++#define _SYS_I2C_FIRMWARE_H
++
++#include <sys/i2c/controller.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define I2C_FW_CLIENT_DESC_V0       0U
++#define I2C_FW_PATH_MAX             128U
++#define I2C_FW_ACPI_PATH_MAX        256U
++#define I2C_FW_MAX_COMPAT           8U
++#define I2C_FW_COMPAT_MAX           32U
++#define I2C_FW_MAX_GPIO             4U
++#define I2C_FW_MAX_GPIO_PINS        16U
++
++/*
++ * A copied, pointer-free description of an evaluated firmware endpoint.
++ * The caller may release its ACPICA resource buffer immediately after
++ * i2c_ctrl_fw_client_register() returns. GSI is intentionally absent: this
++ * API preserves GPIO resources but does not invent an interrupt translation.
++ */
++typedef struct i2c_fw_gpio {
++        char ifg_controller_path[I2C_FW_ACPI_PATH_MAX];
++        uint8_t ifg_source_index;
++        uint8_t ifg_pin_config;
++        uint8_t ifg_sharing;
++        uint8_t ifg_wake_capable;
++        uint8_t ifg_triggering;
++        uint8_t ifg_polarity;
++        uint16_t ifg_drive_strength;
++        uint16_t ifg_debounce_timeout;
++        uint16_t ifg_pin_count;
++        uint16_t ifg_pins[I2C_FW_MAX_GPIO_PINS];
++} i2c_fw_gpio_t;
++
++typedef struct i2c_fw_client_desc {
++        uint32_t ifc_version;
++        uint32_t ifc_port;
++        i2c_addr_t ifc_addr;
++        char ifc_name[I2C_NAME_MAX];
++        char ifc_acpi_path[I2C_FW_ACPI_PATH_MAX];
++        char ifc_acpi_hid[I2C_FW_COMPAT_MAX];
++        char ifc_i2c_controller_path[I2C_FW_ACPI_PATH_MAX];
++        uint8_t ifc_i2c_source_index;
++        uint8_t ifc_serial_revision;
++        uint8_t ifc_serial_type_revision;
++        uint8_t ifc_producer_consumer;
++        uint8_t ifc_slave_mode;
++        uint8_t ifc_access_mode;
++        uint8_t ifc_connection_sharing;
++        uint32_t ifc_bus_speed_hz;
++        uint32_t ifc_compatible_count;
++        char ifc_compatible[I2C_FW_MAX_COMPAT][I2C_FW_COMPAT_MAX];
++        uint32_t ifc_gpio_count;
++        i2c_fw_gpio_t ifc_gpio[I2C_FW_MAX_GPIO];
++} i2c_fw_client_desc_t;
++
++typedef struct i2c_fw_client_hdl i2c_fw_client_hdl_t;
++
++/*
++ * Registration is synchronous with respect to validation and copying, but
++ * publication is two-phase. If the i2cnex port is already attached, the
++ * framework reserves and configures the child immediately through
++ * i2c_device_init()/i2c_device_config(). Otherwise the descriptor remains
++ * queued in the controller and is materialized by i2cnex during that port's
++ * normal BUS_CONFIG operation. In both cases the genuine DDI child and its
++ * parent-data are created only by i2cnex. The caller retains the returned
++ * handle until unregister succeeds. If registration reports rollback failure
++ * with a non-NULL handle, the caller must retry unregister and must not free
++ * provider state. Update is synchronous and attempts to restore the previous
++ * endpoint if publication fails. Duplicate (controller,port,address) keys
++ * are rejected.
++ */
++i2c_errno_t i2c_ctrl_fw_client_register(i2c_ctrl_hdl_t *,
++    const i2c_fw_client_desc_t *, i2c_fw_client_hdl_t **);
++i2c_errno_t i2c_ctrl_fw_client_update(i2c_fw_client_hdl_t *,
++    const i2c_fw_client_desc_t *);
++i2c_errno_t i2c_ctrl_fw_client_unregister(i2c_fw_client_hdl_t *);
++
++#ifdef __cplusplus
++}
++#endif
++#endif /* _SYS_I2C_FIRMWARE_H */

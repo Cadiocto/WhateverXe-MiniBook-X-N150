@@ -998,3 +998,2052 @@ diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iich
          .devo_detach = tp_iichid_detach,
          .devo_reset = nodev,
 -        .devo_cb_ops = NULL,
++        .devo_cb_ops = &tp_iichid_cb_ops,
+         .devo_bus_ops = NULL,
+         .devo_power = NULL,
+         .devo_quiesce = ddi_quiesce_not_needed
+@@ -320,7 +1025,7 @@
+ 
+ static struct modldrv tp_iichid_modldrv = {
+         .drv_modops = &mod_driverops,
+-        .drv_linkinfo = "CHUWI HID-over-I2C client",
++        .drv_linkinfo = "CHUWI HID-over-I2C touchpad input driver",
+         .drv_dev_ops = &tp_iichid_dev_ops
+ };
+ 
+@@ -332,13 +1037,36 @@
+ int
+ _init(void)
+ {
+-        return (mod_install(&tp_iichid_modlinkage));
++        int ret;
++
++        ret = ddi_soft_state_init(&tp_iichid_soft_state,
++            sizeof (tp_iichid_t *), TP_IICHID_SOFT_STATE_BASE);
++        if (ret != 0)
++                return (ret);
++        mutex_init(&tp_iichid_global_lock, NULL, MUTEX_DRIVER, NULL);
++        tp_iichid_global_lock_init = B_TRUE;
++        ret = mod_install(&tp_iichid_modlinkage);
++        if (ret != 0) {
++                mutex_destroy(&tp_iichid_global_lock);
++                tp_iichid_global_lock_init = B_FALSE;
++                ddi_soft_state_fini(&tp_iichid_soft_state);
++        }
++        return (ret);
+ }
+ 
+ int
+ _fini(void)
+ {
+-        return (mod_remove(&tp_iichid_modlinkage));
++        int ret = mod_remove(&tp_iichid_modlinkage);
++
++        if (ret == 0) {
++                if (tp_iichid_global_lock_init) {
++                        mutex_destroy(&tp_iichid_global_lock);
++                        tp_iichid_global_lock_init = B_FALSE;
++                }
++                ddi_soft_state_fini(&tp_iichid_soft_state);
++        }
++        return (ret);
+ }
+ 
+ int
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hid_layout.c b/usr/src/uts/intel/tp_iichid/tp_hid_layout.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hid_layout.c
+@@ -0,0 +1,601 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++#include "tp_hid_layout.h"
++
++#ifdef _KERNEL
++#include <sys/limits.h>
++#include <sys/systm.h>
++#else
++#include <limits.h>
++#include <string.h>
++#endif
++
++typedef struct tp_hid_global_state {
++	uint16_t usage_page;
++	int64_t logical_minimum;
++	int64_t logical_maximum;
++	uint32_t report_size;
++	uint32_t report_count;
++	uint8_t report_id;
++	uint8_t logical_minimum_present;
++	uint8_t logical_maximum_present;
++	uint8_t reserved;
++} tp_hid_global_state_t;
++
++typedef struct tp_hid_local_state {
++	tp_hid_usage_t usages[TP_HID_LAYOUT_MAX_LOCAL_USAGES];
++	uint16_t usage_count;
++	uint16_t pending_minimum;
++	uint16_t pending_page;
++	uint8_t minimum_pending;
++} tp_hid_local_state_t;
++
++typedef struct tp_hid_parser_state {
++	tp_hid_global_state_t global;
++	tp_hid_global_state_t global_stack[TP_HID_LAYOUT_MAX_GLOBAL_STACK_DEPTH];
++	tp_hid_local_state_t local;
++	tp_hid_collection_ref_t collections[
++	    TP_HID_LAYOUT_MAX_COLLECTION_DEPTH];
++	uint8_t collection_depth;
++	uint8_t global_stack_depth;
++	uint8_t saw_unnumbered_report;
++} tp_hid_parser_state_t;
++
++static uint32_t
++read_unsigned(const uint8_t *p, uint8_t size)
++{
++	uint32_t value = 0;
++	uint8_t i;
++
++	for (i = 0; i < size; i++)
++		value |= (uint32_t)p[i] << (i * 8U);
++	return (value);
++}
++
++static int64_t
++read_signed(uint32_t value, uint8_t size)
++{
++	uint8_t bits = (uint8_t)(size * 8U);
++	uint64_t sign_bit, modulus;
++
++	if (size == 0)
++		return (0);
++	if (size == 4) {
++		if ((value & UINT32_C(0x80000000)) != 0)
++			return ((int64_t)value - INT64_C(0x100000000));
++		return ((int64_t)value);
++	}
++
++	sign_bit = UINT64_C(1) << (bits - 1U);
++	if (((uint64_t)value & sign_bit) == 0)
++		return ((int64_t)value);
++	modulus = UINT64_C(1) << bits;
++	return ((int64_t)value - (int64_t)modulus);
++}
++
++static void
++local_reset(tp_hid_local_state_t *local)
++{
++	(void) memset(local, 0, sizeof (*local));
++}
++
++static tp_hid_layout_error_t
++normalize_usage(uint32_t raw, uint8_t size, uint16_t current_page,
++    tp_hid_usage_t *usage)
++{
++	uint32_t page;
++	uint32_t id;
++
++	if (usage == NULL || size == 0 || size > 4)
++		return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++	if (size == 4) {
++		page = raw >> 16;
++		id = raw & UINT32_C(0xffff);
++	} else {
++		page = current_page;
++		id = raw;
++	}
++	if (page > UINT16_MAX || id > UINT16_MAX)
++		return (TP_HID_LAYOUT_INVALID_USAGE_PAGE);
++
++	usage->usage_page = (uint16_t)page;
++	usage->usage_min = (uint16_t)id;
++	usage->usage_max = (uint16_t)id;
++	usage->is_range = 0;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++local_add_usage(tp_hid_local_state_t *local, uint32_t raw, uint8_t size,
++    uint16_t current_page)
++{
++	tp_hid_usage_t usage;
++	tp_hid_layout_error_t error;
++
++	if (local->minimum_pending != 0)
++		return (TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE);
++	if (local->usage_count >= TP_HID_LAYOUT_MAX_LOCAL_USAGES)
++		return (TP_HID_LAYOUT_TOO_MANY_USAGES);
++	error = normalize_usage(raw, size, current_page, &usage);
++	if (error != TP_HID_LAYOUT_OK)
++		return (error);
++	local->usages[local->usage_count++] = usage;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++local_add_usage_minimum(tp_hid_local_state_t *local, uint32_t raw,
++    uint8_t size, uint16_t current_page)
++{
++	tp_hid_usage_t usage;
++	tp_hid_layout_error_t error;
++
++	if (local->minimum_pending != 0)
++		return (TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE);
++	error = normalize_usage(raw, size, current_page, &usage);
++	if (error != TP_HID_LAYOUT_OK)
++		return (error);
++	local->pending_minimum = usage.usage_min;
++	local->pending_page = usage.usage_page;
++	local->minimum_pending = 1;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++local_add_usage_maximum(tp_hid_local_state_t *local, uint32_t raw,
++    uint8_t size, uint16_t current_page)
++{
++	tp_hid_usage_t usage;
++	tp_hid_layout_error_t error;
++
++	if (local->minimum_pending == 0)
++		return (TP_HID_LAYOUT_INVALID_USAGE_RANGE);
++	if (local->usage_count >= TP_HID_LAYOUT_MAX_LOCAL_USAGES)
++		return (TP_HID_LAYOUT_TOO_MANY_USAGES);
++	error = normalize_usage(raw, size, current_page, &usage);
++	if (error != TP_HID_LAYOUT_OK)
++		return (error);
++	if (usage.usage_page != local->pending_page ||
++	    usage.usage_min < local->pending_minimum)
++		return (TP_HID_LAYOUT_INVALID_USAGE_RANGE);
++
++	local->usages[local->usage_count].usage_page = local->pending_page;
++	local->usages[local->usage_count].usage_min = local->pending_minimum;
++	local->usages[local->usage_count].usage_max = usage.usage_min;
++	local->usages[local->usage_count].is_range = 1;
++	local->usage_count++;
++	local->minimum_pending = 0;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static int
++find_report(tp_hid_layout_t *layout, tp_hid_report_type_t type,
++    uint8_t report_id)
++{
++	uint16_t i;
++
++	for (i = 0; i < layout->report_count; i++) {
++		if (layout->reports[i].report_type == type &&
++		    layout->reports[i].report_id == report_id)
++			return ((int)i);
++	}
++	return (-1);
++}
++
++static tp_hid_layout_error_t
++get_report(tp_hid_layout_t *layout, tp_hid_report_type_t type,
++    uint8_t report_id, uint16_t *index)
++{
++	int found;
++
++	found = find_report(layout, type, report_id);
++	if (found >= 0) {
++		*index = (uint16_t)found;
++		return (TP_HID_LAYOUT_OK);
++	}
++	if (layout->report_count >= TP_HID_LAYOUT_MAX_REPORTS)
++		return (TP_HID_LAYOUT_TOO_MANY_REPORTS);
++	*index = layout->report_count++;
++	layout->reports[*index].report_type = type;
++	layout->reports[*index].report_id = report_id;
++	layout->reports[*index].bit_length = 0;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++add_report_id(tp_hid_layout_t *layout, uint8_t report_id)
++{
++	uint16_t i;
++
++	for (i = 0; i < layout->report_id_count; i++) {
++		if (layout->report_ids[i] == report_id)
++			return (TP_HID_LAYOUT_OK);
++	}
++	if (layout->report_id_count >= TP_HID_LAYOUT_MAX_REPORT_IDS)
++		return (TP_HID_LAYOUT_TOO_MANY_REPORT_IDS);
++	layout->report_ids[layout->report_id_count++] = report_id;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++parse_main_report(tp_hid_parser_state_t *state, tp_hid_layout_t *layout,
++    tp_hid_report_type_t type, uint32_t flags)
++{
++	tp_hid_layout_error_t error;
++	tp_hid_field_t *field;
++	tp_hid_report_t *report;
++	uint64_t field_bits, report_bits;
++	uint16_t report_index, i;
++
++	if (state->local.minimum_pending != 0)
++		return (TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE);
++	if (state->global.report_size == 0 ||
++	    state->global.report_size > TP_HID_LAYOUT_MAX_REPORT_SIZE)
++		return (TP_HID_LAYOUT_INVALID_REPORT_SIZE);
++	if (state->global.report_count == 0 ||
++	    state->global.report_count > TP_HID_LAYOUT_MAX_REPORT_COUNT)
++		return (TP_HID_LAYOUT_INVALID_REPORT_COUNT);
++	if (state->global.logical_minimum_present != 0 &&
++	    state->global.logical_maximum_present != 0 &&
++	    state->global.logical_minimum > state->global.logical_maximum)
++		return (TP_HID_LAYOUT_INVALID_LOGICAL_RANGE);
++	if (layout->field_count >= TP_HID_LAYOUT_MAX_FIELDS)
++		return (TP_HID_LAYOUT_TOO_MANY_FIELDS);
++	if ((uint32_t)layout->usage_count + state->local.usage_count >
++	    TP_HID_LAYOUT_MAX_USAGES)
++		return (TP_HID_LAYOUT_TOO_MANY_USAGES);
++
++	if (state->global.report_id == 0) {
++		state->saw_unnumbered_report = 1;
++	} else {
++		error = add_report_id(layout, state->global.report_id);
++		if (error != TP_HID_LAYOUT_OK)
++			return (error);
++	}
++
++	error = get_report(layout, type, state->global.report_id, &report_index);
++	if (error != TP_HID_LAYOUT_OK)
++		return (error);
++	report = &layout->reports[report_index];
++	field_bits = (uint64_t)state->global.report_size *
++	    (uint64_t)state->global.report_count;
++	report_bits = (uint64_t)report->bit_length + field_bits;
++	if (field_bits == 0 || report_bits >
++	    (uint64_t)TP_HID_LAYOUT_MAX_REPORT_BYTES * CHAR_BIT ||
++	    report_bits > UINT32_MAX)
++		return (TP_HID_LAYOUT_REPORT_TOO_LARGE);
++
++	field = &layout->fields[layout->field_count];
++	(void) memset(field, 0, sizeof (*field));
++	field->report_type = type;
++	field->report_id = state->global.report_id;
++	field->usage_page = state->global.usage_page;
++	field->bit_offset = report->bit_length;
++	field->bit_width = state->global.report_size;
++	field->report_count = state->global.report_count;
++	field->logical_minimum = state->global.logical_minimum;
++	field->logical_maximum = state->global.logical_maximum;
++	field->logical_minimum_present =
++	    state->global.logical_minimum_present;
++	field->logical_maximum_present =
++	    state->global.logical_maximum_present;
++	field->is_signed = (state->global.logical_minimum < 0);
++	field->main_item_flags = flags;
++	field->is_constant = (uint8_t)((flags & UINT32_C(0x01)) != 0);
++	field->is_variable = (uint8_t)((flags & UINT32_C(0x02)) != 0);
++	field->is_relative = (uint8_t)((flags & UINT32_C(0x04)) != 0);
++	field->usage_first = layout->usage_count;
++	field->usage_count = state->local.usage_count;
++	field->collection_depth = state->collection_depth;
++	for (i = 0; i < state->collection_depth; i++)
++		field->collection_path[i] = state->collections[i];
++	for (i = 0; i < state->local.usage_count; i++)
++		layout->usages[layout->usage_count++] = state->local.usages[i];
++
++	report->bit_length = (uint32_t)report_bits;
++	layout->field_count++;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++parse_collection(tp_hid_parser_state_t *state, uint32_t collection_type)
++{
++	tp_hid_collection_ref_t *collection;
++
++	if (state->local.minimum_pending != 0)
++		return (TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE);
++	if (state->collection_depth >= TP_HID_LAYOUT_MAX_COLLECTION_DEPTH)
++		return (TP_HID_LAYOUT_COLLECTION_OVERFLOW);
++
++	collection = &state->collections[state->collection_depth];
++	(void) memset(collection, 0, sizeof (*collection));
++	collection->collection_type = (uint8_t)collection_type;
++	if (state->local.usage_count != 0) {
++		collection->usage_page = state->local.usages[0].usage_page;
++		collection->usage_min = state->local.usages[0].usage_min;
++		collection->usage_max = state->local.usages[0].usage_max;
++		collection->is_usage_range = state->local.usages[0].is_range;
++	}
++	state->collection_depth++;
++	return (TP_HID_LAYOUT_OK);
++}
++
++static tp_hid_layout_error_t
++parse_descriptor(const uint8_t *descriptor, size_t length,
++    tp_hid_layout_t *layout)
++{
++	tp_hid_parser_state_t state;
++	tp_hid_layout_error_t error = TP_HID_LAYOUT_OK;
++	size_t offset = 0;
++
++	(void) memset(&state, 0, sizeof (state));
++	while (offset < length) {
++		uint8_t prefix, size_code, size, type, tag;
++		uint32_t value = 0;
++		const uint8_t *data;
++
++		if (layout->item_count >= TP_HID_LAYOUT_MAX_ITEMS)
++			return (TP_HID_LAYOUT_TOO_MANY_ITEMS);
++		layout->item_count++;
++		prefix = descriptor[offset++];
++
++		if (prefix == UINT8_C(0xfe)) {
++			uint8_t long_length;
++
++			if (length - offset < 2)
++				return (TP_HID_LAYOUT_TRUNCATED_LONG_ITEM);
++			long_length = descriptor[offset];
++			offset += 2; /* length and long-item tag */
++			if ((size_t)long_length > length - offset)
++				return (TP_HID_LAYOUT_TRUNCATED_LONG_ITEM);
++			offset += long_length;
++			continue;
++		}
++
++		size_code = (uint8_t)(prefix & UINT8_C(0x03));
++		size = (size_code == 3) ? 4 : size_code;
++		type = (uint8_t)((prefix >> 2) & UINT8_C(0x03));
++		tag = (uint8_t)(prefix >> 4);
++		if ((size_t)size > length - offset)
++			return (TP_HID_LAYOUT_TRUNCATED_SHORT_ITEM);
++		data = &descriptor[offset];
++		value = read_unsigned(data, size);
++		offset += size;
++
++		switch (type) {
++		case 0: /* Main */
++			switch (tag) {
++			case 8: /* Input */
++				if (size == 0 || size > 2)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				error = parse_main_report(&state, layout,
++				    TP_HID_REPORT_INPUT, value);
++				local_reset(&state.local);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 9: /* Output */
++				if (size == 0 || size > 2)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				error = parse_main_report(&state, layout,
++				    TP_HID_REPORT_OUTPUT, value);
++				local_reset(&state.local);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 10: /* Collection */
++				if (size != 1)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				error = parse_collection(&state, value);
++				local_reset(&state.local);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 11: /* Feature */
++				if (size == 0 || size > 2)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				error = parse_main_report(&state, layout,
++				    TP_HID_REPORT_FEATURE, value);
++				local_reset(&state.local);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 12: /* End Collection */
++				if (size != 0)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				if (state.collection_depth == 0)
++					return (TP_HID_LAYOUT_COLLECTION_UNDERFLOW);
++				state.collection_depth--;
++				local_reset(&state.local);
++				break;
++			default:
++				return (TP_HID_LAYOUT_UNSUPPORTED_ITEM);
++			}
++			break;
++
++		case 1: /* Global */
++			switch (tag) {
++			case 0: /* Usage Page */
++				if (size == 0 || value > UINT16_MAX)
++					return (TP_HID_LAYOUT_INVALID_USAGE_PAGE);
++				state.global.usage_page = (uint16_t)value;
++				break;
++			case 1: /* Logical Minimum: always signed */
++				if (size == 0)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				state.global.logical_minimum = read_signed(value, size);
++				state.global.logical_minimum_present = 1;
++				break;
++			case 2: /* Logical Maximum follows Logical Minimum signedness */
++				if (size == 0)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				state.global.logical_maximum =
++				    (state.global.logical_minimum < 0) ?
++				    read_signed(value, size) : (int64_t)value;
++				state.global.logical_maximum_present = 1;
++				break;
++			case 3: /* Physical Minimum: parsed but not needed by pointer layout */
++			case 4: /* Physical Maximum */
++			case 5: /* Unit Exponent */
++			case 6: /* Unit */
++				if (size == 0 || size > 4)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				break;
++			case 7: /* Report Size */
++				if (size == 0 || value > UINT32_MAX)
++					return (TP_HID_LAYOUT_INVALID_REPORT_SIZE);
++				state.global.report_size = value;
++				break;
++			case 8: /* Report ID */
++				if (size != 1 || value == 0 || value > UINT8_MAX)
++					return (TP_HID_LAYOUT_INVALID_REPORT_ID);
++				state.global.report_id = (uint8_t)value;
++				layout->uses_report_ids = 1;
++				error = add_report_id(layout, state.global.report_id);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 9: /* Report Count */
++				if (size == 0 || value > UINT32_MAX)
++					return (TP_HID_LAYOUT_INVALID_REPORT_COUNT);
++				state.global.report_count = value;
++				break;
++			case 10: /* Push */
++				if (size != 0)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				if (state.global_stack_depth >=
++				    TP_HID_LAYOUT_MAX_GLOBAL_STACK_DEPTH)
++					return (TP_HID_LAYOUT_GLOBAL_STACK_OVERFLOW);
++				state.global_stack[state.global_stack_depth++] =
++				    state.global;
++				break;
++			case 11: /* Pop */
++				if (size != 0)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				if (state.global_stack_depth == 0)
++					return (TP_HID_LAYOUT_GLOBAL_STACK_UNDERFLOW);
++				state.global =
++				    state.global_stack[--state.global_stack_depth];
++				break;
++			default:
++				return (TP_HID_LAYOUT_UNSUPPORTED_ITEM);
++			}
++			break;
++
++		case 2: /* Local */
++			switch (tag) {
++			case 0: /* Usage */
++				error = local_add_usage(&state.local, value, size,
++				    state.global.usage_page);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 1: /* Usage Minimum */
++				error = local_add_usage_minimum(&state.local, value,
++				    size, state.global.usage_page);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 2: /* Usage Maximum */
++				error = local_add_usage_maximum(&state.local, value,
++				    size, state.global.usage_page);
++				if (error != TP_HID_LAYOUT_OK)
++					return (error);
++				break;
++			case 3: /* Designator Index */
++			case 4: /* Designator Minimum */
++			case 5: /* Designator Maximum */
++			case 7: /* String Index */
++			case 8: /* String Minimum */
++			case 9: /* String Maximum */
++				if (size > 4)
++					return (TP_HID_LAYOUT_INVALID_ITEM_SIZE);
++				break;
++			default:
++				return (TP_HID_LAYOUT_UNSUPPORTED_ITEM);
++			}
++			break;
++
++		default:
++			return (TP_HID_LAYOUT_UNSUPPORTED_ITEM);
++		}
++	}
++
++	if (state.local.minimum_pending != 0)
++		return (TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE);
++	if (state.collection_depth != 0)
++		return (TP_HID_LAYOUT_UNCLOSED_COLLECTION);
++	if (state.global_stack_depth != 0)
++		return (TP_HID_LAYOUT_UNCLOSED_GLOBAL_STACK);
++	if (layout->uses_report_ids != 0 && state.saw_unnumbered_report != 0)
++		return (TP_HID_LAYOUT_MIXED_REPORT_IDS);
++	if (layout->field_count == 0 || layout->report_count == 0)
++		return (TP_HID_LAYOUT_EMPTY_DESCRIPTOR);
++
++	return (TP_HID_LAYOUT_OK);
++}
++
++tp_hid_layout_error_t
++tp_hid_layout_parse(const uint8_t *descriptor, size_t descriptor_length,
++    tp_hid_layout_t *layout)
++{
++	tp_hid_layout_error_t error;
++
++	if (layout == NULL)
++		return (TP_HID_LAYOUT_EINVAL);
++	(void) memset(layout, 0, sizeof (*layout));
++	if (descriptor == NULL || descriptor_length == 0)
++		return (TP_HID_LAYOUT_EINVAL);
++	if (descriptor_length > TP_HID_LAYOUT_MAX_DESCRIPTOR_SIZE)
++		return (TP_HID_LAYOUT_DESCRIPTOR_TOO_LARGE);
++
++	error = parse_descriptor(descriptor, descriptor_length, layout);
++	if (error != TP_HID_LAYOUT_OK)
++		(void) memset(layout, 0, sizeof (*layout));
++	return (error);
++}
++
++const char *
++tp_hid_layout_error_string(tp_hid_layout_error_t error)
++{
++	switch (error) {
++	case TP_HID_LAYOUT_OK: return ("ok");
++	case TP_HID_LAYOUT_EINVAL: return ("invalid argument");
++	case TP_HID_LAYOUT_DESCRIPTOR_TOO_LARGE: return ("descriptor too large");
++	case TP_HID_LAYOUT_TOO_MANY_ITEMS: return ("too many descriptor items");
++	case TP_HID_LAYOUT_TRUNCATED_SHORT_ITEM: return ("truncated short item");
++	case TP_HID_LAYOUT_TRUNCATED_LONG_ITEM: return ("truncated long item");
++	case TP_HID_LAYOUT_UNSUPPORTED_ITEM: return ("unsupported or reserved item");
++	case TP_HID_LAYOUT_INVALID_ITEM_SIZE: return ("invalid item size");
++	case TP_HID_LAYOUT_INVALID_USAGE_PAGE: return ("invalid usage page");
++	case TP_HID_LAYOUT_INVALID_REPORT_ID: return ("invalid report ID");
++	case TP_HID_LAYOUT_TOO_MANY_REPORT_IDS: return ("too many report IDs");
++	case TP_HID_LAYOUT_MIXED_REPORT_IDS: return ("mixed numbered and unnumbered reports");
++	case TP_HID_LAYOUT_INVALID_REPORT_SIZE: return ("invalid report size");
++	case TP_HID_LAYOUT_INVALID_REPORT_COUNT: return ("invalid report count");
++	case TP_HID_LAYOUT_REPORT_TOO_LARGE: return ("report payload too large");
++	case TP_HID_LAYOUT_TOO_MANY_REPORTS: return ("too many reports");
++	case TP_HID_LAYOUT_TOO_MANY_FIELDS: return ("too many fields");
++	case TP_HID_LAYOUT_TOO_MANY_USAGES: return ("too many usages");
++	case TP_HID_LAYOUT_INVALID_USAGE_RANGE: return ("invalid usage range");
++	case TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE: return ("incomplete usage range");
++	case TP_HID_LAYOUT_COLLECTION_UNDERFLOW: return ("collection stack underflow");
++	case TP_HID_LAYOUT_COLLECTION_OVERFLOW: return ("collection depth exceeded");
++	case TP_HID_LAYOUT_UNCLOSED_COLLECTION: return ("unclosed collection");
++	case TP_HID_LAYOUT_GLOBAL_STACK_OVERFLOW: return ("global PUSH stack overflow");
++	case TP_HID_LAYOUT_GLOBAL_STACK_UNDERFLOW: return ("global POP stack underflow");
++	case TP_HID_LAYOUT_UNCLOSED_GLOBAL_STACK: return ("unclosed global PUSH stack");
++	case TP_HID_LAYOUT_INVALID_LOGICAL_RANGE: return ("invalid logical range");
++	case TP_HID_LAYOUT_EMPTY_DESCRIPTOR: return ("descriptor has no report fields");
++	default: return ("unknown HID layout error");
++	}
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hid_layout.h b/usr/src/uts/intel/tp_iichid/tp_hid_layout.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hid_layout.h
+@@ -0,0 +1,159 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++#ifndef TP_HID_LAYOUT_H
++#define TP_HID_LAYOUT_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#else
++#include <stddef.h>
++#include <stdint.h>
++#endif
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Hard bounds: all storage is caller-owned and statically sized. */
++#define TP_HID_LAYOUT_MAX_DESCRIPTOR_SIZE 4096U
++#define TP_HID_LAYOUT_MAX_ITEMS 1024U
++#define TP_HID_LAYOUT_MAX_FIELDS 128U
++#define TP_HID_LAYOUT_MAX_USAGES 256U
++#define TP_HID_LAYOUT_MAX_LOCAL_USAGES 64U
++#define TP_HID_LAYOUT_MAX_REPORT_IDS 32U
++#define TP_HID_LAYOUT_MAX_REPORTS (TP_HID_LAYOUT_MAX_REPORT_IDS * 3U)
++#define TP_HID_LAYOUT_MAX_COLLECTION_DEPTH 8U
++#define TP_HID_LAYOUT_MAX_GLOBAL_STACK_DEPTH 8U
++#define TP_HID_LAYOUT_MAX_REPORT_BYTES 1024U
++#define TP_HID_LAYOUT_MAX_REPORT_COUNT 256U
++#define TP_HID_LAYOUT_MAX_REPORT_SIZE 32U
++
++typedef enum tp_hid_report_type {
++	TP_HID_REPORT_INPUT = 1,
++	TP_HID_REPORT_OUTPUT = 2,
++	TP_HID_REPORT_FEATURE = 3
++} tp_hid_report_type_t;
++
++typedef enum tp_hid_layout_error {
++	TP_HID_LAYOUT_OK = 0,
++	TP_HID_LAYOUT_EINVAL,
++	TP_HID_LAYOUT_DESCRIPTOR_TOO_LARGE,
++	TP_HID_LAYOUT_TOO_MANY_ITEMS,
++	TP_HID_LAYOUT_TRUNCATED_SHORT_ITEM,
++	TP_HID_LAYOUT_TRUNCATED_LONG_ITEM,
++	TP_HID_LAYOUT_UNSUPPORTED_ITEM,
++	TP_HID_LAYOUT_INVALID_ITEM_SIZE,
++	TP_HID_LAYOUT_INVALID_USAGE_PAGE,
++	TP_HID_LAYOUT_INVALID_REPORT_ID,
++	TP_HID_LAYOUT_TOO_MANY_REPORT_IDS,
++	TP_HID_LAYOUT_MIXED_REPORT_IDS,
++	TP_HID_LAYOUT_INVALID_REPORT_SIZE,
++	TP_HID_LAYOUT_INVALID_REPORT_COUNT,
++	TP_HID_LAYOUT_REPORT_TOO_LARGE,
++	TP_HID_LAYOUT_TOO_MANY_REPORTS,
++	TP_HID_LAYOUT_TOO_MANY_FIELDS,
++	TP_HID_LAYOUT_TOO_MANY_USAGES,
++	TP_HID_LAYOUT_INVALID_USAGE_RANGE,
++	TP_HID_LAYOUT_INCOMPLETE_USAGE_RANGE,
++	TP_HID_LAYOUT_COLLECTION_UNDERFLOW,
++	TP_HID_LAYOUT_COLLECTION_OVERFLOW,
++	TP_HID_LAYOUT_UNCLOSED_COLLECTION,
++	TP_HID_LAYOUT_GLOBAL_STACK_OVERFLOW,
++	TP_HID_LAYOUT_GLOBAL_STACK_UNDERFLOW,
++	TP_HID_LAYOUT_UNCLOSED_GLOBAL_STACK,
++	TP_HID_LAYOUT_INVALID_LOGICAL_RANGE,
++	TP_HID_LAYOUT_EMPTY_DESCRIPTOR
++} tp_hid_layout_error_t;
++
++typedef struct tp_hid_usage {
++	uint16_t usage_page;
++	uint16_t usage_min;
++	uint16_t usage_max;
++	uint8_t is_range;
++} tp_hid_usage_t;
++
++typedef struct tp_hid_collection_ref {
++	uint16_t usage_page;
++	uint16_t usage_min;
++	uint16_t usage_max;
++	uint8_t collection_type;
++	uint8_t is_usage_range;
++} tp_hid_collection_ref_t;
++
++typedef struct tp_hid_field {
++	tp_hid_report_type_t report_type;
++	uint8_t report_id;
++	uint16_t usage_page;
++	uint32_t bit_offset;
++	uint32_t bit_width;
++	uint32_t report_count;
++	int64_t logical_minimum;
++	int64_t logical_maximum;
++	uint32_t main_item_flags;
++	uint16_t usage_first;
++	uint16_t usage_count;
++	uint8_t logical_minimum_present;
++	uint8_t logical_maximum_present;
++	uint8_t is_signed;
++	uint8_t is_constant;
++	uint8_t is_variable;
++	uint8_t is_relative;
++	uint8_t collection_depth;
++	uint8_t reserved;
++	tp_hid_collection_ref_t collection_path[
++	    TP_HID_LAYOUT_MAX_COLLECTION_DEPTH];
++} tp_hid_field_t;
++
++typedef struct tp_hid_report {
++	tp_hid_report_type_t report_type;
++	uint8_t report_id;
++	uint8_t reserved[3];
++	uint32_t bit_length;
++} tp_hid_report_t;
++
++typedef struct tp_hid_layout {
++	uint16_t field_count;
++	uint16_t usage_count;
++	uint16_t report_count;
++	uint16_t report_id_count;
++	uint16_t item_count;
++	uint8_t uses_report_ids;
++	uint8_t reserved;
++	uint8_t report_ids[TP_HID_LAYOUT_MAX_REPORT_IDS];
++	tp_hid_field_t fields[TP_HID_LAYOUT_MAX_FIELDS];
++	tp_hid_usage_t usages[TP_HID_LAYOUT_MAX_USAGES];
++	tp_hid_report_t reports[TP_HID_LAYOUT_MAX_REPORTS];
++} tp_hid_layout_t;
++
++/*
++ * Parse a HID Report Descriptor into a bounded layout.
++ *
++ * bit_offset is measured from the first bit of the report payload. The
++ * optional Report ID prefix byte is not included; report_id is a separate
++ * layout key. Multiple Main Items with the same report type and ID share one
++ * accumulating payload bit offset.
++ *
++ * The parser owns no heap memory. On any failure, *layout is fully zeroed.
++ * Long Items are skipped only after their complete length has been checked.
++ * Report Size is limited to 32 bits to match tp_hid_field_extract().
++ */
++tp_hid_layout_error_t tp_hid_layout_parse(const uint8_t *descriptor,
++    size_t descriptor_length, tp_hid_layout_t *layout);
++
++const char *tp_hid_layout_error_string(tp_hid_layout_error_t error);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* TP_HID_LAYOUT_H */
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hid_field.c b/usr/src/uts/intel/tp_iichid/tp_hid_field.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hid_field.c
+@@ -0,0 +1,137 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * You can obtain a copy of the License at usr/src/OPENSOLARIS.LICENSE
++ * or http://www.opensolaris.org/os/licensing.
++ * See the License for the specific language governing permissions
++ * and limitations under the License.
++ *
++ * When distributing Covered Code, include this CDDL HEADER in each
++ * file and include the License file at usr/src/OPENSOLARIS.LICENSE.
++ *
++ * CDDL HEADER END
++ */
++
++#include "tp_hid_field.h"
++
++#ifdef _KERNEL
++#include <sys/stdint.h>
++#else
++#include <limits.h>
++#endif
++
++int
++tp_hid_field_extract(const uint8_t *report, size_t report_len,
++    size_t bit_offset, uint8_t bit_width, int is_signed, int64_t *value)
++{
++	uint64_t raw = 0;
++	size_t total_bits;
++	uint8_t bit;
++	int64_t decoded;
++
++	if (report == NULL || value == NULL || bit_width == 0 ||
++	    bit_width > 32 || (is_signed != 0 && is_signed != 1))
++		return (TP_HID_FIELD_INVALID_ARGUMENT);
++
++	if (report_len > ((size_t)-1) / 8U ||
++	    bit_offset > ((size_t)-1) - bit_width)
++		return (TP_HID_FIELD_OFFSET_OVERFLOW);
++
++	/* HID reports are defined in 8-bit octets. */
++	total_bits = report_len * 8U;
++	if (bit_offset > total_bits ||
++	    (size_t)bit_width > total_bits - bit_offset)
++		return (TP_HID_FIELD_TRUNCATED_REPORT);
++
++	for (bit = 0; bit < bit_width; bit++) {
++		size_t source_bit = bit_offset + bit;
++		uint64_t set = (report[source_bit / 8U] >>
++		    (source_bit % 8U)) & 1U;
++
++		raw |= set << bit;
++	}
++
++	decoded = (int64_t)raw;
++	if (is_signed &&
++	    (raw & (1ULL << (bit_width - 1))) != 0)
++		decoded -= (int64_t)(1ULL << bit_width);
++
++	*value = decoded;
++	return (TP_HID_FIELD_OK);
++}
++
++
++static int
++field_usage_bounds_valid(const tp_hid_layout_t *layout,
++    const tp_hid_field_t *field)
++{
++    if (layout == NULL || field == NULL || field->usage_count == 0 ||
++        field->usage_first > layout->usage_count ||
++        field->usage_count > layout->usage_count - field->usage_first)
++        return (0);
++    return (1);
++}
++
++int
++ tp_hid_field_variable_usage(const tp_hid_layout_t *layout,
++    const tp_hid_field_t *field, uint32_t element_index,
++    uint16_t *usage_page, uint16_t *usage)
++{
++    uint32_t remaining = element_index;
++    uint16_t i, last_page = 0, last_usage = 0;
++
++    if (!field_usage_bounds_valid(layout, field) || usage_page == NULL ||
++        usage == NULL || field->is_variable == 0 ||
++        element_index >= field->report_count)
++        return (TP_HID_FIELD_INVALID_ARGUMENT);
++
++    for (i = 0; i < field->usage_count; i++) {
++        const tp_hid_usage_t *entry =
++            &layout->usages[field->usage_first + i];
++        uint32_t span = (uint32_t)entry->usage_max -
++            (uint32_t)entry->usage_min + 1U;
++
++        last_page = entry->usage_page;
++        last_usage = entry->usage_max;
++        if (remaining < span) {
++            *usage_page = entry->usage_page;
++            *usage = (uint16_t)(entry->usage_min + remaining);
++            return (TP_HID_FIELD_OK);
++        }
++        remaining -= span;
++    }
++
++    /* HID repeats the final declared Usage for remaining Variable elements. */
++    *usage_page = last_page;
++    *usage = last_usage;
++    return (TP_HID_FIELD_OK);
++}
++
++int
++ tp_hid_field_array_usage(const tp_hid_layout_t *layout,
++    const tp_hid_field_t *field, int64_t value,
++    uint16_t *usage_page, uint16_t *usage)
++{
++    uint16_t i;
++
++    if (!field_usage_bounds_valid(layout, field) || usage_page == NULL ||
++        usage == NULL || field->is_variable != 0)
++        return (TP_HID_FIELD_INVALID_ARGUMENT);
++    if (value < 0 || value > UINT16_MAX)
++        return (TP_HID_FIELD_USAGE_NOT_FOUND);
++
++    for (i = 0; i < field->usage_count; i++) {
++        const tp_hid_usage_t *entry =
++            &layout->usages[field->usage_first + i];
++        if (value >= entry->usage_min && value <= entry->usage_max) {
++            *usage_page = entry->usage_page;
++            *usage = (uint16_t)value;
++            return (TP_HID_FIELD_OK);
++        }
++    }
++    return (TP_HID_FIELD_USAGE_NOT_FOUND);
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hid_field.h b/usr/src/uts/intel/tp_iichid/tp_hid_field.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hid_field.h
+@@ -0,0 +1,77 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * You can obtain a copy of the License at usr/src/OPENSOLARIS.LICENSE
++ * or http://www.opensolaris.org/os/licensing.
++ * See the License for the specific language governing permissions
++ * and limitations under the License.
++ *
++ * When distributing Covered Code, include this CDDL HEADER in each
++ * file and include the License file at usr/src/OPENSOLARIS.LICENSE.
++ *
++ * CDDL HEADER END
++ */
++
++#ifndef TP_HID_FIELD_H
++#define TP_HID_FIELD_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#else
++#include <stddef.h>
++#include <stdint.h>
++#endif
++
++#include "tp_hid_layout.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++enum tp_hid_field_result {
++	TP_HID_FIELD_OK = 0,
++	TP_HID_FIELD_INVALID_ARGUMENT = 1,
++	TP_HID_FIELD_TRUNCATED_REPORT = 2,
++	TP_HID_FIELD_OFFSET_OVERFLOW = 3,
++	TP_HID_FIELD_USAGE_NOT_FOUND = 4
++};
++
++/*
++ * Extract one HID report field from a byte buffer.
++ *
++ * bit_offset is zero-based from the first bit of the supplied report payload.
++ * HID fields are packed least-significant-bit first within each byte. A
++ * report-ID prefix, when present, must either be included in bit_offset or
++ * removed by the caller before invoking this routine.
++ *
++ * bit_width must be in [1, 32]. If is_signed is non-zero, the field is
++ * sign-extended from bit_width. The result is returned as int64_t so all
++ * unsigned 32-bit values remain representable.
++ *
++ * On failure, *value is left unchanged. This routine does not interpret HID
++ * usages, collections, contact IDs, or button mappings; the descriptor layer
++ * supplies the field layout.
++ */
++int tp_hid_field_extract(const uint8_t *report, size_t report_len,
++    size_t bit_offset, uint8_t bit_width, int is_signed, int64_t *value);
++
++/* Resolve one Variable field element to its descriptor Usage. */
++int tp_hid_field_variable_usage(const tp_hid_layout_t *layout,
++    const tp_hid_field_t *field, uint32_t element_index,
++    uint16_t *usage_page, uint16_t *usage);
++
++/* Resolve an Array field's raw value to the matching descriptor Usage. */
++int tp_hid_field_array_usage(const tp_hid_layout_t *layout,
++    const tp_hid_field_t *field, int64_t value,
++    uint16_t *usage_page, uint16_t *usage);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* TP_HID_FIELD_H */
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.c b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+@@ -0,0 +1,347 @@
++#include "tp_hmt_core.h"
++#include "tp_hid_field.h"
++
++#ifdef _KERNEL
++#include <sys/systm.h>
++#else
++#include <string.h>
++#endif
++
++static int
++field_has_usage(const tp_hid_layout_t *layout, const tp_hid_field_t *field,
++    uint16_t page, uint16_t usage)
++{
++    uint16_t i;
++
++    for (i = 0; i < field->usage_count; i++) {
++        const tp_hid_usage_t *entry =
++            &layout->usages[field->usage_first + i];
++        if (entry->usage_page == page && usage >= entry->usage_min &&
++            usage <= entry->usage_max)
++            return (1);
++    }
++    return (0);
++}
++
++static int
++is_finger_field(const tp_hid_field_t *field)
++{
++    uint8_t i;
++
++    if (field->collection_depth < 2)
++        return (0);
++    for (i = 0; i < field->collection_depth; i++) {
++        const tp_hid_collection_ref_t *c = &field->collection_path[i];
++        if (c->usage_page == TP_HMT_USAGE_PAGE_DIGITIZERS &&
++            c->usage_min <= TP_HMT_USAGE_FINGER &&
++            c->usage_max >= TP_HMT_USAGE_FINGER &&
++            c->collection_type == 2)
++            return (1);
++    }
++    return (0);
++}
++
++static const tp_hid_field_t *
++find_field(const tp_hid_layout_t *layout, uint8_t report_id,
++    uint16_t page, uint16_t usage, int require_finger, uint32_t offset)
++{
++    uint16_t i;
++
++    for (i = 0; i < layout->field_count; i++) {
++        const tp_hid_field_t *f = &layout->fields[i];
++        if (f->report_type != TP_HID_REPORT_INPUT ||
++            f->report_id != report_id || f->bit_offset != offset ||
++            !field_has_usage(layout, f, page, usage))
++            continue;
++        if (require_finger && !is_finger_field(f))
++            continue;
++        if (!require_finger && is_finger_field(f))
++            continue;
++        return (f);
++    }
++    return (NULL);
++}
++
++static int
++field_usage_order(const tp_hid_layout_t *layout, const tp_hid_field_t *f,
++    uint16_t page, uint16_t usage, uint16_t *index)
++{
++    uint16_t i;
++
++    for (i = 0; i < f->usage_count; i++) {
++        const tp_hid_usage_t *u = &layout->usages[f->usage_first + i];
++        if (u->usage_page == page && u->usage_min == usage &&
++            u->usage_max == usage) {
++            *index = i;
++            return (1);
++        }
++    }
++    return (0);
++}
++
++static int
++extract_bits(const uint8_t *payload, size_t payload_length,
++    uint32_t bit_offset, uint8_t bit_width, uint32_t *value)
++{
++    int64_t decoded;
++
++    if (value == NULL || tp_hid_field_extract(payload, payload_length,
++        bit_offset, bit_width, 0, &decoded) != TP_HID_FIELD_OK ||
++        decoded < 0 || (uint64_t)decoded > UINT32_MAX)
++        return (0);
++    *value = (uint32_t)decoded;
++    return (1);
++}
++
++tp_hmt_status_t
++tp_hmt_configure_layout(const tp_hid_layout_t *layout,
++    tp_hmt_device_t *device)
++{
++    const tp_hid_field_t *contact_count, *buttons, *scan_time;
++    uint32_t slot_bases[TP_HMT_MAX_CONTACTS];
++    uint16_t i, usage_index;
++    size_t nslots = 0;
++
++    if (layout == NULL || device == NULL)
++        return (TP_HMT_EINVAL);
++    memset(device, 0, sizeof (*device));
++
++    /* Identify each Finger collection from its required absolute X field. */
++    for (i = 0; i < layout->field_count; i++) {
++        const tp_hid_field_t *f = &layout->fields[i];
++        uint32_t base;
++        size_t j;
++
++        if (f->report_type != TP_HID_REPORT_INPUT || f->report_id == 0 ||
++            !field_has_usage(layout, f, TP_HMT_USAGE_PAGE_GENERIC,
++            TP_HMT_USAGE_X) || !is_finger_field(f) ||
++            f->bit_width == 0 || f->bit_width > 32 ||
++            f->report_count != 1 || f->bit_offset < 8U)
++            continue;
++        base = f->bit_offset - 8U;
++        for (j = 0; j < nslots; j++) {
++            if (slot_bases[j] == base)
++                break;
++        }
++        if (j != nslots)
++            continue;
++        if (nslots == TP_HMT_MAX_CONTACTS)
++            return (TP_HMT_EOVERFLOW);
++        slot_bases[nslots++] = base;
++        if (device->report_id == 0)
++            device->report_id = f->report_id;
++        else if (device->report_id != f->report_id)
++            return (TP_HMT_EBAD_LAYOUT);
++    }
++    if (nslots == 0 || device->report_id == 0)
++        return (TP_HMT_EBAD_LAYOUT);
++
++    /* The target descriptor has 5 parallel slots; keep descriptor order. */
++    for (i = 0; i < nslots; i++) {
++        uint32_t base = slot_bases[i];
++        const tp_hid_field_t *confidence_tip = find_field(layout,
++            device->report_id, TP_HMT_USAGE_PAGE_DIGITIZERS,
++            TP_HMT_USAGE_CONFIDENCE, 1, base);
++        const tp_hid_field_t *contact_id = find_field(layout,
++            device->report_id, TP_HMT_USAGE_PAGE_DIGITIZERS,
++            TP_HMT_USAGE_CONTACT_ID, 1, base + 4U);
++        const tp_hid_field_t *x = find_field(layout, device->report_id,
++            TP_HMT_USAGE_PAGE_GENERIC, TP_HMT_USAGE_X, 1, base + 8U);
++        const tp_hid_field_t *y = find_field(layout, device->report_id,
++            TP_HMT_USAGE_PAGE_GENERIC, TP_HMT_USAGE_Y, 1, base + 24U);
++        tp_hmt_contact_location_t *loc = &device->contacts[i];
++
++        if (confidence_tip == NULL || contact_id == NULL || x == NULL ||
++            y == NULL || confidence_tip->bit_width != 1 ||
++            confidence_tip->report_count != 2 ||
++            contact_id->bit_width == 0 || contact_id->bit_width > 8 ||
++            x->bit_width == 0 || x->bit_width > 32 ||
++            y->bit_width == 0 || y->bit_width > 32 ||
++            !field_usage_order(layout, confidence_tip,
++            TP_HMT_USAGE_PAGE_DIGITIZERS, TP_HMT_USAGE_CONFIDENCE,
++            &usage_index) || usage_index != 0)
++            return (TP_HMT_EBAD_LAYOUT);
++        if (!field_usage_order(layout, confidence_tip,
++            TP_HMT_USAGE_PAGE_DIGITIZERS, TP_HMT_USAGE_TIP_SWITCH,
++            &usage_index) || usage_index != 1)
++            return (TP_HMT_EBAD_LAYOUT);
++
++        loc->confidence_bit = base;
++        loc->tip_switch_bit = base + 1U;
++        loc->contact_id_bit = contact_id->bit_offset;
++        loc->x_bit = x->bit_offset;
++        loc->y_bit = y->bit_offset;
++        loc->contact_id_width = (uint8_t)contact_id->bit_width;
++        loc->x_width = (uint8_t)x->bit_width;
++        loc->y_width = (uint8_t)y->bit_width;
++    }
++
++    device->contact_slots = (uint8_t)nslots;
++    contact_count = NULL;
++    buttons = NULL;
++    scan_time = NULL;
++    for (i = 0; i < layout->field_count; i++) {
++        const tp_hid_field_t *f = &layout->fields[i];
++        if (f->report_type != TP_HID_REPORT_INPUT ||
++            f->report_id != device->report_id || is_finger_field(f))
++            continue;
++        if (field_has_usage(layout, f, TP_HMT_USAGE_PAGE_DIGITIZERS,
++            TP_HMT_USAGE_CONTACT_COUNT))
++            contact_count = f;
++        if (field_has_usage(layout, f, TP_HMT_USAGE_PAGE_BUTTON, 1))
++            buttons = f;
++        if (field_has_usage(layout, f, TP_HMT_USAGE_PAGE_DIGITIZERS,
++            TP_HMT_USAGE_SCAN_TIME))
++            scan_time = f;
++    }
++    if (contact_count == NULL || contact_count->bit_width == 0 ||
++        contact_count->bit_width > 8 || contact_count->report_count != 1 ||
++        buttons == NULL || buttons->bit_width != 1 ||
++        buttons->report_count < 2 || buttons->report_count > 8)
++        return (TP_HMT_EBAD_LAYOUT);
++
++    device->contact_count_bit = contact_count->bit_offset;
++    device->contact_count_width = (uint8_t)contact_count->bit_width;
++    device->buttons_bit = buttons->bit_offset;
++    device->buttons_width = (uint8_t)buttons->bit_width;
++    device->buttons_count = (uint8_t)buttons->report_count;
++    device->payload_bytes = 0;
++    for (i = 0; i < layout->report_count; i++) {
++        const tp_hid_report_t *r = &layout->reports[i];
++        if (r->report_type == TP_HID_REPORT_INPUT &&
++            r->report_id == device->report_id) {
++            if ((r->bit_length % 8U) != 0)
++                return (TP_HMT_EBAD_LAYOUT);
++            device->payload_bytes = r->bit_length / 8U;
++            break;
++        }
++    }
++    if (device->payload_bytes == 0)
++        return (TP_HMT_EBAD_LAYOUT);
++    if (scan_time != NULL && scan_time->bit_width == 16 &&
++        scan_time->report_count == 1) {
++        device->has_scan_time = 1;
++        device->scan_time_bit = (uint16_t)scan_time->bit_offset;
++    }
++    return (TP_HMT_OK);
++}
++
++
++tp_hmt_status_t
++tp_hmt_configure(const uint8_t *descriptor, size_t descriptor_length,
++    tp_hmt_device_t *device)
++{
++    tp_hid_layout_t layout;
++
++    if (descriptor == NULL || device == NULL)
++        return (TP_HMT_EINVAL);
++    if (tp_hid_layout_parse(descriptor, descriptor_length, &layout) !=
++        TP_HID_LAYOUT_OK) {
++        memset(device, 0, sizeof (*device));
++        return (TP_HMT_EBAD_LAYOUT);
++    }
++    return (tp_hmt_configure_layout(&layout, device));
++}
++
++
++tp_hmt_status_t
++tp_hmt_decode(const tp_hmt_device_t *device, const uint8_t *report,
++    size_t report_length, tp_hmt_frame_t *frame)
++{
++    tp_hmt_frame_t result;
++    const uint8_t *payload;
++    size_t payload_length;
++    uint32_t value;
++    uint8_t i;
++
++    if (frame == NULL)
++        return (TP_HMT_EINVAL);
++    memset(frame, 0, sizeof (*frame));
++    if (device == NULL || report == NULL || device->contact_slots == 0 ||
++        device->contact_slots > TP_HMT_MAX_CONTACTS)
++        return (TP_HMT_EINVAL);
++    if (report_length < 2U || report[0] != device->report_id ||
++        report_length != (size_t)device->payload_bytes + 1U)
++        return (TP_HMT_EBAD_REPORT);
++
++    memset(&result, 0, sizeof (result));
++    result.report_id = device->report_id;
++    payload = report + 1;
++    payload_length = report_length - 1U;
++    if (!extract_bits(payload, payload_length, device->contact_count_bit,
++        device->contact_count_width, &value) ||
++        value > device->contact_slots)
++        return (TP_HMT_EBAD_REPORT);
++    result.contact_count = (uint8_t)value;
++
++    for (i = 0; i < device->buttons_count && i < 8U; i++) {
++        if (!extract_bits(payload, payload_length,
++            device->buttons_bit + (uint32_t)i * device->buttons_width,
++            device->buttons_width, &value))
++            return (TP_HMT_EBAD_REPORT);
++        if (value != 0 && i == 0)
++            result.buttons |= TP_HMT_BUTTON_LEFT;
++        else if (value != 0 && i == 1)
++            result.buttons |= TP_HMT_BUTTON_RIGHT;
++    }
++
++    for (i = 0; i < device->contact_slots; i++) {
++        const tp_hmt_contact_location_t *loc = &device->contacts[i];
++        tp_hmt_contact_t *contact = &result.contacts[i];
++        uint32_t confidence, tip, id, x, y;
++
++        if (!extract_bits(payload, payload_length, loc->confidence_bit,
++            1, &confidence) || !extract_bits(payload, payload_length,
++            loc->tip_switch_bit, 1, &tip) || !extract_bits(payload,
++            payload_length, loc->contact_id_bit, loc->contact_id_width,
++            &id) || !extract_bits(payload, payload_length, loc->x_bit,
++            loc->x_width, &x) || !extract_bits(payload, payload_length,
++            loc->y_bit, loc->y_width, &y))
++            return (TP_HMT_EBAD_REPORT);
++
++        contact->active = (uint8_t)(confidence != 0 && tip != 0);
++        contact->contact_id = (uint8_t)id;
++        contact->x = (int32_t)x;
++        contact->y = (int32_t)y;
++        if (contact->active)
++            result.active_count++;
++    }
++    if (result.active_count > result.contact_count)
++        return (TP_HMT_EBAD_REPORT);
++
++    if (device->has_scan_time) {
++        if (!extract_bits(payload, payload_length, device->scan_time_bit,
++            16, &value))
++            return (TP_HMT_EBAD_REPORT);
++        result.scan_time = (uint16_t)value;
++    }
++    *frame = result;
++    return (TP_HMT_OK);
++}
++
++const tp_hmt_contact_t *
++tp_hmt_primary_contact(const tp_hmt_frame_t *frame)
++{
++    uint8_t i;
++
++    if (frame == NULL)
++        return (NULL);
++    for (i = 0; i < TP_HMT_MAX_CONTACTS; i++) {
++        if (frame->contacts[i].active)
++            return (&frame->contacts[i]);
++    }
++    return (NULL);
++}
++
++const char *
++tp_hmt_status_string(tp_hmt_status_t status)
++{
++    switch (status) {
++    case TP_HMT_OK: return ("ok");
++    case TP_HMT_EINVAL: return ("invalid argument");
++    case TP_HMT_EBAD_LAYOUT: return ("unsupported HID layout");
++    case TP_HMT_EBAD_REPORT: return ("invalid HID input report");
++    case TP_HMT_EOVERFLOW: return ("contact slot overflow");
++    default: return ("unknown");
++    }
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.h b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+@@ -0,0 +1,118 @@
++/*
++ * CHUWI MiniBook X N150 — HID multitouch report decoder.
++ *
++ * This bounded report decoder consumes the project's parsed HID Report
++ * Descriptor layout and runs in both host regression builds and the native
++ * tp_iichid kernel module. It handles the device's Precision Touchpad-style
++ * Finger collections, Contact Count, Contact ID, Confidence/Tip Switch,
++ * absolute X/Y and report-level button fields.
++ *
++ * This is a project-owned implementation, not a source port of FreeBSD
++ * hmt(4) or a BSD-derived HID Core. Keep that distinction explicit in reports.
++ */
++#ifndef TP_HMT_CORE_H
++#define TP_HMT_CORE_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#else
++#include <stddef.h>
++#include <stdint.h>
++#endif
++
++#include "tp_hid_layout.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define TP_HMT_MAX_CONTACTS 5U
++#define TP_HMT_BUTTON_LEFT  UINT8_C(0x01)
++#define TP_HMT_BUTTON_RIGHT UINT8_C(0x02)
++
++#define TP_HMT_USAGE_PAGE_DIGITIZERS 0x0dU
++#define TP_HMT_USAGE_PAGE_GENERIC    0x01U
++#define TP_HMT_USAGE_PAGE_BUTTON     0x09U
++#define TP_HMT_USAGE_FINGER          0x22U
++#define TP_HMT_USAGE_CONFIDENCE      0x47U
++#define TP_HMT_USAGE_TIP_SWITCH      0x42U
++#define TP_HMT_USAGE_CONTACT_ID      0x51U
++#define TP_HMT_USAGE_X               0x30U
++#define TP_HMT_USAGE_Y               0x31U
++#define TP_HMT_USAGE_CONTACT_COUNT   0x54U
++#define TP_HMT_USAGE_SCAN_TIME       0x56U
++
++typedef enum tp_hmt_status {
++    TP_HMT_OK = 0,
++    TP_HMT_EINVAL,
++    TP_HMT_EBAD_LAYOUT,
++    TP_HMT_EBAD_REPORT,
++    TP_HMT_EOVERFLOW
++} tp_hmt_status_t;
++
++typedef struct tp_hmt_contact_location {
++    uint32_t confidence_bit;
++    uint32_t tip_switch_bit;
++    uint32_t contact_id_bit;
++    uint32_t x_bit;
++    uint32_t y_bit;
++    uint8_t contact_id_width;
++    uint8_t x_width;
++    uint8_t y_width;
++    uint8_t reserved;
++} tp_hmt_contact_location_t;
++
++typedef struct tp_hmt_device {
++    uint8_t report_id;
++    uint8_t contact_slots;
++    uint8_t has_scan_time;
++    uint8_t reserved;
++    uint32_t payload_bytes;
++    uint32_t contact_count_bit;
++    uint8_t contact_count_width;
++    uint32_t buttons_bit;
++    uint8_t buttons_width;
++    uint8_t buttons_count;
++    uint16_t scan_time_bit;
++    tp_hmt_contact_location_t contacts[TP_HMT_MAX_CONTACTS];
++} tp_hmt_device_t;
++
++typedef struct tp_hmt_contact {
++    uint8_t active;
++    uint8_t contact_id;
++    uint16_t reserved;
++    int32_t x;
++    int32_t y;
++} tp_hmt_contact_t;
++
++typedef struct tp_hmt_frame {
++    uint8_t report_id;
++    uint8_t contact_count;
++    uint8_t active_count;
++    uint8_t buttons;
++    uint16_t scan_time;
++    uint16_t reserved;
++    tp_hmt_contact_t contacts[TP_HMT_MAX_CONTACTS];
++} tp_hmt_frame_t;
++
++/* Build locations from an already parsed HID descriptor layout. */
++tp_hmt_status_t tp_hmt_configure_layout(const tp_hid_layout_t *layout,
++    tp_hmt_device_t *device);
++
++/* Build locations from the Report Descriptor; no hardware access occurs. */
++tp_hmt_status_t tp_hmt_configure(const uint8_t *descriptor,
++    size_t descriptor_length, tp_hmt_device_t *device);
++
++/* Decode one complete input report including its leading Report ID byte. */
++tp_hmt_status_t tp_hmt_decode(const tp_hmt_device_t *device,
++    const uint8_t *report, size_t report_length, tp_hmt_frame_t *frame);
++
++/* Select the first active contact for the legacy pointer stream. */
++const tp_hmt_contact_t *tp_hmt_primary_contact(const tp_hmt_frame_t *frame);
++const char *tp_hmt_status_string(tp_hmt_status_t status);
++
++#ifdef __cplusplus
++}
++#endif
++#endif /* TP_HMT_CORE_H */
+diff --git a/usr/src/uts/intel/tp_iichid/tp_pointer_core.c b/usr/src/uts/intel/tp_iichid/tp_pointer_core.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_pointer_core.c
+@@ -0,0 +1,166 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++#include "tp_pointer_core.h"
++
++#ifdef _KERNEL
++#include <sys/errno.h>
++#include <sys/limits.h>
++#include <sys/systm.h>
++#else
++#include <errno.h>
++#include <limits.h>
++#endif
++
++static int
++add_event(tp_pointer_event_t *events, size_t *count,
++    tp_pointer_event_type_t type, int32_t value)
++{
++	if (*count >= TP_POINTER_MAX_EVENTS)
++		return (EOVERFLOW);
++	events[*count].type = type;
++	events[*count].value = value;
++	(*count)++;
++	return (0);
++}
++
++void
++tp_pointer_init(tp_pointer_state_t *state)
++{
++	if (state == NULL)
++		return;
++
++	state->last_x = 0;
++	state->last_y = 0;
++	state->last_contact_id = 0;
++	state->buttons = 0;
++	state->have_position = 0;
++}
++
++int
++tp_pointer_feed(tp_pointer_state_t *state, const tp_pointer_sample_t *sample,
++    tp_pointer_event_t *events, size_t event_capacity, size_t *event_count)
++{
++	tp_pointer_state_t next;
++	tp_pointer_event_t pending[TP_POINTER_MAX_EVENTS];
++	int64_t dx, dy;
++	size_t n = 0;
++	int error;
++
++	if (event_count == NULL)
++		return (EINVAL);
++	*event_count = 0;
++
++	if (state == NULL || sample == NULL ||
++	    (sample->buttons & ~TP_POINTER_BUTTON_MASK) != 0 ||
++	    (sample->contact_present != 0 && sample->contact_present != 1))
++		return (EINVAL);
++
++	/* Work on a private candidate so errors never half-update input state. */
++	next = *state;
++
++	if (sample->contact_present != 0) {
++		if (next.have_position != 0 &&
++		    next.last_contact_id == sample->contact_id) {
++			dx = (int64_t)sample->x - (int64_t)next.last_x;
++			dy = (int64_t)sample->y - (int64_t)next.last_y;
++			if (dx < INT32_MIN || dx > INT32_MAX ||
++			    dy < INT32_MIN || dy > INT32_MAX)
++				return (EOVERFLOW);
++
++			if (dx != 0) {
++				error = add_event(pending, &n,
++				    TP_POINTER_EVENT_REL_X, (int32_t)dx);
++				if (error != 0)
++					return (error);
++			}
++			if (dy != 0) {
++				error = add_event(pending, &n,
++				    TP_POINTER_EVENT_REL_Y, (int32_t)dy);
++				if (error != 0)
++					return (error);
++			}
++		}
++
++		/*
++		 * First point or identity change is baseline-only. In particular,
++		 * never interpret the distance between two different contacts as
++		 * pointer motion.
++		 */
++		next.last_x = sample->x;
++		next.last_y = sample->y;
++		next.last_contact_id = sample->contact_id;
++		next.have_position = 1;
++	} else {
++		/* A lifted/lost contact invalidates the baseline for the next one. */
++		next.have_position = 0;
++		next.last_contact_id = 0;
++	}
++
++	if ((next.buttons & TP_POINTER_BUTTON_LEFT) !=
++	    (sample->buttons & TP_POINTER_BUTTON_LEFT)) {
++		error = add_event(pending, &n, TP_POINTER_EVENT_BUTTON_LEFT,
++		    (sample->buttons & TP_POINTER_BUTTON_LEFT) != 0);
++		if (error != 0)
++			return (error);
++	}
++	if ((next.buttons & TP_POINTER_BUTTON_RIGHT) !=
++	    (sample->buttons & TP_POINTER_BUTTON_RIGHT)) {
++		error = add_event(pending, &n, TP_POINTER_EVENT_BUTTON_RIGHT,
++		    (sample->buttons & TP_POINTER_BUTTON_RIGHT) != 0);
++		if (error != 0)
++			return (error);
++	}
++	next.buttons = sample->buttons;
++
++	if (n > event_capacity || (n != 0 && events == NULL))
++		return (ENOSPC);
++
++	*state = next;
++	for (size_t i = 0; i < n; i++)
++		events[i] = pending[i];
++	*event_count = n;
++	return (0);
++}
++
++int
++tp_pointer_reset(tp_pointer_state_t *state, tp_pointer_event_t *events,
++    size_t event_capacity, size_t *event_count)
++{
++	tp_pointer_event_t pending[TP_POINTER_RESET_MAX_EVENTS];
++	size_t n = 0;
++
++	if (event_count == NULL)
++		return (EINVAL);
++	*event_count = 0;
++	if (state == NULL)
++		return (EINVAL);
++
++	if ((state->buttons & TP_POINTER_BUTTON_LEFT) != 0) {
++		pending[n].type = TP_POINTER_EVENT_BUTTON_LEFT;
++		pending[n].value = 0;
++		n++;
++	}
++	if ((state->buttons & TP_POINTER_BUTTON_RIGHT) != 0) {
++		pending[n].type = TP_POINTER_EVENT_BUTTON_RIGHT;
++		pending[n].value = 0;
++		n++;
++	}
++
++	if (n > event_capacity || (n != 0 && events == NULL))
++		return (ENOSPC);
++
++	tp_pointer_init(state);
++	for (size_t i = 0; i < n; i++)
++		events[i] = pending[i];
++	*event_count = n;
++	return (0);
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_pointer_core.h b/usr/src/uts/intel/tp_iichid/tp_pointer_core.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_pointer_core.h
+@@ -0,0 +1,102 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++/*
++ * Portable relative-pointer state machine for the CHUWI touchpad driver.
++ *
++ * The caller must decode and validate the device-specific HID report before
++ * passing a normalized single-contact sample here. Coordinates are contact
++ * surface coordinates, never display coordinates.
++ */
++#ifndef TP_POINTER_CORE_H
++#define TP_POINTER_CORE_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#else
++#include <stddef.h>
++#include <stdint.h>
++#endif
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define TP_POINTER_BUTTON_LEFT  UINT8_C(0x01)
++#define TP_POINTER_BUTTON_RIGHT UINT8_C(0x02)
++#define TP_POINTER_BUTTON_MASK \
++    (TP_POINTER_BUTTON_LEFT | TP_POINTER_BUTTON_RIGHT)
++
++#define TP_POINTER_MAX_EVENTS 4U
++#define TP_POINTER_RESET_MAX_EVENTS 2U
++
++typedef enum tp_pointer_event_type {
++	TP_POINTER_EVENT_REL_X = 1,
++	TP_POINTER_EVENT_REL_Y = 2,
++	TP_POINTER_EVENT_BUTTON_LEFT = 3,
++	TP_POINTER_EVENT_BUTTON_RIGHT = 4
++} tp_pointer_event_type_t;
++
++typedef struct tp_pointer_event {
++	tp_pointer_event_type_t type;
++	/* Relative delta for REL_X/REL_Y; 1=pressed, 0=released for buttons. */
++	int32_t value;
++} tp_pointer_event_t;
++
++typedef struct tp_pointer_sample {
++	/* A caller-selected primary finger/contact is currently in range. */
++	uint8_t contact_present;
++	/*
++	 * Identity of the selected contact. This is an opaque token, not
++	 * necessarily a hardware Contact ID. If the device has no Contact ID,
++	 * the HID layer supplies a synthetic generation token that changes
++	 * whenever it selects a different physical contact. Zero is valid.
++	 */
++	uint64_t contact_id;
++	/* Absolute coordinates on the touch surface, decoded from the HID report. */
++	int32_t x;
++	int32_t y;
++	/* Normalized physical button state; mapping comes from the real report. */
++	uint8_t buttons;
++} tp_pointer_sample_t;
++
++typedef struct tp_pointer_state {
++	int32_t last_x;
++	int32_t last_y;
++	uint64_t last_contact_id;
++	uint8_t buttons;
++	uint8_t have_position;
++} tp_pointer_state_t;
++
++void tp_pointer_init(tp_pointer_state_t *state);
++
++/*
++ * Convert one normalized report into zero or more relative/button events.
++ *
++ * On EINVAL, EOVERFLOW or ENOSPC, state is left unchanged and *event_count is
++ * zero. The first sample of each contact identity establishes a baseline; a
++ * direct identity change also resets the baseline without emitting motion.
++ * No absolute-coordinate event exists in this interface.
++ */
++int tp_pointer_feed(tp_pointer_state_t *state,
++    const tp_pointer_sample_t *sample, tp_pointer_event_t *events,
++    size_t event_capacity, size_t *event_count);
++
++/* Synthesize button releases and clear contact tracking during teardown. */
++int tp_pointer_reset(tp_pointer_state_t *state, tp_pointer_event_t *events,
++    size_t event_capacity, size_t *event_count);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* TP_POINTER_CORE_H */
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -0,0 +1,93 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++#include "tp_iichid_input.h"
++
++#ifdef _KERNEL
++#include <sys/errno.h>
++#include <sys/systm.h>
++#else
++#include <errno.h>
++#include <string.h>
++#endif
++
++/*
++ * This is the live-report boundary: the caller passes bytes returned by
++ * tp_ihid_read_input(); no fixture or synthetic device response is created
++ * here. The HMT decoder validates Report ID, exact payload size and fields.
++ */
++tp_iichid_input_status_t
++ tp_iichid_input_init(tp_iichid_input_core_t *core,
++    const tp_hmt_device_t *hmt)
++{
++    if (core == NULL || hmt == NULL || hmt->report_id == 0 ||
++        hmt->contact_slots == 0 || hmt->contact_slots > TP_HMT_MAX_CONTACTS ||
++        hmt->payload_bytes == 0)
++        return (TP_IICHID_INPUT_EINVAL);
++
++    (void) memset(core, 0, sizeof (*core));
++    core->ic_hmt = *hmt;
++    tp_pointer_init(&core->ic_pointer);
++    core->ic_ready = 1;
++    return (TP_IICHID_INPUT_OK);
++}
++
++tp_iichid_input_status_t
++ tp_iichid_input_report(tp_iichid_input_core_t *core, const uint8_t *report,
++    size_t report_length, tp_pointer_event_t *events, size_t event_capacity,
++    size_t *event_count)
++{
++    tp_hmt_frame_t frame;
++    tp_pointer_sample_t sample;
++    const tp_hmt_contact_t *primary;
++    tp_hmt_status_t hmt_status;
++    int pointer_status;
++
++    if (event_count == NULL)
++        return (TP_IICHID_INPUT_EINVAL);
++    *event_count = 0;
++    if (core == NULL || core->ic_ready == 0 || report == NULL ||
++        (event_capacity != 0 && events == NULL))
++        return (TP_IICHID_INPUT_EINVAL);
++
++    hmt_status = tp_hmt_decode(&core->ic_hmt, report, report_length, &frame);
++    if (hmt_status != TP_HMT_OK)
++        return (TP_IICHID_INPUT_EBAD_REPORT);
++
++    (void) memset(&sample, 0, sizeof (sample));
++    primary = tp_hmt_primary_contact(&frame);
++    if (primary != NULL) {
++        sample.contact_present = 1;
++        sample.contact_id = primary->contact_id;
++        sample.x = primary->x;
++        sample.y = primary->y;
++    }
++    sample.buttons = frame.buttons;
++
++    pointer_status = tp_pointer_feed(&core->ic_pointer, &sample, events,
++        event_capacity, event_count);
++    if (pointer_status != 0)
++        return (pointer_status == ENOSPC || pointer_status == EOVERFLOW ?
++            TP_IICHID_INPUT_EPOINTER : TP_IICHID_INPUT_EINVAL);
++    return (TP_IICHID_INPUT_OK);
++}
++
++tp_iichid_input_status_t
++ tp_iichid_input_reset(tp_iichid_input_core_t *core, tp_pointer_event_t *events,
++    size_t event_capacity, size_t *event_count)
++{
++    if (core == NULL || core->ic_ready == 0)
++        return (TP_IICHID_INPUT_EINVAL);
++    if (tp_pointer_reset(&core->ic_pointer, events, event_capacity,
++        event_count) != 0)
++        return (TP_IICHID_INPUT_EPOINTER);
++    return (TP_IICHID_INPUT_OK);
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+@@ -0,0 +1,50 @@
++/*
++ * CDDL HEADER START
++ *
++ * The contents of this file are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ * You may not use this file except in compliance with the License.
++ *
++ * A copy of the License is available at http://www.illumos.org/license/CDDL.
++ *
++ * CDDL HEADER END
++ */
++#ifndef TP_IICHID_INPUT_H
++#define TP_IICHID_INPUT_H
++
++#include "tp_hmt_core.h"
++#include "tp_pointer_core.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct tp_iichid_input_core {
++    tp_hmt_device_t ic_hmt;
++    tp_pointer_state_t ic_pointer;
++    uint8_t ic_ready;
++} tp_iichid_input_core_t;
++
++typedef enum tp_iichid_input_status {
++    TP_IICHID_INPUT_OK = 0,
++    TP_IICHID_INPUT_EINVAL,
++    TP_IICHID_INPUT_EBAD_REPORT,
++    TP_IICHID_INPUT_EPOINTER
++} tp_iichid_input_status_t;
++
++/* Initialize from the already parsed, descriptor-derived HMT layout. */
++tp_iichid_input_status_t tp_iichid_input_init(tp_iichid_input_core_t *,
++    const tp_hmt_device_t *);
++
++/* Decode one complete HID Input Report, including its Report ID byte. */
++tp_iichid_input_status_t tp_iichid_input_report(tp_iichid_input_core_t *,
++    const uint8_t *, size_t, tp_pointer_event_t *, size_t, size_t *);
++
++/* Reset contact baseline and synthesize releases for any held buttons. */
++tp_iichid_input_status_t tp_iichid_input_reset(tp_iichid_input_core_t *,
++    tp_pointer_event_t *, size_t, size_t *);
++
++#ifdef __cplusplus
++}
++#endif
++#endif /* TP_IICHID_INPUT_H */
+diff --git a/usr/src/uts/intel/tp_iichid/tp_vuid_map.c b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+@@ -0,0 +1,50 @@
++#include "tp_vuid_map.h"
++
++#ifdef _KERNEL
++#include <sys/systm.h>
++#else
++#include <string.h>
++#endif
++
++int
++tp_vuid_map_event(tp_vuid_event_kind_t kind, int32_t value, Firm_event *event)
++{
++    if (event == NULL)
++        return (-1);
++    (void)memset(event, 0, sizeof (*event));
++
++    switch (kind) {
++    case TP_VUID_REL_X:
++        event->id = (ushort_t)(vuid_id_addr(VKEY_FIRST) |
++            vuid_id_offset(LOC_X_DELTA));
++        event->pair_type = FE_PAIR_ABSOLUTE;
++        event->pair = (uchar_t)vuid_id_offset(LOC_X_ABSOLUTE);
++        event->value = value;
++        return (0);
++    case TP_VUID_REL_Y:
++        event->id = (ushort_t)(vuid_id_addr(VKEY_FIRST) |
++            vuid_id_offset(LOC_Y_DELTA));
++        event->pair_type = FE_PAIR_ABSOLUTE;
++        event->pair = (uchar_t)vuid_id_offset(LOC_Y_ABSOLUTE);
++        event->value = value;
++        return (0);
++    case TP_VUID_BUTTON_LEFT:
++        if (value != 0 && value != 1)
++            return (-1);
++        event->id = (ushort_t)(vuid_id_addr(VKEY_FIRST) |
++            vuid_id_offset(BUT(1)));
++        event->pair_type = FE_PAIR_NONE;
++        event->value = value ? VKEY_DOWN : VKEY_UP;
++        return (0);
++    case TP_VUID_BUTTON_RIGHT:
++        if (value != 0 && value != 1)
++            return (-1);
++        event->id = (ushort_t)(vuid_id_addr(VKEY_FIRST) |
++            vuid_id_offset(BUT(3)));
++        event->pair_type = FE_PAIR_NONE;
++        event->value = value ? VKEY_DOWN : VKEY_UP;
++        return (0);
++    default:
++        return (-1);
++    }
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_vuid_map.h b/usr/src/uts/intel/tp_iichid/tp_vuid_map.h
+new file mode 100644
+--- /dev/null
++++ b/usr/src/uts/intel/tp_iichid/tp_vuid_map.h
+@@ -0,0 +1,37 @@
++/*
++ * CHUWI MiniBook X N150 — illumos VUID/Firm_event event translation.
++ *
++ * This maps normalized pointer events onto the existing illumos workstation
++ * VUID namespace. It intentionally does not invent a multitouch ABI: the
++ * standard Firm_event stream represents pointer motion and buttons, not
++ * five independent MT slots.
++ */
++#ifndef TP_VUID_MAP_H
++#define TP_VUID_MAP_H
++
++#include <sys/vuid_event.h>
++#ifdef _KERNEL
++#include <sys/stdint.h>
++#else
++#include <stdint.h>
++#endif
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef enum tp_vuid_event_kind {
++    TP_VUID_REL_X = 1,
++    TP_VUID_REL_Y,
++    TP_VUID_BUTTON_LEFT,
++    TP_VUID_BUTTON_RIGHT
++} tp_vuid_event_kind_t;
++
++/* Fill a Firm_event. Timestamp is left zero for the STREAMS publisher to set. */
++int tp_vuid_map_event(tp_vuid_event_kind_t kind, int32_t value,
++    Firm_event *event);
++
++#ifdef __cplusplus
++}
++#endif
++#endif /* TP_VUID_MAP_H */

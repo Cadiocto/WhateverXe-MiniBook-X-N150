@@ -1,0 +1,6 @@
+7bef8cdef021651ef826c8de27a46b2ad2ccd1eabd80e17ded6636318c7d0c57  0001-i2cnex-firmware-children.patch
+df1606332035b60699e5c5dd5780a08dd79828aa1f30229e83d60781513b8ec5  0005-phase-e-provider-safety-and-timing.patch
+7e0664bfb9f5cd2852a1b648ff88a813ac3013efeb1392e8ade157a5d09d06ec  0008-phase-f-acpica-boundary-and-contract-fixes.patch
+231f4d04e08d00e73a1b9cfe53d760f8f82170d77068cd5b951c4c8556ef6342  0009-i2c-client-v1-raw-transfer.patch
+55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09  0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+454b9aa6ad6ea75a395e60b4810db5acfe5ebbed6a50948611a6d27dc8424511  0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
