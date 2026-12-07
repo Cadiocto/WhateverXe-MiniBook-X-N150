@@ -1,0 +1,8 @@
+set name=pkg.fmri value=pkg:/system/device-driver/chuwi-touchpad@2026.12.07
+set name=pkg.summary value="CHUWI MiniBook X N150 native HID-over-I2C touchpad driver"
+set name=pkg.description value="Native illumos I2C-HID, Intel LPSS I2C3 provider and VUID mouse stream for OpenIndiana Hipster 2026.10."
+set name=org.opensolaris.consolidation value=contrib
+file path=kernel/drv/amd64/i2cnex owner=root group=sys mode=0755
+file path=kernel/drv/amd64/intel_lpss_i2c owner=root group=sys mode=0755
+file path=kernel/drv/amd64/tp_iichid owner=root group=sys mode=0755
+file path=kernel/drv/intel_lpss_i2c.conf owner=root group=sys mode=0644

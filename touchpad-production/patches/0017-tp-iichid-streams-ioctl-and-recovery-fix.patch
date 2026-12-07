@@ -1,0 +1,430 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index e99e119..2270554 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -87,6 +87,12 @@ typedef struct tp_iichid {
+         boolean_t ti_poll_stopping;
+         boolean_t ti_poll_active;
+         boolean_t ti_detaching;
++        boolean_t ti_recovery_failed;
++        int ti_vuid_format;
++        uint8_t ti_published_buttons;
++        wheel_state ti_wheel_state;
++        Ms_parms ti_ms_parms;
++        Ms_screen_resolution ti_ms_resolution;
+         struct tp_iichid *ti_next;
+ } tp_iichid_t;
+ 
+@@ -108,9 +114,12 @@ static int tp_iichid_poll_start(tp_iichid_t *);
+ static void tp_iichid_poll_stop(tp_iichid_t *, boolean_t);
+ static int tp_iichid_power_reset(tp_iichid_t *);
+ static void tp_iichid_input_reset_and_publish(tp_iichid_t *);
++static boolean_t tp_iichid_emit_event(queue_t *, tp_vuid_event_kind_t,
++    int32_t);
+ static void tp_iichid_publish_events(tp_iichid_t *,
+     const tp_pointer_event_t *, size_t);
+ static tp_iichid_t *tp_iichid_find_queue_locked(queue_t *);
++static tp_iichid_t *tp_iichid_find_wqueue_locked(queue_t *);
+ static void tp_iichid_instance_add_locked(tp_iichid_t *);
+ static void tp_iichid_instance_remove_locked(tp_iichid_t *);
+ 
+@@ -181,6 +190,19 @@ static tp_iichid_t *
+         return (NULL);
+ }
+ 
++static tp_iichid_t *
++ tp_iichid_find_wqueue_locked(queue_t *wq)
++{
++        tp_iichid_t *sc;
++
++        ASSERT(MUTEX_HELD(&tp_iichid_global_lock));
++        for (sc = tp_iichid_instances; sc != NULL; sc = sc->ti_next) {
++                if (sc->ti_readq != NULL && WR(sc->ti_readq) == wq)
++                        return (sc);
++        }
++        return (NULL);
++}
++
+
+ static void
+  tp_iichid_instance_add_locked(tp_iichid_t *sc)
+ {
+@@ -337,24 +372,45 @@ static void
+         mutex_exit(&sc->ti_lock);
+ }
+ 
++static boolean_t
++ tp_iichid_emit_event(queue_t *rq, tp_vuid_event_kind_t kind, int32_t value)
++{
++        Firm_event event;
++        timestruc_t now;
++        mblk_t *mp;
++
++        if (tp_vuid_map_event(kind, value, &event) != 0)
++                return (B_FALSE);
++        gethrestime(&now);
++        event.time.tv_sec = (int32_t)now.tv_sec;
++        event.time.tv_usec = (int32_t)(now.tv_nsec / 1000);
++        mp = allocb(sizeof (event), BPRI_HI);
++        if (mp == NULL)
++                return (B_FALSE);
++        bcopy(&event, mp->b_wptr, sizeof (event));
++        mp->b_wptr += sizeof (event);
++        putnext(rq, mp);
++        return (B_TRUE);
++}
++
+ static void
+  tp_iichid_publish_events(tp_iichid_t *sc, const tp_pointer_event_t *events,
+     size_t event_count)
+ {
+         size_t i;
+         queue_t *rq;
++        uint8_t desired, published;
+ 
+         mutex_enter(&sc->ti_lock);
+         rq = sc->ti_readq;
+-        mutex_exit(&sc->ti_lock);
+-        if (rq == NULL || events == NULL)
++        if (rq == NULL || !sc->ti_stream_open || sc->ti_detaching) {
++                mutex_exit(&sc->ti_lock);
+                 return;
++        }
++        mutex_exit(&sc->ti_lock);
+ 
+-        for (i = 0; i < event_count; i++) {
++        for (i = 0; events != NULL && i < event_count; i++) {
+                 tp_vuid_event_kind_t kind;
+-                Firm_event event;
+-                timestruc_t now;
+-                mblk_t *mp;
+ 
+                 switch (events[i].type) {
+                 case TP_POINTER_EVENT_REL_X:
+@@ -363,27 +419,42 @@ static void
+                 case TP_POINTER_EVENT_REL_Y:
+                         kind = TP_VUID_REL_Y;
+                         break;
+-                case TP_POINTER_EVENT_BUTTON_LEFT:
+-                        kind = TP_VUID_BUTTON_LEFT;
+-                        break;
+-                case TP_POINTER_EVENT_BUTTON_RIGHT:
+-                        kind = TP_VUID_BUTTON_RIGHT;
+-                        break;
+                 default:
++                        /* Button state is reconciled below, not edge-only. */
+                         continue;
+                 }
+-                if (tp_vuid_map_event(kind, events[i].value, &event) != 0)
+-                        continue;
+-                gethrestime(&now);
+-                event.time.tv_sec = (int32_t)now.tv_sec;
+-                event.time.tv_usec = (int32_t)(now.tv_nsec / 1000);
+-                mp = allocb(sizeof (event), BPRI_HI);
+-                if (mp == NULL)
+-                        continue;
+-                bcopy(&event, mp->b_wptr, sizeof (event));
+-                mp->b_wptr += sizeof (event);
+-                putnext(rq, mp);
++                (void) tp_iichid_emit_event(rq, kind, events[i].value);
+         }
++
++        /*
++         * Reconcile desired pointer buttons against events actually queued.
++         * If allocb() fails for a press/release, the mismatch remains and a
++         * later report/error/reset publication retries it. This prevents a
++         * single transient allocation failure from permanently losing a
++         * button-up edge.
++         */
++        desired = (sc->ti_input.ic_ready != 0 ?
++            (sc->ti_input.ic_pointer.buttons & TP_POINTER_BUTTON_MASK) : 0);
++        published = sc->ti_published_buttons;
++        if (((desired ^ published) & TP_POINTER_BUTTON_LEFT) != 0) {
++                if (tp_iichid_emit_event(rq, TP_VUID_BUTTON_LEFT,
++                    (desired & TP_POINTER_BUTTON_LEFT) != 0)) {
++                        if (desired & TP_POINTER_BUTTON_LEFT)
++                                published |= TP_POINTER_BUTTON_LEFT;
++                        else
++                                published &= (uint8_t)~TP_POINTER_BUTTON_LEFT;
++                }
++        }
++        if (((desired ^ published) & TP_POINTER_BUTTON_RIGHT) != 0) {
++                if (tp_iichid_emit_event(rq, TP_VUID_BUTTON_RIGHT,
++                    (desired & TP_POINTER_BUTTON_RIGHT) != 0)) {
++                        if (desired & TP_POINTER_BUTTON_RIGHT)
++                                published |= TP_POINTER_BUTTON_RIGHT;
++                        else
++                                published &= (uint8_t)~TP_POINTER_BUTTON_RIGHT;
++                }
++        }
++        sc->ti_published_buttons = published;
+ }
+ 
+ static void
+@@ -416,8 +487,22 @@ static void
+          * report cannot leave a button logically held across recovery.
+          */
+         recover_status = tp_iichid_power_reset(sc);
+-        if (recover_status == 0)
++        if (recover_status == 0) {
+                 sc->ti_poll_errors = 0;
++                mutex_enter(&sc->ti_lock);
++                sc->ti_recovery_failed = B_FALSE;
++                mutex_exit(&sc->ti_lock);
++        } else {
++                /* Do not issue RESET on every subsequent 10 ms poll. */
++                mutex_enter(&sc->ti_lock);
++                sc->ti_recovery_failed = B_TRUE;
++                sc->ti_poll_enabled = B_FALSE;
++                cv_broadcast(&sc->ti_cv);
++                mutex_exit(&sc->ti_lock);
++                dev_err(sc->ti_dip, CE_WARN,
++                    "HID recovery RESET failed (%d); polling stopped",
++                    recover_status);
++        }
+ }
+ 
+ static void
+@@ -475,8 +560,12 @@ static int
+  tp_iichid_poll_start(tp_iichid_t *sc)
+ {
+         mutex_enter(&sc->ti_lock);
++        if (sc->ti_recovery_failed) {
++                mutex_exit(&sc->ti_lock);
++                return (EIO);
++        }
+         if (sc->ti_taskq == NULL || !sc->ti_stream_open ||
+-            sc->ti_suspended) {
++            sc->ti_suspended || sc->ti_detaching) {
+                 mutex_exit(&sc->ti_lock);
+                 return (EINVAL);
+         }
+@@ -704,6 +793,7 @@ static int
+                 return (EBUSY);
+         }
+         sc->ti_readq = rq;
++        sc->ti_published_buttons = 0;
+         sc->ti_stream_open = B_TRUE;
+         rq->q_ptr = sc;
+         WR(rq)->q_ptr = sc;
+@@ -742,6 +832,7 @@ static int
+         tp_iichid_poll_stop(sc, B_TRUE);
+         mutex_enter(&sc->ti_lock);
+         sc->ti_readq = NULL;
++        sc->ti_published_buttons = 0;
+         sc->ti_stream_open = B_FALSE;
+         /* q_ptr may now belong to consms; do not overwrite its linkage. */
+         mutex_exit(&sc->ti_lock);
+@@ -754,70 +845,162 @@ static int
+  tp_iichid_stream_wput(queue_t *q, mblk_t *mp)
+ {
+         struct iocblk *iocp;
++        tp_iichid_t *sc;
+         size_t capacity;
+         int value;
++        int error = 0;
+ 
+         switch (DB_TYPE(mp)) {
+         case M_IOCTL:
+                 iocp = (struct iocblk *)mp->b_rptr;
++                mutex_enter(&tp_iichid_global_lock);
++                sc = tp_iichid_find_wqueue_locked(q);
++                if (sc == NULL) {
++                        mutex_exit(&tp_iichid_global_lock);
++                        miocnak(q, mp, 0, ENXIO);
++                        break;
++                }
++                mutex_enter(&sc->ti_lock);
++                mutex_exit(&tp_iichid_global_lock);
++                if (sc->ti_detaching || !sc->ti_stream_open) {
++                        error = ENXIO;
++                        goto ioctl_done;
++                }
++
+                 switch (iocp->ioc_cmd) {
+                 case MSIOBUTTONS:
+                 case VUIDGWHEELCOUNT:
+                         if (mp->b_cont == NULL) {
+-                                miocnak(q, mp, 0, EINVAL);
++                                error = EINVAL;
+                                 break;
+                         }
+                         capacity = (size_t)(mp->b_cont->b_datap->db_lim -
+                             mp->b_cont->b_rptr);
+                         if (capacity < sizeof (int)) {
+-                                miocnak(q, mp, 0, EINVAL);
++                                error = EINVAL;
+                                 break;
+                         }
+                         value = (iocp->ioc_cmd == MSIOBUTTONS ?
+                             TP_IICHID_STREAM_BUTTONS :
+                             TP_IICHID_STREAM_WHEELS);
+                         bcopy(&value, mp->b_cont->b_rptr, sizeof (value));
+-                        mp->b_cont->b_wptr = mp->b_cont->b_rptr + sizeof (value);
++                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
++                            sizeof (value);
++                        mutex_exit(&sc->ti_lock);
+                         miocack(q, mp, sizeof (value), 0);
+                         break;
++
++                case VUIDGFORMAT:
++                        if (mp->b_cont == NULL ||
++                            (size_t)(mp->b_cont->b_datap->db_lim -
++                            mp->b_cont->b_rptr) < sizeof (int)) {
++                                error = EINVAL;
++                                break;
++                        }
++                        value = sc->ti_vuid_format;
++                        bcopy(&value, mp->b_cont->b_rptr, sizeof (value));
++                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
++                            sizeof (value);
++                        mutex_exit(&sc->ti_lock);
++                        miocack(q, mp, sizeof (value), 0);
++                        break;
++
+                 case VUIDSFORMAT:
+                         if (mp->b_cont == NULL ||
+                             MBLKL(mp->b_cont) < sizeof (int)) {
+-                                miocnak(q, mp, 0, EINVAL);
++                                error = EINVAL;
+                                 break;
+                         }
+                         value = *(int *)mp->b_cont->b_rptr;
+                         if (value != VUID_FIRM_EVENT) {
+-                                miocnak(q, mp, 0, EINVAL);
++                                error = EINVAL;
+                                 break;
+                         }
++                        sc->ti_vuid_format = value;
++                        mutex_exit(&sc->ti_lock);
+                         miocack(q, mp, 0, 0);
+                         break;
++
+                 case VUIDSWHEELSTATE:
+                         if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (wheel_state))
+-                                miocnak(q, mp, 0, EINVAL);
+-                        else
+-                                miocack(q, mp, 0, 0);
++                            MBLKL(mp->b_cont) < sizeof (wheel_state)) {
++                                error = EINVAL;
++                                break;
++                        }
++                        {
++                                wheel_state ws;
++                                bcopy(mp->b_cont->b_rptr, &ws, sizeof (ws));
++                                if (ws.vers != VUID_WHEEL_STATE_VERS ||
++                                    ws.id < 0 ||
++                                    ws.id >= VUID_WHEEL_MAX_COUNT ||
++                                    (ws.stateflags &
++                                    ~VUID_WHEEL_STATE_ENABLED) != 0) {
++                                        error = EINVAL;
++                                        break;
++                                }
++                                sc->ti_wheel_state = ws;
++                        }
++                        mutex_exit(&sc->ti_lock);
++                        miocack(q, mp, 0, 0);
+                         break;
++
++                case MSIOGETPARMS:
++                        if (mp->b_cont == NULL ||
++                            (size_t)(mp->b_cont->b_datap->db_lim -
++                            mp->b_cont->b_rptr) < sizeof (Ms_parms)) {
++                                error = EINVAL;
++                                break;
++                        }
++                        bcopy(&sc->ti_ms_parms, mp->b_cont->b_rptr,
++                            sizeof (Ms_parms));
++                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
++                            sizeof (Ms_parms);
++                        mutex_exit(&sc->ti_lock);
++                        miocack(q, mp, sizeof (Ms_parms), 0);
++                        break;
++
+                 case MSIOSETPARMS:
+                         if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (Ms_parms))
+-                                miocnak(q, mp, 0, EINVAL);
+-                        else
+-                                miocack(q, mp, 0, 0);
++                            MBLKL(mp->b_cont) < sizeof (Ms_parms)) {
++                                error = EINVAL;
++                                break;
++                        }
++                        bcopy(mp->b_cont->b_rptr, &sc->ti_ms_parms,
++                            sizeof (Ms_parms));
++                        mutex_exit(&sc->ti_lock);
++                        miocack(q, mp, 0, 0);
+                         break;
++
+                 case MSIOSRESOLUTION:
+                         if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (Ms_screen_resolution))
+-                                miocnak(q, mp, 0, EINVAL);
+-                        else
+-                                miocack(q, mp, 0, 0);
++                            MBLKL(mp->b_cont) <
++                            sizeof (Ms_screen_resolution)) {
++                                error = EINVAL;
++                                break;
++                        }
++                        {
++                                Ms_screen_resolution resolution;
++                                bcopy(mp->b_cont->b_rptr, &resolution,
++                                    sizeof (resolution));
++                                if (resolution.height < 0 ||
++                                    resolution.width < 0) {
++                                        error = EINVAL;
++                                        break;
++                                }
++                                sc->ti_ms_resolution = resolution;
++                        }
++                        mutex_exit(&sc->ti_lock);
++                        miocack(q, mp, 0, 0);
+                         break;
++
+                 default:
+-                        miocnak(q, mp, 0, ENOTTY);
++                        error = ENOTTY;
+                         break;
+                 }
++                if (error != 0) {
++                        mutex_exit(&sc->ti_lock);
++                        miocnak(q, mp, 0, error);
++                }
+                 break;
+         case M_FLUSH:
+                 if (*mp->b_rptr & FLUSHW)
+@@ -832,6 +1015,11 @@ static int
+                 break;
+         }
+         return (0);
++
++ioctl_done:
++        mutex_exit(&sc->ti_lock);
++        miocnak(q, mp, 0, error);
++        return (0);
+ }
+ 
+ static int
+@@ -885,6 +1073,8 @@ static int
+                         return (DDI_FAILURE);
+                 }
+                 mutex_enter(&sc->ti_lock);
++                sc->ti_recovery_failed = B_FALSE;
++                sc->ti_poll_errors = 0;
+                 sc->ti_suspended = B_FALSE;
+                 mutex_exit(&sc->ti_lock);
+                 if (sc->ti_stream_open && tp_iichid_poll_start(sc) != 0) {
+@@ -913,6 +1103,10 @@ static int
+         sc = kmem_zalloc(sizeof (*sc), KM_SLEEP);
+         *slot = sc;
+         sc->ti_dip = dip;
++        sc->ti_vuid_format = VUID_FIRM_EVENT;
++        sc->ti_wheel_state.vers = VUID_WHEEL_STATE_VERS;
++        sc->ti_wheel_state.id = 0;
++        sc->ti_wheel_state.stateflags = 0;
+         mutex_init(&sc->ti_lock, NULL, MUTEX_DRIVER, NULL);
+         cv_init(&sc->ti_cv, NULL, CV_DRIVER, NULL);
+         sc->ti_sync_init = B_TRUE;

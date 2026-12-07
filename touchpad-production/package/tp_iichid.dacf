@@ -1,0 +1,4 @@
+# CHUWI native HID-over-I2C mouse stream.
+# The driver emits Firm_event records itself.
+driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -
+driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -

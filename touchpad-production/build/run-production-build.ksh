@@ -1,0 +1,162 @@
+#!/bin/ksh93
+set -eu
+
+LOGDIR="$GITHUB_WORKSPACE/touchpad-production-logs"
+WORKSPACE="$HOME/illumos-touchpad-production"
+mkdir -p "$LOGDIR" "$WORKSPACE"
+cd "$WORKSPACE"
+git clone https://github.com/illumos/illumos-gate.git
+cd illumos-gate
+git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+test "$(git rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+test "$(git rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+test -z "$(git status --porcelain)"
+echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" > "$LOGDIR/source-identity.txt"
+echo "ILLUMOS_TREE=$(git rev-parse 'HEAD^{tree}')" >> "$LOGDIR/source-identity.txt"
+
+BOOT="$GITHUB_WORKSPACE/touchpad-production/patches/bootstrap/extracted/phaseh-production-patch-bundle/patches"
+LATE="$GITHUB_WORKSPACE/touchpad-production/patches"
+PATCHES="
+0001-i2cnex-firmware-children.patch
+0002-intel-lpss-i2c-driver-build.patch
+0003-intel-lpss-i2c-pci-alias.patch
+0004-intel-lpss-i2c-source.patch
+0005-phase-e-provider-safety-and-timing.patch
+0006-phase-e-i2cnex-fw-port-detach-accounting.patch
+0007-phase-e-firmware-locking-and-identity.patch
+0008-phase-f-acpica-boundary-and-contract-fixes.patch
+0009-i2c-client-v1-raw-transfer.patch
+0010-intel-lpss-i2c-v1-raw-provider.patch
+0011-allow-gpio-less-acpi-i2c-hid-polling.patch
+0012-runtime-hid-config-register-acpi-dsm.patch
+0013-tp-iichid-native-client-attach.patch
+0014-tp-iichid-kernel-input-objects.patch
+0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+0016-tp-iichid-consms-dacf-link.patch
+0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+"
+: > "$LOGDIR/patch-application.log"
+for name in $PATCHES; do
+    case "$name" in
+        0001-*|0002-*|0003-*|0004-*|0005-*|0006-*|0007-*|0008-*|0009-*|0010-*|0011-*|0012-*|0013-*) patch="$BOOT/$name" ;;
+        *) patch="$LATE/$name" ;;
+    esac
+    test -s "$patch"
+    echo "APPLY $name" | tee -a "$LOGDIR/patch-application.log"
+    git apply --stat "$patch" >> "$LOGDIR/patch-application.log"
+    git apply --check "$patch" 2>&1 | tee -a "$LOGDIR/patch-application.log"
+    git apply "$patch"
+    git diff --check
+done
+
+TARGET="$WORKSPACE/illumos-gate"
+OVERLAY="$GITHUB_WORKSPACE/touchpad-production/driver"
+DRIVER="$TARGET/usr/src/uts/intel/tp_iichid"
+for name in tp_iichid.c tp_iichid_input.c tp_iichid_input.h tp_hid_layout.c tp_hid_layout.h tp_hid_field.c tp_hid_field.h tp_hmt_core.c tp_hmt_core.h tp_pointer_core.c tp_pointer_core.h tp_vuid_map.c tp_vuid_map.h tp_ihid_wire.c tp_ihid_wire.h tp_ihid_illumos_adapter.c tp_ihid_illumos_adapter.h Makefile; do
+    cmp "$OVERLAY/$name" "$DRIVER/$name"
+done
+test "$(grep -c '^[[:space:]]*tp_iichid_find_wqueue_locked(queue_t \*wq)$' "$DRIVER/tp_iichid.c")" -eq 1
+python3 - "$TARGET/usr/src/uts/common/Makefile.files" <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r"^TP_IICHID_OBJS\s*\+=([^\n]*(?:\\\n[^\n]*)*)", text, re.M)
+assert m, "TP_IICHID_OBJS assignment missing"
+names = re.findall(r"\b[a-zA-Z0-9_]+\.o\b", m.group(1))
+expected = ["tp_iichid.o", "tp_ihid_wire.o", "tp_ihid_illumos_adapter.o", "tp_hid_layout.o", "tp_hid_field.o", "tp_hmt_core.o", "tp_pointer_core.o", "tp_iichid_input.o", "tp_vuid_map.o"]
+assert names == expected, (names, expected)
+PY
+DACF="$TARGET/usr/src/uts/intel/os/dacf.conf"
+test "$(grep -Fxc 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -' "$DACF")" -eq 1
+test "$(grep -Fxc 'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -' "$DACF")" -eq 1
+test -s "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
+test -s "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c"
+git status --short > "$LOGDIR/target-changed-paths.txt"
+git diff --stat > "$LOGDIR/target-diff-stat.txt"
+git diff --check
+echo "EXACT_TARGET_PATCH_CHAIN=PASS" > "$LOGDIR/target-integration-status.txt"
+
+cd "$TARGET/usr/src"
+export CODEMGR_WS="$TARGET"
+export GATE="$CODEMGR_WS"
+export PATH="/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin"
+cp tools/env/illumos.sh /tmp/chuwi-touchpad-illumos.env
+grep -q "NIGHTLY_OPTIONS='-FnCDAmprt'" /tmp/chuwi-touchpad-illumos.env
+echo 'export VERSION=illumos-c893fd03ad' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export PERL_VERSION="5.22"' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export PERL_PKGVERS="-522"' >> /tmp/chuwi-touchpad-illumos.env
+echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/chuwi-touchpad-illumos.env
+
+set +e
+ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env > "$LOGDIR/nightly-console.log" 2>&1
+nightly_rc=$?
+set -e
+echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
+NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"
+if [ -s "$NIGHTLY_LOG" ]; then
+    cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"
+else
+    find "$CODEMGR_WS/log" -maxdepth 4 -type f -print > "$LOGDIR/available-build-logs.txt" || true
+    exit 1
+fi
+find "$CODEMGR_WS/log" -maxdepth 4 -type f | while read f; do cp -p "$f" "$LOGDIR/" 2>/dev/null || true; done
+grep -n -i -B 4 -A 8 -E "tp_iichid|intel_lpss_i2c|i2cnex" "$LOGDIR/nightly.log" > "$LOGDIR/touchpad-build-context.txt" || true
+grep -n -i -B 3 -A 6 -E "error:|fatal error:|undefined symbol|cannot find|make: \*\*\*" "$LOGDIR/nightly.log" > "$LOGDIR/compiler-linker-errors.txt" || true
+
+PROTO="$CODEMGR_WS/proto/root_i386"
+verify_module() {
+    module="$1"
+    path="$PROTO/kernel/drv/amd64/$module"
+    test -s "$path"
+    /usr/bin/file "$path" > "$LOGDIR/$module-file.txt"
+    /usr/bin/elfdump -e "$path" > "$LOGDIR/$module-elf-header.txt"
+    /usr/bin/elfdump -c "$path" > "$LOGDIR/$module-elf-sections.txt"
+    /usr/bin/elfdump -s "$path" > "$LOGDIR/$module-elf-symbols.txt"
+    /usr/bin/elfdump -d "$path" > "$LOGDIR/$module-elf-dependencies.txt"
+    grep -Eq 'ELFCLASS64|ELF 64-bit' "$LOGDIR/$module-elf-header.txt"
+    grep -Eq 'EM_AMD64|AMD64' "$LOGDIR/$module-elf-header.txt"
+    grep -Fq '.SUNW_ctf' "$LOGDIR/$module-elf-sections.txt"
+    for symbol in _init _fini _info; do grep -Fq "$symbol" "$LOGDIR/$module-elf-symbols.txt"; done
+    /usr/bin/digest -a sha256 "$path" > "$LOGDIR/$module-sha256.txt"
+    ls -l "$path" > "$LOGDIR/$module-size.txt"
+}
+verify_module i2cnex
+verify_module intel_lpss_i2c
+verify_module tp_iichid
+grep -Fq 'i2cnex' "$LOGDIR/tp_iichid-elf-dependencies.txt"
+grep -Fq 'i2cnex' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"
+grep -Fq 'acpica' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"
+echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=PASS" > "$LOGDIR/module-verification-status.txt"
+
+PKGNAME="CHUWI-TOUCHPAD-OPENINDIANA-2026.10"
+PKGROOT="$LOGDIR/$PKGNAME"
+mkdir -p "$PKGROOT/kernel/drv/amd64" "$PKGROOT/kernel/drv"
+cp -p "$PROTO/kernel/drv/amd64/i2cnex" "$PKGROOT/kernel/drv/amd64/i2cnex"
+cp -p "$PROTO/kernel/drv/amd64/intel_lpss_i2c" "$PKGROOT/kernel/drv/amd64/intel_lpss_i2c"
+cp -p "$PROTO/kernel/drv/amd64/tp_iichid" "$PKGROOT/kernel/drv/amd64/tp_iichid"
+cp -p "$PROTO/kernel/drv/intel_lpss_i2c.conf" "$PKGROOT/kernel/drv/intel_lpss_i2c.conf"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/tp_iichid.dacf" "$PKGROOT/tp_iichid.dacf"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/package-manifest.p5m" "$PKGROOT/package-manifest.p5m"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/install.sh" "$PKGROOT/install.sh"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/uninstall.sh" "$PKGROOT/uninstall.sh"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/rollback.sh" "$PKGROOT/rollback.sh"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/verify-package.sh" "$PKGROOT/verify-package.sh"
+cp "$GITHUB_WORKSPACE/touchpad-production/README.md" "$PKGROOT/README.md"
+chmod 0755 "$PKGROOT/install.sh" "$PKGROOT/uninstall.sh" "$PKGROOT/rollback.sh" "$PKGROOT/verify-package.sh"
+cd "$PKGROOT"
+: > PACKAGE.SHA256
+find . -type f ! -name PACKAGE.SHA256 -print | sort | while read rel; do
+    hash=$(/usr/bin/digest -a sha256 "$rel")
+    echo "$hash  $rel" >> PACKAGE.SHA256
+done
+mkdir -p "$LOGDIR/package-clean-reextract"
+tar -czf "$LOGDIR/$PKGNAME.tar.gz" -C "$LOGDIR" "$PKGNAME"
+tar -xzf "$LOGDIR/$PKGNAME.tar.gz" -C "$LOGDIR/package-clean-reextract"
+cd "$LOGDIR/package-clean-reextract/$PKGNAME"
+./verify-package.sh
+/usr/bin/digest -a sha256 "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/$PKGNAME.tar.gz.sha256"
+ls -l "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/package-size.txt"
+echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
+echo "nightly_exit_code=$nightly_rc" > "$LOGDIR/build-summary.txt"
+echo "kernel_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" >> "$LOGDIR/build-summary.txt"
+echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee" >> "$LOGDIR/build-summary.txt"
+echo "physical_hardware_test=NOT_RUN" >> "$LOGDIR/build-summary.txt"

@@ -1,0 +1,58 @@
+name: CHUWI native touchpad production build
+
+on:
+  push:
+    branches: [touchpad-standalone]
+    paths:
+      - "touchpad-production/**"
+      - ".github/workflows/build-touchpad-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: touchpad-standalone-openindiana
+  cancel-in-progress: false
+
+jobs:
+  production-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@v4
+        with:
+          ref: touchpad-standalone
+
+      - name: Validate blockers and immutable patch bundle
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 touchpad-production/tests/check-source-blockers.py touchpad-production
+          python3 touchpad-production/build/prepare-patches.py
+
+      - name: Apply exact patch series and build native illumos modules
+        uses: vmactions/openindiana-vm@v1
+        with:
+          sync: sshfs
+          release: "202610-build"
+          arch: x86_64
+          mem: 8192
+          cpu: 4
+          prepare: |
+            set -eux
+            pkg refresh
+            pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-522
+          run: |
+            set -eux
+            ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
+
+      - name: Upload target compiler logs, modules and installer package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-touchpad-production-${{ github.run_id }}
+          path: touchpad-production-logs/
+          if-no-files-found: warn
+          retention-days: 90

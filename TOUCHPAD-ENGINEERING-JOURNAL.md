@@ -274,3 +274,10 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - Kernel HID Core, live Input Report taskq/callout polling and dispatch, kernel HMT/pointer, and native STREAMS/VUID publisher are still incomplete in the kernel path. No production kernel build, production ELF/CTF verification, installer/rollback package, or physical hardware operation was performed.
 - Publication from this takeover adds the current Phase H audit document and updates this append-only journal and the touchpad docs index. It does not import candidate source as integrated kernel code or claim production readiness.
 - Full acceptance detail and next exact-tree integration gate: `touchpad-docs/PHASE-H-TAKEOVER-AUDIT-2026-12-07.md`.
+## 2026-12-07 — Phase H production publication/build execution
+
+- Preserved the current Phase D–H source and ordered patch history.
+- Canonicalized `tp_iichid_find_wqueue_locked()` to one protected instance-list traversal using `WR(ti_readq) == wq`; the implementation does not trust consms-modifiable `q_ptr`.
+- Corrected patch 0017 to add the queue lookup helper once, and corrected patch 0014 Makefile continuations to one backslash each. The object list is the nine expected objects with no duplicates.
+- Added a production OpenIndiana workflow which checks out only illumos commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, verifies tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`, applies patches 0001–0017 sequentially on a pristine tree, compares the integrated driver sources to the published overlay, then builds and verifies the native modules and creates a checksummed installer package.
+- Target-tree application and target compilation are not claimed until the production workflow produces logs and artifacts. Physical laptop installation and hardware testing remain NOT RUN.

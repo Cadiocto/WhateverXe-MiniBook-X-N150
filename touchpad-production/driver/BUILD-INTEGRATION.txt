@@ -1,0 +1,29 @@
+CHUWI MiniBook X N150 native HID-over-I2C illumos client.
+
+Target: illumos-gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+Tree:   9d4100ed5e07833d4ccabb21341749c11dbfb6ee
+Kernel identity: illumos-c893fd03ad
+
+The source path is:
+  i2cnex firmware child / Intel LPSS I2C3 provider
+    -> tp_ihid_read_input()
+    -> tp_iichid_input_report()
+    -> tp_hmt_decode() / tp_hid_field_extract()
+    -> tp_pointer_feed()
+    -> tp_vuid_map_event()
+    -> Firm_event STREAMS publisher
+
+Kernel objects integrated through TP_IICHID_OBJS:
+  tp_iichid.o
+  tp_ihid_wire.o
+  tp_ihid_illumos_adapter.o
+  tp_hid_layout.o
+  tp_hid_field.o
+  tp_hmt_core.o
+  tp_pointer_core.o
+  tp_iichid_input.o
+  tp_vuid_map.o
+
+This is source integration, not evidence of a target build. Target compile, link,
+CTF, ELF, dependency and package acceptance come only from the production
+workflow and its uploaded logs/artifacts.
