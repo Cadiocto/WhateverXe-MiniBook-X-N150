@@ -132,3 +132,13 @@ The Phase H publication commit is `9790931e9d4a8c2ef910612f8793fbceb8dd9c34`. It
 The Git data ref update did not expose a corresponding Actions run in the workflow-run listing. This journal-only commit uses the repository Contents API on a path matched by the production workflow's push filter to ensure the validated source set receives its single serialized production build. No second workflow is dispatched manually, and the workflow concurrency group remains non-cancelling.
 
 Production build status at publication: NOT RUN. Production modules, ELF/CTF/dependencies, install package, and physical hardware operation remain unverified until the Actions artifact is inspected. Physical hardware test remains NOT RUN.
+
+## 8 December 2026 — Production Build #5 Perl preflight failure and correction
+
+Production Build #5: run `47905787773`, commit `d55ca78ae249a857b322de70780cff8f78dcea4c`. The host regression and patch-bundle preparation passed. The OpenIndiana 202610 VM started and package installation completed, but the VM `prepare` block stopped at `test -x /usr/perl5/5.22/bin/perl`. No `run-production-build.ksh` execution, exact-target patch application, or kernel module compilation occurred in this run. No build artifact was uploaded.
+
+Root cause: the workflow assumed a top-level Perl executable path not guaranteed by the OpenIndiana IPS package layout. The illumos source expects architecture-qualified helper paths under `/usr/perl5/5.22/bin/{i386,amd64}/perl`; prior Run #10 evidence showed missing architecture-qualified helpers can cause unrelated Perl XS subtargets to fail while at least the LPSS module still independently built and passed ELF verification. The production preparation must discover the actual installed Perl using IPS contents/mediator and must not abort before target kernel modules are independently built and checked.
+
+Correction published in commit `ce0fb597fb081c80b93c02c61d92238c7eceab88`: remove the invalid hard assertion on `/usr/perl5/5.22/bin/perl`; record IPS package contents and Perl mediator diagnostics; select an executable Perl 5.22 path from package contents or the mediated `/usr/bin/perl`; create architecture-qualified helpers only when a valid 5.22 binary is available; and treat missing Perl helper paths as a diagnostic rather than a preflight blocker. The build script continues to validate required kernel modules independently of the global nightly return code.
+
+Production Build #6: run `47908191709`, commit `ce0fb597fb081c80b93c02c61d92238c7eceab88`, was triggered by this correction. Status at journal entry: IN_PROGRESS. No production module or package result is claimed yet.
