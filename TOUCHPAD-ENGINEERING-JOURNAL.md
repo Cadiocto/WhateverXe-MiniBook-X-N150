@@ -308,3 +308,15 @@ Append-only engineering record for the native CHUWI MiniBook X N150 touchpad dri
 - In both runs, `git apply --stat` listed seven changed files (827 insertions, 3 deletions), but patch application/check failed before any kernel object compilation, linking, CTF, ELF or package step. These are patch-integration failures, **not compiler failures**.
 - Both uploaded Actions artifacts were preserved and inspected. Each is 647 bytes and contains only `patch-application.log` and `source-identity.txt`; neither contains a module, compiler output or package.
 - No production module was produced in either run. Do not start another production run until patch 0001 passes against the exact immutable preimage. Physical hardware testing remains NOT RUN.
+
+
+## 2026-12-07 — Exact-target patch series reconstructed and replayed (local validation)
+
+- Acquired the full pristine illumos checkout from the preserved exact-target Actions artifact. Independently verified HEAD=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67, HEAD^{tree}=9d4100ed5e07833d4ccabb21341749c11dbfb6ee, and an initially clean working tree.
+- Regenerated patch 0001 as a genuine Git diff from the exact target preimage. The original patch had invalid/mismatched context and malformed hunk metadata beyond its two stale coordinates; the regenerated patch includes the intended i2cnex firmware-child changes and the new firmware.h / i2cnex_firmware.c files. Its git apply --check passed on the pristine target.
+- Resolved sequential overlaps in 0005 (LPSS object list), 0008 (firmware endpoint uniqueness contract), and 0009 (V1 raw callback validation). Corrected patch files are real diffs against the exact intermediate states.
+- Restored the complete 0015 patch from the preserved authoritative checkpoint. The then-published 0015 was truncated at its final hunk; the restored full patch applies after 0014.
+- Repaired the malformed blank-line separator in 0017 and normalized the integrated tp_iichid sources to the published overlay bytes.
+- Replayed the corrected series from a second pristine exact-target checkout. Result: git apply --check and git apply succeeded sequentially for all 17 patches; git diff --check passed after each patch. Final target tree is reproducible.
+- Compared all 18 files in touchpad-production/driver against the integrated usr/src/uts/intel/tp_iichid overlay: 18/18 byte-identical.
+- This entry records local validation only. Corrected patch files and integration changes have not yet been published to touchpad-standalone. No production build was launched. Native module compilation, ELF/CTF/dependency checks, installable package creation, and physical hardware testing remain pending.
