@@ -124,3 +124,11 @@ This checkpoint is not a claim that the touchpad driver is built, installable, o
 ## 2026-12-08 — Direct-file publication format
 
 This entry supersedes earlier packaging notes that described `exact-target-patch-overrides.zip` as a production prerequisite. The effective six exact-target overrides are committed as direct text files under `patches/`; `prepare-patches.py` verifies them using `SHA256SUMS-PRODUCTION-OVERRIDES.txt` and the complete 17-patch manifest. The workflow no longer restores a nested source-update archive. This keeps source changes reviewable and removes the large Base64 packaging loop from the production path.
+
+## 8 December 2026 — serialized production workflow trigger
+
+The Phase H publication commit is `9790931e9d4a8c2ef910612f8793fbceb8dd9c34`. It publishes the authoritative 17-patch source set, including full patch 0015 (SHA-256 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`), exact-target replay evidence, the source/overlay updates, and production build/package hardening. The replay evidence reports integrated target tree `df400afd5b2eaf208c3a6bfb6eb9020113c0d438`; this is integration evidence, not a production build result.
+
+The Git data ref update did not expose a corresponding Actions run in the workflow-run listing. This journal-only commit uses the repository Contents API on a path matched by the production workflow's push filter to ensure the validated source set receives its single serialized production build. No second workflow is dispatched manually, and the workflow concurrency group remains non-cancelling.
+
+Production build status at publication: NOT RUN. Production modules, ELF/CTF/dependencies, install package, and physical hardware operation remain unverified until the Actions artifact is inspected. Physical hardware test remains NOT RUN.
