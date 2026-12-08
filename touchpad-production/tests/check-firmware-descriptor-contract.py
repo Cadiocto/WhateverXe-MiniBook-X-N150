@@ -66,21 +66,30 @@ assert "#define I2C_FW_CLIENT_DESC_V1" in patch0012
 assert "d->ifc_version != I2C_FW_CLIENT_DESC_V1" in patch0012
 assert "d->ifc_hid_config_register_valid != 1" in patch0012
 assert "copy_len = sizeof (*dst);" in patch0012
-# Whitespace normalization makes the source contract independent of
-# unified-diff wrapping while still checking the exact C offsetof expression.
-normalized_patch0012 = " ".join(patch0012.split())
+# Extract actual added source lines from the unified diff first. The leading
+# '+' on each changed line is diff syntax, not part of the C source.
+patch0012_added_source = "\n".join(
+    line[1:] for line in patch0012.splitlines()
+    if line.startswith("+") and not line.startswith("+++")
+)
+normalized_patch0012 = " ".join(patch0012_added_source.split())
 assert (
     "offsetof(i2c_fw_client_desc_t, ifc_hid_config_register)"
     in normalized_patch0012
 ), "V0 prefix copy boundary missing"
+
+# Positive control: line wrapping and unified-diff '+' markers are both removed.
 wrapped_source_control = (
-    "copy_len = offsetof(i2c_fw_client_desc_t,\n"
-    "                    ifc_hid_config_register);"
+    "+        copy_len = offsetof(i2c_fw_client_desc_t,\n"
+    "+                    ifc_hid_config_register);"
+)
+normalized_control = " ".join(
+    "\n".join(line[1:] for line in wrapped_source_control.splitlines()).split()
 )
 assert (
     "offsetof(i2c_fw_client_desc_t, ifc_hid_config_register)"
-    in " ".join(wrapped_source_control.split())
-), "wrapped offsetof whitespace control failed"
+    in normalized_control
+), "wrapped unified-diff offsetof control failed"
 
 # PATCH 0012 owns the HID-register implementation: runtime _DSM extraction,
 # validation, descriptor population, and DDI child-property publication.

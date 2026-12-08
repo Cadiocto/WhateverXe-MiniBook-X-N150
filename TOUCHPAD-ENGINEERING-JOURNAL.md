@@ -456,3 +456,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - No exact-target patch replay or native build occurred. This was confined to the new host-side regression checker.
 - The assertion now normalizes the entire embedded PATCH 0012 text with `" ".join(patch0012.split())`, then tests the exact normalized C `offsetof` expression. An explicit wrapped-source positive control guards the newline/space case.
 - PATCH 0012 and all kernel source patches are unchanged. The next controlled workflow is expected from the one commit that updates the `touchpad-production/tests` path; no manual dispatch or parallel run is issued.
+
+
+## 8 December 2026 — Production Build #23 unified-diff marker assertion correction
+
+- Production Build #23 (`48119888611`, commit `cd8390d1b3593e852ee2c6e100179381702f3869`) passed `check-source-blockers.py` and failed the new firmware contract test before the OpenIndiana VM.
+- The previous check normalized whitespace in raw unified-diff text but retained the leading `+` marker on each added source line. That marker remained between the wrapped `offsetof` arguments, so the exact C expression was not found. This is still a regression-test parsing defect; no kernel patch replay, compiler run, module output or package was produced.
+- The checker now extracts added source lines from PATCH 0012 and strips their unified-diff `+` markers before whitespace normalization. A positive control exercises both wrapped C source and per-line diff markers.
+- PATCH 0012 remains unchanged; no duplicated HID-register API/property implementation was introduced. The next workflow is a causal test correction only, not a blind production build.
