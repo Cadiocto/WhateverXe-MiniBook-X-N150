@@ -15,4 +15,4 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09  OVERRIDE/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
 55e09d187f5c5a854cfd118b7cb103a6ec79a1067edce58d6cac9064e6cc443a  LATE/0016-tp-iichid-consms-dacf-link.patch
 454b9aa6ad6ea75a395e60b4810db5acfe5ebbed6a50948611a6d27dc8424511  OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
-174772e796d3ca126cc3967cbcc6facce2eb11279427e8e1ec4fa2fd5847bea7  LATE/0018-intel-kernel-source-build-rules.patch
+0c93bcd7c78aac7a25216c35594c328c68204772cc7317a7d812745c1246b6eb  LATE/0018-intel-kernel-source-build-rules.patch

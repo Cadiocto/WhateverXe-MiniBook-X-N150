@@ -180,6 +180,17 @@ else
 fi
 
 PROTO="$CODEMGR_WS/proto/root_i386"
+# illumos nightly builds its host-side CTF dumper in the onbld proto tree.
+CTFDUMP="$CODEMGR_WS/usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386/ctfdump"
+if [ ! -x "$CTFDUMP" ]; then
+    CTFDUMP=$(command -v ctfdump 2>/dev/null || true)
+fi
+if [ -z "$CTFDUMP" ] || [ ! -x "$CTFDUMP" ]; then
+    echo "CTFDUMP_NOT_FOUND: expected target-built ctfdump under usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386" | tee "$LOGDIR/ctfdump-path.txt"
+    exit 1
+fi
+echo "CTFDUMP=$CTFDUMP" > "$LOGDIR/ctfdump-path.txt"
+export CTFDUMP
 verify_module() {
     module="$1"
     path="$PROTO/kernel/drv/amd64/$module"
@@ -229,12 +240,12 @@ verify_module() {
         echo "SUNW_CTF_SECTION_MISSING=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! /usr/bin/ctfdump -h "$path" > "$LOGDIR/$module-ctf-header.txt" 2> "$LOGDIR/$module-ctf-header.stderr"; then
+    if ! "$CTFDUMP" -h "$path" > "$LOGDIR/$module-ctf-header.txt" 2> "$LOGDIR/$module-ctf-header.stderr"; then
         echo "CTFDUMP_HEADER_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         cat "$LOGDIR/$module-ctf-header.stderr" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! /usr/bin/ctfdump -t "$path" > "$LOGDIR/$module-ctf-types.txt" 2> "$LOGDIR/$module-ctf-types.stderr"; then
+    if ! "$CTFDUMP" -t "$path" > "$LOGDIR/$module-ctf-types.txt" 2> "$LOGDIR/$module-ctf-types.stderr"; then
         echo "CTFDUMP_TYPES_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         cat "$LOGDIR/$module-ctf-types.stderr" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1

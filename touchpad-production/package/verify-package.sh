@@ -19,9 +19,18 @@ for mod in i2cnex intel_lpss_i2c tp_iichid; do
     grep -Eiq 'e_type:.*ET_REL|Type:.*REL' "$ROOT/.verify-$mod-elf.txt"
     grep -Eiq 'ei_osabi:.*ELFOSABI_SOLARIS|OS ABI:.*Solaris' "$ROOT/.verify-$mod-elf.txt"
     grep -Fq '.SUNW_ctf' "$ROOT/.verify-$mod-ctf.txt"
-    /usr/bin/ctfdump -h "$file" > "$ROOT/.verify-$mod-ctf-header.txt"
-    /usr/bin/ctfdump -t "$file" > "$ROOT/.verify-$mod-ctf-types.txt"
-    test -s "$ROOT/.verify-$mod-ctf-header.txt"
+    # Deep CTF decoding is performed by production build with target-built ctfdump.
+    # On a normal laptop install, require .SUNW_ctf above without requiring build tools.
+    CTFDUMP_TOOL="${CTFDUMP:-}"
+    if [ -z "$CTFDUMP_TOOL" ]; then
+        CTFDUMP_TOOL=$(command -v ctfdump 2>/dev/null || true)
+    fi
+    if [ -n "$CTFDUMP_TOOL" ] && [ -x "$CTFDUMP_TOOL" ]; then
+        "$CTFDUMP_TOOL" -h "$file" > "$ROOT/.verify-$mod-ctf-header.txt"
+        "$CTFDUMP_TOOL" -t "$file" > "$ROOT/.verify-$mod-ctf-types.txt"
+        test -s "$ROOT/.verify-$mod-ctf-header.txt"
+        test -s "$ROOT/.verify-$mod-ctf-types.txt"
+    fi
     for symbol in _init _fini _info; do grep -Fq "$symbol" "$ROOT/.verify-$mod-symbols.txt"; done
 done
 CONF="$ROOT/kernel/drv/intel_lpss_i2c.conf"

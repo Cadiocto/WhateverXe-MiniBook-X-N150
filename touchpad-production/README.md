@@ -13,7 +13,7 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: ordered 0001–0017 patch series, exact-target overrides, and SHA-256 manifests.
+- `patches/`: ordered 0001–0018 patch series, exact-target overrides, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
@@ -23,7 +23,7 @@ Immutable illumos target:
 
 The effective patch series is applied in order from a clean checkout of the exact target commit/tree. Every patch passed `git apply --check`, `git apply`, and `git diff --check`. The latest integrated tree SHA is:
 
-`df400afd5b2eaf208c3a6bfb6eb9020113c0d438`
+`cf0c9f8d4d523e990f86c14015f983c83c6a29a8`
 
 The 18 production kernel overlay files match the integrated target byte-for-byte; the expected `TP_IICHID_OBJS` list contains nine objects; DACF attach/detach entries are unique.
 
@@ -31,13 +31,13 @@ The full authoritative patch 0015 is 101,689 bytes with SHA-256:
 
 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`
 
-The six exact-target override patches are stored as direct reviewable text files under `patches/` and verified by `SHA256SUMS-PRODUCTION-OVERRIDES.txt`. The complete effective sequence is verified by `SHA256SUMS-PATCH-SERIES-0001-0017.txt`. No nested override ZIP or Base64 transport archive is required by the production workflow.
+The six exact-target override patches are stored as direct reviewable text files under `patches/` and verified by `SHA256SUMS-PRODUCTION-OVERRIDES.txt`. The complete effective sequence is verified by `SHA256SUMS-PATCH-SERIES-0001-0018.txt`. No nested override ZIP or Base64 transport archive is required by the production workflow.
 
 ## Production build and acceptance
 
 A source integration pass is not a built or working driver. Acceptance requires a completed OpenIndiana production workflow that:
 1. checks out the exact immutable illumos commit/tree;
-2. validates all patch hashes and applies patches 0001–0017 sequentially;
+2. validates all patch hashes and applies patches 0001–0018 sequentially;
 3. verifies the 18-file kernel overlay, object list and DACF integration;
 4. runs the native illumos build;
 5. obtains `i2cnex`, `intel_lpss_i2c`, and `tp_iichid` kernel modules;

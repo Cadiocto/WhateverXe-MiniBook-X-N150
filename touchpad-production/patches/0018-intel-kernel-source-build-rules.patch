@@ -1,14 +1,11 @@
 diff --git a/usr/src/uts/intel/Makefile.rules b/usr/src/uts/intel/Makefile.rules
+index d0b853bf68..dd8a13e68b 100644
 --- a/usr/src/uts/intel/Makefile.rules
 +++ b/usr/src/uts/intel/Makefile.rules
-@@ -283,7 +283,15 @@
- $(OBJS_DIR)/%.o:		$(UTSBASE)/intel/io/vmm/%.c
+@@ -284,6 +284,14 @@ $(OBJS_DIR)/%.o:		$(UTSBASE)/intel/io/vmm/%.c
  	$(COMPILE.c) -o $@ $<
  	$(CTFCONVERT_O)
  
- #
- # krtld compiled into unix
- #
 +$(OBJS_DIR)/%.o:		$(UTSBASE)/intel/intel_lpss_i2c/%.c
 +	$(COMPILE.c) -o $@ $<
 +	$(CTFCONVERT_O)
@@ -17,3 +14,6 @@ diff --git a/usr/src/uts/intel/Makefile.rules b/usr/src/uts/intel/Makefile.rules
 +	$(COMPILE.c) -o $@ $<
 +	$(CTFCONVERT_O)
 +
+ #
+ # krtld compiled into unix
+ #
