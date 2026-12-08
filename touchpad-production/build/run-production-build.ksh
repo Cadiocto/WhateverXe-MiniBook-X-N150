@@ -35,6 +35,7 @@ PATCHES="
 0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
 0016-tp-iichid-consms-dacf-link.patch
 0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+0018-intel-kernel-source-build-rules.patch
 "
 : > "$LOGDIR/patch-application.log"
 for name in $PATCHES; do
@@ -187,6 +188,7 @@ verify_module() {
         echo "MODULE_MISSING=$module path=$path" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
+    cp -p "$path" "$LOGDIR/$module.module"
     if ! /usr/bin/file "$path" > "$LOGDIR/$module-file.txt"; then
         echo "FILE_PROBE_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
@@ -227,12 +229,14 @@ verify_module() {
         echo "SUNW_CTF_SECTION_MISSING=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! /usr/bin/ctfdump -h "$path" > "$LOGDIR/$module-ctf-header.txt"; then
+    if ! /usr/bin/ctfdump -h "$path" > "$LOGDIR/$module-ctf-header.txt" 2> "$LOGDIR/$module-ctf-header.stderr"; then
         echo "CTFDUMP_HEADER_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        cat "$LOGDIR/$module-ctf-header.stderr" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! /usr/bin/ctfdump -t "$path" > "$LOGDIR/$module-ctf-types.txt"; then
+    if ! /usr/bin/ctfdump -t "$path" > "$LOGDIR/$module-ctf-types.txt" 2> "$LOGDIR/$module-ctf-types.stderr"; then
         echo "CTFDUMP_TYPES_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
+        cat "$LOGDIR/$module-ctf-types.stderr" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
     if [ ! -s "$LOGDIR/$module-ctf-header.txt" ] || [ ! -s "$LOGDIR/$module-ctf-types.txt" ]; then

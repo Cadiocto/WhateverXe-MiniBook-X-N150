@@ -9,6 +9,7 @@ patches = root / "patches"
 cfile = driver / "tp_iichid.c"
 p14 = patches / "0014-tp-iichid-kernel-input-objects.patch"
 p17 = patches / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch"
+p18 = patches / "0018-intel-kernel-source-build-rules.patch"
 
 src = cfile.read_text()
 assert len(re.findall(r"^\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$", src, re.M)) == 1
@@ -71,5 +72,11 @@ negative_control = (
 assert has_unlocked_unmaterialize_wrapper(negative_control), (
     "negative control failed to detect the original unused wrapper"
 )
+
+text18 = p18.read_text()
+assert text18.count("$(UTSBASE)/intel/intel_lpss_i2c/%.c") == 1
+assert text18.count("$(UTSBASE)/intel/tp_iichid/%.c") == 1
+assert text18.count("$(CTFCONVERT_O)") == 2
+assert text18.count("$(COMPILE.c) -o $@ $<") == 2
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")
