@@ -76,7 +76,7 @@ assert has_unlocked_unmaterialize_wrapper(negative_control), (
 text18 = p18.read_text()
 assert text18.count("$(UTSBASE)/intel/intel_lpss_i2c/%.c") == 1
 assert text18.count("$(UTSBASE)/intel/tp_iichid/%.c") == 1
-assert text18.count("$(CTFCONVERT_O)") == 2
-assert text18.count("$(COMPILE.c) -o $@ $<") == 2
+assert text18.count("$(CTFCONVERT_O)") == 3
+assert text18.count("$(COMPILE.c) -o $@ $<") == 3
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")
