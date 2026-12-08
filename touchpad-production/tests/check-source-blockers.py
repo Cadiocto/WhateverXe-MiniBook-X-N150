@@ -135,4 +135,9 @@ assert "fix_tp_iichid_stack(overlay)" in compat_script
 assert "use exported DDI taskq dispatch" in compat_script
 assert "use normal STREAMS kernel-module link model" in compat_script
 
+
+assert "MAPFILES" not in module_makefile
+assert "Makefile.mapfile" not in module_makefile
+assert module_makefile.splitlines()[23] == "include $(UTSBASE)/intel/Makefile.targ"
+
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")

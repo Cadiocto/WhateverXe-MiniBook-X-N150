@@ -405,3 +405,14 @@ Before publication, the production workflow was simplified to consume direct tex
 - The run verified \`i2cnex\` and \`intel_lpss_i2c\` as ELF64/AMD64/Solaris ET_REL modules with non-empty CTF data. \`tp_iichid\` was not linked; no installer package was produced.
 - Corrective change: remove the incomplete strict DDI/I2C mapfile template from the STREAMS module Makefile while retaining its explicit \`-N drv/i2cnex\` dependency; convert private \`taskq_*\` calls to exported DDI taskq creation/dispatch/destruction, rely on the already existing \`ti_poll_active\` condition-variable drain before destruction, use \`ddi_get_time()\` for Firm_event timestamps, and replace overlapping \`memmove\` with kernel \`bcopy\`.
 - The target illumos commit/tree, I2C client API, firmware API, and unrelated branches remain unchanged. The next single production run is triggered by one commit; no duplicate workflow dispatch is issued. Driver acceptance still requires all three modules, ELF/CTF/dependency checks, and a clean installable package. Physical laptop testing remains \`NOT_RUN\`.
+
+
+
+
+## 8 December 2026 — Production Build #18 stopped on overlay/target Makefile parity
+
+- Run #18 (48054505075, commit 5ef915a52e31aa91a48594101075fb1f5ab1fcac) completed after 6m41s. All 18 patches applied and the exact-target compatibility helper completed 33 edits/checks successfully.
+- It stopped before nightly because the script compares every canonical overlay file byte-for-byte against the patched target copy. The compatibility helper correctly removed the strict \`MAPFILES += ddi i2c\` and \`Makefile.mapfile\` lines from the target Makefile, but the canonical overlay had a four-line explanatory comment at that exact position. The linker configuration itself was not rejected; the parity guard detected this textual difference.
+- Corrective change: remove only the explanatory comment from the canonical overlay. Both copies retain the ordinary \`intel/Makefile.targ\` include and explicit \`-N drv/i2cnex\` module dependency; neither opts into the incomplete strict DDI/I2C mapfile list. Extend the host checker to verify this canonical form.
+- Pinned illumos header verification confirmed \`ddi_taskq_create\`, \`ddi_taskq_dispatch\`, \`ddi_taskq_destroy\`, and \`ddi_get_time\` declarations in the exact target's \`sys/sunddi.h\`. The updated source uses these DDI declarations, and the taskq completion condition remains guarded by the instance mutex/CV.
+- Run #18 did not invoke the C compiler. No new module or installer was produced by this run. The two modules verified in #17 remain the last successful driver artifacts. Target kernel commit/tree and other branches are unchanged. Physical hardware testing remains \`NOT_RUN\`.
