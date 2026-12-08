@@ -385,3 +385,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - Reworked the compatibility helper to distinguish already-correct source from the exact pre-fix source produced by the patch chain. Correct files now pass as no-ops; only known old forms are modified; unexpected or partial states still fail closed.
 - Extended the source regression checker to assert that both already-correct and pre-fix helper paths are present. The compile helper continues to verify the immutable kernel commit and tree before making any change.
 - No C compiler was invoked in Run #15; no intel_lpss_i2c or tp_iichid module or installer was produced. Target kernel commit/tree and other branches remain unchanged. Production Build #16 is triggered by one commit only; no manual duplicate dispatch is issued. Physical hardware testing remains NOT_RUN.
+
+
+## 8 December 2026 — Production Build #16 host-check assertion mismatch
+
+- Production Build #16 (run 48042152829, commit 9be2b6a23bd6b25435bcc4ebc4fafd591b84d3aa) stopped in the GitHub-hosted source-check step before the OpenIndiana VM was provisioned.
+- The source regression checker expected the helper to contain a positive comparison for ten nodev callbacks. The helper correctly uses the negative guard (reject unless the old state has exactly ten nodev entries), so the checker assertion itself was wrong. No patch application or kernel compile occurred.
+- Corrected the checker to assert the actual fail-closed condition. The idempotent helper logic from the same commit is unchanged. This failure does not invalidate the helper's runtime fix, but the next run is required to exercise it against the immutable source tree.
+- The target kernel commit/tree and all driver/API sources remain unchanged. No module or installer artifact was produced. Physical hardware testing remains NOT_RUN.

@@ -98,7 +98,7 @@ assert "fix-illumos-kernel-compile.py" in build_script
 assert 'if count == 1:' in compat_script
 assert 'ALREADY_OK kernel NULL header' in compat_script
 assert 'callbacks[-2:] == ["nochpoll", "ddi_prop_op"]' in compat_script
-assert 'callbacks.count("nodev") == 10' in compat_script
+assert 'callbacks.count("nodev") != 10' in compat_script
 assert 'ALREADY_OK cb_ops.cb_chpoll' in compat_script
 
 assert "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in compat_script
