@@ -464,3 +464,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - The previous check normalized whitespace in raw unified-diff text but retained the leading `+` marker on each added source line. That marker remained between the wrapped `offsetof` arguments, so the exact C expression was not found. This is still a regression-test parsing defect; no kernel patch replay, compiler run, module output or package was produced.
 - The checker now extracts added source lines from PATCH 0012 and strips their unified-diff `+` markers before whitespace normalization. A positive control exercises both wrapped C source and per-line diff markers.
 - PATCH 0012 remains unchanged; no duplicated HID-register API/property implementation was introduced. The next workflow is a causal test correction only, not a blind production build.
+
+
+## 8 December 2026 — Production Build #24 effective patch checksum correction
+
+- Production Build #24 (`48120114687`, commit `e23010ce51e051c12aa942caa2d7a35c72bb15ee`) passed `check-source-blockers.py` and every firmware descriptor contract test, including negative controls. The following `prepare-patches.py` check stopped on a SHA-256 mismatch for `LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch`.
+- Recomputed SHA-256 from the exact published PATCH 0019 bytes: `da05120412f732edcd5b3086f684f7cfb85a2ba8bb9d27299a161d88d11fb83a`. The SHA-256 implementation was checked against the standard `abc` test vector before using it. The prior manifest digest was stale.
+- Corrective change updates only the PATCH 0019 manifest digest. Patch bytes, PATCH 0012 and kernel source/API remain unchanged.
+- The OpenIndiana VM was skipped; no exact-target patch replay, compilation, module production or installer packaging took place in #24. A single corrected workflow push follows; there is no manual duplicate dispatch.
