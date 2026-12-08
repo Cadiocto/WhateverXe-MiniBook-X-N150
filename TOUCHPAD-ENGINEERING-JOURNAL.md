@@ -430,3 +430,12 @@ Before publication, the production workflow was simplified to consume direct tex
 - Added deterministic firmware descriptor contract test with V0/missing/invalid negative controls and normal i2cnex BUS_CONFIG/property publication checks. Added build-time independent assertions for V1 source and the actual installed proto header. Production packaging now produces and verifies a ZIP as well as retaining the tar archive.
 - PATCH 0019 SHA-256: `5762d070ce757fde412ab8f946a2c9998ee78c0606c186abe77f167dd83290a4`. PATCH 0020 SHA-256: `4cda67b2062c52806c679c8d156ef93cad33b5a6982e45ab571a053831891e40`.
 - One serialized production workflow is triggered by the corrected implementation commit; no duplicate workflow dispatch is issued. Actual run ID, full-nightly exit code, module hashes and ZIP SHA-256 are to be appended in a root-level journal-only update after that run completes. No physical install or I2C/MMIO operation is performed by the agent. Physical pointer/button acceptance remains pending.
+
+
+## 8 December 2026 — Production Build #20 host preflight assertion correction
+
+- Production Build #20 (run `48118802792`, commit `6392fb19a9830ac7840229f917be2f3be5a810d6`) completed its GitHub-hosted checkout, and the existing `check-source-blockers.py` passed.
+- The new firmware descriptor contract test failed on an exact whitespace/newline string comparison for the `offsetof(i2c_fw_client_desc_t, ifc_hid_config_register)` expression in the embedded PATCH 0012 text. This was a test assertion formatting defect, not a C compile, ACPI, provider or module failure.
+- The OpenIndiana VM/build step was skipped; no production kernel source checkout, compiler invocation, module build or installer package occurred in Build #20.
+- Corrected the assertion to use whitespace-independent regular-expression matching and added a positive self-test for a wrapped `offsetof` expression. PATCH 0012 implementation remains unchanged.
+- The one follow-up commit is limited to this regression test correction and this journal entry. No manual Actions dispatch is issued; the branch push triggers the next serialized workflow. Physical hardware remains untouched and not accepted.

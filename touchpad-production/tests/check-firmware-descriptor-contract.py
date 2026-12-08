@@ -67,7 +67,10 @@ assert "#define I2C_FW_CLIENT_DESC_V1" in patch0012
 assert "d->ifc_version != I2C_FW_CLIENT_DESC_V1" in patch0012
 assert "d->ifc_hid_config_register_valid != 1" in patch0012
 assert "copy_len = sizeof (*dst);" in patch0012
-assert "offsetof(i2c_fw_client_desc_t,\n                    ifc_hid_config_register)" in patch0012
+assert re.search(
+    r"offsetof\\s*\\(\\s*i2c_fw_client_desc_t\\s*,\\s*ifc_hid_config_register\\s*\\)",
+    patch0012,
+), "V0 prefix copy boundary missing"
 
 # PATCH 0012 owns the HID-register implementation: runtime _DSM extraction,
 # validation, descriptor population, and DDI child-property publication.
