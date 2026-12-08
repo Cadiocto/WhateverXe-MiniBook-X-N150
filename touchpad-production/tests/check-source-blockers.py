@@ -12,12 +12,15 @@ p17 = patches / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch"
 p18 = patches / "0018-intel-kernel-source-build-rules.patch"
 
 src = cfile.read_text()
-field_src = (driver / 'tp_hid_field.c').read_text()
-assert '#include <sys/null.h>' in field_src
-cb_start = src.index('static struct cb_ops tp_iichid_cb_ops = {')
-cb_end = src.index('\n};', cb_start)
-cb_entries = re.findall(
-    r'(?m)^\s*(nulldev|nodev|nochpoll|ddi_prop_op),\s*assert len(re.findall(r"^\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$", src, re.M)) == 1
+assert len(re.findall(r"^\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$", src, re.M)) == 1
+field_src = (driver / "tp_hid_field.c").read_text()
+assert "#include <sys/null.h>" in field_src
+assert src.count("nochpoll,") == 1
+compat = (root / "build" / "fix-illumos-kernel-compile.py").read_text()
+assert "#define DW_I2C_TRANSFER_MAX I2C_RAW_REQ_MAX" in compat
+assert "#define DW_I2C_FIFO_MAX 256U" in compat
+build_script = (root / "build" / "run-production-build.ksh").read_text()
+assert "fix-illumos-kernel-compile.py" in build_script
 
 text14 = p14.read_text()
 plus = "\n".join(line[1:] for line in text14.splitlines() if line.startswith("+"))

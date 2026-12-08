@@ -360,3 +360,10 @@ Before publication, the production workflow was simplified to consume direct tex
 - Added a fail-closed exact-target compatibility pass. It verifies the immutable source commit/tree, applies single-occurrence replacements, logs each edit, and keeps canonical tp_iichid source files byte-identical with their post-patch kernel copies.
 - Raw transfer bound comes from I2C_RAW_REQ_MAX. DesignWare component-parameter FIFO bound is 256 entries (8-bit depth encoding plus one). Only the local LPSS probe callback type changes; the public I2C and firmware APIs and pinned kernel are not changed.
 - Run #12 did not produce both required driver modules or an installer. Module load and physical touchpad acceptance remain NOT_RUN.
+
+
+## 2026-12-08 — Run #13 preflight regression and correction
+
+- Run #13 (48037959421) did not enter the OpenIndiana VM. Its host preflight stopped at Python parsing of check-source-blockers.py, caused by a malformed test-regression insertion in commit bfcffd51. No illumos source was checked out and no driver build was started.
+- Simplified the new assertions to direct source checks and retained the original regression checks. This is a test-script correction only; no driver or kernel source was changed in this correction.
+- The compile compatibility changes from the preceding commit remain in place. A fresh serialized production run is required to exercise them.
