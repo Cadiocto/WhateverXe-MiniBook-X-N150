@@ -8,7 +8,7 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/int
          desc->ifc_port = 0; /* The 54EB provider exposes one physical port. */
          desc->ifc_addr.ia_type = I2C_ADDR_7BIT;
          desc->ifc_addr.ia_addr = ep->address;
-@@ -735,4 +735,11 @@ lpss_discover_firmware_client(lpss_i2c_t *sc,
+@@ -735,4 +735,12 @@ lpss_discover_firmware_client(lpss_i2c_t *sc,
          status = tp_acpica_discover_i2c_client(LPSS_I2C_EXPECTED_ACPI_PATH,
              client);
 -        return (ACPI_SUCCESS(status) ? DDI_SUCCESS : DDI_FAILURE);

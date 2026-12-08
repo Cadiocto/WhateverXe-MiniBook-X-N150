@@ -472,3 +472,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - Recomputed SHA-256 from the exact published PATCH 0019 bytes: `da05120412f732edcd5b3086f684f7cfb85a2ba8bb9d27299a161d88d11fb83a`. The SHA-256 implementation was checked against the standard `abc` test vector before using it. The prior manifest digest was stale.
 - Corrective change updates only the PATCH 0019 manifest digest. Patch bytes, PATCH 0012 and kernel source/API remain unchanged.
 - The OpenIndiana VM was skipped; no exact-target patch replay, compilation, module production or installer packaging took place in #24. A single corrected workflow push follows; there is no manual duplicate dispatch.
+
+
+## 8 December 2026 — Production Build #25 unified-diff hunk count correction
+
+- Production Build #25 (`48120471957`, commit `dee3deb262cd46a2f0b003c6f647859093db1552`) passed the existing source regression check and all five firmware descriptor/i2cnex contract checks. The host patch parser then rejected PATCH 0019 as a corrupt unified diff at line 25.
+- Exact cause: the ACPI discovery hunk contained 12 added lines but its header declared 11 (`+735,11`). Corrected the header to `+735,12`.
+- Independently counted old/new source lines for every one of PATCH 0019's six hunks; all six declared counts now match their actual context/deletion/addition lines.
+- Corrected PATCH 0019 SHA-256: `a92db73cd6928e98a7bd419012a48853bf37b82e87f82ca7b85b2d7a3c8f7efa`. The patch-series manifest is updated to this exact digest. This remains a host-side patch syntax/preflight failure; the OpenIndiana VM and compiler did not run in #25.
