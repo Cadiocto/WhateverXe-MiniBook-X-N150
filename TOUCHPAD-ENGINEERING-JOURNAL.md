@@ -367,3 +367,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - Run #13 (48037959421) did not enter the OpenIndiana VM. Its host preflight stopped at Python parsing of check-source-blockers.py, caused by a malformed test-regression insertion in commit bfcffd51. No illumos source was checked out and no driver build was started.
 - Simplified the new assertions to direct source checks and retained the original regression checks. This is a test-script correction only; no driver or kernel source was changed in this correction.
 - The compile compatibility changes from the preceding commit remain in place. A fresh serialized production run is required to exercise them.
+
+
+## 2026-12-08 — Run #14 preflight checker repair
+
+- Run #14 (48038156529), commit f50ff869c6fbfd4826e210c02e09e93bc2092701, failed before the OpenIndiana VM started. The previous attempt to repair check-source-blockers.py left a duplicated trailing fragment and Python reported `SyntaxError: unmatched ')'` at line 93.
+- Replaced the checker in full with a clean, standalone implementation. The replacement preserves the existing queue-function, object-list, DACF, firmware lifecycle, and Makefile rule checks, and adds direct checks for the kernel NULL include, cb_chpoll callback, and exact-target compile-fix hook.
+- The clean checker was parsed with Python 3 locally before publication. No kernel source, pinned commit/tree, or driver implementation changed in this checker-only commit.
+- Production build has not yet been re-entered after these fixes. A new serialized run is required; no parallel run is allowed.
