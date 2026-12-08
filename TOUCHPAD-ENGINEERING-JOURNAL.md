@@ -375,3 +375,13 @@ Before publication, the production workflow was simplified to consume direct tex
 - Replaced the checker in full with a clean, standalone implementation. The replacement preserves the existing queue-function, object-list, DACF, firmware lifecycle, and Makefile rule checks, and adds direct checks for the kernel NULL include, cb_chpoll callback, and exact-target compile-fix hook.
 - The clean checker was parsed with Python 3 locally before publication. No kernel source, pinned commit/tree, or driver implementation changed in this checker-only commit.
 - Production build has not yet been re-entered after these fixes. A new serialized run is required; no parallel run is allowed.
+
+
+## 8 December 2026 — Production Build #15 stopped in compatibility-helper preflight
+
+- Production Build #15 (run 48038570456, commit a574d9a9bda897e3d3458b7eda13eb427f57ab63) completed in approximately 6 minutes 32 seconds. Exact target checkout and all 18 patch applications passed; host validation passed.
+- It stopped before the native nightly build. The compatibility helper expected to add the sys/null.h include to tp_hid_field.c, but the canonical overlay already contained that header; the helper reported that its expected stdint anchor was absent. The canonical tp_iichid.c overlay also already had the corrected nochpoll callback, while only the target copy created by patch 0015 still needed the change.
+- Builds #13 and #14 had previously stopped in host preflight because of two malformed intermediate versions of check-source-blockers.py; neither entered the OpenIndiana VM.
+- Reworked the compatibility helper to distinguish already-correct source from the exact pre-fix source produced by the patch chain. Correct files now pass as no-ops; only known old forms are modified; unexpected or partial states still fail closed.
+- Extended the source regression checker to assert that both already-correct and pre-fix helper paths are present. The compile helper continues to verify the immutable kernel commit and tree before making any change.
+- No C compiler was invoked in Run #15; no intel_lpss_i2c or tp_iichid module or installer was produced. Target kernel commit/tree and other branches remain unchanged. Production Build #16 is triggered by one commit only; no manual duplicate dispatch is issued. Physical hardware testing remains NOT_RUN.

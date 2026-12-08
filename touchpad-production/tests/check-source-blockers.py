@@ -95,6 +95,12 @@ assert patch18.count("$(UTSBASE)/intel/tp_iichid/%.c") == 1
 assert patch18.count("$(CTFCONVERT_O)") == 3
 assert patch18.count("$(COMPILE.c) -o $@ $<") == 3
 assert "fix-illumos-kernel-compile.py" in build_script
+assert 'if count == 1:' in compat_script
+assert 'ALREADY_OK kernel NULL header' in compat_script
+assert 'callbacks[-2:] == ["nochpoll", "ddi_prop_op"]' in compat_script
+assert 'callbacks.count("nodev") == 10' in compat_script
+assert 'ALREADY_OK cb_ops.cb_chpoll' in compat_script
+
 assert "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in compat_script
 assert "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in compat_script
 assert "#define DW_I2C_TRANSFER_MAX I2C_RAW_REQ_MAX" in compat_script
