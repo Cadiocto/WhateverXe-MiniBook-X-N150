@@ -367,7 +367,7 @@ tp_ihid_get_report(const tp_ihid_bus_ops_t *ops, uint16_t address7,
         return (TP_IHID_EPROTO);
 
     /* The I2C-HID response length is followed by the report payload. */
-    memmove(buffer, buffer + 2, (size_t)reported_length - 2U);
+    bcopy(buffer + 2, buffer, (size_t)reported_length - 2U);
     if (actual_length != NULL)
         *actual_length = (size_t)reported_length - 2U;
     return (TP_IHID_OK);

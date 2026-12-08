@@ -393,3 +393,15 @@ Before publication, the production workflow was simplified to consume direct tex
 - The source regression checker expected the helper to contain a positive comparison for ten nodev callbacks. The helper correctly uses the negative guard (reject unless the old state has exactly ten nodev entries), so the checker assertion itself was wrong. No patch application or kernel compile occurred.
 - Corrected the checker to assert the actual fail-closed condition. The idempotent helper logic from the same commit is unchanged. This failure does not invalidate the helper's runtime fix, but the next run is required to exercise it against the immutable source tree.
 - The target kernel commit/tree and all driver/API sources remain unchanged. No module or installer artifact was produced. Physical hardware testing remains NOT_RUN.
+
+
+
+
+## 8 December 2026 — Production Build #17: STREAMS linker contract diagnosis
+
+- Run #17 (\`48042308630\`, commit \`a26b23875bdceb2fac6c29c6ddf4c0380fe8bdcb\`) passed host preflight, checked out the immutable illumos commit/tree, applied all 18 patches, and ran the exact-target compatibility helper.
+- The complete nightly compiled all nine \`tp_iichid\` objects and ran \`ctfconvert\` on them. The final module link then failed under \`-z defs\` because the module's strict \`ddi.mapfile\` + \`i2c.mapfile\` whitelist does not describe the legacy STREAMS entry points used by its console publisher (\`WR\`, \`putnext\`, \`qprocson\`, \`qprocsoff\`, \`flushq\`) or several kernel interfaces. The linker listed 13 unresolved symbols. This is a module-link contract mismatch, not a C compilation failure.
+- Independently verified from the pinned illumos source that the existing \`ecpp\` STREAMS driver uses the normal UTS module link path and does not include \`Makefile.mapfile\`. The tp_iichid Makefile had opted into the strict DDI/I2C mapfile template, which is not sufficient for the STREAMS publisher.
+- The run verified \`i2cnex\` and \`intel_lpss_i2c\` as ELF64/AMD64/Solaris ET_REL modules with non-empty CTF data. \`tp_iichid\` was not linked; no installer package was produced.
+- Corrective change: remove the incomplete strict DDI/I2C mapfile template from the STREAMS module Makefile while retaining its explicit \`-N drv/i2cnex\` dependency; convert private \`taskq_*\` calls to exported DDI taskq creation/dispatch/destruction, rely on the already existing \`ti_poll_active\` condition-variable drain before destruction, use \`ddi_get_time()\` for Firm_event timestamps, and replace overlapping \`memmove\` with kernel \`bcopy\`.
+- The target illumos commit/tree, I2C client API, firmware API, and unrelated branches remain unchanged. The next single production run is triggered by one commit; no duplicate workflow dispatch is issued. Driver acceptance still requires all three modules, ELF/CTF/dependency checks, and a clean installable package. Physical laptop testing remains \`NOT_RUN\`.

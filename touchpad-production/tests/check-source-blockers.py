@@ -106,4 +106,33 @@ assert "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in compat_script
 assert "#define DW_I2C_TRANSFER_MAX I2C_RAW_REQ_MAX" in compat_script
 assert "#define DW_I2C_FIFO_MAX 256U" in compat_script
 
+
+# STREAMS publisher uses the normal UTS link path, like the existing ecpp
+# driver; the strict DDI/I2C mapfile pair does not list its STREAMS symbols.
+module_makefile = (DRIVER / "Makefile").read_text()
+assert "LDFLAGS         += -N drv/i2cnex" in module_makefile
+assert "MAPFILES        += ddi i2c" not in module_makefile
+assert "include $(UTSBASE)/Makefile.mapfile" not in module_makefile
+
+wire_source = (DRIVER / "tp_ihid_wire.c").read_text()
+assert "bcopy(buffer + 2, buffer, (size_t)reported_length - 2U);" in wire_source
+assert "memmove(" not in wire_source
+
+# Use public DDI taskq operations; quiesce is tracked by ti_poll_active/cv.
+assert "ddi_taskq_t *ti_taskq;" in source
+assert "ddi_taskq_create(" in source
+assert "ddi_taskq_dispatch(" in source
+assert "ddi_taskq_destroy(" in source
+assert re.search(r"(?<!ddi_)taskq_create\s*\(", source) is None
+assert re.search(r"(?<!ddi_)taskq_dispatch\s*\(", source) is None
+assert re.search(r"(?<!ddi_)taskq_destroy\s*\(", source) is None
+assert re.search(r"(?<!ddi_)taskq_wait\s*\(", source) is None
+assert "minclsyspri" not in source
+assert "ddi_get_time()" in source
+assert "gethrestime(" not in source
+
+assert "fix_tp_iichid_stack(overlay)" in compat_script
+assert "use exported DDI taskq dispatch" in compat_script
+assert "use normal STREAMS kernel-module link model" in compat_script
+
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")

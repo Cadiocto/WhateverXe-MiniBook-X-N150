@@ -30,7 +30,6 @@
 #include <sys/cmn_err.h>
 #include <sys/kmem.h>
 #include <sys/systm.h>
-#include <sys/taskq.h>
 #include <sys/disp.h>
 #include <sys/stream.h>
 #include <sys/strsun.h>
@@ -72,7 +71,7 @@ typedef struct tp_iichid {
         tp_hid_layout_t *ti_layout;
         tp_hmt_device_t ti_hmt;
         tp_iichid_input_core_t ti_input;
-        taskq_t *ti_taskq;
+        ddi_taskq_t *ti_taskq;
         timeout_id_t ti_poll_timeout;
         uint_t ti_poll_interval_us;
         uint_t ti_poll_errors;
@@ -335,7 +334,7 @@ static void
  tp_iichid_poll_timeout(void *arg)
 {
         tp_iichid_t *sc = arg;
-        taskqid_t taskid;
+        int dispatch_status;
 
         mutex_enter(&sc->ti_lock);
         sc->ti_poll_timeout = 0;
@@ -351,9 +350,9 @@ static void
                 return;
         }
         sc->ti_poll_active = B_TRUE;
-        taskid = taskq_dispatch(sc->ti_taskq, tp_iichid_poll_task, sc,
-            TQ_NOSLEEP);
-        if (taskid == TASKQID_INVALID) {
+        dispatch_status = ddi_taskq_dispatch(sc->ti_taskq,
+            tp_iichid_poll_task, sc, DDI_NOSLEEP);
+        if (dispatch_status != DDI_SUCCESS) {
                 sc->ti_poll_active = B_FALSE;
                 tp_iichid_schedule_locked(sc);
                 cv_broadcast(&sc->ti_cv);
@@ -365,14 +364,12 @@ static boolean_t
  tp_iichid_emit_event(queue_t *rq, tp_vuid_event_kind_t kind, int32_t value)
 {
         Firm_event event;
-        timestruc_t now;
         mblk_t *mp;
 
         if (tp_vuid_map_event(kind, value, &event) != 0)
                 return (B_FALSE);
-        gethrestime(&now);
-        event.time.tv_sec = (int32_t)now.tv_sec;
-        event.time.tv_usec = (int32_t)(now.tv_nsec / 1000);
+        event.time.tv_sec = (int32_t)ddi_get_time();
+        event.time.tv_usec = 0;
         mp = allocb(sizeof (event), BPRI_HI);
         if (mp == NULL)
                 return (B_FALSE);
@@ -581,9 +578,6 @@ static void
 
         if (timeout_id != 0)
                 (void) untimeout(timeout_id);
-        if (sc->ti_taskq != NULL)
-                taskq_wait(sc->ti_taskq);
-
         mutex_enter(&sc->ti_lock);
         while (sc->ti_poll_active)
                 cv_wait(&sc->ti_cv, &sc->ti_lock);
@@ -634,8 +628,8 @@ static int
         if (sc->ti_poll_interval_us < 1000U ||
             sc->ti_poll_interval_us > 100000U)
                 sc->ti_poll_interval_us = TP_IICHID_POLL_INTERVAL_US;
-        sc->ti_taskq = taskq_create("tp_iichid", 1, minclsyspri, 1, 1,
-            TASKQ_PREPOPULATE);
+        sc->ti_taskq = ddi_taskq_create(sc->ti_dip, "tp_iichid", 1,
+            TASKQ_DEFAULTPRI, 0);
         if (sc->ti_taskq == NULL)
                 return (ENOMEM);
         return (0);
@@ -713,7 +707,7 @@ static void
                 return;
         tp_iichid_poll_stop(sc, B_FALSE);
         if (sc->ti_taskq != NULL) {
-                taskq_destroy(sc->ti_taskq);
+                ddi_taskq_destroy(sc->ti_taskq);
                 sc->ti_taskq = NULL;
         }
         (void) tp_iichid_power_off(sc);

@@ -94,6 +94,118 @@ def fix_tp_iichid(base):
 fix_tp_iichid(overlay)
 fix_tp_iichid(target / "usr/src/uts/intel/tp_iichid")
 
+def replace_if_needed(path, old_text, new_text, label):
+    data = path.read_text()
+    old_count = data.count(old_text)
+    new_count = data.count(new_text)
+    if old_count == 1 and new_count == 0:
+        path.write_text(data.replace(old_text, new_text, 1))
+        changes.append(f"APPLIED {label}: {path}")
+        return
+    if old_count == 0 and new_count == 1:
+        changes.append(f"ALREADY_OK {label}: {path}")
+        return
+    raise SystemExit(
+        f"{label}: expected exactly one old or new form in {path}; "
+        f"old={old_count}, new={new_count}"
+    )
+
+
+def remove_if_present(path, text, label):
+    data = path.read_text()
+    count = data.count(text)
+    if count == 1:
+        path.write_text(data.replace(text, "", 1))
+        changes.append(f"APPLIED {label}: {path}")
+    elif count == 0:
+        changes.append(f"ALREADY_OK {label}: {path}")
+    else:
+        raise SystemExit(f"{label}: expected at most one occurrence in {path}, got {count}")
+
+
+def fix_tp_iichid_runtime_apis(base):
+    path = base / "tp_iichid.c"
+    remove_if_present(path, "#include <sys/taskq.h>\n",
+        "remove private taskq header")
+    replace_if_needed(path, "        taskq_t *ti_taskq;\n",
+        "        ddi_taskq_t *ti_taskq;\n", "DDI taskq handle")
+    replace_if_needed(path, "        taskqid_t taskid;\n",
+        "        int dispatch_status;\n", "DDI taskq dispatch result")
+    replace_if_needed(
+        path,
+        "        taskid = taskq_dispatch(sc->ti_taskq, tp_iichid_poll_task, sc,\n"
+        "            TQ_NOSLEEP);\n"
+        "        if (taskid == TASKQID_INVALID) {",
+        "        dispatch_status = ddi_taskq_dispatch(sc->ti_taskq,\n"
+        "            tp_iichid_poll_task, sc, DDI_NOSLEEP);\n"
+        "        if (dispatch_status != DDI_SUCCESS) {",
+        "use exported DDI taskq dispatch",
+    )
+    remove_if_present(path, "        timestruc_t now;\n",
+        "remove private timestruc local")
+    replace_if_needed(
+        path,
+        "        gethrestime(&now);\n"
+        "        event.time.tv_sec = (int32_t)now.tv_sec;\n"
+        "        event.time.tv_usec = (int32_t)(now.tv_nsec / 1000);\n",
+        "        event.time.tv_sec = (int32_t)ddi_get_time();\n"
+        "        event.time.tv_usec = 0;\n",
+        "use DDI wall clock",
+    )
+    remove_if_present(
+        path,
+        "        if (sc->ti_taskq != NULL)\n"
+        "                taskq_wait(sc->ti_taskq);\n\n",
+        "remove private taskq_wait; drain through ti_poll_active/cv",
+    )
+    replace_if_needed(
+        path,
+        "        sc->ti_taskq = taskq_create(\"tp_iichid\", 1, minclsyspri, 1, 1,\n"
+        "            TASKQ_PREPOPULATE);\n",
+        "        sc->ti_taskq = ddi_taskq_create(sc->ti_dip, \"tp_iichid\", 1,\n"
+        "            TASKQ_DEFAULTPRI, 0);\n",
+        "use exported DDI taskq create",
+    )
+    replace_if_needed(path, "                taskq_destroy(sc->ti_taskq);\n",
+        "                ddi_taskq_destroy(sc->ti_taskq);\n",
+        "use exported DDI taskq destroy")
+    data = path.read_text()
+    if re.search(r"(?<!ddi_)taskq_(?:create|dispatch|destroy|wait)\s*\(", data):
+        raise SystemExit(f"private taskq calls remain in {path}")
+    if re.search(r"\b(?:taskq_t|taskqid_t|minclsyspri)\b", data):
+        raise SystemExit(f"private taskq types/priority remain in {path}")
+
+
+def fix_tp_ihid_wire(base):
+    path = base / "tp_ihid_wire.c"
+    replace_if_needed(
+        path,
+        "    memmove(buffer, buffer + 2, (size_t)reported_length - 2U);\n",
+        "    bcopy(buffer + 2, buffer, (size_t)reported_length - 2U);\n",
+        "use overlap-safe kernel bcopy",
+    )
+    if re.search(r"\bmemmove\s*\(", path.read_text()):
+        raise SystemExit(f"memmove remains in kernel wire source {path}")
+
+
+def fix_tp_iichid_makefile(base):
+    path = base / "Makefile"
+    remove_if_present(path, "MAPFILES        += ddi i2c\n",
+        "remove incomplete strict DDI/I2C mapfile whitelist")
+    remove_if_present(path, "include $(UTSBASE)/Makefile.mapfile\n",
+        "use normal STREAMS kernel-module link model")
+
+
+def fix_tp_iichid_stack(base):
+    fix_tp_iichid_runtime_apis(base)
+    fix_tp_ihid_wire(base)
+    fix_tp_iichid_makefile(base)
+
+
+fix_tp_iichid_stack(overlay)
+fix_tp_iichid_stack(target / "usr/src/uts/intel/tp_iichid")
+
+
 lpss = target / "usr/src/uts/intel/intel_lpss_i2c"
 kernel_null_include = (
     "#ifdef _KERNEL\n"
