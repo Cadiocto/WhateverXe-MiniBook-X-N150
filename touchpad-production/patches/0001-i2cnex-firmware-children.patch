@@ -705,7 +705,6 @@ index 0000000000000000000000000000000000000000..10d8c5597b4d493fe63824e8f12f7bb9
 +        return (ret);
 +}
 +
-
 +
 +i2c_errno_t
 +i2c_ctrl_fw_client_register(i2c_ctrl_hdl_t *ctrl_hdl,

@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import shutil
+import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,6 +93,7 @@ series_manifest = ROOT / "patches" / "SHA256SUMS-PATCH-SERIES-0001-0017.txt"
 if not series_manifest.is_file():
     raise SystemExit("effective patch-series SHA manifest missing")
 series_count = 0
+effective_patch_paths = []
 for line in series_manifest.read_text().splitlines():
     if not line.strip():
         continue
@@ -111,10 +113,27 @@ for line in series_manifest.read_text().splitlines():
     actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
     if actual != digest:
         raise SystemExit(f"effective patch checksum mismatch: {rel}")
+    effective_patch_paths.append(candidate)
     series_count += 1
 if series_count != 17:
     raise SystemExit(f"expected 17 effective patches, found {series_count}")
 
+# Parse every selected unified diff on the inexpensive GitHub-hosted runner.
+# --stat validates patch syntax without needing the target source checkout.
+for patch_path in effective_patch_paths:
+    result = subprocess.run(
+        ["git", "apply", "--stat", str(patch_path)],
+        cwd=ROOT.parent,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise SystemExit(f"invalid unified diff {patch_path.name}: {detail}")
+    print(f"PATCH_SYNTAX_PASS={patch_path.name}")
+
+print("EFFECTIVE_PATCH_SYNTAX_17=PASS")
 print(f"BOOTSTRAP_ARCHIVE_SHA256={actual_sha256}")
 print("PHASE_D_G_PHASE_H_PATCH_BUNDLE=PASS")
 print("BOOTSTRAP_PATCHES=13")

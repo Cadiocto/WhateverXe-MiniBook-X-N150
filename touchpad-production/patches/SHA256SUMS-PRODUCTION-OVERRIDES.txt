@@ -1,4 +1,4 @@
-1bdd8a06fc2a478a0ae69a65f594fae945dde47df88f55a91e21285e0018e861  0001-i2cnex-firmware-children.patch
+bf0b47a9a5b0b6afe331c6d02744f1612750cbf583f8d7e8a752f3e138d86e45  0001-i2cnex-firmware-children.patch
 df1606332035b60699e5c5dd5780a08dd79828aa1f30229e83d60781513b8ec5  0005-phase-e-provider-safety-and-timing.patch
 7e0664bfb9f5cd2852a1b648ff88a813ac3013efeb1392e8ade157a5d09d06ec  0008-phase-f-acpica-boundary-and-contract-fixes.patch
 231f4d04e08d00e73a1b9cfe53d760f8f82170d77068cd5b951c4c8556ef6342  0009-i2c-client-v1-raw-transfer.patch
