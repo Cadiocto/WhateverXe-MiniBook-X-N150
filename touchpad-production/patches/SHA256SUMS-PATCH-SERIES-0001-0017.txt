@@ -1,4 +1,4 @@
-7bef8cdef021651ef826c8de27a46b2ad2ccd1eabd80e17ded6636318c7d0c57  OVERRIDE/0001-i2cnex-firmware-children.patch
+1bdd8a06fc2a478a0ae69a65f594fae945dde47df88f55a91e21285e0018e861  OVERRIDE/0001-i2cnex-firmware-children.patch
 1b54bd94cfb3b7875015f11c7aba4c76b7adf9ee3c84fe012b46a1aa7a25ece4  BOOTSTRAP/0002-intel-lpss-i2c-driver-build.patch
 e4d12f77d47622460ebbad2d580655e422d0b711579ecbe562a109bd32c64fa8  BOOTSTRAP/0003-intel-lpss-i2c-pci-alias.patch
 82faad89a0ec45af95c2036f91b0cc52fae065d53451f0c1aa1d650df6f56214  BOOTSTRAP/0004-intel-lpss-i2c-source.patch

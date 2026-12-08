@@ -91,6 +91,22 @@ test -s "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
 grep -Fq 'vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
 grep -Fq 'name="intel_lpss_i2c" parent="pci" vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
 test -s "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c"
+PKGMANIFEST="$TARGET/usr/src/pkg/manifests/system-i2c.p5m"
+test -x /usr/bin/pkgfmt
+cp -p "$PKGMANIFEST" "$LOGDIR/system-i2c.p5m.pre-pkgfmt"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGMANIFEST"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGMANIFEST"
+if diff -u "$LOGDIR/system-i2c.p5m.pre-pkgfmt" "$PKGMANIFEST" > "$LOGDIR/system-i2c.p5m.pkgfmt.diff"; then
+    echo "PKGFMT_CHANGED=NO" > "$LOGDIR/pkgfmt-status.txt"
+else
+    diff_rc=$?
+    if [ "$diff_rc" -ne 1 ]; then
+        exit "$diff_rc"
+    fi
+    echo "PKGFMT_CHANGED=YES" > "$LOGDIR/pkgfmt-status.txt"
+fi
+echo "PKGFMT_SYSTEM_I2C=PASS" >> "$LOGDIR/pkgfmt-status.txt"
+digest -a sha256 "$PKGMANIFEST" > "$LOGDIR/system-i2c.p5m.sha256"
 git status --short > "$LOGDIR/target-changed-paths.txt"
 git diff --stat > "$LOGDIR/target-diff-stat.txt"
 git diff --check
@@ -115,7 +131,13 @@ grep -Fq 'export SHADOW_CCS=' /tmp/chuwi-touchpad-illumos.env
 echo 'export VERSION=illumos-c893fd03ad' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_VERSION="5.42"' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_PKGVERS="-542"' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export PERL_VARIANT="-thread-multi"' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export BUILDPERL32="#"' >> /tmp/chuwi-touchpad-illumos.env
 echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/chuwi-touchpad-illumos.env
+PERLROOT="/usr/perl5/5.42"
+PERL_ARCH64=$("$PERLROOT/bin/perl" -MConfig -e 'print $Config{archname}')
+test "$PERL_ARCH64" = "i86pc-solaris-thread-multi-64"
+test -r "$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
 {
     echo "NIGHTLY_OPTIONS=-FnD"
     echo "ENABLE_SMATCH=0"
@@ -124,6 +146,10 @@ echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> 
     echo "BUILD_TOOLS=/opt (preinstalled OpenIndiana build tools)"
     echo "PERL_VERSION=5.42"
     echo "PERL_PKGVERS=-542"
+    echo "PERL_VARIANT=-thread-multi"
+    echo "BUILDPERL32=disabled (32-bit Perl XS only)"
+    echo "PERL_ARCH64=$PERL_ARCH64"
+    echo "PERL_CORE_HEADER=$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
     echo "PERL_RUNTIME=$(/usr/bin/perl -e 'print $]')"
     echo "ONBLD_ROOT=/opt/onbld"
 } > "$LOGDIR/build-environment.txt"
@@ -279,6 +305,8 @@ cp -p "$PROTO/kernel/drv/amd64/tp_iichid" "$PKGROOT/kernel/drv/amd64/tp_iichid"
 cp -p "$PROTO/kernel/drv/intel_lpss_i2c.conf" "$PKGROOT/kernel/drv/intel_lpss_i2c.conf"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/tp_iichid.dacf" "$PKGROOT/tp_iichid.dacf"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/package-manifest.p5m" "$PKGROOT/package-manifest.p5m"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGROOT/package-manifest.p5m"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGROOT/package-manifest.p5m"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/install.sh" "$PKGROOT/install.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/uninstall.sh" "$PKGROOT/uninstall.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/rollback.sh" "$PKGROOT/rollback.sh"

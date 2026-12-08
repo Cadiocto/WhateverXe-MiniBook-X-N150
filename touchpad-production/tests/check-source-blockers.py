@@ -33,4 +33,43 @@ dacf = root / "package" / "tp_iichid.dacf"
 rules = dacf.read_text()
 assert rules.count('driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -') == 1
 assert rules.count('driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -') == 1
+
+p1 = patches / "0001-i2cnex-firmware-children.patch"
+text1 = p1.read_text()
+
+def has_unlocked_unmaterialize_wrapper(patch_text):
+    return re.search(
+        r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize\(i2c_fw_client_hdl_t \*hdl\)$",
+        patch_text,
+        re.M,
+    ) is not None
+
+assert not has_unlocked_unmaterialize_wrapper(text1), (
+    "unused i2c_fw_unmaterialize wrapper reintroduced"
+)
+assert re.search(
+    r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize_busy"
+    r"\(i2c_fw_client_hdl_t \*hdl\)$",
+    text1,
+    re.M,
+), "busy unmaterialize implementation missing"
+busy_callers = re.findall(
+    r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$",
+    text1,
+    re.M,
+)
+assert len(busy_callers) == 3, (
+    "expected three lifecycle/update callers of _busy helper, found "
+    + str(len(busy_callers))
+)
+negative_control = (
+    text1
+    + "\n+static i2c_errno_t\n"
+    + "+i2c_fw_unmaterialize(i2c_fw_client_hdl_t *hdl)\n"
+    + "+{\n+        return (I2C_CORE_E_OK);\n+}"
+)
+assert has_unlocked_unmaterialize_wrapper(negative_control), (
+    "negative control failed to detect the original unused wrapper"
+)
+
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")

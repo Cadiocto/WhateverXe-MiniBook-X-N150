@@ -190,10 +190,10 @@ index e45c03cf549948dc9b33a246f08019349716031d..68de77e9167e49de4113ec15fe1b4131
  	ctrl->ic_type = reg->ic_type;
 diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..6c2c3c818f28ce55b3f9cd541bbd1c0e0b781809
+index 0000000000000000000000000000000000000000..10d8c5597b4d493fe63824e8f12f7bb991affcb0
 --- /dev/null
 +++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c
-@@ -0,0 +1,671 @@
+@@ -0,0 +1,648 @@
 +/*
 + * CDDL HEADER START
 + *
@@ -705,29 +705,7 @@ index 0000000000000000000000000000000000000000..6c2c3c818f28ce55b3f9cd541bbd1c0e
 +        return (ret);
 +}
 +
-+static i2c_errno_t
-+i2c_fw_unmaterialize(i2c_fw_client_hdl_t *hdl)
-+{
-+        i2c_ctrl_t *ctrl = hdl->ifh_ctrl;
-+        i2c_errno_t ret;
-+
-+        mutex_enter(&ctrl->ic_fw_lock);
-+        if (hdl->ifh_busy) {
-+                mutex_exit(&ctrl->ic_fw_lock);
-+                return (I2C_CORE_E_LOCK_WOULD_BLOCK);
-+        }
-+        if (hdl->ifh_dev == NULL) {
-+                mutex_exit(&ctrl->ic_fw_lock);
-+                return (I2C_CORE_E_OK);
-+        }
-+        hdl->ifh_busy = B_TRUE;
-+        mutex_exit(&ctrl->ic_fw_lock);
-+        ret = i2c_fw_unmaterialize_busy(hdl);
-+        mutex_enter(&ctrl->ic_fw_lock);
-+        hdl->ifh_busy = B_FALSE;
-+        mutex_exit(&ctrl->ic_fw_lock);
-+        return (ret);
-+}
+
 +
 +i2c_errno_t
 +i2c_ctrl_fw_client_register(i2c_ctrl_hdl_t *ctrl_hdl,
