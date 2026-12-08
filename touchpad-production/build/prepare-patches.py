@@ -89,7 +89,7 @@ for line in override_manifest.read_text().splitlines():
 if override_count != 6:
     raise SystemExit(f"expected 6 exact-target overrides, found {override_count}")
 
-series_manifest = ROOT / "patches" / "SHA256SUMS-PATCH-SERIES-0001-0018.txt"
+series_manifest = ROOT / "patches" / "SHA256SUMS-PATCH-SERIES-0001-0020.txt"
 if not series_manifest.is_file():
     raise SystemExit("effective patch-series SHA manifest missing")
 series_count = 0
@@ -115,8 +115,8 @@ for line in series_manifest.read_text().splitlines():
         raise SystemExit(f"effective patch checksum mismatch: {rel}")
     effective_patch_paths.append(candidate)
     series_count += 1
-if series_count != 18:
-    raise SystemExit(f"expected 18 effective patches, found {series_count}")
+if series_count != 20:
+    raise SystemExit(f"expected 20 effective patches, found {series_count}")
 
 # Parse every selected unified diff on the inexpensive GitHub-hosted runner.
 # --stat validates patch syntax without needing the target source checkout.
@@ -133,11 +133,11 @@ for patch_path in effective_patch_paths:
         raise SystemExit(f"invalid unified diff {patch_path.name}: {detail}")
     print(f"PATCH_SYNTAX_PASS={patch_path.name}")
 
-print("EFFECTIVE_PATCH_SYNTAX_18=PASS")
+print("EFFECTIVE_PATCH_SYNTAX_20=PASS")
 print(f"BOOTSTRAP_ARCHIVE_SHA256={actual_sha256}")
 print("PHASE_D_G_PHASE_H_PATCH_BUNDLE=PASS")
 print("BOOTSTRAP_PATCHES=13")
 print("EXACT_TARGET_PATCH_OVERRIDES=6")
 print("PATCH_OVERRIDE_STORAGE=DIRECT_TEXT_FILES")
 print("PATCH_OVERRIDE_MANIFEST=PASS")
-print("EFFECTIVE_PATCH_SERIES_18=PASS")
+print("EFFECTIVE_PATCH_SERIES_20=PASS")

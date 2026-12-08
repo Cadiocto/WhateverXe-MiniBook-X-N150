@@ -349,7 +349,7 @@ echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
     if [ "$nightly_rc" -eq 0 ]; then
         echo "FULL_NIGHTLY=PASS"
     else
-        echo "FULL_NIGHTLY=FAIL_UNRELATED_PHASES_MAY_HAVE_FAILED"
+        echo "FULL_NIGHTLY=FAIL"
     fi
     echo "EXACT_TARGET_KERNEL_MODULES=PASS"
     echo "ELF_CTF_DEPENDENCIES=PASS"

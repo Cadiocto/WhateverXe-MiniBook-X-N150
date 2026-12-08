@@ -1,0 +1,10 @@
+diff --git a/usr/src/uts/common/sys/Makefile b/usr/src/uts/common/sys/Makefile
+--- a/usr/src/uts/common/sys/Makefile
++++ b/usr/src/uts/common/sys/Makefile
+@@ -735,5 +735,6 @@
+ I2CHDRS=\
+ 	controller.h\
++	firmware.h\
+ 	i2c.h\
+ 	ioctl.h\
+ 	mux.h

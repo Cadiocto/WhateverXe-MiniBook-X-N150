@@ -1,0 +1,99 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -668,5 +668,5 @@ lpss_build_fw_desc(const tp_acpi_discovered_client_t *client,
+         (void) memset(desc, 0, sizeof (*desc));
+-        desc->ifc_version = I2C_FW_CLIENT_DESC_V0;
++        desc->ifc_version = I2C_FW_CLIENT_DESC_V1;
+         desc->ifc_port = 0; /* The 54EB provider exposes one physical port. */
+         desc->ifc_addr.ia_type = I2C_ADDR_7BIT;
+         desc->ifc_addr.ia_addr = ep->address;
+@@ -735,4 +735,11 @@ lpss_discover_firmware_client(lpss_i2c_t *sc,
+         status = tp_acpica_discover_i2c_client(LPSS_I2C_EXPECTED_ACPI_PATH,
+             client);
+-        return (ACPI_SUCCESS(status) ? DDI_SUCCESS : DDI_FAILURE);
++        if (ACPI_FAILURE(status)) {
++                dev_err(sc->sc_dip, CE_WARN,
++                    "attach stage=ACPI _STA/_CRS/_DSM failed: endpoint=%s "
++                    "controller=%s status=0x%x",
++                    client->acpi_path[0] != '\0' ? client->acpi_path :
++                    "<unresolved>", LPSS_I2C_EXPECTED_ACPI_PATH, status);
++                return (DDI_FAILURE);
++        }
++        return (DDI_SUCCESS);
+ }
+@@ -808,6 +808,7 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+         lpss_i2c_t *sc;
+         i2c_ctrl_register_t *reg = NULL;
+         i2c_ctrl_reg_error_t rerr;
++        i2c_errno_t fwerr;
+         i2c_fw_client_desc_t desc;
+         int vendor, device;
+         int ret = DDI_FAILURE;
+@@ -857,15 +858,31 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+         mutex_init(&sc->sc_mutex, NULL, MUTEX_DRIVER, NULL);
+         sc->sc_mutex_init = B_TRUE;
+ 
+-        if (lpss_discover_firmware_client(sc, &sc->sc_client) != DDI_SUCCESS)
++        if (lpss_discover_firmware_client(sc, &sc->sc_client) != DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=ACPI endpoint discovery failed: controller=%s",
++                    LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
++        }
+         /* Identity and component parameters are read before any MMIO write. */
+-        if (lpss_probe_component(sc) != DDI_SUCCESS)
++        if (lpss_probe_component(sc) != DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=DesignWare component probe failed: controller=%s",
++                    LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
+-        if (lpss_init_private_block(sc) != DDI_SUCCESS)
++        }
++        if (lpss_init_private_block(sc) != DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=LPSS private-block init failed: controller=%s",
++                    LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
++        }
+         if (lpss_dw_configure(sc, sc->sc_client.endpoint.speed_hz) !=
+-            DDI_SUCCESS)
++            DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=DesignWare controller init failed: endpoint=%s controller=%s",
++                    sc->sc_client.acpi_path, LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
++        }
+         sc->sc_exec_io.prepare_target = lpss_prepare_target;
+         sc->sc_ready = B_TRUE;
+@@ -879,3 +899,7 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+         reg = NULL;
+-        if (rerr != I2C_CTRL_REG_E_OK)
++        if (rerr != I2C_CTRL_REG_E_OK) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=i2c_ctrl_register failed: controller=%s status=0x%x",
++                    LPSS_I2C_EXPECTED_ACPI_PATH, rerr);
+                 goto fail;
++        }
+@@ -885,7 +909,18 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+-        if (lpss_build_fw_desc(&sc->sc_client, &desc) != DDI_SUCCESS)
++        if (lpss_build_fw_desc(&sc->sc_client, &desc) != DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=firmware descriptor build failed: endpoint=%s controller=%s",
++                    sc->sc_client.acpi_path, LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
+-        if (i2c_ctrl_fw_client_register(sc->sc_ctrl_hdl, &desc,
+-            &sc->sc_fw_hdl) != I2C_CORE_E_OK)
++        }
++        fwerr = i2c_ctrl_fw_client_register(sc->sc_ctrl_hdl, &desc,
++            &sc->sc_fw_hdl);
++        if (fwerr != I2C_CORE_E_OK) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=firmware endpoint register failed: endpoint=%s controller=%s version=%u hid-config-valid=%u status=0x%x",
++                    desc.ifc_acpi_path, desc.ifc_i2c_controller_path,
++                    desc.ifc_version, desc.ifc_hid_config_register_valid,
++                    fwerr);
+                 goto fail;
++        }
+ 
+         ddi_report_dev(dip);
