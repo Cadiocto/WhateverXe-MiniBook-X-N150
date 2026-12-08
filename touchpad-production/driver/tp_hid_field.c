@@ -19,6 +19,7 @@
 #include "tp_hid_field.h"
 
 #ifdef _KERNEL
+#include <sys/null.h>
 #include <sys/stdint.h>
 #else
 #include <limits.h>

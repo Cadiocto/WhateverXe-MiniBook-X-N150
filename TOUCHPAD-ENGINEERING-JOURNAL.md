@@ -351,3 +351,12 @@ Before publication, the production workflow was simplified to consume direct tex
 - Run #9 (`48007142436`) had already entered native nightly. The actual driver blocker was missing implicit source rules: dmake reported it could not make `debug64/intel_lpss_i2c.o` and all nine tp_iichid objects. This was not yet a C source compile error. The same run showed the verifier incorrectly called `/usr/bin/ctfdump`; nightly had built ctfdump at `usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386/ctfdump`.
 - Updated production verification to use the target-built ctfdump path and preserve CTF header/type output. Package verification performs deep ctfdump checks when the tool is present; standalone laptop verification still checks the mandatory `.SUNW_ctf` ELF section and does not require developer tools.
 - The next source commit will trigger one production run through the workflow's existing non-cancelling concurrency group. Do not start a duplicate dispatch. Physical touchpad installation, module loading, I²C transactions and hardware acceptance remain `NOT RUN`.
+
+
+## 2026-12-08 — Production Build #12 native compiler diagnosis
+
+- Run #12 (48024795135) on commit a43de7438e2c9b6c6ad204627618e2a43cc2f8e0: exact illumos commit/tree and all 18 patches passed. i2cnex compiled and passed ELF/CTF verification; intel_lpss_i2c and tp_iichid did not.
+- Native compiler errors: tp_hid_field.c lacked the kernel NULL header; tp_iichid cb_ops.cb_chpoll used nodev instead of typed nochpoll; three LPSS helper files included userspace stddef.h under -nostdinc; lpss_probe_read32 returned boolean_t where its callback expects bool; and DW_I2C_TRANSFER_MAX / DW_I2C_FIFO_MAX were undefined.
+- Added a fail-closed exact-target compatibility pass. It verifies the immutable source commit/tree, applies single-occurrence replacements, logs each edit, and keeps canonical tp_iichid source files byte-identical with their post-patch kernel copies.
+- Raw transfer bound comes from I2C_RAW_REQ_MAX. DesignWare component-parameter FIFO bound is 256 entries (8-bit depth encoding plus one). Only the local LPSS probe callback type changes; the public I2C and firmware APIs and pinned kernel are not changed.
+- Run #12 did not produce both required driver modules or an installer. Module load and physical touchpad acceptance remain NOT_RUN.

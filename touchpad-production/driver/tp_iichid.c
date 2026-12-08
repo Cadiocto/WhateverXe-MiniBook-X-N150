@@ -171,7 +171,7 @@ static struct cb_ops tp_iichid_cb_ops = {
         nodev,
         nodev,
         nodev,
-        nodev,
+        nochpoll,
         ddi_prop_op,
         &tp_iichid_streamtab,
         D_MP

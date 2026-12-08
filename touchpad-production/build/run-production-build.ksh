@@ -61,6 +61,8 @@ done
 
 TARGET="$WORKSPACE/illumos-gate"
 OVERLAY="$GITHUB_WORKSPACE/touchpad-production/driver"
+python3 "$GITHUB_WORKSPACE/touchpad-production/build/fix-illumos-kernel-compile.py" \
+    "$TARGET" "$OVERLAY" "$LOGDIR/compile-compat-fixes.txt"
 DRIVER="$TARGET/usr/src/uts/intel/tp_iichid"
 for name in tp_iichid.c tp_iichid_input.c tp_iichid_input.h tp_hid_layout.c tp_hid_layout.h tp_hid_field.c tp_hid_field.h tp_hmt_core.c tp_hmt_core.h tp_pointer_core.c tp_pointer_core.h tp_vuid_map.c tp_vuid_map.h tp_ihid_wire.c tp_ihid_wire.h tp_ihid_illumos_adapter.c tp_ihid_illumos_adapter.h Makefile; do
     cmp "$OVERLAY/$name" "$DRIVER/$name"

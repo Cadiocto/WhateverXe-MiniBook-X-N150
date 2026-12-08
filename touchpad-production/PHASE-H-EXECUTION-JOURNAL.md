@@ -189,3 +189,12 @@ Production Build #6: run `47908191709`, commit `ce0fb597fb081c80b93c02c61d92238c
 - Replayed patches 0001–0018 locally on the immutable target commit/tree. Integrated target tree SHA: `cf0c9f8d4d523e990f86c14015f983c83c6a29a8`. All 18 kernel overlay files match; all nine `TP_IICHID_OBJS` entries are present; DACF attach/detach entries are unique; `git diff --check` passes.
 - Run #9 logs also identified the separate CTF verifier path bug. The target-built tool exists at `usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386/ctfdump`; the build script incorrectly called `/usr/bin/ctfdump`. The production script now resolves and records the target-built tool. The package verifier uses the tool when available, while on-device verification still checks the `.SUNW_ctf` section without requiring build tools.
 - No post-fix production build has run yet. The next single commit is expected to trigger one serialized Run #12. Physical laptop operations and hardware acceptance remain `NOT RUN`.
+
+
+## 8 December 2026 — Production Build #12 native compiler diagnosis
+
+- Run #12 (48024795135) on commit a43de7438e2c9b6c6ad204627618e2a43cc2f8e0: exact illumos commit/tree and all 18 patches passed. i2cnex compiled and passed ELF/CTF verification; intel_lpss_i2c and tp_iichid did not.
+- Native compiler errors: tp_hid_field.c lacked the kernel NULL header; tp_iichid cb_ops.cb_chpoll used nodev instead of typed nochpoll; three LPSS helper files included userspace stddef.h under -nostdinc; lpss_probe_read32 returned boolean_t where its callback expects bool; and DW_I2C_TRANSFER_MAX / DW_I2C_FIFO_MAX were undefined.
+- Added a fail-closed exact-target compatibility pass. It verifies the immutable source commit/tree, applies single-occurrence replacements, logs each edit, and keeps canonical tp_iichid source files byte-identical with their post-patch kernel copies.
+- Raw transfer bound comes from I2C_RAW_REQ_MAX. DesignWare component-parameter FIFO bound is 256 entries (8-bit depth encoding plus one). Only the local LPSS probe callback type changes; the public I2C and firmware APIs and pinned kernel are not changed.
+- Run #12 did not produce both required driver modules or an installer. Module load and physical touchpad acceptance remain NOT_RUN.
