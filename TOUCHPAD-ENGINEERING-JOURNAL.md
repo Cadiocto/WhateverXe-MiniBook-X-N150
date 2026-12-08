@@ -439,3 +439,12 @@ Before publication, the production workflow was simplified to consume direct tex
 - The OpenIndiana VM/build step was skipped; no production kernel source checkout, compiler invocation, module build or installer package occurred in Build #20.
 - Corrected the assertion to use whitespace-independent regular-expression matching and added a positive self-test for a wrapped `offsetof` expression. PATCH 0012 implementation remains unchanged.
 - The one follow-up commit is limited to this regression test correction and this journal entry. No manual Actions dispatch is issued; the branch push triggers the next serialized workflow. Physical hardware remains untouched and not accepted.
+
+
+## 8 December 2026 — Production Build #21 host preflight assertion correction
+
+- Production Build #21 (run `48119208969`, commit `932966ef25be4d0902fba2b5b105107b479bdd39`) again passed the existing `check-source-blockers.py`, but the firmware regression checker failed before the OpenIndiana VM.
+- The previous regex pattern was double-escaped in its Python raw string, so it matched literal backslashes rather than whitespace. This is a second test-code defect, not an ACPI, provider, driver or compiler failure.
+- No exact-target illumos checkout, kernel patch replay, compiler run, module output or package was produced by #21.
+- Replaced the regex with simple whitespace normalization (`" ".join(patch0012.split())`) before checking the `offsetof(i2c_fw_client_desc_t, ifc_hid_config_register)` expression. The normalization self-test passes on the wrapped source expression. PATCH 0012 remains unchanged.
+- The follow-up commit is limited to the corrected test and this journal entry. No parallel or manual workflow dispatch is used. Physical laptop state remains unchanged.
