@@ -448,3 +448,11 @@ Before publication, the production workflow was simplified to consume direct tex
 - No exact-target illumos checkout, kernel patch replay, compiler run, module output or package was produced by #21.
 - Replaced the regex with simple whitespace normalization (`" ".join(patch0012.split())`) before checking the `offsetof(i2c_fw_client_desc_t, ifc_hid_config_register)` expression. The normalization self-test passes on the wrapped source expression. PATCH 0012 remains unchanged.
 - The follow-up commit is limited to the corrected test and this journal entry. No parallel or manual workflow dispatch is used. Physical laptop state remains unchanged.
+
+
+## 8 December 2026 — Production Build #21 host preflight escaping failure and correction
+
+- Production Build #21 (`48119208969`, commit `932966ef25be4d0902fba2b5b105107b479bdd39`) failed in `check-firmware-descriptor-contract.py` before OpenIndiana VM provisioning. The regex raw string contained a double-escaped `\\s`, matching a literal backslash rather than whitespace.
+- No exact-target patch replay or native build occurred. This was confined to the new host-side regression checker.
+- The assertion now normalizes the entire embedded PATCH 0012 text with `" ".join(patch0012.split())`, then tests the exact normalized C `offsetof` expression. An explicit wrapped-source positive control guards the newline/space case.
+- PATCH 0012 and all kernel source patches are unchanged. The next controlled workflow is expected from the one commit that updates the `touchpad-production/tests` path; no manual dispatch or parallel run is issued.
