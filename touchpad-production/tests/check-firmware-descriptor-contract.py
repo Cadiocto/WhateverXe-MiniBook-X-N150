@@ -54,9 +54,10 @@ with tarfile.open(fileobj=io.BytesIO(archive), mode="r:bz2") as bundle:
 patch0019 = (PATCHES /
     "0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch"
 ).read_text()
-patch0020 = (PATCHES /
+patch0020_bytes = (PATCHES /
     "0020-install-i2c-firmware-public-header.patch"
-).read_text()
+).read_bytes()
+patch0020 = patch0020_bytes.decode("utf-8")
 patch0021 = (PATCHES /
     "0021-fix-acpica-pnp-id-length-match.patch"
 ).read_text()
@@ -182,19 +183,84 @@ for required in (
 # separate kernel Makefile fix must install it into proto rather than removing
 # the package manifest entry.
 assert "usr/include/sys/i2c/firmware.h" in patch0001
-assert "+\tfirmware.h\t\\" in patch0020
 assert "I2CHDRS" in patch0020
-expected_header_hunk = (
-    " I2CHDRS=\t\t\\\n"
-    " \tcontroller.h\t\\\n"
-    "+\tfirmware.h\t\\\n"
-    " \ti2c.h\t\t\\\n"
-    " \tioctl.h\t\\\n"
-    " \tmux.h"
+assert "+\tfirmware.h\t\\" in patch0020
+
+# Exact byte contract for the complete PATCH 0020 diff. This is intentionally
+# stricter than checking only the added filename: it pins all five context
+# lines, every TAB, the continuation backslashes, hunk counts, LF endings,
+# diff paths, and the final newline from the immutable illumos target.
+EXPECTED_PATCH_0020 = (
+    b"diff --git a/usr/src/uts/common/sys/Makefile b/usr/src/uts/common/sys/Makefile\n"
+    b"--- a/usr/src/uts/common/sys/Makefile\n"
+    b"+++ b/usr/src/uts/common/sys/Makefile\n"
+    b"@@ -735,5 +735,6 @@\n"
+    b" I2CHDRS=\t\t\\\n"
+    b" \tcontroller.h\t\\\n"
+    b"+\tfirmware.h\t\\\n"
+    b" \ti2c.h\t\t\\\n"
+    b" \tioctl.h\t\t\\\n"
+    b" \tmux.h\n"
 )
-assert expected_header_hunk in patch0020, (
-    "PATCH 0020 must preserve exact TAB layout from immutable target Makefile"
+EXPECTED_PATCH_0020_SHA256 = "75126b9cd8d9956811552fd36a20b600d2dc9d17de0a3f7853946bea28976d5b"
+
+def require_exact_patch_0020(candidate: bytes) -> None:
+    if candidate != EXPECTED_PATCH_0020:
+        raise ValueError("PATCH 0020 is not byte-for-byte equal to the exact-target hunk")
+
+require_exact_patch_0020(patch0020_bytes)
+assert hashlib.sha256(patch0020_bytes).hexdigest() == EXPECTED_PATCH_0020_SHA256, (
+    "PATCH 0020 SHA-256 does not match the reviewed exact-target bytes"
 )
+expected_target_hunk = (
+    b" I2CHDRS=\t\t\\\n"
+    b" \tcontroller.h\t\\\n"
+    b"+\tfirmware.h\t\\\n"
+    b" \ti2c.h\t\t\\\n"
+    b" \tioctl.h\t\t\\\n"
+    b" \tmux.h\n"
+)
+assert expected_target_hunk in patch0020_bytes, (
+    "PATCH 0020 full target context does not match immutable Makefile lines 735-739"
+)
+
+# Negative controls demonstrate that the contract rejects independent
+# whitespace and framing regressions anywhere in the hunk.
+negative_controls = (
+    ("controller continuation TAB removed",
+     EXPECTED_PATCH_0020.replace(b" \tcontroller.h\t\\\n", b" \tcontroller.h\\\n")),
+    ("firmware entry TAB removed",
+     EXPECTED_PATCH_0020.replace(b"+\tfirmware.h\t\\\n", b"+firmware.h\t\\\n")),
+    ("i2c continuation TAB removed",
+     EXPECTED_PATCH_0020.replace(b" \ti2c.h\t\t\\\n", b" \ti2c.h\t\\\n")),
+    ("ioctl continuation TAB removed",
+     EXPECTED_PATCH_0020.replace(b" \tioctl.h\t\t\\\n", b" \tioctl.h\t\\\n")),
+    ("LF changed to CRLF", EXPECTED_PATCH_0020.replace(b"\n", b"\r\n")),
+    ("final newline removed", EXPECTED_PATCH_0020[:-1]),
+)
+for label, candidate in negative_controls:
+    try:
+        require_exact_patch_0020(candidate)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"PATCH 0020 byte contract accepted mutation: {label}")
+
+patch0020_manifest_records = [
+    line.split() for line in manifest.splitlines()
+    if line.strip() and line.split()[-1].endswith(
+        "0020-install-i2c-firmware-public-header.patch"
+    )
+]
+assert len(patch0020_manifest_records) == 1, (
+    "canonical manifest must contain exactly one PATCH 0020 record"
+)
+assert patch0020_manifest_records[0][0] == EXPECTED_PATCH_0020_SHA256, (
+    "canonical manifest SHA-256 does not match PATCH 0020 bytes"
+)
+print("PATCH_0020_BYTE_EXACT=PASS")
+print("PATCH_0020_NEGATIVE_CONTROLS=PASS")
+
 assert "LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch" in manifest
 assert "LATE/0020-install-i2c-firmware-public-header.patch" in manifest
 assert "LATE/0021-fix-acpica-pnp-id-length-match.patch" in manifest

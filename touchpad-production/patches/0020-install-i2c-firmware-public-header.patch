@@ -6,5 +6,5 @@ diff --git a/usr/src/uts/common/sys/Makefile b/usr/src/uts/common/sys/Makefile
  	controller.h	\
 +	firmware.h	\
  	i2c.h		\
- 	ioctl.h	\
+ 	ioctl.h		\
  	mux.h
