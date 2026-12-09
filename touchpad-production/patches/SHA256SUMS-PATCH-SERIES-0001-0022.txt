@@ -19,3 +19,4 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 2127020b8275c8da9f30c3b2bb3167b48804dd1f06c3ca2bb9abebab349d2c12  LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
 75126b9cd8d9956811552fd36a20b600d2dc9d17de0a3f7853946bea28976d5b  LATE/0020-install-i2c-firmware-public-header.patch
 322ba6be33fba41b6c087226f6ecb4fd9dfc66a69e4c2691a5af1e5b1768257f  LATE/0021-fix-acpica-pnp-id-length-match.patch
+f8ed6a4a67c8d79d81ef439ac95009af760f24fe6bb38024ac62f5e4c7e74be7  LATE/0022-designware-probe-runtime-diagnostics.patch

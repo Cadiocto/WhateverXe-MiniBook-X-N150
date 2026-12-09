@@ -1,7 +1,7 @@
 # Exact-target patch application order
 
 The canonical manifest is the single source of truth:
-`patches/SHA256SUMS-PATCH-SERIES-0001-0021.txt`.
+`patches/SHA256SUMS-PATCH-SERIES-0001-0022.txt`.
 
 Immutable target:
 - Repository: `illumos/illumos-gate`
@@ -12,7 +12,7 @@ Immutable target:
 
 ## Canonical series
 
-The manifest contains exactly 21 entries, in monotonically increasing order.
+The manifest contains exactly 22 entries, in monotonically increasing order.
 The origin field controls where the helper resolves each file:
 - `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
 - `OVERRIDE`: exact-target replacement stored in `patches/`
@@ -41,6 +41,7 @@ The origin field controls where the helper resolves each file:
 | 0019 | LATE | `0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch` |
 | 0020 | LATE | `0020-install-i2c-firmware-public-header.patch` |
 | 0021 | LATE | `0021-fix-acpica-pnp-id-length-match.patch` |
+| 0022 | LATE | `0022-designware-probe-runtime-diagnostics.patch` |
 
 ## Replay and fail-closed behavior
 
@@ -49,7 +50,7 @@ archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
 The validator reads the canonical 21-entry manifest and checks:
-- contiguous patch numbers 0001 through 0021;
+- contiguous patch numbers 0001 through 0022;
 - legal, distinct names and origins;
 - path safety and file existence;
 - real SHA-256 of every patch;
@@ -62,7 +63,7 @@ it writes a distinct `APPLY` record, runs `git apply --stat`,
 corresponding `PASS` record. A failure exits the runner before the compile
 compatibility pass or nightly build starts.
 
-A synthetic test exercises 21 ordered applications and the SHA negative
+A synthetic test exercises 22 ordered applications and the SHA negative
 control. That test validates the helper, not the illumos source. The production
 artifact's `patch-application.log` is the evidence for the actual exact-target
 replay.
@@ -84,3 +85,5 @@ terminating NUL.
 Passing manifest validation, synthetic replay, or host source checks is not
 evidence of a target replay, kernel compilation, runtime attach, or physical
 touchpad operation. Those acceptance states are reported separately.
+
+PATCH 0022 preserves the read-only DesignWare probe's partial register snapshot and reports its exact status and failed register offset. It adds no MMIO reads/writes, controller initialization, or I²C transaction. A host C harness covers success, wrong component ID, failure at each identification register, unavailable parameters, invalid FIFO depth, and a too-small BAR.

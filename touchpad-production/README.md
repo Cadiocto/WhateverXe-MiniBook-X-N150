@@ -13,7 +13,7 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: ordered 0001–0018 patch series, exact-target overrides, and SHA-256 manifests.
+- `patches/`: ordered 0001–0022 patch series, exact-target overrides, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
@@ -31,13 +31,13 @@ The full authoritative patch 0015 is 101,689 bytes with SHA-256:
 
 `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`
 
-The six exact-target override patches are stored as direct reviewable text files under `patches/` and verified by `SHA256SUMS-PRODUCTION-OVERRIDES.txt`. The complete effective sequence is verified by `SHA256SUMS-PATCH-SERIES-0001-0018.txt`. No nested override ZIP or Base64 transport archive is required by the production workflow.
+The six exact-target override patches are stored as direct reviewable text files under `patches/` and verified by `SHA256SUMS-PRODUCTION-OVERRIDES.txt`. The complete effective sequence is verified by `SHA256SUMS-PATCH-SERIES-0001-0022.txt`. No nested override ZIP or Base64 transport archive is required by the production workflow.
 
 ## Production build and acceptance
 
 A source integration pass is not a built or working driver. Acceptance requires a completed OpenIndiana production workflow that:
 1. checks out the exact immutable illumos commit/tree;
-2. validates all patch hashes and applies patches 0001–0018 sequentially;
+2. validates all patch hashes and applies patches 0001–0022 sequentially;
 3. verifies the 18-file kernel overlay, object list and DACF integration;
 4. runs the native illumos build;
 5. obtains `i2cnex`, `intel_lpss_i2c`, and `tp_iichid` kernel modules;
@@ -47,3 +47,7 @@ A source integration pass is not a built or working driver. Acceptance requires 
 The build script records a nonzero full-nightly result separately and still checks whether all three requested modules were produced by completed target build stages. Packaging is allowed only if every required module passes all binary checks. A missing or invalid module fails the workflow and leaves the logs for diagnosis.
 
 Physical laptop installation, module loading, real I²C transactions and hardware acceptance remain **NOT RUN** and require separate owner authorization. A successful CI module build is not proof of physical touchpad operation.
+
+## Runtime DesignWare probe diagnostics — PATCH 0022
+
+PATCH 0022 preserves the status and partial read-only snapshot returned by the existing DesignWare component probe. On attach failure it logs the probe status/name, BAR size, valid-register mask, failed MMIO register offset, and the values already read from COMP_TYPE, COMP_VERSION and COMP_PARAM_1, together with the decoded FIFO/APB/speed fields. It performs no additional MMIO reads or writes and issues no I²C transactions. The purpose is to replace the previous generic attach failure with evidence that identifies the exact rejection path.

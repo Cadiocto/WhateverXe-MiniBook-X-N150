@@ -34,6 +34,7 @@ jobs:
           python3 touchpad-production/tests/check-source-blockers.py touchpad-production
           python3 touchpad-production/tests/check-firmware-descriptor-contract.py touchpad-production
           python3 touchpad-production/tests/check-acpi-pnp-id-match.py touchpad-production
+          python3 touchpad-production/tests/test-dw-i2c-probe-diagnostics.py touchpad-production
           python3 touchpad-production/tests/test-manifest-replay-helper.py touchpad-production/build/apply-patch-series.py
 
       - name: Apply exact patch series and build native illumos modules

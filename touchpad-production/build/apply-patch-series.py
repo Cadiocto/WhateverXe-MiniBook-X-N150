@@ -9,8 +9,8 @@ import re
 import subprocess
 import sys
 
-MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0021.txt"
-REQUIRED_SERIES_COUNT = 21
+MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0022.txt"
+REQUIRED_SERIES_COUNT = 22
 PATCH_RE = re.compile(r"^(\d{4})-[A-Za-z0-9._-]+\.patch$")
 
 

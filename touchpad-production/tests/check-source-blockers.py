@@ -13,6 +13,7 @@ field_source = (DRIVER / "tp_hid_field.c").read_text()
 patch14 = (PATCHES / "0014-tp-iichid-kernel-input-objects.patch").read_text()
 patch17 = (PATCHES / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch").read_text()
 patch18 = (PATCHES / "0018-intel-kernel-source-build-rules.patch").read_text()
+patch22 = (PATCHES / "0022-designware-probe-runtime-diagnostics.patch").read_text()
 patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -94,8 +95,8 @@ assert has_unlocked_unmaterialize(negative_control)
 # preflight; reject any reintroduction of the old hard-coded 0001-0018 list.
 assert "apply-patch-series.py" in build_script
 assert 'PATCHES="' not in build_script
-assert "SHA256SUMS-PATCH-SERIES-0001-0021.txt" in series_helper
-assert "REQUIRED_SERIES_COUNT = 21" in series_helper
+assert "SHA256SUMS-PATCH-SERIES-0001-0022.txt" in series_helper
+assert "REQUIRED_SERIES_COUNT = 22" in series_helper
 assert 'replay "$TARGET"' in build_script
 
 # Kernel source make rules and the new exact-target fix hook.
@@ -144,6 +145,25 @@ assert "fix_tp_iichid_stack(overlay)" in compat_script
 assert "use exported DDI taskq dispatch" in compat_script
 assert "use normal STREAMS kernel-module link model" in compat_script
 
+
+# PATCH 0022 must preserve the read-only probe's partial register snapshot on every
+# failing status and log the exact return code/register offset. It adds no MMIO
+# operation and does not change controller initialization or I2C traffic.
+for required in (
+    "DW_I2C_PROBE_VALID_COMP_TYPE",
+    "DW_I2C_PROBE_VALID_COMP_VERSION",
+    "DW_I2C_PROBE_VALID_COMP_PARAM_1",
+    "result.failed_offset = DW_I2C_PROBE_COMP_TYPE",
+    "result.failed_offset = DW_I2C_PROBE_COMP_VERSION",
+    "result.failed_offset = DW_I2C_PROBE_COMP_PARAM_1",
+    "dw_i2c_probe_status_name(ps)",
+    "COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
+    "COMP_PARAM_1=0x%08x",
+):
+    assert required in patch22, required
+assert "lpss_mmio_write" not in patch22
+assert "ddi_put32" not in patch22
+assert "i2c_ctrl_register" not in patch22
 
 assert "MAPFILES" not in module_makefile
 assert "Makefile.mapfile" not in module_makefile
