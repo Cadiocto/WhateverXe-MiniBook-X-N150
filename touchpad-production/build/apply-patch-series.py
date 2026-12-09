@@ -101,8 +101,34 @@ def run(command: list[str], cwd: Path, log, label: str, patch: Patch | None = No
         print(output, end="" if output.endswith("\n") else "\n")
     if result.returncode != 0:
         tag = f"{patch.number:04d}/{patch.origin}/{patch.filename}" if patch else label
-        log.write(f"PATCH_FAILURE={tag} STAGE={label} RC={result.returncode}\n")
+        log.write(f"PATCH_FAILURE={tag} STAGE={label} RC={result.returncode}\\n")
         log.flush()
+        # Expose the exact target-tree context on the final LPSS relocation failure.
+        if patch is not None and patch.number == 23:
+            source = cwd / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+            if source.is_file():
+                source_lines = source.read_text(encoding="utf-8").splitlines()
+                anchors = [
+                    i for i, line in enumerate(source_lines)
+                    if "lpss_attach(dev_info_t" in line
+                    or "lpss_probe_component(sc)" in line
+                    or "lpss_init_private_block(sc)" in line
+                ]
+                log.write("PATCH_0023_TARGET_CONTEXT_BEGIN\\n")
+                for i in anchors:
+                    lo, hi = max(0, i - 5), min(len(source_lines), i + 12)
+                    log.write(f"--- source lines {lo + 1}-{hi} ---\\n")
+                    for n in range(lo, hi):
+                        log.write(f"{n + 1}: {source_lines[n]}\\n")
+                log.write("PATCH_0023_TARGET_CONTEXT_END\\n")
+                log.flush()
+                print("PATCH_0023_TARGET_CONTEXT_BEGIN")
+                for i in anchors:
+                    lo, hi = max(0, i - 5), min(len(source_lines), i + 12)
+                    print(f"--- source lines {lo + 1}-{hi} ---")
+                    for n in range(lo, hi):
+                        print(f"{n + 1}: {source_lines[n]}")
+                print("PATCH_0023_TARGET_CONTEXT_END")
         raise SystemExit(f"patch series {label} failed: {tag} (rc={result.returncode})")
 
 
