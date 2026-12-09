@@ -184,6 +184,17 @@ for required in (
 assert "usr/include/sys/i2c/firmware.h" in patch0001
 assert "+\tfirmware.h\\" in patch0020
 assert "I2CHDRS" in patch0020
+expected_header_hunk = (
+    " I2CHDRS=\t\t\\\n"
+    " \tcontroller.h\t\\\n"
+    "+\tfirmware.h\t\\\n"
+    " \ti2c.h\t\t\\\n"
+    " \tioctl.h\t\\\n"
+    " \tmux.h"
+)
+assert expected_header_hunk in patch0020, (
+    "PATCH 0020 must preserve exact TAB layout from immutable target Makefile"
+)
 assert "LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch" in manifest
 assert "LATE/0020-install-i2c-firmware-public-header.patch" in manifest
 assert "LATE/0021-fix-acpica-pnp-id-length-match.patch" in manifest

@@ -17,5 +17,5 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 454b9aa6ad6ea75a395e60b4810db5acfe5ebbed6a50948611a6d27dc8424511  OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
 0c93bcd7c78aac7a25216c35594c328c68204772cc7317a7d812745c1246b6eb  LATE/0018-intel-kernel-source-build-rules.patch
 2127020b8275c8da9f30c3b2bb3167b48804dd1f06c3ca2bb9abebab349d2c12  LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
-4cda67b2062c52806c679c8d156ef93cad33b5a6982e45ab571a053831891e40  LATE/0020-install-i2c-firmware-public-header.patch
+848b1d537e4cce9bbbc4d2d076a47fb0c59a506cd7419f9fba970845e88c6d14  LATE/0020-install-i2c-firmware-public-header.patch
 322ba6be33fba41b6c087226f6ecb4fd9dfc66a69e4c2691a5af1e5b1768257f  LATE/0021-fix-acpica-pnp-id-length-match.patch

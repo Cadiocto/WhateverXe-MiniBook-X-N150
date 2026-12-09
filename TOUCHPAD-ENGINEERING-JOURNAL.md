@@ -495,3 +495,14 @@ Before publication, the production workflow was simplified to consume direct tex
 - Updated PATCH-APPLICATION-ORDER.md to document all 21 origins, shared manifest, fail-closed replay semantics and evidence boundaries.
 - No production commit or push has been made by this journal entry. The immutable illumos source pin, OS target, other branches and laptop were not changed. No module load, package installation, I2C transaction, MMIO/GPIO write or physical test was performed.
 - Acceptance state remains distinct: P0 fixed in local source and its compiled host harness passed; P1 native child under PCI 8086:54EB is not yet demonstrated at runtime; P2 source delivery contract is retained but not proven at runtime; P3 still requires the actual Actions replay and complete production build; P4 physical cursor/button acceptance remains not run.
+
+
+## 9 December 2026 — Build #27 exact-target replay finding and PATCH 0020 TAB-context correction
+
+- Production Build #27 (run `48266165162`, commit `1e337f0ce40d84c0337e426dc00d9d486f20083a`) passed host preflight, P0 compiled-function test (8/8), and the synthetic manifest replay test. In the exact OpenIndiana VM, target replay applied PATCH 0001–0019 successfully, then stopped at PATCH 0020 before compilation.
+- First causal error: `git apply --check` reported `patch failed: usr/src/uts/common/sys/Makefile:735`. No compiler or nightly phase ran.
+- Exact immutable target source at commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`, has:
+  `I2CHDRS=<TAB><TAB>\\`, `<TAB>controller.h<TAB>\\`, `<TAB>i2c.h<TAB><TAB>\\`, `<TAB>ioctl.h<TAB>\\`, `<TAB>mux.h` at lines 735–739.
+- PATCH 0020 was corrected to preserve those exact tabs and continuations, inserting `<TAB>firmware.h<TAB>\\` between controller.h and i2c.h. The focused `git apply --check` and apply test against a fixture containing the exact immutable target lines both passed. No fuzz or whitespace relaxation was used.
+- Corrected PATCH 0020 raw SHA-256: `848b1d537e4cce9bbbc4d2d076a47fb0c59a506cd7419f9fba970845e88c6d14`. The canonical 21-entry manifest row is updated to this value. The contract checker now asserts the exact target tab/context bytes, guarding against regression.
+- Build #27 is a failed replay-only-before-compile run; PATCH 0021 was not reached. The next pushed commit will cause exactly one serial production workflow: target replay 0001–0021 first, then compilation/nightly/package only if replay passes. No parallel run is active. No physical device action was performed.

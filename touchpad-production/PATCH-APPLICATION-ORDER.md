@@ -69,7 +69,7 @@ replay.
 
 PATCH 0019 is diagnostic-only with respect to the firmware descriptor version:
 PATCH 0012 remains the sole owner of the V1 descriptor assignment and runtime
-HID-register implementation. PATCH 0020 adds the public `firmware.h` header
+HID-register implementation. PATCH 0020 adds the public `firmware.h` header using the exact tab/continuation layout of immutable target `usr/src/uts/common/sys/Makefile` at line 735. The canonical manifest records the corrected patch SHA-256. The runner verifies the header in proto and IPS manifest.
 to `I2CHDRS`; the runner verifies that the header is installed in proto and
 still declared in the IPS manifest. PATCH 0021 fixes ACPICA PNP-ID length
 matching where `Length` includes the terminating NUL.
