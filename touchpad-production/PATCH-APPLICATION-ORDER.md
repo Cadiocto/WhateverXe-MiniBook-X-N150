@@ -1,48 +1,79 @@
 # Exact-target patch application order
 
+The canonical manifest is the single source of truth:
+`patches/SHA256SUMS-PATCH-SERIES-0001-0021.txt`.
+
 Immutable target:
 - Repository: `illumos/illumos-gate`
 - Commit: `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`
 - Tree: `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`
 - Kernel identity: `illumos-c893fd03ad`
+- OS/build target: OpenIndiana Hipster 2026.10, x86_64/amd64
 
-Apply the following effective 17-patch series in this exact order:
+## Canonical series
 
-1. `0001-i2cnex-firmware-children.patch` (exact-target override)
-2. `0002-intel-lpss-i2c-driver-build.patch` (bootstrap)
-3. `0003-intel-lpss-i2c-pci-alias.patch` (bootstrap)
-4. `0004-intel-lpss-i2c-source.patch` (bootstrap)
-5. `0005-phase-e-provider-safety-and-timing.patch` (exact-target override)
-6. `0006-phase-e-i2cnex-fw-port-detach-accounting.patch` (bootstrap)
-7. `0007-phase-e-firmware-locking-and-identity.patch` (bootstrap)
-8. `0008-phase-f-acpica-boundary-and-contract-fixes.patch` (exact-target override)
-9. `0009-i2c-client-v1-raw-transfer.patch` (exact-target override)
-10. `0010-intel-lpss-i2c-v1-raw-provider.patch` (bootstrap)
-11. `0011-allow-gpio-less-acpi-i2c-hid-polling.patch` (bootstrap)
-12. `0012-runtime-hid-config-register-acpi-dsm.patch` (bootstrap)
-13. `0013-tp-iichid-native-client-attach.patch` (bootstrap)
-14. `0014-tp-iichid-kernel-input-objects.patch`
-15. `0015-tp-iichid-kernel-input-dispatch-and-vuid.patch` (authoritative full original)
-16. `0016-tp-iichid-consms-dacf-link.patch`
-17. `0017-tp-iichid-streams-ioctl-and-recovery-fix.patch` (exact-target override)
+The manifest contains exactly 21 entries, in monotonically increasing order.
+The origin field controls where the helper resolves each file:
+- `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
+- `OVERRIDE`: exact-target replacement stored in `patches/`
+- `LATE`: later exact-target patch stored in `patches/`
 
-The original 13-patch bootstrap archive remains immutable and is verified by
-`build/prepare-patches.py`. The six exact-target overrides (0001, 0005, 0008,
-0009, 0015, 0017) are committed as direct text files under `patches/`.
-`SHA256SUMS-PRODUCTION-OVERRIDES.txt` verifies those six files and
-`SHA256SUMS-PATCH-SERIES-0001-0017.txt` verifies the effective complete series.
+| # | Origin | Patch |
+|---:|---|---|
+| 0001 | OVERRIDE | `0001-i2cnex-firmware-children.patch` |
+| 0002 | BOOTSTRAP | `0002-intel-lpss-i2c-driver-build.patch` |
+| 0003 | BOOTSTRAP | `0003-intel-lpss-i2c-pci-alias.patch` |
+| 0004 | BOOTSTRAP | `0004-intel-lpss-i2c-source.patch` |
+| 0005 | OVERRIDE | `0005-phase-e-provider-safety-and-timing.patch` |
+| 0006 | BOOTSTRAP | `0006-phase-e-i2cnex-fw-port-detach-accounting.patch` |
+| 0007 | BOOTSTRAP | `0007-phase-e-firmware-locking-and-identity.patch` |
+| 0008 | OVERRIDE | `0008-phase-f-acpica-boundary-and-contract-fixes.patch` |
+| 0009 | OVERRIDE | `0009-i2c-client-v1-raw-transfer.patch` |
+| 0010 | BOOTSTRAP | `0010-intel-lpss-i2c-v1-raw-provider.patch` |
+| 0011 | BOOTSTRAP | `0011-allow-gpio-less-acpi-i2c-hid-polling.patch` |
+| 0012 | BOOTSTRAP | `0012-runtime-hid-config-register-acpi-dsm.patch` |
+| 0013 | BOOTSTRAP | `0013-tp-iichid-native-client-attach.patch` |
+| 0014 | LATE | `0014-tp-iichid-kernel-input-objects.patch` |
+| 0015 | OVERRIDE | `0015-tp-iichid-kernel-input-dispatch-and-vuid.patch` |
+| 0016 | LATE | `0016-tp-iichid-consms-dacf-link.patch` |
+| 0017 | OVERRIDE | `0017-tp-iichid-streams-ioctl-and-recovery-fix.patch` |
+| 0018 | LATE | `0018-intel-kernel-source-build-rules.patch` |
+| 0019 | LATE | `0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch` |
+| 0020 | LATE | `0020-install-i2c-firmware-public-header.patch` |
+| 0021 | LATE | `0021-fix-acpica-pnp-id-length-match.patch` |
 
-Authoritative patch 0015:
-- Bytes: 101,689
-- SHA-256: `55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`
+## Replay and fail-closed behavior
 
-The 8 December exact-target replay record states that all 17 patches passed
-`git apply --check`, `git apply`, and `git diff --check` sequentially from a
-clean checkout. Integrated tree SHA:
-`df400afd5b2eaf208c3a6bfb6eb9020113c0d438`.
-Kernel overlay comparison: 18/18 exact. `TP_IICHID_OBJS`: 9/9. DACF
-post-attach and pre-detach entries: one each.
+`build/prepare-patches.py` expands the immutable bootstrap transport, checks its
+archive SHA-256, verifies all 13 files against the bootstrap's own provenance
+manifest, and calls `build/apply-patch-series.py validate`.
 
-This is source integration evidence only. Production module compilation,
-ELF/CTF/dependency verification, package creation and physical hardware
-testing remain separate acceptance gates.
+The validator reads the canonical 21-entry manifest and checks:
+- contiguous patch numbers 0001 through 0021;
+- legal, distinct names and origins;
+- path safety and file existence;
+- real SHA-256 of every patch;
+- unified-diff syntax for every selected patch.
+
+The production runner then checks the immutable illumos commit and tree and
+calls the same helper's `replay` command on a clean checkout. For every patch
+it writes a distinct `APPLY` record, runs `git apply --stat`,
+`git apply --check`, `git apply`, and `git diff --check`, and writes a
+corresponding `PASS` record. A failure exits the runner before the compile
+compatibility pass or nightly build starts.
+
+A synthetic test exercises 21 ordered applications and the SHA negative
+control. That test validates the helper, not the illumos source. The production
+artifact's `patch-application.log` is the evidence for the actual exact-target
+replay.
+
+PATCH 0019 is diagnostic-only with respect to the firmware descriptor version:
+PATCH 0012 remains the sole owner of the V1 descriptor assignment and runtime
+HID-register implementation. PATCH 0020 adds the public `firmware.h` header
+to `I2CHDRS`; the runner verifies that the header is installed in proto and
+still declared in the IPS manifest. PATCH 0021 fixes ACPICA PNP-ID length
+matching where `Length` includes the terminating NUL.
+
+Passing manifest validation, synthetic replay, or host source checks is not
+evidence of a target replay, kernel compilation, runtime attach, or physical
+touchpad operation. Those acceptance states are reported separately.

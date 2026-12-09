@@ -15,6 +15,7 @@ patch17 = (PATCHES / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch").read
 patch18 = (PATCHES / "0018-intel-kernel-source-build-rules.patch").read_text()
 patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
+series_helper = (BUILD / "apply-patch-series.py").read_text()
 compat_script = (BUILD / "fix-illumos-kernel-compile.py").read_text()
 
 # tp_iichid queue lookup and illumos cb_ops callback contract.
@@ -88,6 +89,14 @@ negative_control = (
     "+{\n+        return (I2C_CORE_E_OK);\n+}"
 )
 assert has_unlocked_unmaterialize(negative_control)
+
+# The target replay must be driven by the same canonical manifest as host
+# preflight; reject any reintroduction of the old hard-coded 0001-0018 list.
+assert "apply-patch-series.py" in build_script
+assert 'PATCHES="' not in build_script
+assert "SHA256SUMS-PATCH-SERIES-0001-0021.txt" in series_helper
+assert "REQUIRED_SERIES_COUNT = 21" in series_helper
+assert 'replay "$TARGET"' in build_script
 
 # Kernel source make rules and the new exact-target fix hook.
 assert patch18.count("$(UTSBASE)/intel/intel_lpss_i2c/%.c") == 1

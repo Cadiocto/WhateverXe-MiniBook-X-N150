@@ -1,0 +1,13 @@
+--- a/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c
+@@ -31,7 +31,9 @@
+ {
+         size_t n = strlen(wanted);
+ 
+-        if (id == NULL || id->String == NULL || id->Length != n)
++        /* ACPICA Length includes the terminating NUL byte. */
++        if (id == NULL || id->String == NULL || n == 0 ||
++            id->Length != n + 1 || id->String[n] != '\0')
+                 return (B_FALSE);
+         return (memcmp(id->String, wanted, n) == 0);
+ }

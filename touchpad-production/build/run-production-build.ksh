@@ -15,51 +15,13 @@ test -z "$(git status --porcelain)"
 echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" > "$LOGDIR/source-identity.txt"
 echo "ILLUMOS_TREE=$(git rev-parse 'HEAD^{tree}')" >> "$LOGDIR/source-identity.txt"
 
-BOOT="$GITHUB_WORKSPACE/touchpad-production/patches/bootstrap/extracted/phaseh-production-patch-bundle/patches"
-LATE="$GITHUB_WORKSPACE/touchpad-production/patches"
-PATCHES="
-0001-i2cnex-firmware-children.patch
-0002-intel-lpss-i2c-driver-build.patch
-0003-intel-lpss-i2c-pci-alias.patch
-0004-intel-lpss-i2c-source.patch
-0005-phase-e-provider-safety-and-timing.patch
-0006-phase-e-i2cnex-fw-port-detach-accounting.patch
-0007-phase-e-firmware-locking-and-identity.patch
-0008-phase-f-acpica-boundary-and-contract-fixes.patch
-0009-i2c-client-v1-raw-transfer.patch
-0010-intel-lpss-i2c-v1-raw-provider.patch
-0011-allow-gpio-less-acpi-i2c-hid-polling.patch
-0012-runtime-hid-config-register-acpi-dsm.patch
-0013-tp-iichid-native-client-attach.patch
-0014-tp-iichid-kernel-input-objects.patch
-0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
-0016-tp-iichid-consms-dacf-link.patch
-0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
-0018-intel-kernel-source-build-rules.patch
-"
-: > "$LOGDIR/patch-application.log"
-for name in $PATCHES; do
-    case "$name" in
-        0001-*|0002-*|0003-*|0004-*|0005-*|0006-*|0007-*|0008-*|0009-*|0010-*|0011-*|0012-*|0013-*)
-            if [ -s "$LATE/$name" ]; then
-                patch="$LATE/$name"
-            else
-                patch="$BOOT/$name"
-            fi
-            ;;
-        *) patch="$LATE/$name" ;;
-    esac
-    test -s "$patch"
-    patch_sha=$(/usr/bin/digest -a sha256 "$patch")
-    echo "APPLY $name SHA256=$patch_sha" | tee -a "$LOGDIR/patch-application.log"
-    git apply --stat "$patch" >> "$LOGDIR/patch-application.log"
-    git apply --check "$patch" 2>&1 | tee -a "$LOGDIR/patch-application.log"
-    git apply "$patch"
-    git diff --check 2>&1 | tee -a "$LOGDIR/patch-application.log"
-    echo "PASS $name" | tee -a "$LOGDIR/patch-application.log"
-done
-
 TARGET="$WORKSPACE/illumos-gate"
+# Fail closed: the canonical manifest is the only replay source. Any missing
+# file, bad digest, syntax error, apply conflict or diff-check error exits here
+# before the compile compatibility helper and before nightly starts.
+python3 "$GITHUB_WORKSPACE/touchpad-production/build/apply-patch-series.py" \
+    replay "$TARGET" "$GITHUB_WORKSPACE/touchpad-production" "$LOGDIR/patch-application.log"
+
 OVERLAY="$GITHUB_WORKSPACE/touchpad-production/driver"
 python3 "$GITHUB_WORKSPACE/touchpad-production/build/fix-illumos-kernel-compile.py" \
     "$TARGET" "$OVERLAY" "$LOGDIR/compile-compat-fixes.txt"
@@ -95,6 +57,8 @@ grep -Fq 'vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lp
 grep -Fq 'name="intel_lpss_i2c" parent="pci" vendor-id=0x8086 device-id=0x54eb' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf"
 test -s "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c"
 PKGMANIFEST="$TARGET/usr/src/pkg/manifests/system-i2c.p5m"
+grep -Fq 'usr/include/sys/i2c/firmware.h' "$PKGMANIFEST"
+echo "I2C_FIRMWARE_HEADER_PACKAGE_MANIFEST=PASS" > "$LOGDIR/i2c-firmware-header-manifest-status.txt"
 test -x /usr/bin/pkgfmt
 cp -p "$PKGMANIFEST" "$LOGDIR/system-i2c.p5m.pre-pkgfmt"
 PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGMANIFEST"
@@ -182,6 +146,10 @@ else
 fi
 
 PROTO="$CODEMGR_WS/proto/root_i386"
+FIRMWARE_HEADER="$PROTO/usr/include/sys/i2c/firmware.h"
+test -s "$FIRMWARE_HEADER"
+cmp "$FIRMWARE_HEADER" "$TARGET/usr/src/uts/common/sys/i2c/firmware.h"
+echo "I2C_FIRMWARE_HEADER_PROTO=PASS" > "$LOGDIR/i2c-firmware-header-proto-status.txt"
 # illumos nightly builds its host-side CTF dumper in the onbld proto tree.
 CTFDUMP="$CODEMGR_WS/usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386/ctfdump"
 if [ ! -x "$CTFDUMP" ]; then
@@ -358,3 +326,12 @@ echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
     echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
     echo "physical_hardware_test=NOT_RUN"
 } > "$LOGDIR/build-summary.txt"
+
+# The historical workflow could report SUCCESS when all requested modules
+# existed even though full nightly/protocmp had failed. Make that condition
+# fatal after collecting the module and package evidence.
+if [ "$nightly_rc" -ne 0 ]; then
+    echo "PRODUCTION_ACCEPTANCE=FAIL_FULL_NIGHTLY" >> "$LOGDIR/build-summary.txt"
+    exit 1
+fi
+echo "PRODUCTION_ACCEPTANCE=PASS_BUILD_AND_FULL_NIGHTLY" >> "$LOGDIR/build-summary.txt"

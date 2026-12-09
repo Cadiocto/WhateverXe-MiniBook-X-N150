@@ -57,7 +57,16 @@ patch0019 = (PATCHES /
 patch0020 = (PATCHES /
     "0020-install-i2c-firmware-public-header.patch"
 ).read_text()
-manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0020.txt").read_text()
+patch0021 = (PATCHES /
+    "0021-fix-acpica-pnp-id-length-match.patch"
+).read_text()
+manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0021.txt").read_text()
+
+manifest_lines = [line for line in manifest.splitlines() if line.strip()]
+manifest_names = [line.split(None, 1)[1].split("/", 1)[1] for line in manifest_lines]
+manifest_numbers = [int(name[:4]) for name in manifest_names]
+assert len(manifest_lines) == 21, "canonical patch manifest must contain 21 records"
+assert manifest_numbers == list(range(1, 22)), "canonical patch manifest order is not 0001..0021"
 
 # The historical caller created a V0 prefix. Patch 0012 already introduced a
 # V1 extension and rejects HID IDs unless V1 and the register-valid bit exist.
@@ -105,26 +114,45 @@ for required in (
 ):
     assert required in patch0012, f"PATCH 0012 contract missing: {required}"
 
-# The corrective caller change must select V1, not duplicate the V1 fields or
-# reimplement _DSM. The negative control mutates the selected version back to
-# V0 and must fail this assertion.
-version_fix = (
-    "-        desc->ifc_version = I2C_FW_CLIENT_DESC_V0;\n"
-    "+        desc->ifc_version = I2C_FW_CLIENT_DESC_V1;"
+# PATCH 0012 is the sole owner of the V1 descriptor assignment. PATCH 0019
+# contributes attach-stage diagnostics only; a duplicate V0/V1 mutation here
+# would either conflict with PATCH 0012 or recreate the earlier double-owner bug.
+assert "desc->ifc_version = I2C_FW_CLIENT_DESC_V1;" in patch0012, (
+    "PATCH 0012 must set the V1 descriptor version"
 )
-assert version_fix in patch0019, "LPSS caller still does not select V1"
+assert "desc->ifc_version" not in patch0019, (
+    "PATCH 0019 must not duplicate the descriptor-version assignment"
+)
+assert "I2C_FW_CLIENT_DESC_V0" not in patch0019, (
+    "PATCH 0019 must not reintroduce a V0 descriptor mutation"
+)
 assert "+        uint16_t ifc_hid_config_register;" not in patch0019, (
     "PATCH 0012 fields must not be duplicated"
 )
 assert 'FW_INT_PROP("acpi-hid-config-register"' not in patch0019, (
     "PATCH 0012 property publisher must not be duplicated"
 )
-negative_control = patch0019.replace(
-    "+        desc->ifc_version = I2C_FW_CLIENT_DESC_V1;",
-    "+        desc->ifc_version = I2C_FW_CLIENT_DESC_V0;",
-    1,
+diagnostic_points = (
+    "attach stage=ACPI _STA/_CRS/_DSM failed",
+    "attach stage=ACPI endpoint discovery failed",
+    "attach stage=DesignWare component probe failed",
+    "attach stage=LPSS private-block init failed",
+    "attach stage=DesignWare controller init failed",
+    "attach stage=i2c_ctrl_register failed",
+    "attach stage=firmware descriptor build failed",
+    "attach stage=firmware endpoint register failed",
 )
-assert version_fix not in negative_control, "V0 negative control was not detected"
+for point in diagnostic_points:
+    assert point in patch0019, f"PATCH 0019 diagnostic missing: {point}"
+
+# PATCH 0021 corrects ACPICA Length (string + NUL) and validates the terminator.
+for required in (
+    "id->Length != n + 1",
+    "id->String[n] != '\\0'",
+    "memcmp(id->String, wanted, n)",
+):
+    assert required in patch0021, f"PATCH 0021 ACPICA ID contract missing: {required}"
+
 
 # Independent semantic controls for the validator contract (HID endpoints
 # require V1 and valid=1; V0, missing and malformed-valid states are rejected).
@@ -158,6 +186,7 @@ assert "+\tfirmware.h\\" in patch0020
 assert "I2CHDRS" in patch0020
 assert "LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch" in manifest
 assert "LATE/0020-install-i2c-firmware-public-header.patch" in manifest
+assert "LATE/0021-fix-acpica-pnp-id-length-match.patch" in manifest
 
 print("HID_DSM_V1_DESCRIPTOR_CONTRACT=PASS")
 print("LPSS_CALLER_V1_VERSION=PASS")
