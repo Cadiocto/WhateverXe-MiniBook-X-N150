@@ -182,7 +182,7 @@ for required in (
 # separate kernel Makefile fix must install it into proto rather than removing
 # the package manifest entry.
 assert "usr/include/sys/i2c/firmware.h" in patch0001
-assert "+\tfirmware.h\\" in patch0020
+assert "+\tfirmware.h\t\\" in patch0020
 assert "I2CHDRS" in patch0020
 expected_header_hunk = (
     " I2CHDRS=\t\t\\\n"
