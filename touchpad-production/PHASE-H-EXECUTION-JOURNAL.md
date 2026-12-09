@@ -263,3 +263,13 @@ Production Build #6: run `47908191709`, commit `ce0fb597fb081c80b93c02c61d92238c
 - Corrected the firmware descriptor contract test: it now compares the complete PATCH 0020 byte stream, pins all diff paths and hunk counts, checks all five target context lines, tabs, continuation bytes, LF endings and final newline, ties the digest to the manifest, and has negative controls for independent whitespace/framing mutations.
 - Focused fixture built with the exact five target Makefile lines: corrected `git apply --check`, actual apply and `git diff --check` passed. The old Build #29 patch is rejected by the same strict check. This fixture result is not a full illumos replay.
 - No target kernel files, branch outside `touchpad-standalone`, Wi-Fi/AX101 project, ROTFB, or laptop were modified. Exact 21-patch replay, all three modules, full nightly/protocmp, fresh installer, and physical input remain separate acceptance gates.
+
+
+
+## 10 December 2026 — Build #30 post-install attach-order root cause and PATCH 0023
+
+- The owner's FULL post-install diagnostic report confirms the immutable kernel identity and installed Build #30 package, but no successful `intel_lpss_i2c` attach, no `i2cnex` child under PCI `8086:54EB`, and no loaded `tp_iichid`. The kernel log repeatedly reports `attach stage=DesignWare component probe failed` for `\\_SB.PC00.I2C3`.
+- Disassembly of the exact installed Build #30 `intel_lpss_i2c` module showed the attach call order was `lpss_probe_component()` followed by `lpss_init_private_block()`. The former reads DesignWare component registers; the latter performs LPSS private capability detection, function reset deassertion, and BAR remapping.
+- Cross-checking the Intel LPSS initialization model showed the private-block initialization is a prerequisite to accessing the DesignWare sub-block. The failure was therefore not just a missing diagnostic value: the driver attempted the DesignWare probe before preparing the LPSS block.
+- PATCH 0023 changes only this call order and its explanatory comment: `lpss_init_private_block()` now precedes `lpss_probe_component()`. No PCI ID, ACPI identity, HID/API contract, I²C address, target kernel commit/tree, or unrelated branch is changed. Existing PATCH 0022 runtime MMIO read diagnostics remain in place.
+- A focused synthetic exact-context fixture passed `git apply --check`, apply, `git diff --check`, and an assertion of the resulting call order. Full target replay/build and physical hardware acceptance remain pending. The new attach path will perform the existing LPSS private-block MMIO reset/remap sequence; it issues no I²C scan or transaction. Hardware acceptance remains NOT_RUN.

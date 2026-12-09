@@ -1,0 +1,27 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -864,13 +864,16 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+-        /* Identity and component parameters are read before any MMIO write. */
+-        if (lpss_probe_component(sc) != DDI_SUCCESS) {
+-                dev_err(dip, CE_WARN,
+-                    "attach stage=DesignWare component probe failed: controller=%s",
+-                    LPSS_I2C_EXPECTED_ACPI_PATH);
+-                goto fail;
+-        }
++        /*
++         * Initialize the LPSS private block before probing its DesignWare
++         * sub-block. Reset deassertion and BAR remapping are prerequisites.
++         */
+         if (lpss_init_private_block(sc) != DDI_SUCCESS) {
+                 dev_err(dip, CE_WARN,
+                     "attach stage=LPSS private-block init failed: controller=%s",
+                     LPSS_I2C_EXPECTED_ACPI_PATH);
+                 goto fail;
+         }
++        if (lpss_probe_component(sc) != DDI_SUCCESS) {
++                dev_err(dip, CE_WARN,
++                    "attach stage=DesignWare component probe failed: controller=%s",
++                    LPSS_I2C_EXPECTED_ACPI_PATH);
++                goto fail;
++        }

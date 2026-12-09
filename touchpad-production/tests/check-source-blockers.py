@@ -14,6 +14,7 @@ patch14 = (PATCHES / "0014-tp-iichid-kernel-input-objects.patch").read_text()
 patch17 = (PATCHES / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch").read_text()
 patch18 = (PATCHES / "0018-intel-kernel-source-build-rules.patch").read_text()
 patch22 = (PATCHES / "0022-designware-probe-runtime-diagnostics.patch").read_text()
+patch23 = (PATCHES / "0023-fix-lpss-init-before-designware-probe.patch").read_text()
 patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -95,8 +96,8 @@ assert has_unlocked_unmaterialize(negative_control)
 # preflight; reject any reintroduction of the old hard-coded 0001-0018 list.
 assert "apply-patch-series.py" in build_script
 assert 'PATCHES="' not in build_script
-assert "SHA256SUMS-PATCH-SERIES-0001-0022.txt" in series_helper
-assert "REQUIRED_SERIES_COUNT = 22" in series_helper
+assert "SHA256SUMS-PATCH-SERIES-0001-0023.txt" in series_helper
+assert "REQUIRED_SERIES_COUNT = 23" in series_helper
 assert 'replay "$TARGET"' in build_script
 
 # Kernel source make rules and the new exact-target fix hook.
@@ -164,6 +165,19 @@ for required in (
 assert "lpss_mmio_write" not in patch22
 assert "ddi_put32" not in patch22
 assert "i2c_ctrl_register" not in patch22
+
+# PATCH 0023 corrects the attach dependency: initialize/deassert/remap LPSS
+# before attempting a DesignWare register probe. Inspect added source lines only.
+patch23_added = "\n".join(
+    line[1:] for line in patch23.splitlines()
+    if line.startswith("+") and not line.startswith("+++")
+)
+assert patch23_added.index(
+    "if (lpss_init_private_block(sc) != DDI_SUCCESS)"
+) < patch23_added.index(
+    "if (lpss_probe_component(sc) != DDI_SUCCESS)"
+)
+assert "Reset deassertion and BAR remapping are prerequisites." in patch23_added
 
 assert "MAPFILES" not in module_makefile
 assert "Makefile.mapfile" not in module_makefile

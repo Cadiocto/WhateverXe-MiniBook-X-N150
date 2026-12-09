@@ -12,7 +12,7 @@ Immutable target:
 
 ## Canonical series
 
-The manifest contains exactly 22 entries, in monotonically increasing order.
+The manifest contains exactly 23 entries, in monotonically increasing order.
 The origin field controls where the helper resolves each file:
 - `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
 - `OVERRIDE`: exact-target replacement stored in `patches/`
@@ -42,6 +42,7 @@ The origin field controls where the helper resolves each file:
 | 0020 | LATE | `0020-install-i2c-firmware-public-header.patch` |
 | 0021 | LATE | `0021-fix-acpica-pnp-id-length-match.patch` |
 | 0022 | LATE | `0022-designware-probe-runtime-diagnostics.patch` |
+| 0023 | LATE | `0023-fix-lpss-init-before-designware-probe.patch` |
 
 ## Replay and fail-closed behavior
 
@@ -49,7 +50,7 @@ The origin field controls where the helper resolves each file:
 archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
-The validator reads the canonical 21-entry manifest and checks:
+The validator reads the canonical 23-entry manifest and checks:
 - contiguous patch numbers 0001 through 0022;
 - legal, distinct names and origins;
 - path safety and file existence;
@@ -87,3 +88,23 @@ evidence of a target replay, kernel compilation, runtime attach, or physical
 touchpad operation. Those acceptance states are reported separately.
 
 PATCH 0022 preserves the read-only DesignWare probe's partial register snapshot and reports its exact status and failed register offset. It adds no MMIO reads/writes, controller initialization, or I²C transaction. A host C harness covers success, wrong component ID, failure at each identification register, unavailable parameters, invalid FIFO depth, and a too-small BAR.
+
+## PATCH 0023 — LPSS initialization order
+
+The post-install report showed the driver repeatedly failed during the
+DesignWare component probe, before an `i2cnex` child could be materialized.
+Disassembly of the installed Build #30 `intel_lpss_i2c` object confirmed that
+`lpss_probe_component()` ran before `lpss_init_private_block()`.
+
+PATCH 0023 reverses only those two attach stages. The LPSS private-block stage
+must first read its capability register, deassert the function reset and
+program the BAR remap window; only after that setup does the driver probe the
+DesignWare `COMP_TYPE`, `COMP_VERSION` and `COMP_PARAM_1` registers. The
+existing failure diagnostics remain in place, and the 0022 runtime register
+snapshot remains useful if the subsequent probe still fails.
+
+This is not yet a physical-hardware acceptance result. The private-block
+initialization performs the driver's normal LPSS MMIO reset/remap writes during
+attach; it issues no I²C scan or transaction. Physical pointer input remains
+unverified until the owner installs the resulting package, reboots, and tests
+the touchpad.

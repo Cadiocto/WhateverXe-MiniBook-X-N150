@@ -12,6 +12,7 @@ BOOT = PATCHES / "bootstrap" / "extracted" / "phaseh-production-patch-bundle" / 
 P4 = BOOT / "0004-intel-lpss-i2c-source.patch"
 P5 = PATCHES / "0005-phase-e-provider-safety-and-timing.patch"
 P22 = PATCHES / "0022-designware-probe-runtime-diagnostics.patch"
+P23 = PATCHES / "0023-fix-lpss-init-before-designware-probe.patch"
 TARGETS = [
     "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c",
     "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h",
@@ -63,6 +64,8 @@ with tempfile.TemporaryDirectory(prefix="dw-probe-diag-") as temp:
     subprocess.run(["git", "commit", "-qm", "PATCH 0005 preimage"], cwd=work, check=True)
     subprocess.run(["git", "apply", "--check", str(P22)], cwd=work, check=True)
     subprocess.run(["git", "apply", str(P22)], cwd=work, check=True)
+    subprocess.run(["git", "apply", "--check", str(P23)], cwd=work, check=True)
+    subprocess.run(["git", "apply", str(P23)], cwd=work, check=True)
     subprocess.run(["git", "diff", "--check"], cwd=work, check=True)
 
     harness = work / "probe-test.c"
@@ -110,6 +113,8 @@ int main(void) {
     result = subprocess.run([str(work / "probe-test")], cwd=work, capture_output=True, text=True, check=True)
     print(result.stdout, end="")
     driver_text = driver.read_text(encoding="utf-8")
+    attach = driver_text[driver_text.index("lpss_attach(dev_info_t"):]
+    assert attach.index("if (lpss_init_private_block(sc) != DDI_SUCCESS)") < attach.index("if (lpss_probe_component(sc) != DDI_SUCCESS)"), "LPSS private initialization must precede the DesignWare probe"
     for token in ("DesignWare component probe rejected", "dw_i2c_probe_status_name(ps)",
                   "read-mask=0x%x failed-offset=0x%x", "COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
                   "COMP_PARAM_1=0x%08x"):

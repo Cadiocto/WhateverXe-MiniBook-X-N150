@@ -26,7 +26,7 @@ jobs:
         with:
           ref: touchpad-standalone
 
-      - name: Expand and validate the canonical 22-patch series
+      - name: Expand and validate the canonical 23-patch series
         shell: bash
         run: |
           set -euxo pipefail

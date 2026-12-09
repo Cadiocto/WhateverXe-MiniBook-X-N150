@@ -40,7 +40,7 @@ def main() -> int:
                 raise RuntimeError(result.stderr or result.stdout)
 
         rows: list[str] = []
-        for number in range(1, 23):
+        for number in range(1, 24):
             seq = f"{number:04d}"
             filename = f"{seq}-fixture.patch"
             if number in {2, 3, 4, 6, 7, 10, 11, 12, 13}:
@@ -66,7 +66,7 @@ def main() -> int:
             digest = hashlib.sha256(destination.read_bytes()).hexdigest()
             rows.append(f"{digest}  {origin}/{filename}")
 
-        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0022.txt"
+        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0023.txt"
         manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
         validate = run([sys.executable, str(helper), "validate", str(production)], base)
         if validate.returncode:
@@ -83,7 +83,7 @@ def main() -> int:
         apply_count = sum(line.startswith("APPLY ") for line in log.splitlines())
         pass_count = sum(line.startswith("PASS ") for line in log.splitlines())
         target_count = len(list((target / "fixture").glob("*.txt")))
-        assert apply_count == pass_count == target_count == 22
+        assert apply_count == pass_count == target_count == 23
         assert "PATCH_SERIES_REPLAY=PASS" in log
 
         first = patch_root / "0001-fixture.patch"
@@ -91,9 +91,9 @@ def main() -> int:
         negative = run([sys.executable, str(helper), "validate", str(production)], base)
         assert negative.returncode != 0, "tampered patch unexpectedly passed SHA validation"
 
-        print("MANIFEST_SYNTHETIC_22_PATCH_VALIDATE=PASS")
-        print("MANIFEST_SYNTHETIC_22_PATCH_REPLAY=PASS")
-        print("MANIFEST_SYNTHETIC_22_PATCH_APPLY_PASS_RECORDS=22/22")
+        print("MANIFEST_SYNTHETIC_23_PATCH_VALIDATE=PASS")
+        print("MANIFEST_SYNTHETIC_23_PATCH_REPLAY=PASS")
+        print("MANIFEST_SYNTHETIC_23_PATCH_APPLY_PASS_RECORDS=23/23")
         print("MANIFEST_SYNTHETIC_SHA_NEGATIVE_CONTROL=PASS")
     return 0
 
