@@ -12,7 +12,7 @@ permissions:
 jobs:
   export-target:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout published touchpad source
         uses: actions/checkout@v4
@@ -20,37 +20,122 @@ jobs:
           ref: touchpad-standalone
           path: repository
 
-      - name: Clone and verify immutable illumos target
+      - name: Expand and validate the published patch series
         shell: bash
         run: |
           set -euxo pipefail
-          TARGET_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
-          TARGET_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
-          git clone --filter=blob:none https://github.com/illumos/illumos-gate.git "$RUNNER_TEMP/illumos-gate"
-          cd "$RUNNER_TEMP/illumos-gate"
-          git checkout --detach "$TARGET_COMMIT"
-          test "$(git rev-parse HEAD)" = "$TARGET_COMMIT"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
-          test -z "$(git status --porcelain)"
-          mkdir -p "$RUNNER_TEMP/export"
-          {
-            echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)"
-            echo "ILLUMOS_TREE=$(git rev-parse 'HEAD^{tree}')"
-            echo "GIT_STATUS=$(git status --porcelain | wc -l | tr -d ' ')"
-            git --version
-          } > "$RUNNER_TEMP/export/source-identity.txt"
-          tar -czf "$RUNNER_TEMP/export/illumos-gate-c893fd03ad.tar.gz" -C "$RUNNER_TEMP" illumos-gate
+          cd "$GITHUB_WORKSPACE/repository"
+          python3 touchpad-production/build/prepare-patches.py
+          python3 touchpad-production/tests/check-source-blockers.py touchpad-production
+          python3 touchpad-production/tests/check-firmware-descriptor-contract.py touchpad-production
+          python3 touchpad-production/tests/check-acpi-pnp-id-match.py touchpad-production
 
-      - name: Export current published production source and journal
+      - name: Replay exact patches 0001-0022 and export the post-0022 LPSS source
         shell: bash
+        env:
+          TARGET_COMMIT: c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+          TARGET_TREE: 9d4100ed5e07833d4ccabb21341749c11dbfb6ee
         run: |
           set -euxo pipefail
-          tar -czf "$RUNNER_TEMP/export/touchpad-production-source.tar.gz" -C "$GITHUB_WORKSPACE/repository" touchpad-production TOUCHPAD-ENGINEERING-JOURNAL.md
+          ROOT="$GITHUB_WORKSPACE/repository/touchpad-production"
+          TARGET="$RUNNER_TEMP/illumos-gate"
+          OUT="$RUNNER_TEMP/post22-export"
+          mkdir -p "$OUT"
+          git clone --filter=blob:none https://github.com/illumos/illumos-gate.git "$TARGET"
+          git -C "$TARGET" checkout --detach "$TARGET_COMMIT"
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "$TARGET_COMMIT"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "$TARGET_TREE"
+          test -z "$(git -C "$TARGET" status --porcelain)"
+          echo "ILLUMOS_COMMIT=$TARGET_COMMIT" > "$OUT/source-identity.txt"
+          echo "ILLUMOS_TREE=$TARGET_TREE" >> "$OUT/source-identity.txt"
+          python3 - "$ROOT" "$TARGET" "$OUT/patch-application-0001-0022.log" <<'PY'
+          import hashlib
+          import pathlib
+          import subprocess
+          import sys
 
-      - name: Upload source and pristine checkout
+          root = pathlib.Path(sys.argv[1])
+          target = pathlib.Path(sys.argv[2])
+          log_path = pathlib.Path(sys.argv[3])
+          patches = root / "patches"
+          manifest = patches / "SHA256SUMS-PATCH-SERIES-0001-0022.txt"
+          bootstrap = (patches / "bootstrap" / "extracted" /
+                       "phaseh-production-patch-bundle" / "patches")
+          records = []
+          for lineno, raw in enumerate(manifest.read_text().splitlines(), 1):
+              fields = raw.split()
+              if not fields:
+                  continue
+              if len(fields) != 2:
+                  raise SystemExit(f"malformed manifest line {lineno}: {raw!r}")
+              digest, rel = fields
+              origin, name = rel.split("/", 1)
+              number = int(name[:4])
+              if number != len(records) + 1:
+                  raise SystemExit(f"patch sequence mismatch at {lineno}: {name}")
+              path = bootstrap / name if origin == "BOOTSTRAP" else patches / name
+              if not path.is_file():
+                  raise SystemExit(f"missing patch {origin}/{name}")
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"SHA256 mismatch for {origin}/{name}: {actual}")
+              records.append((number, origin, name, path, digest))
+          if len(records) != 22:
+              raise SystemExit(f"expected exactly 22 patches, found {len(records)}")
+
+          with log_path.open("w") as log:
+              for number, origin, name, path, digest in records:
+                  tag = f"{number:04d}/{origin}/{name}"
+                  log.write(f"APPLY {tag} SHA256={digest}\\n")
+                  log.flush()
+                  for command in (
+                      ["git", "apply", "--stat", str(path)],
+                      ["git", "apply", "--check", str(path)],
+                      ["git", "apply", str(path)],
+                      ["git", "diff", "--check"],
+                  ):
+                      result = subprocess.run(command, cwd=target,
+                          text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT)
+                      if result.stdout:
+                          log.write(result.stdout)
+                      if result.returncode:
+                          log.write(f"FAIL {tag} COMMAND={' '.join(command)} "
+                                    f"RC={result.returncode}\\n")
+                          log.flush()
+                          raise SystemExit(1)
+                  log.write(f"PASS {tag}\\n")
+                  log.flush()
+          print("EXACT_TARGET_PATCH_REPLAY_0001_0022=PASS")
+          PY
+          test -s "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+          grep -Fq 'DesignWare component probe rejected:' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+          grep -Fq 'lpss_reinitialize_locked' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c" "$OUT/intel_lpss_i2c.c"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c" "$OUT/dw_i2c_probe.c"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h" "$OUT/dw_i2c_probe.h"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c" "$OUT/tp_acpi_i2c_acpica.c"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.c" "$OUT/tp_acpi_i2c_resource.c"
+          git -C "$TARGET" status --short > "$OUT/target-changed-paths.txt"
+          git -C "$TARGET" diff --stat > "$OUT/target-diff-stat.txt"
+          git -C "$TARGET" diff --check
+          cp "$ROOT/patches/0022-designware-probe-runtime-diagnostics.patch" "$OUT/"
+          cp "$ROOT/patches/0023-fix-lpss-init-before-designware-probe.patch" "$OUT/"
+          cp "$ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0023.txt" "$OUT/"
+          (
+            cd "$OUT"
+            sha256sum * > SHA256SUMS-EXPORT.txt
+            tar -czf "$RUNNER_TEMP/post22-lpss-source.tar.gz" .
+          )
+          sha256sum "$RUNNER_TEMP/post22-lpss-source.tar.gz" > "$OUT/post22-lpss-source.tar.gz.sha256"
+          echo "POST22_SOURCE_EXPORT=PASS"
+
+      - name: Upload exact post-0022 source and replay log
         uses: actions/upload-artifact@v4
         with:
-          name: exact-target-and-published-touchpad-source
-          path: ${{ runner.temp }}/export/
+          name: chuwi-post22-exact-target-source
+          path: |
+            \${{ runner.temp }}/post22-export/
+            \${{ runner.temp }}/post22-lpss-source.tar.gz
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
