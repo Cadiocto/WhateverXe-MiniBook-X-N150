@@ -168,16 +168,21 @@ assert "i2c_ctrl_register" not in patch22
 
 # PATCH 0023 corrects the attach dependency: initialize/deassert/remap LPSS
 # before attempting a DesignWare register probe. Inspect added source lines only.
-patch23_added = "\n".join(
-    line[1:] for line in patch23.splitlines()
+patch23_lines = patch23.splitlines()
+patch23_init_context = [
+    i for i, line in enumerate(patch23_lines)
+    if line.startswith(" ") and
+    "if (lpss_init_private_block(sc) != DDI_SUCCESS)" in line
+]
+patch23_probe_added = [
+    i for i, line in enumerate(patch23_lines)
     if line.startswith("+") and not line.startswith("+++")
-)
-assert patch23_added.index(
-    "if (lpss_init_private_block(sc) != DDI_SUCCESS)"
-) < patch23_added.index(
-    "if (lpss_probe_component(sc) != DDI_SUCCESS)"
-)
-assert "Reset deassertion and BAR remapping are prerequisites." in patch23_added
+    and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
+]
+assert len(patch23_init_context) == 1, patch23_init_context
+assert len(patch23_probe_added) == 1, patch23_probe_added
+assert patch23_init_context[0] < patch23_probe_added[0]
+assert "Reset deassertion and BAR remapping are prerequisites." in patch23
 
 assert "MAPFILES" not in module_makefile
 assert "Makefile.mapfile" not in module_makefile
