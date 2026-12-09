@@ -39,7 +39,7 @@ jobs:
           set -euxo pipefail
           ROOT="$GITHUB_WORKSPACE/repository/touchpad-production"
           TARGET="$RUNNER_TEMP/illumos-gate"
-          OUT="$RUNNER_TEMP/post22-export"
+          OUT="$GITHUB_WORKSPACE/post22-export"
           mkdir -p "$OUT"
           git clone --filter=blob:none https://github.com/illumos/illumos-gate.git "$TARGET"
           git -C "$TARGET" checkout --detach "$TARGET_COMMIT"
@@ -125,9 +125,9 @@ jobs:
           (
             cd "$OUT"
             sha256sum * > SHA256SUMS-EXPORT.txt
-            tar -czf "$RUNNER_TEMP/post22-lpss-source.tar.gz" .
+            tar -czf "$GITHUB_WORKSPACE/post22-lpss-source.tar.gz" .
           )
-          sha256sum "$RUNNER_TEMP/post22-lpss-source.tar.gz" > "$OUT/post22-lpss-source.tar.gz.sha256"
+          sha256sum "$GITHUB_WORKSPACE/post22-lpss-source.tar.gz" > "$OUT/post22-lpss-source.tar.gz.sha256"
           echo "POST22_SOURCE_EXPORT=PASS"
 
       - name: Upload exact post-0022 source and replay log
@@ -135,7 +135,7 @@ jobs:
         with:
           name: chuwi-post22-exact-target-source
           path: |
-            \${{ runner.temp }}/post22-export/
-            \${{ runner.temp }}/post22-lpss-source.tar.gz
+            post22-export/
+            post22-lpss-source.tar.gz
           if-no-files-found: error
           retention-days: 30
