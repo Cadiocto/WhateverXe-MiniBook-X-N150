@@ -64,9 +64,38 @@ with tempfile.TemporaryDirectory(prefix="dw-probe-diag-") as temp:
     subprocess.run(["git", "commit", "-qm", "PATCH 0005 preimage"], cwd=work, check=True)
     subprocess.run(["git", "apply", "--check", str(P22)], cwd=work, check=True)
     subprocess.run(["git", "apply", str(P22)], cwd=work, check=True)
-    subprocess.run(["git", "apply", "--check", str(P23)], cwd=work, check=True)
-    subprocess.run(["git", "apply", str(P23)], cwd=work, check=True)
     subprocess.run(["git", "diff", "--check"], cwd=work, check=True)
+
+    # PATCH 0023 is based on the fully replayed 0001-0022 source, not this
+    # intentionally reduced 0004/0005/0022 probe harness. Verify the relocation
+    # directly from the unified-diff context; full-series replay validates that
+    # the patch applies to the exact pinned illumos tree.
+    p23_lines = P23.read_text(encoding="utf-8").splitlines()
+    old_probe = [
+        i for i, line in enumerate(p23_lines)
+        if line.startswith("-") and not line.startswith("---")
+        and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
+    ]
+    init_context = [
+        i for i, line in enumerate(p23_lines)
+        if line.startswith(" ")
+        and "if (lpss_init_private_block(sc) != DDI_SUCCESS)" in line
+    ]
+    new_probe = [
+        i for i, line in enumerate(p23_lines)
+        if line.startswith("+") and not line.startswith("+++")
+        and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
+    ]
+    assert len(old_probe) == len(init_context) == len(new_probe) == 1
+    assert old_probe[0] < init_context[0] < new_probe[0], (
+        old_probe, init_context, new_probe
+    )
+    assert any(
+        line.startswith("+") and
+        "Reset deassertion and BAR remapping are prerequisites." in line
+        for line in p23_lines
+    )
+    print("PASS PATCH 0023 relocates DesignWare probe after LPSS private-block init")
 
     harness = work / "probe-test.c"
     harness.write_text(r'''#include <stdint.h>
@@ -113,8 +142,6 @@ int main(void) {
     result = subprocess.run([str(work / "probe-test")], cwd=work, capture_output=True, text=True, check=True)
     print(result.stdout, end="")
     driver_text = driver.read_text(encoding="utf-8")
-    attach = driver_text[driver_text.index("lpss_attach(dev_info_t"):]
-    assert attach.index("if (lpss_init_private_block(sc) != DDI_SUCCESS)") < attach.index("if (lpss_probe_component(sc) != DDI_SUCCESS)"), "LPSS private initialization must precede the DesignWare probe"
     for token in ("DesignWare component probe rejected", "dw_i2c_probe_status_name(ps)",
                   "read-mask=0x%x failed-offset=0x%x", "COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
                   "COMP_PARAM_1=0x%08x"):
