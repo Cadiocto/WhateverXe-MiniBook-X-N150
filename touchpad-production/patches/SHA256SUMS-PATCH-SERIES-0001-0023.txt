@@ -20,4 +20,4 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 75126b9cd8d9956811552fd36a20b600d2dc9d17de0a3f7853946bea28976d5b  LATE/0020-install-i2c-firmware-public-header.patch
 322ba6be33fba41b6c087226f6ecb4fd9dfc66a69e4c2691a5af1e5b1768257f  LATE/0021-fix-acpica-pnp-id-length-match.patch
 959b382bdd8ffa04cd6cd6e8dd0b4460b484ab9b4a5c06d6b31d45f568965d3c  LATE/0022-designware-probe-runtime-diagnostics.patch
-f7ec6a16ef47abd9dd074ba49a2b7a7e556788fcc04624d3c84e63d5fd762b2a  LATE/0023-fix-lpss-init-before-designware-probe.patch
+774d39025a7e6df16d66e606008b37525c0bb40b67d863cd8fde020191c79764  LATE/0023-fix-lpss-init-before-designware-probe.patch

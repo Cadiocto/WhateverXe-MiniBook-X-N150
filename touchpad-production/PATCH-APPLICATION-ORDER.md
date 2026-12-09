@@ -1,7 +1,7 @@
 # Exact-target patch application order
 
 The canonical manifest is the single source of truth:
-`patches/SHA256SUMS-PATCH-SERIES-0001-0022.txt`.
+`patches/SHA256SUMS-PATCH-SERIES-0001-0023.txt`.
 
 Immutable target:
 - Repository: `illumos/illumos-gate`
@@ -51,7 +51,7 @@ archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
 The validator reads the canonical 23-entry manifest and checks:
-- contiguous patch numbers 0001 through 0022;
+- contiguous patch numbers 0001 through 0023;
 - legal, distinct names and origins;
 - path safety and file existence;
 - real SHA-256 of every patch;
@@ -64,7 +64,7 @@ it writes a distinct `APPLY` record, runs `git apply --stat`,
 corresponding `PASS` record. A failure exits the runner before the compile
 compatibility pass or nightly build starts.
 
-A synthetic test exercises 22 ordered applications and the SHA negative
+A synthetic test exercises 23 ordered applications and the SHA negative
 control. That test validates the helper, not the illumos source. The production
 artifact's `patch-application.log` is the evidence for the actual exact-target
 replay.
@@ -96,12 +96,22 @@ DesignWare component probe, before an `i2cnex` child could be materialized.
 Disassembly of the installed Build #30 `intel_lpss_i2c` object confirmed that
 `lpss_probe_component()` ran before `lpss_init_private_block()`.
 
-PATCH 0023 reverses only those two attach stages. The LPSS private-block stage
-must first read its capability register, deassert the function reset and
-program the BAR remap window; only after that setup does the driver probe the
-DesignWare `COMP_TYPE`, `COMP_VERSION` and `COMP_PARAM_1` registers. The
-existing failure diagnostics remain in place, and the 0022 runtime register
-snapshot remains useful if the subsequent probe still fails.
+PATCH 0023 corrects both call paths that enter the DesignWare core. In
+initial attach, `lpss_init_private_block()` now runs before
+`lpss_probe_component()`. The shared `lpss_reinitialize_locked()` path uses
+the same order for I/O recovery and DDI resume. The existing
+`sc_lpccaps_valid` guard remains first; private-block initialization then
+re-reads and validates the LPSS capability register, deasserts the function
+reset and programs the BAR remap window. Only after that setup does the driver
+probe DesignWare `COMP_TYPE`, `COMP_VERSION` and `COMP_PARAM_1`.
+
+The patch applies to the independently exported exact post-0022 source from
+the pinned target commit/tree. The old published PATCH 0023 fails
+`git apply --check` at its stale hunk; the regenerated patch passes
+`git apply --check`, `git apply` and `git diff --check`. Host preflight also
+reconstructs the LPSS translation unit through patches 0005, 0010, 0012, 0019
+and canonical PATCH 0022, compares the resulting three files against the
+exported source SHA-256 fingerprints, and asserts both resulting call orders.
 
 This is not yet a physical-hardware acceptance result. The private-block
 initialization performs the driver's normal LPSS MMIO reset/remap writes during

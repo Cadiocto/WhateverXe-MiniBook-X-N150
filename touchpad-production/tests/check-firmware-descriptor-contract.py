@@ -66,8 +66,8 @@ manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0023.txt").read_text()
 manifest_lines = [line for line in manifest.splitlines() if line.strip()]
 manifest_names = [line.split(None, 1)[1].split("/", 1)[1] for line in manifest_lines]
 manifest_numbers = [int(name[:4]) for name in manifest_names]
-assert len(manifest_lines) == 23, "canonical patch manifest must contain 22 records"
-assert manifest_numbers == list(range(1, 24)), "canonical patch manifest order is not 0001..0022"
+assert len(manifest_lines) == 23, "canonical patch manifest must contain 23 records"
+assert manifest_numbers == list(range(1, 24)), "canonical patch manifest order is not 0001..0023"
 
 # The historical caller created a V0 prefix. Patch 0012 already introduced a
 # V1 extension and rejects HID IDs unless V1 and the register-valid bit exist.

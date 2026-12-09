@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compile and exercise the exact DesignWare probe source plus PATCH 0022."""
 from pathlib import Path
+import hashlib
 import re
 import subprocess
 import sys
@@ -11,6 +12,9 @@ PATCHES = ROOT / "patches"
 BOOT = PATCHES / "bootstrap" / "extracted" / "phaseh-production-patch-bundle" / "patches"
 P4 = BOOT / "0004-intel-lpss-i2c-source.patch"
 P5 = PATCHES / "0005-phase-e-provider-safety-and-timing.patch"
+P10 = BOOT / "0010-intel-lpss-i2c-v1-raw-provider.patch"
+P12 = BOOT / "0012-runtime-hid-config-register-acpi-dsm.patch"
+P19 = PATCHES / "0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch"
 P22 = PATCHES / "0022-designware-probe-runtime-diagnostics.patch"
 P23 = PATCHES / "0023-fix-lpss-init-before-designware-probe.patch"
 TARGETS = [
@@ -62,40 +66,55 @@ with tempfile.TemporaryDirectory(prefix="dw-probe-diag-") as temp:
     subprocess.run(["git", "apply", "--include=" + TARGETS[2], str(P5)], cwd=work, check=True)
     subprocess.run(["git", "add", "."], cwd=work, check=True)
     subprocess.run(["git", "commit", "-qm", "PATCH 0005 preimage"], cwd=work, check=True)
+    # Reconstruct the LPSS translation unit through the remaining driver
+    # patches in the production series before applying canonical PATCH 0022.
+    for label, patch in (("0010", P10), ("0012", P12), ("0019", P19)):
+        subprocess.run(["git", "apply", "--include=" + TARGETS[2], str(patch)], cwd=work, check=True)
+        subprocess.run(["git", "diff", "--check"], cwd=work, check=True)
+        print(f"PASS {label} LPSS driver source patch")
+
     subprocess.run(["git", "apply", "--check", str(P22)], cwd=work, check=True)
     subprocess.run(["git", "apply", str(P22)], cwd=work, check=True)
     subprocess.run(["git", "diff", "--check"], cwd=work, check=True)
 
-    # PATCH 0023 is based on the fully replayed 0001-0022 source, not this
-    # intentionally reduced 0004/0005/0022 probe harness. Verify the relocation
-    # directly from the unified-diff context; full-series replay validates that
-    # the patch applies to the exact pinned illumos tree.
-    p23_lines = P23.read_text(encoding="utf-8").splitlines()
-    old_probe = [
-        i for i, line in enumerate(p23_lines)
-        if line.startswith("-") and not line.startswith("---")
-        and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
-    ]
-    init_context = [
-        i for i, line in enumerate(p23_lines)
-        if line.startswith(" ")
-        and "if (lpss_init_private_block(sc) != DDI_SUCCESS)" in line
-    ]
-    new_probe = [
-        i for i, line in enumerate(p23_lines)
-        if line.startswith("+") and not line.startswith("+++")
-        and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
-    ]
-    assert len(old_probe) == len(init_context) == len(new_probe) == 1
-    assert old_probe[0] < init_context[0] < new_probe[0], (
-        old_probe, init_context, new_probe
+    # Pin this reconstructed state to the actual exact-target post-0022 export.
+    expected_post22 = {
+        TARGETS[0]: "1f2055dd043e7258be8c6bf80e48b7b80a7a805e5ad813ce965e6f95464f1750",
+        TARGETS[1]: "6d23edf427e5b34480c30abb8998264f47eef6c943f48f17a4df26858a83eb54",
+        TARGETS[2]: "069f3927bd4248c44359c8146966f3363459c0e2ce29b8ceeb820217595c6498",
+    }
+    for target, expected in expected_post22.items():
+        actual = hashlib.sha256((work / target).read_bytes()).hexdigest()
+        assert actual == expected, f"post-0022 exact target source mismatch: {target}: {actual}"
+    print("PASS exact post-0022 source fingerprints (3/3)")
+
+    # Apply PATCH 0023 to the reconstructed post-0022 LPSS source. A textual
+    # inspection of diff markers is not accepted as replay evidence.
+    subprocess.run(["git", "apply", "--check", str(P23)], cwd=work, check=True)
+    subprocess.run(["git", "apply", str(P23)], cwd=work, check=True)
+    subprocess.run(["git", "diff", "--check"], cwd=work, check=True)
+    driver_text = (work / TARGETS[2]).read_text(encoding="utf-8")
+
+    reinit_start = driver_text.index("lpss_reinitialize_locked(lpss_i2c_t *sc)")
+    reinit_end = driver_text.index("\nstatic i2c_ctrl_error_t", reinit_start)
+    reinit = driver_text[reinit_start:reinit_end]
+    assert reinit.index("lpss_init_private_block(sc)") < reinit.index("lpss_probe_component(sc)"), (
+        "resume/recovery path still probes DesignWare before LPSS private-block initialization"
     )
-    assert any(
-        line.startswith("+") and
-        "Reset deassertion and BAR remapping are prerequisites." in line
-        for line in p23_lines
+
+    attach_start = driver_text.index("lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)")
+    attach_end = driver_text.index("\nstatic int\nlpss_detach", attach_start)
+    attach = driver_text[attach_start:attach_end]
+    assert attach.index("lpss_init_private_block(sc)") < attach.index("lpss_probe_component(sc)"), (
+        "initial attach still probes DesignWare before LPSS private-block initialization"
     )
-    print("PASS PATCH 0023 relocates DesignWare probe after LPSS private-block init")
+
+    assert "DesignWare component probe rejected" in driver_text
+    assert "read-mask=0x%x failed-offset=0x%x" in driver_text
+    print("PASS PATCH 0023 applies to the post-0022 LPSS preimage")
+    print("PASS initial attach initializes LPSS before DesignWare probe")
+    print("PASS resume/recovery initializes LPSS before DesignWare probe")
+    print("PASS PATCH 0022 diagnostics survive PATCH 0023")
 
     harness = work / "probe-test.c"
     harness.write_text(r'''#include <stdint.h>

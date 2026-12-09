@@ -166,23 +166,14 @@ assert "lpss_mmio_write" not in patch22
 assert "ddi_put32" not in patch22
 assert "i2c_ctrl_register" not in patch22
 
-# PATCH 0023 corrects the attach dependency: initialize/deassert/remap LPSS
-# before attempting a DesignWare register probe. Inspect added source lines only.
-patch23_lines = patch23.splitlines()
-patch23_init_context = [
-    i for i, line in enumerate(patch23_lines)
-    if line.startswith(" ") and
-    "if (lpss_init_private_block(sc) != DDI_SUCCESS)" in line
-]
-patch23_probe_added = [
-    i for i, line in enumerate(patch23_lines)
-    if line.startswith("+") and not line.startswith("+++")
-    and "if (lpss_probe_component(sc) != DDI_SUCCESS)" in line
-]
-assert len(patch23_init_context) == 1, patch23_init_context
-assert len(patch23_probe_added) == 1, patch23_probe_added
-assert patch23_init_context[0] < patch23_probe_added[0]
-assert "Reset deassertion and BAR remapping are prerequisites." in patch23
+# PATCH 0023 corrects both initial attach and the shared recovery/resume path.
+# Its real application and both post-image call orders are tested by
+# test-dw-i2c-probe-diagnostics.py against exact post-0022 source fingerprints.
+assert "lpss_reinitialize_locked(lpss_i2c_t *sc)" in patch23
+assert "lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)" in patch23
+assert "lpss_init_private_block(sc) != DDI_SUCCESS" in patch23
+assert "lpss_probe_component(sc) != DDI_SUCCESS" in patch23
+assert "reset deassertion and bar remapping are prerequisites." in patch23.lower()
 
 assert "MAPFILES" not in module_makefile
 assert "Makefile.mapfile" not in module_makefile
