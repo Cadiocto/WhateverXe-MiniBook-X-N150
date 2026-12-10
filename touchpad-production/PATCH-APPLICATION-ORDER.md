@@ -1,7 +1,7 @@
 # Exact-target patch application order
 
 The canonical manifest is the single source of truth:
-`patches/SHA256SUMS-PATCH-SERIES-0001-0023.txt`.
+`patches/SHA256SUMS-PATCH-SERIES-0001-0024.txt`.
 
 Immutable target:
 - Repository: `illumos/illumos-gate`
@@ -12,7 +12,7 @@ Immutable target:
 
 ## Canonical series
 
-The manifest contains exactly 23 entries, in monotonically increasing order.
+The manifest contains exactly 24 entries, in monotonically increasing order.
 The origin field controls where the helper resolves each file:
 - `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
 - `OVERRIDE`: exact-target replacement stored in `patches/`
@@ -43,6 +43,7 @@ The origin field controls where the helper resolves each file:
 | 0021 | LATE | `0021-fix-acpica-pnp-id-length-match.patch` |
 | 0022 | LATE | `0022-designware-probe-runtime-diagnostics.patch` |
 | 0023 | LATE | `0023-fix-lpss-init-before-designware-probe.patch` |
+| 0024 | LATE | `0024-log-i2c-controller-error-details.patch` |
 
 ## Replay and fail-closed behavior
 
@@ -50,8 +51,8 @@ The origin field controls where the helper resolves each file:
 archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
-The validator reads the canonical 23-entry manifest and checks:
-- contiguous patch numbers 0001 through 0023;
+The validator reads the canonical 24-entry manifest and checks:
+- contiguous patch numbers 0001 through 0024;
 - legal, distinct names and origins;
 - path safety and file existence;
 - real SHA-256 of every patch;
@@ -64,7 +65,7 @@ it writes a distinct `APPLY` record, runs `git apply --stat`,
 corresponding `PASS` record. A failure exits the runner before the compile
 compatibility pass or nightly build starts.
 
-A synthetic test exercises 23 ordered applications and the SHA negative
+A synthetic test exercises 24 ordered applications and the SHA negative
 control. That test validates the helper, not the illumos source. The production
 artifact's `patch-application.log` is the evidence for the actual exact-target
 replay.
@@ -118,3 +119,22 @@ initialization performs the driver's normal LPSS MMIO reset/remap writes during
 attach; it issues no I²C scan or transaction. Physical pointer input remains
 unverified until the owner installs the resulting package, reboots, and tests
 the touchpad.
+
+
+## PATCH 0024 — raw I2C controller diagnostics
+
+Build #37 post-install evidence shows the PCI 8086:54EB → i2cnex → TPAD
+device chain is present and the HID child binds to tp_iichid. Attach then fails
+on the first HID descriptor transfer. The prior adapter returned only the
+generic I2C-core status and discarded the separate controller status.
+
+PATCH 0024 logs the operation phase, 7-bit address, write/read lengths, and
+both numeric error domains (i2c_error and i2c_ctrl) on every failed native
+transfer. A failed transfer cannot be reported as success merely because the
+core error field is empty; it now returns EIO in that case. No extra bus
+transaction, controller register access, GPIO read, AML evaluation, retry,
+or address change is introduced.
+
+For the known HID descriptor request the expected diagnostic phase is
+`write-restart-read`, address `0x2c`, write length 2, read length 30. The
+`ctrl` value must be interpreted using the pinned illumos I2C error enum.

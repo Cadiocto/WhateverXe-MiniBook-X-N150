@@ -1,15 +1,27 @@
 #include "tp_ihid_illumos_adapter.h"
 
 #include <sys/errno.h>
+#include <sys/cmn_err.h>
 #include <sys/kmem.h>
 #include <sys/systm.h>
 
 static int
-tp_ihid_i2c_result(const i2c_error_t *error)
+tp_ihid_i2c_result(const tp_ihid_illumos_bus_t *bus, const char *phase,
+    bool ok, uint32_t write_len, uint32_t read_len, const i2c_error_t *error)
 {
-    if (error == NULL || error->i2c_error == I2C_CORE_E_OK)
+    if (ok)
         return (0);
-    return ((int)error->i2c_error != 0 ? (int)error->i2c_error : EIO);
+
+    cmn_err(CE_WARN,
+        "tp_iichid: I2C_RAW_FAIL phase=%s addr=0x%02x write=%u "
+        "read=%u core=%d ctrl=%d",
+        phase, bus != NULL ? (uint_t)bus->address7 : 0,
+        (uint_t)write_len, (uint_t)read_len,
+        error != NULL ? (int)error->i2c_error : -1,
+        error != NULL ? (int)error->i2c_ctrl : -1);
+    if (error == NULL || error->i2c_error == I2C_CORE_E_OK)
+        return (EIO);
+    return ((int)error->i2c_error);
 }
 
 int
@@ -60,15 +72,17 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
         if (m->flags == TP_IHID_MSG_READ) {
             ok = i2c_client_transfer(NULL, bus->client, NULL, 0,
                 m->data, (uint32_t)m->length, I2C_IO_REQ_F_POLL, &error);
+            return (tp_ihid_i2c_result(bus, "single-read", ok, 0,
+                (uint32_t)m->length, &error));
         } else if (m->flags == 0) {
             ok = i2c_client_transfer(NULL, bus->client, m->data,
                 (uint32_t)m->length, NULL, 0, I2C_IO_REQ_F_POLL, &error);
+            return (tp_ihid_i2c_result(bus, "single-write", ok,
+                (uint32_t)m->length, 0, &error));
         } else {
             return (EINVAL);
         }
-        return (ok ? 0 : tp_ihid_i2c_result(&error));
     }
-
     /*
      * FreeBSD iichid GET_REPORT uses three iic_msg entries: write the
      * command without STOP, read the two-byte response length without
@@ -105,7 +119,8 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
             bcopy(joined + length->length, payload->data, payload->length);
         }
         kmem_free(joined, read_total);
-        return (ok ? 0 : tp_ihid_i2c_result(&error));
+        return (tp_ihid_i2c_result(bus, "get-report-combined", ok,
+            (uint32_t)command->length, (uint32_t)read_total, &error));
     }
 
     if (message_count != 2)
@@ -124,7 +139,8 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
         ok = i2c_client_transfer(NULL, bus->client, first->data,
             (uint32_t)first->length, second->data, (uint32_t)second->length,
             I2C_IO_REQ_F_POLL, &error);
-        return (ok ? 0 : tp_ihid_i2c_result(&error));
+        return (tp_ihid_i2c_result(bus, "write-restart-read", ok,
+            (uint32_t)first->length, (uint32_t)second->length, &error));
     }
 
     if (second->flags == TP_IHID_MSG_NOSTART) {
@@ -139,7 +155,8 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
         ok = i2c_client_transfer(NULL, bus->client, joined,
             (uint32_t)total, NULL, 0, I2C_IO_REQ_F_POLL, &error);
         kmem_free(joined, total);
-        return (ok ? 0 : tp_ihid_i2c_result(&error));
+        return (tp_ihid_i2c_result(bus, "write-joined", ok, total, 0,
+            &error));
     }
 
     return (ENOTSUP);

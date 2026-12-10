@@ -288,3 +288,16 @@ Production Build #6: run `47908191709`, commit `ce0fb597fb081c80b93c02c61d92238c
 - Gates: P0 NOT PROVEN at runtime; P1 NOT PROVEN; P2 NOT PROVEN at runtime; P3 NOT PROVEN for the 23-patch production series (Build #30 passed only the older 21-patch series); P4 NOT PASSED for the Build #30 candidate (owner reported built-in touchpad nonworking).
 
 Next step: publish one atomic patch/manifest/test/documentation commit on `touchpad-standalone`; allow one push-triggered production workflow to run. Do not separately dispatch a duplicate run or start hardware activation.
+
+
+## 10 December 2026 — Build #37 runtime failure narrowed to controller-error observability
+
+- The owner installed Production Build #37, rebooted, and supplied the full post-install report. The installed module hashes match the Build #37 artifact.
+- The PCI 8086:54EB controller now has a native i2cnex controller and port beneath it. The ACPI firmware child XXXX0000 exists beneath that bus and binds to tp_iichid. Its properties include I2C address 0x2c, 400 kHz, and HID config register 0x20.
+- tp_iichid reaches the first HID descriptor fetch, but the native transfer fails. The log shows only generic I2C-core status 1; attach fails before descriptor decoding, VID/PID validation, Report Descriptor access, or input-report polling.
+- Code inspection identified an observability defect in tp_ihid_illumos_adapter.c: tp_ihid_i2c_result() copied i2c_error_t.i2c_error to the caller but discarded the independent i2c_error_t.i2c_ctrl field.
+- The previous helper also returned zero if the error pointer was NULL or the core field was I2C_CORE_E_OK, even when i2c_client_transfer() itself returned false. PATCH 0024 passes the transfer boolean, logs both raw error domains plus phase/address/write/read lengths, and returns EIO if a failed transfer has no nonzero core error.
+- The descriptor request uses the two-message repeated-START path: write 2 bytes (HID config register 0x20), then read 30 bytes at 7-bit address 0x2c. Its diagnostic phase is write-restart-read.
+- PATCH 0024 adds no retry, bus scan, controller/MMIO access, GPIO access, AML evaluation, address change, extra I2C operation, or SMBus fallback.
+- Host preflight now requires all five phase labels, both error fields, the false-transfer EIO fallback, and a 24-entry canonical patch series. Exact target replay and Build #38 remain separate checks. No physical success is claimed.
+

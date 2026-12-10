@@ -15,6 +15,9 @@ patch17 = (PATCHES / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch").read
 patch18 = (PATCHES / "0018-intel-kernel-source-build-rules.patch").read_text()
 patch22 = (PATCHES / "0022-designware-probe-runtime-diagnostics.patch").read_text()
 patch23 = (PATCHES / "0023-fix-lpss-init-before-designware-probe.patch").read_text()
+patch24 = (PATCHES / "0024-log-i2c-controller-error-details.patch").read_text()
+manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0024.txt").read_text()
+adapter_source = (DRIVER / "tp_ihid_illumos_adapter.c").read_text()
 patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -96,8 +99,8 @@ assert has_unlocked_unmaterialize(negative_control)
 # preflight; reject any reintroduction of the old hard-coded 0001-0018 list.
 assert "apply-patch-series.py" in build_script
 assert 'PATCHES="' not in build_script
-assert "SHA256SUMS-PATCH-SERIES-0001-0023.txt" in series_helper
-assert "REQUIRED_SERIES_COUNT = 23" in series_helper
+assert "SHA256SUMS-PATCH-SERIES-0001-0024.txt" in series_helper
+assert "REQUIRED_SERIES_COUNT = 24" in series_helper
 assert 'replay "$TARGET"' in build_script
 
 # Kernel source make rules and the new exact-target fix hook.
@@ -180,3 +183,18 @@ assert "Makefile.mapfile" not in module_makefile
 assert module_makefile.splitlines()[23] == "include $(UTSBASE)/intel/Makefile.targ"
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")
+
+# PATCH 0024 must log both framework error domains and preserve transfer failure.
+assert "LATE/0024-log-i2c-controller-error-details.patch" in manifest
+assert "#include <sys/cmn_err.h>" in adapter_source
+assert "I2C_RAW_FAIL phase=%s addr=0x%02x write=%u" in adapter_source
+assert "read=%u core=%d ctrl=%d" in adapter_source
+assert adapter_source.count("tp_ihid_i2c_result(bus,") == 5
+for phase in ("single-read", "single-write", "get-report-combined",
+              "write-restart-read", "write-joined"):
+    assert '"' + phase + '"' in adapter_source, phase
+assert "error != NULL ? (int)error->i2c_ctrl : -1" in adapter_source
+assert "if (error == NULL || error->i2c_error == I2C_CORE_E_OK)" in adapter_source
+assert "        return (EIO);" in adapter_source
+assert "tp_ihid_i2c_result(&error)" not in adapter_source
+assert "I2C_RAW_FAIL" in patch24
