@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   production-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - name: Checkout production source
@@ -26,7 +26,7 @@ jobs:
         with:
           ref: touchpad-standalone
 
-      - name: Expand and validate the canonical 23-patch series
+      - name: Expand and validate the canonical 24-patch series
         shell: bash
         run: |
           set -euxo pipefail

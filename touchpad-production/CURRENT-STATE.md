@@ -1,6 +1,6 @@
 # CHUWI MiniBook X N150 — Current Engineering State
 
-**As of:** 10 December 2026, after Production Build #37 runtime report  
+**As of:** 10 December 2026, after PATCH 0024 preflight and Build #38 host failure  
 **Target:** OpenIndiana Hipster 2026.10, x86_64/amd64  
 **Immutable illumos kernel:** `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`  
 **Expected tree:** `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`  
@@ -63,3 +63,13 @@ AX101/Wi-Fi, firmware API, or pinned dependencies. No SMBus fallback,
 synthetic device node, hardcoded replacement address, speculative MMIO, bus
 scan, or unverified AML execution. Do not claim physical touchpad success
 until the owner confirms it.
+
+
+## Build #38 — PATCH 0024 preflight and host runner failure
+
+- Run #38: `48544288817`, commit `d3a71b5a97a0dfd55fc7a03c13ec917b690c61e9`; https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/48544288817
+- All host preflight checks passed: 24 patch hashes/syntax, source blocker regressions, HID/ACPI descriptor contract, ACPI PNP ID tests, DesignWare diagnostics, and synthetic 24/24 patch replay.
+- The VM action then failed before creating/booting OpenIndiana. GitHub's `ubuntu-latest` runner resolved to Ubuntu 26.04.1; the action's host prerequisite install could not locate `qemu-utils`, `qemu-system-x86`, or `ovmf`, including after its retry. The upload step found no build logs/artifacts.
+- Therefore Build #38 did not test exact-target 24-patch replay, did not compile illumos, and produced no modules or package. No source/driver regression is indicated by the failure.
+- Workflow fix: pin `runs-on` to `ubuntu-24.04`, a still-supported hosted image, and label the host preflight as 24 patches. The OpenIndiana guest remains `202610-build`, x86_64, 8 GiB/4 CPU; illumos target commit/tree remain immutable.
+- Next CI result must establish exact-target replay of all 24 patches, full nightly, three module checks, and package verification before a new installer is installed. Physical touchpad acceptance remains NOT PASSED.

@@ -301,3 +301,12 @@ Next step: publish one atomic patch/manifest/test/documentation commit on `touch
 - PATCH 0024 adds no retry, bus scan, controller/MMIO access, GPIO access, AML evaluation, address change, extra I2C operation, or SMBus fallback.
 - Host preflight now requires all five phase labels, both error fields, the false-transfer EIO fallback, and a 24-entry canonical patch series. Exact target replay and Build #38 remain separate checks. No physical success is claimed.
 
+
+
+## 10 December 2026 — Build #38 stopped in host VM provisioning; pin runner image
+
+- Commit `d3a71b5a97a0dfd55fc7a03c13ec917b690c61e9` published PATCH 0024 and updated canonical patch manifest to 24 entries.
+- Production Build #38 (`48544288817`) passed all host-side preflight: all 24 patch hashes and unified-diff syntax, source blocker regressions, HID/ACPI descriptor contract, compiled ACPI PNP ID tests, DesignWare diagnostics and synthetic 24/24 manifest replay.
+- It failed before the OpenIndiana guest was created. GitHub `ubuntu-latest` resolved to Ubuntu 26.04.1. The `vmactions/openindiana-vm@v1` host prerequisite installer could not locate `qemu-utils`, `qemu-system-x86`, or `ovmf`, including after retry. No exact-target replay, illumos compile, modules, or package were produced by Build #38.
+- This is a host image/provisioning failure, not a PATCH 0024 compile or replay failure. The runner is now pinned to `ubuntu-24.04` to avoid the moving `ubuntu-latest` label; the OpenIndiana guest release, target architecture, kernel pin, toolchain packages and project dependencies remain unchanged.
+- Build #39 must prove exact-target 24-patch replay, full nightly, all three modules, ELF/CTF/dependencies and package verification. Hardware acceptance remains NOT PASSED.
