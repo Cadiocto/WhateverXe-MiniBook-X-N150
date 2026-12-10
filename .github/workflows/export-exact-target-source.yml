@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   export-target:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout published touchpad source
@@ -29,8 +29,10 @@ jobs:
           python3 touchpad-production/tests/check-source-blockers.py touchpad-production
           python3 touchpad-production/tests/check-firmware-descriptor-contract.py touchpad-production
           python3 touchpad-production/tests/check-acpi-pnp-id-match.py touchpad-production
+          python3 touchpad-production/tests/test-dw-i2c-probe-diagnostics.py touchpad-production
+          python3 touchpad-production/tests/test-manifest-replay-helper.py touchpad-production/build/apply-patch-series.py
 
-      - name: Replay exact patches 0001-0022 and export the post-0022 LPSS source
+      - name: Replay all 24 exact-target patches and export pre/post compatibility sources
         shell: bash
         env:
           TARGET_COMMIT: c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
@@ -39,8 +41,8 @@ jobs:
           set -euxo pipefail
           ROOT="$GITHUB_WORKSPACE/repository/touchpad-production"
           TARGET="$RUNNER_TEMP/illumos-gate"
-          OUT="$GITHUB_WORKSPACE/post22-export"
-          mkdir -p "$OUT"
+          OUT="$GITHUB_WORKSPACE/post24-export"
+          mkdir -p "$OUT/pre-compat" "$OUT/post-compat" "$OUT/overlay"
           git clone --filter=blob:none https://github.com/illumos/illumos-gate.git "$TARGET"
           git -C "$TARGET" checkout --detach "$TARGET_COMMIT"
           test "$(git -C "$TARGET" rev-parse HEAD)" = "$TARGET_COMMIT"
@@ -48,94 +50,86 @@ jobs:
           test -z "$(git -C "$TARGET" status --porcelain)"
           echo "ILLUMOS_COMMIT=$TARGET_COMMIT" > "$OUT/source-identity.txt"
           echo "ILLUMOS_TREE=$TARGET_TREE" >> "$OUT/source-identity.txt"
-          python3 - "$ROOT" "$TARGET" "$OUT/patch-application-0001-0022.log" <<'PY'
-          import hashlib
-          import pathlib
-          import subprocess
-          import sys
-
-          root = pathlib.Path(sys.argv[1])
-          target = pathlib.Path(sys.argv[2])
-          log_path = pathlib.Path(sys.argv[3])
-          patches = root / "patches"
-          manifest = patches / "SHA256SUMS-PATCH-SERIES-0001-0022.txt"
-          bootstrap = (patches / "bootstrap" / "extracted" /
-                       "phaseh-production-patch-bundle" / "patches")
-          records = []
-          for lineno, raw in enumerate(manifest.read_text().splitlines(), 1):
-              fields = raw.split()
-              if not fields:
-                  continue
-              if len(fields) != 2:
-                  raise SystemExit(f"malformed manifest line {lineno}: {raw!r}")
-              digest, rel = fields
-              origin, name = rel.split("/", 1)
-              number = int(name[:4])
-              if number != len(records) + 1:
-                  raise SystemExit(f"patch sequence mismatch at {lineno}: {name}")
-              path = bootstrap / name if origin == "BOOTSTRAP" else patches / name
-              if not path.is_file():
-                  raise SystemExit(f"missing patch {origin}/{name}")
-              actual = hashlib.sha256(path.read_bytes()).hexdigest()
-              if actual != digest:
-                  raise SystemExit(f"SHA256 mismatch for {origin}/{name}: {actual}")
-              records.append((number, origin, name, path, digest))
-          if len(records) != 22:
-              raise SystemExit(f"expected exactly 22 patches, found {len(records)}")
-
-          with log_path.open("w") as log:
-              for number, origin, name, path, digest in records:
-                  tag = f"{number:04d}/{origin}/{name}"
-                  log.write(f"APPLY {tag} SHA256={digest}\\n")
-                  log.flush()
-                  for command in (
-                      ["git", "apply", "--stat", str(path)],
-                      ["git", "apply", "--check", str(path)],
-                      ["git", "apply", str(path)],
-                      ["git", "diff", "--check"],
-                  ):
-                      result = subprocess.run(command, cwd=target,
-                          text=True, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT)
-                      if result.stdout:
-                          log.write(result.stdout)
-                      if result.returncode:
-                          log.write(f"FAIL {tag} COMMAND={' '.join(command)} "
-                                    f"RC={result.returncode}\\n")
-                          log.flush()
-                          raise SystemExit(1)
-                  log.write(f"PASS {tag}\\n")
-                  log.flush()
-          print("EXACT_TARGET_PATCH_REPLAY_0001_0022=PASS")
-          PY
-          test -s "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
-          grep -Fq 'DesignWare component probe rejected:' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
-          grep -Fq 'lpss_reinitialize_locked' "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
-          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c" "$OUT/intel_lpss_i2c.c"
-          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c" "$OUT/dw_i2c_probe.c"
-          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h" "$OUT/dw_i2c_probe.h"
-          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c" "$OUT/tp_acpi_i2c_acpica.c"
-          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.c" "$OUT/tp_acpi_i2c_resource.c"
-          git -C "$TARGET" status --short > "$OUT/target-changed-paths.txt"
-          git -C "$TARGET" diff --stat > "$OUT/target-diff-stat.txt"
+          python3 "$ROOT/build/apply-patch-series.py" replay \
+            "$TARGET" "$ROOT" "$OUT/patch-application-0001-0024.log"
           git -C "$TARGET" diff --check
-          cp "$ROOT/patches/0022-designware-probe-runtime-diagnostics.patch" "$OUT/"
-          cp "$ROOT/patches/0023-fix-lpss-init-before-designware-probe.patch" "$OUT/"
-          cp "$ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0023.txt" "$OUT/"
+          cp -a "$ROOT/driver/." "$OUT/overlay/"
+          for f in \
+            usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h \
+            usr/src/uts/common/io/i2c/nexus/i2cnex.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex.h \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_client.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c \
+            usr/src/uts/common/sys/i2c/i2c.h \
+            usr/src/uts/common/sys/i2c/controller.h \
+            usr/src/uts/common/sys/i2c/client.h \
+            usr/src/uts/common/sys/i2c/firmware.h; do
+            mkdir -p "$OUT/pre-compat/$(dirname "$f")"
+            cp "$TARGET/$f" "$OUT/pre-compat/$f"
+          done
+          git -C "$TARGET" status --short > "$OUT/target-changed-paths-pre-compat.txt"
+          git -C "$TARGET" diff --stat > "$OUT/target-diff-stat-pre-compat.txt"
+          python3 "$ROOT/build/fix-illumos-kernel-compile.py" \
+            "$TARGET" "$OUT/overlay" "$OUT/compile-compat-fixes.txt"
+          git -C "$TARGET" diff --check
+          for f in \
+            usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c \
+            usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h \
+            usr/src/uts/common/io/i2c/nexus/i2cnex.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex.h \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_client.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c \
+            usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c \
+            usr/src/uts/common/sys/i2c/i2c.h \
+            usr/src/uts/common/sys/i2c/controller.h \
+            usr/src/uts/common/sys/i2c/client.h \
+            usr/src/uts/common/sys/i2c/firmware.h; do
+            mkdir -p "$OUT/post-compat/$(dirname "$f")"
+            cp "$TARGET/$f" "$OUT/post-compat/$f"
+          done
+          git -C "$TARGET" status --short > "$OUT/target-changed-paths-post-compat.txt"
+          git -C "$TARGET" diff --stat > "$OUT/target-diff-stat-post-compat.txt"
+          cp "$ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0024.txt" "$OUT/"
+          cp "$ROOT/patches/0024-log-i2c-controller-error-details.patch" "$OUT/"
+          cp "$ROOT/build/apply-patch-series.py" "$OUT/"
+          cp "$ROOT/build/fix-illumos-kernel-compile.py" "$OUT/"
           (
             cd "$OUT"
-            sha256sum * > SHA256SUMS-EXPORT.txt
-            tar -czf "$GITHUB_WORKSPACE/post22-lpss-source.tar.gz" .
+            find . -type f ! -name SHA256SUMS-EXPORT.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS-EXPORT.txt
+            tar -czf "$GITHUB_WORKSPACE/post24-exact-target-source.tar.gz" .
           )
-          sha256sum "$GITHUB_WORKSPACE/post22-lpss-source.tar.gz" > "$OUT/post22-lpss-source.tar.gz.sha256"
-          echo "POST22_SOURCE_EXPORT=PASS"
+          sha256sum "$GITHUB_WORKSPACE/post24-exact-target-source.tar.gz" > "$OUT/post24-exact-target-source.tar.gz.sha256"
+          tar -czf "$GITHUB_WORKSPACE/touchpad-production-source-current.tar.gz" \
+            -C "$GITHUB_WORKSPACE/repository" touchpad-production TOUCHPAD-ENGINEERING-JOURNAL.md
+          echo "POST24_EXACT_TARGET_SOURCE_EXPORT=PASS"
 
-      - name: Upload exact post-0022 source and replay log
+      - name: Upload exact post-0024 source and production source
         uses: actions/upload-artifact@v4
         with:
-          name: chuwi-post22-exact-target-source
+          name: chuwi-post24-exact-target-source
           path: |
-            post22-export/
-            post22-lpss-source.tar.gz
+            post24-export/
+            post24-exact-target-source.tar.gz
+            touchpad-production-source-current.tar.gz
           if-no-files-found: error
           retention-days: 30
