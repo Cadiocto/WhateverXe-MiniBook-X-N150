@@ -16,8 +16,10 @@ import tempfile
 PREFIX = "chuwi-safe-directory-"
 
 
-def run(command: list[str], env: dict[str, str], expected: int | None = None):
-    p = subprocess.run(command, env=env, text=True, capture_output=True, check=False)
+def run(command: list[str], env: dict[str, str], expected: int | None = None,
+        cwd: Path | None = None):
+    p = subprocess.run(command, env=env, text=True, capture_output=True,
+                        check=False, cwd=cwd)
     if expected is not None and p.returncode != expected:
         raise AssertionError(
             f"command={command!r} rc={p.returncode} expected={expected}\n"
@@ -92,10 +94,64 @@ def assert_tree_owners(repos: list[Path], uid: int, gid: int, phase: str) -> Non
                     )
 
 
+def verify_production_runner_git_cwd() -> None:
+    runner = Path(__file__).resolve().parents[1] / "build" / "run-production-build.ksh"
+    if not runner.is_file():
+        raise AssertionError(f"production runner missing: {runner}")
+    source = runner.read_text(encoding="utf-8")
+    required = [
+        'git -C "$TARGET" status --short > "$LOGDIR/target-changed-paths.txt"',
+        'git -C "$TARGET" diff --stat > "$LOGDIR/target-diff-stat.txt"',
+        'git -C "$TARGET" diff --check',
+    ]
+    for command in required:
+        if command not in source:
+            raise AssertionError(f"production runner is missing target-qualified Git command: {command}")
+    forbidden = [
+        'git status --short > "$LOGDIR/target-changed-paths.txt"',
+        'git diff --stat > "$LOGDIR/target-diff-stat.txt"',
+        'git diff --check',
+    ]
+    for command in forbidden:
+        if command in source:
+            raise AssertionError(f"production runner contains wrong-CWD Git command: {command}")
+
+    for number, line in enumerate(source.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("#") or "git " not in stripped:
+            continue
+        if "BUILDVERSION_EXEC=" in stripped:
+            continue
+        if "git config --global" in stripped:
+            continue
+        if 'git -C "$TARGET"' in stripped:
+            continue
+        raise AssertionError(
+            f"unqualified/unaudited Git invocation in production runner line {number}: {stripped}"
+        )
+
+    buildversion = next((line for line in source.splitlines()
+                         if "BUILDVERSION_EXEC=" in line), "")
+    if "git describe --always --all --long --dirty" not in buildversion:
+        raise AssertionError("BUILDVERSION_EXEC no longer uses the expected git describe command")
+    source_cd = source.find('cd "$TARGET/usr/src"')
+    buildversion_at = source.find("BUILDVERSION_EXEC=")
+    nightly_at = source.find("production_capture_nightly")
+    if min(source_cd, buildversion_at, nightly_at) < 0 or not (
+        source_cd < buildversion_at < nightly_at
+    ):
+        raise AssertionError(
+            "BUILDVERSION_EXEC/nightly must remain after cd into the pinned illumos source tree"
+        )
+    print("PASS production-runner-git-cwd=ALL_REPOSITORY_COMMANDS_TARGET_QUALIFIED")
+    print("PASS BUILDVERSION_EXEC=RUNS_FROM_PINNED_ILLUMOS_SOURCE_CONTEXT")
+
+
 def run_regression(inject_assertion_failure: bool = False,
                    inject_second_transition_failure: bool = False) -> int:
     if shutil.which("git") is None or os.name != "posix":
         raise SystemExit("POSIX git ownership semantics required")
+    verify_production_runner_git_cwd()
 
     original_uid = os.geteuid()
     original_gid = os.getegid()
@@ -123,9 +179,17 @@ def run_regression(inject_assertion_failure: bool = False,
             if (foreign.pw_uid, foreign.pw_gid) == (original_uid, original_gid):
                 raise RuntimeError("test process already runs as nobody; foreign-owner control is invalid")
 
-            repos = [temp_path / "foreign-approved", temp_path / "foreign-unapproved"]
+            # Recreate the exact trust boundary: an outer GitHub workspace,
+            # the approved pinned-target checkout, and another unapproved checkout.
+            # All three are foreign-owned relative to this process (the OpenIndiana
+            # guest is root while the sshfs-mounted workspace belongs to the runner).
+            repos = [
+                temp_path / "foreign-outer-workspace",
+                temp_path / "foreign-approved-target",
+                temp_path / "foreign-unapproved-target",
+            ]
             try:
-                # The finally encloses fixture creation and both ownership transitions,
+                # The finally encloses fixture creation and every ownership transition,
                 # so partial setup/partial second transition is also restored.
                 for repo in repos:
                     prepare_repo(repo, env)
@@ -137,21 +201,41 @@ def run_regression(inject_assertion_failure: bool = False,
                     chown_tree(repo, foreign.pw_uid, foreign.pw_gid, env)
                 assert_tree_owners(repos, foreign.pw_uid, foreign.pw_gid, "AFTER_TRANSITION")
 
-                denied = run(["git", "-C", str(repos[0]), "rev-parse", "HEAD"], env)
+                outer, target_repo, unlisted = repos
+
+                # Demonstrate the Build #42 defect: the three old commands run
+                # from an inherited outer workspace and are rejected by Git.
+                wrong_cwd_commands = [
+                    (["git", "status", "--short"], "status"),
+                    (["git", "diff", "--stat"], "diff-stat"),
+                    (["git", "diff", "--check"], "diff-check"),
+                ]
+                for command, label in wrong_cwd_commands:
+                    p = run(command, env, cwd=outer)
+                    if p.returncode == 0 or "dubious ownership" not in p.stderr.lower():
+                        raise AssertionError(
+                            f"wrong-CWD negative control failed for {label}: "
+                            f"rc={p.returncode} stdout={p.stdout!r} stderr={p.stderr!r}"
+                        )
+                    print(f"PASS previous-wrong-cwd-{label}=REJECTED_OUTER_REPOSITORY")
+
+                denied = run(
+                    ["git", "-C", str(target_repo), "rev-parse", "HEAD"], env, cwd=outer
+                )
                 if denied.returncode == 0 or "dubious ownership" not in denied.stderr.lower():
                     raise AssertionError(
                         f"negative control failed: rc={denied.returncode}\n{denied.stderr}"
                     )
-                print("PASS negative-control-without-safe-directory=REJECTED_FOREIGN_REPO")
+                print("PASS negative-control-without-safe-directory=REJECTED_FOREIGN_TARGET")
 
-                exact = str(repos[0])
+                exact = str(target_repo)
                 run(["git", "config", "--global", "--add", "safe.directory", exact], env, 0)
                 configured = run(
                     ["git", "config", "--global", "--get-all", "safe.directory"], env, 0
                 ).stdout.splitlines()
                 if configured != [exact] or "*" in configured:
                     raise AssertionError(f"unsafe safe.directory config: {configured!r}")
-                print("PASS exact-safe-directory-entry=ONLY_ONE_EXACT_PATH")
+                print("PASS exact-safe-directory-entry=ONLY_ONE_TARGET_PATH")
                 print("PASS wildcard-safe-directory=ABSENT")
 
                 for command, label in [
@@ -161,11 +245,30 @@ def run_regression(inject_assertion_failure: bool = False,
                     (["status", "--short"], "status"),
                     (["diff", "--check"], "diff-check"),
                 ]:
-                    p = run(["git", "-C", exact, *command], env, 0)
+                    p = run(["git", "-C", exact, *command], env, 0, cwd=outer)
                     print(f"PASS approved-repository-{label}={p.stdout.strip() or 'OK'}")
 
+                # These match the fixed runner statements exactly, but execute
+                # while the process remains in the untrusted outer repository.
+                fixed_runner_commands = [
+                    (["git", "-C", exact, "status", "--short"], "status"),
+                    (["git", "-C", exact, "diff", "--stat"], "diff-stat"),
+                    (["git", "-C", exact, "diff", "--check"], "diff-check"),
+                ]
+                for command, label in fixed_runner_commands:
+                    p = run(command, env, 0, cwd=outer)
+                    print(f"PASS fixed-git-minus-C-target-{label}=SUCCESS_FROM_OUTER_CWD")
+
+                still_outer_denied = run(["git", "status", "--short"], env, cwd=outer)
+                if still_outer_denied.returncode == 0 or "dubious ownership" not in still_outer_denied.stderr.lower():
+                    raise AssertionError(
+                        f"outer repository became trusted: rc={still_outer_denied.returncode}\n"
+                        f"{still_outer_denied.stderr}"
+                    )
+                print("PASS outer-repository=STILL_REJECTED_AFTER_TARGET_TRUST")
+
                 still_denied = run(
-                    ["git", "-C", str(repos[1]), "rev-parse", "HEAD"], env
+                    ["git", "-C", str(unlisted), "rev-parse", "HEAD"], env, cwd=outer
                 )
                 if still_denied.returncode == 0 or "dubious ownership" not in still_denied.stderr.lower():
                     raise AssertionError(

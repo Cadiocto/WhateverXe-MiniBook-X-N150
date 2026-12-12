@@ -59,8 +59,13 @@ ownership-boundary regression runs three consecutive times under the actual
 GitHub Actions runner UID. It verifies the foreign-repository rejection,
 one exact safe.directory entry (no wildcard), restoration of every disposable
 repository file and directory to the original UID/GID inside a finally block,
-and successful TemporaryDirectory removal. Separate negative controls inject
-an assertion after ownership changes and fail the second ownership transition;
+and successful TemporaryDirectory removal. The working-directory regression
+creates a foreign-owned outer workspace, a separate foreign-owned approved
+target, and a second unapproved target. All three old unqualified status/diff
+commands must fail in the outer workspace, while the three matching
+git -C "$TARGET" commands must succeed from that same cwd. The outer workspace
+and second target must remain untrusted. Separate negative controls inject an
+assertion after ownership changes and fail the second ownership transition;
 both must preserve the original error, restore ownership, and remove the temp
 directory. A final check requires zero /tmp/chuwi-safe-directory-* leftovers.
 Each command stores stdout, stderr, its exact invocation and exit code.
@@ -78,10 +83,21 @@ Build #40 artifact 16607225959 (SHA-256
 5c8ae28b422ce84e5c0b4e80e0927068bccac9a76611dea66851de159f9580a9) and
 Build #41 artifact 16607689865 (SHA-256
 c3489e9ffd01eeff4a1b02a52ec73a78c8f61e08863a0a4cbe2889bd777da960).
-The ownership cleanup correction is limited to the regression test and its
-host-preflight orchestration/documentation. A successful host preflight is
-still not a nightly build, module/ELF/CTF/package acceptance, or physical
-hardware acceptance.
+Build #42 (run 48964253966, commit
+521b6694a5327ed8ff8c1c5a7e4581a3b6d3edc2) passed all 31 host-preflight
+commands, replayed all 25 patches, and passed guest source/identity checks.
+The OpenIndiana 202610-build VM booted and package installation completed.
+It then failed before nightly (SSH exit 128) on the first unqualified
+git status --short in run-production-build.ksh, which inherited the outer
+GitHub workspace cwd. The guest was uid 0, while the outer workspace and the
+sshfs-mounted exact target were owned by uid/gid 1001:1001. The target's exact
+safe.directory exception worked; the unrelated outer checkout remained
+untrusted, as intended. No nightly log or nightly exit code exists. The
+Build #42 artifact is 16613021626, SHA-256
+d49e1d0af3fa0cf6651e7840c38218dbbf851b321884fb17200a390180652331.
+The correction is limited to target-qualifying the three status/diff calls
+and extending the ownership regression. Driver code, patch series, ABI,
+firmware and kernel pin remain untouched. No physical hardware test ran.
 
 ## Runtime DesignWare probe diagnostics — PATCH 0022
 

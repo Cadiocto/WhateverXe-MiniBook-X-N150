@@ -134,9 +134,9 @@ else
 fi
 echo "PKGFMT_SYSTEM_I2C=PASS" >> "$LOGDIR/pkgfmt-status.txt"
 digest -a sha256 "$PKGMANIFEST_CHECK" > "$LOGDIR/system-i2c.p5m.sha256"
-git status --short > "$LOGDIR/target-changed-paths.txt"
-git diff --stat > "$LOGDIR/target-diff-stat.txt"
-git diff --check
+git -C "$TARGET" status --short > "$LOGDIR/target-changed-paths.txt"
+git -C "$TARGET" diff --stat > "$LOGDIR/target-diff-stat.txt"
+git -C "$TARGET" diff --check
 echo "EXACT_TARGET_PATCH_CHAIN=PASS" > "$LOGDIR/target-integration-status.txt"
 
 cd "$TARGET/usr/src"
