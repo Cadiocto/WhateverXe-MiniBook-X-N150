@@ -286,6 +286,9 @@ def main() -> int:
          "--production-root", str(production),
          "--evidence-dir", str(log_dir / "production-build-failclosed-evidence")],
          "PRODUCTION_BUILD_FAIL_CLOSED=PASS", None),
+        ("17b-git-safe-directory-ownership", [py,
+         str(tests / "test-git-safe-directory.py")],
+         "GIT_SAFE_DIRECTORY_OWNERSHIP_REGRESSION=PASS", None),
         ("18-production-workflow-contract", [py,
          str(tests / "test-production-workflow-contract.py"),
          "--workflow", str(production.parent / ".github/workflows/build-touchpad-production.yml")],
@@ -305,7 +308,7 @@ def main() -> int:
          str(production.parent / ".github/workflows/build-touchpad-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-production-workflow-contract.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]

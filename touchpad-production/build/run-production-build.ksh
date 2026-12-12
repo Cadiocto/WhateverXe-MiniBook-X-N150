@@ -12,9 +12,47 @@ mkdir -p "$LOGDIR"
 # exact checkout in the OpenIndiana guest so the tested and built trees cannot
 # diverge. Never delete, reset, reclone, or silently repair this source tree.
 test -d "$TARGET/.git"
-test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
-test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-test "$(git -C "$TARGET" rev-parse --is-shallow-repository)" = "false"
+
+# The exact-target checkout was created and fully validated by the host
+# preflight. OpenIndiana accesses the sshfs-mounted tree under another UID.
+# Trust only this exact repository path; never grant trust to all repositories.
+{
+    echo "guest-id=$(id)"
+    echo "guest-groups=$(id -Gn)"
+    echo "target-path=$TARGET"
+    echo "target-owner=$(ls -ldn "$TARGET")"
+    echo "target-git-owner=$(ls -ldn "$TARGET/.git")"
+} > "$LOGDIR/git-ownership-diagnostics.txt"
+if git config --global --get-all safe.directory | grep -Fxq "$TARGET"; then
+    :
+else
+    git config --global --add safe.directory "$TARGET"
+fi
+git config --global --get-all safe.directory \
+    > "$LOGDIR/git-safe-directory.txt"
+grep -Fxq "$TARGET" "$LOGDIR/git-safe-directory.txt"
+if grep -Fxq '*' "$LOGDIR/git-safe-directory.txt"; then
+    echo "UNSAFE_GIT_SAFE_DIRECTORY_WILDCARD=FAIL" \
+        > "$LOGDIR/git-safe-directory-status.txt"
+    exit 1
+fi
+echo "GIT_SAFE_DIRECTORY_EXACT_PATH=PASS" \
+    > "$LOGDIR/git-safe-directory-status.txt"
+
+# Persist target identity before the first build operation.
+GIT_HEAD=$(git -C "$TARGET" rev-parse HEAD)
+GIT_TREE=$(git -C "$TARGET" rev-parse 'HEAD^{tree}')
+GIT_SHALLOW=$(git -C "$TARGET" rev-parse --is-shallow-repository)
+GIT_STATUS=$(git -C "$TARGET" status --short)
+{
+    echo "HEAD=$GIT_HEAD"
+    echo "TREE=$GIT_TREE"
+    echo "SHALLOW=$GIT_SHALLOW"
+    echo "STATUS=$GIT_STATUS"
+} > "$LOGDIR/git-target-identity.txt"
+test "$GIT_HEAD" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+test "$GIT_TREE" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+test "$GIT_SHALLOW" = "false"
 PATCH_LOG="$LOGDIR/04-exact-target-replay-0001-0025.patch-application.log"
 test -s "$PATCH_LOG"
 grep -Fq 'PATCH_SERIES_COUNT=25' "$PATCH_LOG"

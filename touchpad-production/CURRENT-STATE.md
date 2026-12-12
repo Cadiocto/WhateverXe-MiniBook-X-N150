@@ -151,3 +151,17 @@ prepare-target and DATA_CMD command path. The provider translated the failure
 to the generic controller-driver error. Recovery can still perform MMIO, so
 this report does not claim that absolutely no MMIO was read. PATCH 0025 aligns
 LPSS and DesignWare at 256 while preserving generic `I2C_RAW_REQ_MAX=4096`.
+
+## Build #40 result and Build #41 Git trust correction — 12 December 2026
+
+Build #40 (`48950097948`, commit `a6bde5657b91f10a3a0ef8880a79fdbd0cf74bb2`) failed in the first guest-runner command before nightly. The host preflight/replay passed and OpenIndiana provisioning completed. The exact failure was Git safe-directory ownership rejection of the sshfs-mounted pinned illumos checkout.
+
+The production runner now:
+- logs guest UID/groups and numeric owner of the verified target and its `.git`;
+- adds only the exact `$TARGET` path to global `safe.directory` if missing;
+- checks the resulting configuration and explicitly rejects wildcard entries;
+- verifies and logs exact HEAD, tree and non-shallow state before build execution.
+
+A real Git ownership-boundary regression was added to host preflight. It proves an untrusted foreign-owned repository is rejected, the one exact whitelisted fixture works, and a second unlisted repository remains rejected. No ownership changes are made to the actual exact-target checkout.
+
+The fresh host preflight completed with `HOST_PREFLIGHT=PASS`, 25/25 exact-target replay, 26 recorded commands and 0 failures. PATCH 0025 and canonical manifest hashes are unchanged. Physical touchpad acceptance remains UNVERIFIED.

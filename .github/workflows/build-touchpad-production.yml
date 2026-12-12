@@ -35,7 +35,7 @@ jobs:
           printf 'WORKFLOW_ID=444050016\nPATCH_SERIES_REQUIRED=25\n' \
             > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
 
-      - name: Exact-target replay and complete 25-patch host preflight
+      - name: Exact-target replay, Git ownership-boundary regression and complete 25-patch host preflight
         shell: bash
         run: |
           set -euo pipefail

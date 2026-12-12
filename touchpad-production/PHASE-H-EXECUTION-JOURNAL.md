@@ -467,3 +467,14 @@ This entry records tree preparation only. A Git commit/ref update and Build
 #40 must be separately recorded after their actual terminal results; no run
 ID, commit SHA, module result, installer result, or physical acceptance is
 inferred here.
+
+## Build #40 recovery — Git ownership boundary (2026-12-12)
+
+- Production Build #40: run `48950097948`, commit `a6bde5657b91f10a3a0ef8880a79fdbd0cf74bb2`, workflow `444050016`, event `push`, conclusion `failure`.
+- Host preflight and all 25-patch exact-target checks passed. OpenIndiana VM startup and package preparation succeeded.
+- First guest failure: `fatal: detected dubious ownership in repository at '$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate'`, before nightly began. The shared sshfs-mounted checkout was created by the Ubuntu runner and accessed under the guest UID.
+- Fix: after verifying `$TARGET/.git` and before any `git -C "$TARGET"`, record guest UID/groups and numeric ownership of target and .git; add only the exact absolute `$TARGET` to global `safe.directory` if absent; verify the exact entry and reject wildcard; then persist HEAD/tree/shallow/status and run diff check.
+- Regression: `tests/test-git-safe-directory.py` creates two disposable repositories, changes only their fixture ownership to UID `nobody`, proves the untrusted repo is rejected, whitelists exactly one repository and verifies Git commands succeed there while the second remains rejected.
+- Host integration: `tests/run-host-preflight.py` runs this regression as command `17b-git-safe-directory-ownership`; the production workflow's preflight step explicitly names the ownership-boundary regression.
+- Verification: full preflight on a fresh disposable exact-target clone passed 25/25 patch replay, 26 commands, 0 failures. PATCH 0025 SHA remains `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`; manifest SHA remains `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+- No driver source, ABI, firmware identity or kernel pin changed. Build #41 must be the single push-triggered run; no manual dispatch or rerun is authorized.
