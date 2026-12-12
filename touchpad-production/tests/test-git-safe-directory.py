@@ -94,6 +94,58 @@ def assert_tree_owners(repos: list[Path], uid: int, gid: int, phase: str) -> Non
                     )
 
 
+def classify_git_repository_rejection(
+        label: str, returncode: int, stderr: str) -> str | None:
+    """Accept only the expected Git repository-discovery failure for each command."""
+    if returncode == 0:
+        return None
+    lowered = stderr.lower()
+    if label == "status":
+        return "DUBIOUS_OWNERSHIP" if "dubious ownership" in lowered else None
+    if label in ("diff-stat", "diff-check"):
+        if "dubious ownership" in lowered:
+            return "DUBIOUS_OWNERSHIP"
+        if "not a git repository" in lowered:
+            return "NOT_A_GIT_REPOSITORY"
+        if "outside a working tree" in lowered:
+            return "OUTSIDE_A_WORKING_TREE"
+    return None
+
+
+def rejection_evidence(stderr: str, category: str) -> str:
+    """Return the exact diagnostic line which justified a negative-control PASS."""
+    needles = {
+        "DUBIOUS_OWNERSHIP": "dubious ownership",
+        "NOT_A_GIT_REPOSITORY": "not a git repository",
+        "OUTSIDE_A_WORKING_TREE": "outside a working tree",
+    }
+    needle = needles[category]
+    for line in stderr.splitlines():
+        if needle in line.lower():
+            return line.strip()
+    raise AssertionError(f"rejection category {category} has no matching stderr evidence")
+
+
+def verify_rejection_classifier_contract() -> None:
+    cases = [
+        ("status", 128, "fatal: detected dubious ownership in repository", "DUBIOUS_OWNERSHIP"),
+        ("status", 129, "warning: Not a git repository", None),
+        ("diff-stat", 129, "warning: Not a git repository", "NOT_A_GIT_REPOSITORY"),
+        ("diff-check", 128, "fatal: this operation must be run outside a working tree", "OUTSIDE_A_WORKING_TREE"),
+        ("diff-stat", 128, "fatal: detected dubious ownership in repository", "DUBIOUS_OWNERSHIP"),
+        ("diff-check", 2, "fatal: arbitrary unrelated failure", None),
+        ("diff-stat", 0, "", None),
+    ]
+    for label, rc, stderr, expected in cases:
+        actual = classify_git_repository_rejection(label, rc, stderr)
+        if actual != expected:
+            raise AssertionError(
+                f"rejection classifier mismatch for {label} rc={rc}: "
+                f"expected={expected!r} actual={actual!r} stderr={stderr!r}"
+            )
+    print("PASS command-aware-git-rejection-classifier=STRICT")
+
+
 def verify_production_runner_git_cwd() -> None:
     runner = Path(__file__).resolve().parents[1] / "build" / "run-production-build.ksh"
     if not runner.is_file():
@@ -116,6 +168,17 @@ def verify_production_runner_git_cwd() -> None:
         if command in source:
             raise AssertionError(f"production runner contains wrong-CWD Git command: {command}")
 
+    exact_trust_requirements = [
+        'git config --global --add safe.directory "$TARGET"',
+        'grep -Fxq "$TARGET" "$LOGDIR/git-safe-directory.txt"',
+        "if grep -Fxq '*' \"$LOGDIR/git-safe-directory.txt\"; then",
+    ]
+    for requirement in exact_trust_requirements:
+        if requirement not in source:
+            raise AssertionError(
+                f"production runner lost exact-path-only safe.directory guard: {requirement}"
+            )
+
     for number, line in enumerate(source.splitlines(), start=1):
         stripped = line.strip()
         if stripped.startswith("#") or "git " not in stripped:
@@ -129,6 +192,17 @@ def verify_production_runner_git_cwd() -> None:
         raise AssertionError(
             f"unqualified/unaudited Git invocation in production runner line {number}: {stripped}"
         )
+
+    forbidden_operations = ("chown ", "git clone", "git reset", "rm -rf")
+    for number, line in enumerate(source.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            continue
+        if any(operation in stripped for operation in forbidden_operations):
+            raise AssertionError(
+                f"forbidden checkout mutation/ownership command in production runner "
+                f"line {number}: {stripped}"
+            )
 
     buildversion = next((line for line in source.splitlines()
                          if "BUILDVERSION_EXEC=" in line), "")
@@ -212,12 +286,21 @@ def run_regression(inject_assertion_failure: bool = False,
                 ]
                 for command, label in wrong_cwd_commands:
                     p = run(command, env, cwd=outer)
-                    if p.returncode == 0 or "dubious ownership" not in p.stderr.lower():
+                    category = classify_git_repository_rejection(
+                        label, p.returncode, p.stderr
+                    )
+                    if category is None:
                         raise AssertionError(
                             f"wrong-CWD negative control failed for {label}: "
-                            f"rc={p.returncode} stdout={p.stdout!r} stderr={p.stderr!r}"
+                            f"rc={p.returncode} stdout={p.stdout!r} stderr={p.stderr!r}; "
+                            "expected a command-specific Git repository rejection"
                         )
-                    print(f"PASS previous-wrong-cwd-{label}=REJECTED_OUTER_REPOSITORY")
+                    evidence = rejection_evidence(p.stderr, category)
+                    print(f"PASS previous-wrong-cwd-{label}=REJECTED_{category}")
+                    print(
+                        f"GIT_REJECTION_EVIDENCE label={label} exit_code={p.returncode} "
+                        f"category={category} stderr={evidence!r}"
+                    )
 
                 denied = run(
                     ["git", "-C", str(target_repo), "rev-parse", "HEAD"], env, cwd=outer
@@ -320,11 +403,22 @@ def verify_failure_cleanup_control(flag: str, expected_error: str, label: str) -
     command = [sys.executable, str(Path(__file__).resolve()), flag]
     p = subprocess.run(command, text=True, capture_output=True, check=False)
     paths = re.findall(r"(?m)^TEMPORARY_DIRECTORY_PATH=(.+)$", p.stdout)
+    required_markers = [
+        "PASS previous-wrong-cwd-status=REJECTED_DUBIOUS_OWNERSHIP",
+        "PASS previous-wrong-cwd-diff-stat=REJECTED_",
+        "PASS previous-wrong-cwd-diff-check=REJECTED_",
+        "PASS fixed-git-minus-C-target-status=SUCCESS_FROM_OUTER_CWD",
+        "PASS fixed-git-minus-C-target-diff-stat=SUCCESS_FROM_OUTER_CWD",
+        "PASS fixed-git-minus-C-target-diff-check=SUCCESS_FROM_OUTER_CWD",
+        "PASS outer-repository=STILL_REJECTED_AFTER_TARGET_TRUST",
+        "PASS unlisted-foreign-repository=STILL_REJECTED",
+    ]
     ok = (
         p.returncode != 0
         and expected_error in p.stderr
         and "TEMPORARY_DIRECTORY_CLEANUP=PASS" in p.stdout
         and "OWNERSHIP_AFTER_RESTORATION path=" in p.stdout
+        and all(marker in p.stdout for marker in required_markers)
         and "GIT_SAFE_DIRECTORY_OWNERSHIP_REGRESSION=PASS" not in p.stdout
         and len(paths) == 1
         and not Path(paths[0]).exists()
@@ -383,7 +477,14 @@ def main() -> int:
     parser.add_argument("--verify-cleanup-negative-control", action="store_true")
     parser.add_argument("--verify-second-transition-negative-control", action="store_true")
     parser.add_argument("--assert-no-orphan-temp-dirs", action="store_true")
+    parser.add_argument("--verify-production-runner-cwd-contract", action="store_true")
     args = parser.parse_args()
+    if args.verify_production_runner_cwd_contract:
+        verify_production_runner_git_cwd()
+        verify_rejection_classifier_contract()
+        print("PRODUCTION_RUNNER_GIT_CWD_CONTRACT=PASS")
+        print("EXIT_CODE=0")
+        return 0
     if args.verify_cleanup_negative_control:
         return verify_cleanup_negative_control()
     if args.verify_second_transition_negative_control:
