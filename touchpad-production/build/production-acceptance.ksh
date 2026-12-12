@@ -26,6 +26,105 @@ production_capture_nightly()
     return 0
 }
 
+
+# Run nightly with a live mirror of its private build_noise stream. illumos
+# redirects the actual make output to $TMPDIR/build_noise, so nightly.log alone
+# is not sufficient when the OpenIndiana guest or SSH session disappears.
+production_capture_nightly_live()
+{
+    _production_live_console=$1
+    _production_live_noise=$2
+    _production_live_resources=$3
+    shift 3
+
+    _production_live_done="${_production_live_noise}.done"
+    _production_live_status="${_production_live_noise}.status"
+    : > "$_production_live_noise"
+    : > "$_production_live_resources"
+    rm -f "$_production_live_done" "$_production_live_status"
+
+    # exec preserves the child PID used by nightly for its TMPDIR name.
+    set +e
+    ( exec "$@" > "$_production_live_console" 2>&1 ) &
+    _production_live_pid=$!
+    _production_live_source="/tmp/nightly.tmpdir.${_production_live_pid}/build_noise"
+
+    (
+        _production_live_offset=0
+        _production_live_sample=0
+        while [ ! -f "$_production_live_done" ]; do
+            if [ -f "$_production_live_source" ]; then
+                _production_live_size=$(wc -c < "$_production_live_source" | tr -d '[:space:]')
+                case "$_production_live_size" in
+                    ''|*[!0-9]*) ;;
+                    *)
+                        if [ "$_production_live_size" -gt "$_production_live_offset" ]; then
+                            _production_live_delta=$((_production_live_size - _production_live_offset))
+                            _production_live_start=$((_production_live_offset + 1))
+                            if tail -c "+$_production_live_start" "$_production_live_source" \
+                                | head -c "$_production_live_delta" >> "$_production_live_noise"; then
+                                _production_live_offset=$_production_live_size
+                            else
+                                echo "NIGHTLY_NOISE_MIRROR_READ=FAIL" >> "$_production_live_resources"
+                            fi
+                        fi
+                        ;;
+                esac
+            fi
+
+            _production_live_sample=$((_production_live_sample + 1))
+            if [ $((_production_live_sample % 10)) -eq 0 ]; then
+                {
+                    echo "=== GUEST_RESOURCE_SAMPLE $(date) ==="
+                    if command -v swap >/dev/null 2>&1; then
+                        swap -s
+                    fi
+                    if command -v vmstat >/dev/null 2>&1; then
+                        vmstat 1 2
+                    fi
+                } >> "$_production_live_resources" 2>&1
+            fi
+            sleep 1
+        done
+
+        # Final tail in case nightly appended between the last poll and exit.
+        if [ -f "$_production_live_source" ]; then
+            _production_live_size=$(wc -c < "$_production_live_source" | tr -d '[:space:]')
+            case "$_production_live_size" in
+                ''|*[!0-9]*) ;;
+                *)
+                    if [ "$_production_live_size" -gt "$_production_live_offset" ]; then
+                        _production_live_delta=$((_production_live_size - _production_live_offset))
+                        _production_live_start=$((_production_live_offset + 1))
+                        tail -c "+$_production_live_start" "$_production_live_source" \
+                            | head -c "$_production_live_delta" >> "$_production_live_noise"
+                        _production_live_offset=$_production_live_size
+                    fi
+                    ;;
+            esac
+        fi
+        {
+            echo "NIGHTLY_CHILD_PID=$_production_live_pid"
+            echo "NIGHTLY_BUILD_NOISE_SOURCE=$_production_live_source"
+            echo "NIGHTLY_BUILD_NOISE_MIRRORED_BYTES=$_production_live_offset"
+        } > "$_production_live_status"
+    ) &
+    _production_live_monitor_pid=$!
+
+    wait "$_production_live_pid"
+    _production_live_rc=$?
+    : > "$_production_live_done"
+    wait "$_production_live_monitor_pid"
+    _production_live_monitor_rc=$?
+    rm -f "$_production_live_done"
+    set -e
+
+    PRODUCTION_NIGHTLY_RC=$_production_live_rc
+    echo "NIGHTLY_CHILD_EXIT_CODE=$_production_live_rc" >> "$_production_live_status"
+    echo "NIGHTLY_MIRROR_MONITOR_EXIT_CODE=$_production_live_monitor_rc" >> "$_production_live_status"
+    return 0
+}
+
 production_require_nightly_success()
 {
     _production_nightly_rc=$1

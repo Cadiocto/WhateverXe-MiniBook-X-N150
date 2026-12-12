@@ -107,6 +107,66 @@ def run_case(tmp: Path, helper: Path, mode: str, nightly_rc: int,
     return log
 
 
+
+def run_live_noise_mirror_case(tmp: Path, helper: Path) -> dict[str, object]:
+    work = tmp / "live-noise-mirror"
+    work.mkdir(parents=True, exist_ok=True)
+    fake_nightly = work / "fake-nightly.sh"
+    write_script(fake_nightly, """#!/usr/bin/env bash
+set -eu
+noise_dir="/tmp/nightly.tmpdir.${BASHPID}"
+mkdir -p "$noise_dir"
+printf 'BUILD_NOISE_FIRST_CHUNK\\n' > "$noise_dir/build_noise"
+sleep 1
+printf 'BUILD_NOISE_SECOND_CHUNK\\n' >> "$noise_dir/build_noise"
+sleep 2
+""")
+    harness = work / "run-live-mirror.sh"
+    write_script(harness, """#!/usr/bin/env bash
+set -eu
+. "$1"
+production_capture_nightly_live "$2" "$3" "$4" bash "$5"
+printf 'NIGHTLY_RC_CAPTURED=%s\\n' "$PRODUCTION_NIGHTLY_RC"
+""")
+    console = work / "nightly-console.log"
+    noise = work / "nightly-build-noise.log"
+    resources = work / "nightly-resource-watch.log"
+    result = subprocess.run(
+        ["bash", str(harness), str(helper), str(console), str(noise),
+         str(resources), str(fake_nightly)],
+        text=True, capture_output=True, check=False, timeout=30,
+    )
+    mirrored = noise.read_text(encoding="utf-8", errors="replace") if noise.exists() else ""
+    status_path = Path(str(noise) + ".status")
+    status = status_path.read_text(encoding="utf-8", errors="replace") if status_path.exists() else ""
+    source_path = next(
+        (line.split("=", 1)[1] for line in status.splitlines()
+         if line.startswith("NIGHTLY_BUILD_NOISE_SOURCE=")),
+        "",
+    )
+    if source_path:
+        import shutil
+        shutil.rmtree(Path(source_path).parent, ignore_errors=True)
+    ok = (
+        result.returncode == 0
+        and "NIGHTLY_RC_CAPTURED=0" in result.stdout
+        and "BUILD_NOISE_FIRST_CHUNK" in mirrored
+        and "BUILD_NOISE_SECOND_CHUNK" in mirrored
+        and "NIGHTLY_BUILD_NOISE_MIRRORED_BYTES=" in status
+    )
+    return {
+        "mode": "live_noise_mirror",
+        "command": ["bash", str(harness), str(helper), str(console), str(noise),
+                    str(resources), str(fake_nightly)],
+        "exit_code": result.returncode,
+        "stdout": result.stdout,
+        "stderr": result.stderr,
+        "mirrored_noise": mirrored,
+        "mirror_status": status,
+        "pass": ok,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--production-root", type=Path, required=True)
@@ -123,6 +183,8 @@ def main() -> int:
     required_integration = [
         ("production-helper-sourced", '. "$GITHUB_WORKSPACE/touchpad-production/build/production-acceptance.ksh"' in source),
         ("shared-nightly-capture-used", "production_capture_nightly" in source),
+        ("live-nightly-noise-mirror-used", "production_capture_nightly_live" in source),
+        ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),
         ("shared-nightly-acceptance-used", 'production_require_nightly_success "$nightly_rc"' in source),
     ]
@@ -150,6 +212,11 @@ def main() -> int:
             print(f"{marker} dynamic-{mode} exit={record['exit_code']}")
             if not record["pass"]:
                 failed += 1
+        mirror_record = run_live_noise_mirror_case(tmp, helper)
+        results.append(mirror_record)
+        print(f"{'PASS' if mirror_record['pass'] else 'FAIL'} dynamic-live-noise-mirror exit={mirror_record['exit_code']}")
+        if not mirror_record["pass"]:
+            failed += 1
         report = {
             "test": "production-build-fail-closed-dynamic",
             "helper": str(helper),

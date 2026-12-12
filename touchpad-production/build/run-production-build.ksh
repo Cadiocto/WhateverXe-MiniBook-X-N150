@@ -161,12 +161,17 @@ echo 'export PERL_PKGVERS="-542"' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_VARIANT="-thread-multi"' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export BUILDPERL32="#"' >> /tmp/chuwi-touchpad-illumos.env
 echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/chuwi-touchpad-illumos.env
+# Bound dmake concurrency for the 8-GiB OpenIndiana guest rather than
+# inheriting the host's larger job count.
+echo 'export DMAKE_MAX_JOBS=2' >> /tmp/chuwi-touchpad-illumos.env
+grep -Fq 'export DMAKE_MAX_JOBS=2' /tmp/chuwi-touchpad-illumos.env
 PERLROOT="/usr/perl5/5.42"
 PERL_ARCH64=$("$PERLROOT/bin/perl" -MConfig -e 'print $Config{archname}')
 test "$PERL_ARCH64" = "i86pc-solaris-thread-multi-64"
 test -r "$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
 {
     echo "NIGHTLY_OPTIONS=-FnD"
+    echo "DMAKE_MAX_JOBS=2 (bounded for 8-GiB OpenIndiana guest)"
     echo "ENABLE_SMATCH=0"
     echo "SHADOW_CCS=disabled"
     echo "SHADOW_CCCS=disabled"
@@ -181,10 +186,21 @@ test -r "$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
     echo "ONBLD_ROOT=/opt/onbld"
 } > "$LOGDIR/build-environment.txt"
 
-# Preserve nightly's real exit status and immediately restore errexit via
-# the shared, host-tested fail-closed helper.
+# Capture guest memory/swap state before starting the full illumos build.
+{
+    echo "GUEST_RESOURCE_SNAPSHOT_BEGIN"
+    date -u
+    prtconf
+    swap -s
+    vmstat 1 3
+} > "$LOGDIR/guest-resource-before-nightly.txt" 2>&1
+
+# Preserve nightly's real exit status and mirror its private build_noise file
+# to the sshfs-shared evidence directory while the guest is still alive.
 . "$GITHUB_WORKSPACE/touchpad-production/build/production-acceptance.ksh"
-production_capture_nightly "$LOGDIR/nightly-console.log" \
+production_capture_nightly_live "$LOGDIR/nightly-console.log" \
+    "$LOGDIR/nightly-build-noise.log" \
+    "$LOGDIR/nightly-resource-watch.log" \
     ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env
 nightly_rc=$PRODUCTION_NIGHTLY_RC
 echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
