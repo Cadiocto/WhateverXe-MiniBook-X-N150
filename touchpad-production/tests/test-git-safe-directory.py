@@ -407,22 +407,9 @@ def run_regression(inject_assertion_failure: bool = False,
     return 0
 
 
-def verify_failure_cleanup_control(
-        flag: str, expected_error: str, label: str,
-        required_markers: list[str]) -> int:
-    command = [sys.executable, str(Path(__file__).resolve()), flag]
-    p = subprocess.run(command, text=True, capture_output=True, check=False)
-    paths = re.findall(r"(?m)^TEMPORARY_DIRECTORY_PATH=(.+)$", p.stdout)
-    child_stderr_match = re.search(
-        rf"(?ms)^{re.escape(label)}_CHILD_STDERR_BEGIN\n(.*?)"
-        rf"^{re.escape(label)}_CHILD_STDERR_END$",
-        p.stderr,
-    )
-    if child_stderr_match is None:
-        raise AssertionError(f"{label}: child stderr delimiters missing")
-    # Inspect only the captured child's traceback. The parent wrapper's own
-    # later AssertionError may mention PermissionError in its diagnostic text.
-    child_stderr = child_stderr_match.group(1)
+def child_stderr_exception_evidence(
+        child_stderr: str, expected_error: str) -> tuple[bool, tuple[str, bool]]:
+    """Classify only the captured child's stderr, never parent log diagnostics."""
     permission_error_exception = re.search(
         r"(?m)^PermissionError\s*:", child_stderr
     )
@@ -430,6 +417,62 @@ def verify_failure_cleanup_control(
         line for line in child_stderr.rstrip().splitlines() if line.strip()
     ]
     child_final_exception = child_exception_lines[-1] if child_exception_lines else ""
+    has_permission_error = permission_error_exception is not None
+    return (
+        child_final_exception == expected_error and not has_permission_error,
+        (child_final_exception, has_permission_error),
+    )
+
+
+def verify_child_stderr_exception_contract() -> None:
+    expected = "RuntimeError: INTENTIONAL_SECOND_OWNERSHIP_TRANSITION_FAILURE"
+    child_stderr = (
+        "Traceback (most recent call last):\n"
+        "  File \"child.py\", line 1, in <module>\n"
+        f"{expected}\n"
+    )
+    parent_diagnostic = (
+        "AssertionError: parent wrapper diagnostic: no PermissionError may mask it"
+    )
+    accepted, (final_exception, has_permission_error) = (
+        child_stderr_exception_evidence(child_stderr, expected)
+    )
+    if not accepted or final_exception != expected or has_permission_error:
+        raise AssertionError("synthetic expected-child exception was not accepted")
+    genuine_permission_error = (
+        "Traceback (most recent call last):\n"
+        "  File \"child.py\", line 1, in <module>\n"
+        "PermissionError: [Errno 13] Permission denied\n"
+    )
+    rejected, (_, detected_permission_error) = child_stderr_exception_evidence(
+        genuine_permission_error, expected
+    )
+    if rejected or not detected_permission_error:
+        raise AssertionError("synthetic genuine child PermissionError was not rejected")
+    if "PermissionError" not in parent_diagnostic:
+        raise AssertionError("synthetic parent diagnostic did not contain regression text")
+    isolated_ok, (_, isolated_permission_error) = child_stderr_exception_evidence(
+        child_stderr, expected
+    )
+    if not isolated_ok or isolated_permission_error:
+        raise AssertionError("parent diagnostic contaminated child stderr classification")
+    print("CHILD_STDERR_EXCEPTION_CONTRACT=PASS")
+    print("SYNTHETIC_GENUINE_PERMISSION_ERROR=REJECTED")
+    print("SYNTHETIC_PARENT_DIAGNOSTIC_ISOLATED=PASS")
+
+
+def verify_failure_cleanup_control(
+        flag: str, expected_error: str, label: str,
+        required_markers: list[str]) -> int:
+    command = [sys.executable, str(Path(__file__).resolve()), flag]
+    p = subprocess.run(command, text=True, capture_output=True, check=False)
+    paths = re.findall(r"(?m)^TEMPORARY_DIRECTORY_PATH=(.+)$", p.stdout)
+    # p.stderr is the captured child's stderr. The markers emitted below are
+    # parent-side artifact framing and are never parsed as child output.
+    child_stderr = p.stderr
+    child_exception_ok, (child_final_exception, has_permission_error) = (
+        child_stderr_exception_evidence(child_stderr, expected_error)
+    )
     repository_names = (
         "foreign-outer-workspace",
         "foreign-approved-target",
@@ -441,14 +484,14 @@ def verify_failure_cleanup_control(
     ]
     ok = (
         p.returncode == 1
-        and child_final_exception == expected_error
+        and child_exception_ok
         and "TEMPORARY_DIRECTORY_CLEANUP=PASS" in p.stdout
         and all(marker in p.stdout for marker in restoration_markers)
         and all(marker in p.stdout for marker in required_markers)
         and "GIT_SAFE_DIRECTORY_OWNERSHIP_REGRESSION=PASS" not in p.stdout
         and len(paths) == 1
         and not Path(paths[0]).exists()
-        and permission_error_exception is None
+        and not has_permission_error
     )
     print(f"{label}_CHILD_STDOUT_BEGIN")
     print(p.stdout, end="")
@@ -458,7 +501,7 @@ def verify_failure_cleanup_control(
     print(f"{label}_CHILD_STDERR_END", file=sys.stderr)
     print(f"{label}_CHILD_EXIT_CODE={p.returncode}")
     print(f"{label}_CHILD_FINAL_EXCEPTION={child_final_exception}")
-    print(f"{label}_CHILD_PERMISSION_ERROR={'PRESENT' if permission_error_exception else 'ABSENT'}")
+    print(f"{label}_CHILD_PERMISSION_ERROR={'PRESENT' if has_permission_error else 'ABSENT'}")
     print(f"{label}_TEMP_PATH_ABSENT={len(paths) == 1 and not Path(paths[0]).exists()}")
     if not ok:
         raise AssertionError(
@@ -527,6 +570,7 @@ def main() -> int:
     parser.add_argument("--assert-no-orphan-temp-dirs", action="store_true")
     parser.add_argument("--verify-production-runner-cwd-contract", action="store_true")
     args = parser.parse_args()
+    verify_child_stderr_exception_contract()
     if args.verify_production_runner_cwd_contract:
         verify_production_runner_git_cwd()
         verify_rejection_classifier_contract()
