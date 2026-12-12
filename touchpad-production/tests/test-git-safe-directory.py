@@ -87,7 +87,7 @@ def assert_tree_owners(repos: list[Path], uid: int, gid: int, phase: str) -> Non
             for path in [root, *(root / name for name in dirs + files)]:
                 actual = owner(path)
                 relative = path.relative_to(repo)
-                print(f"OWNERSHIP_{phase} path={relative or Path('.')} uid={actual[0]} gid={actual[1]}")
+                print(f"OWNERSHIP_{phase} repo={repo.name} path={relative or Path('.')} uid={actual[0]} gid={actual[1]}")
                 if actual != (uid, gid):
                     raise AssertionError(
                         f"ownership mismatch during {phase}: {path} is {actual}, expected {(uid, gid)}"
@@ -273,6 +273,14 @@ def run_regression(inject_assertion_failure: bool = False,
                     if index == 1 and inject_second_transition_failure:
                         raise RuntimeError("INTENTIONAL_SECOND_OWNERSHIP_TRANSITION_FAILURE")
                     chown_tree(repo, foreign.pw_uid, foreign.pw_gid, env)
+                    if index == 0 and inject_second_transition_failure:
+                        # Prove the first transition really changed the outer
+                        # workspace owner before the deliberate second-transition
+                        # failure exercises partial-setup cleanup.
+                        assert_tree_owners(
+                            [repo], foreign.pw_uid, foreign.pw_gid,
+                            "AFTER_PARTIAL_TRANSITION"
+                        )
                 assert_tree_owners(repos, foreign.pw_uid, foreign.pw_gid, "AFTER_TRANSITION")
 
                 outer, target_repo, unlisted = repos
@@ -399,11 +407,73 @@ def run_regression(inject_assertion_failure: bool = False,
     return 0
 
 
-def verify_failure_cleanup_control(flag: str, expected_error: str, label: str) -> int:
+def verify_failure_cleanup_control(
+        flag: str, expected_error: str, label: str,
+        required_markers: list[str]) -> int:
     command = [sys.executable, str(Path(__file__).resolve()), flag]
     p = subprocess.run(command, text=True, capture_output=True, check=False)
     paths = re.findall(r"(?m)^TEMPORARY_DIRECTORY_PATH=(.+)$", p.stdout)
-    required_markers = [
+    child_stderr_match = re.search(
+        rf"(?ms)^{re.escape(label)}_CHILD_STDERR_BEGIN\n(.*?)"
+        rf"^{re.escape(label)}_CHILD_STDERR_END$",
+        p.stderr,
+    )
+    if child_stderr_match is None:
+        raise AssertionError(f"{label}: child stderr delimiters missing")
+    # Inspect only the captured child's traceback. The parent wrapper's own
+    # later AssertionError may mention PermissionError in its diagnostic text.
+    child_stderr = child_stderr_match.group(1)
+    permission_error_exception = re.search(
+        r"(?m)^PermissionError\s*:", child_stderr
+    )
+    child_exception_lines = [
+        line for line in child_stderr.rstrip().splitlines() if line.strip()
+    ]
+    child_final_exception = child_exception_lines[-1] if child_exception_lines else ""
+    repository_names = (
+        "foreign-outer-workspace",
+        "foreign-approved-target",
+        "foreign-unapproved-target",
+    )
+    restoration_markers = [
+        f"OWNERSHIP_AFTER_RESTORATION repo={name} "
+        for name in repository_names
+    ]
+    ok = (
+        p.returncode == 1
+        and child_final_exception == expected_error
+        and "TEMPORARY_DIRECTORY_CLEANUP=PASS" in p.stdout
+        and all(marker in p.stdout for marker in restoration_markers)
+        and all(marker in p.stdout for marker in required_markers)
+        and "GIT_SAFE_DIRECTORY_OWNERSHIP_REGRESSION=PASS" not in p.stdout
+        and len(paths) == 1
+        and not Path(paths[0]).exists()
+        and permission_error_exception is None
+    )
+    print(f"{label}_CHILD_STDOUT_BEGIN")
+    print(p.stdout, end="")
+    print(f"{label}_CHILD_STDOUT_END")
+    print(f"{label}_CHILD_STDERR_BEGIN", file=sys.stderr)
+    print(p.stderr, end="", file=sys.stderr)
+    print(f"{label}_CHILD_STDERR_END", file=sys.stderr)
+    print(f"{label}_CHILD_EXIT_CODE={p.returncode}")
+    print(f"{label}_CHILD_FINAL_EXCEPTION={child_final_exception}")
+    print(f"{label}_CHILD_PERMISSION_ERROR={'PRESENT' if permission_error_exception else 'ABSENT'}")
+    print(f"{label}_TEMP_PATH_ABSENT={len(paths) == 1 and not Path(paths[0]).exists()}")
+    if not ok:
+        raise AssertionError(
+            f"{label} failed: expected child exit 1 and original failure, all "
+            "three repository trees restored, temp directory removed, and no "
+            "PermissionError or false overall PASS"
+        )
+    print(f"PASS {label.lower()}=ORIGINAL_FAILURE_PRESERVED")
+    print(f"{label}=PASS")
+    print("EXIT_CODE=0")
+    return 0
+
+
+def verify_cleanup_negative_control() -> int:
+    required = [
         "PASS previous-wrong-cwd-status=REJECTED_DUBIOUS_OWNERSHIP",
         "PASS previous-wrong-cwd-diff-stat=REJECTED_",
         "PASS previous-wrong-cwd-diff-check=REJECTED_",
@@ -413,48 +483,26 @@ def verify_failure_cleanup_control(flag: str, expected_error: str, label: str) -
         "PASS outer-repository=STILL_REJECTED_AFTER_TARGET_TRUST",
         "PASS unlisted-foreign-repository=STILL_REJECTED",
     ]
-    ok = (
-        p.returncode != 0
-        and expected_error in p.stderr
-        and "TEMPORARY_DIRECTORY_CLEANUP=PASS" in p.stdout
-        and "OWNERSHIP_AFTER_RESTORATION path=" in p.stdout
-        and all(marker in p.stdout for marker in required_markers)
-        and "GIT_SAFE_DIRECTORY_OWNERSHIP_REGRESSION=PASS" not in p.stdout
-        and len(paths) == 1
-        and not Path(paths[0]).exists()
-        and "PermissionError" not in p.stderr
-    )
-    print(f"{label}_CHILD_STDOUT_BEGIN")
-    print(p.stdout, end="")
-    print(f"{label}_CHILD_STDOUT_END")
-    print(f"{label}_CHILD_STDERR_BEGIN", file=sys.stderr)
-    print(p.stderr, end="", file=sys.stderr)
-    print(f"{label}_CHILD_STDERR_END", file=sys.stderr)
-    print(f"{label}_CHILD_EXIT_CODE={p.returncode}")
-    if not ok:
-        raise AssertionError(
-            f"{label} failed: original failure must remain visible, temporary path "
-            "must be absent, and no PermissionError may mask it"
-        )
-    print(f"PASS {label.lower()}=ORIGINAL_FAILURE_PRESERVED")
-    print(f"{label}=PASS")
-    print("EXIT_CODE=0")
-    return 0
-
-
-def verify_cleanup_negative_control() -> int:
     return verify_failure_cleanup_control(
         "--inject-assertion-failure",
         "AssertionError: INTENTIONAL_CLEANUP_NEGATIVE_CONTROL_ASSERTION",
         "CLEANUP_NEGATIVE_CONTROL",
+        required,
     )
 
 
 def verify_second_transition_negative_control() -> int:
+    # This child intentionally fails during ownership transition #2, before
+    # Git repository checks. Its proof is the observed foreign ownership of
+    # the first repository followed by restoration of all three full trees.
+    required = [
+        "OWNERSHIP_AFTER_PARTIAL_TRANSITION repo=foreign-outer-workspace",
+    ]
     return verify_failure_cleanup_control(
         "--inject-second-transition-failure",
         "RuntimeError: INTENTIONAL_SECOND_OWNERSHIP_TRANSITION_FAILURE",
         "SECOND_TRANSITION_CLEANUP_NEGATIVE_CONTROL",
+        required,
     )
 
 
