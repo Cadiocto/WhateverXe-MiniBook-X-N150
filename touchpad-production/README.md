@@ -52,20 +52,36 @@ executor limit, and LPSS diagnostic snapshot locking correction.
 
 The production workflow runs the complete host preflight before provisioning
 the OpenIndiana 2026.10 x86_64 guest, then builds from the same exact-target
-checkout. The preflight includes 25 sequential patches, all SHA checks, LPSS
+checkout. The preflight includes the 25-patch replay and SHA gates, LPSS
 locking, ABI/error/DesignWare suites, read-only helper checks, workflow/YAML
-and script syntax gates, and a dynamic fail-closed shell harness. That harness
-runs a success control and four failure scenarios (nightly, packaging, module
-verification, clean ZIP re-extraction); none of the failures may reach
-production acceptance success. Every scenario saves stdout, stderr, command
-and exit code.
+and script syntax gates, and the dynamic fail-closed shell harness. The Git
+ownership-boundary regression runs three consecutive times under the actual
+GitHub Actions runner UID. It verifies the foreign-repository rejection,
+one exact safe.directory entry (no wildcard), restoration of every disposable
+repository file and directory to the original UID/GID inside a finally block,
+and successful TemporaryDirectory removal. Separate negative controls inject
+an assertion after ownership changes and fail the second ownership transition;
+both must preserve the original error, restore ownership, and remove the temp
+directory. A final check requires zero /tmp/chuwi-safe-directory-* leftovers.
+Each command stores stdout, stderr, its exact invocation and exit code.
 
-The local release candidate has passed 25 host-preflight commands with zero
-failures. This remains source/host evidence only. Build #40 has not run; an
-OpenIndiana guest build, ELF/CTF/package verification, and physical hardware
-acceptance are separate gates. The live GitHub branch has not yet been updated
-with this candidate. A host test pass is not a production module build or
-physical hardware acceptance.
+Build #40 (run 48950097948, commit a6bde5657b91f10a3a0ef8880a79fdbd0cf74bb2)
+passed host preflight and started the OpenIndiana guest, but failed on the
+first Git operation because the sshfs-exposed target checkout had different
+ownership. Build #41 (run 48954349650, commit
+8da04afd4b33c98ced14be13ea35c35d31bc0816) retained the exact-path
+safe.directory production fix and passed all other host checks; its ownership
+regression emitted all functional PASS records but returned nonzero when
+TemporaryDirectory cleanup encountered files still owned by nobody. The
+OpenIndiana job was skipped and nightly did not start. Preserved evidence:
+Build #40 artifact 16607225959 (SHA-256
+5c8ae28b422ce84e5c0b4e80e0927068bccac9a76611dea66851de159f9580a9) and
+Build #41 artifact 16607689865 (SHA-256
+c3489e9ffd01eeff4a1b02a52ec73a78c8f61e08863a0a4cbe2889bd777da960).
+The ownership cleanup correction is limited to the regression test and its
+host-preflight orchestration/documentation. A successful host preflight is
+still not a nightly build, module/ELF/CTF/package acceptance, or physical
+hardware acceptance.
 
 ## Runtime DesignWare probe diagnostics — PATCH 0022
 
