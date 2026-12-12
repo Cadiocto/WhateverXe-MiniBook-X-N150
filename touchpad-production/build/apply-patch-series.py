@@ -9,9 +9,11 @@ import re
 import subprocess
 import sys
 
-MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0024.txt"
-REQUIRED_SERIES_COUNT = 24
+MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0025.txt"
+REQUIRED_SERIES_COUNT = 25
 PATCH_RE = re.compile(r"^(\d{4})-[A-Za-z0-9._-]+\.patch$")
+EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+EXPECTED_TREE = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
 
 
 @dataclass(frozen=True)
@@ -101,7 +103,7 @@ def run(command: list[str], cwd: Path, log, label: str, patch: Patch | None = No
         print(output, end="" if output.endswith("\n") else "\n")
     if result.returncode != 0:
         tag = f"{patch.number:04d}/{patch.origin}/{patch.filename}" if patch else label
-        log.write(f"PATCH_FAILURE={tag} STAGE={label} RC={result.returncode}\\n")
+        log.write(f"PATCH_FAILURE={tag} STAGE={label} RC={result.returncode}\n")
         log.flush()
         # Expose the exact target-tree context on the final LPSS relocation failure.
         if patch is not None and patch.number == 23:
@@ -114,13 +116,13 @@ def run(command: list[str], cwd: Path, log, label: str, patch: Patch | None = No
                     or "lpss_probe_component(sc)" in line
                     or "lpss_init_private_block(sc)" in line
                 ]
-                log.write("PATCH_0023_TARGET_CONTEXT_BEGIN\\n")
+                log.write("PATCH_0023_TARGET_CONTEXT_BEGIN\n")
                 for i in anchors:
                     lo, hi = max(0, i - 5), min(len(source_lines), i + 12)
-                    log.write(f"--- source lines {lo + 1}-{hi} ---\\n")
+                    log.write(f"--- source lines {lo + 1}-{hi} ---\n")
                     for n in range(lo, hi):
-                        log.write(f"{n + 1}: {source_lines[n]}\\n")
-                log.write("PATCH_0023_TARGET_CONTEXT_END\\n")
+                        log.write(f"{n + 1}: {source_lines[n]}\n")
+                log.write("PATCH_0023_TARGET_CONTEXT_END\n")
                 log.flush()
                 print("PATCH_0023_TARGET_CONTEXT_BEGIN")
                 for i in anchors:
@@ -159,6 +161,20 @@ class _NullLog:
 def replay(target: Path, production_root: Path, log_path: Path) -> None:
     if not target.is_dir() or not (target / ".git").exists():
         raise SystemExit(f"target tree is not a git checkout: {target}")
+    head = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=target, text=True
+    ).strip()
+    tree = subprocess.check_output(
+        ["git", "rev-parse", "HEAD^{tree}"], cwd=target, text=True
+    ).strip()
+    shallow = subprocess.check_output(
+        ["git", "rev-parse", "--is-shallow-repository"], cwd=target, text=True
+    ).strip()
+    if head != EXPECTED_COMMIT or tree != EXPECTED_TREE or shallow != "false":
+        raise SystemExit(
+            "target identity mismatch: "
+            f"HEAD={head} TREE={tree} SHALLOW={shallow}"
+        )
     status = subprocess.run(
         ["git", "status", "--porcelain"], cwd=target,
         text=True, capture_output=True, check=True,
@@ -183,7 +199,17 @@ def replay(target: Path, production_root: Path, log_path: Path) -> None:
             log.write(f"PASS {identity}\n")
             log.flush()
             print(f"PASS {identity}")
+        final_head = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=target, text=True
+        ).strip()
+        final_tree = subprocess.check_output(
+            ["git", "rev-parse", "HEAD^{tree}"], cwd=target, text=True
+        ).strip()
+        if final_head != EXPECTED_COMMIT or final_tree != EXPECTED_TREE:
+            raise SystemExit("PATCH_REPLAY_CHANGED_BASE_IDENTITY")
         log.write(f"PATCH_SERIES_COUNT={len(records)}\n")
+        log.write(f"BASE_HEAD_UNCHANGED={final_head}\n")
+        log.write(f"BASE_TREE_UNCHANGED={final_tree}\n")
         log.write("PATCH_SERIES_REPLAY=PASS\n")
         log.flush()
     print(f"PATCH_SERIES_COUNT={len(records)}")

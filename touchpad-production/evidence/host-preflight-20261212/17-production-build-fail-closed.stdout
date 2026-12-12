@@ -1,0 +1,10 @@
+PASS production-helper-sourced
+PASS shared-nightly-capture-used
+PASS captured-nightly-status-used
+PASS shared-nightly-acceptance-used
+PASS dynamic-success_control exit=0
+PASS dynamic-nightly_failure exit=1
+PASS dynamic-packaging_failure exit=31
+PASS dynamic-module_failure exit=1
+PASS dynamic-zip_reextract_failure exit=33
+PRODUCTION_BUILD_FAIL_CLOSED=PASS

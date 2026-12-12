@@ -1,0 +1,10 @@
+PASS mapfile-v2
+PASS symbol-scope-global-block
+PASS tagged-api-exported-as-EXTERN
+PASS tagged-api-export-unique
+PASS kernel-mapfile-does-not-version-or-hide
+PASS mapfile-rule-confirmed-from-pinned-README
+PASS public-header-declaration
+PASS nexus-client-definition
+PASS HID-consumer-links-to-tagged-export
+I2C_MAPFILE_TAGGED_EXPORT=PASS

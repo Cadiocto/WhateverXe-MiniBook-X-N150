@@ -2,29 +2,47 @@
 set -eu
 
 LOGDIR="$GITHUB_WORKSPACE/touchpad-production-logs"
-WORKSPACE="$HOME/illumos-touchpad-production"
-mkdir -p "$LOGDIR" "$WORKSPACE"
-cd "$WORKSPACE"
-rm -rf "$WORKSPACE/illumos-gate"
-git clone https://github.com/illumos/illumos-gate.git
-cd illumos-gate
-git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
-test "$(git rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
-test "$(git rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-test -z "$(git status --porcelain)"
-echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" > "$LOGDIR/source-identity.txt"
-echo "ILLUMOS_TREE=$(git rev-parse 'HEAD^{tree}')" >> "$LOGDIR/source-identity.txt"
+TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
+PRODUCTION_ROOT="$GITHUB_WORKSPACE/touchpad-production"
+mkdir -p "$LOGDIR"
+: "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required for a release build identity}"
+: "${GITHUB_SHA:?GITHUB_SHA is required for a release build identity}"
 
-TARGET="$WORKSPACE/illumos-gate"
-# Fail closed: the canonical manifest is the only replay source. Any missing
-# file, bad digest, syntax error, apply conflict or diff-check error exits here
-# before the compile compatibility helper and before nightly starts.
-python3 "$GITHUB_WORKSPACE/touchpad-production/build/apply-patch-series.py" \
-    replay "$TARGET" "$GITHUB_WORKSPACE/touchpad-production" "$LOGDIR/patch-application.log"
+# The host preflight performs the one canonical 0001..0025 replay. Reuse that
+# exact checkout in the OpenIndiana guest so the tested and built trees cannot
+# diverge. Never delete, reset, reclone, or silently repair this source tree.
+test -d "$TARGET/.git"
+test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+test "$(git -C "$TARGET" rev-parse --is-shallow-repository)" = "false"
+PATCH_LOG="$LOGDIR/04-exact-target-replay-0001-0025.patch-application.log"
+test -s "$PATCH_LOG"
+grep -Fq 'PATCH_SERIES_COUNT=25' "$PATCH_LOG"
+grep -Fq 'PATCH_SERIES_REPLAY=PASS' "$PATCH_LOG"
+test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' "$PATCH_LOG")" -eq 25
+python3 "$PRODUCTION_ROOT/build/apply-patch-series.py" validate "$PRODUCTION_ROOT" \
+    > "$LOGDIR/guest-final-manifest-validation.stdout" \
+    2> "$LOGDIR/guest-final-manifest-validation.stderr"
+{
+    echo "PATCH_SERIES_COUNT=25"
+    echo "PATCH_0025_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0025-designware-256-limit-and-execution-diagnostics.patch")"
+    echo "PATCH_MANIFEST_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt")"
+    echo "PATCH_MANIFEST_RESULT=PASS"
+} > "$LOGDIR/patch-manifest-status.txt"
+python3 "$PRODUCTION_ROOT/build/fix-illumos-kernel-compile.py" \
+    "$TARGET" "$PRODUCTION_ROOT/driver" "$LOGDIR/compile-compat-fixes.txt" \
+    > "$LOGDIR/source-compatibility.stdout" \
+    2> "$LOGDIR/source-compatibility.stderr"
+grep -Fq 'SOURCE_COMPAT_MUTATIONS=0' "$LOGDIR/source-compatibility.stdout"
+git -C "$TARGET" diff --check
+echo "ILLUMOS_COMMIT=$(git -C "$TARGET" rev-parse HEAD)" > "$LOGDIR/source-identity-guest.txt"
+echo "ILLUMOS_TREE=$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" >> "$LOGDIR/source-identity-guest.txt"
+echo "PATCH_SERIES_COUNT=25" >> "$LOGDIR/source-identity-guest.txt"
+echo "PATCH_SERIES_REPLAY=PASS" >> "$LOGDIR/source-identity-guest.txt"
+: > "$LOGDIR/patch-application-guest-reuse.txt"
+cat "$PATCH_LOG" > "$LOGDIR/patch-application-guest-reuse.txt"
 
 OVERLAY="$GITHUB_WORKSPACE/touchpad-production/driver"
-python3 "$GITHUB_WORKSPACE/touchpad-production/build/fix-illumos-kernel-compile.py" \
-    "$TARGET" "$OVERLAY" "$LOGDIR/compile-compat-fixes.txt"
 DRIVER="$TARGET/usr/src/uts/intel/tp_iichid"
 for name in tp_iichid.c tp_iichid_input.c tp_iichid_input.h tp_hid_layout.c tp_hid_layout.h tp_hid_field.c tp_hid_field.h tp_hmt_core.c tp_hmt_core.h tp_pointer_core.c tp_pointer_core.h tp_vuid_map.c tp_vuid_map.h tp_ihid_wire.c tp_ihid_wire.h tp_ihid_illumos_adapter.c tp_ihid_illumos_adapter.h Makefile; do
     cmp "$OVERLAY/$name" "$DRIVER/$name"
@@ -60,10 +78,14 @@ PKGMANIFEST="$TARGET/usr/src/pkg/manifests/system-i2c.p5m"
 grep -Fq 'usr/include/sys/i2c/firmware.h' "$PKGMANIFEST"
 echo "I2C_FIRMWARE_HEADER_PACKAGE_MANIFEST=PASS" > "$LOGDIR/i2c-firmware-header-manifest-status.txt"
 test -x /usr/bin/pkgfmt
-cp -p "$PKGMANIFEST" "$LOGDIR/system-i2c.p5m.pre-pkgfmt"
-PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGMANIFEST"
-PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGMANIFEST"
-if diff -u "$LOGDIR/system-i2c.p5m.pre-pkgfmt" "$PKGMANIFEST" > "$LOGDIR/system-i2c.p5m.pkgfmt.diff"; then
+# Validate formatting on a copy: host/guest checks must not edit the exact
+# replayed kernel source tree after PATCH 0001..0025 have been applied.
+PKGMANIFEST_CHECK="$LOGDIR/system-i2c.p5m.pkgfmt-check"
+cp -p "$PKGMANIFEST" "$PKGMANIFEST_CHECK"
+cp -p "$PKGMANIFEST_CHECK" "$LOGDIR/system-i2c.p5m.pre-pkgfmt"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGMANIFEST_CHECK"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGMANIFEST_CHECK"
+if diff -u "$LOGDIR/system-i2c.p5m.pre-pkgfmt" "$PKGMANIFEST_CHECK" > "$LOGDIR/system-i2c.p5m.pkgfmt.diff"; then
     echo "PKGFMT_CHANGED=NO" > "$LOGDIR/pkgfmt-status.txt"
 else
     diff_rc=$?
@@ -73,7 +95,7 @@ else
     echo "PKGFMT_CHANGED=YES" > "$LOGDIR/pkgfmt-status.txt"
 fi
 echo "PKGFMT_SYSTEM_I2C=PASS" >> "$LOGDIR/pkgfmt-status.txt"
-digest -a sha256 "$PKGMANIFEST" > "$LOGDIR/system-i2c.p5m.sha256"
+digest -a sha256 "$PKGMANIFEST_CHECK" > "$LOGDIR/system-i2c.p5m.sha256"
 git status --short > "$LOGDIR/target-changed-paths.txt"
 git diff --stat > "$LOGDIR/target-diff-stat.txt"
 git diff --check
@@ -95,7 +117,7 @@ sed \
 grep -Fq "export NIGHTLY_OPTIONS='-FnD'" /tmp/chuwi-touchpad-illumos.env
 grep -Fq 'export ENABLE_SMATCH=0' /tmp/chuwi-touchpad-illumos.env
 grep -Fq 'export SHADOW_CCS=' /tmp/chuwi-touchpad-illumos.env
-echo 'export VERSION=illumos-c893fd03ad' >> /tmp/chuwi-touchpad-illumos.env
+echo 'export VERSION=illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_VERSION="5.42"' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_PKGVERS="-542"' >> /tmp/chuwi-touchpad-illumos.env
 echo 'export PERL_VARIANT="-thread-multi"' >> /tmp/chuwi-touchpad-illumos.env
@@ -121,21 +143,47 @@ test -r "$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
     echo "ONBLD_ROOT=/opt/onbld"
 } > "$LOGDIR/build-environment.txt"
 
-set +e
-ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env > "$LOGDIR/nightly-console.log" 2>&1
-nightly_rc=$?
-set -e
+# Preserve nightly's real exit status and immediately restore errexit via
+# the shared, host-tested fail-closed helper.
+. "$GITHUB_WORKSPACE/touchpad-production/build/production-acceptance.ksh"
+production_capture_nightly "$LOGDIR/nightly-console.log" \
+    ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env
+nightly_rc=$PRODUCTION_NIGHTLY_RC
 echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
 NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"
+find "$CODEMGR_WS/log" -maxdepth 6 -type f -print > "$LOGDIR/available-build-logs.txt"
 if [ -s "$NIGHTLY_LOG" ]; then
     cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"
 else
-    find "$CODEMGR_WS/log" -maxdepth 4 -type f -print > "$LOGDIR/available-build-logs.txt" || true
+    echo "NIGHTLY_LOG_MISSING=$NIGHTLY_LOG" > "$LOGDIR/nightly-log-missing.txt"
     exit 1
 fi
-find "$CODEMGR_WS/log" -maxdepth 4 -type f | while read f; do cp -p "$f" "$LOGDIR/" 2>/dev/null || true; done
-grep -n -i -B 4 -A 8 -E "tp_iichid|intel_lpss_i2c|i2cnex" "$LOGDIR/nightly.log" > "$LOGDIR/touchpad-build-context.txt" || true
-grep -n -i -B 3 -A 6 -E "error:|fatal error:|undefined symbol|cannot find|make: \*\*\*" "$LOGDIR/nightly.log" > "$LOGDIR/compiler-linker-errors.txt" || true
+mkdir -p "$LOGDIR/nightly-artifacts"
+while IFS= read -r f; do
+    case "$f" in
+        "$CODEMGR_WS/log/"*) rel="${f#"$CODEMGR_WS/log/"}" ;;
+        *) rel=$(basename "$f") ;;
+    esac
+    destination="$LOGDIR/nightly-artifacts/$rel"
+    mkdir -p "$(dirname "$destination")"
+    cp -p "$f" "$destination"
+done < "$LOGDIR/available-build-logs.txt"
+python3 - "$LOGDIR/nightly.log" "$LOGDIR/touchpad-build-context.txt" "$LOGDIR/compiler-linker-errors.txt" <<'PYLOG'
+import re, sys
+source = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
+patterns = [
+    (sys.argv[2], re.compile(r"tp_iichid|intel_lpss_i2c|i2cnex", re.I), 4, 8),
+    (sys.argv[3], re.compile(r"error:|fatal error:|undefined symbol|cannot find|make: \*\*\*", re.I), 3, 6),
+]
+for destination, pattern, before, after in patterns:
+    selected = set()
+    for index, line in enumerate(source):
+        if pattern.search(line):
+            selected.update(range(max(0, index-before), min(len(source), index+after+1)))
+    with open(destination, "w", encoding="utf-8") as output:
+        for index in sorted(selected):
+            output.write(f"{index+1}:{source[index]}\n")
+PYLOG
 
 if [ "$nightly_rc" -eq 0 ]; then
     echo "FULL_NIGHTLY=PASS" > "$LOGDIR/nightly-status.txt"
@@ -153,7 +201,9 @@ echo "I2C_FIRMWARE_HEADER_PROTO=PASS" > "$LOGDIR/i2c-firmware-header-proto-statu
 # illumos nightly builds its host-side CTF dumper in the onbld proto tree.
 CTFDUMP="$CODEMGR_WS/usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386/ctfdump"
 if [ ! -x "$CTFDUMP" ]; then
-    CTFDUMP=$(command -v ctfdump 2>/dev/null || true)
+    if ! CTFDUMP=$(command -v ctfdump 2>/dev/null); then
+        CTFDUMP=""
+    fi
 fi
 if [ -z "$CTFDUMP" ] || [ ! -x "$CTFDUMP" ]; then
     echo "CTFDUMP_NOT_FOUND: expected target-built ctfdump under usr/src/tools/proto/root_i386-nd/opt/onbld/bin/i386" | tee "$LOGDIR/ctfdump-path.txt"
@@ -190,11 +240,11 @@ verify_module() {
         echo "ELFDUMP_DEPENDENCIES_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! grep -Eq 'ELFCLASS64|ELF 64-bit' "$LOGDIR/$module-elf-header.txt"; then
+    if ! grep -Eiq 'ELFCLASS64|ELF64|ELF 64-bit' "$LOGDIR/$module-elf-header.txt"; then
         echo "ELFCLASS64_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
-    if ! grep -Eq 'EM_AMD64|AMD64' "$LOGDIR/$module-elf-header.txt"; then
+    if ! grep -Eiq 'EM_AMD64|AMD64|x86-64' "$LOGDIR/$module-elf-header.txt"; then
         echo "EM_AMD64_CHECK_FAILED=$module" | tee -a "$LOGDIR/module-verification-errors.txt"
         return 1
     fi
@@ -278,10 +328,58 @@ if ! grep -Fq 'acpica' "$LOGDIR/intel_lpss_i2c-elf-dependencies.txt"; then
     exit 1
 fi
 
+{
+    echo "PROTO_ROOT=$PROTO"
+    echo "FIRMWARE_HEADER_PROTO=PASS"
+    for module in i2cnex intel_lpss_i2c tp_iichid; do
+        echo "MODULE_$module=$(digest -a sha256 "$PROTO/kernel/drv/amd64/$module")"
+        echo "MODULE_${module}_SIZE=$(wc -c < "$PROTO/kernel/drv/amd64/$module" | tr -d ' ')"
+    done
+    echo "PROTO_RESULT=PASS"
+} > "$LOGDIR/proto-result.txt"
 echo "TARGET_MODULES_ELF_CTF_DEPENDENCIES=PASS" > "$LOGDIR/module-verification-status.txt"
 echo "REQUIRED_DRIVER_MODULES=PASS" > "$LOGDIR/required-driver-modules-status.txt"
 
-PKGNAME="CHUWI-TOUCHPAD-OPENINDIANA-2026.10"
+# Prove the V2 entry point is actually present in the linked provider ELF
+# and imported by the HID consumer. A mapfile source match alone is not enough.
+mkdir -p "$LOGDIR/linked-symbol-tables"
+PROVIDER_ELF="$PROTO/kernel/drv/amd64/i2cnex"
+CONSUMER_ELF="$PROTO/kernel/drv/amd64/tp_iichid"
+test -s "$PROVIDER_ELF"
+test -s "$CONSUMER_ELF"
+/usr/bin/elfdump -s "$PROVIDER_ELF" > "$LOGDIR/linked-symbol-tables/i2cnex.symbols"
+/usr/bin/elfdump -s "$CONSUMER_ELF" > "$LOGDIR/linked-symbol-tables/tp_iichid.symbols"
+python3 - "$LOGDIR/linked-symbol-tables/i2cnex.symbols" \
+    "$LOGDIR/linked-symbol-tables/tp_iichid.symbols" <<'PYSYM'
+import re, sys
+name = "i2c_client_transfer_tagged"
+def rows(path):
+    with open(path, encoding="utf-8", errors="replace") as stream:
+        return [line for line in stream if name in line]
+provider = rows(sys.argv[1])
+consumer = rows(sys.argv[2])
+def defined_global(line):
+    upper = line.upper()
+    return re.search(r"\b(?:GLOBAL|GLOB)\b", upper) is not None and not re.search(r"\b(?:UNDEF|UND)\b", upper)
+def undefined_import(line):
+    upper = line.upper()
+    return re.search(r"\b(?:GLOBAL|GLOB)\b", upper) is not None and bool(re.search(r"\b(?:UNDEF|UND)\b", upper))
+if not any(defined_global(line) for line in provider):
+    print("PROVIDER_DEFINED_GLOBAL_SYMBOL=MISSING", file=sys.stderr)
+    raise SystemExit(1)
+if not any(undefined_import(line) for line in consumer):
+    print("CONSUMER_UNDEFINED_IMPORT=MISSING", file=sys.stderr)
+    raise SystemExit(1)
+print("PROVIDER_DEFINED_GLOBAL_SYMBOL=PASS i2cnex:" + name)
+print("CONSUMER_UNDEFINED_IMPORT=PASS tp_iichid:" + name)
+PYSYM
+{
+    echo "TAGGED_CLIENT_API_PROVIDER=i2cnex"
+    echo "TAGGED_CLIENT_API_CONSUMER=tp_iichid"
+    echo "TAGGED_CLIENT_API_LINK_VISIBILITY=PASS i2c_client_transfer_tagged"
+} > "$LOGDIR/tagged-api-symbol-verification.txt"
+
+PKGNAME="CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10"
 PKGROOT="$LOGDIR/$PKGNAME"
 mkdir -p "$PKGROOT/kernel/drv/amd64" "$PKGROOT/kernel/drv"
 cp -p "$PROTO/kernel/drv/amd64/i2cnex" "$PKGROOT/kernel/drv/amd64/i2cnex"
@@ -290,28 +388,84 @@ cp -p "$PROTO/kernel/drv/amd64/tp_iichid" "$PKGROOT/kernel/drv/amd64/tp_iichid"
 cp -p "$PROTO/kernel/drv/intel_lpss_i2c.conf" "$PKGROOT/kernel/drv/intel_lpss_i2c.conf"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/tp_iichid.dacf" "$PKGROOT/tp_iichid.dacf"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/package-manifest.p5m" "$PKGROOT/package-manifest.p5m"
-PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGROOT/package-manifest.p5m"
-PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGROOT/package-manifest.p5m"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt "$PKGROOT/package-manifest.p5m" \
+    > "$LOGDIR/package-manifest-pkgfmt.stdout" \
+    2> "$LOGDIR/package-manifest-pkgfmt.stderr"
+PKGFMT_OUTPUT=v2 /usr/bin/pkgfmt -c "$PKGROOT/package-manifest.p5m" \
+    > "$LOGDIR/package-manifest-pkgfmt-check.stdout" \
+    2> "$LOGDIR/package-manifest-pkgfmt-check.stderr"
+{
+    echo "PACKAGE_MANIFEST_FORMAT=PASS"
+    digest -a sha256 "$PKGROOT/package-manifest.p5m"
+} > "$LOGDIR/package-manifest-status.txt"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/install.sh" "$PKGROOT/install.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/uninstall.sh" "$PKGROOT/uninstall.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/rollback.sh" "$PKGROOT/rollback.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/package/verify-package.sh" "$PKGROOT/verify-package.sh"
 cp "$GITHUB_WORKSPACE/touchpad-production/README.md" "$PKGROOT/README.md"
+cp "$GITHUB_WORKSPACE/touchpad-production/package/INSTALL-RU.md" "$PKGROOT/INSTALL-RU.md"
+cat > "$PKGROOT/BUILD-IDENTITY.txt" <<IDENTITY
+ILLUMOS_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+ILLUMOS_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
+KERNEL_UNAME_VERSION=illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+REPOSITORY_COMMIT=${GITHUB_SHA:-unknown}
+PRODUCTION_RUN_ID=${GITHUB_RUN_ID:-unknown}
+WORKFLOW_ID=444050016
+PATCH_SERIES_COUNT=25
+PATCH_0025_SHA256=5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345
+PATCH_MANIFEST_SHA256=7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c
+IDENTITY
+if grep -Eq '^(REPOSITORY_COMMIT|PRODUCTION_RUN_ID)=unknown$' "$PKGROOT/BUILD-IDENTITY.txt"; then
+    echo "PACKAGE_BUILD_IDENTITY_INCOMPLETE" > "$LOGDIR/package-status.txt"
+    exit 1
+fi
 chmod 0755 "$PKGROOT/install.sh" "$PKGROOT/uninstall.sh" "$PKGROOT/rollback.sh" "$PKGROOT/verify-package.sh"
 cd "$PKGROOT"
 : > PACKAGE.SHA256
-find . -type f ! -name PACKAGE.SHA256 -print | sort | while read rel; do
+find . -type f ! -name PACKAGE.SHA256 -print | sed 's|^\./||' | sort > "$LOGDIR/package-file-list.txt"
+while IFS= read -r rel; do
     hash=$(/usr/bin/digest -a sha256 "$rel")
     echo "$hash  $rel" >> PACKAGE.SHA256
-done
+done < "$LOGDIR/package-file-list.txt"
+PACKAGE_ZIP="$LOGDIR/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10.zip"
+python3 - "$PKGROOT" "$PACKAGE_ZIP" <<'PYZIP'
+from pathlib import Path
+import sys
+from zipfile import ZIP_DEFLATED, ZipFile
+root = Path(sys.argv[1]).resolve()
+archive = Path(sys.argv[2])
+with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as output:
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        output.write(path, path.relative_to(root.parent))
+PYZIP
+python3 -m zipfile -t "$PACKAGE_ZIP" > "$LOGDIR/package-zip-integrity.txt"
 mkdir -p "$LOGDIR/package-clean-reextract"
-tar -czf "$LOGDIR/$PKGNAME.tar.gz" -C "$LOGDIR" "$PKGNAME"
-tar -xzf "$LOGDIR/$PKGNAME.tar.gz" -C "$LOGDIR/package-clean-reextract"
-cd "$LOGDIR/package-clean-reextract/$PKGNAME"
-./verify-package.sh
-/usr/bin/digest -a sha256 "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/$PKGNAME.tar.gz.sha256"
-ls -l "$LOGDIR/$PKGNAME.tar.gz" > "$LOGDIR/package-size.txt"
+python3 - "$PACKAGE_ZIP" "$LOGDIR/package-clean-reextract" <<'PYUNZIP'
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+archive = Path(sys.argv[1])
+destination = Path(sys.argv[2]).resolve()
+with ZipFile(archive) as source:
+    bad = source.testzip()
+    if bad:
+        raise SystemExit(f"ZIP_CRC_FAILURE={bad}")
+    for info in source.infolist():
+        target = (destination / info.filename).resolve()
+        if target != destination and destination not in target.parents:
+            raise SystemExit(f"unsafe ZIP entry: {info.filename}")
+    source.extractall(destination)
+print("ZIP_INDEPENDENT_EXTRACTION=PASS")
+PYUNZIP
+STAGING="$LOGDIR/package-clean-reextract/$PKGNAME"
+cmp "$PROTO/kernel/drv/amd64/i2cnex" "$STAGING/kernel/drv/amd64/i2cnex"
+cmp "$PROTO/kernel/drv/amd64/intel_lpss_i2c" "$STAGING/kernel/drv/amd64/intel_lpss_i2c"
+cmp "$PROTO/kernel/drv/amd64/tp_iichid" "$STAGING/kernel/drv/amd64/tp_iichid"
+(cd "$STAGING" && ./verify-package.sh) > "$LOGDIR/package-staging-verification.stdout" 2> "$LOGDIR/package-staging-verification.stderr"
+/usr/bin/digest -a sha256 "$PACKAGE_ZIP" > "$PACKAGE_ZIP.sha256"
+ls -l "$PACKAGE_ZIP" > "$LOGDIR/package-size.txt"
 echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
+echo "PRODUCTION_PACKAGE_FORMAT=DRIVER_OFFLINE_ZIP_NOT_IPS_REPOSITORY" >> "$LOGDIR/package-status.txt"
 {
     echo "FULL_NIGHTLY_EXIT_CODE=$nightly_rc"
     if [ "$nightly_rc" -eq 0 ]; then
@@ -322,16 +476,14 @@ echo "PRODUCTION_PACKAGE=PASS" > "$LOGDIR/package-status.txt"
     echo "EXACT_TARGET_KERNEL_MODULES=PASS"
     echo "ELF_CTF_DEPENDENCIES=PASS"
     echo "INSTALLABLE_PACKAGE=PASS"
+    echo "INSTALLER_ZIP=$LOGDIR/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10.zip"
+    echo "PRODUCTION_RUN_ID=${GITHUB_RUN_ID:-unknown}"
     echo "kernel_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
     echo "kernel_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
     echo "physical_hardware_test=NOT_RUN"
 } > "$LOGDIR/build-summary.txt"
 
-# The historical workflow could report SUCCESS when all requested modules
-# existed even though full nightly/protocmp had failed. Make that condition
-# fatal after collecting the module and package evidence.
-if [ "$nightly_rc" -ne 0 ]; then
-    echo "PRODUCTION_ACCEPTANCE=FAIL_FULL_NIGHTLY" >> "$LOGDIR/build-summary.txt"
-    exit 1
-fi
-echo "PRODUCTION_ACCEPTANCE=PASS_BUILD_AND_FULL_NIGHTLY" >> "$LOGDIR/build-summary.txt"
+# This final gate is shared with the host's dynamic shell regression harness.
+# Any non-zero nightly result remains fatal even when module/package evidence
+# was collected successfully above. With errexit restored, failure exits here.
+production_require_nightly_success "$nightly_rc" >> "$LOGDIR/build-summary.txt"

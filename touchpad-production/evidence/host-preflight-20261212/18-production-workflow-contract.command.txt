@@ -1,0 +1,2 @@
+cwd=/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212
+/opt/pyvenv/bin/python3 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/test-production-workflow-contract.py --workflow /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/.github/workflows/build-touchpad-production.yml

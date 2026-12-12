@@ -1,0 +1,78 @@
+COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /tmp/touchpad-negative-controls-kyjjd7zd/abi-include -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/common -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/host-shim /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c -o /tmp/touchpad-negative-controls-kyjjd7zd/abi-negative
+STDERR_BEGIN
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_raw_req_size_40’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:6:1: note: in expansion of macro ‘STATIC_ASSERT’
+    6 | STATIC_ASSERT(sizeof (i2c_raw_req_t) == 40, raw_req_size_40);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_flags_offset_8’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:9:1: note: in expansion of macro ‘STATIC_ASSERT’
+    9 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_flags) == 8, irr_flags_offset_8);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_addr_offset_12’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:10:1: note: in expansion of macro ‘STATIC_ASSERT’
+   10 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_addr) == 12, irr_addr_offset_12);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_wdata_offset_16’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:11:1: note: in expansion of macro ‘STATIC_ASSERT’
+   11 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_wdata) == 16, irr_wdata_offset_16);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_rdata_offset_24’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:12:1: note: in expansion of macro ‘STATIC_ASSERT’
+   12 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_rdata) == 24, irr_rdata_offset_24);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_wlen_offset_32’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:13:1: note: in expansion of macro ‘STATIC_ASSERT’
+   13 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_wlen) == 32, irr_wlen_offset_32);
+      | ^~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:4:48: error: size of array ‘static_assert_irr_rlen_offset_36’ is negative
+    4 | #define STATIC_ASSERT(expr, name) typedef char static_assert_##name[(expr) ? 1 : -1]
+      |                                                ^~~~~~~~~~~~~~
+/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c:14:1: note: in expansion of macro ‘STATIC_ASSERT’
+   14 | STATIC_ASSERT(offsetof(i2c_raw_req_t, irr_rlen) == 36, irr_rlen_offset_36);
+      | ^~~~~~~~~~~~~
+STDERR_END
+EXIT=1
+NEGATIVE_CONTROL_ABI_BREAK=DETECTED
+COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/dw-harness.c /tmp/touchpad-negative-controls-kyjjd7zd/dw_i2c_exec-4096-mutant.c /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c -o /tmp/touchpad-negative-controls-kyjjd7zd/dw-limit-negative
+EXIT=0
+COMMAND=/tmp/touchpad-negative-controls-kyjjd7zd/dw-limit-negative
+STDOUT_BEGIN
+PASS config-256-accepted
+PASS global-api-limit-4096-independent-of-dw-limit
+PASS hid-descriptor-write2-read30
+PASS executor-result-preserves-request-id
+PASS planned-and-written-data-cmd-32
+PASS rx-bytes-30
+PASS prepare-target-called-once
+PASS combined-read-restart-stop-planning-and-observation
+STDOUT_END
+STDERR_BEGIN
+FAIL build39-config-4096-rejected-before-planner-or-mmio at /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/dw-harness.c:204
+STDERR_END
+EXIT=1
+NEGATIVE_CONTROL_BUILD39_4096_LIMIT=DETECTED
+COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /tmp/touchpad-negative-controls-kyjjd7zd/error-include -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/common/io/i2c/nexus /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/i2cnex-error-harness.c -o /tmp/touchpad-negative-controls-kyjjd7zd/error-propagation-negative
+EXIT=0
+COMMAND=/tmp/touchpad-negative-controls-kyjjd7zd/error-propagation-negative
+STDOUT_BEGIN
+PASS core-ok-controller-ok
+PASS core-fail-controller-ok
+STDOUT_END
+STDERR_BEGIN
+FAIL core-ok-controller-fail at /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/i2cnex-error-harness.c:47
+STDERR_END
+EXIT=1
+NEGATIVE_CONTROL_SINGLE_DOMAIN_SUCCESS=DETECTED
+NEGATIVE_CONTROLS=PASS

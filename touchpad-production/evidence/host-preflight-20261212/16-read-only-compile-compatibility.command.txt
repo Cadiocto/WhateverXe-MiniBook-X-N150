@@ -1,0 +1,2 @@
+cwd=/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212
+/opt/pyvenv/bin/python3 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/fix-illumos-kernel-compile.py /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/driver /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40-pass2-logs/compile-compatibility-details.txt

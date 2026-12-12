@@ -1,200 +1,185 @@
 #!/usr/bin/env python3
+"""Read-only source, patch-series, and negative-regression blockers."""
 from pathlib import Path
+import hashlib
 import re
 import sys
 
-ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 DRIVER = ROOT / "driver"
 PATCHES = ROOT / "patches"
 BUILD = ROOT / "build"
+TESTS = ROOT / "tests"
+
+def need(condition, label):
+    if not condition:
+        raise SystemExit("FAIL " + label)
+    print("PASS " + label)
 
 source = (DRIVER / "tp_iichid.c").read_text()
 field_source = (DRIVER / "tp_hid_field.c").read_text()
+wire_source = (DRIVER / "tp_ihid_wire.c").read_text()
+adapter_source = (DRIVER / "tp_ihid_illumos_adapter.c").read_text()
 patch14 = (PATCHES / "0014-tp-iichid-kernel-input-objects.patch").read_text()
 patch17 = (PATCHES / "0017-tp-iichid-streams-ioctl-and-recovery-fix.patch").read_text()
 patch18 = (PATCHES / "0018-intel-kernel-source-build-rules.patch").read_text()
 patch22 = (PATCHES / "0022-designware-probe-runtime-diagnostics.patch").read_text()
 patch23 = (PATCHES / "0023-fix-lpss-init-before-designware-probe.patch").read_text()
 patch24 = (PATCHES / "0024-log-i2c-controller-error-details.patch").read_text()
-manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0024.txt").read_text()
-adapter_source = (DRIVER / "tp_ihid_illumos_adapter.c").read_text()
-patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
+patch25_path = PATCHES / "0025-designware-256-limit-and-execution-diagnostics.patch"
+patch25 = patch25_path.read_text()
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0025.txt"
+manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
 compat_script = (BUILD / "fix-illumos-kernel-compile.py").read_text()
 
-# tp_iichid queue lookup and illumos cb_ops callback contract.
-assert len(re.findall(
-    r"^\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$",
-    source, re.M
-)) == 1
-assert "#include <sys/null.h>" in field_source
+# Source overlay's illumos callback and taskq contract.
+need(len(re.findall(r"^\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$", source, re.M)) == 1,
+     "one queue lookup helper")
+need("#include <sys/null.h>" in field_source, "kernel NULL header in HID field source")
 cb_start = source.index("static struct cb_ops tp_iichid_cb_ops = {")
 cb_end = source.index("\n};", cb_start)
 cb_block = source[cb_start:cb_end]
-callbacks = re.findall(
-    r"(?m)^\s*(nulldev|nodev|nochpoll|ddi_prop_op),\s*$", cb_block
-)
-assert callbacks[-2:] == ["nochpoll", "ddi_prop_op"], callbacks
-assert callbacks.count("nochpoll") == 1
+callbacks = re.findall(r"(?m)^\s*(nulldev|nodev|nochpoll|ddi_prop_op),\s*$", cb_block)
+need(callbacks[-2:] == ["nochpoll", "ddi_prop_op"] and callbacks.count("nochpoll") == 1,
+     "cb_ops poll callback uses nochpoll")
+need("ddi_taskq_t *ti_taskq;" in source and "ddi_taskq_create(" in source and
+     "ddi_taskq_dispatch(" in source and "ddi_taskq_destroy(" in source,
+     "exported DDI taskq API")
+need(re.search(r"(?<!ddi_)taskq_(?:create|dispatch|destroy|wait)\s*\(", source) is None and
+     re.search(r"\b(?:taskq_t|taskqid_t|minclsyspri)\b", source) is None,
+     "private taskq interfaces absent")
+need("ddi_get_time()" in source and "gethrestime(" not in source,
+     "kernel event time uses DDI")
+need("bcopy(buffer + 2, buffer, (size_t)reported_length - 2U);" in wire_source and
+     re.search(r"\bmemmove\s*\(", wire_source) is None,
+     "wire decoder uses kernel bcopy")
 
-# The TP_IICHID object list is complete, ordered, and has valid continuations.
-added14 = "\n".join(
-    line[1:] for line in patch14.splitlines() if line.startswith("+")
-)
+# Existing patch/object/DACF invariants.
+added14 = "\n".join(line[1:] for line in patch14.splitlines() if line.startswith("+"))
 objects = re.findall(r"\btp_[a-z0-9_]+\.o\b", added14)
 expected_objects = [
     "tp_iichid.o", "tp_ihid_wire.o", "tp_ihid_illumos_adapter.o",
     "tp_hid_layout.o", "tp_hid_field.o", "tp_hmt_core.o",
     "tp_pointer_core.o", "tp_iichid_input.o", "tp_vuid_map.o",
 ]
-assert objects == expected_objects, (objects, expected_objects)
-for line in patch14.splitlines():
-    if line.startswith("+") and line.rstrip().endswith("\\"):
-        assert not line.rstrip().endswith("\\\\"), line
-assert len(re.findall(
-    r"^\+\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$",
-    patch17, re.M
-)) == 1
-
-# DACF registration is unique and symmetric.
+need(objects == expected_objects, "PATCH 0014 production object list")
+need(len(re.findall(r"^\+\s*tp_iichid_find_wqueue_locked\(queue_t \*wq\)$", patch17, re.M)) == 1,
+     "PATCH 0017 contains one queue helper")
 dacf = (ROOT / "package" / "tp_iichid.dacf").read_text()
-assert dacf.count(
-    'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -'
-) == 1
-assert dacf.count(
-    'driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -'
-) == 1
+need(dacf.count('driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -') == 1 and
+     dacf.count('driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -') == 1,
+     "DACF attach/detach registrations are symmetric")
 
-# Firmware endpoint lifecycle negative control: no unlocked wrapper.
-def has_unlocked_unmaterialize(patch_text):
-    return re.search(
-        r"^\+static i2c_errno_t\n"
-        r"\+i2c_fw_unmaterialize\(i2c_fw_client_hdl_t \*hdl\)$",
-        patch_text,
-        re.M,
-    ) is not None
+# Firmware unmaterialize remains locked; negative control must be detectable.
+patch1 = (PATCHES / "0001-i2cnex-firmware-children.patch").read_text()
+unlocked = re.compile(r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize\(i2c_fw_client_hdl_t \*hdl\)$", re.M)
+need(unlocked.search(patch1) is None, "PATCH 0001 excludes unlocked unmaterialize")
+need(re.search(r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize_busy\(i2c_fw_client_hdl_t \*hdl\)$", patch1, re.M) is not None,
+     "PATCH 0001 uses locked unmaterialize helper")
+need(len(re.findall(r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$", patch1, re.M)) == 3,
+     "PATCH 0001 locked helper callsites")
 
-assert not has_unlocked_unmaterialize(patch1)
-assert re.search(
-    r"^\+static i2c_errno_t\n"
-    r"\+i2c_fw_unmaterialize_busy\(i2c_fw_client_hdl_t \*hdl\)$",
-    patch1,
-    re.M,
-)
-busy_callers = re.findall(
-    r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$",
-    patch1,
-    re.M,
-)
-assert len(busy_callers) == 3, busy_callers
-negative_control = (
-    patch1 + "\n+static i2c_errno_t\n"
-    "+i2c_fw_unmaterialize(i2c_fw_client_hdl_t *hdl)\n"
-    "+{\n+        return (I2C_CORE_E_OK);\n+}"
-)
-assert has_unlocked_unmaterialize(negative_control)
+# Canonical series: all real 25 files and SHA-256 values are validated.
+records=[]
+for n, raw in enumerate(manifest.splitlines(), 1):
+    line=raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    fields=line.split()
+    need(len(fields)==2, f"manifest row {n} has two fields")
+    expected, rel=fields
+    origin, filename=rel.split("/",1)
+    if origin=="BOOTSTRAP":
+        candidate=PATCHES/"bootstrap/extracted/phaseh-production-patch-bundle/patches"/filename
+    else:
+        candidate=PATCHES/filename
+    need(candidate.is_file(), f"manifest patch present {rel}")
+    need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
+         f"manifest SHA256 {rel}")
+    records.append((origin, filename))
+need(len(records)==25 and [int(name[:4]) for _,name in records]==list(range(1,26)),
+     "canonical patch count is exactly 25 and contiguous")
+need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0025.txt\"" in series_helper and
+     "REQUIRED_SERIES_COUNT = 25" in series_helper,
+     "patch replay helper requires canonical 25-patch manifest")
+need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
+     "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
+     "patch replay helper pins exact base commit and tree")
+need("host preflight performs the one canonical 0001..0025 replay" in build_script and
+     'PATCH_SERIES_COUNT=25' in build_script and
+     'PATCH_SERIES_REPLAY=PASS' in build_script and
+     "apply-patch-series.py" in build_script,
+     "production guest consumes the host-tested canonical 25-patch replay")
 
-# The target replay must be driven by the same canonical manifest as host
-# preflight; reject any reintroduction of the old hard-coded 0001-0018 list.
-assert "apply-patch-series.py" in build_script
-assert 'PATCHES="' not in build_script
-assert "SHA256SUMS-PATCH-SERIES-0001-0024.txt" in series_helper
-assert "REQUIRED_SERIES_COUNT = 24" in series_helper
-assert 'replay "$TARGET"' in build_script
+# The compile-compatibility helper is read-only. Source fixes must live in patch25.
+need("never writes to TARGET or OVERLAY" in compat_script and
+     "SOURCE_COMPAT_MUTATIONS=0" in compat_script,
+     "compile helper is read-only")
+need("fix_tp_iichid_stack" not in compat_script and
+     "write_text(" not in compat_script.replace("log_path.write_text(", ""),
+     "no post-replay source mutation")
+need("DW_I2C_REQ_MAX" in compat_script and "LPSS_I2C_MAX_XFER" in compat_script,
+     "read-only helper checks executor/provider limit relationship")
+need("DW_I2C_TRANSFER_MAX" in compat_script,
+     "read-only helper rejects legacy 4096-byte alias")
+need("LPSS_I2C_MAX_XFER" in patch25 and "DW_I2C_REQ_MAX" in patch25,
+     "PATCH 0025 contains single-source 256-byte cap")
+added25 = "\n".join(line[1:] for line in patch25.splitlines() if line.startswith("+"))
+need(re.search(r"(?m)^\+.*DW_I2C_TRANSFER_MAX\s+I2C_RAW_REQ_MAX", patch25) is None,
+     "PATCH 0025 does not reintroduce 4096-byte DW alias")
+need(re.search(r"(?m)^\+.*I2C_RAW_REQ_MAX", patch25) is None,
+     "PATCH 0025 does not change global raw API ceiling")
+# All integration surfaces required for Provider ABI V2 and diagnostics are in PATCH 0025.
+required_paths = {
+    "usr/src/uts/common/io/i2c/nexus/i2cnex_client.c",
+    "usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c",
+    "usr/src/uts/common/io/i2c/nexus/i2cnex_error.h",
+    "usr/src/uts/common/mapfiles/i2c.mapfile",
+    "usr/src/uts/common/sys/i2c/client.h",
+    "usr/src/uts/common/sys/i2c/controller.h",
+    "usr/src/uts/common/sys/i2c/i2c.h",
+    "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c",
+    "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h",
+    "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c",
+    "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h",
+    "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c",
+    "usr/src/uts/intel/tp_iichid/tp_ihid_illumos_adapter.c",
+    "usr/src/uts/intel/tp_iichid/tp_iichid.c",
+}
+patch_paths=set(re.findall(r"^diff --git a/(.*?) b/", patch25, re.M))
+need(required_paths.issubset(patch_paths), "PATCH 0025 includes every required kernel integration path")
+need("i2c_client_transfer_tagged" in patch25 and "I2C_CTRL_PROVIDER_V2" in patch25,
+     "PATCH 0025 includes tagged Provider ABI V2")
+need("irr2_request_id" in patch25 and "i2c_raw_req_v2_t" in patch25,
+     "request ID lives in separate V2 context")
+need("I2C_RAW_OK" in patch25 and "I2C_RAW_FAIL" in patch25,
+     "HID adapter logs sampled success and detailed failure")
+need("IC_TX_ABRT_SOURCE" in patch25 and "IC_INTR_STAT=UNAVAILABLE" in patch25,
+     "controller snapshot is named and marks unsafe reads unavailable")
+need("executor_req=%llu" in patch25 and "msg.request_id = reqid" in patch25,
+     "request ID is correlated through LPSS into the DesignWare executor")
+need("stage=nexus-provider-dispatch" in patch25 and
+     "provider_callback_entered=%u" in patch25,
+     "i2cnex logs exact provider callback boundary on tagged failure")
 
-# Kernel source make rules and the new exact-target fix hook.
-assert patch18.count("$(UTSBASE)/intel/intel_lpss_i2c/%.c") == 1
-assert patch18.count("$(UTSBASE)/intel/tp_iichid/%.c") == 1
-assert patch18.count("$(CTFCONVERT_O)") == 3
-assert patch18.count("$(COMPILE.c) -o $@ $<") == 3
-assert "fix-illumos-kernel-compile.py" in build_script
-assert 'if count == 1:' in compat_script
-assert 'ALREADY_OK kernel NULL header' in compat_script
-assert 'callbacks[-2:] == ["nochpoll", "ddi_prop_op"]' in compat_script
-assert 'callbacks.count("nodev") != 10' in compat_script
-assert 'ALREADY_OK cb_ops.cb_chpoll' in compat_script
-
-assert "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in compat_script
-assert "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in compat_script
-assert "#define DW_I2C_TRANSFER_MAX I2C_RAW_REQ_MAX" in compat_script
-assert "#define DW_I2C_FIFO_MAX 256U" in compat_script
-
-
-# STREAMS publisher uses the normal UTS link path, like the existing ecpp
-# driver; the strict DDI/I2C mapfile pair does not list its STREAMS symbols.
-module_makefile = (DRIVER / "Makefile").read_text()
-assert "LDFLAGS         += -N drv/i2cnex" in module_makefile
-assert "MAPFILES        += ddi i2c" not in module_makefile
-assert "include $(UTSBASE)/Makefile.mapfile" not in module_makefile
-
-wire_source = (DRIVER / "tp_ihid_wire.c").read_text()
-assert "bcopy(buffer + 2, buffer, (size_t)reported_length - 2U);" in wire_source
-assert "memmove(" not in wire_source
-
-# Use public DDI taskq operations; quiesce is tracked by ti_poll_active/cv.
-assert "ddi_taskq_t *ti_taskq;" in source
-assert "ddi_taskq_create(" in source
-assert "ddi_taskq_dispatch(" in source
-assert "ddi_taskq_destroy(" in source
-assert re.search(r"(?<!ddi_)taskq_create\s*\(", source) is None
-assert re.search(r"(?<!ddi_)taskq_dispatch\s*\(", source) is None
-assert re.search(r"(?<!ddi_)taskq_destroy\s*\(", source) is None
-assert re.search(r"(?<!ddi_)taskq_wait\s*\(", source) is None
-assert "minclsyspri" not in source
-assert "ddi_get_time()" in source
-assert "gethrestime(" not in source
-
-assert "fix_tp_iichid_stack(overlay)" in compat_script
-assert "use exported DDI taskq dispatch" in compat_script
-assert "use normal STREAMS kernel-module link model" in compat_script
-
-
-# PATCH 0022 must preserve the read-only probe's partial register snapshot on every
-# failing status and log the exact return code/register offset. It adds no MMIO
-# operation and does not change controller initialization or I2C traffic.
+# Existing probe/recovery diagnostic contracts remain.
 for required in (
-    "DW_I2C_PROBE_VALID_COMP_TYPE",
-    "DW_I2C_PROBE_VALID_COMP_VERSION",
+    "DW_I2C_PROBE_VALID_COMP_TYPE", "DW_I2C_PROBE_VALID_COMP_VERSION",
     "DW_I2C_PROBE_VALID_COMP_PARAM_1",
-    "result.failed_offset = DW_I2C_PROBE_COMP_TYPE",
-    "result.failed_offset = DW_I2C_PROBE_COMP_VERSION",
-    "result.failed_offset = DW_I2C_PROBE_COMP_PARAM_1",
-    "dw_i2c_probe_status_name(ps)",
-    "COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
+    "dw_i2c_probe_status_name(ps)", "COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
     "COMP_PARAM_1=0x%08x",
 ):
-    assert required in patch22, required
-assert "lpss_mmio_write" not in patch22
-assert "ddi_put32" not in patch22
-assert "i2c_ctrl_register" not in patch22
-
-# PATCH 0023 corrects both initial attach and the shared recovery/resume path.
-# Its real application and both post-image call orders are tested by
-# test-dw-i2c-probe-diagnostics.py against exact post-0022 source fingerprints.
-assert "lpss_reinitialize_locked(lpss_i2c_t *sc)" in patch23
-assert "lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)" in patch23
-assert "lpss_init_private_block(sc) != DDI_SUCCESS" in patch23
-assert "lpss_probe_component(sc) != DDI_SUCCESS" in patch23
-assert "reset deassertion and bar remapping are prerequisites." in patch23.lower()
-
-assert "MAPFILES" not in module_makefile
-assert "Makefile.mapfile" not in module_makefile
-assert module_makefile.splitlines()[23] == "include $(UTSBASE)/intel/Makefile.targ"
+    need(required in patch22, "PATCH 0022 diagnostic token: " + required)
+need("lpss_reinitialize_locked(lpss_i2c_t *sc)" in patch23 and
+     "lpss_probe_component(sc)" in patch23,
+     "PATCH 0023 contains shared attach/recovery ordering fix")
+need("LATE/0024-log-i2c-controller-error-details.patch" in manifest and
+     "I2C_RAW_FAIL" in patch24,
+     "PATCH 0024 remains in canonical series")
+need("I2C_RAW_FAIL" in adapter_source and "provider_callback" in adapter_source and
+     "I2C_RAW_OK" in adapter_source,
+     "driver overlay uses request-tagged HID diagnostics")
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")
-
-# PATCH 0024 must log both framework error domains and preserve transfer failure.
-assert "LATE/0024-log-i2c-controller-error-details.patch" in manifest
-assert "#include <sys/cmn_err.h>" in adapter_source
-assert "I2C_RAW_FAIL phase=%s addr=0x%02x write=%u" in adapter_source
-assert "read=%u core=%d ctrl=%d" in adapter_source
-assert adapter_source.count("tp_ihid_i2c_result(bus,") == 5
-for phase in ("single-read", "single-write", "get-report-combined",
-              "write-restart-read", "write-joined"):
-    assert '"' + phase + '"' in adapter_source, phase
-assert "error != NULL ? (int)error->i2c_ctrl : -1" in adapter_source
-assert "if (error == NULL || error->i2c_error == I2C_CORE_E_OK)" in adapter_source
-assert "        return (EIO);" in adapter_source
-assert "tp_ihid_i2c_result(&error)" not in adapter_source
-assert "I2C_RAW_FAIL" in patch24

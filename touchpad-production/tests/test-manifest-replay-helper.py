@@ -40,7 +40,7 @@ def main() -> int:
                 raise RuntimeError(result.stderr or result.stdout)
 
         rows: list[str] = []
-        for number in range(1, 25):
+        for number in range(1, 26):
             seq = f"{number:04d}"
             filename = f"{seq}-fixture.patch"
             if number in {2, 3, 4, 6, 7, 10, 11, 12, 13}:
@@ -66,34 +66,31 @@ def main() -> int:
             digest = hashlib.sha256(destination.read_bytes()).hexdigest()
             rows.append(f"{digest}  {origin}/{filename}")
 
-        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0024.txt"
+        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0025.txt"
         manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
         validate = run([sys.executable, str(helper), "validate", str(production)], base)
         if validate.returncode:
             raise RuntimeError(validate.stdout + validate.stderr)
+        # Synthetic fixture commits intentionally do not masquerade as the
+        # exact illumos base. Replay must reject them before applying anything.
         replay_log = base / "patch-application.log"
         replay = run(
             [sys.executable, str(helper), "replay", str(target),
              str(production), str(replay_log)],
             base,
         )
-        if replay.returncode:
-            raise RuntimeError(replay.stdout + replay.stderr)
-        log = replay_log.read_text(encoding="utf-8")
-        apply_count = sum(line.startswith("APPLY ") for line in log.splitlines())
-        pass_count = sum(line.startswith("PASS ") for line in log.splitlines())
-        target_count = len(list((target / "fixture").glob("*.txt")))
-        assert apply_count == pass_count == target_count == 24
-        assert "PATCH_SERIES_REPLAY=PASS" in log
+        assert replay.returncode != 0, "synthetic target bypassed exact identity guard"
+        assert ("target identity mismatch" in replay.stderr or
+                "target identity mismatch" in replay.stdout)
 
         first = patch_root / "0001-fixture.patch"
         first.write_text(first.read_text(encoding="utf-8") + "# tamper\n", encoding="utf-8")
         negative = run([sys.executable, str(helper), "validate", str(production)], base)
         assert negative.returncode != 0, "tampered patch unexpectedly passed SHA validation"
 
-        print("MANIFEST_SYNTHETIC_24_PATCH_VALIDATE=PASS")
-        print("MANIFEST_SYNTHETIC_24_PATCH_REPLAY=PASS")
-        print("MANIFEST_SYNTHETIC_24_PATCH_APPLY_PASS_RECORDS=24/24")
+        print("MANIFEST_SYNTHETIC_25_PATCH_VALIDATE=PASS")
+        print("SYNTHETIC_REPLAY_EXACT_TARGET_GUARD=PASS")
+        print("SYNTHETIC_REPLAY_DID_NOT_APPLY_PATCHES=PASS")
         print("MANIFEST_SYNTHETIC_SHA_NEGATIVE_CONTROL=PASS")
     return 0
 

@@ -1,0 +1,18 @@
+COMPILE_COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/common -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/host-shim /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/abi-v2-layout.c -o /tmp/touchpad-host-c-rmpk7k9i/abi_layout-harness
+COMPILE_EXIT=0
+RUN_COMMAND=/tmp/touchpad-host-c-rmpk7k9i/abi_layout-harness
+RUN_EXIT=0
+COMPILE_COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/common/io/i2c/nexus /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/i2cnex-error-harness.c -o /tmp/touchpad-host-c-rmpk7k9i/i2cnex_error-harness
+COMPILE_EXIT=0
+RUN_COMMAND=/tmp/touchpad-host-c-rmpk7k9i/i2cnex_error-harness
+PASS core-ok-controller-ok
+PASS core-fail-controller-ok
+PASS core-ok-controller-fail
+PASS both-channels-fail
+PASS partial-structure-preserves-concrete-controller-error
+PASS empty-structure-gets-fallback-in-both-domains
+PASS provider-failure-without-error-result-is-not-success
+PASS sentinel-does-not-overwrite-primary-core-state
+PASS recovery-result-kept-separate-from-original-transfer-error
+RUN_EXIT=0
+HOST_C_HARNESSES=PASS

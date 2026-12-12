@@ -1,0 +1,30 @@
+SOURCE_COMPAT_CHECK=PASS
+SOURCE_COMPAT_MUTATIONS=0
+ILLUMOS_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+ILLUMOS_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
+PASS exact pinned commit and tree
+PASS tp_iichid.c matches canonical driver overlay
+PASS tp_hid_field.c matches canonical driver overlay
+PASS tp_ihid_wire.c matches canonical driver overlay
+PASS Makefile matches canonical driver overlay
+PASS kernel NULL header is included only in _KERNEL block
+PASS private taskq header absent
+PASS exported DDI taskq API is used
+PASS private taskq operations and types are absent
+PASS cb_ops poll callback uses nochpoll
+PASS STREAMS event time uses exported DDI time API
+PASS kernel wire decoder uses bcopy instead of unavailable memmove
+PASS STREAMS module uses normal UTS link path
+PASS dw_i2c_probe.c has kernel-safe NULL include
+PASS dw_i2c_timing.c has kernel-safe NULL include
+PASS dw_i2c_retarget.c has kernel-safe NULL include
+PASS LPSS transfer ceiling aliases the DesignWare ceiling
+PASS legacy 4096-byte DesignWare alias is absent
+PASS LPSS probe read callback has bool return type
+PASS DesignWare request limit is 256
+PASS generic I2C API request limit remains 4096
+SHA256 f11abaa8f6c1ede4c2777fa59dce22b350bece282c68fc81dec5e82d8443ae29 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/tp_iichid/tp_iichid.c
+SHA256 81a7e79e5324b7cf3195e585700616d51c13dc1e520fbfeb4cad5429b530c147 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/tp_iichid/tp_hid_field.c
+SHA256 f226055c1bce8c91b6f0de79e78f62f97b3286200bb8be00e449a3bb36a0e971 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/tp_iichid/tp_ihid_wire.c
+SHA256 7114f71d6d587183ee2f28dbb5fc41dad4025b4f7b5b6d462cb8b8674dcc174f /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/tp_iichid/Makefile
+SHA256 5d62452e6a157a4508b8475afdbf93a98e070daf367a7984019a540eab701de6 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c

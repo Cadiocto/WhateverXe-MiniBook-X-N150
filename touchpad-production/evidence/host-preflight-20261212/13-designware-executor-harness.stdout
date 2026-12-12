@@ -1,0 +1,57 @@
+SOURCE_CONTRACT_PASS=DW limit is 256
+SOURCE_CONTRACT_PASS=LPSS limit aliases DW limit
+SOURCE_CONTRACT_PASS=global API limit remains 4096
+SOURCE_CONTRACT_PASS=LPSS max_write/max_read use LPSS limit
+SOURCE_CONTRACT_PASS=raw provider clamps both lengths
+SOURCE_CONTRACT_PASS=LPSS raw callback passes request limit
+SOURCE_CONTRACT_PASS=public max read/write property uses LPSS limit
+COMPILE_COMMAND=cc -std=c99 -Wall -Wextra -Werror -pedantic -I /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/dw-harness.c /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/local-preflight-build40/illumos-gate/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c -o /tmp/dw-i2c-harness-lcibqeah/dw-harness
+COMPILE_EXIT=0
+RUN_COMMAND=/tmp/dw-i2c-harness-lcibqeah/dw-harness
+HARNESS_STDOUT_BEGIN
+PASS config-256-accepted
+PASS global-api-limit-4096-independent-of-dw-limit
+PASS hid-descriptor-write2-read30
+PASS executor-result-preserves-request-id
+PASS planned-and-written-data-cmd-32
+PASS rx-bytes-30
+PASS prepare-target-called-once
+PASS combined-read-restart-stop-planning-and-observation
+PASS build39-config-4096-rejected-before-planner-or-mmio
+PASS build39-rejection-starts-no-transfer
+PASS request-4096-rejected-by-executor
+PASS tx-fifo-zero-rejected
+PASS rx-fifo-zero-rejected
+PASS tx-fifo-excessive-rejected
+PASS rx-fifo-excessive-rejected
+PASS poll-budget-zero-rejected
+PASS missing-read-callback-rejected
+PASS missing-write-callback-rejected
+PASS missing-prepare-callback-rejected
+PASS max-write-zero-rejected
+PASS max-read-zero-rejected
+PASS max-read-4096-rejected
+PASS max-write-4096-rejected
+PASS empty-request-rejected
+PASS write-length-257-rejected
+PASS read-length-257-rejected
+PASS missing-write-buffer-rejected
+PASS missing-read-buffer-rejected
+PASS invalid-address-type-rejected
+PASS seven-bit-address-range-rejected
+PASS unaligned-register-rejected
+PASS register-out-of-bar-rejected
+PASS overlapping-register-map-rejected
+PASS faulted-engine-rejected
+PASS tx-abort-address-nack-classified
+PASS tx-abort-source-captured-before-clear-no-data-command
+PASS tx-abort-data-nack-classified
+PASS tx-abort-arbitration-loss-classified
+PASS status-mmio-read-failure-exact-register
+PASS data-cmd-mmio-write-failure-accounted
+PASS initial-bus-busy-timeout-does-not-submit
+PASS prepare-target-failure-is-distinct
+PASS short-rx-read-timeout-reports-actual-byte-count
+PASS tx-abort-snapshot-read-failure-is-explicit
+HARNESS_STDOUT_END
+RUN_EXIT=0

@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Run exact-target replay and every production host gate with durable evidence.
+
+The script intentionally returns nonzero if any gate fails. It records each
+command, stdout, stderr, and exit status under the requested log directory.
+The resulting exact-target checkout is shared with the OpenIndiana VM build;
+that guest build consumes the same already-replayed tree and does not replay a
+second, potentially different source copy.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+from typing import Any
+
+EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+EXPECTED_TREE = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+EXPECTED_PATCH_25 = "5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345"
+EXPECTED_MANIFEST = "7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c"
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_text(path: Path, value: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(value, encoding="utf-8")
+
+
+def run_logged(
+    label: str,
+    command: list[str],
+    cwd: Path,
+    log_dir: Path,
+    expected_marker: str | None = None,
+    expected_pass_lines: int | None = None,
+) -> dict[str, Any]:
+    base = log_dir / label
+    command_text = shlex.join(command)
+    write_text(base.with_suffix(".command.txt"), f"cwd={cwd}\n{command_text}\n")
+    result = subprocess.run(
+        command,
+        cwd=cwd,
+        text=True,
+        capture_output=True,
+        check=False,
+        env=os.environ.copy(),
+    )
+    write_text(base.with_suffix(".stdout"), result.stdout)
+    write_text(base.with_suffix(".stderr"), result.stderr)
+    write_text(base.with_suffix(".exit-code"), f"{result.returncode}\n")
+
+    contract_error = None
+    if result.returncode == 0 and expected_marker and expected_marker not in result.stdout:
+        contract_error = f"missing expected output marker: {expected_marker}"
+    if result.returncode == 0 and expected_pass_lines is not None:
+        count = len(re.findall(r"(?m)^PASS(?:\s|$)", result.stdout))
+        if count != expected_pass_lines:
+            contract_error = (
+                f"expected {expected_pass_lines} PASS lines, found {count}"
+            )
+    final_ok = result.returncode == 0 and contract_error is None
+    summary = {
+        "label": label,
+        "command": command_text,
+        "cwd": str(cwd),
+        "exit_code": result.returncode,
+        "ok": final_ok,
+        "expected_marker": expected_marker,
+        "expected_pass_lines": expected_pass_lines,
+        "contract_error": contract_error,
+        "stdout_file": str(base.with_suffix(".stdout")),
+        "stderr_file": str(base.with_suffix(".stderr")),
+        "exit_file": str(base.with_suffix(".exit-code")),
+    }
+    status = "PASS" if final_ok else "FAIL"
+    print(f"{status} {label} EXIT={result.returncode}")
+    if contract_error:
+        print(f"CONTRACT_FAILURE {label}: {contract_error}", file=sys.stderr)
+    return summary
+
+
+def git_value(target: Path, *args: str) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(target), *args], text=True
+    ).strip()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--production-root", type=Path, required=True)
+    parser.add_argument("--target-root", type=Path, required=True)
+    parser.add_argument("--log-dir", type=Path, required=True)
+    parser.add_argument("--driver-overlay", type=Path, required=True)
+    parser.add_argument("--clone-url", default="https://github.com/illumos/illumos-gate.git")
+    parser.add_argument("--reuse-target", action="store_true",
+                        help="verify and reuse an existing clean exact-target clone (local testing only)")
+    args = parser.parse_args()
+
+    production = args.production_root.resolve()
+    target = args.target_root.resolve()
+    log_dir = args.log_dir.resolve()
+    overlay = args.driver_overlay.resolve()
+    log_dir.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    summaries: list[dict[str, Any]] = []
+    failures: list[str] = []
+
+    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt"
+    patch25 = production / "patches/0025-designware-256-limit-and-execution-diagnostics.patch"
+    checks = {
+        "canonical_manifest_sha256": (manifest, EXPECTED_MANIFEST),
+        "patch_0025_sha256": (patch25, EXPECTED_PATCH_25),
+    }
+    for label, (path, expected) in checks.items():
+        if not path.is_file():
+            failures.append(f"{label}: file missing: {path}")
+        else:
+            actual = sha256(path)
+            if actual != expected:
+                failures.append(f"{label}: expected {expected}, got {actual}")
+            write_text(log_dir / f"{label}.txt", f"expected={expected}\nactual={actual}\n")
+
+    if failures:
+        write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
+        return 2
+
+    if args.reuse_target:
+        if not (target / ".git").exists():
+            failures.append(f"--reuse-target requires a Git checkout: {target}")
+            write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
+            return 2
+        pre_head = git_value(target, "rev-parse", "HEAD")
+        pre_tree = git_value(target, "rev-parse", "HEAD^{tree}")
+        pre_shallow = git_value(target, "rev-parse", "--is-shallow-repository")
+        pre_status = git_value(target, "status", "--porcelain")
+        if (pre_head, pre_tree, pre_shallow, pre_status) != (
+            EXPECTED_COMMIT, EXPECTED_TREE, "false", ""
+        ):
+            failures.append(
+                f"--reuse-target refused non-clean/non-exact clone: HEAD={pre_head} "
+                f"TREE={pre_tree} SHALLOW={pre_shallow} STATUS={pre_status!r}"
+            )
+            write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
+            return 2
+        reuse = run_logged(
+            "01-verify-reused-exact-target",
+            ["git", "status", "--porcelain"], target, log_dir,
+            expected_marker=None,
+        )
+        summaries.append(reuse)
+        if not reuse["ok"]:
+            failures.append("existing exact-target clone verification failed")
+            write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+            return 1
+    else:
+        if target.exists():
+            failures.append(f"refusing to overwrite existing target path: {target}")
+            write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
+            return 2
+        clone = run_logged(
+            "01-clone-exact-target",
+            ["git", "clone", "--no-checkout", args.clone_url, str(target)],
+            target.parent,
+            log_dir,
+        )
+        summaries.append(clone)
+        if not clone["ok"]:
+            failures.append("exact-target git clone failed")
+            write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+            return 1
+
+    checkout = run_logged(
+        "02-checkout-pinned-target",
+        ["git", "checkout", "--detach", EXPECTED_COMMIT],
+        target,
+        log_dir,
+    )
+    summaries.append(checkout)
+    if not checkout["ok"]:
+        failures.append("pinned target checkout failed")
+        write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+        return 1
+
+    head = git_value(target, "rev-parse", "HEAD")
+    tree = git_value(target, "rev-parse", "HEAD^{tree}")
+    shallow = git_value(target, "rev-parse", "--is-shallow-repository")
+    status = git_value(target, "status", "--porcelain")
+    identity = (
+        f"ILLUMOS_COMMIT={head}\nILLUMOS_TREE={tree}\n"
+        f"ILLUMOS_SHALLOW={shallow}\nPATCH_0025_SHA256={EXPECTED_PATCH_25}\n"
+        f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
+    )
+    write_text(log_dir / "source-identity.txt", identity)
+    if head != EXPECTED_COMMIT or tree != EXPECTED_TREE or shallow != "false" or status:
+        failures.append(
+            f"target identity/cleanliness failure: HEAD={head} TREE={tree} "
+            f"SHALLOW={shallow} STATUS={status!r}"
+        )
+        write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
+        return 1
+
+    prepare = run_logged(
+        "03-prepare-and-validate-patches",
+        [sys.executable, str(production / "build/prepare-patches.py")],
+        production.parent,
+        log_dir,
+        expected_marker="PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS",
+    )
+    summaries.append(prepare)
+    if not prepare["ok"]:
+        failures.append("patch preparation or 25-entry manifest validation failed")
+        write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+        return 1
+
+    replay_log = log_dir / "04-exact-target-replay-0001-0025.patch-application.log"
+    replay = run_logged(
+        "04-exact-target-replay-0001-0025",
+        [sys.executable, str(production / "build/apply-patch-series.py"),
+         "replay", str(target), str(production), str(replay_log)],
+        production.parent,
+        log_dir,
+        expected_marker="PATCH_SERIES_REPLAY=PASS",
+    )
+    summaries.append(replay)
+    if not replay["ok"]:
+        failures.append("exact-target patch replay failed")
+        write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+        return 1
+
+    if git_value(target, "rev-parse", "HEAD") != EXPECTED_COMMIT or \
+       git_value(target, "rev-parse", "HEAD^{tree}") != EXPECTED_TREE:
+        failures.append("patch replay changed immutable base commit/tree")
+        write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
+        return 1
+
+    tests = production / "tests"
+    py = sys.executable
+    commands: list[tuple[str, list[str], str | None, int | None]] = [
+        ("05-lpss-locking-regression", [py, str(tests / "test-lpss-locking.py"),
+         "--source", str(target / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c")],
+         "LPSS_LOCKING_REGRESSION=PASS", 12),
+        ("05b-lpss-locking-negative-control", [py, str(tests / "test-lpss-locking.py"),
+         "--source", str(tests / "fixtures/intel_lpss_i2c.pre-locking-fix.c"),
+         "--expect-race"], "NEGATIVE_CONTROL_LPSS_UNLOCKED_SHARED_READ=DETECTED", None),
+        ("06-source-blockers", [py, str(tests / "check-source-blockers.py"), str(production)],
+         "SOURCE_BLOCKER_REGRESSIONS=PASS", 115),
+        ("07-firmware-descriptor-contract", [py, str(tests / "check-firmware-descriptor-contract.py"), str(production)],
+         None, None),
+        ("08-acpi-pnp-id-match", [py, str(tests / "check-acpi-pnp-id-match.py"), str(production)],
+         None, None),
+        ("09-designware-probe-diagnostics", [py, str(tests / "test-dw-i2c-probe-diagnostics.py"), str(production)],
+         "DW_I2C_PROBE_DIAGNOSTICS=PASS", 20),
+        ("10-provider-v2-contract", [py, str(tests / "test-provider-v2.py"), str(target)],
+         "PROVIDER_ABI_V2_CONTRACT=PASS", 25),
+        ("11-mapfile-export", [py, str(tests / "test-mapfile-export.py"), str(target)],
+         "I2C_MAPFILE_TAGGED_EXPORT=PASS", 9),
+        ("12-host-c-harnesses", [py, str(tests / "test-host-c-harnesses.py"), str(target)],
+         "HOST_C_HARNESSES=PASS", None),
+        ("13-designware-executor-harness", [py, str(tests / "test-dw-i2c-executor.py"),
+         "--kernel-root", str(target)], "RUN_EXIT=0", 44),
+        ("14-negative-controls", [py, str(tests / "test-negative-controls.py"), str(target)],
+         "NEGATIVE_CONTROLS=PASS", None),
+        ("15-manifest-helper-contract", [py, str(tests / "test-manifest-replay-helper.py"),
+         str(production / "build/apply-patch-series.py")],
+         "MANIFEST_SYNTHETIC_25_PATCH_VALIDATE=PASS", None),
+        ("16-read-only-compile-compatibility", [py,
+         str(production / "build/fix-illumos-kernel-compile.py"), str(target),
+         str(overlay), str(log_dir / "compile-compatibility-details.txt")],
+         "SOURCE_COMPAT_MUTATIONS=0", None),
+        ("17-production-build-fail-closed", [py,
+         str(tests / "test-production-build-failclosed.py"),
+         "--production-root", str(production),
+         "--evidence-dir", str(log_dir / "production-build-failclosed-evidence")],
+         "PRODUCTION_BUILD_FAIL_CLOSED=PASS", None),
+        ("18-production-workflow-contract", [py,
+         str(tests / "test-production-workflow-contract.py"),
+         "--workflow", str(production.parent / ".github/workflows/build-touchpad-production.yml")],
+         "PRODUCTION_WORKFLOW_CONTRACT=PASS", None),
+        ("19-python-source-syntax", [py, "-c",
+         "from pathlib import Path; root=Path(r'" + str(production) + "'); files=sorted(root.rglob('*.py')); [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print('PYTHON_SYNTAX=PASS FILES=' + str(len(files)))"],
+         "PYTHON_SYNTAX=PASS", None),
+        ("20-shell-and-package-script-syntax", ["bash", "-n",
+         str(production / "build/run-production-build.ksh"),
+         str(production / "build/production-acceptance.ksh"),
+         str(production / "package/install.sh"),
+         str(production / "package/uninstall.sh"),
+         str(production / "package/rollback.sh"),
+         str(production / "package/verify-package.sh")], None, None),
+        ("21-workflow-yaml-syntax", ["ruby", "-e",
+         "require 'yaml'; YAML.parse_file(ARGV.fetch(0)); puts 'WORKFLOW_YAML_SYNTAX=PASS'",
+         str(production.parent / ".github/workflows/build-touchpad-production.yml")],
+         "WORKFLOW_YAML_SYNTAX=PASS", None),
+        ("22-required-release-files", [py, "-c",
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-production-workflow-contract.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "REQUIRED_RELEASE_FILES=PASS", None),
+        ("23-target-diff-check", ["git", "diff", "--check"], None, None),
+    ]
+
+    for label, command, marker, pass_lines in commands:
+        cwd = production.parent
+        if label == "23-target-diff-check":
+            command = ["git", "-C", str(target), "diff", "--check"]
+        result = run_logged(label, command, cwd, log_dir,
+                            expected_marker=marker, expected_pass_lines=pass_lines)
+        summaries.append(result)
+        if not result["ok"]:
+            failures.append(label)
+
+    # Preserve the final tracked/untracked inventory for release review.
+    status_result = run_logged(
+        "24-target-status", ["git", "status", "--short"], target, log_dir
+    )
+    summaries.append(status_result)
+    if not status_result["ok"]:
+        failures.append("target status collection failed")
+
+    patch_count = len(re.findall(r"(?m)^PASS \d{4}/", replay_log.read_text(encoding="utf-8")))
+    if patch_count != 25:
+        failures.append(f"exact replay log has {patch_count} PASS records, expected 25")
+
+    result_obj = {
+        "target_commit": head,
+        "target_tree": tree,
+        "target_shallow": shallow,
+        "patch_series_count": patch_count,
+        "patch_0025_sha256": sha256(patch25),
+        "manifest_sha256": sha256(manifest),
+        "results": summaries,
+        "failures": failures,
+        "host_preflight": "PASS" if not failures else "FAIL",
+    }
+    write_text(log_dir / "preflight-summary.json", json.dumps(result_obj, indent=2) + "\n")
+    write_text(
+        log_dir / "preflight-summary.txt",
+        "\n".join([
+            f"HOST_PREFLIGHT={'PASS' if not failures else 'FAIL'}",
+            f"PATCH_SERIES_COUNT={patch_count}",
+            f"PATCH_0025_SHA256={result_obj['patch_0025_sha256']}",
+            f"PATCH_MANIFEST_SHA256={result_obj['manifest_sha256']}",
+            f"TEST_COMMANDS={len(summaries)}",
+            f"FAILED_COMMANDS={len(failures)}",
+            *(f"FAILURE={failure}" for failure in failures),
+        ]) + "\n",
+    )
+    for failure in failures:
+        print(f"HOST_PREFLIGHT_FAILURE={failure}", file=sys.stderr)
+    if failures:
+        return 1
+    print("PATCH_SERIES_COUNT=25")
+    print("PATCH_SERIES_REPLAY=PASS")
+    print("HOST_PREFLIGHT=PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

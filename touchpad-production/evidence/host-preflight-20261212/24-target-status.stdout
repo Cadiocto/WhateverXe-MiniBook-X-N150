@@ -1,0 +1,19 @@
+ M usr/src/pkg/manifests/system-i2c.p5m
+ M usr/src/uts/common/Makefile.files
+ M usr/src/uts/common/io/i2c/nexus/i2cnex.c
+ M usr/src/uts/common/io/i2c/nexus/i2cnex.h
+ M usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
+ M usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+ M usr/src/uts/common/mapfiles/i2c.mapfile
+ M usr/src/uts/common/sys/Makefile
+ M usr/src/uts/common/sys/i2c/client.h
+ M usr/src/uts/common/sys/i2c/controller.h
+ M usr/src/uts/common/sys/i2c/i2c.h
+ M usr/src/uts/intel/Makefile.intel
+ M usr/src/uts/intel/Makefile.rules
+ M usr/src/uts/intel/os/dacf.conf
+?? usr/src/uts/common/io/i2c/nexus/i2cnex_error.h
+?? usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c
+?? usr/src/uts/common/sys/i2c/firmware.h
+?? usr/src/uts/intel/intel_lpss_i2c/
+?? usr/src/uts/intel/tp_iichid/

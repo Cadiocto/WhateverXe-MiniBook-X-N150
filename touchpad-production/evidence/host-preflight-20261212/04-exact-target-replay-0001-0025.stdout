@@ -1,0 +1,183 @@
+APPLY 0001/OVERRIDE/0001-i2cnex-firmware-children.patch SHA256=bf0b47a9a5b0b6afe331c6d02744f1612750cbf583f8d7e8a752f3e138d86e45
+ usr/src/pkg/manifests/system-i2c.p5m              |    1 
+ usr/src/uts/common/Makefile.files                 |    2 
+ usr/src/uts/common/io/i2c/nexus/i2cnex.c          |   21 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h          |   28 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c     |   15 
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c |  648 +++++++++++++++++++++
+ usr/src/uts/common/sys/i2c/firmware.h             |   94 +++
+ 7 files changed, 805 insertions(+), 4 deletions(-)
+PASS 0001/OVERRIDE/0001-i2cnex-firmware-children.patch
+APPLY 0002/BOOTSTRAP/0002-intel-lpss-i2c-driver-build.patch SHA256=1b54bd94cfb3b7875015f11c7aba4c76b7adf9ee3c84fe012b46a1aa7a25ece4
+ usr/src/uts/common/Makefile.files    |    2 ++
+ usr/src/uts/intel/Makefile.intel     |    2 +-
+ usr/src/pkg/manifests/system-i2c.p5m |    2 ++
+ 3 files changed, 5 insertions(+), 1 deletion(-)
+PASS 0002/BOOTSTRAP/0002-intel-lpss-i2c-driver-build.patch
+APPLY 0003/BOOTSTRAP/0003-intel-lpss-i2c-pci-alias.patch SHA256=e4d12f77d47622460ebbad2d580655e422d0b711579ecbe562a109bd32c64fa8
+ usr/src/pkg/manifests/system-i2c.p5m |    3 +++
+ 1 file changed, 3 insertions(+)
+PASS 0003/BOOTSTRAP/0003-intel-lpss-i2c-pci-alias.patch
+APPLY 0004/BOOTSTRAP/0004-intel-lpss-i2c-source.patch SHA256=82faad89a0ec45af95c2036f91b0cc52fae065d53451f0c1aa1d650df6f56214
+ usr/src/uts/intel/intel_lpss_i2c/Makefile          |   27 +
+ .../uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf   |    2 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c     |  289 +++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h     |  154 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c     |  189 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h     |  123 +++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c    |  101 ++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h    |   60 +
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  866 ++++++++++++++++++++
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.c    |  237 +++++
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.h    |  164 ++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |  400 +++++++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.h  |   51 +
+ 13 files changed, 2663 insertions(+)
+PASS 0004/BOOTSTRAP/0004-intel-lpss-i2c-source.patch
+APPLY 0005/OVERRIDE/0005-phase-e-provider-safety-and-timing.patch SHA256=df1606332035b60699e5c5dd5780a08dd79828aa1f30229e83d60781513b8ec5
+ usr/src/uts/common/Makefile.files                  |    3 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c |  138 ++++++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h |   65 +++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c   |  109 ++++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h   |   66 +++++
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  278 ++++++++++++++------
+ 6 files changed, 577 insertions(+), 82 deletions(-)
+PASS 0005/OVERRIDE/0005-phase-e-provider-safety-and-timing.patch
+APPLY 0006/BOOTSTRAP/0006-phase-e-i2cnex-fw-port-detach-accounting.patch SHA256=c9912e405ccbd238c7fa577b7dbe6179068c382855b326ee6be125a3928a0aae
+ usr/src/uts/common/io/i2c/nexus/i2cnex.c |   13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+PASS 0006/BOOTSTRAP/0006-phase-e-i2cnex-fw-port-detach-accounting.patch
+APPLY 0007/BOOTSTRAP/0007-phase-e-firmware-locking-and-identity.patch SHA256=1b49eebea9be9bd8c1a6e2fe82982dfe62b0b67960c5e96d54b55c74c84ecc54
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c |   96 ++++++++++++++-------
+ usr/src/uts/common/sys/i2c/firmware.h             |    2 
+ 2 files changed, 65 insertions(+), 33 deletions(-)
+PASS 0007/BOOTSTRAP/0007-phase-e-firmware-locking-and-identity.patch
+APPLY 0008/OVERRIDE/0008-phase-f-acpica-boundary-and-contract-fixes.patch SHA256=7e0664bfb9f5cd2852a1b648ff88a813ac3013efeb1392e8ade157a5d09d06ec
+ usr/src/uts/common/sys/i2c/firmware.h              |    2 +-
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |   25 ++++++++++++++------
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.h    |    8 ++++++
+ 3 files changed, 26 insertions(+), 9 deletions(-)
+PASS 0008/OVERRIDE/0008-phase-f-acpica-boundary-and-contract-fixes.patch
+APPLY 0009/OVERRIDE/0009-i2c-client-v1-raw-transfer.patch SHA256=231f4d04e08d00e73a1b9cfe53d760f8f82170d77068cd5b951c4c8556ef6342
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h        |    3 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_client.c |   54 ++++++++++++
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c   |  107 ++++++++++++++++++++++-
+ usr/src/uts/common/mapfiles/i2c.mapfile         |    1 
+ usr/src/uts/common/sys/i2c/client.h             |   11 ++
+ usr/src/uts/common/sys/i2c/controller.h         |    3 +
+ usr/src/uts/common/sys/i2c/i2c.h                |   23 +++++
+ 7 files changed, 198 insertions(+), 4 deletions(-)
+PASS 0009/OVERRIDE/0009-i2c-client-v1-raw-transfer.patch
+APPLY 0010/BOOTSTRAP/0010-intel-lpss-i2c-v1-raw-provider.patch SHA256=b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   94 +++++++++++++++------
+ 1 file changed, 66 insertions(+), 28 deletions(-)
+PASS 0010/BOOTSTRAP/0010-intel-lpss-i2c-v1-raw-provider.patch
+APPLY 0011/BOOTSTRAP/0011-allow-gpio-less-acpi-i2c-hid-polling.patch SHA256=9c80e68d935ce2d8e30057c22182d1f74cb83c26eecb70bb57c34d0ffb3ac571
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |    3 ++-
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c  |    2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+PASS 0011/BOOTSTRAP/0011-allow-gpio-less-acpi-i2c-hid-polling.patch
+APPLY 0012/BOOTSTRAP/0012-runtime-hid-config-register-acpi-dsm.patch SHA256=0f3806e09e50a37c111c559e9295c05e2ae0aea74d7ee56ac8602c4156ba8971
+ usr/src/uts/common/sys/i2c/firmware.h              |    5 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c  |   72 ++++++++++++++++++--
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |   59 ++++++++++++++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.h  |    2 +
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |    5 +
+ 5 files changed, 133 insertions(+), 10 deletions(-)
+PASS 0012/BOOTSTRAP/0012-runtime-hid-config-register-acpi-dsm.patch
+APPLY 0013/BOOTSTRAP/0013-tp-iichid-native-client-attach.patch SHA256=1a1264f5acd2a4a7c8e70a31bce4a10e5401045764273a2af03ef7653a34892b
+ usr/src/uts/intel/tp_iichid/Makefile               |   26 +
+ usr/src/uts/intel/tp_iichid/tp_iichid.c            |  348 ++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.c         |  438 ++++++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.h         |  150 +++++++
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  146 +++++++
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.h  |   29 +
+ usr/src/uts/common/Makefile.files                  |    1 
+ usr/src/uts/intel/Makefile.intel                   |    1 
+ usr/src/pkg/manifests/system-i2c.p5m               |    2 
+ 9 files changed, 1141 insertions(+)
+PASS 0013/BOOTSTRAP/0013-tp-iichid-native-client-attach.patch
+APPLY 0014/LATE/0014-tp-iichid-kernel-input-objects.patch SHA256=014cd091299730ae20013cdb5f98e5ef8ef015e7f379f6c0b1fa13f358031f76
+ usr/src/uts/common/Makefile.files |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+PASS 0014/LATE/0014-tp-iichid-kernel-input-objects.patch
+APPLY 0015/OVERRIDE/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch SHA256=55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09
+ usr/src/uts/intel/tp_iichid/tp_iichid.c       |  862 +++++++++++++++++++++++--
+ usr/src/uts/intel/tp_iichid/tp_hid_layout.c   |  601 +++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_hid_layout.h   |  159 +++++
+ usr/src/uts/intel/tp_iichid/tp_hid_field.c    |  137 ++++
+ usr/src/uts/intel/tp_iichid/tp_hid_field.h    |   77 ++
+ usr/src/uts/intel/tp_iichid/tp_hmt_core.c     |  347 ++++++++++
+ usr/src/uts/intel/tp_iichid/tp_hmt_core.h     |  118 +++
+ usr/src/uts/intel/tp_iichid/tp_pointer_core.c |  166 +++++
+ usr/src/uts/intel/tp_iichid/tp_pointer_core.h |  102 +++
+ usr/src/uts/intel/tp_iichid/tp_iichid_input.c |   93 +++
+ usr/src/uts/intel/tp_iichid/tp_iichid_input.h |   50 +
+ usr/src/uts/intel/tp_iichid/tp_vuid_map.c     |   50 +
+ usr/src/uts/intel/tp_iichid/tp_vuid_map.h     |   37 +
+ 13 files changed, 2732 insertions(+), 67 deletions(-)
+PASS 0015/OVERRIDE/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+APPLY 0016/LATE/0016-tp-iichid-consms-dacf-link.patch SHA256=55e09d187f5c5a854cfd118b7cb103a6ec79a1067edce58d6cac9064e6cc443a
+ usr/src/uts/intel/os/dacf.conf |    5 +++++
+ 1 file changed, 5 insertions(+)
+PASS 0016/LATE/0016-tp-iichid-consms-dacf-link.patch
+APPLY 0017/OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch SHA256=454b9aa6ad6ea75a395e60b4810db5acfe5ebbed6a50948611a6d27dc8424511
+ usr/src/uts/intel/tp_iichid/tp_iichid.c |  269 ++++++++++++++++++++++++++-----
+ 1 file changed, 226 insertions(+), 43 deletions(-)
+PASS 0017/OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+APPLY 0018/LATE/0018-intel-kernel-source-build-rules.patch SHA256=0c93bcd7c78aac7a25216c35594c328c68204772cc7317a7d812745c1246b6eb
+ usr/src/uts/intel/Makefile.rules |    8 ++++++++
+ 1 file changed, 8 insertions(+)
+PASS 0018/LATE/0018-intel-kernel-source-build-rules.patch
+APPLY 0019/LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch SHA256=2127020b8275c8da9f30c3b2bb3167b48804dd1f06c3ca2bb9abebab349d2c12
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   58 ++++++++++++++++++---
+ 1 file changed, 49 insertions(+), 9 deletions(-)
+PASS 0019/LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
+APPLY 0020/LATE/0020-install-i2c-firmware-public-header.patch SHA256=75126b9cd8d9956811552fd36a20b600d2dc9d17de0a3f7853946bea28976d5b
+ usr/src/uts/common/sys/Makefile |    1 +
+ 1 file changed, 1 insertion(+)
+PASS 0020/LATE/0020-install-i2c-firmware-public-header.patch
+APPLY 0021/LATE/0021-fix-acpica-pnp-id-length-match.patch SHA256=322ba6be33fba41b6c087226f6ecb4fd9dfc66a69e4c2691a5af1e5b1768257f
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+PASS 0021/LATE/0021-fix-acpica-pnp-id-length-match.patch
+APPLY 0022/LATE/0022-designware-probe-runtime-diagnostics.patch SHA256=959b382bdd8ffa04cd6cd6e8dd0b4460b484ab9b4a5c06d6b31d45f568965d3c
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c   |   23 +++++++++++++++++----
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h   |    6 +++++
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   20 +++++++++++++++++-
+ 3 files changed, 44 insertions(+), 5 deletions(-)
+PASS 0022/LATE/0022-designware-probe-runtime-diagnostics.patch
+APPLY 0023/LATE/0023-fix-lpss-init-before-designware-probe.patch SHA256=774d39025a7e6df16d66e606008b37525c0bb40b67d863cd8fde020191c79764
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+PASS 0023/LATE/0023-fix-lpss-init-before-designware-probe.patch
+APPLY 0024/LATE/0024-log-i2c-controller-error-details.patch SHA256=518e89ccfe82da10a546dd96c098891385a4606b40d99be2b9e14ccb55fd608d
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  297 +++++++++++---------
+ 1 file changed, 157 insertions(+), 140 deletions(-)
+PASS 0024/LATE/0024-log-i2c-controller-error-details.patch
+APPLY 0025/LATE/0025-designware-256-limit-and-execution-diagnostics.patch SHA256=5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h           |    2 
+ usr/src/uts/common/io/i2c/nexus/i2cnex_client.c    |   54 ++
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c      |  132 ++++-
+ usr/src/uts/common/mapfiles/i2c.mapfile            |    1 
+ usr/src/uts/common/sys/i2c/client.h                |   10 
+ usr/src/uts/common/sys/i2c/controller.h            |   17 +
+ usr/src/uts/common/sys/i2c/i2c.h                   |    3 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c     |  446 +++++++++++++++---
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h     |  101 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c     |   60 ++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h     |   14 +
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c    |    4 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c |    4 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c   |    4 
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  501 ++++++++++++++++++--
+ usr/src/uts/intel/tp_iichid/Makefile               |    2 
+ usr/src/uts/intel/tp_iichid/tp_hid_field.c         |    1 
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  230 +++++++--
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.c         |    2 
+ usr/src/uts/intel/tp_iichid/tp_iichid.c            |   28 -
+ usr/src/uts/common/io/i2c/nexus/i2cnex_error.h     |   28 +
+ 21 files changed, 1387 insertions(+), 257 deletions(-)
+PASS 0025/LATE/0025-designware-256-limit-and-execution-diagnostics.patch
+PATCH_SERIES_COUNT=25
+PATCH_SERIES_REPLAY=PASS

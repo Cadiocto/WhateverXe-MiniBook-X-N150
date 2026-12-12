@@ -13,40 +13,59 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: ordered 0001–0024 patch series, exact-target overrides, and SHA-256 manifests.
+- `patches/`: canonical ordered 0001–0025 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
 - `package/`: install, verify, uninstall and rollback scripts plus package metadata.
 
-## Exact-target integration — 8 December 2026
+## Canonical production release — 12 December 2026
 
-The effective patch series is applied in order from a clean checkout of the exact target commit/tree. Every patch passed `git apply --check`, `git apply`, and `git diff --check`. The latest integrated tree SHA is:
+The current canonical patch series is **0001–0025**. PATCH 0001–0024 are
+historical inputs and are not rewritten; PATCH 0025 contains the final
+Provider ABI V2, I²C error propagation, DesignWare diagnostics, 256-byte
+executor limit, and LPSS diagnostic snapshot locking correction.
 
-`cf0c9f8d4d523e990f86c14015f983c83c6a29a8`
+- PATCH 0025 SHA-256:
+  `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`.
+- Canonical manifest SHA-256:
+  `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+- Exact illumos target: commit
+  `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree
+  `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
+- Legacy `i2c_raw_req_t` remains 40 bytes, alignment 8, with historical
+  offsets unchanged. V2 request correlation is carried out-of-line in
+  `i2c_raw_req_v2_t`; tagged requests are rejected when the provider is V0/V1.
+- DesignWare and LPSS per-direction transfer limits are 256 bytes. The generic
+  `I2C_RAW_REQ_MAX` stays 4096 bytes.
+- Both `i2c_error` and `i2c_ctrl` are preserved; error completion cannot report
+  success when either domain indicates failure. Recovery preserves the
+  original transfer error.
+- LPSS diagnostic rejection logs use software snapshots copied while
+  `sc_mutex` is held; logging after unlock uses only the local copy. No new
+  MMIO or I²C operations are introduced by this snapshot.
+- The latest saved exact-target replay applied all 25 patches sequentially
+  with no conflicts. Host regression evidence includes LPSS locking 12/12,
+  DesignWare executor 44 assertions, Provider V2 25/25, mapfile/export 9/9,
+  i2cnex error 9/9, source blockers 115, DesignWare probe diagnostics 20,
+  negative controls, and read-only compatibility with zero source mutations.
 
-The 18 production kernel overlay files match the integrated target byte-for-byte; the expected `TP_IICHID_OBJS` list contains nine objects; DACF attach/detach entries are unique.
+The production workflow runs the complete host preflight before provisioning
+the OpenIndiana 2026.10 x86_64 guest, then builds from the same exact-target
+checkout. The preflight includes 25 sequential patches, all SHA checks, LPSS
+locking, ABI/error/DesignWare suites, read-only helper checks, workflow/YAML
+and script syntax gates, and a dynamic fail-closed shell harness. That harness
+runs a success control and four failure scenarios (nightly, packaging, module
+verification, clean ZIP re-extraction); none of the failures may reach
+production acceptance success. Every scenario saves stdout, stderr, command
+and exit code.
 
-The full authoritative patch 0015 is 101,689 bytes with SHA-256:
-
-`55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09`
-
-The six exact-target override patches are stored as direct reviewable text files under `patches/` and verified by `SHA256SUMS-PRODUCTION-OVERRIDES.txt`. The complete effective sequence is verified by `SHA256SUMS-PATCH-SERIES-0001-0024.txt`. No nested override ZIP or Base64 transport archive is required by the production workflow.
-
-## Production build and acceptance
-
-A source integration pass is not a built or working driver. Acceptance requires a completed OpenIndiana production workflow that:
-1. checks out the exact immutable illumos commit/tree;
-2. validates all patch hashes and applies patches 0001–0024 sequentially;
-3. verifies the 18-file kernel overlay, object list and DACF integration;
-4. runs the native illumos build;
-5. obtains `i2cnex`, `intel_lpss_i2c`, and `tp_iichid` kernel modules;
-6. verifies ELF64/AMD64/ET_REL/Solaris OSABI, CTF, symbols and dependencies;
-7. builds and verifies the installable package and publishes SHA-256 evidence.
-
-The build script records a nonzero full-nightly result separately and still checks whether all three requested modules were produced by completed target build stages. Packaging is allowed only if every required module passes all binary checks. A missing or invalid module fails the workflow and leaves the logs for diagnosis.
-
-The owner installed Production Build #37 and rebooted. The built-in touchpad still does not operate, but the runtime device chain is now present under PCI 8086:54EB: i2cnex controller and port, then XXXX0000 bound to tp_iichid. The latest report shows the first HID descriptor read failing with generic I2C-core code 1; HID descriptor parsing and input reports have not yet been reached. Build #37 is a successful compile/package result, not physical input acceptance. PATCH 0024 adds the missing raw controller-error diagnostics.
+The local release candidate has passed 25 host-preflight commands with zero
+failures. This remains source/host evidence only. Build #40 has not run; an
+OpenIndiana guest build, ELF/CTF/package verification, and physical hardware
+acceptance are separate gates. The live GitHub branch has not yet been updated
+with this candidate. A host test pass is not a production module build or
+physical hardware acceptance.
 
 ## Runtime DesignWare probe diagnostics — PATCH 0022
 
@@ -58,12 +77,43 @@ PATCH 0022 preserves the status and partial read-only snapshot returned by the e
 PATCH 0023 moves LPSS private-block initialization ahead of the DesignWare component-register probe in both initial attach and the shared resume/recovery path. This preserves the existing 54EB profile and the native i2cnex child flow. It does not hardcode touchpad addresses or cause an I²C scan. The production workflow must prove exact patch replay and a fresh build before any hardware activation is considered.
 
 
-## PATCH 0024 — raw I2C controller diagnostics
+## PATCH 0025 — raw I2C controller diagnostics
 
 The adapter previously returned only `i2c_error` and discarded the
-independent `i2c_ctrl` field. On transfer failure, PATCH 0024 logs the
+independent `i2c_ctrl` field. On transfer failure, PATCH 0025 logs the
 operation phase, address, write/read lengths, and both numeric error values.
 It also returns `EIO` if the transfer reports failure while the core error
 field is empty, rather than accidentally propagating success. The first
 descriptor request should identify itself as
 `phase=write-restart-read addr=0x2c write=2 read=30`.
+
+
+## Canonical production release
+
+The production workflow consumes exactly 25 ordered patches. The canonical
+manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt`;
+PATCH 0025 SHA-256 is
+`5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345` and the
+manifest SHA-256 is
+`7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+
+The host preflight checks the exact non-shallow illumos commit/tree, replays all
+25 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
+i2cnex error, source-blocker, diagnostics, negative-control, read-only
+compatibility, and production-shell fail-closed regression tests before
+creating the OpenIndiana guest. The runner records the exact command, stdout,
+stderr, and exit code for every gate. The guest builds from that same replayed
+checkout; it does not apply a second patch series.
+
+PATCH 0025 retains the 40-byte legacy `i2c_raw_req_t` layout and adds tagged
+request IDs through a separate V2 context. The DesignWare and LPSS maximum is
+256 bytes per read/write transfer; `I2C_RAW_REQ_MAX` remains 4096. It includes
+error propagation, request-correlated controller diagnostics, safe MMIO
+snapshot reporting and the LPSS diagnostic snapshot mutex fix.
+
+Production outputs are checked as ELF64/AMD64/Solaris ET_REL modules with
+`.SUNW_ctf`, CTF decoding, symbol/dependency validation and explicit proof that
+`i2c_client_transfer_tagged` is defined by `i2cnex` and imported by `tp_iichid`.
+The workflow creates a driver offline ZIP with a kernel identity guard; it is
+not a full IPS repository. No production build or physical touchpad acceptance
+is implied by host test results alone.

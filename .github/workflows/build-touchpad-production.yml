@@ -26,18 +26,26 @@ jobs:
         with:
           ref: touchpad-standalone
 
-      - name: Expand and validate the canonical 24-patch series
+      - name: Prepare persistent production evidence directory
         shell: bash
         run: |
-          set -euxo pipefail
-          python3 touchpad-production/build/prepare-patches.py
-          python3 touchpad-production/tests/check-source-blockers.py touchpad-production
-          python3 touchpad-production/tests/check-firmware-descriptor-contract.py touchpad-production
-          python3 touchpad-production/tests/check-acpi-pnp-id-match.py touchpad-production
-          python3 touchpad-production/tests/test-dw-i2c-probe-diagnostics.py touchpad-production
-          python3 touchpad-production/tests/test-manifest-replay-helper.py touchpad-production/build/apply-patch-series.py
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-preflight"
+          printf 'WORKFLOW_ID=444050016\nPATCH_SERIES_REQUIRED=25\n' \
+            > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
 
-      - name: Apply exact patch series and build native illumos modules
+      - name: Exact-target replay and complete 25-patch host preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 touchpad-production/tests/run-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$GITHUB_WORKSPACE/touchpad-production-logs"
+
+      - name: Build native modules in OpenIndiana Hipster 2026.10
         uses: vmactions/openindiana-vm@v1
         with:
           sync: sshfs
@@ -83,13 +91,15 @@ jobs:
             } >> "$PERL_DIAG"
           run: |
             set -eux
-            ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
+            env GITHUB_RUN_ID='${{ github.run_id }}' GITHUB_SHA='${{ github.sha }}' \
+              ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
 
-      - name: Upload target compiler logs, modules and installer package
+      - name: Upload all host/guest test evidence, modules and offline ZIP
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: chuwi-touchpad-production-${{ github.run_id }}
-          path: touchpad-production-logs/
+          path: |
+            touchpad-production-logs/
           if-no-files-found: warn
           retention-days: 90

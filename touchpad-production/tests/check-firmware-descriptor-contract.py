@@ -61,13 +61,13 @@ patch0020 = patch0020_bytes.decode("utf-8")
 patch0021 = (PATCHES /
     "0021-fix-acpica-pnp-id-length-match.patch"
 ).read_text()
-manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0024.txt").read_text()
+manifest = (PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0025.txt").read_text()
 
 manifest_lines = [line for line in manifest.splitlines() if line.strip()]
 manifest_names = [line.split(None, 1)[1].split("/", 1)[1] for line in manifest_lines]
 manifest_numbers = [int(name[:4]) for name in manifest_names]
-assert len(manifest_lines) == 24, "canonical patch manifest must contain 24 records"
-assert manifest_numbers == list(range(1, 25)), "canonical patch manifest order is not 0001..0024"
+assert len(manifest_lines) == 25, "canonical patch manifest must contain 25 records"
+assert manifest_numbers == list(range(1, 26)), "canonical patch manifest order is not 0001..0025"
 
 # The historical caller created a V0 prefix. Patch 0012 already introduced a
 # V1 extension and rejects HID IDs unless V1 and the register-valid bit exist.
@@ -267,6 +267,7 @@ assert "LATE/0021-fix-acpica-pnp-id-length-match.patch" in manifest
 assert "LATE/0022-designware-probe-runtime-diagnostics.patch" in manifest
 assert "LATE/0023-fix-lpss-init-before-designware-probe.patch" in manifest
 assert "LATE/0024-log-i2c-controller-error-details.patch" in manifest
+assert "LATE/0025-designware-256-limit-and-execution-diagnostics.patch" in manifest
 
 print("HID_DSM_V1_DESCRIPTOR_CONTRACT=PASS")
 print("LPSS_CALLER_V1_VERSION=PASS")

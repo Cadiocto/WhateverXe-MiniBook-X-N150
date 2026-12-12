@@ -310,3 +310,160 @@ Next step: publish one atomic patch/manifest/test/documentation commit on `touch
 - It failed before the OpenIndiana guest was created. GitHub `ubuntu-latest` resolved to Ubuntu 26.04.1. The `vmactions/openindiana-vm@v1` host prerequisite installer could not locate `qemu-utils`, `qemu-system-x86`, or `ovmf`, including after retry. No exact-target replay, illumos compile, modules, or package were produced by Build #38.
 - This is a host image/provisioning failure, not a PATCH 0024 compile or replay failure. The runner is now pinned to `ubuntu-24.04` to avoid the moving `ubuntu-latest` label; the OpenIndiana guest release, target architecture, kernel pin, toolchain packages and project dependencies remain unchanged.
 - Build #39 must prove exact-target 24-patch replay, full nightly, all three modules, ELF/CTF/dependencies and package verification. Hardware acceptance remains NOT PASSED.
+
+## 12 December 2026 — Targeted LPSS diagnostic snapshot locking race fix
+
+- UTC timestamp: 2026-12-12T05:12:10Z.
+- Repository/branch scope: Cadiocto/WhateverXe-MiniBook-X-N150, touchpad-standalone only; no branch write, commit, push, Actions dispatch or Build #40 was performed.
+- Exact target remains illumos commit c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 / tree 9d4100ed5e07833d4ccabb21341749c11dbfb6ee (non-shallow Git checkout).
+- Root cause A: lpss_log_api_reject() read sc_ready, sc_suspended and sc_exec_cfg diagnostic fields without a guaranteed sc_mutex hold. Root cause B: lpss_i2c_transfer() unlocked sc_mutex and then reread sc_suspended to select the rejection reason.
+- Fix: added lpss_api_diag_snapshot_t and locked/unlocked snapshot helpers. The locked helper asserts MUTEX_HELD and copies only software diagnostic fields. The unlocked wrapper asserts the mutex is not already held, takes it once, copies, and unlocks. lpss_log_api_reject() now consumes only a const local snapshot and does not dereference lpss_i2c_t. Eight pre-lock rejection sites call the unlocked wrapper. The not-ready/suspended branch captures snapshot and rejection reason while already holding the mutex, then unlocks and logs from local values only. lpss_reinitialize_locked() now asserts mutex ownership; both transfer-recovery and DDI_RESUME callers hold sc_mutex.
+- No MMIO reads were added to the snapshot. No I2C transaction, hardware access, ABI change, public interface change, firmware parameter change, or historical PATCH 0001–0024 change was made.
+- Regression source: tests/test-lpss-locking.py, SHA-256 7dd570d98cdb9bec194ad2e84ab2f2eb2e6b5a95d2fb8b0fa758c269b8f86096. Actual production C source is inspected; static lock-discipline checks only (not a live Solaris mutex concurrency runtime test).
+- Final PATCH 0025: 108806 bytes, 21 diff paths, SHA-256 5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345. It was regenerated from exact post-0024 source to final kernel source. Prior PATCH 0025 c36946180d254fe518f9f59185bb063b83179e882e7a48295a87db242f2011ee and intermediate patch 68cc572170910214df81860a2162a168227308624ee31c05186625e079e92094 were retained separately. Original input patch SHA remains 791a48fa02ddce6792895652c92a459935b8d4878cd42e9a1ed29bd8df984f84.
+- Canonical manifest SHA-256: 7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c. Required count=25; SHA checks passed; 0001–0024 hashes were not modified.
+- Final test commands and exit codes are recorded under evidence-locking-fix-final/*.command.txt, *.stdout, *.stderr and *.exit. Results: LPSS locking static regression 12/12; LPSS old-source negative control detected both races; source blockers 115 PASS; DesignWare probe diagnostics 20 PASS; Provider V2 contract 25 PASS; mapfile/export checks 9 PASS; i2cnex error C harness 9/9; DesignWare executor C harness 44 assertions; compatibility helper 21 assertions with SOURCE_COMPAT_MUTATIONS=0; existing ABI/limit/error negative controls all detected their mutants; all wrapper exit codes 0.
+- Fresh disposable exact-target replay applied 0001–0025 sequentially: PATCHES_PASSED=25, PATCH_SERIES_COUNT=25, PATCH_SERIES_REPLAY=PASS, BASE_HEAD_UNCHANGED=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67, BASE_TREE_UNCHANGED=9d4100ed5e07833d4ccabb21341749c11dbfb6ee, SHALLOW=false. Replay log SHA-256 e5031ca293b00ee9d5614d14b4a8a7f326b4aabe4feb9cbecb1498abdd11f3fb.
+- LPSS source SHA in working and fresh replay clones matches: 5d62452e6a157a4508b8475afdbf93a98e070daf367a7984019a540eab701de6.
+- Provider ABI V2 and legacy ABI were not modified. The previous ABI layout and source-contract tests were rerun: sizeof legacy request=40, alignment=8 and historical offsets passed; V2 source contract passed 25/25.
+- Production kernel compilation, module ELF/CTF checks, Build #40, package build, installer ZIP and physical laptop acceptance remain NOT RUN. Host tests use static inspection / host C mocks; there is no claim of live mutex concurrency or physical hardware success.
+- Next stage after owner checkpoint: synchronize release workflow/docs with the canonical 25-patch series, inspect gates, then separately request/authorize publication and Build #40. No publication or CI build was performed in this checkpoint stage.
+
+
+## 12 December 2026 — canonical 25-patch production workflow integration
+
+- Release workspace began from the verified LPSS-locking Recovery Checkpoint; the checkpoint ZIP was not modified.
+- Live branch audit before edits: `touchpad-standalone` HEAD `b0b4b673e76bea832f2835e31624ec3af85a780`, tree `4b984daa3a89ec5d7368d4aee421cec35cc7a29e`; no commits beyond that baseline and no active production runs. Workflow 444050016 still labelled and tested the 24-patch series.
+- Canonical PATCH 0025 SHA-256 is `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`; 25-entry manifest SHA-256 is `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`. Target commit/tree remain pinned and unchanged.
+- Added `tests/run-host-preflight.py` as the workflow entry point. It expands/verifies bootstrap patches, clones a full non-shallow illumos Git checkout, checks commit/tree, replays 0001–0025 sequentially and runs all saved host regression suites with per-command stdout/stderr/exit-code files. It includes the LPSS pre-fix negative-control fixture and checks the compatibility helper reports zero source mutations.
+- Replaced the old 24-patch host workflow step with a complete 25-patch host preflight before OpenIndiana VM provisioning. Artifact upload remains `if: always()` so host/guest logs survive failure. OpenIndiana guest is configured to consume the same tested exact-target checkout instead of cloning/replaying a second source tree.
+- Production build script checks exact commit/tree, 25 replay records and read-only source compatibility. It preserves full nightly status and logs; nightly failure remains fatal after collecting diagnostics. Package script creates a driver ZIP with exact kernel identity, source commit, run ID, workflow ID, patch/manifest hashes, module SHA-256 and a Russian install/rollback guide.
+- Package verification checks all package SHA values, kernel identity, ELF class/machine/type/OSABI, `.SUNW_ctf`, symbols/dependencies and the `i2c_client_transfer_tagged` defined-global provider / undefined import consumer pair. Package is explicitly a driver offline ZIP, not a full IPS repository. Installer does not load modules or perform I2C/MMIO/GPIO operations.
+- Documentation synchronized for patch count 25, Provider ABI V2, legacy ABI 40-byte layout, 256/4096 limits, `i2c_core` / `i2c_ctrl` handling, LPSS locking snapshot, exact replay and Build #39 root cause.
+- No commit, push or Actions dispatch has been performed by this journal entry. Build #40 is allowed only after local preflight and release diff review; the push-triggered workflow must be the only production run. Physical acceptance remains UNVERIFIED.
+
+
+## 12 December 2026 — final host-preflight and production shell fail-closed gate
+
+- Revalidated the live GitHub branch before release integration:
+  `touchpad-standalone` remained at HEAD
+  `b0b4b673e76bea832f2835e31624ec3af85a780`, tree
+  `4b984daa3a89ec5d7368d4aee421cec35cc7a29e`; no commits beyond that base and
+  no active production workflow runs were present. No GitHub writes or workflow
+  dispatches have occurred at this journal point.
+- Canonical PATCH 0025 remains unchanged at SHA-256
+  `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`;
+  manifest SHA-256 remains
+  `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+- Added `tests/test-production-build-failclosed.py` and integrated it into
+  `tests/run-host-preflight.py`. The test confirms global `set -eu`, a single
+  bounded `set +e` for nightly status capture, immediate `set -e` restoration,
+  persisted nightly status, both PASS/FAIL status branches, fatal nonzero nightly
+  acceptance, and module/package checks under errexit. A negative-control
+  mutation removing the restoration is detected. Command:
+  `python3 touchpad-production/tests/test-production-build-failclosed.py
+  --production-root touchpad-production` — exit 0,
+  `PRODUCTION_BUILD_FAIL_CLOSED=PASS` (10 checks including the negative control).
+- Full local pre-publication host preflight was repeated on a fresh clean
+  non-shallow clone of the exact target. Result: `HOST_PREFLIGHT=PASS`,
+  `PATCH_SERIES_COUNT=25`, `PATCH_SERIES_REPLAY=PASS`, 20 recorded commands,
+  0 failed commands. The logs include independent stdout, stderr, command and
+  exit-code files. Exact target commit/tree remain unchanged.
+- The 20-command gate set includes LPSS locking (12/12) and old-source negative
+  control; source blockers (115); firmware and ACPI contracts; DesignWare probe
+  diagnostics (20); Provider ABI V2 (25); mapfile/export (9); ABI/error C
+  harnesses (9); DesignWare executor/planner C harness (44); three negative
+  controls; 25-entry manifest helper; read-only compatibility helper (21,
+  zero mutations); production shell fail-closed (10); target diff check and
+  status capture. This is host evidence, not OpenIndiana nightly evidence.
+- The production workflow has been updated in the release candidate to run the
+  complete host preflight before OpenIndiana `202610-build` guest provisioning,
+  then consume the same replayed checkout. Artifact upload uses `if: always()`.
+  The guest build script preserves nightly exit status, captures diagnostics,
+  requires all three ELF/CTF modules and tagged API provider/consumer symbols,
+  and builds/verifies the driver offline ZIP.
+- Release documentation now records the 25-patch SHA, Provider ABI V2 and
+  unchanged legacy ABI, 256/4096 limits, `i2c_error`/`i2c_ctrl` propagation,
+  LPSS snapshot locking, and the fail-closed production shell test.
+- No commit, push, manual workflow dispatch, Build #40, physical module load,
+  or hardware I2C/MMIO/GPIO operation has been performed. P3 remains NOT RUN;
+  P4 remains UNVERIFIED.
+
+
+## 12 December 2026 — dynamic production fail-closed control and expanded host gates
+
+- Recovery source was taken from the LPSS-locking checkpoint with the
+  expected SHA-256. A separate recovery snapshot was created before further
+  edits: `CHUWI-PRODUCTION-RECOVERY-SNAPSHOT-20261212.zip`, SHA-256
+  `354f45217f35cb8c557b26142a7e9265ed7a5777996b3d42ee568637c56816bd`. It
+  contains the release overlay, existing host-preflight logs, the LPSS
+  checkpoint and a file SHA-256 inventory.
+- Inspection found that the previous `test-production-build-failclosed.py`
+  was a static text matcher, not a controlled scenario runner. It was replaced
+  with a dynamic shell harness and shared helper
+  `build/production-acceptance.ksh`. The production runner sources the helper,
+  calls `production_capture_nightly()` (capture `$?` then immediately restore
+  `set -e`), and invokes the same final nightly acceptance gate exercised by
+  the test.
+- Dynamic shell results: success control exit 0; nightly exit 27 -> exit 1;
+  packaging exit 31 -> exit 31; module verification failure -> exit 1; ZIP
+  re-extraction failure exit 33 -> exit 33. All four failure scenarios are
+  rejected. Per-case command, stdout, stderr and exit-code evidence is saved
+  under `evidence/failclosed-dynamic/` and in host preflight logs.
+- Added `tests/test-production-workflow-contract.py` and expanded
+  `tests/run-host-preflight.py` with workflow contract, YAML syntax, in-memory
+  Python syntax, shell/package script syntax and required-file gates.
+- Full host preflight was run on a new disposable clone of the exact full
+  illumos target, reusing a complete local object store. Result:
+  `HOST_PREFLIGHT=PASS`, `PATCH_SERIES_COUNT=25`,
+  `PATCH_SERIES_REPLAY=PASS`, `TEST_COMMANDS=25`,
+  `FAILED_COMMANDS=0`. Target HEAD/tree remained the pinned values; the final
+  target diff check passed. All individual command logs and exit-code files
+  are saved under `local-preflight-build40-pass2-logs/`.
+- Host regression totals remain the asserted historical counts: LPSS
+  locking 12/12; source blockers 115; DesignWare probe diagnostics 20;
+  Provider ABI V2 25/25; mapfile/export 9/9; i2cnex error C harness 9/9;
+  DesignWare executor C harness 44 assertions; negative controls detected;
+  compatibility helper source mutations 0. Dynamic fail-closed test has five
+  scenarios (one success control plus four failures).
+- Production shell syntax, Python source syntax, workflow YAML parsing and
+  package script syntax all passed the new gates. No PATCH 0025, Provider ABI
+  V2, pinned kernel or historical PATCH 0001–0024 content was changed.
+- The release workspace itself is an overlay rather than a Git clone (no root
+  `.git` metadata); the local attempt to clone the application repository
+  failed because the execution host could not resolve `github.com`. GitHub
+  API reads still work through the connected integration. Consequently no
+  release commit/push or Build #40 has been performed in this workspace. The
+  GitHub `touchpad-standalone` branch must be rechecked immediately before any
+  write; live remote was last confirmed unchanged at HEAD
+  `b0b4b673e76bea832f2835e31624ec3af85a780`, tree
+  `4b984daa3a89ec5d7368d4aee421cec35cc7a29e`.
+- No manual workflow dispatch, production build, physical module load, or
+  physical I2C/MMIO/GPIO access was performed. P3 remains NOT RUN; P4 remains
+  UNVERIFIED.
+
+## 2026-12-12 — release publication handoff blocker
+
+The current release candidate is preserved in a recovery snapshot. The final host preflight still records 25 commands and zero failures; PATCH 0025 and the 25-entry manifest retain their verified SHA-256 values (5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345 / 7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c). The dynamic fail-closed shell harness is in the current release workspace and runs five controlled scenarios (success, nightly failure, packaging failure, module verification failure and ZIP re-extraction failure).
+
+Before publication, the live GitHub branch was reread and remains at b0b4b673e76bea832f2835e31624ec3af85a780 / 4b984daa3a89ec5d7368d4aee421cec35cc7a29e. It still lacks PATCH 0025 and the new fail-closed helper/tests; the published workflow still names 24 patches. Production workflow 444050016 has 39 completed production runs, latest #39 (48544731559), no active runs, and no Build #40.
+
+The release workspace itself is an overlay without a repository .git directory. A local application-repository clone was attempted and failed at name resolution (see CHUWI-PRODUCTION-GIT-CLONE.stderr). The connected GitHub write integration requires file contents as direct arguments and has no supported operation to sync arbitrary files from the local container. The previously emitted candidate JSON payload is stale with respect to the final dynamic fail-closed harness. Therefore no commit/ref update was made and the stale payload was not published. Recovery is preserved; P0/P1/P2 local gates pass, P3 is not started, P4 remains UNVERIFIED.
+
+
+## 12 December 2026 — release Git tree transfer preparation (append-only)
+
+The release workspace remains a source overlay rather than a driver-repository
+Git clone. To avoid a blind/incorrect publication, the entire current source
+set was captured as a checksummed transfer manifest. A live API audit confirmed
+that `touchpad-standalone` remained at the pre-release HEAD/tree and that no
+production workflow run was active. The GitHub Git Data tree API accepted the
+candidate source overlay; the resulting tree was verified against every
+changed local Git blob SHA. The generated `patches/bootstrap/extracted/`
+output is build-generated and must not be committed because
+`prepare-patches.py` recreates it from immutable bootstrap parts.
+
+This entry records tree preparation only. A Git commit/ref update and Build
+#40 must be separately recorded after their actual terminal results; no run
+ID, commit SHA, module result, installer result, or physical acceptance is
+inferred here.

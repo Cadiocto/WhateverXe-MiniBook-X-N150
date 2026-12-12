@@ -1,7 +1,7 @@
 # Exact-target patch application order
 
 The canonical manifest is the single source of truth:
-`patches/SHA256SUMS-PATCH-SERIES-0001-0024.txt`.
+`patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt`.
 
 Immutable target:
 - Repository: `illumos/illumos-gate`
@@ -12,7 +12,7 @@ Immutable target:
 
 ## Canonical series
 
-The manifest contains exactly 24 entries, in monotonically increasing order.
+The manifest contains exactly 25 entries, in monotonically increasing order.
 The origin field controls where the helper resolves each file:
 - `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
 - `OVERRIDE`: exact-target replacement stored in `patches/`
@@ -44,6 +44,7 @@ The origin field controls where the helper resolves each file:
 | 0022 | LATE | `0022-designware-probe-runtime-diagnostics.patch` |
 | 0023 | LATE | `0023-fix-lpss-init-before-designware-probe.patch` |
 | 0024 | LATE | `0024-log-i2c-controller-error-details.patch` |
+| 0025 | LATE | `0025-designware-256-limit-and-execution-diagnostics.patch` |
 
 ## Replay and fail-closed behavior
 
@@ -51,8 +52,8 @@ The origin field controls where the helper resolves each file:
 archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
-The validator reads the canonical 24-entry manifest and checks:
-- contiguous patch numbers 0001 through 0024;
+The validator reads the canonical 25-entry manifest and checks:
+- contiguous patch numbers 0001 through 0025;
 - legal, distinct names and origins;
 - path safety and file existence;
 - real SHA-256 of every patch;
@@ -65,10 +66,12 @@ it writes a distinct `APPLY` record, runs `git apply --stat`,
 corresponding `PASS` record. A failure exits the runner before the compile
 compatibility pass or nightly build starts.
 
-A synthetic test exercises 24 ordered applications and the SHA negative
-control. That test validates the helper, not the illumos source. The production
-artifact's `patch-application.log` is the evidence for the actual exact-target
-replay.
+The synthetic manifest-helper test validates a 25-entry sequence, the SHA
+negative control, and rejection of a non-exact target. It does not pretend to
+replay the illumos source. The production host preflight separately applies
+all 25 real patches to a clean non-shallow exact-target Git checkout; its
+`04-exact-target-replay-0001-0025.patch-application.log` is the evidence for
+that source replay.
 
 PATCH 0019 is diagnostic-only with respect to the firmware descriptor version:
 PATCH 0012 remains the sole owner of the V1 descriptor assignment and runtime
@@ -138,3 +141,64 @@ or address change is introduced.
 For the known HID descriptor request the expected diagnostic phase is
 `write-restart-read`, address `0x2c`, write length 2, read length 30. The
 `ctrl` value must be interpreted using the pinned illumos I2C error enum.
+
+
+## PATCH 0025 — final production integration
+
+Canonical PATCH 0025 SHA-256:
+`5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`
+
+Canonical manifest SHA-256:
+`7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`
+
+PATCH 0025 completes the Provider ABI V2 path while preserving the legacy
+`i2c_raw_req_t` layout (`sizeof=40`, alignment 8 and historical offsets). V2
+request metadata and request IDs use a separate `i2c_raw_req_v2_t` context;
+V0/V1 providers remain available and a tagged operation is explicitly rejected
+when the selected provider cannot carry the tag. The new
+`i2c_client_transfer_tagged` entry point is named in the I2C mapfile.
+
+The DesignWare/LPSS transfer ceiling is 256 bytes per direction, while the
+public generic `I2C_RAW_REQ_MAX` remains 4096 bytes. LPSS max read/write
+properties and raw provider limits follow the DesignWare ceiling. PATCH 0025
+also preserves both `i2c_error` and `i2c_ctrl` domains, prevents false success,
+retains the first concrete error across fallback/recovery, and correlates HID,
+i2cnex, LPSS and DesignWare diagnostics with a request ID. Controller snapshots
+are limited to safe observations; unsafe/read-to-clear fields are reported as
+UNAVAILABLE rather than destructively re-read.
+
+The final PATCH 0025 additionally fixes the LPSS diagnostic locking race.
+`lpss_log_api_reject()` consumes a local snapshot copied while `sc_mutex` is
+held. Eight rejection paths use the lock-taking snapshot wrapper; the existing
+not-ready/suspended path captures its snapshot and rejection reason while it
+already holds the lock, then logs after unlock from local data only.
+`lpss_reinitialize_locked()` asserts mutex ownership. No MMIO read was added to
+the snapshot.
+
+The saved source evidence for the final patch reports: LPSS locking 12/12;
+DesignWare executor C harness 44 assertions; Provider V2 contract 25 checks;
+mapfile/export source checks 9; i2cnex error C harness 9/9; source blockers 115;
+DesignWare probe diagnostics 20; and read-only compatibility validation with
+zero source mutations. The LPSS race suite includes a negative control fixture
+from the pre-fix implementation. These are host/static and host-C results, not
+an OpenIndiana production build or physical touchpad acceptance.
+
+The production host preflight performs a new full exact-target replay from a
+non-shallow Git checkout at commit
+`c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` and tree
+`9d4100ed5e07833d4ccabb21341749c11dbfb6ee`. OpenIndiana guest compilation uses
+that same replayed checkout; it does not perform a second replay or run a
+source-mutating compatibility repair.
+
+## Production shell fail-closed regression gate
+
+The production host preflight runs `tests/test-production-build-failclosed.py`.
+It checks that the build driver restores `set -e` immediately after capturing
+the nightly exit status, records both nightly outcomes, treats nonzero nightly
+as fatal, and continues module/package verification under fail-fast shell
+behavior. Its negative control removes the `set -e` restoration and must be
+detected. The full host-preflight runner records command/stdout/stderr/exit-code
+files. The latest local pre-publication run contains 25 successful commands
+and zero failures. It includes a workflow contract check, YAML parsing,
+Python syntax compilation, shell/package syntax checks and release-critical
+file presence checks in addition to the 25-patch replay and regression suites.

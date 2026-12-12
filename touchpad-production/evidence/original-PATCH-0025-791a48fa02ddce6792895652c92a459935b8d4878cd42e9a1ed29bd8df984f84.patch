@@ -1,0 +1,1839 @@
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
+index f7737b0b35..61c49e7df3 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c
+@@ -565,11 +565,23 @@ bool
+ i2c_client_transfer(i2c_txn_t *txn, i2c_client_t *client,
+     const void *wdata, uint32_t wlen, void *rdata, uint32_t rlen,
+     i2c_req_flags_t flags, i2c_error_t *errp)
++{
++	return (i2c_client_transfer_tagged(txn, client, 0, NULL, wdata,
++	    wlen, rdata, rlen, flags, errp));
++}
++
++bool
++i2c_client_transfer_tagged(i2c_txn_t *txn, i2c_client_t *client,
++    uint64_t request_id, bool *callback_entered, const void *wdata,
++    uint32_t wlen, void *rdata, uint32_t rlen, i2c_req_flags_t flags,
++    i2c_error_t *errp)
+ {
+ 	i2c_raw_req_t req;
+ 	i2c_error_t local_error;
+ 	bool ret;
+ 
++	if (callback_entered != NULL)
++		*callback_entered = false;
+ 	if (errp == NULL)
+ 		errp = &local_error;
+ 	if (client == NULL) {
+@@ -602,6 +614,8 @@ i2c_client_transfer(i2c_txn_t *txn, i2c_client_t *client,
+ 		return (false);
+ 
+ 	bzero(&req, sizeof (req));
++	req.irr_request_id = request_id;
++	req.irr_provider_callback_entered = false;
+ 	req.irr_addr = client->icli_addr;
+ 	req.irr_flags = flags;
+ 	req.irr_wdata = wdata;
+@@ -611,6 +625,8 @@ i2c_client_transfer(i2c_txn_t *txn, i2c_client_t *client,
+ 	ret = i2c_ctrl_io_raw(client->icli_txn, client->icli_ctrl,
+ 	    client->icli_io_port, &req);
+ 	*errp = req.irr_error;
++	if (callback_entered != NULL)
++		*callback_entered = req.irr_provider_callback_entered;
+ 	i2c_client_io_release(client);
+ 	return (ret);
+ }
+diff --git a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+index fb55917a43..61fc70b3fd 100644
+--- a/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
++++ b/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c
+@@ -835,6 +835,8 @@ bool
+ i2c_ctrl_io_raw(i2c_txn_t *txn, i2c_ctrl_t *ctrl, i2c_port_t *port,
+     i2c_raw_req_t *req)
+ {
++	if (req != NULL)
++		req->irr_provider_callback_entered = false;
+ 	if (req == NULL || !i2c_txn_held(txn) || txn->txn_ctrl != ctrl) {
+ 		if (req != NULL)
+ 			i2c_ctrl_io_error(&req->irr_error, I2C_CORE_E_CONTROLLER,
+@@ -887,6 +889,7 @@ i2c_ctrl_io_raw(i2c_txn_t *txn, i2c_ctrl_t *ctrl, i2c_port_t *port,
+ 		legacy->ir_addr = req->irr_addr;
+ 		legacy->ir_wlen = (uint16_t)req->irr_wlen;
+ 		legacy->ir_rlen = (uint16_t)req->irr_rlen;
++		req->irr_provider_callback_entered = true;
+ 		if (legacy->ir_wlen != 0)
+ 			bcopy(req->irr_wdata, legacy->ir_wdata, legacy->ir_wlen);
+ 		bool ret = i2c_ctrl_io_i2c(txn, ctrl, port, legacy);
+@@ -908,6 +911,7 @@ i2c_ctrl_io_raw(i2c_txn_t *txn, i2c_ctrl_t *ctrl, i2c_port_t *port,
+ 	req->irr_error.i2c_ctrl = INT32_MAX;
+ 	const i2c_port_t *ctrl_port = list_head(&ctrl->ic_mux_active);
+ 	VERIFY3P(ctrl_port, !=, NULL);
++	req->irr_provider_callback_entered = true;
+ 	ctrl->ic_ops->i2c_io_raw_f(ctrl->ic_drv, ctrl_port->ip_portno, req);
+ 	if (req->irr_error.i2c_error == INT32_MAX ||
+ 	    req->irr_error.i2c_ctrl == INT32_MAX) {
+diff --git a/usr/src/uts/common/sys/i2c/client.h b/usr/src/uts/common/sys/i2c/client.h
+index ba7b67818a..e0ad0822f4 100644
+--- a/usr/src/uts/common/sys/i2c/client.h
++++ b/usr/src/uts/common/sys/i2c/client.h
+@@ -100,6 +100,14 @@ extern i2c_errno_t i2c_bus_lock(i2c_client_t *, i2c_bus_lock_flags_t,
+  */
+ extern bool i2c_client_transfer(i2c_txn_t *, i2c_client_t *,
+     const void *, uint32_t, void *, uint32_t, i2c_req_flags_t, i2c_error_t *);
++/*
++ * As above, with an opaque non-zero diagnostic ID propagated to a V1
++ * controller callback.  callback_entered is false when client/nexus checks
++ * reject the request before the provider function is called.
++ */
++extern bool i2c_client_transfer_tagged(i2c_txn_t *, i2c_client_t *, uint64_t,
++    bool *, const void *, uint32_t, void *, uint32_t, i2c_req_flags_t,
++    i2c_error_t *);
+ 
+ extern void i2c_bus_unlock(i2c_txn_t *);
+ 
+diff --git a/usr/src/uts/common/sys/i2c/i2c.h b/usr/src/uts/common/sys/i2c/i2c.h
+index 00bba57c8d..b445ed5dbc 100644
+--- a/usr/src/uts/common/sys/i2c/i2c.h
++++ b/usr/src/uts/common/sys/i2c/i2c.h
+@@ -530,6 +530,10 @@ typedef struct i2c_req {
+  */
+ typedef struct i2c_raw_req {
+ 	i2c_error_t irr_error;
++	/* Optional caller-supplied diagnostic correlation ID; zero is untagged. */
++	uint64_t irr_request_id;
++	/* Set by i2cnex immediately before invoking a controller callback. */
++	bool irr_provider_callback_entered;
+ 	i2c_req_flags_t irr_flags;
+ 	i2c_addr_t irr_addr;
+ 	const uint8_t *irr_wdata;
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+index 031acd717d..a4709af703 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+@@ -2,8 +2,8 @@
+  * CDDL HEADER START
+  *
+  * The contents of this file are subject to the terms of the
+- * Common Development and Distribution License (the "License").
+- * You may not use this file except in compliance with the License.
++ * Common Development and Distribution License (the "License");
++ * you may not use this file except in compliance with the License.
+  *
+  * A copy of the License is available at http://www.illumos.org/license/CDDL.
+  *
+@@ -36,46 +36,141 @@ map_abort(uint32_t source)
+ 	}
+ }
+ 
+-static bool
+-valid_request(const dw_i2c_exec_config_t *cfg, const dw_i2c_exec_io_t *io,
+-    const dw_i2c_exec_state_t *state, const dw_i2c_message_t *msg)
++/*
++ * The DesignWare PIO engine and planner have one authoritative per-request
++ * bound.  This is deliberately smaller than the generic 4096-byte I2C raw
++ * framework buffer: this executor has 256-entry command and FIFO accounting.
++ */
++dw_i2c_exec_reject_t
++dw_i2c_exec_validate_lengths(uint32_t write_length, uint32_t read_length)
+ {
+-	if (cfg == NULL || io == NULL || state == NULL || msg == NULL ||
+-	    io->read32 == NULL || io->write32 == NULL ||
+-	    io->prepare_target == NULL || cfg->tx_fifo_depth == 0 ||
+-	    cfg->rx_fifo_depth == 0 || cfg->poll_budget == 0 ||
+-	    cfg->tx_fifo_depth > DW_I2C_REQ_MAX ||
+-	    cfg->rx_fifo_depth > DW_I2C_REQ_MAX ||
+-	    cfg->max_write == 0 || cfg->max_write > DW_I2C_REQ_MAX ||
+-	    cfg->max_read == 0 || cfg->max_read > DW_I2C_REQ_MAX ||
+-	    (msg->write_length == 0 && msg->read_length == 0) ||
+-	    msg->write_length > cfg->max_write ||
+-	    msg->read_length > cfg->max_read ||
+-	    (msg->write_length != 0 && msg->write_data == NULL) ||
+-	    (msg->read_length != 0 && msg->read_data == NULL))
+-		return (false);
++	if (write_length == 0 && read_length == 0)
++		return (DW_I2C_REJECT_EMPTY_REQUEST);
++	if (write_length > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE);
++	if (read_length > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_READ_LENGTH_EXCESSIVE);
++	return (DW_I2C_REJECT_NONE);
++}
++
++dw_i2c_exec_reject_t
++dw_i2c_exec_validate_request(const dw_i2c_exec_config_t *cfg,
++    const dw_i2c_exec_io_t *io, const dw_i2c_exec_state_t *state,
++    const dw_i2c_message_t *msg)
++{
++	const uint32_t *offsets;
++	uint32_t regs[8];
++	size_t i, j;
++	dw_i2c_exec_reject_t reason;
++
++	if (cfg == NULL)
++		return (DW_I2C_REJECT_CONFIG_NULL);
++	if (io == NULL)
++		return (DW_I2C_REJECT_IO_NULL);
++	if (io->arg == NULL)
++		return (DW_I2C_REJECT_IO_CONTEXT_NULL);
++	if (state == NULL)
++		return (DW_I2C_REJECT_STATE_NULL);
++	if (msg == NULL)
++		return (DW_I2C_REJECT_MESSAGE_NULL);
++	if (io->read32 == NULL)
++		return (DW_I2C_REJECT_READ_CALLBACK_MISSING);
++	if (io->write32 == NULL)
++		return (DW_I2C_REJECT_WRITE_CALLBACK_MISSING);
++	if (io->prepare_target == NULL)
++		return (DW_I2C_REJECT_TARGET_CALLBACK_MISSING);
++	if (cfg->tx_fifo_depth == 0)
++		return (DW_I2C_REJECT_TX_FIFO_ZERO);
++	if (cfg->rx_fifo_depth == 0)
++		return (DW_I2C_REJECT_RX_FIFO_ZERO);
++	if (cfg->tx_fifo_depth > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_TX_FIFO_EXCESSIVE);
++	if (cfg->rx_fifo_depth > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_RX_FIFO_EXCESSIVE);
++	if (cfg->poll_budget == 0)
++		return (DW_I2C_REJECT_POLL_BUDGET_ZERO);
++	if (cfg->bar_size < sizeof (uint32_t))
++		return (DW_I2C_REJECT_BAR_SIZE_ZERO);
++	if (cfg->max_write == 0)
++		return (DW_I2C_REJECT_MAX_WRITE_ZERO);
++	if (cfg->max_read == 0)
++		return (DW_I2C_REJECT_MAX_READ_ZERO);
++	if (cfg->max_write > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_MAX_WRITE_EXCESSIVE);
++	if (cfg->max_read > DW_I2C_REQ_MAX)
++		return (DW_I2C_REJECT_MAX_READ_EXCESSIVE);
++
++	reason = dw_i2c_exec_validate_lengths(msg->write_length,
++	    msg->read_length);
++	if (reason != DW_I2C_REJECT_NONE)
++		return (reason);
++	if (msg->write_length > cfg->max_write)
++		return (DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE);
++	if (msg->read_length > cfg->max_read)
++		return (DW_I2C_REJECT_READ_LENGTH_EXCESSIVE);
++	if (msg->write_length != 0 && msg->write_data == NULL)
++		return (DW_I2C_REJECT_WRITE_BUFFER_MISSING);
++	if (msg->read_length != 0 && msg->read_data == NULL)
++		return (DW_I2C_REJECT_READ_BUFFER_MISSING);
+ 
+ 	switch (msg->address_type) {
+ 	case DW_I2C_ADDR_7BIT:
+ 		if (msg->address > 0x7f)
+-			return (false);
++			return (DW_I2C_REJECT_ADDRESS_RANGE);
+ 		break;
+ 	case DW_I2C_ADDR_10BIT:
+ 		if (msg->address > 0x3ff)
+-			return (false);
++			return (DW_I2C_REJECT_ADDRESS_RANGE);
+ 		break;
+ 	default:
++		return (DW_I2C_REJECT_ADDRESS_TYPE_INVALID);
++	}
++
++	regs[0] = cfg->regs.data_cmd;
++	regs[1] = cfg->regs.raw_intr_stat;
++	regs[2] = cfg->regs.status;
++	regs[3] = cfg->regs.txflr;
++	regs[4] = cfg->regs.rxflr;
++	regs[5] = cfg->regs.tx_abrt_source;
++	regs[6] = cfg->regs.clr_tx_abrt;
++	regs[7] = cfg->regs.clr_stop_det;
++	offsets = regs;
++	for (i = 0; i < 8; i++) {
++		if ((offsets[i] & 3U) != 0)
++			return (DW_I2C_REJECT_REGISTER_UNALIGNED);
++		if (offsets[i] > cfg->bar_size - sizeof (uint32_t))
++			return (DW_I2C_REJECT_REGISTER_OUT_OF_RANGE);
++		for (j = i + 1; j < 8; j++) {
++			if (offsets[i] == offsets[j])
++				return (DW_I2C_REJECT_REGISTER_OVERLAP);
++		}
++	}
++	if (state->faulted)
++		return (DW_I2C_REJECT_STATE_FAULTED);
++	return (DW_I2C_REJECT_NONE);
++}
++
++static bool
++dw_read_reg(const dw_i2c_exec_io_t *io, dw_i2c_exec_result_t *result,
++    uint32_t offset, uint32_t *value)
++{
++	if (!io->read32(io->arg, offset, value)) {
++		result->failed_reg_offset = offset;
++		result->failed_reg_offset_valid = true;
+ 		return (false);
+ 	}
++	return (true);
++}
+ 
+-	if (cfg->regs.data_cmd == cfg->regs.raw_intr_stat ||
+-	    cfg->regs.data_cmd == cfg->regs.status ||
+-	    cfg->regs.data_cmd == cfg->regs.txflr ||
+-	    cfg->regs.data_cmd == cfg->regs.rxflr ||
+-	    cfg->regs.data_cmd == cfg->regs.tx_abrt_source ||
+-	    cfg->regs.data_cmd == cfg->regs.clr_tx_abrt ||
+-	    cfg->regs.data_cmd == cfg->regs.clr_stop_det)
++static bool
++dw_write_reg(const dw_i2c_exec_io_t *io, dw_i2c_exec_result_t *result,
++    uint32_t offset, uint32_t value)
++{
++	if (!io->write32(io->arg, offset, value)) {
++		result->failed_reg_offset = offset;
++		result->failed_reg_offset_valid = true;
+ 		return (false);
++	}
+ 	return (true);
+ }
+ 
+@@ -83,39 +178,63 @@ static dw_i2c_exec_error_t
+ check_abort(const dw_i2c_exec_config_t *cfg, const dw_i2c_exec_io_t *io,
+     dw_i2c_exec_result_t *result)
+ {
+-	uint32_t raw = io->read32(io->arg, cfg->regs.raw_intr_stat);
+-	uint32_t source;
+-
++	uint32_t raw, source;
++	if (!dw_read_reg(io, result, cfg->regs.raw_intr_stat, &raw))
++		return (DW_I2C_EXEC_ECONTROLLER);
++	result->last_raw_intr_stat = raw;
++	result->raw_intr_valid = true;
+ 	if ((raw & DW_I2C_INTR_TX_ABRT) == 0)
+ 		return (DW_I2C_EXEC_OK);
+ 
+-	source = io->read32(io->arg, cfg->regs.tx_abrt_source);
++	/* TX_ABRT_SOURCE is captured before the clear-on-read register. */
++	result->stage = DW_I2C_STAGE_ABORT;
++	if (!dw_read_reg(io, result, cfg->regs.tx_abrt_source, &source))
++		return (DW_I2C_EXEC_ECONTROLLER);
+ 	result->abort_source = source;
+-	(void) io->read32(io->arg, cfg->regs.clr_tx_abrt);
++	result->abort_source_valid = true;
++	/* Preserve the source above even if the clear-on-read access fails. */
++	if (!dw_read_reg(io, result, cfg->regs.clr_tx_abrt, &raw))
++		return (DW_I2C_EXEC_ECONTROLLER);
+ 	return (map_abort(source));
+ }
+ 
+ static dw_i2c_exec_error_t
+ wait_idle(const dw_i2c_exec_config_t *cfg, const dw_i2c_exec_io_t *io,
+-    dw_i2c_exec_result_t *result, bool initial)
++    dw_i2c_exec_result_t *result, bool initial, dw_i2c_exec_stage_t stage)
+ {
+ 	uint32_t poll;
+ 
++	result->stage = stage;
++	result->wait_idle_entered = true;
+ 	for (poll = 0; poll < cfg->poll_budget; poll++) {
+-		uint32_t raw;
+-		uint32_t status;
++		uint32_t raw, status, clear_value;
+ 		dw_i2c_exec_error_t error;
+ 
+ 		result->polls++;
++		if (initial)
++			result->wait_idle_initial_polls++;
++		else
++			result->wait_idle_after_target_polls++;
+ 		error = check_abort(cfg, io, result);
+ 		if (error != DW_I2C_EXEC_OK)
+ 			return (error);
++		result->stage = stage;
+ 
+-		raw = io->read32(io->arg, cfg->regs.raw_intr_stat);
+-		if ((raw & DW_I2C_INTR_STOP_DET) != 0)
+-			(void) io->read32(io->arg, cfg->regs.clr_stop_det);
++		if (!dw_read_reg(io, result, cfg->regs.raw_intr_stat, &raw))
++			return (DW_I2C_EXEC_ECONTROLLER);
++		result->last_raw_intr_stat = raw;
++		result->raw_intr_valid = true;
++		if ((raw & DW_I2C_INTR_STOP_DET) != 0) {
++			if (!dw_read_reg(io, result, cfg->regs.clr_stop_det,
++			    &clear_value))
++				return (DW_I2C_EXEC_ECONTROLLER);
++			result->stop_seen = true;
++		}
+ 
+-		status = io->read32(io->arg, cfg->regs.status);
++		if (!dw_read_reg(io, result, cfg->regs.status, &status))
++			return (DW_I2C_EXEC_ECONTROLLER);
++		result->last_status = status;
++		result->status_valid = true;
+ 		if ((status & DW_I2C_STATUS_BUSY_MASK) == 0)
+ 			return (DW_I2C_EXEC_OK);
+ 		if (io->delay != NULL)
+@@ -138,119 +257,194 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+     const dw_i2c_message_t *msg, dw_i2c_exec_result_t *result)
+ {
+ 	dw_i2c_plan_t plan;
+-	dw_i2c_exec_result_t local_result;
+ 	dw_i2c_exec_error_t error;
++	dw_i2c_plan_error_t plan_error;
+ 	uint16_t commands[DW_I2C_REQ_MAX];
+ 	uint32_t poll;
+-	bool stop_seen = false;
+ 
+ 	if (result == NULL)
+ 		return (DW_I2C_EXEC_EINVAL);
+ 	(void) memset(result, 0, sizeof (*result));
+ 	result->error = DW_I2C_EXEC_EINVAL;
+-	if (!valid_request(cfg, io, state, msg))
+-		return (DW_I2C_EXEC_EINVAL);
+-	if (state->faulted) {
+-		result->error = DW_I2C_EXEC_EFAULTED;
+-		return (DW_I2C_EXEC_EFAULTED);
++	result->stage = DW_I2C_STAGE_VALIDATE;
++	if (msg != NULL) {
++		result->address = msg->address;
++		result->write_length = msg->write_length;
++		result->read_length = msg->read_length;
++	}
++	result->reject = dw_i2c_exec_validate_request(cfg, io, state, msg);
++	if (result->reject != DW_I2C_REJECT_NONE) {
++		result->error = (result->reject == DW_I2C_REJECT_STATE_FAULTED ?
++		    DW_I2C_EXEC_EFAULTED : DW_I2C_EXEC_EINVAL);
++		return (result->error);
+ 	}
+ 
+-	(void) memset(&local_result, 0, sizeof (local_result));
+-	error = wait_idle(cfg, io, &local_result, true);
++	/*
++	 * Planning is pure. Complete it before idle polling or target setup so a
++	 * planner rejection cannot be mistaken for a bus failure or trigger
++	 * controller recovery.
++	 */
++	result->planner_entered = true;
++	result->stage = DW_I2C_STAGE_PLANNER;
++	plan_error = dw_i2c_plan_init(&plan, msg->address_type, msg->address,
++	    msg->write_data, msg->write_length, msg->read_length,
++	    cfg->rx_fifo_depth);
++	result->plan_error = plan_error;
++	if (plan_error != DW_I2C_PLAN_OK) {
++		result->reject = DW_I2C_REJECT_PLAN_INVALID;
++		result->error = DW_I2C_EXEC_EPLAN;
++		return (DW_I2C_EXEC_EPLAN);
++	}
++
++	error = wait_idle(cfg, io, result, true,
++	    DW_I2C_STAGE_WAIT_IDLE_INITIAL);
+ 	if (error != DW_I2C_EXEC_OK)
+ 		goto fail;
+ 
+-	if (io->prepare_target(io->arg, msg->address_type, msg->address) != 0) {
++	result->stage = DW_I2C_STAGE_PREPARE_TARGET;
++	result->target_prepare_entered = true;
++	result->target_prepare_result = io->prepare_target(io->arg,
++	    msg->address_type, msg->address);
++	if (result->target_prepare_result != 0) {
+ 		error = DW_I2C_EXEC_ECONTROLLER;
+ 		goto fail;
+ 	}
+ 
+ 	/* Target programming may require a documented disable/enable transition. */
+-	error = wait_idle(cfg, io, &local_result, true);
++	error = wait_idle(cfg, io, result, false,
++	    DW_I2C_STAGE_WAIT_IDLE_AFTER_TARGET);
+ 	if (error != DW_I2C_EXEC_OK)
+ 		goto fail;
+ 
+-	if (dw_i2c_plan_init(&plan, msg->address_type, msg->address,
+-	    msg->write_data, msg->write_length, msg->read_length,
+-	    cfg->rx_fifo_depth) != DW_I2C_PLAN_OK) {
+-		result->error = DW_I2C_EXEC_EINVAL;
+-		return (DW_I2C_EXEC_EINVAL);
+-	}
+-
+ 	for (poll = 0; poll < cfg->poll_budget; poll++) {
+-		uint32_t raw, tx_level, rx_level, status;
++		uint32_t raw, tx_level, rx_level, status, clear_value, value;
+ 		uint16_t tx_free;
+ 		size_t command_count = 0;
+ 
+-		local_result.polls++;
+-		error = check_abort(cfg, io, &local_result);
++		result->stage = DW_I2C_STAGE_EXECUTE;
++		result->polls++;
++		error = check_abort(cfg, io, result);
+ 		if (error != DW_I2C_EXEC_OK)
+ 			goto fail;
++		result->stage = DW_I2C_STAGE_EXECUTE;
+ 
+-		raw = io->read32(io->arg, cfg->regs.raw_intr_stat);
++		if (!dw_read_reg(io, result, cfg->regs.raw_intr_stat, &raw)) {
++			error = DW_I2C_EXEC_ECONTROLLER;
++			goto fail;
++		}
++		result->last_raw_intr_stat = raw;
++		result->raw_intr_valid = true;
+ 		if ((raw & DW_I2C_INTR_STOP_DET) != 0) {
+-			(void) io->read32(io->arg, cfg->regs.clr_stop_det);
+-			stop_seen = true;
++			if (!dw_read_reg(io, result, cfg->regs.clr_stop_det,
++			    &clear_value)) {
++				error = DW_I2C_EXEC_ECONTROLLER;
++				goto fail;
++			}
++			result->stop_seen = true;
+ 		}
+ 
+-		rx_level = io->read32(io->arg, cfg->regs.rxflr);
++		if (!dw_read_reg(io, result, cfg->regs.rxflr, &rx_level)) {
++			error = DW_I2C_EXEC_ECONTROLLER;
++			goto fail;
++		}
++		result->last_rxflr = rx_level;
++		result->rxflr_valid = true;
+ 		if (rx_level > cfg->rx_fifo_depth ||
+ 		    rx_level > plan.read_pending) {
+ 			error = DW_I2C_EXEC_EPROTO;
++			result->plan_error = DW_I2C_PLAN_FIFO_STATE_INVALID;
+ 			goto fail;
+ 		}
+ 		if (rx_level != 0) {
++			result->stage = DW_I2C_STAGE_RX_DRAIN;
++			result->rx_drain_started = true;
+ 			if (dw_i2c_plan_rx_arrived(&plan, (uint16_t)rx_level) !=
+ 			    DW_I2C_PLAN_OK) {
+ 				error = DW_I2C_EXEC_EPROTO;
++				result->plan_error = DW_I2C_PLAN_COUNTER_STATE_INVALID;
+ 				goto fail;
+ 			}
+ 			while (rx_level-- != 0) {
+-				uint32_t value = io->read32(io->arg, cfg->regs.data_cmd);
+ 				uint16_t index = plan.read_consumed;
+-
+ 				if (index >= msg->read_length) {
+ 					error = DW_I2C_EXEC_EPROTO;
++					result->plan_error = DW_I2C_PLAN_COUNTER_STATE_INVALID;
++					goto fail;
++				}
++				if (!dw_read_reg(io, result, cfg->regs.data_cmd,
++				    &value)) {
++					error = DW_I2C_EXEC_ECONTROLLER;
+ 					goto fail;
+ 				}
+ 				msg->read_data[index] = (uint8_t)(value & 0xffU);
+ 				if (dw_i2c_plan_rx_consumed(&plan, 1) !=
+ 				    DW_I2C_PLAN_OK) {
+ 					error = DW_I2C_EXEC_EPROTO;
++					result->plan_error = DW_I2C_PLAN_COUNTER_STATE_INVALID;
+ 					goto fail;
+ 				}
+-				local_result.bytes_received++;
++				result->bytes_received++;
+ 			}
+ 		}
+ 
+-		tx_level = io->read32(io->arg, cfg->regs.txflr);
++		if (!dw_read_reg(io, result, cfg->regs.txflr, &tx_level)) {
++			error = DW_I2C_EXEC_ECONTROLLER;
++			goto fail;
++		}
++		result->last_txflr = tx_level;
++		result->txflr_valid = true;
+ 		if (tx_level > cfg->tx_fifo_depth) {
+ 			error = DW_I2C_EXEC_EPROTO;
++			result->plan_error = DW_I2C_PLAN_FIFO_STATE_INVALID;
+ 			goto fail;
+ 		}
+ 		tx_free = (uint16_t)(cfg->tx_fifo_depth - tx_level);
+ 
+ 		/* Re-read RXFLR after draining; pending reads remain accounted in plan. */
+-		rx_level = io->read32(io->arg, cfg->regs.rxflr);
++		if (!dw_read_reg(io, result, cfg->regs.rxflr, &rx_level)) {
++			error = DW_I2C_EXEC_ECONTROLLER;
++			goto fail;
++		}
++		result->last_rxflr = rx_level;
++		result->rxflr_valid = true;
+ 		if (rx_level > cfg->rx_fifo_depth) {
+ 			error = DW_I2C_EXEC_EPROTO;
++			result->plan_error = DW_I2C_PLAN_FIFO_STATE_INVALID;
+ 			goto fail;
+ 		}
+-		if (dw_i2c_plan_fill(&plan, tx_free, (uint16_t)rx_level,
+-		    commands, cfg->tx_fifo_depth, &command_count) != DW_I2C_PLAN_OK) {
++		plan_error = dw_i2c_plan_fill(&plan, tx_free, (uint16_t)rx_level,
++		    commands, cfg->tx_fifo_depth, &command_count);
++		if (plan_error != DW_I2C_PLAN_OK) {
+ 			error = DW_I2C_EXEC_EPROTO;
++			result->plan_error = plan_error;
+ 			goto fail;
+ 		}
++		result->commands_planned += (uint32_t)command_count;
++		if (command_count != 0) {
++			result->stage = DW_I2C_STAGE_TX_SUBMIT;
++			result->tx_submission_started = true;
++		}
+ 		for (size_t i = 0; i < command_count; i++) {
+-			io->write32(io->arg, cfg->regs.data_cmd, commands[i]);
+-			local_result.commands_written++;
++			result->commands_attempted++;
++			if (!dw_write_reg(io, result, cfg->regs.data_cmd,
++			    commands[i])) {
++				error = DW_I2C_EXEC_ECONTROLLER;
++				goto fail;
++			}
++			result->commands_written++;
+ 		}
+ 
+-		if (stop_seen && dw_i2c_plan_data_complete(&plan)) {
+-			status = io->read32(io->arg, cfg->regs.status);
++		if (result->stop_seen && dw_i2c_plan_data_complete(&plan)) {
++			result->stage = DW_I2C_STAGE_WAIT_STOP;
++			if (!dw_read_reg(io, result, cfg->regs.status, &status)) {
++				error = DW_I2C_EXEC_ECONTROLLER;
++				goto fail;
++			}
++			result->last_status = status;
++			result->status_valid = true;
+ 			if ((status & DW_I2C_STATUS_BUSY_MASK) == 0) {
+-				local_result.error = DW_I2C_EXEC_OK;
+-				*result = local_result;
++				result->error = DW_I2C_EXEC_OK;
++				result->stage = DW_I2C_STAGE_COMPLETE;
+ 				state->transactions++;
+ 				return (DW_I2C_EXEC_OK);
+ 			}
+@@ -260,12 +454,12 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+ 	}
+ 
+ 	error = DW_I2C_EXEC_ETIMEOUT;
++	result->stage = DW_I2C_STAGE_WAIT_STOP;
+ 
+ fail:
+ 	state->faulted = true;
+ 	state->failures++;
+-	local_result.error = error;
+-	*result = local_result;
++	result->error = error;
+ 	return (error);
+ }
+ 
+@@ -284,6 +478,91 @@ dw_i2c_exec_error_name(dw_i2c_exec_error_t error)
+ 	case DW_I2C_EXEC_ECONTROLLER: return ("controller/target preparation failure");
+ 	case DW_I2C_EXEC_EPROTO: return ("invalid FIFO/controller state");
+ 	case DW_I2C_EXEC_EFAULTED: return ("controller requires reinitialization");
++	case DW_I2C_EXEC_EPLAN: return ("planner rejected request");
++	default: return ("unknown");
++	}
++}
++
++const char *
++dw_i2c_exec_stage_name(dw_i2c_exec_stage_t stage)
++{
++	switch (stage) {
++	case DW_I2C_STAGE_NONE: return ("none");
++	case DW_I2C_STAGE_VALIDATE: return ("request-validation");
++	case DW_I2C_STAGE_WAIT_IDLE_INITIAL: return ("wait-idle-initial");
++	case DW_I2C_STAGE_PREPARE_TARGET: return ("prepare-target");
++	case DW_I2C_STAGE_WAIT_IDLE_AFTER_TARGET: return ("wait-idle-after-target");
++	case DW_I2C_STAGE_PLANNER: return ("planner");
++	case DW_I2C_STAGE_EXECUTE: return ("execute");
++	case DW_I2C_STAGE_ABORT: return ("tx-abort");
++	case DW_I2C_STAGE_RX_DRAIN: return ("rx-drain");
++	case DW_I2C_STAGE_TX_SUBMIT: return ("tx-submit");
++	case DW_I2C_STAGE_WAIT_STOP: return ("wait-stop");
++	case DW_I2C_STAGE_COMPLETE: return ("complete");
++	case DW_I2C_STAGE_RECOVERY: return ("recovery");
++	case DW_I2C_STAGE_MMIO_CHECK: return ("mmio-handle-check");
++	default: return ("unknown");
++	}
++}
++
++const char *
++dw_i2c_exec_reject_name(dw_i2c_exec_reject_t reject)
++{
++	switch (reject) {
++	case DW_I2C_REJECT_NONE: return ("none");
++	case DW_I2C_REJECT_CONFIG_NULL: return ("config-null");
++	case DW_I2C_REJECT_IO_NULL: return ("io-null");
++	case DW_I2C_REJECT_IO_CONTEXT_NULL: return ("io-context-null");
++	case DW_I2C_REJECT_STATE_NULL: return ("state-null");
++	case DW_I2C_REJECT_MESSAGE_NULL: return ("message-null");
++	case DW_I2C_REJECT_READ_CALLBACK_MISSING: return ("read32-callback-missing");
++	case DW_I2C_REJECT_WRITE_CALLBACK_MISSING: return ("write32-callback-missing");
++	case DW_I2C_REJECT_TARGET_CALLBACK_MISSING: return ("prepare-target-callback-missing");
++	case DW_I2C_REJECT_TX_FIFO_ZERO: return ("tx-fifo-zero");
++	case DW_I2C_REJECT_RX_FIFO_ZERO: return ("rx-fifo-zero");
++	case DW_I2C_REJECT_TX_FIFO_EXCESSIVE: return ("tx-fifo-exceeds-256");
++	case DW_I2C_REJECT_RX_FIFO_EXCESSIVE: return ("rx-fifo-exceeds-256");
++	case DW_I2C_REJECT_POLL_BUDGET_ZERO: return ("poll-budget-zero");
++	case DW_I2C_REJECT_BAR_SIZE_ZERO: return ("bar-size-unavailable");
++	case DW_I2C_REJECT_MAX_WRITE_ZERO: return ("max-write-zero");
++	case DW_I2C_REJECT_MAX_READ_ZERO: return ("max-read-zero");
++	case DW_I2C_REJECT_MAX_WRITE_EXCESSIVE: return ("max-write-exceeds-executor-limit");
++	case DW_I2C_REJECT_MAX_READ_EXCESSIVE: return ("max-read-exceeds-executor-limit");
++	case DW_I2C_REJECT_EMPTY_REQUEST: return ("request-empty");
++	case DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE: return ("write-length-exceeds-limit");
++	case DW_I2C_REJECT_READ_LENGTH_EXCESSIVE: return ("read-length-exceeds-limit");
++	case DW_I2C_REJECT_WRITE_BUFFER_MISSING: return ("write-buffer-missing");
++	case DW_I2C_REJECT_READ_BUFFER_MISSING: return ("read-buffer-missing");
++	case DW_I2C_REJECT_ADDRESS_TYPE_INVALID: return ("address-type-invalid");
++	case DW_I2C_REJECT_ADDRESS_RANGE: return ("address-out-of-range");
++	case DW_I2C_REJECT_REGISTER_UNALIGNED: return ("register-offset-unaligned");
++	case DW_I2C_REJECT_REGISTER_OUT_OF_RANGE: return ("register-offset-out-of-bar");
++	case DW_I2C_REJECT_REGISTER_OVERLAP: return ("register-offset-overlap");
++	case DW_I2C_REJECT_STATE_FAULTED: return ("controller-state-faulted");
++	case DW_I2C_REJECT_PLAN_INVALID: return ("planner-state-invalid");
++	default: return ("unknown");
++	}
++}
++
++const char *
++dw_i2c_plan_error_name(dw_i2c_plan_error_t error)
++{
++	switch (error) {
++	case DW_I2C_PLAN_OK: return ("ok");
++	case DW_I2C_PLAN_EINVAL: return ("invalid-arguments");
++	case DW_I2C_PLAN_EPROTO: return ("invalid-planner-state");
++	case DW_I2C_PLAN_NULL_PLAN: return ("null-plan");
++	case DW_I2C_PLAN_EMPTY_REQUEST: return ("empty-request");
++	case DW_I2C_PLAN_WRITE_LENGTH_EXCESSIVE: return ("write-length-exceeds-256");
++	case DW_I2C_PLAN_READ_LENGTH_EXCESSIVE: return ("read-length-exceeds-256");
++	case DW_I2C_PLAN_WRITE_BUFFER_MISSING: return ("write-buffer-missing");
++	case DW_I2C_PLAN_RX_FIFO_INVALID: return ("rx-fifo-invalid");
++	case DW_I2C_PLAN_ADDRESS_TYPE_INVALID: return ("address-type-invalid");
++	case DW_I2C_PLAN_ADDRESS_RANGE: return ("address-out-of-range");
++	case DW_I2C_PLAN_OUT_COUNT_NULL: return ("output-count-null");
++	case DW_I2C_PLAN_OUTPUT_NULL: return ("output-buffer-null");
++	case DW_I2C_PLAN_FIFO_STATE_INVALID: return ("fifo-state-invalid");
++	case DW_I2C_PLAN_COUNTER_STATE_INVALID: return ("planner-counter-invalid");
+ 	default: return ("unknown");
+ 	}
+ }
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
+index 92a8db455a..60230d46f6 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
+@@ -74,9 +74,61 @@ typedef enum dw_i2c_exec_error {
+ 	DW_I2C_EXEC_EARB_LOST,
+ 	DW_I2C_EXEC_ECONTROLLER,
+ 	DW_I2C_EXEC_EPROTO,
+-	DW_I2C_EXEC_EFAULTED
++	DW_I2C_EXEC_EFAULTED,
++	DW_I2C_EXEC_EPLAN
+ } dw_i2c_exec_error_t;
+ 
++typedef enum dw_i2c_exec_stage {
++	DW_I2C_STAGE_NONE = 0,
++	DW_I2C_STAGE_VALIDATE,
++	DW_I2C_STAGE_WAIT_IDLE_INITIAL,
++	DW_I2C_STAGE_PREPARE_TARGET,
++	DW_I2C_STAGE_WAIT_IDLE_AFTER_TARGET,
++	DW_I2C_STAGE_PLANNER,
++	DW_I2C_STAGE_EXECUTE,
++	DW_I2C_STAGE_ABORT,
++	DW_I2C_STAGE_RX_DRAIN,
++	DW_I2C_STAGE_TX_SUBMIT,
++	DW_I2C_STAGE_WAIT_STOP,
++	DW_I2C_STAGE_COMPLETE,
++	DW_I2C_STAGE_RECOVERY,
++	DW_I2C_STAGE_MMIO_CHECK
++} dw_i2c_exec_stage_t;
++
++typedef enum dw_i2c_exec_reject {
++	DW_I2C_REJECT_NONE = 0,
++	DW_I2C_REJECT_CONFIG_NULL,
++	DW_I2C_REJECT_IO_NULL,
++	DW_I2C_REJECT_IO_CONTEXT_NULL,
++	DW_I2C_REJECT_STATE_NULL,
++	DW_I2C_REJECT_MESSAGE_NULL,
++	DW_I2C_REJECT_READ_CALLBACK_MISSING,
++	DW_I2C_REJECT_WRITE_CALLBACK_MISSING,
++	DW_I2C_REJECT_TARGET_CALLBACK_MISSING,
++	DW_I2C_REJECT_TX_FIFO_ZERO,
++	DW_I2C_REJECT_RX_FIFO_ZERO,
++	DW_I2C_REJECT_TX_FIFO_EXCESSIVE,
++	DW_I2C_REJECT_RX_FIFO_EXCESSIVE,
++	DW_I2C_REJECT_POLL_BUDGET_ZERO,
++	DW_I2C_REJECT_BAR_SIZE_ZERO,
++	DW_I2C_REJECT_MAX_WRITE_ZERO,
++	DW_I2C_REJECT_MAX_READ_ZERO,
++	DW_I2C_REJECT_MAX_WRITE_EXCESSIVE,
++	DW_I2C_REJECT_MAX_READ_EXCESSIVE,
++	DW_I2C_REJECT_EMPTY_REQUEST,
++	DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE,
++	DW_I2C_REJECT_READ_LENGTH_EXCESSIVE,
++	DW_I2C_REJECT_WRITE_BUFFER_MISSING,
++	DW_I2C_REJECT_READ_BUFFER_MISSING,
++	DW_I2C_REJECT_ADDRESS_TYPE_INVALID,
++	DW_I2C_REJECT_ADDRESS_RANGE,
++	DW_I2C_REJECT_REGISTER_UNALIGNED,
++	DW_I2C_REJECT_REGISTER_OUT_OF_RANGE,
++	DW_I2C_REJECT_REGISTER_OVERLAP,
++	DW_I2C_REJECT_STATE_FAULTED,
++	DW_I2C_REJECT_PLAN_INVALID
++} dw_i2c_exec_reject_t;
++
+ typedef struct dw_i2c_message {
+ 	dw_i2c_address_type_t address_type;
+ 	uint16_t address;
+@@ -89,8 +141,9 @@ typedef struct dw_i2c_message {
+ typedef struct dw_i2c_exec_io {
+ 	void *arg;
+ 	/* DW_apb_i2c registers, including DATA_CMD, are 32-bit MMIO accesses. */
+-	uint32_t (*read32)(void *, uint32_t);
+-	void (*write32)(void *, uint32_t, uint32_t);
++	/* False means the access handle failed; no fabricated register value. */
++	bool (*read32)(void *, uint32_t, uint32_t *);
++	bool (*write32)(void *, uint32_t, uint32_t);
+ 	/*
+ 	 * Device-specific target setup hook.  It must only change IC_TAR using a
+ 	 * sequence verified for the exact controller and must return with the
+@@ -106,6 +159,7 @@ typedef struct dw_i2c_exec_config {
+ 	uint16_t tx_fifo_depth;
+ 	uint16_t rx_fifo_depth;
+ 	uint32_t poll_budget;
++	uint32_t bar_size;
+ 	uint16_t max_write;
+ 	uint16_t max_read;
+ } dw_i2c_exec_config_t;
+@@ -118,14 +172,51 @@ typedef struct dw_i2c_exec_state {
+ 
+ typedef struct dw_i2c_exec_result {
+ 	dw_i2c_exec_error_t error;
++	dw_i2c_exec_stage_t stage;
++	dw_i2c_exec_reject_t reject;
++	dw_i2c_plan_error_t plan_error;
++	uint16_t address;
++	uint16_t write_length;
++	uint16_t read_length;
+ 	uint32_t abort_source;
++	uint32_t commands_planned;
++	uint32_t commands_attempted;
+ 	uint32_t commands_written;
+ 	uint32_t bytes_received;
+ 	uint32_t polls;
++	uint32_t wait_idle_initial_polls;
++	uint32_t wait_idle_after_target_polls;
++	uint32_t last_raw_intr_stat;
++	uint32_t last_status;
++	uint32_t last_txflr;
++	uint32_t last_rxflr;
++	uint32_t failed_reg_offset;
++	int32_t target_prepare_result;
++	bool abort_source_valid;
++	bool raw_intr_valid;
++	bool status_valid;
++	bool txflr_valid;
++	bool rxflr_valid;
++	bool failed_reg_offset_valid;
++	bool planner_entered;
++	bool wait_idle_entered;
++	bool target_prepare_entered;
++	bool tx_submission_started;
++	bool rx_drain_started;
++	bool stop_seen;
+ } dw_i2c_exec_result_t;
+ 
+ void dw_i2c_exec_state_init(dw_i2c_exec_state_t *);
+ 
++/* Pure validation helpers: they perform no register I/O. */
++dw_i2c_exec_reject_t dw_i2c_exec_validate_lengths(uint32_t, uint32_t);
++dw_i2c_exec_reject_t dw_i2c_exec_validate_request(
++    const dw_i2c_exec_config_t *, const dw_i2c_exec_io_t *,
++    const dw_i2c_exec_state_t *, const dw_i2c_message_t *);
++const char *dw_i2c_exec_stage_name(dw_i2c_exec_stage_t);
++const char *dw_i2c_exec_reject_name(dw_i2c_exec_reject_t);
++const char *dw_i2c_plan_error_name(dw_i2c_plan_error_t);
++
+ /*
+  * Execute one synchronous I2C message in PIO mode.
+  *
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
+index 813dec91a4..0f9ce9e151 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
+@@ -22,22 +22,30 @@ dw_i2c_plan_init(dw_i2c_plan_t *plan, dw_i2c_address_type_t address_type,
+     uint16_t address, const uint8_t *write_data, uint16_t write_length,
+     uint16_t read_length, uint16_t rx_fifo_depth)
+ {
+-	if (plan == NULL || (write_length == 0 && read_length == 0) ||
+-	    write_length > DW_I2C_REQ_MAX || read_length > DW_I2C_REQ_MAX ||
+-	    (write_length != 0 && write_data == NULL) || rx_fifo_depth == 0)
+-		return (DW_I2C_PLAN_EINVAL);
++	if (plan == NULL)
++		return (DW_I2C_PLAN_NULL_PLAN);
++	if (write_length == 0 && read_length == 0)
++		return (DW_I2C_PLAN_EMPTY_REQUEST);
++	if (write_length > DW_I2C_REQ_MAX)
++		return (DW_I2C_PLAN_WRITE_LENGTH_EXCESSIVE);
++	if (read_length > DW_I2C_REQ_MAX)
++		return (DW_I2C_PLAN_READ_LENGTH_EXCESSIVE);
++	if (write_length != 0 && write_data == NULL)
++		return (DW_I2C_PLAN_WRITE_BUFFER_MISSING);
++	if (rx_fifo_depth == 0 || rx_fifo_depth > DW_I2C_REQ_MAX)
++		return (DW_I2C_PLAN_RX_FIFO_INVALID);
+ 
+ 	switch (address_type) {
+ 	case DW_I2C_ADDR_7BIT:
+ 		if (address > 0x7f)
+-			return (DW_I2C_PLAN_EINVAL);
++			return (DW_I2C_PLAN_ADDRESS_RANGE);
+ 		break;
+ 	case DW_I2C_ADDR_10BIT:
+ 		if (address > 0x3ff)
+-			return (DW_I2C_PLAN_EINVAL);
++			return (DW_I2C_PLAN_ADDRESS_RANGE);
+ 		break;
+ 	default:
+-		return (DW_I2C_PLAN_EINVAL);
++		return (DW_I2C_PLAN_ADDRESS_TYPE_INVALID);
+ 	}
+ 
+ 	(void) memset(plan, 0, sizeof (*plan));
+@@ -59,22 +67,26 @@ dw_i2c_plan_fill(dw_i2c_plan_t *plan, uint16_t tx_free,
+ 	size_t limit, n = 0;
+ 
+ 	if (out_count == NULL)
+-		return (DW_I2C_PLAN_EINVAL);
++		return (DW_I2C_PLAN_OUT_COUNT_NULL);
+ 	*out_count = 0;
+-	if (plan == NULL || (out_capacity != 0 && out == NULL))
+-		return (DW_I2C_PLAN_EINVAL);
+-
+-	/* Validate the externally observed FIFO state before changing the plan. */
+-	if (rx_fifo_level > plan->rx_fifo_depth ||
+-	    plan->read_pending > plan->read_length ||
++	if (plan == NULL)
++		return (DW_I2C_PLAN_NULL_PLAN);
++	if (out_capacity != 0 && out == NULL)
++		return (DW_I2C_PLAN_OUTPUT_NULL);
++
++	/* Validate externally observed FIFO state before changing the plan. */
++	if (plan->rx_fifo_depth == 0 ||
++	    rx_fifo_level > plan->rx_fifo_depth ||
++	    (uint32_t)rx_fifo_level + plan->read_pending >
++	    plan->rx_fifo_depth)
++		return (DW_I2C_PLAN_FIFO_STATE_INVALID);
++	if (plan->read_pending > plan->read_length ||
+ 	    plan->read_received > plan->read_issued ||
+ 	    plan->read_consumed > plan->read_received ||
+ 	    (uint32_t)plan->read_pending + plan->read_received !=
+-	    plan->read_issued ||
+-	    (uint32_t)rx_fifo_level + plan->read_pending >
+-	    plan->rx_fifo_depth || plan->write_issued > plan->write_length ||
++	    plan->read_issued || plan->write_issued > plan->write_length ||
+ 	    plan->read_issued > plan->read_length)
+-		return (DW_I2C_PLAN_EPROTO);
++		return (DW_I2C_PLAN_COUNTER_STATE_INVALID);
+ 
+ 	next = *plan;
+ 	limit = tx_free;
+@@ -117,11 +129,13 @@ dw_i2c_plan_fill(dw_i2c_plan_t *plan, uint16_t tx_free,
+ int
+ dw_i2c_plan_rx_arrived(dw_i2c_plan_t *plan, uint16_t count)
+ {
+-	if (plan == NULL || count == 0 || count > plan->read_pending ||
++	if (plan == NULL)
++		return (DW_I2C_PLAN_NULL_PLAN);
++	if (count == 0 || count > plan->read_pending ||
+ 	    (uint32_t)plan->read_received + count > plan->read_issued ||
+ 	    (uint32_t)plan->read_pending + plan->read_received !=
+ 	    plan->read_issued)
+-		return (DW_I2C_PLAN_EPROTO);
++		return (DW_I2C_PLAN_COUNTER_STATE_INVALID);
+ 
+ 	plan->read_pending -= count;
+ 	plan->read_received += count;
+@@ -131,12 +145,14 @@ dw_i2c_plan_rx_arrived(dw_i2c_plan_t *plan, uint16_t count)
+ int
+ dw_i2c_plan_rx_consumed(dw_i2c_plan_t *plan, uint16_t count)
+ {
+-	if (plan == NULL || count == 0 ||
++	if (plan == NULL)
++		return (DW_I2C_PLAN_NULL_PLAN);
++	if (count == 0 ||
+ 	    (uint32_t)plan->read_consumed + count > plan->read_received ||
+ 	    plan->read_consumed > plan->read_received ||
+ 	    (uint32_t)plan->read_pending + plan->read_received !=
+ 	    plan->read_issued)
+-		return (DW_I2C_PLAN_EPROTO);
++		return (DW_I2C_PLAN_COUNTER_STATE_INVALID);
+ 
+ 	plan->read_consumed += count;
+ 	return (DW_I2C_PLAN_OK);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
+index 0581bd18fb..efaf4ad048 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
+@@ -43,7 +43,19 @@ typedef enum dw_i2c_address_type {
+ typedef enum dw_i2c_plan_error {
+ 	DW_I2C_PLAN_OK = 0,
+ 	DW_I2C_PLAN_EINVAL,
+-	DW_I2C_PLAN_EPROTO
++	DW_I2C_PLAN_EPROTO,
++	DW_I2C_PLAN_NULL_PLAN,
++	DW_I2C_PLAN_EMPTY_REQUEST,
++	DW_I2C_PLAN_WRITE_LENGTH_EXCESSIVE,
++	DW_I2C_PLAN_READ_LENGTH_EXCESSIVE,
++	DW_I2C_PLAN_WRITE_BUFFER_MISSING,
++	DW_I2C_PLAN_RX_FIFO_INVALID,
++	DW_I2C_PLAN_ADDRESS_TYPE_INVALID,
++	DW_I2C_PLAN_ADDRESS_RANGE,
++	DW_I2C_PLAN_OUT_COUNT_NULL,
++	DW_I2C_PLAN_OUTPUT_NULL,
++	DW_I2C_PLAN_FIFO_STATE_INVALID,
++	DW_I2C_PLAN_COUNTER_STATE_INVALID
+ } dw_i2c_plan_error_t;
+ 
+ typedef enum dw_i2c_abort_kind {
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index 9f48fd5879..5b56616cd5 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -80,7 +80,7 @@
+ #define LPSS_I2C_SDA_HOLD_NS            42U
+ #define LPSS_I2C_POLL_LIMIT             20000U
+ #define LPSS_I2C_POLL_DELAY_US          5U
+-#define LPSS_I2C_MAX_XFER               DW_I2C_TRANSFER_MAX
++#define LPSS_I2C_MAX_XFER               DW_I2C_REQ_MAX
+ #define LPSS_I2C_CONTROLLER_NAME        "chuwii2c3"
+ #define LPSS_I2C_EXPECTED_ACPI_PATH     "\\_SB.PC00.I2C3"
+ 
+@@ -108,6 +108,12 @@ typedef struct lpss_i2c {
+         boolean_t sc_attach_complete;
+         uint32_t sc_lpss_caps;
+         uint32_t sc_bus_speed_hz;
++        uint32_t sc_enable_command;
++        uint32_t sc_enable_status_last;
++        boolean_t sc_enable_command_valid;
++        boolean_t sc_enable_status_valid;
++        uint64_t sc_request_seq;
++        uint64_t sc_active_request_id;
+         dw_i2c_probe_info_t sc_probe;
+         dw_i2c_exec_config_t sc_exec_cfg;
+         dw_i2c_exec_io_t sc_exec_io;
+@@ -144,16 +150,28 @@ lpss_probe_read32(void *arg, uint32_t offset, uint32_t *value)
+         return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS);
+ }
+ 
+-static uint32_t
+-lpss_exec_read32(void *arg, uint32_t offset)
++static bool
++lpss_exec_read32(void *arg, uint32_t offset, uint32_t *value)
+ {
+-        return (lpss_mmio_read(arg, offset));
++        lpss_i2c_t *sc = arg;
++
++        if (value == NULL || sc->sc_regs_size < sizeof (uint32_t) ||
++            offset > (uint32_t)sc->sc_regs_size - sizeof (uint32_t))
++                return (B_FALSE);
++        *value = lpss_mmio_read(sc, offset);
++        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS);
+ }
+ 
+-static void
++static bool
+ lpss_exec_write32(void *arg, uint32_t offset, uint32_t value)
+ {
+-        lpss_mmio_write(arg, offset, value);
++        lpss_i2c_t *sc = arg;
++
++        if (sc->sc_regs_size < sizeof (uint32_t) ||
++            offset > (uint32_t)sc->sc_regs_size - sizeof (uint32_t))
++                return (B_FALSE);
++        lpss_mmio_write(sc, offset, value);
++        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS);
+ }
+ 
+ static void
+@@ -165,12 +183,18 @@ lpss_exec_delay(void *arg)
+ 
+ static int
+ lpss_poll_reg(lpss_i2c_t *sc, uint32_t offset, uint32_t mask,
+-    uint32_t expected)
++    uint32_t expected, uint32_t *last_value, boolean_t *last_valid)
+ {
++        if (last_valid != NULL)
++                *last_valid = B_FALSE;
+         for (uint32_t i = 0; i < LPSS_I2C_POLL_LIMIT; i++) {
+                 uint32_t value = lpss_mmio_read(sc, offset);
+                 if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
+                         return (DDI_FAILURE);
++                if (last_value != NULL)
++                        *last_value = value;
++                if (last_valid != NULL)
++                        *last_valid = B_TRUE;
+                 if ((value & mask) == expected)
+                         return (DDI_SUCCESS);
+                 drv_usecwait(LPSS_I2C_POLL_DELAY_US);
+@@ -246,8 +270,13 @@ static int
+ lpss_write32_checked(lpss_i2c_t *sc, uint32_t offset, uint32_t value)
+ {
+         lpss_mmio_write(sc, offset, value);
+-        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS ?
+-            DDI_SUCCESS : DDI_FAILURE);
++        if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
++                return (DDI_FAILURE);
++        if (offset == DW_IC_ENABLE) {
++                sc->sc_enable_command = value;
++                sc->sc_enable_command_valid = B_TRUE;
++        }
++        return (DDI_SUCCESS);
+ }
+ 
+ static int
+@@ -332,8 +361,8 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+             sc->sc_probe.apb_data_width_code != 2 ||
+             sc->sc_probe.tx_fifo_depth == 0 ||
+             sc->sc_probe.rx_fifo_depth == 0 ||
+-            sc->sc_probe.tx_fifo_depth > DW_I2C_FIFO_MAX ||
+-            sc->sc_probe.rx_fifo_depth > DW_I2C_FIFO_MAX)
++            sc->sc_probe.tx_fifo_depth > DW_I2C_REQ_MAX ||
++            sc->sc_probe.rx_fifo_depth > DW_I2C_REQ_MAX)
+                 return (DDI_FAILURE);
+         /* COMP_PARAM_1.MAX_SPEED_MODE: 1=Standard, 2=Fast, 3=High. */
+         if ((bus_speed_hz == 100000 &&
+@@ -360,7 +389,9 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+         /* Disable and verify the generic DW controller before programming. */
+         if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) != DDI_SUCCESS ||
+             lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+-            DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS)
++                    DW_IC_ENABLE_STATUS_ENABLED, 0,
++                    &sc->sc_enable_status_last,
++                    &sc->sc_enable_status_valid) != DDI_SUCCESS)
+                 return (DDI_FAILURE);
+         if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS ||
+             (lpss_mmio_read(sc, DW_IC_STATUS) & DW_IC_STATUS_BUSY_MASK) != 0)
+@@ -418,7 +449,9 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+             DW_IC_ENABLE_ENABLE) != DDI_SUCCESS)
+                 return (DDI_FAILURE);
+         if (lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+-            DW_IC_ENABLE_STATUS_ENABLED, DW_IC_ENABLE_STATUS_ENABLED) !=
++                    DW_IC_ENABLE_STATUS_ENABLED, DW_IC_ENABLE_STATUS_ENABLED,
++                    &sc->sc_enable_status_last,
++                    &sc->sc_enable_status_valid) !=
+             DDI_SUCCESS)
+                 return (DDI_FAILURE);
+ 
+@@ -427,6 +460,7 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+         sc->sc_exec_cfg.tx_fifo_depth = sc->sc_probe.tx_fifo_depth;
+         sc->sc_exec_cfg.rx_fifo_depth = sc->sc_probe.rx_fifo_depth;
+         sc->sc_exec_cfg.poll_budget = LPSS_I2C_POLL_LIMIT;
++        sc->sc_exec_cfg.bar_size = (uint32_t)sc->sc_regs_size;
+         sc->sc_exec_cfg.max_write = LPSS_I2C_MAX_XFER;
+         sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_XFER;
+         sc->sc_exec_io.arg = sc;
+@@ -482,8 +516,10 @@ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+         io.delay = lpss_retarget_delay;
+         status = dw_i2c_retarget(&io, address, LPSS_I2C_POLL_LIMIT);
+         if (status != DW_I2C_RETARGET_OK) {
+-                cmn_err(CE_WARN, "%s%d: target switch failed: %s",
++                cmn_err(CE_WARN, "%s%d: LPSS_TARGET_PREPARE_FAIL req=%llu "
++                    "stage=prepare-target address=0x%x status=%s",
+                     LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++                    (u_longlong_t)sc->sc_active_request_id, address,
+                     dw_i2c_retarget_status_name(status));
+                 return (-1);
+         }
+@@ -491,18 +527,65 @@ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+ }
+ 
+ static int
+-lpss_reinitialize_locked(lpss_i2c_t *sc)
++lpss_reinitialize_locked(lpss_i2c_t *sc, uint64_t reqid,
++    const char *trigger, dw_i2c_exec_error_t original_error)
+ {
+-        if (!sc->sc_lpccaps_valid ||
+-            lpss_init_private_block(sc) != DDI_SUCCESS ||
+-            lpss_probe_component(sc) != DDI_SUCCESS)
+-                return (DDI_FAILURE);
+-        if (lpss_dw_configure(sc, sc->sc_bus_speed_hz) != DDI_SUCCESS)
+-                return (DDI_FAILURE);
++        int ret;
++        const char *stage = "LPSS-capabilities";
++
++        cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "stage=entry original=%s ready=%u suspended=%u",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, trigger,
++            dw_i2c_exec_error_name(original_error), sc->sc_ready,
++            sc->sc_suspended);
++        if (!sc->sc_lpccaps_valid) {
++                ret = DDI_FAILURE;
++                goto fail;
++        }
++        stage = "private-block-init";
++        ret = lpss_init_private_block(sc);
++        if (ret != DDI_SUCCESS)
++                goto fail;
++        cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "stage=private-block-init result=pass",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, trigger);
++        stage = "DesignWare-component-probe";
++        ret = lpss_probe_component(sc);
++        if (ret != DDI_SUCCESS)
++                goto fail;
++        cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "stage=DesignWare-component-probe result=pass COMP_TYPE=0x%08x "
++            "COMP_VERSION=0x%08x COMP_PARAM_1=0x%08x",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, trigger, sc->sc_probe.component_type,
++            sc->sc_probe.component_version, sc->sc_probe.component_parameters);
++        stage = "DesignWare-controller-configure";
++        ret = lpss_dw_configure(sc, sc->sc_bus_speed_hz);
++        if (ret != DDI_SUCCESS)
++                goto fail;
++        cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "stage=DesignWare-controller-configure result=pass",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, trigger);
+         sc->sc_exec_io.prepare_target = lpss_prepare_target;
+         sc->sc_ready = B_TRUE;
+         sc->sc_suspended = B_FALSE;
++        cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "original=%s recovery=complete ready=1", LPSS_I2C_CONTROLLER_NAME,
++            sc->sc_instance, (u_longlong_t)reqid, trigger,
++            dw_i2c_exec_error_name(original_error));
+         return (DDI_SUCCESS);
++
++fail:
++        sc->sc_ready = B_FALSE;
++        cmn_err(CE_WARN, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
++            "original=%s stage=%s result=failed ready=0",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, trigger,
++            dw_i2c_exec_error_name(original_error), stage);
++        return (DDI_FAILURE);
+ }
+ 
+ static i2c_ctrl_error_t
+@@ -515,7 +598,8 @@ lpss_map_exec_error(dw_i2c_exec_error_t error)
+         case DW_I2C_EXEC_EBAD_ACK: return (I2C_CTRL_E_BAD_ACK);
+         case DW_I2C_EXEC_EARB_LOST: return (I2C_CTRL_E_ARB_LOST);
+         case DW_I2C_EXEC_ETIMEOUT: return (I2C_CTRL_E_REQ_TO);
+-        case DW_I2C_EXEC_EINVAL: return (I2C_CTRL_E_DRIVER);
++        case DW_I2C_EXEC_EINVAL:
++        case DW_I2C_EXEC_EPLAN: return (I2C_CTRL_E_DRIVER);
+         case DW_I2C_EXEC_EPROTO:
+         case DW_I2C_EXEC_EFAULTED:
+         case DW_I2C_EXEC_ECONTROLLER:
+@@ -523,44 +607,183 @@ lpss_map_exec_error(dw_i2c_exec_error_t error)
+         }
+ }
+ 
++static void
++lpss_log_api_reject(lpss_i2c_t *sc, uint64_t reqid, const char *api,
++    const char *reason, const i2c_addr_t *addr, i2c_req_flags_t flags,
++    const uint8_t *wdata, uint32_t wlen, uint8_t *rdata, uint32_t rlen,
++    uint32_t max_xfer, const i2c_error_t *error)
++{
++        cmn_err(CE_WARN, "%s%d: LPSS_API_REJECT req=%llu api=%s "
++            "stage=provider-validation reason=%s callback=entered "
++            "addr_type=%u addr=0x%x flags=0x%x write=%u read=%u "
++            "write_buf=%u read_buf=%u provider_limit=%u config=%u/%u "
++            "fifo=%u/%u poll_budget=%u ready=%u suspended=%u "
++            "core=%d ctrl=%d",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, api, reason,
++            addr != NULL ? (uint_t)addr->ia_type : 0xffffU,
++            addr != NULL ? (uint_t)addr->ia_addr : 0,
++            (uint_t)flags, (uint_t)wlen, (uint_t)rlen,
++            wdata != NULL, rdata != NULL, max_xfer,
++            (uint_t)sc->sc_exec_cfg.max_write,
++            (uint_t)sc->sc_exec_cfg.max_read,
++            (uint_t)sc->sc_exec_cfg.tx_fifo_depth,
++            (uint_t)sc->sc_exec_cfg.rx_fifo_depth,
++            sc->sc_exec_cfg.poll_budget, sc->sc_ready, sc->sc_suspended,
++            error != NULL ? (int)error->i2c_error : -1,
++            error != NULL ? (int)error->i2c_ctrl : -1);
++}
++
++static void
++lpss_log_exec_failure(lpss_i2c_t *sc, uint64_t reqid, const char *api,
++    const i2c_addr_t *addr, i2c_req_flags_t flags, uint32_t wlen,
++    uint32_t rlen, const dw_i2c_exec_result_t *result)
++{
++        const dw_i2c_exec_result_t *r = result;
++        const char *plan = dw_i2c_plan_error_name(r->plan_error);
++
++        cmn_err(CE_WARN,
++            "%s%d: LPSS_EXEC_FAIL req=%llu api=%s stage=%s error=%s(%u) "
++            "reject=%s plan=%s addr_type=%u addr=0x%x flags=0x%x "
++            "write=%u read=%u limit=%u/%u fifo=%u/%u poll_budget=%u "
++            "wait_idle=%u idle_initial_polls=%u idle_after_target_polls=%u "
++            "planner=%u prepare=%u prepare_rc=%d "
++            "tx_started=%u commands_attempted=%u planned=%u written=%u "
++            "rx_started=%u bytes_rx=%u "
++            "stop=%u polls=%u abort_valid=%u abort=0x%08x "
++            "raw_valid=%u raw=0x%08x status_valid=%u status=0x%08x "
++            "txflr_valid=%u txflr=%u rxflr_valid=%u rxflr=%u "
++            "failed_reg_valid=%u failed_reg=0x%x "
++            "IC_ENABLE_read=unavailable enable_command_valid=%u "
++            "enable_command=0x%x IC_ENABLE_STATUS_cached_valid=%u "
++            "IC_ENABLE_STATUS_cached=0x%x "
++            "bar=0x%llx/0x%x COMP_TYPE=0x%08x COMP_VERSION=0x%08x "
++            "COMP_PARAM_1=0x%08x probe_mask=0x%x probe_fail=0x%x "
++            "APB_WIDTH=%u MAX_SPEED=%u activity=%u ready=%u suspended=%u",
++            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++            (u_longlong_t)reqid, api,
++            dw_i2c_exec_stage_name(r->stage),
++            dw_i2c_exec_error_name(r->error), (uint_t)r->error,
++            dw_i2c_exec_reject_name(r->reject), plan,
++            addr != NULL ? (uint_t)addr->ia_type : 0xffffU,
++            addr != NULL ? (uint_t)addr->ia_addr : 0,
++            (uint_t)flags, wlen, rlen,
++            (uint_t)sc->sc_exec_cfg.max_write,
++            (uint_t)sc->sc_exec_cfg.max_read,
++            (uint_t)sc->sc_exec_cfg.tx_fifo_depth,
++            (uint_t)sc->sc_exec_cfg.rx_fifo_depth,
++            sc->sc_exec_cfg.poll_budget,
++            r->wait_idle_entered, r->wait_idle_initial_polls,
++            r->wait_idle_after_target_polls, r->planner_entered,
++            r->target_prepare_entered, r->target_prepare_result,
++            r->tx_submission_started, r->commands_attempted,
++            r->commands_planned, r->commands_written,
++            r->rx_drain_started, r->bytes_received,
++            r->stop_seen, r->polls, r->abort_source_valid,
++            r->abort_source, r->raw_intr_valid, r->last_raw_intr_stat,
++            r->status_valid, r->last_status, r->txflr_valid,
++            r->last_txflr, r->rxflr_valid, r->last_rxflr,
++            r->failed_reg_offset_valid, r->failed_reg_offset,
++            sc->sc_enable_command_valid, sc->sc_enable_command,
++            sc->sc_enable_status_valid, sc->sc_enable_status_last,
++            (u_longlong_t)sc->sc_bar_phys, (uint_t)sc->sc_regs_size,
++            sc->sc_probe.component_type, sc->sc_probe.component_version,
++            sc->sc_probe.component_parameters, sc->sc_probe.read_valid_mask,
++            sc->sc_probe.failed_offset,
++            (uint_t)sc->sc_probe.apb_data_width_code,
++            (uint_t)sc->sc_probe.max_speed_mode_code,
++            r->status_valid ?
++            ((r->last_status & DW_I2C_STATUS_BUSY_MASK) != 0) : 0,
++            sc->sc_ready, sc->sc_suspended);
++}
++
+ static void
+ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+-    i2c_req_flags_t flags, const uint8_t *wdata, uint16_t wlen,
+-    uint8_t *rdata, uint16_t rlen, uint16_t max_xfer, i2c_error_t *req_error)
++    i2c_req_flags_t flags, const uint8_t *wdata, uint32_t wlen,
++    uint8_t *rdata, uint32_t rlen, uint32_t max_xfer,
++    const char *api, uint64_t request_id, i2c_error_t *req_error)
+ {
+         dw_i2c_message_t msg;
+         dw_i2c_exec_result_t result;
+         dw_i2c_exec_error_t error;
++        uint64_t reqid;
++        uint32_t limit;
++        i2c_errno_t core_error;
+ 
+         (void)port;
+-        if (addr == NULL || req_error == NULL)
++        if (req_error == NULL)
+                 return;
++        req_error->i2c_error = I2C_CORE_E_OK;
++        req_error->i2c_ctrl = I2C_CTRL_E_OK;
++        if (sc == NULL) {
++                i2c_ctrl_io_error(req_error, I2C_CORE_E_CONTROLLER,
++                    I2C_CTRL_E_INTERNAL);
++                return;
++        }
++        if (request_id != 0) {
++                reqid = request_id;
++        } else {
++                mutex_enter(&sc->sc_mutex);
++                reqid = ++sc->sc_request_seq;
++                mutex_exit(&sc->sc_mutex);
++        }
++        limit = MIN(max_xfer, LPSS_I2C_MAX_XFER);
++
++        if (addr == NULL) {
++                i2c_ctrl_io_error(req_error, I2C_CORE_E_BAD_ADDR,
++                    I2C_CTRL_E_DRIVER);
++                lpss_log_api_reject(sc, reqid, api, "address-null", addr,
++                    flags, wdata, wlen, rdata, rlen, limit, req_error);
++                return;
++        }
+         if (addr->ia_type != I2C_ADDR_7BIT) {
+                 i2c_ctrl_io_error(req_error, I2C_CORE_E_UNSUP_ADDR_TYPE,
+                     I2C_CTRL_E_UNSUP_CMD);
++                lpss_log_api_reject(sc, reqid, api, "address-type-unsupported",
++                    addr, flags, wdata, wlen, rdata, rlen, limit, req_error);
++                return;
++        }
++        if (addr->ia_addr > 0x7f) {
++                i2c_ctrl_io_error(req_error, I2C_CORE_E_BAD_ADDR,
++                    I2C_CTRL_E_DRIVER);
++                lpss_log_api_reject(sc, reqid, api, "address-out-of-range",
++                    addr, flags, wdata, wlen, rdata, rlen, limit, req_error);
+                 return;
+         }
+         if ((flags & ~I2C_IO_REQ_F_POLL) != 0) {
+                 i2c_ctrl_io_error(req_error, I2C_CORE_E_BAD_I2C_REQ_FLAGS,
+                     I2C_CTRL_E_UNSUP_CMD);
++                lpss_log_api_reject(sc, reqid, api, "flags-unsupported", addr,
++                    flags, wdata, wlen, rdata, rlen, limit, req_error);
+                 return;
+         }
+         if (wlen == 0 && rlen == 0) {
+                 i2c_ctrl_io_error(req_error, I2C_CORE_E_NEED_READ_OR_WRITE,
+                     I2C_CTRL_E_UNSUP_CMD);
++                lpss_log_api_reject(sc, reqid, api, "request-empty", addr,
++                    flags, wdata, wlen, rdata, rlen, limit, req_error);
+                 return;
+         }
+-        if (wlen > max_xfer || rlen > max_xfer) {
+-                i2c_ctrl_io_error(req_error,
+-                    wlen > max_xfer ? I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
+-                    I2C_CORE_E_BAD_I2C_REQ_READ_LEN, I2C_CTRL_E_DRIVER);
++        if (wlen > limit || rlen > limit) {
++                core_error = wlen > limit ?
++                    I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
++                    I2C_CORE_E_BAD_I2C_REQ_READ_LEN;
++                i2c_ctrl_io_error(req_error, core_error, I2C_CTRL_E_DRIVER);
++                lpss_log_api_reject(sc, reqid, api,
++                    wlen > limit ? "write-length-exceeds-provider-limit" :
++                    "read-length-exceeds-provider-limit", addr, flags,
++                    wdata, wlen, rdata, rlen, limit, req_error);
+                 return;
+         }
+         if ((wlen != 0 && wdata == NULL) || (rlen != 0 && rdata == NULL)) {
+-                i2c_ctrl_io_error(req_error,
+-                    wlen != 0 && wdata == NULL ?
++                core_error = (wlen != 0 && wdata == NULL) ?
+                     I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
+-                    I2C_CORE_E_BAD_I2C_REQ_READ_LEN, I2C_CTRL_E_DRIVER);
++                    I2C_CORE_E_BAD_I2C_REQ_READ_LEN;
++                i2c_ctrl_io_error(req_error, core_error, I2C_CTRL_E_DRIVER);
++                lpss_log_api_reject(sc, reqid, api,
++                    wlen != 0 && wdata == NULL ? "write-buffer-null" :
++                    "read-buffer-null", addr, flags, wdata, wlen,
++                    rdata, rlen, limit, req_error);
+                 return;
+         }
+ 
+@@ -568,31 +791,59 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+         msg.address_type = (dw_i2c_address_type_t)addr->ia_type;
+         msg.address = addr->ia_addr;
+         msg.write_data = wdata;
+-        msg.write_length = wlen;
++        msg.write_length = (uint16_t)wlen;
+         msg.read_data = rdata;
+-        msg.read_length = rlen;
++        msg.read_length = (uint16_t)rlen;
+ 
+         /*
+-         * This controller uses synchronous PIO polling for every request.
+-         * I2C_IO_REQ_F_POLL is therefore supported without a separate
+-         * interrupt-mode path; the request is still serialized by i2cnex.
++         * The generic raw API permits 4096-byte buffers. This LPSS executor
++         * deliberately accepts at most DW_I2C_REQ_MAX (256) per direction.
++         * Reject before narrowing the raw 32-bit request lengths.
+          */
++        if (dw_i2c_exec_validate_lengths(wlen, rlen) !=
++            DW_I2C_REJECT_NONE) {
++                core_error = wlen > DW_I2C_REQ_MAX ?
++                    I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
++                    I2C_CORE_E_BAD_I2C_REQ_READ_LEN;
++                i2c_ctrl_io_error(req_error, core_error, I2C_CTRL_E_DRIVER);
++                lpss_log_api_reject(sc, reqid, api,
++                    "request-exceeds-designware-executor-limit", addr,
++                    flags, wdata, wlen, rdata, rlen, DW_I2C_REQ_MAX,
++                    req_error);
++                return;
++        }
++
+         mutex_enter(&sc->sc_mutex);
+         if (!sc->sc_ready || sc->sc_suspended) {
+                 mutex_exit(&sc->sc_mutex);
+                 i2c_ctrl_io_error(req_error, I2C_CORE_E_CONTROLLER,
+                     I2C_CTRL_E_INTERNAL);
++                lpss_log_api_reject(sc, reqid, api,
++                    sc->sc_suspended ? "controller-suspended" :
++                    "provider-not-ready", addr, flags, wdata, wlen,
++                    rdata, rlen, limit, req_error);
+                 return;
+         }
++        sc->sc_active_request_id = reqid;
+         error = dw_i2c_exec_transfer(&sc->sc_exec_cfg, &sc->sc_exec_io,
+             &sc->sc_exec_state, &msg, &result);
+-        if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
++        sc->sc_active_request_id = 0;
++        if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS &&
++            error == DW_I2C_EXEC_OK) {
+                 error = DW_I2C_EXEC_ECONTROLLER;
++                result.error = error;
++                result.stage = DW_I2C_STAGE_MMIO_CHECK;
++        }
+         if (error != DW_I2C_EXEC_OK) {
+-                /* Executor marks every uncertain transfer as faulted. */
+-                sc->sc_ready = B_FALSE;
+-                if (lpss_reinitialize_locked(sc) != DDI_SUCCESS)
++                lpss_log_exec_failure(sc, reqid, api, addr, flags,
++                    wlen, rlen, &result);
++                /* Pure software validation never faults or resets the bus. */
++                if (result.wait_idle_entered || result.target_prepare_entered ||
++                    result.commands_attempted != 0 || result.abort_source_valid) {
+                         sc->sc_ready = B_FALSE;
++                        (void)lpss_reinitialize_locked(sc, reqid,
++                            "transfer-failure", error);
++                }
+         }
+         mutex_exit(&sc->sc_mutex);
+ 
+@@ -610,7 +861,7 @@ lpss_i2c_io(void *arg, uint32_t port, i2c_req_t *req)
+                 return;
+         lpss_i2c_transfer(arg, port, &req->ir_addr, req->ir_flags,
+             req->ir_wdata, req->ir_wlen, req->ir_rdata, req->ir_rlen,
+-            I2C_REQ_MAX, &req->ir_error);
++            LPSS_I2C_MAX_XFER, "legacy", 0, &req->ir_error);
+ }
+ 
+ static void
+@@ -619,8 +870,9 @@ lpss_i2c_io_raw(void *arg, uint32_t port, i2c_raw_req_t *req)
+         if (req == NULL)
+                 return;
+         lpss_i2c_transfer(arg, port, &req->irr_addr, req->irr_flags,
+-            req->irr_wdata, (uint16_t)req->irr_wlen, req->irr_rdata,
+-            (uint16_t)req->irr_rlen, I2C_RAW_REQ_MAX, &req->irr_error);
++            req->irr_wdata, req->irr_wlen, req->irr_rdata,
++            req->irr_rlen, LPSS_I2C_MAX_XFER, "raw", req->irr_request_id,
++            &req->irr_error);
+ }
+ 
+ static i2c_errno_t
+@@ -660,7 +912,7 @@ lpss_prop_get(void *arg, i2c_prop_t prop, void *buf, size_t buflen)
+                 break;
+         case I2C_PROP_MAX_READ:
+         case I2C_PROP_MAX_WRITE:
+-                value = I2C_REQ_MAX;
++                value = LPSS_I2C_MAX_XFER;
+                 break;
+         default:
+                 return (I2C_PROP_E_UNSUP);
+@@ -795,7 +1047,9 @@ lpss_cleanup(lpss_i2c_t *sc)
+                         mutex_enter(&sc->sc_mutex);
+                 if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) !=
+                     DDI_SUCCESS || lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+-                    DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS) {
++                    DW_IC_ENABLE_STATUS_ENABLED, 0,
++                    &sc->sc_enable_status_last,
++                    &sc->sc_enable_status_valid) != DDI_SUCCESS) {
+                         hw_ret = DDI_FAILURE;
+                 } else {
+                         sc->sc_hw_initialized = B_FALSE;
+@@ -845,7 +1099,8 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+                 if (sc == NULL)
+                         return (DDI_FAILURE);
+                 mutex_enter(&sc->sc_mutex);
+-                ret = lpss_reinitialize_locked(sc);
++                ret = lpss_reinitialize_locked(sc, 0, "resume",
++                    DW_I2C_EXEC_OK);
+                 mutex_exit(&sc->sc_mutex);
+                 return (ret == DDI_SUCCESS ? DDI_SUCCESS : DDI_FAILURE);
+         }
+@@ -989,7 +1244,9 @@ lpss_detach(dev_info_t *dip, ddi_detach_cmd_t cmd)
+                 }
+                 if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) !=
+                     DDI_SUCCESS || lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+-                    DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS) {
++                    DW_IC_ENABLE_STATUS_ENABLED, 0,
++                    &sc->sc_enable_status_last,
++                    &sc->sc_enable_status_valid) != DDI_SUCCESS) {
+                         mutex_exit(&sc->sc_mutex);
+                         return (DDI_FAILURE);
+                 }
+diff --git a/usr/src/uts/intel/tp_iichid/tp_ihid_illumos_adapter.c b/usr/src/uts/intel/tp_iichid/tp_ihid_illumos_adapter.c
+index c6e709814c..d250ef4e39 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_ihid_illumos_adapter.c
++++ b/usr/src/uts/intel/tp_iichid/tp_ihid_illumos_adapter.c
+@@ -1,25 +1,100 @@
+ #include "tp_ihid_illumos_adapter.h"
+ 
+ #include <sys/errno.h>
++#include <sys/atomic.h>
+ #include <sys/cmn_err.h>
+ #include <sys/kmem.h>
+ #include <sys/systm.h>
+ 
++/* One module-wide sequence is shared by the adapter and the LPSS callback. */
++static uint64_t tp_ihid_request_sequence;
++
++static const char *
++tp_ihid_core_error_name(i2c_errno_t error)
++{
++    switch (error) {
++    case I2C_CORE_E_OK: return ("ok");
++    case I2C_CORE_E_CONTROLLER: return ("controller-error");
++    case I2C_CORE_E_BAD_ADDR_TYPE: return ("bad-address-type");
++    case I2C_CORE_E_BAD_ADDR: return ("bad-address");
++    case I2C_CORE_E_UNSUP_ADDR_TYPE: return ("unsupported-address-type");
++    case I2C_CORE_E_NEED_READ_OR_WRITE: return ("empty-request");
++    case I2C_CORE_E_BAD_I2C_REQ_FLAGS: return ("bad-request-flags");
++    case I2C_CORE_E_BAD_I2C_REQ_READ_LEN: return ("bad-read-length");
++    case I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN: return ("bad-write-length");
++    default: return ("other-core-or-api-error");
++    }
++}
++
++static const char *
++tp_ihid_ctrl_error_name(i2c_ctrl_error_t error)
++{
++    switch (error) {
++    case I2C_CTRL_E_OK: return ("ok");
++    case I2C_CTRL_E_INTERNAL: return ("internal");
++    case I2C_CTRL_E_DRIVER: return ("driver-validation");
++    case I2C_CTRL_E_UNSUP_CMD: return ("unsupported-command");
++    case I2C_CTRL_E_BUS_BUSY: return ("bus-busy");
++    case I2C_CTRL_E_ADDR_NACK: return ("address-nack");
++    case I2C_CTRL_E_DATA_NACK: return ("data-nack");
++    case I2C_CTRL_E_NACK: return ("nack");
++    case I2C_CTRL_E_ARB_LOST: return ("arbitration-lost");
++    case I2C_CTRL_E_BAD_ACK: return ("bad-ack");
++    case I2C_CTRL_E_REQ_TO: return ("request-timeout");
++    case I2C_CTRL_E_BAD_SMBUS_RLEN: return ("bad-smbus-read-length");
++    case I2C_CTRL_E_SMBUS_CLOCK_LOW: return ("smbus-clock-low");
++    default: return ("unknown-controller-error");
++    }
++}
++
+ static int
+-tp_ihid_i2c_result(const tp_ihid_illumos_bus_t *bus, const char *phase,
+-    bool ok, uint32_t write_len, uint32_t read_len, const i2c_error_t *error)
++tp_ihid_adapter_reject(uint64_t request_id, const char *phase,
++    const char *reason, uint16_t address7, uint32_t flags0, uint32_t flags1,
++    uint32_t write_len, uint32_t read_len, bool write_buffer,
++    bool read_buffer, int error)
+ {
++    cmn_err(CE_WARN,
++        "tp_iichid: I2C_API_REJECT req=%llu layer=hid-i2c-adapter "
++        "phase=%s stage=request-validation reason=%s addr_type=%u "
++        "addr=0x%02x msg_flags=0x%x/0x%x api_flags=0x%x "
++        "write=%u read=%u write_buf=%u read_buf=%u errno=%d",
++        (u_longlong_t)request_id, phase, reason, I2C_ADDR_7BIT,
++        (uint_t)address7, flags0, flags1, I2C_IO_REQ_F_POLL,
++        write_len, read_len, write_buffer, read_buffer, error);
++    return (error);
++}
++
++static int
++tp_ihid_i2c_result(uint64_t request_id, const char *phase,
++    uint16_t address7, uint32_t flags0, uint32_t flags1,
++    uint32_t write_len, uint32_t read_len, bool write_buffer,
++    bool read_buffer, bool ok, bool provider_callback,
++    const i2c_error_t *error)
++{
++    bool error_valid;
++
+     if (ok)
+         return (0);
+ 
++    error_valid = error != NULL && error->i2c_error != I2C_CORE_E_OK;
+     cmn_err(CE_WARN,
+-        "tp_iichid: I2C_RAW_FAIL phase=%s addr=0x%02x write=%u "
+-        "read=%u core=%d ctrl=%d",
+-        phase, bus != NULL ? (uint_t)bus->address7 : 0,
+-        (uint_t)write_len, (uint_t)read_len,
++        "tp_iichid: I2C_RAW_FAIL req=%llu layer=hid-i2c-adapter "
++        "phase=%s stage=client-transfer addr_type=%u addr=0x%02x "
++        "msg_flags=0x%x/0x%x api_flags=0x%x write=%u read=%u "
++        "write_buf=%u read_buf=%u core=%d core_name=%s "
++        "ctrl=%d ctrl_name=%s error_valid=%u provider_callback=%u",
++        (u_longlong_t)request_id, phase, I2C_ADDR_7BIT,
++        (uint_t)address7, flags0, flags1, I2C_IO_REQ_F_POLL,
++        write_len, read_len, write_buffer, read_buffer,
+         error != NULL ? (int)error->i2c_error : -1,
+-        error != NULL ? (int)error->i2c_ctrl : -1);
+-    if (error == NULL || error->i2c_error == I2C_CORE_E_OK)
++        error != NULL ? tp_ihid_core_error_name(error->i2c_error) :
++        "unavailable",
++        error != NULL ? (int)error->i2c_ctrl : -1,
++        error != NULL ? tp_ihid_ctrl_error_name(error->i2c_ctrl) :
++        "unavailable",
++        error_valid, provider_callback);
++    /* Do not turn a failed transfer with absent error data into success. */
++    if (!error_valid)
+         return (EIO);
+     return ((int)error->i2c_error);
+ }
+@@ -57,38 +132,54 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
+ {
+     tp_ihid_illumos_bus_t *bus = context;
+     i2c_error_t error = { I2C_CORE_E_OK, I2C_CTRL_E_OK };
++    uint64_t request_id = atomic_inc_64_nv(&tp_ihid_request_sequence) |
++        (UINT64_C(1) << 63);
++    bool provider_callback = false;
+     bool ok;
+ 
+     if (bus == NULL || bus->client == NULL || messages == NULL ||
+         address7 != bus->address7 || address7 > TP_IHID_ADDR7_MAX)
+-        return (EINVAL);
++        return (tp_ihid_adapter_reject(request_id, "adapter-entry",
++            "bus-client-message-or-address-invalid", address7, 0, 0,
++            0, 0, false, false, EINVAL));
+ 
+     if (message_count == 1) {
+         const tp_ihid_message_t *m = &messages[0];
+ 
+         if (m->data == NULL || m->length == 0 ||
+             m->length > I2C_RAW_REQ_MAX)
+-            return (EINVAL);
++            return (tp_ihid_adapter_reject(request_id, "single-message",
++                "single-buffer-or-length-invalid", address7, m->flags, 0,
++                m->flags == TP_IHID_MSG_READ ? 0 : (uint32_t)m->length,
++                m->flags == TP_IHID_MSG_READ ? (uint32_t)m->length : 0,
++                m->flags != TP_IHID_MSG_READ && m->data != NULL,
++                m->flags == TP_IHID_MSG_READ && m->data != NULL,
++                EINVAL));
+         if (m->flags == TP_IHID_MSG_READ) {
+-            ok = i2c_client_transfer(NULL, bus->client, NULL, 0,
+-                m->data, (uint32_t)m->length, I2C_IO_REQ_F_POLL, &error);
+-            return (tp_ihid_i2c_result(bus, "single-read", ok, 0,
+-                (uint32_t)m->length, &error));
++            ok = i2c_client_transfer_tagged(NULL, bus->client, request_id,
++                &provider_callback, NULL, 0, m->data, (uint32_t)m->length,
++                I2C_IO_REQ_F_POLL, &error);
++            return (tp_ihid_i2c_result(request_id, "single-read", address7,
++                m->flags, 0, 0, (uint32_t)m->length, false, true, ok,
++                provider_callback, &error));
+         } else if (m->flags == 0) {
+-            ok = i2c_client_transfer(NULL, bus->client, m->data,
+-                (uint32_t)m->length, NULL, 0, I2C_IO_REQ_F_POLL, &error);
+-            return (tp_ihid_i2c_result(bus, "single-write", ok,
+-                (uint32_t)m->length, 0, &error));
+-        } else {
+-            return (EINVAL);
++            ok = i2c_client_transfer_tagged(NULL, bus->client, request_id,
++                &provider_callback, m->data, (uint32_t)m->length, NULL, 0,
++                I2C_IO_REQ_F_POLL, &error);
++            return (tp_ihid_i2c_result(request_id, "single-write", address7,
++                m->flags, 0, (uint32_t)m->length, 0, true, false, ok,
++                provider_callback, &error));
+         }
++        return (tp_ihid_adapter_reject(request_id, "single-message",
++            "message-flags-unsupported", address7, m->flags, 0,
++            0, 0, m->data != NULL, m->data != NULL, EINVAL));
+     }
++
+     /*
+      * FreeBSD iichid GET_REPORT uses three iic_msg entries: write the
+-     * command without STOP, read the two-byte response length without
+-     * STOP, then continue reading the report payload without a new START.
+-     * These two adjacent read segments are one contiguous I2C read on the
+-     * wire, so coalesce them into a single native combined write/read.
++     * command without STOP, read the two-byte response length without STOP,
++     * then continue reading the report payload without a new START. These
++     * adjacent reads are one contiguous native combined write/read.
+      */
+     if (message_count == 3) {
+         const tp_ihid_message_t *command = &messages[0];
+@@ -105,42 +196,66 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
+             payload->flags != (TP_IHID_MSG_READ | TP_IHID_MSG_NOSTART) ||
+             payload->data == NULL || payload->length == 0 ||
+             payload->length > I2C_RAW_REQ_MAX)
+-            return (EINVAL);
++            return (tp_ihid_adapter_reject(request_id, "get-report",
++                "three-message-sequence-invalid", address7,
++                command->flags, length->flags,
++                (uint32_t)command->length, (uint32_t)length->length +
++                (uint32_t)payload->length, command->data != NULL,
++                length->data != NULL && payload->data != NULL, EINVAL));
+ 
+         if (payload->length > I2C_RAW_REQ_MAX - length->length)
+-            return (EMSGSIZE);
++            return (tp_ihid_adapter_reject(request_id, "get-report",
++                "combined-read-length-exceeds-global-api-limit", address7,
++                command->flags, payload->flags,
++                (uint32_t)command->length,
++                (uint32_t)length->length + (uint32_t)payload->length,
++                command->data != NULL, true, EMSGSIZE));
+         read_total = length->length + payload->length;
+         joined = kmem_alloc(read_total, KM_SLEEP);
+-        ok = i2c_client_transfer(NULL, bus->client, command->data,
+-            (uint32_t)command->length, joined, (uint32_t)read_total,
+-            I2C_IO_REQ_F_POLL, &error);
++        ok = i2c_client_transfer_tagged(NULL, bus->client, request_id,
++            &provider_callback, command->data, (uint32_t)command->length,
++            joined, (uint32_t)read_total, I2C_IO_REQ_F_POLL, &error);
+         if (ok) {
+             bcopy(joined, length->data, length->length);
+             bcopy(joined + length->length, payload->data, payload->length);
+         }
+         kmem_free(joined, read_total);
+-        return (tp_ihid_i2c_result(bus, "get-report-combined", ok,
+-            (uint32_t)command->length, (uint32_t)read_total, &error));
++        return (tp_ihid_i2c_result(request_id, "get-report-combined",
++            address7, command->flags, payload->flags,
++            (uint32_t)command->length, (uint32_t)read_total, true, true,
++            ok, provider_callback, &error));
+     }
+ 
+     if (message_count != 2)
+-        return (ENOTSUP);
++        return (tp_ihid_adapter_reject(request_id, "multi-message",
++            "message-count-unsupported", address7, 0, 0, 0, 0,
++            false, false, ENOTSUP));
+ 
+     const tp_ihid_message_t *first = &messages[0];
+     const tp_ihid_message_t *second = &messages[1];
+     if (first->flags != TP_IHID_MSG_NOSTOP || first->data == NULL ||
+         first->length == 0 || first->length > I2C_RAW_REQ_MAX ||
+         second->data == NULL || second->length == 0)
+-        return (EINVAL);
++        return (tp_ihid_adapter_reject(request_id, "two-message",
++            "write-first-or-second-buffer-invalid", address7,
++            first->flags, second->flags, (uint32_t)first->length,
++            (uint32_t)second->length, first->data != NULL,
++            second->data != NULL, EINVAL));
+ 
+     if (second->flags == TP_IHID_MSG_READ) {
+         if (second->length > I2C_RAW_REQ_MAX)
+-            return (EMSGSIZE);
+-        ok = i2c_client_transfer(NULL, bus->client, first->data,
+-            (uint32_t)first->length, second->data, (uint32_t)second->length,
+-            I2C_IO_REQ_F_POLL, &error);
+-        return (tp_ihid_i2c_result(bus, "write-restart-read", ok,
+-            (uint32_t)first->length, (uint32_t)second->length, &error));
++            return (tp_ihid_adapter_reject(request_id, "write-restart-read",
++                "read-length-exceeds-global-api-limit", address7,
++                first->flags, second->flags, (uint32_t)first->length,
++                (uint32_t)second->length, true, true, EMSGSIZE));
++        ok = i2c_client_transfer_tagged(NULL, bus->client, request_id,
++            &provider_callback, first->data, (uint32_t)first->length,
++            second->data, (uint32_t)second->length, I2C_IO_REQ_F_POLL,
++            &error);
++        return (tp_ihid_i2c_result(request_id, "write-restart-read",
++            address7, first->flags, second->flags,
++            (uint32_t)first->length, (uint32_t)second->length,
++            true, true, ok, provider_callback, &error));
+     }
+ 
+     if (second->flags == TP_IHID_MSG_NOSTART) {
+@@ -148,16 +263,24 @@ tp_ihid_illumos_transfer(void *context, uint16_t address7,
+             (uint32_t)second->length;
+         uint8_t *joined;
+         if (total > I2C_RAW_REQ_MAX)
+-            return (EMSGSIZE);
++            return (tp_ihid_adapter_reject(request_id, "write-joined",
++                "combined-write-length-exceeds-global-api-limit", address7,
++                first->flags, second->flags, total, 0, true, false,
++                EMSGSIZE));
+         joined = kmem_alloc(total, KM_SLEEP);
+         bcopy(first->data, joined, first->length);
+         bcopy(second->data, joined + first->length, second->length);
+-        ok = i2c_client_transfer(NULL, bus->client, joined,
+-            (uint32_t)total, NULL, 0, I2C_IO_REQ_F_POLL, &error);
++        ok = i2c_client_transfer_tagged(NULL, bus->client, request_id,
++            &provider_callback, joined, total, NULL, 0, I2C_IO_REQ_F_POLL,
++            &error);
+         kmem_free(joined, total);
+-        return (tp_ihid_i2c_result(bus, "write-joined", ok, total, 0,
+-            &error));
++        return (tp_ihid_i2c_result(request_id, "write-joined", address7,
++            first->flags, second->flags, total, 0, true, false, ok,
++            provider_callback, &error));
+     }
+ 
+-    return (ENOTSUP);
++    return (tp_ihid_adapter_reject(request_id, "two-message",
++        "second-message-flags-unsupported", address7,
++        first->flags, second->flags, (uint32_t)first->length,
++        (uint32_t)second->length, true, true, ENOTSUP));
+ }
