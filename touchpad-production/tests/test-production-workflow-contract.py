@@ -21,6 +21,7 @@ def main() -> int:
         ("complete-host-preflight-runner", "tests/run-host-preflight.py" in text),
         ("host-source-archive-before-vm", "illumos-gate-production.tar" in text and text.index("illumos-gate-production.tar") < text.index("uses: vmactions/openindiana-vm@v1")),
         ("guest-source-localization-step", "Package exact replayed source for guest-local build" in text),
+        ("guest-harvest-reads-shared-vm-output", 'OUT="$GITHUB_WORKSPACE/touchpad-production-logs/guest-harvest"' in text and "touchpad-production-preflight/illumos-gate/log" not in text),
         ("artifact-always-upload", "if: always()" in text and "actions/upload-artifact@v4" in text),
         ("no-continue-on-error", "continue-on-error:" not in text),
         ("no-hidden-true-fallback", "|| true" not in text),

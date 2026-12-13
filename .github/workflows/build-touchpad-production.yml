@@ -115,36 +115,21 @@ jobs:
             env GITHUB_RUN_ID='${{ github.run_id }}' GITHUB_SHA='${{ github.sha }}' \
               ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
 
-      - name: Harvest guest logs and partial modules from shared workspace
+      - name: Verify guest-local logs and partial modules harvested by the VM
         if: always()
         shell: bash
         run: |
           set +e
-          TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
           OUT="$GITHUB_WORKSPACE/touchpad-production-logs/guest-harvest"
           mkdir -p "$OUT"
-          {
-            echo "HARVEST_RUN_ID=${GITHUB_RUN_ID}"
-            echo "TARGET_PATH=$TARGET"
-            if [ -d "$TARGET/log" ]; then
-              du -sh "$TARGET/log"
-              cp -a "$TARGET/log" "$OUT/target-log"
-              echo "TARGET_LOG_HARVEST=PASS"
-              find "$TARGET/log" -maxdepth 5 -type f -print > "$OUT/target-log-file-list.txt"
-            else
-              echo "TARGET_LOG_HARVEST=MISSING"
-            fi
-          } > "$OUT/harvest-summary.txt" 2>&1
-          PROTO="$TARGET/proto/root_i386/kernel/drv/amd64"
-          for module in i2cnex intel_lpss_i2c tp_iichid; do
-            if [ -s "$PROTO/$module" ]; then
-              cp -p "$PROTO/$module" "$OUT/$module.partial"
-              sha256sum "$OUT/$module.partial" >> "$OUT/partial-module-sha256.txt"
-              echo "PARTIAL_MODULE_PRESENT=$module" >> "$OUT/harvest-summary.txt"
-            else
-              echo "PARTIAL_MODULE_NOT_PRESENT=$module" >> "$OUT/harvest-summary.txt"
-            fi
-          done
+          if [ -s "$OUT/harvest-summary.txt" ]; then
+            echo "GUEST_LOCAL_HARVEST=PASS"
+            cat "$OUT/harvest-summary.txt"
+            find "$OUT" -maxdepth 1 -type f -print
+          else
+            echo "GUEST_LOCAL_HARVEST=MISSING"
+            echo "The guest VM exited before its EXIT harvester ran." > "$OUT/harvest-summary.txt"
+          fi
 
       - name: Upload all host/guest test evidence, modules and offline ZIP
         if: always()

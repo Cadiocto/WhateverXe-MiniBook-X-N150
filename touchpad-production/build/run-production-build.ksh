@@ -5,8 +5,45 @@ LOGDIR="$GITHUB_WORKSPACE/touchpad-production-logs"
 SOURCE_ARCHIVE="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate-production.tar"
 SOURCE_ARCHIVE_SHA="$LOGDIR/guest-source-archive.sha256"
 LOCAL_BUILD_ROOT="/var/tmp/chuwi-touchpad-${GITHUB_RUN_ID}"
+TARGET="$LOCAL_BUILD_ROOT/illumos-gate"
+GUEST_HARVEST="$LOGDIR/guest-harvest"
 PRODUCTION_ROOT="$GITHUB_WORKSPACE/touchpad-production"
 mkdir -p "$LOGDIR"
+
+production_harvest_guest_target()
+{
+    _production_harvest_rc=$?
+    trap - EXIT
+    set +e
+    mkdir -p "$GUEST_HARVEST"
+    {
+        echo "HARVEST_RUN_ID=${GITHUB_RUN_ID:-unknown}"
+        echo "GUEST_LOCAL_TARGET_PATH=$TARGET"
+        if [ -d "$TARGET/log" ]; then
+            find "$TARGET/log" -maxdepth 6 -type f -print \
+                > "$GUEST_HARVEST/target-log-file-list.txt"
+            echo "TARGET_LOG_HARVEST=PASS"
+        else
+            echo "TARGET_LOG_HARVEST=MISSING"
+        fi
+        _production_harvest_proto="$TARGET/proto/root_i386/kernel/drv/amd64"
+        for _production_harvest_module in i2cnex intel_lpss_i2c tp_iichid; do
+            if [ -s "$_production_harvest_proto/$_production_harvest_module" ]; then
+                cp -p "$_production_harvest_proto/$_production_harvest_module" \
+                    "$GUEST_HARVEST/$_production_harvest_module.partial"
+                digest -a sha256 "$GUEST_HARVEST/$_production_harvest_module.partial" \
+                    >> "$GUEST_HARVEST/partial-module-sha256.txt"
+                echo "PARTIAL_MODULE_PRESENT=$_production_harvest_module"
+            else
+                echo "PARTIAL_MODULE_NOT_PRESENT=$_production_harvest_module"
+            fi
+        done
+        echo "BUILD_SCRIPT_EXIT_CODE=$_production_harvest_rc"
+    } > "$GUEST_HARVEST/harvest-summary.txt" 2>&1
+    exit "$_production_harvest_rc"
+}
+trap 'production_harvest_guest_target' EXIT
+
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required for a release build identity}"
 : "${GITHUB_SHA:?GITHUB_SHA is required for a release build identity}"
 
@@ -45,7 +82,6 @@ if actual != expected:
 print(f"GUEST_SOURCE_ARCHIVE_SHA256=PASS {actual}")
 PYHASH
 tar -xf "$SOURCE_ARCHIVE" -C "$LOCAL_BUILD_ROOT"
-TARGET="$LOCAL_BUILD_ROOT/illumos-gate"
 test -d "$TARGET/.git"
 {
     echo "GUEST_LOCAL_SOURCE_COPY=PASS"
@@ -173,6 +209,7 @@ else
     fi
     echo "PKGFMT_CHANGED=YES" > "$LOGDIR/pkgfmt-status.txt"
 fi
+grep -Fxq "PKGFMT_CHANGED=NO" "$LOGDIR/pkgfmt-status.txt"
 echo "PKGFMT_SYSTEM_I2C=PASS" >> "$LOGDIR/pkgfmt-status.txt"
 digest -a sha256 "$PKGMANIFEST_CHECK" > "$LOGDIR/system-i2c.p5m.sha256"
 git -C "$TARGET" status --short > "$LOGDIR/target-changed-paths.txt"
@@ -248,11 +285,20 @@ production_capture_nightly_live "$LOGDIR/nightly-console.log" \
 nightly_rc=$PRODUCTION_NIGHTLY_RC
 echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
 NIGHTLY_LOG="$CODEMGR_WS/log/nightly.log"
-find "$CODEMGR_WS/log" -maxdepth 6 -type f -print > "$LOGDIR/available-build-logs.txt"
+if [ -d "$CODEMGR_WS/log" ]; then
+    find "$CODEMGR_WS/log" -maxdepth 6 -type f -print > "$LOGDIR/available-build-logs.txt"
+else
+    : > "$LOGDIR/available-build-logs.txt"
+fi
 if [ -s "$NIGHTLY_LOG" ]; then
     cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"
+    echo "NIGHTLY_LOG_SOURCE=GUEST_BUILD_TREE" > "$LOGDIR/nightly-log-source.txt"
+elif [ -s "$LOGDIR/nightly-live.log" ]; then
+    cp "$LOGDIR/nightly-live.log" "$LOGDIR/nightly.log"
+    echo "NIGHTLY_LOG_SOURCE=MIRRORED_SHARED_PROGRESS_LOG" > "$LOGDIR/nightly-log-source.txt"
 else
     echo "NIGHTLY_LOG_MISSING=$NIGHTLY_LOG" > "$LOGDIR/nightly-log-missing.txt"
+    echo "NIGHTLY_LOG_MIRROR_MISSING=$LOGDIR/nightly-live.log" >> "$LOGDIR/nightly-log-missing.txt"
     exit 1
 fi
 mkdir -p "$LOGDIR/nightly-artifacts"
@@ -509,8 +555,8 @@ REPOSITORY_COMMIT=${GITHUB_SHA:-unknown}
 PRODUCTION_RUN_ID=${GITHUB_RUN_ID:-unknown}
 WORKFLOW_ID=444050016
 PATCH_SERIES_COUNT=25
-PATCH_0025_SHA256=5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345
-PATCH_MANIFEST_SHA256=7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c
+PATCH_0025_SHA256=e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d
+PATCH_MANIFEST_SHA256=d9a83276751d3647b6efc4454e275a59ae656a40fca8015f60672d9147b5e48d
 IDENTITY
 if grep -Eq '^(REPOSITORY_COMMIT|PRODUCTION_RUN_ID)=unknown$' "$PKGROOT/BUILD-IDENTITY.txt"; then
     echo "PACKAGE_BUILD_IDENTITY_INCOMPLETE" > "$LOGDIR/package-status.txt"

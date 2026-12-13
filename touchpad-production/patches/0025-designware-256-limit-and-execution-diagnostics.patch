@@ -1885,7 +1885,7 @@ index 9f48fd58790ca0b8df9cb16b8a6e8de82f216e97..8a87511fb151cd447ae576b099fcc79a
 +                reqid = ++sc->sc_request_seq;
 +                mutex_exit(&sc->sc_mutex);
 +        }
-+        limit = MIN(max_xfer, LPSS_I2C_MAX_XFER);
++        limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;
 +
 +        if (addr == NULL) {
 +                i2c_ctrl_io_error(req_error, I2C_CORE_E_BAD_ADDR,
@@ -2635,3 +2635,40 @@ index 0000000000..8af53f3830
 +}
 +
 +#endif /* _I2CNEX_ERROR_H */
+
+diff --git a/usr/src/pkg/manifests/system-i2c.p5m b/usr/src/pkg/manifests/system-i2c.p5m
+--- a/usr/src/pkg/manifests/system-i2c.p5m
++++ b/usr/src/pkg/manifests/system-i2c.p5m
+@@ -24,9 +24,8 @@
+ file path=kernel/drv/$(ARCH64)/at24c
+ file path=kernel/drv/$(ARCH64)/ee100x
+ file path=kernel/drv/$(ARCH64)/i2cnex
++file path=kernel/drv/$(ARCH64)/intel_lpss_i2c
+ $(i386_ONLY)file path=kernel/drv/$(ARCH64)/ismt
+-file path=kernel/drv/$(ARCH64)/intel_lpss_i2c
+-file path=kernel/drv/intel_lpss_i2c.conf
+ file path=kernel/drv/$(ARCH64)/lm7x
+ file path=kernel/drv/$(ARCH64)/ltc430x
+ file path=kernel/drv/$(ARCH64)/pca953x
+@@ -36,6 +35,7 @@
+ file path=kernel/drv/$(ARCH64)/tmp43x
+ file path=kernel/drv/$(ARCH64)/tp_iichid
+ file path=kernel/drv/$(ARCH64)/ts511x
++file path=kernel/drv/intel_lpss_i2c.conf
+ dir  path=usr/include
+ file path=usr/include/libi2c.h mode=0644
+ dir  path=usr/include/sys
+@@ -220,10 +220,12 @@
+     alias=tmp431 \
+     alias=tmp432 \
+     alias=tmp435
++driver name=tp_iichid \
++    alias=PNP0C50 \
++    alias=XXXX0000
+ driver name=ts511x \
+     alias=ts5110 \
+     alias=ts5111 \
+     alias=ts5210 \
+     alias=ts5211
+-driver name=tp_iichid alias=XXXX0000 alias=PNP0C50
+ license lic_CDDL license=lic_CDDL

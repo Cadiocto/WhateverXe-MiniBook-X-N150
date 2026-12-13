@@ -22,4 +22,4 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 959b382bdd8ffa04cd6cd6e8dd0b4460b484ab9b4a5c06d6b31d45f568965d3c  LATE/0022-designware-probe-runtime-diagnostics.patch
 774d39025a7e6df16d66e606008b37525c0bb40b67d863cd8fde020191c79764  LATE/0023-fix-lpss-init-before-designware-probe.patch
 518e89ccfe82da10a546dd96c098891385a4606b40d99be2b9e14ccb55fd608d  LATE/0024-log-i2c-controller-error-details.patch
-5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345  LATE/0025-designware-256-limit-and-execution-diagnostics.patch
+e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d  LATE/0025-designware-256-limit-and-execution-diagnostics.patch

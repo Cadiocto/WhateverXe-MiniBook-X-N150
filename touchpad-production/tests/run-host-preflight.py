@@ -22,8 +22,8 @@ from typing import Any
 
 EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
 EXPECTED_TREE = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-EXPECTED_PATCH_25 = "5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345"
-EXPECTED_MANIFEST = "7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c"
+EXPECTED_PATCH_25 = "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d"
+EXPECTED_MANIFEST = "d9a83276751d3647b6efc4454e275a59ae656a40fca8015f60672d9147b5e48d"
 
 
 def sha256(path: Path) -> str:
@@ -257,7 +257,7 @@ def main() -> int:
          "--source", str(tests / "fixtures/intel_lpss_i2c.pre-locking-fix.c"),
          "--expect-race"], "NEGATIVE_CONTROL_LPSS_UNLOCKED_SHARED_READ=DETECTED", None),
         ("06-source-blockers", [py, str(tests / "check-source-blockers.py"), str(production)],
-         "SOURCE_BLOCKER_REGRESSIONS=PASS", 115),
+         "SOURCE_BLOCKER_REGRESSIONS=PASS", 116),
         ("07-firmware-descriptor-contract", [py, str(tests / "check-firmware-descriptor-contract.py"), str(production)],
          None, None),
         ("08-acpi-pnp-id-match", [py, str(tests / "check-acpi-pnp-id-match.py"), str(production)],

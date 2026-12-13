@@ -126,6 +126,10 @@ need("DW_I2C_TRANSFER_MAX" in compat_script,
      "read-only helper rejects legacy 4096-byte alias")
 need("LPSS_I2C_MAX_XFER" in patch25 and "DW_I2C_REQ_MAX" in patch25,
      "PATCH 0025 contains single-source 256-byte cap")
+need("limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;" in patch25 and
+     "limit = MIN(" not in patch25 and
+     "diff --git a/usr/src/pkg/manifests/system-i2c.p5m" in patch25,
+     "PATCH 0025 uses macro-free provider cap and canonicalizes system-i2c manifest")
 added25 = "\n".join(line[1:] for line in patch25.splitlines() if line.startswith("+"))
 need(re.search(r"(?m)^\+.*DW_I2C_TRANSFER_MAX\s+I2C_RAW_REQ_MAX", patch25) is None,
      "PATCH 0025 does not reintroduce 4096-byte DW alias")
