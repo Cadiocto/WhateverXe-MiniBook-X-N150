@@ -24,7 +24,7 @@ jobs:
       - name: Checkout isolated diagnostic branch
         uses: actions/checkout@v4
         with:
-          ref: agent/dw-fifo-runtime-repro-20261213
+          ref: ${{ github.sha }}
 
       - name: Exact pinned source replay and complete existing host preflight
         shell: bash
@@ -43,6 +43,7 @@ jobs:
           set -euo pipefail
           python3 touchpad-production/tests/test-dw-i2c-fifo-race.py \
             --kernel-root "$RUNNER_TEMP/illumos-gate" \
+            --patch-out "$RUNNER_TEMP/0027-designware-rxflr-snapshot-accounting.patch" \
             | tee "$RUNNER_TEMP/dw-fifo-race.stdout"
 
       - name: Upload diagnostic evidence
@@ -53,5 +54,6 @@ jobs:
           path: |
             ${{ runner.temp }}/preflight-logs/
             ${{ runner.temp }}/dw-fifo-race.stdout
+            ${{ runner.temp }}/0027-designware-rxflr-snapshot-accounting.patch
           if-no-files-found: warn
           retention-days: 30
