@@ -1,0 +1,134 @@
+name: CHUWI touchpad candidate qualification (isolated)
+
+on:
+  push:
+    branches:
+      - agent/rxflr-stop-qualification-build65
+    paths:
+      - ".github/workflows/qualify-touchpad-candidate.yml"
+      - "touchpad-checkpoint/**"
+      - "touchpad-production/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: touchpad-candidate-qualification
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout isolated candidate branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/rxflr-stop-qualification-build65
+
+      - name: Prepare evidence directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/touchpad-candidate-logs"
+          echo "BRANCH=agent/rxflr-stop-qualification-build65" > "$RUNNER_TEMP/touchpad-candidate-logs/identity.txt"
+          echo "CHECKPOINT=cb24c37fe7e7be5e52211fc31be3ee2dde35abf6" >> "$RUNNER_TEMP/touchpad-candidate-logs/identity.txt"
+          echo "PRODUCTION_BRANCH=touchpad-standalone (read-only)" >> "$RUNNER_TEMP/touchpad-candidate-logs/identity.txt"
+
+      - name: Exact pinned source replay and complete P26 baseline host preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 touchpad-production/tests/run-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$RUNNER_TEMP/illumos-p26" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$RUNNER_TEMP/touchpad-candidate-logs/p26-baseline"
+
+      - name: Reproduce captured RXFLR race on exact P26 source and qualify PATCH27
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 touchpad-checkpoint/tests/test-dw-i2c-fifo-race.py \
+            --kernel-root "$RUNNER_TEMP/illumos-p26" \
+            --patch-out "$RUNNER_TEMP/touchpad-candidate-logs/0027-generated.patch" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/rxflr-race.stdout"
+          sha256sum "$RUNNER_TEMP/touchpad-candidate-logs/0027-generated.patch" | tee "$RUNNER_TEMP/touchpad-candidate-logs/0027-generated.sha256"
+          EXPECTED=4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd
+          ACTUAL="$(sha256sum "$RUNNER_TEMP/touchpad-candidate-logs/0027-generated.patch" | awk '{print $1}')"
+          test "$ACTUAL" = "$EXPECTED"
+          cmp "$RUNNER_TEMP/touchpad-candidate-logs/0027-generated.patch" \
+            touchpad-checkpoint/patches-candidate/0027-designware-rxflr-snapshot-accounting.patch
+
+      - name: Apply exact PATCH27 to replayed source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          PATCH="$GITHUB_WORKSPACE/touchpad-checkpoint/patches-candidate/0027-designware-rxflr-snapshot-accounting.patch"
+          git -C "$TARGET" apply --stat "$PATCH"
+          git -C "$TARGET" apply --check "$PATCH"
+          git -C "$TARGET" apply "$PATCH"
+          git -C "$TARGET" diff --check
+          git -C "$TARGET" diff --name-only | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-changed-paths.txt"
+          test "$(git -C "$TARGET" diff --name-only)" = "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
+
+      - name: Candidate regression — DesignWare executor and ABI/provider layers
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          ROOT="$GITHUB_WORKSPACE/touchpad-production"
+          python3 "$ROOT/tests/test-dw-i2c-executor.py" --kernel-root "$TARGET" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-dw-executor.stdout"
+          python3 "$ROOT/tests/test-provider-v2.py" "$TARGET" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-provider-v2.stdout"
+          python3 "$ROOT/tests/test-mapfile-export.py" "$TARGET" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-mapfile.stdout"
+          python3 "$ROOT/tests/test-host-c-harnesses.py" "$TARGET" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-host-c-harnesses.stdout"
+          python3 "$ROOT/tests/test-lpss-locking.py" \
+            --source "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-lpss-locking.stdout"
+          python3 "$ROOT/tests/check-source-blockers.py" "$ROOT" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-source-blockers.stdout"
+          python3 "$ROOT/tests/test-negative-controls.py" "$TARGET" \
+            2>&1 | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-negative-controls.stdout"
+
+      - name: Candidate source invariants and exact target identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          python3 - "$TARGET" <<'PY'
+          from pathlib import Path
+          import re, sys
+          root = Path(sys.argv[1])
+          source = (root / "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c").read_text()
+          start = source.index("dw_i2c_exec_transfer(")
+          end = source.index("\ndw_i2c_exec_error_name(", start)
+          body = source[start:end]
+          assert body.count("cfg->regs.rxflr") == 1, "executor must use one reconciled RXFLR snapshot per poll"
+          assert "rx_level = 0;" in body, "second snapshot slot must defer late arrivals to next poll"
+          assert "dw_i2c_plan_fill(&plan, tx_free, (uint16_t)rx_level" in body
+          print("PASS single-reconciled-RXFLR-snapshot")
+          print("PASS late-RX-arrivals-deferred-to-next-poll")
+          print("PASS planner-FIFO-depth-validation-retained")
+          PY
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          test "$(git -C "$TARGET" diff --check)" = ""
+          git -C "$TARGET" status --short | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-target-status.txt"
+          echo "CANDIDATE_PATCH27_APPLIED=YES" >> "$RUNNER_TEMP/touchpad-candidate-logs/identity.txt"
+          echo "PINNED_BASE_COMMIT_AND_TREE_PRESERVED=YES" >> "$RUNNER_TEMP/touchpad-candidate-logs/identity.txt"
+
+      - name: Upload qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-touchpad-candidate-qualification-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/touchpad-candidate-logs/
+          if-no-files-found: warn
+          retention-days: 90
