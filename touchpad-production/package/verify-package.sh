@@ -15,8 +15,8 @@ grep -Fqx "KERNEL_UNAME_VERSION=$EXPECTED_VERSION" "$IDENTITY" || fail "wrong ke
 grep -Fqx 'WORKFLOW_ID=444050016' "$IDENTITY" || fail "wrong production workflow identity"
 grep -Fqx 'PATCH_SERIES_COUNT=26' "$IDENTITY" || fail "wrong canonical patch count"
 grep -Fqx 'PATCH_0025_SHA256=e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d' "$IDENTITY" || fail "wrong PATCH 0025 SHA"
-grep -Fqx 'PATCH_0026_SHA256=68f2199686386c7825e444cedefa1ec180c849c52ed99ebfdf37d0e43d8553d1' "$IDENTITY" || fail "wrong PATCH 0026 SHA"
-grep -Fqx 'PATCH_MANIFEST_SHA256=b72f674299d5388923c6766c96815decb698a4387e30625238916e50ca19de42' "$IDENTITY" || fail "wrong canonical manifest SHA"
+grep -Fqx 'PATCH_0026_SHA256=d6c2114d82398ae23c8450e652993e638e7b3138c03336458747448d93a33e73' "$IDENTITY" || fail "wrong PATCH 0026 SHA"
+grep -Fqx 'PATCH_MANIFEST_SHA256=3e9380ec79015bd954c1e341178ce989332e54b75005e0705fdfe38c73d9afb1' "$IDENTITY" || fail "wrong canonical manifest SHA"
 grep -Eq '^REPOSITORY_COMMIT=[0-9a-f]{40}$' "$IDENTITY" || fail "missing repository commit SHA"
 grep -Eq '^PRODUCTION_RUN_ID=[0-9]+$' "$IDENTITY" || fail "missing production run ID"
 

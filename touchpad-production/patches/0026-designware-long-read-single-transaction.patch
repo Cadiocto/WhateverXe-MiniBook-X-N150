@@ -38,9 +38,11 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/int
 +#define LPSS_I2C_MAX_RAW_V2_READ        DW_I2C_TRANSFER_MAX
  #define LPSS_I2C_CONTROLLER_NAME        "chuwii2c3"
  #define LPSS_I2C_EXPECTED_ACPI_PATH     "\\_SB.PC00.I2C3"
-@@ -508 +509 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
+@@ -507,3 +508,3 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
+         sc->sc_exec_cfg.max_write = LPSS_I2C_MAX_XFER;
 -        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_XFER;
 +        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_RAW_V2_READ;
+         sc->sc_exec_io.arg = sc;
 @@ -792,4 +793,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
      i2c_req_flags_t flags, const uint8_t *wdata, uint32_t wlen,
 -    uint8_t *rdata, uint32_t rlen, uint32_t max_xfer,
