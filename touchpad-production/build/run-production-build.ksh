@@ -10,9 +10,10 @@ mkdir -p "$LOGDIR"
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required for a release build identity}"
 : "${GITHUB_SHA:?GITHUB_SHA is required for a release build identity}"
 
-# The host preflight packages that exact patched tree as one sequential
-# archive transfer. All clobber/build I/O then runs on guest-local /var/tmp,
-# never against the source tree mounted over SSHFS.
+# The host preflight performs the one canonical 0001..0025 replay.
+# It packages that exact patched tree as one sequential archive transfer.
+# All clobber/build I/O then runs on guest-local /var/tmp, never against
+# the source tree mounted over SSHFS.
 test -s "$SOURCE_ARCHIVE"
 test -s "$SOURCE_ARCHIVE_SHA"
 if [ -e "$LOCAL_BUILD_ROOT" ]; then
