@@ -1,0 +1,39 @@
+CANDIDATE_PATCH=/home/runner/work/_temp/0027-designware-rxflr-snapshot-accounting.patch
+=== BASELINE: exact Build65 post-P26 production sources ===
+COMPILE_EXIT=0
+PASS captured-race-is-rejected-before-fix
+PASS rejection-is-specific-fifo-state-invariant
+PASS captured-69-command-window-reproduced
+PASS captured-three-drained-plus-one-late-rx-byte
+PASS captured-txflr62-rxflr1-state-reproduced
+PASS planner-read-pending-inferred-as-64
+PASS double-snapshot-accounting-would-exceed-rx-depth
+PASS stop-not-yet-planned-because-only-67-of-686-reads-issued
+PASS captured-reproduction-has-no-mock-fifo-overflow
+CAPTURED_FAILURE error=9 plan_error=13 polls=5 commands=69 tx_consumed=7 tx_level=62 rx_generated=4 rx_drained=3 rx_level=1 read_pending_inferred=64 second_snapshot_plus_pending=65 fifo_depth=64 stop_planned=0
+RUN_EXIT=0
+=== CANDIDATE: one local executor change, planner unchanged ===
+COMPILE_EXIT=0
+PASS 686-byte-transfer-completes-after-fix
+PASS all-688-data-cmd-words-enqueued
+PASS two-register-bytes-followed-by-686-read-commands
+PASS one-repeated-start-on-first-read-command
+PASS one-final-stop-only-on-last-read-command
+PASS full-688-command-stream-checksum-matches
+PASS all-686-rx-bytes-generated-and-drained-once
+PASS rx-data-pattern-and-order-686
+PASS tx-queue-fully-consumed
+PASS no-tx-rx-overflow-or-underflow
+PASS prepare-once-and-terminates-within-budget
+FIXED_RESULT polls=91 delays=88 tx=688/688 rx=686/686 restart=1 stop=1 command_hash=85a2a56814cff4a0
+PASS boundary-read-30 commands=32 polls=7
+PASS boundary-read-255 commands=257 polls=36
+PASS boundary-read-256 commands=258 polls=36
+PASS boundary-read-257 commands=259 polls=36
+PASS boundary-read-686 commands=688 polls=89
+PASS boundary-read-4096 commands=4098 polls=516
+RUN_EXIT=0
+DW_I2C_RXFLR_INTERSNAPSHOT_REPRO=PASS
+BASELINE_EXPECTED=DW_I2C_PLAN_FIFO_STATE_INVALID
+CANDIDATE_EXPECTED=686_BYTE_SINGLE_TRANSACTION_SUCCESS
+CANDIDATE_SOURCE_MUTATED=NO (temporary copy only)

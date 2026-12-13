@@ -1,0 +1,6 @@
+Exact-target replay log summary (diagnostic workflow 49154634311):
+PATCH_SERIES_COUNT=26
+PATCH_SERIES_REPLAY=PASS
+BASE_HEAD_UNCHANGED=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+BASE_TREE_UNCHANGED=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
+git status --porcelain after replay: empty
