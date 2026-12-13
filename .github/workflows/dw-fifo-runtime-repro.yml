@@ -49,9 +49,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dw-fifo-runtime-repro-\${{ github.run_id }}
+          name: dw-fifo-runtime-repro-${{ github.run_id }}
           path: |
-            \${{ runner.temp }}/preflight-logs/
-            \${{ runner.temp }}/dw-fifo-race.stdout
+            ${{ runner.temp }}/preflight-logs/
+            ${{ runner.temp }}/dw-fifo-race.stdout
           if-no-files-found: warn
           retention-days: 30
