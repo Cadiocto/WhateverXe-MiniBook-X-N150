@@ -72,7 +72,9 @@ jobs:
           git -C "$TARGET" apply "$PATCH"
           git -C "$TARGET" diff --check
           git -C "$TARGET" apply --numstat "$PATCH" | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-changed-paths.txt"
-          test "$(git -C "$TARGET" apply --numstat "$PATCH")" = "7 7 usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
+          EXPECTED_NUMSTAT="$(printf '7\\t7\\tusr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c')"
+          ACTUAL_NUMSTAT="$(git -C "$TARGET" apply --numstat "$PATCH")"
+          test "$ACTUAL_NUMSTAT" = "$EXPECTED_NUMSTAT"
 
       - name: Candidate regression — DesignWare executor and ABI/provider layers
         shell: bash
