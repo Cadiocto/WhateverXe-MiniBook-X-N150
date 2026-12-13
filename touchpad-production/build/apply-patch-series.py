@@ -134,40 +134,6 @@ def run(command: list[str], cwd: Path, log, label: str, patch: Patch | None = No
                     for n in range(lo, hi):
                         print(f"{n + 1}: {source_lines[n]}")
                 print("PATCH_0026_TARGET_CONTEXT_END")
-        if patch is not None and patch.number == 26 and label == "CHECK":
-            for option in ("--ignore-space-change", "--ignore-whitespace",
-                           "--recount", "--unidiff-zero"):
-                probe = subprocess.run(
-                    ["git", "apply", option, "--check", str(patch.path)],
-                    cwd=cwd, text=True, capture_output=True, check=False,
-                )
-                detail = (probe.stdout + probe.stderr).strip().replace("\n", " | ")
-                line = f"PATCH26_DIAG_{option.lstrip('-').replace('-', '_').upper()}_RC={probe.returncode} {detail}\n"
-                log.write(line)
-                log.flush()
-                print(line, end="")
-            source = cwd / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
-            if source.is_file():
-                source_lines = source.read_text(encoding="utf-8").splitlines()
-                for n in range(72, min(85, len(source_lines))):
-                    log.write(f"PATCH26_SOURCE_REPR_{n + 1}={source_lines[n]!r}\n")
-                for n in range(786, min(830, len(source_lines))):
-                    log.write(f"PATCH26_SOURCE_REPR_{n + 1}={source_lines[n]!r}\n")
-                log.flush()
-            reject = subprocess.run(
-                ["git", "apply", "--reject", "--verbose", str(patch.path)],
-                cwd=cwd, text=True, capture_output=True, check=False,
-            )
-            reject_output = reject.stdout + reject.stderr
-            log.write(f"PATCH26_REJECT_DIAGNOSTIC_RC={reject.returncode}\n")
-            log.write(reject_output)
-            for rejected in cwd.rglob("*.rej"):
-                log.write(f"PATCH26_REJECT_FILE={rejected.relative_to(cwd)}\n")
-                log.write(rejected.read_text(encoding="utf-8", errors="replace") + "\n")
-            log.flush()
-            print(f"PATCH26_REJECT_DIAGNOSTIC_RC={reject.returncode}")
-            if reject_output:
-                print(reject_output, end="" if reject_output.endswith("\n") else "\n")
         raise SystemExit(f"patch series {label} failed: {tag} (rc={result.returncode})")
 
 
@@ -193,6 +159,55 @@ class _NullLog:
 
     def flush(self) -> None:
         pass
+
+
+def verify_patch26_source_contract(target: Path, phase: str, log) -> None:
+    source = target / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+    if not source.is_file():
+        raise SystemExit("PATCH26_SOURCE_CONTRACT_FAILED: LPSS source missing")
+    text = source.read_text(encoding="utf-8")
+    if phase == "PRE":
+        required = (
+            "#define LPSS_I2C_MAX_XFER               DW_I2C_REQ_MAX",
+            "sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_XFER;",
+            "uint8_t *rdata, uint32_t rlen, uint32_t max_xfer,",
+            "uint32_t limit;",
+            "if (wlen > limit || rlen > limit) {",
+            "limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;",
+            'LPSS_I2C_MAX_XFER, "legacy", 0, &req->ir_error);',
+            'req->irr_rlen, LPSS_I2C_MAX_XFER, "raw-v1", 0,',
+            'req->irr_rlen, LPSS_I2C_MAX_XFER, "raw-v2",',
+        )
+    elif phase == "POST":
+        required = (
+            "#define LPSS_I2C_MAX_RAW_V2_READ        DW_I2C_TRANSFER_MAX",
+            "sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_RAW_V2_READ;",
+            "uint8_t *rdata, uint32_t rlen, uint32_t max_write_xfer,",
+            "uint32_t max_read_xfer,",
+            "uint32_t read_limit;",
+            "limit = max_write_xfer < LPSS_I2C_MAX_XFER ?",
+            "read_limit = max_read_xfer < LPSS_I2C_MAX_RAW_V2_READ ?",
+            "if (wlen > limit || rlen > read_limit) {",
+            'LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_XFER, "legacy", 0,',
+            'req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_XFER,',
+            'req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_RAW_V2_READ,',
+        )
+    else:
+        raise SystemExit(f"invalid PATCH26 source contract phase: {phase}")
+    missing = [item for item in required if item not in text]
+    message = (
+        f"PATCH26_SOURCE_{phase}_CONTRACT="
+        f"{'PASS' if not missing else 'FAIL'}"
+    )
+    log.write(message + "\n")
+    for item in missing:
+        log.write(f"PATCH26_SOURCE_{phase}_MISSING={item!r}\n")
+    log.flush()
+    print(message)
+    if missing:
+        raise SystemExit(
+            f"PATCH26 source {phase.lower()} contract failed: {missing!r}"
+        )
 
 
 def replay(target: Path, production_root: Path, log_path: Path) -> None:
@@ -230,8 +245,19 @@ def replay(target: Path, production_root: Path, log_path: Path) -> None:
             log.flush()
             print(f"APPLY {identity} SHA256={patch.sha256}")
             run(["git", "apply", "--stat", str(patch.path)], target, log, "STAT", patch)
-            run(["git", "apply", "--check", str(patch.path)], target, log, "CHECK", patch)
-            run(["git", "apply", str(patch.path)], target, log, "APPLY", patch)
+            apply_flags = ["--unidiff-zero"] if patch.number == 26 else []
+            if patch.number == 26:
+                verify_patch26_source_contract(target, "PRE", log)
+            run(
+                ["git", "apply", *apply_flags, "--check", str(patch.path)],
+                target, log, "CHECK", patch,
+            )
+            run(
+                ["git", "apply", *apply_flags, str(patch.path)],
+                target, log, "APPLY", patch,
+            )
+            if patch.number == 26:
+                verify_patch26_source_contract(target, "POST", log)
             run(["git", "diff", "--check"], target, log, "DIFF_CHECK", patch)
             log.write(f"PASS {identity}\n")
             log.flush()
