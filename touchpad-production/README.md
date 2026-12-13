@@ -30,9 +30,9 @@ bounded FIFO command window or changing the legacy/raw-v1 limits.
 - PATCH 0025 SHA-256:
   `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
 - PATCH 0026 SHA-256:
-  `2b82c5780a3f57f100ecf5d1bc9bb9379ebbcc3e1d169d767b617ab04fae1e89`.
+  `68f2199686386c7825e444cedefa1ec180c849c52ed99ebfdf37d0e43d8553d1`.
 - Canonical manifest SHA-256:
-  `5eaf44667164a1cb8291812da40b4151c8279fcd2de376d452b4d51d19ce88d8`.
+  `b72f674299d5388923c6766c96815decb698a4387e30625238916e50ca19de42`.
 - Exact illumos target: commit
   `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
@@ -131,9 +131,9 @@ The production workflow consumes exactly 26 ordered patches. The canonical
 manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt`;
 PATCH 0025 SHA-256 is
 `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`, PATCH 0026
-SHA-256 is `2b82c5780a3f57f100ecf5d1bc9bb9379ebbcc3e1d169d767b617ab04fae1e89`,
+SHA-256 is `68f2199686386c7825e444cedefa1ec180c849c52ed99ebfdf37d0e43d8553d1`,
 and the manifest SHA-256 is
-`5eaf44667164a1cb8291812da40b4151c8279fcd2de376d452b4d51d19ce88d8`.
+`b72f674299d5388923c6766c96815decb698a4387e30625238916e50ca19de42`.
 
 The host preflight checks the exact non-shallow illumos commit/tree, replays all
 26 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
