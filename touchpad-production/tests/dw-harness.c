@@ -212,9 +212,33 @@ main(void)
     init_case(&cfg, &io, &state, &msg, &mock,
         write_data, sizeof (write_data), report_descriptor,
         sizeof (report_descriptor));
+    /*
+     * The executor emits no more than one 32-entry TX FIFO window per
+     * poll. A 688-command combined transfer therefore needs at least
+     * 22 execute polls, unlike the 30-byte descriptor case above.
+     */
+    cfg.poll_budget = 64;
     mock.short_rx_limit = sizeof (report_descriptor);
-    CHECK(dw_i2c_exec_transfer(&cfg, &io, &state, &msg, &result) ==
-        DW_I2C_EXEC_OK, "hid-report-descriptor-686-read");
+    {
+        dw_i2c_exec_error_t long_read_error;
+
+        long_read_error = dw_i2c_exec_transfer(&cfg, &io, &state, &msg,
+            &result);
+        if (long_read_error != DW_I2C_EXEC_OK) {
+            (void) fprintf(stderr,
+                "HID_686_DIAG error=%u stage=%u reject=%u plan=%u "
+                "polls=%u planned=%u attempted=%u written=%u bytes=%u "
+                "rx_generated=%u stop=%u restart=%u\\n",
+                (unsigned)long_read_error, (unsigned)result.stage,
+                (unsigned)result.reject, (unsigned)result.plan_error,
+                result.polls, result.commands_planned,
+                result.commands_attempted, result.commands_written,
+                result.bytes_received, mock.rx_generated,
+                mock.stop_count, mock.restart_count);
+        }
+        CHECK(long_read_error == DW_I2C_EXEC_OK,
+            "hid-report-descriptor-686-read");
+    }
     CHECK(result.commands_planned == 688 && result.commands_written == 688 &&
         mock.data_cmd_writes == 688, "686-read-streams-through-bounded-fifo");
     CHECK(result.bytes_received == sizeof (report_descriptor) &&
