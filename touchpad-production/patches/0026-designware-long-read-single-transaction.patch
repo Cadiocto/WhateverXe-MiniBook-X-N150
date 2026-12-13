@@ -31,7 +31,7 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c b/usr/src/uts/intel/
 diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
 --- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
 +++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
-@@ -80,5 +80,6 @@
+@@ -81,5 +81,6 @@
  #define LPSS_I2C_POLL_LIMIT             20000U
  #define LPSS_I2C_POLL_DELAY_US          5U
  #define LPSS_I2C_MAX_XFER               DW_I2C_REQ_MAX
@@ -43,14 +43,14 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/int
 -        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_XFER;
 +        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_RAW_V2_READ;
          sc->sc_exec_io.arg = sc;
-@@ -792,4 +793,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+@@ -793,4 +794,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
      i2c_req_flags_t flags, const uint8_t *wdata, uint32_t wlen,
 -    uint8_t *rdata, uint32_t rlen, uint32_t max_xfer,
 +    uint8_t *rdata, uint32_t rlen, uint32_t max_write_xfer,
 +    uint32_t max_read_xfer,
      const char *api, uint64_t request_id, i2c_error_t *req_error)
  {
-@@ -801,4 +803,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+@@ -799,4 +801,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
          dw_i2c_exec_error_t error;
          uint64_t reqid;
          uint32_t limit;
@@ -96,7 +96,7 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/int
 +                    DW_I2C_TRANSFER_MAX,
                      req_error);
                  return;
-@@ -965,5 +974,6 @@ lpss_i2c_io(void *arg, uint32_t port, i2c_req_t *req)
+@@ -964,5 +973,6 @@ lpss_i2c_io(void *arg, uint32_t port, i2c_req_t *req)
          if (req == NULL)
                  return;
          lpss_i2c_transfer(arg, port, &req->ir_addr, req->ir_flags,
