@@ -205,9 +205,9 @@ def main() -> int:
         ("package-verifier-pins-current-patch-manifest",
          "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d" in
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "d6c2114d82398ae23c8450e652993e638e7b3138c03336458747448d93a33e73" in
+         "09470b4777764fccce025393eb2f58c71589ada9d7e45e7738acdb349cd28c11" in
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "3e9380ec79015bd954c1e341178ce989332e54b75005e0705fdfe38c73d9afb1" in
+         "2f79e489c80506d30ef156ab08cb7fb23fc7c14d86fe951c7758667a3e897ea5" in
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8")),
         ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),

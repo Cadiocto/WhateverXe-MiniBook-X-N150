@@ -56,7 +56,7 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/int
          uint32_t limit;
 +        uint32_t read_limit;
          i2c_errno_t core_error;
-@@ -823,3 +826,6 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+@@ -821,3 +824,6 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
                  mutex_exit(&sc->sc_mutex);
          }
 -        limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;

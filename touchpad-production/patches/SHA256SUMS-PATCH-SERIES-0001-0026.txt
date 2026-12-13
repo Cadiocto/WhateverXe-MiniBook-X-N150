@@ -23,4 +23,4 @@ b2ec01571594a7c5285e56b6631c460e9de530225bff3bdc4aa5e92e5a422305  BOOTSTRAP/0010
 774d39025a7e6df16d66e606008b37525c0bb40b67d863cd8fde020191c79764  LATE/0023-fix-lpss-init-before-designware-probe.patch
 518e89ccfe82da10a546dd96c098891385a4606b40d99be2b9e14ccb55fd608d  LATE/0024-log-i2c-controller-error-details.patch
 e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d  LATE/0025-designware-256-limit-and-execution-diagnostics.patch
-d6c2114d82398ae23c8450e652993e638e7b3138c03336458747448d93a33e73  LATE/0026-designware-long-read-single-transaction.patch
+09470b4777764fccce025393eb2f58c71589ada9d7e45e7738acdb349cd28c11  LATE/0026-designware-long-read-single-transaction.patch
