@@ -1,0 +1,2 @@
+cwd=/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212
+ruby -e 'require '"'"'yaml'"'"'; YAML.parse_file(ARGV.fetch(0)); puts '"'"'WORKFLOW_YAML_SYNTAX=PASS'"'"'' /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/.github/workflows/build-touchpad-production.yml

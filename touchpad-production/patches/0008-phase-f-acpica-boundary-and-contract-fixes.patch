@@ -1,0 +1,95 @@
+diff --git a/usr/src/uts/common/sys/i2c/firmware.h b/usr/src/uts/common/sys/i2c/firmware.h
+index af7794b19217c774387219b27c558b667bdd9ed0..bc7a09c2da2fbf3a796b6cee0fb774e7bfaf57f4 100644
+--- a/usr/src/uts/common/sys/i2c/firmware.h
++++ b/usr/src/uts/common/sys/i2c/firmware.h
+@@ -80,7 +80,7 @@ typedef struct i2c_fw_client_hdl i2c_fw_client_hdl_t;
+  * with a non-NULL handle, the caller must retry unregister and must not free
+  * provider state. Update is synchronous and attempts to restore the previous
+  * endpoint if publication fails. Duplicate (controller,port,address) keys
+- * and duplicate ACPI endpoint paths are rejected globally.
++ * and duplicate ACPI endpoint paths within the same controller are rejected.
+  */
+ i2c_errno_t i2c_ctrl_fw_client_register(i2c_ctrl_hdl_t *,
+     const i2c_fw_client_desc_t *, i2c_fw_client_hdl_t **);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c b/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c
+index 173c276081e4fe241e7eb95ddb0eb736eb197009..c7c9c6a0a4c0edbcab169ed1656e0d4442f0bff0 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c
+@@ -67,17 +67,19 @@ tp_acpi_eval_sta(ACPI_HANDLE hdl, boolean_t *present, uint8_t *sta)
+         if (status == AE_NOT_FOUND)
+                 return (AE_OK); /* ACPI default: present and enabled */
+         if (ACPI_FAILURE(status))
+-                return (status);
++                goto out;
+         if (buf.Pointer == NULL || buf.Length < sizeof (ACPI_OBJECT)) {
+-                if (buf.Pointer != NULL)
+-                        ACPI_FREE(buf.Pointer);
+-                return (AE_BAD_DATA);
++                status = AE_BAD_DATA;
++                goto out;
+         }
+         obj = buf.Pointer;
+         *sta = (uint8_t)(obj->Integer.Value & 0xff);
+         *present = B_TRUE;
+-        ACPI_FREE(buf.Pointer);
+-        return (AE_OK);
++        status = AE_OK;
++out:
++        if (buf.Pointer != NULL)
++                ACPI_FREE(buf.Pointer);
++        return (status);
+ }
+ 
+ static ACPI_STATUS
+@@ -178,6 +180,7 @@ tp_acpi_resource_views(const ACPI_BUFFER *buf,
+         tp_acpi_resource_view_t *views;
+         size_t nviews = 0, gpio_index = 0;
+         boolean_t serial_seen = B_FALSE;
++        boolean_t end_tag_seen = B_FALSE;
+ 
+         if (buf == NULL || buf->Pointer == NULL || buf->Length < 8 ||
+             storage == NULL || view_count == NULL)
+@@ -199,8 +202,14 @@ tp_acpi_resource_views(const ACPI_BUFFER *buf,
+                 if (res->Length < ACPI_RS_SIZE_NO_DATA ||
+                     res->Length > remain)
+                         return (AE_BAD_DATA);
+-                if (res->Type == ACPI_RESOURCE_TYPE_END_TAG)
++                if (res->Type == ACPI_RESOURCE_TYPE_END_TAG) {
++                        if (!tp_acpi_resource_end_tag_exactly_terminates(
++                            remain, res->Length))
++                                return (AE_BAD_DATA);
++                        end_tag_seen = B_TRUE;
++                        cur += res->Length;
+                         break;
++                }
+                 if (nviews >= TP_ACPI_MAX_WALK_RESOURCES)
+                         return (AE_LIMIT);
+ 
+@@ -289,7 +298,7 @@ tp_acpi_resource_views(const ACPI_BUFFER *buf,
+                 nviews++;
+                 cur += res->Length;
+         }
+-        if (cur > end)
++        if (!end_tag_seen || cur != end)
+                 return (AE_BAD_DATA);
+         *view_count = nviews;
+         return (AE_OK);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.h b/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.h
+index df1874a6784d274126f6292b87836474feb61fe4..a1269f92b6335786adb043effd1f5be4dc4ea9b3 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/tp_acpi_i2c_resource.h
+@@ -25,6 +25,14 @@
+ #define TP_ACPI_MAX_GPIO_PINS 16U
+ #define TP_ACPI_I2C_MAX_HZ 400000U
+ 
++/* The ACPI resource END_TAG must be the final complete descriptor. */
++static inline bool
++tp_acpi_resource_end_tag_exactly_terminates(size_t remaining,
++    size_t record_length)
++{
++        return (record_length != 0 && record_length == remaining);
++}
++
+ /* Values mirror the pinned illumos ACPICA acrestyp.h definitions. */
+ #define TP_ACPI_PRODUCER 0U
+ #define TP_ACPI_CONSUMER 1U

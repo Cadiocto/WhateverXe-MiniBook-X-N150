@@ -1,0 +1,2 @@
+cwd=/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212
+/opt/pyvenv/bin/python3 -c 'from pathlib import Path; root=Path(r'"'"'/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production'"'"'); files=sorted(root.rglob('"'"'*.py'"'"')); [compile(p.read_text(encoding='"'"'utf-8'"'"'), str(p), '"'"'exec'"'"') for p in files]; print('"'"'PYTHON_SYNTAX=PASS FILES='"'"' + str(len(files)))'

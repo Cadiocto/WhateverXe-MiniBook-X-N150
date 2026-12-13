@@ -1,0 +1,1 @@
+["bash", "-e", "/tmp/chuwi-failclosed-04kdamhc/harness.sh", "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh", "nightly_failure", "/tmp/chuwi-failclosed-04kdamhc/nightly_failure", "27"]

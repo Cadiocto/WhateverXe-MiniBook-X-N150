@@ -1,0 +1,21 @@
+PASS 0010 LPSS driver source patch
+PASS 0012 LPSS driver source patch
+PASS 0019 LPSS driver source patch
+PASS exact post-0022 source fingerprints (3/3)
+PASS PATCH 0023 applies to the post-0022 LPSS preimage
+PASS initial attach initializes LPSS before DesignWare probe
+PASS resume/recovery initializes LPSS before DesignWare probe
+PASS PATCH 0022 diagnostics survive PATCH 0023
+PASS success status
+PASS success mask
+PASS success values
+PASS success FIFO
+PASS wrong component
+PASS COMP_TYPE read failure
+PASS COMP_VERSION read failure
+PASS COMP_PARAM_1 read failure
+PASS invalid FIFO snapshot
+PASS unavailable params snapshot
+PASS short BAR does not read MMIO
+PASS target driver logs status, register snapshots and failed offset
+DW_I2C_PROBE_DIAGNOSTICS=PASS

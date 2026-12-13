@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Expand the immutable bootstrap transport and validate the single patch manifest."""
+from pathlib import Path, PurePosixPath
+import base64
+import hashlib
+import io
+import shutil
+import subprocess
+import sys
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[1]
+BOOTSTRAP = ROOT / "patches" / "bootstrap"
+PARTS = sorted(BOOTSTRAP.glob("phase-h-patch-series.b64.part-*"))
+EXPECTED_LENGTHS = [1000, 1000, 1000, 1000, 1000] + [5000] * 9 + [4500]
+EXPECTED_ARCHIVE_SHA256 = "da2daa88ceb683c3e37c6a9db75b4ad339b9f37d3db1ede515d98e15af9734f7"
+
+
+def main() -> int:
+    if len(PARTS) != len(EXPECTED_LENGTHS):
+        raise SystemExit(
+            f"expected {len(EXPECTED_LENGTHS)} bootstrap chunks; found {len(PARTS)}"
+        )
+    chunks = []
+    for index, (part, expected_length) in enumerate(zip(PARTS, EXPECTED_LENGTHS)):
+        data = part.read_bytes().strip()
+        if len(data) != expected_length:
+            raise SystemExit(
+                f"bootstrap chunk {index:02d} has {len(data)} chars; "
+                f"expected {expected_length}"
+            )
+        chunks.append(data)
+
+    archive = base64.b64decode(b"".join(chunks), validate=True)
+    archive_sha = hashlib.sha256(archive).hexdigest()
+    if archive_sha != EXPECTED_ARCHIVE_SHA256:
+        raise SystemExit(
+            f"bootstrap archive SHA-256 mismatch: expected "
+            f"{EXPECTED_ARCHIVE_SHA256}, got {archive_sha}"
+        )
+
+    destination = BOOTSTRAP / "extracted"
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:bz2") as tf:
+        members = tf.getmembers()
+        for member in members:
+            rel = PurePosixPath(member.name)
+            if rel.is_absolute() or ".." in rel.parts:
+                raise SystemExit(f"unsafe bootstrap member path: {member.name}")
+            if not (member.isfile() or member.isdir()):
+                raise SystemExit(f"unsupported bootstrap member type: {member.name}")
+        tf.extractall(destination, members=members, filter="data")
+
+    bundle = destination / "phaseh-production-patch-bundle"
+    patch_dir = bundle / "patches"
+    bootstrap_manifest = bundle / "SHA256SUMS.txt"
+    if not bootstrap_manifest.is_file():
+        raise SystemExit("bootstrap provenance manifest missing")
+    bootstrap_records = 0
+    for line_no, raw in enumerate(
+        bootstrap_manifest.read_text(encoding="utf-8").splitlines(), 1
+    ):
+        if not raw.strip():
+            continue
+        fields = raw.split(None, 1)
+        if len(fields) != 2 or len(fields[0]) != 64:
+            raise SystemExit(f"malformed bootstrap manifest line {line_no}")
+        expected, relpath = fields
+        rel = PurePosixPath(relpath.strip())
+        if rel.is_absolute() or ".." in rel.parts:
+            raise SystemExit(f"unsafe bootstrap manifest path: {relpath}")
+        candidate = bundle.joinpath(*rel.parts)
+        if not candidate.is_file():
+            raise SystemExit(f"bootstrap manifest file missing: {relpath}")
+        actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        if actual != expected:
+            raise SystemExit(
+                f"bootstrap patch SHA-256 mismatch for {relpath}: "
+                f"expected {expected}, got {actual}"
+            )
+        bootstrap_records += 1
+    bootstrap_patches = list(patch_dir.glob("*.patch"))
+    if len(bootstrap_patches) != 13 or bootstrap_records != 13:
+        raise SystemExit(
+            f"expected 13 bootstrap patches/manifest records; "
+            f"found {len(bootstrap_patches)}/{bootstrap_records}"
+        )
+
+    helper = ROOT / "build" / "apply-patch-series.py"
+    subprocess.run(
+        [sys.executable, str(helper), "validate", str(ROOT)],
+        cwd=ROOT.parent,
+        check=True,
+    )
+    print(f"BOOTSTRAP_ARCHIVE_SHA256={archive_sha}")
+    print("BOOTSTRAP_PATCH_COUNT=13")
+    print("PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

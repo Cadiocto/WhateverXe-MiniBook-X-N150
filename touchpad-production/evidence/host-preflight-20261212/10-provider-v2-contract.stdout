@@ -1,0 +1,26 @@
+PASS legacy raw request type exists
+PASS legacy raw request contains no V2 metadata
+PASS generic API limit remains 4096
+PASS V0/V1/V2 versions are named
+PASS V2 uses an out-of-line context and callback
+PASS tagged client API routes through tagged nexus dispatcher
+PASS tagged request rejects old provider versions
+PASS tagged failures identify nexus/provider callback boundary
+PASS provider callback entry state is preserved in diagnostics
+PASS V2 provider callback is dispatched
+PASS LPSS provider registers the V2 callback
+PASS tagged client symbol is exported as EXTERN
+PASS production two-domain error completion helpers exist
+PASS kernel compile-time ABI size/alignment assertions exist
+PASS kernel compile-time offset assertion irr_error=0
+PASS kernel compile-time offset assertion irr_flags=8
+PASS kernel compile-time offset assertion irr_addr=12
+PASS kernel compile-time offset assertion irr_wdata=16
+PASS kernel compile-time offset assertion irr_rdata=24
+PASS kernel compile-time offset assertion irr_wlen=32
+PASS kernel compile-time offset assertion irr_rlen=36
+PASS nexus success requires both error domains to be OK
+PASS nexus preserves a concrete channel when the other is sentinel
+PASS SMBus controller completion preserves partial errors
+PASS SMBus success requires controller channel to be OK
+PROVIDER_ABI_V2_CONTRACT=PASS

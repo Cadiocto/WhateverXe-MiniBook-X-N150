@@ -1,0 +1,8 @@
+AUTHORITATIVE PATCH 0015 VERIFIED
+file=0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+bytes=101689
+sha256=55d3eab7ce7f66deb57fd1fc93f0a5cad240f8097a5ce4d58dba4015fea0be09
+prompt_appendix_byte_match=PASS
+git_apply_check_on_clean_post_0014_tree=PASS
+git_apply=PASS
+git_diff_check=PASS

@@ -1,0 +1,161 @@
+ usr/src/pkg/manifests/system-i2c.p5m              |    1 
+ usr/src/uts/common/Makefile.files                 |    2 
+ usr/src/uts/common/io/i2c/nexus/i2cnex.c          |   21 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h          |   28 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c     |   15 
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c |  648 +++++++++++++++++++++
+ usr/src/uts/common/sys/i2c/firmware.h             |   94 +++
+ 7 files changed, 805 insertions(+), 4 deletions(-)
+PATCH_SYNTAX_PASS=0001/0001-i2cnex-firmware-children.patch
+ usr/src/uts/common/Makefile.files    |    2 ++
+ usr/src/uts/intel/Makefile.intel     |    2 +-
+ usr/src/pkg/manifests/system-i2c.p5m |    2 ++
+ 3 files changed, 5 insertions(+), 1 deletion(-)
+PATCH_SYNTAX_PASS=0002/0002-intel-lpss-i2c-driver-build.patch
+ usr/src/pkg/manifests/system-i2c.p5m |    3 +++
+ 1 file changed, 3 insertions(+)
+PATCH_SYNTAX_PASS=0003/0003-intel-lpss-i2c-pci-alias.patch
+ usr/src/uts/intel/intel_lpss_i2c/Makefile          |   27 +
+ .../uts/intel/intel_lpss_i2c/intel_lpss_i2c.conf   |    2 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c     |  289 +++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h     |  154 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c     |  189 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h     |  123 +++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c    |  101 ++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h    |   60 +
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  866 ++++++++++++++++++++
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.c    |  237 +++++
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.h    |  164 ++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |  400 +++++++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.h  |   51 +
+ 13 files changed, 2663 insertions(+)
+PATCH_SYNTAX_PASS=0004/0004-intel-lpss-i2c-source.patch
+ usr/src/uts/common/Makefile.files                  |    3 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c |  138 ++++++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h |   65 +++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c   |  109 ++++++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h   |   66 +++++
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  278 ++++++++++++++------
+ 6 files changed, 577 insertions(+), 82 deletions(-)
+PATCH_SYNTAX_PASS=0005/0005-phase-e-provider-safety-and-timing.patch
+ usr/src/uts/common/io/i2c/nexus/i2cnex.c |   13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+PATCH_SYNTAX_PASS=0006/0006-phase-e-i2cnex-fw-port-detach-accounting.patch
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c |   96 ++++++++++++++-------
+ usr/src/uts/common/sys/i2c/firmware.h             |    2 
+ 2 files changed, 65 insertions(+), 33 deletions(-)
+PATCH_SYNTAX_PASS=0007/0007-phase-e-firmware-locking-and-identity.patch
+ usr/src/uts/common/sys/i2c/firmware.h              |    2 +-
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |   25 ++++++++++++++------
+ .../intel/intel_lpss_i2c/tp_acpi_i2c_resource.h    |    8 ++++++
+ 3 files changed, 26 insertions(+), 9 deletions(-)
+PATCH_SYNTAX_PASS=0008/0008-phase-f-acpica-boundary-and-contract-fixes.patch
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h        |    3 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_client.c |   54 ++++++++++++
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c   |  107 ++++++++++++++++++++++-
+ usr/src/uts/common/mapfiles/i2c.mapfile         |    1 
+ usr/src/uts/common/sys/i2c/client.h             |   11 ++
+ usr/src/uts/common/sys/i2c/controller.h         |    3 +
+ usr/src/uts/common/sys/i2c/i2c.h                |   23 +++++
+ 7 files changed, 198 insertions(+), 4 deletions(-)
+PATCH_SYNTAX_PASS=0009/0009-i2c-client-v1-raw-transfer.patch
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   94 +++++++++++++++------
+ 1 file changed, 66 insertions(+), 28 deletions(-)
+PATCH_SYNTAX_PASS=0010/0010-intel-lpss-i2c-v1-raw-provider.patch
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |    3 ++-
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c  |    2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+PATCH_SYNTAX_PASS=0011/0011-allow-gpio-less-acpi-i2c-hid-polling.patch
+ usr/src/uts/common/sys/i2c/firmware.h              |    5 +
+ usr/src/uts/common/io/i2c/nexus/i2cnex_firmware.c  |   72 ++++++++++++++++++--
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |   59 ++++++++++++++++
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.h  |    2 +
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |    5 +
+ 5 files changed, 133 insertions(+), 10 deletions(-)
+PATCH_SYNTAX_PASS=0012/0012-runtime-hid-config-register-acpi-dsm.patch
+ usr/src/uts/intel/tp_iichid/Makefile               |   26 +
+ usr/src/uts/intel/tp_iichid/tp_iichid.c            |  348 ++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.c         |  438 ++++++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.h         |  150 +++++++
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  146 +++++++
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.h  |   29 +
+ usr/src/uts/common/Makefile.files                  |    1 
+ usr/src/uts/intel/Makefile.intel                   |    1 
+ usr/src/pkg/manifests/system-i2c.p5m               |    2 
+ 9 files changed, 1141 insertions(+)
+PATCH_SYNTAX_PASS=0013/0013-tp-iichid-native-client-attach.patch
+ usr/src/uts/common/Makefile.files |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+PATCH_SYNTAX_PASS=0014/0014-tp-iichid-kernel-input-objects.patch
+ usr/src/uts/intel/tp_iichid/tp_iichid.c       |  862 +++++++++++++++++++++++--
+ usr/src/uts/intel/tp_iichid/tp_hid_layout.c   |  601 +++++++++++++++++
+ usr/src/uts/intel/tp_iichid/tp_hid_layout.h   |  159 +++++
+ usr/src/uts/intel/tp_iichid/tp_hid_field.c    |  137 ++++
+ usr/src/uts/intel/tp_iichid/tp_hid_field.h    |   77 ++
+ usr/src/uts/intel/tp_iichid/tp_hmt_core.c     |  347 ++++++++++
+ usr/src/uts/intel/tp_iichid/tp_hmt_core.h     |  118 +++
+ usr/src/uts/intel/tp_iichid/tp_pointer_core.c |  166 +++++
+ usr/src/uts/intel/tp_iichid/tp_pointer_core.h |  102 +++
+ usr/src/uts/intel/tp_iichid/tp_iichid_input.c |   93 +++
+ usr/src/uts/intel/tp_iichid/tp_iichid_input.h |   50 +
+ usr/src/uts/intel/tp_iichid/tp_vuid_map.c     |   50 +
+ usr/src/uts/intel/tp_iichid/tp_vuid_map.h     |   37 +
+ 13 files changed, 2732 insertions(+), 67 deletions(-)
+PATCH_SYNTAX_PASS=0015/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+ usr/src/uts/intel/os/dacf.conf |    5 +++++
+ 1 file changed, 5 insertions(+)
+PATCH_SYNTAX_PASS=0016/0016-tp-iichid-consms-dacf-link.patch
+ usr/src/uts/intel/tp_iichid/tp_iichid.c |  269 ++++++++++++++++++++++++++-----
+ 1 file changed, 226 insertions(+), 43 deletions(-)
+PATCH_SYNTAX_PASS=0017/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+ usr/src/uts/intel/Makefile.rules |    8 ++++++++
+ 1 file changed, 8 insertions(+)
+PATCH_SYNTAX_PASS=0018/0018-intel-kernel-source-build-rules.patch
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   58 ++++++++++++++++++---
+ 1 file changed, 49 insertions(+), 9 deletions(-)
+PATCH_SYNTAX_PASS=0019/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
+ usr/src/uts/common/sys/Makefile |    1 +
+ 1 file changed, 1 insertion(+)
+PATCH_SYNTAX_PASS=0020/0020-install-i2c-firmware-public-header.patch
+ .../uts/intel/intel_lpss_i2c/tp_acpi_i2c_acpica.c  |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+PATCH_SYNTAX_PASS=0021/0021-fix-acpica-pnp-id-length-match.patch
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c   |   23 +++++++++++++++++----
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h   |    6 +++++
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   20 +++++++++++++++++-
+ 3 files changed, 44 insertions(+), 5 deletions(-)
+PATCH_SYNTAX_PASS=0022/0022-designware-probe-runtime-diagnostics.patch
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c |   17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+PATCH_SYNTAX_PASS=0023/0023-fix-lpss-init-before-designware-probe.patch
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  297 +++++++++++---------
+ 1 file changed, 157 insertions(+), 140 deletions(-)
+PATCH_SYNTAX_PASS=0024/0024-log-i2c-controller-error-details.patch
+ usr/src/uts/common/io/i2c/nexus/i2cnex.h           |    2 
+ usr/src/uts/common/io/i2c/nexus/i2cnex_client.c    |   54 ++
+ usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c      |  132 ++++-
+ usr/src/uts/common/mapfiles/i2c.mapfile            |    1 
+ usr/src/uts/common/sys/i2c/client.h                |   10 
+ usr/src/uts/common/sys/i2c/controller.h            |   17 +
+ usr/src/uts/common/sys/i2c/i2c.h                   |    3 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c     |  446 +++++++++++++++---
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h     |  101 ++++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c     |   60 ++
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h     |   14 +
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c    |    4 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c |    4 
+ usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c   |    4 
+ usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c  |  501 ++++++++++++++++++--
+ usr/src/uts/intel/tp_iichid/Makefile               |    2 
+ usr/src/uts/intel/tp_iichid/tp_hid_field.c         |    1 
+ .../uts/intel/tp_iichid/tp_ihid_illumos_adapter.c  |  230 +++++++--
+ usr/src/uts/intel/tp_iichid/tp_ihid_wire.c         |    2 
+ usr/src/uts/intel/tp_iichid/tp_iichid.c            |   28 -
+ usr/src/uts/common/io/i2c/nexus/i2cnex_error.h     |   28 +
+ 21 files changed, 1387 insertions(+), 257 deletions(-)
+PATCH_SYNTAX_PASS=0025/0025-designware-256-limit-and-execution-diagnostics.patch
+PATCH_SERIES_COUNT=25
+PATCH_SERIES_MANIFEST_SHA_AND_SYNTAX=PASS
+BOOTSTRAP_ARCHIVE_SHA256=da2daa88ceb683c3e37c6a9db75b4ad339b9f37d3db1ede515d98e15af9734f7
+BOOTSTRAP_PATCH_COUNT=13
+PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS

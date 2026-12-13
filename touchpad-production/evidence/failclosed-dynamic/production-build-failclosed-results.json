@@ -1,0 +1,99 @@
+{
+  "test": "production-build-fail-closed-dynamic",
+  "helper": "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+  "production_runner": "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/run-production-build.ksh",
+  "cases": [
+    {
+      "mode": "success_control",
+      "command": [
+        "bash",
+        "-e",
+        "/tmp/chuwi-failclosed-04kdamhc/harness.sh",
+        "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+        "success_control",
+        "/tmp/chuwi-failclosed-04kdamhc/success_control",
+        "0"
+      ],
+      "exit_code": 0,
+      "stdout": "NIGHTLY_RC_CAPTURED=0\\nPACKAGE_STEP=PASS\nMODULE_STEP=PASS\nZIP_REEXTRACT_VERIFY=PASS\nPRODUCTION_ACCEPTANCE=PASS_BUILD_AND_FULL_NIGHTLY\n",
+      "stderr": "",
+      "expected_nonzero": false,
+      "pass": true,
+      "nightly_console": ""
+    },
+    {
+      "mode": "nightly_failure",
+      "command": [
+        "bash",
+        "-e",
+        "/tmp/chuwi-failclosed-04kdamhc/harness.sh",
+        "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+        "nightly_failure",
+        "/tmp/chuwi-failclosed-04kdamhc/nightly_failure",
+        "27"
+      ],
+      "exit_code": 1,
+      "stdout": "NIGHTLY_RC_CAPTURED=27\\nPRODUCTION_ACCEPTANCE=FAIL_FULL_NIGHTLY\nFULL_NIGHTLY_EXIT_CODE=27\n",
+      "stderr": "",
+      "expected_nonzero": true,
+      "pass": true,
+      "nightly_console": ""
+    },
+    {
+      "mode": "packaging_failure",
+      "command": [
+        "bash",
+        "-e",
+        "/tmp/chuwi-failclosed-04kdamhc/harness.sh",
+        "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+        "packaging_failure",
+        "/tmp/chuwi-failclosed-04kdamhc/packaging_failure",
+        "0"
+      ],
+      "exit_code": 31,
+      "stdout": "NIGHTLY_RC_CAPTURED=0\\n",
+      "stderr": "",
+      "expected_nonzero": true,
+      "pass": true,
+      "nightly_console": ""
+    },
+    {
+      "mode": "module_failure",
+      "command": [
+        "bash",
+        "-e",
+        "/tmp/chuwi-failclosed-04kdamhc/harness.sh",
+        "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+        "module_failure",
+        "/tmp/chuwi-failclosed-04kdamhc/module_failure",
+        "0"
+      ],
+      "exit_code": 1,
+      "stdout": "NIGHTLY_RC_CAPTURED=0\\nMODULE_VERIFICATION=FAIL\nPRODUCTION_ACCEPTANCE=FAIL_MODULE_VERIFICATION\n",
+      "stderr": "",
+      "expected_nonzero": true,
+      "pass": true,
+      "nightly_console": ""
+    },
+    {
+      "mode": "zip_reextract_failure",
+      "command": [
+        "bash",
+        "-e",
+        "/tmp/chuwi-failclosed-04kdamhc/harness.sh",
+        "/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/build/production-acceptance.ksh",
+        "zip_reextract_failure",
+        "/tmp/chuwi-failclosed-04kdamhc/zip_reextract_failure",
+        "0"
+      ],
+      "exit_code": 33,
+      "stdout": "NIGHTLY_RC_CAPTURED=0\\n",
+      "stderr": "",
+      "expected_nonzero": true,
+      "pass": true,
+      "nightly_console": ""
+    }
+  ],
+  "failed": 0,
+  "status": "PASS"
+}

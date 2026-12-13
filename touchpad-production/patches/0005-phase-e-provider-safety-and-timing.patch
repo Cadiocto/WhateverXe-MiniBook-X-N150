@@ -1,0 +1,859 @@
+diff --git a/usr/src/uts/common/Makefile.files b/usr/src/uts/common/Makefile.files
+index e5ac1e45e172252831c92f3c9d58a15bb8e3dd1c..241e188525bac0b9883a3145c3a3c01dcdd4423b 100644
+--- a/usr/src/uts/common/Makefile.files
++++ b/usr/src/uts/common/Makefile.files
+@@ -2393,7 +2393,8 @@ I2CSIM_OBJS += i2csim.o
+ ISMT_OBJS += ismt.o
+ PCHSMBUS_OBJS += pchsmbus.o
+ INTEL_LPSS_I2C_OBJS += intel_lpss_i2c.o dw_i2c_exec.o dw_i2c_plan.o \
+-		dw_i2c_probe.o tp_acpi_i2c_resource.o tp_acpi_i2c_acpica.o
++        dw_i2c_probe.o dw_i2c_timing.o dw_i2c_retarget.o \
++        tp_acpi_i2c_resource.o tp_acpi_i2c_acpica.o
+ LTC430X_OBJS += ltc430x.o
+ PCA953X_OBJS += pca953x.o
+ PCA954X_OBJS += pca954x.o
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb6a9d2bd8db9d42f97d283debd7056991194bc9
+--- /dev/null
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c
+@@ -0,0 +1,138 @@
++/*
++ * CDDL HEADER START
++ *
++ * This file and its contents are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ *
++ * CDDL HEADER END
++ */
++#include "dw_i2c_retarget.h"
++
++#include <stddef.h>
++
++#define DW_I2C_RETARGET_POLL_LIMIT 20000U
++
++static bool
++read_reg(const dw_i2c_retarget_io_t *io, uint32_t reg, uint32_t *value)
++{
++	return (io->read32(io->arg, reg, value));
++}
++
++static bool
++write_reg(const dw_i2c_retarget_io_t *io, uint32_t reg, uint32_t value)
++{
++	return (io->write32(io->arg, reg, value));
++}
++
++static bool
++wait_enable_status(const dw_i2c_retarget_io_t *io, uint32_t expected,
++    uint32_t budget)
++{
++	for (uint32_t i = 0; i < budget; i++) {
++		uint32_t value;
++		if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE_STATUS, &value))
++			return (false);
++		if ((value & DW_I2C_RETARGET_ENABLE_BIT) == expected)
++			return (true);
++		if (io->delay != NULL)
++			io->delay(io->arg);
++	}
++	return (false);
++}
++
++static dw_i2c_retarget_status_t
++check_idle_and_empty(const dw_i2c_retarget_io_t *io)
++{
++	uint32_t status, txflr, rxflr;
++	if (!read_reg(io, DW_I2C_RETARGET_IC_STATUS, &status) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_TXFLR, &txflr) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_RXFLR, &rxflr))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((status & DW_I2C_RETARGET_BUSY_MASK) != 0)
++		return (DW_I2C_RETARGET_BUS_BUSY);
++	if (txflr != 0 || rxflr != 0)
++		return (DW_I2C_RETARGET_FIFO_NOT_EMPTY);
++	return (DW_I2C_RETARGET_OK);
++}
++
++dw_i2c_retarget_status_t
++dw_i2c_retarget(const dw_i2c_retarget_io_t *io, uint16_t address,
++    uint32_t poll_budget)
++{
++	uint32_t enable, enable_status;
++	dw_i2c_retarget_status_t status;
++
++	if (io == NULL || io->read32 == NULL || io->write32 == NULL ||
++	    poll_budget == 0)
++		return (DW_I2C_RETARGET_BAD_ARGUMENT);
++	if (address < 0x08 || address > 0x77)
++		return (DW_I2C_RETARGET_BAD_ADDRESS);
++
++	/* Provider enters with an enabled, stable controller. */
++	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_ENABLE_STATUS, &enable_status))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((enable & DW_I2C_RETARGET_ENABLE_BIT) == 0 ||
++	    (enable_status & DW_I2C_RETARGET_ENABLE_BIT) == 0)
++		return (DW_I2C_RETARGET_NOT_ENABLED);
++
++	status = check_idle_and_empty(io);
++	if (status != DW_I2C_RETARGET_OK)
++		return (status);
++
++	/* IC_TAR is only generally writable when IC_ENABLE[0] is clear. */
++	if (!write_reg(io, DW_I2C_RETARGET_IC_ENABLE, 0))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if (!wait_enable_status(io, 0, poll_budget))
++		return (DW_I2C_RETARGET_DISABLE_TIMEOUT);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
++	    (enable & DW_I2C_RETARGET_ENABLE_BIT) != 0)
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++
++	status = check_idle_and_empty(io);
++	if (status != DW_I2C_RETARGET_OK)
++		return (status);
++
++	if (!write_reg(io, DW_I2C_RETARGET_IC_TAR, address))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_TAR, &enable) ||
++	    (enable & UINT32_C(0x3ff)) != address)
++		return (DW_I2C_RETARGET_TAR_VERIFY_FAILED);
++
++	if (!write_reg(io, DW_I2C_RETARGET_IC_ENABLE,
++	    DW_I2C_RETARGET_ENABLE_BIT))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if (!wait_enable_status(io, DW_I2C_RETARGET_ENABLE_BIT, poll_budget))
++		return (DW_I2C_RETARGET_ENABLE_TIMEOUT);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
++	    (enable & DW_I2C_RETARGET_ENABLE_BIT) == 0)
++		return (DW_I2C_RETARGET_ENABLE_VERIFY_FAILED);
++
++	status = check_idle_and_empty(io);
++	if (status != DW_I2C_RETARGET_OK)
++		return (DW_I2C_RETARGET_POSTCONDITION_FAILED);
++	return (DW_I2C_RETARGET_OK);
++}
++
++const char *
++dw_i2c_retarget_status_name(dw_i2c_retarget_status_t status)
++{
++	switch (status) {
++	case DW_I2C_RETARGET_OK: return ("OK");
++	case DW_I2C_RETARGET_BAD_ARGUMENT: return ("BAD_ARGUMENT");
++	case DW_I2C_RETARGET_BAD_ADDRESS: return ("BAD_ADDRESS");
++	case DW_I2C_RETARGET_NOT_ENABLED: return ("NOT_ENABLED");
++	case DW_I2C_RETARGET_BUS_BUSY: return ("BUS_BUSY");
++	case DW_I2C_RETARGET_FIFO_NOT_EMPTY: return ("FIFO_NOT_EMPTY");
++	case DW_I2C_RETARGET_ACCESS_FAILED: return ("ACCESS_FAILED");
++	case DW_I2C_RETARGET_DISABLE_TIMEOUT: return ("DISABLE_TIMEOUT");
++	case DW_I2C_RETARGET_ENABLE_TIMEOUT: return ("ENABLE_TIMEOUT");
++	case DW_I2C_RETARGET_POSTCONDITION_FAILED:
++		return ("POSTCONDITION_FAILED");
++	case DW_I2C_RETARGET_TAR_VERIFY_FAILED:
++		return ("TAR_VERIFY_FAILED");
++	case DW_I2C_RETARGET_ENABLE_VERIFY_FAILED:
++		return ("ENABLE_VERIFY_FAILED");
++	default: return ("UNKNOWN_STATUS");
++	}
++}
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..16f8794f07cb719cdf545a2f86a439e18744c313
+--- /dev/null
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h
+@@ -0,0 +1,65 @@
++/*
++ * CDDL HEADER START
++ *
++ * This file and its contents are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ *
++ * CDDL HEADER END
++ */
++#ifndef DW_I2C_RETARGET_H
++#define DW_I2C_RETARGET_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#include <sys/stdbool.h>
++#else
++#include <stdbool.h>
++#include <stdint.h>
++#endif
++
++#define DW_I2C_RETARGET_IC_TAR 0x04U
++#define DW_I2C_RETARGET_IC_ENABLE 0x6cU
++#define DW_I2C_RETARGET_IC_STATUS 0x70U
++#define DW_I2C_RETARGET_IC_TXFLR 0x74U
++#define DW_I2C_RETARGET_IC_RXFLR 0x78U
++#define DW_I2C_RETARGET_IC_ENABLE_STATUS 0x9cU
++#define DW_I2C_RETARGET_ENABLE_BIT (UINT32_C(1) << 0)
++#define DW_I2C_RETARGET_BUSY_MASK ((UINT32_C(1) << 0) | (UINT32_C(1) << 5))
++
++typedef enum dw_i2c_retarget_status {
++	DW_I2C_RETARGET_OK = 0,
++	DW_I2C_RETARGET_BAD_ARGUMENT,
++	DW_I2C_RETARGET_BAD_ADDRESS,
++	DW_I2C_RETARGET_NOT_ENABLED,
++	DW_I2C_RETARGET_BUS_BUSY,
++	DW_I2C_RETARGET_FIFO_NOT_EMPTY,
++	DW_I2C_RETARGET_ACCESS_FAILED,
++	DW_I2C_RETARGET_DISABLE_TIMEOUT,
++	DW_I2C_RETARGET_ENABLE_TIMEOUT,
++	DW_I2C_RETARGET_POSTCONDITION_FAILED,
++	DW_I2C_RETARGET_TAR_VERIFY_FAILED,
++	DW_I2C_RETARGET_ENABLE_VERIFY_FAILED
++} dw_i2c_retarget_status_t;
++
++typedef struct dw_i2c_retarget_io {
++	void *arg;
++	bool (*read32)(void *, uint32_t, uint32_t *);
++	bool (*write32)(void *, uint32_t, uint32_t);
++	void (*delay)(void *);
++} dw_i2c_retarget_io_t;
++
++/*
++ * Safe, feature-independent target-address update. The controller is
++ * disabled before IC_TAR is written; this is valid whether or not the
++ * optional I2C_DYNAMIC_TAR_UPDATE parameter is implemented.
++ *
++ * On any failure no DATA_CMD is issued. A failure after disabling may leave
++ * the controller disabled; the caller must keep the provider offline and
++ * run its normal full reinitialization path before accepting another request.
++ */
++dw_i2c_retarget_status_t dw_i2c_retarget(const dw_i2c_retarget_io_t *,
++    uint16_t, uint32_t);
++const char *dw_i2c_retarget_status_name(dw_i2c_retarget_status_t);
++
++#endif /* DW_I2C_RETARGET_H */
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..544fcc3b7b219d5ab0921bf3f356c7983e9d2a2f
+--- /dev/null
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.c
+@@ -0,0 +1,109 @@
++/*
++ * CDDL HEADER START
++ *
++ * This file and its contents are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ *
++ * CDDL HEADER END
++ */
++#include "dw_i2c_timing.h"
++
++#include <stddef.h>
++#ifdef _KERNEL
++#include <sys/systm.h>
++#else
++#include <string.h>
++#endif
++
++#define DW_I2C_NSEC_PER_SEC UINT64_C(1000000000)
++#define DW_I2C_NSEC_PER_USEC UINT64_C(1000000)
++#define DW_I2C_SPEED_STD 100000U
++#define DW_I2C_SPEED_FAST 400000U
++
++static bool
++round_mul_div_u64(uint64_t a, uint64_t b, uint64_t divisor, uint64_t *out)
++{
++	uint64_t product;
++
++	if (out == NULL || divisor == 0 || (a != 0 && b > UINT64_MAX / a))
++		return (false);
++	product = a * b;
++	if (product > UINT64_MAX - divisor / 2)
++		return (false);
++	*out = (product + divisor / 2) / divisor;
++	return (true);
++}
++
++dw_i2c_timing_status_t
++dw_i2c_timing_compute(const dw_i2c_timing_input_t *input,
++    dw_i2c_timing_result_t *result)
++{
++	uint64_t high_ns, low_ns;
++	uint64_t high_count, low_count, hold_count;
++	uint32_t speed_bits;
++
++	if (result == NULL)
++		return (DW_I2C_TIMING_BAD_ARGUMENT);
++	(void) memset(result, 0, sizeof (*result));
++	if (input == NULL || input->input_clock_hz == 0 ||
++	    input->scl_fall_ns == 0 || input->sda_fall_ns == 0 ||
++	    input->sda_hold_ns == 0)
++		return (DW_I2C_TIMING_BAD_ARGUMENT);
++
++	if (input->bus_speed_hz == DW_I2C_SPEED_STD) {
++		high_ns = 4000;
++		low_ns = 4700;
++		speed_bits = 1U << 1;
++	} else if (input->bus_speed_hz == DW_I2C_SPEED_FAST) {
++		high_ns = 600;
++		low_ns = 1300;
++		speed_bits = 2U << 1;
++	} else {
++		return (DW_I2C_TIMING_UNSUPPORTED_SPEED);
++	}
++
++	/* HCNT uses SDA fall; LCNT uses SCL fall (DW DesignWare master). */
++	if (!round_mul_div_u64(input->input_clock_hz,
++	    high_ns + input->sda_fall_ns, DW_I2C_NSEC_PER_SEC,
++	    &high_count) ||
++	    !round_mul_div_u64(input->input_clock_hz,
++	    low_ns + input->scl_fall_ns, DW_I2C_NSEC_PER_SEC,
++	    &low_count) || high_count <= 3 || low_count <= 1 ||
++	    high_count - 3 > UINT16_MAX || low_count - 1 > UINT16_MAX)
++		return (DW_I2C_TIMING_COUNT_OUT_OF_RANGE);
++
++	/* Linux i2c-designware-platdrv.c: round(clk_kHz * hold_ns / 1e6). */
++	if (input->component_version <
++	    DW_I2C_TIMING_COMP_VERSION_SDA_HOLD_MIN)
++		return (DW_I2C_TIMING_UNSUPPORTED_SDA_HOLD);
++	if (!round_mul_div_u64(input->input_clock_hz / 1000U,
++	    input->sda_hold_ns, DW_I2C_NSEC_PER_USEC, &hold_count) ||
++	    hold_count == 0 || hold_count > UINT16_MAX)
++		return (DW_I2C_TIMING_COUNT_OUT_OF_RANGE);
++
++	result->hcnt = (uint16_t)(high_count - 3);
++	result->lcnt = (uint16_t)(low_count - 1);
++	result->con_speed_bits = speed_bits;
++	result->sda_hold_tx_cycles = (uint16_t)hold_count;
++	/* Pinned Linux driver's workaround: ensure a non-zero RX hold count. */
++	result->sda_hold_rx_cycles = 1;
++	result->sda_hold_register = (uint32_t)hold_count |
++	    (UINT32_C(1) << DW_I2C_TIMING_SDA_HOLD_RX_SHIFT);
++	result->sda_hold_supported = true;
++	return (DW_I2C_TIMING_OK);
++}
++
++const char *
++dw_i2c_timing_status_name(dw_i2c_timing_status_t status)
++{
++	switch (status) {
++	case DW_I2C_TIMING_OK: return ("OK");
++	case DW_I2C_TIMING_BAD_ARGUMENT: return ("BAD_ARGUMENT");
++	case DW_I2C_TIMING_UNSUPPORTED_SPEED: return ("UNSUPPORTED_SPEED");
++	case DW_I2C_TIMING_UNSUPPORTED_SDA_HOLD:
++		return ("UNSUPPORTED_SDA_HOLD");
++	case DW_I2C_TIMING_COUNT_OUT_OF_RANGE:
++		return ("COUNT_OUT_OF_RANGE");
++	default: return ("UNKNOWN_STATUS");
++	}
++}
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef317d200abf72fe71234034d02432f930fced44
+--- /dev/null
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_timing.h
+@@ -0,0 +1,66 @@
++/*
++ * CDDL HEADER START
++ *
++ * This file and its contents are subject to the terms of the
++ * Common Development and Distribution License (the "License").
++ *
++ * CDDL HEADER END
++ */
++#ifndef DW_I2C_TIMING_H
++#define DW_I2C_TIMING_H
++
++#ifdef _KERNEL
++#include <sys/types.h>
++#include <sys/stdint.h>
++#include <sys/stdbool.h>
++#else
++#include <stdbool.h>
++#include <stdint.h>
++#endif
++
++#define DW_I2C_TIMING_COMP_VERSION_SDA_HOLD_MIN UINT32_C(0x3131312a)
++#define DW_I2C_TIMING_SDA_HOLD_RX_SHIFT 16U
++#define DW_I2C_TIMING_SDA_HOLD_TX_MASK UINT32_C(0x0000ffff)
++#define DW_I2C_TIMING_SDA_HOLD_RX_MASK UINT32_C(0x00ff0000)
++
++typedef enum dw_i2c_timing_status {
++	DW_I2C_TIMING_OK = 0,
++	DW_I2C_TIMING_BAD_ARGUMENT,
++	DW_I2C_TIMING_UNSUPPORTED_SPEED,
++	DW_I2C_TIMING_UNSUPPORTED_SDA_HOLD,
++	DW_I2C_TIMING_COUNT_OUT_OF_RANGE
++} dw_i2c_timing_status_t;
++
++typedef struct dw_i2c_timing_input {
++	uint32_t input_clock_hz;
++	uint32_t bus_speed_hz;
++	uint32_t scl_fall_ns;
++	uint32_t sda_fall_ns;
++	uint32_t sda_hold_ns;
++	uint32_t component_version;
++} dw_i2c_timing_input_t;
++
++typedef struct dw_i2c_timing_result {
++	uint16_t hcnt;
++	uint16_t lcnt;
++	uint32_t con_speed_bits;
++	uint32_t sda_hold_register;
++	uint16_t sda_hold_tx_cycles;
++	uint8_t sda_hold_rx_cycles;
++	bool sda_hold_supported;
++} dw_i2c_timing_result_t;
++
++/*
++ * Compute timing values using the pinned DesignWare driver's equations.
++ * All divisions use round-to-nearest, ties upward, matching
++ * DIV_ROUND_CLOSEST_ULL / DIV_S64_ROUND_CLOSEST for positive inputs.
++ *
++ * This helper deliberately fails when the component version cannot program
++ * the BXT profile's required SDA hold value; callers must not silently use
++ * generic timing defaults for the 8086:54EB platform profile.
++ */
++dw_i2c_timing_status_t dw_i2c_timing_compute(
++    const dw_i2c_timing_input_t *, dw_i2c_timing_result_t *);
++const char *dw_i2c_timing_status_name(dw_i2c_timing_status_t);
++
++#endif /* DW_I2C_TIMING_H */
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index 2c3799396658e7e2faa0724dc687978d757f12f8..ca70998d1f48d0e9087178da85d389cf70626914 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -25,6 +25,8 @@
+ 
+ #include "dw_i2c_exec.h"
+ #include "dw_i2c_probe.h"
++#include "dw_i2c_timing.h"
++#include "dw_i2c_retarget.h"
+ #include "tp_acpi_i2c_acpica.h"
+ 
+ #define LPSS_VENDOR_ID                 0x8086
+@@ -57,6 +59,7 @@
+ #define DW_IC_ENABLE                    0x6c
+ #define DW_IC_STATUS                    0x70
+ #define DW_IC_ENABLE_STATUS             0x9c
++#define DW_IC_SDA_HOLD                   0x7c
+ 
+ #define DW_IC_CON_MASTER                (1U << 0)
+ #define DW_IC_CON_SPEED_STD             (1U << 1)
+@@ -72,10 +75,13 @@
+                                          DW_IC_STATUS_MST_ACTIVITY)
+ 
+ #define LPSS_I2C_INPUT_CLOCK_HZ         133000000U
++#define LPSS_I2C_SCL_FALL_NS            208U
++#define LPSS_I2C_SDA_FALL_NS            171U
++#define LPSS_I2C_SDA_HOLD_NS            42U
+ #define LPSS_I2C_POLL_LIMIT             20000U
+ #define LPSS_I2C_POLL_DELAY_US          5U
+ #define LPSS_I2C_MAX_XFER               I2C_REQ_MAX
+-#define LPSS_I2C_CONTROLLER_NAME        "chuwi_i2c3"
++#define LPSS_I2C_CONTROLLER_NAME        "chuwii2c3"
+ #define LPSS_I2C_EXPECTED_ACPI_PATH     "\\_SB.PC00.I2C3"
+ 
+ /* The Intel N-Series 54EB PCI function is the BXT I2C LPSS profile. */
+@@ -99,6 +105,7 @@ typedef struct lpss_i2c {
+         boolean_t sc_suspended;
+         boolean_t sc_lpccaps_valid;
+         boolean_t sc_hw_initialized;
++        boolean_t sc_attach_complete;
+         uint32_t sc_lpss_caps;
+         uint32_t sc_bus_speed_hz;
+         dw_i2c_probe_info_t sc_probe;
+@@ -258,6 +265,13 @@ lpss_init_private_block(lpss_i2c_t *sc)
+         sc->sc_lpss_caps = caps;
+         sc->sc_lpccaps_valid = B_TRUE;
+ 
++        /*
++         * From this point the controller may be reset/deasserted even if a
++         * later private-block write fails. Cleanup must retain MMIO and prove
++         * the DesignWare core disabled before releasing its access handle.
++         */
++        sc->sc_hw_initialized = B_TRUE;
++
+         /* Linux intel_lpss_init_dev(): assert then deassert FUNC|IDMA. */
+         if (lpss_write32_checked(sc, LPSS_PRIV_RESETS, 0) != DDI_SUCCESS ||
+             lpss_write32_checked(sc, LPSS_PRIV_RESETS,
+@@ -273,42 +287,6 @@ lpss_init_private_block(lpss_i2c_t *sc)
+         return (DDI_SUCCESS);
+ }
+ 
+-static int
+-lpss_compute_scl_counts(uint32_t speed, uint32_t *hcnt, uint32_t *lcnt,
+-    uint32_t *con_speed)
+-{
+-        uint64_t high_ns, low_ns, fall_ns = 300;
+-        uint64_t h, l;
+-
+-        if (speed == 100000) {
+-                high_ns = 4000;
+-                low_ns = 4700;
+-                *con_speed = DW_IC_CON_SPEED_STD;
+-        } else if (speed == 400000) {
+-                high_ns = 600;
+-                low_ns = 1300;
+-                *con_speed = DW_IC_CON_SPEED_FAST;
+-        } else {
+-                return (DDI_FAILURE);
+-        }
+-
+-        /*
+-         * Synopsys DW timing relation also includes SCL fall time:
+-         * HCNT = round(ic_clk * (tHIGH + tf)) - 3
+-         * LCNT = round(ic_clk * (tLOW + tf)) - 1
+-         * Values are derived from the bus mode selected by evaluated _CRS.
+-         */
+-        h = ((uint64_t)LPSS_I2C_INPUT_CLOCK_HZ * (high_ns + fall_ns) +
+-            500000000ULL) / 1000000000ULL;
+-        l = ((uint64_t)LPSS_I2C_INPUT_CLOCK_HZ * (low_ns + fall_ns) +
+-            500000000ULL) / 1000000000ULL;
+-        if (h <= 3 || l <= 1 || h - 3 > UINT16_MAX || l - 1 > UINT16_MAX)
+-                return (DDI_FAILURE);
+-        *hcnt = (uint32_t)(h - 3);
+-        *lcnt = (uint32_t)(l - 1);
+-        return (DDI_SUCCESS);
+-}
+-
+ static int lpss_prepare_target(void *, dw_i2c_address_type_t, uint16_t);
+ 
+ static int
+@@ -327,7 +305,11 @@ lpss_probe_component(lpss_i2c_t *sc)
+ static int
+ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+ {
+-        uint32_t hcnt, lcnt, speed_bits, con;
++        dw_i2c_timing_input_t timing_input;
++        dw_i2c_timing_result_t timing;
++        dw_i2c_timing_status_t timing_status;
++        uint32_t con;
++
+         if (sc->sc_probe.component_version == 0 ||
+             sc->sc_probe.apb_data_width_code != 2 ||
+             sc->sc_probe.tx_fifo_depth == 0 ||
+@@ -341,33 +323,82 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+             (bus_speed_hz == 400000 &&
+             sc->sc_probe.max_speed_mode_code < 2))
+                 return (DDI_FAILURE);
+-        if (lpss_compute_scl_counts(bus_speed_hz, &hcnt, &lcnt,
+-            &speed_bits) != DDI_SUCCESS)
++
++        timing_input.input_clock_hz = LPSS_I2C_INPUT_CLOCK_HZ;
++        timing_input.bus_speed_hz = bus_speed_hz;
++        timing_input.scl_fall_ns = LPSS_I2C_SCL_FALL_NS;
++        timing_input.sda_fall_ns = LPSS_I2C_SDA_FALL_NS;
++        timing_input.sda_hold_ns = LPSS_I2C_SDA_HOLD_NS;
++        timing_input.component_version = sc->sc_probe.component_version;
++        timing_status = dw_i2c_timing_compute(&timing_input, &timing);
++        if (timing_status != DW_I2C_TIMING_OK) {
++                cmn_err(CE_WARN, "%s%d: BXT timing rejected: %s "
++                    "(COMP_VERSION=0x%08x)", LPSS_I2C_CONTROLLER_NAME,
++                    sc->sc_instance, dw_i2c_timing_status_name(timing_status),
++                    sc->sc_probe.component_version);
+                 return (DDI_FAILURE);
++        }
+ 
+         /* Disable and verify the generic DW controller before programming. */
+-        lpss_mmio_write(sc, DW_IC_ENABLE, 0);
+-        if (lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
++        if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) != DDI_SUCCESS ||
++            lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+             DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS)
+                 return (DDI_FAILURE);
+-        if ((lpss_mmio_read(sc, DW_IC_STATUS) & DW_IC_STATUS_BUSY_MASK) != 0)
++        if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS ||
++            (lpss_mmio_read(sc, DW_IC_STATUS) & DW_IC_STATUS_BUSY_MASK) != 0)
+                 return (DDI_FAILURE);
+ 
+-        lpss_mmio_write(sc, DW_IC_INTR_MASK, 0);
++        if (lpss_write32_checked(sc, DW_IC_INTR_MASK, 0) != DDI_SUCCESS)
++                return (DDI_FAILURE);
+         (void)lpss_mmio_read(sc, DW_IC_CLR_INTR);
++        if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
++                return (DDI_FAILURE);
++
+         if (bus_speed_hz == 100000) {
+-                lpss_mmio_write(sc, DW_IC_SS_SCL_HCNT, hcnt);
+-                lpss_mmio_write(sc, DW_IC_SS_SCL_LCNT, lcnt);
++                if (lpss_write32_checked(sc, DW_IC_SS_SCL_HCNT,
++                    timing.hcnt) != DDI_SUCCESS ||
++                    lpss_write32_checked(sc, DW_IC_SS_SCL_LCNT,
++                    timing.lcnt) != DDI_SUCCESS)
++                        return (DDI_FAILURE);
+         } else {
+-                lpss_mmio_write(sc, DW_IC_FS_SCL_HCNT, hcnt);
+-                lpss_mmio_write(sc, DW_IC_FS_SCL_LCNT, lcnt);
++                if (lpss_write32_checked(sc, DW_IC_FS_SCL_HCNT,
++                    timing.hcnt) != DDI_SUCCESS ||
++                    lpss_write32_checked(sc, DW_IC_FS_SCL_LCNT,
++                    timing.lcnt) != DDI_SUCCESS)
++                        return (DDI_FAILURE);
++        }
++
++        /* DW_IC_SDA_HOLD is only writable while the controller is disabled. */
++        if (!timing.sda_hold_supported ||
++            lpss_write32_checked(sc, DW_IC_SDA_HOLD,
++            timing.sda_hold_register) != DDI_SUCCESS)
++                return (DDI_FAILURE);
++
++        con = DW_IC_CON_MASTER | timing.con_speed_bits |
++            DW_IC_CON_RESTART_EN | DW_IC_CON_SLAVE_DISABLE;
++        if (lpss_write32_checked(sc, DW_IC_CON, con) != DDI_SUCCESS)
++                return (DDI_FAILURE);
++
++        /* Fail closed if timing programming did not stick before enable. */
++        if (bus_speed_hz == 100000) {
++                if (lpss_mmio_read(sc, DW_IC_SS_SCL_HCNT) != timing.hcnt ||
++                    lpss_mmio_read(sc, DW_IC_SS_SCL_LCNT) != timing.lcnt)
++                        return (DDI_FAILURE);
++        } else {
++                if (lpss_mmio_read(sc, DW_IC_FS_SCL_HCNT) != timing.hcnt ||
++                    lpss_mmio_read(sc, DW_IC_FS_SCL_LCNT) != timing.lcnt)
++                        return (DDI_FAILURE);
+         }
++        if (lpss_mmio_read(sc, DW_IC_SDA_HOLD) !=
++            timing.sda_hold_register ||
++            ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
++                return (DDI_FAILURE);
+ 
+-        con = DW_IC_CON_MASTER | speed_bits | DW_IC_CON_RESTART_EN |
+-            DW_IC_CON_SLAVE_DISABLE;
+-        lpss_mmio_write(sc, DW_IC_CON, con);
+-        lpss_mmio_write(sc, DW_IC_ENABLE, DW_IC_ENABLE_ENABLE);
++        /* A failed access check does not prove that the enable write missed. */
+         sc->sc_hw_initialized = B_TRUE;
++        if (lpss_write32_checked(sc, DW_IC_ENABLE,
++            DW_IC_ENABLE_ENABLE) != DDI_SUCCESS)
++                return (DDI_FAILURE);
+         if (lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+             DW_IC_ENABLE_STATUS_ENABLED, DW_IC_ENABLE_STATUS_ENABLED) !=
+             DDI_SUCCESS)
+@@ -389,23 +420,58 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz)
+         return (DDI_SUCCESS);
+ }
+ 
++static bool
++lpss_retarget_read32(void *arg, uint32_t offset, uint32_t *value)
++{
++        lpss_i2c_t *sc = arg;
++
++        if (value == NULL || offset > (uint32_t)sc->sc_regs_size - 4U)
++                return (B_FALSE);
++        *value = lpss_mmio_read(sc, offset);
++        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS);
++}
++
++static bool
++lpss_retarget_write32(void *arg, uint32_t offset, uint32_t value)
++{
++        lpss_i2c_t *sc = arg;
++
++        if (offset > (uint32_t)sc->sc_regs_size - 4U)
++                return (B_FALSE);
++        lpss_mmio_write(sc, offset, value);
++        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS);
++}
++
++static void
++lpss_retarget_delay(void *arg)
++{
++        (void)arg;
++        drv_usecwait(LPSS_I2C_POLL_DELAY_US);
++}
++
+ static int
+ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+ {
+         lpss_i2c_t *sc = arg;
+-        uint32_t target;
++        dw_i2c_retarget_io_t io;
++        dw_i2c_retarget_status_t status;
+ 
+-        if (type != DW_I2C_ADDR_7BIT || address < 0x08 || address > 0x77)
++        if (type != DW_I2C_ADDR_7BIT)
+                 return (-1);
+-        if ((lpss_mmio_read(sc, DW_IC_STATUS) & DW_IC_STATUS_BUSY_MASK) != 0)
++        io.arg = sc;
++        io.read32 = lpss_retarget_read32;
++        io.write32 = lpss_retarget_write32;
++        io.delay = lpss_retarget_delay;
++        status = dw_i2c_retarget(&io, address, LPSS_I2C_POLL_LIMIT);
++        if (status != DW_I2C_RETARGET_OK) {
++                cmn_err(CE_WARN, "%s%d: target switch failed: %s",
++                    LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++                    dw_i2c_retarget_status_name(status));
+                 return (-1);
+-        target = address;
+-        lpss_mmio_write(sc, DW_IC_TAR, target);
+-        return (ddi_check_acc_handle(sc->sc_reg_handle) == DDI_SUCCESS ?
+-            0 : -1);
++        }
++        return (0);
+ }
+ 
+-
+ static int
+ lpss_reinitialize_locked(lpss_i2c_t *sc)
+ {
+@@ -630,30 +696,59 @@ lpss_discover_firmware_client(lpss_i2c_t *sc,
+         return (ACPI_SUCCESS(status) ? DDI_SUCCESS : DDI_FAILURE);
+ }
+ 
+-static void
++static int
+ lpss_cleanup(lpss_i2c_t *sc)
+ {
++        int hw_ret = DDI_SUCCESS;
++
++        if (sc == NULL)
++                return (DDI_FAILURE);
++
++        /*
++         * Framework handles are ownership roots. Never unmap MMIO, destroy
++         * the provider mutex, or free soft state while either handle exists.
++         * A BUS_CONFIG race may make firmware unregister transiently fail;
++         * leave the complete state intact so a later detach/attach retry can
++         * attempt teardown again.
++         */
+         if (sc->sc_fw_hdl != NULL) {
+                 if (i2c_ctrl_fw_client_unregister(sc->sc_fw_hdl) !=
+                     I2C_CORE_E_OK)
+-                        return;
++                        return (DDI_FAILURE);
+                 sc->sc_fw_hdl = NULL;
+         }
+         if (sc->sc_ctrl_hdl != NULL) {
+                 if (i2c_ctrl_unregister(sc->sc_ctrl_hdl) != I2C_CTRL_REG_E_OK)
+-                        return;
++                        return (DDI_FAILURE);
+                 sc->sc_ctrl_hdl = NULL;
+         }
++
+         if (sc->sc_hw_initialized && sc->sc_regs_mapped) {
+-                lpss_mmio_write(sc, DW_IC_ENABLE, 0);
+-                (void) lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+-                    DW_IC_ENABLE_STATUS_ENABLED, 0);
+-                sc->sc_hw_initialized = B_FALSE;
++                if (sc->sc_mutex_init)
++                        mutex_enter(&sc->sc_mutex);
++                if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) !=
++                    DDI_SUCCESS || lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
++                    DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS) {
++                        hw_ret = DDI_FAILURE;
++                } else {
++                        sc->sc_hw_initialized = B_FALSE;
++                }
++                if (sc->sc_mutex_init)
++                        mutex_exit(&sc->sc_mutex);
++                if (hw_ret != DDI_SUCCESS) {
++                        cmn_err(CE_WARN, "%s%d: cleanup cannot confirm "
++                            "controller disabled; retaining MMIO and soft "
++                            "state for retry", LPSS_I2C_CONTROLLER_NAME,
++                            sc->sc_instance);
++                        return (DDI_FAILURE);
++                }
+         }
++
+         if (sc->sc_regs_mapped) {
+                 ddi_regs_map_free(&sc->sc_reg_handle);
+                 sc->sc_regs_mapped = B_FALSE;
+                 sc->sc_regs = NULL;
++                sc->sc_regs_size = 0;
+         }
+         if (sc->sc_pci_cfg_open) {
+                 pci_config_teardown(&sc->sc_pci_cfg);
+@@ -663,6 +758,7 @@ lpss_cleanup(lpss_i2c_t *sc)
+                 mutex_destroy(&sc->sc_mutex);
+                 sc->sc_mutex_init = B_FALSE;
+         }
++        return (DDI_SUCCESS);
+ }
+ 
+ static int
+@@ -687,8 +783,21 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+         }
+         if (cmd != DDI_ATTACH)
+                 return (DDI_FAILURE);
+-        if (ddi_soft_state_zalloc(lpss_soft_state, instance) != DDI_SUCCESS)
+-                return (DDI_FAILURE);
++        if (ddi_soft_state_zalloc(lpss_soft_state, instance) != DDI_SUCCESS) {
++                /*
++                 * A previous failed attach may have retained soft state
++                 * because unregister or hardware-disable cleanup failed.
++                 * Retry that teardown before allocating a fresh instance.
++                 */
++                sc = ddi_get_soft_state(lpss_soft_state, instance);
++                if (sc == NULL || sc->sc_dip != dip ||
++                    sc->sc_attach_complete || lpss_cleanup(sc) != DDI_SUCCESS)
++                        return (DDI_FAILURE);
++                ddi_soft_state_free(lpss_soft_state, instance);
++                if (ddi_soft_state_zalloc(lpss_soft_state, instance) !=
++                    DDI_SUCCESS)
++                        return (DDI_FAILURE);
++        }
+         sc = ddi_get_soft_state(lpss_soft_state, instance);
+         sc->sc_dip = dip;
+         sc->sc_instance = instance;
+@@ -739,17 +848,14 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+             &sc->sc_fw_hdl) != I2C_CORE_E_OK)
+                 goto fail;
+ 
++        sc->sc_attach_complete = B_TRUE;
+         ddi_report_dev(dip);
+         return (DDI_SUCCESS);
+ fail:
+         if (reg != NULL)
+                 i2c_ctrl_register_free(reg);
+-        lpss_cleanup(sc);
+-        if (sc->sc_regs_mapped || sc->sc_ctrl_hdl != NULL ||
+-            sc->sc_fw_hdl != NULL) {
+-                /* Do not free soft state while a framework child still exists. */
+-                return (DDI_FAILURE);
+-        }
++        if (lpss_cleanup(sc) != DDI_SUCCESS)
++                return (DDI_FAILURE); /* retained for a later safe retry */
+         ddi_soft_state_free(lpss_soft_state, instance);
+         return (ret);
+ }
+@@ -763,28 +869,38 @@ lpss_detach(dev_info_t *dip, ddi_detach_cmd_t cmd)
+         if (sc == NULL)
+                 return (DDI_FAILURE);
+         if (cmd == DDI_SUSPEND) {
++                uint32_t status, txflr, rxflr;
++
+                 mutex_enter(&sc->sc_mutex);
+-                if (!sc->sc_ready || (lpss_mmio_read(sc, DW_IC_STATUS) &
+-                    DW_IC_STATUS_BUSY_MASK) != 0) {
++                if (!sc->sc_ready || !sc->sc_regs_mapped) {
+                         mutex_exit(&sc->sc_mutex);
+                         return (DDI_FAILURE);
+                 }
+-                lpss_mmio_write(sc, DW_IC_ENABLE, 0);
+-                if (lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
++                status = lpss_mmio_read(sc, DW_IC_STATUS);
++                txflr = lpss_mmio_read(sc, DW_I2C_RETARGET_IC_TXFLR);
++                rxflr = lpss_mmio_read(sc, DW_I2C_RETARGET_IC_RXFLR);
++                if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS ||
++                    (status & DW_IC_STATUS_BUSY_MASK) != 0 || txflr != 0 ||
++                    rxflr != 0) {
++                        mutex_exit(&sc->sc_mutex);
++                        return (DDI_FAILURE);
++                }
++                if (lpss_write32_checked(sc, DW_IC_ENABLE, 0) !=
++                    DDI_SUCCESS || lpss_poll_reg(sc, DW_IC_ENABLE_STATUS,
+                     DW_IC_ENABLE_STATUS_ENABLED, 0) != DDI_SUCCESS) {
+                         mutex_exit(&sc->sc_mutex);
+                         return (DDI_FAILURE);
+                 }
+                 sc->sc_ready = B_FALSE;
+                 sc->sc_suspended = B_TRUE;
++                sc->sc_hw_initialized = B_FALSE;
+                 mutex_exit(&sc->sc_mutex);
+                 return (DDI_SUCCESS);
+         }
+         if (cmd != DDI_DETACH)
+                 return (DDI_FAILURE);
+ 
+-        lpss_cleanup(sc);
+-        if (sc->sc_fw_hdl != NULL || sc->sc_ctrl_hdl != NULL)
++        if (lpss_cleanup(sc) != DDI_SUCCESS)
+                 return (DDI_FAILURE);
+         ddi_soft_state_free(lpss_soft_state, ddi_get_instance(dip));
+         return (DDI_SUCCESS);

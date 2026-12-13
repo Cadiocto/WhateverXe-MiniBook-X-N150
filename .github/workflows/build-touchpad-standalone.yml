@@ -1,0 +1,149 @@
+name: touchpad standalone illumos diagnostic build
+
+on:
+  push:
+    branches: [touchpad-standalone]
+    paths:
+      - "illumos_i2c_diag/**"
+      - ".github/workflows/build-touchpad-standalone.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: touchpad-standalone-openindiana
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-touchpad-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout standalone touchpad branch
+        uses: actions/checkout@v4
+        with:
+          ref: touchpad-standalone
+
+      - name: Create build log directory
+        run: mkdir -p "$GITHUB_WORKSPACE/touchpad-build-logs"
+
+      - name: Validate registration patch (positive and negative controls)
+        run: sh illumos_i2c_diag/tests/check-registration-patch.sh
+
+      - name: Validate Stage 1 read-only safety contract (positive and negative controls)
+        run: python3 illumos_i2c_diag/tests/check-stage1-safety.py
+
+      - name: Validate OpenIndiana build and module-verification prerequisites
+        run: sh illumos_i2c_diag/tests/check-build-prerequisites.sh
+
+      - name: Build pinned illumos and verify the amd64 touchpad module
+        uses: vmactions/openindiana-vm@v1
+        with:
+          sync: sshfs
+          release: "202610-build"
+          arch: x86_64
+          mem: 8192
+          cpu: 4
+          prepare: |
+            set -eux
+            pkg refresh
+            pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-522
+          run: |
+            set -eux
+            LOGDIR="$GITHUB_WORKSPACE/touchpad-build-logs"
+            mkdir -p "$LOGDIR"
+            I2CDIAG="$GITHUB_WORKSPACE/illumos_i2c_diag"
+            WORKSPACE="$HOME/illumos-touchpad-build"
+            mkdir -p "$WORKSPACE"
+            cd "$WORKSPACE"
+            git clone https://github.com/illumos/illumos-gate.git
+            cd illumos-gate
+            git checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+            test "$(git rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+            test "$(git rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+            echo "ILLUMOS_COMMIT=$(git rev-parse HEAD)" | tee "$LOGDIR/source-commit.txt"
+            echo "ILLUMOS_TREE=$(git rev-parse 'HEAD^{tree}')" | tee "$LOGDIR/source-tree.txt"
+
+            git apply --check "$I2CDIAG/patches/0001-register-intel-lpss-i2c-driver.patch"
+            git apply "$I2CDIAG/patches/0001-register-intel-lpss-i2c-driver.patch"
+            mkdir -p usr/src/uts/intel/intel_lpss_i2c usr/src/uts/intel/io
+            cp "$I2CDIAG/intel_lpss_i2c.c" usr/src/uts/intel/io/intel_lpss_i2c.c
+            cp "$I2CDIAG/Makefile" usr/src/uts/intel/intel_lpss_i2c/Makefile
+            chmod 0644 usr/src/uts/intel/io/intel_lpss_i2c.c usr/src/uts/intel/intel_lpss_i2c/Makefile
+
+            grep -n '^DRV_KMODS.*intel_lpss_i2c$' usr/src/uts/intel/Makefile.intel
+            test -s usr/src/uts/intel/io/intel_lpss_i2c.c
+            test -s usr/src/uts/intel/intel_lpss_i2c/Makefile
+
+            cd usr/src
+            export CODEMGR_WS="$WORKSPACE/illumos-gate"
+            export GATE="$CODEMGR_WS"
+            export PATH="/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin"
+            cp tools/env/illumos.sh /tmp/touchpad-illumos.env
+            grep -q "NIGHTLY_OPTIONS='-FnCDAmprt'" /tmp/touchpad-illumos.env
+            echo "export VERSION=illumos-c893fd03ad" >> /tmp/touchpad-illumos.env
+            # OpenIndiana 2026.10 currently provisions runtime/perl-522;
+            # the full nightly may report unrelated Perl XS multilib path errors.
+            # Preserve the known working package pin; do not infer module success
+            # from nightly's global status. Verify the resulting kmod separately.
+            echo 'export PERL_VERSION="5.22"' >> /tmp/touchpad-illumos.env
+            echo 'export PERL_PKGVERS="-522"' >> /tmp/touchpad-illumos.env
+            echo "export BUILDVERSION_EXEC='git describe --always --all --long --dirty'" >> /tmp/touchpad-illumos.env
+
+            set +e
+            ksh93 -x tools/scripts/nightly /tmp/touchpad-illumos.env \
+              > "$LOGDIR/nightly-console.log" 2>&1
+            nightly_rc=$?
+            set -e
+            echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
+
+            # illumos nightly rotates log/nightly.log into log/log.<timestamp>/nightly.log
+            # during cleanup, then points log/latest at that directory.
+            NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"
+            if [ -s "$NIGHTLY_LOG" ]; then
+              cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"
+            else
+              echo "nightly.log was not found at log/latest/nightly.log; available guest log files:" >&2
+              find "$CODEMGR_WS/log" -maxdepth 4 -type f -print >&2 || true
+              exit 1
+            fi
+            find "$CODEMGR_WS/log" -maxdepth 4 -type f -exec cp -p {} "$LOGDIR/" \; 2>/dev/null || true
+
+            # Driver evidence is in nightly.log, not the short console wrapper log.
+            grep -n -i -B 4 -A 8 "intel_lpss_i2c" "$LOGDIR/nightly.log" \
+              > "$LOGDIR/intel_lpss_i2c-build-context.txt" || true
+            grep -n -i -B 3 -A 6 -E "error:|fatal error:|undefined symbol|cannot find" \
+              "$LOGDIR/nightly.log" > "$LOGDIR/compiler-errors.txt" || true
+            grep -n -B 2 -A 3 -E '/usr/perl5/5\.22/bin/(i386|amd64)/perl: not found|Command failed for target `perl`' \
+              "$LOGDIR/nightly.log" > "$LOGDIR/nightly-perl-errors.txt" || true
+
+            # Require direct evidence for each target build stage. The checkout
+            # is fresh for every run, so these log entries and the copied module
+            # cannot come from an earlier build.
+            grep -Fq 'debug64/intel_lpss_i2c.o ../../intel/io/intel_lpss_i2c.c' "$LOGDIR/nightly.log"
+            grep -Eq 'ld -ztype=kmod[[:space:]]+-o debug64/intel_lpss_i2c debug64/intel_lpss_i2c.o' "$LOGDIR/nightly.log"
+            grep -Eq 'ctfmerge .* -o debug64/intel_lpss_i2c debug64/intel_lpss_i2c.o' "$LOGDIR/nightly.log"
+            grep -Fq '/proto/root_i386/kernel/drv/amd64 debug64/intel_lpss_i2c' "$LOGDIR/nightly.log"
+
+            BUILT_MODULE="$CODEMGR_WS/proto/root_i386/kernel/drv/amd64/intel_lpss_i2c"
+            sh "$I2CDIAG/tests/verify-kernel-module.sh" "$BUILT_MODULE" "$LOGDIR/module-verification"
+            echo "PASS" > "$LOGDIR/driver-module-verification-status.txt"
+            echo "nightly_exit_code=$nightly_rc" > "$LOGDIR/nightly-status.txt"
+            if [ "$nightly_rc" -eq 0 ]; then
+              echo "full_nightly=PASS" >> "$LOGDIR/nightly-status.txt"
+            else
+              echo "full_nightly=FAIL (global nightly result retained; target module independently verified)" >> "$LOGDIR/nightly-status.txt"
+              echo "The target driver build/link/install and ELF verification passed; the overall nightly exit code is recorded separately." \
+                > "$LOGDIR/build-result.txt"
+            fi
+            echo "target_driver_module=PASS" >> "$LOGDIR/build-result.txt"
+
+      - name: Upload touchpad module and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: touchpad-standalone-module-${{ github.run_id }}
+          path: touchpad-build-logs/
+          if-no-files-found: warn
+          retention-days: 30

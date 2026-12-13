@@ -1,0 +1,106 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c
+index 8ff9db4..5dc3081 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.c
+@@ -34,17 +34,30 @@ dw_i2c_probe_readonly(const dw_i2c_probe_io_t *io, uint32_t bar_size,
+ 	(void) memset(&result, 0, sizeof (result));
+ 	if (!dw_i2c_probe_read(io, DW_I2C_PROBE_COMP_TYPE,
+ 	    &result.component_type)) {
++		result.failed_offset = DW_I2C_PROBE_COMP_TYPE;
++		*info = result;
+ 		return (DW_I2C_PROBE_MMIO_READ_FAILED);
+ 	}
+-	if (result.component_type != DW_I2C_PROBE_COMP_TYPE_VALUE)
++	result.read_valid_mask |= DW_I2C_PROBE_VALID_COMP_TYPE;
++	if (result.component_type != DW_I2C_PROBE_COMP_TYPE_VALUE) {
++		*info = result;
+ 		return (DW_I2C_PROBE_WRONG_COMPONENT);
++	}
+ 
+ 	if (!dw_i2c_probe_read(io, DW_I2C_PROBE_COMP_VERSION,
+-	    &result.component_version) ||
+-	    !dw_i2c_probe_read(io, DW_I2C_PROBE_COMP_PARAM_1,
++	    &result.component_version)) {
++		result.failed_offset = DW_I2C_PROBE_COMP_VERSION;
++		*info = result;
++		return (DW_I2C_PROBE_MMIO_READ_FAILED);
++	}
++	result.read_valid_mask |= DW_I2C_PROBE_VALID_COMP_VERSION;
++	if (!dw_i2c_probe_read(io, DW_I2C_PROBE_COMP_PARAM_1,
+ 	    &result.component_parameters)) {
++		result.failed_offset = DW_I2C_PROBE_COMP_PARAM_1;
++		*info = result;
+ 		return (DW_I2C_PROBE_MMIO_READ_FAILED);
+ 	}
++	result.read_valid_mask |= DW_I2C_PROBE_VALID_COMP_PARAM_1;
+ 
+ 	/*
+ 	 * COMP_PARAM_1 bit 7 controls whether the encoded parameter fields
+@@ -66,8 +79,10 @@ dw_i2c_probe_readonly(const dw_i2c_probe_io_t *io, uint32_t bar_size,
+ 	encoded_rx = (result.component_parameters >> 8) & 0xffU;
+ 	result.tx_fifo_depth = (uint16_t)(encoded_tx + 1U);
+ 	result.rx_fifo_depth = (uint16_t)(encoded_rx + 1U);
+-	if (result.tx_fifo_depth < 2 || result.rx_fifo_depth < 2)
++	if (result.tx_fifo_depth < 2 || result.rx_fifo_depth < 2) {
++		*info = result;
+ 		return (DW_I2C_PROBE_INVALID_FIFO_DEPTH);
++	}
+ 	result.additional_parameters_encoded =
+ 	    (result.component_parameters & (UINT32_C(1) << 7)) != 0;
+ 	result.has_dma =
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h
+index ad727ef..13ef4f1 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_probe.h
+@@ -22,6 +22,10 @@
+ #define DW_I2C_PROBE_COMP_TYPE_VALUE UINT32_C(0x44570140)
+ #define DW_I2C_PROBE_MIN_BAR_SIZE 0x100U
+ 
++#define DW_I2C_PROBE_VALID_COMP_TYPE    (1U << 0)
++#define DW_I2C_PROBE_VALID_COMP_VERSION (1U << 1)
++#define DW_I2C_PROBE_VALID_COMP_PARAM_1 (1U << 2)
++
+ typedef enum dw_i2c_probe_status {
+ 	DW_I2C_PROBE_OK = 0,
+ 	DW_I2C_PROBE_BAD_ARGUMENT,
+@@ -42,6 +46,8 @@ typedef struct dw_i2c_probe_info {
+ 	uint32_t component_type;
+ 	uint32_t component_version;
+ 	uint32_t component_parameters;
++	uint32_t read_valid_mask;
++	uint32_t failed_offset;
+ 	uint16_t tx_fifo_depth;
+ 	uint16_t rx_fifo_depth;
+ 	uint8_t apb_data_width_code;
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index ca70998..fd63e21 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -297,8 +297,26 @@ lpss_probe_component(lpss_i2c_t *sc)
+ 
+         ps = dw_i2c_probe_readonly(&probe_io,
+             (uint32_t)sc->sc_regs_size, &sc->sc_probe);
+-        if (ps != DW_I2C_PROBE_OK)
++        if (ps != DW_I2C_PROBE_OK) {
++                dev_err(sc->sc_dip, CE_WARN,
++                    "DesignWare component probe rejected: status=%u (%s) "
++                    "BAR0_SIZE=0x%x read-mask=0x%x failed-offset=0x%x "
++                    "COMP_TYPE=0x%08x COMP_VERSION=0x%08x "
++                    "COMP_PARAM_1=0x%08x TX_FIFO=%u RX_FIFO=%u "
++                    "APB_WIDTH=%u MAX_SPEED=%u",
++                    (uint_t)ps, dw_i2c_probe_status_name(ps),
++                    (uint_t)sc->sc_regs_size,
++                    sc->sc_probe.read_valid_mask,
++                    sc->sc_probe.failed_offset,
++                    sc->sc_probe.component_type,
++                    sc->sc_probe.component_version,
++                    sc->sc_probe.component_parameters,
++                    (uint_t)sc->sc_probe.tx_fifo_depth,
++                    (uint_t)sc->sc_probe.rx_fifo_depth,
++                    (uint_t)sc->sc_probe.apb_data_width_code,
++                    (uint_t)sc->sc_probe.max_speed_mode_code);
+                 return (DDI_FAILURE);
++        }
+         return (DDI_SUCCESS);
+ }
+ 

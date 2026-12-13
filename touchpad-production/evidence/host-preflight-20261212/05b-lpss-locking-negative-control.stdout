@@ -1,0 +1,4 @@
+DETECTED snapshot-helper-missing: locked snapshot/wrapper are absent
+DETECTED legacy-logger-reads-shared-state: previous logger dereferences sc_exec_cfg/readiness without taking sc_mutex
+DETECTED legacy-transfer-rereads-suspended-after-unlock: previous not-ready branch reads sc_suspended after mutex_exit
+NEGATIVE_CONTROL_LPSS_UNLOCKED_SHARED_READ=DETECTED

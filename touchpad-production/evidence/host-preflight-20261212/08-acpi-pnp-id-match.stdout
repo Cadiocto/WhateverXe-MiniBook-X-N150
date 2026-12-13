@@ -1,0 +1,9 @@
+PASS: valid HID XXXX0000
+PASS: valid CID PNP0C50
+PASS: reject wrong Length
+PASS: reject missing NUL
+PASS: reject wrong string
+PASS: reject NULL descriptor
+PASS: reject NULL String
+PASS: reject empty requested ID
+ACPI_PNP_ID_MATCH_COMPILED_TEST=PASS

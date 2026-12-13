@@ -1,0 +1,12 @@
+PASS workflow-id-identity
+PASS branch-is-touchpad-standalone
+PASS ubuntu-24.04-host
+PASS openindiana-vm-v1
+PASS openindiana-202610-build
+PASS x86_64-target
+PASS no-cancel-in-progress
+PASS complete-host-preflight-runner
+PASS artifact-always-upload
+PASS no-continue-on-error
+PASS no-hidden-true-fallback
+PRODUCTION_WORKFLOW_CONTRACT=PASS

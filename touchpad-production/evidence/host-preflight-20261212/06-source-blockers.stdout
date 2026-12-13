@@ -1,0 +1,116 @@
+PASS one queue lookup helper
+PASS kernel NULL header in HID field source
+PASS cb_ops poll callback uses nochpoll
+PASS exported DDI taskq API
+PASS private taskq interfaces absent
+PASS kernel event time uses DDI
+PASS wire decoder uses kernel bcopy
+PASS PATCH 0014 production object list
+PASS PATCH 0017 contains one queue helper
+PASS DACF attach/detach registrations are symmetric
+PASS PATCH 0001 excludes unlocked unmaterialize
+PASS PATCH 0001 uses locked unmaterialize helper
+PASS PATCH 0001 locked helper callsites
+PASS manifest row 1 has two fields
+PASS manifest patch present OVERRIDE/0001-i2cnex-firmware-children.patch
+PASS manifest SHA256 OVERRIDE/0001-i2cnex-firmware-children.patch
+PASS manifest row 2 has two fields
+PASS manifest patch present BOOTSTRAP/0002-intel-lpss-i2c-driver-build.patch
+PASS manifest SHA256 BOOTSTRAP/0002-intel-lpss-i2c-driver-build.patch
+PASS manifest row 3 has two fields
+PASS manifest patch present BOOTSTRAP/0003-intel-lpss-i2c-pci-alias.patch
+PASS manifest SHA256 BOOTSTRAP/0003-intel-lpss-i2c-pci-alias.patch
+PASS manifest row 4 has two fields
+PASS manifest patch present BOOTSTRAP/0004-intel-lpss-i2c-source.patch
+PASS manifest SHA256 BOOTSTRAP/0004-intel-lpss-i2c-source.patch
+PASS manifest row 5 has two fields
+PASS manifest patch present OVERRIDE/0005-phase-e-provider-safety-and-timing.patch
+PASS manifest SHA256 OVERRIDE/0005-phase-e-provider-safety-and-timing.patch
+PASS manifest row 6 has two fields
+PASS manifest patch present BOOTSTRAP/0006-phase-e-i2cnex-fw-port-detach-accounting.patch
+PASS manifest SHA256 BOOTSTRAP/0006-phase-e-i2cnex-fw-port-detach-accounting.patch
+PASS manifest row 7 has two fields
+PASS manifest patch present BOOTSTRAP/0007-phase-e-firmware-locking-and-identity.patch
+PASS manifest SHA256 BOOTSTRAP/0007-phase-e-firmware-locking-and-identity.patch
+PASS manifest row 8 has two fields
+PASS manifest patch present OVERRIDE/0008-phase-f-acpica-boundary-and-contract-fixes.patch
+PASS manifest SHA256 OVERRIDE/0008-phase-f-acpica-boundary-and-contract-fixes.patch
+PASS manifest row 9 has two fields
+PASS manifest patch present OVERRIDE/0009-i2c-client-v1-raw-transfer.patch
+PASS manifest SHA256 OVERRIDE/0009-i2c-client-v1-raw-transfer.patch
+PASS manifest row 10 has two fields
+PASS manifest patch present BOOTSTRAP/0010-intel-lpss-i2c-v1-raw-provider.patch
+PASS manifest SHA256 BOOTSTRAP/0010-intel-lpss-i2c-v1-raw-provider.patch
+PASS manifest row 11 has two fields
+PASS manifest patch present BOOTSTRAP/0011-allow-gpio-less-acpi-i2c-hid-polling.patch
+PASS manifest SHA256 BOOTSTRAP/0011-allow-gpio-less-acpi-i2c-hid-polling.patch
+PASS manifest row 12 has two fields
+PASS manifest patch present BOOTSTRAP/0012-runtime-hid-config-register-acpi-dsm.patch
+PASS manifest SHA256 BOOTSTRAP/0012-runtime-hid-config-register-acpi-dsm.patch
+PASS manifest row 13 has two fields
+PASS manifest patch present BOOTSTRAP/0013-tp-iichid-native-client-attach.patch
+PASS manifest SHA256 BOOTSTRAP/0013-tp-iichid-native-client-attach.patch
+PASS manifest row 14 has two fields
+PASS manifest patch present LATE/0014-tp-iichid-kernel-input-objects.patch
+PASS manifest SHA256 LATE/0014-tp-iichid-kernel-input-objects.patch
+PASS manifest row 15 has two fields
+PASS manifest patch present OVERRIDE/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+PASS manifest SHA256 OVERRIDE/0015-tp-iichid-kernel-input-dispatch-and-vuid.patch
+PASS manifest row 16 has two fields
+PASS manifest patch present LATE/0016-tp-iichid-consms-dacf-link.patch
+PASS manifest SHA256 LATE/0016-tp-iichid-consms-dacf-link.patch
+PASS manifest row 17 has two fields
+PASS manifest patch present OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+PASS manifest SHA256 OVERRIDE/0017-tp-iichid-streams-ioctl-and-recovery-fix.patch
+PASS manifest row 18 has two fields
+PASS manifest patch present LATE/0018-intel-kernel-source-build-rules.patch
+PASS manifest SHA256 LATE/0018-intel-kernel-source-build-rules.patch
+PASS manifest row 19 has two fields
+PASS manifest patch present LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
+PASS manifest SHA256 LATE/0019-fix-firmware-descriptor-version-and-attach-diagnostics.patch
+PASS manifest row 20 has two fields
+PASS manifest patch present LATE/0020-install-i2c-firmware-public-header.patch
+PASS manifest SHA256 LATE/0020-install-i2c-firmware-public-header.patch
+PASS manifest row 21 has two fields
+PASS manifest patch present LATE/0021-fix-acpica-pnp-id-length-match.patch
+PASS manifest SHA256 LATE/0021-fix-acpica-pnp-id-length-match.patch
+PASS manifest row 22 has two fields
+PASS manifest patch present LATE/0022-designware-probe-runtime-diagnostics.patch
+PASS manifest SHA256 LATE/0022-designware-probe-runtime-diagnostics.patch
+PASS manifest row 23 has two fields
+PASS manifest patch present LATE/0023-fix-lpss-init-before-designware-probe.patch
+PASS manifest SHA256 LATE/0023-fix-lpss-init-before-designware-probe.patch
+PASS manifest row 24 has two fields
+PASS manifest patch present LATE/0024-log-i2c-controller-error-details.patch
+PASS manifest SHA256 LATE/0024-log-i2c-controller-error-details.patch
+PASS manifest row 25 has two fields
+PASS manifest patch present LATE/0025-designware-256-limit-and-execution-diagnostics.patch
+PASS manifest SHA256 LATE/0025-designware-256-limit-and-execution-diagnostics.patch
+PASS canonical patch count is exactly 25 and contiguous
+PASS patch replay helper requires canonical 25-patch manifest
+PASS patch replay helper pins exact base commit and tree
+PASS production guest consumes the host-tested canonical 25-patch replay
+PASS compile helper is read-only
+PASS no post-replay source mutation
+PASS read-only helper checks executor/provider limit relationship
+PASS read-only helper rejects legacy 4096-byte alias
+PASS PATCH 0025 contains single-source 256-byte cap
+PASS PATCH 0025 does not reintroduce 4096-byte DW alias
+PASS PATCH 0025 does not change global raw API ceiling
+PASS PATCH 0025 includes every required kernel integration path
+PASS PATCH 0025 includes tagged Provider ABI V2
+PASS request ID lives in separate V2 context
+PASS HID adapter logs sampled success and detailed failure
+PASS controller snapshot is named and marks unsafe reads unavailable
+PASS request ID is correlated through LPSS into the DesignWare executor
+PASS i2cnex logs exact provider callback boundary on tagged failure
+PASS PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE
+PASS PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_VERSION
+PASS PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_PARAM_1
+PASS PATCH 0022 diagnostic token: dw_i2c_probe_status_name(ps)
+PASS PATCH 0022 diagnostic token: COMP_TYPE=0x%08x COMP_VERSION=0x%08x
+PASS PATCH 0022 diagnostic token: COMP_PARAM_1=0x%08x
+PASS PATCH 0023 contains shared attach/recovery ordering fix
+PASS PATCH 0024 remains in canonical series
+PASS driver overlay uses request-tagged HID diagnostics
+SOURCE_BLOCKER_REGRESSIONS=PASS

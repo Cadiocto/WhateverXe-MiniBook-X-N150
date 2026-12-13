@@ -1,0 +1,15 @@
+PASS snapshot-has-all-diagnostic-fields: instance/ready/suspended/max/fifo/poll
+PASS shared-state-copied-in-locked-snapshot: ASSERT(MUTEX_HELD) plus all required field copies
+PASS unlocked-capture-wrapper-locks-exactly-once: assert-not-held -> enter -> locked-copy -> exit
+PASS api-reject-logger-uses-only-local-snapshot: no sc dereference and no mutex operation in logger
+PASS all-rejection-call-sites-pass-local-snapshot: found 9 snapshot-based calls; expected 9
+PASS pre-lock-validation-calls-capture-under-mutex: found 8 unlocked-wrapper snapshots; expected 8
+PASS not-ready-snapshot-and-reason-before-unlock: snapshot -> reason selection -> mutex_exit -> log
+PASS no-shared-state-reread-after-unlock: not-ready branch uses saved snapshot/reason only
+PASS rejection-reason-is-stable-across-transition: reason copied from snapshot before lock release
+PASS executor-failure-logger-remains-under-state-lock: shared-state executor snapshot is logged before mutex_exit
+PASS recovery-transition-serialized-with-transfer: reinitialize_locked asserts ownership and runs before mutex release
+PASS no-legacy-shared-pointer-logger-callers: function declaration plus 9 call sites
+LPSS_LOCKING_CHECKS=12
+LPSS_LOCKING_FAILURES=0
+LPSS_LOCKING_REGRESSION=PASS

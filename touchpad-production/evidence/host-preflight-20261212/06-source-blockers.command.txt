@@ -1,0 +1,2 @@
+cwd=/mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212
+/opt/pyvenv/bin/python3 /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production/tests/check-source-blockers.py /mnt/data/CHUWI-PRODUCTION-RELEASE-WORK-20261212/touchpad-production

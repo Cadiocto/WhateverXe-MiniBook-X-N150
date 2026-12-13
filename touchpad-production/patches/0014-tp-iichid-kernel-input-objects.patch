@@ -1,0 +1,8 @@
+diff --git a/usr/src/uts/common/Makefile.files b/usr/src/uts/common/Makefile.files
+--- a/usr/src/uts/common/Makefile.files
++++ b/usr/src/uts/common/Makefile.files
+@@ -2402,1 +2402,3 @@
+-TP_IICHID_OBJS += tp_iichid.o tp_ihid_wire.o tp_ihid_illumos_adapter.o
++TP_IICHID_OBJS += tp_iichid.o tp_ihid_wire.o tp_ihid_illumos_adapter.o \
++    tp_hid_layout.o tp_hid_field.o tp_hmt_core.o tp_pointer_core.o \
++    tp_iichid_input.o tp_vuid_map.o

@@ -1,0 +1,142 @@
+name: CHUWI native touchpad production build
+
+on:
+  push:
+    branches: [touchpad-standalone]
+    paths:
+      - "touchpad-production/**"
+      - ".github/workflows/build-touchpad-production.yml"
+      - "!touchpad-production/PHASE-H-EXECUTION-JOURNAL.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: touchpad-standalone-openindiana
+  cancel-in-progress: false
+
+jobs:
+  production-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@v4
+        with:
+          ref: touchpad-standalone
+
+      - name: Prepare persistent production evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-preflight"
+          printf 'WORKFLOW_ID=444050016\nPATCH_SERIES_REQUIRED=26\n' \
+            > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
+
+      - name: Exact-target replay, Git ownership-boundary regression and complete 26-patch host preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 touchpad-production/tests/run-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$GITHUB_WORKSPACE/touchpad-production-logs"
+
+      - name: Package exact replayed source for guest-local build
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
+          ARCHIVE="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate-production.tar"
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+          test -d "$TARGET/.git"
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          git -C "$TARGET" diff --check
+          tar --numeric-owner --owner=0 --group=0 -cf "$ARCHIVE" \
+            -C "$GITHUB_WORKSPACE/touchpad-production-preflight" illumos-gate
+          tar -tf "$ARCHIVE" > /dev/null
+          sha256sum "$ARCHIVE" > "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive.sha256"
+          {
+            echo "GUEST_SOURCE_ARCHIVE=$ARCHIVE"
+            wc -c "$ARCHIVE"
+            cat "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive.sha256"
+          } > "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive-status.txt"
+
+      - name: Build native modules in OpenIndiana Hipster 2026.10
+        uses: vmactions/openindiana-vm@v1
+        with:
+          sync: sshfs
+          release: "202610-build"
+          arch: x86_64
+          mem: 8192
+          cpu: 4
+          prepare: |
+            set -eux
+            pkg refresh
+            pkg install --accept developer/build/gnu-make developer/build/onbld developer/versioning/git shell/ksh93 runtime/perl-542
+            PERLROOT=/usr/perl5/5.42
+            mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+            PERL_DIAG="$GITHUB_WORKSPACE/touchpad-production-logs/perl-path-discovery.txt"
+            {
+              echo "=== Installed Perl IPS package ==="
+              pkg list runtime/perl-542
+              echo "=== Perl mediator ==="
+              pkg mediator perl
+              pkg mediator -a perl
+              echo "=== Perl package paths ==="
+              pkg contents -H -o path runtime/perl-542
+              echo "=== Perl executable versions ==="
+              /usr/bin/perl -e 'die "expected Perl 5.42, got $]" unless $] =~ /^5\.042/'
+              "$PERLROOT/bin/perl" -e 'die "expected Perl 5.42, got $]" unless $] =~ /^5\.042/'
+            } > "$PERL_DIAG" 2>&1
+            test -r "$PERLROOT/lib/ExtUtils/xsubpp"
+            test -r "$PERLROOT/lib/ExtUtils/typemap"
+            mkdir -p "$PERLROOT/bin/i386" "$PERLROOT/bin/amd64"
+            for arch in i386 amd64; do
+              ln -sfn "$PERLROOT/bin/perl" "$PERLROOT/bin/$arch/perl"
+              "$PERLROOT/bin/$arch/perl" -e 'die "wrong Perl version: $]" unless $] =~ /^5\.042/'
+            done
+            {
+              echo "PERL_ROOT=$PERLROOT"
+              echo "PERL_VERSION=5.42"
+              echo "PERL_PKGVERS=-542"
+              echo "PERL_XSUBPP=$PERLROOT/lib/ExtUtils/xsubpp"
+              echo "PERL_TYPEMAP=$PERLROOT/lib/ExtUtils/typemap"
+              echo "PERL_ARCH_HELPERS=PASS"
+              echo "ONBLD_ROOT=/opt/onbld"
+              ls -l /opt/onbld/bin
+            } >> "$PERL_DIAG"
+          run: |
+            set -eux
+            env GITHUB_RUN_ID='${{ github.run_id }}' GITHUB_SHA='${{ github.sha }}' \
+              ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
+
+      - name: Verify guest-local logs and partial modules harvested by the VM
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT="$GITHUB_WORKSPACE/touchpad-production-logs/guest-harvest"
+          mkdir -p "$OUT"
+          if [ -s "$OUT/harvest-summary.txt" ]; then
+            echo "GUEST_LOCAL_HARVEST=PASS"
+            cat "$OUT/harvest-summary.txt"
+            find "$OUT" -maxdepth 1 -type f -print
+          else
+            echo "GUEST_LOCAL_HARVEST=MISSING"
+            echo "The guest VM exited before its EXIT harvester ran." > "$OUT/harvest-summary.txt"
+          fi
+
+      - name: Upload all host/guest test evidence, modules and offline ZIP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-touchpad-production-${{ github.run_id }}
+          path: |
+            touchpad-production-logs/
+          if-no-files-found: warn
+          retention-days: 90
