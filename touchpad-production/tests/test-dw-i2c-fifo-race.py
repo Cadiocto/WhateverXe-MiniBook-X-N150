@@ -95,9 +95,9 @@ def main() -> int:
         tofile="b/" + relative_source,
         n=5,
     )
-    patch_text = "diff --git a/" + relative_source + " b/" + relative_source + "\\n"
+    patch_text = "diff --git a/" + relative_source + " b/" + relative_source + "\n"
     patch_text += "".join(unified)
-    if patch_text == "diff --git a/" + relative_source + " b/" + relative_source + "\\n":
+    if patch_text == "diff --git a/" + relative_source + " b/" + relative_source + "\n":
         raise SystemExit("candidate produced an empty patch")
     patch_path.write_text(patch_text, encoding="utf-8")
     print("CANDIDATE_PATCH=" + str(patch_path))
