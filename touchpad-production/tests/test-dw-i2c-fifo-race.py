@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 from pathlib import Path
 import re
 import shlex
@@ -45,6 +46,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kernel-root", required=True)
     parser.add_argument("--cc", default="cc")
+    parser.add_argument("--patch-out", required=True)
     args = parser.parse_args()
 
     src_root = Path(args.kernel_root).resolve() / \
@@ -82,6 +84,23 @@ def main() -> int:
             "candidate fix anchor mismatch: expected exactly one second-RXFLR "
             f"block, replaced {count}; source left unchanged"
         )
+
+    patch_path = Path(args.patch_out).resolve()
+    patch_path.parent.mkdir(parents=True, exist_ok=True)
+    relative_source = "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
+    unified = difflib.unified_diff(
+        original.splitlines(keepends=True),
+        candidate.splitlines(keepends=True),
+        fromfile="a/" + relative_source,
+        tofile="b/" + relative_source,
+        n=5,
+    )
+    patch_text = "diff --git a/" + relative_source + " b/" + relative_source + "\\n"
+    patch_text += "".join(unified)
+    if patch_text == "diff --git a/" + relative_source + " b/" + relative_source + "\\n":
+        raise SystemExit("candidate produced an empty patch")
+    patch_path.write_text(patch_text, encoding="utf-8")
+    print("CANDIDATE_PATCH=" + str(patch_path))
 
     with tempfile.TemporaryDirectory(prefix="dw-fifo-race-") as temp_name:
         temp = Path(temp_name)
