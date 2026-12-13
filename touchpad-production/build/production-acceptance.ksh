@@ -27,20 +27,23 @@ production_capture_nightly()
 }
 
 
-# Run nightly with a live mirror of its private build_noise stream. illumos
-# redirects the actual make output to $TMPDIR/build_noise, so nightly.log alone
-# is not sufficient when the OpenIndiana guest or SSH session disappears.
+# Run nightly with live mirrors of its private build_noise stream and the
+# actual log/nightly.log progress file. The build remains local to the guest;
+# only append-only evidence is streamed back over the shared workspace.
 production_capture_nightly_live()
 {
     _production_live_console=$1
     _production_live_noise=$2
     _production_live_resources=$3
-    shift 3
+    _production_live_nightly_source=$4
+    _production_live_nightly_target=$5
+    shift 5
 
     _production_live_done="${_production_live_noise}.done"
     _production_live_status="${_production_live_noise}.status"
     : > "$_production_live_noise"
     : > "$_production_live_resources"
+    : > "$_production_live_nightly_target"
     rm -f "$_production_live_done" "$_production_live_status"
 
     # exec preserves the child PID used by nightly for its TMPDIR name.
@@ -51,6 +54,7 @@ production_capture_nightly_live()
 
     (
         _production_live_offset=0
+        _production_live_nightly_offset=0
         _production_live_sample=0
         while [ ! -f "$_production_live_done" ]; do
             if [ -f "$_production_live_source" ]; then
@@ -72,6 +76,25 @@ production_capture_nightly_live()
                 esac
             fi
 
+            if [ -f "$_production_live_nightly_source" ]; then
+                _production_live_nightly_size=$(wc -c < "$_production_live_nightly_source" | tr -d '[:space:]')
+                case "$_production_live_nightly_size" in
+                    ''|*[!0-9]*) ;;
+                    *)
+                        if [ "$_production_live_nightly_size" -gt "$_production_live_nightly_offset" ]; then
+                            _production_live_nightly_delta=$((_production_live_nightly_size - _production_live_nightly_offset))
+                            _production_live_nightly_start=$((_production_live_nightly_offset + 1))
+                            if tail -c "+$_production_live_nightly_start" "$_production_live_nightly_source" \
+                                | head -c "$_production_live_nightly_delta" >> "$_production_live_nightly_target"; then
+                                _production_live_nightly_offset=$_production_live_nightly_size
+                            else
+                                echo "NIGHTLY_LOG_MIRROR_READ=FAIL" >> "$_production_live_resources"
+                            fi
+                        fi
+                        ;;
+                esac
+            fi
+
             _production_live_sample=$((_production_live_sample + 1))
             if [ $((_production_live_sample % 10)) -eq 0 ]; then
                 {
@@ -87,7 +110,7 @@ production_capture_nightly_live()
             sleep 1
         done
 
-        # Final tail in case nightly appended between the last poll and exit.
+        # Final tails in case nightly appended between the last poll and exit.
         if [ -f "$_production_live_source" ]; then
             _production_live_size=$(wc -c < "$_production_live_source" | tr -d '[:space:]')
             case "$_production_live_size" in
@@ -103,10 +126,27 @@ production_capture_nightly_live()
                     ;;
             esac
         fi
+        if [ -f "$_production_live_nightly_source" ]; then
+            _production_live_nightly_size=$(wc -c < "$_production_live_nightly_source" | tr -d '[:space:]')
+            case "$_production_live_nightly_size" in
+                ''|*[!0-9]*) ;;
+                *)
+                    if [ "$_production_live_nightly_size" -gt "$_production_live_nightly_offset" ]; then
+                        _production_live_nightly_delta=$((_production_live_nightly_size - _production_live_nightly_offset))
+                        _production_live_nightly_start=$((_production_live_nightly_offset + 1))
+                        tail -c "+$_production_live_nightly_start" "$_production_live_nightly_source" \
+                            | head -c "$_production_live_nightly_delta" >> "$_production_live_nightly_target"
+                        _production_live_nightly_offset=$_production_live_nightly_size
+                    fi
+                    ;;
+            esac
+        fi
         {
             echo "NIGHTLY_CHILD_PID=$_production_live_pid"
             echo "NIGHTLY_BUILD_NOISE_SOURCE=$_production_live_source"
             echo "NIGHTLY_BUILD_NOISE_MIRRORED_BYTES=$_production_live_offset"
+            echo "NIGHTLY_LOG_SOURCE=$_production_live_nightly_source"
+            echo "NIGHTLY_LOG_MIRRORED_BYTES=$_production_live_nightly_offset"
         } > "$_production_live_status"
     ) &
     _production_live_monitor_pid=$!

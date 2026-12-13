@@ -2,20 +2,60 @@
 set -eu
 
 LOGDIR="$GITHUB_WORKSPACE/touchpad-production-logs"
-TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
+SOURCE_ARCHIVE="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate-production.tar"
+SOURCE_ARCHIVE_SHA="$LOGDIR/guest-source-archive.sha256"
+LOCAL_BUILD_ROOT="/var/tmp/chuwi-touchpad-${GITHUB_RUN_ID}"
 PRODUCTION_ROOT="$GITHUB_WORKSPACE/touchpad-production"
 mkdir -p "$LOGDIR"
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required for a release build identity}"
 : "${GITHUB_SHA:?GITHUB_SHA is required for a release build identity}"
 
-# The host preflight performs the one canonical 0001..0025 replay. Reuse that
-# exact checkout in the OpenIndiana guest so the tested and built trees cannot
-# diverge. Never delete, reset, reclone, or silently repair this source tree.
+# The host preflight packages that exact patched tree as one sequential
+# archive transfer. All clobber/build I/O then runs on guest-local /var/tmp,
+# never against the source tree mounted over SSHFS.
+test -s "$SOURCE_ARCHIVE"
+test -s "$SOURCE_ARCHIVE_SHA"
+if [ -e "$LOCAL_BUILD_ROOT" ]; then
+    echo "GUEST_LOCAL_BUILD_ROOT_ALREADY_EXISTS=$LOCAL_BUILD_ROOT" \
+        > "$LOGDIR/guest-local-source-status.txt"
+    exit 1
+fi
+mkdir -p "$LOCAL_BUILD_ROOT"
+{
+    echo "GUEST_LOCAL_BUILD_ROOT=$LOCAL_BUILD_ROOT"
+    echo "GUEST_WORKSPACE_FILESYSTEM:"
+    df -k "$GITHUB_WORKSPACE"
+    echo "GUEST_LOCAL_BUILD_FILESYSTEM:"
+    df -k "$LOCAL_BUILD_ROOT"
+} > "$LOGDIR/guest-local-disk-before.txt" 2>&1
+python3 - "$SOURCE_ARCHIVE" "$SOURCE_ARCHIVE_SHA" <<'PYHASH' \
+    > "$LOGDIR/guest-local-source-archive-check.txt"
+from pathlib import Path
+import hashlib, sys
+archive = Path(sys.argv[1])
+expected = Path(sys.argv[2]).read_text(encoding="utf-8").split()[0]
+digest = hashlib.sha256()
+with archive.open("rb") as stream:
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+actual = digest.hexdigest()
+if actual != expected:
+    raise SystemExit(f"SOURCE_ARCHIVE_SHA256_MISMATCH expected={expected} actual={actual}")
+print(f"GUEST_SOURCE_ARCHIVE_SHA256=PASS {actual}")
+PYHASH
+tar -xf "$SOURCE_ARCHIVE" -C "$LOCAL_BUILD_ROOT"
+TARGET="$LOCAL_BUILD_ROOT/illumos-gate"
 test -d "$TARGET/.git"
+{
+    echo "GUEST_LOCAL_SOURCE_COPY=PASS"
+    echo "TARGET=$TARGET"
+    df -k "$LOCAL_BUILD_ROOT"
+} > "$LOGDIR/guest-local-source-status.txt" 2>&1
 
-# The exact-target checkout was created and fully validated by the host
-# preflight. OpenIndiana accesses the sshfs-mounted tree under another UID.
-# Trust only this exact repository path; never grant trust to all repositories.
+# Trust only this exact local checkout path; never grant trust to all repos.
+
+# The local extracted checkout is root-owned inside the guest, while the
+# source archive and append-only evidence remain on the shared workspace.
 {
     echo "guest-id=$(id)"
     echo "guest-groups=$(id -Gn)"
@@ -201,10 +241,12 @@ test -r "$PERLROOT/lib/$PERL_ARCH64/CORE/EXTERN.h"
 production_capture_nightly_live "$LOGDIR/nightly-console.log" \
     "$LOGDIR/nightly-build-noise.log" \
     "$LOGDIR/nightly-resource-watch.log" \
+    "$TARGET/log/nightly.log" \
+    "$LOGDIR/nightly-live.log" \
     ksh93 -x tools/scripts/nightly /tmp/chuwi-touchpad-illumos.env
 nightly_rc=$PRODUCTION_NIGHTLY_RC
 echo "$nightly_rc" > "$LOGDIR/nightly-exit-code.txt"
-NIGHTLY_LOG="$CODEMGR_WS/log/latest/nightly.log"
+NIGHTLY_LOG="$CODEMGR_WS/log/nightly.log"
 find "$CODEMGR_WS/log" -maxdepth 6 -type f -print > "$LOGDIR/available-build-logs.txt"
 if [ -s "$NIGHTLY_LOG" ]; then
     cp "$NIGHTLY_LOG" "$LOGDIR/nightly.log"

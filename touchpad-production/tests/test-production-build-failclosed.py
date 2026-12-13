@@ -114,10 +114,13 @@ def run_live_noise_mirror_case(tmp: Path, helper: Path) -> dict[str, object]:
     fake_nightly = work / "fake-nightly.sh"
     write_script(fake_nightly, """#!/usr/bin/env bash
 set -eu
+progress_log="$1"
 noise_dir="/tmp/nightly.tmpdir.${BASHPID}"
 mkdir -p "$noise_dir"
+printf 'NIGHTLY_LOG_FIRST_CHUNK\\n' > "$progress_log"
 printf 'BUILD_NOISE_FIRST_CHUNK\\n' > "$noise_dir/build_noise"
 sleep 1
+printf 'NIGHTLY_LOG_SECOND_CHUNK\\n' >> "$progress_log"
 printf 'BUILD_NOISE_SECOND_CHUNK\\n' >> "$noise_dir/build_noise"
 sleep 2
 """)
@@ -125,18 +128,21 @@ sleep 2
     write_script(harness, """#!/usr/bin/env bash
 set -eu
 . "$1"
-production_capture_nightly_live "$2" "$3" "$4" bash "$5"
+production_capture_nightly_live "$2" "$3" "$4" "$5" "$6" bash "$7" "$5"
 printf 'NIGHTLY_RC_CAPTURED=%s\\n' "$PRODUCTION_NIGHTLY_RC"
 """)
     console = work / "nightly-console.log"
     noise = work / "nightly-build-noise.log"
     resources = work / "nightly-resource-watch.log"
+    progress_source = work / "nightly-source.log"
+    progress_target = work / "nightly-live.log"
     result = subprocess.run(
         ["bash", str(harness), str(helper), str(console), str(noise),
-         str(resources), str(fake_nightly)],
+         str(resources), str(progress_source), str(progress_target), str(fake_nightly)],
         text=True, capture_output=True, check=False, timeout=30,
     )
     mirrored = noise.read_text(encoding="utf-8", errors="replace") if noise.exists() else ""
+    progress = progress_target.read_text(encoding="utf-8", errors="replace") if progress_target.exists() else ""
     status_path = Path(str(noise) + ".status")
     status = status_path.read_text(encoding="utf-8", errors="replace") if status_path.exists() else ""
     source_path = next(
@@ -153,15 +159,19 @@ printf 'NIGHTLY_RC_CAPTURED=%s\\n' "$PRODUCTION_NIGHTLY_RC"
         and "BUILD_NOISE_FIRST_CHUNK" in mirrored
         and "BUILD_NOISE_SECOND_CHUNK" in mirrored
         and "NIGHTLY_BUILD_NOISE_MIRRORED_BYTES=" in status
+        and "NIGHTLY_LOG_FIRST_CHUNK" in progress
+        and "NIGHTLY_LOG_SECOND_CHUNK" in progress
+        and "NIGHTLY_LOG_MIRRORED_BYTES=" in status
     )
     return {
-        "mode": "live_noise_mirror",
+        "mode": "live_noise_and_progress_log_mirror",
         "command": ["bash", str(harness), str(helper), str(console), str(noise),
-                    str(resources), str(fake_nightly)],
+                    str(resources), str(progress_source), str(progress_target), str(fake_nightly)],
         "exit_code": result.returncode,
         "stdout": result.stdout,
         "stderr": result.stderr,
         "mirrored_noise": mirrored,
+        "mirrored_nightly_log": progress,
         "mirror_status": status,
         "pass": ok,
     }
@@ -184,6 +194,9 @@ def main() -> int:
         ("production-helper-sourced", '. "$GITHUB_WORKSPACE/touchpad-production/build/production-acceptance.ksh"' in source),
         ("shared-nightly-capture-used", "production_capture_nightly" in source),
         ("live-nightly-noise-mirror-used", "production_capture_nightly_live" in source),
+        ("guest-local-source-copy-used", 'LOCAL_BUILD_ROOT="/var/tmp/chuwi-touchpad-${GITHUB_RUN_ID}"' in source and 'tar -xf "$SOURCE_ARCHIVE" -C "$LOCAL_BUILD_ROOT"' in source),
+        ("live-nightly-progress-log-mirror-used", '"$TARGET/log/nightly.log"' in source and '"$LOGDIR/nightly-live.log"' in source),
+        ("post-nightly-log-source-correct", 'NIGHTLY_LOG="$CODEMGR_WS/log/nightly.log"' in source),
         ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),
         ("shared-nightly-acceptance-used", 'production_require_nightly_success "$nightly_rc"' in source),

@@ -45,6 +45,27 @@ jobs:
             --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
             --log-dir "$GITHUB_WORKSPACE/touchpad-production-logs"
 
+      - name: Package exact replayed source for guest-local build
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
+          ARCHIVE="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate-production.tar"
+          mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
+          test -d "$TARGET/.git"
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          git -C "$TARGET" diff --check
+          tar --numeric-owner --owner=0 --group=0 -cf "$ARCHIVE" \
+            -C "$GITHUB_WORKSPACE/touchpad-production-preflight" illumos-gate
+          tar -tf "$ARCHIVE" > /dev/null
+          sha256sum "$ARCHIVE" > "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive.sha256"
+          {
+            echo "GUEST_SOURCE_ARCHIVE=$ARCHIVE"
+            wc -c "$ARCHIVE"
+            cat "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive.sha256"
+          } > "$GITHUB_WORKSPACE/touchpad-production-logs/guest-source-archive-status.txt"
+
       - name: Build native modules in OpenIndiana Hipster 2026.10
         uses: vmactions/openindiana-vm@v1
         with:
