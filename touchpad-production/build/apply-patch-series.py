@@ -134,6 +134,40 @@ def run(command: list[str], cwd: Path, log, label: str, patch: Patch | None = No
                     for n in range(lo, hi):
                         print(f"{n + 1}: {source_lines[n]}")
                 print("PATCH_0026_TARGET_CONTEXT_END")
+        if patch is not None and patch.number == 26 and label == "CHECK":
+            for option in ("--ignore-space-change", "--ignore-whitespace",
+                           "--recount", "--unidiff-zero"):
+                probe = subprocess.run(
+                    ["git", "apply", option, "--check", str(patch.path)],
+                    cwd=cwd, text=True, capture_output=True, check=False,
+                )
+                detail = (probe.stdout + probe.stderr).strip().replace("\n", " | ")
+                line = f"PATCH26_DIAG_{option.lstrip('-').replace('-', '_').upper()}_RC={probe.returncode} {detail}\n"
+                log.write(line)
+                log.flush()
+                print(line, end="")
+            source = cwd / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c"
+            if source.is_file():
+                source_lines = source.read_text(encoding="utf-8").splitlines()
+                for n in range(72, min(85, len(source_lines))):
+                    log.write(f"PATCH26_SOURCE_REPR_{n + 1}={source_lines[n]!r}\n")
+                for n in range(786, min(830, len(source_lines))):
+                    log.write(f"PATCH26_SOURCE_REPR_{n + 1}={source_lines[n]!r}\n")
+                log.flush()
+            reject = subprocess.run(
+                ["git", "apply", "--reject", "--verbose", str(patch.path)],
+                cwd=cwd, text=True, capture_output=True, check=False,
+            )
+            reject_output = reject.stdout + reject.stderr
+            log.write(f"PATCH26_REJECT_DIAGNOSTIC_RC={reject.returncode}\n")
+            log.write(reject_output)
+            for rejected in cwd.rglob("*.rej"):
+                log.write(f"PATCH26_REJECT_FILE={rejected.relative_to(cwd)}\n")
+                log.write(rejected.read_text(encoding="utf-8", errors="replace") + "\n")
+            log.flush()
+            print(f"PATCH26_REJECT_DIAGNOSTIC_RC={reject.returncode}")
+            if reject_output:
+                print(reject_output, end="" if reject_output.endswith("\n") else "\n")
         raise SystemExit(f"patch series {label} failed: {tag} (rc={result.returncode})")
 
 
