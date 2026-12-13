@@ -13,46 +13,51 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: canonical ordered 0001–0025 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
+- `patches/`: canonical ordered 0001–0026 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
 - `package/`: install, verify, uninstall and rollback scripts plus package metadata.
 
-## Canonical production release — 12 December 2026
+## Canonical production release — 13 December 2026
 
-The current canonical patch series is **0001–0025**. PATCH 0001–0024 are
-historical inputs and are not rewritten; PATCH 0025 contains the final
-Provider ABI V2, I²C error propagation, DesignWare diagnostics, 256-byte
-executor limit, and LPSS diagnostic snapshot locking correction.
+The current canonical patch series is **0001–0026**. PATCH 0001–0024 are
+historical inputs and are not rewritten. PATCH 0025 contains Provider ABI V2,
+I²C error propagation, controller diagnostics and the 256-byte FIFO/write cap.
+PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the
+bounded FIFO command window or changing the legacy/raw-v1 limits.
 
 - PATCH 0025 SHA-256:
-  `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`.
+  `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
+- PATCH 0026 SHA-256:
+  `96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b`.
 - Canonical manifest SHA-256:
-  `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+  `618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53`.
 - Exact illumos target: commit
   `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
 - Legacy `i2c_raw_req_t` remains 40 bytes, alignment 8, with historical
   offsets unchanged. V2 request correlation is carried out-of-line in
   `i2c_raw_req_v2_t`; tagged requests are rejected when the provider is V0/V1.
-- DesignWare and LPSS per-direction transfer limits are 256 bytes. The generic
-  `I2C_RAW_REQ_MAX` stays 4096 bytes.
+- The write limit and FIFO command working window remain 256. Tagged raw-v2
+  reads can stream up to `DW_I2C_TRANSFER_MAX` (4096) through bounded FIFO
+  batches; legacy and raw-v1 limits and public max-read/max-write properties
+  remain 256. The generic `I2C_RAW_REQ_MAX` stays 4096 bytes.
 - Both `i2c_error` and `i2c_ctrl` are preserved; error completion cannot report
   success when either domain indicates failure. Recovery preserves the
   original transfer error.
 - LPSS diagnostic rejection logs use software snapshots copied while
   `sc_mutex` is held; logging after unlock uses only the local copy. No new
   MMIO or I²C operations are introduced by this snapshot.
-- The latest saved exact-target replay applied all 25 patches sequentially
+- The latest saved exact-target replay applied all 26 patches sequentially
   with no conflicts. Host regression evidence includes LPSS locking 12/12,
-  DesignWare executor 44 assertions, Provider V2 25/25, mapfile/export 9/9,
-  i2cnex error 9/9, source blockers 115, DesignWare probe diagnostics 20,
+  DesignWare executor 49 assertions, Provider V2 25/25, mapfile/export 9/9,
+  i2cnex error 9/9, source blockers 117, DesignWare probe diagnostics 20,
   negative controls, and read-only compatibility with zero source mutations.
 
 The production workflow runs the complete host preflight before provisioning
 the OpenIndiana 2026.10 x86_64 guest, then builds from the same exact-target
-checkout. The preflight includes the 25-patch replay and SHA gates, LPSS
+checkout. The preflight includes the 26-patch replay and SHA gates, LPSS
 locking, ABI/error/DesignWare suites, read-only helper checks, workflow/YAML
 and script syntax gates, and the dynamic fail-closed shell harness. The Git
 ownership-boundary regression runs three consecutive times under the actual
@@ -122,15 +127,16 @@ descriptor request should identify itself as
 
 ## Canonical production release
 
-The production workflow consumes exactly 25 ordered patches. The canonical
-manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt`;
+The production workflow consumes exactly 26 ordered patches. The canonical
+manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt`;
 PATCH 0025 SHA-256 is
-`5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345` and the
-manifest SHA-256 is
-`7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+`e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`, PATCH 0026
+SHA-256 is `96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b`,
+and the manifest SHA-256 is
+`618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53`.
 
 The host preflight checks the exact non-shallow illumos commit/tree, replays all
-25 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
+26 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
 i2cnex error, source-blocker, diagnostics, negative-control, read-only
 compatibility, and production-shell fail-closed regression tests before
 creating the OpenIndiana guest. The runner records the exact command, stdout,
@@ -138,10 +144,12 @@ stderr, and exit code for every gate. The guest builds from that same replayed
 checkout; it does not apply a second patch series.
 
 PATCH 0025 retains the 40-byte legacy `i2c_raw_req_t` layout and adds tagged
-request IDs through a separate V2 context. The DesignWare and LPSS maximum is
-256 bytes per read/write transfer; `I2C_RAW_REQ_MAX` remains 4096. It includes
-error propagation, request-correlated controller diagnostics, safe MMIO
-snapshot reporting and the LPSS diagnostic snapshot mutex fix.
+request IDs through a separate V2 context. It includes error propagation,
+request-correlated controller diagnostics, safe MMIO snapshot reporting and
+the LPSS diagnostic snapshot mutex fix. PATCH 0026 leaves writes and legacy /
+raw-v1 reads capped at 256 bytes, while tagged raw-v2 reads can be streamed up
+to 4096 bytes through the bounded FIFO. The 686-byte HID Report Descriptor
+remains one combined I²C request with one repeated START and one final STOP.
 
 Production outputs are checked as ELF64/AMD64/Solaris ET_REL modules with
 `.SUNW_ctf`, CTF decoding, symbol/dependency validation and explicit proof that

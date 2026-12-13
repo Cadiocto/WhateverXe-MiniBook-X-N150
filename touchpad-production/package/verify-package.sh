@@ -13,9 +13,10 @@ grep -Fqx "ILLUMOS_COMMIT=$EXPECTED_COMMIT" "$IDENTITY" || fail "wrong kernel co
 grep -Fqx "ILLUMOS_TREE=$EXPECTED_TREE" "$IDENTITY" || fail "wrong kernel tree in package identity"
 grep -Fqx "KERNEL_UNAME_VERSION=$EXPECTED_VERSION" "$IDENTITY" || fail "wrong kernel uname identity in package"
 grep -Fqx 'WORKFLOW_ID=444050016' "$IDENTITY" || fail "wrong production workflow identity"
-grep -Fqx 'PATCH_SERIES_COUNT=25' "$IDENTITY" || fail "wrong canonical patch count"
+grep -Fqx 'PATCH_SERIES_COUNT=26' "$IDENTITY" || fail "wrong canonical patch count"
 grep -Fqx 'PATCH_0025_SHA256=e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d' "$IDENTITY" || fail "wrong PATCH 0025 SHA"
-grep -Fqx 'PATCH_MANIFEST_SHA256=d9a83276751d3647b6efc4454e275a59ae656a40fca8015f60672d9147b5e48d' "$IDENTITY" || fail "wrong canonical manifest SHA"
+grep -Fqx 'PATCH_0026_SHA256=96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b' "$IDENTITY" || fail "wrong PATCH 0026 SHA"
+grep -Fqx 'PATCH_MANIFEST_SHA256=618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53' "$IDENTITY" || fail "wrong canonical manifest SHA"
 grep -Eq '^REPOSITORY_COMMIT=[0-9a-f]{40}$' "$IDENTITY" || fail "missing repository commit SHA"
 grep -Eq '^PRODUCTION_RUN_ID=[0-9]+$' "$IDENTITY" || fail "missing production run ID"
 

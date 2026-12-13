@@ -97,9 +97,9 @@ provider = read(lpss_dir / "intel_lpss_i2c.c")
 need(re.search(r"(?m)^#define\s+LPSS_I2C_MAX_XFER\s+DW_I2C_REQ_MAX\s*$",
                provider) is not None,
      "LPSS transfer ceiling aliases the DesignWare ceiling")
-need(re.search(r"(?m)^#define\s+DW_I2C_TRANSFER_MAX\s+I2C_RAW_REQ_MAX\s*$",
-               provider) is None and "DW_I2C_TRANSFER_MAX" not in provider,
-     "legacy 4096-byte DesignWare alias is absent")
+need(re.search(r"(?m)^#define\s+LPSS_I2C_MAX_RAW_V2_READ\s+DW_I2C_TRANSFER_MAX\s*$",
+               provider) is not None,
+     "LPSS raw-v2 read limit uses the existing DesignWare transfer ceiling")
 need(re.search(r"(?m)^static\s+bool\s*\n\s*lpss_probe_read32\s*\(", provider)
      is not None, "LPSS probe read callback has bool return type")
 

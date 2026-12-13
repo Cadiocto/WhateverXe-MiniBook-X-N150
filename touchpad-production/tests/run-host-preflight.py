@@ -23,7 +23,8 @@ from typing import Any
 EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
 EXPECTED_TREE = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
 EXPECTED_PATCH_25 = "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d"
-EXPECTED_MANIFEST = "d9a83276751d3647b6efc4454e275a59ae656a40fca8015f60672d9147b5e48d"
+EXPECTED_PATCH_26 = "96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b"
+EXPECTED_MANIFEST = "618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53"
 
 
 def sha256(path: Path) -> str:
@@ -119,11 +120,13 @@ def main() -> int:
     summaries: list[dict[str, Any]] = []
     failures: list[str] = []
 
-    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt"
+    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt"
     patch25 = production / "patches/0025-designware-256-limit-and-execution-diagnostics.patch"
+    patch26 = production / "patches/0026-designware-long-read-single-transaction.patch"
     checks = {
         "canonical_manifest_sha256": (manifest, EXPECTED_MANIFEST),
         "patch_0025_sha256": (patch25, EXPECTED_PATCH_25),
+        "patch_0026_sha256": (patch26, EXPECTED_PATCH_26),
     }
     for label, (path, expected) in checks.items():
         if not path.is_file():
@@ -202,6 +205,7 @@ def main() -> int:
     identity = (
         f"ILLUMOS_COMMIT={head}\nILLUMOS_TREE={tree}\n"
         f"ILLUMOS_SHALLOW={shallow}\nPATCH_0025_SHA256={EXPECTED_PATCH_25}\n"
+        f"PATCH_0026_SHA256={EXPECTED_PATCH_26}\n"
         f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
     )
     write_text(log_dir / "source-identity.txt", identity)
@@ -222,13 +226,13 @@ def main() -> int:
     )
     summaries.append(prepare)
     if not prepare["ok"]:
-        failures.append("patch preparation or 25-entry manifest validation failed")
+        failures.append("patch preparation or 26-entry manifest validation failed")
         write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
         return 1
 
-    replay_log = log_dir / "04-exact-target-replay-0001-0025.patch-application.log"
+    replay_log = log_dir / "04-exact-target-replay-0001-0026.patch-application.log"
     replay = run_logged(
-        "04-exact-target-replay-0001-0025",
+        "04-exact-target-replay-0001-0026",
         [sys.executable, str(production / "build/apply-patch-series.py"),
          "replay", str(target), str(production), str(replay_log)],
         production.parent,
@@ -257,7 +261,7 @@ def main() -> int:
          "--source", str(tests / "fixtures/intel_lpss_i2c.pre-locking-fix.c"),
          "--expect-race"], "NEGATIVE_CONTROL_LPSS_UNLOCKED_SHARED_READ=DETECTED", None),
         ("06-source-blockers", [py, str(tests / "check-source-blockers.py"), str(production)],
-         "SOURCE_BLOCKER_REGRESSIONS=PASS", 116),
+         "SOURCE_BLOCKER_REGRESSIONS=PASS", 120),
         ("07-firmware-descriptor-contract", [py, str(tests / "check-firmware-descriptor-contract.py"), str(production)],
          None, None),
         ("08-acpi-pnp-id-match", [py, str(tests / "check-acpi-pnp-id-match.py"), str(production)],
@@ -271,12 +275,12 @@ def main() -> int:
         ("12-host-c-harnesses", [py, str(tests / "test-host-c-harnesses.py"), str(target)],
          "HOST_C_HARNESSES=PASS", None),
         ("13-designware-executor-harness", [py, str(tests / "test-dw-i2c-executor.py"),
-         "--kernel-root", str(target)], "RUN_EXIT=0", 44),
+         "--kernel-root", str(target)], "RUN_EXIT=0", 49),
         ("14-negative-controls", [py, str(tests / "test-negative-controls.py"), str(target)],
          "NEGATIVE_CONTROLS=PASS", None),
         ("15-manifest-helper-contract", [py, str(tests / "test-manifest-replay-helper.py"),
          str(production / "build/apply-patch-series.py")],
-         "MANIFEST_SYNTHETIC_25_PATCH_VALIDATE=PASS", None),
+         "MANIFEST_SYNTHETIC_26_PATCH_VALIDATE=PASS", None),
         ("16-read-only-compile-compatibility", [py,
          str(production / "build/fix-illumos-kernel-compile.py"), str(target),
          str(overlay), str(log_dir / "compile-compatibility-details.txt")],
@@ -329,7 +333,7 @@ def main() -> int:
          str(production.parent / ".github/workflows/build-touchpad-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]
@@ -353,8 +357,8 @@ def main() -> int:
         failures.append("target status collection failed")
 
     patch_count = len(re.findall(r"(?m)^PASS \d{4}/", replay_log.read_text(encoding="utf-8")))
-    if patch_count != 25:
-        failures.append(f"exact replay log has {patch_count} PASS records, expected 25")
+    if patch_count != 26:
+        failures.append(f"exact replay log has {patch_count} PASS records, expected 26")
 
     result_obj = {
         "target_commit": head,
@@ -362,6 +366,7 @@ def main() -> int:
         "target_shallow": shallow,
         "patch_series_count": patch_count,
         "patch_0025_sha256": sha256(patch25),
+        "patch_0026_sha256": sha256(patch26),
         "manifest_sha256": sha256(manifest),
         "results": summaries,
         "failures": failures,
@@ -374,6 +379,7 @@ def main() -> int:
             f"HOST_PREFLIGHT={'PASS' if not failures else 'FAIL'}",
             f"PATCH_SERIES_COUNT={patch_count}",
             f"PATCH_0025_SHA256={result_obj['patch_0025_sha256']}",
+            f"PATCH_0026_SHA256={result_obj['patch_0026_sha256']}",
             f"PATCH_MANIFEST_SHA256={result_obj['manifest_sha256']}",
             f"TEST_COMMANDS={len(summaries)}",
             f"FAILED_COMMANDS={len(failures)}",
@@ -384,7 +390,7 @@ def main() -> int:
         print(f"HOST_PREFLIGHT_FAILURE={failure}", file=sys.stderr)
     if failures:
         return 1
-    print("PATCH_SERIES_COUNT=25")
+    print("PATCH_SERIES_COUNT=26")
     print("PATCH_SERIES_REPLAY=PASS")
     print("HOST_PREFLIGHT=PASS")
     return 0

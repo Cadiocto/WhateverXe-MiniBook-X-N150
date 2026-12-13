@@ -28,7 +28,9 @@ patch23 = (PATCHES / "0023-fix-lpss-init-before-designware-probe.patch").read_te
 patch24 = (PATCHES / "0024-log-i2c-controller-error-details.patch").read_text()
 patch25_path = PATCHES / "0025-designware-256-limit-and-execution-diagnostics.patch"
 patch25 = patch25_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0025.txt"
+patch26_path = PATCHES / "0026-designware-long-read-single-transaction.patch"
+patch26 = patch26_path.read_text()
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0026.txt"
 manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -99,21 +101,21 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==25 and [int(name[:4]) for _,name in records]==list(range(1,26)),
-     "canonical patch count is exactly 25 and contiguous")
-need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0025.txt\"" in series_helper and
-     "REQUIRED_SERIES_COUNT = 25" in series_helper,
-     "patch replay helper requires canonical 25-patch manifest")
+need(len(records)==26 and [int(name[:4]) for _,name in records]==list(range(1,27)),
+     "canonical patch count is exactly 26 and contiguous")
+need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0026.txt\"" in series_helper and
+     "REQUIRED_SERIES_COUNT = 26" in series_helper,
+     "patch replay helper requires canonical 26-patch manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
-need("host preflight performs the one canonical 0001..0025 replay" in build_script and
-     'PATCH_SERIES_COUNT=25' in build_script and
+need("host preflight performs the one canonical 0001..0026 replay" in build_script and
+     'PATCH_SERIES_COUNT=26' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 25-patch replay")
+     "production guest consumes the host-tested canonical 26-patch replay")
 
-# The compile-compatibility helper is read-only. Source fixes must live in patch25.
+# The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and
      "SOURCE_COMPAT_MUTATIONS=0" in compat_script,
      "compile helper is read-only")
@@ -122,10 +124,13 @@ need("fix_tp_iichid_stack" not in compat_script and
      "no post-replay source mutation")
 need("DW_I2C_REQ_MAX" in compat_script and "LPSS_I2C_MAX_XFER" in compat_script,
      "read-only helper checks executor/provider limit relationship")
-need("DW_I2C_TRANSFER_MAX" in compat_script,
-     "read-only helper rejects legacy 4096-byte alias")
+need("LPSS_I2C_MAX_RAW_V2_READ" in compat_script and "DW_I2C_TRANSFER_MAX" in compat_script,
+     "read-only helper validates the raw-v2 long-read ceiling")
 need("LPSS_I2C_MAX_XFER" in patch25 and "DW_I2C_REQ_MAX" in patch25,
-     "PATCH 0025 contains single-source 256-byte cap")
+     "PATCH 0025 preserves the 256-byte provider cap")
+need("LPSS_I2C_MAX_RAW_V2_READ" in patch26 and "DW_I2C_TRANSFER_MAX" in patch26 and
+     '"raw-v2"' in patch26 and '"raw-v1"' in patch26,
+     "PATCH 0026 permits long reads only for tagged raw-v2 requests")
 need("limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;" in patch25 and
      "limit = MIN(" not in patch25 and
      "diff --git a/usr/src/pkg/manifests/system-i2c.p5m" in patch25,

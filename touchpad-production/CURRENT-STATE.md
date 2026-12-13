@@ -1,6 +1,6 @@
 # CHUWI MiniBook X N150 — Current Engineering State
 
-**As of:** 12 December 2026, final PATCH 0025 integration and production release preflight  
+**As of:** 13 December 2026, Build #52 runtime diagnostics and PATCH 0026 correction  
 **Target:** OpenIndiana Hipster 2026.10, x86_64/amd64  
 **Immutable illumos kernel:** `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`  
 **Expected tree:** `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`  
@@ -8,66 +8,57 @@
 **Repository/branch:** `Cadiocto/WhateverXe-MiniBook-X-N150` / `touchpad-standalone`
 
 
-## Current release state — 12 December 2026
+## Current release state — 13 December 2026
 
-The canonical series is now **0001–0025**. PATCH 0001–0024 remain unchanged;
-PATCH 0025 is the final production patch and includes Provider ABI V2, I2C
-error propagation and request-correlated DesignWare/LPSS diagnostics, the
-4096/256 transfer-limit correction, and the LPSS diagnostic snapshot locking
-race fix.
+The production source is moving to canonical series **0001–0026**. PATCH 0001–0025
+remain unchanged. PATCH 0026 separates the 256-byte write/FIFO working bound
+from the total read length: tagged raw-v2 reads can stream up to 4096 bytes
+through bounded DesignWare FIFO batches; legacy and raw-v1 stay at 256 bytes.
 
 - PATCH 0025 SHA-256:
-  `5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`.
+  `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
+- PATCH 0026 SHA-256:
+  `96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b`.
 - Canonical manifest SHA-256:
-  `7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`.
+  `618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53`.
 - Exact target commit/tree remain immutable: `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` /
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
-- Latest saved exact-target replay after the LPSS fix: 25/25 PASS, no
-  conflicts, no target HEAD/tree change, and `git diff --check` PASS.
-- Saved host regression evidence: LPSS locking 12/12 plus old-source negative
-  control; DesignWare C harness 44 assertions; Provider V2 25/25; mapfile
-  export 9/9; i2cnex error harness 9/9; source blockers 115 PASS; DesignWare
-  probe diagnostics 20 PASS; read-only compatibility helper with zero
-  source mutations; and negative controls for ABI break, 4096/256 regression
-  and false-success error propagation.
-- Legacy `i2c_raw_req_t` remains 40 bytes, alignment 8, with all original
-  offsets. Tagged request metadata is separate in `i2c_raw_req_v2_t`.
-- DesignWare and LPSS accept no more than 256 bytes per direction. The generic
-  I2C request API limit remains 4096 bytes.
+- Build #52: run `49092158431`, commit `b42e695643566c4a057f6afd7877d9f77917b41c`, CI SUCCESS; artifact `16669395145`.
+- Build #52 physical diagnostics: PCI 8086:54EB and both i2cnex levels are bound; the XXXX0000 HID child is materialized. The 30-byte HID descriptor read succeeds. The subsequent 686-byte Report Descriptor read is rejected by the LPSS 256-byte provider cap before hardware access; `tp_iichid` attach then fails.
+- PATCH 0026 changes only DesignWare read-length validation/planning and the LPSS tagged raw-v2 read ceiling. It keeps writes, raw-v1/legacy limits and FIFO working buffers capped at 256, and preserves the single combined I2C transaction.
+- The C harness now includes a 686-byte read assertion requiring exactly one repeated START and one final STOP, plus rejection above 4096 bytes. Physical acceptance remains NOT PASSED until a new package is installed and tested.
+- Legacy `i2c_raw_req_t` remains 40 bytes, alignment 8, with all original offsets. Tagged request metadata remains out-of-line in `i2c_raw_req_v2_t`.
 - The final LPSS snapshot helper copies readiness, suspend state and software
   executor configuration while `sc_mutex` is held. Logging consumes only the
   local snapshot. No MMIO access is added to the snapshot.
-- Final local release preflight on a fresh clean, non-shallow exact-target
-  clone: 25 recorded commands, 0 failed commands; exact replay 25/25, no
-  conflicts, target HEAD/tree unchanged, and `git diff --check` PASS.
+- Build #52 passed the prior 25-patch production replay, full nightly, ELF/CTF,
+  dependency and package-verification gates. PATCH 0026 is a new post-diagnostic
+  correction and requires its own complete production build before acceptance.
 - The production fail-closed gate is now dynamic: a shared shell helper is
   exercised by a controlled Bash harness. The success control exits 0; four
   negative cases (nightly exit 27, packaging exit 31, module verification,
   and clean ZIP re-extraction exit 33) all exit nonzero and cannot reach
   production acceptance success.
 - Workflow contract, YAML syntax, Python source syntax, shell/package script
-  syntax and required release-file checks are included in those 25 commands.
-  This is host preflight evidence only, not a Build #40 result.
+  syntax and release-file checks are run by the single production workflow.
+  Build #52 CI success is not a physical touchpad test.
 
 ### Production release gates
 
 | Gate | State | Evidence / next requirement |
 |---|---|---|
-| P0 — source integration | PASS in canonical source | PATCH 0025 SHA and source contract checks |
-| P1 — exact-target replay | PASS in saved host evidence | 25/25 full non-shallow replay; the integrated workflow repeats it on the CI runner |
-| P2 — host regression | PASS in saved host evidence | Host evidence above; workflow now runs all suites before the VM |
-| P3 — OpenIndiana production build/package | NOT RUN for Build #40 | Requires the single push-triggered workflow Build #40, full nightly, ELF/CTF, dependency and ZIP checks |
-| P4 — physical touchpad acceptance | UNVERIFIED | Owner must test HID descriptor read, relative motion, baseline reset and physical left/right clicks |
+| P0 — source integration | PATCH 0026 prepared | PATCH 0025 retained; PATCH 0026 SHA and source contract checks |
+| P1 — exact-target replay | PENDING Build #53 | 26/26 full non-shallow replay against the pinned target |
+| P2 — host regression | PENDING Build #53 | 686-byte single-transaction C harness, ABI/error/source blockers, and compatibility checks |
+| P3 — OpenIndiana production build/package | Build #52 PASS; Build #53 pending | Full nightly, exact modules, ELF/CTF, dependencies, installable ZIP and updated identity manifest |
+| P4 — physical touchpad acceptance | NOT PASSED | After Build #53 install: verify descriptor read, relative motion and physical left/right clicks |
 
-The release candidate workflow is restricted to `touchpad-standalone` and
-uses OpenIndiana `202610-build`, x86_64, 8 GiB/4 CPU. It uploads host and guest
-logs with `if: always()`. At the publication point represented by this source
-snapshot, Build #40 has not yet run. The branch update must be a single
-compare-and-swap fast-forward commit on `touchpad-standalone`; the push event
-is the only Build #40 trigger and no manual dispatch is permitted. The exact
-repository commit and run ID are written to the build artifact's
-`BUILD-IDENTITY.txt` and `build-summary.txt`; those runtime identities are
-intentionally not guessed in this source document.
+The release workflow remains restricted to `touchpad-standalone` and uses
+OpenIndiana `202610-build`, x86_64, 8 GiB/4 CPU. It uploads host and guest logs
+with `if: always()` and serializes production runs without cancelling an
+in-progress build. The next update is a single compare-and-swap fast-forward
+commit; it triggers exactly one Build #53. The full repository commit and run
+ID will be recorded in the resulting `BUILD-IDENTITY.txt` and build summary.
 
 ## Objective
 
@@ -129,14 +120,14 @@ until the owner confirms it.
 
 ## Historical record: Build #38 — PATCH 0024 preflight and host runner failure
 
-The 24-patch counts below describe the canonical series as it existed on 10 December 2026. They are historical and are superseded by the current 25-patch release state documented at the top of this file.
+The 24-patch counts below describe the canonical series as it existed on 10 December 2026. They are historical and are superseded by the current 26-patch release state documented at the top of this file.
 
 - Run #38: `48544288817`, commit `d3a71b5a97a0dfd55fc7a03c13ec917b690c61e9`; https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/48544288817
 - At that time, host preflight passed the 24 patch hashes/syntax and the then-current source/descriptor checks.
 - The VM action then failed before creating/booting OpenIndiana. GitHub's `ubuntu-latest` runner resolved to Ubuntu 26.04.1; the action's host prerequisite install could not locate `qemu-utils`, `qemu-system-x86`, or `ovmf`, including after its retry. The upload step found no build logs/artifacts.
 - Therefore Build #38 did not test a full exact-target replay, did not compile illumos, and produced no modules or package. No source/driver regression is indicated by the failure.
-- The subsequent workflow was pinned to `ubuntu-24.04`; the current host preflight and canonical manifest now require all 25 patches. The OpenIndiana guest remains `202610-build`, x86_64, 8 GiB/4 CPU; illumos target commit/tree remain immutable.
-- The later Build #39 and final PATCH 0025 work supersede this historical next-step statement. Build #40 must establish 25-patch replay, full nightly, three module checks, and package verification. Physical touchpad acceptance remains NOT PASSED.
+- The subsequent workflow was pinned to `ubuntu-24.04`; the current host preflight and canonical manifest now require all 26 patches. The OpenIndiana guest remains `202610-build`, x86_64, 8 GiB/4 CPU; illumos target commit/tree remain immutable.
+- The later Build #39 and final PATCH 0025 work supersede this historical next-step statement. Build #53 must establish 26-patch replay, full nightly, three module checks, and package verification. Physical touchpad acceptance remains NOT PASSED.
 
 
 ## Build #39 root cause — confirmed 4096/256 mismatch

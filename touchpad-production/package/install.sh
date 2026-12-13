@@ -7,7 +7,11 @@ STAMP=$(date -u '+%Y%m%dT%H%M%SZ')
 BACKUP="$BACKUP_BASE/$STAMP"
 fail() { echo "CHUWI touchpad install: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || fail "must be run as root"
-[ "$(uname -v)" = "$EXPECTED_VERSION" ] || fail "requires exact kernel $EXPECTED_VERSION (found $(uname -v))"
+RUNNING_VERSION=$(uname -v)
+case "$RUNNING_VERSION" in
+    "$EXPECTED_VERSION"|illumos-c893fd03ad) ;;
+    *) fail "requires target kernel $EXPECTED_VERSION (found $RUNNING_VERSION)" ;;
+esac
 [ "$(isainfo -k)" = amd64 ] || fail "requires amd64 kernel"
 [ -s "$PKGDIR/BUILD-IDENTITY.txt" ] || fail "missing BUILD-IDENTITY.txt"
 grep -Fqx "KERNEL_UNAME_VERSION=$EXPECTED_VERSION" "$PKGDIR/BUILD-IDENTITY.txt" || fail "package identity guard mismatch"

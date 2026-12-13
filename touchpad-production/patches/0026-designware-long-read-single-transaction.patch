@@ -1,0 +1,123 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+@@ -53,6 +53,6 @@ dw_i2c_exec_validate_lengths(uint32_t write_length, uint32_t read_length)
+ 	if (write_length > DW_I2C_REQ_MAX)
+ 		return (DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE);
+-	if (read_length > DW_I2C_REQ_MAX)
++	if (read_length > DW_I2C_TRANSFER_MAX)
+ 		return (DW_I2C_REJECT_READ_LENGTH_EXCESSIVE);
+ 	return (DW_I2C_REJECT_NONE);
+ }
+@@ -92,5 +92,5 @@ dw_i2c_exec_validate_request(const dw_i2c_exec_config_t *cfg,
+ 	if (cfg->max_write > DW_I2C_REQ_MAX)
+ 		return (DW_I2C_REJECT_MAX_WRITE_EXCESSIVE);
+-	if (cfg->max_read > DW_I2C_REQ_MAX)
++	if (cfg->max_read > DW_I2C_TRANSFER_MAX)
+ 		return (DW_I2C_REJECT_MAX_READ_EXCESSIVE);
+
+ 	reason = dw_i2c_exec_validate_lengths(msg->write_length,
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c
+@@ -31,6 +31,6 @@ dw_i2c_plan_init(dw_i2c_plan_t *plan, dw_i2c_address_type_t address_type,
+ 	if (write_length > DW_I2C_REQ_MAX)
+ 		return (DW_I2C_PLAN_WRITE_LENGTH_EXCESSIVE);
+-	if (read_length > DW_I2C_REQ_MAX)
++	if (read_length > DW_I2C_TRANSFER_MAX)
+ 		return (DW_I2C_PLAN_READ_LENGTH_EXCESSIVE);
+ 	if (write_length != 0 && write_data == NULL)
+ 		return (DW_I2C_PLAN_WRITE_BUFFER_MISSING);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -80,5 +80,6 @@
+ #define LPSS_I2C_POLL_LIMIT             20000U
+ #define LPSS_I2C_POLL_DELAY_US          5U
+ #define LPSS_I2C_MAX_XFER               DW_I2C_REQ_MAX
++#define LPSS_I2C_MAX_RAW_V2_READ        DW_I2C_TRANSFER_MAX
+ #define LPSS_I2C_CONTROLLER_NAME        "chuwii2c3"
+ #define LPSS_I2C_EXPECTED_ACPI_PATH     "\\_SB.PC00.I2C3"
+@@ -613,3 +614,3 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
+         sc->sc_exec_cfg.bar_size = (uint32_t)sc->sc_regs_size;
+         sc->sc_exec_cfg.max_write = LPSS_I2C_MAX_XFER;
+-        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_XFER;
++        sc->sc_exec_cfg.max_read = LPSS_I2C_MAX_RAW_V2_READ;
+@@ -651,4 +652,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+     i2c_req_flags_t flags, const uint8_t *wdata, uint32_t wlen,
+-    uint8_t *rdata, uint32_t rlen, uint32_t max_xfer,
++    uint8_t *rdata, uint32_t rlen, uint32_t max_write_xfer,
++    uint32_t max_read_xfer,
+     const char *api, uint64_t request_id, i2c_error_t *req_error)
+ {
+@@ -660,4 +662,5 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+         dw_i2c_exec_error_t error;
+         uint64_t reqid;
+         uint32_t limit;
++        uint32_t read_limit;
+         i2c_errno_t core_error;
+@@ -681,3 +684,6 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+                 mutex_exit(&sc->sc_mutex);
+         }
+-        limit = max_xfer < LPSS_I2C_MAX_XFER ? max_xfer : LPSS_I2C_MAX_XFER;
++        limit = max_write_xfer < LPSS_I2C_MAX_XFER ?
++            max_write_xfer : LPSS_I2C_MAX_XFER;
++        read_limit = max_read_xfer < LPSS_I2C_MAX_RAW_V2_READ ?
++            max_read_xfer : LPSS_I2C_MAX_RAW_V2_READ;
+@@ -728,12 +733,13 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+-        if (wlen > limit || rlen > limit) {
++        if (wlen > limit || rlen > read_limit) {
+                 core_error = wlen > limit ?
+                     I2C_CORE_E_BAD_I2C_REQ_WRITE_LEN :
+                     I2C_CORE_E_BAD_I2C_REQ_READ_LEN;
+                 i2c_ctrl_io_error(req_error, core_error, I2C_CTRL_E_DRIVER);
+                 lpss_capture_api_diag_snapshot(sc, &diag);
+                 lpss_log_api_reject(&diag, reqid, api,
+                     wlen > limit ? "write-length-exceeds-provider-limit" :
+                     "read-length-exceeds-provider-limit", addr, flags,
+-                    wdata, wlen, rdata, rlen, limit, req_error);
++                    wdata, wlen, rdata, rlen,
++                    wlen > limit ? limit : read_limit, req_error);
+                 return;
+         }
+@@ -761,3 +767,3 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+-         * The generic raw API permits 4096-byte buffers. This LPSS executor
+-         * deliberately accepts at most DW_I2C_REQ_MAX (256) per direction.
++         * The generic raw API permits 4096-byte buffers. LPSS retains a
++         * 256-byte write bound and streams reads up to DW_I2C_TRANSFER_MAX
+          * Reject before narrowing the raw 32-bit request lengths.
+@@ -779,6 +786,8 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+                 lpss_capture_api_diag_snapshot(sc, &diag);
+                 lpss_log_api_reject(&diag, reqid, api,
+                     "request-exceeds-designware-executor-limit", addr,
+-                    flags, wdata, wlen, rdata, rlen, DW_I2C_REQ_MAX,
++                    flags, wdata, wlen, rdata, rlen,
++                    wlen > DW_I2C_REQ_MAX ? DW_I2C_REQ_MAX :
++                    DW_I2C_TRANSFER_MAX,
+                     req_error);
+                 return;
+@@ -965,5 +965,6 @@ lpss_i2c_io(void *arg, uint32_t port, i2c_req_t *req)
+         if (req == NULL)
+                 return;
+         lpss_i2c_transfer(arg, port, &req->ir_addr, req->ir_flags,
+             req->ir_wdata, req->ir_wlen, req->ir_rdata, req->ir_rlen,
+-            LPSS_I2C_MAX_XFER, "legacy", 0, &req->ir_error);
++            LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_XFER, "legacy", 0,
++            &req->ir_error);
+@@ -974,6 +975,7 @@ lpss_i2c_io_raw(void *arg, uint32_t port, i2c_raw_req_t *req)
+         if (req == NULL)
+                 return;
+         lpss_i2c_transfer(arg, port, &req->irr_addr, req->irr_flags,
+             req->irr_wdata, req->irr_wlen, req->irr_rdata,
+-            req->irr_rlen, LPSS_I2C_MAX_XFER, "raw-v1", 0,
++            req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_XFER,
++            "raw-v1", 0,
+             &req->irr_error);
+@@ -987,5 +989,6 @@ lpss_i2c_io_raw_v2(void *arg, uint32_t port, i2c_raw_req_v2_t *v2)
+         req = v2->irr2_request;
+         lpss_i2c_transfer(arg, port, &req->irr_addr, req->irr_flags,
+             req->irr_wdata, req->irr_wlen, req->irr_rdata,
+-            req->irr_rlen, LPSS_I2C_MAX_XFER, "raw-v2",
++            req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_RAW_V2_READ,
++            "raw-v2",
+             v2->irr2_request_id, &req->irr_error);

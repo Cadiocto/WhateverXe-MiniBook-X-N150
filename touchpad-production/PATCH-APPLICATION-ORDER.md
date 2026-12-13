@@ -1,7 +1,7 @@
 # Exact-target patch application order
 
 The canonical manifest is the single source of truth:
-`patches/SHA256SUMS-PATCH-SERIES-0001-0025.txt`.
+`patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt`.
 
 Immutable target:
 - Repository: `illumos/illumos-gate`
@@ -12,7 +12,7 @@ Immutable target:
 
 ## Canonical series
 
-The manifest contains exactly 25 entries, in monotonically increasing order.
+The manifest contains exactly 26 entries, in monotonically increasing order.
 The origin field controls where the helper resolves each file:
 - `BOOTSTRAP`: immutable archive extracted to `patches/bootstrap/extracted/phaseh-production-patch-bundle/patches/`
 - `OVERRIDE`: exact-target replacement stored in `patches/`
@@ -45,6 +45,7 @@ The origin field controls where the helper resolves each file:
 | 0023 | LATE | `0023-fix-lpss-init-before-designware-probe.patch` |
 | 0024 | LATE | `0024-log-i2c-controller-error-details.patch` |
 | 0025 | LATE | `0025-designware-256-limit-and-execution-diagnostics.patch` |
+| 0026 | LATE | `0026-designware-long-read-single-transaction.patch` |
 
 ## Replay and fail-closed behavior
 
@@ -52,7 +53,7 @@ The origin field controls where the helper resolves each file:
 archive SHA-256, verifies all 13 files against the bootstrap's own provenance
 manifest, and calls `build/apply-patch-series.py validate`.
 
-The validator reads the canonical 25-entry manifest and checks:
+The validator reads the canonical 26-entry manifest and checks:
 - contiguous patch numbers 0001 through 0025;
 - legal, distinct names and origins;
 - path safety and file existence;
@@ -66,11 +67,11 @@ it writes a distinct `APPLY` record, runs `git apply --stat`,
 corresponding `PASS` record. A failure exits the runner before the compile
 compatibility pass or nightly build starts.
 
-The synthetic manifest-helper test validates a 25-entry sequence, the SHA
+The synthetic manifest-helper test validates a 26-entry sequence, the SHA
 negative control, and rejection of a non-exact target. It does not pretend to
 replay the illumos source. The production host preflight separately applies
-all 25 real patches to a clean non-shallow exact-target Git checkout; its
-`04-exact-target-replay-0001-0025.patch-application.log` is the evidence for
+all 26 real patches to a clean non-shallow exact-target Git checkout; its
+`04-exact-target-replay-0001-0026.patch-application.log` is the evidence for
 that source replay.
 
 PATCH 0019 is diagnostic-only with respect to the firmware descriptor version:
@@ -146,10 +147,10 @@ For the known HID descriptor request the expected diagnostic phase is
 ## PATCH 0025 — final production integration
 
 Canonical PATCH 0025 SHA-256:
-`5503244e005546fa5805bd9497b9e9273f445ce87e6b4d7fb5f5432dfeb12345`
+`e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`
 
 Canonical manifest SHA-256:
-`7556b9952d7e9b7125d2cc0f202f900a63c440dc2009b93cc1cdfefff2f2c96c`
+`618465a0a44966439d7d04d803002c7a0b1910c21d50ec4c1b4a2fedc06f9e53`
 
 PATCH 0025 completes the Provider ABI V2 path while preserving the legacy
 `i2c_raw_req_t` layout (`sizeof=40`, alignment 8 and historical offsets). V2
@@ -158,9 +159,10 @@ V0/V1 providers remain available and a tagged operation is explicitly rejected
 when the selected provider cannot carry the tag. The new
 `i2c_client_transfer_tagged` entry point is named in the I2C mapfile.
 
-The DesignWare/LPSS transfer ceiling is 256 bytes per direction, while the
-public generic `I2C_RAW_REQ_MAX` remains 4096 bytes. LPSS max read/write
-properties and raw provider limits follow the DesignWare ceiling. PATCH 0025
+The DesignWare/LPSS write ceiling and FIFO working window are 256 bytes. Tagged
+raw-v2 reads may stream up to `DW_I2C_TRANSFER_MAX` (4096) through bounded FIFO
+batches; legacy/raw-v1 requests and public max-read/max-write properties remain
+256. The public generic `I2C_RAW_REQ_MAX` remains 4096 bytes. PATCH 0025
 also preserves both `i2c_error` and `i2c_ctrl` domains, prevents false success,
 retains the first concrete error across fallback/recovery, and correlates HID,
 i2cnex, LPSS and DesignWare diagnostics with a request ID. Controller snapshots
@@ -175,13 +177,15 @@ already holds the lock, then logs after unlock from local data only.
 `lpss_reinitialize_locked()` asserts mutex ownership. No MMIO read was added to
 the snapshot.
 
-The saved source evidence for the final patch reports: LPSS locking 12/12;
+The saved source evidence for PATCH 0025 reports: LPSS locking 12/12;
 DesignWare executor C harness 44 assertions; Provider V2 contract 25 checks;
-mapfile/export source checks 9; i2cnex error C harness 9/9; source blockers 115;
+mapfile/export source checks 9; i2cnex error C harness 9/9; source blockers 116;
 DesignWare probe diagnostics 20; and read-only compatibility validation with
-zero source mutations. The LPSS race suite includes a negative control fixture
-from the pre-fix implementation. These are host/static and host-C results, not
-an OpenIndiana production build or physical touchpad acceptance.
+zero source mutations. PATCH 0026 adds a 686-byte tagged raw-v2 read harness
+requiring one repeated START and one final STOP, while rejecting reads above
+4096; updated source blockers total 117 checks. The LPSS race suite includes a
+negative control fixture from the pre-fix implementation. These are host/static
+and host-C results, not a physical touchpad acceptance.
 
 The production host preflight performs a new full exact-target replay from a
 non-shallow Git checkout at commit
@@ -201,4 +205,18 @@ detected. The full host-preflight runner records command/stdout/stderr/exit-code
 files. The latest local pre-publication run contains 25 successful commands
 and zero failures. It includes a workflow contract check, YAML parsing,
 Python syntax compilation, shell/package syntax checks and release-critical
-file presence checks in addition to the 25-patch replay and regression suites.
+file presence checks in addition to the 26-patch replay and regression suites.
+
+
+## PATCH 0026 — long HID Report Descriptor read
+
+PATCH 0026 keeps the 256-byte DesignWare command/FIFO working window and the
+write ceiling. It raises the planner/executor read ceiling to
+`DW_I2C_TRANSFER_MAX` (4096) and applies that larger limit only to the tagged
+raw-v2 provider callback. Legacy and raw-v1 transfers retain the 256-byte cap.
+The 686-byte HID Report Descriptor is read as one combined I²C transaction:
+register write, repeated START, all report bytes, and one final STOP. The C
+harness checks that exact transaction shape and rejects requests above 4096.
+
+PATCH 0026 SHA-256:
+`96a637068fdac941c6e22229c95738e333d398bcee1719da2b949715a087525b`

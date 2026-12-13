@@ -20,6 +20,9 @@ typedef struct mock_hw {
     uint32_t rx_head;
     uint32_t rx_generated;
     uint32_t data_cmd_writes;
+    uint32_t stop_count;
+    uint32_t restart_count;
+    uint16_t last_command;
     uint16_t commands[DW_I2C_REQ_MAX];
     uint32_t command_count;
     uint32_t prepare_calls;
@@ -56,7 +59,7 @@ mock_read32(void *arg, uint32_t offset, uint32_t *value)
         if (m->rx_count == 0)
             *value = 0;
         else {
-            *value = m->rx[m->rx_head++];
+            *value = m->rx[m->rx_head++ % DW_I2C_REQ_MAX];
             m->rx_count--;
         }
     } else if (offset == 0x80) {
@@ -84,6 +87,12 @@ mock_write32(void *arg, uint32_t offset, uint32_t value)
         return (true);
 
     m->data_cmd_writes++;
+    m->last_command = (uint16_t)value;
+    if ((value & (DW_IC_DATA_CMD_READ | DW_IC_DATA_CMD_RESTART)) ==
+        (DW_IC_DATA_CMD_READ | DW_IC_DATA_CMD_RESTART))
+        m->restart_count++;
+    if ((value & DW_IC_DATA_CMD_STOP) != 0)
+        m->stop_count++;
     if (m->command_count < DW_I2C_REQ_MAX)
         m->commands[m->command_count++] = (uint16_t)value;
     if ((value & DW_IC_DATA_CMD_READ) != 0 &&
@@ -133,7 +142,7 @@ init_config(dw_i2c_exec_config_t *cfg)
     cfg->poll_budget = 8;
     cfg->bar_size = 0x1000;
     cfg->max_write = DW_I2C_REQ_MAX;
-    cfg->max_read = DW_I2C_REQ_MAX;
+    cfg->max_read = DW_I2C_TRANSFER_MAX;
 }
 
 static void
@@ -143,7 +152,7 @@ init_case(dw_i2c_exec_config_t *cfg, dw_i2c_exec_io_t *io,
     uint8_t *read_data, uint16_t read_length)
 {
     (void) memset(mock, 0, sizeof (*mock));
-    mock->short_rx_limit = DW_I2C_REQ_MAX;
+    mock->short_rx_limit = DW_I2C_TRANSFER_MAX;
     mock->fail_read_offset = -1;
     mock->fail_write_offset = -1;
     init_config(cfg);
@@ -173,12 +182,15 @@ main(void)
     mock_hw_t mock;
     uint8_t write_data[2] = { 0x00, 0x01 };
     uint8_t read_data[30] = { 0 };
-    uint8_t too_big[4096] = { 0 };
+    uint8_t too_big[DW_I2C_TRANSFER_MAX + 1U] = { 0 };
+    uint8_t report_descriptor[686] = { 0 };
 
     init_case(&cfg, &io, &state, &msg, &mock,
         write_data, sizeof (write_data), read_data, sizeof (read_data));
-    CHECK(cfg.max_write == 256 && cfg.max_read == 256,
-        "config-256-accepted");
+    CHECK(cfg.max_write == 256 && cfg.max_read == DW_I2C_TRANSFER_MAX,
+        "write-256-read-4096-config-accepted");
+    CHECK(DW_I2C_TRANSFER_MAX == 4096U,
+        "read-transfer-ceiling-is-4096");
     CHECK(4096U > DW_I2C_REQ_MAX,
         "global-api-limit-4096-independent-of-dw-limit");
 
@@ -196,6 +208,22 @@ main(void)
         mock.commands[2] == (DW_IC_DATA_CMD_READ | DW_IC_DATA_CMD_RESTART) &&
         mock.commands[31] == (DW_IC_DATA_CMD_READ | DW_IC_DATA_CMD_STOP),
         "combined-read-restart-stop-planning-and-observation");
+
+    init_case(&cfg, &io, &state, &msg, &mock,
+        write_data, sizeof (write_data), report_descriptor,
+        sizeof (report_descriptor));
+    mock.short_rx_limit = sizeof (report_descriptor);
+    CHECK(dw_i2c_exec_transfer(&cfg, &io, &state, &msg, &result) ==
+        DW_I2C_EXEC_OK, "hid-report-descriptor-686-read");
+    CHECK(result.commands_planned == 688 && result.commands_written == 688 &&
+        mock.data_cmd_writes == 688, "686-read-streams-through-bounded-fifo");
+    CHECK(result.bytes_received == sizeof (report_descriptor) &&
+        mock.rx_generated == sizeof (report_descriptor),
+        "686-report-descriptor-bytes-received");
+    CHECK(result.restart_planned && result.stop_planned && result.stop_seen &&
+        mock.restart_count == 1 && mock.stop_count == 1 &&
+        mock.last_command == (DW_IC_DATA_CMD_READ | DW_IC_DATA_CMD_STOP),
+        "686-report-descriptor-one-combined-i2c-transaction");
 
     init_case(&cfg, &io, &state, &msg, &mock,
         write_data, sizeof (write_data), read_data, sizeof (read_data));
@@ -277,9 +305,9 @@ main(void)
 
     init_case(&cfg, &io, &state, &msg, &mock,
         write_data, sizeof (write_data), read_data, sizeof (read_data));
-    cfg.max_read = 4096;
+    cfg.max_read = DW_I2C_TRANSFER_MAX + 1U;
     EXPECT_REJECT(dw_i2c_exec_validate_request(&cfg, &io, &state, &msg),
-        DW_I2C_REJECT_MAX_READ_EXCESSIVE, "max-read-4096-rejected");
+        DW_I2C_REJECT_MAX_READ_EXCESSIVE, "max-read-over-4096-rejected");
 
     init_case(&cfg, &io, &state, &msg, &mock,
         write_data, sizeof (write_data), read_data, sizeof (read_data));
@@ -295,9 +323,10 @@ main(void)
     EXPECT_REJECT(dw_i2c_exec_validate_request(&cfg, &io, &state, &msg),
         DW_I2C_REJECT_WRITE_LENGTH_EXCESSIVE, "write-length-257-rejected");
 
-    init_case(&cfg, &io, &state, &msg, &mock, write_data, 0, read_data, 257);
+    init_case(&cfg, &io, &state, &msg, &mock, write_data, 0, too_big,
+        DW_I2C_TRANSFER_MAX + 1U);
     EXPECT_REJECT(dw_i2c_exec_validate_request(&cfg, &io, &state, &msg),
-        DW_I2C_REJECT_READ_LENGTH_EXCESSIVE, "read-length-257-rejected");
+        DW_I2C_REJECT_READ_LENGTH_EXCESSIVE, "read-length-over-4096-rejected");
 
     init_case(&cfg, &io, &state, &msg, &mock, NULL, 2, read_data, 30);
     EXPECT_REJECT(dw_i2c_exec_validate_request(&cfg, &io, &state, &msg),

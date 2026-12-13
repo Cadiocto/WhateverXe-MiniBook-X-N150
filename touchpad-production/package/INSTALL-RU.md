@@ -5,7 +5,7 @@
 ## Важные ограничения
 
 - Пакет предназначен только для точного ядра `illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`.
-- Скрипт проверяет `uname -v`, архитектуру amd64, commit/tree и SHA-256 файлов пакета. На другом ядре установка будет остановлена.
+- Установщик принимает runtime `uname -v` в виде `illumos-c893fd03ad` (как его выдаёт OpenIndiana) или полную строку целевого ядра. Архитектура amd64 и полная идентичность commit/tree и SHA-256 самого пакета по-прежнему проверяются отдельно.
 - Установка копирует три kernel modules, LPSS config, aliases и DACF rules. Она не выполняет `modload`, не загружает драйверы, не обращается к I²C/MMIO/GPIO и не запускает аппаратные probes.
 - Физическая работа встроенного тачпада этим пакетом не гарантируется. После установки потребуется отдельная проверка владельцем.
 
@@ -63,4 +63,4 @@
 
 ## Идентичность сборки
 
-Точный kernel commit/tree, repository commit, Build #40 run ID, workflow ID, PATCH 0025 SHA-256 и canonical manifest SHA-256 указаны в `BUILD-IDENTITY.txt`.
+Точный kernel commit/tree, repository commit, production run ID, workflow ID, PATCH 0025/0026 SHA-256 и canonical manifest SHA-256 указаны в `BUILD-IDENTITY.txt`.

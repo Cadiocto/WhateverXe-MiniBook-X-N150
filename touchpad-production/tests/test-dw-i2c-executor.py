@@ -22,29 +22,38 @@ def main() -> int:
     tests = Path(__file__).resolve().parent
     provider = (src / "intel_lpss_i2c.c").read_text(encoding="utf-8")
     plan_header = (src / "dw_i2c_plan.h").read_text(encoding="utf-8")
+    exec_header = (src / "dw_i2c_exec.h").read_text(encoding="utf-8")
     i2c_header = (root / "usr/src/uts/common/sys/i2c/i2c.h").read_text(
         encoding="utf-8")
     checks = {
         "DW limit is 256": r"(?m)^#define\s+DW_I2C_REQ_MAX\s+256U$",
-        "LPSS limit aliases DW limit":
+        "LPSS write limit aliases DW limit":
             r"(?m)^#define LPSS_I2C_MAX_XFER\s+DW_I2C_REQ_MAX$",
+        "DW long-read ceiling is declared":
+            r"(?m)^#define\s+DW_I2C_TRANSFER_MAX\b",
         "global API limit remains 4096":
             r"(?m)^#define\s+I2C_RAW_REQ_MAX\s+4096U$",
     }
     for label, pattern in checks.items():
-        haystack = (plan_header if label.startswith("DW") else
+        haystack = ((plan_header + "\\n" + exec_header)
+                    if label == "DW long-read ceiling is declared" else
+                    plan_header if label == "DW limit is 256" else
                     i2c_header if label.startswith("global") else provider)
         if re.search(pattern, haystack) is None:
             print("SOURCE_CONTRACT_FAIL=" + label, file=sys.stderr)
             return 3
         print("SOURCE_CONTRACT_PASS=" + label)
     for label, pattern in {
-        "LPSS max_write/max_read use LPSS limit":
-            r"sc_exec_cfg\.max_(?:write|read)\s*=\s*LPSS_I2C_MAX_XFER",
-        "raw provider clamps both lengths":
-            r"if \(wlen > limit \|\| rlen > limit\)",
-        "LPSS raw callback passes request limit":
-            r"req->irr_rlen, LPSS_I2C_MAX_XFER",
+        "LPSS max_write uses 256-byte cap":
+            r"sc_exec_cfg\.max_write\s*=\s*LPSS_I2C_MAX_XFER",
+        "LPSS max_read uses raw-v2 read ceiling":
+            r"sc_exec_cfg\.max_read\s*=\s*LPSS_I2C_MAX_RAW_V2_READ",
+        "raw provider enforces separate write/read limits":
+            r"if \(wlen > limit \|\| rlen > read_limit\)",
+        "LPSS raw-v1 callback preserves 256-byte read cap":
+            r"req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_XFER,",
+        "LPSS raw-v2 callback permits transfer max":
+            r"req->irr_rlen, LPSS_I2C_MAX_XFER, LPSS_I2C_MAX_RAW_V2_READ,",
         "public max read/write property uses LPSS limit":
             r"case I2C_PROP_MAX_READ:\s*case I2C_PROP_MAX_WRITE:\s*value = LPSS_I2C_MAX_XFER",
     }.items():
