@@ -313,6 +313,7 @@ init_case(dw_i2c_exec_config_t *cfg, dw_i2c_exec_io_t *io,
 	msg->read_length = REPORT_LENGTH;
 }
 
+#ifdef DW_EXPECT_FIXED
 static uint64_t
 expected_command_hash(void)
 {
@@ -332,6 +333,7 @@ expected_command_hash(void)
 	}
 	return (hash);
 }
+#endif
 
 int
 main(void)
@@ -345,7 +347,9 @@ main(void)
 	uint8_t write_data[2] = { 0x00, 0x01 };
 	uint8_t read_data[REPORT_LENGTH];
 	dw_i2c_exec_error_t error;
+#ifdef DW_EXPECT_FIXED
 	uint32_t i;
+#endif
 
 	(void) memset(read_data, 0, sizeof (read_data));
 	init_case(&cfg, &io, &state, &msg, &mock, write_data, read_data);
