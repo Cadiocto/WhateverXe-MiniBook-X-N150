@@ -15,7 +15,8 @@ def compile_and_run(cc: str, src: Path, plan: Path, harness: Path,
                     output: Path, fixed: bool) -> subprocess.CompletedProcess[str]:
     command = [
         cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic",
-        "-I", str(src.parent), *(["-DDW_EXPECT_FIXED=1"] if fixed else []),
+        "-I", str(src.parent), "-I", str(plan.parent),
+        *(["-DDW_EXPECT_FIXED=1"] if fixed else []),
         str(harness), str(src), str(plan), "-o", str(output),
     ]
     print("COMPILE_COMMAND=" + shlex.join(command))
