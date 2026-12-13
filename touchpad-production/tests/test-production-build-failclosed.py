@@ -200,6 +200,13 @@ def main() -> int:
         ("mirrored-nightly-log-fallback", 'cp "$LOGDIR/nightly-live.log" "$LOGDIR/nightly.log"' in source and "NIGHTLY_LOG_MISSING=" in source),
         ("guest-local-partial-module-harvest", "production_harvest_guest_target" in source and "trap 'production_harvest_guest_target' EXIT" in source and '$TARGET/proto/root_i386/kernel/drv/amd64' in source and '$LOGDIR/guest-harvest' in source),
         ("canonical-system-i2c-pkgfmt-enforced", 'grep -Fxq "PKGFMT_CHANGED=NO" "$LOGDIR/pkgfmt-status.txt"' in source),
+        ("zip-restores-unix-executable-mode", "stat.S_IMODE(archived_mode)" in source and "os.chmod(extracted, stat.S_IMODE(archived_mode))" in source and 'test -x "$STAGING/verify-package.sh"' in source),
+        ("nightly-artifact-paths-normalized", 'normalize-build-logs.py' in source and 'nightly-artifacts-path-map.csv' in source),
+        ("package-verifier-pins-current-patch-manifest",
+         "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d" in
+         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
+         "d9a83276751d3647b6efc4454e275a59ae656a40fca8015f60672d9147b5e48d" in
+         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8")),
         ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),
         ("shared-nightly-acceptance-used", 'production_require_nightly_success "$nightly_rc"' in source),

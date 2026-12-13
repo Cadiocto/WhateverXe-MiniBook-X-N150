@@ -302,15 +302,9 @@ else
     exit 1
 fi
 mkdir -p "$LOGDIR/nightly-artifacts"
-while IFS= read -r f; do
-    case "$f" in
-        "$CODEMGR_WS/log/"*) rel="${f#"$CODEMGR_WS/log/"}" ;;
-        *) rel=$(basename "$f") ;;
-    esac
-    destination="$LOGDIR/nightly-artifacts/$rel"
-    mkdir -p "$(dirname "$destination")"
-    cp -p "$f" "$destination"
-done < "$LOGDIR/available-build-logs.txt"
+python3 "$PRODUCTION_ROOT/build/normalize-build-logs.py" \
+    "$CODEMGR_WS/log" "$LOGDIR/available-build-logs.txt" \
+    "$LOGDIR/nightly-artifacts" "$LOGDIR/nightly-artifacts-path-map.csv"
 python3 - "$LOGDIR/nightly.log" "$LOGDIR/touchpad-build-context.txt" "$LOGDIR/compiler-linker-errors.txt" <<'PYLOG'
 import re, sys
 source = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
@@ -585,6 +579,8 @@ python3 -m zipfile -t "$PACKAGE_ZIP" > "$LOGDIR/package-zip-integrity.txt"
 mkdir -p "$LOGDIR/package-clean-reextract"
 python3 - "$PACKAGE_ZIP" "$LOGDIR/package-clean-reextract" <<'PYUNZIP'
 from pathlib import Path
+import os
+import stat
 import sys
 from zipfile import ZipFile
 archive = Path(sys.argv[1])
@@ -593,17 +589,29 @@ with ZipFile(archive) as source:
     bad = source.testzip()
     if bad:
         raise SystemExit(f"ZIP_CRC_FAILURE={bad}")
-    for info in source.infolist():
+    infos = source.infolist()
+    for info in infos:
         target = (destination / info.filename).resolve()
         if target != destination and destination not in target.parents:
             raise SystemExit(f"unsafe ZIP entry: {info.filename}")
     source.extractall(destination)
+    mode_restores = 0
+    for info in infos:
+        if info.is_dir():
+            continue
+        extracted = (destination / info.filename).resolve()
+        archived_mode = (info.external_attr >> 16) & 0xFFFF
+        if archived_mode:
+            os.chmod(extracted, stat.S_IMODE(archived_mode))
+            mode_restores += 1
+print(f"ZIP_UNIX_MODE_RESTORE=PASS files={mode_restores}")
 print("ZIP_INDEPENDENT_EXTRACTION=PASS")
 PYUNZIP
 STAGING="$LOGDIR/package-clean-reextract/$PKGNAME"
 cmp "$PROTO/kernel/drv/amd64/i2cnex" "$STAGING/kernel/drv/amd64/i2cnex"
 cmp "$PROTO/kernel/drv/amd64/intel_lpss_i2c" "$STAGING/kernel/drv/amd64/intel_lpss_i2c"
 cmp "$PROTO/kernel/drv/amd64/tp_iichid" "$STAGING/kernel/drv/amd64/tp_iichid"
+test -x "$STAGING/verify-package.sh"
 (cd "$STAGING" && ./verify-package.sh) > "$LOGDIR/package-staging-verification.stdout" 2> "$LOGDIR/package-staging-verification.stderr"
 /usr/bin/digest -a sha256 "$PACKAGE_ZIP" > "$PACKAGE_ZIP.sha256"
 ls -l "$PACKAGE_ZIP" > "$LOGDIR/package-size.txt"
