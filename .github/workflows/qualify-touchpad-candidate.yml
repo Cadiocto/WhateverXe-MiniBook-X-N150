@@ -72,9 +72,11 @@ jobs:
           git -C "$TARGET" apply "$PATCH"
           git -C "$TARGET" diff --check
           git -C "$TARGET" apply --numstat "$PATCH" | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-changed-paths.txt"
-          EXPECTED_NUMSTAT="$(printf '7\\t7\\tusr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c')"
           ACTUAL_NUMSTAT="$(git -C "$TARGET" apply --numstat "$PATCH")"
-          test "$ACTUAL_NUMSTAT" = "$EXPECTED_NUMSTAT"
+          IFS=$'\t' read -r ADDED DELETED CHANGED_PATH <<< "$ACTUAL_NUMSTAT"
+          test "$ADDED" = "7"
+          test "$DELETED" = "7"
+          test "$CHANGED_PATH" = "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
 
       - name: Candidate regression — DesignWare executor and ABI/provider layers
         shell: bash
