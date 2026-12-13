@@ -150,7 +150,7 @@ Canonical PATCH 0025 SHA-256:
 `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`
 
 Canonical manifest SHA-256:
-`9cf269100a91a308277d850f1688f93813d52a2d48292946dda1902783767654`
+`16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d`
 
 PATCH 0025 completes the Provider ABI V2 path while preserving the legacy
 `i2c_raw_req_t` layout (`sizeof=40`, alignment 8 and historical offsets). V2
@@ -219,4 +219,4 @@ register write, repeated START, all report bytes, and one final STOP. The C
 harness checks that exact transaction shape and rejects requests above 4096.
 
 PATCH 0026 SHA-256:
-`cf5a89052f28c231393e77859d05d312876deed5e0f07391df74150bc3a94427`
+`6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`
