@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -363,7 +364,7 @@ run_positive_length(uint16_t read_length)
 	read_data = calloc(read_length, sizeof (*read_data));
 	if (read_data == NULL) {
 		(void) fprintf(stderr, "FAIL boundary-%u-allocation\n",
-		    (uint_t)read_length);
+		    (unsigned)read_length);
 		return (1);
 	}
 
@@ -376,7 +377,7 @@ run_positive_length(uint16_t read_length)
 		(void) fprintf(stderr,
 		    "FAIL boundary-%u error=%u stage=%u plan=%u polls=%u "
 		    "commands=%u/%u tx=%u rx=%u/%u\n",
-		    (uint_t)read_length, (unsigned)error,
+		    (unsigned)read_length, (unsigned)error,
 		    (unsigned)result.stage, (unsigned)result.plan_error,
 		    result.polls, result.commands_written, expected_commands,
 		    mock.tx_level, mock.rx_drained, mock.rx_generated);
@@ -390,7 +391,7 @@ run_positive_length(uint16_t read_length)
 		(void) fprintf(stderr,
 		    "FAIL boundary-%u command-count planned=%u attempted=%u "
 		    "written=%u enqueued=%u expected=%u\n",
-		    (uint_t)read_length, result.commands_planned,
+		    (unsigned)read_length, result.commands_planned,
 		    result.commands_attempted, result.commands_written,
 		    mock.tx_enqueued, expected_commands);
 		free(read_data);
@@ -402,7 +403,7 @@ run_positive_length(uint16_t read_length)
 		(void) fprintf(stderr,
 		    "FAIL boundary-%u rx-count result=%u generated=%u "
 		    "drained=%u level=%u\n",
-		    (uint_t)read_length, result.bytes_received,
+		    (unsigned)read_length, result.bytes_received,
 		    mock.rx_generated, mock.rx_drained, mock.rx_level);
 		free(read_data);
 		return (1);
@@ -411,7 +412,7 @@ run_positive_length(uint16_t read_length)
 	    mock.first_write[0] != 0x00 || mock.first_write[1] != 0x01 ||
 	    mock.read_commands_enqueued != read_length) {
 		(void) fprintf(stderr, "FAIL boundary-%u command-shape\n",
-		    (uint_t)read_length);
+		    (unsigned)read_length);
 		free(read_data);
 		return (1);
 	}
@@ -422,7 +423,7 @@ run_positive_length(uint16_t read_length)
 		(void) fprintf(stderr,
 		    "FAIL boundary-%u start-stop restart=%u@%u stop=%u@%u "
 		    "executed=%u seen=%u\n",
-		    (uint_t)read_length, mock.restart_count,
+		    (unsigned)read_length, mock.restart_count,
 		    mock.restart_position, mock.stop_count, mock.stop_position,
 		    mock.stop_executed, result.stop_seen);
 		free(read_data);
@@ -430,7 +431,7 @@ run_positive_length(uint16_t read_length)
 	}
 	if (mock.command_hash != expected_command_hash(read_length)) {
 		(void) fprintf(stderr, "FAIL boundary-%u command-checksum\n",
-		    (uint_t)read_length);
+		    (unsigned)read_length);
 		free(read_data);
 		return (1);
 	}
@@ -438,7 +439,7 @@ run_positive_length(uint16_t read_length)
 		if (read_data[i] != report_byte(i)) {
 			(void) fprintf(stderr,
 			    "FAIL boundary-%u data index=%u got=0x%02x "
-			    "expected=0x%02x\n", (uint_t)read_length, i,
+			    "expected=0x%02x\n", (unsigned)read_length, i,
 			    read_data[i], report_byte(i));
 			free(read_data);
 			return (1);
@@ -450,7 +451,7 @@ run_positive_length(uint16_t read_length)
 		(void) fprintf(stderr,
 		    "FAIL boundary-%u fifo tx=%u/%u level=%u overflow=%u "
 		    "rx_overflow=%u underflow=%u polls=%u bound=%u\n",
-		    (uint_t)read_length, mock.tx_consumed, mock.tx_enqueued,
+		    (unsigned)read_length, mock.tx_consumed, mock.tx_enqueued,
 		    mock.tx_level, mock.tx_overflow, mock.rx_overflow,
 		    mock.rx_underflow, result.polls, cfg.poll_budget);
 		free(read_data);
@@ -458,7 +459,7 @@ run_positive_length(uint16_t read_length)
 	}
 
 	(void) printf("PASS boundary-read-%u commands=%u polls=%u\n",
-	    (uint_t)read_length, expected_commands, result.polls);
+	    (unsigned)read_length, expected_commands, result.polls);
 	free(read_data);
 	return (0);
 }
