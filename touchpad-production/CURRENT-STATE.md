@@ -18,9 +18,9 @@ through bounded DesignWare FIFO batches; legacy and raw-v1 stay at 256 bytes.
 - PATCH 0025 SHA-256:
   `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
 - PATCH 0026 SHA-256:
-  `ac40fd961116b38092e035192dd43dd0a06e98ec65c4435a7ada85f9b8d940f1`.
+  `cf5a89052f28c231393e77859d05d312876deed5e0f07391df74150bc3a94427`.
 - Canonical manifest SHA-256:
-  `b5c52a494191a8801f4e6043590b96caa949cb15a69283c1ca8e400a8c15e933`.
+  `9cf269100a91a308277d850f1688f93813d52a2d48292946dda1902783767654`.
 - Exact target commit/tree remain immutable: `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` /
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
 - Build #52: run `49092158431`, commit `b42e695643566c4a057f6afd7877d9f77917b41c`, CI SUCCESS; artifact `16669395145`.

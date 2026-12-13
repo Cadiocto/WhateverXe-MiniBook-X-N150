@@ -56,11 +56,13 @@ with tempfile.TemporaryDirectory(prefix="touchpad-negative-controls-") as tmp:
     # 4096/256 mutant: emulate the Build #39 mistake by permitting a 4096-byte
     # max_write/max_read configuration in the real executor validator.
     exec_source=(dw/"dw_i2c_exec.c").read_text()
-    for field in ("max_write","max_read"):
-        needle=f"if (cfg->{field} > DW_I2C_REQ_MAX)"
-        replacement=f"if (cfg->{field} > 4096U)"
-        assert exec_source.count(needle)==1
-        exec_source=exec_source.replace(needle,replacement,1)
+    # Keep the read side at its intentional 4096-byte ceiling; the
+    # historical Build #39 bug was widening max_write beyond the 256-byte FIFO.
+    needle="if (cfg->max_write > DW_I2C_REQ_MAX)"
+    replacement="if (cfg->max_write > 4096U)"
+    assert exec_source.count(needle)==1
+    exec_source=exec_source.replace(needle,replacement,1)
+    assert "if (cfg->max_read > DW_I2C_TRANSFER_MAX)" in exec_source
     mutant_exec=temp/"dw_i2c_exec-4096-mutant.c"
     mutant_exec.write_text(exec_source)
     dw_exe=temp/"dw-limit-negative"

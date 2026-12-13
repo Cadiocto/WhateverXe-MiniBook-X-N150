@@ -28,6 +28,13 @@ diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.c b/usr/src/uts/intel/
  		return (DW_I2C_PLAN_READ_LENGTH_EXCESSIVE);
  	if (write_length != 0 && write_data == NULL)
  		return (DW_I2C_PLAN_WRITE_BUFFER_MISSING);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_plan.h
+@@ -1,1 +1,2 @@
+ #define DW_I2C_REQ_MAX 256U
++#define DW_I2C_TRANSFER_MAX 4096U
+
 diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
 --- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
 +++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
