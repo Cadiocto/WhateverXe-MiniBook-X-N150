@@ -48,6 +48,7 @@ typedef struct mock_hw {
 	uint32_t rx_underflow;
 	uint32_t late_rx_injected;
 	uint32_t abort_source;
+	bool race_mode;
 	bool abort_pending;
 	bool stop_pending;
 	uint8_t first_write[2];
@@ -128,7 +129,7 @@ controller_step(mock_hw_t *m, uint32_t budget)
 			 * executor's two RXFLR snapshots. The second is released
 			 * by a later controller-progress step.
 			 */
-			if (m->read_commands_executed <= 3U) {
+			if (!m->race_mode || m->read_commands_executed <= 3U) {
 				(void) rx_push(m);
 			} else if (m->read_commands_executed <= 5U) {
 				m->deferred_rx++;
@@ -167,8 +168,8 @@ mock_read32(void *arg, uint32_t offset, uint32_t *value)
 		 * after the first RXFLR sample was handled and before the
 		 * executor's second RXFLR sample. It does not change TXFLR.
 		 */
-		if (m->delay_calls >= 2U && !m->late_rx_injected &&
-		    m->deferred_rx != 0) {
+		if (m->race_mode && m->delay_calls >= 2U &&
+		    !m->late_rx_injected && m->deferred_rx != 0) {
 			release_deferred_rx(m, 1U);
 			m->late_rx_injected = 1U;
 		}
@@ -260,6 +261,10 @@ mock_delay(void *arg)
 	mock_hw_t *m = arg;
 
 	m->delay_calls++;
+	if (!m->race_mode) {
+		controller_step(m, 8U);
+		return;
+	}
 	if (m->delay_calls == 1U) {
 		/* Two pointer bytes + five READ commands consumed. */
 		controller_step(m, 7U);
@@ -275,9 +280,11 @@ mock_delay(void *arg)
 static void
 init_case(dw_i2c_exec_config_t *cfg, dw_i2c_exec_io_t *io,
     dw_i2c_exec_state_t *state, dw_i2c_message_t *msg, mock_hw_t *mock,
-    const uint8_t *write_data, uint8_t *read_data)
+	const uint8_t *write_data, uint8_t *read_data,
+	uint16_t read_length)
 {
 	(void) memset(mock, 0, sizeof (*mock));
+	mock->race_mode = true;
 	mock->command_hash = UINT64_C(1469598103934665603);
 
 	(void) memset(cfg, 0, sizeof (*cfg));
@@ -310,28 +317,150 @@ init_case(dw_i2c_exec_config_t *cfg, dw_i2c_exec_io_t *io,
 	msg->write_data = write_data;
 	msg->write_length = 2;
 	msg->read_data = read_data;
-	msg->read_length = REPORT_LENGTH;
+	msg->read_length = read_length;
 }
 
 #ifdef DW_EXPECT_FIXED
 static uint64_t
-expected_command_hash(void)
+expected_command_hash(uint32_t read_length)
 {
 	uint64_t hash = UINT64_C(1469598103934665603);
 	uint32_t i;
 
 	hash = hash_command(hash, 0x00);
 	hash = hash_command(hash, 0x01);
-	for (i = 0; i < REPORT_LENGTH; i++) {
+	for (i = 0; i < read_length; i++) {
 		uint16_t command = DW_IC_DATA_CMD_READ;
 
 		if (i == 0)
 			command |= DW_IC_DATA_CMD_RESTART;
-		if (i + 1U == REPORT_LENGTH)
+		if (i + 1U == read_length)
 			command |= DW_IC_DATA_CMD_STOP;
 		hash = hash_command(hash, command);
 	}
 	return (hash);
+}
+#endif
+
+
+#ifdef DW_EXPECT_FIXED
+static int
+run_positive_length(uint16_t read_length)
+{
+	dw_i2c_exec_config_t cfg;
+	dw_i2c_exec_io_t io;
+	dw_i2c_exec_state_t state;
+	dw_i2c_exec_result_t result;
+	dw_i2c_message_t msg;
+	mock_hw_t mock;
+	const uint8_t write_data[2] = { 0x00, 0x01 };
+	uint8_t *read_data;
+	uint32_t i;
+	uint32_t expected_commands = (uint32_t)read_length + 2U;
+	uint32_t poll_bound = (expected_commands + 7U) / 8U + 32U;
+	dw_i2c_exec_error_t error;
+
+	read_data = calloc(read_length, sizeof (*read_data));
+	if (read_data == NULL) {
+		(void) fprintf(stderr, "FAIL boundary-%u-allocation\n",
+		    (uint_t)read_length);
+		return (1);
+	}
+
+	init_case(&cfg, &io, &state, &msg, &mock, write_data, read_data,
+	    read_length);
+	mock.race_mode = false;
+	cfg.poll_budget = poll_bound;
+	error = dw_i2c_exec_transfer(&cfg, &io, &state, &msg, &result);
+	if (error != DW_I2C_EXEC_OK) {
+		(void) fprintf(stderr,
+		    "FAIL boundary-%u error=%u stage=%u plan=%u polls=%u "
+		    "commands=%u/%u tx=%u rx=%u/%u\n",
+		    (uint_t)read_length, (unsigned)error,
+		    (unsigned)result.stage, (unsigned)result.plan_error,
+		    result.polls, result.commands_written, expected_commands,
+		    mock.tx_level, mock.rx_drained, mock.rx_generated);
+		free(read_data);
+		return (1);
+	}
+	if (result.commands_planned != expected_commands ||
+	    result.commands_attempted != expected_commands ||
+	    result.commands_written != expected_commands ||
+	    mock.tx_enqueued != expected_commands) {
+		(void) fprintf(stderr,
+		    "FAIL boundary-%u command-count planned=%u attempted=%u "
+		    "written=%u enqueued=%u expected=%u\n",
+		    (uint_t)read_length, result.commands_planned,
+		    result.commands_attempted, result.commands_written,
+		    mock.tx_enqueued, expected_commands);
+		free(read_data);
+		return (1);
+	}
+	if (result.bytes_received != read_length ||
+	    mock.rx_generated != read_length ||
+	    mock.rx_drained != read_length || mock.rx_level != 0U) {
+		(void) fprintf(stderr,
+		    "FAIL boundary-%u rx-count result=%u generated=%u "
+		    "drained=%u level=%u\n",
+		    (uint_t)read_length, result.bytes_received,
+		    mock.rx_generated, mock.rx_drained, mock.rx_level);
+		free(read_data);
+		return (1);
+	}
+	if (mock.write_commands_enqueued != 2U ||
+	    mock.first_write[0] != 0x00 || mock.first_write[1] != 0x01 ||
+	    mock.read_commands_enqueued != read_length) {
+		(void) fprintf(stderr, "FAIL boundary-%u command-shape\n",
+		    (uint_t)read_length);
+		free(read_data);
+		return (1);
+	}
+	if (mock.restart_count != 1U || mock.restart_position != 2U ||
+	    mock.stop_count != 1U ||
+	    mock.stop_position != expected_commands - 1U ||
+	    mock.stop_executed != 1U || !result.stop_seen) {
+		(void) fprintf(stderr,
+		    "FAIL boundary-%u start-stop restart=%u@%u stop=%u@%u "
+		    "executed=%u seen=%u\n",
+		    (uint_t)read_length, mock.restart_count,
+		    mock.restart_position, mock.stop_count, mock.stop_position,
+		    mock.stop_executed, result.stop_seen);
+		free(read_data);
+		return (1);
+	}
+	if (mock.command_hash != expected_command_hash(read_length)) {
+		(void) fprintf(stderr, "FAIL boundary-%u command-checksum\n",
+		    (uint_t)read_length);
+		free(read_data);
+		return (1);
+	}
+	for (i = 0; i < read_length; i++) {
+		if (read_data[i] != report_byte(i)) {
+			(void) fprintf(stderr,
+			    "FAIL boundary-%u data index=%u got=0x%02x "
+			    "expected=0x%02x\n", (uint_t)read_length, i,
+			    read_data[i], report_byte(i));
+			free(read_data);
+			return (1);
+		}
+	}
+	if (mock.tx_enqueued != mock.tx_consumed || mock.tx_level != 0U ||
+	    mock.tx_overflow != 0U || mock.rx_overflow != 0U ||
+	    mock.rx_underflow != 0U || result.polls >= cfg.poll_budget) {
+		(void) fprintf(stderr,
+		    "FAIL boundary-%u fifo tx=%u/%u level=%u overflow=%u "
+		    "rx_overflow=%u underflow=%u polls=%u bound=%u\n",
+		    (uint_t)read_length, mock.tx_consumed, mock.tx_enqueued,
+		    mock.tx_level, mock.tx_overflow, mock.rx_overflow,
+		    mock.rx_underflow, result.polls, cfg.poll_budget);
+		free(read_data);
+		return (1);
+	}
+
+	(void) printf("PASS boundary-read-%u commands=%u polls=%u\n",
+	    (uint_t)read_length, expected_commands, result.polls);
+	free(read_data);
+	return (0);
 }
 #endif
 
@@ -352,7 +481,8 @@ main(void)
 #endif
 
 	(void) memset(read_data, 0, sizeof (read_data));
-	init_case(&cfg, &io, &state, &msg, &mock, write_data, read_data);
+	init_case(&cfg, &io, &state, &msg, &mock, write_data, read_data,
+	    REPORT_LENGTH);
 	error = dw_i2c_exec_transfer(&cfg, &io, &state, &msg, &result);
 
 #ifdef DW_EXPECT_FIXED
@@ -371,7 +501,7 @@ main(void)
 	CHECK(mock.stop_count == 1U && mock.stop_position == 687U &&
 	    mock.stop_executed == 1U && result.stop_seen,
 	    "one-final-stop-only-on-last-read-command");
-	CHECK(mock.command_hash == expected_command_hash(),
+	CHECK(mock.command_hash == expected_command_hash(REPORT_LENGTH),
 	    "full-688-command-stream-checksum-matches");
 	CHECK(result.bytes_received == REPORT_LENGTH &&
 	    mock.rx_generated == REPORT_LENGTH &&
@@ -398,6 +528,13 @@ main(void)
 	    result.polls, mock.delay_calls, mock.tx_consumed, mock.tx_enqueued,
 	    mock.rx_drained, mock.rx_generated, mock.restart_count,
 	    mock.stop_count, (unsigned long long)mock.command_hash);
+	if (run_positive_length(30U) != 0 ||
+	    run_positive_length(255U) != 0 ||
+	    run_positive_length(256U) != 0 ||
+	    run_positive_length(257U) != 0 ||
+	    run_positive_length(686U) != 0 ||
+	    run_positive_length(4096U) != 0)
+		return (1);
 #else
 	CHECK(error == DW_I2C_EXEC_EPROTO,
 	    "captured-race-is-rejected-before-fix");
