@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/illumos-gate" "$RUNNER_TEMP/preflight-logs"
+          mkdir -p "$RUNNER_TEMP/preflight-logs"
           python3 touchpad-production/tests/run-host-preflight.py \
             --production-root "$GITHUB_WORKSPACE/touchpad-production" \
             --target-root "$RUNNER_TEMP/illumos-gate" \

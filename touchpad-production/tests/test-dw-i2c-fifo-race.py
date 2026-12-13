@@ -58,7 +58,7 @@ def main() -> int:
 
     original = exec_source.read_text(encoding="utf-8")
     pattern = re.compile(
-        r"\t\t/\* Re-read RXFLR after draining; pending reads remain accounted in plan\.\*/\n"
+        r"\t\t/\* Re-read RXFLR after draining; pending reads remain accounted in plan\. \*/\n"
         r"\t\tif \(!dw_read_reg\(io, result, cfg->regs\.rxflr, &rx_level\)\) \{\n"
         r"\t\t\terror = DW_I2C_EXEC_ECONTROLLER;\n"
         r"\t\t\tgoto fail;\n"
