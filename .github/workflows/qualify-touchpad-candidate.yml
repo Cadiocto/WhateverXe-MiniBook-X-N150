@@ -71,8 +71,8 @@ jobs:
           git -C "$TARGET" apply --check "$PATCH"
           git -C "$TARGET" apply "$PATCH"
           git -C "$TARGET" diff --check
-          git -C "$TARGET" diff --name-only | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-changed-paths.txt"
-          test "$(git -C "$TARGET" diff --name-only)" = "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
+          git -C "$TARGET" apply --numstat "$PATCH" | tee "$RUNNER_TEMP/touchpad-candidate-logs/candidate-changed-paths.txt"
+          test "$(git -C "$TARGET" apply --numstat "$PATCH")" = "7 7 usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
 
       - name: Candidate regression — DesignWare executor and ABI/provider layers
         shell: bash
