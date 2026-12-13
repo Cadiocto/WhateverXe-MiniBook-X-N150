@@ -78,6 +78,24 @@ jobs:
           test "$DELETED" = "7"
           test "$CHANGED_PATH" = "usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c"
 
+      - name: Export exact post-PATCH27 source for STOP/recovery review
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          OUT="$RUNNER_TEMP/touchpad-candidate-logs/exact-post-p27-source"
+          mkdir -p "$OUT/usr/src/uts/intel/intel_lpss_i2c" "$OUT/usr/src/uts/common/sys/i2c" "$OUT/usr/src/uts/common/io/i2c/nexus"
+          cp "$TARGET/usr/src/uts/intel/intel_lpss_i2c/"* "$OUT/usr/src/uts/intel/intel_lpss_i2c/"
+          cp "$TARGET/usr/src/uts/common/sys/i2c/controller.h" "$OUT/usr/src/uts/common/sys/i2c/"
+          cp "$TARGET/usr/src/uts/common/sys/i2c/client.h" "$OUT/usr/src/uts/common/sys/i2c/"
+          cp "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_ctrl.c" "$OUT/usr/src/uts/common/io/i2c/nexus/"
+          cp "$TARGET/usr/src/uts/common/io/i2c/nexus/i2cnex_client.c" "$OUT/usr/src/uts/common/io/i2c/nexus/"
+          (
+            cd "$OUT"
+            find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/touchpad-candidate-logs/exact-post-p27-source.sha256"
+          )
+          tar -C "$RUNNER_TEMP/touchpad-candidate-logs" -czf "$RUNNER_TEMP/touchpad-candidate-logs/exact-post-p27-source.tar.gz" exact-post-p27-source
+
       - name: Candidate regression — DesignWare executor and ABI/provider layers
         shell: bash
         run: |
