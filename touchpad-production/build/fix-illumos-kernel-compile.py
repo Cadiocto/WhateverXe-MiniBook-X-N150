@@ -50,7 +50,7 @@ for name in ("tp_iichid.c", "tp_hid_field.c", "tp_ihid_wire.c", "Makefile"):
 
 field = read(driver / "tp_hid_field.c")
 need(re.search(
-    r"#ifdef _KERNEL\s*\n\s*#include <sys/null\.h>\s*\n\s*#include <sys/stdint\.h>",
+    r"#ifdef _KERNEL\s*\n\s*#include <sys/systm\.h>\s*\n#else\s*\n\s*#include <string\.h>\s*\n#endif",
     field) is not None, "kernel NULL header is included only in _KERNEL block")
 
 tp = read(driver / "tp_iichid.c")
