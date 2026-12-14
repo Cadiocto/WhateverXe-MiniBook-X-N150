@@ -126,12 +126,13 @@ descriptor request should identify itself as
 ## Canonical production release
 
 The production workflow consumes exactly 28 ordered patches. The canonical
-manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt`;
-PATCH 0025 SHA-256 is
-`e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`, PATCH 0026
-SHA-256 is `6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`,
-and the manifest SHA-256 is
-`16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d`.
+manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt`.
+
+- PATCH 0025 SHA-256: `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`
+- PATCH 0026 SHA-256: `6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`
+- PATCH 0027 SHA-256: `4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd`
+- PATCH 0028 SHA-256: `314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358`
+- P1–P28 manifest SHA-256: `b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb`.
 
 The host preflight checks the exact non-shallow illumos commit/tree, replays all
 28 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
