@@ -19,7 +19,7 @@ grep -Fqx 'PATCH_0026_SHA256=6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e
 grep -Fqx 'PATCH_0027_SHA256=4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd' "$IDENTITY" || fail "wrong PATCH 0027 SHA"
 grep -Fqx 'PATCH_0028_SHA256=314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358' "$IDENTITY" || fail "wrong PATCH 0028 SHA"
 grep -Fqx 'PATCH_0029_SHA256=3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da' "$IDENTITY" || fail "wrong PATCH 0029 SHA"
-grep -Fqx 'PATCH_MANIFEST_SHA256=fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd' "$IDENTITY" || fail "wrong canonical manifest SHA"
+grep -Fqx 'PATCH_MANIFEST_SHA256=8300fbc0912a351907e7355f70ebd5ffd8843ec568851e997374cab38d589bd2' "$IDENTITY" || fail "wrong canonical manifest SHA"
 grep -Eq '^REPOSITORY_COMMIT=[0-9a-f]{40}$' "$IDENTITY" || fail "missing repository commit SHA"
 grep -Eq '^PRODUCTION_RUN_ID=[0-9]+$' "$IDENTITY" || fail "missing production run ID"
 
