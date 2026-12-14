@@ -1,4 +1,4 @@
-name: CHUWI Build67 exact P1-P29 source extraction
+name: CHUWI Build67 exact P1-P30 source extraction
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           test "$(git -C build67-source/illumos-gate rev-parse --is-shallow-repository)" = "false"
           git -C build67-source/illumos-gate status --porcelain
 
-      - name: Replay canonical P1-P29 exactly
+      - name: Replay canonical P1-P30 exactly
         shell: bash
         run: |
           set -euxo pipefail
@@ -45,11 +45,11 @@ jobs:
           python3 touchpad-production/build/apply-patch-series.py replay \
             "$GITHUB_WORKSPACE/build67-source/illumos-gate" \
             "$GITHUB_WORKSPACE/touchpad-production" \
-            "$GITHUB_WORKSPACE/build67-source/logs/p1-p29-replay.log" \
-            2>&1 | tee build67-source/logs/p1-p29-replay.stdout
-          test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' build67-source/logs/p1-p29-replay.log)" -eq 29
-          grep -Fqx "PATCH_SERIES_COUNT=29" build67-source/logs/p1-p29-replay.log
-          grep -Fqx "PATCH_SERIES_REPLAY=PASS" build67-source/logs/p1-p29-replay.log
+            "$GITHUB_WORKSPACE/build67-source/logs/p1-p30-replay.log" \
+            2>&1 | tee build67-source/logs/p1-p30-replay.stdout
+          test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' build67-source/logs/p1-p30-replay.log)" -eq 30
+          grep -Fqx "PATCH_SERIES_COUNT=30" build67-source/logs/p1-p30-replay.log
+          grep -Fqx "PATCH_SERIES_REPLAY=PASS" build67-source/logs/p1-p30-replay.log
           git -C build67-source/illumos-gate diff --check
 
       - name: Export exact patched production C sources and identity
@@ -69,17 +69,18 @@ jobs:
             echo "REPOSITORY_TREE=$(git rev-parse 'HEAD^{tree}')"
             echo "ILLUMOS_COMMIT=$(git -C build67-source/illumos-gate rev-parse HEAD)"
             echo "ILLUMOS_TREE=$(git -C build67-source/illumos-gate rev-parse 'HEAD^{tree}')"
-            echo "PATCH_SERIES_COUNT=29"
+            echo "PATCH_SERIES_COUNT=30"
             echo "PATCH_SERIES_REPLAY=PASS"
             echo "P25_SHA256=$(sha256sum touchpad-production/patches/0025-designware-256-limit-and-execution-diagnostics.patch | awk '{print $1}')"
             echo "P26_SHA256=$(sha256sum touchpad-production/patches/0026-designware-long-read-single-transaction.patch | awk '{print $1}')"
             echo "P27_SHA256=$(sha256sum touchpad-production/patches/0027-designware-rxflr-snapshot-accounting.patch | awk '{print $1}')"
             echo "P28_SHA256=$(sha256sum touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch | awk '{print $1}')"
             echo "P29_SHA256=3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
-            echo "PATCH_MANIFEST_SHA256=$(sha256sum touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt | awk '{print $1}')"
+            echo "P30_SHA256=fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348"
+            echo "PATCH_MANIFEST_SHA256=$(sha256sum touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt | awk '{print $1}')"
           } > "$OUT/SOURCE-IDENTITY.txt"
-          cp build67-source/logs/p1-p29-replay.log "$OUT/"
-          cp build67-source/logs/p1-p29-replay.stdout "$OUT/"
+          cp build67-source/logs/p1-p30-replay.log "$OUT/"
+          cp build67-source/logs/p1-p30-replay.stdout "$OUT/"
           MANIFEST_TMP="$RUNNER_TEMP/build67-source-SHA256SUMS.txt"
           rm -f "$MANIFEST_TMP" "$OUT/SHA256SUMS.txt"
           (cd "$OUT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum) > "$MANIFEST_TMP"
@@ -97,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chuwi-build67-p1-p29-source-${{ github.run_id }}
+          name: chuwi-build67-p1-p30-source-${{ github.run_id }}
           path: build67-source/output/
           if-no-files-found: warn
           retention-days: 30
