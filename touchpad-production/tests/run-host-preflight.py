@@ -340,6 +340,7 @@ def main() -> int:
                f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={len(runtime_members)}\\n")
     required_runtime = (
         "test-p27-runtime-race.py", "test-p29-runtime-regressions.py",
+        "test-p30-runtime-regressions.py",
         "dw-harness-fifo-runtime.c", "dw_i2c_exec-p26-negative.c",
         "b-retarget-p29-harness.c", "ab-recovery-harness.c",
     )
@@ -384,6 +385,10 @@ def main() -> int:
          str(runtime_root / "tests/test-p29-runtime-regressions.py"),
          "--kernel-root", str(target), "--production-root", str(runtime_root)],
          "P29_B_AND_C_RUNTIME_REGRESSIONS=PASS", None),
+        ("13c-p30-start-det-forensic-snapshots", [py,
+         str(runtime_root / "tests/test-p30-runtime-regressions.py"),
+         "--kernel-root", str(target), "--production-root", str(runtime_root)],
+         "P30_A_B_C_RUNTIME_REGRESSIONS=PASS", None),
         ("14-negative-controls", [py, str(tests / "test-negative-controls.py"), str(target)],
          "NEGATIVE_CONTROLS=PASS", None),
         ("15-manifest-helper-contract", [py, str(tests / "test-manifest-replay-helper.py"),
@@ -446,7 +451,7 @@ def main() -> int:
          str(production.parent / ".github/workflows/build-touchpad-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]
