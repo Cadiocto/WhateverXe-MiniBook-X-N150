@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chuwi-build67-candidate-validation
+  group: chuwi-build67-source-analysis
   cancel-in-progress: false
 
 jobs:
