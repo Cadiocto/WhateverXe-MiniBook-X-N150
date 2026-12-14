@@ -245,7 +245,7 @@ need("Build66" in dossier and "0x00000510" in dossier and
      "0x00007ECB" in dossier and "0x00000400" in dossier and
      "P27" in dossier and "8086:54EB" in dossier and
      "atomic" in dossier and "S0" in dossier and "S1" in dossier and "S2" in dossier,
-     "P30 forensic dossier reconciles Build66 evidence and P1-P29 source map")
+     "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map")
 
 
 EXPECTED_FIXED_ASSERTIONS = [
@@ -274,7 +274,7 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0029 exact SHA-256",
     "PATCH 0029 retires individual START/STOP/ACTIVITY latches without broad clear",
     "PATCH 0029 preserves abort source and splits controller diagnostics",
-    "PATCH 0029 captures TX_ABORT_SOURCE before specific clear",
+    "PATCH 0029 captures TX_ABRT_SOURCE before specific clear",
     "PATCH 0026 permits long reads only for tagged raw-v2 requests",
     "PATCH 0025 uses macro-free provider cap and canonicalizes system-i2c manifest",
     "PATCH 0025 does not reintroduce 4096-byte DW alias",
