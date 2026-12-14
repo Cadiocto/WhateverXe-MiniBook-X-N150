@@ -258,6 +258,7 @@ def main() -> int:
         f"PATCH_0027_SHA256={EXPECTED_PATCH_27}\n"
         f"PATCH_0028_SHA256={EXPECTED_PATCH_28}\n"
         f"PATCH_0029_SHA256={EXPECTED_PATCH_29}\n"
+        f"PATCH_0030_SHA256={EXPECTED_PATCH_30}\n"
         f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
     )
     write_text(log_dir / "source-identity.txt", identity)
@@ -278,7 +279,7 @@ def main() -> int:
     )
     summaries.append(prepare)
     if not prepare["ok"]:
-        failures.append("patch preparation or 29-entry manifest validation failed")
+        failures.append("patch preparation or 30-entry manifest validation failed")
         write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
         return 1
 
@@ -506,6 +507,7 @@ def main() -> int:
             f"PATCH_0027_SHA256={result_obj['patch_0027_sha256']}",
             f"PATCH_0028_SHA256={result_obj['patch_0028_sha256']}",
             f"PATCH_0029_SHA256={result_obj['patch_0029_sha256']}",
+            f"PATCH_0030_SHA256={result_obj['patch_0030_sha256']}",
             f"PATCH_MANIFEST_SHA256={result_obj['manifest_sha256']}",
             f"TEST_COMMANDS={len(summaries)}",
             f"FAILED_COMMANDS={len(failures)}",
