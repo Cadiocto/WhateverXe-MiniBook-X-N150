@@ -1,0 +1,253 @@
+name: CHUWI touchpad P1-P28 STOP and recovery qualification
+
+on:
+  push:
+    branches:
+      - agent/patch28-stop-recovery-candidate-20261214
+    paths:
+      - ".github/workflows/qualify-touchpad-stop-recovery.yml"
+      - "touchpad-checkpoint/phase0-transfer/**"
+      - "touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
+      - "touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chuwi-stop-recovery-qualification
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout isolated candidate
+        uses: actions/checkout@v4
+        with:
+          ref: agent/patch28-stop-recovery-candidate-20261214
+          fetch-depth: 0
+
+      - name: Materialize canonical PATCH28 and verify immutable transfer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs"
+          mkdir -p "$LOGS/provenance"
+          GZ="$ROOT/touchpad-checkpoint/phase0-transfer/0028-designware-stop-recovery-and-post-error-transaction.patch.gz"
+          PATCH="$ROOT/touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch"
+          echo "e258b8f0cb0e639508303db14b02853a3acb451fd958ee65e203a57209a11035  $GZ" | sha256sum -c -
+          mkdir -p "$(dirname "$PATCH")"
+          gzip -dc "$GZ" > "$PATCH"
+          echo "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358  $PATCH" | sha256sum -c -
+          API_PATH="repos/$GITHUB_REPOSITORY/contents/touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch"
+          if gh api "$API_PATH?ref=$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            REMOTE_CONTENT="$(gh api "$API_PATH?ref=$GITHUB_REF_NAME" --jq .content | tr -d '\n' | base64 -d | sha256sum | awk '{print $1}')"
+            test "$REMOTE_CONTENT" = "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358"
+          else
+            gh api --method PUT "$API_PATH" \
+              -f message="Materialize canonical PATCH28 [candidate]" \
+              -f branch="$GITHUB_REF_NAME" \
+              -f content="$(base64 -w0 "$PATCH")" >/dev/null
+          fi
+          cp "$PATCH" "$LOGS/provenance/"
+          cp "$ROOT/touchpad-production/patches/0027-designware-rxflr-snapshot-accounting.patch" "$LOGS/provenance/"
+          cp "$ROOT/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt" "$LOGS/provenance/"
+          (cd "$LOGS/provenance" && sha256sum 0027-*.patch 0028-*.patch SHA256SUMS-PATCH-SERIES-0001-0028.txt > SHA256SUMS.txt)
+          echo "PATCH28_MATERIALIZED_AND_HASH_VERIFIED=PASS"
+
+      - name: Verify unchanged P1-P26 manifest and canonical P1-P28 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$GITHUB_WORKSPACE/touchpad-production/patches" <<'PY'
+          from pathlib import Path
+          import hashlib, sys
+          root = Path(sys.argv[1])
+          old = root / "SHA256SUMS-PATCH-SERIES-0001-0026.txt"
+          full = root / "SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+          old_rows = old.read_text(encoding="utf-8").splitlines()
+          rows = full.read_text(encoding="utf-8").splitlines()
+          assert len(old_rows) == 26 and rows[:26] == old_rows
+          assert len(rows) == 28
+          assert rows[26] == "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd  LATE/0027-designware-rxflr-snapshot-accounting.patch"
+          assert rows[27] == "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358  LATE/0028-designware-stop-recovery-and-post-error-transaction.patch"
+          for digest, name in ((rows[26].split()[0], "0027-designware-rxflr-snapshot-accounting.patch"),
+                               (rows[27].split()[0], "0028-designware-stop-recovery-and-post-error-transaction.patch")):
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              assert actual == digest, (name, actual, digest)
+          print("PASS P1-P26-manifest-unchanged")
+          print("PASS P27-P28-manifest-hashes")
+          print("PATCH_SERIES_COUNT=28")
+          print("P1_P28_MANIFEST_SHA256=" + hashlib.sha256(full.read_bytes()).hexdigest())
+          PY
+          sha256sum "$GITHUB_WORKSPACE/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt" | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p26-manifest.sha256"
+          sha256sum "$GITHUB_WORKSPACE/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt" | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p28-manifest.sha256"
+
+      - name: Re-run complete P1-P26 exact-target host preflight (33-command baseline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/touchpad-production"
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs/p1-p26-baseline"
+          python3 "$ROOT/tests/run-host-preflight.py" \
+            --production-root "$ROOT" --target-root "$TARGET" \
+            --driver-overlay "$ROOT/driver" --log-dir "$LOGS" \
+            2>&1 | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p26-preflight.stdout"
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          echo "P1_P26_BASELINE_PREFLIGHT=PASS"
+
+      - name: Apply P27 then snapshot its source, then apply P28
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          PATCHES="$GITHUB_WORKSPACE/touchpad-production/patches"
+          P27="$PATCHES/0027-designware-rxflr-snapshot-accounting.patch"
+          P28="$PATCHES/0028-designware-stop-recovery-and-post-error-transaction.patch"
+          sha256sum "$P27" "$P28" | tee "$RUNNER_TEMP/stop-recovery-logs/p27-p28.sha256"
+          git -C "$TARGET" apply --check "$P27"
+          git -C "$TARGET" apply "$P27"
+          git -C "$TARGET" diff --check
+          git -C "$TARGET" apply --numstat "$P27" | tee "$RUNNER_TEMP/stop-recovery-logs/p27-numstat.txt"
+          P27ONLY="$RUNNER_TEMP/p27-only"
+          mkdir -p "$P27ONLY"
+          DW="$TARGET/usr/src/uts/intel/intel_lpss_i2c"
+          cp "$DW/dw_i2c_exec.c" "$DW/dw_i2c_exec.h" "$DW/dw_i2c_plan.c" "$DW/dw_i2c_plan.h" "$P27ONLY/"
+          git -C "$TARGET" apply --check "$P28"
+          git -C "$TARGET" apply "$P28"
+          git -C "$TARGET" diff --check
+          git -C "$TARGET" apply --stat "$P28" | tee "$RUNNER_TEMP/stop-recovery-logs/p28-stat.txt"
+          git -C "$TARGET" status --short | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p28-target-status.txt"
+          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          test -z "$(git -C "$TARGET" diff --check)"
+          echo "PATCH27_PATCH28_SEQUENTIAL_APPLY=PASS"
+          echo "PINNED_BASE_COMMIT_TREE_UNCHANGED=PASS"
+
+      - name: Extract STOP recovery tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="$GITHUB_WORKSPACE/touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
+          echo "d7c27e4bbaecc329908220b443069d656a2dbbdd2063ab54d656f1cb446d22a6  $ARCHIVE" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/stop28-tests"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/stop28-tests"
+          test -s "$RUNNER_TEMP/stop28-tests/dw-stop-recovery-harness.c"
+          test -s "$RUNNER_TEMP/stop28-tests/test-stop-recovery-source-contract.py"
+          test -s "$RUNNER_TEMP/stop28-tests/stop-prepatch-negative-control.c"
+          sha256sum "$RUNNER_TEMP/stop28-tests/"* > "$RUNNER_TEMP/stop-recovery-logs/stop28-test-sources.sha256"
+
+      - name: Compile and run production DesignWare STOP/recovery C harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          SRC="$RUNNER_TEMP/stop28-tests"
+          DW="$TARGET/usr/src/uts/intel/intel_lpss_i2c"
+          BIN="$RUNNER_TEMP/dw-stop-recovery-harness"
+          set +e
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$DW" \
+            "$SRC/dw-stop-recovery-harness.c" \
+            "$DW/dw_i2c_plan.c" "$DW/dw_i2c_exec.c" "$DW/dw_i2c_retarget.c" \
+            -o "$BIN" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.stdout" \
+            2> "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.stderr"
+          RC=$?
+          set -e
+          echo "$RC" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.exit-code"
+          test "$RC" -eq 0
+          set +e
+          "$BIN" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout" \
+            2> "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stderr"
+          RC=$?
+          set -e
+          echo "$RC" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness.exit-code"
+          cat "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
+          test "$RC" -eq 0
+          grep -q '^ASSERTIONS=21$' "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
+          grep -q '^EXIT=0$' "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
+          echo "STOP_RECOVERY_HARNESS=PASS"
+
+      - name: P28 source contract and pre-P28 false-success negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          SRC="$RUNNER_TEMP/stop28-tests"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs"
+          set +e
+          python3 "$SRC/test-stop-recovery-source-contract.py" \
+            --kernel-root "$TARGET" --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            > "$LOGS/stop-source-contract.stdout" 2> "$LOGS/stop-source-contract.stderr"
+          RC=$?
+          set -e
+          echo "$RC" > "$LOGS/stop-source-contract.exit-code"
+          cat "$LOGS/stop-source-contract.stdout"
+          test "$RC" -eq 0
+          grep -q '^ASSERTIONS=11$' "$LOGS/stop-source-contract.stdout"
+          P27ONLY="$RUNNER_TEMP/p27-only"
+          BIN="$RUNNER_TEMP/stop-prepatch-negative-control"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$P27ONLY" \
+            "$SRC/stop-prepatch-negative-control.c" \
+            "$P27ONLY/dw_i2c_plan.c" "$P27ONLY/dw_i2c_exec.c" -o "$BIN" \
+            > "$LOGS/prepatch-negative-compile.stdout" 2> "$LOGS/prepatch-negative-compile.stderr"
+          set +e
+          "$BIN" > "$LOGS/prepatch-negative-control.stdout" 2> "$LOGS/prepatch-negative-control.stderr"
+          RC=$?
+          set -e
+          echo "$RC" > "$LOGS/prepatch-negative-control.exit-code"
+          cat "$LOGS/prepatch-negative-control.stdout"
+          test "$RC" -eq 0
+          grep -q 'EXPECTED_NEGATIVE_CONTROL: pre-P28 executor returned SUCCESS' "$LOGS/prepatch-negative-control.stdout"
+          echo "PRE_P28_FALSE_SUCCESS_REPRODUCED=PASS"
+
+      - name: Re-run existing ABI, provider, RXFLR and kernel regression suites on P1-P28
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/touchpad-production"
+          TESTS="$ROOT/tests"
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs"
+          python3 "$TESTS/test-dw-i2c-executor.py" --kernel-root "$TARGET" 2>&1 | tee "$LOGS/dw-executor.stdout"
+          python3 "$TESTS/test-provider-v2.py" "$TARGET" 2>&1 | tee "$LOGS/provider-v2.stdout"
+          python3 "$TESTS/test-mapfile-export.py" "$TARGET" 2>&1 | tee "$LOGS/mapfile-export.stdout"
+          python3 "$TESTS/test-host-c-harnesses.py" "$TARGET" 2>&1 | tee "$LOGS/host-c-harnesses.stdout"
+          python3 "$TESTS/test-lpss-locking.py" --source "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c" 2>&1 | tee "$LOGS/lpss-locking.stdout"
+          python3 "$TESTS/check-source-blockers.py" "$ROOT" 2>&1 | tee "$LOGS/source-blockers.stdout"
+          python3 "$TESTS/test-negative-controls.py" "$TARGET" 2>&1 | tee "$LOGS/negative-controls.stdout"
+          echo "P1_P28_EXISTING_REGRESSION_GATES=PASS"
+
+      - name: Final identity, manifest and patch-diff checks
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/illumos-p26"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs"
+          if [ -d "$TARGET/.git" ]; then
+            git -C "$TARGET" diff --check
+            test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+            test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+            git -C "$TARGET" diff --stat | tee "$LOGS/p1-p28-diffstat.txt"
+            git -C "$TARGET" status --short | tee "$LOGS/p1-p28-status-final.txt"
+          fi
+          if [ -f "$GITHUB_WORKSPACE/touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch" ]; then
+            sha256sum "$GITHUB_WORKSPACE/touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch" "$GITHUB_WORKSPACE/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt" | tee "$LOGS/final-sha256.txt"
+          fi
+
+      - name: Upload full qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-touchpad-p1-p28-stop-recovery-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/stop-recovery-logs/
+          if-no-files-found: warn
+          retention-days: 90
