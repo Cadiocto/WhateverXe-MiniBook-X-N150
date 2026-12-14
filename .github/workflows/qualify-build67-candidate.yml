@@ -50,6 +50,12 @@ jobs:
         with:
           name: chuwi-build67-candidate-p1-p30-host-qualification-${{ github.run_id }}
           path: |
-            build67-candidate-logs/
+            build67-candidate-logs/*.txt
+            build67-candidate-logs/*.stdout
+            build67-candidate-logs/*.stderr
+            build67-candidate-logs/*.json
+            build67-candidate-logs/*.exit-code
+            build67-candidate-logs/*.command.txt
+            !build67-candidate-logs/build67-runtime-tests/**
           if-no-files-found: warn
           retention-days: 90
