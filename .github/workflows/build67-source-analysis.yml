@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chuwi-build67-source-analysis
+  group: chuwi-build67-candidate-validation
   cancel-in-progress: false
 
 jobs:
@@ -80,7 +80,16 @@ jobs:
           } > "$OUT/SOURCE-IDENTITY.txt"
           cp build67-source/logs/p1-p29-replay.log "$OUT/"
           cp build67-source/logs/p1-p29-replay.stdout "$OUT/"
-          (cd "$OUT" && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          MANIFEST_TMP="$RUNNER_TEMP/build67-source-SHA256SUMS.txt"
+          rm -f "$MANIFEST_TMP" "$OUT/SHA256SUMS.txt"
+          (cd "$OUT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum) > "$MANIFEST_TMP"
+          mv "$MANIFEST_TMP" "$OUT/SHA256SUMS.txt"
+          (cd "$OUT" && sha256sum -c SHA256SUMS.txt)
+          if grep -Fq 'SHA256SUMS.txt' "$OUT/SHA256SUMS.txt"; then
+            echo "SOURCE_MANIFEST_SELF_REFERENCE=FAIL"
+            exit 1
+          fi
+          echo "SOURCE_MANIFEST_SELF_REFERENCE=PASS"
           cat "$OUT/SOURCE-IDENTITY.txt"
           cat "$OUT/SHA256SUMS.txt"
 
