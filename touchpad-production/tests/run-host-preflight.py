@@ -158,7 +158,6 @@ def main() -> int:
         "patch_0028_sha256": (patch28, EXPECTED_PATCH_28),
         "patch_0029_gzip_sha256": (patch29_gzip, EXPECTED_PATCH_29_GZIP),
         "patch_0030_gzip_sha256": (patch30_gzip, EXPECTED_PATCH_30_GZIP),
-        "patch_0030_raw_sha256": (patch30, EXPECTED_PATCH_30),
         "build66_forensic_dossier_sha256": (dossier, EXPECTED_FORENSIC_DOSSIER),
     }
     for label, (path, expected) in checks.items():
@@ -287,8 +286,14 @@ def main() -> int:
         failures.append("PATCH 0029 raw patch was not restored with the expected SHA-256")
         write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
         return 1
+    if not patch30.is_file() or sha256(patch30) != EXPECTED_PATCH_30:
+        failures.append("PATCH 0030 raw patch was not restored with the expected SHA-256")
+        write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
+        return 1
     write_text(log_dir / "patch_0029_sha256.txt",
                f"expected={EXPECTED_PATCH_29}\\nactual={sha256(patch29)}\\n")
+    write_text(log_dir / "patch_0030_sha256.txt",
+               f"expected={EXPECTED_PATCH_30}\\nactual={sha256(patch30)}\\n")
 
     replay_log = log_dir / "04-exact-target-replay-0001-0030.patch-application.log"
     replay = run_logged(
