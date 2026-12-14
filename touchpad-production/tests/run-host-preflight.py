@@ -31,10 +31,14 @@ EXPECTED_PATCH_27 = "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5
 EXPECTED_PATCH_28 = "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358"
 EXPECTED_PATCH_29 = "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
 EXPECTED_PATCH_29_GZIP = "bdb36b8880a7f383b024c808666cb03957eacfcf7b5a63f54c716aa8c05b9a94"
+EXPECTED_PATCH_30 = "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348"
+EXPECTED_PATCH_30_GZIP = "2fb95f220a85dc4e1d61b97b0e22aa3270ee216e84173bb70f958f02c282310f"
 EXPECTED_P1_P26_MANIFEST = "16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d"
 EXPECTED_P1_P28_MANIFEST = "b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb"
-EXPECTED_MANIFEST = "fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd"
-EXPECTED_RUNTIME_TEST_BUNDLE = "9b6a65bf99e4bba3708b5225d3a0dd6d825f7bb615fdc6308ce5c07131c75460"
+EXPECTED_P1_P29_MANIFEST = "fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd"
+EXPECTED_MANIFEST = "618daa0d5f4b4d7c471c0e06a4eeb572cbc62f117b76eb525581c7597b19101d"
+EXPECTED_RUNTIME_TEST_BUNDLE = "9355a6aae384620def0686002aa24d8bb3a05a1223d6c454508115b01dce0452"
+EXPECTED_FORENSIC_DOSSIER = "0401d6cd8e095b0da49966285c87556f0ea512c76e5ddb4aec6d483dbcce6485"
 
 
 def sha256(path: Path) -> str:
@@ -130,8 +134,9 @@ def main() -> int:
     summaries: list[dict[str, Any]] = []
     failures: list[str] = []
 
-    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt"
-    legacy_manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt"
+    legacy_manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt"
+    legacy_manifest_p1p28 = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
     legacy_manifest_p1p26 = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt"
     patch25 = production / "patches/0025-designware-256-limit-and-execution-diagnostics.patch"
     patch26 = production / "patches/0026-designware-long-read-single-transaction.patch"
@@ -139,15 +144,22 @@ def main() -> int:
     patch28 = production / "patches/0028-designware-stop-recovery-and-post-error-transaction.patch"
     patch29 = production / "patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
     patch29_gzip = production / "patches/bootstrap/build67-p29.patch.gz"
+    patch30_gzip = production / "patches/bootstrap/build67-p30.patch.gz"
+    patch30 = production / "patches/0030-start-det-forensic-snapshots.patch"
+    dossier = production / "evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md"
     checks = {
         "canonical_manifest_sha256": (manifest, EXPECTED_MANIFEST),
-        "historical_p1_p28_manifest_sha256": (legacy_manifest, EXPECTED_P1_P28_MANIFEST),
+        "historical_p1_p29_manifest_sha256": (legacy_manifest, EXPECTED_P1_P29_MANIFEST),
+        "historical_p1_p28_manifest_sha256": (legacy_manifest_p1p28, EXPECTED_P1_P28_MANIFEST),
         "historical_p1_p26_manifest_sha256": (legacy_manifest_p1p26, EXPECTED_P1_P26_MANIFEST),
         "patch_0025_sha256": (patch25, EXPECTED_PATCH_25),
         "patch_0026_sha256": (patch26, EXPECTED_PATCH_26),
         "patch_0027_sha256": (patch27, EXPECTED_PATCH_27),
         "patch_0028_sha256": (patch28, EXPECTED_PATCH_28),
         "patch_0029_gzip_sha256": (patch29_gzip, EXPECTED_PATCH_29_GZIP),
+        "patch_0030_gzip_sha256": (patch30_gzip, EXPECTED_PATCH_30_GZIP),
+        "patch_0030_raw_sha256": (patch30, EXPECTED_PATCH_30),
+        "build66_forensic_dossier_sha256": (dossier, EXPECTED_FORENSIC_DOSSIER),
     }
     for label, (path, expected) in checks.items():
         if not path.is_file():
@@ -158,18 +170,21 @@ def main() -> int:
                 failures.append(f"{label}: expected {expected}, got {actual}")
             write_text(log_dir / f"{label}.txt", f"expected={expected}\nactual={actual}\n")
 
-    if manifest.is_file() and legacy_manifest.is_file():
+    if manifest.is_file() and legacy_manifest.is_file() and legacy_manifest_p1p28.is_file():
         canonical_rows = manifest.read_text(encoding="utf-8").splitlines()
         historical_rows = legacy_manifest.read_text(encoding="utf-8").splitlines()
+        historical_p1p28_rows = legacy_manifest_p1p28.read_text(encoding="utf-8").splitlines()
         historical_p1p26_rows = legacy_manifest_p1p26.read_text(encoding="utf-8").splitlines()
-        if canonical_rows[:28] != historical_rows or len(canonical_rows) != 29:
-            failures.append("P1-P28 rows changed or canonical P1-P29 row count is not 29")
-        if historical_rows[:26] != historical_p1p26_rows:
+        if canonical_rows[:29] != historical_rows or len(canonical_rows) != 30:
+            failures.append("P1-P29 rows changed or canonical P1-P30 row count is not 30")
+        if historical_rows[:28] != historical_p1p28_rows:
+            failures.append("historical P1-P28 manifest prefix changed")
+        if historical_p1p28_rows[:26] != historical_p1p26_rows:
             failures.append("historical P1-P26 manifest prefix changed")
-        write_text(log_dir / "p1-p28-manifest-prefix.txt",
+        write_text(log_dir / "p1-p29-manifest-prefix.txt",
                    "historical_rows={}\\ncanonical_rows={}\\nprefix_unchanged={}\\n".format(
                        len(historical_rows), len(canonical_rows),
-                       canonical_rows[:28] == historical_rows))
+                       canonical_rows[:29] == historical_rows))
 
     if failures:
         write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
@@ -274,9 +289,9 @@ def main() -> int:
     write_text(log_dir / "patch_0029_sha256.txt",
                f"expected={EXPECTED_PATCH_29}\\nactual={sha256(patch29)}\\n")
 
-    replay_log = log_dir / "04-exact-target-replay-0001-0029.patch-application.log"
+    replay_log = log_dir / "04-exact-target-replay-0001-0030.patch-application.log"
     replay = run_logged(
-        "04-exact-target-replay-0001-0028",
+        "04-exact-target-replay-0001-0030",
         [sys.executable, str(production / "build/apply-patch-series.py"),
          "replay", str(target), str(production), str(replay_log)],
         production.parent,
@@ -373,7 +388,7 @@ def main() -> int:
          "NEGATIVE_CONTROLS=PASS", None),
         ("15-manifest-helper-contract", [py, str(tests / "test-manifest-replay-helper.py"),
          str(production / "build/apply-patch-series.py")],
-         "MANIFEST_SYNTHETIC_29_PATCH_VALIDATE=PASS", None),
+         "MANIFEST_SYNTHETIC_30_PATCH_VALIDATE=PASS", None),
         ("15b-stop-recovery-regression", [py,
          str(tests / "run-stop-recovery-regression.py"),
          "--kernel-root", str(target), "--production-root", str(production),
@@ -455,8 +470,8 @@ def main() -> int:
         failures.append("target status collection failed")
 
     patch_count = len(re.findall(r"(?m)^PASS \d{4}/", replay_log.read_text(encoding="utf-8")))
-    if patch_count != 29:
-        failures.append(f"exact replay log has {patch_count} PASS records, expected 29")
+    if patch_count != 30:
+        failures.append(f"exact replay log has {patch_count} PASS records, expected 30")
 
     result_obj = {
         "target_commit": head,
@@ -468,6 +483,7 @@ def main() -> int:
         "patch_0027_sha256": sha256(patch27),
         "patch_0028_sha256": sha256(patch28),
         "patch_0029_sha256": sha256(patch29),
+        "patch_0030_sha256": sha256(patch30),
         "manifest_sha256": sha256(manifest),
         "results": summaries,
         "failures": failures,
@@ -479,6 +495,7 @@ def main() -> int:
         "\n".join([
             f"HOST_PREFLIGHT={'PASS' if not failures else 'FAIL'}",
             f"PATCH_SERIES_COUNT={patch_count}",
+            f"PATCH_0030_SHA256={result_obj['patch_0030_sha256']}",
             f"PATCH_0025_SHA256={result_obj['patch_0025_sha256']}",
             f"PATCH_0026_SHA256={result_obj['patch_0026_sha256']}",
             f"PATCH_0027_SHA256={result_obj['patch_0027_sha256']}",
@@ -494,7 +511,7 @@ def main() -> int:
         print(f"HOST_PREFLIGHT_FAILURE={failure}", file=sys.stderr)
     if failures:
         return 1
-    print("PATCH_SERIES_COUNT=29")
+    print("PATCH_SERIES_COUNT=30")
     print("PATCH_SERIES_REPLAY=PASS")
     print("HOST_PREFLIGHT=PASS")
     return 0
