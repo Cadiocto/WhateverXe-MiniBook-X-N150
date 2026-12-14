@@ -1,4 +1,4 @@
-name: CHUWI Build67 candidate P1-P29 host qualification
+name: CHUWI Build67 candidate P1-P30 host qualification
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
           ref: agent/build67-analysis-20261214
           fetch-depth: 0
 
-      - name: Run exact pinned illumos P1-P29 host qualification
+      - name: Run exact pinned illumos P1-P30 host qualification
         shell: bash
         run: |
           set -euo pipefail
@@ -38,7 +38,7 @@ jobs:
             --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
             --log-dir "$GITHUB_WORKSPACE/build67-candidate-logs" \
             2>&1 | tee "$GITHUB_WORKSPACE/build67-candidate-logs/host-preflight.stdout"
-          grep -Fqx "PATCH_SERIES_COUNT=29" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
+          grep -Fqx "PATCH_SERIES_COUNT=30" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
           grep -Fqx "HOST_PREFLIGHT=PASS" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
           grep -Fqx "FAILED_COMMANDS=0" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
           test "$(git -C "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
@@ -48,7 +48,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chuwi-build67-candidate-host-qualification-${{ github.run_id }}
+          name: chuwi-build67-candidate-p1-p30-host-qualification-${{ github.run_id }}
           path: |
             build67-candidate-logs/
           if-no-files-found: warn
