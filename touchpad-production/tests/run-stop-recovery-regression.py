@@ -125,6 +125,8 @@ def main() -> int:
     ap.add_argument("--production-root", type=Path, required=True)
     ap.add_argument("--log-dir", type=Path, required=True)
     ap.add_argument("--cc", default="cc")
+    ap.add_argument("--worktree-root", type=Path, default=None,
+                    help="directory outside the uploaded logs artifact for temporary worktrees")
     args = ap.parse_args()
 
     kernel_root = args.kernel_root.resolve()
@@ -160,7 +162,14 @@ def main() -> int:
     if source_head != EXPECTED_COMMIT or source_tree != EXPECTED_TREE:
         raise SystemExit(f"object-source identity mismatch HEAD={source_head} TREE={source_tree}")
 
-    worktrees = log_dir / "independent-worktrees"
+    worktrees = (args.worktree_root.resolve() if args.worktree_root is not None
+                 else (log_dir.parent.parent / "stop-recovery-worktrees").resolve())
+    try:
+        worktrees.relative_to(log_dir)
+    except ValueError:
+        pass
+    else:
+        raise SystemExit("worktree root must be outside the uploaded evidence directory")
     base_repo = worktrees / "pristine-git-base"
     p27_root = worktrees / "p1-p27"
     p28_root = worktrees / "p1-p28"
@@ -287,6 +296,9 @@ def main() -> int:
          f"P1_P27_STALE_STOP_OUTCOME={observations['P1-P27']}\n"
          f"P1_P28_STALE_STOP_OUTCOME={observations['P1-P28']}\n"
          "BOTH_RESULTS_COMPILED_FROM_SEPARATE_CLEAN_PREFIX_REPLAY_WORKTREES=PASS\n")
+    shutil.rmtree(worktrees)
+    save(log_dir, "worktree-cleanup", "txt",
+         "WORKTREES_STORED_OUTSIDE_ARTIFACT=YES\\nWORKTREES_REMOVED=PASS\\n")
     print(f"P1_P27_STALE_STOP_OUTCOME={observations['P1-P27']}")
     print(f"P1_P28_STALE_STOP_OUTCOME={observations['P1-P28']}")
     print("STOP_RECOVERY_REGRESSION=PASS")

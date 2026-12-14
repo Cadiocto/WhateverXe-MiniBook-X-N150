@@ -10,6 +10,7 @@ on:
       - "touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
       - "touchpad-production/tests/dw-harness.c"
       - "touchpad-production/tests/run-stop-recovery-regression.py"
+      - "touchpad-production/build/apply-patch-series.py"
       - "touchpad-production/tests/stop-prepatch-negative-control.c"
       - "touchpad-production/tests/stop-recovery-tests.tar.gz"
       - "touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
@@ -147,6 +148,7 @@ jobs:
             --kernel-root "$TARGET" \
             --production-root "$ROOT" \
             --log-dir "$LOGS" \
+            --worktree-root "$RUNNER_TEMP/stop-recovery-worktrees" \
             2>&1 | tee "$LOGS/stop-recovery-regression.stdout"
           grep -Fqx "INDEPENDENT_P1_P27_P1_P28_WORKTREES=PASS" "$LOGS/stop-recovery-regression.stdout"
           grep -Fqx "P1_P27_TREE_CONTAINS_NO_P28_CHANGES=PASS" "$LOGS/stop-recovery-regression.stdout"
