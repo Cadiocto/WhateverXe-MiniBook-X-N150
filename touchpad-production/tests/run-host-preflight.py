@@ -440,7 +440,7 @@ def main() -> int:
          "BUILD_LOG_PATH_SANITIZATION=PASS", None),
         ("18-production-workflow-contract", [py,
          str(tests / "test-production-workflow-contract.py"),
-         "--workflow", str(production.parent / ".github/workflows/build-touchpad-production.yml")],
+         "--workflow", str(production.parent / ".github/workflows/build67-candidate-production.yml")],
          "PRODUCTION_WORKFLOW_CONTRACT=PASS", None),
         ("19-python-source-syntax", [py, "-c",
          "from pathlib import Path; root=Path(r'" + str(production) + "'); files=sorted(root.rglob('*.py')); [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print('PYTHON_SYNTAX=PASS FILES=' + str(len(files)))"],
