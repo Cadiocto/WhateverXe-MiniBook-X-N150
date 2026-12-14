@@ -89,9 +89,17 @@ lpss_dir = target / "usr/src/uts/intel/intel_lpss_i2c"
 null_include = (
     "#ifdef _KERNEL\n#include <sys/null.h>\n#else\n#include <stddef.h>\n#endif"
 )
-for name in ("dw_i2c_probe.c", "dw_i2c_timing.c", "dw_i2c_retarget.c"):
+for name in ("dw_i2c_probe.c", "dw_i2c_timing.c"):
     source = read(lpss_dir / name)
     need(null_include in source, name + " has kernel-safe NULL include")
+
+# P29 deliberately moved retarget.c to sys/systm.h for kernel bcopy support.
+# Keep that production change and validate its paired host include separately.
+retarget = read(lpss_dir / "dw_i2c_retarget.c")
+need(re.search(
+    r"#ifdef _KERNEL\\s*\\n\\s*#include <sys/systm\\.h>\\s*\\n#else\\s*\\n\\s*#include <string\\.h>\\s*\\n#endif",
+    retarget) is not None,
+    "dw_i2c_retarget.c uses sys/systm.h in kernel and string.h in host harness")
 
 provider = read(lpss_dir / "intel_lpss_i2c.c")
 need(re.search(r"(?m)^#define\s+LPSS_I2C_MAX_XFER\s+DW_I2C_REQ_MAX\s*$",
