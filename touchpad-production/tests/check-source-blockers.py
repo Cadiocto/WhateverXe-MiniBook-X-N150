@@ -102,7 +102,7 @@ for n, raw in enumerate(manifest.splitlines(), 1):
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
 need(len(records)==28 and [int(name[:4]) for _,name in records]==list(range(1,29)),
-     "canonical patch count is exactly 26 and contiguous")
+     "canonical patch count is exactly 28 and contiguous")
 need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0028.txt\"" in series_helper and
      "REQUIRED_SERIES_COUNT = 28" in series_helper,
      "patch replay helper requires canonical 28-patch manifest")
