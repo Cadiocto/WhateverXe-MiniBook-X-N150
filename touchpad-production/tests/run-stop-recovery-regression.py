@@ -102,6 +102,8 @@ def main() -> int:
     for rel in (
         KERNEL_REL / "dw_i2c_exec.c",
         KERNEL_REL / "dw_i2c_exec.h",
+        KERNEL_REL / "dw_i2c_plan.c",
+        KERNEL_REL / "dw_i2c_plan.h",
         KERNEL_REL / "dw_i2c_retarget.c",
         KERNEL_REL / "dw_i2c_retarget.h",
         KERNEL_REL / "intel_lpss_i2c.c",
