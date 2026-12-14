@@ -456,7 +456,7 @@ def main() -> int:
          str(production / "package/verify-package.sh")], None, None),
         ("21-workflow-yaml-syntax", ["ruby", "-e",
          "require 'yaml'; YAML.parse_file(ARGV.fetch(0)); puts 'WORKFLOW_YAML_SYNTAX=PASS'",
-         str(production.parent / ".github/workflows/build-touchpad-production.yml")],
+         str(production.parent / ".github/workflows/build67-candidate-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
          "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
@@ -523,6 +523,16 @@ def main() -> int:
     )
     for failure in failures:
         print(f"HOST_PREFLIGHT_FAILURE={failure}", file=sys.stderr)
+        for record in summaries:
+            if record.get("label") == failure:
+                for kind in ("stdout_file", "stderr_file"):
+                    path = Path(str(record.get(kind, "")))
+                    if path.is_file():
+                        print(f"FAILED_GATE_{failure}_{kind.upper()}_BEGIN")
+                        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+                        for line in lines[-160:]:
+                            print(line)
+                        print(f"FAILED_GATE_{failure}_{kind.upper()}_END")
     if failures:
         return 1
     print("PATCH_SERIES_COUNT=30")
