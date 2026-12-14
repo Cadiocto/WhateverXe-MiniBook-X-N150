@@ -262,10 +262,10 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0001 excludes unlocked unmaterialize",
     "PATCH 0001 uses locked unmaterialize helper",
     "PATCH 0001 locked helper callsites",
-    "canonical patch count is exactly 29 and contiguous",
-    "patch replay helper requires canonical 29-patch manifest",
+    "canonical patch count is exactly 30 and contiguous",
+    "patch replay helper requires canonical 30-patch manifest",
     "patch replay helper pins exact base commit and tree",
-    "production guest consumes the host-tested canonical 29-patch replay",
+    "production guest consumes the host-tested canonical 30-patch replay",
     "compile helper is read-only",
     "no post-replay source mutation",
     "read-only helper checks executor/provider limit relationship",
@@ -288,7 +288,13 @@ EXPECTED_FIXED_ASSERTIONS = [
     "i2cnex logs exact provider callback boundary on tagged failure",
     "PATCH 0023 contains shared attach/recovery ordering fix",
     "PATCH 0024 remains in canonical series",
-    "driver overlay uses request-tagged HID diagnostics"
+    "driver overlay uses request-tagged HID diagnostics",
+    "PATCH 0030 exact SHA-256",
+    "PATCH 0030 maps INTR_STAT and INTR_MASK and validates all 14 register offsets",
+    "PATCH 0030 captures S0 before and S1 immediately after STOP read-to-clear",
+    "PATCH 0030 captures validity-aware S2 before the next stale decision",
+    "P29/P30 preserve START_DET fail-closed guard and specific abort handling",
+    "P30 forensic dossier reconciles Build66 evidence and P1-P29 source map"
 ]
 EXPECTED_P22_ASSERTIONS = [
     "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE",
