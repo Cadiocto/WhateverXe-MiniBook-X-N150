@@ -3,6 +3,15 @@
 #include <string.h>
 #include "dw_i2c_exec.h"
 
+/*
+ * P1-P26 exact-target preflight compiles this harness before PATCH28 is applied.
+ * PATCH28 adds the named bit definition; retain the confirmed DesignWare
+ * STATUS.TFE bit value for the pre-PATCH28 baseline build.
+ */
+#ifndef DW_I2C_STATUS_TX_FIFO_EMPTY
+#define DW_I2C_STATUS_TX_FIFO_EMPTY (1U << 2)
+#endif
+
 #define CHECK(expr, name) do { \
     if (!(expr)) { \
         (void) fprintf(stderr, "FAIL %s at %s:%d\n", name, __FILE__, __LINE__); \
@@ -16,6 +25,10 @@
 
 typedef struct mock_hw {
     uint32_t rx[DW_I2C_REQ_MAX];
+    uint16_t tx_fifo[DW_I2C_REQ_MAX];
+    uint32_t tx_count;
+    uint32_t tx_head;
+    uint32_t tx_tail;
     uint32_t rx_count;
     uint32_t rx_head;
     uint32_t rx_generated;
@@ -50,9 +63,10 @@ mock_read32(void *arg, uint32_t offset, uint32_t *value)
         *value = m->abort_pending ? DW_I2C_INTR_TX_ABRT :
             (m->stop_pending ? DW_I2C_INTR_STOP_DET : 0);
     } else if (offset == 0x70) {
-        *value = m->bus_busy ? DW_I2C_STATUS_BUSY_MASK : 0;
+        *value = (m->bus_busy ? DW_I2C_STATUS_BUSY_MASK : 0) |
+            (m->tx_count == 0 ? DW_I2C_STATUS_TX_FIFO_EMPTY : 0);
     } else if (offset == 0x74) {
-        *value = 0;
+        *value = m->tx_count;
     } else if (offset == 0x78) {
         *value = m->rx_count;
     } else if (offset == 0x10) {
@@ -95,16 +109,11 @@ mock_write32(void *arg, uint32_t offset, uint32_t value)
         m->stop_count++;
     if (m->command_count < DW_I2C_REQ_MAX)
         m->commands[m->command_count++] = (uint16_t)value;
-    if ((value & DW_IC_DATA_CMD_READ) != 0 &&
-        m->rx_count < DW_I2C_REQ_MAX &&
-        m->rx_generated < m->short_rx_limit) {
-        uint32_t tail = (m->rx_head + m->rx_count) % DW_I2C_REQ_MAX;
-        m->rx[tail] = (uint32_t)(0x40U + m->rx_generated);
-        m->rx_count++;
-        m->rx_generated++;
-    }
-    if ((value & DW_IC_DATA_CMD_STOP) != 0)
-        m->stop_pending = true;
+    if (m->tx_count >= 32U || m->tx_count >= DW_I2C_REQ_MAX)
+        return (false);
+    m->tx_fifo[m->tx_tail] = (uint16_t)value;
+    m->tx_tail = (m->tx_tail + 1U) % DW_I2C_REQ_MAX;
+    m->tx_count++;
     return (true);
 }
 
@@ -122,7 +131,33 @@ static void
 mock_delay(void *arg)
 {
     mock_hw_t *m = arg;
+
     m->delay_calls++;
+    /*
+     * Advance the fake controller independently from DATA_CMD writes.
+     * Each queued entry leaves TX FIFO only when the controller executes it.
+     * STOP_DET is raised only when the STOP entry is executed, not when
+     * the host merely enqueues that entry.
+     */
+    while (m->tx_count != 0) {
+        uint16_t command = m->tx_fifo[m->tx_head];
+
+        m->tx_head = (m->tx_head + 1U) % DW_I2C_REQ_MAX;
+        m->tx_count--;
+        m->bus_busy = true;
+        if ((command & DW_IC_DATA_CMD_READ) != 0 &&
+            m->rx_count < 32U &&
+            m->rx_generated < m->short_rx_limit) {
+            uint32_t tail = (m->rx_head + m->rx_count) % DW_I2C_REQ_MAX;
+            m->rx[tail] = (uint32_t)(0x40U + m->rx_generated);
+            m->rx_count++;
+            m->rx_generated++;
+        }
+        if ((command & DW_IC_DATA_CMD_STOP) != 0) {
+            m->stop_pending = true;
+            m->bus_busy = false;
+        }
+    }
 }
 
 static void

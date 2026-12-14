@@ -207,7 +207,11 @@ def main() -> int:
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
          "6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502" in
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d" in
+         "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd" in
+         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
+         "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358" in
+         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
+         "b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb" in
          (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8")),
         ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),

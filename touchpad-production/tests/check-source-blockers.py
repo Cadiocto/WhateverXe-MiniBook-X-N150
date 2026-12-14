@@ -30,7 +30,7 @@ patch25_path = PATCHES / "0025-designware-256-limit-and-execution-diagnostics.pa
 patch25 = patch25_path.read_text()
 patch26_path = PATCHES / "0026-designware-long-read-single-transaction.patch"
 patch26 = patch26_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0026.txt"
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0028.txt"
 manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -101,19 +101,19 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==26 and [int(name[:4]) for _,name in records]==list(range(1,27)),
-     "canonical patch count is exactly 26 and contiguous")
-need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0026.txt\"" in series_helper and
-     "REQUIRED_SERIES_COUNT = 26" in series_helper,
-     "patch replay helper requires canonical 26-patch manifest")
+need(len(records)==28 and [int(name[:4]) for _,name in records]==list(range(1,29)),
+     "canonical patch count is exactly 28 and contiguous")
+need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0028.txt\"" in series_helper and
+     "REQUIRED_SERIES_COUNT = 28" in series_helper,
+     "patch replay helper requires canonical 28-patch manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
-need("host preflight performs the one canonical 0001..0026 replay" in build_script and
-     'PATCH_SERIES_COUNT=26' in build_script and
+need("host preflight performs the one canonical 0001..0028 replay" in build_script and
+     'PATCH_SERIES_COUNT=28' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 26-patch replay")
+     "production guest consumes the host-tested canonical 28-patch replay")
 
 # The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and

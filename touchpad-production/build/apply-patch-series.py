@@ -9,8 +9,8 @@ import re
 import subprocess
 import sys
 
-MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0026.txt"
-REQUIRED_SERIES_COUNT = 26
+MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+REQUIRED_SERIES_COUNT = 28
 PATCH_RE = re.compile(r"^(\d{4})-[A-Za-z0-9._-]+\.patch$")
 EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
 EXPECTED_TREE = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
@@ -210,7 +210,7 @@ def verify_patch26_source_contract(target: Path, phase: str, log) -> None:
         )
 
 
-def replay(target: Path, production_root: Path, log_path: Path) -> None:
+def replay_prefix(target: Path, production_root: Path, log_path: Path, count: int) -> None:
     if not target.is_dir() or not (target / ".git").exists():
         raise SystemExit(f"target tree is not a git checkout: {target}")
     head = subprocess.check_output(
@@ -234,7 +234,12 @@ def replay(target: Path, production_root: Path, log_path: Path) -> None:
     if status.strip():
         raise SystemExit("target tree must be clean before patch replay")
 
-    records = load_series(production_root)
+    all_records = load_series(production_root)
+    if count < 1 or count > len(all_records):
+        raise SystemExit(
+            f"requested patch prefix {count} is outside 1..{len(all_records)}"
+        )
+    records = all_records[:count]
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("w", encoding="utf-8") as log:
         log.write(f"PATCH_SERIES_COUNT={len(records)}\n")
@@ -279,6 +284,10 @@ def replay(target: Path, production_root: Path, log_path: Path) -> None:
     print("PATCH_SERIES_REPLAY=PASS")
 
 
+def replay(target: Path, production_root: Path, log_path: Path) -> None:
+    replay_prefix(target, production_root, log_path, REQUIRED_SERIES_COUNT)
+
+
 def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[1] == "validate":
         validate(Path(argv[2]).resolve())
@@ -286,9 +295,18 @@ def main(argv: list[str]) -> int:
     if len(argv) == 5 and argv[1] == "replay":
         replay(Path(argv[2]).resolve(), Path(argv[3]).resolve(), Path(argv[4]))
         return 0
+    if len(argv) == 6 and argv[1] == "replay-prefix":
+        try:
+            count = int(argv[5], 10)
+        except ValueError:
+            raise SystemExit(f"invalid replay prefix count: {argv[5]!r}")
+        replay_prefix(Path(argv[2]).resolve(), Path(argv[3]).resolve(),
+                      Path(argv[4]), count)
+        return 0
     raise SystemExit(
-        "usage: apply-patch-series.py validate PRODUCTION_ROOT\n"
-        "   or: apply-patch-series.py replay TARGET_TREE PRODUCTION_ROOT LOG_PATH"
+        "usage: apply-patch-series.py validate PRODUCTION_ROOT\\n"
+        "   or: apply-patch-series.py replay TARGET_TREE PRODUCTION_ROOT LOG_PATH\\n"
+        "   or: apply-patch-series.py replay-prefix TARGET_TREE PRODUCTION_ROOT LOG_PATH COUNT"
     )
 
 

@@ -1,0 +1,55 @@
+name: CHUWI production P1-P28 integration host qualification
+
+on:
+  push:
+    branches:
+      - production/p27-p28-integration-20261214
+    paths:
+      - "touchpad-production/**"
+      - ".github/workflows/qualify-touchpad-production-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chuwi-production-p1-p28-integration-qualification
+  cancel-in-progress: false
+
+jobs:
+  host-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout production integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: production/p27-p28-integration-20261214
+          fetch-depth: 0
+
+      - name: Run exact-target P1-P28 production host preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/p1-p28-integration-logs"
+          python3 touchpad-production/tests/run-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/p1-p28-integration-target/illumos-gate" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$GITHUB_WORKSPACE/p1-p28-integration-logs" \
+            2>&1 | tee "$GITHUB_WORKSPACE/p1-p28-integration-logs/host-preflight.stdout"
+          grep -Fqx "PATCH_SERIES_COUNT=28" "$GITHUB_WORKSPACE/p1-p28-integration-logs/preflight-summary.txt"
+          grep -Fqx "HOST_PREFLIGHT=PASS" "$GITHUB_WORKSPACE/p1-p28-integration-logs/preflight-summary.txt"
+          grep -Fqx "FAILED_COMMANDS=0" "$GITHUB_WORKSPACE/p1-p28-integration-logs/preflight-summary.txt"
+          test "$(git -C "$GITHUB_WORKSPACE/p1-p28-integration-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$GITHUB_WORKSPACE/p1-p28-integration-target/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+
+      - name: Upload complete host qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-production-p1-p28-host-preflight-${{ github.run_id }}
+          path: |
+            p1-p28-integration-logs/
+          if-no-files-found: warn
+          retention-days: 90
