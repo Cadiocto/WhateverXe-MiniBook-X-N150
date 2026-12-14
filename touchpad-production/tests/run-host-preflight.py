@@ -10,14 +10,17 @@ second, potentially different source copy.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shlex
 import subprocess
 import sys
+import io
+import tarfile
 from typing import Any
 
 EXPECTED_COMMIT = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
@@ -26,8 +29,12 @@ EXPECTED_PATCH_25 = "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf60
 EXPECTED_PATCH_26 = "6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502"
 EXPECTED_PATCH_27 = "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd"
 EXPECTED_PATCH_28 = "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358"
+EXPECTED_PATCH_29 = "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
+EXPECTED_PATCH_29_GZIP = "bdb36b8880a7f383b024c808666cb03957eacfcf7b5a63f54c716aa8c05b9a94"
 EXPECTED_P1_P26_MANIFEST = "16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d"
-EXPECTED_MANIFEST = "b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb"
+EXPECTED_P1_P28_MANIFEST = "b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb"
+EXPECTED_MANIFEST = "fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd"
+EXPECTED_RUNTIME_TEST_BUNDLE = "9b6a65bf99e4bba3708b5225d3a0dd6d825f7bb615fdc6308ce5c07131c75460"
 
 
 def sha256(path: Path) -> str:
@@ -123,19 +130,24 @@ def main() -> int:
     summaries: list[dict[str, Any]] = []
     failures: list[str] = []
 
-    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
-    legacy_manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt"
+    manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt"
+    legacy_manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+    legacy_manifest_p1p26 = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt"
     patch25 = production / "patches/0025-designware-256-limit-and-execution-diagnostics.patch"
     patch26 = production / "patches/0026-designware-long-read-single-transaction.patch"
     patch27 = production / "patches/0027-designware-rxflr-snapshot-accounting.patch"
     patch28 = production / "patches/0028-designware-stop-recovery-and-post-error-transaction.patch"
+    patch29 = production / "patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
+    patch29_gzip = production / "patches/bootstrap/build67-p29.patch.gz"
     checks = {
         "canonical_manifest_sha256": (manifest, EXPECTED_MANIFEST),
-        "historical_p1_p26_manifest_sha256": (legacy_manifest, EXPECTED_P1_P26_MANIFEST),
+        "historical_p1_p28_manifest_sha256": (legacy_manifest, EXPECTED_P1_P28_MANIFEST),
+        "historical_p1_p26_manifest_sha256": (legacy_manifest_p1p26, EXPECTED_P1_P26_MANIFEST),
         "patch_0025_sha256": (patch25, EXPECTED_PATCH_25),
         "patch_0026_sha256": (patch26, EXPECTED_PATCH_26),
         "patch_0027_sha256": (patch27, EXPECTED_PATCH_27),
         "patch_0028_sha256": (patch28, EXPECTED_PATCH_28),
+        "patch_0029_gzip_sha256": (patch29_gzip, EXPECTED_PATCH_29_GZIP),
     }
     for label, (path, expected) in checks.items():
         if not path.is_file():
@@ -149,12 +161,15 @@ def main() -> int:
     if manifest.is_file() and legacy_manifest.is_file():
         canonical_rows = manifest.read_text(encoding="utf-8").splitlines()
         historical_rows = legacy_manifest.read_text(encoding="utf-8").splitlines()
-        if canonical_rows[:26] != historical_rows or len(canonical_rows) != 28:
-            failures.append("P1-P26 rows changed or canonical P1-P28 row count is not 28")
-        write_text(log_dir / "p1-p26-manifest-prefix.txt",
+        historical_p1p26_rows = legacy_manifest_p1p26.read_text(encoding="utf-8").splitlines()
+        if canonical_rows[:28] != historical_rows or len(canonical_rows) != 29:
+            failures.append("P1-P28 rows changed or canonical P1-P29 row count is not 29")
+        if historical_rows[:26] != historical_p1p26_rows:
+            failures.append("historical P1-P26 manifest prefix changed")
+        write_text(log_dir / "p1-p28-manifest-prefix.txt",
                    "historical_rows={}\\ncanonical_rows={}\\nprefix_unchanged={}\\n".format(
                        len(historical_rows), len(canonical_rows),
-                       canonical_rows[:26] == historical_rows))
+                       canonical_rows[:28] == historical_rows))
 
     if failures:
         write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
@@ -227,6 +242,7 @@ def main() -> int:
         f"PATCH_0026_SHA256={EXPECTED_PATCH_26}\n"
         f"PATCH_0027_SHA256={EXPECTED_PATCH_27}\n"
         f"PATCH_0028_SHA256={EXPECTED_PATCH_28}\n"
+        f"PATCH_0029_SHA256={EXPECTED_PATCH_29}\n"
         f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
     )
     write_text(log_dir / "source-identity.txt", identity)
@@ -247,11 +263,18 @@ def main() -> int:
     )
     summaries.append(prepare)
     if not prepare["ok"]:
-        failures.append("patch preparation or 28-entry manifest validation failed")
+        failures.append("patch preparation or 29-entry manifest validation failed")
         write_text(log_dir / "preflight-summary.json", json.dumps({"results": summaries, "failures": failures}, indent=2) + "\n")
         return 1
 
-    replay_log = log_dir / "04-exact-target-replay-0001-0028.patch-application.log"
+    if not patch29.is_file() or sha256(patch29) != EXPECTED_PATCH_29:
+        failures.append("PATCH 0029 raw patch was not restored with the expected SHA-256")
+        write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
+        return 1
+    write_text(log_dir / "patch_0029_sha256.txt",
+               f"expected={EXPECTED_PATCH_29}\\nactual={sha256(patch29)}\\n")
+
+    replay_log = log_dir / "04-exact-target-replay-0001-0029.patch-application.log"
     replay = run_logged(
         "04-exact-target-replay-0001-0028",
         [sys.executable, str(production / "build/apply-patch-series.py"),
@@ -274,6 +297,44 @@ def main() -> int:
 
     tests = production / "tests"
     py = sys.executable
+
+    # Use the preserved single archive; no chunked/base64 reconstruction.
+    runtime_archive = tests / "build67-runtime-regressions.tar.gz"
+    if not runtime_archive.is_file():
+        failures.append(f"runtime regression archive missing: {runtime_archive}")
+        write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
+        return 2
+    runtime_sha = sha256(runtime_archive)
+    if runtime_sha != EXPECTED_RUNTIME_TEST_BUNDLE:
+        failures.append(
+            f"runtime regression archive SHA mismatch: expected {EXPECTED_RUNTIME_TEST_BUNDLE}, got {runtime_sha}"
+        )
+        write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
+        return 2
+    runtime_root = log_dir / "build67-runtime-tests"
+    runtime_root.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(runtime_archive, mode="r:gz") as runtime_tf:
+        runtime_members = runtime_tf.getmembers()
+        for member in runtime_members:
+            rel = PurePosixPath(member.name)
+            if (rel.is_absolute() or ".." in rel.parts or not member.isfile()
+                    or not rel.parts or rel.parts[0] != "tests"):
+                raise SystemExit(f"unsafe runtime-test bundle member: {member.name}")
+        runtime_tf.extractall(runtime_root, members=runtime_members, filter="data")
+    write_text(log_dir / "runtime-test-bundle-identity.txt",
+               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={len(runtime_members)}\\n")
+    required_runtime = (
+        "test-p27-runtime-race.py", "test-p29-runtime-regressions.py",
+        "dw-harness-fifo-runtime.c", "dw_i2c_exec-p26-negative.c",
+        "b-retarget-p29-harness.c", "ab-recovery-harness.c",
+    )
+    missing_runtime = [
+        name for name in required_runtime if not (runtime_root / "tests" / name).is_file()
+    ]
+    if missing_runtime:
+        raise SystemExit(f"runtime regression bundle missing files: {missing_runtime}")
+    write_text(log_dir / "runtime-test-bundle-identity.txt",
+               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={len(runtime_members)}\\n")
     commands: list[tuple[str, list[str], str | None, int | None]] = [
         ("05-lpss-locking-regression", [py, str(tests / "test-lpss-locking.py"),
          "--source", str(target / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c")],
@@ -297,11 +358,19 @@ def main() -> int:
          "HOST_C_HARNESSES=PASS", None),
         ("13-designware-executor-harness", [py, str(tests / "test-dw-i2c-executor.py"),
          "--kernel-root", str(target)], "RUN_EXIT=0", 49),
+        ("13a-p27-runtime-fifo-race", [py,
+         str(runtime_root / "tests/test-p27-runtime-race.py"),
+         "--kernel-root", str(target), "--production-root", str(runtime_root)],
+         "P27_RUNTIME_FIFO_RACE_REGRESSION=PASS", None),
+        ("13b-p29-interrupt-lifecycle-and-recovery", [py,
+         str(runtime_root / "tests/test-p29-runtime-regressions.py"),
+         "--kernel-root", str(target), "--production-root", str(runtime_root)],
+         "P29_B_AND_C_RUNTIME_REGRESSIONS=PASS", None),
         ("14-negative-controls", [py, str(tests / "test-negative-controls.py"), str(target)],
          "NEGATIVE_CONTROLS=PASS", None),
         ("15-manifest-helper-contract", [py, str(tests / "test-manifest-replay-helper.py"),
          str(production / "build/apply-patch-series.py")],
-         "MANIFEST_SYNTHETIC_28_PATCH_VALIDATE=PASS", None),
+         "MANIFEST_SYNTHETIC_29_PATCH_VALIDATE=PASS", None),
         ("15b-stop-recovery-regression", [py,
          str(tests / "run-stop-recovery-regression.py"),
          "--kernel-root", str(target), "--production-root", str(production),
@@ -359,7 +428,7 @@ def main() -> int:
          str(production.parent / ".github/workflows/build-touchpad-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]
@@ -383,8 +452,8 @@ def main() -> int:
         failures.append("target status collection failed")
 
     patch_count = len(re.findall(r"(?m)^PASS \d{4}/", replay_log.read_text(encoding="utf-8")))
-    if patch_count != 28:
-        failures.append(f"exact replay log has {patch_count} PASS records, expected 28")
+    if patch_count != 29:
+        failures.append(f"exact replay log has {patch_count} PASS records, expected 29")
 
     result_obj = {
         "target_commit": head,
@@ -395,6 +464,7 @@ def main() -> int:
         "patch_0026_sha256": sha256(patch26),
         "patch_0027_sha256": sha256(patch27),
         "patch_0028_sha256": sha256(patch28),
+        "patch_0029_sha256": sha256(patch29),
         "manifest_sha256": sha256(manifest),
         "results": summaries,
         "failures": failures,
@@ -410,6 +480,7 @@ def main() -> int:
             f"PATCH_0026_SHA256={result_obj['patch_0026_sha256']}",
             f"PATCH_0027_SHA256={result_obj['patch_0027_sha256']}",
             f"PATCH_0028_SHA256={result_obj['patch_0028_sha256']}",
+            f"PATCH_0029_SHA256={result_obj['patch_0029_sha256']}",
             f"PATCH_MANIFEST_SHA256={result_obj['manifest_sha256']}",
             f"TEST_COMMANDS={len(summaries)}",
             f"FAILED_COMMANDS={len(failures)}",
@@ -420,7 +491,7 @@ def main() -> int:
         print(f"HOST_PREFLIGHT_FAILURE={failure}", file=sys.stderr)
     if failures:
         return 1
-    print("PATCH_SERIES_COUNT=28")
+    print("PATCH_SERIES_COUNT=29")
     print("PATCH_SERIES_REPLAY=PASS")
     print("HOST_PREFLIGHT=PASS")
     return 0

@@ -30,7 +30,9 @@ patch25_path = PATCHES / "0025-designware-256-limit-and-execution-diagnostics.pa
 patch25 = patch25_path.read_text()
 patch26_path = PATCHES / "0026-designware-long-read-single-transaction.patch"
 patch26 = patch26_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+patch29_path = PATCHES / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
+patch29 = patch29_path.read_text()
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0029.txt"
 manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -83,7 +85,7 @@ need(re.search(r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize_busy\(i2c_fw_clie
 need(len(re.findall(r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$", patch1, re.M)) == 3,
      "PATCH 0001 locked helper callsites")
 
-# Canonical series: all real 25 files and SHA-256 values are validated.
+# Canonical series: all 29 entries and SHA-256 values are validated.
 records=[]
 for n, raw in enumerate(manifest.splitlines(), 1):
     line=raw.strip()
@@ -101,19 +103,19 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==28 and [int(name[:4]) for _,name in records]==list(range(1,29)),
-     "canonical patch count is exactly 28 and contiguous")
-need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0028.txt\"" in series_helper and
-     "REQUIRED_SERIES_COUNT = 28" in series_helper,
-     "patch replay helper requires canonical 28-patch manifest")
+need(len(records)==29 and [int(name[:4]) for _,name in records]==list(range(1,30)),
+     "canonical patch count is exactly 29 and contiguous")
+need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0029.txt\"" in series_helper and
+     "REQUIRED_SERIES_COUNT = 29" in series_helper,
+     "patch replay helper requires canonical 29-patch manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
-need("host preflight performs the one canonical 0001..0028 replay" in build_script and
-     'PATCH_SERIES_COUNT=28' in build_script and
+need("host preflight performs the one canonical 0001..0029 replay" in build_script and
+     'PATCH_SERIES_COUNT=29' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 28-patch replay")
+     "production guest consumes the host-tested canonical 29-patch replay")
 
 # The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and
@@ -128,6 +130,20 @@ need("LPSS_I2C_MAX_RAW_V2_READ" in compat_script and "DW_I2C_TRANSFER_MAX" in co
      "read-only helper validates the raw-v2 long-read ceiling")
 need("LPSS_I2C_MAX_XFER" in patch25 and "DW_I2C_REQ_MAX" in patch25,
      "PATCH 0025 preserves the 256-byte provider cap")
+need(hashlib.sha256(patch29_path.read_bytes()).hexdigest() ==
+     "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da",
+     "PATCH 0029 exact SHA-256")
+need("IC_CLR_START_DET" in patch29 and "IC_CLR_STOP_DET" in patch29 and
+     "IC_CLR_ACTIVITY" in patch29 and
+     "IC_CLR_INTR is deliberately never used" in patch29,
+     "PATCH 0029 retires individual START/STOP/ACTIVITY latches without broad clear")
+need("TX_ABRT_SOURCE" in patch29 and "LPSS_EXEC_FINAL_SNAPSHOT" in patch29 and
+     "LPSS_EXEC_FINAL_CONFIG" in patch29 and "LPSS_EXEC_LAST_SAMPLE" in patch29,
+     "PATCH 0029 preserves abort source and splits controller diagnostics")
+need(patch29.find("verify_diag.tx_abort_source_valid") >= 0 and
+     patch29.find("verify_diag.tx_abort_source_valid") <
+     patch29.find("lpss_exec_read32(sc, DW_IC_CLR_TX_ABRT"),
+     "PATCH 0029 captures TX_ABRT_SOURCE before specific clear")
 need("LPSS_I2C_MAX_RAW_V2_READ" in patch26 and "DW_I2C_TRANSFER_MAX" in patch26 and
      '"raw-v2"' in patch26 and '"raw-v1"' in patch26,
      "PATCH 0026 permits long reads only for tagged raw-v2 requests")

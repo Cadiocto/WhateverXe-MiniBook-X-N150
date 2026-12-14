@@ -12,8 +12,8 @@ def main() -> int:
     text = args.workflow.read_text(encoding="utf-8")
     checks = [
         ("workflow-id-identity", "WORKFLOW_ID=444050016" in text),
-        ("requires-28-patch-series", "PATCH_SERIES_REQUIRED=28" in text),
-        ("28-patch-host-preflight", "complete 28-patch host preflight" in text),
+        ("requires-29-patch-series", "PATCH_SERIES_REQUIRED=29" in text),
+        ("29-patch-host-preflight", "complete 29-patch host preflight" in text),
         ("branch-is-touchpad-standalone", "branches: [touchpad-standalone]" in text),
         ("ubuntu-24.04-host", "runs-on: ubuntu-24.04" in text),
         ("openindiana-vm-v1", "uses: vmactions/openindiana-vm@v1" in text),

@@ -1,0 +1,55 @@
+name: CHUWI Build67 candidate P1-P29 host qualification
+
+on:
+  push:
+    branches:
+      - agent/build67-analysis-20261214
+    paths:
+      - "touchpad-production/**"
+      - ".github/workflows/qualify-build67-candidate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chuwi-build67-candidate-qualification
+  cancel-in-progress: false
+
+jobs:
+  host-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout the isolated Build67 candidate
+        uses: actions/checkout@v4
+        with:
+          ref: agent/build67-analysis-20261214
+          fetch-depth: 0
+
+      - name: Run exact pinned illumos P1-P29 host qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build67-candidate-logs"
+          python3 touchpad-production/tests/run-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$GITHUB_WORKSPACE/build67-candidate-logs" \
+            2>&1 | tee "$GITHUB_WORKSPACE/build67-candidate-logs/host-preflight.stdout"
+          grep -Fqx "PATCH_SERIES_COUNT=29" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
+          grep -Fqx "HOST_PREFLIGHT=PASS" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
+          grep -Fqx "FAILED_COMMANDS=0" "$GITHUB_WORKSPACE/build67-candidate-logs/preflight-summary.txt"
+          test "$(git -C "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+
+      - name: Upload all candidate qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-build67-candidate-host-qualification-${{ github.run_id }}
+          path: |
+            build67-candidate-logs/
+          if-no-files-found: warn
+          retention-days: 90

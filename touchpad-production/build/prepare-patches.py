@@ -2,6 +2,7 @@
 """Expand the immutable bootstrap transport and validate the single patch manifest."""
 from pathlib import Path, PurePosixPath
 import base64
+import gzip
 import hashlib
 import io
 import shutil
@@ -14,6 +15,10 @@ BOOTSTRAP = ROOT / "patches" / "bootstrap"
 PARTS = sorted(BOOTSTRAP.glob("phase-h-patch-series.b64.part-*"))
 EXPECTED_LENGTHS = [1000, 1000, 1000, 1000, 1000] + [5000] * 9 + [4500]
 EXPECTED_ARCHIVE_SHA256 = "da2daa88ceb683c3e37c6a9db75b4ad339b9f37d3db1ede515d98e15af9734f7"
+EXPECTED_P29_GZIP_SHA256 = "bdb36b8880a7f383b024c808666cb03957eacfcf7b5a63f54c716aa8c05b9a94"
+EXPECTED_P29_SHA256 = "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
+P29_GZIP = BOOTSTRAP / "build67-p29.patch.gz"
+P29_PATCH = ROOT / "patches" / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
 
 
 def main() -> int:
@@ -88,6 +93,28 @@ def main() -> int:
             f"found {len(bootstrap_patches)}/{bootstrap_records}"
         )
 
+    # PATCH 0029 is stored compressed so the source patch remains append-only
+    # and its transport bytes have an independent SHA-256 identity.
+    if not P29_GZIP.is_file():
+        raise SystemExit(f"PATCH 0029 compressed source missing: {P29_GZIP}")
+    compressed = P29_GZIP.read_bytes()
+    compressed_sha = hashlib.sha256(compressed).hexdigest()
+    if compressed_sha != EXPECTED_P29_GZIP_SHA256:
+        raise SystemExit(
+            f"PATCH 0029 gzip SHA-256 mismatch: expected "
+            f"{EXPECTED_P29_GZIP_SHA256}, got {compressed_sha}"
+        )
+    p29 = gzip.decompress(compressed)
+    p29_sha = hashlib.sha256(p29).hexdigest()
+    if p29_sha != EXPECTED_P29_SHA256:
+        raise SystemExit(
+            f"PATCH 0029 SHA-256 mismatch: expected {EXPECTED_P29_SHA256}, got {p29_sha}"
+        )
+    if P29_PATCH.exists() and P29_PATCH.read_bytes() != p29:
+        raise SystemExit("refusing to overwrite a different existing PATCH 0029")
+    if not P29_PATCH.exists():
+        P29_PATCH.write_bytes(p29)
+
     helper = ROOT / "build" / "apply-patch-series.py"
     subprocess.run(
         [sys.executable, str(helper), "validate", str(ROOT)],
@@ -96,6 +123,7 @@ def main() -> int:
     )
     print(f"BOOTSTRAP_ARCHIVE_SHA256={archive_sha}")
     print("BOOTSTRAP_PATCH_COUNT=13")
+    print(f"PATCH_0029_SHA256={p29_sha}")
     print("PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS")
     return 0
 
