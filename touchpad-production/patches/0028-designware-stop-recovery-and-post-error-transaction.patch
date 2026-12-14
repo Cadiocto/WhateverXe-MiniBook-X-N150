@@ -1,0 +1,500 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+index 41e8be3..761b79c 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+@@ -59,7 +59,7 @@ dw_i2c_exec_validate_request(const dw_i2c_exec_config_t *cfg,
+     const dw_i2c_message_t *msg)
+ {
+ 	const uint32_t *offsets;
+-	uint32_t regs[8];
++	uint32_t regs[12];
+ 	size_t i, j;
+ 	dw_i2c_exec_reject_t reason;
+ 
+@@ -134,8 +134,12 @@ dw_i2c_exec_validate_request(const dw_i2c_exec_config_t *cfg,
+ 	regs[5] = cfg->regs.tx_abrt_source;
+ 	regs[6] = cfg->regs.clr_tx_abrt;
+ 	regs[7] = cfg->regs.clr_stop_det;
++	regs[8] = cfg->regs.con;
++	regs[9] = cfg->regs.tar;
++	regs[10] = cfg->regs.enable;
++	regs[11] = cfg->regs.enable_status;
+ 	offsets = regs;
+-	for (i = 0; i < 8; i++) {
++	for (i = 0; i < 12; i++) {
+ 		if ((offsets[i] & 3U) != 0)
+ 			return (DW_I2C_REJECT_REGISTER_UNALIGNED);
+ 		if (offsets[i] > cfg->bar_size - sizeof (uint32_t))
+@@ -228,7 +232,7 @@ wait_idle(const dw_i2c_exec_config_t *cfg, const dw_i2c_exec_io_t *io,
+ 			if (!dw_read_reg(io, result, cfg->regs.clr_stop_det,
+ 			    &clear_value))
+ 				return (DW_I2C_EXEC_ECONTROLLER);
+-			result->stop_seen = true;
++			/* A STOP observed while idle belongs to the previous request. */
+ 		}
+ 
+ 		if (!dw_read_reg(io, result, cfg->regs.status, &status))
+@@ -243,6 +247,41 @@ wait_idle(const dw_i2c_exec_config_t *cfg, const dw_i2c_exec_io_t *io,
+ 	return (initial ? DW_I2C_EXEC_EBUSY : DW_I2C_EXEC_ETIMEOUT);
+ }
+ 
++/*
++ * Capture a distinct exit snapshot.  In particular, last_status may refer
++ * to the pre-submit idle check; it must never be presented as the state at
++ * STOP timeout.  Snapshot reads are best-effort and cannot replace the
++ * primary transfer error.
++ */
++static void
++dw_capture_final_snapshot(const dw_i2c_exec_config_t *cfg,
++    const dw_i2c_exec_io_t *io, dw_i2c_exec_result_t *result)
++{
++	uint32_t value;
++
++#define DW_SNAPSHOT(_reg, _field, _valid) do { \
++	if (io->read32(io->arg, (_reg), &value)) { \
++		result->_field = value; \
++		result->_valid = true; \
++	} else if (!result->final_snapshot_failed_reg_valid) { \
++		result->final_snapshot_failed_reg = (_reg); \
++		result->final_snapshot_failed_reg_valid = true; \
++	} \
++} while (0)
++
++	DW_SNAPSHOT(cfg->regs.raw_intr_stat, final_raw_intr_stat,
++	    final_raw_intr_valid);
++	DW_SNAPSHOT(cfg->regs.status, final_status, final_status_valid);
++	DW_SNAPSHOT(cfg->regs.txflr, final_txflr, final_txflr_valid);
++	DW_SNAPSHOT(cfg->regs.rxflr, final_rxflr, final_rxflr_valid);
++	DW_SNAPSHOT(cfg->regs.con, final_con, final_con_valid);
++	DW_SNAPSHOT(cfg->regs.tar, final_tar, final_tar_valid);
++	DW_SNAPSHOT(cfg->regs.enable, final_enable, final_enable_valid);
++	DW_SNAPSHOT(cfg->regs.enable_status, final_enable_status,
++	    final_enable_status_valid);
++#undef DW_SNAPSHOT
++}
++
+ void
+ dw_i2c_exec_state_init(dw_i2c_exec_state_t *state)
+ {
+@@ -341,7 +380,8 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+ 				error = DW_I2C_EXEC_ECONTROLLER;
+ 				goto fail;
+ 			}
+-			result->stop_seen = true;
++			if (result->tx_submission_started)
++				result->stop_seen = true;
+ 		}
+ 
+ 		if (!dw_read_reg(io, result, cfg->regs.rxflr, &rx_level)) {
+@@ -442,6 +482,7 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+ 		}
+ 
+ 		if (result->stop_seen && dw_i2c_plan_data_complete(&plan)) {
++			/* STOP_DET alone is insufficient while commands remain queued. */
+ 			result->stage = DW_I2C_STAGE_WAIT_STOP;
+ 			if (!dw_read_reg(io, result, cfg->regs.status, &status)) {
+ 				error = DW_I2C_EXEC_ECONTROLLER;
+@@ -449,7 +490,18 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+ 			}
+ 			result->last_status = status;
+ 			result->status_valid = true;
+-			if ((status & DW_I2C_STATUS_BUSY_MASK) == 0) {
++			if (!dw_read_reg(io, result, cfg->regs.txflr, &tx_level) ||
++			    !dw_read_reg(io, result, cfg->regs.rxflr, &rx_level)) {
++				error = DW_I2C_EXEC_ECONTROLLER;
++				goto fail;
++			}
++			result->last_txflr = tx_level;
++			result->txflr_valid = true;
++			result->last_rxflr = rx_level;
++			result->rxflr_valid = true;
++			if ((status & DW_I2C_STATUS_BUSY_MASK) == 0 &&
++			    (status & DW_I2C_STATUS_TX_FIFO_EMPTY) != 0 &&
++			    tx_level == 0 && rx_level == 0) {
+ 				result->error = DW_I2C_EXEC_OK;
+ 				result->stage = DW_I2C_STAGE_COMPLETE;
+ 				state->transactions++;
+@@ -464,6 +516,8 @@ dw_i2c_exec_transfer(const dw_i2c_exec_config_t *cfg,
+ 	result->stage = DW_I2C_STAGE_WAIT_STOP;
+ 
+ fail:
++	if (result->tx_submission_started)
++		dw_capture_final_snapshot(cfg, io, result);
+ 	state->faulted = true;
+ 	state->failures++;
+ 	result->error = error;
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
+index d8e47fe..1e08f39 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.h
+@@ -43,6 +43,10 @@ typedef struct dw_i2c_regmap {
+ 	uint32_t tx_abrt_source;
+ 	uint32_t clr_tx_abrt;
+ 	uint32_t clr_stop_det;
++	uint32_t con;
++	uint32_t tar;
++	uint32_t enable;
++	uint32_t enable_status;
+ } dw_i2c_regmap_t;
+ 
+ #define DW_I2C_DW_V2_REGMAP_INITIALIZER { \
+@@ -53,12 +57,17 @@ typedef struct dw_i2c_regmap {
+ 	0x78, /* IC_RXFLR */ \
+ 	0x80, /* IC_TX_ABRT_SOURCE */ \
+ 	0x54, /* IC_CLR_TX_ABRT */ \
+-	0x60  /* IC_CLR_STOP_DET */ \
++	0x60, /* IC_CLR_STOP_DET */ \
++	0x00, /* IC_CON */ \
++	0x04, /* IC_TAR */ \
++	0x6c, /* IC_ENABLE */ \
++	0x9c  /* IC_ENABLE_STATUS */ \
+ }
+ 
+ #define DW_I2C_INTR_TX_ABRT      (UINT32_C(1) << 6)
+ #define DW_I2C_INTR_STOP_DET     (UINT32_C(1) << 9)
+ #define DW_I2C_STATUS_ACTIVITY   (UINT32_C(1) << 0)
++#define DW_I2C_STATUS_TX_FIFO_EMPTY (UINT32_C(1) << 2)
+ #define DW_I2C_STATUS_MST_ACTIVE (UINT32_C(1) << 5)
+ #define DW_I2C_STATUS_BUSY_MASK \
+ 	(DW_I2C_STATUS_ACTIVITY | DW_I2C_STATUS_MST_ACTIVE)
+@@ -193,6 +202,15 @@ typedef struct dw_i2c_exec_result {
+ 	uint32_t last_txflr;
+ 	uint32_t last_rxflr;
+ 	uint32_t failed_reg_offset;
++	uint32_t final_raw_intr_stat;
++	uint32_t final_status;
++	uint32_t final_txflr;
++	uint32_t final_rxflr;
++	uint32_t final_con;
++	uint32_t final_tar;
++	uint32_t final_enable;
++	uint32_t final_enable_status;
++	uint32_t final_snapshot_failed_reg;
+ 	int32_t target_prepare_result;
+ 	bool abort_source_valid;
+ 	bool raw_intr_valid;
+@@ -200,6 +218,15 @@ typedef struct dw_i2c_exec_result {
+ 	bool txflr_valid;
+ 	bool rxflr_valid;
+ 	bool failed_reg_offset_valid;
++	bool final_raw_intr_valid;
++	bool final_status_valid;
++	bool final_txflr_valid;
++	bool final_rxflr_valid;
++	bool final_con_valid;
++	bool final_tar_valid;
++	bool final_enable_valid;
++	bool final_enable_status_valid;
++	bool final_snapshot_failed_reg_valid;
+ 	bool planner_entered;
+ 	bool wait_idle_entered;
+ 	bool target_prepare_entered;
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c
+index 943745c..7a771f5 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.c
+@@ -47,7 +47,7 @@ wait_enable_status(const dw_i2c_retarget_io_t *io, uint32_t expected,
+ static dw_i2c_retarget_status_t
+ check_idle_and_empty(const dw_i2c_retarget_io_t *io)
+ {
+-	uint32_t status, txflr, rxflr;
++	uint32_t status, txflr, rxflr, raw;
+ 	if (!read_reg(io, DW_I2C_RETARGET_IC_STATUS, &status) ||
+ 	    !read_reg(io, DW_I2C_RETARGET_IC_TXFLR, &txflr) ||
+ 	    !read_reg(io, DW_I2C_RETARGET_IC_RXFLR, &rxflr))
+@@ -56,6 +56,12 @@ check_idle_and_empty(const dw_i2c_retarget_io_t *io)
+ 		return (DW_I2C_RETARGET_BUS_BUSY);
+ 	if (txflr != 0 || rxflr != 0)
+ 		return (DW_I2C_RETARGET_FIFO_NOT_EMPTY);
++	if ((status & DW_I2C_RETARGET_STATUS_TX_FIFO_EMPTY) == 0)
++		return (DW_I2C_RETARGET_POSTCONDITION_FAILED);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_RAW_INTR_STAT, &raw))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((raw & DW_I2C_RETARGET_INTR_STALE_MASK) != 0)
++		return (DW_I2C_RETARGET_STALE_INTERRUPT);
+ 	return (DW_I2C_RETARGET_OK);
+ }
+ 
+@@ -63,7 +69,7 @@ dw_i2c_retarget_status_t
+ dw_i2c_retarget(const dw_i2c_retarget_io_t *io, uint16_t address,
+     uint32_t poll_budget)
+ {
+-	uint32_t enable, enable_status;
++	uint32_t enable, enable_status, con;
+ 	dw_i2c_retarget_status_t status;
+ 
+ 	if (io == NULL || io->read32 == NULL || io->write32 == NULL ||
+@@ -79,6 +85,12 @@ dw_i2c_retarget(const dw_i2c_retarget_io_t *io, uint16_t address,
+ 	if ((enable & DW_I2C_RETARGET_ENABLE_BIT) == 0 ||
+ 	    (enable_status & DW_I2C_RETARGET_ENABLE_BIT) == 0)
+ 		return (DW_I2C_RETARGET_NOT_ENABLED);
++	/* IC_CON is writable only while disabled; verify the programmed mode. */
++	if (!read_reg(io, DW_I2C_RETARGET_IC_CON, &con))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((con & DW_I2C_RETARGET_CON_REQUIRED) !=
++	    DW_I2C_RETARGET_CON_REQUIRED)
++		return (DW_I2C_RETARGET_CONTROLLER_MODE_INVALID);
+ 
+ 	status = check_idle_and_empty(io);
+ 	if (status != DW_I2C_RETARGET_OK)
+@@ -111,6 +123,11 @@ dw_i2c_retarget(const dw_i2c_retarget_io_t *io, uint16_t address,
+ 	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
+ 	    (enable & DW_I2C_RETARGET_ENABLE_BIT) == 0)
+ 		return (DW_I2C_RETARGET_ENABLE_VERIFY_FAILED);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_CON, &con))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((con & DW_I2C_RETARGET_CON_REQUIRED) !=
++	    DW_I2C_RETARGET_CON_REQUIRED)
++		return (DW_I2C_RETARGET_CONTROLLER_MODE_INVALID);
+ 
+ 	status = check_idle_and_empty(io);
+ 	if (status != DW_I2C_RETARGET_OK)
+@@ -118,6 +135,81 @@ dw_i2c_retarget(const dw_i2c_retarget_io_t *io, uint16_t address,
+ 	return (DW_I2C_RETARGET_OK);
+ }
+ 
++
++/*
++ * Recovery completion is a hardware postcondition, not merely a successful
++ * reset/probe/configure sequence.  Verify the live register state, clear
++ * latched interrupt causes through the documented read-to-clear register,
++ * and recheck idle/FIFO state before the provider may publish ready=1.
++ */
++dw_i2c_retarget_status_t
++dw_i2c_retarget_verify_ready(const dw_i2c_retarget_io_t *io,
++    uint32_t expected_speed)
++{
++	uint32_t enable, enable_status, con, status, txflr, rxflr;
++	uint32_t raw, clear_value;
++
++	if (io == NULL || io->read32 == NULL ||
++	    (expected_speed != (UINT32_C(1) << 1) &&
++	    expected_speed != (UINT32_C(2) << 1)))
++		return (DW_I2C_RETARGET_BAD_ARGUMENT);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_ENABLE_STATUS, &enable_status) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_CON, &con))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((enable & DW_I2C_RETARGET_ENABLE_BIT) == 0 ||
++	    (enable_status & DW_I2C_RETARGET_ENABLE_BIT) == 0)
++		return (DW_I2C_RETARGET_NOT_ENABLED);
++	if ((con & DW_I2C_RETARGET_CON_REQUIRED) !=
++	    DW_I2C_RETARGET_CON_REQUIRED ||
++	    (con & DW_I2C_RETARGET_CON_SPEED_MASK) != expected_speed)
++		return (DW_I2C_RETARGET_CONTROLLER_MODE_INVALID);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_STATUS, &status) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_TXFLR, &txflr) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_RXFLR, &rxflr))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((status & DW_I2C_RETARGET_BUSY_MASK) != 0)
++		return (DW_I2C_RETARGET_BUS_BUSY);
++	if (txflr != 0 || rxflr != 0)
++		return (DW_I2C_RETARGET_FIFO_NOT_EMPTY);
++	if ((status & DW_I2C_RETARGET_STATUS_TX_FIFO_EMPTY) == 0)
++		return (DW_I2C_RETARGET_POSTCONDITION_FAILED);
++
++	/* IC_CLR_INTR is read-to-clear; never write a guessed clear value. */
++	if (!read_reg(io, DW_I2C_RETARGET_IC_CLR_INTR, &clear_value) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_RAW_INTR_STAT, &raw))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((raw & DW_I2C_RETARGET_INTR_STALE_MASK) != 0)
++		return (DW_I2C_RETARGET_STALE_INTERRUPT);
++
++	/* Recheck after clearing latched causes to close the ready publication race. */
++	if (!read_reg(io, DW_I2C_RETARGET_IC_ENABLE, &enable) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_ENABLE_STATUS, &enable_status) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_CON, &con) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_STATUS, &status) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_TXFLR, &txflr) ||
++	    !read_reg(io, DW_I2C_RETARGET_IC_RXFLR, &rxflr))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((enable & DW_I2C_RETARGET_ENABLE_BIT) == 0 ||
++	    (enable_status & DW_I2C_RETARGET_ENABLE_BIT) == 0)
++		return (DW_I2C_RETARGET_NOT_ENABLED);
++	if ((con & DW_I2C_RETARGET_CON_REQUIRED) !=
++	    DW_I2C_RETARGET_CON_REQUIRED ||
++	    (con & DW_I2C_RETARGET_CON_SPEED_MASK) != expected_speed)
++		return (DW_I2C_RETARGET_CONTROLLER_MODE_INVALID);
++	if ((status & DW_I2C_RETARGET_BUSY_MASK) != 0)
++		return (DW_I2C_RETARGET_BUS_BUSY);
++	if (txflr != 0 || rxflr != 0)
++		return (DW_I2C_RETARGET_FIFO_NOT_EMPTY);
++	if ((status & DW_I2C_RETARGET_STATUS_TX_FIFO_EMPTY) == 0)
++		return (DW_I2C_RETARGET_POSTCONDITION_FAILED);
++	if (!read_reg(io, DW_I2C_RETARGET_IC_RAW_INTR_STAT, &raw))
++		return (DW_I2C_RETARGET_ACCESS_FAILED);
++	if ((raw & DW_I2C_RETARGET_INTR_STALE_MASK) != 0)
++		return (DW_I2C_RETARGET_STALE_INTERRUPT);
++	return (DW_I2C_RETARGET_OK);
++}
++
+ const char *
+ dw_i2c_retarget_status_name(dw_i2c_retarget_status_t status)
+ {
+@@ -126,6 +218,8 @@ dw_i2c_retarget_status_name(dw_i2c_retarget_status_t status)
+ 	case DW_I2C_RETARGET_BAD_ARGUMENT: return ("BAD_ARGUMENT");
+ 	case DW_I2C_RETARGET_BAD_ADDRESS: return ("BAD_ADDRESS");
+ 	case DW_I2C_RETARGET_NOT_ENABLED: return ("NOT_ENABLED");
++	case DW_I2C_RETARGET_CONTROLLER_MODE_INVALID:
++		return ("CONTROLLER_MODE_INVALID");
+ 	case DW_I2C_RETARGET_BUS_BUSY: return ("BUS_BUSY");
+ 	case DW_I2C_RETARGET_FIFO_NOT_EMPTY: return ("FIFO_NOT_EMPTY");
+ 	case DW_I2C_RETARGET_ACCESS_FAILED: return ("ACCESS_FAILED");
+@@ -133,6 +227,8 @@ dw_i2c_retarget_status_name(dw_i2c_retarget_status_t status)
+ 	case DW_I2C_RETARGET_ENABLE_TIMEOUT: return ("ENABLE_TIMEOUT");
+ 	case DW_I2C_RETARGET_POSTCONDITION_FAILED:
+ 		return ("POSTCONDITION_FAILED");
++	case DW_I2C_RETARGET_STALE_INTERRUPT:
++		return ("STALE_INTERRUPT");
+ 	case DW_I2C_RETARGET_TAR_VERIFY_FAILED:
+ 		return ("TAR_VERIFY_FAILED");
+ 	case DW_I2C_RETARGET_ENABLE_VERIFY_FAILED:
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h
+index 16f8794..f87b9c0 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_retarget.h
+@@ -18,26 +18,44 @@
+ #include <stdint.h>
+ #endif
+ 
++#define DW_I2C_RETARGET_IC_CON 0x00U
+ #define DW_I2C_RETARGET_IC_TAR 0x04U
+ #define DW_I2C_RETARGET_IC_ENABLE 0x6cU
+ #define DW_I2C_RETARGET_IC_STATUS 0x70U
+ #define DW_I2C_RETARGET_IC_TXFLR 0x74U
+ #define DW_I2C_RETARGET_IC_RXFLR 0x78U
++#define DW_I2C_RETARGET_IC_RAW_INTR_STAT 0x34U
++#define DW_I2C_RETARGET_IC_CLR_INTR 0x40U
+ #define DW_I2C_RETARGET_IC_ENABLE_STATUS 0x9cU
++#define DW_I2C_RETARGET_CON_SPEED_MASK (UINT32_C(3) << 1)
++#define DW_I2C_RETARGET_CON_MASTER (UINT32_C(1) << 0)
++#define DW_I2C_RETARGET_CON_RESTART_EN (UINT32_C(1) << 5)
++#define DW_I2C_RETARGET_CON_SLAVE_DISABLE (UINT32_C(1) << 6)
++#define DW_I2C_RETARGET_CON_REQUIRED (DW_I2C_RETARGET_CON_MASTER | \
++    DW_I2C_RETARGET_CON_RESTART_EN | DW_I2C_RETARGET_CON_SLAVE_DISABLE)
+ #define DW_I2C_RETARGET_ENABLE_BIT (UINT32_C(1) << 0)
+ #define DW_I2C_RETARGET_BUSY_MASK ((UINT32_C(1) << 0) | (UINT32_C(1) << 5))
++#define DW_I2C_RETARGET_STATUS_TX_FIFO_EMPTY (UINT32_C(1) << 2)
++#define DW_I2C_RETARGET_INTR_STALE_MASK ((UINT32_C(1) << 0) | \
++    (UINT32_C(1) << 1) | (UINT32_C(1) << 3) | \
++    (UINT32_C(1) << 6) | (UINT32_C(1) << 7) | \
++    (UINT32_C(1) << 9) | (UINT32_C(1) << 10) | \
++    (UINT32_C(1) << 11) | (UINT32_C(1) << 12) | \
++    (UINT32_C(1) << 13) | (UINT32_C(1) << 14))
+ 
+ typedef enum dw_i2c_retarget_status {
+ 	DW_I2C_RETARGET_OK = 0,
+ 	DW_I2C_RETARGET_BAD_ARGUMENT,
+ 	DW_I2C_RETARGET_BAD_ADDRESS,
+ 	DW_I2C_RETARGET_NOT_ENABLED,
++	DW_I2C_RETARGET_CONTROLLER_MODE_INVALID,
+ 	DW_I2C_RETARGET_BUS_BUSY,
+ 	DW_I2C_RETARGET_FIFO_NOT_EMPTY,
+ 	DW_I2C_RETARGET_ACCESS_FAILED,
+ 	DW_I2C_RETARGET_DISABLE_TIMEOUT,
+ 	DW_I2C_RETARGET_ENABLE_TIMEOUT,
+ 	DW_I2C_RETARGET_POSTCONDITION_FAILED,
++	DW_I2C_RETARGET_STALE_INTERRUPT,
+ 	DW_I2C_RETARGET_TAR_VERIFY_FAILED,
+ 	DW_I2C_RETARGET_ENABLE_VERIFY_FAILED
+ } dw_i2c_retarget_status_t;
+@@ -60,6 +78,9 @@ typedef struct dw_i2c_retarget_io {
+  */
+ dw_i2c_retarget_status_t dw_i2c_retarget(const dw_i2c_retarget_io_t *,
+     uint16_t, uint32_t);
++/* Verify controller recovery postconditions without issuing a bus command. */
++dw_i2c_retarget_status_t dw_i2c_retarget_verify_ready(
++    const dw_i2c_retarget_io_t *, uint32_t);
+ const char *dw_i2c_retarget_status_name(dw_i2c_retarget_status_t);
+ 
+ #endif /* DW_I2C_RETARGET_H */
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index 6f594e1..119c02d 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -73,6 +73,10 @@
+ #define DW_IC_STATUS_MST_ACTIVITY       (1U << 5)
+ #define DW_IC_STATUS_BUSY_MASK          (DW_IC_STATUS_ACTIVITY | \
+                                          DW_IC_STATUS_MST_ACTIVITY)
++#define DW_IC_CON_MODE_REQUIRED         (DW_IC_CON_MASTER | \
++                                         DW_IC_CON_RESTART_EN | \
++                                         DW_IC_CON_SLAVE_DISABLE)
++#define DW_IC_CON_SPEED_MASK            (3U << 1)
+ 
+ #define LPSS_I2C_INPUT_CLOCK_HZ         133000000U
+ #define LPSS_I2C_SCL_FALL_NS            208U
+@@ -456,6 +460,12 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
+             DW_IC_CON_RESTART_EN | DW_IC_CON_SLAVE_DISABLE;
+         if (lpss_write32_checked(sc, DW_IC_CON, con) != DDI_SUCCESS)
+                 return (DDI_FAILURE);
++        if (failure_stage != NULL)
++                *failure_stage = "verify-controller-config";
++        if ((lpss_mmio_read(sc, DW_IC_CON) &
++            (DW_IC_CON_MODE_REQUIRED | DW_IC_CON_SPEED_MASK)) != con ||
++            ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS)
++                return (DDI_FAILURE);
+ 
+         /* Fail closed if timing programming did not stick before enable. */
+         if (failure_stage != NULL)
+@@ -496,6 +506,29 @@ lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
+             LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
+             sc->sc_enable_command, sc->sc_enable_status_valid,
+             sc->sc_enable_status_last);
++        if (failure_stage != NULL)
++                *failure_stage = "verify-operational-postcondition";
++        {
++                dw_i2c_retarget_io_t verify_io;
++                dw_i2c_retarget_status_t verify_status;
++                verify_io.arg = sc;
++                verify_io.read32 = lpss_exec_read32;
++                verify_io.write32 = lpss_exec_write32;
++                verify_io.delay = NULL;
++                verify_status = dw_i2c_retarget_verify_ready(&verify_io,
++                    timing.con_speed_bits);
++                if (verify_status != DW_I2C_RETARGET_OK) {
++                        cmn_err(CE_WARN, "%s%d: LPSS_CONTROLLER_CONFIG "
++                            "postcondition=fail status=%s",
++                            LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++                            dw_i2c_retarget_status_name(verify_status));
++                        return (DDI_FAILURE);
++                }
++                cmn_err(CE_NOTE, "%s%d: LPSS_CONTROLLER_CONFIG "
++                    "postcondition=pass status=%s",
++                    LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
++                    dw_i2c_retarget_status_name(verify_status));
++        }
+         if (failure_stage != NULL)
+                 *failure_stage = "complete";
+ 
+@@ -748,6 +781,15 @@ lpss_log_exec_failure(lpss_i2c_t *sc, uint64_t reqid, const char *api,
+             "enable_command_valid=%u "
+             "enable_command=0x%x IC_ENABLE_STATUS_cached_valid=%u "
+             "IC_ENABLE_STATUS_cached=0x%x "
++            "final_raw_valid=%u final_raw=0x%08x "
++            "final_status_valid=%u final_status=0x%08x "
++            "final_txflr_valid=%u final_txflr=%u "
++            "final_rxflr_valid=%u final_rxflr=%u "
++            "final_con_valid=%u final_con=0x%08x "
++            "final_tar_valid=%u final_tar=0x%08x "
++            "final_enable_valid=%u final_enable=0x%08x "
++            "final_enable_status_valid=%u final_enable_status=0x%08x "
++            "final_snapshot_failed_reg_valid=%u final_snapshot_failed_reg=0x%x "
+             "bar=0x%llx/0x%x COMP_TYPE=0x%08x COMP_VERSION=0x%08x "
+             "COMP_PARAM_1=0x%08x probe_mask=0x%x probe_fail=0x%x "
+             "APB_WIDTH=%u MAX_SPEED=%u activity=%u ready=%u suspended=%u",
+@@ -778,6 +820,15 @@ lpss_log_exec_failure(lpss_i2c_t *sc, uint64_t reqid, const char *api,
+             r->failed_reg_offset_valid, r->failed_reg_offset,
+             sc->sc_enable_command_valid, sc->sc_enable_command,
+             sc->sc_enable_status_valid, sc->sc_enable_status_last,
++            r->final_raw_intr_valid, r->final_raw_intr_stat,
++            r->final_status_valid, r->final_status,
++            r->final_txflr_valid, r->final_txflr,
++            r->final_rxflr_valid, r->final_rxflr,
++            r->final_con_valid, r->final_con,
++            r->final_tar_valid, r->final_tar,
++            r->final_enable_valid, r->final_enable,
++            r->final_enable_status_valid, r->final_enable_status,
++            r->final_snapshot_failed_reg_valid, r->final_snapshot_failed_reg,
+             (u_longlong_t)sc->sc_bar_phys, (uint_t)sc->sc_regs_size,
+             sc->sc_probe.component_type, sc->sc_probe.component_version,
+             sc->sc_probe.component_parameters, sc->sc_probe.read_valid_mask,
