@@ -1,0 +1,93 @@
+name: CHUWI Build67 exact P1-P28 source extraction
+
+on:
+  push:
+    branches:
+      - agent/build67-analysis-20261214
+    paths:
+      - ".github/workflows/build67-source-analysis.yml"
+      - "touchpad-production/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chuwi-build67-source-analysis
+  cancel-in-progress: false
+
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout analysis branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Clone and pin illumos source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p build67-source/illumos-gate build67-source/output build67-source/logs
+          git clone --no-checkout https://github.com/illumos/illumos-gate.git build67-source/illumos-gate
+          git -C build67-source/illumos-gate checkout --detach c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+          test "$(git -C build67-source/illumos-gate rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C build67-source/illumos-gate rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+          test "$(git -C build67-source/illumos-gate rev-parse --is-shallow-repository)" = "false"
+          git -C build67-source/illumos-gate status --porcelain
+
+      - name: Replay canonical P1-P28 exactly
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 touchpad-production/build/prepare-patches.py | tee build67-source/logs/prepare-patches.stdout
+          python3 touchpad-production/build/apply-patch-series.py replay \
+            "$GITHUB_WORKSPACE/build67-source/illumos-gate" \
+            "$GITHUB_WORKSPACE/touchpad-production" \
+            "$GITHUB_WORKSPACE/build67-source/logs/p1-p28-replay.log" \
+            2>&1 | tee build67-source/logs/p1-p28-replay.stdout
+          test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' build67-source/logs/p1-p28-replay.log)" -eq 28
+          grep -Fqx "PATCH_SERIES_COUNT=28" build67-source/logs/p1-p28-replay.log
+          grep -Fqx "PATCH_SERIES_REPLAY=PASS" build67-source/logs/p1-p28-replay.log
+          git -C build67-source/illumos-gate diff --check
+
+      - name: Export exact patched production C sources and identity
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SRC=build67-source/illumos-gate/usr/src/uts/intel/intel_lpss_i2c
+          OUT=build67-source/output
+          mkdir -p "$OUT/intel_lpss_i2c"
+          for f in dw_i2c_exec.c dw_i2c_exec.h dw_i2c_plan.c dw_i2c_plan.h dw_i2c_retarget.c dw_i2c_retarget.h dw_i2c_probe.c dw_i2c_probe.h dw_i2c_timing.c dw_i2c_timing.h intel_lpss_i2c.c; do
+            test -s "$SRC/$f"
+            cp "$SRC/$f" "$OUT/intel_lpss_i2c/$f"
+          done
+          {
+            echo "REPOSITORY=Cadiocto/WhateverXe-MiniBook-X-N150"
+            echo "REPOSITORY_HEAD=$(git rev-parse HEAD)"
+            echo "REPOSITORY_TREE=$(git rev-parse 'HEAD^{tree}')"
+            echo "ILLUMOS_COMMIT=$(git -C build67-source/illumos-gate rev-parse HEAD)"
+            echo "ILLUMOS_TREE=$(git -C build67-source/illumos-gate rev-parse 'HEAD^{tree}')"
+            echo "PATCH_SERIES_COUNT=28"
+            echo "PATCH_SERIES_REPLAY=PASS"
+            echo "P25_SHA256=$(sha256sum touchpad-production/patches/0025-designware-256-limit-and-execution-diagnostics.patch | awk '{print $1}')"
+            echo "P26_SHA256=$(sha256sum touchpad-production/patches/0026-designware-long-read-single-transaction.patch | awk '{print $1}')"
+            echo "P27_SHA256=$(sha256sum touchpad-production/patches/0027-designware-rxflr-snapshot-accounting.patch | awk '{print $1}')"
+            echo "P28_SHA256=$(sha256sum touchpad-production/patches/0028-designware-stop-recovery-and-post-error-transaction.patch | awk '{print $1}')"
+            echo "PATCH_MANIFEST_SHA256=$(sha256sum touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt | awk '{print $1}')"
+          } > "$OUT/SOURCE-IDENTITY.txt"
+          cp build67-source/logs/p1-p28-replay.log "$OUT/"
+          cp build67-source/logs/p1-p28-replay.stdout "$OUT/"
+          (cd "$OUT" && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          cat "$OUT/SOURCE-IDENTITY.txt"
+          cat "$OUT/SHA256SUMS.txt"
+
+      - name: Upload exact patched source snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-build67-p1-p28-source-${{ github.run_id }}
+          path: build67-source/output/
+          if-no-files-found: warn
+          retention-days: 30
