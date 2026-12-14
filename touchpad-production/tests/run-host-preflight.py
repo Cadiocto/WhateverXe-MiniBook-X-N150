@@ -282,7 +282,7 @@ def main() -> int:
          "--source", str(tests / "fixtures/intel_lpss_i2c.pre-locking-fix.c"),
          "--expect-race"], "NEGATIVE_CONTROL_LPSS_UNLOCKED_SHARED_READ=DETECTED", None),
         ("06-source-blockers", [py, str(tests / "check-source-blockers.py"), str(production)],
-         "SOURCE_BLOCKER_REGRESSIONS=PASS", 124),
+         "SOURCE_BLOCKER_REGRESSIONS=PASS", 126),
         ("07-firmware-descriptor-contract", [py, str(tests / "check-firmware-descriptor-contract.py"), str(production)],
          None, None),
         ("08-acpi-pnp-id-match", [py, str(tests / "check-acpi-pnp-id-match.py"), str(production)],
