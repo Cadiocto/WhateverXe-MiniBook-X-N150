@@ -251,7 +251,7 @@ EXPECTED_FIXED_ASSERTIONS = [
     "controller snapshot is named and marks unsafe reads unavailable",
     "request ID is correlated through LPSS into the DesignWare executor",
     "i2cnex logs exact provider callback boundary on tagged failure",
-    "PATCH 0023 contains shared init-before-probe ordering fix",
+    "PATCH 0023 contains shared attach/recovery ordering fix",
     "PATCH 0024 remains in canonical series",
     "driver overlay uses request-tagged HID diagnostics"
 ]
