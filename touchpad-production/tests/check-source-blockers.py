@@ -11,9 +11,14 @@ PATCHES = ROOT / "patches"
 BUILD = ROOT / "build"
 TESTS = ROOT / "tests"
 
+from collections import Counter
+
+executed_assertions = []
+
 def need(condition, label):
     if not condition:
         raise SystemExit("FAIL " + label)
+    executed_assertions.append(label)
     print("PASS " + label)
 
 source = (DRIVER / "tp_iichid.c").read_text()
@@ -206,5 +211,82 @@ need("LATE/0024-log-i2c-controller-error-details.patch" in manifest and
 need("I2C_RAW_FAIL" in adapter_source and "provider_callback" in adapter_source and
      "I2C_RAW_OK" in adapter_source,
      "driver overlay uses request-tagged HID diagnostics")
+
+
+EXPECTED_FIXED_ASSERTIONS = [
+    "one queue lookup helper",
+    "kernel NULL header in HID field source",
+    "cb_ops poll callback uses nochpoll",
+    "exported DDI taskq API",
+    "private taskq interfaces absent",
+    "kernel event time uses DDI",
+    "wire decoder uses kernel bcopy",
+    "PATCH 0014 production object list",
+    "PATCH 0017 contains one queue helper",
+    "DACF attach/detach registrations are symmetric",
+    "PATCH 0001 excludes unlocked unmaterialize",
+    "PATCH 0001 uses locked unmaterialize helper",
+    "PATCH 0001 locked helper callsites",
+    "canonical patch count is exactly 29 and contiguous",
+    "patch replay helper requires canonical 29-patch manifest",
+    "patch replay helper pins exact base commit and tree",
+    "production guest consumes the host-tested canonical 29-patch replay",
+    "compile helper is read-only",
+    "no post-replay source mutation",
+    "read-only helper checks executor/provider limit relationship",
+    "read-only helper validates the raw-v2 long-read ceiling",
+    "PATCH 0025 preserves the 256-byte provider cap",
+    "PATCH 0029 exact SHA-256",
+    "PATCH 0029 retires individual START/STOP/ACTIVITY latches without broad clear",
+    "PATCH 0029 preserves abort source and splits controller diagnostics",
+    "PATCH 0029 captures TX_ABORT_SOURCE before specific clear",
+    "PATCH 0026 permits long reads only for tagged raw-v2 requests",
+    "PATCH 0025 uses macro-free provider cap and canonicalizes system-i2c manifest",
+    "PATCH 0025 does not reintroduce 4096-byte DW alias",
+    "PATCH 0025 does not change global raw API ceiling",
+    "PATCH 0025 includes every required kernel integration path",
+    "PATCH 0025 includes tagged Provider ABI V2",
+    "request ID lives in separate V2 context",
+    "HID adapter logs sampled success and detailed failure",
+    "controller snapshot is named and marks unsafe reads unavailable",
+    "request ID is correlated through LPSS into the DesignWare executor",
+    "i2cnex logs exact provider callback boundary on tagged failure",
+    "PATCH 0023 contains shared init-before-probe ordering fix",
+    "PATCH 0024 remains in canonical series",
+    "driver overlay uses request-tagged HID diagnostics"
+]
+EXPECTED_P22_ASSERTIONS = [
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE",
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_VERSION",
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_PARAM_1",
+    "PATCH 0022 diagnostic token: dw_i2c_probe_status_name(ps)",
+    "PATCH 0022 diagnostic token: COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
+    "PATCH 0022 diagnostic token: COMP_PARAM_1=0x%08x",
+]
+expected_assertions = list(EXPECTED_FIXED_ASSERTIONS) + list(EXPECTED_P22_ASSERTIONS)
+for n, raw in enumerate(manifest.splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    fields = line.split()
+    if len(fields) == 2:
+        rel = fields[1]
+        expected_assertions.extend([
+            f"manifest row {n} has two fields",
+            f"manifest patch present {rel}",
+            f"manifest SHA256 {rel}",
+        ])
+expected_counts = Counter(expected_assertions)
+actual_counts = Counter(executed_assertions)
+if actual_counts != expected_counts:
+    missing = list((expected_counts - actual_counts).elements())
+    extra = list((actual_counts - expected_counts).elements())
+    print("SOURCE_BLOCKER_ASSERTION_REGISTRY=FAIL", file=sys.stderr)
+    for label in missing:
+        print("SOURCE_BLOCKER_ASSERTION_MISSING=" + label, file=sys.stderr)
+    for label in extra:
+        print("SOURCE_BLOCKER_ASSERTION_UNEXPECTED=" + label, file=sys.stderr)
+    raise SystemExit(1)
+print("SOURCE_BLOCKER_ASSERTION_REGISTRY=PASS assertions=" + str(sum(expected_counts.values())))
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")
