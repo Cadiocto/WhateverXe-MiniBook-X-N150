@@ -1,0 +1,63 @@
+name: CHUWI production integration branch host qualification
+
+on:
+  push:
+    branches:
+      - agent/patch28-stop-recovery-candidate-20261214
+    paths:
+      - ".github/workflows/qualify-production-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chuwi-production-integration-host-qualification
+  cancel-in-progress: false
+
+jobs:
+  host-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout candidate workflow host
+        uses: actions/checkout@v4
+        with:
+          ref: agent/patch28-stop-recovery-candidate-20261214
+          path: candidate
+
+      - name: Checkout exact production integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: production/p27-p28-integration-20261214
+          path: production-integration
+          fetch-depth: 0
+
+      - name: Run integrated P1-P28 host preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/production-integration"
+          LOGS="$GITHUB_WORKSPACE/production-integration-logs"
+          mkdir -p "$LOGS"
+          python3 "$ROOT/touchpad-production/tests/run-host-preflight.py" \
+            --production-root "$ROOT/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" \
+            --driver-overlay "$ROOT/touchpad-production/driver" \
+            --log-dir "$LOGS" \
+            2>&1 | tee "$LOGS/host-preflight.stdout"
+          grep -Fqx "PATCH_SERIES_COUNT=28" "$LOGS/preflight-summary.txt"
+          grep -Fqx "HOST_PREFLIGHT=PASS" "$LOGS/preflight-summary.txt"
+          grep -Fqx "FAILED_COMMANDS=0" "$LOGS/preflight-summary.txt"
+          test "$(git -C "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+
+      - name: Upload integration preflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-production-integration-p1-p28-${{ github.run_id }}
+          path: |
+            production-integration-logs/
+          if-no-files-found: warn
+          retention-days: 90
