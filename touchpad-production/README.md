@@ -157,3 +157,18 @@ Production outputs are checked as ELF64/AMD64/Solaris ET_REL modules with
 The workflow creates a driver offline ZIP with a kernel identity guard; it is
 not a full IPS repository. No production build or physical touchpad acceptance
 is implied by host test results alone.
+
+### P1–P28 qualification evidence (14 December 2026)
+
+The production integration qualification completed successfully in GitHub Actions run
+[49231623875](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/49231623875).
+Its production integration host-preflight artifact is
+`chuwi-production-integration-p1-p28-49231623875.zip`, SHA-256
+`36aa3c61b80168c17b0e24db82010a106a3043e9efa3d989470a10bd60868287`.
+The artifact contains 34 command records with zero failures, all 28 sequential patch
+replay entries, the 21-assertion STOP/recovery C harness, the 11-assertion source
+contract and the pre-PATCH28 stale-STOP negative-control output.
+
+This is host qualification only. The OpenIndiana native production build and physical
+touchpad acceptance remain separate release gates.
+
