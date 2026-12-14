@@ -26,6 +26,7 @@ EXPECTED_PATCH_25 = "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf60
 EXPECTED_PATCH_26 = "6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502"
 EXPECTED_PATCH_27 = "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd"
 EXPECTED_PATCH_28 = "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358"
+EXPECTED_P1_P26_MANIFEST = "16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d"
 EXPECTED_MANIFEST = "b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb"
 
 
@@ -123,12 +124,14 @@ def main() -> int:
     failures: list[str] = []
 
     manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+    legacy_manifest = production / "patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt"
     patch25 = production / "patches/0025-designware-256-limit-and-execution-diagnostics.patch"
     patch26 = production / "patches/0026-designware-long-read-single-transaction.patch"
     patch27 = production / "patches/0027-designware-rxflr-snapshot-accounting.patch"
     patch28 = production / "patches/0028-designware-stop-recovery-and-post-error-transaction.patch"
     checks = {
         "canonical_manifest_sha256": (manifest, EXPECTED_MANIFEST),
+        "historical_p1_p26_manifest_sha256": (legacy_manifest, EXPECTED_P1_P26_MANIFEST),
         "patch_0025_sha256": (patch25, EXPECTED_PATCH_25),
         "patch_0026_sha256": (patch26, EXPECTED_PATCH_26),
         "patch_0027_sha256": (patch27, EXPECTED_PATCH_27),
@@ -142,6 +145,16 @@ def main() -> int:
             if actual != expected:
                 failures.append(f"{label}: expected {expected}, got {actual}")
             write_text(log_dir / f"{label}.txt", f"expected={expected}\nactual={actual}\n")
+
+    if manifest.is_file() and legacy_manifest.is_file():
+        canonical_rows = manifest.read_text(encoding="utf-8").splitlines()
+        historical_rows = legacy_manifest.read_text(encoding="utf-8").splitlines()
+        if canonical_rows[:26] != historical_rows or len(canonical_rows) != 28:
+            failures.append("P1-P26 rows changed or canonical P1-P28 row count is not 28")
+        write_text(log_dir / "p1-p26-manifest-prefix.txt",
+                   "historical_rows={}\\ncanonical_rows={}\\nprefix_unchanged={}\\n".format(
+                       len(historical_rows), len(canonical_rows),
+                       canonical_rows[:26] == historical_rows))
 
     if failures:
         write_text(log_dir / "preflight-failures.txt", "\n".join(failures) + "\n")
