@@ -337,13 +337,15 @@ def main() -> int:
     with tarfile.open(runtime_archive, mode="r:gz") as runtime_tf:
         runtime_members = runtime_tf.getmembers()
         for member in runtime_members:
-            rel = PurePosixPath(member.name)
-            if (rel.is_absolute() or ".." in rel.parts or not member.isfile()
-                    or not rel.parts or rel.parts[0] != "tests"):
+            rel = PurePosixPath(member.name.rstrip("/"))
+            if (rel.is_absolute() or ".." in rel.parts or not rel.parts
+                    or rel.parts[0] != "tests"
+                    or not (member.isfile() or member.isdir())):
                 raise SystemExit(f"unsafe runtime-test bundle member: {member.name}")
         runtime_tf.extractall(runtime_root, members=runtime_members, filter="data")
+    runtime_file_count = sum(1 for member in runtime_members if member.isfile())
     write_text(log_dir / "runtime-test-bundle-identity.txt",
-               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={len(runtime_members)}\\n")
+               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={runtime_file_count}\\n")
     required_runtime = (
         "test-p27-runtime-race.py", "test-p29-runtime-regressions.py",
         "test-p30-runtime-regressions.py",
