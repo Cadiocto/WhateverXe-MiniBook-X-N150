@@ -40,7 +40,7 @@ def main() -> int:
                 raise RuntimeError(result.stderr or result.stdout)
 
         rows: list[str] = []
-        for number in range(1, 30):
+        for number in range(1, 31):
             seq = f"{number:04d}"
             filename = f"{seq}-fixture.patch"
             if number in {2, 3, 4, 6, 7, 10, 11, 12, 13}:
@@ -66,7 +66,7 @@ def main() -> int:
             digest = hashlib.sha256(destination.read_bytes()).hexdigest()
             rows.append(f"{digest}  {origin}/{filename}")
 
-        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0029.txt"
+        manifest = patch_root / "SHA256SUMS-PATCH-SERIES-0001-0030.txt"
         manifest.write_text("\n".join(rows) + "\n", encoding="utf-8")
         validate = run([sys.executable, str(helper), "validate", str(production)], base)
         if validate.returncode:
@@ -88,7 +88,7 @@ def main() -> int:
         negative = run([sys.executable, str(helper), "validate", str(production)], base)
         assert negative.returncode != 0, "tampered patch unexpectedly passed SHA validation"
 
-        print("MANIFEST_SYNTHETIC_29_PATCH_VALIDATE=PASS")
+        print("MANIFEST_SYNTHETIC_30_PATCH_VALIDATE=PASS")
         print("SYNTHETIC_REPLAY_EXACT_TARGET_GUARD=PASS")
         print("SYNTHETIC_REPLAY_DID_NOT_APPLY_PATCHES=PASS")
         print("MANIFEST_SYNTHETIC_SHA_NEGATIVE_CONTROL=PASS")
