@@ -13,26 +13,24 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: canonical ordered 0001–0026 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
+- `patches/`: canonical ordered 0001–0028 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
 - `package/`: install, verify, uninstall and rollback scripts plus package metadata.
 
-## Canonical production release — 13 December 2026
+## Canonical production patch series — 14 December 2026
 
-The current canonical patch series is **0001–0026**. PATCH 0001–0024 are
-historical inputs and are not rewritten. PATCH 0025 contains Provider ABI V2,
+The current canonical patch series is **0001–0028**. PATCH 0001–0026 remain unchanged; P27 and P28 are appended without rewriting older patches. PATCH 0025 contains Provider ABI V2,
 I²C error propagation, controller diagnostics and the 256-byte FIFO/write cap.
-PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the
-bounded FIFO command window or changing the legacy/raw-v1 limits.
+PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the bounded FIFO command window. PATCH 0027 fixes RXFLR snapshot accounting; PATCH 0028 fixes request-scoped STOP detection, verifies the current transaction's STOP and FIFO drain, captures a fresh failure snapshot, and withholds provider-ready state until recovery is verified.
 
 - PATCH 0025 SHA-256:
   `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
 - PATCH 0026 SHA-256:
   `6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`.
 - Canonical manifest SHA-256:
-  `16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d`.
+  `b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb`.
 - Exact illumos target: commit
   `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
@@ -49,7 +47,7 @@ bounded FIFO command window or changing the legacy/raw-v1 limits.
 - LPSS diagnostic rejection logs use software snapshots copied while
   `sc_mutex` is held; logging after unlock uses only the local copy. No new
   MMIO or I²C operations are introduced by this snapshot.
-- The latest saved exact-target replay applied all 26 patches sequentially
+- The latest exact-target qualification replay applied all 28 patches sequentially
   with no conflicts. Host regression evidence includes LPSS locking 12/12,
   DesignWare executor 49 assertions, Provider V2 25/25, mapfile/export 9/9,
   i2cnex error 9/9, source blockers 117, DesignWare probe diagnostics 20,
@@ -57,7 +55,7 @@ bounded FIFO command window or changing the legacy/raw-v1 limits.
 
 The production workflow runs the complete host preflight before provisioning
 the OpenIndiana 2026.10 x86_64 guest, then builds from the same exact-target
-checkout. The preflight includes the 26-patch replay and SHA gates, LPSS
+checkout. The preflight includes the 28-patch replay and SHA gates, LPSS
 locking, ABI/error/DesignWare suites, read-only helper checks, workflow/YAML
 and script syntax gates, and the dynamic fail-closed shell harness. The Git
 ownership-boundary regression runs three consecutive times under the actual
@@ -127,7 +125,7 @@ descriptor request should identify itself as
 
 ## Canonical production release
 
-The production workflow consumes exactly 26 ordered patches. The canonical
+The production workflow consumes exactly 28 ordered patches. The canonical
 manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt`;
 PATCH 0025 SHA-256 is
 `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`, PATCH 0026
@@ -136,12 +134,14 @@ and the manifest SHA-256 is
 `16b57630c6db557ddc92ac53f9dc39f5a4314f85b795f8b36caf183f1b20cc5d`.
 
 The host preflight checks the exact non-shallow illumos commit/tree, replays all
-26 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
+28 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
 i2cnex error, source-blocker, diagnostics, negative-control, read-only
 compatibility, and production-shell fail-closed regression tests before
 creating the OpenIndiana guest. The runner records the exact command, stdout,
 stderr, and exit code for every gate. The guest builds from that same replayed
 checkout; it does not apply a second patch series.
+
+PATCH 0027 prevents double-counting newer RXFLR snapshots against already-accounted planner state. PATCH 0028 does not count a stale STOP_DET latch as completion of the next request, requires current-request STOP_DET plus fresh empty TX/RX FIFO and idle/TFE evidence, and fails recovery closed instead of publishing ready on an unverified controller. The host regression simulates FIFO enqueue, independent controller execution, and STOP only after the STOP command actually executes; it is not a physical I²C test.
 
 PATCH 0025 retains the 40-byte legacy `i2c_raw_req_t` layout and adds tagged
 request IDs through a separate V2 context. It includes error propagation,
