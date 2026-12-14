@@ -1,0 +1,28 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_exec.c
+@@ -399,17 +399,17 @@
+ 			result->plan_error = DW_I2C_PLAN_FIFO_STATE_INVALID;
+ 			goto fail;
+ 		}
+ 		tx_free = (uint16_t)(cfg->tx_fifo_depth - tx_level);
+ 
+-		/* Re-read RXFLR after draining; pending reads remain accounted in plan. */
+-		if (!dw_read_reg(io, result, cfg->regs.rxflr, &rx_level)) {
+-			error = DW_I2C_EXEC_ECONTROLLER;
+-			goto fail;
+-		}
+-		result->last_rxflr = rx_level;
+-		result->rxflr_valid = true;
++		/*
++		 * The first RXFLR snapshot was accounted and drained above.
++		 * Bytes arriving after it remain represented in read_pending
++		 * until the next poll; do not combine a newer hardware level
++		 * with planner counters from the earlier snapshot.
++		 */
++		rx_level = 0;
+ 		if (rx_level > cfg->rx_fifo_depth) {
+ 			error = DW_I2C_EXEC_EPROTO;
+ 			result->plan_error = DW_I2C_PLAN_FIFO_STATE_INVALID;
+ 			goto fail;
+ 		}
