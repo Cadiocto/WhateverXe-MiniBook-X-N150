@@ -294,7 +294,7 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0030 captures S0 before and S1 immediately after STOP read-to-clear",
     "PATCH 0030 captures validity-aware S2 before the next stale decision",
     "P29/P30 preserve START_DET fail-closed guard and specific abort handling",
-    "P30 forensic dossier reconciles Build66 evidence and P1-P29 source map"
+    "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map"
 ]
 EXPECTED_P22_ASSERTIONS = [
     "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE",
