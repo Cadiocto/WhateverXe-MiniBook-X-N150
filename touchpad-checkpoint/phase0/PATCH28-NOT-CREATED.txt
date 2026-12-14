@@ -1,0 +1,10 @@
+PATCH28 DOES NOT EXIST IN THE ACCESSIBLE CHECKPOINT STATE.
+
+Checked:
+- GitHub candidate branch recursive tree (818 entries, not truncated): no PATCH28, recovery patch, recovery harness, or STOP test path.
+- Available runtime filesystems (/mnt/data, /home/oai/share, /home/oai): no .git worktree and no PATCH28/recovery harness files.
+- GitHub Actions: no recovery/PATCH28 test run; latest candidate run #6 only qualifies PATCH27.
+
+A previous conversation message claimed a local 58-assertion recovery harness had passed. No source, stdout, stderr, exit code, artifact or commit was found to substantiate that claim. Treat the claim as unverified, not as a test pass.
+
+Do not apply or manufacture a patch from this placeholder.
