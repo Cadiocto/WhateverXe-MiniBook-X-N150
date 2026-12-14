@@ -9,6 +9,9 @@ on:
       - "touchpad-checkpoint/phase0-transfer/**"
       - "touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
       - "touchpad-production/tests/dw-harness.c"
+      - "touchpad-production/tests/run-stop-recovery-regression.py"
+      - "touchpad-production/tests/stop-prepatch-negative-control.c"
+      - "touchpad-production/tests/stop-recovery-tests.tar.gz"
       - "touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
   workflow_dispatch:
 
@@ -132,81 +135,23 @@ jobs:
           echo "PATCH27_PATCH28_SEQUENTIAL_APPLY=PASS"
           echo "PINNED_BASE_COMMIT_TREE_UNCHANGED=PASS"
 
-      - name: Extract STOP recovery tests
+      - name: Rebuild independent clean P1-P27 and P1-P28 worktrees and test STOP/recovery
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="$GITHUB_WORKSPACE/touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
-          echo "d7c27e4bbaecc329908220b443069d656a2dbbdd2063ab54d656f1cb446d22a6  $ARCHIVE" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/stop28-tests"
-          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/stop28-tests"
-          test -s "$RUNNER_TEMP/stop28-tests/dw-stop-recovery-harness.c"
-          test -s "$RUNNER_TEMP/stop28-tests/test-stop-recovery-source-contract.py"
-          test -s "$RUNNER_TEMP/stop28-tests/stop-prepatch-negative-control.c"
-          sha256sum "$RUNNER_TEMP/stop28-tests/"* > "$RUNNER_TEMP/stop-recovery-logs/stop28-test-sources.sha256"
-
-      - name: Compile and run production DesignWare STOP/recovery C harness
-        shell: bash
-        run: |
-          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/touchpad-production"
           TARGET="$RUNNER_TEMP/illumos-p26"
-          SRC="$RUNNER_TEMP/stop28-tests"
-          DW="$TARGET/usr/src/uts/intel/intel_lpss_i2c"
-          BIN="$RUNNER_TEMP/dw-stop-recovery-harness"
-          set +e
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$DW" \
-            "$SRC/dw-stop-recovery-harness.c" \
-            "$DW/dw_i2c_plan.c" "$DW/dw_i2c_exec.c" "$DW/dw_i2c_retarget.c" \
-            -o "$BIN" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.stdout" \
-            2> "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.stderr"
-          RC=$?
-          set -e
-          echo "$RC" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness-compile.exit-code"
-          test "$RC" -eq 0
-          set +e
-          "$BIN" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout" \
-            2> "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stderr"
-          RC=$?
-          set -e
-          echo "$RC" > "$RUNNER_TEMP/stop-recovery-logs/stop-harness.exit-code"
-          cat "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
-          test "$RC" -eq 0
-          grep -q '^ASSERTIONS=21$' "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
-          grep -q '^EXIT=0$' "$RUNNER_TEMP/stop-recovery-logs/stop-harness.stdout"
-          echo "STOP_RECOVERY_HARNESS=PASS"
-
-      - name: P28 source contract and pre-P28 false-success negative control
-        shell: bash
-        run: |
-          set -euo pipefail
-          TARGET="$RUNNER_TEMP/illumos-p26"
-          SRC="$RUNNER_TEMP/stop28-tests"
-          LOGS="$RUNNER_TEMP/stop-recovery-logs"
-          set +e
-          python3 "$SRC/test-stop-recovery-source-contract.py" \
-            --kernel-root "$TARGET" --production-root "$GITHUB_WORKSPACE/touchpad-production" \
-            > "$LOGS/stop-source-contract.stdout" 2> "$LOGS/stop-source-contract.stderr"
-          RC=$?
-          set -e
-          echo "$RC" > "$LOGS/stop-source-contract.exit-code"
-          cat "$LOGS/stop-source-contract.stdout"
-          test "$RC" -eq 0
-          grep -q '^ASSERTIONS=11$' "$LOGS/stop-source-contract.stdout"
-          P27ONLY="$RUNNER_TEMP/p27-only"
-          BIN="$RUNNER_TEMP/stop-prepatch-negative-control"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$P27ONLY" \
-            "$SRC/stop-prepatch-negative-control.c" \
-            "$P27ONLY/dw_i2c_plan.c" "$P27ONLY/dw_i2c_exec.c" -o "$BIN" \
-            > "$LOGS/prepatch-negative-compile.stdout" 2> "$LOGS/prepatch-negative-compile.stderr"
-          set +e
-          "$BIN" > "$LOGS/prepatch-negative-control.stdout" 2> "$LOGS/prepatch-negative-control.stderr"
-          RC=$?
-          set -e
-          echo "$RC" > "$LOGS/prepatch-negative-control.exit-code"
-          cat "$LOGS/prepatch-negative-control.stdout"
-          test "$RC" -eq 0
-          grep -q 'EXPECTED_NEGATIVE_CONTROL: pre-P28 executor returned SUCCESS' "$LOGS/prepatch-negative-control.stdout"
-          echo "PRE_P28_FALSE_SUCCESS_REPRODUCED=PASS"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs/independent-prefix"
+          mkdir -p "$LOGS"
+          python3 "$ROOT/tests/run-stop-recovery-regression.py" \
+            --kernel-root "$TARGET" \
+            --production-root "$ROOT" \
+            --log-dir "$LOGS" \
+            2>&1 | tee "$LOGS/stop-recovery-regression.stdout"
+          grep -Fqx "INDEPENDENT_P1_P27_P1_P28_WORKTREES=PASS" "$LOGS/stop-recovery-regression.stdout"
+          grep -Fqx "P1_P27_TREE_CONTAINS_NO_P28_CHANGES=PASS" "$LOGS/stop-recovery-regression.stdout"
+          grep -Fqx "P27_P28_CONTENT_DIFFERENCE_EQUALS_PATCH28=PASS" "$LOGS/stop-recovery-regression.stdout"
+          grep -Fqx "STOP_RECOVERY_REGRESSION=PASS" "$LOGS/stop-recovery-regression.stdout"
 
       - name: Re-run existing ABI, provider, RXFLR and kernel regression suites on P1-P28
         shell: bash
