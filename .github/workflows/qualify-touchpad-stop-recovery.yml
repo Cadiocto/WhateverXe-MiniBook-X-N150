@@ -8,6 +8,7 @@ on:
       - ".github/workflows/qualify-touchpad-stop-recovery.yml"
       - "touchpad-checkpoint/phase0-transfer/**"
       - "touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
+      - "touchpad-production/tests/dw-harness.c"
       - "touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt"
   workflow_dispatch:
 
