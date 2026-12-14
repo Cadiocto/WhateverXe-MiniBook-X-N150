@@ -1,0 +1,96 @@
+name: Export Build66 offline installer
+
+on:
+  push:
+    branches:
+      - export/build66-offline-installer-20261214
+    paths:
+      - ".github/workflows/export-build66-installer.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: export-build66-offline-installer
+  cancel-in-progress: false
+
+jobs:
+  export-installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Download the already completed Build66 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: chuwi-touchpad-production-49283021642
+          path: incoming
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 49283021642
+
+      - name: Extract and verify only the offline installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_NAME="CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10.zip"
+          mapfile -t packages < <(find incoming -type f -name "$PACKAGE_NAME" -print)
+          test "${#packages[@]}" -eq 1
+          source_package="${packages[0]}"
+          source_sha="${source_package}.sha256"
+          test -s "$source_package"
+          test -s "$source_sha"
+
+          expected="$(awk 'NF {print $1; exit}' "$source_sha")"
+          actual="$(sha256sum "$source_package" | awk '{print $1}')"
+          test -n "$expected"
+          test "$actual" = "$expected"
+
+          unzip -t "$source_package" > installer-zip-test.txt
+          mkdir extracted
+          unzip -q "$source_package" -d extracted
+          mapfile -t identities < <(find extracted -type f -name BUILD-IDENTITY.txt -print)
+          test "${#identities[@]}" -eq 1
+          package_root="$(dirname "${identities[0]}")"
+          test -s "$package_root/PACKAGE.SHA256"
+          test -x "$package_root/install.sh"
+          test -x "$package_root/verify-package.sh"
+          test -x "$package_root/rollback.sh"
+          test -s "$package_root/INSTALL-RU.md"
+          grep -Fqx 'ILLUMOS_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67' "$package_root/BUILD-IDENTITY.txt"
+          grep -Fqx 'ILLUMOS_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee' "$package_root/BUILD-IDENTITY.txt"
+          grep -Fqx 'PATCH_SERIES_COUNT=28' "$package_root/BUILD-IDENTITY.txt"
+          grep -Fqx 'PRODUCTION_RUN_ID=49283021642' "$package_root/BUILD-IDENTITY.txt"
+          grep -Fqx 'REPOSITORY_COMMIT=1dc64d534b37529b07f81c4bc7e02a2ff78bc191' "$package_root/BUILD-IDENTITY.txt"
+
+          (cd "$package_root" && sha256sum -c PACKAGE.SHA256) > package-file-checksums.txt
+
+          mkdir -p dist
+          cp "$source_package" "dist/$PACKAGE_NAME"
+          printf '%s  %s\n' "$actual" "$PACKAGE_NAME" > "dist/$PACKAGE_NAME.sha256"
+          cp "$source_sha" dist/source-build66-package.sha256
+          cp "$package_root/BUILD-IDENTITY.txt" dist/BUILD-IDENTITY.txt
+          cp "$package_root/INSTALL-RU.md" dist/INSTALL-RU.md
+          cp installer-zip-test.txt dist/
+          cp package-file-checksums.txt dist/
+          {
+            echo "SOURCE_BUILD66_RUN_ID=49283021642"
+            echo "SOURCE_ARTIFACT_ID=16753499403"
+            echo "SOURCE_ARTIFACT_SHA256=c09a2fc1cef32f55f6c38dc2045250ac169cf558be215750096ddd4bd683b777"
+            echo "INNER_INSTALLER_SHA256=$actual"
+            echo "INNER_INSTALLER_SHA256_MATCH=PASS"
+            echo "INNER_INSTALLER_ZIP_CRC=PASS"
+            echo "INNER_PACKAGE_FILES_SHA256=PASS"
+            echo "TARGET_KERNEL_COMMIT=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+            echo "TARGET_KERNEL_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+            echo "PATCH_SERIES_COUNT=28"
+            echo "EXPORT_ONLY_NO_REBUILD=YES"
+          } > dist/EXPORT-VERIFICATION.txt
+
+      - name: Upload the standalone offline installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-touchpad-offline-installer-build66
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
