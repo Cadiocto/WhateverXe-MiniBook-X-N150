@@ -9,6 +9,14 @@ on:
       - "touchpad-checkpoint/phase0-transfer/**"
       - "touchpad-checkpoint/tests/stop-recovery-tests.tar.gz"
       - "touchpad-production/tests/dw-harness.c"
+      - "touchpad-production/tests/run-host-preflight.py"
+      - "touchpad-production/tests/check-source-blockers.py"
+      - "touchpad-production/tests/test-manifest-replay-helper.py"
+      - "touchpad-production/tests/test-production-build-failclosed.py"
+      - "touchpad-production/tests/test-production-workflow-contract.py"
+      - "touchpad-production/build/run-production-build.ksh"
+      - "touchpad-production/package/verify-package.sh"
+      - ".github/workflows/build-touchpad-production.yml"
       - "touchpad-production/tests/run-stop-recovery-regression.py"
       - "touchpad-production/build/apply-patch-series.py"
       - "touchpad-production/tests/stop-prepatch-negative-control.c"
@@ -93,91 +101,33 @@ jobs:
           sha256sum "$GITHUB_WORKSPACE/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0026.txt" | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p26-manifest.sha256"
           sha256sum "$GITHUB_WORKSPACE/touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt" | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p28-manifest.sha256"
 
-      - name: Re-run complete P1-P26 exact-target host preflight (33-command baseline)
+      - name: Run complete P1-P28 exact-target host preflight including independent STOP/recovery regression
         shell: bash
         run: |
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE/touchpad-production"
-          TARGET="$RUNNER_TEMP/illumos-p26"
-          LOGS="$RUNNER_TEMP/stop-recovery-logs/p1-p26-baseline"
+          TARGET="$RUNNER_TEMP/illumos-p28"
+          LOGS="$RUNNER_TEMP/stop-recovery-logs/p1-p28-preflight"
+          mkdir -p "$LOGS"
           python3 "$ROOT/tests/run-host-preflight.py" \
             --production-root "$ROOT" --target-root "$TARGET" \
             --driver-overlay "$ROOT/driver" --log-dir "$LOGS" \
-            2>&1 | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p26-preflight.stdout"
+            2>&1 | tee "$LOGS/host-preflight.stdout"
+          grep -Fqx "PATCH_SERIES_COUNT=28" "$LOGS/preflight-summary.txt"
+          grep -Fqx "HOST_PREFLIGHT=PASS" "$LOGS/preflight-summary.txt"
+          grep -Fqx "FAILED_COMMANDS=0" "$LOGS/preflight-summary.txt"
+          grep -Fqx "STOP_RECOVERY_REGRESSION=PASS" "$LOGS/stop-recovery/15b-stop-recovery-regression.stdout"
           test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
           test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-          echo "P1_P26_BASELINE_PREFLIGHT=PASS"
-
-      - name: Apply P27 then snapshot its source, then apply P28
-        shell: bash
-        run: |
-          set -euo pipefail
-          TARGET="$RUNNER_TEMP/illumos-p26"
-          PATCHES="$GITHUB_WORKSPACE/touchpad-production/patches"
-          P27="$PATCHES/0027-designware-rxflr-snapshot-accounting.patch"
-          P28="$PATCHES/0028-designware-stop-recovery-and-post-error-transaction.patch"
-          sha256sum "$P27" "$P28" | tee "$RUNNER_TEMP/stop-recovery-logs/p27-p28.sha256"
-          git -C "$TARGET" apply --check "$P27"
-          git -C "$TARGET" apply "$P27"
           git -C "$TARGET" diff --check
-          git -C "$TARGET" apply --numstat "$P27" | tee "$RUNNER_TEMP/stop-recovery-logs/p27-numstat.txt"
-          P27ONLY="$RUNNER_TEMP/p27-only"
-          mkdir -p "$P27ONLY"
-          DW="$TARGET/usr/src/uts/intel/intel_lpss_i2c"
-          cp "$DW/dw_i2c_exec.c" "$DW/dw_i2c_exec.h" "$DW/dw_i2c_plan.c" "$DW/dw_i2c_plan.h" "$P27ONLY/"
-          git -C "$TARGET" apply --check "$P28"
-          git -C "$TARGET" apply "$P28"
-          git -C "$TARGET" diff --check
-          git -C "$TARGET" apply --stat "$P28" | tee "$RUNNER_TEMP/stop-recovery-logs/p28-stat.txt"
-          git -C "$TARGET" status --short | tee "$RUNNER_TEMP/stop-recovery-logs/p1-p28-target-status.txt"
-          test "$(git -C "$TARGET" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
-          test "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-          test -z "$(git -C "$TARGET" diff --check)"
-          echo "PATCH27_PATCH28_SEQUENTIAL_APPLY=PASS"
-          echo "PINNED_BASE_COMMIT_TREE_UNCHANGED=PASS"
-
-      - name: Rebuild independent clean P1-P27 and P1-P28 worktrees and test STOP/recovery
-        shell: bash
-        run: |
-          set -euo pipefail
-          ROOT="$GITHUB_WORKSPACE/touchpad-production"
-          TARGET="$RUNNER_TEMP/illumos-p26"
-          LOGS="$RUNNER_TEMP/stop-recovery-logs/independent-prefix"
-          mkdir -p "$LOGS"
-          python3 "$ROOT/tests/run-stop-recovery-regression.py" \
-            --kernel-root "$TARGET" \
-            --production-root "$ROOT" \
-            --log-dir "$LOGS" \
-            --worktree-root "$RUNNER_TEMP/stop-recovery-worktrees" \
-            2>&1 | tee "$LOGS/stop-recovery-regression.stdout"
-          grep -Fqx "INDEPENDENT_P1_P27_P1_P28_WORKTREES=PASS" "$LOGS/stop-recovery-regression.stdout"
-          grep -Fqx "P1_P27_TREE_CONTAINS_NO_P28_CHANGES=PASS" "$LOGS/stop-recovery-regression.stdout"
-          grep -Fqx "P27_P28_CONTENT_DIFFERENCE_EQUALS_PATCH28=PASS" "$LOGS/stop-recovery-regression.stdout"
-          grep -Fqx "STOP_RECOVERY_REGRESSION=PASS" "$LOGS/stop-recovery-regression.stdout"
-
-      - name: Re-run existing ABI, provider, RXFLR and kernel regression suites on P1-P28
-        shell: bash
-        run: |
-          set -euo pipefail
-          ROOT="$GITHUB_WORKSPACE/touchpad-production"
-          TESTS="$ROOT/tests"
-          TARGET="$RUNNER_TEMP/illumos-p26"
-          LOGS="$RUNNER_TEMP/stop-recovery-logs"
-          python3 "$TESTS/test-dw-i2c-executor.py" --kernel-root "$TARGET" 2>&1 | tee "$LOGS/dw-executor.stdout"
-          python3 "$TESTS/test-provider-v2.py" "$TARGET" 2>&1 | tee "$LOGS/provider-v2.stdout"
-          python3 "$TESTS/test-mapfile-export.py" "$TARGET" 2>&1 | tee "$LOGS/mapfile-export.stdout"
-          python3 "$TESTS/test-host-c-harnesses.py" "$TARGET" 2>&1 | tee "$LOGS/host-c-harnesses.stdout"
-          python3 "$TESTS/test-lpss-locking.py" --source "$TARGET/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c" 2>&1 | tee "$LOGS/lpss-locking.stdout"
-          python3 "$TESTS/check-source-blockers.py" "$ROOT" 2>&1 | tee "$LOGS/source-blockers.stdout"
-          python3 "$TESTS/test-negative-controls.py" "$TARGET" 2>&1 | tee "$LOGS/negative-controls.stdout"
-          echo "P1_P28_EXISTING_REGRESSION_GATES=PASS"
+          echo "P1_P28_COMPLETE_HOST_PREFLIGHT=PASS"
 
       - name: Final identity, manifest and patch-diff checks
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          TARGET="$RUNNER_TEMP/illumos-p26"
+          TARGET="$RUNNER_TEMP/illumos-p28"
           LOGS="$RUNNER_TEMP/stop-recovery-logs"
           if [ -d "$TARGET/.git" ]; then
             git -C "$TARGET" diff --check
@@ -197,45 +147,5 @@ jobs:
           name: chuwi-touchpad-p1-p28-stop-recovery-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/stop-recovery-logs/
-          if-no-files-found: warn
-          retention-days: 90
-
-  production-integration-preflight:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    steps:
-      - name: Checkout exact production integration branch
-        uses: actions/checkout@v4
-        with:
-          ref: production/p27-p28-integration-20261214
-          path: production-integration
-          fetch-depth: 0
-
-      - name: Run integrated P1-P28 production host preflight
-        shell: bash
-        run: |
-          set -euo pipefail
-          ROOT="$GITHUB_WORKSPACE/production-integration"
-          LOGS="$GITHUB_WORKSPACE/production-integration-logs"
-          mkdir -p "$LOGS"
-          python3 "$ROOT/touchpad-production/tests/run-host-preflight.py" \
-            --production-root "$ROOT/touchpad-production" \
-            --target-root "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" \
-            --driver-overlay "$ROOT/touchpad-production/driver" \
-            --log-dir "$LOGS" \
-            2>&1 | tee "$LOGS/host-preflight.stdout"
-          grep -Fqx "PATCH_SERIES_COUNT=28" "$LOGS/preflight-summary.txt"
-          grep -Fqx "HOST_PREFLIGHT=PASS" "$LOGS/preflight-summary.txt"
-          grep -Fqx "FAILED_COMMANDS=0" "$LOGS/preflight-summary.txt"
-          test "$(git -C "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
-          test "$(git -C "$GITHUB_WORKSPACE/production-integration-target/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-
-      - name: Upload production integration preflight evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: chuwi-production-integration-p1-p28-${{ github.run_id }}
-          path: |
-            production-integration-logs/
           if-no-files-found: warn
           retention-days: 90

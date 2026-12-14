@@ -32,10 +32,10 @@ jobs:
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-preflight"
-          printf 'WORKFLOW_ID=444050016\nPATCH_SERIES_REQUIRED=26\n' \
+          printf 'WORKFLOW_ID=444050016\nPATCH_SERIES_REQUIRED=28\n' \
             > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
 
-      - name: Exact-target replay, Git ownership-boundary regression and complete 26-patch host preflight
+      - name: Exact-target replay, Git ownership-boundary regression and complete 28-patch host preflight
         shell: bash
         run: |
           set -euo pipefail

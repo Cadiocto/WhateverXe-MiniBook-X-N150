@@ -163,7 +163,7 @@ def main() -> int:
         raise SystemExit(f"object-source identity mismatch HEAD={source_head} TREE={source_tree}")
 
     worktrees = (args.worktree_root.resolve() if args.worktree_root is not None
-                 else (log_dir.parent.parent / "stop-recovery-worktrees").resolve())
+                 else (log_dir.parent.parent.parent / "stop-recovery-worktrees").resolve())
     try:
         worktrees.relative_to(log_dir)
     except ValueError:
