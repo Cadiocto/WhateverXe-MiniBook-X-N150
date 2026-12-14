@@ -3,6 +3,15 @@
 #include <string.h>
 #include "dw_i2c_exec.h"
 
+/*
+ * P1-P26 exact-target preflight compiles this harness before PATCH28 is applied.
+ * PATCH28 adds the named bit definition; retain the confirmed DesignWare
+ * STATUS.TFE bit value for the pre-PATCH28 baseline build.
+ */
+#ifndef DW_I2C_STATUS_TX_FIFO_EMPTY
+#define DW_I2C_STATUS_TX_FIFO_EMPTY (1U << 2)
+#endif
+
 #define CHECK(expr, name) do { \
     if (!(expr)) { \
         (void) fprintf(stderr, "FAIL %s at %s:%d\n", name, __FILE__, __LINE__); \
