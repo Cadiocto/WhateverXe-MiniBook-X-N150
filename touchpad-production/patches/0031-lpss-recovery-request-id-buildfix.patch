@@ -1,0 +1,31 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index e2b0a42..8f5c0ee 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -355,7 +355,7 @@ lpss_probe_component(lpss_i2c_t *sc)
+ }
+ 
+ static int
+-lpss_dw_configure(lpss_i2c_t *sc, uint32_t bus_speed_hz,
++lpss_dw_configure(lpss_i2c_t *sc, uint64_t reqid, uint32_t bus_speed_hz,
+     const char **failure_stage)
+ {
+         dw_i2c_timing_input_t timing_input;
+@@ -734,7 +734,7 @@ lpss_reinitialize_locked(lpss_i2c_t *sc, uint64_t reqid,
+             (u_longlong_t)reqid, trigger, sc->sc_probe.component_type,
+             sc->sc_probe.component_version, sc->sc_probe.component_parameters);
+         stage = "DesignWare-controller-configure";
+-        ret = lpss_dw_configure(sc, sc->sc_bus_speed_hz, &stage);
++        ret = lpss_dw_configure(sc, reqid, sc->sc_bus_speed_hz, &stage);
+         if (ret != DDI_SUCCESS)
+                 goto fail;
+         cmn_err(CE_NOTE, "%s%d: LPSS_RECOVERY req=%llu trigger=%s "
+@@ -1458,7 +1458,7 @@ lpss_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+         }
+         {
+                 const char *configure_stage = "unknown";
+-                if (lpss_dw_configure(sc, sc->sc_client.endpoint.speed_hz,
++                if (lpss_dw_configure(sc, 0, sc->sc_client.endpoint.speed_hz,
+                     &configure_stage) != DDI_SUCCESS) {
+                         dev_err(dip, CE_WARN,
+                             "attach stage=DesignWare controller init failed "
