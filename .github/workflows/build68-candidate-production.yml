@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 
-# Candidate-only workflow-file push trigger plus manual dispatch. Serialized with the existing production builder.
+# Candidate-only single-file push trigger plus manual dispatch; concurrency prevents overlap with production.
 concurrency:
   group: touchpad-standalone-openindiana
   cancel-in-progress: false

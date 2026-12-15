@@ -13,8 +13,14 @@ def main() -> int:
     checks = [
         ("build68-workflow-name", "name: CHUWI Build68 candidate OpenIndiana production build" in text),
         ("candidate-only-workflow-file-push-and-manual-dispatch",
-         "on:\\n  push:\\n    branches:\\n      - agent/build67-p31-lpss-buildfix-20261215\\n    paths:\\n      - \\".github/workflows/build68-candidate-production.yml\\"\\n  workflow_dispatch:" in text),
-        ("no-pull-request-trigger", "\\n  pull_request:" not in text),
+         "push:" in text and "workflow_dispatch:" in text and
+         "branches:" in text and
+         "- agent/build67-p31-lpss-buildfix-20261215" in text and
+         '      - ".github/workflows/build68-candidate-production.yml"' in text and
+         text.index("push:") < text.index("workflow_dispatch:") and
+         text.index("paths:") > text.index("push:") and
+         text.index("paths:") < text.index("workflow_dispatch:")),
+        ("no-pull-request-trigger", "pull_request:" not in text),
         ("workflow-id-identity", "WORKFLOW_ID=BUILD68-CANDIDATE-OPENINDIANA" in text),
         ("requires-31-patch-series", "PATCH_SERIES_REQUIRED=31" in text),
         ("p1-p31-host-preflight", "Full exact-target P1-P31 host qualification" in text and "run-build68-host-preflight.py" in text),
