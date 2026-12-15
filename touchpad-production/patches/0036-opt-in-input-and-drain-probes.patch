@@ -1,0 +1,120 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 401be19..c42676f 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -32,6 +32,7 @@
+ #include <sys/systm.h>
+ #include <sys/disp.h>
+ #include <sys/stream.h>
++#include <sys/sdt.h>
+ #include <sys/strsun.h>
+ #include <sys/stropts.h>
+ #include <sys/vuid_event.h>
+@@ -77,6 +78,10 @@ typedef struct tp_iichid {
+         uint_t ti_poll_errors;
+         uint_t ti_recoveries;
+         uint_t ti_contention;
++        uint64_t ti_polls;
++        uint64_t ti_decoded;
++        uint64_t ti_sent;
++        uint64_t ti_alloc_fail;
+         mblk_t *ti_release[2];
+         kmutex_t ti_lock;
+         kcondvar_t ti_cv;
+@@ -396,12 +401,19 @@ static boolean_t
+         } else {
+                 mp = allocb(sizeof (event), BPRI_HI);
+         }
+-        if (mp == NULL)
++        if (mp == NULL) {
++                sc->ti_alloc_fail++;
++                DTRACE_PROBE2(chuwi__drop, int, kind, uint64_t, sc->ti_alloc_fail);
+                 return (B_FALSE);
++        }
+         DB_TYPE(mp) = M_DATA;
+         bcopy(&event, mp->b_wptr, sizeof (event));
+         mp->b_wptr += sizeof (event);
++        DTRACE_PROBE4(chuwi__send, queue_t *, rq, mblk_t *, mp,
++            uint_t, event.id, int, event.value);
+         putnext(rq, mp);
++        sc->ti_sent++;
++        DTRACE_PROBE1(chuwi__sent, uint64_t, sc->ti_sent);
+         return (B_TRUE);
+ }
+
+@@ -415,6 +427,8 @@ static void
+
+         mutex_enter(&sc->ti_lock);
+         rq = sc->ti_readq;
++        DTRACE_PROBE3(chuwi__queue, queue_t *, rq, boolean_t,
++            sc->ti_stream_open, size_t, event_count);
+         if (rq == NULL || !sc->ti_stream_open || sc->ti_detaching) {
+                 mutex_exit(&sc->ti_lock);
+                 return;
+@@ -564,9 +578,20 @@ static void
+         }
+         mutex_exit(&sc->ti_lock);
+
++        sc->ti_polls++;
++        /* Expose cached bytes to an explicitly enabled SDT consumer only. */
++        DTRACE_PROBE3(chuwi__descriptor, uint8_t *, sc->ti_report_desc,
++            size_t, sc->ti_report_desc_len, uint64_t, sc->ti_polls);
+         status = tp_ihid_read_input(&sc->ti_bus_ops, sc->ti_bus.address7,
+             &sc->ti_desc, sc->ti_input_wire, sc->ti_desc.max_input_length,
+             &frame, &bus_status);
++        DTRACE_PROBE5(chuwi__read, uint64_t, sc->ti_polls, int, status,
++            int, bus_status, uint_t, sc->ti_desc.max_input_length,
++            size_t, frame.payload_length);
++        if (status == TP_IHID_OK || status == TP_IHID_EPROTO) {
++                DTRACE_PROBE3(chuwi__wire, uint8_t *, sc->ti_input_wire,
++                    uint_t, sc->ti_desc.max_input_length, uint64_t, sc->ti_polls);
++        }
+         if (status == TP_IHID_EBUS && bus_status == EBUSY) {
+                 if (sc->ti_contention == 0)
+                         dev_err(sc->ti_dip, CE_WARN, "I2C bus occupied; retrying");
+@@ -581,6 +606,7 @@ static void
+         } else if (frame.payload == NULL || frame.payload_length == 0) {
+                 tp_iichid_poll_error(sc);
+         } else if (tp_iichid_other_input(sc, &frame)) {
++                DTRACE_PROBE1(chuwi__other, uint_t, frame.payload[0]);
+                 /* Preserve the Finger baseline and held buttons. */
+                 sc->ti_poll_errors = 0;
+         } else {
+@@ -589,6 +615,11 @@ static void
+                 input_status = tp_iichid_input_report(&sc->ti_input,
+                     frame.payload, frame.payload_length, events,
+                     TP_POINTER_MAX_EVENTS, &event_count);
++                if (input_status == TP_IICHID_INPUT_OK)
++                        sc->ti_decoded++;
++                DTRACE_PROBE5(chuwi__input, uint_t, frame.payload[0],
++                    int, input_status, size_t, event_count, uint64_t,
++                    sc->ti_decoded, uint_t, sc->ti_input.ic_pointer.buttons);
+                 if (input_status != TP_IICHID_INPUT_OK) {
+                         tp_iichid_poll_error(sc);
+                 } else {
+@@ -635,6 +666,8 @@ static void
+         mutex_enter(&sc->ti_lock);
+         sc->ti_poll_enabled = B_FALSE;
+         sc->ti_poll_stopping = B_TRUE;
++        DTRACE_PROBE2(chuwi__stop, boolean_t, sc->ti_poll_active,
++            boolean_t, sc->ti_suspended);
+         timeout_id = sc->ti_poll_timeout;
+         sc->ti_poll_timeout = 0;
+         mutex_exit(&sc->ti_lock);
+@@ -657,6 +690,8 @@ static void
+         mutex_exit(&sc->ti_lock);
+         if (release_buttons)
+                 tp_iichid_input_reset_and_publish(sc);
++        DTRACE_PROBE4(chuwi__drained, uint64_t, sc->ti_polls, uint64_t,
++            sc->ti_decoded, uint64_t, sc->ti_sent, uint64_t, sc->ti_alloc_fail);
+ }
+
+ static int
+@@ -770,5 +805,7 @@ static int
+                 return (status == TP_IHID_OK ? EIO :
+                     tp_iichid_status_to_errno(status, bus_status));
+         }
++        DTRACE_PROBE3(chuwi__descriptor, uint8_t *, sc->ti_report_desc,
++            size_t, sc->ti_report_desc_len, uint64_t, 0);
+         return (tp_iichid_init_input_path(sc));
+ }

@@ -1,0 +1,142 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index 4101734..3592468 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -94,7 +94,14 @@
+
+ static void *lpss_soft_state;
+
++typedef struct lpss_repeat {
++        uint32_t values[8];
++        uint64_t suppressed;
++        boolean_t active;
++} lpss_repeat_t;
++
+ typedef struct lpss_i2c {
++        lpss_repeat_t sc_repeat[3];
+         dev_info_t *sc_dip;
+         int sc_instance;
+         ddi_acc_handle_t sc_pci_cfg;
+@@ -646,21 +653,62 @@ lpss_snapshot_idle(uint32_t raw, uint32_t intr, uint32_t mask,
+     uint32_t enable, uint32_t status, uint32_t txflr, uint32_t rxflr,
+     uint32_t abort_source)
+ {
+-        return (intr == 0 && (raw & mask) == 0 &&
++        /* Only TX_EMPTY, ACTIVITY and expected STOP/START latches. */
++        const uint32_t expected = (UINT32_C(1) << 4) |
++            DW_I2C_RETARGET_INTR_ACTIVITY | DW_I2C_RETARGET_INTR_STOP_DET |
++            DW_I2C_RETARGET_INTR_START_DET;
++
++        return ((raw & ~expected) == 0 && intr == 0 && (raw & mask) == 0 &&
+             (enable & DW_I2C_RETARGET_ENABLE_BIT) != 0 &&
+             (status & DW_I2C_STATUS_BUSY_MASK) == 0 &&
+             (status & DW_I2C_STATUS_TX_FIFO_EMPTY) != 0 &&
+             txflr == 0 && rxflr == 0 && abort_source == 0);
+ }
+
++/* Serialized by sc_mutex. Never coalesce failures or partial samples. */
++static boolean_t
++lpss_publish(lpss_repeat_t *r, boolean_t failed, boolean_t valid,
++    uint32_t raw, uint32_t intr, uint32_t mask, uint32_t enable,
++    uint32_t status, uint32_t tx, uint32_t rx, uint32_t abort_source)
++{
++        uint32_t v[8] = { raw, intr, mask, enable, status, tx, rx,
++            abort_source };
++        uint_t i;
++
++        if (failed || !valid) {
++                r->active = B_FALSE;
++                return (B_TRUE);
++        }
++        if (lpss_snapshot_idle(raw, intr, mask, enable, status, tx, rx,
++            abort_source)) {
++                r->active = B_FALSE;
++                return (B_FALSE);
++        }
++        if (r->active) {
++                for (i = 0; i < 8; i++)
++                        if (r->values[i] != v[i])
++                                break;
++                if (i == 8) {
++                        if (r->suppressed != UINT64_MAX)
++                                r->suppressed++;
++                        return (B_FALSE);
++                }
++        }
++        for (i = 0; i < 8; i++)
++                r->values[i] = v[i];
++        r->active = B_TRUE;
++        return (B_TRUE);
++}
++
+ static boolean_t
+-lpss_s2_idle(const dw_i2c_retarget_diag_t *d)
++lpss_publish_s2(lpss_i2c_t *sc, const dw_i2c_retarget_diag_t *d,
++    boolean_t failed)
+ {
+-        return (d->s2_raw_intr_valid && d->s2_intr_stat_valid &&
++        return (lpss_publish(&sc->sc_repeat[2], failed,
++            d->s2_raw_intr_valid && d->s2_intr_stat_valid &&
+             d->s2_intr_mask_valid && d->s2_enable_valid &&
+             d->s2_status_valid && d->s2_txflr_valid && d->s2_rxflr_valid &&
+-            d->s2_tx_abort_source_valid &&
+-            lpss_snapshot_idle(d->s2_raw_intr_stat, d->s2_intr_stat,
++            d->s2_tx_abort_source_valid, d->s2_raw_intr_stat, d->s2_intr_stat,
+             d->s2_intr_mask, d->s2_enable, d->s2_status, d->s2_txflr,
+             d->s2_rxflr, d->s2_tx_abort_source));
+ }
+@@ -680,15 +728,18 @@ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+         io.write32 = lpss_retarget_write32;
+         io.delay = lpss_retarget_delay;
+         status = dw_i2c_retarget(&io, address, LPSS_I2C_POLL_LIMIT, &diag);
+-        if (diag.s2_sampled &&
+-            (status != DW_I2C_RETARGET_OK || !lpss_s2_idle(&diag))) {
++        if (!diag.s2_sampled)
++                sc->sc_repeat[2].active = B_FALSE;
++        if (diag.s2_sampled && lpss_publish_s2(sc, &diag,
++            status != DW_I2C_RETARGET_OK)) {
+                 cmn_err(CE_NOTE,
+-                    "%s%d: LPSS_START_DET_S2 req=%llu atomic=no "
++                    "%s%d: LPSS_START_DET_S2 req=%llu suppressed=%llu atomic=no "
+                     "order=raw,intr,intr_mask,enable,status,txflr,rxflr,tx_abort_source "
+                     "raw_valid=%u raw=0x%08x intr_valid=%u intr=0x%08x "
+                     "mask_valid=%u mask=0x%08x enable_valid=%u enable=0x%08x",
+                     LPSS_I2C_CONTROLLER_NAME, sc->sc_instance,
+                     (u_longlong_t)sc->sc_active_request_id,
++                    (u_longlong_t)sc->sc_repeat[2].suppressed,
+                     diag.s2_raw_intr_valid, diag.s2_raw_intr_stat,
+                     diag.s2_intr_stat_valid, diag.s2_intr_stat,
+                     diag.s2_intr_mask_valid, diag.s2_intr_mask,
+@@ -881,21 +932,26 @@ static void
+ lpss_log_stop_snapshot(lpss_i2c_t *sc, uint64_t reqid, const char *label,
+     const dw_i2c_exec_snapshot_t *s, boolean_t sampled, boolean_t failed)
+ {
+-        if (!sampled)
++        lpss_repeat_t *r = &sc->sc_repeat[label[1] == '0' ? 0 : 1];
++
++        if (!sampled) {
++                r->active = B_FALSE;
+                 return;
+-        if (!failed && s->raw_intr_valid && s->intr_stat_valid &&
++        }
++        if (!lpss_publish(r, failed, s->raw_intr_valid && s->intr_stat_valid &&
+             s->intr_mask_valid && s->enable_valid && s->status_valid &&
+-            s->txflr_valid && s->rxflr_valid && s->tx_abort_source_valid &&
+-            lpss_snapshot_idle(s->raw_intr_stat, s->intr_stat, s->intr_mask,
++            s->txflr_valid && s->rxflr_valid && s->tx_abort_source_valid,
++            s->raw_intr_stat, s->intr_stat, s->intr_mask,
+             s->enable, s->status, s->txflr, s->rxflr, s->tx_abort_source))
+                 return;
+         cmn_err(CE_NOTE,
+-            "%s%d: LPSS_START_DET_%s req=%llu atomic=no "
++            "%s%d: LPSS_START_DET_%s req=%llu suppressed=%llu atomic=no "
+             "order=raw,intr,intr_mask,enable,status,txflr,rxflr,tx_abort_source "
+             "raw_valid=%u raw=0x%08x intr_valid=%u intr=0x%08x "
+             "mask_valid=%u mask=0x%08x enable_valid=%u enable=0x%08x",
+             LPSS_I2C_CONTROLLER_NAME, sc->sc_instance, label,
+-            (u_longlong_t)reqid, s->raw_intr_valid, s->raw_intr_stat,
++            (u_longlong_t)reqid, (u_longlong_t)r->suppressed,
++            s->raw_intr_valid, s->raw_intr_stat,
+             s->intr_stat_valid, s->intr_stat, s->intr_mask_valid,
+             s->intr_mask, s->enable_valid, s->enable);
+         cmn_err(CE_NOTE,

@@ -1,0 +1,91 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+index 8f5c0ee..4101734 100644
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -638,6 +638,33 @@ lpss_retarget_delay(void *arg)
+         drv_usecwait(LPSS_I2C_POLL_DELAY_US);
+ }
+
++/* Both STOP samples and the first, pre-disable S2 expect an idle bus.
++ * Masked START/STOP latches alone do not warrant a diagnostic.
++ */
++static boolean_t
++lpss_snapshot_idle(uint32_t raw, uint32_t intr, uint32_t mask,
++    uint32_t enable, uint32_t status, uint32_t txflr, uint32_t rxflr,
++    uint32_t abort_source)
++{
++        return (intr == 0 && (raw & mask) == 0 &&
++            (enable & DW_I2C_RETARGET_ENABLE_BIT) != 0 &&
++            (status & DW_I2C_STATUS_BUSY_MASK) == 0 &&
++            (status & DW_I2C_STATUS_TX_FIFO_EMPTY) != 0 &&
++            txflr == 0 && rxflr == 0 && abort_source == 0);
++}
++
++static boolean_t
++lpss_s2_idle(const dw_i2c_retarget_diag_t *d)
++{
++        return (d->s2_raw_intr_valid && d->s2_intr_stat_valid &&
++            d->s2_intr_mask_valid && d->s2_enable_valid &&
++            d->s2_status_valid && d->s2_txflr_valid && d->s2_rxflr_valid &&
++            d->s2_tx_abort_source_valid &&
++            lpss_snapshot_idle(d->s2_raw_intr_stat, d->s2_intr_stat,
++            d->s2_intr_mask, d->s2_enable, d->s2_status, d->s2_txflr,
++            d->s2_rxflr, d->s2_tx_abort_source));
++}
++
+ static int
+ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+ {
+@@ -653,7 +680,8 @@ lpss_prepare_target(void *arg, dw_i2c_address_type_t type, uint16_t address)
+         io.write32 = lpss_retarget_write32;
+         io.delay = lpss_retarget_delay;
+         status = dw_i2c_retarget(&io, address, LPSS_I2C_POLL_LIMIT, &diag);
+-        if (diag.s2_sampled) {
++        if (diag.s2_sampled &&
++            (status != DW_I2C_RETARGET_OK || !lpss_s2_idle(&diag))) {
+                 cmn_err(CE_NOTE,
+                     "%s%d: LPSS_START_DET_S2 req=%llu atomic=no "
+                     "order=raw,intr,intr_mask,enable,status,txflr,rxflr,tx_abort_source "
+@@ -851,10 +879,16 @@ lpss_log_api_reject(const lpss_api_diag_snapshot_t *snapshot,
+
+ static void
+ lpss_log_stop_snapshot(lpss_i2c_t *sc, uint64_t reqid, const char *label,
+-    const dw_i2c_exec_snapshot_t *s, boolean_t sampled)
++    const dw_i2c_exec_snapshot_t *s, boolean_t sampled, boolean_t failed)
+ {
+         if (!sampled)
+                 return;
++        if (!failed && s->raw_intr_valid && s->intr_stat_valid &&
++            s->intr_mask_valid && s->enable_valid && s->status_valid &&
++            s->txflr_valid && s->rxflr_valid && s->tx_abort_source_valid &&
++            lpss_snapshot_idle(s->raw_intr_stat, s->intr_stat, s->intr_mask,
++            s->enable, s->status, s->txflr, s->rxflr, s->tx_abort_source))
++                return;
+         cmn_err(CE_NOTE,
+             "%s%d: LPSS_START_DET_%s req=%llu atomic=no "
+             "order=raw,intr,intr_mask,enable,status,txflr,rxflr,tx_abort_source "
+@@ -1102,10 +1136,6 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+         sc->sc_active_request_id = reqid;
+         error = dw_i2c_exec_transfer(&sc->sc_exec_cfg, &sc->sc_exec_io,
+             &sc->sc_exec_state, &msg, &result);
+-        lpss_log_stop_snapshot(sc, reqid, "S0", &result.s0,
+-            result.s0_sampled ? B_TRUE : B_FALSE);
+-        lpss_log_stop_snapshot(sc, reqid, "S1", &result.s1,
+-            result.s1_sampled ? B_TRUE : B_FALSE);
+         sc->sc_active_request_id = 0;
+         if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS &&
+             error == DW_I2C_EXEC_OK) {
+@@ -1113,6 +1143,13 @@ lpss_i2c_transfer(lpss_i2c_t *sc, uint32_t port, const i2c_addr_t *addr,
+                 result.error = error;
+                 result.stage = DW_I2C_STAGE_MMIO_CHECK;
+         }
++        /* Include a late handle failure when deciding to force S0/S1. */
++        lpss_log_stop_snapshot(sc, reqid, "S0", &result.s0,
++            result.s0_sampled ? B_TRUE : B_FALSE,
++            error != DW_I2C_EXEC_OK);
++        lpss_log_stop_snapshot(sc, reqid, "S1", &result.s1,
++            result.s1_sampled ? B_TRUE : B_FALSE,
++            error != DW_I2C_EXEC_OK);
+         if (error != DW_I2C_EXEC_OK) {
+                 lpss_log_exec_failure(sc, reqid, api, addr, flags,
+                     wlen, rlen, &result);

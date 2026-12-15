@@ -1,0 +1,273 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.c b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+index 75030aa..794d65c 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+@@ -93,6 +93,50 @@ extract_bits(const uint8_t *payload, size_t payload_length,
+     return (1);
+ }
+
++/* The fallback consumes unsigned absolute Finger fields only. */
++static int
++absolute_data(const tp_hid_field_t *f)
++{
++    return (f->is_variable && !f->is_relative && !f->is_constant &&
++        !f->is_signed);
++}
++
++static int
++axis_ok(const tp_hid_field_t *f)
++{
++    return (absolute_data(f) && f->report_count == 1 &&
++        f->bit_width > 0 && f->bit_width <= 16 &&
++        f->logical_minimum_present && f->logical_maximum_present &&
++        f->logical_minimum >= 0 && f->logical_maximum > f->logical_minimum &&
++        f->logical_maximum < (INT64_C(1) << f->bit_width));
++}
++
++/* Expand explicit usages and ranges. Never infer Button 2 from bit 1. */
++static int
++button_map(const tp_hid_layout_t *layout, const tp_hid_field_t *f,
++    tp_hmt_device_t *device)
++{
++    uint32_t i, n = 0, seen = 0;
++
++    for (i = 0; i < f->usage_count && n < f->report_count; i++) {
++        const tp_hid_usage_t *u = &layout->usages[f->usage_first + i];
++        uint32_t id;
++        for (id = u->usage_min; id <= u->usage_max && n < f->report_count;
++            id++, n++) {
++            uint8_t mapped;
++            if (u->usage_page != TP_HMT_USAGE_PAGE_BUTTON)
++                continue;
++            mapped = id == 1 ? TP_HMT_BUTTON_LEFT :
++                (id == 2 ? TP_HMT_BUTTON_RIGHT : 0);
++            if ((seen & mapped) != 0)
++                return (0);
++            seen |= mapped;
++            device->button_map[n] = mapped;
++        }
++    }
++    return ((seen & TP_HMT_BUTTON_LEFT) != 0);
++}
++
+ tp_hmt_status_t
+ tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+     tp_hmt_device_t *device)
+@@ -152,9 +196,11 @@ tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+         tp_hmt_contact_location_t *loc = &device->contacts[i];
+
+         if (confidence_tip == NULL || contact_id == NULL || x == NULL ||
+-            y == NULL || confidence_tip->bit_width != 1 ||
++            y == NULL || !axis_ok(x) || !axis_ok(y) ||
++            !absolute_data(confidence_tip) || !absolute_data(contact_id) ||
++            contact_id->report_count != 1 || confidence_tip->bit_width != 1 ||
+             confidence_tip->report_count != 2 ||
+-            contact_id->bit_width == 0 || contact_id->bit_width > 8 ||
++            contact_id->bit_width == 0 || contact_id->bit_width > 4 ||
+             x->bit_width == 0 || x->bit_width > 32 ||
+             y->bit_width == 0 || y->bit_width > 32 ||
+             !field_usage_order(layout, confidence_tip,
+@@ -166,6 +212,10 @@ tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+             &usage_index) || usage_index != 1)
+             return (TP_HMT_EBAD_LAYOUT);
+
++        loc->x_min = (uint32_t)x->logical_minimum;
++        loc->x_max = (uint32_t)x->logical_maximum;
++        loc->y_min = (uint32_t)y->logical_minimum;
++        loc->y_max = (uint32_t)y->logical_maximum;
+         loc->confidence_bit = base;
+         loc->tip_switch_bit = base + 1U;
+         loc->contact_id_bit = contact_id->bit_offset;
+@@ -197,7 +247,9 @@ tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+     if (contact_count == NULL || contact_count->bit_width == 0 ||
+         contact_count->bit_width > 8 || contact_count->report_count != 1 ||
+         buttons == NULL || buttons->bit_width != 1 ||
+-        buttons->report_count < 2 || buttons->report_count > 8)
++        !absolute_data(buttons) || !absolute_data(contact_count) ||
++        buttons->report_count == 0 || buttons->report_count > 8 ||
++        !button_map(layout, buttons, device))
+         return (TP_HMT_EBAD_LAYOUT);
+
+     device->contact_count_bit = contact_count->bit_offset;
+@@ -227,6 +279,8 @@ tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+ }
+
+
++/* The full layout belongs on the heap in kernel context. */
++#ifndef _KERNEL
+ tp_hmt_status_t
+ tp_hmt_configure(const uint8_t *descriptor, size_t descriptor_length,
+     tp_hmt_device_t *device)
+@@ -244,6 +298,8 @@ tp_hmt_configure(const uint8_t *descriptor, size_t descriptor_length,
+ }
+
+
++#endif
++
+ tp_hmt_status_t
+ tp_hmt_decode(const tp_hmt_device_t *device, const uint8_t *report,
+     size_t report_length, tp_hmt_frame_t *frame)
+@@ -279,10 +335,8 @@ tp_hmt_decode(const tp_hmt_device_t *device, const uint8_t *report,
+             device->buttons_bit + (uint32_t)i * device->buttons_width,
+             device->buttons_width, &value))
+             return (TP_HMT_EBAD_REPORT);
+-        if (value != 0 && i == 0)
+-            result.buttons |= TP_HMT_BUTTON_LEFT;
+-        else if (value != 0 && i == 1)
+-            result.buttons |= TP_HMT_BUTTON_RIGHT;
++        if (value != 0)
++            result.buttons |= device->button_map[i];
+     }
+
+     for (i = 0; i < device->contact_slots; i++) {
+@@ -303,8 +357,17 @@ tp_hmt_decode(const tp_hmt_device_t *device, const uint8_t *report,
+         contact->contact_id = (uint8_t)id;
+         contact->x = (int32_t)x;
+         contact->y = (int32_t)y;
+-        if (contact->active)
++        if (contact->active) {
++            uint8_t j;
++            if (x < loc->x_min || x > loc->x_max ||
++                y < loc->y_min || y > loc->y_max)
++                return (TP_HMT_EBAD_REPORT);
++            for (j = 0; j < i; j++)
++                if (result.contacts[j].active &&
++                    result.contacts[j].contact_id == id)
++                    return (TP_HMT_EBAD_REPORT);
+             result.active_count++;
++        }
+     }
+     if (result.active_count > result.contact_count)
+         return (TP_HMT_EBAD_REPORT);
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.h b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+index a025776..18fe08e 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+@@ -52,6 +52,7 @@ typedef enum tp_hmt_status {
+ } tp_hmt_status_t;
+
+ typedef struct tp_hmt_contact_location {
++    uint32_t x_min, x_max, y_min, y_max;
+     uint32_t confidence_bit;
+     uint32_t tip_switch_bit;
+     uint32_t contact_id_bit;
+@@ -74,6 +75,7 @@ typedef struct tp_hmt_device {
+     uint32_t buttons_bit;
+     uint8_t buttons_width;
+     uint8_t buttons_count;
++    uint8_t button_map[8];
+     uint16_t scan_time_bit;
+     tp_hmt_contact_location_t contacts[TP_HMT_MAX_CONTACTS];
+ } tp_hmt_device_t;
+@@ -100,10 +102,13 @@ typedef struct tp_hmt_frame {
+ tp_hmt_status_t tp_hmt_configure_layout(const tp_hid_layout_t *layout,
+     tp_hmt_device_t *device);
+
++#ifndef _KERNEL
+ /* Build locations from the Report Descriptor; no hardware access occurs. */
+ tp_hmt_status_t tp_hmt_configure(const uint8_t *descriptor,
+     size_t descriptor_length, tp_hmt_device_t *device);
+
++#endif
++
+ /* Decode one complete input report including its leading Report ID byte. */
+ tp_hmt_status_t tp_hmt_decode(const tp_hmt_device_t *device,
+     const uint8_t *report, size_t report_length, tp_hmt_frame_t *frame);
+diff --git a/usr/src/uts/intel/tp_iichid/tp_ihid_wire.c b/usr/src/uts/intel/tp_iichid/tp_ihid_wire.c
+index a5d799f..f09e3c1 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_ihid_wire.c
++++ b/usr/src/uts/intel/tp_iichid/tp_ihid_wire.c
+@@ -283,7 +283,7 @@ tp_ihid_read_input(const tp_ihid_bus_ops_t *ops, uint16_t address7,
+         frame->reset_ack = 1;
+         return (TP_IHID_OK);
+     }
+-    if (wire_length < 2U || wire_length > descriptor->max_input_length)
++    if (wire_length <= 2U || wire_length > descriptor->max_input_length)
+         return (TP_IHID_EPROTO);
+
+     frame->payload = wire_buffer + 2;
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 881516b..01ea105 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -368,8 +368,7 @@ static boolean_t
+
+         if (tp_vuid_map_event(kind, value, &event) != 0)
+                 return (B_FALSE);
+-        event.time.tv_sec = (int32_t)ddi_get_time();
+-        event.time.tv_usec = 0;
++        uniqtime32(&event.time);
+         mp = allocb(sizeof (event), BPRI_HI);
+         if (mp == NULL)
+                 return (B_FALSE);
+@@ -491,6 +490,24 @@ static void
+         }
+ }
+
++/* Other descriptor-defined Input IDs are not corrupted Finger frames. */
++static boolean_t
++ tp_iichid_other_input(const tp_iichid_t *sc, const tp_ihid_input_frame_t *f)
++{
++        uint_t i;
++
++        if (f->payload[0] == sc->ti_hmt.report_id)
++                return (B_FALSE);
++        for (i = 0; i < sc->ti_layout->report_count; i++) {
++                const tp_hid_report_t *r = &sc->ti_layout->reports[i];
++                if (r->report_type == TP_HID_REPORT_INPUT &&
++                    r->report_id == f->payload[0] &&
++                    f->payload_length == 1U + (r->bit_length + 7U) / 8U)
++                        return (B_TRUE);
++        }
++        return (B_FALSE);
++}
++
+ static void
+  tp_iichid_poll_task(void *arg)
+ {
+@@ -521,6 +538,9 @@ static void
+                 tp_iichid_input_reset_and_publish(sc);
+         } else if (frame.payload == NULL || frame.payload_length == 0) {
+                 tp_iichid_poll_error(sc);
++        } else if (tp_iichid_other_input(sc, &frame)) {
++                /* Preserve the Finger baseline and held buttons. */
++                sc->ti_poll_errors = 0;
+         } else {
+                 tp_iichid_input_status_t input_status;
+
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+index 4c87669..707efeb 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -64,6 +64,16 @@ tp_iichid_input_status_t
+
+     (void) memset(&sample, 0, sizeof (sample));
+     primary = tp_hmt_primary_contact(&frame);
++    if (core->ic_pointer.have_position) {
++        uint8_t i;
++        for (i = 0; i < core->ic_hmt.contact_slots; i++) {
++            if (frame.contacts[i].active && frame.contacts[i].contact_id ==
++                core->ic_pointer.last_contact_id) {
++                primary = &frame.contacts[i];
++                break;
++            }
++        }
++    }
+     if (primary != NULL) {
+         sample.contact_present = 1;
+         sample.contact_id = primary->contact_id;
+diff --git a/usr/src/uts/intel/tp_iichid/tp_vuid_map.c b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+index 43a7586..a8f27bd 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
++++ b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+@@ -22,6 +22,10 @@ tp_vuid_map_event(tp_vuid_event_kind_t kind, int32_t value, Firm_event *event)
+         event->value = value;
+         return (0);
+     case TP_VUID_REL_Y:
++        /* VUID positive Y is up. HID pad coordinates grow downwards. */
++        if (value == INT32_MIN)
++            return (-1);
++        value = -value;
+         event->id = (ushort_t)(vuid_id_addr(VKEY_FIRST) |
+             vuid_id_offset(LOC_Y_DELTA));
+         event->pair_type = FE_PAIR_ABSOLUTE;
