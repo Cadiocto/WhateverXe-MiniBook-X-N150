@@ -1,0 +1,214 @@
+name: Extract Build67 failure diagnostics
+
+on:
+  push:
+    branches:
+      - agent/build67-diagnostics-extract-20261215
+    paths:
+      - ".github/workflows/extract-build67-diagnostics.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: chuwi-build67-diagnostic-extract
+  cancel-in-progress: false
+
+jobs:
+  extract-diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Download the completed Build67 artifact and extract only diagnostic evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import os
+          import re
+          import urllib.request
+          import zipfile
+          from collections import deque
+          from pathlib import Path
+
+          repo = "Cadiocto/WhateverXe-MiniBook-X-N150"
+          artifact_id = 16851219496
+          expected_sha = "0405db0d902069e9a443efa2b3420791deab60621e179d175142c003a5338d3a"
+          url = f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact_id}/zip"
+          token = os.environ["GH_TOKEN"]
+          archive = Path(os.environ["RUNNER_TEMP"]) / "build67-full-artifact.zip"
+          out = Path(os.environ["RUNNER_TEMP"]) / "build67-diagnostic-slice"
+          out.mkdir(parents=True, exist_ok=True)
+
+          request = urllib.request.Request(
+              url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "CHUWI-Build67-diagnostic-extractor",
+              },
+          )
+          digest = hashlib.sha256()
+          with urllib.request.urlopen(request, timeout=600) as response:
+              print("ARTIFACT_HTTP_STATUS=" + str(response.status))
+              print("ARTIFACT_FINAL_HOST=" + response.geturl().split("/")[2])
+              with archive.open("wb") as target:
+                  while True:
+                      chunk = response.read(8 * 1024 * 1024)
+                      if not chunk:
+                          break
+                      target.write(chunk)
+                      digest.update(chunk)
+          actual_sha = digest.hexdigest()
+          print("ARTIFACT_SHA256=" + actual_sha)
+          if actual_sha != expected_sha:
+              raise SystemExit("ARTIFACT_SHA256_MISMATCH")
+
+          wanted = {
+              "compiler-linker-errors.txt",
+              "touchpad-build-context.txt",
+              "nightly-console.log",
+              "nightly-build-noise.log",
+              "nightly-resource-watch.log",
+              "available-build-logs.txt",
+              "nightly-exit-code.txt",
+              "nightly-status.txt",
+              "build-summary.txt",
+              "build-environment.txt",
+              "guest-resource-before-nightly.txt",
+              "module-verification-errors.txt",
+              "module-verification-status.txt",
+              "nightly-log-source.txt",
+              "nightly-artifacts-path-map.csv",
+              "guest-source-archive-status.txt",
+              "source-identity-guest.txt",
+              "patch-manifest-status.txt",
+              "source-compatibility.stdout",
+          }
+
+          with zipfile.ZipFile(archive) as z:
+              infos = z.infolist()
+              print("ARTIFACT_MEMBERS=" + str(len(infos)))
+              selected = {}
+              lpss_members = []
+              for info in infos:
+                  if info.is_dir():
+                      continue
+                  base = Path(info.filename).name
+                  if base in wanted:
+                      # Prefer top-level production logs over any similarly named nested copy.
+                      score = (
+                          0 if "/nightly-artifacts/" not in info.filename else 1,
+                          len(info.filename),
+                      )
+                      if base not in selected or score < selected[base][0]:
+                          selected[base] = (score, info)
+                  if re.search(r"intel_lpss_i2c|i2cnex|tp_iichid", info.filename, re.I):
+                      if re.search(r"\.(log|out|err|txt|csv)$", info.filename, re.I):
+                          lpss_members.append((info.filename, info.file_size))
+
+              for base, (_, info) in selected.items():
+                  destination = out / base
+                  with z.open(info) as source, destination.open("wb") as target:
+                      while True:
+                          chunk = source.read(1024 * 1024)
+                          if not chunk:
+                              break
+                          target.write(chunk)
+                  print(f"EXTRACTED {base} bytes={info.file_size} crc={info.CRC:08x}")
+
+              # Preserve the guest harvest summary and its partial module hashes.
+              for info in infos:
+                  if info.is_dir():
+                      continue
+                  if "/guest-harvest/" in info.filename and Path(info.filename).name in {
+                      "harvest-summary.txt", "partial-module-sha256.txt", "target-log-file-list.txt"
+                  }:
+                      destination = out / ("guest-" + Path(info.filename).name)
+                      with z.open(info) as source, destination.open("wb") as target:
+                          while True:
+                              chunk = source.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              target.write(chunk)
+                      print(f"EXTRACTED {destination.name} bytes={info.file_size}")
+
+              (out / "lpss-related-log-members.txt").write_text(
+                  "\n".join(f"{size}\t{name}" for name, size in sorted(lpss_members)) + "\n",
+                  encoding="utf-8",
+              )
+
+              # Extract focused context from the full nightly log without uploading its huge raw file.
+              nightly_candidates = [
+                  info for info in infos
+                  if not info.is_dir() and Path(info.filename).name == "nightly.log"
+                  and "/nightly-artifacts/" not in info.filename
+              ]
+              if not nightly_candidates:
+                  nightly_candidates = [
+                      info for info in infos
+                      if not info.is_dir() and Path(info.filename).name == "nightly.log"
+                  ]
+              if nightly_candidates:
+                  info = min(nightly_candidates, key=lambda x: len(x.filename))
+                  matcher = re.compile(
+                      r"intel_lpss_i2c|fatal error|error:|undefined (?:reference|symbol)|"
+                      r"cannot find|make: \*\*\*|dmake:|build failed|nightly.*(?:fail|error)|"
+                      r"compile.*failed|link.*failed",
+                      re.I,
+                  )
+                  context_file = out / "nightly-error-context.txt"
+                  preceding = deque(maxlen=6)
+                  pending = 0
+                  written = 0
+                  line_no = 0
+                  with z.open(info) as raw, context_file.open("w", encoding="utf-8") as dest:
+                      stream = io.TextIOWrapper(raw, encoding="utf-8", errors="replace")
+                      for line in stream:
+                          line_no += 1
+                          hit = bool(matcher.search(line))
+                          if hit:
+                              if preceding:
+                                  for old_no, old_line in preceding:
+                                      dest.write(f"{old_no}: {old_line}")
+                                      written += 1
+                              dest.write(f"{line_no}: {line}")
+                              written += 1
+                              pending = 10
+                          elif pending:
+                              dest.write(f"{line_no}: {line}")
+                              written += 1
+                              pending -= 1
+                          preceding.append((line_no, line))
+                          if written >= 12000:
+                              dest.write("\nTRUNCATED_AFTER_12000_CONTEXT_LINES\n")
+                              break
+                  print(
+                      "NIGHTLY_CONTEXT_SOURCE=" + info.filename
+                      + " lines_read=" + str(line_no)
+                      + " context_lines_written=" + str(written)
+                  )
+              else:
+                  print("NIGHTLY_LOG_NOT_FOUND=1")
+
+          # Hash all small extracted evidence files.
+          with (out / "SHA256SUMS.txt").open("w", encoding="utf-8") as manifest:
+              for item in sorted(out.iterdir()):
+                  if item.is_file() and item.name != "SHA256SUMS.txt":
+                      manifest.write(hashlib.sha256(item.read_bytes()).hexdigest() + "  " + item.name + "\n")
+          print("DIAGNOSTIC_FILES=" + ",".join(sorted(p.name for p in out.iterdir() if p.is_file())))
+          PY
+
+      - name: Upload compact Build67 diagnostic slice
+        uses: actions/upload-artifact@v4
+        with:
+          name: build67-diagnostic-slice-49475641396
+          path: ${{ runner.temp }}/build67-diagnostic-slice/
+          if-no-files-found: error
+          retention-days: 30
