@@ -1,6 +1,11 @@
 name: CHUWI Build67 candidate OpenIndiana production build
 
 on:
+  push:
+    branches:
+      - agent/build67-analysis-20261214
+    paths:
+      - ".github/workflows/build67-candidate-production.yml"
   workflow_dispatch:
 
 permissions:
