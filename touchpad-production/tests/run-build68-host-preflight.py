@@ -266,8 +266,9 @@ def main() -> int:
         f"PATCH_0027_SHA256={EXPECTED_PATCH_27}\n"
         f"PATCH_0028_SHA256={EXPECTED_PATCH_28}\n"
         f"PATCH_0029_SHA256={EXPECTED_PATCH_29}\n"
-        f"PATCH_0030_SHA256={EXPECTED_PATCH_30}\n"
-        f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
+        f"PATCH_0030_SHA256={EXPECTED_PATCH_30}\\n"
+        f"PATCH_0031_SHA256={EXPECTED_PATCH_31}\\n"
+        f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\\n"
     )
     write_text(log_dir / "source-identity.txt", identity)
     if head != EXPECTED_COMMIT or tree != EXPECTED_TREE or shallow != "false" or status:
@@ -307,6 +308,8 @@ def main() -> int:
                f"expected={EXPECTED_PATCH_29}\\nactual={sha256(patch29)}\\n")
     write_text(log_dir / "patch_0030_sha256.txt",
                f"expected={EXPECTED_PATCH_30}\\nactual={sha256(patch30)}\\n")
+    write_text(log_dir / "patch_0031_sha256.txt",
+               f"expected={EXPECTED_PATCH_31}\\nactual={sha256(patch31)}\\n")
 
     replay_log = log_dir / "04-exact-target-replay-0001-0031.patch-application.log"
     replay = run_logged(
@@ -456,10 +459,10 @@ def main() -> int:
         ("17i-build-log-path-sanitization", [py,
          str(tests / "test-build-log-path-sanitization.py"), str(production)],
          "BUILD_LOG_PATH_SANITIZATION=PASS", None),
-        ("18-production-workflow-contract", [py,
-         str(tests / "test-production-workflow-contract.py"),
-         "--workflow", str(production.parent / ".github/workflows/build67-candidate-production.yml")],
-         "PRODUCTION_WORKFLOW_CONTRACT=PASS", None),
+        ("18-build68-workflow-contract", [py,
+          str(tests / "test-build68-workflow-contract.py"),
+          "--workflow", str(production.parent / ".github/workflows/build68-candidate-production.yml")],
+          "BUILD68_WORKFLOW_CONTRACT=PASS", None),
         ("19-python-source-syntax", [py, "-c",
          "from pathlib import Path; root=Path(r'" + str(production) + "'); files=sorted(root.rglob('*.py')); [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print('PYTHON_SYNTAX=PASS FILES=' + str(len(files)))"],
          "PYTHON_SYNTAX=PASS", None),
@@ -472,10 +475,10 @@ def main() -> int:
          str(production / "package/verify-package.sh")], None, None),
         ("21-workflow-yaml-syntax", ["ruby", "-e",
          "require 'yaml'; YAML.parse_file(ARGV.fetch(0)); puts 'WORKFLOW_YAML_SYNTAX=PASS'",
-         str(production.parent / ".github/workflows/build67-candidate-production.yml")],
+         str(production.parent / ".github/workflows/build68-candidate-production.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0031.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0031-lpss-recovery-request-id-buildfix.patch','tests/test-lpss-recovery-request-id.py','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0031.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0031-lpss-recovery-request-id-buildfix.patch','tests/test-lpss-recovery-request-id.py','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build68-workflow-contract.py','tests/run-build68-host-preflight.py','.github/workflows/build68-candidate-production.yml','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]
@@ -526,6 +529,7 @@ def main() -> int:
             f"HOST_PREFLIGHT={'PASS' if not failures else 'FAIL'}",
             f"PATCH_SERIES_COUNT={patch_count}",
             f"PATCH_0030_SHA256={result_obj['patch_0030_sha256']}",
+            f"PATCH_0031_SHA256={result_obj['patch_0031_sha256']}",
             f"PATCH_0025_SHA256={result_obj['patch_0025_sha256']}",
             f"PATCH_0026_SHA256={result_obj['patch_0026_sha256']}",
             f"PATCH_0027_SHA256={result_obj['patch_0027_sha256']}",
