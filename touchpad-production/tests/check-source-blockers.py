@@ -11,9 +11,14 @@ PATCHES = ROOT / "patches"
 BUILD = ROOT / "build"
 TESTS = ROOT / "tests"
 
+from collections import Counter
+
+executed_assertions = []
+
 def need(condition, label):
     if not condition:
         raise SystemExit("FAIL " + label)
+    executed_assertions.append(label)
     print("PASS " + label)
 
 source = (DRIVER / "tp_iichid.c").read_text()
@@ -30,7 +35,13 @@ patch25_path = PATCHES / "0025-designware-256-limit-and-execution-diagnostics.pa
 patch25 = patch25_path.read_text()
 patch26_path = PATCHES / "0026-designware-long-read-single-transaction.patch"
 patch26 = patch26_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0028.txt"
+patch29_path = PATCHES / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
+patch29 = patch29_path.read_text()
+patch30_path = PATCHES / "0030-start-det-forensic-snapshots.patch"
+patch30 = patch30_path.read_text()
+dossier_path = ROOT / "evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md"
+dossier = dossier_path.read_text()
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0030.txt"
 manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -83,7 +94,7 @@ need(re.search(r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize_busy\(i2c_fw_clie
 need(len(re.findall(r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$", patch1, re.M)) == 3,
      "PATCH 0001 locked helper callsites")
 
-# Canonical series: all real 25 files and SHA-256 values are validated.
+# Canonical series: all 30 entries and SHA-256 values are validated.
 records=[]
 for n, raw in enumerate(manifest.splitlines(), 1):
     line=raw.strip()
@@ -101,19 +112,19 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==28 and [int(name[:4]) for _,name in records]==list(range(1,29)),
-     "canonical patch count is exactly 28 and contiguous")
-need("MANIFEST_NAME = \"SHA256SUMS-PATCH-SERIES-0001-0028.txt\"" in series_helper and
-     "REQUIRED_SERIES_COUNT = 28" in series_helper,
-     "patch replay helper requires canonical 28-patch manifest")
+need(len(records)==30 and [int(name[:4]) for _,name in records]==list(range(1,31)),
+     "canonical patch count is exactly 30 and contiguous")
+need('MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0030.txt"' in series_helper and
+     "REQUIRED_SERIES_COUNT = 30" in series_helper,
+     "patch replay helper requires canonical 30-patch manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
-need("host preflight performs the one canonical 0001..0028 replay" in build_script and
-     'PATCH_SERIES_COUNT=28' in build_script and
+need("host preflight performs the one canonical 0001..0030 replay" in build_script and
+     'PATCH_SERIES_COUNT=30' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 28-patch replay")
+     "production guest consumes the host-tested canonical 30-patch replay")
 
 # The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and
@@ -128,6 +139,20 @@ need("LPSS_I2C_MAX_RAW_V2_READ" in compat_script and "DW_I2C_TRANSFER_MAX" in co
      "read-only helper validates the raw-v2 long-read ceiling")
 need("LPSS_I2C_MAX_XFER" in patch25 and "DW_I2C_REQ_MAX" in patch25,
      "PATCH 0025 preserves the 256-byte provider cap")
+need(hashlib.sha256(patch29_path.read_bytes()).hexdigest() ==
+     "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da",
+     "PATCH 0029 exact SHA-256")
+need("IC_CLR_START_DET" in patch29 and "IC_CLR_STOP_DET" in patch29 and
+     "IC_CLR_ACTIVITY" in patch29 and
+     "IC_CLR_INTR is deliberately never used" in patch29,
+     "PATCH 0029 retires individual START/STOP/ACTIVITY latches without broad clear")
+need("TX_ABRT_SOURCE" in patch29 and "LPSS_EXEC_FINAL_SNAPSHOT" in patch29 and
+     "LPSS_EXEC_FINAL_CONFIG" in patch29 and "LPSS_EXEC_LAST_SAMPLE" in patch29,
+     "PATCH 0029 preserves abort source and splits controller diagnostics")
+need(patch29.find("verify_diag.tx_abort_source_valid") >= 0 and
+     patch29.find("verify_diag.tx_abort_source_valid") <
+     patch29.find("lpss_exec_read32(sc, DW_IC_CLR_TX_ABRT"),
+     "PATCH 0029 captures TX_ABRT_SOURCE before specific clear")
 need("LPSS_I2C_MAX_RAW_V2_READ" in patch26 and "DW_I2C_TRANSFER_MAX" in patch26 and
      '"raw-v2"' in patch26 and '"raw-v1"' in patch26,
      "PATCH 0026 permits long reads only for tagged raw-v2 requests")
@@ -190,5 +215,119 @@ need("LATE/0024-log-i2c-controller-error-details.patch" in manifest and
 need("I2C_RAW_FAIL" in adapter_source and "provider_callback" in adapter_source and
      "I2C_RAW_OK" in adapter_source,
      "driver overlay uses request-tagged HID diagnostics")
+
+# P30 binds the Build66 forensic claims to exact production patch content.
+need(hashlib.sha256(patch30_path.read_bytes()).hexdigest() ==
+     "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348",
+     "PATCH 0030 exact SHA-256")
+need("0x2c, /* IC_INTR_STAT */" in patch30 and
+     "0x30, /* IC_INTR_MASK */" in patch30 and
+     "for (j = i + 1; j < 14; j++)" in patch30,
+     "PATCH 0030 maps INTR_STAT and INTR_MASK and validates all 14 register offsets")
+s0 = patch30.find("dw_capture_stop_snapshot(cfg, io, &result->s0)")
+stop_clear = patch30.find("cfg->regs.clr_stop_det", s0)
+s1 = patch30.find("dw_capture_stop_snapshot(cfg, io, &result->s1)")
+need(s0 >= 0 and stop_clear > s0 and s1 > stop_clear,
+     "PATCH 0030 captures S0 before and S1 immediately after STOP read-to-clear")
+need("capture_s2(" in patch30 and "raw = diag->s2_raw_intr_stat;" in patch30 and
+     "S2_SAMPLE(DW_I2C_RETARGET_IC_RAW_INTR_STAT" in patch30 and
+     "S2_SAMPLE(DW_I2C_RETARGET_IC_INTR_STAT" in patch30 and
+     "S2_SAMPLE(DW_I2C_RETARGET_IC_INTR_MASK" in patch30 and
+     "s2_tx_abort_source_valid" in patch30,
+     "PATCH 0030 captures validity-aware S2 before the next stale decision")
+need("IC_CLR_START_DET" not in patch30 and
+     "DW_I2C_RETARGET_INTR_START_DET" in patch29 and
+     "DW_I2C_RETARGET_INTR_STALE_MASK" in patch29 and
+     "IC_CLR_INTR is deliberately never used" in patch29 and
+     "IC_CLR_TX_ABRT" in patch29,
+     "P29/P30 preserve START_DET fail-closed guard and specific abort handling")
+need("Build66" in dossier and "0x00000510" in dossier and
+     "0x00007ECB" in dossier and "0x00000400" in dossier and
+     "P27" in dossier and "8086:54EB" in dossier and
+     "atomic" in dossier and "S0" in dossier and "S1" in dossier and "S2" in dossier,
+     "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map")
+
+
+EXPECTED_FIXED_ASSERTIONS = [
+    "one queue lookup helper",
+    "kernel NULL header in HID field source",
+    "cb_ops poll callback uses nochpoll",
+    "exported DDI taskq API",
+    "private taskq interfaces absent",
+    "kernel event time uses DDI",
+    "wire decoder uses kernel bcopy",
+    "PATCH 0014 production object list",
+    "PATCH 0017 contains one queue helper",
+    "DACF attach/detach registrations are symmetric",
+    "PATCH 0001 excludes unlocked unmaterialize",
+    "PATCH 0001 uses locked unmaterialize helper",
+    "PATCH 0001 locked helper callsites",
+    "canonical patch count is exactly 30 and contiguous",
+    "patch replay helper requires canonical 30-patch manifest",
+    "patch replay helper pins exact base commit and tree",
+    "production guest consumes the host-tested canonical 30-patch replay",
+    "compile helper is read-only",
+    "no post-replay source mutation",
+    "read-only helper checks executor/provider limit relationship",
+    "read-only helper validates the raw-v2 long-read ceiling",
+    "PATCH 0025 preserves the 256-byte provider cap",
+    "PATCH 0029 exact SHA-256",
+    "PATCH 0029 retires individual START/STOP/ACTIVITY latches without broad clear",
+    "PATCH 0029 preserves abort source and splits controller diagnostics",
+    "PATCH 0029 captures TX_ABRT_SOURCE before specific clear",
+    "PATCH 0026 permits long reads only for tagged raw-v2 requests",
+    "PATCH 0025 uses macro-free provider cap and canonicalizes system-i2c manifest",
+    "PATCH 0025 does not reintroduce 4096-byte DW alias",
+    "PATCH 0025 does not change global raw API ceiling",
+    "PATCH 0025 includes every required kernel integration path",
+    "PATCH 0025 includes tagged Provider ABI V2",
+    "request ID lives in separate V2 context",
+    "HID adapter logs sampled success and detailed failure",
+    "controller snapshot is named and marks unsafe reads unavailable",
+    "request ID is correlated through LPSS into the DesignWare executor",
+    "i2cnex logs exact provider callback boundary on tagged failure",
+    "PATCH 0023 contains shared attach/recovery ordering fix",
+    "PATCH 0024 remains in canonical series",
+    "driver overlay uses request-tagged HID diagnostics",
+    "PATCH 0030 exact SHA-256",
+    "PATCH 0030 maps INTR_STAT and INTR_MASK and validates all 14 register offsets",
+    "PATCH 0030 captures S0 before and S1 immediately after STOP read-to-clear",
+    "PATCH 0030 captures validity-aware S2 before the next stale decision",
+    "P29/P30 preserve START_DET fail-closed guard and specific abort handling",
+    "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map"
+]
+EXPECTED_P22_ASSERTIONS = [
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE",
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_VERSION",
+    "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_PARAM_1",
+    "PATCH 0022 diagnostic token: dw_i2c_probe_status_name(ps)",
+    "PATCH 0022 diagnostic token: COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
+    "PATCH 0022 diagnostic token: COMP_PARAM_1=0x%08x",
+]
+expected_assertions = list(EXPECTED_FIXED_ASSERTIONS) + list(EXPECTED_P22_ASSERTIONS)
+for n, raw in enumerate(manifest.splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    fields = line.split()
+    if len(fields) == 2:
+        rel = fields[1]
+        expected_assertions.extend([
+            f"manifest row {n} has two fields",
+            f"manifest patch present {rel}",
+            f"manifest SHA256 {rel}",
+        ])
+expected_counts = Counter(expected_assertions)
+actual_counts = Counter(executed_assertions)
+if actual_counts != expected_counts:
+    missing = list((expected_counts - actual_counts).elements())
+    extra = list((actual_counts - expected_counts).elements())
+    print("SOURCE_BLOCKER_ASSERTION_REGISTRY=FAIL", file=sys.stderr)
+    for label in missing:
+        print("SOURCE_BLOCKER_ASSERTION_MISSING=" + label, file=sys.stderr)
+    for label in extra:
+        print("SOURCE_BLOCKER_ASSERTION_UNEXPECTED=" + label, file=sys.stderr)
+    raise SystemExit(1)
+print("SOURCE_BLOCKER_ASSERTION_REGISTRY=PASS assertions=" + str(sum(expected_counts.values())))
 
 print("SOURCE_BLOCKER_REGRESSIONS=PASS")

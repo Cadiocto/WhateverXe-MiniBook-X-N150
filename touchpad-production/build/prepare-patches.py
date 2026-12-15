@@ -2,6 +2,7 @@
 """Expand the immutable bootstrap transport and validate the single patch manifest."""
 from pathlib import Path, PurePosixPath
 import base64
+import gzip
 import hashlib
 import io
 import shutil
@@ -14,6 +15,14 @@ BOOTSTRAP = ROOT / "patches" / "bootstrap"
 PARTS = sorted(BOOTSTRAP.glob("phase-h-patch-series.b64.part-*"))
 EXPECTED_LENGTHS = [1000, 1000, 1000, 1000, 1000] + [5000] * 9 + [4500]
 EXPECTED_ARCHIVE_SHA256 = "da2daa88ceb683c3e37c6a9db75b4ad339b9f37d3db1ede515d98e15af9734f7"
+EXPECTED_P29_GZIP_SHA256 = "bdb36b8880a7f383b024c808666cb03957eacfcf7b5a63f54c716aa8c05b9a94"
+EXPECTED_P29_SHA256 = "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
+EXPECTED_P30_GZIP_SHA256 = "2fb95f220a85dc4e1d61b97b0e22aa3270ee216e84173bb70f958f02c282310f"
+EXPECTED_P30_SHA256 = "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348"
+P29_GZIP = BOOTSTRAP / "build67-p29.patch.gz"
+P29_PATCH = ROOT / "patches" / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
+P30_GZIP = BOOTSTRAP / "build67-p30.patch.gz"
+P30_PATCH = ROOT / "patches" / "0030-start-det-forensic-snapshots.patch"
 
 
 def main() -> int:
@@ -88,6 +97,50 @@ def main() -> int:
             f"found {len(bootstrap_patches)}/{bootstrap_records}"
         )
 
+    # PATCH 0029 is stored compressed so the source patch remains append-only
+    # and its transport bytes have an independent SHA-256 identity.
+    if not P29_GZIP.is_file():
+        raise SystemExit(f"PATCH 0029 compressed source missing: {P29_GZIP}")
+    compressed = P29_GZIP.read_bytes()
+    compressed_sha = hashlib.sha256(compressed).hexdigest()
+    if compressed_sha != EXPECTED_P29_GZIP_SHA256:
+        raise SystemExit(
+            f"PATCH 0029 gzip SHA-256 mismatch: expected "
+            f"{EXPECTED_P29_GZIP_SHA256}, got {compressed_sha}"
+        )
+    p29 = gzip.decompress(compressed)
+    p29_sha = hashlib.sha256(p29).hexdigest()
+    if p29_sha != EXPECTED_P29_SHA256:
+        raise SystemExit(
+            f"PATCH 0029 SHA-256 mismatch: expected {EXPECTED_P29_SHA256}, got {p29_sha}"
+        )
+    if P29_PATCH.exists() and P29_PATCH.read_bytes() != p29:
+        raise SystemExit("refusing to overwrite a different existing PATCH 0029")
+    if not P29_PATCH.exists():
+        P29_PATCH.write_bytes(p29)
+
+
+    # P30 is independently compressed and SHA-pinned, then expanded only after
+    # verifying both transport and canonical raw patch digests.
+    if not P30_GZIP.is_file():
+        raise SystemExit(f"P30 compressed source missing: {P30_GZIP}")
+    p30_compressed = P30_GZIP.read_bytes()
+    p30_compressed_sha = hashlib.sha256(p30_compressed).hexdigest()
+    if p30_compressed_sha != EXPECTED_P30_GZIP_SHA256:
+        raise SystemExit(
+            f"P30 gzip SHA-256 mismatch: expected {EXPECTED_P30_GZIP_SHA256}, got {p30_compressed_sha}"
+        )
+    p30 = gzip.decompress(p30_compressed)
+    p30_sha = hashlib.sha256(p30).hexdigest()
+    if p30_sha != EXPECTED_P30_SHA256:
+        raise SystemExit(
+            f"P30 SHA-256 mismatch: expected {EXPECTED_P30_SHA256}, got {p30_sha}"
+        )
+    if P30_PATCH.exists() and P30_PATCH.read_bytes() != p30:
+        raise SystemExit("refusing to overwrite a different existing P30 patch")
+    if not P30_PATCH.exists():
+        P30_PATCH.write_bytes(p30)
+
     helper = ROOT / "build" / "apply-patch-series.py"
     subprocess.run(
         [sys.executable, str(helper), "validate", str(ROOT)],
@@ -96,6 +149,9 @@ def main() -> int:
     )
     print(f"BOOTSTRAP_ARCHIVE_SHA256={archive_sha}")
     print("BOOTSTRAP_PATCH_COUNT=13")
+    print(f"PATCH_0029_SHA256={p29_sha}")
+    print(f"PATCH_0030_SHA256={p30_sha}")
+    print("PATCH_SERIES_COUNT=30")
     print("PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS")
     return 0
 

@@ -13,7 +13,7 @@ Immutable illumos target:
 ## Repository layout
 
 - `driver/`: canonical kernel source overlay and Makefile integration reference.
-- `patches/`: canonical ordered 0001–0028 series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
+- `patches/`: canonical ordered 0001–0029 candidate series, exact-target overrides, bootstrap transport, and SHA-256 manifests.
 - `tests/`: source blocker regression checks.
 - `evidence/`: authoritative 0015 verification, exact-target replay log, and target identity records.
 - `build/`: patch preparation and production build/module/package verification.
@@ -21,16 +21,20 @@ Immutable illumos target:
 
 ## Canonical production patch series — 14 December 2026
 
-The current canonical patch series is **0001–0028**. PATCH 0001–0026 remain unchanged; P27 and P28 are appended without rewriting older patches. PATCH 0025 contains Provider ABI V2,
+The Build67 candidate patch series is **0001–0029**. PATCH 0001–0026 remain unchanged; P27, P28 and P29 are append-only follow-ups. PATCH 0025 contains Provider ABI V2,
 I²C error propagation, controller diagnostics and the 256-byte FIFO/write cap.
-PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the bounded FIFO command window. PATCH 0027 fixes RXFLR snapshot accounting; PATCH 0028 fixes request-scoped STOP detection, verifies the current transaction's STOP and FIFO drain, captures a fresh failure snapshot, and withholds provider-ready state until recovery is verified.
+PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the bounded FIFO command window. PATCH 0027 fixes RXFLR snapshot accounting; PATCH 0028 fixes request-scoped STOP detection and recovery postconditions. PATCH 0029 preserves TX_ABRT_SOURCE before a specific abort clear, retires only stale START_DET/STOP_DET/ACTIVITY latches individually, and emits short ordered final-MMIO diagnostic records.
 
 - PATCH 0025 SHA-256:
   `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`.
 - PATCH 0026 SHA-256:
   `6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`.
-- Canonical manifest SHA-256:
+- Historical P1–P28 manifest SHA-256:
   `b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb`.
+- P1–P29 candidate manifest SHA-256:
+  `fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd`.
+- PATCH 0029 SHA-256:
+  `3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da`.
 - Exact illumos target: commit
   `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree
   `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`.
@@ -47,7 +51,7 @@ PATCH 0026 permits long reads for tagged raw-v2 requests without enlarging the b
 - LPSS diagnostic rejection logs use software snapshots copied while
   `sc_mutex` is held; logging after unlock uses only the local copy. No new
   MMIO or I²C operations are introduced by this snapshot.
-- The latest exact-target qualification replay applied all 28 patches sequentially
+- The latest historical exact-target qualification replay applied all 28 patches sequentially
   with no conflicts. Host regression evidence includes LPSS locking 12/12,
   DesignWare executor 49 assertions, Provider V2 25/25, mapfile/export 9/9,
   i2cnex error 9/9, source blockers 117, DesignWare probe diagnostics 20,
@@ -125,17 +129,18 @@ descriptor request should identify itself as
 
 ## Canonical production release
 
-The production workflow consumes exactly 28 ordered patches. The canonical
-manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt`.
+The Build67 candidate production workflow consumes exactly 29 ordered patches. Its candidate canonical manifest is `touchpad-production/patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt`. The previous P1–P28 manifest is retained as a historical prefix and is checked unchanged.
 
 - PATCH 0025 SHA-256: `e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d`
 - PATCH 0026 SHA-256: `6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502`
 - PATCH 0027 SHA-256: `4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd`
 - PATCH 0028 SHA-256: `314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358`
-- P1–P28 manifest SHA-256: `b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb`.
+- P1–P28 manifest SHA-256 (unchanged historical prefix): `b08aa4960bd313c76299d6000642006051c5e4d2a9fa7dbcf93cd880b60e9dfb`
+- PATCH 0029 SHA-256: `3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da`
+- P1–P29 candidate manifest SHA-256: `fb00e53128b703fa8789414113c7a6a8b39fc95696d0ce08e155adc9b5be62dd`.
 
 The host preflight checks the exact non-shallow illumos commit/tree, replays all
-28 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
+29 patches, and runs LPSS locking, DesignWare, Provider ABI V2, mapfile/export,
 i2cnex error, source-blocker, diagnostics, negative-control, read-only
 compatibility, and production-shell fail-closed regression tests before
 creating the OpenIndiana guest. The runner records the exact command, stdout,
@@ -172,4 +177,11 @@ contract and the pre-PATCH28 stale-STOP negative-control output.
 
 This is host qualification only. The OpenIndiana native production build and physical
 touchpad acceptance remain separate release gates.
+
+
+### BUILD67 candidate — current engineering status
+
+P29 is append-only; P1–P28 are retained byte-for-byte. The A regression uses the exact production executor/planner and a finite asynchronous 64-entry FIFO model: the P1–P26 negative control reproduces the captured 69-command / three-RX-byte / TXFLR=62 / RXFLR=1 failure, while P27 passes the same schedule and the 30, 255, 256, 257, 686 and 4096-byte boundaries. B validates per-register stale START/STOP/ACTIVITY retirement, TX_EMPTY handling and TX_ABRT_SOURCE preservation.
+
+The C harness verifies bounded timeout, an ordered valid final-register snapshot, fail-closed recovery postconditions and a successful next transaction **in the controller model only**. It does not establish why the physical Intel 8086:54EB DesignWare controller stopped consuming DATA_CMD on the laptop. P29 improves evidence and checks recovery state, but the hardware no-progress root cause remains unresolved. Therefore no Build67 production integration/build is authorized by this evidence yet; the owner must not be told that the physical touchpad works.
 
