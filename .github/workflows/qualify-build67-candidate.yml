@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - agent/build67-analysis-20261214
+      - agent/build67-diagnostics-extract-20261215
     paths:
       - "touchpad-production/**"
       - ".github/workflows/qualify-build67-candidate.yml"
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -24,7 +26,7 @@ jobs:
       - name: Checkout the isolated Build67 candidate
         uses: actions/checkout@v4
         with:
-          ref: agent/build67-analysis-20261214
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Run exact pinned illumos P1-P30 host qualification
@@ -44,6 +46,15 @@ jobs:
           test "$(git -C "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
           test "$(git -C "$GITHUB_WORKSPACE/build67-candidate-target/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
 
+      - name: Extract diagnostics from the completed Build67 run (host-only; no OpenIndiana VM)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD67_DIAGNOSTIC_OUT: ${{ github.workspace }}/build67-candidate-logs/build67-diagnostic-slice
+        run: |
+          set -euo pipefail
+          python3 touchpad-production/build/extract-build67-diagnostics.py
+
       - name: Upload all candidate qualification evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,6 +66,7 @@ jobs:
             build67-candidate-logs/*.stderr
             build67-candidate-logs/*.json
             build67-candidate-logs/*.exit-code
+            build67-candidate-logs/build67-diagnostic-slice/
             build67-candidate-logs/*.command.txt
             !build67-candidate-logs/build67-runtime-tests/**
           if-no-files-found: warn
