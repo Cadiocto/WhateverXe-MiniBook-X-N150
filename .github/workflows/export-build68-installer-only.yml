@@ -52,8 +52,8 @@ jobs:
         with:
           name: CHUWI-Build68-installer-only
           path: |
-            $RUNNER_TEMP/build68-export/output/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10-Build68.zip
-            $RUNNER_TEMP/build68-export/output/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10-Build68.zip.sha256
-            $RUNNER_TEMP/build68-export/output/BUILD-IDENTITY.txt
+            ${{ runner.temp }}/build68-export/output/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10-Build68.zip
+            ${{ runner.temp }}/build68-export/output/CHUWI-TOUCHPAD-PRODUCTION-OPENINDIANA-2026.10-Build68.zip.sha256
+            ${{ runner.temp }}/build68-export/output/BUILD-IDENTITY.txt
           if-no-files-found: error
           retention-days: 90
