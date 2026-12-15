@@ -16,7 +16,7 @@ if not source_path.is_file():
 
 source = source_path.read_text(encoding="utf-8")
 signature = re.compile(
-    r"(?m)^lpss_dw_configure\\(lpss_i2c_t \\*sc,\\s*"
+    r"(?m)^lpss_dw_configure\(lpss_i2c_t \*sc,\s*"
     r"uint64_t reqid,\\s*uint32_t bus_speed_hz,"
 )
 if len(signature.findall(source)) != 1:
