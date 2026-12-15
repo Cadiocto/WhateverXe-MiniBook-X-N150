@@ -97,7 +97,7 @@ for name in ("dw_i2c_probe.c", "dw_i2c_timing.c"):
 # Keep that production change and validate its paired host include separately.
 retarget = read(lpss_dir / "dw_i2c_retarget.c")
 need(re.search(
-    r"#ifdef _KERNEL\\s*\\n\\s*#include <sys/systm\\.h>\\s*\\n#else\\s*\\n\\s*#include <string\\.h>\\s*\\n#endif",
+    r"#ifdef _KERNEL\s*\n\s*#include <sys/systm\.h>\s*\n#else\s*\n#include <string\.h>\s*\n#endif",
     retarget) is not None,
     "dw_i2c_retarget.c uses sys/systm.h in kernel and string.h in host harness")
 
