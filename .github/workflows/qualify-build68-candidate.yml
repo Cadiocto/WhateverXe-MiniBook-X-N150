@@ -1,0 +1,54 @@
+name: CHUWI Build68 candidate P1-P31 host qualification
+
+on:
+  push:
+    branches:
+      - agent/build67-p31-lpss-buildfix-20261215
+    paths:
+      - "touchpad-production/**"
+      - ".github/workflows/build68-candidate-production.yml"
+      - ".github/workflows/qualify-build68-candidate.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chuwi-build68-p1-p31-host-qualification
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated P31 candidate
+        uses: actions/checkout@v4
+        with:
+          ref: agent/build67-p31-lpss-buildfix-20261215
+          fetch-depth: 0
+
+      - name: Run exact pinned illumos P1-P31 host qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build68-candidate-logs"
+          python3 touchpad-production/tests/run-build68-host-preflight.py \
+            --production-root "$GITHUB_WORKSPACE/touchpad-production" \
+            --target-root "$GITHUB_WORKSPACE/build68-candidate-logs/illumos-gate" \
+            --driver-overlay "$GITHUB_WORKSPACE/touchpad-production/driver" \
+            --log-dir "$GITHUB_WORKSPACE/build68-candidate-logs" \
+            2>&1 | tee "$GITHUB_WORKSPACE/build68-candidate-logs/host-preflight.stdout"
+          grep -Fqx "PATCH_SERIES_COUNT=31" "$GITHUB_WORKSPACE/build68-candidate-logs/preflight-summary.txt"
+          grep -Fqx "HOST_PREFLIGHT=PASS" "$GITHUB_WORKSPACE/build68-candidate-logs/preflight-summary.txt"
+          grep -Fqx "FAILED_COMMANDS=0" "$GITHUB_WORKSPACE/build68-candidate-logs/preflight-summary.txt"
+          test "$(git -C "$GITHUB_WORKSPACE/build68-candidate-logs/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+          test "$(git -C "$GITHUB_WORKSPACE/build68-candidate-logs/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
+
+      - name: Upload P1-P31 host qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-build68-p1-p31-host-qualification-${{ github.run_id }}
+          path: build68-candidate-logs/
+          if-no-files-found: warn
+          retention-days: 30
