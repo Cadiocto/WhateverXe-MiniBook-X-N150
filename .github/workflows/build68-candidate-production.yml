@@ -134,7 +134,7 @@ jobs:
             } >> "$PERL_DIAG"
           run: |
             set -eux
-            env GITHUB_RUN_ID='\${{ github.run_id }}' GITHUB_SHA='\${{ github.sha }}' \
+            env GITHUB_RUN_ID='${{ github.run_id }}' GITHUB_SHA='${{ github.sha }}' \
               ksh93 "$GITHUB_WORKSPACE/touchpad-production/build/run-production-build.ksh"
 
       - name: Verify guest evidence and harvested modules
@@ -157,7 +157,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chuwi-build68-candidate-production-\${{ github.run_id }}
+          name: chuwi-build68-candidate-production-${{ github.run_id }}
           path: touchpad-production-logs/
           if-no-files-found: warn
           retention-days: 90
