@@ -47,7 +47,7 @@ trap 'production_harvest_guest_target' EXIT
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required for a release build identity}"
 : "${GITHUB_SHA:?GITHUB_SHA is required for a release build identity}"
 
-# The host preflight performs the one canonical 0001..0030 replay.
+# The host preflight performs the one canonical 0001..0031 replay.
 # It packages that exact patched tree as one sequential archive transfer.
 # All clobber/build I/O then runs on guest-local /var/tmp, never against
 # the source tree mounted over SSHFS.
@@ -130,23 +130,24 @@ GIT_STATUS=$(git -C "$TARGET" status --short)
 test "$GIT_HEAD" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
 test "$GIT_TREE" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
 test "$GIT_SHALLOW" = "false"
-PATCH_LOG="$LOGDIR/04-exact-target-replay-0001-0030.patch-application.log"
+PATCH_LOG="$LOGDIR/04-exact-target-replay-0001-0031.patch-application.log"
 test -s "$PATCH_LOG"
-grep -Fq 'PATCH_SERIES_COUNT=30' "$PATCH_LOG"
+grep -Fq 'PATCH_SERIES_COUNT=31' "$PATCH_LOG"
 grep -Fq 'PATCH_SERIES_REPLAY=PASS' "$PATCH_LOG"
-test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' "$PATCH_LOG")" -eq 30
+test "$(grep -c '^PASS [0-9][0-9][0-9][0-9]/' "$PATCH_LOG")" -eq 31
 python3 "$PRODUCTION_ROOT/build/apply-patch-series.py" validate "$PRODUCTION_ROOT" \
     > "$LOGDIR/guest-final-manifest-validation.stdout" \
     2> "$LOGDIR/guest-final-manifest-validation.stderr"
 {
-    echo "PATCH_SERIES_COUNT=30"
+    echo "PATCH_SERIES_COUNT=31"
     echo "PATCH_0025_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0025-designware-256-limit-and-execution-diagnostics.patch")"
     echo "PATCH_0026_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0026-designware-long-read-single-transaction.patch")"
     echo "PATCH_0027_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0027-designware-rxflr-snapshot-accounting.patch")"
     echo "PATCH_0028_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0028-designware-stop-recovery-and-post-error-transaction.patch")"
     echo "PATCH_0029_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch")"
     echo "PATCH_0030_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0030-start-det-forensic-snapshots.patch")"
-    echo "PATCH_MANIFEST_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt")"
+    echo "PATCH_0031_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/0031-lpss-recovery-request-id-buildfix.patch")"
+    echo "PATCH_MANIFEST_SHA256=$(digest -a sha256 "$PRODUCTION_ROOT/patches/SHA256SUMS-PATCH-SERIES-0001-0031.txt")"
     echo "PATCH_MANIFEST_RESULT=PASS"
 } > "$LOGDIR/patch-manifest-status.txt"
 python3 "$PRODUCTION_ROOT/build/fix-illumos-kernel-compile.py" \
@@ -157,7 +158,7 @@ grep -Fq 'SOURCE_COMPAT_MUTATIONS=0' "$LOGDIR/source-compatibility.stdout"
 git -C "$TARGET" diff --check
 echo "ILLUMOS_COMMIT=$(git -C "$TARGET" rev-parse HEAD)" > "$LOGDIR/source-identity-guest.txt"
 echo "ILLUMOS_TREE=$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" >> "$LOGDIR/source-identity-guest.txt"
-echo "PATCH_SERIES_COUNT=30" >> "$LOGDIR/source-identity-guest.txt"
+echo "PATCH_SERIES_COUNT=31" >> "$LOGDIR/source-identity-guest.txt"
 echo "PATCH_SERIES_REPLAY=PASS" >> "$LOGDIR/source-identity-guest.txt"
 : > "$LOGDIR/patch-application-guest-reuse.txt"
 cat "$PATCH_LOG" > "$LOGDIR/patch-application-guest-reuse.txt"
@@ -199,7 +200,7 @@ grep -Fq 'usr/include/sys/i2c/firmware.h' "$PKGMANIFEST"
 echo "I2C_FIRMWARE_HEADER_PACKAGE_MANIFEST=PASS" > "$LOGDIR/i2c-firmware-header-manifest-status.txt"
 test -x /usr/bin/pkgfmt
 # Validate formatting on a copy: host/guest checks must not edit the exact
-# replayed kernel source tree after PATCH 0001..0030 have been applied.
+# replayed kernel source tree after PATCH 0001..0031 have been applied.
 PKGMANIFEST_CHECK="$LOGDIR/system-i2c.p5m.pkgfmt-check"
 cp -p "$PKGMANIFEST" "$PKGMANIFEST_CHECK"
 cp -p "$PKGMANIFEST_CHECK" "$LOGDIR/system-i2c.p5m.pre-pkgfmt"
@@ -552,15 +553,16 @@ ILLUMOS_TREE=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
 KERNEL_UNAME_VERSION=illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
 REPOSITORY_COMMIT=${GITHUB_SHA:-unknown}
 PRODUCTION_RUN_ID=${GITHUB_RUN_ID:-unknown}
-WORKFLOW_ID=BUILD67-CANDIDATE-OPENINDIANA
-PATCH_SERIES_COUNT=30
+WORKFLOW_ID=BUILD68-CANDIDATE-OPENINDIANA
+PATCH_SERIES_COUNT=31
 PATCH_0025_SHA256=e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d
 PATCH_0026_SHA256=6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502
 PATCH_0027_SHA256=4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd
 PATCH_0028_SHA256=314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358
 PATCH_0029_SHA256=3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da
 PATCH_0030_SHA256=fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348
-PATCH_MANIFEST_SHA256=8300fbc0912a351907e7355f70ebd5ffd8843ec568851e997374cab38d589bd2
+PATCH_0031_SHA256=4e0d8ee46470b41a5102cb728ddfe9c593cd13628a4993088efd0ca46287376b
+PATCH_MANIFEST_SHA256=80d97c9cc5406e0111f15a1063afc709423e64ab64b7f11a43ce66342603aaf7
 IDENTITY
 if grep -Eq '^(REPOSITORY_COMMIT|PRODUCTION_RUN_ID)=unknown$' "$PKGROOT/BUILD-IDENTITY.txt"; then
     echo "PACKAGE_BUILD_IDENTITY_INCOMPLETE" > "$LOGDIR/package-status.txt"
