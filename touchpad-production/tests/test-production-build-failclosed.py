@@ -203,20 +203,19 @@ def main() -> int:
         ("zip-restores-unix-executable-mode", "stat.S_IMODE(archived_mode)" in source and "os.chmod(extracted, stat.S_IMODE(archived_mode))" in source and 'test -x "$STAGING/verify-package.sh"' in source),
         ("nightly-artifact-paths-normalized", 'normalize-build-logs.py' in source and 'nightly-artifacts-path-map.csv' in source),
         ("package-verifier-pins-current-patch-manifest",
-         "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da" and
-         "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8") and
-         "8300fbc0912a351907e7355f70ebd5ffd8843ec568851e997374cab38d589bd2" in
-         (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8")),
+         all(value in (args.production_root / "package/verify-package.sh").read_text(encoding="utf-8")
+             for value in [
+                 "e0f9ccd8277df8a1afdf11cc8392e70e9ed8f94e0a3ab6c696d9e7acf6072c9d",
+                 "6a56e86d0b22f11bc698daf853e27ce71a81709bab1553e226e7b5926e0e1502",
+                 "4a51288d3b034e62dafe6e911f1d68a88ecb37dee1b4483f5d61081fbb5395fd",
+                 "314585b66d59cfa57e90b1dab6d8622326e74019379a9aeada9e5ea03eaa4358",
+                 "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da",
+                 "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348",
+                 "4e0d8ee46470b41a5102cb728ddfe9c593cd13628a4993088efd0ca46287376b",
+                 "80d97c9cc5406e0111f15a1063afc709423e64ab64b7f11a43ce66342603aaf7",
+                 "PATCH_SERIES_COUNT=31",
+                 "WORKFLOW_ID=BUILD68-CANDIDATE-OPENINDIANA",
+             ])),
         ("dmake-concurrency-bounded", "export DMAKE_MAX_JOBS=2" in source),
         ("captured-nightly-status-used", "nightly_rc=$PRODUCTION_NIGHTLY_RC" in source),
         ("shared-nightly-acceptance-used", 'production_require_nightly_success "$nightly_rc"' in source),
