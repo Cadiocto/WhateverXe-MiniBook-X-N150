@@ -164,14 +164,20 @@ static void
 init_config(dw_i2c_exec_config_t *cfg)
 {
     (void) memset(cfg, 0, sizeof (*cfg));
+    cfg->regs.con = 0x00;
+    cfg->regs.tar = 0x04;
     cfg->regs.data_cmd = 0x10;
+    cfg->regs.intr_stat = 0x2c;
+    cfg->regs.intr_mask = 0x30;
     cfg->regs.raw_intr_stat = 0x34;
+    cfg->regs.clr_tx_abrt = 0x54;
+    cfg->regs.clr_stop_det = 0x60;
+    cfg->regs.enable = 0x6c;
     cfg->regs.status = 0x70;
     cfg->regs.txflr = 0x74;
     cfg->regs.rxflr = 0x78;
     cfg->regs.tx_abrt_source = 0x80;
-    cfg->regs.clr_tx_abrt = 0x54;
-    cfg->regs.clr_stop_det = 0x60;
+    cfg->regs.enable_status = 0x9c;
     cfg->tx_fifo_depth = 32;
     cfg->rx_fifo_depth = 32;
     cfg->poll_budget = 8;

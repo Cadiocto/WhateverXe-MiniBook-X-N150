@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, fail-closed validation of exact-target compile compatibility.
 
-All kernel-source changes must already be present in PATCH SERIES 0001-0025.
+All kernel-source changes must already be present in the canonical P1-P30 patch series.
 This helper intentionally never writes to TARGET or OVERLAY.
 """
 from pathlib import Path
@@ -50,8 +50,8 @@ for name in ("tp_iichid.c", "tp_hid_field.c", "tp_ihid_wire.c", "Makefile"):
 
 field = read(driver / "tp_hid_field.c")
 need(re.search(
-    r"#ifdef _KERNEL\s*\n\s*#include <sys/systm\.h>\s*\n#else\s*\n\s*#include <string\.h>\s*\n#endif",
-    field) is not None, "kernel NULL header is included only in _KERNEL block")
+    r"#ifdef _KERNEL\s*\n\s*#include <sys/null\.h>\s*\n\s*#include <sys/stdint\.h>\s*\n#else\s*\n\s*#include <limits\.h>\s*\n#endif",
+    field) is not None, "kernel NULL/stdint headers are confined to _KERNEL block")
 
 tp = read(driver / "tp_iichid.c")
 need("#include <sys/taskq.h>" not in tp, "private taskq header absent")
