@@ -151,7 +151,7 @@ def main() -> int:
     print("BOOTSTRAP_PATCH_COUNT=13")
     print(f"PATCH_0029_SHA256={p29_sha}")
     print(f"PATCH_0030_SHA256={p30_sha}")
-    print("PATCH_SERIES_COUNT=30")
+    print("PATCH_SERIES_COUNT=31")
     print("PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS")
     return 0
 
