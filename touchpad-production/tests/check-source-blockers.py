@@ -40,6 +40,7 @@ patch29 = patch29_path.read_text()
 patch30_path = PATCHES / "0030-start-det-forensic-snapshots.patch"
 patch31_path = PATCHES / "0031-lpss-recovery-request-id-buildfix.patch"
 patch30 = patch30_path.read_text()
+patch31 = patch31_path.read_text()
 dossier_path = ROOT / "evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md"
 dossier = dossier_path.read_text()
 manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0031.txt"
