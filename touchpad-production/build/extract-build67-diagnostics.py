@@ -22,7 +22,7 @@ def main() -> int:
         raise SystemExit("GH_TOKEN_MISSING")
     root = Path(os.environ.get("RUNNER_TEMP", "."))
     archive = root / f"build67-{RUN_ID}-artifact.zip"
-    out = root / f"build67-diagnostic-slice-{RUN_ID}"
+    out = Path(os.environ.get("BUILD67_DIAGNOSTIC_OUT", str(root / f"build67-diagnostic-slice-{RUN_ID}")))
     out.mkdir(parents=True, exist_ok=True)
 
     url = f"https://api.github.com/repos/{REPO}/actions/artifacts/{ARTIFACT_ID}/zip"
