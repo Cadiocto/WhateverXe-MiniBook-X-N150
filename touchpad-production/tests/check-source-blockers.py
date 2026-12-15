@@ -38,10 +38,11 @@ patch26 = patch26_path.read_text()
 patch29_path = PATCHES / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
 patch29 = patch29_path.read_text()
 patch30_path = PATCHES / "0030-start-det-forensic-snapshots.patch"
+patch31_path = PATCHES / "0031-lpss-recovery-request-id-buildfix.patch"
 patch30 = patch30_path.read_text()
 dossier_path = ROOT / "evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md"
 dossier = dossier_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0030.txt"
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0031.txt"
 manifest = manifest_path.read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
@@ -112,19 +113,19 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==30 and [int(name[:4]) for _,name in records]==list(range(1,31)),
-     "canonical patch count is exactly 30 and contiguous")
-need('MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0030.txt"' in series_helper and
-     "REQUIRED_SERIES_COUNT = 30" in series_helper,
-     "patch replay helper requires canonical 30-patch manifest")
+need(len(records)==31 and [int(name[:4]) for _,name in records]==list(range(1,32)),
+     "canonical patch count is exactly 31 and contiguous")
+need('MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0031.txt"' in series_helper and
+     "REQUIRED_SERIES_COUNT = 31" in series_helper,
+     "patch replay helper requires canonical 31-patch manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
-need("host preflight performs the one canonical 0001..0030 replay" in build_script and
-     'PATCH_SERIES_COUNT=30' in build_script and
+need("host preflight performs the one canonical 0001..0031 replay" in build_script and
+     'PATCH_SERIES_COUNT=31' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 30-patch replay")
+     "production guest consumes the host-tested canonical 31-patch replay")
 
 # The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and
@@ -246,6 +247,15 @@ need("Build66" in dossier and "0x00000510" in dossier and
      "P27" in dossier and "8086:54EB" in dossier and
      "atomic" in dossier and "S0" in dossier and "S1" in dossier and "S2" in dossier,
      "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map")
+need(hashlib.sha256(patch31_path.read_bytes()).hexdigest() ==
+     "4e0d8ee46470b41a5102cb728ddfe9c593cd13628a4993088efd0ca46287376b",
+     "PATCH 0031 exact SHA-256")
+need("lpss_dw_configure(lpss_i2c_t *sc, uint64_t reqid, uint32_t bus_speed_hz," in patch31 and
+     "lpss_dw_configure(sc, reqid, sc->sc_bus_speed_hz, &stage)" in patch31 and
+     "lpss_dw_configure(sc, 0, sc->sc_client.endpoint.speed_hz," in patch31,
+     "PATCH 0031 passes request ID into LPSS recovery configure scope")
+need((TESTS / "test-lpss-recovery-request-id.py").is_file(),
+     "PATCH 0031 request-ID scope regression test is present")
 
 
 EXPECTED_FIXED_ASSERTIONS = [
@@ -262,10 +272,10 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0001 excludes unlocked unmaterialize",
     "PATCH 0001 uses locked unmaterialize helper",
     "PATCH 0001 locked helper callsites",
-    "canonical patch count is exactly 30 and contiguous",
-    "patch replay helper requires canonical 30-patch manifest",
+    "canonical patch count is exactly 31 and contiguous",
+    "patch replay helper requires canonical 31-patch manifest",
     "patch replay helper pins exact base commit and tree",
-    "production guest consumes the host-tested canonical 30-patch replay",
+    "production guest consumes the host-tested canonical 31-patch replay",
     "compile helper is read-only",
     "no post-replay source mutation",
     "read-only helper checks executor/provider limit relationship",
@@ -294,7 +304,10 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0030 captures S0 before and S1 immediately after STOP read-to-clear",
     "PATCH 0030 captures validity-aware S2 before the next stale decision",
     "P29/P30 preserve START_DET fail-closed guard and specific abort handling",
-    "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map"
+    "P30 forensic dossier reconciles Build66 evidence and P1-P30 source map",
+    "PATCH 0031 exact SHA-256",
+    "PATCH 0031 passes request ID into LPSS recovery configure scope",
+    "PATCH 0031 request-ID scope regression test is present"
 ]
 EXPECTED_P22_ASSERTIONS = [
     "PATCH 0022 diagnostic token: DW_I2C_PROBE_VALID_COMP_TYPE",
