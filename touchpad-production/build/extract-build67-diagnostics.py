@@ -36,7 +36,27 @@ def main() -> int:
         },
     )
     digest = hashlib.sha256()
-    with urllib.request.urlopen(request, timeout=600) as response:
+    # GitHub's artifact endpoint returns a short-lived signed blob URL.
+    # Do NOT forward the GitHub bearer token to that different host.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        response = opener.open(request, timeout=600)
+    except urllib.error.HTTPError as error:
+        if error.code not in (301, 302, 303, 307, 308):
+            raise
+        location = error.headers.get("Location")
+        if not location:
+            raise SystemExit(f"ARTIFACT_REDIRECT_WITHOUT_LOCATION status={error.code}")
+        response = urllib.request.urlopen(
+            urllib.request.Request(location, headers={"User-Agent": "CHUWI-Build67-diagnostic-extractor"}),
+            timeout=600,
+        )
+
+    with response:
         print(f"ARTIFACT_HTTP_STATUS={response.status}")
         print(f"ARTIFACT_FINAL_HOST={response.geturl().split('/')[2]}")
         with archive.open("wb") as target:
