@@ -1,0 +1,149 @@
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+--- a/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
++++ b/usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c
+@@ -27,6 +27,7 @@
+ #include "dw_i2c_probe.h"
+ #include "dw_i2c_timing.h"
+ #include "dw_i2c_retarget.h"
++#include "dw_i2c_snapshot_policy.h"
+ #include "tp_acpi_i2c_acpica.h"
+ 
+ #define LPSS_VENDOR_ID                 0x8086
+@@ -653,7 +654,8 @@
+         io.write32 = lpss_retarget_write32;
+         io.delay = lpss_retarget_delay;
+         status = dw_i2c_retarget(&io, address, LPSS_I2C_POLL_LIMIT, &diag);
+-        if (diag.s2_sampled) {
++        if (dw_i2c_retarget_snapshot_should_publish(&diag,
++            status != DW_I2C_RETARGET_OK)) {
+                 cmn_err(CE_NOTE,
+                     "%s%d: LPSS_START_DET_S2 req=%llu atomic=no "
+                     "order=raw,intr,intr_mask,enable,status,txflr,rxflr,tx_abort_source "
+@@ -851,9 +853,11 @@
+ 
+ static void
+ lpss_log_stop_snapshot(lpss_i2c_t *sc, uint64_t reqid, const char *label,
+-    const dw_i2c_exec_snapshot_t *s, boolean_t sampled)
+-{
+-        if (!sampled)
++    const dw_i2c_exec_snapshot_t *s, boolean_t sampled,
++    boolean_t request_failed)
++{
++        if (!dw_i2c_exec_snapshot_should_publish(s, sampled ? B_TRUE : B_FALSE,
++            request_failed ? B_TRUE : B_FALSE))
+                 return;
+         cmn_err(CE_NOTE,
+             "%s%d: LPSS_START_DET_%s req=%llu atomic=no "
+@@ -1102,17 +1106,19 @@
+         sc->sc_active_request_id = reqid;
+         error = dw_i2c_exec_transfer(&sc->sc_exec_cfg, &sc->sc_exec_io,
+             &sc->sc_exec_state, &msg, &result);
+-        lpss_log_stop_snapshot(sc, reqid, "S0", &result.s0,
+-            result.s0_sampled ? B_TRUE : B_FALSE);
+-        lpss_log_stop_snapshot(sc, reqid, "S1", &result.s1,
+-            result.s1_sampled ? B_TRUE : B_FALSE);
+-        sc->sc_active_request_id = 0;
+         if (ddi_check_acc_handle(sc->sc_reg_handle) != DDI_SUCCESS &&
+             error == DW_I2C_EXEC_OK) {
+                 error = DW_I2C_EXEC_ECONTROLLER;
+                 result.error = error;
+                 result.stage = DW_I2C_STAGE_MMIO_CHECK;
+         }
++        lpss_log_stop_snapshot(sc, reqid, "S0", &result.s0,
++            result.s0_sampled ? B_TRUE : B_FALSE,
++            error != DW_I2C_EXEC_OK ? B_TRUE : B_FALSE);
++        lpss_log_stop_snapshot(sc, reqid, "S1", &result.s1,
++            result.s1_sampled ? B_TRUE : B_FALSE,
++            error != DW_I2C_EXEC_OK ? B_TRUE : B_FALSE);
++        sc->sc_active_request_id = 0;
+         if (error != DW_I2C_EXEC_OK) {
+                 lpss_log_exec_failure(sc, reqid, api, addr, flags,
+                     wlen, rlen, &result);
+diff --git a/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_snapshot_policy.h b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_snapshot_policy.h
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/usr/src/uts/intel/intel_lpss_i2c/dw_i2c_snapshot_policy.h
+@@ -0,0 +1,82 @@
++/*
++ * CDDL HEADER START
++ *
++ * Copyright 2026 CHUWI MiniBook X N150 touchpad driver contributors.
++ *
++ * This file and its contents are supplied under the terms of the
++ * Common Development and Distribution License ("License").
++ * CDDL HEADER END
++ */
++#ifndef DW_I2C_SNAPSHOT_POLICY_H
++#define DW_I2C_SNAPSHOT_POLICY_H
++
++#include "dw_i2c_exec.h"
++#include "dw_i2c_retarget.h"
++
++/*
++ * The observed idle DesignWare master state is ENABLE=1, STATUS=0x6,
++ * empty TX/RX FIFOs, and no abort source. RAW interrupt bits are not an
++ * error unless their corresponding mask bits are enabled.
++ */
++static inline bool
++dw_i2c_exec_snapshot_normal_idle(const dw_i2c_exec_snapshot_t *s)
++{
++        if (s == NULL || !s->raw_intr_valid || !s->intr_stat_valid ||
++            !s->intr_mask_valid || !s->enable_valid || !s->status_valid ||
++            !s->txflr_valid || !s->rxflr_valid ||
++            !s->tx_abort_source_valid)
++                return (false);
++
++        if (s->intr_stat != 0 ||
++            (s->raw_intr_stat & s->intr_mask) != 0 ||
++            s->enable != 1U || s->status != 0x6U ||
++            s->txflr != 0 || s->rxflr != 0 ||
++            s->tx_abort_source != 0)
++                return (false);
++
++        return (true);
++}
++
++static inline bool
++dw_i2c_exec_snapshot_should_publish(const dw_i2c_exec_snapshot_t *s,
++    bool sampled, bool request_failed)
++{
++        if (!sampled || s == NULL)
++                return (false);
++        if (request_failed)
++                return (true);
++        return (!dw_i2c_exec_snapshot_normal_idle(s));
++}
++
++static inline bool
++dw_i2c_retarget_snapshot_normal_idle(const dw_i2c_retarget_diag_t *d)
++{
++        if (d == NULL || !d->s2_sampled || !d->s2_raw_intr_valid ||
++            !d->s2_intr_stat_valid || !d->s2_intr_mask_valid ||
++            !d->s2_enable_valid || !d->s2_status_valid ||
++            !d->s2_txflr_valid || !d->s2_rxflr_valid ||
++            !d->s2_tx_abort_source_valid)
++                return (false);
++
++        if (d->s2_intr_stat != 0 ||
++            (d->s2_raw_intr_stat & d->s2_intr_mask) != 0 ||
++            d->s2_enable != 1U || d->s2_status != 0x6U ||
++            d->s2_txflr != 0 || d->s2_rxflr != 0 ||
++            d->s2_tx_abort_source != 0)
++                return (false);
++
++        return (true);
++}
++
++static inline bool
++dw_i2c_retarget_snapshot_should_publish(const dw_i2c_retarget_diag_t *d,
++    bool retarget_failed)
++{
++        if (d == NULL || !d->s2_sampled)
++                return (false);
++        if (retarget_failed)
++                return (true);
++        return (!dw_i2c_retarget_snapshot_normal_idle(d));
++}
++
++#endif /* DW_I2C_SNAPSHOT_POLICY_H */

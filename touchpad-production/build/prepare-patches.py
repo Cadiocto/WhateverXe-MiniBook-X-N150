@@ -19,6 +19,8 @@ EXPECTED_P29_GZIP_SHA256 = "bdb36b8880a7f383b024c808666cb03957eacfcf7b5a63f54c71
 EXPECTED_P29_SHA256 = "3e6639c608d9157f9f20474e8aefe465c0cf0cab711b02e716405615510a24da"
 EXPECTED_P30_GZIP_SHA256 = "2fb95f220a85dc4e1d61b97b0e22aa3270ee216e84173bb70f958f02c282310f"
 EXPECTED_P30_SHA256 = "fa01dd4c18424c318aac91b655b099fa7817e392608455609c0eef4ad8b23348"
+EXPECTED_P32_SHA256 = "f19046ead4bb1e5a9383aa3a38f307ff65f0996a4578b08124612524a2e11c38"
+P32_PATCH = ROOT / "patches" / "0032-lpss-conditional-snapshot-publication.patch"
 P29_GZIP = BOOTSTRAP / "build67-p29.patch.gz"
 P29_PATCH = ROOT / "patches" / "0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch"
 P30_GZIP = BOOTSTRAP / "build67-p30.patch.gz"
@@ -141,6 +143,9 @@ def main() -> int:
     if not P30_PATCH.exists():
         P30_PATCH.write_bytes(p30)
 
+    if not P32_PATCH.is_file() or hashlib.sha256(P32_PATCH.read_bytes()).hexdigest() != EXPECTED_P32_SHA256:
+        raise SystemExit("PATCH 0032 missing or SHA-256 mismatch")
+
     helper = ROOT / "build" / "apply-patch-series.py"
     subprocess.run(
         [sys.executable, str(helper), "validate", str(ROOT)],
@@ -151,7 +156,8 @@ def main() -> int:
     print("BOOTSTRAP_PATCH_COUNT=13")
     print(f"PATCH_0029_SHA256={p29_sha}")
     print(f"PATCH_0030_SHA256={p30_sha}")
-    print("PATCH_SERIES_COUNT=31")
+    print(f"PATCH_0032_SHA256={EXPECTED_P32_SHA256}")
+    print("PATCH_SERIES_COUNT=32")
     print("PATCH_MANIFEST_AND_SYNTAX_PREFLIGHT=PASS")
     return 0
 
