@@ -266,9 +266,9 @@ def main() -> int:
         f"PATCH_0027_SHA256={EXPECTED_PATCH_27}\n"
         f"PATCH_0028_SHA256={EXPECTED_PATCH_28}\n"
         f"PATCH_0029_SHA256={EXPECTED_PATCH_29}\n"
-        f"PATCH_0030_SHA256={EXPECTED_PATCH_30}\\n"
-        f"PATCH_0031_SHA256={EXPECTED_PATCH_31}\\n"
-        f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\\n"
+        f"PATCH_0030_SHA256={EXPECTED_PATCH_30}\n"
+        f"PATCH_0031_SHA256={EXPECTED_PATCH_31}\n"
+        f"PATCH_MANIFEST_SHA256={EXPECTED_MANIFEST}\n"
     )
     write_text(log_dir / "source-identity.txt", identity)
     if head != EXPECTED_COMMIT or tree != EXPECTED_TREE or shallow != "false" or status:
