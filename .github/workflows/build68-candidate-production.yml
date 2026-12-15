@@ -1,12 +1,17 @@
 name: CHUWI Build68 candidate OpenIndiana production build
 
 on:
+  push:
+    branches:
+      - agent/build67-p31-lpss-buildfix-20261215
+    paths:
+      - ".github/workflows/build68-candidate-production.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Manual-only native VM build. Serialized with the existing production builder.
+# Candidate-only workflow-file push trigger plus manual dispatch. Serialized with the existing production builder.
 concurrency:
   group: touchpad-standalone-openindiana
   cancel-in-progress: false

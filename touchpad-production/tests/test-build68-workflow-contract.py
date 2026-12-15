@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed contract for the manual-only Build68 candidate production workflow."""
+"""Fail-closed contract for the candidate-only Build68 production workflow."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
@@ -12,7 +12,9 @@ def main() -> int:
     text = args.workflow.read_text(encoding="utf-8")
     checks = [
         ("build68-workflow-name", "name: CHUWI Build68 candidate OpenIndiana production build" in text),
-        ("manual-dispatch-only", "on:\n  workflow_dispatch:" in text and "\n  push:" not in text and "\n  pull_request:" not in text),
+        ("candidate-only-workflow-file-push-and-manual-dispatch",
+         "on:\\n  push:\\n    branches:\\n      - agent/build67-p31-lpss-buildfix-20261215\\n    paths:\\n      - \\".github/workflows/build68-candidate-production.yml\\"\\n  workflow_dispatch:" in text),
+        ("no-pull-request-trigger", "\\n  pull_request:" not in text),
         ("workflow-id-identity", "WORKFLOW_ID=BUILD68-CANDIDATE-OPENINDIANA" in text),
         ("requires-31-patch-series", "PATCH_SERIES_REQUIRED=31" in text),
         ("p1-p31-host-preflight", "Full exact-target P1-P31 host qualification" in text and "run-build68-host-preflight.py" in text),
