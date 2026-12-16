@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/python3 -I -B -c 'import sys,runpy; sys.path.insert(0,"/usr/local/lib/ax101"); runpy.run_module("telemetry",run_name="__main__")' "$@"

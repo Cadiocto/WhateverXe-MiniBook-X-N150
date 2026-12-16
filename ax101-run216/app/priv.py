@@ -1,0 +1,128 @@
+#!/usr/bin/python3 -I
+"""Fixed-operation AX101 RBAC endpoint. No command, user paths or code from clients."""
+import sys
+sys.dont_write_bytecode=True
+if __name__=='__main__':
+    sys.path.insert(0,'/usr/local/lib/ax101')
+import ctypes as c
+import fcntl
+import json
+import os
+import re
+import resource
+from axio import command, snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+
+def setprop(name,value):
+    # libdllink.h. Active only. PMK never appears in argv or the environment.
+    lib=c.CDLL('libdladm.so.1')
+    handle=c.c_void_p()
+    link=c.c_uint32()
+    lib.dladm_open.argtypes=[c.POINTER(c.c_void_p)]
+    lib.dladm_name2info.argtypes=[c.c_void_p,c.c_char_p,c.POINTER(c.c_uint32),
+                                 c.c_void_p,c.c_void_p,c.c_void_p]
+    lib.dladm_set_linkprop.argtypes=[c.c_void_p,c.c_uint32,c.c_char_p,
+                                    c.POINTER(c.c_char_p),c.c_uint,c.c_uint]
+    lib.dladm_close.argtypes=[c.c_void_p]
+    lib.dladm_close.restype=None
+    if lib.dladm_open(c.byref(handle)):
+        return 4
+    buf=c.create_string_buffer(value)
+    try:
+        if lib.dladm_name2info(handle,b'iwx0',c.byref(link),None,None,None):
+            return 5
+        v=(c.c_char_p*1)(c.cast(buf,c.c_char_p))
+        return int(lib.dladm_set_linkprop(handle,link,name,v,1,1))
+    finally:
+        c.memset(buf,0,c.sizeof(buf))
+        lib.dladm_close(handle)
+
+def perform(action,data,run=command,prop=setprop):
+    if action=='status':
+        return dict(rc=0,state=snapshot(run))
+    if action=='scan':
+        rc,out=run([DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK],22)
+        return dict(rc=rc,aps=networks(out) if not rc else [])
+    if action not in ('wpa','open','leave','dhcp','renew'):
+        return dict(rc=2)
+    net=target(*data['net']) if action!='leave' else None
+    s=snapshot(run)
+    if not s['present'] or s['managed'] or s['config'] not in ('missing','dhcp'):
+        return dict(rc=16)
+    if action=='leave':
+        return dict(rc=prop(b'_ax216_control',b'leave'))
+    if action in ('dhcp','renew'):
+        if s['net']!=net:
+            return dict(rc=17)
+        if action=='dhcp' and (usable(s) or s['tentative'] or s['lease'] in PENDING):
+            return dict(rc=0)
+        if s['config']=='missing':
+            cmd=[IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
+        else:
+            cmd=[IP,'refresh-addr','iwx0/v4']
+        return dict(rc=run(cmd,9)[0])
+    if data.get('auto') and s['net']:
+        return dict(rc=18)
+    ssid,ap,mode=net
+    val=(ap+':'+ssid).encode('utf-8')
+    if action=='open' and mode=='none':
+        return dict(rc=prop(b'_ax216_control',val))
+    pmk=data.get('pmk','')
+    if action!='wpa' or mode!='wpa' or not re.fullmatch('[a-f0-9]{64}',pmk):
+        return dict(rc=2)
+    return dict(rc=prop(b'_wpa_psk',pmk.encode()+b':'+val))
+
+def main():
+    if os.getuid()!=0 or os.geteuid()!=0 or len(sys.argv)!=2:
+        return 126
+    os.chdir('/')
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    action=sys.argv[1]
+    if action not in ('status','scan','wpa','open','dhcp','renew','leave'):
+        return 2
+    import signal
+    signal.alarm(4)
+    data=sys.stdin.buffer.read(1025)
+    signal.alarm(0)
+    if len(data)>1024:
+        return 2
+    fd=os.open('/var/run/ax101-control.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    try:
+        fcntl.lockf(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except OSError:
+        return 16
+    if action in ('wpa','open','leave'):
+        # Supervise the actual ioctl from a process with matching credentials.
+        # Only the fixed child runs ctypes, no user-controlled arguments.
+        import select
+        r,w=os.pipe()
+        pid=os.fork()
+        if pid:
+            os.close(w)
+            try:
+                if not select.select([r],[],[],25)[0]:
+                    try:
+                        os.kill(pid,signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    print('{"rc":124}')
+                else:
+                    print(os.read(r,256).decode('ascii') or '{"rc":125}')
+            finally:
+                os.close(r)
+                os.waitpid(pid,0)
+            return 0
+        os.close(r)
+        try:
+            reply=perform(action,json.loads(data))
+            os.write(w,json.dumps(reply).encode('ascii'))
+        finally:
+            os._exit(0)
+    print(json.dumps(perform(action,json.loads(data))))
+    return 0
+
+if __name__=='__main__':
+    try:
+        sys.exit(main())
+    except Exception:
+        sys.exit(125)

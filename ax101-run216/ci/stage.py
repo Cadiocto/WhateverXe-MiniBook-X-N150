@@ -1,0 +1,56 @@
+"""Adapt only the verified build scripts in the ephemeral AX101 runner workspace."""
+from pathlib import Path
+import hashlib,json,sys
+D=Path(__file__).resolve().parent
+r=Path(sys.argv[1])
+scripts=r/'run106-support'
+pins=json.loads((D/'support.json').read_text())
+for name,h in pins.items():
+    if hashlib.sha256((scripts/name).read_bytes()).hexdigest()!=h:
+        raise SystemExit('unexpected support revision '+name)
+for name in ['prepare-builder.sh','native-build.sh','package-run106.py']:
+    path=scripts/name
+    s=path.read_text().replace('ax101-run106-rx-ownership-validation','agent/ax101-run216-stability')
+    def insert(old,new):
+        global s
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    if name=='prepare-builder.sh':
+        insert('cat > "$STAGING/BUILD-IDENTITY.txt"', '''cp -a "$REPO_ROOT/ax101-run216" "$STAGING/ax101-run216"
+cp "$REPO_ROOT/old216/payload/iwx-so-a0-hr-b0-77" "$STAGING/firmware77"
+cp "$REPO_ROOT/old216/LICENSE.iwlwifi_firmware" "$STAGING/firmware77.license"
+cat > "$STAGING/BUILD-IDENTITY.txt"''')
+        insert('source_repository=', 'run216_parent=c8d410a71b3d706372f5fe3e1d5534757786ebd3\nsource_repository=')
+    if name=='native-build.sh':
+        # RUN87 static checks run unmodified before applying the final delta.
+        insert('ax101_diag_pass RUN87_SOURCE_STATIC','''ax101_diag_pass RUN87_SOURCE_STATIC
+X=/tmp/run106-inputs/ax101-run216
+cp "$ART/run106-generated-iwx-source.c" "$ART/baseline-215.c"
+cp "$ART/run106-canonical-if_iwx.illumos.patch" "$ART/baseline-215.patch"
+test "$(digest -a sha256 "$ART/baseline-215.c" | awk '{print $1}')" = 5bce689400fe8ffe52e2ef97f2554254169e623674c6020ed8e01c0eb4467641
+test "$(digest -a sha256 "$ART/baseline-215.patch" | awk '{print $1}')" = 08450d479a2b3ff0c931190c0d8420b9ebb07cb62715f1b7fa30d915b975ff96
+python3 "$X/driver/apply.py" "$SRC" 2>&1 | tee "$ART/run216-replay.log"
+cd "$SRC/src/ports/wifi/iwx"
+cp build/if_iwx_illumos.c "$ART/run106-generated-iwx-source.c"
+cp build/dev/pci/if_iwxvar.h "$ART/run106-generated-iwxvar.h"
+cp patches/if_iwx.illumos.patch "$ART/run106-canonical-if_iwx.illumos.patch"
+cp patches/if_iwxvar.illumos.patch "$ART/run106-canonical-if_iwxvar.illumos.patch"
+for f in run106-generated-iwx-source.c run106-generated-iwxvar.h run106-canonical-if_iwx.illumos.patch run106-canonical-if_iwxvar.illumos.patch; do
+  digest -a sha256 "$ART/$f" > "$ART/$f.sha256"
+done
+cp iwx_glue.c ../iwm/iwm_gld.c "$ART/"
+/usr/sbin/svccfg validate "$X/app/ax101.xml"
+python3 -B - "$X" <<'PYCHECK' | tee "$ART/run216-native-python.log"
+import sys,ctypes
+from pathlib import Path
+for p in Path(sys.argv[1]).rglob('*.py'):
+    compile(p.read_bytes(),str(p),'exec')
+lib=ctypes.CDLL("libdladm.so.1")
+for f in ('dladm_open','dladm_close','dladm_name2info','dladm_set_linkprop'):
+    getattr(lib,f)
+print('NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS')
+PYCHECK''')
+        insert('FWBASE="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"\ncurl -fL "$FWBASE/iwlwifi-so-a0-hr-b0-77.ucode?id=20241017" -o "$ART/iwx-so-a0-hr-b0-77"\ncurl -fL "$FWBASE/LICENCE.iwlwifi_firmware?id=20241017" -o "$ART/iwx-license"',
+               'cp /tmp/run106-inputs/firmware77 "$ART/iwx-so-a0-hr-b0-77"\ncp /tmp/run106-inputs/firmware77.license "$ART/iwx-license"')
+        insert('BUILD_OK: exact R5 integration source replayed;', 'BUILD_OK: exact R5 integration + RUN216 replayed;')
+    path.write_text(s)
