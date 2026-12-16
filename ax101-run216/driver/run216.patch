@@ -1,0 +1,506 @@
+--- a/src/ports/wifi/iwx/build/if_iwx_illumos.c
++++ b/src/ports/wifi/iwx/build/if_iwx_illumos.c
+@@ -977,17 +977,15 @@
+ 	IWX_WRITE(sc, IWX_CSR_CTXT_INFO_BA, paddr & 0xffffffff);
+ 	IWX_WRITE(sc, IWX_CSR_CTXT_INFO_BA + 4, paddr >> 32);
+ 
+-	/* kick FW self load */
+-	if (!iwx_nic_lock(sc)) {
+-		cleanup_err = iwx_ctxt_info_free_fw_img(sc);
+-		return (cleanup_err != 0 ? cleanup_err : EBUSY);
+-	}
++	/* Addresses published. Defer release until bus master stop. */
++	if (!iwx_nic_lock(sc))
++		return (EBUSY);
+ 
+ 	iwx_set_ltr(sc);
+ 	iwx_write_prph(sc, IWX_UREG_CPU_INIT_RUN, 1);
+ 	iwx_nic_unlock(sc);
+ 
+-	/* Context info will be released upon alive or failure to get one */
++	/* Release after valid ALIVE or confirmed DMA stop. */
+ 
+ 	return 0;
+ }
+@@ -1086,13 +1084,9 @@
+ 	IWX_SETBITS(sc, IWX_CSR_CTXT_INFO_BOOT_CTRL,
+ 		    IWX_CSR_AUTO_FUNC_BOOT_ENA);
+ 
+-	/* kick FW self load */
+-	if (!iwx_nic_lock(sc)) {
+-		cleanup_err = iwx_dma_contig_free(&sc->iml_dma);
+-		if (cleanup_err == 0)
+-			cleanup_err = iwx_ctxt_info_free_fw_img(sc);
+-		return (cleanup_err != 0 ? cleanup_err : EBUSY);
+-	}
++	/* Addresses published. Defer release until bus master stop. */
++	if (!iwx_nic_lock(sc))
++		return (EBUSY);
+ 	iwx_set_ltr(sc);
+ 	if (sc->sc_device_family >= IWX_DEVICE_FAMILY_BZ) {
+ 		IWX_WRITE(sc, IWX_CSR_FUNC_SCRATCH,
+@@ -1103,7 +1097,7 @@
+ 		iwx_write_umac_prph(sc, IWX_UREG_CPU_INIT_RUN, 1);
+ 	iwx_nic_unlock(sc);
+ 
+-	/* Context info will be released upon alive or failure to get one */
++	/* Release after valid ALIVE or confirmed DMA stop. */
+ 	return 0;
+ }
+ 
+@@ -2947,6 +2941,10 @@
+ 		rxerr = iwx_disable_rx_dma(sc);
+ 		/* Bus-master acknowledgement is the final DMA stop proof. */
+ 		err = iwx_apm_stop(sc);
++		if (err != 0) {
++			sc->sc_dma_error = err;
++			sc->sc_flags |= IWX_FLAG_HW_ERR;
++		}
+ 		if (err != 0)
+ 			return (err);
+ 		if (rxerr != 0) {
+@@ -2956,6 +2954,30 @@
+ 			return (rxerr);
+ 		}
+ 	}
++
++	/* No firmware DMA may be unmapped before master stop. Retryable
++	 * DDI failures keep their original ownership and latch an error. */
++	if (sc->sc_hw_may_dma)
++		return (EBUSY);
++	err = iwx_dma_contig_free(&sc->iml_dma);
++	if (err != 0)
++		return (err);
++	err = iwx_ctxt_info_free_fw_img(sc);
++	if (err != 0)
++		return (err);
++	err = iwx_ctxt_info_free_paging(sc);
++	if (err != 0)
++		return (err);
++	err = iwx_dma_contig_free(&sc->pnvm_dma);
++	if (err != 0)
++		return (err);
++	for (i = 0; i < sc->pnvm_segs; i++) {
++		err = iwx_dma_contig_free(&sc->pnvm_seg_dma[i]);
++		if (err != 0)
++			return (err);
++	}
++	sc->pnvm_segs = 0;
++	sc->pnvm_size = 0;
+ 
+ 	/*
+ 	 * A failed RX replacement may leave a slot unbound after retaining its
+@@ -3047,18 +3069,6 @@
+ 			return (err);
+ 	}
+ 
+-	err = iwx_ctxt_info_free_paging(sc);
+-	if (err != 0)
+-		return (err);
+-	err = iwx_dma_contig_free(&sc->pnvm_dma);
+-	if (err != 0)
+-		return (err);
+-	for (i = 0; i < sc->pnvm_segs; i++) {
+-		err = iwx_dma_contig_free(&sc->pnvm_seg_dma[i]);
+-		if (err != 0)
+-			return (err);
+-	}
+-	sc->pnvm_segs = 0;
+ 	sc->sc_dma_error = 0;
+ 	return (0);
+ }
+@@ -4319,7 +4329,10 @@
+ 
+ 	splassert(IPL_NET);
+ 
+-	sc->sc_uc.uc_intr = 0;
++	sc->sc_uc.uc_attempt++;
++	sc->sc_uc.uc_irq = sc->sc_uc.uc_alive_irq = 0;
++	sc->sc_uc.uc_cause = sc->sc_uc.uc_fh = 0;
++	sc->sc_uc.uc_intr = -1;
+ 	sc->sc_uc.uc_ok = 0;
+ 
+ 	fws = &sc->sc_fw.fw_sects[IWX_UCODE_TYPE_REGULAR];
+@@ -4328,18 +4341,28 @@
+ 	else
+ 		err = iwx_ctxt_info_init(sc, fws);
+ 	if (err) {
+-		printf("%s: could not init context info\n", DEVNAME(sc));
++		sc->sc_uc.uc_intr = 0;
++		printf("%s: ax216 context err=%d\n", DEVNAME(sc), err);
+ 		return err;
+ 	}
+ 
+-	/* wait for the firmware to load */
+-	err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", SEC_TO_NSEC(1));
+-	if (err || !sc->sc_uc.uc_ok) {
+-		printf("%s: could not load firmware, %d\n", DEVNAME(sc), err);
+-		cleanup_err = iwx_ctxt_info_free_paging(sc);
+-		if (cleanup_err != 0)
+-			return (cleanup_err);
+-	}
++	/* Giant serializes the predicate and waiter registration. Prefer a
++	 * completion already committed when a timed wait reacquires giant. */
++	if (sc->sc_uc.uc_intr == -1)
++		err = tsleep_nsec(&sc->sc_uc, 0, "iwxuc", SEC_TO_NSEC(1));
++	if (sc->sc_uc.uc_intr == 1)
++		err = sc->sc_uc.uc_ok ? 0 : EIO;
++	else if (err == 0)
++		err = EIO;
++	sc->sc_uc.uc_intr = 0;
++	if (err == EWOULDBLOCK)
++		sc->sc_uc.uc_timeout++;
++	printf("%s: ax216 alive attempt=%u err=%d irq=%u hw=%u cause=%u "
++	    "fh=%u late=%u\n", DEVNAME(sc), sc->sc_uc.uc_attempt, err,
++	    sc->sc_uc.uc_irq, sc->sc_uc.uc_alive_irq, sc->sc_uc.uc_cause,
++	    sc->sc_uc.uc_fh, sc->sc_uc.uc_late);
++	if (err != 0)
++		return (err); /* stop_device owns all published buffers */
+ 
+ 	cleanup_err = iwx_dma_contig_free(&sc->iml_dma);
+ 	if (cleanup_err != 0)
+@@ -4348,10 +4371,7 @@
+ 	if (cleanup_err != 0)
+ 		return (cleanup_err);
+ 
+-	if (!sc->sc_uc.uc_ok)
+-		return EINVAL;
+-
+-	return err;
++	return (0);
+ }
+ 
+ int
+@@ -10742,8 +10762,10 @@
+ 
+ 	err = iwx_start_hw(sc);
+ 	if (err) {
+-		printf("%s: could not initialize hardware\n", DEVNAME(sc));
+-		return err;
++		int stop_err = iwx_stop_device(sc);
++		printf("%s: ax216 start err=%d stop=%d\n",
++		    DEVNAME(sc), err, stop_err);
++		return (stop_err != 0 ? stop_err : err);
+ 	}
+ 
+ 	err = iwx_init_hw(sc);
+@@ -11576,6 +11598,10 @@
+ 			struct iwx_alive_resp_v6 *resp6;
+ 			int notif_ver;
+ 
++			if (sc->sc_uc.uc_intr != -1) {
++				sc->sc_uc.uc_late++;
++				break;
++			}
+ 			notif_ver = iwx_lookup_notif_ver(sc,
+ 			    IWX_LEGACY_GROUP, IWX_ALIVE);
+ 			DPRINTF(("%s: firmware alive version %d\n", __func__, notif_ver));
+@@ -12105,6 +12131,13 @@
+ 
+ 	IWX_WRITE(sc, IWX_CSR_INT, r1 | ~sc->sc_intmask);
+ 
++	if (sc->sc_uc.uc_intr == -1) {
++		sc->sc_uc.uc_irq++;
++		sc->sc_uc.uc_cause |= (uint32_t)r1;
++		sc->sc_uc.uc_fh |= (uint32_t)r2;
++		if (r1 & IWX_CSR_INT_BIT_ALIVE)
++			sc->sc_uc.uc_alive_irq++;
++	}
+ 	if (r1 & IWX_CSR_INT_BIT_ALIVE) {
+ 		int i;
+ 
+@@ -12818,8 +12851,20 @@
+ 	struct iwx_softc *sc = (void *)self;
+ 
+ 	KASSERT(!cold);
+-
+-	iwx_preinit(sc);
++	sc->sc_uc.uc_preinit_err = iwx_preinit(sc);
++	/* A single clean restart only for an unanswered ALIVE on attach.
++	 * A failed stop or a radio/transport fault never authorizes reuse. */
++	if (sc->sc_uc.uc_preinit_err == EWOULDBLOCK &&
++	    sc->sc_uc.uc_timeout == 1 && !sc->attached &&
++	    !sc->sc_hw_may_dma && sc->sc_dma_error == 0 &&
++	    !(sc->sc_flags & (IWX_FLAG_DETACHING | IWX_FLAG_SHUTDOWN |
++	    IWX_FLAG_HW_ERR | IWX_FLAG_RFKILL))) {
++		printf("%s: ax216 retry attempt=2\n", DEVNAME(sc));
++		sc->sc_uc.uc_preinit_err = iwx_preinit(sc);
++	}
++	printf("%s: ax216 preinit err=%d dma=%d busy=%d\n",
++	    DEVNAME(sc), sc->sc_uc.uc_preinit_err, sc->sc_dma_error,
++	    (int)sc->sc_hw_may_dma);
+ }
+ 
+ const struct iwx_device_cfg *
+--- a/src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h
++++ b/src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h
+@@ -321,7 +321,10 @@
+ 	unsigned int error_event_table_tlv_status;
+ 
+ 	int uc_ok;
+-	int uc_intr;
++	int uc_intr;          /* -1 armed, 0 idle, 1 completed */
++	unsigned int uc_attempt, uc_irq, uc_alive_irq, uc_late, uc_timeout;
++	unsigned int uc_cause, uc_fh;
++	int uc_preinit_err;
+ };
+ 
+ #define IWX_ERROR_EVENT_TABLE_LMAC1	(1 << 0)
+--- a/src/ports/wifi/iwx/iwx_glue.c
++++ b/src/ports/wifi/iwx/iwx_glue.c
+@@ -128,16 +128,14 @@
+ 	void			*il_gld;
+ 	int			il_state;
+ 	volatile uint32_t	il_tx_backpressure;
++	void			(*il_mount)(struct device *);
+ };
+-
+-static struct device	*iwx_mr_dev;
+-static void		(*iwx_mr_fn)(struct device *);
+ 
+ void
+ config_mountroot(struct device *dev, void (*fn)(struct device *))
+ {
+-	iwx_mr_dev = dev;
+-	iwx_mr_fn = fn;
++	struct iwx_il *il = dev->dv_private;
++	il->il_mount = fn;
+ }
+ 
+ extern void ifq_init(struct ifqueue *, struct ifnet *);
+@@ -461,6 +459,8 @@
+ 	struct ifnet *ifp = &ic->ic_if;
+ 	int restart, err;
+ 
++	if (sc->sc_flags & IWX_FLAG_DETACHING)
++		return (ENXIO);
+ 	if (len < 0 || len > IEEE80211_NWID_LEN)
+ 		return (EINVAL);
+ 	restart = ((ifp->if_flags & (IFF_UP | IFF_RUNNING)) ==
+@@ -473,6 +473,7 @@
+ 	}
+ 	memset(ic->ic_des_essid, 0, IEEE80211_NWID_LEN);
+ 	ic->ic_des_esslen = len;
++	ic->ic_flags &= ~IEEE80211_F_DESBSSID;
+ 	if (len > 0) {
+ 		memcpy(ic->ic_des_essid, essid, len);
+ 		ic->ic_flags &= ~IEEE80211_F_AUTO_JOIN;
+@@ -503,7 +504,9 @@
+ 	struct ieee80211_wpapsk psk;
+ 	int err;
+ 
+-	if (pmklen != IEEE80211_PMK_LEN || esslen < 0 ||
++	if (sc->sc_flags & IWX_FLAG_DETACHING)
++		return (ENXIO);
++	if (pmklen != IEEE80211_PMK_LEN || esslen < 1 ||
+ 	    esslen > IEEE80211_NWID_LEN)
+ 		return (EINVAL);
+ 	if (!(ic->ic_caps & IEEE80211_C_RSN))
+@@ -544,6 +547,44 @@
+ 	bzero(&psk, sizeof (psk));
+ 	if (err != 0)
+ 		return (err);
++	ifp->if_flags |= IFF_UP;
++	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
++}
++
++/* Diagnostic snapshot only. MAC holds the registered instance alive.
++ * Naturally aligned machine-word loads on amd64 avoid a MAC/giant inversion. */
++uint64_t
++ax216_errors(void *arg, int tx)
++{
++	struct iwx_softc *sc = arg;
++	struct ifnet *ifp = &sc->sc_ic.ic_if;
++	volatile unsigned long *counter = tx ? &ifp->if_oerrors : &ifp->if_ierrors;
++	return ((uint64_t)*counter);
++}
++
++/* Called with giant held. An explicit leave must not restart with an
++ * empty desired ESSID. Open joins always carry a user-selected AP pin. */
++int
++ax216_control(void *arg, const uint8_t *ssid, int len, const uint8_t *ap)
++{
++	struct iwx_softc *sc = arg;
++	struct ieee80211com *ic = &sc->sc_ic;
++	struct ifnet *ifp = &ic->ic_if;
++	int err;
++
++	if (sc->sc_flags & IWX_FLAG_DETACHING)
++		return (ENXIO);
++	ifp->if_flags &= ~IFF_UP;
++	if (ifp->if_flags & IFF_RUNNING) {
++		err = iwx_ioctl(ifp, SIOCSIFFLAGS, NULL);
++		if (err != 0)
++			return (err);
++	}
++	err = iwm_il_set_essid(sc, ssid, len);
++	if (err != 0 || len == 0)
++		return (err);
++	IEEE80211_ADDR_COPY(ic->ic_des_bssid, ap);
++	ic->ic_flags |= IEEE80211_F_DESBSSID;
+ 	ifp->if_flags |= IFF_UP;
+ 	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
+ }
+@@ -724,7 +765,7 @@
+ 	struct iwx_il *il;
+ 	struct iwx_softc *sc;
+ 	struct pci_attach_args pa;
+-	int instance;
++	int instance, cleanup;
+ 	uint16_t vid, did;
+ 
+ 	if (cmd != DDI_ATTACH)
+@@ -754,6 +795,9 @@
+ 	vid = pci_config_get16(il->il_pcih, PCI_CONF_VENID);
+ 	did = pci_config_get16(il->il_pcih, PCI_CONF_DEVID);
+ 
++	dev_err(dip, CE_NOTE, "!iwx: ax216 pci vendor=%u device=%u sub=%u",
++	    (unsigned int)vid, (unsigned int)did,
++	    (unsigned int)pci_config_get16(il->il_pcih, PCI_CONF_SUBSYSID));
+ 	sc = kmem_zalloc(sizeof (*sc), KM_SLEEP);
+ 	il->il_sc = sc;
+ 	(void) snprintf(sc->sc_dev.dv_xname, sizeof (sc->sc_dev.dv_xname),
+@@ -776,18 +820,20 @@
+ 		    vid, did);
+ 		goto fail_sc;
+ 	}
+-	iwx_mr_fn = NULL;
++	il->il_mount = NULL;
+ 	iwx_attach(NULL, &sc->sc_dev, &pa);
+-	if (sc->sc_attach_error != 0 || iwx_mr_fn == NULL) {
++	if (sc->sc_attach_error != 0 || il->il_mount == NULL) {
+ 		n80211_giant_exit();
+ 		goto fail_hw;
+ 	}
+-	if (iwm_intr_enable((pci_intr_handle_t)(uintptr_t)sc->sc_ih) != 0) {
++	if (sc->sc_ih == NULL ||
++	    iwm_intr_enable((pci_intr_handle_t)(uintptr_t)sc->sc_ih) != 0) {
++		dev_err(dip, CE_WARN, "!iwx: ax216 irq_enable err=1");
+ 		n80211_giant_exit();
+ 		goto fail_hw;
+ 	}
+ 	/* iwx_attach_hook -> iwx_preinit: firmware load + NVM MAC read */
+-	iwx_mr_fn(iwx_mr_dev);
++	il->il_mount(&sc->sc_dev);
+ 	if (!sc->attached) {
+ 		n80211_giant_exit();
+ 		dev_err(dip, CE_WARN, "!iwx: firmware/NVM preinit failed");
+@@ -814,11 +860,13 @@
+ 	return (DDI_SUCCESS);
+ 
+ fail_hw:
+-	if (iwx_il_free_hw(sc) != 0) {
++	cleanup = iwx_il_free_hw(sc);
++	if (cleanup != 0) {
+ 		il->il_state = IWX_IL_FAILED_CLEANUP;
+ 		ddi_set_driver_private(dip, (caddr_t)il);
+ 		dev_err(dip, CE_WARN,
+-		    "!iwx: attach cleanup retained resources for retry");
++		    "!iwx: ax216 retained err=%d dma=%d busy=%d",
++		    cleanup, sc->sc_dma_error, (int)sc->sc_hw_may_dma);
+ 		return (DDI_FAILURE);
+ 	}
+ fail_sc:
+--- a/src/ports/wifi/iwm/iwm_gld.c
++++ b/src/ports/wifi/iwm/iwm_gld.c
+@@ -121,7 +121,12 @@
+ #define	IWM_PRIV_WPA_PSK	"_wpa_psk"
+ #define	IWM_PMK_LEN		32
+ 
++extern uint64_t ax216_errors(void *, int);
++extern int ax216_control(void *, const uint8_t *, int, const uint8_t *);
++
+ static char *iwm_priv_props[] = {
++	"_ax216_control",
++	"_ax216_state",
+ 	IWM_PRIV_WPA_PSK,
+ 	NULL
+ };
+@@ -703,10 +708,11 @@
+ static int
+ iwm_m_stat(void *arg, uint_t stat, uint64_t *val)
+ {
+-	(void) arg;
+-	(void) stat;
+-	(void) val;
+-	return (ENOTSUP);
++	struct iwm_gld *g = arg;
++	if (stat != MAC_STAT_IERRORS && stat != MAC_STAT_OERRORS)
++		return (ENOTSUP);
++	*val = ax216_errors(g->g_sc, stat == MAC_STAT_OERRORS);
++	return (0);
+ }
+ 
+ /*
+@@ -860,6 +866,16 @@
+ 	n80211_giant_enter();
+ 	iwm_il_getstate(g->g_sc, &st);
+ 	switch (id) {
++	case MAC_PROP_PRIVATE:
++		if (name == NULL || strcmp(name, "_ax216_state") != 0)
++			err = ENOTSUP;
++		else if (sz < 24)
++			err = EINVAL;
++		else
++			(void) snprintf(val, sz, "%u-%u-%u-%u",
++			    (unsigned int)st.s_running, (unsigned int)st.s_connected,
++			    (unsigned int)st.s_chan, (unsigned int)st.s_freq);
++		break;
+ 	case MAC_PROP_WL_ESSID: {
+ 		wl_essid_t *e = val;
+ 
+@@ -1040,7 +1056,32 @@
+ 		const char *essid;
+ 		int esslen;
+ 
+-		if (name == NULL || strcmp(name, IWM_PRIV_WPA_PSK) != 0)
++		if (name == NULL || s == NULL || sz == 0 || sz > 128)
++			return (EINVAL);
++		while (sz && s[sz - 1] == 0)
++			sz--;
++		for (uint_t k = 0; k < sz; k++)
++			if (s[k] == 0 || s[k] == '\n' || s[k] == '\r')
++				return (EINVAL);
++		if (strcmp(name, "_ax216_control") == 0) {
++			if (sz == 5 && bcmp(s, "leave", 5) == 0) {
++				esslen = 0;
++				essid = s;
++			} else if (sz >= 19 && sz <= 50 && s[17] == ':' &&
++			    iwm_parse_bssid(s, 17, bssid) == 0) {
++				essid = s + 18;
++				esslen = (int)sz - 18;
++				bssidp = bssid;
++			} else {
++				return (EINVAL);
++			}
++			n80211_giant_enter();
++			err = ax216_control(g->g_sc, (const uint8_t *)essid,
++			    esslen, bssidp);
++			n80211_giant_exit();
++			return (err);
++		}
++		if (strcmp(name, IWM_PRIV_WPA_PSK) != 0)
+ 			return (ENOTSUP);
+ 		/*
+ 		 * Value is "<64 hex PMK>:<bssid-or-->:<ssid>": the 32-byte PMK
+@@ -1059,6 +1100,7 @@
+ 			return (EINVAL);
+ 		}
+ 		if (iwm_hex2pmk(s, sz, pmk) != 0) {
++			bzero(pmk, sizeof (pmk));
+ 			cmn_err(CE_NOTE, "!iwm: _wpa_psk bad hex");
+ 			return (EINVAL);
+ 		}
+@@ -1119,8 +1161,11 @@
+ 		mac_prop_info_set_perm(ph, MAC_PROP_PERM_READ);
+ 		break;
+ 	case MAC_PROP_PRIVATE:
+-		if (name != NULL && strcmp(name, IWM_PRIV_WPA_PSK) == 0)
++		if (name != NULL && (strcmp(name, IWM_PRIV_WPA_PSK) == 0 ||
++		    strcmp(name, "_ax216_control") == 0))
+ 			mac_prop_info_set_perm(ph, MAC_PROP_PERM_WRITE);
++		else if (name != NULL && strcmp(name, "_ax216_state") == 0)
++			mac_prop_info_set_perm(ph, MAC_PROP_PERM_READ);
+ 		break;
+ 	default:
+ 		break;
