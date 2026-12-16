@@ -43,8 +43,15 @@ patch30 = patch30_path.read_text()
 patch31 = patch31_path.read_text()
 dossier_path = ROOT / "evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md"
 dossier = dossier_path.read_text()
-manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0031.txt"
+legacy_manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0031.txt"
+legacy_manifest = legacy_manifest_path.read_text()
+manifest_path = PATCHES / "SHA256SUMS-PATCH-SERIES-0001-0032.txt"
 manifest = manifest_path.read_text()
+patch32_path = PATCHES / "0032-lpss-conditional-snapshot-publication.patch"
+patch32 = patch32_path.read_text()
+snapshot_policy_test = (TESTS / "test-lpss-snapshot-policy.py").read_text()
+host_preflight = (TESTS / "run-build68-host-preflight.py").read_text()
+scope_guard_source = (TESTS / "check-build68-artifact-scope.py").read_text()
 build_script = (BUILD / "run-production-build.ksh").read_text()
 series_helper = (BUILD / "apply-patch-series.py").read_text()
 compat_script = (BUILD / "fix-illumos-kernel-compile.py").read_text()
@@ -96,7 +103,7 @@ need(re.search(r"^\+static i2c_errno_t\n\+i2c_fw_unmaterialize_busy\(i2c_fw_clie
 need(len(re.findall(r"^\+\s*(?:ret|cleanup) = i2c_fw_unmaterialize_busy\(hdl\);$", patch1, re.M)) == 3,
      "PATCH 0001 locked helper callsites")
 
-# Canonical series: all 30 entries and SHA-256 values are validated.
+# Canonical P1-P32 host series: all 32 entries and SHA-256 values are validated.
 records=[]
 for n, raw in enumerate(manifest.splitlines(), 1):
     line=raw.strip()
@@ -114,11 +121,25 @@ for n, raw in enumerate(manifest.splitlines(), 1):
     need(hashlib.sha256(candidate.read_bytes()).hexdigest()==expected,
          f"manifest SHA256 {rel}")
     records.append((origin, filename))
-need(len(records)==31 and [int(name[:4]) for _,name in records]==list(range(1,32)),
-     "canonical patch count is exactly 31 and contiguous")
-need('MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0031.txt"' in series_helper and
-     "REQUIRED_SERIES_COUNT = 31" in series_helper,
-     "patch replay helper requires canonical 31-patch manifest")
+need(hashlib.sha256(manifest_path.read_bytes()).hexdigest() ==
+     "d4890cab9b3f8e3f289a6087889bd15e6dd1b4bdb7a7b981568fa9f9df6bb6f7",
+     "canonical P1-P32 manifest exact SHA-256")
+need(hashlib.sha256(legacy_manifest_path.read_bytes()).hexdigest() ==
+     "80d97c9cc5406e0111f15a1063afc709423e64ab64b7f11a43ce66342603aaf7",
+     "historical P1-P31 manifest exact SHA-256")
+need(hashlib.sha256(patch32_path.read_bytes()).hexdigest() ==
+     "f19046ead4bb1e5a9383aa3a38f307ff65f0996a4578b08124612524a2e11c38",
+     "P32 patch exact SHA-256")
+canonical_rows = manifest_path.read_bytes().splitlines(keepends=True)
+legacy_rows = legacy_manifest_path.read_bytes().splitlines(keepends=True)
+need(len(canonical_rows) == 32 and len(legacy_rows) == 31 and
+     canonical_rows[:31] == legacy_rows,
+     "historical P1-P31 manifest matches canonical P1-P32 prefix byte-for-byte")
+need(len(records)==32 and [int(name[:4]) for _,name in records]==list(range(1,33)),
+     "canonical P1-P32 host manifest has 32 contiguous entries")
+need('MANIFEST_NAME = "SHA256SUMS-PATCH-SERIES-0001-0032.txt"' in series_helper and
+     "REQUIRED_SERIES_COUNT = 32" in series_helper,
+     "patch replay helper requires canonical 32-patch host manifest")
 need("c893fd03ad8b8be59f62b9f3a1573835ff5b1b67" in series_helper and
      "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in series_helper,
      "patch replay helper pins exact base commit and tree")
@@ -126,7 +147,33 @@ need("host preflight performs the one canonical 0001..0031 replay" in build_scri
      'PATCH_SERIES_COUNT=31' in build_script and
      'PATCH_SERIES_REPLAY=PASS' in build_script and
      "apply-patch-series.py" in build_script,
-     "production guest consumes the host-tested canonical 31-patch replay")
+     "legacy production guest consumes the historical canonical 31-patch replay")
+need("SHA256SUMS-PATCH-SERIES-0001-0031.txt" in build_script and
+     "80d97c9cc5406e0111f15a1063afc709423e64ab64b7f11a43ce66342603aaf7" in build_script and
+     'PATCH_SERIES_COUNT=31' in build_script,
+     "legacy production manifest identity remains P1-P31")
+need('#include "dw_i2c_snapshot_policy.h"' in patch32 and
+     "dw_i2c_exec_snapshot_should_publish" in patch32 and
+     "dw_i2c_retarget_snapshot_should_publish" in patch32,
+     "P32 patch conditional snapshot policy implementation is present")
+need("dw_i2c_exec_snapshot_should_publish" in snapshot_policy_test and
+     "dw_i2c_retarget_snapshot_should_publish" in snapshot_policy_test and
+     "P32_SNAPSHOT_POLICY=PASS" in snapshot_policy_test,
+     "P32 snapshot policy source test exercises publication and fail-closed policy")
+need('("13e-p32-conditional-snapshot-policy"' in host_preflight and
+     "test-lpss-snapshot-policy.py" in host_preflight and
+     '"P32_SNAPSHOT_POLICY=PASS"' in host_preflight,
+     "P32 snapshot policy test is registered in host-only qualification")
+need("MAX_FILES = 1000" in scope_guard_source and
+     "MAX_BYTES = 25 * 1024 * 1024" in scope_guard_source,
+     "artifact guard limits are fixed at 1000 files and 25 MiB")
+need("os.walk(" in scope_guard_source and "followlinks=False" in scope_guard_source and
+     "ARTIFACT_SCOPE=FAIL" in scope_guard_source and "upload_allowed=true" in scope_guard_source,
+     "artifact guard deterministically counts regular files and fails closed")
+need('("23-artifact-scope-regression"' in host_preflight and
+     "test-build68-artifact-scope.py" in host_preflight and
+     "ARTIFACT_SCOPE_REGRESSION=PASS" in host_preflight,
+     "artifact scope regression is registered in host preflight")
 
 # The compile-compatibility helper is read-only. Source fixes live in the ordered patch series.
 need("never writes to TARGET or OVERLAY" in compat_script and
@@ -273,10 +320,6 @@ EXPECTED_FIXED_ASSERTIONS = [
     "PATCH 0001 excludes unlocked unmaterialize",
     "PATCH 0001 uses locked unmaterialize helper",
     "PATCH 0001 locked helper callsites",
-    "canonical patch count is exactly 31 and contiguous",
-    "patch replay helper requires canonical 31-patch manifest",
-    "patch replay helper pins exact base commit and tree",
-    "production guest consumes the host-tested canonical 31-patch replay",
     "compile helper is read-only",
     "no post-replay source mutation",
     "read-only helper checks executor/provider limit relationship",
@@ -318,7 +361,31 @@ EXPECTED_P22_ASSERTIONS = [
     "PATCH 0022 diagnostic token: COMP_TYPE=0x%08x COMP_VERSION=0x%08x",
     "PATCH 0022 diagnostic token: COMP_PARAM_1=0x%08x",
 ]
-expected_assertions = list(EXPECTED_FIXED_ASSERTIONS) + list(EXPECTED_P22_ASSERTIONS)
+EXPECTED_HOST_P1_P32_ASSERTIONS = [
+    "canonical P1-P32 host manifest has 32 contiguous entries",
+    "historical P1-P31 manifest matches canonical P1-P32 prefix byte-for-byte",
+    "canonical P1-P32 manifest exact SHA-256",
+    "historical P1-P31 manifest exact SHA-256",
+    "P32 patch exact SHA-256",
+    "patch replay helper requires canonical 32-patch host manifest",
+    "patch replay helper pins exact base commit and tree",
+    "P32 patch conditional snapshot policy implementation is present",
+    "P32 snapshot policy source test exercises publication and fail-closed policy",
+    "P32 snapshot policy test is registered in host-only qualification",
+    "artifact guard limits are fixed at 1000 files and 25 MiB",
+    "artifact guard deterministically counts regular files and fails closed",
+    "artifact scope regression is registered in host preflight",
+]
+EXPECTED_LEGACY_PRODUCTION_P1_P31_ASSERTIONS = [
+    "legacy production guest consumes the historical canonical 31-patch replay",
+    "legacy production manifest identity remains P1-P31",
+]
+expected_assertions = (
+    list(EXPECTED_FIXED_ASSERTIONS) +
+    list(EXPECTED_P22_ASSERTIONS) +
+    list(EXPECTED_HOST_P1_P32_ASSERTIONS) +
+    list(EXPECTED_LEGACY_PRODUCTION_P1_P31_ASSERTIONS)
+)
 for n, raw in enumerate(manifest.splitlines(), 1):
     line = raw.strip()
     if not line or line.startswith("#"):

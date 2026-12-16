@@ -36,11 +36,21 @@ jobs:
           grep -Fqx "PATCH_SERIES_COUNT=32" "$GITHUB_WORKSPACE/build68-followup-logs/preflight-summary.txt"
           grep -Fqx "HOST_PREFLIGHT=PASS" "$GITHUB_WORKSPACE/build68-followup-logs/preflight-summary.txt"
           grep -Fqx "FAILED_COMMANDS=0" "$GITHUB_WORKSPACE/build68-followup-logs/preflight-summary.txt"
-          grep -Fqx "TEST_COMMANDS=41" "$GITHUB_WORKSPACE/build68-followup-logs/preflight-summary.txt"
+          grep -Fqx "TEST_COMMANDS=42" "$GITHUB_WORKSPACE/build68-followup-logs/preflight-summary.txt"
           test "$(git -C "$GITHUB_WORKSPACE/build68-followup-preflight/illumos-gate" rev-parse HEAD)" = "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
           test "$(git -C "$GITHUB_WORKSPACE/build68-followup-preflight/illumos-gate" rev-parse 'HEAD^{tree}')" = "9d4100ed5e07833d4ccabb21341749c11dbfb6ee"
-      - name: Upload complete P1-P32 host qualification evidence
+      - name: Enforce compact P1-P32 evidence upload scope
+        id: evidence-scope
         if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build68-followup-logs"
+          python3 touchpad-production/tests/check-build68-artifact-scope.py \
+            --upload-root "$GITHUB_WORKSPACE/build68-followup-logs" \
+            --runtime-root "$GITHUB_WORKSPACE/build68-followup-preflight/build67-runtime-tests"
+      - name: Upload complete P1-P32 host qualification evidence
+        if: always() && steps.evidence-scope.outputs.upload_allowed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: chuwi-build68-followup-p1-p32-host-qualification-${{ github.run_id }}

@@ -17,6 +17,13 @@ def main() -> int:
         ("pinned-kernel-tree", "9d4100ed5e07833d4ccabb21341749c11dbfb6ee" in text),
         ("one-test-job", text.count("\n  qualify:") == 1 and text.count("\n    steps:") == 1),
         ("non-cancelling-concurrency", "cancel-in-progress: false" in text),
+        ("artifact-scope-guard-before-upload",
+         "id: evidence-scope" in text and
+         "if: always() && steps.evidence-scope.outputs.upload_allowed == 'true'" in text and
+         "check-build68-artifact-scope.py" in text and
+         "build68-followup-preflight/build67-runtime-tests" in text and
+         text.index("id: evidence-scope") < text.index("uses: actions/upload-artifact@v4")),
+        ("host-test-command-count-is-current", "TEST_COMMANDS=42" in text),
         ("always-upload-evidence", "if: always()" in text and "actions/upload-artifact@v4" in text),
         ("no-manual-dispatch-or-production-job", "workflow_dispatch:" not in text and "production:" not in text),
     ]

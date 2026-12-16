@@ -359,7 +359,17 @@ def main() -> int:
         )
         write_text(log_dir / "preflight-failures.txt", "\\n".join(failures) + "\\n")
         return 2
-    runtime_root = log_dir / "build67-runtime-tests"
+    runtime_root = (
+        log_dir.parent / "build68-followup-preflight" / "build67-runtime-tests"
+    ).resolve()
+    try:
+        runtime_root.relative_to(log_dir)
+    except ValueError:
+        pass
+    else:
+        raise SystemExit(
+            "runtime-test extraction root must be outside the uploaded log directory"
+        )
     runtime_root.mkdir(parents=True, exist_ok=True)
     with tarfile.open(runtime_archive, mode="r:gz") as runtime_tf:
         runtime_members = runtime_tf.getmembers()
@@ -385,7 +395,7 @@ def main() -> int:
     if missing_runtime:
         raise SystemExit(f"runtime regression bundle missing files: {missing_runtime}")
     write_text(log_dir / "runtime-test-bundle-identity.txt",
-               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={len(runtime_members)}\\n")
+               f"RUNTIME_TEST_BUNDLE_SHA256={runtime_sha}\\nRUNTIME_TEST_FILES={runtime_file_count}\\n")
     commands: list[tuple[str, list[str], str | None, int | None]] = [
         ("05-lpss-locking-regression", [py, str(tests / "test-lpss-locking.py"),
          "--source", str(target / "usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c")],
@@ -497,8 +507,13 @@ def main() -> int:
          str(production.parent / ".github/workflows/qualify-build68-followup.yml")],
          "WORKFLOW_YAML_SYNTAX=PASS", None),
         ("22-required-release-files", [py, "-c",
-         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0031.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0032.txt','patches/0032-lpss-conditional-snapshot-publication.patch','tests/test-lpss-snapshot-policy.py','tests/test-lpss-snapshot-policy.c','patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0031-lpss-recovery-request-id-buildfix.patch','tests/test-lpss-recovery-request-id.py','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build68-workflow-contract.py','tests/run-build68-host-preflight.py','../.github/workflows/build68-candidate-production.yml','../.github/workflows/qualify-build68-candidate.yml','../.github/workflows/qualify-build68-followup.yml','tests/test-build68-followup-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
+         "from pathlib import Path; r=Path(r'" + str(production) + "'); paths=['patches/SHA256SUMS-PATCH-SERIES-0001-0031.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0032.txt','patches/0032-lpss-conditional-snapshot-publication.patch','tests/test-lpss-snapshot-policy.py','tests/test-lpss-snapshot-policy.c','patches/SHA256SUMS-PATCH-SERIES-0001-0030.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0029.txt','patches/SHA256SUMS-PATCH-SERIES-0001-0028.txt','patches/bootstrap/build67-p29.patch.gz','patches/bootstrap/build67-p30.patch.gz','patches/0030-start-det-forensic-snapshots.patch','patches/0031-lpss-recovery-request-id-buildfix.patch','tests/test-lpss-recovery-request-id.py','patches/0025-designware-256-limit-and-execution-diagnostics.patch','patches/0026-designware-long-read-single-transaction.patch','patches/0027-designware-rxflr-snapshot-accounting.patch','patches/0028-designware-stop-recovery-and-post-error-transaction.patch','patches/0029-designware-interrupt-lifecycle-and-runtime-diagnostics.patch','tests/build67-runtime-regressions.tar.gz','evidence/BUILD66-FORENSIC-RECONCILIATION-P1-P30.md','tests/stop-recovery-tests.tar.gz','tests/run-stop-recovery-regression.py','build/apply-patch-series.py','build/fix-illumos-kernel-compile.py','build/run-production-build.ksh','build/production-acceptance.ksh','tests/run-host-preflight.py','tests/test-lpss-locking.py','tests/test-production-build-failclosed.py','tests/test-git-safe-directory.py','tests/test-production-workflow-contract.py','tests/test-build68-workflow-contract.py','tests/run-build68-host-preflight.py','../.github/workflows/build68-candidate-production.yml','../.github/workflows/qualify-build68-candidate.yml','../.github/workflows/qualify-build68-followup.yml','tests/check-build68-artifact-scope.py','tests/test-build68-artifact-scope.py','tests/test-build68-followup-workflow-contract.py','tests/test-build-log-path-sanitization.py','build/normalize-build-logs.py','package/install.sh','package/uninstall.sh','package/rollback.sh','package/verify-package.sh']; missing=[x for x in paths if not (r/x).is_file()]; print('REQUIRED_RELEASE_FILES=' + ('FAIL ' + ','.join(missing) if missing else 'PASS count=' + str(len(paths)))); raise SystemExit(bool(missing))"],
          "REQUIRED_RELEASE_FILES=PASS", None),
+        ("23-artifact-scope-regression", [py,
+         str(tests / "test-build68-artifact-scope.py"),
+         "--guard", str(tests / "check-build68-artifact-scope.py"),
+         "--workflow", str(production.parent / ".github/workflows/qualify-build68-followup.yml")],
+         "ARTIFACT_SCOPE_REGRESSION=PASS", None),
         ("23-target-diff-check", ["git", "diff", "--check"], None, None),
     ]
 
