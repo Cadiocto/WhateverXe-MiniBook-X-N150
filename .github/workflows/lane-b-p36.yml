@@ -1,4 +1,4 @@
-name: Lane B P36 manual candidate
+name: Lane B P40 qualification and native candidate
 on:
   push:
     branches:
@@ -9,7 +9,7 @@ concurrency:
   group: touchpad-standalone-openindiana
   cancel-in-progress: false
 jobs:
-  lane-b:
+  qualify:
     if: github.ref == 'refs/heads/agent/simple-mouse-mvp-executor-20261216'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -25,13 +25,14 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor b6ee33fab3b2460a8101ac59ed7df073df20a7d6 HEAD
+          git merge-base --is-ancestor 7b1e8f59a117ffec88b3f6c4f5c60b9c6ad29626 HEAD
       - name: Prepare Build68 evidence directories
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-preflight"
-          printf 'WORKFLOW_ID=LANE-B-P36-OPENINDIANA\nPATCH_SERIES_REQUIRED=36\n' \
+          printf 'WORKFLOW_ID=LANE-B-P40-OPENINDIANA\nPATCH_SERIES_REQUIRED=40\n' \
             > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
 
       - name: Full exact-target P1-P31 host qualification
@@ -61,6 +62,67 @@ jobs:
           set -euo pipefail
           bash touchpad-production/lane-b/host.sh "$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate" "$GITHUB_WORKSPACE/touchpad-production-logs" 2>&1 | tee "$GITHUB_WORKSPACE/touchpad-production-logs/lane-b-host.log"
 
+      - name: Require P36 negative control, P40 functional regressions and package contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/touchpad-production-logs"
+          python3 -B touchpad-production/post36/gate.py "$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate" "$LOG" 2>&1 | tee "$LOG/post36-gate.log"
+          grep -Fxq POST36_GATE=PASS "$LOG/post36-summary.txt"
+      - name: Upload qualification transcripts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p40-qualification-${{ github.run_id }}
+          path: |
+            touchpad-production-logs/
+            !touchpad-production-logs/stop-recovery/independent-worktrees/**
+          if-no-files-found: error
+          retention-days: 90
+  native:
+    needs: qualify
+    if: needs.qualify.result == 'success' && github.ref == 'refs/heads/agent/simple-mouse-mvp-executor-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 64
+          persist-credentials: false
+      - name: Require authorized Lane B ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor b6ee33fab3b2460a8101ac59ed7df073df20a7d6 HEAD
+          git merge-base --is-ancestor 7b1e8f59a117ffec88b3f6c4f5c60b9c6ad29626 HEAD
+      - uses: actions/download-artifact@v4
+        with:
+          name: p40-qualification-${{ github.run_id }}
+          path: touchpad-production-logs
+      - name: Reproduce qualified source and compare overlay before VM startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/touchpad-production-logs"
+          for mark in HOST_PREFLIGHT=PASS PATCH_SERIES_COUNT=31 TEST_COMMANDS=39 FAILED_COMMANDS=0; do
+            grep -Fxq "$mark" "$LOG/preflight-summary.txt"
+          done
+          grep -Fxq LANE_B_HOST_CHECKS=PASS "$LOG/lane-b-host.log"
+          for mark in POST36_GATE=PASS NEW_TEST_COMMANDS=16 SKIP=0 FAILED_COMMANDS=0 "CANDIDATE=$GITHUB_SHA"; do
+            grep -Fxq "$mark" "$LOG/post36-summary.txt"
+          done
+          mv "$LOG/lane-b" "$LOG/p36-baseline-render"
+          TARGET="$GITHUB_WORKSPACE/touchpad-production-preflight/illumos-gate"
+          mkdir -p "$TARGET"
+          git init -q "$TARGET"
+          git -C "$TARGET" fetch --no-tags https://github.com/illumos/illumos-gate.git c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+          git -C "$TARGET" checkout --detach FETCH_HEAD
+          python3 -B touchpad-production/build/prepare-patches.py
+          python3 -B touchpad-production/post36/series.py replay "$TARGET" "$LOG/04-exact-target-replay-0001-0040.patch-application.log"
+          python3 -B touchpad-production/post36/render.py "$LOG/lane-b"
+          diff -r "$LOG/p40-preview" "$LOG/lane-b"
       - name: Package exact replayed illumos source for guest-local build
         shell: bash
         run: |
@@ -130,27 +192,27 @@ jobs:
             env GITHUB_RUN_ID='${{ github.run_id }}' GITHUB_SHA='${{ github.sha }}' \
               ksh93 "$GITHUB_WORKSPACE/touchpad-production-logs/lane-b/guest.ksh"
 
-      - name: Verify guest evidence and harvested modules
-        if: always()
+      - name: Require guest exit, nightly, ELF, CTF, SDT, re-extraction and harvest
         shell: bash
         run: |
-          set +e
-          OUT="$GITHUB_WORKSPACE/touchpad-production-logs/guest-harvest"
-          mkdir -p "$OUT"
-          if [ -s "$OUT/harvest-summary.txt" ]; then
-            echo "GUEST_LOCAL_HARVEST=PASS"
-            cat "$OUT/harvest-summary.txt"
-            find "$OUT" -maxdepth 1 -type f -print
-          else
-            echo "GUEST_LOCAL_HARVEST=MISSING"
-            echo "The guest VM exited before its EXIT harvester ran." > "$OUT/harvest-summary.txt"
-          fi
-
-      - name: Upload Lane B host/guest evidence, exact modules and offline ZIP
-        if: always()
-        uses: actions/upload-artifact@v4
+          set -euo pipefail
+          python3 -B touchpad-production/post36/release.py touchpad-production-logs small | tee touchpad-production-logs/release.txt
+      - uses: actions/upload-artifact@v4
         with:
-          name: chuwi-lane-b-p36-production-${{ github.run_id }}
+          name: chuwi-p40-installer-only-${{ github.run_id }}
+          path: small/CHUWI-LANE-B-P40-OPENINDIANA-2026.10.zip
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chuwi-p40-diagnostics-${{ github.run_id }}
+          path: small/CHUWI-P40-DIAGNOSTICS.zip
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chuwi-lane-b-p40-evidence-${{ github.run_id }}
           path: touchpad-production-logs/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90

@@ -1,0 +1,141 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index c42676f..2cc0c7c 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -722,7 +722,9 @@ static int
+                 return (EINVAL);
+         }
+         input_status = tp_iichid_input_init(&sc->ti_input, &sc->ti_hmt);
+-        if (input_status != TP_IICHID_INPUT_OK)
++        if (input_status != TP_IICHID_INPUT_OK ||
++            !tp_iichid_input_profile(&sc->ti_input, sc->ti_desc.vendor_id,
++            sc->ti_desc.product_id, sc->ti_report_desc_len))
+                 return (EINVAL);
+ 
+         wire_required = (size_t)sc->ti_hmt.payload_bytes + 3U;
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+index 707efeb..cd30881 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -40,6 +40,45 @@ tp_iichid_input_status_t
+     return (TP_IICHID_INPUT_OK);
+ }
+ 
++/*
++ * This quirk is opt-in. Mouse TLC button numbers have different meanings.
++ * A descriptor change must not silently enable integrated right clicks.
++ */
++int
++tp_iichid_input_profile(tp_iichid_input_core_t *core, uint16_t vid,
++    uint16_t pid, size_t desc_len)
++{
++    tp_hmt_device_t *h;
++    unsigned i;
++
++    if (core == NULL || !core->ic_ready || vid != 0x0911 || pid != 0x5288 ||
++        desc_len != 686)
++        return (0);
++    h = &core->ic_hmt;
++    if (h->report_id != 1 || h->payload_bytes != 29 ||
++        h->contact_slots != 5 || h->contact_count_bit != 200 ||
++        h->contact_count_width != 8 || h->buttons_bit != 208 ||
++        h->buttons_count != 3 || h->buttons_width != 1 ||
++        h->button_map[0] != TP_HMT_BUTTON_LEFT ||
++        h->button_map[1] != TP_HMT_BUTTON_RIGHT ||
++        h->button_map[2] != 0 || !h->has_scan_time || h->scan_time_bit != 216)
++        return (0);
++    for (i = 0; i < 5; i++) {
++        const tp_hmt_contact_location_t *c = &h->contacts[i];
++        if (c->x_min || c->y_min || c->x_max != 1156 || c->y_max != 619 ||
++            c->confidence_bit != 40*i || c->tip_switch_bit != 40*i+1 ||
++            c->contact_id_bit != 40*i+4 || c->contact_id_width != 4 ||
++            c->x_bit != 40*i+8 || c->y_bit != 40*i+24 ||
++            c->x_width != 16 || c->y_width != 16)
++            return (0);
++    }
++    core->ic_clickpad = 1;
++    return (1);
++}
++
++/* Zero is up. A rejected edge stays rejected until physical release. */
++#define TP_CLICK_REJECT 4U
++
+ tp_iichid_input_status_t
+  tp_iichid_input_report(tp_iichid_input_core_t *core, const uint8_t *report,
+     size_t report_length, tp_pointer_event_t *events, size_t event_capacity,
+@@ -50,6 +89,7 @@ tp_iichid_input_status_t
+     const tp_hmt_contact_t *primary;
+     tp_hmt_status_t hmt_status;
+     int pointer_status;
++    uint8_t owner;
+ 
+     if (event_count == NULL)
+         return (TP_IICHID_INPUT_EINVAL);
+@@ -80,13 +120,36 @@ tp_iichid_input_status_t
+         sample.x = primary->x;
+         sample.y = primary->y;
+     }
++    owner = core->ic_owner;
+     sample.buttons = frame.buttons;
++    if (core->ic_clickpad) {
++        /* PTP report-level Button 1 is the integrated switch. */
++        uint8_t raw = report[1 + core->ic_hmt.buttons_bit / 8];
++        if (!(raw & 1)) {
++            owner = 0;
++        } else if (owner == 0) {
++            owner = TP_CLICK_REJECT;
++            if (frame.active_count == 1 && frame.contact_count == 1 &&
++                sample.contact_present && core->ic_pointer.have_position &&
++                sample.contact_id == core->ic_pointer.last_contact_id) {
++                /* Rightmost 40% of the lower quarter. Center is primary. */
++                owner = (sample.x >= 694 && sample.y >= 465) ?
++                    TP_POINTER_BUTTON_RIGHT : TP_POINTER_BUTTON_LEFT;
++            }
++        }
++        sample.buttons = owner & TP_POINTER_BUTTON_MASK;
++        if (raw & 2)
++            sample.buttons |= TP_POINTER_BUTTON_LEFT;
++        if (raw & 4)
++            sample.buttons |= TP_POINTER_BUTTON_RIGHT;
++    }
+ 
+     pointer_status = tp_pointer_feed(&core->ic_pointer, &sample, events,
+         event_capacity, event_count);
+     if (pointer_status != 0)
+         return (pointer_status == ENOSPC || pointer_status == EOVERFLOW ?
+             TP_IICHID_INPUT_EPOINTER : TP_IICHID_INPUT_EINVAL);
++    core->ic_owner = owner;
+     return (TP_IICHID_INPUT_OK);
+ }
+ 
+@@ -99,5 +162,6 @@ tp_iichid_input_status_t
+     if (tp_pointer_reset(&core->ic_pointer, events, event_capacity,
+         event_count) != 0)
+         return (TP_IICHID_INPUT_EPOINTER);
++    core->ic_owner = 0;
+     return (TP_IICHID_INPUT_OK);
+ }
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+index 7351d2d..3a75c4d 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+@@ -23,6 +23,8 @@ typedef struct tp_iichid_input_core {
+     tp_hmt_device_t ic_hmt;
+     tp_pointer_state_t ic_pointer;
+     uint8_t ic_ready;
++    uint8_t ic_clickpad;
++    uint8_t ic_owner;
+ } tp_iichid_input_core_t;
+ 
+ typedef enum tp_iichid_input_status {
+@@ -36,6 +38,10 @@ typedef enum tp_iichid_input_status {
+ tp_iichid_input_status_t tp_iichid_input_init(tp_iichid_input_core_t *,
+     const tp_hmt_device_t *);
+ 
++/* Select only the verified MiniBook PTP layout. */
++int tp_iichid_input_profile(tp_iichid_input_core_t *, uint16_t, uint16_t,
++    size_t);
++
+ /* Decode one complete HID Input Report, including its Report ID byte. */
+ tp_iichid_input_status_t tp_iichid_input_report(tp_iichid_input_core_t *,
+     const uint8_t *, size_t, tp_pointer_event_t *, size_t, size_t *);

@@ -1,0 +1,178 @@
+diff --git a/usr/src/uts/intel/os/dacf.conf b/usr/src/uts/intel/os/dacf.conf
+index 62bb449..0475a5c 100644
+--- a/usr/src/uts/intel/os/dacf.conf
++++ b/usr/src/uts/intel/os/dacf.conf
+@@ -59,11 +59,6 @@ minor-nodetype="ddi_keyboard" consconfig_dacf:kb_config pre-detach -
+ driver-minorname="mouse8042:internal_mouse" consconfig_dacf:ms_config post-attach - pushmod="vuid3ps2"
+ driver-minorname="mouse8042:internal_mouse" consconfig_dacf:ms_config pre-detach - pushmod="vuid3ps2"
+ 
+-# CHUWI native HID-over-I2C mouse stream. The driver emits Firm_event records
+-# itself, so no additional mouse STREAMS module is pushed above the device.
+-driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config post-attach -
+-driver-minorname="tp_iichid:mouse" consconfig_dacf:ms_config pre-detach -
+-
+ #
+ # Configure and/or unconfigure DDI_NT_NET devices.
+ #
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.c b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+index 794d65c..1a0629d 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.c
+@@ -132,6 +132,7 @@ button_map(const tp_hid_layout_t *layout, const tp_hid_field_t *f,
+                 return (0);
+             seen |= mapped;
+             device->button_map[n] = mapped;
++            device->button_usage[n] = (id <= 255) ? (uint8_t)id : 0;
+         }
+     }
+     return ((seen & TP_HMT_BUTTON_LEFT) != 0);
+diff --git a/usr/src/uts/intel/tp_iichid/tp_hmt_core.h b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+index 18fe08e..d83d2dc 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
++++ b/usr/src/uts/intel/tp_iichid/tp_hmt_core.h
+@@ -76,6 +76,7 @@ typedef struct tp_hmt_device {
+     uint8_t buttons_width;
+     uint8_t buttons_count;
+     uint8_t button_map[8];
++    uint8_t button_usage[8];
+     uint16_t scan_time_bit;
+     tp_hmt_contact_location_t contacts[TP_HMT_MAX_CONTACTS];
+ } tp_hmt_device_t;
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 29a2d3f..f13b605 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -458,23 +458,6 @@ static void
+         }
+         mutex_exit(&sc->ti_lock);
+ 
+-        for (i = 0; events != NULL && i < event_count; i++) {
+-                tp_vuid_event_kind_t kind;
+-
+-                switch (events[i].type) {
+-                case TP_POINTER_EVENT_REL_X:
+-                        kind = TP_VUID_REL_X;
+-                        break;
+-                case TP_POINTER_EVENT_REL_Y:
+-                        kind = TP_VUID_REL_Y;
+-                        break;
+-                default:
+-                        /* Button state is reconciled below, not edge-only. */
+-                        continue;
+-                }
+-                (void) tp_iichid_flow_event(sc, rq, kind, events[i].value);
+-        }
+-
+         /*
+          * Reconcile desired pointer buttons against events actually queued.
+          * If allocb() fails for a press/release, the mismatch remains and a
+@@ -504,6 +487,24 @@ static void
+                 }
+         }
+         sc->ti_published_buttons = published;
++
++        /* Preserve the last credit for a pending button, before motion. */
++        for (i = 0; events != NULL && i < event_count; i++) {
++                tp_vuid_event_kind_t kind;
++
++                switch (events[i].type) {
++                case TP_POINTER_EVENT_REL_X:
++                        kind = TP_VUID_REL_X;
++                        break;
++                case TP_POINTER_EVENT_REL_Y:
++                        kind = TP_VUID_REL_Y;
++                        break;
++                default:
++                        /* Button state is reconciled above, not edge-only. */
++                        continue;
++                }
++                (void) tp_iichid_flow_event(sc, rq, kind, events[i].value);
++        }
+ }
+ 
+ static void
+@@ -904,11 +905,13 @@ static int
+         so->so_hiwat = 3 * sizeof (Firm_event);
+         so->so_lowat = sizeof (Firm_event);
+         opts->b_wptr += sizeof (*so);
++        mutex_enter(&tp_iichid_drain_lock);
+         mutex_enter(&tp_iichid_global_lock);
+         slot = ddi_get_soft_state(tp_iichid_soft_state, instance);
+         sc = (slot == NULL ? NULL : *slot);
+         if (sc == NULL) {
+                 mutex_exit(&tp_iichid_global_lock);
++                mutex_exit(&tp_iichid_drain_lock);
+                 freeb(opts);
+                 return (ENXIO);
+         }
+@@ -916,6 +919,7 @@ static int
+         if (sc->ti_stream_open || sc->ti_suspended || sc->ti_detaching) {
+                 mutex_exit(&sc->ti_lock);
+                 mutex_exit(&tp_iichid_global_lock);
++                mutex_exit(&tp_iichid_drain_lock);
+                 freeb(opts);
+                 return (EBUSY);
+         }
+@@ -926,20 +930,22 @@ static int
+         WR(rq)->q_ptr = sc;
+         mutex_exit(&sc->ti_lock);
+ 
++        mutex_exit(&tp_iichid_global_lock);
+         qprocson(rq);
+         putnext(rq, opts);
+         ret = tp_iichid_poll_start(sc);
+         if (ret != 0) {
++                mutex_enter(&tp_iichid_global_lock);
+                 mutex_enter(&sc->ti_lock);
+                 sc->ti_readq = NULL;
+                 sc->ti_stream_open = B_FALSE;
+                 rq->q_ptr = NULL;
+                 WR(rq)->q_ptr = NULL;
+                 mutex_exit(&sc->ti_lock);
+-        }
+-        mutex_exit(&tp_iichid_global_lock);
+-        if (ret != 0)
++                mutex_exit(&tp_iichid_global_lock);
+                 qprocsoff(rq);
++        }
++        mutex_exit(&tp_iichid_drain_lock);
+         return (ret);
+ }
+ 
+@@ -1033,6 +1039,12 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                 goto done;
+         }
+         if (transparent) {
++                /* mcopyin/out expand the control block in place. */
++                if ((size_t)(mp->b_datap->db_lim - mp->b_rptr) <
++                    sizeof (struct copyreq)) {
++                        err = EINVAL;
++                        goto done;
++                }
+                 if (mp->b_cont == NULL || mp->b_cont->b_cont != NULL ||
+                     MBLKL(mp->b_cont) != sizeof (addr) ||
+                     (size_t)(mp->b_datap->db_lim - mp->b_rptr) <
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+index cd30881..8139e9e 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -59,6 +59,8 @@ tp_iichid_input_profile(tp_iichid_input_core_t *core, uint16_t vid,
+         h->contact_slots != 5 || h->contact_count_bit != 200 ||
+         h->contact_count_width != 8 || h->buttons_bit != 208 ||
+         h->buttons_count != 3 || h->buttons_width != 1 ||
++        h->button_usage[0] != 1 || h->button_usage[1] != 2 ||
++        h->button_usage[2] != 3 ||
+         h->button_map[0] != TP_HMT_BUTTON_LEFT ||
+         h->button_map[1] != TP_HMT_BUTTON_RIGHT ||
+         h->button_map[2] != 0 || !h->has_scan_time || h->scan_time_bit != 216)
+@@ -114,6 +116,10 @@ tp_iichid_input_status_t
+             }
+         }
+     }
++    /* Discard an ambiguous baseline as well as an ambiguous press. */
++    if (core->ic_clickpad && (frame.contact_count != 1 ||
++        frame.active_count != 1))
++        primary = NULL;
+     if (primary != NULL) {
+         sample.contact_present = 1;
+         sample.contact_id = primary->contact_id;

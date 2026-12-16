@@ -1,0 +1,156 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 38df765..29a2d3f 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -16,7 +16,7 @@
+  * HID Input Reports are read by a timeout -> taskq work path (I2C may sleep),
+  * validated by the descriptor-derived HID/HMT parser, converted into relative
+  * pointer and button transitions, then published as Firm_event M_DATA on a
+- * STREAMS lower-device endpoint consumed by consms.
++ * dedicated STREAMS endpoint opened directly by the HAL VUID driver.
+  */
+ #include <sys/types.h>
+ #include <sys/errno.h>
+@@ -82,6 +82,7 @@ typedef struct tp_iichid {
+         uint64_t ti_decoded;
+         uint64_t ti_sent;
+         uint64_t ti_alloc_fail;
++        uint64_t ti_pressure;
+         mblk_t *ti_release[2];
+         kmutex_t ti_lock;
+         kcondvar_t ti_cv;
+@@ -416,6 +417,29 @@ static boolean_t
+         return (B_TRUE);
+ }
+ 
++/*
++ * The direct stream has no mux or conversion module. Its next service
++ * queue is the reader's stream head. Never cache motion across polls.
++ * A DOWN needs both flow credit and preallocated terminal UP storage.
++ * At most one UP per published button may bypass flow control. A held
++ * unpublished button is retried using current state, not an edge FIFO.
++ */
++static boolean_t
++tp_iichid_flow_event(tp_iichid_t *sc, queue_t *rq,
++    tp_vuid_event_kind_t kind, int32_t value)
++{
++        boolean_t up = value == 0 && (kind == TP_VUID_BUTTON_LEFT ||
++            kind == TP_VUID_BUTTON_RIGHT);
++
++        if (!up && !canputnext(rq)) {
++                sc->ti_pressure++;
++                DTRACE_PROBE2(chuwi__pressure, int, kind,
++                    uint64_t, sc->ti_pressure);
++                return (B_FALSE);
++        }
++        return (tp_iichid_emit_event(sc, rq, kind, value));
++}
++
+ static void
+  tp_iichid_publish_events(tp_iichid_t *sc, const tp_pointer_event_t *events,
+     size_t event_count)
+@@ -448,7 +472,7 @@ static void
+                         /* Button state is reconciled below, not edge-only. */
+                         continue;
+                 }
+-                (void) tp_iichid_emit_event(sc, rq, kind, events[i].value);
++                (void) tp_iichid_flow_event(sc, rq, kind, events[i].value);
+         }
+ 
+         /*
+@@ -462,7 +486,7 @@ static void
+             (sc->ti_input.ic_pointer.buttons & TP_POINTER_BUTTON_MASK) : 0);
+         published = sc->ti_published_buttons;
+         if (((desired ^ published) & TP_POINTER_BUTTON_LEFT) != 0) {
+-                if (tp_iichid_emit_event(sc, rq, TP_VUID_BUTTON_LEFT,
++                if (tp_iichid_flow_event(sc, rq, TP_VUID_BUTTON_LEFT,
+                     (desired & TP_POINTER_BUTTON_LEFT) != 0)) {
+                         if (desired & TP_POINTER_BUTTON_LEFT)
+                                 published |= TP_POINTER_BUTTON_LEFT;
+@@ -471,7 +495,7 @@ static void
+                 }
+         }
+         if (((desired ^ published) & TP_POINTER_BUTTON_RIGHT) != 0) {
+-                if (tp_iichid_emit_event(sc, rq, TP_VUID_BUTTON_RIGHT,
++                if (tp_iichid_flow_event(sc, rq, TP_VUID_BUTTON_RIGHT,
+                     (desired & TP_POINTER_BUTTON_RIGHT) != 0)) {
+                         if (desired & TP_POINTER_BUTTON_RIGHT)
+                                 published |= TP_POINTER_BUTTON_RIGHT;
+@@ -859,6 +883,8 @@ static int
+         tp_iichid_t **slot;
+         tp_iichid_t *sc;
+         int ret;
++        mblk_t *opts;
++        struct stroptions *so;
+ 
+         (void)flag;
+         (void)sflag;
+@@ -867,23 +893,30 @@ static int
+                 return (EINVAL);
+         instance = getminor(*devp);
+ 
+-        /*
+-         * consms deliberately replaces q_ptr on I_PLINK'ed lower queues
+-         * with its own consms_lq_t.  Keep the driver's STREAMS lifetime
+-         * binding in ti_readq and the protected instance list instead of
+-         * relying on q_ptr after open.
+-         */
++        /* Allocate before committing to an open. Never run unbounded. */
++        opts = allocb(sizeof (*so), BPRI_HI);
++        if (opts == NULL)
++                return (ENOSR);
++        DB_TYPE(opts) = M_SETOPTS;
++        so = (struct stroptions *)opts->b_wptr;
++        bzero(so, sizeof (*so));
++        so->so_flags = SO_HIWAT | SO_LOWAT;
++        so->so_hiwat = 3 * sizeof (Firm_event);
++        so->so_lowat = sizeof (Firm_event);
++        opts->b_wptr += sizeof (*so);
+         mutex_enter(&tp_iichid_global_lock);
+         slot = ddi_get_soft_state(tp_iichid_soft_state, instance);
+         sc = (slot == NULL ? NULL : *slot);
+         if (sc == NULL) {
+                 mutex_exit(&tp_iichid_global_lock);
++                freeb(opts);
+                 return (ENXIO);
+         }
+         mutex_enter(&sc->ti_lock);
+         if (sc->ti_stream_open || sc->ti_suspended || sc->ti_detaching) {
+                 mutex_exit(&sc->ti_lock);
+                 mutex_exit(&tp_iichid_global_lock);
++                freeb(opts);
+                 return (EBUSY);
+         }
+         sc->ti_readq = rq;
+@@ -894,6 +927,7 @@ static int
+         mutex_exit(&sc->ti_lock);
+ 
+         qprocson(rq);
++        putnext(rq, opts);
+         ret = tp_iichid_poll_start(sc);
+         if (ret != 0) {
+                 mutex_enter(&sc->ti_lock);
+@@ -932,11 +966,13 @@ static int
+         sc->ti_readq = NULL;
+         sc->ti_published_buttons = 0;
+         sc->ti_stream_open = B_FALSE;
+-        /* q_ptr may now belong to consms; do not overwrite its linkage. */
++        ASSERT(sc->ti_release[0] == NULL && sc->ti_release[1] == NULL);
+         mutex_exit(&sc->ti_lock);
+         mutex_exit(&tp_iichid_global_lock);
+         mutex_exit(&tp_iichid_drain_lock);
+         qprocsoff(rq);
++        rq->q_ptr = NULL;
++        WR(rq)->q_ptr = NULL;
+         return (0);
+ }
+ 
+@@ -1222,7 +1258,7 @@ static int
+         mutex_enter(&tp_iichid_global_lock);
+         tp_iichid_instance_add_locked(sc);
+         mutex_exit(&tp_iichid_global_lock);
+-        if (ddi_create_minor_node(dip, "mouse", S_IFCHR,
++        if (ddi_create_minor_node(dip, "chuwipad", S_IFCHR,
+             (minor_t)instance, DDI_NT_MOUSE, 0) != DDI_SUCCESS) {
+                 mutex_enter(&tp_iichid_global_lock);
+                 tp_iichid_instance_remove_locked(sc);

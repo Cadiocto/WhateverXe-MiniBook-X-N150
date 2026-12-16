@@ -1,0 +1,345 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 2cc0c7c..38df765 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -97,7 +97,6 @@ typedef struct tp_iichid {
+         boolean_t ti_recovery_failed;
+         int ti_vuid_format;
+         uint8_t ti_published_buttons;
+-        wheel_state ti_wheel_state;
+         Ms_parms ti_ms_parms;
+         Ms_screen_resolution ti_ms_resolution;
+         struct tp_iichid *ti_next;
+@@ -941,171 +940,160 @@ static int
+         return (0);
+ }
+ 
++/*
++ * The transparent path is stateless: command fixes both direction and size.
++ * No pointer to driver state crosses a copy round trip. The stream head
++ * owns the user address. No user pointer is interpreted as parameter data.
++ */
+ static int
+- tp_iichid_stream_wput(queue_t *q, mblk_t *mp)
++tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+ {
+-        struct iocblk *iocp;
++        struct iocblk *ioc = (struct iocblk *)mp->b_rptr;
++        struct copyresp *cp = (struct copyresp *)mp->b_rptr;
++        boolean_t reply = (DB_TYPE(mp) == M_IOCDATA);
++        boolean_t get = B_FALSE, transparent;
+         tp_iichid_t *sc;
+-        size_t capacity;
+-        int value;
+-        int error = 0;
+-
+-        switch (DB_TYPE(mp)) {
+-        case M_IOCTL:
+-                if (MBLKL(mp) < sizeof (*iocp)) {
+-                        freemsg(mp);
+-                        break;
++        mblk_t *data = NULL;
++        int cmd, err = 0, val = 0;
++        size_t size;
++        uintptr_t addr = 0;
++        Ms_screen_resolution sr;
++
++        if (MBLKL(mp) < (reply ? sizeof (*cp) : sizeof (*ioc)) ||
++            (size_t)(mp->b_datap->db_lim - mp->b_rptr) < sizeof (*ioc)) {
++                freemsg(mp);
++                return (0);
++        }
++        if (reply && cp->cp_rval != NULL) {
++                /* The stream head has already terminated this ioctl. */
++                freemsg(mp);
++                return (0);
++        }
++        cmd = reply ? cp->cp_cmd : ioc->ioc_cmd;
++        transparent = !reply && ioc->ioc_count == TRANSPARENT;
++        switch (cmd) {
++        case MSIOBUTTONS:
++        case VUIDGWHEELCOUNT:
++        case VUIDGFORMAT:
++                get = B_TRUE;
++                size = sizeof (int);
++                break;
++        case MSIOGETPARMS:
++                get = B_TRUE;
++                size = sizeof (Ms_parms);
++                break;
++        case VUIDSFORMAT:
++                size = sizeof (int);
++                break;
++        case MSIOSETPARMS:
++                size = sizeof (Ms_parms);
++                break;
++        case MSIOSRESOLUTION:
++                size = sizeof (sr);
++                break;
++        default:
++                /* No wheel IDs exist, hence no per-wheel state. */
++                err = ENOTTY;
++                goto done;
++        }
++        if (transparent) {
++                if (mp->b_cont == NULL || mp->b_cont->b_cont != NULL ||
++                    MBLKL(mp->b_cont) != sizeof (addr) ||
++                    (size_t)(mp->b_datap->db_lim - mp->b_rptr) <
++                    sizeof (struct copyreq)) {
++                        err = EINVAL;
++                        goto done;
+                 }
+-                iocp = (struct iocblk *)mp->b_rptr;
+-                mutex_enter(&tp_iichid_global_lock);
+-                sc = tp_iichid_find_wqueue_locked(q);
+-                if (sc == NULL) {
+-                        mutex_exit(&tp_iichid_global_lock);
+-                        miocnak(q, mp, 0, ENXIO);
+-                        break;
++                bcopy(mp->b_cont->b_rptr, &addr, sizeof (addr));
++                if (addr == 0) {
++                        err = EFAULT;
++                        goto done;
+                 }
+-                mutex_enter(&sc->ti_lock);
++        } else if (!get && (mp->b_cont == NULL ||
++            MBLKL(mp->b_cont) != size || mp->b_cont->b_cont != NULL ||
++            (!reply && ioc->ioc_count != 0 && ioc->ioc_count != size))) {
++                /* consms internal SETs can carry count 0 with inline data. */
++                err = EINVAL;
++                goto done;
++        }
++        mutex_enter(&tp_iichid_global_lock);
++        sc = tp_iichid_find_wqueue_locked(q);
++        if (sc == NULL) {
+                 mutex_exit(&tp_iichid_global_lock);
+-                if (sc->ti_detaching || !sc->ti_stream_open) {
+-                        error = ENXIO;
+-                        goto ioctl_done;
+-                }
+-
+-                switch (iocp->ioc_cmd) {
+-                case MSIOBUTTONS:
+-                case VUIDGWHEELCOUNT:
+-                        if (mp->b_cont == NULL) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        capacity = (size_t)(mp->b_cont->b_datap->db_lim -
+-                            mp->b_cont->b_rptr);
+-                        if (capacity < sizeof (int)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        value = (iocp->ioc_cmd == MSIOBUTTONS ?
+-                            TP_IICHID_STREAM_BUTTONS :
+-                            TP_IICHID_STREAM_WHEELS);
+-                        bcopy(&value, mp->b_cont->b_rptr, sizeof (value));
+-                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
+-                            sizeof (value);
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, sizeof (value), 0);
+-                        break;
+-
+-                case VUIDGFORMAT:
+-                        if (mp->b_cont == NULL ||
+-                            (size_t)(mp->b_cont->b_datap->db_lim -
+-                            mp->b_cont->b_rptr) < sizeof (int)) {
+-                                error = EINVAL;
+-                                break;
++                err = ENXIO;
++                goto done;
++        }
++        mutex_enter(&sc->ti_lock);
++        mutex_exit(&tp_iichid_global_lock);
++        if (sc->ti_detaching || !sc->ti_stream_open) {
++                err = ENXIO;
++        } else if (get && !reply) {
++                data = allocb(size, BPRI_HI);
++                if (data == NULL) {
++                        err = ENOSR;
++                } else {
++                        if (cmd == MSIOGETPARMS) {
++                                bcopy(&sc->ti_ms_parms, data->b_wptr, size);
++                        } else {
++                                val = cmd == VUIDGFORMAT ? sc->ti_vuid_format :
++                                    (cmd == MSIOBUTTONS ?
++                                    TP_IICHID_STREAM_BUTTONS :
++                                    TP_IICHID_STREAM_WHEELS);
++                                bcopy(&val, data->b_wptr, size);
+                         }
+-                        value = sc->ti_vuid_format;
+-                        bcopy(&value, mp->b_cont->b_rptr, sizeof (value));
+-                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
+-                            sizeof (value);
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, sizeof (value), 0);
+-                        break;
+-
++                        data->b_wptr += size;
++                }
++        } else if (!get && !transparent) {
++                switch (cmd) {
+                 case VUIDSFORMAT:
+-                        if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (int)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        bcopy(mp->b_cont->b_rptr, &value, sizeof (value));
+-                        if (value != VUID_FIRM_EVENT) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        sc->ti_vuid_format = value;
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, 0, 0);
+-                        break;
+-
+-                case VUIDSWHEELSTATE:
+-                        if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (wheel_state)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        {
+-                                wheel_state ws;
+-                                bcopy(mp->b_cont->b_rptr, &ws, sizeof (ws));
+-                                if (ws.vers != VUID_WHEEL_STATE_VERS ||
+-                                    ws.id < 0 ||
+-                                    ws.id >= VUID_WHEEL_MAX_COUNT ||
+-                                    (ws.stateflags &
+-                                    ~VUID_WHEEL_STATE_ENABLED) != 0) {
+-                                        error = EINVAL;
+-                                        break;
+-                                }
+-                                sc->ti_wheel_state = ws;
+-                        }
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, 0, 0);
+-                        break;
+-
+-                case MSIOGETPARMS:
+-                        if (mp->b_cont == NULL ||
+-                            (size_t)(mp->b_cont->b_datap->db_lim -
+-                            mp->b_cont->b_rptr) < sizeof (Ms_parms)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        bcopy(&sc->ti_ms_parms, mp->b_cont->b_rptr,
+-                            sizeof (Ms_parms));
+-                        mp->b_cont->b_wptr = mp->b_cont->b_rptr +
+-                            sizeof (Ms_parms);
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, sizeof (Ms_parms), 0);
++                        bcopy(mp->b_cont->b_rptr, &val, size);
++                        if (val != VUID_FIRM_EVENT)
++                                err = EINVAL;
++                        else
++                                sc->ti_vuid_format = val;
+                         break;
+-
+                 case MSIOSETPARMS:
+-                        if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) < sizeof (Ms_parms)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        bcopy(mp->b_cont->b_rptr, &sc->ti_ms_parms,
+-                            sizeof (Ms_parms));
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, 0, 0);
++                        bcopy(mp->b_cont->b_rptr, &sc->ti_ms_parms, size);
+                         break;
+-
+                 case MSIOSRESOLUTION:
+-                        if (mp->b_cont == NULL ||
+-                            MBLKL(mp->b_cont) <
+-                            sizeof (Ms_screen_resolution)) {
+-                                error = EINVAL;
+-                                break;
+-                        }
+-                        {
+-                                Ms_screen_resolution resolution;
+-                                bcopy(mp->b_cont->b_rptr, &resolution,
+-                                    sizeof (resolution));
+-                                if (resolution.height < 0 ||
+-                                    resolution.width < 0) {
+-                                        error = EINVAL;
+-                                        break;
+-                                }
+-                                sc->ti_ms_resolution = resolution;
+-                        }
+-                        mutex_exit(&sc->ti_lock);
+-                        miocack(q, mp, 0, 0);
+-                        break;
+-
+-                default:
+-                        error = ENOTTY;
++                        bcopy(mp->b_cont->b_rptr, &sr, size);
++                        if (sr.height < 0 || sr.width < 0)
++                                err = EINVAL;
++                        else
++                                sc->ti_ms_resolution = sr;
+                         break;
+                 }
+-                if (error != 0) {
+-                        mutex_exit(&sc->ti_lock);
+-                        miocnak(q, mp, 0, error);
+-                }
+-                break;
++        }
++        mutex_exit(&sc->ti_lock);
++        if (err == 0 && transparent) {
++                if (get)
++                        mcopyout(mp, NULL, size, (void *)addr, data);
++                else
++                        mcopyin(mp, NULL, size, (void *)addr);
++                qreply(q, mp);
++                return (0);
++        }
++done:
++        if (mp->b_cont != NULL)
++                freemsg(mp->b_cont);
++        mp->b_cont = data;
++        mp->b_wptr = mp->b_rptr + sizeof (*ioc);
++        if (err != 0) {
++                ioc->ioc_rval = -1;
++                miocnak(q, mp, 0, err);
++        } else {
++                miocack(q, mp, data != NULL ? (int)size : 0, 0);
++        }
++        return (0);
++}
++
++static int
++ tp_iichid_stream_wput(queue_t *q, mblk_t *mp)
++{
++        switch (DB_TYPE(mp)) {
++        case M_IOCTL:
++        case M_IOCDATA:
++                return (tp_iichid_ioctl(q, mp));
+         case M_FLUSH:
+                 if (MBLKL(mp) == 0) {
+                         freemsg(mp);
+@@ -1126,10 +1114,6 @@ static int
+         }
+         return (0);
+ 
+-ioctl_done:
+-        mutex_exit(&sc->ti_lock);
+-        miocnak(q, mp, 0, error);
+-        return (0);
+ }
+ 
+ static int
+@@ -1221,9 +1205,6 @@ static int
+         *slot = sc;
+         sc->ti_dip = dip;
+         sc->ti_vuid_format = VUID_FIRM_EVENT;
+-        sc->ti_wheel_state.vers = VUID_WHEEL_STATE_VERS;
+-        sc->ti_wheel_state.id = 0;
+-        sc->ti_wheel_state.stateflags = 0;
+         mutex_init(&sc->ti_lock, NULL, MUTEX_DRIVER, NULL);
+         cv_init(&sc->ti_cv, NULL, CV_DRIVER, NULL);
+         sc->ti_sync_init = B_TRUE;
