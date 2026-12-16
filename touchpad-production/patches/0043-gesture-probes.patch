@@ -1,0 +1,55 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index e830fc5..1103f09 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -495,8 +495,11 @@ static void
+         sc->ti_published_buttons = published;
+ 
+         /* Never turn a blocked drag into unbuttoned motion. */
+-        if (desired != published)
++        if (desired != published) {
++                DTRACE_PROBE3(chuwi__suppress, int, 1, uint_t, desired,
++                    uint_t, published);
+                 return;
++        }
+         for (i = 0; events != NULL && i < event_count; i++) {
+                 tp_vuid_event_kind_t kind;
+ 
+@@ -505,8 +508,11 @@ static void
+                         kind = TP_VUID_REL_X;
+                         break;
+                 case TP_POINTER_EVENT_WHEEL:
+-                        if (!wheel || desired != 0)
++                        if (!wheel || desired != 0) {
++                                DTRACE_PROBE3(chuwi__suppress, int, 2,
++                                    uint_t, desired, int, events[i].value);
+                                 continue;
++                        }
+                         kind = TP_VUID_WHEEL;
+                         break;
+                 case TP_POINTER_EVENT_REL_Y:
+@@ -648,6 +654,7 @@ static void
+                 sc->ti_poll_errors = 0;
+         } else {
+                 tp_iichid_input_status_t input_status;
++                size_t i;
+ 
+                 /* Gesture state belongs to this single worker. A wheel
+                  * configuration change cancels any fractional distance. */
+@@ -672,6 +679,16 @@ static void
+                 } else {
+                         sc->ti_poll_errors = 0;
+                         sc->ti_recoveries = 0;
++                        DTRACE_PROBE5(chuwi__gesture, uint64_t, sc->ti_polls,
++                            int, sc->ti_input.ic_gesture.mode, uint_t,
++                            sc->ti_input.ic_owner, uint_t,
++                            sc->ti_input.ic_gesture.anchor, uint64_t,
++                            sc->ti_input.ic_pointer.last_contact_id);
++                        for (i = 0; i < event_count; i++) {
++                                DTRACE_PROBE3(chuwi__delta, uint64_t,
++                                    sc->ti_polls, int, events[i].type,
++                                    int, events[i].value);
++                        }
+                         tp_iichid_publish_events(sc, events, event_count);
+                 }
+         }

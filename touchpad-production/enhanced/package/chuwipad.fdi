@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deviceinfo version="0.2">
+  <device>
+    <match key="info.solaris.driver" string="tp_iichid">
+      <match key="solaris.devfs_path" string="/pci@0,0/pci8086,54eb@15,3/i2cnex@chuwii2c3/i2cnex@0/XXXX0000@0,2c">
+        <append key="info.capabilities" type="strlist">input</append>
+        <append key="info.capabilities" type="strlist">input.mouse</append>
+        <merge key="info.category" type="string">input</merge>
+        <merge key="info.subsystem" type="string">input</merge>
+        <merge key="input.device" type="string">/dev/chuwipad</merge>
+        <merge key="input.x11_driver" type="string">mouse</merge>
+        <merge key="input.x11_options.Protocol" type="string">VUID</merge>
+        <merge key="input.x11_options.Buttons" type="string">3</merge>
+        <merge key="input.x11_options.Emulate3Buttons" type="string">false</merge>
+        <merge key="input.x11_options.RelToAbs" type="string">0</merge>
+      </match>
+    </match>
+  </device>
+</deviceinfo>

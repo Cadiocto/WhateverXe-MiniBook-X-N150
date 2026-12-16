@@ -1,0 +1,252 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index f13b605..e830fc5 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -55,7 +55,7 @@
+ #define TP_IICHID_POLL_INTERVAL_US      10000U
+ #define TP_IICHID_POLL_ERROR_RESET      3U
+ #define TP_IICHID_STREAM_BUTTONS        3
+-#define TP_IICHID_STREAM_WHEELS         0
++#define TP_IICHID_STREAM_WHEELS         1
+ #define TP_IICHID_SOFT_STATE_BASE       1
+ 
+ #define TP_IICHID_MIN(a, b) ((a) < (b) ? (a) : (b))
+@@ -98,6 +98,9 @@ typedef struct tp_iichid {
+         boolean_t ti_recovery_failed;
+         int ti_vuid_format;
+         uint8_t ti_published_buttons;
++        uint32_t ti_wheel_flags;
++        uint64_t ti_wheel_epoch;
++        uint64_t ti_seen_epoch;
+         Ms_parms ti_ms_parms;
+         Ms_screen_resolution ti_ms_resolution;
+         struct tp_iichid *ti_next;
+@@ -447,9 +450,12 @@ static void
+         size_t i;
+         queue_t *rq;
+         uint8_t desired, published;
++        boolean_t wheel;
+ 
+         mutex_enter(&sc->ti_lock);
+         rq = sc->ti_readq;
++        wheel = (sc->ti_wheel_flags != 0 &&
++            sc->ti_wheel_epoch == sc->ti_seen_epoch);
+         DTRACE_PROBE3(chuwi__queue, queue_t *, rq, boolean_t,
+             sc->ti_stream_open, size_t, event_count);
+         if (rq == NULL || !sc->ti_stream_open || sc->ti_detaching) {
+@@ -488,7 +494,9 @@ static void
+         }
+         sc->ti_published_buttons = published;
+ 
+-        /* Preserve the last credit for a pending button, before motion. */
++        /* Never turn a blocked drag into unbuttoned motion. */
++        if (desired != published)
++                return;
+         for (i = 0; events != NULL && i < event_count; i++) {
+                 tp_vuid_event_kind_t kind;
+ 
+@@ -496,6 +504,11 @@ static void
+                 case TP_POINTER_EVENT_REL_X:
+                         kind = TP_VUID_REL_X;
+                         break;
++                case TP_POINTER_EVENT_WHEEL:
++                        if (!wheel || desired != 0)
++                                continue;
++                        kind = TP_VUID_WHEEL;
++                        break;
+                 case TP_POINTER_EVENT_REL_Y:
+                         kind = TP_VUID_REL_Y;
+                         break;
+@@ -636,6 +649,16 @@ static void
+         } else {
+                 tp_iichid_input_status_t input_status;
+ 
++                /* Gesture state belongs to this single worker. A wheel
++                 * configuration change cancels any fractional distance. */
++                mutex_enter(&sc->ti_lock);
++                if (sc->ti_wheel_epoch != sc->ti_seen_epoch) {
++                        sc->ti_input.ic_gesture.remainder = 0;
++                        if (sc->ti_input.ic_gesture.mode == TP_MODE_SCROLL)
++                                sc->ti_input.ic_gesture.mode = TP_MODE_IDLE;
++                        sc->ti_seen_epoch = sc->ti_wheel_epoch;
++                }
++                mutex_exit(&sc->ti_lock);
+                 input_status = tp_iichid_input_report(&sc->ti_input,
+                     frame.payload, frame.payload_length, events,
+                     TP_POINTER_MAX_EVENTS, &event_count);
+@@ -925,6 +948,8 @@ static int
+         }
+         sc->ti_readq = rq;
+         sc->ti_published_buttons = 0;
++        sc->ti_wheel_flags = VUID_WHEEL_STATE_ENABLED;
++        sc->ti_wheel_epoch++;
+         sc->ti_stream_open = B_TRUE;
+         rq->q_ptr = sc;
+         WR(rq)->q_ptr = sc;
+@@ -983,7 +1008,7 @@ static int
+ }
+ 
+ /*
+- * The transparent path is stateless: command fixes both direction and size.
++ * For wheel queries COPYIN echoes the opaque destination in cp_private.
+  * No pointer to driver state crosses a copy round trip. The stream head
+  * owns the user address. No user pointer is interpreted as parameter data.
+  */
+@@ -993,7 +1018,9 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+         struct iocblk *ioc = (struct iocblk *)mp->b_rptr;
+         struct copyresp *cp = (struct copyresp *)mp->b_rptr;
+         boolean_t reply = (DB_TYPE(mp) == M_IOCDATA);
+-        boolean_t get = B_FALSE, transparent;
++        boolean_t get = B_FALSE, transparent, query = B_FALSE;
++        wheel_info wi;
++        wheel_state ws;
+         tp_iichid_t *sc;
+         mblk_t *data = NULL;
+         int cmd, err = 0, val = 0;
+@@ -1020,6 +1047,14 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                 get = B_TRUE;
+                 size = sizeof (int);
+                 break;
++        case VUIDGWHEELINFO:
++        case VUIDGWHEELSTATE:
++                query = B_TRUE;
++                size = cmd == VUIDGWHEELINFO ? sizeof (wi) : sizeof (ws);
++                break;
++        case VUIDSWHEELSTATE:
++                size = sizeof (ws);
++                break;
+         case MSIOGETPARMS:
+                 get = B_TRUE;
+                 size = sizeof (Ms_parms);
+@@ -1034,10 +1069,23 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                 size = sizeof (sr);
+                 break;
+         default:
+-                /* No wheel IDs exist, hence no per-wheel state. */
+                 err = ENOTTY;
+                 goto done;
+         }
++        if (reply && query) {
++                if (cp->cp_private == NULL) {
++                        /* Final COPYOUT response. */
++                        if (mp->b_cont != NULL)
++                                err = EINVAL;
++                        goto done;
++                }
++                addr = (uintptr_t)cp->cp_private;
++                if ((size_t)(mp->b_datap->db_lim - mp->b_rptr) <
++                    sizeof (struct copyreq)) {
++                        err = EINVAL;
++                        goto done;
++                }
++        }
+         if (transparent) {
+                 /* mcopyin/out expand the control block in place. */
+                 if ((size_t)(mp->b_datap->db_lim - mp->b_rptr) <
+@@ -1046,9 +1094,7 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                         goto done;
+                 }
+                 if (mp->b_cont == NULL || mp->b_cont->b_cont != NULL ||
+-                    MBLKL(mp->b_cont) != sizeof (addr) ||
+-                    (size_t)(mp->b_datap->db_lim - mp->b_rptr) <
+-                    sizeof (struct copyreq)) {
++                    MBLKL(mp->b_cont) != sizeof (addr)) {
+                         err = EINVAL;
+                         goto done;
+                 }
+@@ -1075,6 +1121,30 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+         mutex_exit(&tp_iichid_global_lock);
+         if (sc->ti_detaching || !sc->ti_stream_open) {
+                 err = ENXIO;
++        } else if (query && !transparent) {
++                if (cmd == VUIDGWHEELINFO) {
++                        bcopy(mp->b_cont->b_rptr, &wi, size);
++                        if (wi.vers != VUID_WHEEL_INFO_VERS || wi.id != 0)
++                                err = EINVAL;
++                        wi.format = VUID_WHEEL_FORMAT_VERTICAL;
++                } else {
++                        bcopy(mp->b_cont->b_rptr, &ws, size);
++                        if (ws.vers != VUID_WHEEL_STATE_VERS || ws.id != 0)
++                                err = EINVAL;
++                        ws.stateflags = sc->ti_wheel_flags;
++                }
++                if (err == 0) {
++                        data = allocb(size, BPRI_HI);
++                        if (data == NULL) {
++                                err = ENOSR;
++                        } else {
++                                if (cmd == VUIDGWHEELINFO)
++                                        bcopy(&wi, data->b_wptr, size);
++                                else
++                                        bcopy(&ws, data->b_wptr, size);
++                                data->b_wptr += size;
++                        }
++                }
+         } else if (get && !reply) {
+                 data = allocb(size, BPRI_HI);
+                 if (data == NULL) {
+@@ -1093,6 +1163,16 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                 }
+         } else if (!get && !transparent) {
+                 switch (cmd) {
++                case VUIDSWHEELSTATE:
++                        bcopy(mp->b_cont->b_rptr, &ws, size);
++                        if (ws.vers != VUID_WHEEL_STATE_VERS || ws.id != 0 ||
++                            (ws.stateflags & ~VUID_WHEEL_STATE_ENABLED)) {
++                                err = EINVAL;
++                        } else if (sc->ti_wheel_flags != ws.stateflags) {
++                                sc->ti_wheel_flags = ws.stateflags;
++                                sc->ti_wheel_epoch++;
++                        }
++                        break;
+                 case VUIDSFORMAT:
+                         bcopy(mp->b_cont->b_rptr, &val, size);
+                         if (val != VUID_FIRM_EVENT)
+@@ -1113,11 +1193,12 @@ tp_iichid_ioctl(queue_t *q, mblk_t *mp)
+                 }
+         }
+         mutex_exit(&sc->ti_lock);
+-        if (err == 0 && transparent) {
+-                if (get)
++        if (err == 0 && (transparent || (reply && query))) {
++                if (get || data != NULL)
+                         mcopyout(mp, NULL, size, (void *)addr, data);
+                 else
+-                        mcopyin(mp, NULL, size, (void *)addr);
++                        mcopyin(mp, query ? (void *)addr : NULL, size,
++                            (void *)addr);
+                 qreply(q, mp);
+                 return (0);
+         }
+diff --git a/usr/src/uts/intel/tp_iichid/tp_vuid_map.c b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+index a8f27bd..0a9a0f3 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
++++ b/usr/src/uts/intel/tp_iichid/tp_vuid_map.c
+@@ -48,6 +48,13 @@ tp_vuid_map_event(tp_vuid_event_kind_t kind, int32_t value, Firm_event *event)
+         event->pair_type = FE_PAIR_NONE;
+         event->value = value ? VKEY_DOWN : VKEY_UP;
+         return (0);
++    case TP_VUID_WHEEL:
++        if (value == 0 || value < -3 || value > 3)
++            return (-1);
++        event->id = (ushort_t)vuid_first(VUID_WHEEL); /* wheel 0 */
++        event->pair_type = FE_PAIR_NONE;
++        event->value = value; /* positive up, signed low byte */
++        return (0);
+     default:
+         return (-1);
+     }
+diff --git a/usr/src/uts/intel/tp_iichid/tp_vuid_map.h b/usr/src/uts/intel/tp_iichid/tp_vuid_map.h
+index c49759a..23065bd 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_vuid_map.h
++++ b/usr/src/uts/intel/tp_iichid/tp_vuid_map.h
+@@ -24,7 +24,8 @@ typedef enum tp_vuid_event_kind {
+     TP_VUID_REL_X = 1,
+     TP_VUID_REL_Y,
+     TP_VUID_BUTTON_LEFT,
+-    TP_VUID_BUTTON_RIGHT
++    TP_VUID_BUTTON_RIGHT,
++    TP_VUID_WHEEL
+ } tp_vuid_event_kind_t;
+ 
+ /* Fill a Firm_event. Timestamp is left zero for the STREAMS publisher to set. */

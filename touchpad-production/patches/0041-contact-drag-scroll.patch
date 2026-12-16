@@ -1,0 +1,218 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+index 8139e9e..b75c992 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -81,6 +81,76 @@ tp_iichid_input_profile(tp_iichid_input_core_t *core, uint16_t vid,
+ /* Zero is up. A rejected edge stays rejected until physical release. */
+ #define TP_CLICK_REJECT 4U
+ 
++/*
++ * Use twice the centroid displacement so alternating one-unit updates
++ * are retained exactly. One tick per 24 sensor units (about 1/26 height).
++ * Discard excess whole steps on a fast frame, never enqueue catch-up.
++ */
++#define TP_SCROLL_UNIT2 48
++#define TP_SCROLL_LIMIT 3
++
++static void
++tp_iichid_pair(tp_gesture_t *g, const tp_gesture_t *old,
++    const tp_hmt_frame_t *frame, uint8_t raw, uint8_t owner,
++    tp_pointer_sample_t *sample)
++{
++    const tp_hmt_contact_t *a = NULL, *b = NULL, *moving;
++    int32_t da, db, sum;
++    unsigned i;
++
++    for (i = 0; i < TP_HMT_MAX_CONTACTS; i++) {
++        if (!frame->contacts[i].active)
++            continue;
++        if (a == NULL)
++            a = &frame->contacts[i];
++        else
++            b = &frame->contacts[i];
++    }
++    if (a == NULL || b == NULL)
++        return;
++
++    if (raw != 0) {
++        /* No guess if a second unanchored pair appears during a hold. */
++        if (!(owner & TP_POINTER_BUTTON_MASK))
++            return;
++        if (a->contact_id == g->anchor)
++            moving = b;
++        else if (b->contact_id == g->anchor)
++            moving = a;
++        else
++            return;
++        sample->contact_present = 1;
++        sample->contact_id = moving->contact_id;
++        sample->x = moving->x;
++        sample->y = moving->y;
++        g->mode = TP_MODE_DRAG_PAIR;
++        return;
++    }
++
++    i = a->contact_id < b->contact_id ? 0 : 1;
++    g->id[i] = a->contact_id;
++    g->id[1-i] = b->contact_id;
++    g->y[i] = a->y;
++    g->y[1-i] = b->y;
++    g->mode = TP_MODE_SCROLL;
++    if (old->mode != TP_MODE_SCROLL || old->id[0] != g->id[0] ||
++        old->id[1] != g->id[1])
++        return;
++
++    /* y is validated in [0,619]. Ignore diverging vertical contacts. */
++    da = old->y[0] - g->y[0];
++    db = old->y[1] - g->y[1];
++    if ((da < 0 && db > 0) || (da > 0 && db < 0))
++        return;
++    sum = old->remainder + da + db;
++    g->remainder = sum % TP_SCROLL_UNIT2;
++    g->wheel = sum / TP_SCROLL_UNIT2;
++    if (g->wheel > TP_SCROLL_LIMIT)
++        g->wheel = TP_SCROLL_LIMIT;
++    if (g->wheel < -TP_SCROLL_LIMIT)
++        g->wheel = -TP_SCROLL_LIMIT;
++}
++
+ tp_iichid_input_status_t
+  tp_iichid_input_report(tp_iichid_input_core_t *core, const uint8_t *report,
+     size_t report_length, tp_pointer_event_t *events, size_t event_capacity,
+@@ -90,6 +160,8 @@ tp_iichid_input_status_t
+     tp_pointer_sample_t sample;
+     const tp_hmt_contact_t *primary;
+     tp_hmt_status_t hmt_status;
++    tp_pointer_state_t pointer;
++    tp_gesture_t gesture;
+     int pointer_status;
+     uint8_t owner;
+ 
+@@ -126,19 +198,26 @@ tp_iichid_input_status_t
+         sample.x = primary->x;
+         sample.y = primary->y;
+     }
++    (void) memset(&gesture, 0, sizeof (gesture));
++    pointer = core->ic_pointer;
+     owner = core->ic_owner;
+     sample.buttons = frame.buttons;
+     if (core->ic_clickpad) {
+         /* PTP report-level Button 1 is the integrated switch. */
+-        uint8_t raw = report[1 + core->ic_hmt.buttons_bit / 8];
++        uint8_t raw = report[1 + core->ic_hmt.buttons_bit / 8] & 7;
++
++        if (owner & TP_POINTER_BUTTON_MASK)
++            gesture.anchor = core->ic_gesture.anchor;
+         if (!(raw & 1)) {
+             owner = 0;
++            gesture.anchor = 0;
+         } else if (owner == 0) {
+             owner = TP_CLICK_REJECT;
+             if (frame.active_count == 1 && frame.contact_count == 1 &&
+                 sample.contact_present && core->ic_pointer.have_position &&
+                 sample.contact_id == core->ic_pointer.last_contact_id) {
+                 /* Rightmost 40% of the lower quarter. Center is primary. */
++                gesture.anchor = (uint8_t)sample.contact_id;
+                 owner = (sample.x >= 694 && sample.y >= 465) ?
+                     TP_POINTER_BUTTON_RIGHT : TP_POINTER_BUTTON_LEFT;
+             }
+@@ -148,13 +227,38 @@ tp_iichid_input_status_t
+             sample.buttons |= TP_POINTER_BUTTON_LEFT;
+         if (raw & 4)
+             sample.buttons |= TP_POINTER_BUTTON_RIGHT;
++
++        if (primary != NULL) {
++            gesture.mode = sample.buttons ? TP_MODE_DRAG : TP_MODE_POINTER;
++        } else if (frame.contact_count != 0) {
++            gesture.mode = TP_MODE_AMBIGUOUS;
++            if (frame.contact_count == 2 && frame.active_count == 2)
++                tp_iichid_pair(&gesture, &core->ic_gesture, &frame, raw,
++                    owner, &sample);
++        }
++        /* Even a surviving ID gets a fresh baseline on pair transitions. */
++        if ((gesture.mode == TP_MODE_DRAG_PAIR) !=
++            (core->ic_gesture.mode == TP_MODE_DRAG_PAIR))
++            pointer.have_position = 0;
+     }
+ 
+-    pointer_status = tp_pointer_feed(&core->ic_pointer, &sample, events,
++    pointer_status = tp_pointer_feed(&pointer, &sample, events,
+         event_capacity, event_count);
+     if (pointer_status != 0)
+         return (pointer_status == ENOSPC || pointer_status == EOVERFLOW ?
+             TP_IICHID_INPUT_EPOINTER : TP_IICHID_INPUT_EINVAL);
++    if (gesture.wheel != 0) {
++        /* A continuing scroll pair has no motion and no button edges. */
++        if (*event_count != 0 || event_capacity == 0) {
++            *event_count = 0;
++            return (TP_IICHID_INPUT_EPOINTER);
++        }
++        events[0].type = TP_POINTER_EVENT_WHEEL;
++        events[0].value = gesture.wheel;
++        *event_count = 1;
++    }
++    core->ic_gesture = gesture;
++    core->ic_pointer = pointer;
+     core->ic_owner = owner;
+     return (TP_IICHID_INPUT_OK);
+ }
+@@ -169,5 +273,6 @@ tp_iichid_input_status_t
+         event_count) != 0)
+         return (TP_IICHID_INPUT_EPOINTER);
+     core->ic_owner = 0;
++    (void) memset(&core->ic_gesture, 0, sizeof (core->ic_gesture));
+     return (TP_IICHID_INPUT_OK);
+ }
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+index 3a75c4d..5c8c639 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+@@ -19,12 +19,28 @@
+ extern "C" {
+ #endif
+ 
++/* Mode values are also exported by the SDT gesture probe. */
++typedef enum tp_contact_mode {
++    TP_MODE_IDLE, TP_MODE_POINTER, TP_MODE_DRAG, TP_MODE_DRAG_PAIR,
++    TP_MODE_SCROLL, TP_MODE_AMBIGUOUS
++} tp_contact_mode_t;
++
++typedef struct tp_gesture {
++    tp_contact_mode_t mode;
++    uint8_t anchor;       /* meaningful only for a latched integrated press */
++    uint8_t id[2];        /* sorted identities of the scroll pair */
++    int32_t y[2];
++    int32_t remainder;    /* signed half-coordinate units */
++    int32_t wheel;
++} tp_gesture_t;
++
+ typedef struct tp_iichid_input_core {
+     tp_hmt_device_t ic_hmt;
+     tp_pointer_state_t ic_pointer;
+     uint8_t ic_ready;
+     uint8_t ic_clickpad;
+     uint8_t ic_owner;
++    tp_gesture_t ic_gesture;
+ } tp_iichid_input_core_t;
+ 
+ typedef enum tp_iichid_input_status {
+diff --git a/usr/src/uts/intel/tp_iichid/tp_pointer_core.h b/usr/src/uts/intel/tp_iichid/tp_pointer_core.h
+index d761101..068b7ae 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_pointer_core.h
++++ b/usr/src/uts/intel/tp_iichid/tp_pointer_core.h
+@@ -43,12 +43,13 @@ typedef enum tp_pointer_event_type {
+ 	TP_POINTER_EVENT_REL_X = 1,
+ 	TP_POINTER_EVENT_REL_Y = 2,
+ 	TP_POINTER_EVENT_BUTTON_LEFT = 3,
+-	TP_POINTER_EVENT_BUTTON_RIGHT = 4
++	TP_POINTER_EVENT_BUTTON_RIGHT = 4,
++	TP_POINTER_EVENT_WHEEL = 5
+ } tp_pointer_event_type_t;
+ 
+ typedef struct tp_pointer_event {
+ 	tp_pointer_event_type_t type;
+-	/* Relative delta for REL_X/REL_Y; 1=pressed, 0=released for buttons. */
++	/* Relative delta for REL_X/REL_Y; signed wheel steps; 1/0 for buttons. */
+ 	int32_t value;
+ } tp_pointer_event_t;
+ 
