@@ -146,7 +146,7 @@ def snapshot(run=command):
     return state
 
 def usable(s):
-    return bool(s.get('present') and s.get('net') and s['ip'] and
+    return bool(not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
                 s['route'] and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):

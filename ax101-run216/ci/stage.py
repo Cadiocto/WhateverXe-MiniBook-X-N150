@@ -17,11 +17,24 @@ for name in ['prepare-builder.sh','native-build.sh','package-run106.py']:
         s=s.replace(old,new)
     if name=='prepare-builder.sh':
         insert('cat > "$STAGING/BUILD-IDENTITY.txt"', '''cp -a "$REPO_ROOT/ax101-run216" "$STAGING/ax101-run216"
+# Transfer only verified Git objects, shallow boundary and tree id.
+# No checkout files, hooks, remotes or host configuration cross this boundary.
+cp -a "$REPO_ROOT/upstream216/.git/objects" "$STAGING/solnix-objects"
+cp "$REPO_ROOT/upstream216/.git/shallow" "$STAGING/solnix-shallow"
+cp "$ARTIFACTS/solnix-tree.txt" "$STAGING/solnix-tree.txt"
 cp "$REPO_ROOT/old216/payload/iwx-so-a0-hr-b0-77" "$STAGING/firmware77"
 cp "$REPO_ROOT/old216/LICENSE.iwlwifi_firmware" "$STAGING/firmware77.license"
 cat > "$STAGING/BUILD-IDENTITY.txt"''')
         insert('source_repository=', 'run216_parent=c8d410a71b3d706372f5fe3e1d5534757786ebd3\nsource_repository=')
     if name=='native-build.sh':
+        insert('git clone --no-checkout https://github.com/atiq-cs/solnix.git "$SRC"',
+               """git init -q "$SRC"
+git -C "$SRC" remote add origin https://github.com/atiq-cs/solnix.git
+cp -R /tmp/run106-inputs/solnix-objects/. "$SRC/.git/objects/"
+cp /tmp/run106-inputs/solnix-shallow "$SRC/.git/shallow"
+git -C "$SRC" fsck --full --no-reflogs "$PIN"
+test "$(git -C "$SRC" rev-parse "$PIN^{tree}")" = "$(cat /tmp/run106-inputs/solnix-tree.txt)"
+git -C "$SRC" rev-parse "$PIN^{tree}" > "$ART/solnix-tree.txt" """.rstrip())
         # RUN87 static checks run unmodified before applying the final delta.
         insert('ax101_diag_pass RUN87_SOURCE_STATIC','''ax101_diag_pass RUN87_SOURCE_STATIC
 X=/tmp/run106-inputs/ax101-run216
@@ -38,6 +51,10 @@ cp patches/if_iwxvar.illumos.patch "$ART/run106-canonical-if_iwxvar.illumos.patc
 for f in run106-generated-iwx-source.c run106-generated-iwxvar.h run106-canonical-if_iwx.illumos.patch run106-canonical-if_iwxvar.illumos.patch; do
   digest -a sha256 "$ART/$f" > "$ART/$f.sha256"
 done
+# Keep both historical and filename-based sidecars in agreement.
+for f in run106-generated-iwx-source.c run106-generated-iwxvar.h; do
+  cp "$ART/$f.sha256" "$ART/${f%.*}.sha256"
+done
 cp iwx_glue.c ../iwm/iwm_gld.c "$ART/"
 /usr/sbin/svccfg validate "$X/app/ax101.xml"
 python3 -B - "$X" <<'PYCHECK' | tee "$ART/run216-native-python.log"
@@ -49,6 +66,31 @@ lib=ctypes.CDLL("libdladm.so.1")
 for f in ('dladm_open','dladm_close','dladm_name2info','dladm_set_linkprop'):
     getattr(lib,f)
 print('NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS')
+# Read-only guest verification. Never install a service or initiate a join.
+import os,tempfile
+sys.path.insert(0,str(Path(sys.argv[1])/'app'))
+import telemetry,controller,storage,priv,axio
+handle=ctypes.c_void_p()
+lib.dladm_open.argtypes=[ctypes.POINTER(ctypes.c_void_p)]
+lib.dladm_close.argtypes=[ctypes.c_void_p]
+lib.dladm_close.restype=None
+assert lib.dladm_open(ctypes.byref(handle))==0
+lib.dladm_close(handle)
+with tempfile.TemporaryDirectory() as temp:
+    root=Path(temp)
+    os.umask(0o077)
+    profiles=storage.Profiles(root)
+    assert profiles.all()=={}
+    j=telemetry.Journal(root/'.local/share/ax101-216')
+    j('start')
+    q=telemetry.report(root)
+    data=q.read_text()
+    assert q.stat().st_mode & 0o777==0o600 and 'tray=1 rejected=0' in data
+    assert 'PROBES not requested' in data and 'VERSIONS / SHA256' in data
+    print('GUEST_REPORT_OFFLINE=PASS')
+    print('GUEST_COMMAND_CODES',axio.snapshot()['rcs'])
+    print('BOOT_SOURCE_PRESENT',bool(j.epoch))
+print('GUEST_LIBDLADM_OPEN_CLOSE=PASS')
 PYCHECK''')
         insert('FWBASE="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"\ncurl -fL "$FWBASE/iwlwifi-so-a0-hr-b0-77.ucode?id=20241017" -o "$ART/iwx-so-a0-hr-b0-77"\ncurl -fL "$FWBASE/LICENCE.iwlwifi_firmware?id=20241017" -o "$ART/iwx-license"',
                'cp /tmp/run106-inputs/firmware77 "$ART/iwx-so-a0-hr-b0-77"\ncp /tmp/run106-inputs/firmware77.license "$ART/iwx-license"')

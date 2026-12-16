@@ -28,7 +28,12 @@ class Controller:
         self.closed=False
         self.retry=0
         self.next_auto=0
-        self.previous=None
+        # A stale lease must stay unconfirmed across retries, cancellation
+        # and the next idle poll, not just during one call to _join.
+        self.pending_lease=None
+        self.saw_prebound=False
+        self.last_idle=None
+        self.idle_at=0
         self.blocked=False
         self.joining=False
         self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
@@ -70,14 +75,29 @@ class Controller:
         self.guard(g)
         start=self.clock()
         r=self.call(name,**data)
-        self.log('call',op=g,action=name,rc=r['rc'],ms=int((self.clock()-start)*1000))
+        elapsed=int((self.clock()-start)*1000)
+        if name!='status' or self.joining or r['rc'] or elapsed>=1000:
+            self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed)
         self.guard(g)
         return r
 
     def sample(self,g):
         r=self.op(g,'status')
         s=r.get('state',{'present':False,'net':None})
-        self.log('sample',op=g,state=s,rc=r['rc'])
+        if self.pending_lease and s['present'] and s['net']==self.pending_lease[0]:
+            old=self.pending_lease[1]
+            if s['lease']=='PRE_BOUND':
+                self.saw_prebound=True
+            changed=bool(old and s['lease_id'] and s['lease_id']!=old)
+            if usable(s) and s['lease']=='BOUND' and (changed or self.saw_prebound):
+                self.pending_lease=None
+            else:
+                s=dict(s,unconfirmed=True)
+        if self.joining or s!=self.last_idle or self.clock()-self.idle_at>=60 or r['rc']:
+            self.log('sample',op=g,state=s,rc=r['rc'])
+            if not self.joining:
+                self.last_idle=s
+                self.idle_at=self.clock()
         return s
 
     def publish(self,g,key,s,**extra):
@@ -116,11 +136,13 @@ class Controller:
         if net[2]=='wpa':
             pmk=self.profiles.get(net) if saved else derive(net,password)
         change=s['net']!=net
-        # A previously bound address observed before a switch is not proof of
-        # a lease on the new AP. Wait for renewal or fresh lease evidence.
-        prior=s['lease_id'] if change and s['ip'] else ''
-        switching=bool(change and s['ip'])
-        if change:
+        if change and s['ip']:
+            self.pending_lease=(net,s['lease_id'])
+            self.saw_prebound=False
+        if change or password is not None:
+            # Even on the same AP, an explicit key edit must go through the
+            # stop, WPA and port-valid path before replacing a stored key.
+            self.log('before_join',op=g,state=s)
             self.publish(g,'joining',s)
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto)
             if r['rc']:
@@ -149,11 +171,11 @@ class Controller:
                 return self.fail(g,'lost',s,auto)
             if s['managed'] or s['config'] not in ('missing','dhcp'):
                 return self.fail(g,'conflict',s,auto)
-            if usable(s) and (not switching or (prior and s['lease_id'] and s['lease_id']!=prior)):
+            if usable(s):
                 self.guard(g)
                 self.retry=0
                 self.blocked=False
-                self.previous=net
+                self.pending_lease=None
                 self.next_auto=0
                 try:
                     if remember and pmk:
@@ -169,13 +191,11 @@ class Controller:
                 return self.fail(g,'dhcp_timeout',s,auto)
             if not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
                 self.log('before_dhcp',op=g,state=s)
-                r=self.op(g,'renew' if switching or s['lease'] in PENDING else 'dhcp',net=net)
+                r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=net)
                 sent=True
-                if not r['rc']:
-                    # Successful EXTEND is fresh evidence even for an unchanged
-                    # address. Never accept a cached usable sample alone.
-                    switching=False
-                else:
+                # DHCP_EXTEND with zero wait can acknowledge the request
+                # before the lease changes. Only sample() can confirm it.
+                if r['rc']:
                     self.log('dhcp_error',op=g,rc=r['rc'],state=s)
             self.sleep(g,1)
             s=self.sample(g)
@@ -207,12 +227,18 @@ class Controller:
                 return self.publish(g,'lost',s)
             r=self.op(g,'renew',net=s['net'])
             now=self.sample(g)
-            return self.publish(g,'renewed' if usable(now) and now['net']==s['net'] and not r['rc'] else 'renew_failed',now)
+            phase='renew_failed'
+            if not r['rc'] and now['net']==s['net']:
+                phase='renew_requested'
+                if (usable(now) and now['lease']=='BOUND' and now['lease_id']
+                        and now['lease_id']!=s['lease_id']):
+                    phase='renewed'
+            return self.publish(g,phase,now)
         if usable(s):
             if not self.profiles.manual():
                 self.retry=0
                 self.blocked=False
-            self.previous=s['net']
+            self.pending_lease=None
         self.publish(g,'status',s,profiles=self.profiles.all())
         if self.blocked or self.profiles.manual() or self.clock()<self.next_auto or usable(s):
             return

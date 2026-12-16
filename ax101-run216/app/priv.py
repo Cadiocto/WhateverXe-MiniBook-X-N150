@@ -40,7 +40,11 @@ def perform(action,data,run=command,prop=setprop):
     if action=='status':
         return dict(rc=0,state=snapshot(run))
     if action=='scan':
-        rc,out=run([DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK],22)
+        # The native scan may set IFF_UP. Do not start it under NWAM.
+        s=snapshot(run)
+        if not s['present'] or s['managed']:
+            return dict(rc=16,aps=[])
+        rc,out=run([DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK],18)
         return dict(rc=rc,aps=networks(out) if not rc else [])
     if action not in ('wpa','open','leave','dhcp','renew'):
         return dict(rc=2)

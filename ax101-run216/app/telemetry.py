@@ -18,11 +18,11 @@ from storage import private,write,read
 SYSTEM=Path('/var/adm/ax101')
 ROOT=Path('/usr/local/lib/ax101')
 CAP=256*1024
-EVENTS=set('start stop boot kernel sample call before_auto before_dhcp dhcp_error failure ready cancelled save_failed notify probe health lost gap'.split())
+EVENTS=set('start stop boot kernel sample call before_join before_auto before_dhcp dhcp_error failure ready cancelled save_failed notify probe health lost gap'.split())
 CODES=set('wifi addr dhcp routes nwam meta kernel kstat pci smf dns boot'.split())
 WORDS=set(('status scan open leave wpa dhcp renew backoff addressing joining ready off checked unsaved '
            'scanned scan_failed conflict mismatch dhcp_timeout auth_timeout lost preserved unavailable '
-           'renewed renew_failed failed leave_failed join_failed internet portal_possible offline unknown other_route '
+           'renewed renew_requested renew_failed failed leave_failed join_failed internet portal_possible offline unknown other_route '
            'running stopped manual ok PermissionError OSError ValueError KeyError TypeError RuntimeError TimeoutExpired '
            'FileNotFoundError JSONDecodeError BlockingIOError AttributeError INIT PRE_BOUND INIT_REBOOT BOUND '
            'RENEWING REBINDING SELECTING REQUESTING DECLINING ADOPTING RELEASING INFORM_SENT INFORMATION UNKNOWN '
@@ -32,12 +32,12 @@ WORDS=set(('status scan open leave wpa dhcp renew backoff addressing joining rea
 COUNTS=set(('rc op ms channel freq attempt err irq hw cause fh late stop dma busy vendor device sub '
             'ierrors oerrors ipackets opackets rbytes obytes norcvbuf noxmtbuf collisions '
             'dns_rc https_rc lan_rc skipped uptime boot_time').split())
-BOOL=set('present ip route tentative managed associated pci_seen dns_configured'.split())
+BOOL=set('present ip route unconfirmed tentative managed associated pci_seen dns_configured'.split())
 TEXT=set('phase action exc lease config security probe origin type service'.split())
 SOURCES=['/kernel/drv/amd64/iwx','/kernel/firmware/iwx/iwx-so-a0-hr-b0-77',
          '/usr/local/libexec/ax101-wifi-priv','/usr/bin/ax101-report',
          '/lib/svc/manifest/site/ax101.xml']+[str(ROOT/x) for x in
-         ('priv.py','axio.py','storage.py','controller.py','tray.py','telemetry.py')]
+         ('priv.py','axio.py','storage.py','controller.py','tray.py','telemetry.py','monitor','tray')]
 
 def flatten(state):
     net=state.get('net')
@@ -103,7 +103,12 @@ class Journal:
                 raise ValueError()
         except FileNotFoundError:
             self.key=secrets.token_bytes(32)
-            write(key,self.key.hex())
+            try:
+                write(key,self.key.hex())
+            except OSError:
+                # The filesystem may be full. Keep a process-local pseudonym
+                # key and report the gap on the next successful append.
+                self.dropped=1
 
     def __call__(self,event,**values):
         state=values.pop('state',{})

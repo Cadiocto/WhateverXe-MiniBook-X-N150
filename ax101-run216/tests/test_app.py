@@ -80,6 +80,45 @@ class Test(unittest.TestCase):
         self.c.call=lambda a,**d:dict(rc=124) if a=='renew' else old(a,**d)
         self.connect(state(B,True,lease_id='old'))
         self.assertNotIn('ready',self.messages)
+    def test_renew_ack_is_not_bound(self):
+        self.status=lambda:state(A,True,lease_id='old')
+        self.connect(state(B,True,lease_id='old'))
+        self.assertNotIn('ready',self.messages)
+        self.assertFalse(axio.usable(self.c.sample(0)))
+        self.c.work(0,'poll',())
+        self.assertFalse(axio.usable(self.c.sample(0)))
+        self.status=lambda:state(A,True,lease_id='fresh')
+        self.assertTrue(axio.usable(self.c.sample(0)))
+    def test_ack_after_new_epoch(self):
+        self.status=lambda:state(A,True,lease_id='fresh' if self.t>=6 else 'old')
+        self.connect(state(B,True,lease_id='old'))
+        self.assertGreaterEqual(self.t,6)
+        self.assertEqual(self.messages[-1],'ready')
+    def test_bound_after_prebound(self):
+        self.status=lambda:state(A,self.t>3,lease='BOUND' if self.t>3 else 'PRE_BOUND',lease_id='old')
+        self.connect(state(B,True,lease_id='old'))
+        self.assertEqual(self.messages[-1],'ready')
+    def test_renew_request_does_not_confirm(self):
+        self.status=lambda:state(A,True,lease_id='old')
+        self.c.work(0,'renew',())
+        self.assertNotIn('renewed',self.messages)
+    def test_explicit_rekey_must_authenticate(self):
+        self.status=lambda:state(A,True)
+        self.rc=1
+        self.connect(state(A,True),CANARY,True)
+        self.assertEqual(self.p.get(A)=='a'*64,True)
+        self.assertIn('wpa',[x[1] for x in self.actions])
+        self.assertNotIn('ready',self.messages)
+    def test_explicit_rekey_success(self):
+        self.status=lambda:state(A,True)
+        self.connect(state(A,True),CANARY,True)
+        self.assertIn('wpa',[x[1] for x in self.actions])
+        self.assertTrue(self.p.get(A)==storage.derive(A,CANARY))
+    def test_nwam_scan_must_not_start_hardware(self):
+        r=Mock(return_value=(0,''))
+        with patch('priv.snapshot',return_value=state(managed=True)):
+            self.assertNotEqual(priv.perform('scan',{},run=r)['rc'],0)
+        r.assert_not_called()
     def test_no_ip_no_success(self):
         self.status=lambda:state(A)
         self.connect()
@@ -255,6 +294,49 @@ class Test(unittest.TestCase):
         self.assertEqual(log.dropped,1)
         log('sample')
         self.assertEqual(log.dropped,0)
+    def test_disk_full_during_first_key(self):
+        with patch('telemetry.write',side_effect=OSError(28,'full')):
+            log=telemetry.Journal(self.home/'obs',boot=('a'*12,10))
+        self.assertEqual(log.dropped,1)
+        log('sample',state=state(A,True))
+        self.assertEqual(log.dropped,0)
+        row=json.loads((log.dir/'events').read_text())
+        self.assertEqual(row['skipped'],1)
+        self.assertNotIn(A[0],str(row))
+    def test_report_sync_error(self):
+        with patch('os.fsync',side_effect=OSError(28,'full')):
+            with self.assertRaises(OSError):
+                telemetry.report(self.home,system=self.home/'absent',run=lambda *_:(127,''))
+        self.assertFalse(list(self.home.glob('AX101-REPORT*')))
+    def test_denied_source(self):
+        with patch('telemetry.safe_file',side_effect=PermissionError()):
+            out=telemetry.report(self.home,system=self.home/'absent',run=lambda *_:(126,''))
+        data=out.read_text()
+        self.assertIn('rejected=16',data)
+        self.assertIn('SYSTEM=unavailable',data)
+        self.assertIn('TRAY=unavailable',data)
+    def test_lost_during_dhcp(self):
+        self.status=lambda:state(A) if self.t<=2 else state(present=False)
+        self.connect()
+        self.assertEqual(self.messages[-1],'lost')
+        self.assertNotIn('ready',self.messages)
+    def test_cancellation_while_command_active(self):
+        c=self.c
+        c.pause=None
+        gate=threading.Event()
+        entered=threading.Event()
+        def call(n,**d):
+            if n=='wpa':
+                entered.set()
+                gate.wait(2)
+            return dict(rc=0,state=state())
+        c.call=call
+        c.submit('join',A);c.thread.start()
+        self.assertTrue(entered.wait(2))
+        c.close();gate.set();c.thread.join(3)
+        self.assertFalse(c.thread.is_alive())
+        self.assertNotIn('ready',self.messages)
+        self.assertIn('cancelled',self.log)
     def test_no_follow(self):
         log=telemetry.Journal(self.home/'obs',boot=('a'*12,10))
         p=self.home/'other';p.write_text('old')

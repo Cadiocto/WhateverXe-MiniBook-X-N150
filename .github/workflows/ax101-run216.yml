@@ -355,6 +355,17 @@ jobs:
           test "$(git -C headers rev-parse FETCH_HEAD)" = "$PIN"
           git -C headers checkout -q FETCH_HEAD -- usr/src/uts/intel usr/src/uts/i86pc usr/src/uts/common usr/src/uts/sun usr/src/head usr/src/common usr/src/cmd/svc/dtd
           bash ax101-run216/ci/qualify.sh r5-runner-inputs wifi-ax101 old216 headers/usr/src 2>&1 | tee wifi-ax101-artifacts/qualification-216.log
+          # A branch clone can lack an older commit even when GitHub still
+          # serves it explicitly. Verify it before allocating a native VM.
+          UP=1cee7021091f3df92b7816ece2902ff59b37f1be
+          git init -q upstream216
+          git -C upstream216 remote add origin https://github.com/atiq-cs/solnix.git
+          git -C upstream216 -c protocol.version=2 fetch -q --no-tags --depth=1 origin "$UP"
+          test "$(git -C upstream216 rev-parse FETCH_HEAD)" = "$UP"
+          git -C upstream216 checkout -q --detach "$UP"
+          git -C upstream216 fsck --full --no-reflogs
+          git -C upstream216 rev-parse 'HEAD^{tree}' > wifi-ax101-artifacts/solnix-tree.txt
+          python3 r5-runner-inputs/wifi-ax101/tests/verify-pinned-solnix.py upstream216 --archive "wifi-ax101/solnix-$UP.zip"
           python3 ax101-run216/ci/stage.py .
           sh -n run106-support/native-build.sh
           bash -n run106-support/prepare-builder.sh

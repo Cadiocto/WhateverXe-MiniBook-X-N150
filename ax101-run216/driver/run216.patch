@@ -48,7 +48,41 @@
  	return 0;
  }
  
-@@ -2947,6 +2941,10 @@
+@@ -1191,17 +1185,15 @@
+ void
+ iwx_fw_info_free(struct iwx_fw_info *fw)
+ {
++	/* Section and debug pointers alias fw_rawdata. Clear them on every
++	 * reload as well as on detach, preserving the reader interlock. */
++	int status = fw->fw_status;
++
+ 	free(fw->fw_rawdata, M_DEVBUF, fw->fw_rawsize);
+-	fw->fw_rawdata = NULL;
+-	fw->fw_rawsize = 0;
+-	/* don't touch fw->fw_status */
+-	memset(fw->fw_sects, 0, sizeof(fw->fw_sects));
+ 	free(fw->iml, M_DEVBUF, fw->iml_len);
+-	fw->iml = NULL;
+-	fw->iml_len = 0;
+ 	free(fw->pnvm, M_DEVBUF, fw->pnvm_len);
+-	fw->pnvm = NULL;
+-	fw->pnvm_len = 0;
++	memset(fw, 0, sizeof(*fw));
++	fw->fw_status = status;
+ }
+ 
+ #define IWX_FW_ADDR_CACHE_CONTROL 0xC0000000
+@@ -1246,7 +1238,8 @@
+ 	sc->n_cmd_versions = 0;
+ 
+ 	uhdr = (void *)fw->fw_rawdata;
+-	if (*(uint32_t *)fw->fw_rawdata != 0
++	if (fw->fw_rawsize < sizeof(*uhdr) ||
++	    *(uint32_t *)fw->fw_rawdata != 0
+ 	    || le32toh(uhdr->magic) != IWX_TLV_UCODE_MAGIC) {
+ 		printf("%s: invalid firmware %s\n",
+ 		    DEVNAME(sc), sc->sc_fwname);
+@@ -2947,6 +2940,10 @@
  		rxerr = iwx_disable_rx_dma(sc);
  		/* Bus-master acknowledgement is the final DMA stop proof. */
  		err = iwx_apm_stop(sc);
@@ -59,7 +93,7 @@
  		if (err != 0)
  			return (err);
  		if (rxerr != 0) {
-@@ -2956,6 +2954,30 @@
+@@ -2956,6 +2953,30 @@
  			return (rxerr);
  		}
  	}
@@ -90,7 +124,7 @@
  
  	/*
  	 * A failed RX replacement may leave a slot unbound after retaining its
-@@ -3047,18 +3069,6 @@
+@@ -3047,18 +3068,6 @@
  			return (err);
  	}
  
@@ -109,7 +143,7 @@
  	sc->sc_dma_error = 0;
  	return (0);
  }
-@@ -4319,7 +4329,10 @@
+@@ -4319,7 +4328,10 @@
  
  	splassert(IPL_NET);
  
@@ -121,7 +155,7 @@
  	sc->sc_uc.uc_ok = 0;
  
  	fws = &sc->sc_fw.fw_sects[IWX_UCODE_TYPE_REGULAR];
-@@ -4328,18 +4341,28 @@
+@@ -4328,18 +4340,28 @@
  	else
  		err = iwx_ctxt_info_init(sc, fws);
  	if (err) {
@@ -159,7 +193,7 @@
  
  	cleanup_err = iwx_dma_contig_free(&sc->iml_dma);
  	if (cleanup_err != 0)
-@@ -4348,10 +4371,7 @@
+@@ -4348,10 +4370,7 @@
  	if (cleanup_err != 0)
  		return (cleanup_err);
  
@@ -171,7 +205,7 @@
  }
  
  int
-@@ -10742,8 +10762,10 @@
+@@ -10742,8 +10761,10 @@
  
  	err = iwx_start_hw(sc);
  	if (err) {
@@ -184,7 +218,7 @@
  	}
  
  	err = iwx_init_hw(sc);
-@@ -11576,6 +11598,10 @@
+@@ -11576,6 +11597,10 @@
  			struct iwx_alive_resp_v6 *resp6;
  			int notif_ver;
  
@@ -195,7 +229,7 @@
  			notif_ver = iwx_lookup_notif_ver(sc,
  			    IWX_LEGACY_GROUP, IWX_ALIVE);
  			DPRINTF(("%s: firmware alive version %d\n", __func__, notif_ver));
-@@ -12105,6 +12131,13 @@
+@@ -12105,6 +12130,13 @@
  
  	IWX_WRITE(sc, IWX_CSR_INT, r1 | ~sc->sc_intmask);
  
@@ -209,7 +243,7 @@
  	if (r1 & IWX_CSR_INT_BIT_ALIVE) {
  		int i;
  
-@@ -12818,8 +12851,20 @@
+@@ -12818,8 +12850,20 @@
  	struct iwx_softc *sc = (void *)self;
  
  	KASSERT(!cold);
@@ -248,7 +282,15 @@
  #define IWX_ERROR_EVENT_TABLE_LMAC1	(1 << 0)
 --- a/src/ports/wifi/iwx/iwx_glue.c
 +++ b/src/ports/wifi/iwx/iwx_glue.c
-@@ -128,16 +128,14 @@
+@@ -97,6 +97,7 @@
+ extern int iwx_free_tx_ring(struct iwx_softc *, struct iwx_tx_ring *);
+ extern int iwx_free_rx_ring(struct iwx_softc *, struct iwx_rx_ring *);
+ extern int iwx_dma_contig_free(struct iwx_dma_info *);
++extern void iwx_fw_info_free(struct iwx_fw_info *);
+ extern int iwx_stop_device(struct iwx_softc *);
+ extern void iwx_disable_interrupts(struct iwx_softc *);
+ extern int iwx_disable_rx_dma(struct iwx_softc *);
+@@ -128,16 +129,14 @@
  	void			*il_gld;
  	int			il_state;
  	volatile uint32_t	il_tx_backpressure;
@@ -268,7 +310,7 @@
  }
  
  extern void ifq_init(struct ifqueue *, struct ifnet *);
-@@ -461,6 +459,8 @@
+@@ -461,6 +460,8 @@
  	struct ifnet *ifp = &ic->ic_if;
  	int restart, err;
  
@@ -277,7 +319,7 @@
  	if (len < 0 || len > IEEE80211_NWID_LEN)
  		return (EINVAL);
  	restart = ((ifp->if_flags & (IFF_UP | IFF_RUNNING)) ==
-@@ -473,6 +473,7 @@
+@@ -473,6 +474,7 @@
  	}
  	memset(ic->ic_des_essid, 0, IEEE80211_NWID_LEN);
  	ic->ic_des_esslen = len;
@@ -285,7 +327,7 @@
  	if (len > 0) {
  		memcpy(ic->ic_des_essid, essid, len);
  		ic->ic_flags &= ~IEEE80211_F_AUTO_JOIN;
-@@ -503,7 +504,9 @@
+@@ -503,7 +505,9 @@
  	struct ieee80211_wpapsk psk;
  	int err;
  
@@ -296,7 +338,7 @@
  	    esslen > IEEE80211_NWID_LEN)
  		return (EINVAL);
  	if (!(ic->ic_caps & IEEE80211_C_RSN))
-@@ -544,6 +547,44 @@
+@@ -544,6 +548,44 @@
  	bzero(&psk, sizeof (psk));
  	if (err != 0)
  		return (err);
@@ -341,7 +383,19 @@
  	ifp->if_flags |= IFF_UP;
  	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
  }
-@@ -724,7 +765,7 @@
+@@ -697,6 +739,11 @@
+ 	err = iwx_dma_contig_free(&sc->prph_info_dma);
+ 	if (err != 0)
+ 		goto fail_locked;
++	err = iwx_dma_contig_free(&sc->fw_mon);
++	if (err != 0)
++		goto fail_locked;
++	/* No ISR, task, MAC client or DMA owner can still use the image. */
++	iwx_fw_info_free(&sc->sc_fw);
+ 	if (sc->sc_nswq != NULL) {
+ 		n80211_taskq_destroy(sc->sc_nswq);
+ 		sc->sc_nswq = NULL;
+@@ -724,7 +771,7 @@
  	struct iwx_il *il;
  	struct iwx_softc *sc;
  	struct pci_attach_args pa;
@@ -350,7 +404,7 @@
  	uint16_t vid, did;
  
  	if (cmd != DDI_ATTACH)
-@@ -754,6 +795,9 @@
+@@ -754,6 +801,9 @@
  	vid = pci_config_get16(il->il_pcih, PCI_CONF_VENID);
  	did = pci_config_get16(il->il_pcih, PCI_CONF_DEVID);
  
@@ -360,7 +414,7 @@
  	sc = kmem_zalloc(sizeof (*sc), KM_SLEEP);
  	il->il_sc = sc;
  	(void) snprintf(sc->sc_dev.dv_xname, sizeof (sc->sc_dev.dv_xname),
-@@ -776,18 +820,20 @@
+@@ -776,18 +826,20 @@
  		    vid, did);
  		goto fail_sc;
  	}
@@ -385,7 +439,7 @@
  	if (!sc->attached) {
  		n80211_giant_exit();
  		dev_err(dip, CE_WARN, "!iwx: firmware/NVM preinit failed");
-@@ -814,11 +860,13 @@
+@@ -814,11 +866,13 @@
  	return (DDI_SUCCESS);
  
  fail_hw:
