@@ -1,0 +1,38 @@
+name: Extract existing Lane B P36 installer
+on:
+  push:
+    branches:
+      - agent/lane-b-p36-extract-49642155006
+permissions:
+  actions: read
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49642155006
+          name: chuwi-lane-b-p36-production-49642155006
+          path: /tmp/p36
+      - name: Extract exact installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find /tmp/p36 -type f -name 'CHUWI-LANE-B-P36-OPENINDIANA*.zip')
+          test "${#files[@]}" = 1
+          mkdir -p lane-b-delivery
+          cp "${files[0]}" lane-b-delivery/P36-installer.zip
+          unzip -t lane-b-delivery/P36-installer.zip
+          sha256sum lane-b-delivery/P36-installer.zip > lane-b-delivery/SHA256SUMS
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add lane-b-delivery
+          git commit -m 'Publish exact existing P36 installer'
+          git push origin HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: P36-installer-only
+          path: lane-b-delivery/
