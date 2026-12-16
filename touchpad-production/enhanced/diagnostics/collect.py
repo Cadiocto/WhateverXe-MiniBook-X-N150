@@ -3,13 +3,15 @@ from pathlib import Path
 import collections,datetime,hashlib,os,re,signal,stat,subprocess as sp,sys,tarfile,time
 HERE=Path(__file__).resolve().parent
 phases=[(3,'Покой, уберите руки'),
-        (6,'Водите одним пальцем по тачпаду'),
-        (5,'Нажимайте слева внизу, один раз удержите и двигайте тот же палец'),
-        (5,'Нажимайте справа внизу и отпускайте'),
-        (13,'Удерживайте кнопку снизу слева, вторым пальцем выделяйте текст. Поднимите второй палец и продолжите. В конце отпустите кнопку'),
+        (6,'Водите одним пальцем, поднимите его и проверьте отсутствие клика'),
+        (4,'Нажимайте физическую кнопку слева внизу и отпускайте'),
+        (4,'Нажимайте физическую кнопку справа внизу и отпускайте'),
+        (8,'Удерживайте левую кнопку и тем же пальцем выделяйте текст. Отпустите кнопку'),
+        (12,'Удерживайте кнопку снизу слева, вторым пальцем выделяйте текст. Поднимите второй палец и продолжите. В конце отпустите кнопку'),
         (7,'Без нажатия ведите два пальца вверх, медленно и быстрее'),
         (7,'Без нажатия ведите два пальца вниз, медленно и быстрее'),
-        (8,'Чередуйте движение одним пальцем и прокрутку двумя'),
+        (7,'Чередуйте движение одним пальцем и прокрутку двумя'),
+        (10,'Уберите пальцы. Несколько раз легко коснитесь одним пальцем, каждый раз сразу поднимайте его. Делайте паузу в секунду, кнопку не нажимайте'),
         (5,'Двигайте только внешнюю USB-мышь, если подключена'),
         (4,'Покой, уберите руки')]
 
@@ -46,7 +48,7 @@ syscall::read:entry /('''+cond+''') && n < 64000/
 { self->fd=arg0+1; self->requested=arg2; }
 syscall::read:return /self->fd/
 { n++; printf("READ %d %d %d %d %d\\n",timestamp,pid,self->fd-1,self->requested,(int64_t)arg0); self->fd=0; self->requested=0; }
-tick-70s { exit(0); }
+tick-82s { exit(0); }
 '''
 
 def sha(path):
@@ -115,7 +117,7 @@ def main():
     global out
     if os.geteuid()!=0:sys.exit('Требуется root')
     os.umask(0o077)
-    out=Path('/var/tmp')/datetime.datetime.utcnow().strftime('CHUWI-P43-%Y%m%dT%H%M%SZ')
+    out=Path('/var/tmp')/datetime.datetime.utcnow().strftime('CHUWI-P45-%Y%m%dT%H%M%SZ')
     out.mkdir(mode=0o700)
     run('uname',['uname','-a'])
     for line in (HERE/'installed.sha256').read_text().splitlines():
@@ -124,6 +126,7 @@ def main():
             got=sha(Path(name));result(name,('OK ' if want==got else 'MISMATCH ')+got)
         except OSError as e:result(name,str(e))
     pairs=snap('before')
+    (out/'BUILD-IDENTITY.txt').write_bytes((HERE/'BUILD-IDENTITY.txt').read_bytes())
     scripts={n:(HERE/(n+'.d')).read_text() for n in ('route','transport')}
     if pairs:scripts['reads']=syscall(pairs)
     else:result('reads','NO_MATCHING_FD')
@@ -155,6 +158,11 @@ def main():
                 except sp.TimeoutExpired:p.kill();p.wait()
             result(name,p.returncode)
     snap('after')
+    for rel in ['etc/name_to_major','etc/driver_aliases','etc/minor_perm','etc/devlink.tab','etc/logindevperm','etc/dacf.conf']:
+        try:
+            for line in (Path('/')/rel).read_text(errors='replace').splitlines():
+                if re.search('tp_iichid|chuwipad|XXXX0000|intel_lpss_i2c|i2cnex',line):result(rel,line)
+        except OSError as e:result(rel,str(e))
     logs()
     for name in group:
         rows=[l.split() for l in (out/(name+'.txt')).read_text(errors='replace').splitlines() if l.strip()]

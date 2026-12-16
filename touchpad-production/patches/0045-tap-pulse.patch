@@ -1,0 +1,213 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid.c b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+index 1103f09..4ace198 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid.c
+@@ -98,6 +98,9 @@ typedef struct tp_iichid {
+         boolean_t ti_recovery_failed;
+         int ti_vuid_format;
+         uint8_t ti_published_buttons;
++        uint64_t ti_mreads, ti_tap_seen;
++        uint64_t ti_tap_since, ti_tap_empty;
++        boolean_t ti_tap_down;
+         uint32_t ti_wheel_flags;
+         uint64_t ti_wheel_epoch;
+         uint64_t ti_seen_epoch;
+@@ -443,6 +446,99 @@ tp_iichid_flow_event(tp_iichid_t *sc, queue_t *rq,
+         return (tp_iichid_emit_event(sc, rq, kind, value));
+ }
+ 
++/*
++ * Only the poll worker and its synchronous drain own a pulse. A delivered
++ * tap owns the same preallocated left release as a physical press. No
++ * timeout callback, queue pointer or delayed work survives a drain.
++ */
++static void
++tp_iichid_tap_end(tp_iichid_t *sc, int reason)
++{
++        queue_t *rq;
++
++        if (!sc->ti_tap_down)
++                return;
++        mutex_enter(&sc->ti_lock);
++        rq = sc->ti_readq;
++        mutex_exit(&sc->ti_lock);
++        ASSERT(rq != NULL);
++        ASSERT(sc->ti_release[0] != NULL);
++        DTRACE_PROBE3(chuwi__pulse, uint64_t, sc->ti_polls, int, 0,
++            int, reason);
++        (void) tp_iichid_flow_event(sc, rq, TP_VUID_BUTTON_LEFT, 0);
++        sc->ti_tap_down = B_FALSE;
++}
++
++static void
++tp_iichid_tap_begin(tp_iichid_t *sc, uint64_t now)
++{
++        queue_t *rq;
++
++        mutex_enter(&sc->ti_lock);
++        rq = sc->ti_readq;
++        sc->ti_tap_seen = sc->ti_mreads;
++        if (rq == NULL || !sc->ti_stream_open || sc->ti_poll_stopping ||
++            sc->ti_detaching || sc->ti_suspended || sc->ti_tap_down ||
++            sc->ti_published_buttons != 0) {
++                mutex_exit(&sc->ti_lock);
++                DTRACE_PROBE3(chuwi__pulse, uint64_t, sc->ti_polls,
++                    int, -1, int, 5);
++                return;
++        }
++        mutex_exit(&sc->ti_lock);
++        DTRACE_PROBE3(chuwi__pulse, uint64_t, sc->ti_polls, int, 1, int, 0);
++        if (!tp_iichid_flow_event(sc, rq, TP_VUID_BUTTON_LEFT, 1)) {
++                DTRACE_PROBE3(chuwi__pulse, uint64_t, sc->ti_polls,
++                    int, -1, int, 6);
++                return;
++        }
++        sc->ti_tap_down = B_TRUE;
++        sc->ti_tap_since = now;
++        sc->ti_tap_empty = 0;
++}
++
++/*
++ * vuidReadInput posts the final button mask only after draining the fd.
++ * M_READ (strwaitq) announces an empty read, even for O_NONBLOCK.
++ * Never answer that read inline. Allow a further scheduling interval.
++ * A stalled reader cannot retain a press past the fallback poll.
++ */
++static void
++tp_iichid_tap_tick(tp_iichid_t *sc, uint64_t now)
++{
++        uint64_t elapsed;
++
++        if (!sc->ti_tap_down)
++                return;
++        elapsed = now - sc->ti_tap_since;
++        mutex_enter(&sc->ti_lock);
++        if (sc->ti_tap_empty == 0 && sc->ti_tap_seen != sc->ti_mreads)
++                sc->ti_tap_empty = now;
++        mutex_exit(&sc->ti_lock);
++        if (sc->ti_tap_empty && now - sc->ti_tap_empty >= 12 &&
++            elapsed >= 36)
++                tp_iichid_tap_end(sc, 1);
++        else if (elapsed >= 180)
++                tp_iichid_tap_end(sc, 2);
++}
++
++static void
++tp_iichid_tap_notify(queue_t *q, mblk_t *mp)
++{
++        tp_iichid_t *sc;
++
++        mutex_enter(&tp_iichid_global_lock);
++        sc = tp_iichid_find_wqueue_locked(q);
++        if (sc != NULL) {
++                mutex_enter(&sc->ti_lock);
++                sc->ti_mreads++;
++                DTRACE_PROBE1(chuwi__empty, uint64_t, sc->ti_mreads);
++                mutex_exit(&sc->ti_lock);
++        }
++        mutex_exit(&tp_iichid_global_lock);
++        freemsg(mp);
++}
++
+ static void
+  tp_iichid_publish_events(tp_iichid_t *sc, const tp_pointer_event_t *events,
+     size_t event_count)
+@@ -532,8 +628,15 @@ static void
+         tp_pointer_event_t events[TP_POINTER_RESET_MAX_EVENTS];
+         size_t count = 0;
+ 
++        tp_iichid_tap_end(sc, 4);
+         if (sc->ti_input.ic_ready == 0)
+                 return;
++        if (sc->ti_input.ic_tap.state == TP_TAP_TRACK) {
++                DTRACE_PROBE5(chuwi__tap, uint64_t, sc->ti_polls, int,
++                    TP_TAP_RESET, uint64_t, sc->ti_input.ic_tap.elapsed,
++                    int, sc->ti_input.ic_tap.distance, int,
++                    sc->ti_input.ic_tap.travel);
++        }
+         if (tp_iichid_input_reset(&sc->ti_input, events,
+             TP_POINTER_RESET_MAX_EVENTS, &count) == TP_IICHID_INPUT_OK)
+                 tp_iichid_publish_events(sc, events, count);
+@@ -601,6 +704,25 @@ static boolean_t
+         return (B_FALSE);
+ }
+ 
++static void
++tp_iichid_tap_frame(tp_iichid_t *sc, const uint8_t *report, size_t length,
++    tp_pointer_event_t *events, size_t *count, uint64_t now)
++{
++        tp_iichid_input_core_t *core = &sc->ti_input;
++        int tap;
++
++        tap = tp_iichid_tap_filter(core, report, length, now, events, count);
++        DTRACE_PROBE5(chuwi__tap, uint64_t, sc->ti_polls, int,
++            core->ic_tap.reason, uint64_t, core->ic_tap.elapsed, int,
++            core->ic_tap.distance, int, core->ic_tap.travel);
++        if (sc->ti_tap_down && (core->ic_pointer.have_position ||
++            core->ic_pointer.buttons != 0 || core->ic_owner != 0 ||
++            core->ic_gesture.mode == TP_MODE_SCROLL))
++                tp_iichid_tap_end(sc, 3);
++        if (tap)
++                tp_iichid_tap_begin(sc, now);
++}
++
+ static void
+  tp_iichid_poll_task(void *arg)
+ {
+@@ -622,6 +744,7 @@ static void
+         mutex_exit(&sc->ti_lock);
+ 
+         sc->ti_polls++;
++        tp_iichid_tap_tick(sc, (uint64_t)gethrtime() / 1000000);
+         /* Expose cached bytes to an explicitly enabled SDT consumer only. */
+         DTRACE_PROBE3(chuwi__descriptor, uint8_t *, sc->ti_report_desc,
+             size_t, sc->ti_report_desc_len, uint64_t, sc->ti_polls);
+@@ -645,7 +768,10 @@ static void
+                 tp_iichid_poll_error(sc);
+         } else if (frame.reset_ack != 0) {
+                 sc->ti_poll_errors = 0;
+-                tp_iichid_input_reset_and_publish(sc);
++                /* A tap already finished on a validated lift. Idle zeros
++                 * can neither initiate it nor collapse the pending UP. */
++                if (!sc->ti_tap_down)
++                        tp_iichid_input_reset_and_publish(sc);
+         } else if (frame.payload == NULL || frame.payload_length == 0) {
+                 tp_iichid_poll_error(sc);
+         } else if (tp_iichid_other_input(sc, &frame)) {
+@@ -679,6 +805,9 @@ static void
+                 } else {
+                         sc->ti_poll_errors = 0;
+                         sc->ti_recoveries = 0;
++                        tp_iichid_tap_frame(sc, frame.payload,
++                            frame.payload_length, events, &event_count,
++                            (uint64_t)gethrtime() / 1000000);
+                         DTRACE_PROBE5(chuwi__gesture, uint64_t, sc->ti_polls,
+                             int, sc->ti_input.ic_gesture.mode, uint_t,
+                             sc->ti_input.ic_owner, uint_t,
+@@ -941,7 +1070,7 @@ static int
+         DB_TYPE(opts) = M_SETOPTS;
+         so = (struct stroptions *)opts->b_wptr;
+         bzero(so, sizeof (*so));
+-        so->so_flags = SO_HIWAT | SO_LOWAT;
++        so->so_flags = SO_HIWAT | SO_LOWAT | SO_MREADON;
+         so->so_hiwat = 3 * sizeof (Firm_event);
+         so->so_lowat = sizeof (Firm_event);
+         opts->b_wptr += sizeof (*so);
+@@ -965,6 +1094,7 @@ static int
+         }
+         sc->ti_readq = rq;
+         sc->ti_published_buttons = 0;
++        sc->ti_tap_down = B_FALSE;
+         sc->ti_wheel_flags = VUID_WHEEL_STATE_ENABLED;
+         sc->ti_wheel_epoch++;
+         sc->ti_stream_open = B_TRUE;
+@@ -1240,6 +1370,9 @@ static int
+         case M_IOCTL:
+         case M_IOCDATA:
+                 return (tp_iichid_ioctl(q, mp));
++        case M_READ:
++                tp_iichid_tap_notify(q, mp);
++                break;
+         case M_FLUSH:
+                 if (MBLKL(mp) == 0) {
+                         freemsg(mp);

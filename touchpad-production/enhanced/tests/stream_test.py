@@ -26,10 +26,23 @@ sub('int main(void){','static void regression(void){')
 sub('#define DTRACE_PROBE3(...)', '''static int blocked;
 #define DTRACE_PROBE3(name,...) do { if (!strcmp(#name, "chuwi__suppress")) blocked++; } while(0)''')
 sub('state.ti_pressure>2000000','state.ti_pressure>=1000000&&blocked>=750000')
+driver_text=(x/'tp_iichid.c').read_text()
+def actual(name):
+    key='tp_iichid_'+name+'('
+    pos=driver_text.index('\n'+(' ' if '\n '+key in driver_text else '')+key)
+    return driver_text[driver_text.rindex('\n',0,pos)+1:driver_text.index('\n}',pos)+2]+'\n'
+sub('enum {M_DATA,', '#define SO_MREADON 4\n#define DTRACE_PROBE5(...)\nenum {M_READ=98};\nenum {M_DATA,')
+sub('s->so_flags==3', 's->so_flags==(3|SO_MREADON)')
+sub('uint32_t ti_wheel_flags;', 'uint64_t ti_polls,ti_mreads,ti_tap_seen,ti_tap_since,ti_tap_empty;int ti_tap_down,ti_poll_stopping;uint32_t ti_wheel_flags;')
+sub('static void tp_iichid_poll_stop(', 'static void tp_iichid_input_reset_and_publish(tp_iichid_t *);\nstatic void tp_iichid_poll_stop(')
+sub('s->ti_input.ic_pointer.buttons=0;tp_iichid_publish_events(s,NULL,0);','tp_iichid_input_reset_and_publish(s);')
+sub('static int\n tp_iichid_stream_wput(',''.join(actual(name) for name in
+    ('tap_end','tap_begin','tap_tick','tap_notify','input_reset_and_publish','tap_frame'))+'static int\n tp_iichid_stream_wput(')
+sub('tp_iichid_tap_end(tp_iichid_t *sc, int reason)\n{','tp_iichid_tap_end(tp_iichid_t *sc, int reason)\n{\n        (void)reason;')
 print(code)
 print(Path('tests/wheel.c').read_text())
 if mode=='streams':
-    print('int main(void){regression();testwheel();}')
+    print('int main(void){regression();testwheel();(void)tp_iichid_tap_tick;(void)tp_iichid_tap_frame;}')
     sys.exit(0)
 assert mode=='xorg'
 def pinned(name,digest):
@@ -80,7 +93,11 @@ static int wheelkey,amount;
 static int head,outx,outy,keys;
 static ssize_t read(int fd,void *buf,size_t sz) {
     assert(fd==99&&sz==16);
-    if(head==tail){errno=EAGAIN;return -1;}
+    if(head==tail){
+        mblk_t *m=allocb(sizeof(ssize_t),0);assert(m);m->type=M_READ;
+        tp_iichid_stream_wput(pair+1,m);assert(!answer);
+        errno=EAGAIN;return -1;
+    }
     memcpy(buf,queue+head++,sz);return sz;
 }
 """ +extract(v,'static int\nvuidMouseWheelInit(InputInfoPtr pInfo)\n{','\n}')+'\n}\n'+extract(v,'static void\nvuidReadInput(InputInfoPtr pInfo)\n{','\n}')+'\n}\n'
@@ -100,4 +117,4 @@ print(c)
 print('#define HOST_SINK\n#define pair contact_pair')
 print(Path('tests/gestures.c').read_text())
 print('#undef pair')
-print(Path('tests/xorg.c').read_text())
+print(Path('tests/xorg.c').read_text().replace('/* PULSE_TEST */',Path('tests/pulse.c').read_text()))

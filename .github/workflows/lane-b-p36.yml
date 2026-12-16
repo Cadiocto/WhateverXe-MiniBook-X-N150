@@ -1,4 +1,4 @@
-name: Lane B P43 qualification and native candidate
+name: Lane B P45 qualification and native candidate
 on:
   push:
     branches:
@@ -24,6 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor b5d8c68ddf110ba06da7d232adc4e661e2b19134 HEAD
           git merge-base --is-ancestor 72bb850e037bdf1e1ac4f2c28e03a7ff3b1240b2 HEAD
           git merge-base --is-ancestor b6ee33fab3b2460a8101ac59ed7df073df20a7d6 HEAD
           git merge-base --is-ancestor 7b1e8f59a117ffec88b3f6c4f5c60b9c6ad29626 HEAD
@@ -33,7 +34,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-logs"
           mkdir -p "$GITHUB_WORKSPACE/touchpad-production-preflight"
-          printf 'WORKFLOW_ID=LANE-B-P43-OPENINDIANA\nPATCH_SERIES_REQUIRED=43\n' \
+          printf 'WORKFLOW_ID=LANE-B-P45-OPENINDIANA\nPATCH_SERIES_REQUIRED=45\n' \
             > "$GITHUB_WORKSPACE/touchpad-production-logs/workflow-identity.txt"
 
       - name: Full exact-target P1-P31 host qualification
@@ -77,7 +78,7 @@ jobs:
           python3 -B "$SNAP/touchpad-production/build/prepare-patches.py"
           python3 -B "$SNAP/touchpad-production/post36/gate.py" "$TARGET" "$LOG" 2>&1 | tee "$LOG/post36-gate.log"
           grep -Fxq POST36_GATE=PASS "$LOG/post36-summary.txt"
-      - name: Require P40 controls, gestures, wheel ioctl, Xorg 1.9.5, rollback and guest contracts
+      - name: Require P40 controls, gestures, taps, wheel ioctl, Xorg 1.9.5, rollback and guest contracts
         shell: bash
         run: |
           set -euo pipefail
@@ -96,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p43-qualification-${{ github.run_id }}
+          name: p45-qualification-${{ github.run_id }}
           path: |
             touchpad-production-logs/
             !touchpad-production-logs/stop-recovery/independent-worktrees/**
@@ -118,12 +119,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor b5d8c68ddf110ba06da7d232adc4e661e2b19134 HEAD
           git merge-base --is-ancestor 72bb850e037bdf1e1ac4f2c28e03a7ff3b1240b2 HEAD
           git merge-base --is-ancestor b6ee33fab3b2460a8101ac59ed7df073df20a7d6 HEAD
           git merge-base --is-ancestor 7b1e8f59a117ffec88b3f6c4f5c60b9c6ad29626 HEAD
       - uses: actions/download-artifact@v4
         with:
-          name: p43-qualification-${{ github.run_id }}
+          name: p45-qualification-${{ github.run_id }}
           path: touchpad-production-logs
       - name: Reproduce qualified source and compare overlay before VM startup
         shell: bash
@@ -137,7 +139,7 @@ jobs:
           for mark in POST36_GATE=PASS NEW_TEST_COMMANDS=16 SKIP=0 FAILED_COMMANDS=0 "CANDIDATE=$GITHUB_SHA"; do
             grep -Fxq "$mark" "$LOG/post36-summary.txt"
           done
-          for mark in ENHANCED_GATE=PASS ENHANCED_COMMANDS=14 SKIP=0 FAILED_COMMANDS=0 "CANDIDATE=$GITHUB_SHA"; do
+          for mark in ENHANCED_GATE=PASS ENHANCED_COMMANDS=15 SKIP=0 FAILED_COMMANDS=0 "CANDIDATE=$GITHUB_SHA"; do
             grep -Fxq "$mark" "$LOG/enhanced-summary.txt"
           done
           mv "$LOG/lane-b" "$LOG/p36-baseline-render"
@@ -147,9 +149,9 @@ jobs:
           git -C "$TARGET" fetch --no-tags https://github.com/illumos/illumos-gate.git c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
           git -C "$TARGET" checkout --detach FETCH_HEAD
           python3 -B touchpad-production/build/prepare-patches.py
-          python3 -B touchpad-production/enhanced/series.py replay "$TARGET" "$LOG/04-exact-target-replay-0001-0043.patch-application.log"
+          python3 -B touchpad-production/enhanced/series.py replay "$TARGET" "$LOG/04-exact-target-replay-0001-0045.patch-application.log"
           python3 -B touchpad-production/enhanced/render.py "$LOG/lane-b"
-          diff -r "$LOG/p43-preview" "$LOG/lane-b"
+          diff -r "$LOG/p45-preview" "$LOG/lane-b"
       - name: Package exact replayed illumos source for guest-local build
         shell: bash
         run: |
@@ -232,20 +234,20 @@ jobs:
           python3 -B touchpad-production/enhanced/release.py touchpad-production-logs small | tee touchpad-production-logs/release.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: chuwi-p43-installer-only-${{ github.run_id }}
-          path: small/CHUWI-LANE-B-P43-OPENINDIANA-2026.10.zip
+          name: chuwi-p45-installer-only-${{ github.run_id }}
+          path: small/CHUWI-LANE-B-P45-OPENINDIANA-2026.10.zip
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
-          name: chuwi-p43-diagnostics-${{ github.run_id }}
-          path: small/CHUWI-P43-DIAGNOSTICS.zip
+          name: chuwi-p45-diagnostics-${{ github.run_id }}
+          path: small/CHUWI-P45-DIAGNOSTICS.zip
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chuwi-lane-b-p43-evidence-${{ github.run_id }}
+          name: chuwi-lane-b-p45-evidence-${{ github.run_id }}
           path: touchpad-production-logs/
           if-no-files-found: error
           retention-days: 90

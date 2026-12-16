@@ -1,0 +1,187 @@
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+index b75c992..1e8c2a5 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.c
+@@ -272,7 +272,136 @@ tp_iichid_input_status_t
+     if (tp_pointer_reset(&core->ic_pointer, events, event_capacity,
+         event_count) != 0)
+         return (TP_IICHID_INPUT_EPOINTER);
++    if (core->ic_tap.state != TP_TAP_IDLE) {
++        core->ic_tap.state = TP_TAP_BLOCKED;
++        core->ic_tap.reason = TP_TAP_RESET;
++    }
+     core->ic_owner = 0;
+     (void) memset(&core->ic_gesture, 0, sizeof (core->ic_gesture));
+     return (TP_IICHID_INPUT_OK);
+ }
++
++/*
++ * Called only after a complete, validated report for the selected profile.
++ * One candidate, no timer or FIFO. Times are monotonic milliseconds.
++ * Movement beyond the jitter gate resumes from the original point.
++ */
++static int32_t
++tap_abs(int32_t n)
++{
++    return (n < 0 ? -n : n);
++}
++
++static void
++tap_motion(tp_pointer_event_t *ev, size_t *n, int32_t x, int32_t y)
++{
++    *n = 0;
++    if (x != 0) {
++        ev[*n].type = TP_POINTER_EVENT_REL_X;
++        ev[(*n)++].value = x;
++    }
++    if (y != 0) {
++        ev[*n].type = TP_POINTER_EVENT_REL_Y;
++        ev[(*n)++].value = y;
++    }
++}
++
++int
++tp_iichid_tap_filter(tp_iichid_input_core_t *core, const uint8_t *r,
++    size_t len, uint64_t now, tp_pointer_event_t *ev, size_t *n)
++{
++    tp_tap_t *t = &core->ic_tap;
++    const uint8_t *p = NULL;
++    uint8_t i, tips = 0, lifts = 0, id, reason = TP_TAP_NONE;
++    int32_t x, y, dx, dy;
++
++    if (!core->ic_clickpad)
++        return (0);
++    if (len != 30 || r[0] != 1) {
++        t->state = TP_TAP_BLOCKED;
++        t->reason = TP_TAP_RESET;
++        return (0);
++    }
++    if (t->state == TP_TAP_TRACK)
++        t->elapsed = now - t->start;
++    for (i = 0; i < 5; i++) {
++        const uint8_t *s = r + 1 + 5*i;
++        if (s[0] & 2) {
++            tips++;
++            p = s;
++        } else if (s[0] & 1) {
++            lifts++;
++            if (tips == 0)
++                p = s;
++        }
++    }
++
++    /* A rejected sequence cannot restart on its surviving finger. */
++    if ((r[27] & 7) || core->ic_pointer.buttons != 0)
++        reason = TP_TAP_PHYSICAL;
++    else if (r[26] > 1 || tips + lifts > 1)
++        reason = TP_TAP_MULTI;
++    else if (r[26] != 1 || p == NULL || !(p[0] & 1))
++        reason = TP_TAP_LOST;
++    if (reason != TP_TAP_NONE || t->state == TP_TAP_BLOCKED) {
++        if (t->state != TP_TAP_BLOCKED)
++            t->reason = reason;
++        t->state = (tips || (r[27] & 7)) ? TP_TAP_BLOCKED : TP_TAP_IDLE;
++        return (0);
++    }
++
++    id = p[0] >> 4;
++    x = p[1] | (p[2] << 8);
++    y = p[3] | (p[4] << 8);
++    if (t->state == TP_TAP_IDLE) {
++        (void) memset(t, 0, sizeof (*t));
++        if (!tips)
++            return (0);
++        t->state = TP_TAP_TRACK;
++        t->id = id;
++        t->start = now;
++        t->x0 = t->x = x;
++        t->y0 = t->y = y;
++        t->samples = 1;
++        t->reason = TP_TAP_BEGIN;
++        return (0);
++    }
++
++    if (id != t->id) {
++        t->state = tips ? TP_TAP_BLOCKED : TP_TAP_IDLE;
++        t->reason = TP_TAP_ID;
++        return (0);
++    }
++    dx = x - t->x0;
++    dy = y - t->y0;
++    t->distance = tap_abs(dx) + tap_abs(dy);
++    t->travel += tap_abs(x - t->x) + tap_abs(y - t->y);
++    t->x = x;
++    t->y = y;
++    if (t->distance > 6 || t->travel > 12)
++        reason = TP_TAP_MOVED;
++    else if (t->elapsed > 170)
++        reason = TP_TAP_LONG;
++    if (reason != TP_TAP_NONE) {
++        t->reason = reason;
++        t->state = tips ? TP_TAP_BLOCKED : TP_TAP_IDLE;
++        if (tips)
++            tap_motion(ev, n, dx, dy);
++        return (0);
++    }
++    if (tips) {
++        t->reason = TP_TAP_PENDING;
++        t->samples = 2;
++        *n = 0;
++        return (0);
++    }
++
++    /* Confidence=1, Tip=0 and the very same ID. Silence is never a tap. */
++    t->state = TP_TAP_IDLE;
++    if (t->elapsed < 25 || t->samples < 2) {
++        t->reason = TP_TAP_SHORT;
++        return (0);
++    }
++    t->reason = TP_TAP_ACCEPT;
++    return (1);
++}
+diff --git a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+index 5c8c639..12630df 100644
+--- a/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
++++ b/usr/src/uts/intel/tp_iichid/tp_iichid_input.h
+@@ -34,6 +34,22 @@ typedef struct tp_gesture {
+     int32_t wheel;
+ } tp_gesture_t;
+ 
++enum {
++    TP_TAP_IDLE, TP_TAP_TRACK, TP_TAP_BLOCKED
++};
++
++enum {
++    TP_TAP_NONE, TP_TAP_BEGIN, TP_TAP_PENDING, TP_TAP_ACCEPT,
++    TP_TAP_PHYSICAL, TP_TAP_MULTI, TP_TAP_LOST, TP_TAP_ID,
++    TP_TAP_MOVED, TP_TAP_LONG, TP_TAP_SHORT, TP_TAP_RESET
++};
++
++typedef struct tp_tap {
++    uint64_t start, elapsed;
++    int32_t x0, y0, x, y, travel, distance;
++    uint8_t id, samples, state, reason;
++} tp_tap_t;
++
+ typedef struct tp_iichid_input_core {
+     tp_hmt_device_t ic_hmt;
+     tp_pointer_state_t ic_pointer;
+@@ -41,6 +57,7 @@ typedef struct tp_iichid_input_core {
+     uint8_t ic_clickpad;
+     uint8_t ic_owner;
+     tp_gesture_t ic_gesture;
++    tp_tap_t ic_tap;
+ } tp_iichid_input_core_t;
+ 
+ typedef enum tp_iichid_input_status {
+@@ -62,6 +79,10 @@ int tp_iichid_input_profile(tp_iichid_input_core_t *, uint16_t, uint16_t,
+ tp_iichid_input_status_t tp_iichid_input_report(tp_iichid_input_core_t *,
+     const uint8_t *, size_t, tp_pointer_event_t *, size_t, size_t *);
+ 
++/* Worker only, after successful decode, output capacity TP_POINTER_MAX_EVENTS. */
++int tp_iichid_tap_filter(tp_iichid_input_core_t *, const uint8_t *, size_t,
++    uint64_t, tp_pointer_event_t *, size_t *);
++
+ /* Reset contact baseline and synthesize releases for any held buttons. */
+ tp_iichid_input_status_t tp_iichid_input_reset(tp_iichid_input_core_t *,
+     tp_pointer_event_t *, size_t, size_t *);

@@ -14,6 +14,10 @@ case $2 in
     if [[ $2 = baseline ]]; then flags+=(-DP40); fi
     cc "${flags[@]}" tests/gestures.c "${files[@]}" -o "$tmp/g"
     "$tmp/g" ;;
+ tap)
+    cc "${flags[@]}" tests/taps.c "${files[@]}" -o "$tmp/taps"
+    shift 2
+    "$tmp/taps" "$@" ;;
  streams|xorg)
     python3 tests/stream_test.py "$x" "$2" "${3:-}" >"$tmp/unit.c"
     cc "${flags[@]}" "$tmp/unit.c" "${files[@]}" -o "$tmp/u"

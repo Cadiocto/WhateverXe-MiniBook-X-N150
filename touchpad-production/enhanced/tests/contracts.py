@@ -20,7 +20,7 @@ verify=(preview/'verify-package.sh').read_text()
 assert runner.index('POST36_GATE=PASS')<runner.index('ENHANCED_GATE=PASS')<runner.index('series.py" verify')<runner.index(
     'production_require_nightly_success "$nightly_rc"')<runner.index('PKGNAME=')
 assert runner.count('tp_iichid.dacf')==0 and 'CHUWI-LANE-B-P36' not in runner+verify
-assert 'PATCH_SERIES_COUNT=43' in runner and 'PATCH_SERIES_COUNT=43' in verify
+assert 'PATCH_SERIES_COUNT=45' in runner and 'PATCH_SERIES_COUNT=45' in verify
 _,rows=series()
 for r in rows[24:]:
     line='PATCH_%04d_SHA256=%s'%(r.number,r.sha256)
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as d:
         rc=sp.run(['sh',f/'verify-package.sh']).returncode
         assert (rc==0)==ok
     pkg(identity,names);test(True)
-    for bad in [identity.replace('COUNT=43','COUNT=36'),identity.replace(SHA,'0'*64),
+    for bad in [identity.replace('COUNT=45','COUNT=36'),identity.replace(SHA,'0'*64),
                 identity+'PRODUCTION_RUN_ID=99\n',identity.replace(rows[-1].sha256,'0'*64)]:
         pkg(bad,names);test(False)
     pkg(identity,names[:-1]+names[:1]);test(False)

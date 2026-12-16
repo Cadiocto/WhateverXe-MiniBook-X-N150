@@ -1,4 +1,4 @@
-"""Two real Transaction instances in a disposable tree. Optional extracted P40 and P43 packages."""
+"""Two real Transaction instances in a disposable tree. Optional extracted P40 and P45 packages."""
 import tempfile,sys,os,shutil
 from pathlib import Path
 sys.path.insert(0,str(Path('package').resolve()))
@@ -61,5 +61,5 @@ with tempfile.TemporaryDirectory() as d:
         b.rollback(last);assert b.snapshot()==before
     print('restored',before[t.MODULES[-1]])
     a.rollback(old);assert a.snapshot()==start
-    print('PASS P40 to P43, backup before writes, idempotence, LIFO, drift, USB rules, attributes, exact revert',
+    print('PASS P40 to P45, backup before writes, idempotence, LIFO, drift, USB rules, attributes, exact revert',
           'native ELF' if len(sys.argv)>1 else 'fixture')

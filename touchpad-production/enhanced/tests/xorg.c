@@ -8,6 +8,7 @@ static void route(int button,int x,int y,int z){
     assert(head==tail&&keys==button&&outx==x&&outy==y);
     assert(amount==abs(z)&&wheelkey==(z>0?8:z<0?16:0));
 }
+/* PULSE_TEST */
 int main(void){
     regression();testwheel();
     for(int i=0;i<5;i++)mouse.buttonMap[i]=1<<i;
@@ -34,6 +35,7 @@ int main(void){
     raw[29]=1;feed();route(4,0,0,0);
     clear();route(0,0,0,0);
     capture=0;tp_iichid_stream_close(pair,0,NULL);assert(!live&&!held);
+    pulse_test();
     free(info);
     puts("PASS xf86-input-mouse 1.9.5 init, reader, button remap, Z branch. X1 held 800 pairs, X3, X4 x1 and X5 x3");
 }

@@ -7,7 +7,7 @@ os.chdir(HERE)
 os.environ['PYTHONDONTWRITEBYTECODE']='1'
 os.environ.pop('PYTHONOPTIMIZE',None)
 target,logs=map(lambda s:Path(s).resolve(),sys.argv[1:3])
-preview=logs/'p43-preview'
+preview=logs/'p45-preview'
 proof=logs/'enhanced'
 proof.mkdir(exist_ok=True)
 summary=logs/'enhanced-summary.txt'
@@ -29,10 +29,11 @@ cmds=[
     ['bash',lane/'syntax.sh',target,*sorted((target/DRIVER).glob('*.c')),
         target/'usr/src/uts/intel/intel_lpss_i2c/intel_lpss_i2c.c'],
     py+['render.py',preview],
-    py+[preview/'compat.py',target,preview/DRIVER,logs/'p43-compat.txt'],
+    py+[preview/'compat.py',target,preview/DRIVER,logs/'p45-compat.txt'],
     py+['tests/contracts.py',preview,logs],
+    ['bash','tests/compile.sh',target,'tap'],
 ]
-assert len(cmds)==14
+assert len(cmds)==15
 if len(sys.argv)>4:
     assert sys.argv[4]=='recheck'
     from series import prev

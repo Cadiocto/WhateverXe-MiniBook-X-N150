@@ -13,17 +13,20 @@ prev=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prev)
 require=anchor.require
 digest=anchor.digest
-NAME='SHA256SUMS-PATCH-SERIES-0001-0043.txt'
-SHA='2b068513c9ff2e0f1b32d1937b2985ba1e1fa9e31693f9c53879d1662c130358'
-LOG='04-exact-target-replay-0001-0043.patch-application.log'
+NAME='SHA256SUMS-PATCH-SERIES-0001-0045.txt'
+SHA='34e771ff947db98fd1c4d8666b31df707fb27e017d007a33c3ae9ab65855931e'
+LOG='04-exact-target-replay-0001-0045.patch-application.log'
 DRIVER=Path('usr/src/uts/intel/tp_iichid')
 
 def series():
     helper,old=prev.series()
     m=P/'patches'/NAME
     require(digest(m)==SHA and m.read_bytes().startswith((P/'patches'/prev.NAME).read_bytes()),'P40 prefix')
+    prefix=P/'patches'/NAME.replace('0045','0043')
+    require(digest(prefix)=='2b068513c9ff2e0f1b32d1937b2985ba1e1fa9e31693f9c53879d1662c130358' and
+            m.read_bytes().startswith(prefix.read_bytes()),'P43 prefix')
     helper.MANIFEST_NAME=NAME
-    helper.REQUIRED_SERIES_COUNT=43
+    helper.REQUIRED_SERIES_COUNT=45
     return helper,helper.load_series(P)
 
 def inventory(target,overlay=False):
@@ -45,11 +48,11 @@ def main(mode,root,log):
         helper.replay(root,P,log)
     elif mode=='extend':
         prev.inventory(root)
-        old=(log.parent/LOG.replace('0043','0040')).read_text().splitlines()
+        old=(log.parent/LOG.replace('0045','0040')).read_text().splitlines()
         require([l for l in old if l.startswith('PASS ')]==expected[:40] and
                 old[-1]=='PATCH_SERIES_REPLAY=PASS','P40 log')
         with log.open('w') as stream:
-            stream.write('PATCH_SERIES_COUNT=43\n'+'\n'.join(expected[:40])+'\n')
+            stream.write('PATCH_SERIES_COUNT=45\n'+'\n'.join(expected[:40])+'\n')
             for r in rows[40:]:
                 for flags in (['--check'],[]):
                     helper.run(['git','apply',*flags,str(r.path)],root,stream,'APPLY',r)
@@ -63,9 +66,9 @@ def main(mode,root,log):
     sp.run(['git','diff','--check'],cwd=root,check=True)
     lines=log.read_text().splitlines()
     require([l for l in lines if l.startswith('PASS ')]==expected and
-            lines[-1]=='PATCH_SERIES_REPLAY=PASS' and 'PATCH_SERIES_COUNT=43' in lines,
+            lines[-1]=='PATCH_SERIES_REPLAY=PASS' and 'PATCH_SERIES_COUNT=45' in lines,
             'exact replay order')
-    print('P43_REPLAY=PASS',SHA)
+    print('P45_REPLAY=PASS',SHA)
 
 if __name__=='__main__':
     main(*sys.argv[1:])

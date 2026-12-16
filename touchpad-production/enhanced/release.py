@@ -3,8 +3,8 @@ import hashlib,os,re,sys,stat,zipfile
 from pathlib import Path
 from series import SHA,HERE,anchor,require,prev
 from package.transaction import FDI,MODULES,CONF
-NAME='CHUWI-LANE-B-P43-OPENINDIANA-2026.10'
-DIAG='CHUWI-P43-DIAGNOSTICS'
+NAME='CHUWI-LANE-B-P45-OPENINDIANA-2026.10'
+DIAG='CHUWI-P45-DIAGNOSTICS'
 POLICY={'install.sh','rollback.sh','uninstall.sh','README.md','INSTALL-RU.md','transaction.py','chuwipad.fdi'}
 INVENTORY=POLICY|set(MODULES)|{CONF,'package-manifest.p5m','BUILD-IDENTITY.txt','verify-package.sh'}
 def digest(b):
@@ -33,13 +33,13 @@ def check_zip(z,commit,run):
     identity=data['BUILD-IDENTITY.txt'].decode().splitlines()
     for field in ('REPOSITORY_COMMIT='+commit,'PRODUCTION_RUN_ID='+run,
          'ILLUMOS_COMMIT='+anchor.PIN,'ILLUMOS_TREE='+anchor.TREE,
-         'WORKFLOW_ID=LANE-B-P43-OPENINDIANA','PATCH_SERIES_COUNT=43','PATCH_MANIFEST_SHA256='+SHA):
+         'WORKFLOW_ID=LANE-B-P45-OPENINDIANA','PATCH_SERIES_COUNT=45','PATCH_MANIFEST_SHA256='+SHA):
         require(identity.count(field)==1,field)
     for n in MODULES:
         b=data[n]
         require(b[:6]==b'\x7fELF\x02\x01' and b[18:20]==b'\x3e\x00' and b'.SUNW_ctf' in b,n)
     for symbol in [b'__dtrace_probe_chuwi__'+s for s in
-                   (b'send',b'sent',b'wire',b'read',b'input',b'drop',b'pressure',b'gesture',b'delta',b'suppress')]+[
+                   (b'send',b'sent',b'wire',b'read',b'input',b'drop',b'pressure',b'gesture',b'delta',b'suppress',b'tap',b'pulse',b'empty')]+[
                    b'canputnext',b'mcopyout',b'mcopyin',b'i2c_client_transfer_tagged']:
         require(symbol+b'\0' in data[MODULES[-1]],symbol.decode())
     return data
@@ -65,7 +65,7 @@ def release(log,dest,commit,run):
     markers(log/'post36-summary.txt','POST36_GATE=PASS','CANDIDATE='+commit,'SERIES_SHA256='+prev.SHA,
             'FAILED_COMMANDS=0','SKIP=0','NEW_TEST_COMMANDS=16')
     markers(log/'enhanced-summary.txt','ENHANCED_GATE=PASS','CANDIDATE='+commit,'SERIES_SHA256='+SHA,
-            'FAILED_COMMANDS=0','SKIP=0','ENHANCED_COMMANDS=14')
+            'FAILED_COMMANDS=0','SKIP=0','ENHANCED_COMMANDS=15')
     markers(log/'preflight-summary.txt','HOST_PREFLIGHT=PASS','TEST_COMMANDS=39','FAILED_COMMANDS=0')
     markers(log/'build-summary.txt','FULL_NIGHTLY_EXIT_CODE=0','FULL_NIGHTLY=PASS',
             'EXACT_TARGET_KERNEL_MODULES=PASS','ELF_CTF_DEPENDENCIES=PASS','INSTALLABLE_PACKAGE=PASS',

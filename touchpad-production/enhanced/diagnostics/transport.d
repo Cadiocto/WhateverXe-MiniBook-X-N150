@@ -1,6 +1,6 @@
 #pragma D option quiet
 #pragma D option bufsize=8m
-BEGIN { nr=0; ni=0; nw=0; np=0; nd=0; ng=0; ne=0; nb=0; }
+BEGIN { nt=0; nr=0; ni=0; nw=0; np=0; nd=0; ng=0; ne=0; nb=0; }
 sdt:tp_iichid::chuwi-read /nr < 32000/
 { nr++; printf("READ %d %d %d %d %d\n",timestamp,arg0,arg1,arg2,arg4); }
 sdt:tp_iichid::chuwi-input /ni < 32000/
@@ -29,4 +29,6 @@ sdt:tp_iichid::chuwi-pressure /np < 32000/
 { np++; printf("PRESSURE %d %d %d\n",timestamp,arg0,arg1); }
 sdt:tp_iichid::chuwi-drop /nd < 32000/
 { nd++; printf("DROP %d %d %d\n",timestamp,arg0,arg1); }
-tick-70s { exit(0); }
+sdt:tp_iichid::chuwi-tap /nt < 32000/
+{ nt++; printf("TAP %d %d %d %d %d %d\n",timestamp,arg0,arg1,arg2,arg3,arg4); }
+tick-82s { exit(0); }
