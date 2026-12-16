@@ -72,17 +72,24 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--upload-root", type=Path, required=True)
     parser.add_argument("--runtime-root", type=Path, required=True)
+    parser.add_argument("--stop-recovery-root", type=Path, required=True)
     args = parser.parse_args()
 
     # Keep the upload root lexical so lstat rejects a symlink at the root.
     # Resolve both roots separately for a second, physical containment check.
     upload_root = Path(os.path.abspath(args.upload_root))
     runtime_root = Path(os.path.abspath(args.runtime_root))
+    stop_recovery_root = Path(os.path.abspath(args.stop_recovery_root))
     upload_real = Path(os.path.realpath(upload_root))
     runtime_real = Path(os.path.realpath(runtime_root))
+    stop_recovery_real = Path(os.path.realpath(stop_recovery_root))
     runtime_inside = (
         _inside(runtime_root, upload_root) or
         _inside(runtime_real, upload_real)
+    )
+    stop_recovery_inside = (
+        _inside(stop_recovery_root, upload_root) or
+        _inside(stop_recovery_real, upload_real)
     )
     file_count, total_bytes, errors = measure(upload_root)
 
@@ -93,9 +100,12 @@ def main() -> int:
     print("ARTIFACT_SCOPE_LIMIT_FILES=" + str(MAX_FILES))
     print("ARTIFACT_SCOPE_LIMIT_BYTES=" + str(MAX_BYTES))
     print("ARTIFACT_SCOPE_RUNTIME_OUTSIDE_UPLOAD=" + ("FAIL" if runtime_inside else "PASS"))
+    print("ARTIFACT_SCOPE_STOP_RECOVERY_OUTSIDE_UPLOAD=" + ("FAIL" if stop_recovery_inside else "PASS"))
 
     if runtime_inside:
         errors.append("expanded runtime tests are inside the upload directory")
+    if stop_recovery_inside:
+        errors.append("STOP recovery extracted sources/worktrees/binaries are inside the upload directory")
     if file_count > MAX_FILES:
         errors.append(f"regular-file count {file_count} exceeds {MAX_FILES}")
     if total_bytes > MAX_BYTES:

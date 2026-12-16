@@ -123,14 +123,33 @@ def main() -> int:
     ap.add_argument("--kernel-root", type=Path, required=True,
                     help="P1-P28 replay target, used only as a local Git object source")
     ap.add_argument("--production-root", type=Path, required=True)
-    ap.add_argument("--log-dir", type=Path, required=True)
+    ap.add_argument("--log-dir", type=Path, required=True,
+                    help="compact evidence directory, uploaded by the workflow")
+    ap.add_argument("--work-dir", type=Path, required=True,
+                    help="temporary extraction/worktree/build directory outside uploaded logs")
     ap.add_argument("--cc", default="cc")
     args = ap.parse_args()
 
     kernel_root = args.kernel_root.resolve()
     production = args.production_root.resolve()
     log_dir = args.log_dir.resolve()
+    work_dir_arg = args.work_dir.absolute()
+    if work_dir_arg.is_symlink():
+        raise SystemExit("STOP recovery work directory must not be a symlink")
+    work_dir = work_dir_arg.resolve()
+    if (work_dir == log_dir or work_dir in log_dir.parents or
+            log_dir in work_dir.parents):
+        raise SystemExit(
+            "STOP recovery work directory and uploaded log directory must be separate trees"
+        )
+    if work_dir == production or production in work_dir.parents:
+        raise SystemExit("STOP recovery work directory must be outside production source")
     log_dir.mkdir(parents=True, exist_ok=True)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    save(log_dir, "stop-recovery-work-identity", "txt",
+         "STOP_RECOVERY_WORK_ROOT=" + str(work_dir) + "\n"
+         "STOP_RECOVERY_WORK_OUTSIDE_UPLOAD=PASS\n")
+    print("STOP_RECOVERY_WORK_OUTSIDE_UPLOAD=PASS")
 
     archive = production / "tests/stop-recovery-tests.tar.gz"
     actual_archive_sha = sha_file(archive)
@@ -138,7 +157,11 @@ def main() -> int:
         raise SystemExit(f"STOP_TEST_ARCHIVE_SHA256_MISMATCH expected={EXPECTED_ARCHIVE_SHA256} actual={actual_archive_sha}")
     save(log_dir, "test-archive", "sha256", actual_archive_sha + "\n")
 
-    source_dir = log_dir / "sources"
+    source_dir = work_dir / "sources"
+    if source_dir.is_symlink():
+        raise SystemExit("STOP recovery source directory must not be a symlink")
+    if source_dir.exists():
+        shutil.rmtree(source_dir)
     source_dir.mkdir(parents=True, exist_ok=True)
     safe_extract(archive, source_dir)
     required = ("dw-stop-recovery-harness.c", "test-stop-recovery-source-contract.py")
@@ -160,16 +183,22 @@ def main() -> int:
     if source_head != EXPECTED_COMMIT or source_tree != EXPECTED_TREE:
         raise SystemExit(f"object-source identity mismatch HEAD={source_head} TREE={source_tree}")
 
-    worktrees = log_dir / "independent-worktrees"
+    worktrees = work_dir / "independent-worktrees"
     base_repo = worktrees / "pristine-git-base"
     p27_root = worktrees / "p1-p27"
     p28_root = worktrees / "p1-p28"
+    if worktrees.is_symlink():
+        raise SystemExit("STOP recovery worktree directory must not be a symlink")
+    if worktrees.exists():
+        shutil.rmtree(worktrees)
     worktrees.mkdir(parents=True, exist_ok=True)
-    if base_repo.exists():
-        shutil.rmtree(base_repo)
-    for path in (p27_root, p28_root):
-        if path.exists():
-            shutil.rmtree(path)
+
+    bin_dir = work_dir / "bin"
+    if bin_dir.is_symlink():
+        raise SystemExit("STOP recovery binary directory must not be a symlink")
+    if bin_dir.exists():
+        shutil.rmtree(bin_dir)
+    bin_dir.mkdir(parents=True, exist_ok=True)
 
     run_logged("clone-pristine-git-base",
                ["git", "clone", "--shared", "--no-checkout", str(kernel_root), str(base_repo)],
@@ -240,7 +269,7 @@ def main() -> int:
     print("P27_P28_CONTENT_DIFFERENCE_EQUALS_PATCH28=PASS")
 
     p28_dw = p28_root / KERNEL_REL
-    p28_binary = log_dir / "dw-stop-recovery-harness-p1-p28"
+    p28_binary = bin_dir / "dw-stop-recovery-harness-p1-p28"
     compile_p28 = [args.cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic",
                    "-I", str(p28_dw), str(source_dir / "dw-stop-recovery-harness.c"),
                    str(p28_dw / "dw_i2c_plan.c"), str(p28_dw / "dw_i2c_exec.c"),
@@ -263,7 +292,7 @@ def main() -> int:
     observations = {}
     for label, root in (("P1-P27", p27_root), ("P1-P28", p28_root)):
         dw = root / KERNEL_REL
-        binary = log_dir / f"stale-stop-control-{label.lower()}"
+        binary = bin_dir / f"stale-stop-control-{label.lower()}"
         command = [args.cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic",
                    "-I", str(dw), str(negative_source), str(dw / "dw_i2c_exec.c"),
                    str(dw / "dw_i2c_plan.c"), "-o", str(binary)]

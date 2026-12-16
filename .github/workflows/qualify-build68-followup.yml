@@ -48,7 +48,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/build68-followup-logs"
           python3 touchpad-production/tests/check-build68-artifact-scope.py \
             --upload-root "$GITHUB_WORKSPACE/build68-followup-logs" \
-            --runtime-root "$GITHUB_WORKSPACE/build68-followup-preflight/build67-runtime-tests"
+            --runtime-root "$GITHUB_WORKSPACE/build68-followup-preflight/build67-runtime-tests" \
+            --stop-recovery-root "$GITHUB_WORKSPACE/build68-followup-preflight/stop-recovery-work"
       - name: Upload complete P1-P32 host qualification evidence
         if: always() && steps.evidence-scope.outputs.upload_allowed == 'true'
         uses: actions/upload-artifact@v4
