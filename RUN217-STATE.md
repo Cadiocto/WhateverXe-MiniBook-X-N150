@@ -1,6 +1,14 @@
 # AX101 RUN217 · OpenIndiana Hipster amd64 · Tray 1.4.4
 
-**READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING**
+**HOLD BEFORE HARDWARE ACCEPTANCE — TL14**
+
+Тимлид заблокировал a232c8a, установку не выполнять. Ветка при приёме 1df242cfc31522a419777b37d2e4354a72279eea. Независимый тест повторён на исходном C с SHA-256 d4c0c46422e8cee701cefe8dce6b4ea56cd824302a5c7ed817f1f147199ebba7. В FOREGROUND_ITERATION и LEGACY_BG_ABORT подтверждена преждевременная передача UID 0. Повторить на сгенерированном дереве командой
+
+    python3 -B ax101-run217/tests/test_tl14_scan_slot.py "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c"
+
+До новой квалификации закрыть владение слотом до final или подтверждённого stop, ранний final при ожидании ACK, повторные уведомления и отказ после публикации. Повторить квалификацию, включая 229 проверок и сборку OpenIndiana на изменённом коде. Материалы ниже относятся к предыдущей версии.
+
+## История a232c8a
 
 Ветка `agent/ax101-run217-full-wifi`. Цель — устойчивая работа iwx0 на Intel AX101, сохранение рабочей сети при обновлении списка, восстановление и управляемое переключение сетей. Эта контрольная точка после сборки меняет только RUN217-STATE.md. SHA вершины с этой записью доступен через `git rev-parse HEAD`. Для материалов сборки использовать именно SHA исходников ниже.
 
