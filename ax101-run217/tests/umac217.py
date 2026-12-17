@@ -13,6 +13,7 @@ stmt=r'''
 #undef free
 static struct iwx_softc device217;
 static struct iwx_scan_req_umac_v14 buffer217;
+static int hinted217;
 static int failure217, releases217, count217, background217;
 _Static_assert(sizeof(struct iwx_scan_req_umac_v14)==sizeof(struct iwx_scan_req_umac_v17), "layout");
 _Static_assert(sizeof(struct iwx_scan_general_params_v10)==sizeof(struct iwx_scan_general_params_v11), "timings");
@@ -27,10 +28,12 @@ static int verify217(struct iwx_host_cmd *h) {
  require(!!(p->flags & IWX_UMAC_SCAN_GEN_FLAGS_V2_FORCE_PASSIVE)==background217);
  require(p->flags & IWX_UMAC_SCAN_GEN_FLAGS_V2_PASS_ALL);
  require(q->periodic_params.schedule[0].iter_count==1);
+ if (hinted217){require(q->channel_params.count==1 && q->channel_params.channel_config[0].v2.channel_num==36);} else {
  require(q->channel_params.count==3);
  require(q->channel_params.channel_config[0].v2.channel_num==1);
  require(q->channel_params.channel_config[1].v2.channel_num==36);
  require(q->channel_params.channel_config[2].v2.channel_num==100);
+ }
  require(q->probe_params.direct_scan[0].len==(background217 ? 0 : 4));
  for(int i=0;i<2;i++){
   require(p->passive_dwell[i]==110 && p->active_dwell[i]==10);
@@ -124,6 +127,10 @@ int main(void){
  }
  busy_slot217();
  require(count217==10000 && releases217==15000);
+ failure217=background217=0;s->ax217.state=AX_IDLE;
+ s->ax217.fast=hinted217=1;s->ax217.hint[0].seen=1;s->ax217.hint[0].channel=36;
+ require(!under_test217(s,0) && s->ax217.hint_hits==1);
+ hinted217=0;require(!under_test217(s,0) && !s->ax217.fast);
  return 0;
 }
 '''
