@@ -12,17 +12,17 @@ cp /input.zip "$file"
 printf x >>"$file"
 if /bin/sh /command > /log 2>&1; then exit 1;fi
 grep "STOP SHA256" /log
-test ! -e /root/AX101-RUN217-Installer
+test ! -e /root/AX101-RUN217-RC2-Installer
 cp /input.zip "$file"
 for pass in 1 2;do
  if /bin/sh /command > /log 2>&1; then exit 1;fi
  cat /log
  grep -q "^ZIP_SHA256=PASS " /log
- grep -q "^VERIFIED_INSTALLER=/root/AX101-RUN217-Installer/pkg/update.py" /log
+ grep -q "^VERIFIED_INSTALLER=/root/AX101-RUN217-RC2-Installer/pkg/update.py" /log
  # No second UID is mapped. Real update.py must reject dropping to uid 101.
  grep -q "^STOP exit Tray first or check permissions" /log
- cmp /input.zip /root/AX101-RUN217-Installer/AX101-RUN217-Installer.zip
- (cd /root/AX101-RUN217-Installer/pkg && sha256sum -c --quiet SHA256SUMS)
+ cmp /input.zip /root/AX101-RUN217-RC2-Installer/AX101-RUN217-Installer.zip
+ (cd /root/AX101-RUN217-RC2-Installer/pkg && sha256sum -c --quiet SHA256SUMS)
 done
 test ! -e /var/opt/ax101-run217/transaction.json
 echo "PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install"

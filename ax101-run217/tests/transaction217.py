@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,runpy,stat,json
 basedir=Path(__file__).parent
+previous=Path(sys.argv.pop()).resolve()
 candidate=Path(sys.argv.pop()).resolve()
 vcheck=runpy.run_path
 src0=(basedir/'update-test.py').read_text()
@@ -14,6 +15,9 @@ sys.argv=args
 exec(compile(prefix+"""
     a.install()
     same_parent()
+    u14=load(previous/'update.py','update14')
+    z=u14.Upgrade(root,home,previous)
+    z.install()
     v=load(candidate/'update.py','update217')
     b=v.Upgrade(root,home,candidate)
     def image():
@@ -21,6 +25,13 @@ exec(compile(prefix+"""
     if d1:
         x.replace(home/u.AUTO,json.loads(a.snapshot.read_text())['disabled'])
     tl=image()
+    with patch.object(v.shutil,'disk_usage',return_value=types.SimpleNamespace(free=0)):
+        reject('full disk',b.install)
+    assert image()==tl
+    z.mark('restored')
+    reject('inactive TL14',b.install)
+    z.mark('installed')
+    assert image()==tl
     bad=root/v.FW
     orig=v.capture(bad)
     v.replace(bad,v.item(b'incorrect',*orig[1:4]))
@@ -84,12 +95,13 @@ exec(compile(prefix+"""
         b.mark('installing')
         v.Upgrade(root,home,candidate).rollback()
         assert image()==tl
+    z.rollback()
     same_parent()
     a.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents}==baseline
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents}==baseline
     tx.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents}==initial
-    print('PASS 217 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents}==initial
+    print('PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:
         scenario(td,d1)

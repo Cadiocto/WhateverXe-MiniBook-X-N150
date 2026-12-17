@@ -27,6 +27,7 @@ for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'
     for value in expected:
         assert value in get(file).decode(),(file,value)
 module=get('iwx')
+assert b'_ax218_health' in module and b'RC2.145 ax216' in module
 assert digest(module)!='c9b93146bcd2bfc5810ad66b55a0bc6d8cd87cddfcc63ce4c1e271fb08c14909'
 assert all(tag in module for tag in [b'_ax217_action',b'_ax217_scan',b'_ax217_ap47',b'ax217_request'])
 assert module[:6]==b'\x7fELF\x02\x01' and module[16:20]==b'\x01\0\x3e\0'

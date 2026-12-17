@@ -1,0 +1,28 @@
+STAND ONLY: gcc -c and ld -r on Linux, test-only.o never shipped
+BE create rejected RuntimeError
+BE verify rejected RuntimeError
+DESKTOP_PARENT_CONFLICTS=PASS
+LEGACY_PYTHON_183=PASS
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+RUN217_PYTHON_46=PASS
+SMF rejected RuntimeError
+architecture rejected RuntimeError
+bad ABI rejected RuntimeError
+full disk rejected RuntimeError
+inactive TL14 rejected RuntimeError
+module changed later rejected RuntimeError
+wrong firmware rejected RuntimeError
+gui.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+gui.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+gui.log:XEmbed bottom XTEST click 620 996 258 300 PASS
+gui.log:IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+gui.log:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+gui.log:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+fonts.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+fonts.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+fonts.log:XEmbed bottom XTEST click 620 996 258 300 PASS
+fonts.log:IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+fonts.log:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+fonts.log:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS

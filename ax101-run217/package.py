@@ -21,11 +21,12 @@ def build(out,commit,module,driver,run):
         data[path]=(src/'update'/path).read_bytes()
     data['iwx']=module.read_bytes()
     assert data['iwx'][:6]==b'\x7fELF\x02\x01' and b'_ax217_action' in data['iwx']
+    assert b'_ax218_health' in data['iwx'] and b'RC2.145 ax216' in data['iwx']
     assert re.fullmatch('[a-f0-9]{40}',driver) and run.isdigit()
-    data['BUILD.txt']=('AX101 RUN217\ntray=1.4.4\ninstaller=RUN217\nrelease=AX101-RUN217-Installer\n'
-        'parent=9736c0c4a3353559dce46621dfbc54497444048f\ncommit='+commit+
+    data['BUILD.txt']=('AX101 RUN217-RC2\ntray=1.4.5\ninstaller=RUN217-RC2\nrelease=AX101-RUN217-Installer\n'
+        'parent=5b55fad8f2b2d32cecb30b3398c51d6642333bb1\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
-        'requires=RUN216-RC3+TL13\nnew-iwx='+update.sha(data['iwx'])+
+        'requires=RUN217+TL14\nnew-iwx='+update.sha(data['iwx'])+
         '\nexpected-installed-iwx='+update.PIN[update.MOD]+'\nexpected-installed-firmware='+update.PIN[update.FW]+'\n').encode()
     pack(out,'AX101-RUN217-Installer',data)
     digest=hashlib.sha256((out/'AX101-RUN217-Installer.zip').read_bytes()).hexdigest()

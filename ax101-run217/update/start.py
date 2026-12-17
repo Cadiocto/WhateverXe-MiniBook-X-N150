@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 NAME='AX101-RUN217-Installer'
-APP='desktop.py manager.py widgets.py axio.py controller.py priv.py telemetry.py tray.py tray survey.py reach.py'
+APP='desktop.py manager.py widgets.py axio.py controller.py priv.py telemetry.py tray.py tray survey.py reach.py storage.py'
 FILES={'start.py','update.py','BUILD.txt','UPDATE-RU.md','iwx'}
 FILES.update('app/'+f for f in APP.split())
 
@@ -84,7 +84,7 @@ def verify(folder,blob,files):
 def stage(parent,blob,expected):
     require(len(blob)<=1024**2 and sha(blob)==expected,'ZIP SHA-256')
     directory(parent,False)
-    target=parent/NAME
+    target=parent/'AX101-RUN217-RC2-Installer'
     if os.path.lexists(target):
         return verify(target,blob,unpack(blob))
     temp=Path(tempfile.mkdtemp(prefix='.ax101-run217-',dir=str(parent)))
