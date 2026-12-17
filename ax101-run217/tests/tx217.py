@@ -32,7 +32,7 @@ struct iwx_rx_data {int unused;};
 struct map {int dm_bound;};
 struct iwx_tx_data {void *m;struct map *map;};
 struct iwx_tx_ring {int tail,tail_hw,queued,qid;struct iwx_tx_data data[256];};
-struct iwx_softc { struct ieee80211com sc_ic; struct iwx_tx_ring txq[10]; int sc_tx_timer[10],max_tfd_queue_size,sc_dma_error,sc_flags; };
+struct iwx_softc { struct ieee80211com sc_ic; struct iwx_tx_ring txq[10]; int sc_tx_timer[10],max_tfd_queue_size,sc_dma_error,sc_flags; struct {unsigned tx_fail,last_tx;} ax217; };
 static int retired;
 #define iwx_rx_packet_len(p) ((p)->len+4)
 #define iwx_rx_packet_payload_len(p) ((p)->len)

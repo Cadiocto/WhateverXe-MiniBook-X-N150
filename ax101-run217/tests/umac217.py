@@ -44,6 +44,7 @@ static int verify217(struct iwx_host_cmd *h) {
 #define free(p,foo,n) do { releases217++; } while(0)
 #define iwx_send_cmd(sc,hcmd) verify217(hcmd)
 #define iwx_fill_probe_req(sc,preq) ((failure217==2)?EINVAL:0)
+#define gethrtime() 5000000000ULL
 #define iwx_umac_scan_v14 under_test217
 '''
 # Keep reservation, EBUSY and the entire unwind exactly as built. A free

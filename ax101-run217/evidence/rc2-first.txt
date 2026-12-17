@@ -1,0 +1,48 @@
+RUN87_POSTGEN_ADAPTATION=PASS
+RUN106_GLUE_WAITER_FIX=PASS
+RUN106_GENERATED_SCAN_FLAG_FIX=PASS
+RUN106_SCAN_WAIT_HEADER_COPY=PASS
+RUN216_TWO_GENERATIONS=PASS
+RUN217_TWO_GENERATIONS=PASS
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+TL14 foreground, RX, stale UID, repeats, 20000 serial scans PASS
+TL14 early final, aborted foreground retry and SCAN/AUTH/ASSOC/RUN PASS
+TL14 legacy BG and AX217, abort failure, ACK before/after final PASS
+TL14 link loss, delayed/missing final, detach and superseded state PASS
+TL14 rejection before WR_PTR and failure after WR_PTR in all paths PASS
+TL14 OFF/ON, failed stop, detach/shutdown, version gate PASS
+TL14_LIFECYCLE=PASS
+FW_PREDICATE=PASS RETRY_BOUND=PASS PROPERTY_FUZZ=20000 STOP_ORDER=STATIC_PASS
+RUN106_SCAN_WAIT_MODEL=PASS 8/8
+RX_PIPELINE_GUARDS=PASS
+RUN106_SCAN_CONTRACT=PASS
+RX_OWNERSHIP_PREDICATE_MATRIX=PASS
+RX_OWNERSHIP_SOURCE_LIFECYCLE=PASS
+RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)
+RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS
+RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS
+TL14 command ring occupied slots PASS
+UMAC ABI PASS 20000 TX-command builds, allocator/probe/send failures; home=120 out=120 active=10 passive=110
+RUN217_QUALIFICATION=PASS
+Ran 35 tests in 6.253s
+OK
+Ran 11 tests in 0.848s
+OK
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+Ran 53 tests in 0.619s
+OK
+Ran 6 tests in 0.054s
+OK
+Ran 25 tests in 0.169s
+OK
+Ran 6 tests in 0.007s
+OK
+Ran 25 tests in 0.073s
+OK
+Ran 23 tests in 0.449s
+OK
+Ran 3 tests in 0.020s
+OK
+Ran 17 tests in 0.142s
+OK
+RUN217_APPS=PASS
