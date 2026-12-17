@@ -1,0 +1,65 @@
+"""Finalize evidence on the host even when the VM failed."""
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+
+E=Path('evidence')
+O=Path('outputs')
+CI=Path(__file__).resolve().parent
+
+
+def read(name,default=''):
+    p=E/name
+    return p.read_text(errors='replace').strip() if p.exists() else default
+
+
+def write(folder,name,obj):
+    (folder/name).write_text(json.dumps(obj,sort_keys=True,indent=2)+'\n')
+
+
+def seal(folder):
+    files={}
+    for p in sorted(folder.rglob('*')):
+        if p.is_symlink():
+            raise ValueError(str(p))
+        if p.is_file() and p!=folder/'SHA256SUMS.txt':
+            with p.open('rb') as f:
+                files[p.relative_to(folder).as_posix()]=hashlib.file_digest(f,'sha256').hexdigest()
+    (folder/'SHA256SUMS.txt').write_text(''.join(f'{v}  {k}\n' for k,v in files.items()))
+
+
+def main():
+    E.mkdir(exist_ok=True)
+    request=json.loads((CI/'request.json').read_text())
+    m={k:os.environ.get('GITHUB_'+k) for k in ['REPOSITORY','REF','SHA','RUN_ID','RUN_ATTEMPT','JOB','WORKFLOW']}
+    m.update(pins=json.loads((CI/'pins.json').read_text()),request=request,
+             timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+             artifacts='Evidence and output metadata only. No driver, firmware or guest binaries.')
+    outcome={k:os.environ.get(k+'_OUTCOME','unknown') for k in ['PREPARE','VM','INSPECT']}
+    guest=read('guest.exit').split('\t')
+    steps=dict(line.split('\t',1) for line in read('steps.tsv').splitlines() if '\t' in line)
+    inspection=json.loads(read('inspection.json','{}'))
+    runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
+           and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package'])
+           and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
+    status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
+            'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
+            'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
+    write(E,'status.json',status)
+    (E/'STATUS.txt').write_text(json.dumps(status,indent=2)+'\n')
+    m['files']={str(p.relative_to(E)):p.stat().st_size for p in E.rglob('*') if p.is_file()}
+    write(E,'manifest.json',m)
+    seal(E)
+    if runok:
+        write(O,'manifest.json',dict(sha=m['SHA'],stage=request['stage'],run=m['RUN_ID'],attempt=m['RUN_ATTEMPT'],
+                                     policy=m['artifacts']))
+        seal(O)
+    print(status)
+    if not runok:
+        raise SystemExit(1)
+
+
+if __name__=='__main__':
+    main()

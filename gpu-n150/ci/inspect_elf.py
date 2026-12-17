@@ -1,0 +1,108 @@
+"""Static host checks. Never publish raw staging or provider objects."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess as sp
+import sys
+
+E=Path('evidence')
+S=Path('static-inputs')
+O=Path('outputs')
+NEED={
+ 'drm_core':['fs/specfs'],
+ 'linuxkpi':['misc/drm_core'],
+ 'drm_helpers':['misc/linuxkpi'],
+ 'drm_kms':['misc/drm_core','misc/linuxkpi','misc/drm_helpers'],
+ 'headless':['misc/drm_core','misc/linuxkpi','misc/drm_helpers'],
+ 'display':['misc/drm_core','misc/linuxkpi','misc/drm_helpers','misc/drm_kms','misc/gfx_private']
+}
+
+
+def symbols(path):
+    listing=sp.check_output(['readelf','-Ws',str(path)],text=True,errors='replace')
+    refs, defs, weak=set(),set(),set()
+    for line in listing.splitlines():
+        p=line.split()
+        if len(p)<8 or not p[0].endswith(':') or p[4] not in ('GLOBAL','WEAK'):
+            continue
+        if p[6]=='UND':
+            (weak if p[4]=='WEAK' else refs).add(p[7])
+        elif p[5] in ('DEFAULT','PROTECTED'):
+            defs.add(p[7])
+    return refs,defs,weak
+
+
+def disassemble(path):
+    proc=sp.run(['objdump','-d','-w','--no-show-raw-insn',str(path)],
+                stdout=sp.PIPE,stderr=sp.PIPE,text=True,check=True)
+    bad=[]
+    for line in proc.stdout.splitlines():
+        m=re.match(r'^\s*[a-f0-9]+:\s+(\S+)',line)
+        if not m:
+            continue
+        op=m[1]
+        if (re.search(r'%(?:[xyz]mm\d+|mm\d+|st\b|k[0-7]\b|tmm\d+)',line)
+                or re.fullmatch(r'f\w+|emms|vzero\w+|[lv]?dmxcsr|stmxcsr|xsave\w*|xrstor\w*|\(bad\)|\.byte',op)):
+            bad.append(line)
+    return bad
+
+
+def main():
+    E.mkdir(exist_ok=True)
+    O.mkdir(exist_ok=True)
+    mods={p.name:p for p in (S/'modules').glob('*')}
+    providers={p.name:p for p in (S/'providers').glob('*')}
+    definitions={}
+    for name,p in {**providers,**mods}.items():
+        refs,defs,weak=symbols(p)
+        definitions[name]=defs
+        for group,values in [('exports',defs),('imports',refs),('weak',weak)]:
+            (E/(name+'-'+group+'.txt')).write_text(''.join(v+'\n' for v in sorted(values)))
+    summary={}
+    for name,expected in NEED.items():
+        if name not in mods:
+            summary[name]={'result':'MISSING'}
+            continue
+        p=mods[name]
+        h=sp.check_output(['readelf','-hW',str(p)],text=True)
+        sections=sp.check_output(['readelf','-SW',str(p)],text=True)
+        dyn=(E/name/'elfdump-d.txt').read_text(errors='replace')
+        needed=[w[3] for w in (x.split() for x in dyn.splitlines()) if len(w)>=4 and w[1]=='NEEDED']
+        rel=sp.check_output(['readelf','-Wr',str(p)],text=True,errors='replace')
+        reloc=sorted(set(re.findall(r'\bR_X86_64_\w+',rel)))
+        unknown=set(reloc)-{'R_X86_64_64','R_X86_64_32S','R_X86_64_32','R_X86_64_PC32',
+                            'R_X86_64_PLT32','R_X86_64_PC64','R_X86_64_NONE'}
+        bad=disassemble(p)
+        (E/name/'instructions-flagged.txt').write_text('\n'.join(bad))
+        refs,defs,weak=symbols(p)
+        missing=[]
+        allowed=['unix','genunix']+[x.rsplit('/',1)[1] for x in needed]
+        with (E/name/'resolution.tsv').open('w') as f:
+            for sym in sorted(refs):
+                owners=[n for n in allowed if sym in definitions.get(n,set())]
+                if not owners:
+                    missing.append(sym)
+                print(sym,','.join(owners) or 'UNRESOLVED',sep='\t',file=f)
+        checks={'amd64': 'ELF64' in h and 'X86-64' in h and 'REL (Relocatable file)' in h,
+                'kmod':'SUNW_KMOD' in dyn, 'needed':sorted(needed)==sorted(expected),
+                'entry':{'_init','_info','_fini'}<=defs, 'instructions':not bad,
+                'relocations':bool(reloc) and not unknown and 'unrecognized:' not in rel}
+        has_ctf='.SUNW_ctf' in sections
+        ctf=E/name/'ctf.txt'
+        if name=='drm_core':
+            checks['ctf']=has_ctf and ctf.is_file() and 'drm_device' in ctf.read_text(errors='replace')
+        state={'result':'PASS' if all(checks.values()) else 'FAIL','checks':checks,'ctf_section':has_ctf,
+               'size':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
+               'deps':needed,'relocations':reloc,'flagged':len(bad),'imports':len(refs),'exports':len(defs),
+               'weak':len(weak),'unresolved':missing}
+        summary[name]=state
+        (O/(name+'.json')).write_text(json.dumps(state,indent=2)+'\n')
+        print(name,state['result'],checks,'unresolved',len(missing),flush=True)
+    (E/'inspection.json').write_text(json.dumps(summary,indent=2)+'\n')
+    print('ELF inventory', sorted(mods), 'providers',sorted(providers))
+    return 0 if all(x['result']=='PASS' for x in summary.values()) else 1
+
+
+if __name__=='__main__':
+    sys.exit(main())

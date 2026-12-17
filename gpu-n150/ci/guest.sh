@@ -1,0 +1,151 @@
+#!/usr/bin/bash
+# Runs only in the disposable OpenIndiana guest. No module registration.
+set -Eeuo pipefail
+export LC_ALL=C
+export PATH=/usr/gcc/14/bin:/opt/onbld/bin/i386:/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin
+W=$GITHUB_WORKSPACE
+E=$W/evidence
+C=$W/gpu-n150/ci
+mkdir -p "$E" "$W/static-inputs"
+exec > >(tee -a "$E/guest.log") 2>&1
+phase=bootstrap
+work=
+finish() {
+    rc=$?
+    trap - EXIT
+    set +e
+    printf '%s\t%s\t%s\n' "$phase" "$rc" "$(date -u +%FT%TZ)" > "$E/guest.exit"
+    if [[ -n $work && -d $work/drm ]]; then
+        python3 "$C/collect.py" "$work" "$W" > "$E/collect.log" 2>&1
+        cr=$?
+        echo "$cr" > "$E/collect.exit"
+        if (( cr && !rc )); then rc=$cr; fi
+    fi
+    echo "guest final rc=$rc phase=$phase"
+    exit "$rc"
+}
+trap finish EXIT
+phase_start() {
+    phase=$1
+    printf '%s\t%s\n' "$phase" "$(date -u +%FT%TZ)" | tee -a "$E/timeline.tsv"
+}
+step() {
+    phase_start "$1"
+    shift
+    local rc=0
+    "$@" || rc=$?
+    printf '%s\t%s\n' "$phase" "$rc" >> "$E/steps.tsv"
+    return "$rc"
+}
+test "$(uname -s)" = SunOS
+test "$(isainfo -k)" = amd64
+grep -q OpenIndiana /etc/release
+work=$(mktemp -d /var/tmp/oi-gpu.XXXXXXXX)
+cd "$work"
+{
+    uname -srvmp
+    cat /etc/release
+    cat /etc/versions/build
+    isainfo -kv
+    psrinfo
+    prtconf | grep 'Memory size' || :
+    df -h .
+    swap -s
+} | tee "$E/guest.txt"
+pkg list -Hv > "$E/packages-before.txt"
+phase_start packages
+step refresh pkg refresh
+rc=0
+pkg install --accept developer/gcc-14 developer/build/onbld developer/build/gnu-make developer/versioning/git shell/ksh93 runtime/perl-542 || rc=$?
+printf 'install-tools\t%s\n' "$rc" >> "$E/steps.tsv"
+if ((rc != 0 && rc != 4)); then exit "$rc"; fi
+pkg list -Hv > "$E/packages.txt"
+for t in /usr/bin/dmake /usr/bin/ld /usr/gcc/14/bin/gcc /usr/gnu/bin/ln /usr/gnu/bin/tar /usr/gnu/bin/nm /opt/onbld/bin/i386/ctfconvert pkgrepo pkgsend pkglint elfdump python3; do
+    command -v "$t" || { echo "Missing native tool $t"; exit 14; }
+done
+phase_start transfer
+cp "$W/gpu-inputs.tar" .
+/usr/gnu/bin/sha256sum -c "$E/transfer.sha256"
+/usr/gnu/bin/tar -xf gpu-inputs.tar
+rm gpu-inputs.tar
+stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
+export HOME=$work/home RUSTUP_HOME=$work/rustup CARGO_HOME=$work/cargo
+mkdir -p "$HOME" "$RUSTUP_HOME" "$CARGO_HOME"
+export PATH="$CARGO_HOME/bin:$PATH"
+phase_start toolchain
+chmod 0755 ./rustup-init
+./rustup-init -y --profile minimal --no-modify-path --default-toolchain none
+export RUST_TOOLCHAIN=nightly-2026-04-16
+for group in stable nightly; do
+    version=1.97.1
+    if [[ $group = nightly ]]; then version=$RUST_TOOLCHAIN; fi
+    dest="$RUSTUP_HOME/toolchains/$version-x86_64-unknown-illumos"
+    mkdir -p "$dest"
+    for package in "$group"/*.tar.xz; do
+        tmp=$(mktemp -d "$work/installer.XXXXXX")
+        /usr/gnu/bin/tar -xJf "$package" -C "$tmp"
+        /usr/bin/bash "$tmp"/*/install.sh --prefix="$dest" --disable-ldconfig
+        rm -rf "$tmp"
+    done
+    rustup run "$version" rustc -Vv
+    cargo +"$version" --version
+done
+export CC=/usr/gcc/14/bin/gcc LD=/usr/bin/ld
+{
+    "$CC" --version
+    "$LD" -V 2>&1 || :
+    rustup --version
+    rustup toolchain list
+    for v in 1.97.1 "$RUST_TOOLCHAIN"; do
+        rustup run "$v" rustc -Vv
+        cargo +"$v" -Vv
+    done
+    ls -l /usr/bin/dmake /opt/onbld/bin/i386/ctfconvert
+    python3 --version
+} | tee "$E/versions.txt"
+test "$("$CC" -dumpfullversion)" = 14.3.0
+grep -Fq '8bab26f4f' "$E/versions.txt"
+grep -Fq 'e8e4541ff' "$E/versions.txt"
+test -f "$dest/lib/rustlib/src/rust/library/core/src/lib.rs"
+cmp "$E/build-std.lock" "$dest/lib/rustlib/src/rust/library/Cargo.lock"
+sed "s|directory = \"../vendor\"|directory = \"$work/vendor\"|" cargo-config > "$CARGO_HOME/config.toml"
+grep -F "$work/vendor" "$CARGO_HOME/config.toml"
+export CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked CARGO_BUILD_JOBS=2 DMAKE_MAX_JOBS=2
+phase_start SDK
+export SYSINC=$work/sdk DDI_MAPFILE=$work/ddi.mapfile
+mkdir "$SYSINC"
+if [[ $stage = A0-* ]]; then
+    cp -R /usr/include/. "$SYSINC/"
+    export GPU_PROVIDER_ROOT=/
+else
+    test -f "$C/target-sdk.sh"
+    . "$C/target-sdk.sh"
+fi
+if [[ ! -f $SYSINC/drm/drm.h ]]; then
+    mkdir -p "$SYSINC/drm"
+    cp "$work"/headers/*.h "$SYSINC/drm/"
+fi
+cp "$DDI_MAPFILE" "$E/effective-ddi.mapfile"
+printf '%s\n' "$GPU_PROVIDER_ROOT" > "$E/provider-root.txt"
+cd "$work/drm"
+export CODEMGR_WS=$PWD ROOT=$PWD/proto/root_i386 PKGREPO=$PWD/packages/i386/nightly/repo.redist CARGO_TARGET_DIR=$PWD/target
+. ./myenv.sh
+test "$ROOT" = "$work/drm/proto/root_i386"
+test "$PKGREPO" = "$work/drm/packages/i386/nightly/repo.redist"
+test ! -e "$ROOT" && test ! -e "$PKGREPO" || exit 32
+/usr/gnu/bin/sha256sum -c "$work/original.sha256" > "$E/source-before.txt"
+for t in setup install check lint package; do
+    step "$t" /usr/bin/dmake "$t"
+done
+phase_start unchanged
+/usr/gnu/bin/sha256sum -c "$work/original.sha256" > "$E/source-after.txt"
+step packages-list pkgrepo -s "$PKGREPO" list
+phase_start layouts
+u=usr/src/tools/uapi
+step uapi-c "$CC" -m64 -I"$u/include" -I"$SYSINC/drm" -I"$SYSINC" "$u/drm_layout.c" -o "$work/drm-layout"
+"$work/drm-layout" > "$E/uapi-gcc.out"
+step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out"
+step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out
+step hosted-drm cargo +1.97.1 test --offline --locked -p drm-core -p drm-uapi -p drm-facade
+step hosted-virtio cargo +1.97.1 test --offline --locked -p virtio_gpu --no-default-features
+phase_start complete
