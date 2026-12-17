@@ -135,6 +135,9 @@ def vendor_std(pkg):
 
 
 def inputs(stage):
+    for v,digest in [('v1','d80818cfe1ee862dfa9fb23d46f37a10ae80a2901037421742c40cff3a889772'),
+                     ('v2','e34c2b7d2beba0e7b50b4b8c227fadaf6816a550b0ac1d3aaadccf75fbec68b3')]:
+        verify(Path(__file__).parent/v/'virtgpu_drm.h',digest)
     checkout('https://github.com/isoriano1968/illumos-drm.git', B/'drm', P['drm'],
              '5b76c9ffaa7515e765dc6e778c56b5c35d144f21')
     source = B/'drm'

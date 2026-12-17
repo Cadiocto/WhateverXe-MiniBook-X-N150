@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess as sp
 import sys
+import kfpu
 
 E=Path('evidence')
 S=Path('static-inputs')
@@ -84,9 +85,17 @@ def main():
                 if not owners:
                     missing.append(sym)
                 print(sym,','.join(owners) or 'UNRESOLVED',sep='\t',file=f)
+        intervals=kfpu.classify(E,name,bad)
+        if bad:
+            (E/name/'kfpu.json').write_text(json.dumps(intervals,indent=2))
+            with (E/name/'wc-disassembly.txt').open('w') as out:
+                for span in intervals or []:
+                    start=int(span['start'],16)
+                    sp.run(['objdump','-drw','--start-address='+str(start),
+                            '--stop-address='+str(start+span['size']),str(p)],stdout=out,check=True)
         checks={'amd64': 'ELF64' in h and 'X86-64' in h and 'REL (Relocatable file)' in h,
                 'kmod':'SUNW_KMOD' in dyn, 'needed':sorted(needed)==sorted(expected),
-                'entry':{'_init','_info','_fini'}<=defs, 'instructions':not bad,
+                'entry':{'_init','_info','_fini'}<=defs, 'instructions':intervals is not None, 'strong_imports':not missing,
                 'relocations':bool(reloc) and not unknown and 'unrecognized:' not in rel}
         has_ctf='.SUNW_ctf' in sections
         ctf=E/name/'ctf.txt'

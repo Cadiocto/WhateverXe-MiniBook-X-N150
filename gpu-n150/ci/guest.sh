@@ -40,7 +40,8 @@ step() {
 test "$(uname -s)" = SunOS
 test "$(isainfo -k)" = amd64
 grep -q OpenIndiana /etc/release
-work=$(mktemp -d /var/tmp/oi-gpu.XXXXXXXX)
+work=/var/tmp/oi-gpu.native
+mkdir -m 700 "$work"
 cd "$work"
 {
     uname -srvmp
@@ -169,12 +170,20 @@ phase_start unchanged
 python3 "$C/verify.py" "$work/original.sha256" > "$E/source-after.txt"
 step packages-list pkgrepo -s "$PKGREPO" list
 phase_start layouts
+supplement=0
+step ddi-abi python3 "$C/abi_layout.py" "$E" "$work" || supplement=$?
 u=usr/src/tools/uapi
 step uapi-c "$CC" -m64 -I"$u/include" -I"$SYSINC/drm" -I"$SYSINC" "$u/drm_layout.c" -o "$work/drm-layout"
 "$work/drm-layout" > "$E/uapi-gcc.out"
-step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out"
-step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out
-step hosted-drm cargo +1.97.1 test --offline --locked -p drm-core -p drm-uapi -p drm-facade
-step hosted-virtio cargo +1.97.1 test --offline --locked -p virtio_gpu --no-default-features
-step ddi-abi python3 "$C/abi_layout.py" "$E" "$work"
+# Upstream README "Checks" uses three independent C programs.
+for v in 1 2; do
+    step "virtgpu-v$v" "$CC" -m64 "-DV$v" -I"$C/v$v" -I"$SYSINC/drm" -I"$SYSINC" \
+        "$u/virtgpu_compat_layout.c" -o "$work/virtgpu-layout-$v"
+    "$work/virtgpu-layout-$v" >> "$E/uapi-gcc.out"
+done
+step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out" || supplement=$?
+step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out || supplement=$?
+step hosted-drm cargo +1.97.1 test --offline --locked -p drm-core -p drm-uapi -p drm-facade || supplement=$?
+step hosted-virtio cargo +1.97.1 test --offline --locked -p virtio_gpu --no-default-features || supplement=$?
+if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
 phase_start complete
