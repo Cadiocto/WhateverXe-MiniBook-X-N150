@@ -24,7 +24,7 @@ def entries():
     yield ('pointer','sizeof(void *)','size_of::<*const u8>()')
     yield ('uintptr_t','sizeof(uintptr_t)','size_of::<usize>()')
     for ct,fields in FIELDS.items():
-        rt='ddi_sys::'+ct.split()[-1]
+        rt='ddi_sys::uio::uio' if ct=='struct uio' else 'ddi_sys::'+ct.split()[-1]
         yield (ct+'.size','sizeof('+ct+')','size_of::<'+rt+'>()')
         yield (ct+'.align','_Alignof('+ct+')','align_of::<'+rt+'>()')
         for f in fields.split():

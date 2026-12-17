@@ -33,6 +33,13 @@ class TestCI(unittest.TestCase):
             self.assertEqual(abi_layout.values(p,2),(8,16))
             self.assertEqual(len(set(n for n,_,_ in abi_layout.entries())),len(list(abi_layout.entries())))
 
+    def test_rust_layout_names(self):
+        checks=list(abi_layout.entries())
+        self.assertEqual(len(checks),81)
+        uio=[r for name,c,r in checks if name.startswith('struct uio.')]
+        self.assertEqual(len(uio),10)
+        self.assertTrue(all('ddi_sys::uio::uio' in expr for expr in uio))
+
     def test_instruction_control(self):
         with tempfile.TemporaryDirectory() as d:
             for op, count in [('nop',0),('movaps %xmm0,%xmm1',1),('fldz',1),('vzeroupper',1)]:
