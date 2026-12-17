@@ -115,13 +115,29 @@ class Instance:
                     return False
                 if not sent:
                     try:
-                        fd=safe_file(self.request,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600,os.getuid())
-                        os.close(fd)
-                    except FileExistsError:
                         try:
-                            read(self.request)
-                        except FileNotFoundError:
-                            continue
+                            fd=safe_file(self.request,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600,os.getuid())
+                        except FileExistsError:
+                            fd=safe_file(self.request,os.O_RDONLY,0o600,os.getuid())
+                            try:
+                                if os.read(fd,1):
+                                    raise ValueError('invalid activation')
+                            finally:
+                                os.close(fd)
+                        else:
+                            os.close(fd)
+                    except FileNotFoundError:
+                        # The owner consumed the existing marker before open.
+                        return False
+                    except PermissionError as exc:
+                        # It may also consume the marker between open and
+                        # fstat. Keep all other safe_file checks fail-closed.
+                        st=getattr(exc,'metadata',None)
+                        if (st is None or st.st_nlink!=0 or st.st_uid!=os.getuid()
+                                or not stat.S_ISREG(st.st_mode) or st.st_size
+                                or stat.S_IMODE(st.st_mode)&~0o600):
+                            raise
+                        return False
                     sent=True
                 if not self.request.exists():
                     return False
