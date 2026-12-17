@@ -1,0 +1,46 @@
+from pathlib import Path
+import tempfile,sys,json,subprocess
+from unittest.mock import patch
+src=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(src/'diagnostics'),str(src/'app')]
+import analyze217,telemetry
+with tempfile.TemporaryDirectory() as td:
+    h=Path(td)
+    b=('a'*12,1000000000)
+    folder=h/'.local/share/ax101-217'
+    log=telemetry.Journal(folder,boot=b)
+    state=dict(net=['NEVER_SHOW','02:00:00:00:00:01','wpa'])
+    other=telemetry.Journal(folder,boot=('b'*12,100))
+    assert other('failure',phase='auth_timeout')
+    assert log('start') and log('before_auto') and log('before_join')
+    assert log('associated',state=state)
+    for n in range(10):
+        assert log('scan_end',state=state,source='umac',seq=n,age_ms=1000,rc=0,fresh=True,cached=False,full=(n==1),ms=(n+1)*20)
+    assert log('scan_end',source='cached',rc=0,cached=True)
+    assert log('probe',probe='internet',password='NEVER_SHOW')
+    with patch.object(telemetry,'boot_id',return_value=b):
+        path=telemetry.report(h,system=h/'empty',run=lambda *_:(127,''))
+    text=path.read_text()
+    assert 'NEVER_SHOW' not in text
+    data=subprocess.check_output([sys.executable,'-IB',src/'diagnostics/analyze217.py',path]).decode()
+    assert b[0] not in data and 'NEVER_SHOW' not in data
+    v=json.loads(data)
+    assert v['other_or_historic']==1 and v['auth_timeouts']==0 and v['scan_end']==11
+    assert v['umac_connected_fresh']==10 and v['partial_umac']==1 and v['probes']['internet']==1
+    assert v['survey_ms']=={'n':10,'median':110,'p95':200}
+    assert len(v['tray_start_to_event_seconds'])==1 and 'observed_204' in v['tray_start_to_event_seconds'][0]
+    invalid=text.replace('\nTIMELINE\n','\nTIMELINE\n{"event":"FAIL","mono":NaN,"boot":"aaaaaaaaaaaa","origin":"tray"}\n')
+    assert analyze217.analyze(invalid)['invalid']==1
+    for sample in ['invalid',text.replace('epoch=1000000000','epoch=0'),text.split('\nTHIS BOOT')[0]]:
+        try: analyze217.analyze(sample)
+        except ValueError: pass
+        else: raise AssertionError()
+    # Production schema includes association only on the matching begin.
+    for i in range(3):
+        assert log('scan_begin',op=30+i,state=state)
+        assert log('scan_end',op=30+i if i==0 else 90+i,source='umac',seq=20+i,
+                   age_ms=500,rc=0,fresh=True,cached=False,full=False,ms=200)
+    with patch.object(telemetry,'boot_id',return_value=b):
+        new=telemetry.report(h,system=h/'empty',run=lambda *_:(127,'')).read_text()
+    assert analyze217.analyze(new)['umac_connected_fresh']==11
+    print('ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers')
