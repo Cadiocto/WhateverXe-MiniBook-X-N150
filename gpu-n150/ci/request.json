@@ -1,4 +1,4 @@
 {
-  "stage": "A0-R01",
-  "reason": "build unchanged illumos-drm on OpenIndiana"
+  "stage": "A0-R02",
+  "reason": "verify transfer with Python and freeze VM packages"
 }
