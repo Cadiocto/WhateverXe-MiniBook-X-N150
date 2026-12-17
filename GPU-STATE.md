@@ -1,0 +1,120 @@
+# OI-Intel-N150 · Состояние проекта
+
+**GPU-RUN002 · 18 декабря 2026 г. (UTC+5) · Аудит передан на ревью. Ожидается решение Team Lead.**
+
+Рабочая ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). Единственный источник текущего состояния — этот файл в GitHub, история его изменений, коммиты и соответствующие запуски Actions. При возобновлении прочитать [общие инструкции](AGENTS.md), [протокол GPU](gpu-n150/AGENTS.md) и все актуальные документы из раздела «Карта проекта». Сверить сведения с удалённой веткой до любых изменений.
+
+**Следующий шаг** — получить решение Team Lead по [отчёту RUN002](gpu-n150/docs/GPU-RUN002-REPORT.md). Решение о запуске RUN003 пока не получено. До него не создавать workflow, не запускать сборки, не модифицировать драйвер и не проводить испытания на Chuwi. Новые данные с ноутбука для начала A0 не нужны.
+
+## Контрольная точка
+
+| Поле | Проверенное состояние |
+|---|---|
+| Цель | CHUWI MiniBook X N150, Intel ADL-N, PCI 8086:46D4, subsystem 1E50:8039, rev 00, 00:02.0. OpenIndiana Hipster 2026.10 amd64. Сохранить экран, AX101, I²C-тачпад и USB. |
+| Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
+| Последний коммит исходного кода OI GPU | Отсутствует. В GPU-ветке пока только документация проекта OI. Исходная ревизия выбранного внешнего порта указана ниже. |
+| Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
+| Проверка GitHub Actions | [Запуски GPU-ветки](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions?query=branch%3Aagent%2Foi-intel-n150-gpu) — API вернул 0. Отдельно проверены push, workflow_dispatch и pull_request для обоих коммитов RUN002 и исходной точки. На момент проверки открытых PR из этой ветки нет. Есть только [унаследованный CI macOS](.github/workflows/ci.yml). |
+| Последняя успешная сборка OI GPU | Нет. RUN003 A0 и A1 не начаты. Run ID, job ID и артефакты отсутствуют. |
+| Последняя неудачная сборка OI GPU | Нет. Ни одного запуска, следовательно, нет ошибки компиляции, установленной причины или подтверждённого исправления сборки. |
+| Тесты VM нового драйвера | Не проводились. Сборка, ELF, CTF, ABI, загрузка, attach и исполнение не подтверждены. |
+| Тесты нового драйвера на физическом Chuwi | Не проводились. Результаты имеющегося режима приведены отдельно. Отдельный BE и резервная копия созданы по данным владельца. Практическое восстановление не проверено. |
+
+## Выполнено и изменённые файлы
+
+- Проверены оба архива и 9/9 SHA-256 входных файлов. Изучены 125 файлов диагностики, 112 результатов команд, включая 77 OK, 26 MISSING и 9 ERROR. Методика, пробелы и точные пути к источникам сохранены в [аудите](gpu-n150/docs/SOURCE_AUDIT.md).
+- Зафиксированы 39 ревизий. С Linux сверены 849 исходных хешей, 831 файл совпал побайтово, 18 изменены в порте, 6 заголовков заменены отдельно. Проверены 14 архивов Cargo и 7 файлов firmware. Сравнены 32 файла двух ревизий gate, различаются три.
+- Восстановлено происхождение ROTFB №12. По формулам Xorg проверены углы, уникальность и обратимость всех 2 304 000 пикселей. Это локальная проверка расчёта.
+- [e4ed67c9b474fe1fa34e68beaae4a56579cf380c](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e4ed67c9b474fe1fa34e68beaae4a56579cf380c) добавил первые девять документов из карты ниже. [e496afaf](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490) добавил отчёт. При повторном чтении все десять оригиналов совпали с манифестом передачи по SHA-256.
+- **18 декабря 2026 г.** Введён обязательный протокол сохранения. Добавлены `GPU-STATE.md` и `gpu-n150/AGENTS.md`. Корневой AGENTS, исходники, другие проекты и workflows оставлены без изменений. Формат передачи — один ZIP со всеми разрешёнными оригиналами и контрольными суммами. Предыдущий пробел передачи устранён добавлением самих Markdown-файлов к сводному HTML.
+
+## Подтверждённая исходная система и резерв ROTFB
+
+**Физический Chuwi, данные снимка владельца.** Ядро `illumos-c893fd03ad` с пометкой `dirty`. Владелец GPU — vgatext. Xorg 1.19.7, Video ABI 23.0, libdrm 2.4.109, Mesa 21.3.9. Загружены illumosfb и ShadowFB. Реальный framebuffer 1200×1920, 32 bpp, pitch 4800. Логический рабочий стол 1920×1200. Преобразование `(x, y) → (1199 − y, x)`. Ввод через относительный `/dev/chuwipad`. В снимке присутствуют iwx, intel_lpss_i2c, i2cnex и tp_iichid. GLX использовал DRISWRAST и softpipe, OpenGL 3.3 без ускорения. Render node в обследованных путях отсутствует.
+
+**Внешний эталон, отдельная ветка gop-rotation-hook.** Последняя проверенная рабочая версия DDX — [исходники 26529144cade11fe4210d199e44b1faf72c8b287](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/26529144cade11fe4210d199e44b1faf72c8b287/rotfb-ddx). [Build №12, Run 45057199241](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/45057199241), [job 137314941949](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/45057199241/job/137314941949) успешен. В VM зафиксированы 47 PASS, 52 разрешённых сильных символа и 6 проверок LoaderSymbol. Это проверка резервного DDX.
+
+- [Артефакт 14768635183](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/45057199241/artifacts/14768635183) при проверке доступен до `2026-12-22T18:54:54Z` по API. ZIP 101 024 байта, SHA-256 `a1926ebdc8a58b6fb496da42c241fcaebda6b4ebe971f2fd64801cc4dc477fed`.
+- `illumosfb_drv.so` 30 504 байта, SHA-256 `db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720`. Скачанная копия совпала с эталоном, в снимке установленного DDX тот же хеш. После истечения ссылки использовать закреплённые исходники и сверять хеш резервной копии у владельца. Не считать будущую пересборку идентичной без проверки.
+- **Выявленный дефект манифеста ROTFB.** Workflow записал только имя `librotfbprobe.so` без каталога `xorg-loader-probe/`. При проверке по фактическому относительному пути совпали 48/48 сумм. Исправлена проверка в рабочей копии аудитора. Чужой workflow не менялся. Для будущих поставок сохранять относительные пути и проверять распакованный архив.
+
+**Не подтверждено на OI с новым драйвером** — DRM/KMS, безопасная привязка, DMA и IRQ, реальная команда GPU, аппаратный поворот, Iris/OpenGL, Glamor, Vulkan/ANV, декодирование H.264, HEVC, VP9 и AV1 через iHD, сон, восстановление и отсутствие регрессий ввода и сети. Отсутствие vainfo не устанавливает возможности видеодекодирования.
+
+## Архитектурные решения и открытые задачи
+
+**Зафиксировано для ревью, одобрение TL ожидается.** Воспроизводить [isoriano1968/illumos-drm](https://github.com/isoriano1968/illumos-drm/tree/f65a9df3079f57a8479cd1d966bcd400e5def710) `f65a9df3079f57a8479cd1d966bcd400e5def710` целиком с Rust DRM core, LinuxKPI, C i915n и LKMS. Встроенный Linux v7.2 — `8d3ae59288f1e7d58d76558a6ee96d533bc5019f`, illumos-ddi — `e82e75d406275cb4a0bf5c23e294d87c37a9a96c`. Резервный вариант — выборочный перенос из той же версии Linux с опорой на FreeBSD drm-kmod. Для восстановления экрана сохранить ROTFB и старый Xorg в отдельном BE.
+
+| Очерёдность | Проблема и установленная причина или гипотеза | Что остаётся проверить или исправить |
+|---|---|---|
+| P0 · A | Гости OI 2026.10 в прежних сборках загружали ядро 336772c3cc. У ноутбука другая ревизия. Частный ABI Rust и отличия dirty не проверены | A0 с исходной картой `cda5b9a49f77a86a151a20cdde0e948a49b37160`. A1 с SDK `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, CTF и реальными экспортами. Различаются ddi.mapfile, sunddi.h и file.h. |
+| P0 · B | В исходниках есть 46D4, но в 183 aliases его нет. `i915_driver_probe` отказывает Gen12, допустимы только отдельные Gen6–9.5 | Оставить отказ для A. До привязки нужны ранняя проверка идентичности и владения, rollback и сохранность GOP. |
+| P0 · B/C | Старый декодер stolen не покрывает ADL-N. Два BAR выше 4 GiB, DMA 39 бит, PPGTT 48 бит. В DMAR RMRR 68 MiB. `device_iommu_mapped` всегда false, реальная трансляция неизвестна | Сверить BSM/GMS, резервы, DDI cookies, IOVA, PTE, GGTT/PPGTT, защиту scanout. В сборке без display исключена часть защиты GOP. |
+| P0 · C | IRQ, reset и uC на N не испытаны. В пакете есть только DMC SKL/KBL | Проверить выбор `tgl_guc_70.bin`, `tgl_huc.bin` и `adlp_dmc.bin`. Подтвердить submit, fence, IRQ и readback с отрицательным контролем. |
+| P0 · D | Разъём и тайминги неизвестны, DSI частично заглушён. Display 13 не объявляет 90/270 для universal plane | После допуска проверить VBT и доступный EDID, atomic TEST_ONLY, flip, VT. Один поворот через GPU-композицию RandR/Glamor. Не менять оси тачпада. |
+| P0 · E | В старом стеке нет подходящего Iris. Риски ложного определения USERPTR и нулевого размера PRIME при импорте пока гипотезы | Проверить два процесса и корректный BO. Затем libdrm 2.4.134, Mesa 26.2.7 Iris, EGL/GBM, Xorg 21.1.25, Glamor, DRI3/Present, модули ввода и результат реального кадра. |
+| P1 · F/G | iHD, DDI suspend/resume и стабильность не подтверждены | Проверить libva 2.22.0, GmmLib 22.5.5, media-driver 24.4.4, VCS и YUV для каждого кодека. Затем сон, питание, AX101, тачпад, USB и возврат. ANV после устойчивого базового стека. |
+
+**Исправления кода драйвера пока отсутствуют.** Технические ограничения установлены чтением кода. Их нельзя записывать как сбои на устройстве. Варианты, отклонённые при аудите, не испытывались на Chuwi. Не добавлять один ID к legacy i915, не снимать проверку поколения без защиты памяти, не отключать IOMMU, не загружать headless на загрузочном GPU, не применять `pkg fix` к рабочему ROTFB. Не считать FPS, плавность или `direct rendering: Yes` доказательством аппаратного ускорения.
+
+## Карта проекта
+
+| Документ | При восстановлении использовать для |
+|---|---|
+| [SOURCE_AUDIT.md](gpu-n150/docs/SOURCE_AUDIT.md) | 39 закреплённых ревизий, снимок системы, источники ROTFB |
+| [ARCHITECTURE.md](gpu-n150/docs/ARCHITECTURE.md) | Выбор базы и альтернативы |
+| [ADLN_PORTING_MATRIX.md](gpu-n150/docs/ADLN_PORTING_MATRIX.md) | 46D4, steppings, GT, media, display |
+| [KERNEL_API_GAPS.md](gpu-n150/docs/KERNEL_API_GAPS.md) | Реализация DDI, память, синхронизация, права и отрицательные тесты |
+| [PANEL_ROTATION_PLAN.md](gpu-n150/docs/PANEL_ROTATION_PLAN.md) | Поворот, владение и откат |
+| [FIRMWARE_REQUIREMENTS.md](gpu-n150/docs/FIRMWARE_REQUIREMENTS.md) | Контрольные суммы, выбор firmware и испытания |
+| [USERSPACE_COMPATIBILITY.md](gpu-n150/docs/USERSPACE_COMPATIBILITY.md) | Контракты UAPI и версии стека |
+| [BUILD_PLAN.md](gpu-n150/docs/BUILD_PLAN.md) | Образ, компиляторы, последовательность dmake, артефакты, приёмка A–G |
+| [LICENSE_AUDIT.md](gpu-n150/docs/LICENSE_AUDIT.md) | Реестр 855 файлов и лицензий, прямые зависимости |
+| [GPU-RUN002-REPORT.md](gpu-n150/docs/GPU-RUN002-REPORT.md) | Сводка и проект поручения RUN003 |
+
+## Команды возобновления
+
+Для новой рабочей копии использовать следующий блок. Для существующей начать со второго блока в корне нужного репозитория. Действия не запускают сборку.
+
+```sh
+git clone --branch agent/oi-intel-n150-gpu --single-branch --no-tags https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150.git oi-intel-n150
+cd oi-intel-n150
+```
+
+```sh
+set -eu
+repo=Cadiocto/WhateverXe-MiniBook-X-N150
+branch=agent/oi-intel-n150-gpu
+git remote get-url origin
+test "$(git branch --show-current)" = "$branch"
+git status --short --branch
+git fetch --no-tags origin "refs/heads/$branch"
+tip=$(git rev-parse FETCH_HEAD)
+git log -8 --format='%H %cI %s' "$tip"
+git log -1 --format='%H %cI %s' "$tip" -- GPU-STATE.md
+git diff --name-status HEAD "$tip"
+git show "$tip:GPU-STATE.md"
+git show "$tip:AGENTS.md"
+git show "$tip:gpu-n150/AGENTS.md"
+git ls-tree -r --name-only "$tip" -- gpu-n150 .github/workflows
+git ls-tree -r --name-only "$tip" -- gpu-n150/docs | while IFS= read -r doc
+do
+    git show "$tip:$doc"
+done
+```
+
+Проверить URL origin, SHA и локальные изменения. В чистой отстающей копии после проверки выполнять только `git merge --ff-only "$tip"`. При расхождении истории сохранить локальную работу и разобраться с разницей. Не применять reset, force push или автоматическую перезапись. При отсутствии GitHub CLI использовать доступные операции GitHub API. При ошибке доступа отметить «не удалось проверить».
+
+```sh
+gh api --method GET "repos/$repo/actions/runs" -f branch="$branch" -F per_page=100 --paginate \
+  --jq '.workflow_runs[] | [.id,.run_attempt,.head_branch,.head_sha,.name,.status,.conclusion,.html_url] | @tsv'
+```
+
+Для каждого нового или незавершённого запуска задать `run_id` из проверенного вывода в той же оболочке. Сопоставить SHA и ветку с записью о запуске. Учесть повторные попытки. Для старого ROTFB допускается отдельное чтение с `run_id=45057199241`.
+
+```sh
+gh api "repos/$repo/actions/runs/${run_id:?}" --jq '[.head_branch,.head_sha,.run_attempt,.status,.conclusion,.html_url]'
+gh api --paginate "repos/$repo/actions/runs/$run_id/jobs?filter=all&per_page=100" --jq '.jobs[] | [.id,.run_attempt,.name,.conclusion,.html_url] | @tsv'
+gh api --paginate "repos/$repo/actions/runs/$run_id/artifacts?per_page=100" --jq '.artifacts[] | [.id,.name,.size_in_bytes,.digest,.expired,.expires_at] | @tsv'
+```
+
+**Только после отдельного GO на RUN003** записать решение в GitHub, зафиксировать входы для A0 и подготовить изолированную VM. Первая цель — `misc/drm_core`, затем полный неизменённый комплект I. В [BUILD_PLAN.md](gpu-n150/docs/BUILD_PLAN.md) приведены команды для гостя и критерии A0/A1. Команды запуска GPU workflow пока нет. Сначала сохранить результат A0, затем выполнять A1. Даже успешная A1 не открывает аппаратный этап B автоматически.
