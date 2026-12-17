@@ -1,0 +1,52 @@
+{
+  "run_id": 50149304881,
+  "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881",
+  "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/logs",
+  "source": "5b55fad8f2b2d32cecb30b3398c51d6642333bb1",
+  "attempt": null,
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 154642327827,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/job/154642327827",
+      "logs": null,
+      "conclusion": "success",
+      "status": "completed"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17162873707,
+      "name": "AX101-RUN217-Module",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/artifacts/17162873707",
+      "sha256": "sha256:181eb24377e3b1b0c2416f76106a91e00ed828bb603014a2f33b7db645867b2c",
+      "created_at": "2026-12-17T21:02:19Z",
+      "expires_at": "2027-03-17T20:23:07Z"
+    },
+    {
+      "id": 17162818796,
+      "name": "AX101-RUN217-Evidence",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/artifacts/17162818796",
+      "sha256": "sha256:a3d5fc29c41aaa4f4cfa945d32c744e6da1042d9ac64dfed51cc91daee3d039d",
+      "created_at": "2026-12-17T21:02:22Z",
+      "expires_at": "2027-01-16T21:02:21Z"
+    },
+    {
+      "id": 17162778915,
+      "name": "AX101-RUN217-Installer-for-review",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/artifacts/17162778915",
+      "sha256": "sha256:64f5270c0133c0d3d93e16d04b607065711ce18c03bbe589aacaaec13ca74953",
+      "created_at": "2026-12-17T21:02:21Z",
+      "expires_at": "2027-03-17T20:23:07Z"
+    },
+    {
+      "id": 17160568544,
+      "name": "AX101-RUN217-qualification",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881/artifacts/17160568544",
+      "sha256": "sha256:89b1f963d72bb7988c8be8e54bff07595cba8e4d49267961ac32c8b4132434ac",
+      "created_at": "2026-12-17T20:24:14Z",
+      "expires_at": "2027-03-17T20:23:07Z"
+    }
+  ]
+}

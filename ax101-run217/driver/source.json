@@ -8,8 +8,8 @@
   "after": {
     "src/ports/wifi/iwx/build/if_iwx_illumos.c": "863cbc45fdfefd3f30684b1aaed357439c7f6042b482b7f13bc9013826fe8fe4",
     "src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h": "0f3131997abd37ec553c60320d55351a02374e8b79c97d7f2ef3507e691d0885",
-    "src/ports/wifi/iwx/iwx_glue.c": "4a2ab273efb015bf0c33f999ea838d3a82463ff9ece11ea128f74b04e9c33fa0",
+    "src/ports/wifi/iwx/iwx_glue.c": "cba3b6c8beb5f4a9e2f035e54a5f780d96c1e9d1eeeadc85308602c767125c00",
     "src/ports/wifi/iwm/iwm_gld.c": "de087c5ebd206532a741cb81066405ae59e0a36810a914cee5416d1113fe842a"
   },
-  "patch": "3a1ca92eee203669b4780224bcdd319575632f4cc05f20b1de612d8a35a5641c"
+  "patch": "03b08481ac79f26cdb83190f5219a16cb168423f157775012996fb8eddc8b1c2"
 }

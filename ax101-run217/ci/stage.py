@@ -1,6 +1,9 @@
 """Adapt only the verified build scripts in the ephemeral AX101 runner workspace."""
 from pathlib import Path
 import hashlib,json,sys
+import os
+if "GITHUB_RUN_ID" in os.environ:
+    print("AX101_CI",os.environ["GITHUB_RUN_ID"],"attempt",os.environ["GITHUB_RUN_ATTEMPT"],"head",os.environ["GITHUB_SHA"],flush=True)
 def boot_retry(builder):
     # The pinned builder retries the first login, but fails outright on a
     # postBuild reboot timeout. Use the same serial restart once, strictly

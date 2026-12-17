@@ -1203,7 +1203,7 @@
  	ifp->if_flags &= ~IFF_UP;
  	if (ifp->if_flags & IFF_RUNNING) {
  		err = iwx_ioctl(ifp, SIOCSIFFLAGS, NULL);
-@@ -590,6 +606,123 @@
+@@ -590,6 +606,124 @@
  	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
  }
  
@@ -1230,10 +1230,11 @@
 +		    (now - c->last_rx) / 1000000 : 86400000;
 +		int n;
 +		if (name[7] == 'h')
-+			n = snprintf(out, size, "145-%u-%u-%u-%u-%u-%u-%u-%u-%u-%u",
++			n = snprintf(out, size, "145-%u-%u-%u-%u-%u-%u-%u-%u-%u-%u-%llu",
 +			    c->epoch, (unsigned)(age > 86400000 ? 86400000 : age),
 +			    c->beacon, c->missed, c->probes, c->losses, c->hint_hits,
-+			    c->wire_uid, (unsigned)c->published, (unsigned)c->leaving);
++			    c->wire_uid, (unsigned)c->published, (unsigned)c->leaving,
++			    (unsigned long long)c->started);
 +		else
 +			n = snprintf(out, size, "145-%u-%u-%u-%u-%u-%u",
 +			    c->crc, c->malformed, c->tx_fail, c->last_tx,

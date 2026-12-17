@@ -1,0 +1,44 @@
+{
+  "run_id": 50119859257,
+  "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257",
+  "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257/logs",
+  "source": "20b470fe1df0c7bebf1cc444a7213a84975ef793",
+  "attempt": null,
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 154538833083,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257/job/154538833083",
+      "logs": null,
+      "conclusion": "success",
+      "status": "completed"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17150196945,
+      "name": "AX101-RUN217-Module",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257/artifacts/17150196945",
+      "sha256": "sha256:0f1cce2d32874373bba0225e8a4979d53c6df224f809cb2047276e75073b8958",
+      "created_at": "2026-12-17T18:33:57Z",
+      "expires_at": "2027-03-17T17:56:36Z"
+    },
+    {
+      "id": 17149447818,
+      "name": "AX101-RUN217-Evidence",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257/artifacts/17149447818",
+      "sha256": "sha256:632deb8d5cb0f68b1b491992778169b0cb6052688e098888d7934638f9bb60d1",
+      "created_at": "2026-12-17T18:33:59Z",
+      "expires_at": "2027-01-16T18:33:58Z"
+    },
+    {
+      "id": 17146463743,
+      "name": "AX101-RUN217-qualification",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50119859257/artifacts/17146463743",
+      "sha256": "sha256:6220a38d8985bf2ab584d960dc3fa6c942350935b39190d56816184c0c197ced",
+      "created_at": "2026-12-17T17:57:21Z",
+      "expires_at": "2027-03-17T17:56:36Z"
+    }
+  ]
+}
