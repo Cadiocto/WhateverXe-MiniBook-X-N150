@@ -14,6 +14,11 @@ if /bin/sh /command > /log 2>&1; then exit 1;fi
 grep "STOP SHA256" /log
 test ! -e /root/AX101-RUN217-RC2-Installer
 cp /input.zip "$file"
+if /bin/sh /command > /log 2>&1; then exit 1;fi
+grep "^STOP missing /sbin/dhcpinfo" /log
+# Linux namespace only, stand-in tests existence. Real CLI checked in guest.
+mkdir /sbin
+ln -s /usr/bin/false /sbin/dhcpinfo
 for pass in 1 2;do
  if /bin/sh /command > /log 2>&1; then exit 1;fi
  cat /log
@@ -25,5 +30,6 @@ for pass in 1 2;do
  (cd /root/AX101-RUN217-RC2-Installer/pkg && sha256sum -c --quiet SHA256SUMS)
 done
 test ! -e /var/opt/ax101-run217/transaction.json
+test ! -e /var/opt/ax101-run217-rc2/transaction.json
 echo "PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install"
 '

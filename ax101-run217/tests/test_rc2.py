@@ -11,6 +11,29 @@ def live(net=A,epoch=1,**kw):
     return d
 
 class RC2(unittest.TestCase):
+    def test_consumed_before_stat(self):
+        for exists in (False,True):
+            with tempfile.TemporaryDirectory() as d:
+                a=desktop.Instance(Path(d))
+                self.addCleanup(a.release)
+                if exists:
+                    a.request.touch(mode=0o600)
+                real=os.fstat
+                def consume(fd):
+                    a.request.unlink()
+                    return real(fd)
+                with patch('desktop.fcntl.lockf',side_effect=BlockingIOError),patch('os.fstat',consume):
+                    self.assertIs(a.start(True,.1),False)
+    def test_unsafe_marker(self):
+        with tempfile.TemporaryDirectory() as d:
+            a=desktop.Instance(Path(d))
+            self.addCleanup(a.release)
+            a.request.write_text('')
+            a.request.chmod(0o600)
+            os.link(a.request,Path(d)/'hard')
+            with patch('desktop.fcntl.lockf',side_effect=BlockingIOError):
+                with self.assertRaises(PermissionError):
+                    a.start(True,.1)
     def setUp(self):
         td=tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)

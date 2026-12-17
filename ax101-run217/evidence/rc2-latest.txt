@@ -1,0 +1,197 @@
+evidence/final217.log:RUN87_POSTGEN_ADAPTATION=PASS
+evidence/final217.log:RUN106_GLUE_WAITER_FIX=PASS
+evidence/final217.log:RUN106_GENERATED_SCAN_FLAG_FIX=PASS
+evidence/final217.log:RUN106_SCAN_WAIT_HEADER_COPY=PASS
+evidence/final217.log:RUN216_TWO_GENERATIONS=PASS
+evidence/final217.log:RUN217_TWO_GENERATIONS=PASS
+evidence/final217.log:CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+evidence/final217.log:TL14_LIFECYCLE=PASS
+evidence/final217.log:RC2_RADIO=PASS
+evidence/final217.log:FW_PREDICATE=PASS RETRY_BOUND=PASS PROPERTY_FUZZ=20000 STOP_ORDER=STATIC_PASS
+evidence/final217.log:TEARDOWN_CASES=960 PASS 12 DMA buffers + raw FW & IML each; injected DDI errors 1..14; no hardware
+evidence/final217.log:RUN106_SCAN_WAIT_MODEL=PASS 8/8
+evidence/final217.log:RX_PIPELINE_GUARDS=PASS
+evidence/final217.log:RUN106_SCAN_CONTRACT=PASS
+evidence/final217.log:RX_OWNERSHIP_PREDICATE_MATRIX=PASS
+evidence/final217.log:RX_OWNERSHIP_SOURCE_LIFECYCLE=PASS
+evidence/final217.log:RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)
+evidence/final217.log:RX_DMA_QUIESCE_BEFORE_HELD_FREE=PASS
+evidence/final217.log:RX_OWNERSHIP_PRODUCTION_CONTRACT=PASS
+evidence/final217.log:RUN217_QUALIFICATION=PASS
+evidence/final217.log:Ran 35 tests in 7.428s
+evidence/final217.log:Ran 11 tests in 0.870s
+evidence/final217.log:Ran 34 tests in 0.152s
+evidence/final217.log:LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+evidence/final217.log:Ran 53 tests in 0.671s
+evidence/final217.log:Ran 6 tests in 0.081s
+evidence/final217.log:Ran 25 tests in 0.169s
+evidence/final217.log:Ran 6 tests in 0.008s
+evidence/final217.log:Ran 25 tests in 0.064s
+evidence/final217.log:Ran 23 tests in 0.423s
+evidence/final217.log:Ran 3 tests in 0.016s
+evidence/final217.log:Ran 17 tests in 0.146s
+evidence/final217.log:RUN217_APPS=PASS
+rc/logs/pre-2:Ran 13 tests in 0.299s
+rc/logs/pre-2:ZIP_SHA256=PASS 46d8d17515c5a1e132df6fadffe04a9e76c5cce3a4234f43c2290bd45cf9fb93
+rc/logs/pre-2:STOP missing /sbin/dhcpinfo
+rc/logs/pre-3:Ran 13 tests in 0.366s
+rc/logs/pre-3:STOP missing /sbin/dhcpinfo
+rc/logs/pre-3:ZIP_SHA256=PASS 46d8d17515c5a1e132df6fadffe04a9e76c5cce3a4234f43c2290bd45cf9fb93
+rc/logs/pre-3:ZIP_SHA256=PASS 46d8d17515c5a1e132df6fadffe04a9e76c5cce3a4234f43c2290bd45cf9fb93
+rc/logs/pre-3:PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+rc/logs/pre-3:INSTALL=PASS
+rc/logs/pre-3:INSTALL=PASS TRAY=1.4.3-RC2 INSTALLER=TL13
+rc/logs/pre-3:INSTALL=PASS RUN217 Tray 1.4.4. Перезагрузите систему вручную.
+rc/logs/pre-3:INSTALL=PASS RUN217-RC2 Tray 1.4.5. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS TRAY=1.4.2
+rc/logs/pre-3:PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+rc/logs/pre-3:INSTALL=PASS
+rc/logs/pre-3:INSTALL=PASS TRAY=1.4.3-RC2 INSTALLER=TL13
+rc/logs/pre-3:INSTALL=PASS RUN217 Tray 1.4.4. Перезагрузите систему вручную.
+rc/logs/pre-3:INSTALL=PASS RUN217-RC2 Tray 1.4.5. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+rc/logs/pre-3:ROLLBACK=PASS TRAY=1.4.2
+rc/logs/pre-3:PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+rc/logs/pre-3:REAL_PAYLOAD_OVERLAY=PASS
+rc/logs/pre-3:Ran 53 tests in 0.939s
+rc/logs/pre-3:Ran 6 tests in 0.063s
+rc/logs/pre-3:Ran 25 tests in 0.194s
+rc/logs/pre-3:Ran 6 tests in 0.006s
+rc/logs/pre-3:Ran 25 tests in 0.075s
+rc/logs/pre-3:Ran 23 tests in 0.399s
+rc/logs/pre-3:Ran 3 tests in 0.027s
+rc/logs/pre-3:Ran 17 tests in 0.141s
+rc/logs/pre-3:Ran 12 tests in 0.209s
+rc/logs/pre-3:Ran 13 tests in 0.289s
+rc/logs/pre-3:LEGACY_PYTHON_183=PASS
+rc/logs/pre-3:Ran 35 tests in 6.250s
+rc/logs/pre-3:Ran 11 tests in 0.869s
+rc/logs/pre-3:RUN217_PYTHON_46=PASS
+rc/logs/pre-3:Ran 34 tests in 0.166s
+rc/logs/pre-3:RC2_APPS=PASS
+rc/logs/pre-3:DESKTOP_PARENT_CONFLICTS=PASS
+rc/logs/gui2.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+rc/logs/gui2.log:GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+rc/logs/gui2.log:XEmbed bottom XTEST click 620 996 258 300 PASS
+rc/logs/gui2.log:IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+rc/logs/gui2.log:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+rc/logs/radio-neg:RC2_RADIO_MUTATIONS=PASS 8
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+Traceback (most recent call last):
+  File "project/ax101-run217/app/desktop.py", line 112, in start
+    fcntl.lockf(self.fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert a.start(True,2)==False
+           ~~~~~~~^^^^^^^^
+  File "project/ax101-run217/app/desktop.py", line 118, in start
+    fd=safe_file(self.request,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600,os.getuid())
+  File "project/ax101-run217/app/telemetry.py", line 118, in safe_file
+    raise exc
+PermissionError
+Traceback (most recent call last):
+  File "project/ax101-run217/tests/desktop-test.py", line 86, in <module>
+    run(Path(td))
+    ~~~^^^^^^^^^^
+  File "project/ax101-run217/tests/desktop-test.py", line 75, in run
+    assert proc.returncode==0 and count==200
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+test_consumed_before_stat (__main__.RC2.test_consumed_before_stat) ... ERROR
+test_unsafe_marker (__main__.RC2.test_unsafe_marker) ... ok
+
+======================================================================
+ERROR: test_consumed_before_stat (__main__.RC2.test_consumed_before_stat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "project/ax101-run217/app/desktop.py", line 112, in start
+    fcntl.lockf(self.fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+BlockingIOError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "project/ax101-run217/tests/test_rc2.py", line 26, in test_consumed_before_stat
+    self.assertIs(a.start(True,.1),False)
+                  ^^^^^^^^^^^^^^^^
+  File "project/ax101-run217/app/desktop.py", line 118, in start
+    fd=safe_file(self.request,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600,os.getuid())
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "project/ax101-run217/app/telemetry.py", line 118, in safe_file
+    raise exc
+PermissionError
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+FAILED (errors=1)
