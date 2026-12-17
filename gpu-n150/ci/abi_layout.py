@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import struct
+import shutil
 import subprocess as sp
 import sys
 
@@ -73,17 +74,43 @@ static TABLE: [usize; '''+str(len(names))+'] = [\n'+',\n'.join(rs)+'\n];\n')
         '-ffreestanding','-mcmodel=kernel','-mno-red-zone','-fno-pie','-fno-pic','-mno-80387',
         '-mno-mmx','-mno-sse','-mno-sse2','-mno-avx','-nostdinc','-I'+os.environ['SYSINC'],
         '-MD','-MF',report/'probe.d','-c',report/'probe.c','-o',cc)
-    deps=Path(os.environ['CARGO_TARGET_DIR'])/'x86_64-illumos-kmod/release/deps'
-    libs=sorted(deps.glob('libddi_sys-*.rlib'))
-    if not libs:
-        raise RuntimeError('No custom-target ddi_sys rlib')
+    # A standalone cargo package permits build-std to supply core and
+    # compiler_builtins with the same custom target and pinned source.
+    probe=scratch/'ddi-probe'
+    probe.mkdir()
+    shutil.copy(report/'probe.rs',probe)
+    ddi=scratch/'vendor/ddi-sys-0.0.1'
+    if not (ddi/'src/lib.rs').is_file():
+        raise FileNotFoundError(str(ddi))
+    manifest=probe/'Cargo.toml'
+    manifest.write_text(f'''[package]
+name = "gpu_ddi_layout"
+version = "0.0.1"
+edition = "2024"
+[lib]
+path = "probe.rs"
+[dependencies]
+ddi-sys = {{ path = "{ddi}" }}
+[profile.release]
+panic = "abort"
+codegen-units = 1
+[workspace]
+''')
+    shutil.copy(manifest,report/'probe.toml')
+    target=Path('usr/src/tools/targets/x86_64-illumos-kmod.json').absolute()
+    os.environ['CARGO_TARGET_DIR']=str(probe/'target')
+    tool='+'+os.environ['RUST_TOOLCHAIN']
+    run('cargo',tool,'generate-lockfile','--offline','--manifest-path',manifest)
+    shutil.copy(probe/'Cargo.lock',report/'probe.lock')
+    run('cargo',tool,'rustc','--offline','--locked','--release','--manifest-path',manifest,
+        '--target',target,'-Zjson-target-spec','-Zbuild-std=core,alloc',
+        '-Zbuild-std-features=compiler-builtins-mem','--lib','--','--emit=obj')
+    objects=list((probe/'target/x86_64-illumos-kmod/release/deps').glob('gpu_ddi_layout*.o'))
+    if len(objects)!=1:
+        raise RuntimeError('Unexpected DDI objects: '+str(objects))
     expected=values(cc,len(names))
-    for i,lib in enumerate(libs):
-        run('rustc','+'+os.environ['RUST_TOOLCHAIN'],'--edition=2024','--crate-type=lib',
-            '--target','usr/src/tools/targets/x86_64-illumos-kmod.json','-Zunstable-options',
-            '-Cpanic=abort','-L','dependency='+str(deps),'--extern','ddi_sys='+str(lib),
-            '--emit=obj',report/'probe.rs','-o',rust)
-        actual=values(rust,len(names))
+    for i,lib in enumerate(objects):
+        actual=values(lib,len(names))
         with (report/('ddi-abi-'+str(i)+'.tsv')).open('w') as f:
             print('item','gcc','rust','match',sep='\t',file=f)
             for name,a,b in zip(names,expected,actual):

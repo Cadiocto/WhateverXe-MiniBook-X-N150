@@ -49,6 +49,13 @@ jobs:
           token: ''
           run: |
             exec /usr/bin/bash "$GITHUB_WORKSPACE/gpu-n150/ci/guest.sh"
+      - name: Test hosted Rust logic on the Linux host
+        id: hosted
+        if: always() && steps.inputs.outcome == 'success'
+        timeout-minutes: 15
+        run: |
+          set -eo pipefail
+          bash gpu-n150/ci/hosted.sh 2>&1 | tee evidence/hosted.log
       - name: Inspect static outputs even after partial failure
         id: inspect
         if: always() && steps.inputs.outcome == 'success'
@@ -61,6 +68,7 @@ jobs:
         env:
           PREPARE_OUTCOME: ${{ steps.inputs.outcome }}
           VM_OUTCOME: ${{ steps.guest.outcome }}
+          HOSTED_OUTCOME: ${{ steps.hosted.outcome }}
           INSPECT_OUTCOME: ${{ steps.inspect.outcome }}
         run: |
           mkdir -p evidence
@@ -75,7 +83,7 @@ jobs:
           retention-days: 90
           compression-level: 8
       - name: Archive qualified output inventories separately
-        if: always() && steps.inspect.outcome == 'success' && steps.guest.outcome == 'success'
+        if: success() && steps.inspect.outcome == 'success' && steps.guest.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gpu-${{ steps.inputs.outputs.stage }}-outputs-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

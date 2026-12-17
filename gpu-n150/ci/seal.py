@@ -37,12 +37,12 @@ def main():
     m.update(pins=json.loads((CI/'pins.json').read_text()),request=request,
              timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
              artifacts='Evidence and output metadata only. No driver, firmware or guest binaries.')
-    outcome={k:os.environ.get(k+'_OUTCOME','unknown') for k in ['PREPARE','VM','INSPECT']}
+    outcome={k:os.environ.get(k+'_OUTCOME','unknown') for k in ['PREPARE','VM','INSPECT','HOSTED']}
     guest=read('guest.exit').split('\t')
-    steps=dict(line.split('\t',1) for line in read('steps.tsv').splitlines() if '\t' in line)
+    steps=dict(line.split('\t',1) for line in (read('steps.tsv')+'\n'+read('hosted.tsv')).splitlines() if '\t' in line)
     inspection=json.loads(read('inspection.json','{}'))
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
-           and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package'])
+           and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',

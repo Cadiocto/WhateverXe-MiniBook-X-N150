@@ -183,7 +183,5 @@ for v in 1 2; do
 done
 step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out" || supplement=$?
 step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out || supplement=$?
-step hosted-drm cargo +1.97.1 test --offline --locked -p drm-core -p drm-uapi -p drm-facade || supplement=$?
-step hosted-virtio cargo +1.97.1 test --offline --locked -p virtio_gpu --no-default-features || supplement=$?
 if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
 phase_start complete
