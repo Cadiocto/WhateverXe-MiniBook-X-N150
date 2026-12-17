@@ -1,0 +1,223 @@
+"""RC2. Synthetic networks and command boundaries, actual helper, store and worker."""
+import unittest, tempfile, json
+from unittest.mock import patch, Mock
+from fixtures import *
+import reach, priv, survey
+
+def live(net=A,epoch=1,**kw):
+    d=state(net,True,epoch=epoch,started_ns=epoch*100,onlink=True,dhcp_sent=2,
+            dhcp_recv=1,rcs={'dhcp':0},survey={'disabled':False,'device_running':True})
+    d.update(kw)
+    return d
+
+class RC2(unittest.TestCase):
+    def setUp(self):
+        td=tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        sim=self.sim=Sim(td.name)
+        sim.s=live()
+        c=self.c=sim.c
+        c.settings.set('external',False)
+        c.aps=sim.aps
+        c.scan_time=0
+        c.stale=False
+        self.response=0
+        self.after=live(B,2)
+        def call(n,**kw):
+            r=sim.call(n,**kw)
+            if n=='wpa':
+                sim.s=live(kw['net'],getattr(self,'forced',1+len(sim.ops('wpa'))),lease_id='new-times-only',lease='INIT_REBOOT')
+            if n=='fresh':
+                self.assertEqual(kw['generation'],[sim.s['epoch'],sim.s['started_ns']])
+                sim.s=self.after
+                r['rc']=self.response
+            return r
+        c.call=call
+    def read(self):
+        return manager.ready(self.c.sample(self.c.seq))
+    def test_false_bound_after_different_tag(self):
+        self.response=124
+        self.after.update(lease_id='new-stale')
+        self.sim.run('join',B)
+        self.assertNotIn('ready',[k for k,s,e in self.sim.events])
+        self.assertFalse(self.read())
+        self.c=self.sim.new()
+        self.assertFalse(self.read())
+    def test_equal_private_subnet(self):
+        self.sim.run('join',B)
+        self.assertTrue(self.read())
+        self.assertEqual(self.sim.muts(),['wpa','fresh'])
+        self.assertLess(self.sim.t,1)
+        self.c=self.sim.new()
+        self.assertTrue(self.read())
+        self.sim.s.update(lease='RENEWING',dhcp_recv=0)
+        self.assertTrue(self.read())
+    def test_mobile_and_return(self):
+        self.after.update(address='198.51.100.40',gateway='198.51.100.1')
+        self.sim.run('join',B)
+        self.assertTrue(self.read())
+        self.sim.s=live(A,3)
+        self.assertFalse(self.read())
+        self.after=self.sim.s.copy()
+        self.c.restart(0,self.sim.s)
+        self.assertTrue(self.read())
+    def test_no_offer_nak_then_late_ack(self):
+        self.after.update(lease='SELECTING',ip=False,route=False,dhcp_recv=0)
+        self.sim.run('join',B)
+        self.assertFalse(self.read())
+        for phase in ('REQUESTING','SELECTING','PRE_BOUND','BOUND'):
+            self.sim.s=live(B,2,lease=phase,dhcp_recv=0)
+            self.assertFalse(self.read())
+        self.sim.s['dhcp_recv']=1
+        self.sim.run()
+        self.assertTrue(self.read())
+        self.assertEqual(self.sim.muts(),['wpa','fresh'])
+    def test_late_old_epoch(self):
+        self.sim.run('join',B)
+        self.sim.s=live(B,3)
+        self.assertFalse(self.read())
+        self.sim.s=live(B,2)
+        self.assertFalse(self.read())
+    def test_lost_reply_to_start(self):
+        self.after.update(lease='INIT_REBOOT')
+        self.sim.run('join',B)
+        self.sim.s=live(B,2)
+        self.assertFalse(self.read())
+    def test_route_and_renew(self):
+        self.sim.run('join',B)
+        self.sim.s.update(onlink=False)
+        self.assertFalse(self.read())
+        self.sim.s.update(onlink=True)
+        self.assertTrue(self.read())
+        self.sim.s.update(lease='INIT_REBOOT')
+        self.assertFalse(self.read())
+        self.sim.s.update(lease='BOUND',lease_id='changed')
+        self.assertFalse(self.read())
+    def test_roam_same_epoch(self):
+        self.sim.run('join',B)
+        self.sim.s.update(net=ap(25,B[0]))
+        self.assertTrue(self.read())
+        self.assertEqual(len(self.sim.ops('fresh')),1)
+    def test_epoch_churn(self):
+        for i in range(1,151):
+            s=self.sim.s=live(B,i)
+            self.assertFalse(self.read())
+            self.after=live(B,i)
+            self.c.restart(0,s)
+            self.assertTrue(self.read())
+        self.assertNotIn(B[0],self.c.guard_path.read_text())
+    def test_lost_while_addressing_then_recover(self):
+        self.after=live(None,2,ip=False,route=False)
+        self.sim.run('join',B)
+        self.assertNotEqual(self.sim.events[-1][0],'ready')
+        self.after=live(A,3)
+        self.sim.run()
+        self.assertEqual(self.sim.ops('wpa'),[B,A])
+        self.assertFalse(self.c.prefs['switch'])
+        self.assertTrue(self.read())
+    def test_old_run_cannot_authorize_new_wpa(self):
+        self.forced=1
+        self.sim.run("join",B)
+        self.assertNotIn("ready",[k for k,s,e in self.sim.events])
+        self.assertEqual(self.sim.muts(),["wpa"])
+    def test_loss_respects_manual(self):
+        self.sim.run('join',B)
+        self.sim.p.manual(True)
+        self.sim.s=live(None,2)
+        self.sim.run()
+        self.assertEqual(self.sim.ops('wpa'),[B])
+    def test_loss_no_saved(self):
+        self.sim.run('join',B)
+        self.sim.s=live(None,2)
+        self.sim.aps=[row(E)]
+        self.sim.run()
+        self.assertEqual(self.sim.ops('wpa'),[B])
+        self.assertIn(B[1],self.sim.p.all())
+        self.sim.tick(15)
+        self.sim.aps=[row(A)]
+        self.after=live(A,3)
+        self.sim.run()
+        self.assertEqual(self.sim.ops('wpa'),[B,A])
+    def test_pause_no_pin(self):
+        self.sim.run('join',B)
+        self.c.join_pause='failed'
+        self.c.blocked=True
+        self.sim.s=live(None,2)
+        self.after=live(A,3)
+        self.sim.run()
+        self.assertEqual(self.sim.ops('wpa'),[B,A])
+    def test_dns_evidence(self):
+        w=reach.Watch(lambda:self.sim.t)
+        s=self.sim.s
+        w.reset(reach.identity(s))
+        for i in range(5):
+            self.sim.t=i*31
+            w.out.put((w.ticket,dict(probe='dns_down',count=2,first='dns_down',last='dns_down'),self.sim.t))
+            w.tick(s,True,Mock())
+            self.assertEqual(w.prolonged(),i==4)
+        w.reset(reach.identity(dict(s,dns_id='different')))
+        self.assertFalse(w.prolonged())
+    def test_dns_stale_worker(self):
+        s=self.sim.s
+        for changes in (dict(epoch=3),dict(dns_id='second'),dict(started_ns=777)):
+            w=reach.Watch(lambda:1,lambda s:dict(probe='unknown'))
+            w.reset(reach.identity(s))
+            w.out.put((w.ticket,dict(probe='internet'),0))
+            w.tick(dict(s,**changes),True,Mock())
+            self.assertNotEqual(w.status,'internet')
+    def test_helper_exclusive(self):
+        s=live(B,2,lease='INIT_REBOOT')
+        data=dict(generation=[2,200],net=B)
+        empty=live(B,2,ip=False,route=False,rcs={'dhcp':2})
+        for after in [dict(empty,epoch=3),dict(empty,route=True),dict(empty,managed=True),
+                      dict(empty,rcs={'dhcp':124}),dict(empty,net=A),empty]:
+            runner=Mock(return_value=(0,''))
+            with patch.object(priv,'snapshot',side_effect=[s,after]),patch.object(priv,'discard_cache') as clear:
+                r=priv.perform('fresh',data,runner)
+                self.assertEqual(r['rc']==0,after==empty)
+                self.assertEqual(clear.called,after==empty)
+                cmds=[v[0][0] for v in runner.call_args_list]
+                self.assertEqual(cmds[0],priv.IFC+['drop','wait','4'])
+                self.assertEqual(len(cmds),1+int(after==empty))
+                if after==empty:
+                    self.assertEqual(cmds[1],priv.IFC+['start','wait','0'])
+    def test_drop_timeout(self):
+        with patch.object(priv,'snapshot',return_value=live()),patch.object(priv,'discard_cache') as clear:
+            run=Mock(return_value=(124,''))
+            self.assertEqual(priv.perform('fresh',dict(generation=[1,100],net=A),run)['rc'],124)
+            clear.assert_not_called()
+            self.assertEqual(run.call_count,1)
+    def test_guard_during_renew(self):
+        with patch.object(priv,'snapshot',return_value=live(lease='INIT_REBOOT')):
+            run=Mock()
+            self.assertTrue(priv.perform('renew',dict(generation=[1,100],net=A),run)['rc'])
+            run.assert_not_called()
+    def test_stop_does_not_depend_on_drop(self):
+        with patch.object(priv,'snapshot',return_value=live()):
+            prop=Mock(return_value=0)
+            r=priv.perform('radio_off',{},Mock(return_value=(2,'')),prop)
+            self.assertEqual((r['rc'],r['drop_rc']),(0,2))
+            prop.assert_called_once_with(b'_ax217_action',b'v1-off')
+    def test_cache_scope(self):
+        for m,u,n in ((0o100600,0,1),(0o120777,0,1),(0o100666,0,1),(0o100600,7,1),(0o100600,0,2)):
+            with patch('priv.os.lstat',side_effect=[Mock(st_mode=0o40755,st_uid=0),
+                    Mock(st_mode=m,st_uid=u,st_nlink=n)]),patch('priv.os.unlink') as unlink:
+                if (m,u,n)==(0o100600,0,1):
+                    priv.discard_cache()
+                    unlink.assert_called_once_with('/etc/dhcp/iwx0.dhc')
+                else:
+                    self.assertRaises(PermissionError,priv.discard_cache)
+                    unlink.assert_not_called()
+    def test_health(self):
+        self.assertEqual(survey.health(lambda n:'145-1-0-0-0-0-0-0-3-1-0-30')['uid'],3)
+        for x in ('145-1','145-1-0-0-0-0-0-0-4-1-0-0','144-1-0-0-0-0-0-0-0-1-0-1'):
+            self.assertRaises(ValueError,survey.health,lambda n:x)
+    def test_status_fields(self):
+        s=axio.decode('', 'iwx0/v4:dhcp:ok:192.0.2.18/24','iwx0 BOUND 2 1 0 [PRIMARY]',
+            'default 198.51.100.1 UG 1 0 iwx0','disabled')
+        self.assertTrue(s['primary'] and s['dhcp_recv']==1 and not s['onlink'])
+    def test_stats_sources(self):
+        s=telemetry.health(lambda *x:(0,'link:0:iwx0:ierrors 9\niwx:0:mac:ierrors 4'))
+        self.assertEqual((s['iwx_ierrors'],s['link_ierrors'],s['ierrors']),(4,9,9))
+if __name__=='__main__':
+    unittest.main(verbosity=2)

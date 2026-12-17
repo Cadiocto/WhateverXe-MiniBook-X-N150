@@ -153,12 +153,18 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     s=snapshot(run)
     if not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
+    if action in ('radio_off','leave') and 'epoch' in s and s.get('config')=='dhcp':
+        # No RELEASE on the wrong network. Loss of DHCP control must never
+        # veto an explicit radio OFF. A subsequent RUN always needs proof.
+        drop=stop_client(s,run)
+    else:
+        drop=None
     if action in ('radio_on','radio_off'):
-        return dict(rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
+        return dict(drop_rc=drop,rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
     if (s.get('survey') or {}).get('disabled'):
         return dict(stage='guard',rc=16)
     if action=='leave':
-        return dict(rc=prop(b'_ax216_control',b'leave'))
+        return dict(drop_rc=drop,rc=prop(b'_ax216_control',b'leave'))
     if action=='fresh':
         return fresh(s,data,net,run)
     if action in ('dhcp','renew'):

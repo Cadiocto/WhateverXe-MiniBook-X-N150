@@ -58,6 +58,12 @@ BOOL.update({'full','device_running','disabled'})
 TEXT.update({'first','last'})
 SOURCES.extend(str(ROOT/x) for x in ('reach.py','survey.py'))
 
+WORDS.update('drop drain cache radio'.split())
+COUNTS.update('epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops dhcp_sent dhcp_recv dhcp_bad module'.split())
+BOOL.update({'onlink','radio_lost','primary'})
+METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
+COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
+
 def flatten(state):
     net=state.get('net')
     row={k:v for k,v in state.items() if k in COUNTS|BOOL|TEXT}
@@ -85,7 +91,7 @@ def clean(r):
             out[k]=v
         elif k in TEXT and isinstance(v,str) and v in WORDS:
             out[k]=v
-        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
+        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag','dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
             out[k]=v
         elif k in ('utc','mono') and type(v) in (float,int) and 0<=v<10**11:
             out[k]=round(v,3)
@@ -142,7 +148,7 @@ class Journal:
         state=values.pop('state',{})
         row=flatten(state) if state else {}
         for name,field in (('network','net'),('address_tag','address'),
-                           ('gateway_tag','gateway'),('lease_tag','lease_id')):
+                           ('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id')):
             if state and state.get(field):
                 data=json.dumps([field,state[field]]).encode()
                 row[name]=hmac.new(self.key,data,'sha256').hexdigest()[:12]
@@ -183,6 +189,8 @@ def parse_kernel(line):
     m=re.search(r'ax216 (alive|start|retry|context|preinit|retained|irq_enable|pci)\b',line)
     data={}
     if m:
+        if 'RC2.145 ax216' in line:
+            data['module']=145
         data['phase']=m[1]
         for k,v in re.findall(r'([a-z]+)=([0-9]{1,10})\b',line[m.end():]):
             if k in COUNTS:
@@ -347,8 +355,13 @@ def health(run=command):
     h={'kstat_rc':rc}
     for l in v.splitlines():
         p=l.split()
-        if len(p)==2 and p[0].split(':')[-1] in COUNTS and re.fullmatch('[0-9]{1,20}',p[1]):
-            h[p[0].split(':')[-1]]=int(p[1])
+        if len(p)==2 and re.fullmatch('[0-9]{1,20}',p[1]):
+            fields=p[0].split(':')
+            key=fields[-1]
+            if key in METRICS and len(fields)==4 and fields[0] in ('iwx','link'):
+                h[fields[0]+'_'+key]=int(p[1])
+                if fields[0]=='link' or key not in h:
+                    h[key]=int(p[1])
     h['smf_rc'],v=run(['/usr/bin/svcs','-H','-o','state','svc:/site/ax101:default'],2)
     h['service']=v.strip()
     try:
@@ -389,7 +402,11 @@ def monitor():
         if tick==0:
             pr,dev=command(['/usr/sbin/prtconf','-D'],4)
             journal('health',pci_rc=pr,pci_seen=bool(re.search('iwx|8086,54f0',dev,re.I)))
-        s=snapshot()
+        from priv import snapshot as observed
+        s=observed()
+        # The read-only system monitor cannot attest a user's transaction.
+        s=dict(s,unconfirmed=True)
+        s={k:v for k,v in s.items() if k not in ('rx_age_ms','beacon')}
         if s!=previous or tick%12==0:
             journal('sample',state=s)
         if tick%12==0 or (previous and (
@@ -480,10 +497,15 @@ def report(home,probe=False,system=SYSTEM,run=command):
     b+=current
     eb+=ec
     timeline=sorted(a+b,key=lambda r:r.get('utc',0))
-    s=snapshot(run)
+    from priv import snapshot as actual
+    from storage import proven
+    s=actual(run) if run is command else snapshot(run)
     try:
         g=load_guard(home/'.config/ax101-wifi/run216/lease-pending')
-        if guarded(g,s) and not (usable(s) and s['lease']=='BOUND' and new_epoch(g,s)):
+        if 'epoch' in s:
+            if not proven(g,s,boot):
+                s=dict(s,unconfirmed=True)
+        elif guarded(g,s) and not (usable(s) and s['lease']=='BOUND' and new_epoch(g,s)):
             s=dict(s,unconfirmed=True)
     except (OSError,ValueError):
         s=dict(s,unconfirmed=True)
@@ -527,6 +549,16 @@ def report(home,probe=False,system=SYSTEM,run=command):
             first,last=found[0],found[-1]
             lines.append('%s n=%d first_mono=%s last_mono=%s last_ms=%s'%(
                 e,len(found),first.get('mono'),last.get('mono'),last.get('ms')))
+    lines.append('RC2 stages in monotonic seconds by boot / Tray / op. Missing stages were not observed.')
+    times={}
+    for r in sorted(valid,key=lambda r:r.get('mono',0)):
+        if r.get('origin')!='tray' or 'op' not in r or 'mono' not in r:
+            continue
+        key=(r.get('instance'),r['op'])
+        if r['event'] in ('scan_begin','scan_end','before_join','associated','before_dhcp','lease_confirmed','ready','failure'):
+            times.setdefault(key,{})[r['event']]=r['mono']
+    for (instance,op),vals in list(times.items())[-64:]:
+        lines.append('STAGES '+json.dumps(dict(instance=instance,op=op,**vals)))
     lines.append('PROBES '+(json.dumps(access(s,run)) if probe else 'not requested (offline safe)'))
     name='AX101-REPORT-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'-'+secrets.token_hex(3)+'.txt'
     path=home/name

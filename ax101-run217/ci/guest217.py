@@ -30,5 +30,6 @@ with tempfile.TemporaryDirectory() as tmp:
     print('OI_217_JOURNAL=PASS')
 subprocess.run([sys.executable,'-B',str(root/'tests/test217.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_resume.py')],check=True)
+subprocess.run([sys.executable,'-B',str(root/'tests/test_rc2.py')],check=True)
 print('OI_RUN217_RESUME=PASS')
 print('OI_RUN217_PYTHON=PASS')

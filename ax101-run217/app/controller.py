@@ -129,6 +129,8 @@ class Controller:
         else:
             r=self.call(name,**data)
         elapsed=int((self.clock()-start)*1000)
+        if r.get('drop_rc') is not None:
+            self.log('call',op=g,action='drop',rc=r['drop_rc'])
         if name!='status' or self.joining or r['rc'] or elapsed>=1000:
             self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed,
                      stage=r.get('stage','helper'),reason=r.get('reason',reason(r['rc']) if r['rc'] else 'ok'),
