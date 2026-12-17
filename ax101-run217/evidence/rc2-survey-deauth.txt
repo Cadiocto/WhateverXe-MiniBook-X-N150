@@ -1,0 +1,3 @@
+tl14: tl14.c:782: main: Assertion `aborts==1' failed.
+RC2 DEAUTH/DISASSOC drain final, missing, superseded and detach PASS
+TL14_LIFECYCLE=PASS

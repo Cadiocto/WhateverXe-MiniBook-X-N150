@@ -293,6 +293,24 @@ int main(void) {
   }
  }
  puts("TL14 link loss, delayed/missing final, detach and superseded state PASS");
+ /* net80211 DEAUTH and DISASSOC request AUTH and ASSOC directly. */
+ for(int dest=IEEE80211_S_AUTH;dest<=IEEE80211_S_ASSOC;dest++){
+  for(int m=0;m<4;m++){
+   reset_model(IEEE80211_S_RUN);
+   assert(!ax217_request(s,0));
+   wait_mode=m;
+   state(dest);
+   assert(aborts==1);
+   if(m==1){
+    assert(waits==3 && !q->published && loss==1 && !resets);
+    assert(ic->ic_state==dest && auths==(dest==IEEE80211_S_AUTH));
+   }else{
+    assert(q->published && !loss && !auths);
+    assert(waits==(m==0?20:1) && resets==(m==0));
+   }
+  }
+ }
+ puts("RC2 DEAUTH/DISASSOC drain final, missing, superseded and detach PASS");
  for(int path=0;path<3;path++) for(int post=0;post<2;post++){
   reset_model(IEEE80211_S_RUN);
   if(post) after_err=ETIMEDOUT; else enqueue_err=ENOMEM;
