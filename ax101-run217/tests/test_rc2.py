@@ -5,7 +5,7 @@ from fixtures import *
 import reach, priv, survey
 
 def live(net=A,epoch=1,**kw):
-    d=state(net,True,epoch=epoch,started_ns=epoch*100,onlink=True,dhcp_sent=2,
+    d=state(net,True,epoch=epoch,started_ns=epoch*100,onlink=True,ack_match=True,dhcp_sent=2,
             dhcp_recv=1,rcs={'dhcp':0},survey={'disabled':False,'device_running':True})
     d.update(kw)
     return d
@@ -292,6 +292,29 @@ class RC2(unittest.TestCase):
         self.sim.s=live(B,3)
         self.c.sample(0)
         self.assertIsNone(self.c.late)
+
+    def test_read_live_ack(self):
+        for addr,route,other,ok in (('192.0.2.18','192.0.2.1',False,True),
+                ('192.0.2.18','192.0.2.7',False,False),
+                ('192.0.2.19','192.0.2.1',False,False),
+                ('192.0.2.18','192.0.2.1',True,False)):
+            data=iter(['910238',addr,route,'192.0.2.11','910237' if other else '910238'])
+            def run(args,t):
+                self.assertEqual(args[:3],['/sbin/dhcpinfo','-i','iwx0'])
+                return 0,next(data)
+            r=priv.ack_fields(live(),run,['192.0.2.22'])
+            self.assertEqual(r['ack_match'],ok)
+            self.assertNotIn('910238',json.dumps(r))
+            if ok:
+                self.assertFalse(r['dns_match'])
+                self.assertTrue(r['dns_supplied'])
+        r=priv.ack_fields(live(),lambda *args:(124,''),[])
+        self.assertEqual(r,dict(ack_match=False,ack_rc=124))
+
+    def test_dns_change_before_probe(self):
+        with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.11']),patch('reach.one') as one:
+            self.assertEqual(reach.check(live(dns_id='previous'))['probe'],'unknown')
+            one.assert_not_called()
 
     def test_stats_sources(self):
         s=telemetry.health(lambda *x:(0,'link:0:iwx0:ierrors 9\niwx:0:mac:ierrors 4'))

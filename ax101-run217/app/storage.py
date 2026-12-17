@@ -182,7 +182,7 @@ def same_run(guard,s,boot):
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
 def proven(guard,s,boot):
-    if not same_run(guard,s,boot) or not guard.get('issued'):
+    if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
         return False
     if guard.get('confirmed'):
         return s.get('lease') in ('BOUND','RENEWING','REBINDING')

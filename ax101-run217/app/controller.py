@@ -85,6 +85,7 @@ class Controller:
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
         self.late=None
+        self.late_run=None
         self.late_from_pause=False
         self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
 
@@ -173,6 +174,7 @@ class Controller:
             # proof that the AP or network manager has changed.
             takeover=s['managed'] and not s.get('rcs',{}).get('nwam')
             if (s['net']!=self.late[0] or takeover or
+                    (self.late_run and self.late_run!=[s.get('epoch'),s.get('started_ns')]) or
                     s['config'] not in ('missing','dhcp','unknown')):
                 self.late=None
         if self.guard_error:
@@ -361,6 +363,7 @@ class Controller:
                 # A manual join can start while manual-off is still durable.
                 # Only its own confirmed result may lift that earlier pause.
                 self.late_from_pause=not auto and self.profiles.manual()
+                self.late_run=observed if strict else None
                 self.late=(net,bool(remember and password is not None),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
             # Never repeat a mutation on an ambiguous helper result.
@@ -407,9 +410,9 @@ class Controller:
                 phase='lost'
                 break
             pre=s['lease']=='PRE_BOUND' or (pre and s['lease']=='BOUND')
+            k='ack_id' if 'epoch' in old else 'lease_id'
             if (usable(s) and s['lease']=='BOUND' and
-                    (pre or (old.get('lease_id') and s.get('lease_id')
-                             and old['lease_id']!=s['lease_id']))):
+                    (pre or (old.get(k) and s.get(k) and old[k]!=s[k]))):
                 phase='renewed'
                 break
             if self.clock()>=end:

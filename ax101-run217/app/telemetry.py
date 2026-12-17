@@ -61,7 +61,8 @@ SOURCES.extend(str(ROOT/x) for x in ('reach.py','survey.py'))
 
 WORDS.update('drop drain cache radio'.split())
 COUNTS.update('epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops dhcp_sent dhcp_recv dhcp_bad module'.split())
-BOOL.update({'onlink','radio_lost','primary'})
+BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','dns_supplied','dns_match'})
+CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
@@ -92,7 +93,7 @@ def clean(r):
             out[k]=v
         elif k in TEXT and isinstance(v,str) and v in WORDS:
             out[k]=v
-        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag','dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
+        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag','dns_tag','ack_tag','offered_dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
             out[k]=v
         elif k in ('utc','mono') and type(v) in (float,int) and 0<=v<10**11:
             out[k]=round(v,3)
@@ -149,7 +150,8 @@ class Journal:
         state=values.pop('state',{})
         row=flatten(state) if state else {}
         for name,field in (('network','net'),('address_tag','address'),
-                           ('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id')):
+                           ('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id'),
+                           ('ack_tag','ack_id'),('offered_dns_tag','offered_dns_id')):
             if state and state.get(field):
                 data=json.dumps([field,state[field]]).encode()
                 row[name]=hmac.new(self.key,data,'sha256').hexdigest()[:12]

@@ -1,0 +1,37 @@
+test_cache_scope (__main__.RC2.test_cache_scope) ... ok
+test_cancelled_helper_not_trusted (__main__.RC2.test_cancelled_helper_not_trusted) ... ok
+test_dns_change_before_probe (__main__.RC2.test_dns_change_before_probe) ... ok
+test_dns_evidence (__main__.RC2.test_dns_evidence) ... ok
+test_dns_five_then_opt_in (__main__.RC2.test_dns_five_then_opt_in) ... ok
+test_dns_stale_worker (__main__.RC2.test_dns_stale_worker) ... ok
+test_drop_timeout (__main__.RC2.test_drop_timeout) ... ok
+test_epoch_churn (__main__.RC2.test_epoch_churn) ... ok
+test_epoch_swap_during_late (__main__.RC2.test_epoch_swap_during_late) ... ok
+test_equal_private_subnet (__main__.RC2.test_equal_private_subnet) ... ok
+test_false_bound_after_different_tag (__main__.RC2.test_false_bound_after_different_tag) ... ok
+test_guard_during_renew (__main__.RC2.test_guard_during_renew) ... ok
+test_health (__main__.RC2.test_health) ... ok
+test_helper_exclusive (__main__.RC2.test_helper_exclusive) ... ok
+test_late_old_epoch (__main__.RC2.test_late_old_epoch) ... ok
+test_loss_no_saved (__main__.RC2.test_loss_no_saved) ... ok
+test_loss_respects_manual (__main__.RC2.test_loss_respects_manual) ... ok
+test_lost_reply_to_start (__main__.RC2.test_lost_reply_to_start) ... ok
+test_lost_while_addressing_then_recover (__main__.RC2.test_lost_while_addressing_then_recover) ... ok
+test_mobile_and_return (__main__.RC2.test_mobile_and_return) ... ok
+test_no_offer_nak_then_late_ack (__main__.RC2.test_no_offer_nak_then_late_ack) ... ok
+test_old_ack_tag_on_legacy_refresh (__main__.RC2.test_old_ack_tag_on_legacy_refresh) ... ok
+test_old_run_cannot_authorize_new_wpa (__main__.RC2.test_old_run_cannot_authorize_new_wpa) ... ok
+test_pause_no_pin (__main__.RC2.test_pause_no_pin) ... ok
+test_primary_not_inherited (__main__.RC2.test_primary_not_inherited) ... ok
+test_read_live_ack (__main__.RC2.test_read_live_ack) ... ok
+test_roam_same_epoch (__main__.RC2.test_roam_same_epoch) ... ok
+test_route_and_renew (__main__.RC2.test_route_and_renew) ... ok
+test_same_prefix_wrong_router (__main__.RC2.test_same_prefix_wrong_router) ... ok
+test_stats_sources (__main__.RC2.test_stats_sources) ... ok
+test_status_fields (__main__.RC2.test_status_fields) ... ok
+test_stop_does_not_depend_on_drop (__main__.RC2.test_stop_does_not_depend_on_drop) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.141s
+
+OK

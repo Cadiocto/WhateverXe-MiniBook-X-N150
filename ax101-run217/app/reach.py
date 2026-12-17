@@ -1,5 +1,7 @@
 """IPv4 reachability on iwx0. No implicit resolver, redirects or proxies."""
 import errno
+import hashlib
+import json
 import ipaddress
 import queue
 import secrets
@@ -200,6 +202,8 @@ def check(s):
     if sys.platform!='sunos5':
         return dict(probe='unknown')
     resolvers=servers()
+    if s.get('dns_id') and hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()!=s['dns_id']:
+        return dict(probe='unknown')
     if not resolvers:
         return dict(probe='unknown')
     outcomes=[]
@@ -229,7 +233,7 @@ def check(s):
 
 def identity(s):
     return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
-        s.get('epoch'),s.get('started_ns'),s.get('dns_id')
+        s.get('epoch'),s.get('started_ns'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id')
 
 class Watch:
     """One bounded worker, no queued jobs. Consume results in the serial manager."""

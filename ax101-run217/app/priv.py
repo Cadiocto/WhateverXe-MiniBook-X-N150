@@ -3,6 +3,7 @@
 import sys
 import stat
 import hashlib
+import ipaddress
 sys.dont_write_bytecode=True
 if __name__=='__main__':
     sys.path.insert(0,'/usr/local/lib/ax101')
@@ -39,6 +40,40 @@ def setprop(name,value):
         c.memset(buf,0,c.sizeof(buf))
         lib.dladm_close(handle)
 
+def ack_fields(s,run,resolvers):
+    """Read the per-interface DHCPv4 ACK via the local agent, never the default PIF.
+    A DHCP transaction can turn over while reading its fields. Bracket by Xid.
+    No packet dump, server IP or raw transaction id enters the journal.
+    """
+    def get(name):
+        rc,value=run(['/sbin/dhcpinfo','-i',LINK,name],0.8)
+        if rc:
+            raise OSError(rc,'dhcpinfo')
+        return value.split()
+    def ips(name):
+        return [str(ipaddress.IPv4Address(x)) for x in get(name)]
+    out=dict(ack_match=False,ack_rc=0)
+    try:
+        start=get('Xid')
+        addr=ips('Yiaddr')
+        routers=ips('Router')
+        dns=ips('DNSserv')
+        if not start or len(start)!=1 or not re.fullmatch('[0-9]{1,10}',start[0]) or start!=get('Xid'):
+            raise ValueError()
+        # Router option may legitimately be absent, e.g. classless routes.
+        out.update(ack_match=addr==[s['address']] and
+                   (not routers or s['gateway'] in routers),
+                   ack_router=bool(routers),dns_supplied=bool(dns),
+                   ack_id=hashlib.sha256(start[0].encode()).hexdigest(),
+                   offered_dns_id=hashlib.sha256(json.dumps(dns).encode()).hexdigest())
+        if dns:
+            out['dns_match']=bool(set(dns).intersection(resolvers))
+    except OSError as exc:
+        out['ack_rc']=exc.errno or 125
+    except (ValueError,TypeError):
+        out['ack_rc']=125
+    return out
+
 def snapshot(run=command):
     # Revalidate the active driver at each privileged entry, including
     # foreground scans, even when a caller bypasses the GUI status poll.
@@ -56,10 +91,14 @@ def snapshot(run=command):
             state['survey']=meta()
             if native:
                 from reach import servers
+                resolvers=servers()
+                state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
+                if (state['present'] and state['net'] and state['ip'] and state['route']
+                        and state['lease'] in ('BOUND','RENEWING','REBINDING')):
+                    state.update(ack_fields(state,run,resolvers))
+                state.update(health(io=True))
                 h=health()
                 state.update(h)
-                state.update(health(io=True))
-                state['dns_id']=hashlib.sha256(json.dumps(servers()).encode()).hexdigest()
                 if (not before or generation(h)!=generation(before) or
                         (state['net'] and (not h['started_ns'] or h['leaving'] or before['leaving']))):
                     raise ValueError('inconsistent epoch')
@@ -122,8 +161,10 @@ def fresh(s,data,net,run):
         return result(16,'cache')
     # Preserve the ipadm address object. With no object use the original
     # ipadm create operation, never create a second logical interface.
-    cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4'] if a['config']=='missing'
-         else IFC+(['primary'] if s.get('primary') else [])+['start','wait','0'])
+    # A cleared zero-address LIF may temporarily be hidden by libipadm.
+    # Never reapply DHCP_PRIMARY. make_primary can demote other v4/v6 PIFs.
+    cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
+         if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
     return result(run(cmd,6)[0],'start')
 
 def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
