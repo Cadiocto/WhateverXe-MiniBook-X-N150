@@ -1,4 +1,4 @@
 {
-  "stage": "A0-R03",
-  "reason": "resolve native GCC runtime dependencies for Rust"
+  "stage": "A0-R04",
+  "reason": "complete legacy UAPI probes and verify guarded KFPU ranges"
 }
