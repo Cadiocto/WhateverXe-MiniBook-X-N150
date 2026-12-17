@@ -71,6 +71,8 @@ python3 "$X/driver/apply.py" "$SRC" 2>&1 | tee "$ART/run216-replay.log"
 Y=/tmp/run106-inputs/ax101-run217
 python3 "$Y/driver/apply.py" "$SRC" 2>&1 | tee "$ART/run217-replay.log"
 grep -Fx 'RUN217_TWO_GENERATIONS=PASS' "$ART/run217-replay.log"
+python3 -B "$Y/tests/tl14.py" "$SRC" 2>&1 | tee -a "$ART/run217-replay.log"
+grep -Fx 'TL14_LIFECYCLE=PASS' "$ART/run217-replay.log"
 cd "$SRC/src/ports/wifi/iwx"
 cp build/if_iwx_illumos.c "$ART/run106-generated-iwx-source.c"
 cp build/dev/pci/if_iwxvar.h "$ART/run106-generated-iwxvar.h"

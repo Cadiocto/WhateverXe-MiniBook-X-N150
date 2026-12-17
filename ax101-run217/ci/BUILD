@@ -1,1 +1,1 @@
-RUN217 v1.4.4 review candidate - TX/BA, cancellable surveys, foreground channel, guest rollback
+RUN217 v1.4.4 TL14 - serialize UMAC scans until matching final or confirmed stop

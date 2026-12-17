@@ -21,7 +21,8 @@ static int verify217(struct iwx_host_cmd *h) {
  struct iwx_scan_req_umac_v14 *cmd=(void*)h->data[0];
  struct iwx_scan_req_params_v14 *q=&cmd->scan_params;
  struct iwx_scan_general_params_v10 *p=&q->general_params;
- require(h->len[0]==sizeof(*cmd) && !cmd->uid);
+ require(h->id==IWX_WIDE_ID(IWX_LONG_GROUP,IWX_SCAN_REQ_UMAC));
+ require(h->len[0]==sizeof(*cmd) && le32toh(cmd->uid)==device217.ax217.wire_uid);
  require(!!(h->flags & IWX_CMD_ASYNC)==background217);
  require(!!(p->flags & IWX_UMAC_SCAN_GEN_FLAGS_V2_FORCE_PASSIVE)==background217);
  require(p->flags & IWX_UMAC_SCAN_GEN_FLAGS_V2_PASS_ALL);
@@ -44,6 +45,48 @@ static int verify217(struct iwx_host_cmd *h) {
 #define iwx_send_cmd(sc,hcmd) verify217(hcmd)
 #define iwx_fill_probe_req(sc,preq) ((failure217==2)?EINVAL:0)
 #define iwx_umac_scan_v14 under_test217
+'''
+# Keep reservation, EBUSY and the entire unwind exactly as built. A free
+# descriptor is outside this test. Any attempt to touch its DMA must fail.
+start=c.index('\nint\niwx_send_cmd(')
+ring=c[start:c.index('txdata->cmd_state = IWX_CMD_SLOT_PENDING;',start)]
+ring+='__builtin_trap();\n'+c[c.index(' out:\n',start):c.index('\n}',start)+2]
+ring=r'''
+#undef free
+#undef splnet
+#undef splx
+#undef bus_dmamap_sync
+#undef bus_dmamap_unload
+#undef m_freem
+#undef iwx_send_cmd
+#define splnet() 0
+#define splx(s) ((void)(s))
+#define free(...) __builtin_trap()
+#define m_freem(...) __builtin_trap()
+#define bus_dmamap_sync(...) __builtin_trap()
+#define bus_dmamap_unload(...) (__builtin_trap(),0)
+#define iwx_send_cmd ring_under_test217
+'''+ring+r'''
+static void busy_slot217(void){
+ struct iwx_softc *sc=&device217;
+ struct iwx_tx_ring *r=&sc->txq[IWX_DQA_CMD_QUEUE];
+ static struct iwx_tfh_tfd desc[IWX_TX_RING_COUNT];
+ static struct iwx_device_cmd cmds[IWX_TX_RING_COUNT];
+ static __typeof__(*r->data[0].map) map;
+ struct iwx_host_cmd h={0};
+ r->desc=desc;r->cmd=cmds;
+ for(int k=0;k<IWX_TX_RING_COUNT;k++){
+  struct iwx_tx_data *d=&r->data[k];
+  r->cur=k;
+  d->cmd_state=IWX_CMD_SLOT_PENDING;
+  d->cmd_waiter=1;d->cmd_error=EINTR;
+  d->map=&map;map.dm_bound=k%2;
+  require(ring_under_test217(sc,&h)==EBUSY);
+  require(d->cmd_state==IWX_CMD_SLOT_PENDING && d->cmd_waiter==1);
+  require(d->cmd_error==EINTR && d->map==&map && map.dm_bound==k%2);
+  require(!sc->ax217.published && r->cur==k && !r->queued);
+ }
+}
 '''
 suffix=r'''
 static int command_ready(struct iwx_softc *sc,int version){
@@ -69,6 +112,7 @@ int main(void){
  ic->ic_channels[100].ic_freq=5500;
  for(int k=0;k<20000;k++){
   int r;
+  s->ax217.wire_uid=(k/8)%4;
   failure217=k%4;
   background217=(k/4)%2;
   s->ax217.state=background217?AX_BUSY:AX_IDLE;
@@ -77,6 +121,7 @@ int main(void){
   require(r==(failure217==1?ENOMEM:failure217==2?EINVAL:failure217==3?EIO:0));
   require(ic->ic_des_esslen==4);
  }
+ busy_slot217();
  require(count217==10000 && releases217==15000);
  return 0;
 }
@@ -88,8 +133,9 @@ with tempfile.TemporaryDirectory() as td:
     code=t/'unit.c'
     net=Path('../net80211/orig/ieee80211.c').read_text()
     i=net.index('u_int\nieee80211_mhz2ieee(')
-    code.write_text(stmt+net[i:net.index('\n}',i)+2]+v+suffix)
+    code.write_text(stmt+net[i:net.index('\n}',i)+2]+v+ring+suffix)
     subprocess.run(cmd+['-I.','-O1','-mstack-protector-guard-reg=fs','-ffunction-sections','-fdata-sections',str(code),'-o',str(t/'test.o')],check=True)
     subprocess.run(['gcc','-no-pie','-Wl,--gc-sections',str(t/'test.o'),'-o',str(t/'test')],check=True)
     subprocess.run([str(t/'test')],check=True)
+print('TL14 command ring occupied slots PASS')
 print('UMAC ABI PASS 20000 TX-command builds, allocator/probe/send failures; home=120 out=120 active=10 passive=110')
