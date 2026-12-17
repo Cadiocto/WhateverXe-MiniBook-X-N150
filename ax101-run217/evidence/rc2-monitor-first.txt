@@ -1,0 +1,24 @@
+FAIL: test_passive_monitor (__main__.Test.test_passive_monitor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_app.py", line 400, in test_passive_monitor
+    self.assertEqual([r['event'] for r in rows],['boot','start','kernel','health','sample','health','sample','stop'])
+AssertionError: Lists differ: ['boot', 'start', 'kernel', 'health', 'sample', 'health', 'stop'] != ['boot', 'start', 'kernel', 'health', 'sample', 'health', 'sample', 'stop']
+
+First differing element 6:
+'stop'
+'sample'
+
+Second list contains 1 additional elements.
+First extra element 7:
+'stop'
+
+- ['boot', 'start', 'kernel', 'health', 'sample', 'health', 'stop']
++ ['boot', 'start', 'kernel', 'health', 'sample', 'health', 'sample', 'stop']
+?                                                           ++++++++++
+
+
+----------------------------------------------------------------------
+Ran 53 tests in 0.654s
+
+FAILED (failures=1)

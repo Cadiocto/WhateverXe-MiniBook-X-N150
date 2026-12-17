@@ -12,7 +12,8 @@ import re
 import secrets
 import stat
 import time
-from axio import command,snapshot,access,V,usable
+from axio import command,snapshot as decoded,access,V,usable
+from priv import snapshot
 from storage import private,write,read,load_guard,guarded,new_epoch
 
 SYSTEM=Path('/var/opt/ax101')
@@ -402,8 +403,7 @@ def monitor():
         if tick==0:
             pr,dev=command(['/usr/sbin/prtconf','-D'],4)
             journal('health',pci_rc=pr,pci_seen=bool(re.search('iwx|8086,54f0',dev,re.I)))
-        from priv import snapshot as observed
-        s=observed()
+        s=snapshot()
         # The read-only system monitor cannot attest a user's transaction.
         s=dict(s,unconfirmed=True)
         s={k:v for k,v in s.items() if k not in ('rx_age_ms','beacon')}
@@ -497,9 +497,8 @@ def report(home,probe=False,system=SYSTEM,run=command):
     b+=current
     eb+=ec
     timeline=sorted(a+b,key=lambda r:r.get('utc',0))
-    from priv import snapshot as actual
     from storage import proven
-    s=actual(run) if run is command else snapshot(run)
+    s=snapshot(run) if run is command else decoded(run)
     try:
         g=load_guard(home/'.config/ax101-wifi/run216/lease-pending')
         if 'epoch' in s:
