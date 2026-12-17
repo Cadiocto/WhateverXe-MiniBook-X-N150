@@ -1,0 +1,84 @@
+name: OI Intel N150 GPU native qualification
+run-name: GPU-RUN003 · ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: ['gpu-n150/ci/request.json']
+permissions:
+  contents: read
+concurrency:
+  group: oi-intel-n150-gpu-native
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.ref == 'refs/heads/agent/oi-intel-n150-gpu' && github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Initialise evidence
+        run: |
+          mkdir -p evidence
+          printf 'STARTED\n' > evidence/STATUS.txt
+          printf '%s\n' "$GITHUB_SHA" > evidence/commit.txt
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: false
+      - name: Check request, source, SDK inputs and VM image
+        id: inputs
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p evidence
+          python3 -u gpu-n150/ci/prepare.py 2>&1 | tee evidence/prepare.log
+      - name: Build in disposable OpenIndiana amd64 guest
+        id: guest
+        timeout-minutes: 290
+        uses: ./.gpu-vm
+        with:
+          release: '202610-build'
+          arch: x86_64
+          cpu: '4'
+          mem: '8192'
+          sync: sshfs
+          data-dir: ${{ runner.temp }}/oi-image
+          disable-cache: 'true'
+          token: ''
+          run: |
+            exec /usr/bin/bash "$GITHUB_WORKSPACE/gpu-n150/ci/guest.sh"
+      - name: Inspect static outputs even after partial failure
+        id: inspect
+        if: always() && steps.inputs.outcome == 'success'
+        timeout-minutes: 12
+        run: |
+          set -eo pipefail
+          python3 -u gpu-n150/ci/inspect_elf.py 2>&1 | tee evidence/inspection.log
+      - name: Seal evidence and retain original status
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.inputs.outcome }}
+          VM_OUTCOME: ${{ steps.guest.outcome }}
+          INSPECT_OUTCOME: ${{ steps.inspect.outcome }}
+        run: |
+          mkdir -p evidence
+          python3 gpu-n150/ci/seal.py
+      - name: Archive evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gpu-${{ steps.inputs.outputs.stage || 'preflight' }}-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 8
+      - name: Archive qualified output inventories separately
+        if: always() && steps.inspect.outcome == 'success' && steps.guest.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gpu-${{ steps.inputs.outputs.stage }}-outputs-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: outputs/
+          if-no-files-found: error
+          retention-days: 90
