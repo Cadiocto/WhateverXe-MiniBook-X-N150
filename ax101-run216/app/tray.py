@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AX101 Wi-Fi Tray 1.4.1 for MATE/GTK 3."""
+"""AX101 Wi-Fi Tray 1.4.2 for MATE/GTK 3."""
 import fcntl
 import os
 from pathlib import Path
@@ -18,18 +18,18 @@ TEXT={
     'lease_retained':'Обновление не подтверждено. Прежняя аренда пока пригодна.',
     'joining':'Ожидание ассоциации и подтверждения ключа…',
     'addressing':'Ожидание подтверждённого адреса и маршрута…',
-    'join_failed':'Драйвер отклонил запрос подключения. Проверьте ax101-report.',
+    'join_failed':'Не удалось подтвердить подключение. Проверьте ax101-report.',
     'auth_timeout':'Сеть не подтвердила подключение. Проверьте точку доступа и пароль.',
     'dhcp_timeout':'Ассоциация есть. Адрес или маршрут не подтверждён.',
     'mismatch':'Выбрана другая сеть. Попытка прекращена.',
     'backoff':'Подключение пока не подтверждено. Повтор через несколько секунд.',
     'preserved':'Текущее подключение сохранено.',
-    'ready':'Подключено к Wi-Fi. Получен адрес и маршрут.',
+    'ready':'Подключено к Wi-Fi «%s». Получены адрес и маршрут.',
     'renew_requested':'Запрос на обновление отправлен. Подтверждение ожидается.',
     'renewed':'Аренда обновлена.',
     'renew_failed':'Обновление адреса не подтверждено.',
     'lost':'Подключение потеряно.',
-    'unsaved':'Подключено. Сохранить профиль не удалось.',
+    'unsaved':'Подключено к Wi-Fi «%s». Сохранить профиль не удалось.',
     'off':'Ручное отключение. Автоподключение приостановлено.',
     'leave_failed':'Автоподключение остановлено. Отключение не подтверждено.',
     'scan_failed':'Сканирование не удалось.',
@@ -99,6 +99,10 @@ class Tray:
             key=extra['checks']['probe']
         if key=='scanned':
             self.message='Найдено сетей — %d'%len(self.aps)
+        elif key in ('ready','unsaved'):
+            self.message=TEXT[key]%s['net'][0]
+            if extra.get('key_unsaved'):
+                self.message+=' Новый ключ не сохранён.'
         elif key!='status':
             self.message=TEXT.get(key,'')
         elif (usable(s) or self.message in (TEXT['joining'],TEXT['addressing']) or
@@ -115,7 +119,7 @@ class Tray:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify
                 Notify.init('AX101')
-                Notify.Notification.new('Intel AX101',self.message,'network-wireless').show()
+                Notify.Notification.new('Intel AX101',GLib.markup_escape_text(self.message),'network-wireless').show()
             except Exception:
                 self.log('gap',op=g)
         return False

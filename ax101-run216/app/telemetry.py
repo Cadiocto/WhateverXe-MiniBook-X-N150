@@ -419,7 +419,7 @@ def report(home,probe=False,system=SYSTEM,run=command):
             s=dict(s,unconfirmed=True)
     except (OSError,ValueError):
         s=dict(s,unconfirmed=True)
-    lines=['AX101 RUN216-RC2 / Tray '+V,
+    lines=['AX101 RUN216-RC3 / Tray '+V,
            'LOCAL_WIFI='+('confirmed' if usable(s) else 'unconfirmed'),
            'EXTERNAL=see PROBES. No inference from local lease.',
            'historic=true and boot=000000000000 mean original boot unknown.','UTC '+datetime.datetime.now(datetime.timezone.utc).isoformat(),

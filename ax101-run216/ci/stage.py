@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert q.stat().st_mode & 0o777==0o600 and 'tray=1 rejected=0' in data
     assert 'PROBES not requested' in data and 'VERSIONS / SHA256' in data
     print('GUEST_REPORT_OFFLINE=PASS')
-    assert axio.V=='1.4.1'
+    assert axio.V=='1.4.2'
     source=root/'messages'
     source.write_text('Dec 16 01:02:03 iwx0: ax216 alive attempt=5 err=11 irq=0'+chr(10))
     for _ in range(2):
@@ -154,6 +154,10 @@ for suite,extra in [('tl_review_tests.py',[str(x)]),('test_rc2.py',[])]:
     subprocess.run([sys.executable,'-B',str(x/'tests'/suite)]+extra,
                    stderr=subprocess.STDOUT,check=True)
 print('GUEST_RC2_CONTRACTS=PASS')
+for suite,extra in [('tl_late_connection.py',[str(x)]),('test_rc3.py',[])]:
+    subprocess.run([sys.executable,'-B',str(x/'tests'/suite)]+extra,
+                   stderr=subprocess.STDOUT,check=True)
+print('GUEST_RC3_CONTRACTS=PASS')
 PYCHECK''')
         insert('FWBASE="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"\ncurl -fL "$FWBASE/iwlwifi-so-a0-hr-b0-77.ucode?id=20241017" -o "$ART/iwx-so-a0-hr-b0-77"\ncurl -fL "$FWBASE/LICENCE.iwlwifi_firmware?id=20241017" -o "$ART/iwx-license"',
                'cp /tmp/run106-inputs/firmware77 "$ART/iwx-so-a0-hr-b0-77"\ncp /tmp/run106-inputs/firmware77.license "$ART/iwx-license"')

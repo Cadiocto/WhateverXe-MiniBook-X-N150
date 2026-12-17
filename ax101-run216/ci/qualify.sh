@@ -28,6 +28,13 @@ PY
 python3 "$X/tests/test_app.py"
 python3 "$X/tests/tl_review_tests.py" "$X"
 python3 "$X/tests/test_rc2.py"
+(cd "$X" && sha256sum -c <<'CHECK'
+034588e302d9aafeede5cc554459e79c55f95cfacca1e4156c18988159c77fce  tests/tl_late_connection.py
+d45afa153a5b4b00a8c802fee93fa1b438c47b7580eb6d88f100eae6bf84c0d5  driver/run216.patch
+CHECK
+)
+python3 "$X/tests/tl_late_connection.py" "$X"
+python3 "$X/tests/test_rc3.py"
 python3 "$X/tests/install.py" "$BASE"
 python3 "$TOOLS/ci/apply-run87-illumos-adaptation.py" --source-root "$SRC"
 python3 "$TOOLS/ci/apply-run106-rx-ownership-fix.py" --source-root "$SRC"

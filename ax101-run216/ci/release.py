@@ -15,7 +15,7 @@ def get(n):
 for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'source_branch=agent/ax101-run216-stability'],
  'target-kernel-identity.txt':['KERNEL_MATCH=PASS','illumos-c893fd03ad'],
  'run216-replay.log':['RUN216_TWO_GENERATIONS=PASS'],
- 'run216-native-python.log':['GUEST_INSTALL_PATHS=PASS','GUEST_FILE_RESTORE=PASS','NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS','GUEST_REPORT_OFFLINE=PASS','GUEST_CURSOR_REOPEN=PASS','GUEST_RC2_CONTRACTS=PASS','GUEST_LIBDLADM_OPEN_CLOSE=PASS'],
+ 'run216-native-python.log':['GUEST_INSTALL_PATHS=PASS','GUEST_FILE_RESTORE=PASS','NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS','GUEST_REPORT_OFFLINE=PASS','GUEST_CURSOR_REOPEN=PASS','GUEST_RC2_CONTRACTS=PASS','GUEST_RC3_CONTRACTS=PASS','GUEST_LIBDLADM_OPEN_CLOSE=PASS'],
  'native-compile-exit.txt':['gmake_exit=0'],'iwx-modunload-status.txt':['modunload_exit=0'],
  'iwx-krtld-modload-status.txt':['modload_exit=0'],'elf-symbol-reconciliation.txt':['ELF_SYMBOL_INVENTORY=PASS'],
  'STATUS.txt':['NATIVE_OPENINDIANA_BUILD=PASS'],'iwx.dynamic-acceptance.txt':['misc/mac'],
@@ -24,6 +24,8 @@ for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'
     for value in expected:
         assert value in get(file).decode(),(file,value)
 module=get('iwx')
+assert digest(module)=='c9b93146bcd2bfc5810ad66b55a0bc6d8cd87cddfcc63ce4c1e271fb08c14909'
+assert "V = '1.4.2'" in (X/'app/axio.py').read_text().splitlines()
 assert module[:6]==b'\x7fELF\x02\x01' and module[16:20]==b'\x01\0\x3e\0'
 assert b'_ax216_control' in module and b'ax216 alive' in module
 assert digest(module)!='d0477e0f8f7781ed5f5e6aa341d43b2c188cea5f688128d7eefbfb0a2dc47933'
@@ -53,21 +55,21 @@ def pack(name,d):
     print(digest(dest.read_bytes()),dest.name)
     return dest
 app={'app/'+f.name:f.read_bytes() for f in (X/'app').iterdir() if f.is_file()}
-ident=('RUN216-RC2\ntray=1.4.1\ncommit='+sha+'\nrun='+run+'\ntarget=illumos-c893fd03ad\nmodule='+digest(module)+'\n').encode()
+ident=('RUN216-RC3\ntray=1.4.2\ncommit='+sha+'\nrun='+run+'\ntarget=illumos-c893fd03ad\nmodule='+digest(module)+'\n').encode()
 data={'iwx':module,'iwx-so-a0-hr-b0-77':get('iwx-so-a0-hr-b0-77'),'LICENSE.iwlwifi_firmware':get('iwx-license'),
        'setup.py':(X/'install/setup.py').read_bytes(),'INSTALL-RU.md':(X/'INSTALL-RU.md').read_bytes(),
        'BUILD.txt':ident,**app}
-dest=pack('AX101-RUN216-RC2-Installer',data)
+dest=pack('AX101-RUN216-RC3-Installer',data)
 with tempfile.TemporaryDirectory() as d:
     with zipfile.ZipFile(dest) as z:
         z.extractall(d)
     subprocess.run([sys.executable,'-B',str(X/'tests/install.py'),str(base),str(Path(d)/dest.stem)],check=True)
 diag={n[4:]:v for n,v in app.items() if n[4:] in ('telemetry.py','storage.py','axio.py','ax101.xml','monitor','ax101-report')}
-diag['README-RU.txt']=('После установки RUN216-RC2 от обычного пользователя выполните ax101-report.\n'
+diag['README-RU.txt']=('После установки RUN216-RC3 от обычного пользователя выполните ax101-report.\n'
     'Архив содержит копию исходников наблюдателя и службы. Устанавливать их повторно не нужно.\n'
     'Для автономного чтения без установки выполните python3 -B ./telemetry.py из этого каталога.\n'
     'Без службы и Tray история отсутствует. Опциональный --probe обращается к шлюзу, DNS и example.com.\n'
     'Перед передачей проверьте содержимое отчёта. Никаких автоматических отправок.\n').encode()
 diag['BUILD.txt']=ident
-pack('AX101-RUN216-RC2-Diagnostics',diag)
-(out/'SHA256SUMS.txt').write_bytes(sums({p.name:p.read_bytes() for p in out.glob('AX101-RUN216-RC2-*.zip')}))
+pack('AX101-RUN216-RC3-Diagnostics',diag)
+(out/'SHA256SUMS.txt').write_bytes(sums({p.name:p.read_bytes() for p in out.glob('AX101-RUN216-RC3-*.zip')}))

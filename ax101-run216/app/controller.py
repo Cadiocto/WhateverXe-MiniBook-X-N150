@@ -50,6 +50,9 @@ class Controller:
         self.idle_at=0
         self.blocked=False
         self.joining=False
+        # Only the worker owns this one-shot notification. No key, no
+        # persistence and no replay after restart or a different intent.
+        self.late=None
         self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
 
     def submit(self,kind,*args):
@@ -99,7 +102,18 @@ class Controller:
 
     def sample(self,g):
         r=self.op(g,'status')
-        s=r.get('state',{'present':False,'net':None})
+        s=r.get('state') if not r['rc'] else None
+        if not s:
+            s={'present':False,'net':None}
+        if s.get('abi') is False:
+            s=dict(s,present=False)
+        if self.late and s['present']:
+            # Failure to read a route or service is neither readiness nor
+            # proof that the AP or network manager has changed.
+            takeover=s['managed'] and not s.get('rcs',{}).get('nwam')
+            if (s['net']!=self.late[0] or takeover or
+                    s['config'] not in ('missing','dhcp','unknown')):
+                self.late=None
         if self.guard_error:
             s=dict(s,present=False,unconfirmed=True)
         pending=self.pending_lease
@@ -149,6 +163,8 @@ class Controller:
         self.publish(g,key,s)
 
     def connect(self,g,s,net,password=None,remember=False,auto=False):
+        self.guard(g)
+        self.late=None
         self.joining=True
         try:
             return self._join(g,s,net,password,remember,auto)
@@ -174,6 +190,7 @@ class Controller:
                 self.pending_lease=persist_guard(self.profiles.new,s,net,getattr(self.log,'boot',''))
             self.saw_prebound=False
             self.log('lease_pending',op=g,state=s)
+        uncertain=False
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -181,49 +198,56 @@ class Controller:
             self.publish(g,'joining',s)
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto)
             if r['rc']:
-                return self.fail(g,'join_failed',self.sample(g),auto)
+                # An existing link cannot validate a key edit. Only a
+                # transition to a different WPA target can be reconciled.
+                if not change or not pmk:
+                    return self.fail(g,'join_failed',self.sample(g),auto)
+                uncertain=True
         deadline=self.clock()+16
         replies=0
         while self.clock()<deadline:
             s=self.sample(g)
-            if s['present'] and s['net']==net:
+            if s['present'] and s['net']==net and (not uncertain or s.get('abi') is True):
                 replies+=1
                 if replies>=2:
                     break
             else:
                 replies=0
-                if s['net']:
+                if s['present'] and s['net'] and s['net']!=net:
                     return self.fail(g,'mismatch',s,auto)
             self.sleep(g,0.65)
         if replies<2:
-            return self.fail(g,'auth_timeout',s,auto)
+            return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.publish(g,'addressing',s)
         end=self.clock()+24
         grace=self.clock()+4
         sent=False
         while True:
-            if not s['present'] or s['net']!=net:
+            if not s['present'] or s['net']!=net or (uncertain and s.get('abi') is not True):
                 return self.fail(g,'lost',s,auto)
             if s['managed'] or s['config'] not in ('missing','dhcp'):
                 return self.fail(g,'conflict',s,auto)
-            if usable(s):
+            if usable(s) and not s['tentative']:
                 self.guard(g)
                 self.retry=0
                 self.blocked=False
                 self.next_auto=0
                 try:
-                    if remember and pmk:
+                    if remember and pmk and not uncertain:
                         self.profiles.save(net,pmk)
-                    elif saved:
+                    elif saved and not uncertain:
                         self.profiles.select(net)
                 except (OSError,ValueError):
                     self.log('save_failed',op=g)
                     return self.publish(g,'unsaved',s)
                 self.log('ready',op=g,state=s,ms=int((self.clock()-start)*1000))
-                return self.publish(g,'ready',s)
+                return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and password is not None))
             if self.clock()>=end:
+                self.guard(g)
+                self.late=(net,bool(remember and password is not None),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
-            if not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
+            # Never repeat a mutation on an ambiguous helper result.
+            if not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
                 self.log('before_dhcp',op=g,state=s)
                 r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=net)
                 sent=True
@@ -274,6 +298,9 @@ class Controller:
         return self.publish(g,phase,s)
 
     def work(self,g,kind,args):
+        self.guard(g)
+        if kind in ('join','leave','forget','renew'):
+            self.late=None
         if self.guard_error and kind not in ('poll','check'):
             if kind=='leave':
                 self.profiles.manual(True)
@@ -314,6 +341,24 @@ class Controller:
                 self.warned=True
                 self.log('failure',phase='unavailable',op=g,state=s)
                 return self.publish(g,'unavailable',s)
+            if self.late:
+                net,unsaved,until=self.late
+                if self.profiles.manual():
+                    self.late=None
+                elif (s.get('abi') is True and s.get('net')==net and usable(s)
+                      and not s['managed'] and not s['tentative']):
+                    profiles=self.profiles.all()
+                    self.guard(g)
+                    self.late=None
+                    self.retry=0
+                    self.blocked=False
+                    self.next_auto=0
+                    self.log('ready',op=g,state=s)
+                    return self.publish(g,'ready',s,profiles=profiles,key_unsaved=unsaved)
+                elif self.clock()<until:
+                    # Allow an already requested lease to finish. After
+                    # grace, ordinary automatic recovery remains bounded.
+                    return self.publish(g,'status',s,profiles=self.profiles.all())
         if usable(s):
             if not self.profiles.manual():
                 self.retry=0
