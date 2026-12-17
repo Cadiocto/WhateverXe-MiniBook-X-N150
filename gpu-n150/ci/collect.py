@@ -53,7 +53,7 @@ with (out/'headers-used.txt').open('w') as f:
     for dep in intel.rglob('*.d'):
         headers.update(word for word in dep.read_text(errors='replace').replace('\\\n',' ').split() if word.endswith('.h'))
     print(*sorted(headers),sep='\n',file=f)
-record('source-after-collect.txt','/usr/gnu/bin/sha256sum','-c',str(work/'original.sha256')) if Path.cwd()==src else None
+record('source-after-collect.txt',sys.executable,str(Path(__file__).with_name('verify.py')),str(work/'original.sha256')) if Path.cwd()==src else None
 for name in ['drm_core','linuxkpi','drm_helpers','drm_kms','display','headless','virtio_gpu',
              'rdrmnull','cdrmnull','linuxkpi_selftest','drm_helpers_test']:
     mod = {'rdrmnull':'virtio_gpu','linuxkpi_selftest':'linuxkpi','drm_helpers_test':'drm_helpers'}.get(name,name)

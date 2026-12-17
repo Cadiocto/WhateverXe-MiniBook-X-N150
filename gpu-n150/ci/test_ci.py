@@ -7,9 +7,32 @@ import subprocess as sp
 import tempfile
 import unittest
 import inspect_elf
+import verify
+import abi_layout
 
 
 class TestCI(unittest.TestCase):
+    def test_transfer(self):
+        with tempfile.TemporaryDirectory() as d:
+            old=Path.cwd()
+            try:
+                os.chdir(d)
+                Path('in').write_text('abc')
+                Path('hash').write_bytes(sp.check_output(['sha256sum','in']))
+                verify.verify('hash')
+                Path('in').write_text('def')
+                with self.assertRaises(ValueError):
+                    verify.verify('hash')
+            finally:
+                os.chdir(old)
+
+    def test_layout_reader(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'control.o'
+            sp.run(['as','--64','-o',str(p)],input=b'.section .gpu_abi,"a"\n.quad 8,16\n',check=True)
+            self.assertEqual(abi_layout.values(p,2),(8,16))
+            self.assertEqual(len(set(n for n,_,_ in abi_layout.entries())),len(list(abi_layout.entries())))
+
     def test_instruction_control(self):
         with tempfile.TemporaryDirectory() as d:
             for op, count in [('nop',0),('movaps %xmm0,%xmm1',1),('fldz',1),('vzeroupper',1)]:

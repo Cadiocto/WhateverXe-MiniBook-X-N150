@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — заменить абсолютный путь sha256sum на проверку hashlib, использовать предустановленный SDK, протестировать отказ на порче и повторить A0.
+**Следующий шаг** — запросить A0-R02 и сверить job в Actions. Повторный запуск при активной задаче запрещён.
 
 ## События RUN003
 
@@ -25,6 +25,8 @@
 - **2026-12-18 00:43 UTC+5 · A1 · план SDK** В gpu-n150/ci/target-sdk.sh подготовлен чистый путь A1. По Makefile pinned gate, bldenv +d для tools/bootstrap, -d для setup и uts/install только в gate/proto/root_i386. Сохранены shadow GCC и smatch, отдельные карты DDI и providers. Проверено bash -n, нативная проверка впереди. Это не меняет дерево запущенной A0-R01.
 
 - **2026-12-18 00:45 UTC+5 · A0-R01** [A0-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50140159640), [журнал job 154610176474](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50140159640/job/154610176474), Run 50140159640, attempt 1, SHA aabe5c53bd47c50dc26ccdb680bc83698c8f882a — failure. INFRA. В OpenIndiana Hipster 2026.10 amd64, illumos-b566148705 dirty, 4 vCPU, 8192 MiB пройдены refresh и install-tools. После копирования tar guest.sh:68 завершился rc=127. /usr/gnu/bin/sha256sum отсутствует даже при наличии file/gnu-coreutils. dmake ещё не вызывался. 404 apt для QEMU преодолён штатным обновлением индекса. Получен журнал, SHA-256 ZIP и 25 записей проверены после распаковки. Активных запусков нет. [Артефакт 17156514080](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50140159640/artifacts/17156514080), SHA-256 f6e687764ea00ea44b8b636154df9b4822f85602ba923de99d67681b98942db0, 119189 Б, доступен до 2027-03-17T19:36:52Z.
+
+- **2026-12-18 00:46 UTC+5 · A0-R02 · подготовка** Изменены gpu-n150/ci/{verify.py,guest.sh,collect.py,abi_layout.py,test_ci.py}. hashlib проверяет каждый файл и tar. Вместо обновления репозитория IPS проверяются уже установленные пакеты, включая onbld 23356. Добавлен отдельный тест 81 параметра разметки C и Rust по двум ET_REL. Локально bash -n и 4/4 тестов прошли, включая порчу данных и контроль чтения ELF. Нативное сравнение ещё не проверено.
 
 ## Контрольная точка
 

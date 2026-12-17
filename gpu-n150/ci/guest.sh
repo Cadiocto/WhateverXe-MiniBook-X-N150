@@ -54,18 +54,16 @@ cd "$work"
 } | tee "$E/guest.txt"
 pkg list -Hv > "$E/packages-before.txt"
 phase_start packages
-step refresh pkg refresh
-rc=0
-pkg install --accept developer/gcc-14 developer/build/onbld developer/build/gnu-make developer/versioning/git shell/ksh93 runtime/perl-542 || rc=$?
-printf 'install-tools\t%s\n' "$rc" >> "$E/steps.tsv"
-if ((rc != 0 && rc != 4)); then exit "$rc"; fi
-pkg list -Hv > "$E/packages.txt"
+# Use only the contents of the verified guest image. No IPS upgrades.
+step installed-tools pkg list developer/gcc-14 developer/build/onbld developer/build/gnu-make developer/versioning/git shell/ksh93 runtime/perl-542
+cp "$E/packages-before.txt" "$E/packages.txt"
+grep -Fq 'developer/build/onbld@0.5.11-2026.0.0.23356:' "$E/packages.txt"
 for t in /usr/bin/dmake /usr/bin/ld /usr/gcc/14/bin/gcc /usr/gnu/bin/ln /usr/gnu/bin/tar /usr/gnu/bin/nm /opt/onbld/bin/i386/ctfconvert pkgrepo pkgsend pkglint elfdump python3; do
     command -v "$t" || { echo "Missing native tool $t"; exit 14; }
 done
 phase_start transfer
 cp "$W/gpu-inputs.tar" .
-/usr/gnu/bin/sha256sum -c "$E/transfer.sha256"
+python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
@@ -75,6 +73,7 @@ export PATH="$CARGO_HOME/bin:$PATH"
 phase_start toolchain
 chmod 0755 ./rustup-init
 ./rustup-init -y --profile minimal --no-modify-path --default-toolchain none
+export RUSTUP_AUTO_INSTALL=0
 export RUST_TOOLCHAIN=nightly-2026-04-16
 for group in stable nightly; do
     version=1.97.1
@@ -133,12 +132,12 @@ export CODEMGR_WS=$PWD ROOT=$PWD/proto/root_i386 PKGREPO=$PWD/packages/i386/nigh
 test "$ROOT" = "$work/drm/proto/root_i386"
 test "$PKGREPO" = "$work/drm/packages/i386/nightly/repo.redist"
 test ! -e "$ROOT" && test ! -e "$PKGREPO" || exit 32
-/usr/gnu/bin/sha256sum -c "$work/original.sha256" > "$E/source-before.txt"
+python3 "$C/verify.py" "$work/original.sha256" > "$E/source-before.txt"
 for t in setup install check lint package; do
     step "$t" /usr/bin/dmake "$t"
 done
 phase_start unchanged
-/usr/gnu/bin/sha256sum -c "$work/original.sha256" > "$E/source-after.txt"
+python3 "$C/verify.py" "$work/original.sha256" > "$E/source-after.txt"
 step packages-list pkgrepo -s "$PKGREPO" list
 phase_start layouts
 u=usr/src/tools/uapi
@@ -148,4 +147,5 @@ step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/u
 step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out
 step hosted-drm cargo +1.97.1 test --offline --locked -p drm-core -p drm-uapi -p drm-facade
 step hosted-virtio cargo +1.97.1 test --offline --locked -p virtio_gpu --no-default-features
+step ddi-abi python3 "$C/abi_layout.py" "$E" "$work"
 phase_start complete
