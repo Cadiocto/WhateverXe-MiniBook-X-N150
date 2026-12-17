@@ -1,0 +1,334 @@
+"""One serial network worker. Only new observations can authorize an auto join."""
+from axio import usable,target,command
+from controller import Controller
+from desktop import Settings
+
+LEVELS={'very weak':1,'weak':2,'good':3,'very good':4,'excellent':5}
+def level(value):
+    return LEVELS.get(value,0)
+
+def safe(s):
+    return (s.get('present') and s.get('abi') is True and not s.get('managed')
+            and s.get('config') in ('dhcp','missing'))
+
+def ready(s):
+    return bool(safe(s) and usable(s) and not s.get('tentative'))
+
+def candidates(aps,saved,options,last,penalties,now):
+    choices=[]
+    for a in aps:
+        n=a['net']
+        if n[2]!='wpa' or saved.get(n[1])!=n:
+            continue
+        allow,priority=options[n[1]]
+        if not allow or penalties.get(tuple(n),(0,0))[1]>now:
+            continue
+        choices.append((-priority,-level(a.get('signal')),n[1]!=last,n))
+    return [v[-1] for v in sorted(choices)]
+
+class Manager(Controller):
+    """Use RC3's join, lease guard, late notification and cancel contracts."""
+    def __init__(self,*args,**kw):
+        super().__init__(*args,**kw)
+        self.settings=Settings(self.profiles)
+        self.prefs=self.settings.values
+        self.visible=False
+        self.aps=[]
+        self.scan_time=None
+        self.scan_due=0
+        self.scanning=False
+        self.cached=False
+        self.stale=True
+        self.penalties={}
+        self.last_good=None
+        self.losses=0
+        self.unusable_since=None
+        self.power_confirmed=False
+        self.off_pending=not self.prefs['enabled']
+        self.smf='unknown'
+        self.smf_due=0
+        self.next_try=0
+        self.recent=None
+
+    def submit(self,kind,*args):
+        with self.cv:
+            if self.closed:
+                return
+            busy=self.active and self.active[0]!='poll'
+            if self.pending and self.pending[0] in ('power_off','leave') and kind!='power_off':
+                return
+            if kind in ('scan','check','refresh') and (self.pending or busy or self.joining or self.scanning):
+                return
+            if kind=='refresh' and self.active:
+                self.scan_due=0
+                return
+            if kind=='scan' and self.clock()<getattr(self,'click_limit',0):
+                return
+            if kind=='scan':
+                self.click_limit=self.clock()+2
+            if kind not in ('power_off','leave','power_on') and (self.pending or busy or self.joining):
+                return
+            return super().submit(kind,*args)
+
+    def publish(self,g,key,s,**extra):
+        saved=extra.get('profiles') if 'profiles' in extra else self.profiles.all()
+        profile_opts={k:self.settings.profile(v) for k,v in saved.items()}
+        age=None if self.scan_time is None else int(self.clock()-self.scan_time)
+        extra.update(profiles=saved,options=profile_opts,manual=self.profiles.manual(),
+                     prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
+                     age=age,cached=self.cached,confirmed=self.power_confirmed,smf=self.smf)
+        if self.prefs['enabled'] and ready(s):
+            self.healthy(s)
+        super().publish(g,key,s,**extra)
+
+    def healthy(self,s):
+        self.losses=0
+        self.last_good=s['net']
+        self.next_try=0
+        self.unusable_since=None
+        self.penalties.pop(tuple(s['net']),None)
+
+    def op(self,g,name,**data):
+        result=super().op(g,name,**data)
+        if name=='status' and result.get('state') and result['state'].get('abi') is not True:
+            result=dict(result,state=dict(result['state'],present=False))
+        return result
+
+    def fail(self,g,key,s,auto):
+        if auto:
+            n=self.recent
+            if n:
+                k=tuple(n)
+                count=min(5,self.penalties.get(k,(0,0))[0]+1)
+                delay=(12,40,300,600,900)[count-1]
+                self.penalties[k]=(count,self.clock()+delay)
+                self.next_try=self.clock()+4
+                self.scan_due=self.next_try
+                self.log('cooldown',op=g,state=dict(net=n),delay=delay,attempt=count,phase=key)
+                self.retry=count-1
+        return super().fail(g,key,s,auto)
+
+    def discover(self,g,s):
+        if not safe(s) or not self.prefs['enabled'] or self.guard_error:
+            return s,False
+        start=self.clock()
+        self.scanning=True
+        self.log('scan_begin',op=g,state=s)
+        try:
+            self.publish(g,'searching',s)
+            r=self.op(g,'scan')
+            after=self.sample(g)
+        finally:
+            self.scanning=False
+        elapsed=self.clock()-start
+        if not self.aps or r['rc']==0:
+            self.cached=bool(s.get('net'))
+        success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
+                 and safe(after) and s['net']==after['net'])
+        if success:
+            self.aps=r['aps'][:256]
+            self.scan_time=self.clock()
+        self.stale=not success
+        self.scan_due=self.clock()+(8 if self.visible else 24)
+        self.log('scan_end',op=g,count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
+                 fresh=success and not self.cached,cached=self.cached)
+        self.publish(g,'scanned' if success else 'scan_failed',after)
+        return after,success
+
+    def idle(self,g,s):
+        now=self.clock()
+        if not safe(s) or self.guard_error:
+            self.losses=0
+            self.unusable_since=None
+            return
+        if ready(s):
+            self.healthy(s)
+            # In RUN the driver returns cached nodes, not a radio survey.
+            if self.visible and self.prefs['refresh'] and now>=self.scan_due:
+                self.discover(g,s)
+            return
+        if self.last_good:
+            if not self.losses:
+                self.loss_start=now
+            self.losses+=1
+            if self.losses<2 or now-self.loss_start<4:
+                return
+            self.last_good=None
+            self.scan_due=0
+        if s['net']:
+            if self.unusable_since is None:
+                self.unusable_since=now
+            # Give an existing association time to obtain DHCP without
+            # changing AP. Never tear down a working foreign connection.
+            if now-self.unusable_since<24:
+                return
+        else:
+            self.unusable_since=None
+        blocked=self.blocked or self.profiles.manual() or not self.prefs['auto']
+        if now<self.scan_due or now<self.next_try:
+            return
+        if blocked:
+            if self.prefs['refresh']:
+                self.discover(g,s)
+                if not self.visible:
+                    self.scan_due=self.clock()+90
+            return
+        s,ok=self.discover(g,s)
+        if not ok or ready(s):
+            return
+        saved=self.profiles.all()
+        opts={k:self.settings.profile(n) for k,n in saved.items()}
+        self.penalties={k:v for k,v in self.penalties.items() if saved.get(k[1])==list(k)}
+        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now)
+        if s['net']:
+            choices=[n for n in choices if n==s['net']]
+        observed=[ap for ap in self.aps if ap['net'][1] in saved]
+        observed.sort(key=lambda ap:not choices or ap['net']!=choices[0])
+        for ap in observed[:32]:
+            n=ap['net']
+            why=('incompatible' if saved[n[1]]!=n else 'disabled' if not opts[n[1]][0]
+                 else 'selected' if choices and choices[0]==n else 'available' if n in choices
+                 else 'cooldown' if self.penalties.get(tuple(n),(0,0))[1]>now else 'preserved')
+            self.log('candidate',op=g,state=dict(net=n),phase=why,priority=opts[n[1]][1],
+                     level=level(ap.get('signal')),source='mode' if ap.get('band') else 'unknown')
+        if not choices:
+            until=[p[1] for p in self.penalties.values() if p[1]>self.clock()]
+            if until:
+                self.scan_due=min(self.scan_due,min(until))
+            return
+        self.guard(g)
+        self.recent=choices[0]
+        self.log('before_auto',op=g,state=s)
+        try:
+            self.connect(g,s,self.recent,auto=True)
+        finally:
+            self.recent=None
+
+    def power(self,g,enabled):
+        self.guard(g)
+        self.late=None
+        self.settings.set('enabled',enabled)
+        self.log('power',phase='requested',enabled=enabled,op=g)
+        self.power_confirmed=False
+        self.off_pending=not enabled
+        self.aps=[]
+        self.scan_time=None
+        self.scan_due=self.next_try=0
+        self.stale=True
+        self.last_good=None
+        self.blocked=False
+        self.penalties.clear()
+        if not enabled:
+            return self.off(g)
+        s=self.sample(g)
+        if not safe(s):
+            return self.publish(g,'unavailable',s)
+        self.log('power',phase='confirmed',op=g,enabled=True,state=s)
+        self.publish(g,'status',s)
+        if ready(s) or self.profiles.manual() or not self.prefs['auto']:
+            return self.discover(g,s)
+        return self.idle(g,s)
+
+    def off(self,g):
+        s=self.sample(g)
+        if self.off_pending and safe(s):
+            self.off_pending=False
+            if s.get('running') is not False or s.get('net'):
+                self.op(g,'leave')
+                for i in range(3):
+                    s=self.sample(g)
+                    if safe(s) and not s['net'] and s.get('running') is False:
+                        break
+                    if i<2:
+                        self.sleep(g,.45)
+        ok=bool(safe(s) and not s['net'] and s.get('running') is False)
+        if ok!=self.power_confirmed or not ok and self.clock()>=getattr(self,'off_warn',0):
+            self.log('power',op=g,state=s,phase='confirmed' if ok else 'failed',enabled=False)
+            self.off_warn=self.clock()+60
+        self.power_confirmed=ok
+        self.publish(g,'disabled' if ok else 'power_failed',s)
+
+    def work(self,g,kind,args):
+        self.guard(g)
+        if kind not in ('poll','power_off','power_on'):
+            self.log('intent',op=g,phase=kind)
+        if kind in ('power_off','power_on'):
+            return self.power(g,kind=='power_on')
+        if kind=='preference':
+            k,v=args
+            if k=='enabled':
+                raise ValueError()
+            self.settings.set(k,v)
+            self.log('preference',op=g,enabled=v)
+            self.scan_due=0
+        elif kind=='profile':
+            net,allow,prio=args
+            if self.profiles.all().get(net[1])!=net:
+                raise ValueError()
+            self.settings.profile(net,(allow,prio))
+            self.log('preference',op=g,state=dict(net=net),enabled=allow,priority=prio)
+        elif kind=='forget':
+            self.late=None
+            self.profiles.forget(*args)
+            self.settings.profile(args[0],(True,0))
+        elif kind=='resume':
+            self.profiles.manual(False)
+            self.blocked=False
+            self.next_try=self.scan_due=0
+            self.penalties.clear()
+            self.log('pause',manual=False,op=g)
+        if kind=='poll' and self.clock()>=self.smf_due:
+            rc,val=command(['/usr/bin/svcs','-H','-o','state','svc:/site/ax101:default'],2)
+            self.smf=val.strip() if not rc and val.strip() in ('online','offline','disabled','maintenance') else 'unknown'
+            self.smf_due=self.clock()+45
+        if not self.prefs['enabled']:
+            if kind=='check':
+                return self.publish(g,'offline',self.sample(g))
+            return self.off(g)
+        if kind in ('scan','refresh'):
+            s=self.sample(g)
+            if not safe(s):
+                return self.publish(g,'unavailable',s)
+            if self.late or (self.last_good and not s['net']) or (s.get('net') and not ready(s) and
+                    (self.unusable_since is None or self.clock()-self.unusable_since<24)):
+                # Do not let a window activation displace the late lease check.
+                return super().work(g,'poll',())
+            if kind=='refresh':
+                if self.scan_time is not None and self.clock()-self.scan_time<2:
+                    return self.publish(g,'status',s)
+                if (not s['net'] and self.prefs['auto'] and not self.profiles.manual()
+                        and not self.blocked and self.clock()>=self.next_try):
+                    self.scan_due=0
+                    return super().work(g,'poll',())
+            return self.discover(g,s)
+        if kind in ('preference','profile','forget'):
+            return self.publish(g,'status',self.sample(g))
+        if kind=='leave':
+            self.log('pause',op=g,manual=True)
+            self.scan_due=0
+            self.last_good=None
+        if kind=='join':
+            s=self.sample(g)
+            if not safe(s) or self.guard_error:
+                return self.publish(g,'unavailable',s)
+            net=target(*args[0])
+            if net[2]=='none' and net[1] in self.profiles.all():
+                return self.publish(g,'conflict',s)
+            if not self.fresh(net) and not (s['net']==net and net[2]=='wpa'):
+                return self.publish(g,'rescan',s)
+            self.profiles.manual(False)
+            self.blocked=False
+            self.retry=0
+            self.penalties.pop(tuple(net),None)
+            return self.connect(g,s,*args)
+        if kind=='renew':
+            self.late=None
+            s=self.sample(g)
+            if not safe(s):
+                return self.publish(g,'unavailable',s)
+            return self.renew(g,s)
+        return super().work(g,'poll' if kind=='resume' else kind,args)
+
+    def fresh(self,net):
+        return (not self.stale and self.scan_time is not None and self.clock()-self.scan_time<=45
+                and any(a['net']==net for a in self.aps))

@@ -1,0 +1,129 @@
+"""Private, same-account desktop activation without command or key transport."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import stat
+import time
+from storage import private,read,write
+from telemetry import safe_file
+
+AUTO='.config/autostart/ax101-wifi-tray.desktop'
+EXEC='/usr/local/lib/ax101/tray'
+
+def entry(startup=False,disabled=False):
+    return ('[Desktop Entry]\nType=Application\nVersion=1.0\nName=AX101 Wi-Fi\n'
+            'Comment=Сети Wi-Fi и диагностика Intel AX101\nIcon=network-wireless\n'
+            'Terminal=false\nStartupNotify=false\nExec='+EXEC+
+            (' --autostart' if startup else ' --show')+'\n'+
+            ('Hidden=true\n' if disabled else ''))
+
+def autostart(home,value=None):
+    f=home/AUTO
+    st=f.lstat()
+    if (not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1
+            or st.st_mode&0o022 or f.resolve()!=f or st.st_size>2048):
+        raise PermissionError()
+    data=f.read_bytes()
+    if data not in (entry(True).encode(),entry(True,True).encode()):
+        raise ValueError('autostart modified')
+    if value is not None:
+        write(f,entry(True,not value),stat.S_IMODE(st.st_mode))
+        return value
+    return data==entry(True).encode()
+
+class Settings:
+    defaults=dict(enabled=True,auto=True,refresh=True,notify=True,remember=True)
+    def __init__(self,profiles):
+        self.dir=profiles.new
+        self.home=profiles.base.parent.parent
+        self.path=self.dir/'tray143.prefs'
+        self.values=self.defaults.copy()
+        try:
+            values=json.loads(read(self.path))
+        except FileNotFoundError:
+            values={}
+        if not isinstance(values,dict) or not all(k in self.defaults and type(v)==bool for k,v in values.items()):
+            raise ValueError('preferences')
+        self.values.update(values)
+        try:
+            self.values['startup']=autostart(self.home)
+        except (OSError,ValueError):
+            self.values['startup']=None
+    def set(self,k,v):
+        if type(v)!=bool:
+            raise ValueError()
+        if k=='startup':
+            autostart(self.home,v)
+        else:
+            if k not in self.defaults:
+                raise ValueError()
+            d={n:self.values[n] for n in self.defaults}
+            d[k]=v
+            write(self.path,json.dumps(d))
+        self.values[k]=v
+    def profile(self,net,change=None):
+        import hashlib
+        from axio import target
+        if target(*net)!=net or net[2]!='wpa':
+            raise ValueError()
+        path=self.dir/(hashlib.sha256(json.dumps(net).encode()).hexdigest()+'.prefs')
+        if change is not None:
+            auto,priority=change
+            if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
+                raise ValueError()
+            write(path,json.dumps([auto,priority]))
+            return change
+        try:
+            auto,priority=json.loads(read(path))
+            if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
+                raise ValueError()
+            return auto,priority
+        except FileNotFoundError:
+            return True,0
+        except (ValueError,OSError,TypeError):
+            return False,0
+
+class Instance:
+    """lockf is released by the OS on crash. A coalesced empty marker
+    only means 'show'. Producers retry the lock while waiting for ack."""
+    def __init__(self,folder):
+        self.folder=private(folder)
+        self.request=self.folder/'activate'
+        self.fd=safe_file(self.folder/'tray.lock',os.O_RDWR|os.O_CREAT,0o600,os.getuid())
+    def start(self,show,wait=45):
+        limit=time.monotonic()+wait
+        sent=False
+        while True:
+            try:
+                fcntl.lockf(self.fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except (BlockingIOError,PermissionError):
+                if not show:
+                    return False
+                if not sent:
+                    try:
+                        fd=safe_file(self.request,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600,os.getuid())
+                        os.close(fd)
+                    except FileExistsError:
+                        try:
+                            read(self.request)
+                        except FileNotFoundError:
+                            continue
+                    sent=True
+                if not self.request.exists():
+                    return False
+                if time.monotonic()>=limit:
+                    raise TimeoutError('activation')
+                time.sleep(.08)
+            else:
+                return True
+    def requested(self):
+        try:
+            if read(self.request)!='':
+                raise ValueError('invalid activation')
+            self.request.unlink()
+            return True
+        except FileNotFoundError:
+            return False
+    def release(self):
+        os.close(self.fd)
