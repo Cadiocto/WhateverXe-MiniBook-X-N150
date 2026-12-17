@@ -1,0 +1,226 @@
+{
+  "inputs": [
+    {
+      "SHA": "6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f",
+      "RUN_ID": "50152252293",
+      "RUN_ATTEMPT": "1",
+      "request": {
+        "reason": "qualify the nested uio type in the static Rust layout probe",
+        "stage": "A0-R06"
+      }
+    },
+    {
+      "SHA": "c8b5652d8ff75b3f3d3df54147259d2593bcf43a",
+      "RUN_ID": "50155249865",
+      "RUN_ATTEMPT": "1",
+      "request": {
+        "reason": "build pinned gate SDK and qualify target providers",
+        "stage": "A1-R01"
+      }
+    }
+  ],
+  "original": {
+    "counts": [
+      1579,
+      1579
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 1579,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "sdk": {
+    "counts": [
+      7071,
+      1844
+    ],
+    "removed": 5620,
+    "added": 393,
+    "unchanged": 1446,
+    "changed": 5,
+    "first_changed_paths": [
+      "inet/cc.h",
+      "libmilter/mfapi.h",
+      "libmilter/mfdef.h",
+      "sys/param.h",
+      "userdefs.h"
+    ]
+  },
+  "objects": {
+    "counts": [
+      548,
+      548
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 548,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "proto": {
+    "counts": [
+      33,
+      33
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 27,
+    "changed": 6,
+    "first_changed_paths": [
+      "proto/root_i386/kernel/drv/amd64/i915n",
+      "proto/root_i386/kernel/misc/amd64/drm_kms",
+      "proto/root_i386/kernel/misc/amd64/linuxkpi",
+      "proto/root_i386/usr/kernel/drv/amd64/cdrmnull",
+      "proto/root_i386/usr/kernel/drv/amd64/drm_helpers_test",
+      "proto/root_i386/usr/kernel/drv/amd64/linuxkpi_selftest"
+    ]
+  },
+  "mapfiles": {
+    "counts": [
+      13,
+      13
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 13,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "same_file_contents": {
+    "ddi-abi-0.tsv": true,
+    "probe.d": true,
+    "effective-ddi.mapfile": false,
+    "uapi-gcc.out": true,
+    "generated/target/check/facade-gcc.out": true,
+    "Cargo.lock": true,
+    "build-std.lock": true,
+    "vendor-content.json": true,
+    "headers-used.txt": true,
+    "providers.tsv": false,
+    "packages.txt": true,
+    "x86_64-illumos-kmod.json": true,
+    "sdk.sha256": false,
+    "vm-image.sha256": true
+  },
+  "exports": {
+    "cdrmnull-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "ctf-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "display-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_core-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_helpers-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_helpers_test-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_kms-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "genunix-exports.txt": {
+      "removed": 0,
+      "added": 66
+    },
+    "gfx_private-exports.txt": {
+      "removed": 0,
+      "added": 1
+    },
+    "headless-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "linuxkpi-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "linuxkpi_selftest-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "rdrmnull-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "specfs-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "unix-exports.txt": {
+      "removed": 0,
+      "added": 101
+    },
+    "virtio-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "virtio_gpu-exports.txt": {
+      "removed": 0,
+      "added": 0
+    }
+  },
+  "ELF": {
+    "drm_core": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "linuxkpi": {
+      "same_elf_bytes": false,
+      "changed_position_lines": 2137,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_helpers": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_kms": {
+      "same_elf_bytes": false,
+      "changed_position_lines": 2965,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "headless": {
+      "same_elf_bytes": false,
+      "changed_position_lines": 10587,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "display": {
+      "same_elf_bytes": false,
+      "changed_position_lines": 38242,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    }
+  }
+}

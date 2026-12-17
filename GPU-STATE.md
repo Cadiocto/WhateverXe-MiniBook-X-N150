@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — получить полный итог A1-R02 и запустить тот же сценарий с --require-identical-modules на двух каталогах A1. Не дублировать работающую VM.
+**Следующий шаг** — документировать типы поставщиков, проверить финальную документацию и собрать единый ZIP для Team Lead. Больше сборок не планируется.
 
 ## События RUN003
 
@@ -92,6 +92,8 @@
 
 - **2026-12-18 03:22 UTC+5 · WIP · воспроизведение** WIP. Добавлен gpu-n150/tools/compare_runs.py. Из корня выполнить python3 -B gpu-n150/tools/compare_runs.py --require-identical-modules "$R04" "$R06" для распакованных каталогов evidence A0, rc=0. Сравнение R06 с A1-R01 без флага вернуло 0, с требованием побайтового совпадения ожидаемый 1. Результат повторной A1 ещё не получен. В журнале A1-R02 сборка gate дошла до setup DRM.
 
+- **2026-12-18 03:26 UTC+5 · A1-R02** [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success. PASS, проверены 259 записей evidence и 7 outputs. Повторная проверка tools/compare_runs.py завершена rc=0 для двух A1, совпали 6/6 ELF, 548/548 .o, 33/33 proto, карты, SDK, шесть поставщиков. Сохранены 27 созданных заголовков/включений по хешам. Подтверждена коллизия alloc_pages — в unix это OBJECT 36 байт, у linuxkpi FUNC 169 байт, требуемый поставщик для обоих i915n именно linuxkpi. Новые сводки в gpu-n150/evidence, обновлены история и ведомость. 8 запусков и 11 архивов сверены, активных нет. TARGET RUNTIME ABI UNVERIFIED. RUN004 не начиналась. [Артефакт 17171581051](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17171581051), SHA-256 5d3c5c2958afaba09298bbadec48e435938c354e32cef81ed1d51f7856faa12c, 6573905 Б, доступен до 2027-03-17T21:41:14Z. [Артефакт 17170217371](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17170217371), SHA-256 5af93407c5563c3724d2f7c8888da4027fa7cef8f5dd54918aac5acae1214105, 3246 Б, доступен до 2027-03-17T21:41:14Z.
+
 ## Контрольная точка
 
 | Поле | Проверенное состояние |
@@ -100,8 +102,8 @@
 | Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
 | Последний коммит исходного кода OI GPU | CI и запрос A1-R02 на be8b145e97255fb7edfcc0d756421c1050608196. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
 | Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
-| Проверка GitHub Actions | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — in_progress. См. события выше. |
-| Последняя успешная сборка OI GPU | [A1-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865), [журнал job 154663295344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865/job/154663295344), Run 50155249865, attempt 1, SHA c8b5652d8ff75b3f3d3df54147259d2593bcf43a — success.  |
+| Проверка GitHub Actions | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success. См. события выше. |
+| Последняя успешная сборка OI GPU | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success.  |
 | Последняя неудачная сборка OI GPU | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure.  |
 | Тесты VM нового драйвера | Результаты по попыткам в журнале RUN003. Модули не загружались. |
 | Тесты нового драйвера на физическом Chuwi | Не проводились. Результаты имеющегося режима приведены отдельно. Отдельный BE и резервная копия созданы по данным владельца. Практическое восстановление не проверено. |

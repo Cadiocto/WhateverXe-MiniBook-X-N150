@@ -11,6 +11,7 @@
 | A0-R05 | [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518) / 1 | [154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867) | [b1548eba6d6a73429d0624998b1932d05f4ba277](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/b1548eba6d6a73429d0624998b1932d05f4ba277) | failure | supplemental-failure / 1 |
 | A0-R06 | [50152252293](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293) / 1 | [154652742548](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/job/154652742548) | [6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f) | success | complete / 0 |
 | A1-R01 | [50155249865](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865) / 1 | [154663295344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865/job/154663295344) | [c8b5652d8ff75b3f3d3df54147259d2593bcf43a](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/c8b5652d8ff75b3f3d3df54147259d2593bcf43a) | success | complete / 0 |
+| A1-R02 | [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482) / 1 | [154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043) | [be8b145e97255fb7edfcc0d756421c1050608196](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/be8b145e97255fb7edfcc0d756421c1050608196) | success | complete / 0 |
 
 ## Команды и фактические коды возврата
 
@@ -29,5 +30,7 @@
 - **A0-R06** — check=0, ddi-abi=0, facade-rust=0, hosted-drm=0, hosted-virtio=0, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=0, virtgpu-v1=0, virtgpu-v2=0. Сбор данных 0. Проверки на хосте success.
 
 - **A1-R01** — check=0, ddi-abi=0, facade-rust=0, facade-sdk=0, facade-sdk-rust=0, gate-bootstrap=0, gate-setup=0, gate-uts=0, hosted-drm=0, hosted-virtio=0, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=0, virtgpu-v1=0, virtgpu-v2=0. Сбор данных 0. Проверки на хосте success.
+
+- **A1-R02** — check=0, ddi-abi=0, facade-rust=0, facade-sdk=0, facade-sdk-rust=0, gate-bootstrap=0, gate-setup=0, gate-uts=0, hosted-drm=0, hosted-virtio=0, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=0, virtgpu-v1=0, virtgpu-v2=0. Сбор данных 0. Проверки на хосте success.
 
 Команды восстановления — в [GPU-STATE.md](../GPU-STATE.md). См. также [разбор ошибок](docs/BUILD_FAILURES_AND_FIXES.md) и [хеши результатов](docs/BUILD_ARTIFACTS_MANIFEST.md).

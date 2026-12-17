@@ -1,0 +1,1575 @@
+{
+  "stage": "A1-R02",
+  "run": 50164333482,
+  "attempt": 1,
+  "job": 154695384043,
+  "source": "be8b145e97255fb7edfcc0d756421c1050608196",
+  "evidence": {
+    "id": 17171581051,
+    "expired": false,
+    "expires_at": "2027-03-17T21:41:14Z",
+    "digest": "sha256:5d3c5c2958afaba09298bbadec48e435938c354e32cef81ed1d51f7856faa12c",
+    "name": "gpu-A1-R02-evidence-be8b145e97255fb7edfcc0d756421c1050608196-50164333482-1",
+    "size_in_bytes": 6573905
+  },
+  "status": {
+    "abi_review": "REQUIRED",
+    "collection": "0",
+    "driver_load": "NOT TESTED",
+    "execution": "PASS",
+    "guest": [
+      "complete",
+      "0",
+      "2026-12-17T22:22:34Z"
+    ],
+    "outcome": {
+      "HOSTED": "success",
+      "INSPECT": "success",
+      "PREPARE": "success",
+      "VM": "success"
+    },
+    "runtime_abi": "UNVERIFIED",
+    "stage": "A1-R02",
+    "steps": {
+      "check": "0",
+      "ddi-abi": "0",
+      "facade-rust": "0",
+      "facade-sdk": "0",
+      "facade-sdk-rust": "0",
+      "gate-bootstrap": "0",
+      "gate-setup": "0",
+      "gate-uts": "0",
+      "hosted-drm": "0",
+      "hosted-virtio": "0",
+      "install": "0",
+      "installed-tools": "0",
+      "lint": "0",
+      "package": "0",
+      "packages-list": "0",
+      "setup": "0",
+      "uapi-c": "0",
+      "uapi-rust": "0",
+      "virtgpu-v1": "0",
+      "virtgpu-v2": "0"
+    }
+  },
+  "hashes": {
+    "Cargo.lock": "22f1b1cca5e9f88e32009c86f85839ec183387c7d09e26e2b5617db640915b4f",
+    "build-std.lock": "40238f387b985ed407f9d0e85a70b98bbdc729dbafde119abe6789d6309e730a",
+    "original.sha256": "7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893",
+    "objects.sha256": "20b48a9e7f225283ac61839279ce24b9b3f36a023bf470b212035280062c13bc",
+    "proto.sha256": "b5ab91755e8f2802bae1657c0860d92ecc3165ce12ca1b6466d773b6406fc246",
+    "mapfiles.sha256": "4e063f9abf431f055f1ab604b0775f502d19e26149f7dbd9fadc05a07b347a3a",
+    "effective-ddi.mapfile": "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b",
+    "packages.txt": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7",
+    "x86_64-illumos-kmod.json": "50f9a0e2a9d8454acdd82482edb5cf9177ab5eba05fac952b6853f2a34241799",
+    "vendor-content.json": "03979726d4e1971e5154518c389e1180bc8d4caee34b60b53594d64cb5fe82bf",
+    "sdk.sha256": "c393b121d8fcc22b8e8acf184cc6c8854c79bfb3554a2bb2c8bb37c78daca6a6",
+    "headers-used.txt": "e6d3ca43baaf3b6d7668968dbaa254b813b2df9cdae53fff79fd9892c31dc30d",
+    "uapi-gcc.out": "9cea268d365da1c08923009900ff1e44427934760228a995cc8b3f9f8564bf59",
+    "ddi-abi-0.tsv": "4ee86df4f8fee0a79415d818503213e9f41e325e530fa83bf94ec60fa98f5c9c",
+    "generated/target/check/facade-gcc.out": "205ffe98a28e827c68b211871a000adffd4264844e84050939abbee97c1e2591",
+    "facade-sdk.out": "205ffe98a28e827c68b211871a000adffd4264844e84050939abbee97c1e2591"
+  },
+  "providers": {
+    "platform/i86pc/kernel/amd64/unix": "e16009f8826d9d7425ac240cbc210375966200a1adf2939cbc47b010a5047889",
+    "kernel/amd64/genunix": "398bd24770f2f6f8f73228f17c4c5bfa954b4a156e141969d13706c086f1cb0a",
+    "kernel/fs/amd64/specfs": "8bea0b51e17fd796109e5af318639ebc02c042b6d9718f5d152f8bbe302a9955",
+    "platform/i86pc/kernel/misc/amd64/gfx_private": "b7d18a663a26a1624a4362a4fc0d21507870f0563a2903eb48d1e3b879b3dd58",
+    "kernel/misc/amd64/virtio": "8f5c446f4f5de4d4ca29cf92f5bfe51558c1c795e18a7c005a9dcfdfea8e27e4",
+    "kernel/misc/amd64/ctf": "9d6c589df7a446a10e93e3534ceabb00b428893e7c4472a1a18a2e9b5e195452"
+  },
+  "headerCount": 1844,
+  "headerSHA256": {
+    "drm/drm.h": "f175c47093d0d35ed7503c8d9fdd18ca50d30adbed5b6b7385f4138a0872fb7b",
+    "drm/drm_mode.h": "ba4406e21cd3071abc61a17caa8d35705ebffdaa32743d57ee4ece658e8f2f1d",
+    "sys/conf.h": "8dfe367ff572e2cc6a641e9e8837759f295e43a1b55a44141557065e74786c95",
+    "sys/ddi.h": "f985c3d03b5890b6299262f48c94c948d449501513226fbe1d1f7f31cf59a984",
+    "sys/devops.h": "3693180b38fb3c8b2d7f98a72bc2d874991671b2e7ef2a11a7a1e655e14a5b8f",
+    "sys/dma_engine.h": "d5d3714dab774792a8854516f3e7f0a4b9dc3dc65f73d20f9d8e3d21ecc4b6e5",
+    "sys/elf.h": "6d6a811889bd656a8752f0fba0d491f51220f44e1e72286591b3bee297dad3e6",
+    "sys/ksynch.h": "9703b8a9a9b1d94942e5933e357feaa75ab9ced12d3b55f3ba6caa6d20f1bae2",
+    "sys/modctl.h": "cd785cfed293edd8860868d78144c6dae271cd91c597ec405e0ec6c04fd7356b",
+    "sys/proc.h": "71db204b6cd271525795c2dc6c10edd0823b1571f32a2a6a947a423f6e78ae4b",
+    "sys/sunddi.h": "07b878ab66b9422e8d45a8e179b5176156fc783c9ebe27e6dfceba4b9362a694",
+    "sys/thread.h": "0cd3652ee3ef10a86c872dd026a78a4dadf97d6ae823469f4a970e4e82f9ed85",
+    "sys/types.h": "924e7dbd0d0228dcddbe21671435497d5db047c2f2aaaf45db084648f8639be0",
+    "sys/uio.h": "1ce57073059788f868069aa954cc7d0784cce11da299c0b699879b7eae4b9d23"
+  },
+  "inspection": {
+    "drm_core": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true,
+        "ctf": true
+      },
+      "ctf_section": true,
+      "size": 17894496,
+      "sha256": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2",
+      "deps": [
+        "fs/specfs"
+      ],
+      "relocations": [
+        "R_X86_64_32",
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32",
+        "R_X86_64_PLT32"
+      ],
+      "flagged": 0,
+      "imports": 96,
+      "exports": 146,
+      "weak": 0,
+      "unresolved": []
+    },
+    "linuxkpi": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true
+      },
+      "ctf_section": false,
+      "size": 313496,
+      "sha256": "f85d1a354e5abba1b4d8673c53dddd7172591f888026380d1df9687ab82a36ce",
+      "deps": [
+        "misc/drm_core"
+      ],
+      "relocations": [
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32"
+      ],
+      "flagged": 0,
+      "imports": 197,
+      "exports": 702,
+      "weak": 0,
+      "unresolved": []
+    },
+    "drm_helpers": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true
+      },
+      "ctf_section": false,
+      "size": 16016,
+      "sha256": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd",
+      "deps": [
+        "misc/linuxkpi"
+      ],
+      "relocations": [
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32"
+      ],
+      "flagged": 10,
+      "imports": 25,
+      "exports": 15,
+      "weak": 0,
+      "unresolved": [],
+      "kfpu": [
+        {
+          "function": "__memcpy_ntdqa",
+          "start": "0x1650",
+          "size": 213,
+          "begin_reloc": "0x166e",
+          "end_reloc": "0x1708",
+          "masked_feature": "CPUID.01H:ECX[19]",
+          "instructions": [
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movntdqa",
+            "movaps"
+          ]
+        }
+      ]
+    },
+    "drm_kms": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true
+      },
+      "ctf_section": false,
+      "size": 745360,
+      "sha256": "aeb5c7128d51edcd9f67bda20ec66c064281e7ba1c84388f826d7c5670dc2ff0",
+      "deps": [
+        "misc/drm_core",
+        "misc/linuxkpi",
+        "misc/drm_helpers"
+      ],
+      "relocations": [
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32"
+      ],
+      "flagged": 0,
+      "imports": 177,
+      "exports": 718,
+      "weak": 0,
+      "unresolved": []
+    },
+    "headless": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true
+      },
+      "ctf_section": false,
+      "size": 1430392,
+      "sha256": "8595a5676fb661aa894c80b7b9d52367cddf89e6b309b568a4d8c6b4145a200c",
+      "deps": [
+        "misc/drm_core",
+        "misc/linuxkpi",
+        "misc/drm_helpers"
+      ],
+      "relocations": [
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32"
+      ],
+      "flagged": 20,
+      "imports": 421,
+      "exports": 1335,
+      "weak": 0,
+      "unresolved": [],
+      "kfpu": [
+        {
+          "function": "__memcpy_ntdqa",
+          "start": "0x7e520",
+          "size": 213,
+          "begin_reloc": "0x7e53e",
+          "end_reloc": "0x7e5d8",
+          "masked_feature": "CPUID.01H:ECX[19]",
+          "instructions": [
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movntdqa",
+            "movaps"
+          ]
+        },
+        {
+          "function": "__memcpy_ntdqu",
+          "start": "0x7e600",
+          "size": 213,
+          "begin_reloc": "0x7e61e",
+          "end_reloc": "0x7e6b8",
+          "masked_feature": "CPUID.01H:ECX[19]",
+          "instructions": [
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movups",
+            "movups",
+            "movups",
+            "movups",
+            "movntdqa",
+            "movups"
+          ]
+        }
+      ]
+    },
+    "display": {
+      "result": "PASS",
+      "checks": {
+        "amd64": true,
+        "kmod": true,
+        "needed": true,
+        "entry": true,
+        "instructions": true,
+        "strong_imports": true,
+        "relocations": true
+      },
+      "ctf_section": false,
+      "size": 4393384,
+      "sha256": "ae14bfe5b841b4360b74084ec2bdc8d7d9e2707242f295937565c95519b8ad0a",
+      "deps": [
+        "misc/drm_core",
+        "misc/linuxkpi",
+        "misc/drm_helpers",
+        "misc/drm_kms",
+        "misc/gfx_private"
+      ],
+      "relocations": [
+        "R_X86_64_32S",
+        "R_X86_64_64",
+        "R_X86_64_PC32"
+      ],
+      "flagged": 20,
+      "imports": 853,
+      "exports": 2918,
+      "weak": 0,
+      "unresolved": [],
+      "kfpu": [
+        {
+          "function": "__memcpy_ntdqa",
+          "start": "0x1b5ec0",
+          "size": 213,
+          "begin_reloc": "0x1b5ede",
+          "end_reloc": "0x1b5f78",
+          "masked_feature": "CPUID.01H:ECX[19]",
+          "instructions": [
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movaps",
+            "movntdqa",
+            "movaps"
+          ]
+        },
+        {
+          "function": "__memcpy_ntdqu",
+          "start": "0x1b5fa0",
+          "size": 213,
+          "begin_reloc": "0x1b5fbe",
+          "end_reloc": "0x1b6058",
+          "masked_feature": "CPUID.01H:ECX[19]",
+          "instructions": [
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movntdqa",
+            "movups",
+            "movups",
+            "movups",
+            "movups",
+            "movntdqa",
+            "movups"
+          ]
+        }
+      ]
+    }
+  },
+  "ctf": [
+    {
+      "struct": "mutex",
+      "left_bytes": "8",
+      "right_bytes": "8",
+      "left_members": "1",
+      "right_members": "1",
+      "differences": "none"
+    },
+    {
+      "struct": "_kthread",
+      "left_bytes": "936",
+      "right_bytes": "936",
+      "left_members": "128",
+      "right_members": "128",
+      "differences": "none"
+    },
+    {
+      "struct": "proc",
+      "left_bytes": "4072",
+      "right_bytes": "4072",
+      "left_members": "165",
+      "right_members": "165",
+      "differences": "none"
+    },
+    {
+      "struct": "uio",
+      "left_bytes": "48",
+      "right_bytes": "48",
+      "left_members": "8",
+      "right_members": "8",
+      "differences": "none"
+    },
+    {
+      "struct": "iovec",
+      "left_bytes": "16",
+      "right_bytes": "16",
+      "left_members": "2",
+      "right_members": "2",
+      "differences": "none"
+    },
+    {
+      "struct": "ddi_device_acc_attr",
+      "left_bytes": "6",
+      "right_bytes": "6",
+      "left_members": "4",
+      "right_members": "4",
+      "differences": "none"
+    },
+    {
+      "struct": "ddi_dma_attr",
+      "left_bytes": "80",
+      "right_bytes": "80",
+      "left_members": "12",
+      "right_members": "12",
+      "differences": "none"
+    },
+    {
+      "struct": "cb_ops",
+      "left_bytes": "136",
+      "right_bytes": "136",
+      "left_members": "18",
+      "right_members": "18",
+      "differences": "none"
+    },
+    {
+      "struct": "dev_ops",
+      "left_bytes": "88",
+      "right_bytes": "88",
+      "left_members": "12",
+      "right_members": "12",
+      "differences": "none"
+    },
+    {
+      "struct": "modldrv",
+      "left_bytes": "24",
+      "right_bytes": "24",
+      "left_members": "3",
+      "right_members": "3",
+      "differences": "none"
+    },
+    {
+      "struct": "modlinkage",
+      "left_bytes": "64",
+      "right_bytes": "64",
+      "left_members": "2",
+      "right_members": "2",
+      "differences": "none"
+    },
+    {
+      "struct": "dev_info",
+      "left_bytes": "720",
+      "right_bytes": "720",
+      "left_members": "91",
+      "right_members": "91",
+      "differences": "none"
+    }
+  ],
+  "ctf_match": true,
+  "ddi": [
+    {
+      "item": "pointer",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "uintptr_t",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.size",
+      "gcc": "88",
+      "rust": "88",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_rev",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_refcnt",
+      "gcc": "4",
+      "rust": "4",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_getinfo",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_identify",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_probe",
+      "gcc": "24",
+      "rust": "24",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_attach",
+      "gcc": "32",
+      "rust": "32",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_detach",
+      "gcc": "40",
+      "rust": "40",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_reset",
+      "gcc": "48",
+      "rust": "48",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_cb_ops",
+      "gcc": "56",
+      "rust": "56",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_bus_ops",
+      "gcc": "64",
+      "rust": "64",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_power",
+      "gcc": "72",
+      "rust": "72",
+      "match": "True"
+    },
+    {
+      "item": "struct dev_ops.devo_quiesce",
+      "gcc": "80",
+      "rust": "80",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.size",
+      "gcc": "136",
+      "rust": "136",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_open",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_close",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_strategy",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_print",
+      "gcc": "24",
+      "rust": "24",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_dump",
+      "gcc": "32",
+      "rust": "32",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_read",
+      "gcc": "40",
+      "rust": "40",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_write",
+      "gcc": "48",
+      "rust": "48",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_ioctl",
+      "gcc": "56",
+      "rust": "56",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_devmap",
+      "gcc": "64",
+      "rust": "64",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_mmap",
+      "gcc": "72",
+      "rust": "72",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_segmap",
+      "gcc": "80",
+      "rust": "80",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_chpoll",
+      "gcc": "88",
+      "rust": "88",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_prop_op",
+      "gcc": "96",
+      "rust": "96",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_str",
+      "gcc": "104",
+      "rust": "104",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_flag",
+      "gcc": "112",
+      "rust": "112",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_rev",
+      "gcc": "116",
+      "rust": "116",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_aread",
+      "gcc": "120",
+      "rust": "120",
+      "match": "True"
+    },
+    {
+      "item": "struct cb_ops.cb_awrite",
+      "gcc": "128",
+      "rust": "128",
+      "match": "True"
+    },
+    {
+      "item": "struct modldrv.size",
+      "gcc": "24",
+      "rust": "24",
+      "match": "True"
+    },
+    {
+      "item": "struct modldrv.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct modldrv.drv_modops",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct modldrv.drv_linkinfo",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct modldrv.drv_dev_ops",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "struct modlinkage.size",
+      "gcc": "64",
+      "rust": "64",
+      "match": "True"
+    },
+    {
+      "item": "struct modlinkage.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct modlinkage.ml_rev",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct modlinkage.ml_linkage",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.size",
+      "gcc": "80",
+      "rust": "80",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_version",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_addr_lo",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_addr_hi",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_count_max",
+      "gcc": "24",
+      "rust": "24",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_align",
+      "gcc": "32",
+      "rust": "32",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_burstsizes",
+      "gcc": "40",
+      "rust": "40",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_minxfer",
+      "gcc": "44",
+      "rust": "44",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_maxxfer",
+      "gcc": "48",
+      "rust": "48",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_seg",
+      "gcc": "56",
+      "rust": "56",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_sgllen",
+      "gcc": "64",
+      "rust": "64",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_granular",
+      "gcc": "68",
+      "rust": "68",
+      "match": "True"
+    },
+    {
+      "item": "ddi_dma_attr_t.dma_attr_flags",
+      "gcc": "72",
+      "rust": "72",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.size",
+      "gcc": "6",
+      "rust": "6",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.align",
+      "gcc": "2",
+      "rust": "2",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.devacc_attr_version",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.devacc_attr_endian_flags",
+      "gcc": "2",
+      "rust": "2",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.devacc_attr_dataorder",
+      "gcc": "3",
+      "rust": "3",
+      "match": "True"
+    },
+    {
+      "item": "ddi_device_acc_attr_t.devacc_attr_access",
+      "gcc": "4",
+      "rust": "4",
+      "match": "True"
+    },
+    {
+      "item": "kmutex_t.size",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "kmutex_t.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct iovec.size",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "struct iovec.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct iovec.iov_base",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct iovec.iov_len",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.size",
+      "gcc": "48",
+      "rust": "48",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.align",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_iov",
+      "gcc": "0",
+      "rust": "0",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_iovcnt",
+      "gcc": "8",
+      "rust": "8",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_loffset",
+      "gcc": "16",
+      "rust": "16",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_segflg",
+      "gcc": "24",
+      "rust": "24",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_fmode",
+      "gcc": "28",
+      "rust": "28",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_extflg",
+      "gcc": "30",
+      "rust": "30",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_llimit",
+      "gcc": "32",
+      "rust": "32",
+      "match": "True"
+    },
+    {
+      "item": "struct uio.uio_resid",
+      "gcc": "40",
+      "rust": "40",
+      "match": "True"
+    }
+  ],
+  "ddi_unique_names": 437,
+  "summary": [
+    "facade-check: 41 sizes, 277 offsets, 0 ioctl numbers identical; 318 lines compared, 0 differences",
+    "Matched layout items 81 /var/tmp/oi-gpu.native/ddi-probe/target/x86_64-illumos-kmod/release/deps/gpu_ddi_layout-9a8e21b0f991f89c.o",
+    "uapi-check: 111 sizes, 497 offsets, 121 ioctl numbers identical; 729 lines compared, 0 differences",
+    "facade-check: 41 sizes, 277 offsets, 0 ioctl numbers identical; 318 lines compared, 0 differences",
+    "facade-check: 41 sizes, 277 offsets, 0 ioctl numbers identical; 318 lines compared, 0 differences"
+  ],
+  "host_tests": [
+    "test result: ok. 181 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.71s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "module_symbols": {
+    "drm_core": {
+      "count": 96,
+      "by_provider": {
+        "specfs": 2,
+        "unix": 15,
+        "genunix": 79
+      },
+      "multiple_candidates": {
+        "makespecvp": [
+          "specfs",
+          "unix"
+        ],
+        "specfind": [
+          "specfs",
+          "unix"
+        ]
+      },
+      "kernel_in_ddi": [
+        "atomic_dec_32_nv",
+        "cmn_err",
+        "cv_broadcast",
+        "cv_destroy",
+        "cv_init",
+        "cv_reltimedwait",
+        "cv_wait",
+        "ddi_copyin",
+        "ddi_copyout",
+        "ddi_create_minor_node",
+        "ddi_dma_addr_bind_handle",
+        "ddi_dma_alloc_handle",
+        "ddi_dma_cookie_iter",
+        "ddi_dma_free_handle",
+        "ddi_dma_unbind_handle",
+        "ddi_driver_major",
+        "ddi_driver_name",
+        "ddi_get_cred",
+        "ddi_get_instance",
+        "ddi_get_parent",
+        "ddi_get_pid",
+        "ddi_remove_minor_node",
+        "ddi_report_dev",
+        "ddi_taskq_create",
+        "ddi_taskq_destroy",
+        "ddi_taskq_dispatch",
+        "delay",
+        "dev_err",
+        "drv_priv",
+        "drv_usectohz",
+        "gethrtime",
+        "kmem_alloc",
+        "kmem_free",
+        "kmem_zalloc",
+        "kstat_create",
+        "kstat_delete",
+        "kstat_install",
+        "kstat_named_init",
+        "mod_info",
+        "mod_install",
+        "mod_remove",
+        "mutex_destroy",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_init",
+        "mutex_owned",
+        "panic",
+        "uiomove",
+        "vsnprintf"
+      ],
+      "kernel_outside_ddi": [
+        "atomic_dec_32",
+        "atomic_inc_32",
+        "cv_reltimedwait_sig",
+        "cv_wait_sig",
+        "ddi_devmap_segmap",
+        "ddi_dma_ncookies",
+        "ddi_get_kt_did",
+        "ddi_intr_get_hilevel_pri",
+        "ddi_model_convert_from",
+        "ddi_taskq_wait",
+        "ddi_umem_alloc",
+        "ddi_umem_free",
+        "devmap_default_access",
+        "devmap_load",
+        "devmap_umem_setup",
+        "devmap_unload",
+        "drv_hztousec",
+        "f_setfd_or",
+        "falloc",
+        "fop_close",
+        "fop_open",
+        "getf",
+        "getmajor",
+        "getminor",
+        "id_allocff_nosleep",
+        "id_free",
+        "id_space_create",
+        "id_space_destroy",
+        "makedevice",
+        "mod_lock",
+        "mod_miscops",
+        "modules",
+        "pollhead_clean",
+        "pollwakeup",
+        "ptob",
+        "releasef",
+        "servicing_interrupt",
+        "setf",
+        "unfalloc",
+        "vmem_alloc",
+        "vmem_create",
+        "vmem_destroy",
+        "vmem_free",
+        "vn_copypath",
+        "vn_rele"
+      ]
+    },
+    "linuxkpi": {
+      "count": 197,
+      "by_provider": {
+        "drm_core": 38,
+        "unix": 52,
+        "genunix": 107
+      },
+      "multiple_candidates": {},
+      "kernel_in_ddi": [
+        "__stack_chk_fail",
+        "__stack_chk_guard",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r15",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "atomic_inc_32_nv",
+        "avl_add",
+        "avl_create",
+        "avl_destroy",
+        "avl_destroy_nodes",
+        "avl_find",
+        "avl_first",
+        "avl_insert",
+        "avl_nearest",
+        "avl_numnodes",
+        "avl_remove",
+        "avl_walk",
+        "bcopy",
+        "bzero",
+        "cmn_err",
+        "cv_broadcast",
+        "cv_destroy",
+        "cv_init",
+        "cv_reltimedwait",
+        "cv_signal",
+        "cv_wait",
+        "ddi_dev_regsize",
+        "ddi_dma_addr_bind_handle",
+        "ddi_dma_alloc_handle",
+        "ddi_dma_cookie_iter",
+        "ddi_dma_cookie_one",
+        "ddi_dma_free_handle",
+        "ddi_dma_mem_alloc",
+        "ddi_dma_mem_free",
+        "ddi_dma_sync",
+        "ddi_dma_unbind_handle",
+        "ddi_driver_name",
+        "ddi_get_cred",
+        "ddi_get_lbolt64",
+        "ddi_get_parent",
+        "ddi_get_pid",
+        "ddi_intr_add_handler",
+        "ddi_intr_alloc",
+        "ddi_intr_block_disable",
+        "ddi_intr_block_enable",
+        "ddi_intr_disable",
+        "ddi_intr_enable",
+        "ddi_intr_free",
+        "ddi_intr_get_cap",
+        "ddi_intr_get_navail",
+        "ddi_intr_get_nintrs",
+        "ddi_intr_get_pri",
+        "ddi_intr_get_supported_types",
+        "ddi_intr_remove_handler",
+        "ddi_prop_free",
+        "ddi_prop_get_int",
+        "ddi_prop_lookup_int_array",
+        "ddi_regs_map_free",
+        "ddi_regs_map_setup",
+        "ddi_set_driver_private",
+        "ddi_taskq_create",
+        "ddi_taskq_destroy",
+        "ddi_taskq_dispatch",
+        "delay",
+        "dev_err",
+        "drv_priv",
+        "drv_usectohz",
+        "drv_usecwait",
+        "gethrtime",
+        "kmem_alloc",
+        "kmem_free",
+        "kmem_zalloc",
+        "memcpy",
+        "memset",
+        "mod_info",
+        "mod_install",
+        "mod_remove",
+        "mutex_destroy",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_init",
+        "mutex_owned",
+        "mutex_tryenter",
+        "panic",
+        "pci_config_get16",
+        "pci_config_get32",
+        "pci_config_get8",
+        "pci_config_put16",
+        "pci_config_put32",
+        "pci_config_put8",
+        "pci_config_setup",
+        "pci_config_teardown",
+        "rw_destroy",
+        "rw_enter",
+        "rw_exit",
+        "rw_init",
+        "snprintf",
+        "strchr",
+        "strcmp",
+        "strlcpy",
+        "strlen"
+      ],
+      "kernel_outside_ddi": [
+        "bp_mapin",
+        "bp_mapout",
+        "cv_reltimedwait_sig",
+        "cv_wait_sig",
+        "ddi_get_child",
+        "ddi_get_next_sibling",
+        "ddi_intr_get_hilevel_pri",
+        "ddi_root_node",
+        "ddi_umem_alloc",
+        "ddi_umem_free",
+        "ddi_umem_iosetup",
+        "ddi_umem_lock",
+        "ddi_umem_unlock",
+        "ddi_walk_devs",
+        "firmware_close",
+        "firmware_get_size",
+        "firmware_open",
+        "firmware_read",
+        "freerbuf",
+        "gethrestime",
+        "hat_devload",
+        "hat_getpfnum",
+        "hat_unload",
+        "heap_arena",
+        "kas",
+        "kernel_fpu_begin",
+        "kernel_fpu_end",
+        "kmem_cache_alloc",
+        "kmem_cache_create",
+        "kmem_cache_destroy",
+        "kmem_cache_free",
+        "kpreempt",
+        "ksmbios",
+        "mod_getctl",
+        "mod_miscops",
+        "ncpus",
+        "ndi_hold_devi",
+        "ndi_rele_devi",
+        "physmem",
+        "random_get_pseudo_bytes",
+        "servicing_interrupt",
+        "smbios_info_bios",
+        "smbios_info_chassis",
+        "smbios_info_common",
+        "smbios_info_system",
+        "smbios_lookup_type",
+        "strstr",
+        "tsd_create",
+        "tsd_destroy",
+        "tsd_get",
+        "tsd_set",
+        "vmem_alloc",
+        "vmem_free"
+      ]
+    },
+    "drm_helpers": {
+      "count": 25,
+      "by_provider": {
+        "linuxkpi": 14,
+        "unix": 6,
+        "genunix": 5
+      },
+      "multiple_candidates": {},
+      "kernel_in_ddi": [
+        "__stack_chk_fail",
+        "__stack_chk_guard",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "cmn_err",
+        "memcpy",
+        "mod_info",
+        "mod_install",
+        "mod_remove"
+      ],
+      "kernel_outside_ddi": [
+        "mod_miscops"
+      ]
+    },
+    "drm_kms": {
+      "count": 177,
+      "by_provider": {
+        "drm_core": 24,
+        "linuxkpi": 113,
+        "drm_helpers": 0,
+        "unix": 26,
+        "genunix": 14
+      },
+      "multiple_candidates": {},
+      "kernel_in_ddi": [
+        "__stack_chk_fail",
+        "__stack_chk_guard",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r14",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "cmn_err",
+        "ddi_driver_major",
+        "gethrtime",
+        "memcpy",
+        "memset",
+        "mod_info",
+        "mod_install",
+        "mod_remove",
+        "mutex_destroy",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_init",
+        "mutex_owned",
+        "mutex_tryenter",
+        "nvlist_add_string",
+        "nvlist_add_uint32",
+        "nvlist_add_uint64",
+        "nvlist_alloc",
+        "nvlist_free",
+        "strchr",
+        "strcmp",
+        "strlen",
+        "strncmp"
+      ],
+      "kernel_outside_ddi": [
+        "ddi_log_sysevent",
+        "ddi_pathname",
+        "memcmp",
+        "memmove",
+        "mod_miscops",
+        "strlcat"
+      ]
+    },
+    "headless": {
+      "count": 421,
+      "by_provider": {
+        "drm_core": 57,
+        "linuxkpi": 309,
+        "drm_helpers": 12,
+        "unix": 30,
+        "genunix": 13
+      },
+      "multiple_candidates": {
+        "alloc_pages": [
+          "linuxkpi",
+          "unix"
+        ]
+      },
+      "kernel_in_ddi": [
+        "__stack_chk_fail",
+        "__stack_chk_guard",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r14",
+        "__x86_indirect_thunk_r15",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "__x86_indirect_thunk_rsi",
+        "cmn_err",
+        "ddi_prop_free",
+        "ddi_prop_get_int",
+        "ddi_prop_lookup_int_array",
+        "ddi_prop_op",
+        "ddi_quiesce_not_supported",
+        "drv_usecwait",
+        "gethrtime",
+        "memcpy",
+        "memset",
+        "mod_driverops",
+        "mod_info",
+        "mod_install",
+        "mod_remove",
+        "mutex_destroy",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_init",
+        "mutex_owned",
+        "mutex_tryenter",
+        "nodev",
+        "nulldev",
+        "rw_enter",
+        "rw_exit",
+        "strchr",
+        "strcmp",
+        "strncmp"
+      ],
+      "kernel_outside_ddi": [
+        "_pageshift",
+        "memcmp",
+        "strrchr"
+      ]
+    },
+    "display": {
+      "count": 853,
+      "by_provider": {
+        "drm_core": 58,
+        "linuxkpi": 344,
+        "drm_helpers": 12,
+        "drm_kms": 371,
+        "gfx_private": 9,
+        "unix": 36,
+        "genunix": 23
+      },
+      "multiple_candidates": {
+        "alloc_pages": [
+          "linuxkpi",
+          "unix"
+        ]
+      },
+      "kernel_in_ddi": [
+        "__stack_chk_fail",
+        "__stack_chk_guard",
+        "__x86_indirect_thunk_r11",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r14",
+        "__x86_indirect_thunk_r15",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "__x86_indirect_thunk_rsi",
+        "cmn_err",
+        "ddi_create_minor_node",
+        "ddi_driver_major",
+        "ddi_get_instance",
+        "ddi_prop_free",
+        "ddi_prop_get_int",
+        "ddi_prop_lookup_int_array",
+        "ddi_prop_op",
+        "ddi_quiesce_not_supported",
+        "ddi_remove_minor_node",
+        "dev_err",
+        "drv_usecwait",
+        "gethrtime",
+        "membar_producer",
+        "memcpy",
+        "memset",
+        "mod_driverops",
+        "mod_info",
+        "mod_install",
+        "mod_remove",
+        "mutex_destroy",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_init",
+        "mutex_owned",
+        "mutex_tryenter",
+        "nodev",
+        "nulldev",
+        "rw_enter",
+        "rw_exit",
+        "strchr",
+        "strcmp",
+        "strlen",
+        "strncmp"
+      ],
+      "kernel_outside_ddi": [
+        "_pageshift",
+        "callb_add",
+        "ddi_devmap_segmap",
+        "fb_info",
+        "getminor",
+        "kcred",
+        "makedevice",
+        "memcmp",
+        "memmove",
+        "panicstr",
+        "strrchr"
+      ]
+    }
+  },
+  "symbol_overlap": {
+    "cdrmnull-readelf-symbols.txt": [],
+    "ctf-readelf-symbols.txt": [],
+    "display-readelf-symbols.txt": [
+      "10641: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND alloc_pages"
+    ],
+    "drm_core-readelf-symbols.txt": [
+      "1335: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND specfind",
+      "1412: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND makespecvp"
+    ],
+    "drm_helpers-readelf-symbols.txt": [],
+    "drm_helpers_test-readelf-symbols.txt": [],
+    "drm_kms-readelf-symbols.txt": [],
+    "genunix-readelf-symbols.txt": [
+      "7324: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND specfind",
+      "10148: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND makespecvp"
+    ],
+    "gfx_private-readelf-symbols.txt": [],
+    "headless-readelf-symbols.txt": [
+      "3945: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND alloc_pages"
+    ],
+    "linuxkpi-readelf-symbols.txt": [
+      "1010: 000000000000cc10   169 FUNC    GLOBAL DEFAULT    4 alloc_pages"
+    ],
+    "linuxkpi_selftest-readelf-symbols.txt": [
+      "337: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND alloc_pages"
+    ],
+    "rdrmnull-readelf-symbols.txt": [],
+    "specfs-readelf-symbols.txt": [
+      "151: 0000000000000870   323 FUNC    GLOBAL DEFAULT    1 specfind",
+      "231: 0000000000000420   300 FUNC    GLOBAL DEFAULT    1 makespecvp"
+    ],
+    "unix-readelf-symbols.txt": [
+      "1421: fffffffffb903c90    40 FUNC    GLOBAL DEFAULT    2 makespecvp",
+      "4300: fffffffffb903d20    40 FUNC    GLOBAL DEFAULT    2 specfind",
+      "5505: fffffffffbcaede0    36 OBJECT  GLOBAL DEFAULT   12 alloc_pages",
+      "4571: fffffffffb903c90    40 FUNC    GLOBAL DEFAULT    2 makespecvp",
+      "7450: fffffffffb903d20    40 FUNC    GLOBAL DEFAULT    2 specfind",
+      "8655: fffffffffbcaede0    36 OBJECT  GLOBAL DEFAULT   12 alloc_pages"
+    ],
+    "virtio-readelf-symbols.txt": [],
+    "virtio_gpu-readelf-symbols.txt": []
+  },
+  "gate_generated": {
+    "usr/src/uts/common/gssapi/gssd_prot.h": "d80fbb6058af5f0b1efb73d60f715f593931e3e0ab3e610a23920f2ef6b800af",
+    "usr/src/uts/common/rpc/key_prot.h": "e565e4b49e8ec7b4f9a29ab7cb3be01dc33ca90affbd767a891a04cc1e6e2161",
+    "usr/src/uts/common/rpc/pmap_prot.h": "87f2d28c91796439a4dc26e8921e218f3e2df0ec28f737681fff42c1ecea6f74",
+    "usr/src/uts/common/rpc/rpc_sztypes.h": "b5f44dae905e4b40990f10a119230c58cbc13023e669050e23ff171e01158e4b",
+    "usr/src/uts/common/rpc/rpcb_prot.h": "e55340d0a82cb8118c7d4fef6acf0c79d3b3efa684afc2055d0a48f96cfc2368",
+    "usr/src/uts/common/rpcsvc/autofs_prot.h": "b70d7bdd37781cc2addaab9d00150e6ce3f728425a697a14298928922aadb182",
+    "usr/src/uts/common/rpcsvc/idmap_prot.h": "3b9c21b3b56398295a38a8f6e2a1d488b5558ea786057e9ba278125d92dd4383",
+    "usr/src/uts/common/rpcsvc/nlm_prot.h": "bb8289a7bb46ff33b0889a409138b8cc4c7ef07ff6a821337ee2931f9b54aed1",
+    "usr/src/uts/common/rpcsvc/nsm_addr.h": "a500f7d433ee5663663e140469ca0ba8b01096733e05b99c82f7ffa6b5f58240",
+    "usr/src/uts/common/rpcsvc/sm_inter.h": "b73cdde55abb19a76bdd58e713a87e78426de0fc4704b6bcfb4e029ee447b1f8",
+    "usr/src/uts/common/sys/priv_const.h": "926f7d2b6d98307aef16e9565d3d468361733e050238583ff047a0cca39959ee",
+    "usr/src/uts/common/sys/priv_names.h": "c4e156a1c042a1eb358d78e6cc7d5ba5fc05aff9065edc0527e50144c83e45b2",
+    "usr/src/uts/common/sys/usb/usbdevs.h": "08b0c9682deee8a4dee59dde8698b7fb2254c3a235a2ee2c73b463d8947ed589",
+    "usr/src/uts/i86pc/genassym/debug64/assym.h": "a6c214225269d8d3c4b65f7f51b369a597cfb5d154f22675ae03debd68497cb8",
+    "usr/src/uts/i86pc/genassym/debug64/kdi_assym.h": "c65cadf77e2d80a025c772ebe4e68143dad7cf3f5b9041db8faaf34618acc589",
+    "usr/src/uts/i86pc/vmm/debug64/svm_assym.h": "69e8bcbca11338a5f345ca23c526774716ecc79f284a0eff282614a514a4fd92",
+    "usr/src/uts/i86pc/vmm/debug64/vmx_assym.h": "77f37bbb1522e9feba450b75ffda96060f1c9f27ad9aa51ed5b28580eb709722",
+    "usr/src/uts/i86xpv/genassym/debug64/assym.h": "367e87756c07a50df4df8395d6f1704c136f26bc65997286d95b53294bbc09b8",
+    "usr/src/uts/i86xpv/genassym/debug64/kdi_assym.h": "16116ce14c27be75d3cfdacf313e756c5dfb7fa6e5da58e4a59a43d8a82c77ff",
+    "usr/src/uts/intel/audioemu10k/debug64/emu10k1_dsp.h": "5d07843359842f7edd335c54b5efc39f35629a643b7be9a4c9c150c0b6f29593",
+    "usr/src/uts/intel/audioemu10k/debug64/emu10k2_dsp.h": "9a1dcf23671e878899ef2504ee071f341e3d8e3a9e0e8fbea81c0f24309edb05",
+    "usr/src/uts/intel/audioemu10k/debug64/emu10k_gpr.h": "67f852e24d0bcab6825fed2df44c0bc162adafa553581ec14e6db46a47cb4d63",
+    "usr/src/uts/intel/core_pcbe/core_pcbe_cpcgen.h": "1cb3d0d4f66d234c78d94d64d6748acb74d9710e123de226c2840a8ebb4960bc",
+    "usr/src/uts/intel/mc-amd/debug64/mcamd_off.h": "a43e298e2752e9db15750e150321938a7f938b97e9efa41940c6854278e32148",
+    "usr/src/uts/intel/nsmb/debug32/ioc_check.h": "59c360e26be64bdf7f36482e5493b758f09fde7a647f4bdd73e3d8e4e0113a68",
+    "usr/src/uts/intel/nsmb/debug64/ioc_check.h": "59c360e26be64bdf7f36482e5493b758f09fde7a647f4bdd73e3d8e4e0113a68",
+    "usr/src/uts/intel/opteron_pcbe/opteron_pcbe_cpcgen.h": "d91727e50e56585c9f3f46fbd5176aabb9a4b3c63aca14a6c988bdcbada379cb"
+  }
+}
