@@ -72,7 +72,12 @@ exec(compile(prefix+"""
         v.replace(root/v.MOD,tl[v.MOD])
         reject('module changed later',b.rollback)
         v.replace(root/v.MOD,final[v.MOD])
-        b.rollback()
+        import io,contextlib
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            b.rollback()
+        assert output.getvalue().startswith("ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4."),output.getvalue()
+        print(output.getvalue(),end="")
         b.rollback()
         assert image()==tl
     b.live=False

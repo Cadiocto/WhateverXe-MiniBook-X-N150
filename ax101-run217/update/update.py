@@ -285,7 +285,7 @@ class Upgrade:
             check(self.file(k)==tx['before'][k],'restore check '+k)
         self.parent(True)
         self.mark('restored')
-        print('ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.')
+        print('ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4. Перезагрузите систему вручную.')
 
     def install(self):
         package=self.check_package()

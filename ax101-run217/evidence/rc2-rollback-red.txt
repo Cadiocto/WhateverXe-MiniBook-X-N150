@@ -1,0 +1,12 @@
+BACKUP_VERIFIED=/dev/shm/tmp8mswc3v2/oi/var/opt/ax101-run217-rc2/transaction.json
+BACKUP=/dev/shm/tmp8mswc3v2/oi/var/opt/ax101-run217-rc2/transaction.json
+INSTALL=PASS RUN217-RC2 Tray 1.4.5. Перезагрузите систему вручную.
+ALREADY_INSTALLED
+module changed later rejected RuntimeError
+Traceback (most recent call last):
+  File "project/ax101-run217/tests/transaction217.py", line 15, in <module>
+    exec(compile(prefix+"""
+  File "project/ax101-run217/tests/transaction217.py", line 173, in <module>
+  File "project/ax101-run217/tests/transaction217.py", line 140, in scenario
+AssertionError: ROLLBACK=PASS RUN216-RC3 + TL13. Перезагрузите систему вручную.
+

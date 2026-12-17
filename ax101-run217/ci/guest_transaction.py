@@ -30,7 +30,12 @@ with tempfile.TemporaryDirectory() as d:
         tx.install()
         tx.install()
         assert (root/u.MOD).read_bytes()==module.read_bytes()
-        tx.rollback()
+        import io,contextlib
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            tx.rollback()
+        assert output.getvalue().startswith("ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4."),output.getvalue()
+        print(output.getvalue(),end="")
         for k in u.SCOPE:
             assert tx.file(k)==old.get(k)
         real=tx.file

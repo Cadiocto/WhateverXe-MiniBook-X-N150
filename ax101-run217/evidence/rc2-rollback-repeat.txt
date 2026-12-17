@@ -1,0 +1,6 @@
+     28 ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4. Перезагрузите систему вручную.
+      1 ROLLBACK=PASS TRAY=1.4.2
+      1 PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+     28 ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4. Перезагрузите систему вручную.
+      1 ROLLBACK=PASS TRAY=1.4.2
+      1 PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
