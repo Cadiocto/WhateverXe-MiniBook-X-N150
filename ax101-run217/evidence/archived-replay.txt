@@ -1,0 +1,33 @@
+Source 335cd5f308a60bdf6faad13f3a9618c215c7c059
+Preflight assembly. Only review records change after this test.
+FOREGROUND_ITERATION: rc=16 new_submit=0 abort_ACKs=0 prior_final_pending=1 PASS
+LEGACY_BG_ABORT: rc=16 new_submit=0 abort_ACKs=1 prior_final_pending=1 PASS
+TL14_LIFECYCLE=PASS
+RC2_RADIO=PASS
+RC2_NEGATIVE_PAIR=PASS
+FOREGROUND_ITERATION: rc=0 new_submit=1 abort_ACKs=0 prior_final_pending=1 FAIL
+LEGACY_BG_ABORT: rc=0 new_submit=1 abort_ACKs=1 prior_final_pending=1 FAIL
+TL14_ORIGINAL_NEGATIVE=PASS
+RC2_RADIO_MUTATIONS=PASS 8
+RC2_REVIEW_CONTROLS=PASS
+FOREGROUND_ITERATION: rc=16 new_submit=0 abort_ACKs=0 prior_final_pending=1 PASS
+LEGACY_BG_ABORT: rc=16 new_submit=0 abort_ACKs=1 prior_final_pending=1 PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+GUEST_SOURCE_MATCH=PASS
+NATIVE_RUN217=PASS 335cd5f308a60bdf6faad13f3a9618c215c7c059 50180273429 efd3a6579b26cc0af2798249f493f11285104f38903e8485372d58594b51434b
+REPLAY_EVIDENCE=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS
