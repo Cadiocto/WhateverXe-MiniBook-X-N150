@@ -130,7 +130,7 @@ def vendor_std(pkg):
         require(all(m.name.startswith(key+'/') and (m.isfile() or m.isdir()) for m in archive), key)
         archive.extractall(B/'vendor', filter='data')
     checks = {str(f.relative_to(dest)):sha(f) for f in dest.rglob('*') if f.is_file()}
-    (dest/'.cargo-checksum.json').write_text(json.dumps({'files': checks,'package':pkg['checksum']}))
+    (dest/'.cargo-checksum.json').write_text(json.dumps({'files': checks,'package':pkg['checksum']},sort_keys=True))
     tar.unlink()
 
 
@@ -171,6 +171,10 @@ def inputs(stage):
     with cf.ThreadPoolExecutor(5) as pool:
         list(pool.map(vendor_std, [p for p in std['package'] if 'source' in p]))
     require(not sp.check_output(['git','-C',str(source),'status','--porcelain']), 'dirty upstream')
+    # Canonical names and content hashes avoid filesystem enumeration order.
+    (E/'vendor-content.json').write_text(json.dumps({
+        x.name:json.loads((x/'.cargo-checksum.json').read_text()) for x in
+        (B/'vendor').iterdir() if x.is_dir()},sort_keys=True,indent=2))
     (E/'vendor.json').write_text(json.dumps({x.name:sha(x/'.cargo-checksum.json')
         for x in sorted((B/'vendor').iterdir()) if x.is_dir()}, indent=2))
     shutil.rmtree(source/'.git')

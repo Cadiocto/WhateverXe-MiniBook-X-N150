@@ -65,7 +65,7 @@ done
 phase_start transfer
 cp "$W/gpu-inputs.tar" .
 python3 "$C/verify.py" "$E/transfer.sha256"
-/usr/gnu/bin/tar -xf gpu-inputs.tar
+/usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
 export HOME=$work/home RUSTUP_HOME=$work/rustup CARGO_HOME=$work/cargo
@@ -183,5 +183,13 @@ for v in 1 2; do
 done
 step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out" || supplement=$?
 step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out || supplement=$?
+# check.sh uses system defaults for the facade fixture. Recompile the
+# fixture with only the selected SDK for the target qualification.
+if [[ $stage = A1-* ]]; then
+    step facade-sdk "$CC" -m64 -D_KERNEL -std=gnu99 -nostdinc -I"$PWD/usr/src/uts/common" \
+        -I"$SYSINC" -MD -MF "$E/facade-sdk.d" -S -o "$work/facade.s" usr/src/tools/facade/facade_layout.c
+    sed -n 's/^.*@@ //p' "$work/facade.s" | tr -d '"' > "$E/facade-sdk.out"
+    step facade-sdk-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check "$E/facade-sdk.out"
+fi
 if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
 phase_start complete

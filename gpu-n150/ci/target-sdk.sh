@@ -6,6 +6,7 @@ export GPU_PROVIDER_ROOT=$gate/proto/root_i386
 export DDI_MAPFILE=$gate/usr/src/uts/common/mapfiles/ddi.mapfile
 target=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
 cd "$gate"
+printf 'gate=%s\n' "$(git rev-parse HEAD)" > "$E/gate-origin.txt"
 test "$(git rev-parse HEAD)" = "$target"
 test "$(git rev-parse HEAD^{tree})" = 9d4100ed5e07833d4ccabb21341749c11dbfb6ee
 test ! -e "$GPU_PROVIDER_ROOT"
@@ -39,6 +40,7 @@ gate_build() {
         > "$E/$1.log" 2>&1 || rc=$?
     printf '%s\t%s\n' "$1" "$rc" >> "$E/steps.tsv"
     tail -25 "$E/$1.log"
+    df -h . >> "$E/sdk-disk.txt"
     return "$rc"
 }
 gate_build gate-bootstrap +d 'cd "$SRC/tools" && /usr/bin/dmake -m parallel -j 2 TARGET=install bootstrap'
