@@ -1,0 +1,39 @@
+PASS: full.diff replay from 9736c0c4a3353559dce46621dfbc54497444048f to 335cd5f308a60bdf6faad13f3a9618c215c7c059
+PASS: resume.diff replay from ab19fd892475592a22d858716fb2ac9fdf9cfa00 to 335cd5f308a60bdf6faad13f3a9618c215c7c059
+PASS: TL14.diff replay from a232c8a2fc85aacf502460339edd00daa92b99c0 to 335cd5f308a60bdf6faad13f3a9618c215c7c059
+PASS: RC2.diff replay from 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 to 335cd5f308a60bdf6faad13f3a9618c215c7c059
+PASS: first.diff replay from 04ab1f9c9a6459305ca38238169a30f4ebede4e5 to 335cd5f308a60bdf6faad13f3a9618c215c7c059
+BASELINES_UNCHANGED=PASS
+SOURCES_ZIP_GIT_BLOBS=PASS 260
+Ran 53 tests in 0.662s
+Ran 6 tests in 0.057s
+Ran 25 tests in 0.215s
+Ran 6 tests in 0.007s
+Ran 25 tests in 0.083s
+TEARDOWN_CASES=960 PASS 12 DMA buffers + raw FW & IML each; injected DDI errors 1..14; no hardware
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+TL14_LIFECYCLE=PASS
+RC2_RADIO=PASS
+TEARDOWN_CASES=960 PASS 12 DMA buffers + raw FW & IML each; injected DDI errors 1..14; no hardware
+Ran 35 tests in 5.525s
+Ran 11 tests in 0.844s
+Ran 38 tests in 0.162s
+Ran 53 tests in 0.712s
+Ran 6 tests in 0.057s
+Ran 25 tests in 0.189s
+Ran 6 tests in 0.008s
+Ran 25 tests in 0.104s
+Ran 23 tests in 0.447s
+Ran 3 tests in 0.018s
+Ran 17 tests in 0.121s
+RUN217_APPS=PASS
+RC2_NEGATIVE_PAIR=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC2_RADIO_MUTATIONS=PASS 8
+RC2_REVIEW_CONTROLS=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
