@@ -1,16 +1,24 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN003 · Native Build & ABI Qualification · 18 декабря 2026 г. (UTC+5) · APPROVED**
+**GPU-RUN003 · Native Build & ABI Qualification · 18 декабря 2026 г. (UTC+5) · ПРОВЕРКА ПЕРЕДАЧИ**
 
 Рабочая ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). Единственный источник текущего состояния — этот файл в GitHub, история его изменений, коммиты и соответствующие запуски Actions. При возобновлении прочитать [общие инструкции](AGENTS.md), [протокол GPU](gpu-n150/AGENTS.md) и все актуальные документы из раздела «Карта проекта». Сверить сведения с удалённой веткой до любых изменений.
 
+## Сводка для восстановления
+
+A0-R06, A1-R01 и повторная A1-R02 прошли. **8 запусков, 3 success, 5 failure, 0 активных, 0 отменённых, 11 проверенных архивов**. Последний запуск 50164333482, attempt 1, job 154695384043. Результаты этапа — [отчёт](gpu-n150/docs/GPU-RUN003-REPORT.md), [история](gpu-n150/GPU-BUILD-HISTORY.md), [описи и сроки](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md), [открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). Не запускать повторно выполненные работы.
+
+**Подтверждено** — неизменённый upstream и отдельный SDK, пять целей dmake, шесть основных модулей, два варианта i915n, нативные ELF, CTF drm_core, DDI C/Rust 81, UAPI 729, facade 318, CTF genunix 12/446. Повтор чистой A1 совпал по шести ELF, 548 .o и 33 записям proto. Отдельно 190 hosted-тестов на Linux. В [последней сводке](gpu-n150/evidence/A1-R02.json) есть хеши заголовков, данные провайдеров, типы символов и счётчики. Сохранять приоритет linuxkpi для функции alloc_pages. В целевом unix это OBJECT. Встроенные пути с XMM статически проверены только при штатной маске SSE4.1.
+
+**Осталось** — сверить реальное ядро c893fd03ad-dirty и его частный ABI, подтвердить восстановление, затем по решению TL оценивать ADL-N и безопасность памяти. TARGET RUNTIME ABI UNVERIFIED. Ни одного нового аппаратного опыта. Новая итерация не разрешена. Правило активной разработки — интервал публикации новых наработок до 10 минут, незавершённое отдельным WIP со статусом и [skip ci], после каждой отправки сверить GitHub. Подробно в [инструкциях](gpu-n150/AGENTS.md).
+
 ## GPU-RUN003 · Решение и текущая работа
 
-**18 декабря 2026 г. UTC+5.** По распоряжению Team Lead, переданному владельцем в задании GPU-RUN003, RUN001 завершён, RUN002 и State Recovery Protocol приняты. Разрешены отдельный workflow GPU, нативная VM, неизменённый upstream A0, чистая A1, статическая квалификация и исправления инфраструктуры, сборочных сценариев, окружения, диагностики и упаковки. Входной HEAD 5ec5cbb447f290b5e2ae28b980e3f7b0c87e6422 проверен удалённо. Все 10 документов совпали с принятой передачей. В Actions ветки 0 запусков, активных задач и артефактов GPU нет. Изменён GPU-STATE.md.
+**18 декабря 2026 г. UTC+5.** По распоряжению Team Lead, переданному владельцем в задании GPU-RUN003, RUN001 завершён, RUN002 и State Recovery Protocol приняты. Разрешены отдельный workflow GPU, нативная VM, неизменённый upstream A0, чистая A1, статическая квалификация и исправления инфраструктуры, сборочных сценариев, окружения, диагностики и упаковки. Входной HEAD 5ec5cbb447f290b5e2ae28b980e3f7b0c87e6422 проверен удалённо. Все 10 документов совпали с принятой передачей. В начале работы в Actions ветки было 0 запусков и не было артефактов GPU. Изменён GPU-STATE.md.
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — проверить сводный отчёт, команды восстановления и оригиналы Git. Собрать один архив без бинарников и персональных диагностик.
+**Следующий шаг** — проверить соответствие передаваемых файлов GitHub, SHA-256, открытие автономного HTML и воспроизведение результатов из ZIP.
 
 ## События RUN003
 
@@ -94,9 +102,11 @@
 
 - **2026-12-18 03:26 UTC+5 · A1-R02** [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success. PASS, проверены 259 записей evidence и 7 outputs. Повторная проверка tools/compare_runs.py завершена rc=0 для двух A1, совпали 6/6 ELF, 548/548 .o, 33/33 proto, карты, SDK, шесть поставщиков. Сохранены 27 созданных заголовков/включений по хешам. Подтверждена коллизия alloc_pages — в unix это OBJECT 36 байт, у linuxkpi FUNC 169 байт, требуемый поставщик для обоих i915n именно linuxkpi. Новые сводки в gpu-n150/evidence, обновлены история и ведомость. 8 запусков и 11 архивов сверены, активных нет. TARGET RUNTIME ABI UNVERIFIED. RUN004 не начиналась. [Артефакт 17171581051](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17171581051), SHA-256 5d3c5c2958afaba09298bbadec48e435938c354e32cef81ed1d51f7856faa12c, 6573905 Б, доступен до 2027-03-17T21:41:14Z. [Артефакт 17170217371](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17170217371), SHA-256 5af93407c5563c3724d2f7c8888da4027fa7cef8f5dd54918aac5acae1214105, 3246 Б, доступен до 2027-03-17T21:41:14Z.
 
-- **2026-12-18 03:27 UTC+5 · RUN003 · офлайн-проверка** Завершена WIP-проверка gpu-n150/tools/compare_runs.py. Добавлены запрет самоcравнения, требование шести ELF и проверка SDK, карты, lock и target для режима идентичности. Повторно пройдены A0 R04/R06, A1 R01/R02 и статическое сравнение A0/A1. Обе сохранённые сводки JSON воспроизведены побайтно. Самосравнение и требование идентичности разных SDK корректно отвергнуты. Изменён только автономный инструмент после сборки.
+- **2026-12-18 03:27 UTC+5 · RUN003 · офлайн-проверка** Завершена WIP-проверка gpu-n150/tools/compare_runs.py. Добавлены запрет самосравнения, требование шести ELF и проверка SDK, карты, lock и target для режима идентичности. Повторно пройдены A0 R04/R06, A1 R01/R02 и статическое сравнение A0/A1. Обе сохранённые сводки JSON воспроизведены побайтно. Самосравнение и требование идентичности разных SDK корректно отвергнуты. Изменён только автономный инструмент после сборки.
 
 - **2026-12-18 03:28 UTC+5 · RUN003 · финальная проверка** Готов автономный инструмент сравнения 115ad9dd9745624cece70eb5e898c05e19dd09cb. Дополнены TARGET_ABI_A1, KERNEL_SYMBOLS_REPORT, ELF_CTF_VALIDATION и BUILD_ARTIFACTS_MANIFEST. Сверены 9 flags.mk без случайного FLAGS_TOKEN. По REST из ветки получено ровно 8 запусков нужного workflow, проверены их SHA, attempt=1 и результат. 3 success, 5 failure, активных нет.
+
+- **2026-12-18 03:31 UTC+5 · RUN003 · передача** Добавлены gpu-n150/docs/GPU-RUN003-REPORT.md и gpu-n150/GPU-CHANGELOG.md. Проверены 19 документов в docs, локальные ссылки, 5/5 локальных проверок и отсутствие изменений десяти предыдущих документов и корневого AGENTS.md. Исходники, CI и результаты сохранены. Стадия — контроль автономной передачи.
 
 ## Контрольная точка
 
@@ -104,8 +114,8 @@
 |---|---|
 | Цель | CHUWI MiniBook X N150, Intel ADL-N, PCI 8086:46D4, subsystem 1E50:8039, rev 00, 00:02.0. OpenIndiana Hipster 2026.10 amd64. Сохранить экран, AX101, I²C-тачпад и USB. |
 | Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
-| Последний коммит исходного кода OI GPU | CI и запрос A1-R02 на be8b145e97255fb7edfcc0d756421c1050608196. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
-| Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
+| Последний коммит исходного кода OI GPU | Последнее изменение автономного инструмента 115ad9dd9745624cece70eb5e898c05e19dd09cb. Код CI ddca1434b059a0aff2c77343206f117f97250df0. Дерево сборки A1-R02 с запросом be8b145e97255fb7edfcc0d756421c1050608196. Драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 не изменён. |
+| Последний технический отчёт | [GPU-RUN003-REPORT.md](gpu-n150/docs/GPU-RUN003-REPORT.md). Отчёт RUN002 принят на e496afaf768ff53df02d28694ba40eb20feeb490. Текущий SHA состояния определяется через `git log -1 --format=%H -- GPU-STATE.md`. |
 | Проверка GitHub Actions | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success. См. события выше. |
 | Последняя успешная сборка OI GPU | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — success.  |
 | Последняя неудачная сборка OI GPU | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure.  |
@@ -142,7 +152,7 @@
 
 | Очерёдность | Проблема и установленная причина или гипотеза | Что остаётся проверить или исправить |
 |---|---|---|
-| P0 · A | Гости OI 2026.10 в прежних сборках загружали ядро 336772c3cc. У ноутбука другая ревизия. Частный ABI Rust и отличия dirty не проверены | A0 с исходной картой `cda5b9a49f77a86a151a20cdde0e948a49b37160`. A1 с SDK `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, CTF и реальными экспортами. Различаются ddi.mapfile, sunddi.h и file.h. |
+| P0 · A | Ранее наблюдалась VM 336772c3cc. В этой квалификации VM b566148705 dirty. В проверенном G c893fd03ad и VM отличаются пять общих заголовков и выбор карты DDI. Сравнения прежних исходных ревизий в RUN002 имеют отдельную область | A0 и A1 пройдены по заданным статическим критериям. Проверить ABI активной BE, в том числе коллизию имён alloc_pages. |
 | P0 · B | В исходниках есть 46D4, но в 183 aliases его нет. `i915_driver_probe` отказывает Gen12, допустимы только отдельные Gen6–9.5 | Оставить отказ для A. До привязки нужны ранняя проверка идентичности и владения, rollback и сохранность GOP. |
 | P0 · B/C | Старый декодер stolen не покрывает ADL-N. Два BAR выше 4 GiB, DMA 39 бит, PPGTT 48 бит. В DMAR RMRR 68 MiB. `device_iommu_mapped` всегда false, реальная трансляция неизвестна | Сверить BSM/GMS, резервы, DDI cookies, IOVA, PTE, GGTT/PPGTT, защиту scanout. В сборке без display исключена часть защиты GOP. |
 | P0 · C | IRQ, reset и uC на N не испытаны. В пакете есть только DMC SKL/KBL | Проверить выбор `tgl_guc_70.bin`, `tgl_huc.bin` и `adlp_dmc.bin`. Подтвердить submit, fence, IRQ и readback с отрицательным контролем. |
@@ -166,6 +176,17 @@
 | [BUILD_PLAN.md](gpu-n150/docs/BUILD_PLAN.md) | Образ, компиляторы, последовательность dmake, артефакты, приёмка A–G |
 | [LICENSE_AUDIT.md](gpu-n150/docs/LICENSE_AUDIT.md) | Реестр 855 файлов и лицензий, прямые зависимости |
 | [GPU-RUN002-REPORT.md](gpu-n150/docs/GPU-RUN002-REPORT.md) | Сводка и проект поручения RUN003 |
+| [GPU-RUN003-REPORT.md](gpu-n150/docs/GPU-RUN003-REPORT.md) | Результат и решение TL |
+| [NATIVE_BUILD_ENVIRONMENT.md](gpu-n150/docs/NATIVE_BUILD_ENVIRONMENT.md) | VM и цели сборки |
+| [UPSTREAM_BUILD_A0.md](gpu-n150/docs/UPSTREAM_BUILD_A0.md) | Версии входов, пути и стабильные суммы |
+| [TARGET_ABI_A1.md](gpu-n150/docs/TARGET_ABI_A1.md) | SDK, сравнение и повтор |
+| [KERNEL_SYMBOLS_REPORT.md](gpu-n150/docs/KERNEL_SYMBOLS_REPORT.md) | Типы и порядок выбора поставщиков |
+| [ELF_CTF_VALIDATION.md](gpu-n150/docs/ELF_CTF_VALIDATION.md) | Границы проверок CTF и KFPU |
+| [BUILD_FAILURES_AND_FIXES.md](gpu-n150/docs/BUILD_FAILURES_AND_FIXES.md) | R01–R05 и подтверждённые исправления |
+| [BUILD_ARTIFACTS_MANIFEST.md](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md) | Ссылки, сроки и хеши |
+| [GPU-RUN004-PLAN.md](gpu-n150/docs/GPU-RUN004-PLAN.md) | Условное предложение, нет допуска |
+
+Также прочитать [дорожную карту](gpu-n150/GPU-ROADMAP.md), [аппаратный журнал](gpu-n150/GPU-HARDWARE-TESTS.md) и [журнал изменений](gpu-n150/GPU-CHANGELOG.md). Изменены только `GPU-STATE.md`, `.github/workflows/oi-intel-n150-gpu.yml` и проект `gpu-n150/`. Полный список изменений относительно принятого протокола даёт `git diff --name-only 5ec5cbb4..HEAD`.
 
 ## Команды возобновления
 
@@ -213,4 +234,15 @@ gh api --paginate "repos/$repo/actions/runs/$run_id/jobs?filter=all&per_page=100
 gh api --paginate "repos/$repo/actions/runs/$run_id/artifacts?per_page=100" --jq '.artifacts[] | [.id,.name,.size_in_bytes,.digest,.expired,.expires_at] | @tsv'
 ```
 
-**GO на RUN003 получен.** Подготовить входы A0 и изолированную VM. Первая цель — `misc/drm_core`, затем полный неизменённый комплект I. В [BUILD_PLAN.md](gpu-n150/docs/BUILD_PLAN.md) приведены команды для гостя и критерии A0/A1. Новый проверенный запрос меняет только gpu-n150/ci/request.json или включает проверенные исправления вместе с этим файлом. Перед запуском исключить дублирование. Сначала сохранить результат A0, затем выполнять A1. Даже успешная A1 не открывает аппаратный этап B автоматически.
+## Повтор офлайн-проверки
+
+Из корня синхронизированной копии, без запуска новой CI
+
+```sh
+git log -1 --format='%H %s' -- gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml
+git log -1 --format='%H %s' -- gpu-n150/tools
+python3 -B gpu-n150/ci/test_ci.py
+gh run view 50164333482 --repo "$repo" --json status,conclusion,headSha,jobs
+```
+
+Пока артефакты доступны, распаковать по [инструкции](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md) ID 17162424737, 17167500395 и 17171581051 и выполнить [сравнение](gpu-n150/docs/TARGET_ABI_A1.md). В поставке эти каталоги уже есть. После истечения срока использовать сводки gpu-n150/evidence и журнал с закреплёнными входами. Для повторной нативной сборки только при наличии основания применять сценарий [NATIVE_BUILD_ENVIRONMENT.md](gpu-n150/docs/NATIVE_BUILD_ENVIRONMENT.md). Повтор или загрузка не нужны для чтения результатов.
