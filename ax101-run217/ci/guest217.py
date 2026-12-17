@@ -9,7 +9,7 @@ assert axio.V=='1.4.4 RUN217'
 for p in root.rglob('*.py'):
     compile(p.read_bytes(),str(p),'exec')
 lib=ctypes.CDLL('libdladm.so.1')
-for sym in ('dladm_open','dladm_name2info','dladm_get_linkprop','dladm_set_linkprop','dladm_close'):
+for sym in ('dladm_open','dladm_name2info','dladm_get_linkprop','dladm_wlan_scan','dladm_set_linkprop','dladm_close'):
     getattr(lib,sym)
 ctx=ssl.create_default_context()
 assert ctx.check_hostname and ctx.verify_mode==ssl.CERT_REQUIRED

@@ -37,6 +37,33 @@ class Resume(unittest.TestCase):
                       pause=lambda t:None,cancelled=Mock(side_effect=[False,True]))
         self.assertEqual(calls,[b'v1-start',b'v1-abort'])
         self.assertEqual(r['source'],'cancelled')
+    def test_foreground_channel(self):
+        import ctypes as C
+        a=survey.WlanAttr()
+        self.assertEqual((C.sizeof(a),type(a).channel.offset,type(a).bssid.offset),(72,68,37))
+        a.ssid=b'Mixed';a.bssid[0]=2;a.valid=0x1ff
+        a.bss=1;a.mode=5;a.channel=36;a.security=3;a.signal=4
+        self.assertEqual(survey.from_wlan(a)['freq'],5180)
+        a.mode=4;a.channel=14
+        self.assertEqual(survey.from_wlan(a)['freq'],2484)
+        a.channel=36
+        self.assertIsNone(survey.from_wlan(a)['band'])
+        a.mode=5;a.valid=0xff
+        self.assertIsNone(survey.from_wlan(a)['band'])
+        a.valid=0x1ff
+        lib=Mock()
+        lib.dladm_open.return_value=lib.dladm_name2info.return_value=0
+        def deliver(handle,link,arg,cb):
+            self.assertEqual(cb(None,C.pointer(a)),1)
+            return 0
+        lib.dladm_wlan_scan.side_effect=deliver
+        with patch.object(C,'CDLL',return_value=lib):
+            res=survey.foreground(lambda:False)
+        self.assertEqual(res['aps'][0]['freq'],5180)
+        self.assertEqual(res['aps'][0]['net'][2],'wpa')
+        lib.dladm_close.assert_called_once()
+        a.bss=2
+        self.assertIsNone(survey.from_wlan(a))
     def test_pipe_lifetime(self):
         real=subprocess.Popen
         for cancel in (True,False):

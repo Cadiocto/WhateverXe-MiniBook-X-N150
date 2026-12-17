@@ -108,3 +108,72 @@ def scan(prop,get=read,clock=time.monotonic,pause=time.sleep,cancelled=lambda:Fa
         return result(0,'umac',aps,seq=seq,age_ms=end['age_ms'],full=m['full'])
     except (OSError,ValueError,AttributeError):
         return result(95,'unavailable')
+
+# illumos-gate c893fd03ad8b, libdlwlan.h. The CLI prints both AN and GN as
+# "n", but dladm_wlan_scan exposes the actual channel and PHY family.
+class WlanAttr(C.Structure):
+    _fields_=[('valid',C.c_uint32),('ssid',C.c_char*33),('bssid',C.c_uint8*6),
+              ('security',C.c_int),('signal',C.c_int),('mode',C.c_int),
+              ('speed',C.c_uint32),('auth',C.c_int),('bss',C.c_int),('channel',C.c_uint32)]
+
+def from_wlan(a):
+    if (a.valid&0x87)!=0x87 or a.bss!=1:
+        return None
+    sec={1:'none',2:'wep',3:'wpa'}.get(a.security,'unknown')
+    try:
+        net=target(a.ssid.decode('utf-8'),bytes(a.bssid).hex(':'),'none')
+    except ValueError:
+        return None
+    net[2]=sec
+    signal={1:'very weak',2:'weak',3:'good',4:'very good',5:'excellent'}
+    ap=dict(net=net,signal=signal.get(a.signal,'') if a.valid&8 else '',speed='',band=None)
+    ch=a.channel
+    if a.valid&0x110==0x110:
+        if a.mode in (2,3,4) and 1<=ch<=14:
+            ap.update(channel=ch,freq=2484 if ch==14 else 2407+5*ch,band=2)
+        elif a.mode in (1,5) and 32<=ch<=177:
+            ap.update(channel=ch,freq=5000+5*ch,band=5)
+    return ap
+
+def foreground(cancelled):
+    # Return None only BEFORE issuing WL_SCAN, to allow a single CLI fallback.
+    aps={}
+    try:
+        lib=C.CDLL('libdladm.so.1')
+        handle=C.c_void_p()
+        link=C.c_uint32()
+        callback=C.CFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(WlanAttr))
+        @callback
+        def receive(arg,ptr):
+            try:
+                ap=from_wlan(ptr.contents)
+                if ap:
+                    aps[tuple(ap['net'])]=ap
+                return int(len(aps)<256)
+            except Exception:
+                failure.append(True)
+                return 0
+        lib.dladm_open.argtypes=[C.POINTER(C.c_void_p)]
+        lib.dladm_name2info.argtypes=[C.c_void_p,C.c_char_p,C.POINTER(C.c_uint32),
+                                     C.c_void_p,C.c_void_p,C.c_void_p]
+        lib.dladm_close.argtypes=[C.c_void_p]
+        lib.dladm_close.restype=None
+        lib.dladm_wlan_scan.argtypes=[C.c_void_p,C.c_uint32,C.c_void_p,callback]
+        lib.dladm_wlan_scan.restype=C.c_int
+    except (AttributeError,OSError,MemoryError):
+        return None
+    if lib.dladm_open(C.byref(handle)):
+        return None
+    try:
+        if lib.dladm_name2info(handle,b'iwx0',C.byref(link),None,None,None):
+            return None
+        failure=[]
+        if cancelled():
+            return dict(rc=125,source='cancelled',stage='guard',aps=[])
+        rc=lib.dladm_wlan_scan(handle,link,None,receive)
+        if failure or cancelled():
+            rc=125
+        return dict(rc=rc,stage='dladm',source='foreground',
+                    aps=[] if rc else list(aps.values()),full=len(aps)>=256)
+    finally:
+        lib.dladm_close(handle)

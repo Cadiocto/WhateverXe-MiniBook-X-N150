@@ -62,6 +62,11 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             from survey import scan
             return scan(prop,cancelled=cancelled)
         detail={}
+        if run is command and sys.platform=='sunos5' and s.get('survey'):
+            from survey import foreground
+            result=foreground(cancelled)
+            if result is not None:
+                return result
         args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED,MODE',LINK]
         rc,out=run(args,18,detail=detail) if run is command else run(args,18)
         return dict(rc=rc,stage='dladm',source='foreground',aps=networks(out) if not rc else [],**detail)

@@ -16,6 +16,7 @@ for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'
  'target-kernel-identity.txt':['KERNEL_MATCH=PASS','illumos-c893fd03ad'],
  'run217-native-python.log':['OI_RUN217_RESUME=PASS','OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS','OI_RUN217_PYTHON=PASS','OI_217_JOURNAL=PASS'],
  'run217-replay.log':['RUN217_TWO_GENERATIONS=PASS'],
+ 'run217-transaction.log':['OI_RUN217_TRANSACTION=PASS'],
  'run216-replay.log':['RUN216_TWO_GENERATIONS=PASS'],
  'run216-native-python.log':['GUEST_INSTALL_PATHS=PASS','GUEST_FILE_RESTORE=PASS','NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS','GUEST_REPORT_OFFLINE=PASS','GUEST_CURSOR_REOPEN=PASS','GUEST_RC2_CONTRACTS=PASS','GUEST_RC3_CONTRACTS=PASS','GUEST_LIBDLADM_OPEN_CLOSE=PASS'],
  'native-compile-exit.txt':['gmake_exit=0'],'iwx-modunload-status.txt':['modunload_exit=0'],
@@ -40,7 +41,7 @@ for k,h in json.loads((X/'driver/source.json').read_text())['after'].items():
     name={'if_iwx_illumos.c':'run106-generated-iwx-source.c','if_iwxvar.h':'run106-generated-iwxvar.h'}.get(Path(k).name,Path(k).name)
     assert digest(get(name))==h,name
 
-for file in ('iwx','run217-native-python.log','BUILD-IDENTITY.txt','target-kernel-identity.txt','iwx-krtld-modload-status.txt','iwx-modunload-status.txt','native-compile-exit.txt','run217-replay.log','compiler-output.log','iwx.dynamic-acceptance.txt','iwx.relocations.txt','run216-native-python.log','elf-symbol-reconciliation.txt','STATUS.txt'):
+for file in ('iwx','run217-transaction.log','run217-native-python.log','BUILD-IDENTITY.txt','target-kernel-identity.txt','iwx-krtld-modload-status.txt','iwx-modunload-status.txt','native-compile-exit.txt','run217-replay.log','compiler-output.log','iwx.dynamic-acceptance.txt','iwx.relocations.txt','run216-native-python.log','elf-symbol-reconciliation.txt','STATUS.txt'):
     (out/file).write_bytes(get(file))
 (out/'SHA256SUMS').write_text(''.join(digest(p.read_bytes())+'  '+p.name+'\n' for p in sorted(out.iterdir()) if p.name!='SHA256SUMS'))
 print('NATIVE_RUN217=PASS',sha,run,digest(module))

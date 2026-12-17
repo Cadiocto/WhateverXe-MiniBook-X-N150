@@ -167,5 +167,15 @@ python3 -B "$Y/ci/guest217.py" 2>&1 | tee "$ART/run217-native-python.log"
 grep -Fx 'OI_RUN217_PYTHON=PASS' "$ART/run217-native-python.log"''')
         insert('FWBASE="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"\ncurl -fL "$FWBASE/iwlwifi-so-a0-hr-b0-77.ucode?id=20241017" -o "$ART/iwx-so-a0-hr-b0-77"\ncurl -fL "$FWBASE/LICENCE.iwlwifi_firmware?id=20241017" -o "$ART/iwx-license"',
                'cp /tmp/run106-inputs/firmware77 "$ART/iwx-so-a0-hr-b0-77"\ncp /tmp/run106-inputs/firmware77.license "$ART/iwx-license"')
+        insert('cp iwx "$ART/iwx"', """cp iwx "$ART/iwx"
+AX217_SHA=$(sed -n 's/^source_commit=//p' "$ART/BUILD-IDENTITY.txt")
+AX217_RUN=$(sed -n 's/^run_id=//p' "$ART/BUILD-IDENTITY.txt")
+python3 -B "$Y/ci/guest_transaction.py" "$ART/iwx" "$AX217_SHA" "$AX217_RUN" > "$ART/run217-transaction.log" 2>&1 || {
+    cat "$ART/run217-transaction.log"
+    exit 1
+}
+cat "$ART/run217-transaction.log"
+grep -q '^OI_RUN217_TRANSACTION=PASS' "$ART/run217-transaction.log"
+""")
         insert('BUILD_OK: exact R5 integration source replayed;', 'BUILD_OK: exact R5 integration + RUN216 replayed;')
     path.write_text(s)
