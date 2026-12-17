@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — запросить A1-R02 и сверить job в Actions. Повторный запуск при активной задаче запрещён.
+**Следующий шаг** — проверить job 154695384043 и скачать доказательства. Не дублировать действующую сборку.
 
 ## События RUN003
 
@@ -82,15 +82,17 @@
 
 - **2026-12-18 02:40 UTC+5 · A1-R02 · подготовка** Для повторной квалификации реальных ELF расширен только сбор данных. В gpu-n150/ci/collect.py учитываются новые заголовки и .inc из gate/usr/src/uts. В inspect_elf.py сохраняются readelf -Ws всех изученных объектов и поставщиков и хеши всех файловых секций. В test_ci.py проверена сумма известной секции. 5/5 тестов, git diff --check пройдены. Состав входов, flags, upstream и условия приёмки A1 не менялись.
 
+- **2026-12-18 02:41 UTC+5 · A1-R02** [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — in_progress. Запрос зарегистрирован. Выполняется CI, результат ещё не получен. При проверке артефактов нет.
+
 ## Контрольная точка
 
 | Поле | Проверенное состояние |
 |---|---|
 | Цель | CHUWI MiniBook X N150, Intel ADL-N, PCI 8086:46D4, subsystem 1E50:8039, rev 00, 00:02.0. OpenIndiana Hipster 2026.10 amd64. Сохранить экран, AX101, I²C-тачпад и USB. |
 | Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
-| Последний коммит исходного кода OI GPU | CI и запрос A1-R01 на c8b5652d8ff75b3f3d3df54147259d2593bcf43a. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
+| Последний коммит исходного кода OI GPU | CI и запрос A1-R02 на be8b145e97255fb7edfcc0d756421c1050608196. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
 | Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
-| Проверка GitHub Actions | [A1-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865), [журнал job 154663295344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865/job/154663295344), Run 50155249865, attempt 1, SHA c8b5652d8ff75b3f3d3df54147259d2593bcf43a — success. См. события выше. |
+| Проверка GitHub Actions | [A1-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), [журнал job 154695384043](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043), Run 50164333482, attempt 1, SHA be8b145e97255fb7edfcc0d756421c1050608196 — in_progress. См. события выше. |
 | Последняя успешная сборка OI GPU | [A1-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865), [журнал job 154663295344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865/job/154663295344), Run 50155249865, attempt 1, SHA c8b5652d8ff75b3f3d3df54147259d2593bcf43a — success.  |
 | Последняя неудачная сборка OI GPU | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure.  |
 | Тесты VM нового драйвера | Результаты по попыткам в журнале RUN003. Модули не загружались. |
