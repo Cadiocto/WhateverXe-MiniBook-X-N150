@@ -1,6 +1,8 @@
 #!/usr/bin/python3 -I
 """Fixed-operation AX101 RBAC endpoint. No command, user paths or code from clients."""
 import sys
+import stat
+import hashlib
 sys.dont_write_bytecode=True
 if __name__=='__main__':
     sys.path.insert(0,'/usr/local/lib/ax101')
@@ -40,14 +42,89 @@ def setprop(name,value):
 def snapshot(run=command):
     # Revalidate the active driver at each privileged entry, including
     # foreground scans, even when a caller bypasses the GUI status poll.
+    native=run is command and sys.platform=='sunos5'
+    if native:
+        try:
+            from survey import health
+            before=health()
+        except (OSError,ValueError,AttributeError):
+            before=None
     state=base_snapshot(run)
     if state.get('abi'):
         try:
             from survey import meta
             state['survey']=meta()
+            if native:
+                from reach import servers
+                h=health()
+                state.update(h)
+                state.update(health(io=True))
+                state['dns_id']=hashlib.sha256(json.dumps(servers()).encode()).hexdigest()
+                if (not before or generation(h)!=generation(before) or
+                        (state['net'] and (not h['started_ns'] or h['leaving'] or before['leaving']))):
+                    raise ValueError('inconsistent epoch')
         except (OSError,ValueError,AttributeError):
             state.update(survey=None,present=False,abi=False)
     return state
+
+def generation(s):
+    return [s.get('epoch'),s.get('started_ns')]
+
+IFC=['/usr/sbin/ifconfig',LINK,'dhcp']
+
+def discard_cache():
+    # dhcpagent/release.c writes a cached ACK on DROP. START would
+    # consume it even after switching ESS. Never follow or edit links.
+    directory='/etc/dhcp'
+    name=directory+'/iwx0.dhc'
+    try:
+        d=os.lstat(directory)
+        if not stat.S_ISDIR(d.st_mode) or d.st_uid or d.st_mode & 0o022:
+            raise PermissionError('directory')
+        f=os.lstat(name)
+        if not stat.S_ISREG(f.st_mode) or f.st_uid or f.st_nlink!=1 or f.st_mode & 0o022:
+            raise PermissionError('file')
+        os.unlink(name)
+    except FileNotFoundError:
+        pass
+
+def stop_client(s,run):
+    # If status failed, absence of the agent is not proven. A START on an
+    # existing bound handle can fail; never use its old lease as evidence.
+    if s.get('rcs',{}).get('dhcp'):
+        return 0 if s['rcs']['dhcp']==2 and not s.get('ip') and not s.get('tentative') else 16
+    if s.get('lease')=='UNKNOWN':
+        return 16
+    return run(IFC+['drop','wait','4'],6)[0]
+
+def fresh(s,data,net,run):
+    def matches(a):
+        return (a.get('present') and a.get('abi') and not a.get('managed')
+                and a.get('net')==net and a.get('started_ns') and not a.get('leaving')
+                and data.get('generation')==generation(a)
+                and not (a.get('survey') or {}).get('disabled')
+                and a.get('config') in ('missing','dhcp'))
+    if not matches(s):
+        return dict(rc=17,stage='guard')
+    start=time.monotonic()
+    def result(rc,stage):
+        return dict(rc=rc,stage=stage,ipc_ms=int((time.monotonic()-start)*1000))
+    rc=stop_client(s,run)
+    if rc:
+        return result(rc,'drop')
+    a=snapshot(run)
+    if (not matches(a) or a['ip'] or a['tentative'] or a['route'] or
+            a.get('rcs',{}).get('dhcp')!=2):
+        return result(16,'drain')
+    try:
+        discard_cache()
+    except OSError:
+        return result(16,'cache')
+    # Preserve the ipadm address object. With no object use the original
+    # ipadm create operation, never create a second logical interface.
+    cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4'] if a['config']=='missing'
+         else IFC+(['primary'] if s.get('primary') else [])+['start','wait','0'])
+    return result(run(cmd,6)[0],'start')
 
 def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='status':
@@ -70,7 +147,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED,MODE',LINK]
         rc,out=run(args,18,detail=detail) if run is command else run(args,18)
         return dict(rc=rc,stage='dladm',source='foreground',aps=networks(out) if not rc else [],**detail)
-    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew'):
+    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh'):
         return dict(rc=2)
     net=target(*data['net']) if action not in ('leave','radio_on','radio_off') else None
     s=snapshot(run)
@@ -82,7 +159,12 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(stage='guard',rc=16)
     if action=='leave':
         return dict(rc=prop(b'_ax216_control',b'leave'))
+    if action=='fresh':
+        return fresh(s,data,net,run)
     if action in ('dhcp','renew'):
+        if 'epoch' in s and (s['lease'] in PENDING or s['tentative']
+                             or data.get('generation')!=generation(s)):
+            return dict(stage='guard',rc=16)
         if s['net']!=net:
             return dict(stage="guard",rc=17)
         if action=='dhcp' and (usable(s) or s['tentative'] or s['lease'] in PENDING):
@@ -134,7 +216,7 @@ def main():
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     action=sys.argv[1]
-    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','leave'):
+    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','fresh','leave'):
         return 2
     import signal
     signal.alarm(4)

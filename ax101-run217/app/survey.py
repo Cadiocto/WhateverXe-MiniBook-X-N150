@@ -5,7 +5,7 @@ import time
 from axio import target
 
 def read(name):
-    if not re.fullmatch(r'_ax217_(scan|ap[0-4][0-9])',name):
+    if not re.fullmatch(r'(?:_ax217_(scan|ap[0-4][0-9])|_ax218_(health|io))',name):
         raise ValueError()
     lib=C.CDLL('libdladm.so.1')
     handle=C.c_void_p()
@@ -30,6 +30,19 @@ def read(name):
         return buf.value.decode('ascii')
     finally:
         lib.dladm_close(handle)
+
+def health(get=read,io=False):
+    fields=('rx_crc rx_bad tx_fail tx_code stops dma' if io else
+            'epoch rx_age_ms beacon missed probes losses hints uid published leaving started_ns').split()
+    raw=get('_ax218_io' if io else '_ax218_health')
+    if not re.fullmatch('145(?:-[0-9]{1,19}){%d}'%len(fields),raw):
+        raise ValueError('driver version')
+    r=dict(zip(fields,map(int,raw.split('-')[1:])))
+    if (any(v>=2**32 for k,v in r.items() if k!='started_ns') or
+            r.get('uid',0)>3 or r.get('published',0)>1 or r.get('leaving',0)>1
+            or r.get('rx_age_ms',0)>86400000 or r.get('started_ns',0)>=2**63):
+        raise ValueError('driver fields')
+    return r
 
 def meta(get=read):
     raw=get('_ax217_scan')

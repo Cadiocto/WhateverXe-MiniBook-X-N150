@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'app'))
 import reach,survey,telemetry,priv,manager,desktop,storage,axio
 assert sys.platform=='sunos5' and os.uname().version=='illumos-c893fd03ad'
-assert axio.V=='1.4.4 RUN217'
+assert axio.V=='1.4.5 RUN217-RC2'
 for p in root.rglob('*.py'):
     compile(p.read_bytes(),str(p),'exec')
 lib=ctypes.CDLL('libdladm.so.1')

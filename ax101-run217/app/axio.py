@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-V = '1.4.4 RUN217'
+V = '1.4.5 RUN217-RC2'
 LINK = 'iwx0'
 HELPER = '/usr/local/libexec/ax101-wifi-priv'
 DL = '/usr/sbin/dladm'
@@ -102,6 +102,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             net=target(r[2],r[3],r[4].lower())
         except ValueError:
             known=False
+    subnet=None
     config='missing'
     active=False
     address=''
@@ -117,19 +118,29 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         config=v[1] if config=='missing' else 'conflict'
         active=v[2]=='ok' and valid_ip(v[3])
         if active:
-            address=str(ipaddress.IPv4Interface(v[3]).ip)
+            subnet=ipaddress.IPv4Interface(v[3])
+            address=str(subnet.ip)
         tentative=v[2].lower()=='tentative'
+    sent=recv=bad=-1
+    primary=False
     lease='UNKNOWN'
     for l in dhcp.splitlines():
         v=l.split()
         if len(v)>=2 and v[0]==LINK:
             lease=v[1] if v[1] in LEASE|PENDING|{'INFORM_SENT','DECLINING','RELEASING','INFORMATION'} else 'UNKNOWN'
+            if len(v)>=5 and all(re.fullmatch('[0-9]{1,10}',x) for x in v[2:5]):
+                sent,recv,bad=map(int,v[2:5])
+                primary='[PRIMARY]' in v[5:]
+    gateways=set()
     gw=''
     for l in routes.splitlines():
         v=l.split()
         if (len(v)>=4 and v[0] in ('default','0.0.0.0') and v[-1]==LINK
                 and 'U' in v[2] and valid_ip(v[1])):
             gw=str(ipaddress.IPv4Interface(v[1]).ip)
+            gateways.add(gw)
+    onlink=bool(len(gateways)==1 and subnet and subnet.ip!=ipaddress.IPv4Address(gw)
+                and (subnet.network.prefixlen==32 or ipaddress.IPv4Address(gw) in subnet.network))
     mgr=nwam.strip()
     meta=meta.strip()
     wifi_seen=known
@@ -146,6 +157,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     return dict(present=known,running=bool(running) if abi else None,
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
+                dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 
 def snapshot(run=command):
@@ -170,7 +182,7 @@ def snapshot(run=command):
 
 def usable(s):
     return bool(s.get('abi',True) and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
-                s['route'] and s['config']=='dhcp' and s['lease'] in LEASE)
+                s['route'] and ('epoch' not in s or s.get('onlink')) and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):
     if run is command:
