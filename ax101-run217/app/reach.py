@@ -1,0 +1,242 @@
+"""IPv4 reachability on iwx0. No implicit resolver, redirects or proxies."""
+import ipaddress
+import queue
+import secrets
+import socket
+import ssl
+import struct
+import sys
+import threading
+import time
+from pathlib import Path
+from axio import command,LINK,usable
+
+HOSTS=('connectivitycheck.gstatic.com','cp.cloudflare.com')
+BOUND=0x41  # illumos netinet/in.h IP_BOUND_IF; never use on another OS
+
+class Unbound(Exception):
+    pass
+
+def connect(s,ip,port,kind,timeout):
+    if sys.platform!='sunos5':
+        raise Unbound()
+    sock=socket.socket(socket.AF_INET,kind)
+    try:
+        try:
+            index=socket.if_nametoindex(LINK)
+            if not index:
+                raise Unbound()
+            sock.settimeout(timeout)
+            sock.setsockopt(socket.IPPROTO_IP,BOUND,index)
+            sock.bind((s['address'],0))
+            if sock.getsockopt(socket.IPPROTO_IP,BOUND)!=index:
+                raise Unbound()
+        except (AttributeError,OSError) as exc:
+            raise Unbound() from exc
+        sock.connect((str(ipaddress.IPv4Address(ip)),port))
+        if sock.getsockname()[0]!=s['address']:
+            raise Unbound()
+        return sock
+    except BaseException:
+        sock.close()
+        raise
+
+def servers():
+    try:
+        with open('/etc/resolv.conf','rb') as f:
+            text=f.read(16384).decode('ascii','ignore')
+    except OSError:
+        return []
+    out=[]
+    for row in text.splitlines():
+        p=row.split()
+        if len(p)>=2 and p[0]=='nameserver':
+            try:
+                addr=ipaddress.IPv4Address(p[1])
+                if not (addr.is_loopback or addr.is_unspecified or addr.is_multicast) and str(addr) not in out:
+                    out.append(str(addr))
+            except ValueError:
+                continue
+    return out[:2]
+
+def question(host):
+    return b''.join(bytes([len(label)])+label.encode('ascii') for label in host.split('.'))+b'\0\0\1\0\1'
+
+def answer(packet,ident,q):
+    # Only use A records in the answer set for the exact question, never glue.
+    # Host authentication is performed independently with the original TLS SNI.
+    if len(packet)<12:
+        raise ValueError()
+    token,flags,qs,n=struct.unpack_from('!4H',packet)
+    if token!=ident or flags&0xfa0f!=0x8000 or qs!=1 or packet[12:12+len(q)]!=q:
+        raise ValueError()
+    j=12+len(q)
+    for _ in range(min(n,64)):
+        while j<len(packet):
+            l=packet[j]
+            j+=1
+            if l==0:
+                break
+            if l>=192:
+                j+=1
+                break
+            if l>63:
+                raise ValueError()
+            j+=l
+        if j+10>len(packet):
+            raise ValueError()
+        typ,cls,ttl,length=struct.unpack_from('!HHIH',packet,j)
+        j+=10
+        if j+length>len(packet):
+            raise ValueError()
+        if typ==1 and cls==1 and length==4:
+            return str(ipaddress.IPv4Address(packet[j:j+4]))
+        j+=length
+    raise ValueError()
+
+def resolve(s,host,addresses):
+    for ns in addresses:
+        token=secrets.randbits(16)
+        q=question(host)
+        try:
+            with connect(s,ns,53,socket.SOCK_DGRAM,1.15) as sock:
+                sock.send(struct.pack('!6H',token,256,1,0,0,0)+q)
+                return answer(sock.recv(4096),token,q)
+        except (ValueError,OSError):
+            continue
+    return None
+
+def secure(s,host,ip):
+    ctx=ssl.create_default_context()
+    with connect(s,ip,443,socket.SOCK_STREAM,2.4) as raw:
+        with ctx.wrap_socket(raw,server_hostname=host) as sock:
+            sock.sendall(('GET /generate_204 HTTP/1.1\r\nHost: '+host+
+                          '\r\nConnection: close\r\n\r\n').encode('ascii'))
+            buf=b''
+            end=time.monotonic()+2.4
+            while len(buf)<512 and b'\n' not in buf:
+                left=end-time.monotonic()
+                if left<=0:
+                    raise TimeoutError()
+                sock.settimeout(left)
+                chunk=sock.recv(512-len(buf))
+                if not chunk:
+                    break
+                buf+=chunk
+            line=buf.partition(b'\n')[0].split()
+            if b'\n' not in buf or len(line)<2 or line[0] not in (b'HTTP/1.1',b'HTTP/1.0'):
+                return 'unknown'
+            return ('internet' if line[1]==b'204' else 'portal_possible' if line[1]
+                    in (b'200',b'301',b'302',b'303',b'307',b'308',b'511') else 'unknown')
+
+def one(s,host,resolvers):
+    ip=resolve(s,host,resolvers)
+    if not ip:
+        return 'dns_down'
+    addr=ipaddress.IPv4Address(ip)
+    if not addr.is_global or addr.is_multicast:
+        return 'portal_possible'
+    try:
+        return secure(s,host,ip)
+    except ssl.SSLCertVerificationError:
+        return 'portal_possible'
+    except ssl.SSLError:
+        return 'unknown'
+    except OSError:
+        return 'unreachable'
+
+def check(s):
+    if not usable(s) or s.get('tentative'):
+        return dict(probe='offline')
+    if sys.platform!='sunos5':
+        return dict(probe='unknown')
+    resolvers=servers()
+    if not resolvers:
+        return dict(probe='unknown')
+    outcomes=[]
+    try:
+        for host in HOSTS:
+            outcome=one(s,host,resolvers)
+            outcomes.append(outcome)
+            if outcome=='internet':
+                break
+    except (Unbound,OSError,ValueError,KeyError):
+        return dict(probe='unknown')
+    states=set(outcomes)
+    result=('internet' if 'internet' in states else 'portal_possible' if 'portal_possible' in states
+            else 'dns_down' if states=={'dns_down'} else 'unreachable' if states=={'unreachable'}
+            else 'unknown')
+    # Only inspect the local neighbour table. ICMP filtering is inconclusive.
+    if result in ('dns_down','unreachable'):
+        rc,table=command(['/usr/sbin/arp','-an'],2)
+        for row in table.splitlines() if not rc else []:
+            cols=row.split()
+            if len(cols)>=3 and cols[:2]==[LINK,s['gateway']] and 'incomplete' in row.lower():
+                result='gateway_down'
+                break
+    return dict(probe=result,count=len(outcomes),first=outcomes[0],last=outcomes[-1])
+
+def identity(s):
+    return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id')
+
+class Watch:
+    """One bounded worker, no queued jobs. Consume results in the serial manager."""
+    def __init__(self,clock,probe=check):
+        self.clock=clock
+        self.probe=probe
+        self.out=queue.Queue(1)
+        self.ticket=0
+        self.busy=False
+        self.reset(None)
+    def reset(self,key):
+        self.key=key
+        self.ticket+=1
+        self.due=0
+        self.status='unknown'
+        self.failures=0
+        self.first=None
+        self.last=None
+    def tick(self,s,enabled,log):
+        key=identity(s) if enabled else None
+        now=self.clock()
+        if key!=self.key or self.last is not None and now-self.last>180:
+            self.reset(key)
+        try:
+            ticket,r,start=self.out.get_nowait()
+            self.busy=False
+            if ticket==self.ticket and key and now-start<=45:
+                self.last=now
+                self.status=r['probe']
+                if self.status=='unreachable':
+                    if not self.failures:
+                        self.first=now
+                    self.failures+=1
+                    if self.failures<3:
+                        self.status='temporary'
+                else:
+                    self.failures=0
+                    self.first=None
+                self.due=now+(90 if self.status=='internet' else 30)
+                log('probe',state=s,ms=int((now-start)*1000),phase=self.status,
+                    attempt=self.failures,**r)
+        except queue.Empty:
+            pass
+        if key and not self.busy and now>=self.due:
+            self.busy=True
+            if self.last is None:
+                self.status='checking'
+            def job(snapshot,ticket):
+                try:
+                    r=self.probe(snapshot)
+                except Exception:
+                    r=dict(probe='unknown')
+                self.out.put_nowait((ticket,r,now))
+            try:
+                threading.Thread(target=job,args=(dict(s),self.ticket),daemon=True,name='ax217-reach').start()
+            except RuntimeError:
+                self.busy=False
+                self.status='unknown'
+                self.due=now+60
+    def prolonged(self):
+        return (not self.busy and self.status=='unreachable' and self.failures>=5
+                and self.clock()-self.first>=120 and self.clock()-self.last<30)

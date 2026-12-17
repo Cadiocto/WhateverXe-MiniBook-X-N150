@@ -1,0 +1,32 @@
+"""OpenIndiana-only ABI smoke tests in the build guest. No RF, DNS or external connections."""
+from pathlib import Path
+import ctypes,sys,os,socket,ssl,tempfile,subprocess
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'app'))
+import reach,survey,telemetry,priv,manager,desktop,storage,axio
+assert sys.platform=='sunos5' and os.uname().version=='illumos-c893fd03ad'
+assert axio.V=='1.4.4 RUN217'
+for p in root.rglob('*.py'):
+    compile(p.read_bytes(),str(p),'exec')
+lib=ctypes.CDLL('libdladm.so.1')
+for sym in ('dladm_open','dladm_name2info','dladm_get_linkprop','dladm_set_linkprop','dladm_close'):
+    getattr(lib,sym)
+ctx=ssl.create_default_context()
+assert ctx.check_hostname and ctx.verify_mode==ssl.CERT_REQUIRED
+index=socket.if_nametoindex('lo0')
+assert index>0
+for typ in (socket.SOCK_DGRAM,socket.SOCK_STREAM):
+    with socket.socket(socket.AF_INET,typ) as s:
+        s.setsockopt(socket.IPPROTO_IP,reach.BOUND,index)
+        s.bind(('127.0.0.1',0))
+        assert s.getsockopt(socket.IPPROTO_IP,reach.BOUND)==index
+print('OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS')
+with tempfile.TemporaryDirectory() as tmp:
+    home=Path(tmp).resolve()
+    j=telemetry.Journal(home/'.local/share/ax101-217')
+    assert j('start') and j('probe',probe='unknown')
+    t=telemetry.report(home,system=home/'no-service').read_text()
+    assert 'tray=2 rejected=0' in t,t[:510]
+    print('OI_217_JOURNAL=PASS')
+subprocess.run([sys.executable,'-B',str(root/'tests/test217.py')],check=True)
+print('OI_RUN217_PYTHON=PASS')

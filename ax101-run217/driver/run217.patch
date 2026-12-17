@@ -219,6 +219,15 @@
  			struct iwx_tx_ring *ring = &sc->txq[qid];
  			struct iwx_tx_data *txdata = &ring->data[idx];
  			if (txdata->flags & IWX_TXDATA_FLAG_CMD_IS_NARROW)
+@@ -11482,7 +11620,7 @@
+ 
+ 		case IWX_REPLY_RX_MPDU_CMD: {
+ 			void *copy_pktdata;
+-			size_t maxlen = IWX_RBUF_SIZE - offset - minsz;
++			size_t maxlen = len - minsz; /* current record only */
+ 			size_t pktdata_offset = minsz;
+ 			nextoff = offset +
+ 			    roundup(len, IWX_FH_RSCSR_FRAME_ALIGN);
 @@ -11747,13 +11885,20 @@
  
  		case IWX_SCAN_COMPLETE_UMAC: {

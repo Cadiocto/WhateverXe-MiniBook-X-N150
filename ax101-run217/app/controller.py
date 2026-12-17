@@ -1,0 +1,431 @@
+"""One worker owns every sample and mutation. GTK only enqueues intents."""
+import json
+import threading
+import time
+from axio import HELPER, command, target, usable, PENDING, access
+from storage import derive,load_guard,persist_guard,guarded,mark,new_epoch
+
+def invoke(action, **data):
+    detail={}
+    rc,out=command(['/usr/bin/pfexec',HELPER,action],32,json.dumps(data).encode(),detail=detail)
+    if rc:
+        detail.setdefault('reason',reason(rc))
+        return dict(rc=rc,stage='pfexec',**detail)
+    try:
+        return json.loads(out)
+    except ValueError:
+        return {'rc':125}
+
+def reason(rc):
+    return {124:'timeout',125:'exception',126:'permission',127:'missing'}.get(rc,'exit')
+
+class Cancelled(Exception):
+    pass
+
+class Controller:
+    def __init__(self,profiles,notify,log,call=invoke,clock=time.monotonic,pause=None):
+        self.profiles,self.notify,self.log=profiles,notify,log
+        self.call,self.clock,self.pause=call,clock,pause
+        self.cv=threading.Condition()
+        self.pending=None
+        self.active=None
+        self.seq=0
+        self.closed=False
+        self.retry=0
+        self.next_auto=0
+        # A stale lease must stay unconfirmed across retries, cancellation
+        # and the next idle poll, not just during one call to _join.
+        self.guard_path=profiles.new/'lease-pending'
+        self.guard_error=False
+        try:
+            self.pending_lease=load_guard(self.guard_path)
+        except (OSError,ValueError) as e:
+            self.pending_lease=None
+            self.guard_error=True
+            self.log('failure',phase='guard',exc=type(e).__name__)
+        self.saw_prebound=False
+        self.outage_since=None
+        self.warned=False
+        self.last_idle=None
+        self.idle_at=0
+        self.blocked=False
+        self.joining=False
+        # Only the worker owns this one-shot notification. No key, no
+        # persistence and no replay after restart or a different intent.
+        self.late=None
+        self.late_from_pause=False
+        self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
+
+    def submit(self,kind,*args):
+        with self.cv:
+            req=(kind,args)
+            if self.closed or req==self.pending or (req==self.active and not self.pending):
+                return
+            if kind in ('scan','check') and (self.joining or self.pending or (self.active and self.active[0]!='poll')):
+                return
+            self.seq+=1
+            self.pending=req
+            self.cv.notify_all()
+
+    def close(self):
+        with self.cv:
+            self.closed=True
+            self.pending=None
+            self.seq+=1
+            self.cv.notify_all()
+
+    def valid(self,g):
+        return not self.closed and g==self.seq
+
+    def guard(self,g):
+        if not self.valid(g):
+            raise Cancelled()
+
+    def sleep(self,g,d):
+        if self.pause:
+            self.pause(d)
+        else:
+            with self.cv:
+                self.cv.wait_for(lambda:not self.valid(g),timeout=d)
+        self.guard(g)
+
+    def op(self,g,name,**data):
+        self.guard(g)
+        start=self.clock()
+        r=self.call(name,**data)
+        elapsed=int((self.clock()-start)*1000)
+        if name!='status' or self.joining or r['rc'] or elapsed>=1000:
+            self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed,
+                     stage=r.get('stage','helper'),reason=r.get('reason',reason(r['rc']) if r['rc'] else 'ok'),
+                     errno=r.get('errno'),ipc_ms=r.get('ipc_ms'))
+        self.guard(g)
+        return r
+
+    def sample(self,g):
+        r=self.op(g,'status')
+        s=r.get('state') if not r['rc'] else None
+        if not s:
+            s={'present':False,'net':None}
+        if s.get('abi') is False:
+            s=dict(s,present=False)
+        if self.late and s['present']:
+            # Failure to read a route or service is neither readiness nor
+            # proof that the AP or network manager has changed.
+            takeover=s['managed'] and not s.get('rcs',{}).get('nwam')
+            if (s['net']!=self.late[0] or takeover or
+                    s['config'] not in ('missing','dhcp','unknown')):
+                self.late=None
+        if self.guard_error:
+            s=dict(s,present=False,unconfirmed=True)
+        pending=self.pending_lease
+        # PRE_BOUND is evidence only for an uninterrupted observation of
+        # this exact AP. Never carry it through loss, restart or a third AP.
+        previous=self.saw_prebound
+        self.saw_prebound=False
+        if pending and s['present'] and guarded(pending,s):
+            current=mark(pending['salt'],s['net'])
+            if s['lease']=='PRE_BOUND' or (s['lease']=='BOUND' and previous==current):
+                self.saw_prebound=current
+            if (usable(s) and s['lease']=='BOUND' and
+                    (new_epoch(pending,s) or previous==current)):
+                self.guard_path.unlink()
+                self.pending_lease=None
+                self.saw_prebound=False
+                self.log('lease_confirmed',op=g,state=s)
+            else:
+                s=dict(s,unconfirmed=True)
+        observed=s
+        if s.get('survey'):
+            observed=dict(s,survey={k:v for k,v in s['survey'].items() if k!='age_ms'})
+        if self.joining or observed!=self.last_idle or self.clock()-self.idle_at>=60 or r['rc']:
+            self.log('sample',op=g,state=s,rc=r['rc'])
+            if not self.joining:
+                self.last_idle=observed
+                self.idle_at=self.clock()
+        return s
+
+    def publish(self,g,key,s,**extra):
+        self.guard(g)
+        self.notify(g,key,s,extra)
+
+    def fail(self,g,key,s,auto):
+        self.log('failure',op=g,phase=key,state=s)
+        if auto:
+            self.retry=min(self.retry+1,5)
+            # An unanswered join cannot distinguish a bad key from AP loss.
+            # Limit automatic attempts. A later manual selection starts a new epoch.
+            if self.retry<3:
+                self.next_auto=self.clock()+(4,12)[self.retry-1]
+                self.publish(g,'backoff',s)
+                return
+            # After the fast cycle: one request after 5, 10, then 15 min.
+            self.next_auto=self.clock()+(300,600,900)[min(self.retry-3,2)]
+            if self.retry>3:
+                return self.publish(g,'cooldown',s)
+            return self.publish(g,key,s)
+        self.blocked=True
+        self.publish(g,key,s)
+
+    def connect(self,g,s,net,password=None,remember=False,auto=False):
+        self.guard(g)
+        self.late=None
+        self.joining=True
+        try:
+            return self._join(g,s,net,password,remember,auto)
+        finally:
+            self.joining=False
+
+    def _join(self,g,s,net,password,remember,auto):
+        net=target(*net)
+        start=self.clock()
+        if not s['present'] or s['managed'] or s['config'] not in ('missing','dhcp'):
+            return self.fail(g,'unavailable',s,auto)
+        switch_from=getattr(self,'switch_from',None)
+        if auto and s['net'] and s['net']!=net and switch_from!=s['net']:
+            return self.publish(g,'preserved',s)
+        saved=password is None and net[2]=='wpa'
+        pmk=None
+        if net[2]=='wpa':
+            if saved:
+                try:
+                    pmk=self.profiles.get(net)
+                except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                    # A profile can disappear/change between render and click.
+                    # Use the normal pause path. Never fall back to an open join.
+                    return self.fail(g,'failed',s,auto)
+            else:
+                pmk=derive(net,password)
+        change=s['net']!=net
+        if change and (s['ip'] or s.get('lease_id') or self.pending_lease):
+            self.guard(g)
+            # Never replace an unresolved guard with a newly trusted source.
+            if not self.pending_lease or not guarded(self.pending_lease,s) and s.get('lease_id'):
+                self.pending_lease=persist_guard(self.profiles.new,s,net,getattr(self.log,'boot',''))
+            self.saw_prebound=False
+            self.log('lease_pending',op=g,state=s)
+        uncertain=False
+        if change or password is not None:
+            # Even on the same AP, an explicit key edit must go through the
+            # stop, WPA and port-valid path before replacing a stored key.
+            self.log('before_join',op=g,state=s)
+            self.publish(g,'joining',s)
+            r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,
+                      **({'switch_from':switch_from} if auto and switch_from else {}))
+            if r['rc']:
+                # An existing link cannot validate a key edit. Only a
+                # transition to a different WPA target can be reconciled.
+                if not change or not pmk:
+                    return self.fail(g,'join_failed',self.sample(g),auto)
+                uncertain=True
+        deadline=self.clock()+16
+        replies=0
+        while self.clock()<deadline:
+            s=self.sample(g)
+            if s['present'] and s['net']==net and (not uncertain or s.get('abi') is True):
+                replies+=1
+                if replies>=2:
+                    break
+            else:
+                replies=0
+                if s['present'] and s['net'] and s['net']!=net:
+                    return self.fail(g,'mismatch',s,auto)
+            self.sleep(g,0.65)
+        if replies<2:
+            return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
+        self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
+        self.publish(g,'addressing',s)
+        end=self.clock()+24
+        grace=self.clock()+4
+        sent=False
+        while True:
+            if not s['present'] or s['net']!=net or (uncertain and s.get('abi') is not True):
+                return self.fail(g,'lost',s,auto)
+            if s['managed'] or s['config'] not in ('missing','dhcp'):
+                return self.fail(g,'conflict',s,auto)
+            if usable(s) and not s['tentative']:
+                self.guard(g)
+                self.retry=0
+                self.blocked=False
+                self.next_auto=0
+                try:
+                    if remember and pmk and not uncertain:
+                        self.profiles.save(net,pmk)
+                    elif saved and not uncertain:
+                        self.profiles.select(net)
+                except (OSError,ValueError):
+                    self.log('save_failed',op=g)
+                    return self.publish(g,'unsaved',s)
+                self.log('ready',op=g,state=s,ms=int((self.clock()-start)*1000))
+                return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and password is not None))
+            if self.clock()>=end:
+                self.guard(g)
+                # A manual join can start while manual-off is still durable.
+                # Only its own confirmed result may lift that earlier pause.
+                self.late_from_pause=not auto and self.profiles.manual()
+                self.late=(net,bool(remember and password is not None),self.clock()+60)
+                return self.fail(g,'dhcp_timeout',s,auto)
+            # Never repeat a mutation on an ambiguous helper result.
+            if not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
+                self.log('before_dhcp',op=g,state=s)
+                r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=net)
+                sent=True
+                # DHCP_EXTEND with zero wait can acknowledge the request
+                # before the lease changes. Only sample() can confirm it.
+                if r['rc']:
+                    self.log('dhcp_error',op=g,rc=r['rc'],state=s)
+            self.sleep(g,1)
+            s=self.sample(g)
+
+    def renew(self,g,old):
+        if not old.get('present'):
+            return self.publish(g,'unavailable',old)
+        if not old.get('net'):
+            return self.publish(g,'lost',old)
+        self.log('before_dhcp',op=g,state=old)
+        r=self.op(g,'renew',net=old['net'])
+        if r['rc']:
+            self.log('dhcp_error',op=g,rc=r['rc'],state=old)
+        else:
+            self.publish(g,'renew_requested',old)
+        end=self.clock()+12
+        pre=False
+        while True:
+            s=self.sample(g)
+            # A failed observation is not a confirmed disassociation.
+            if not s['present']:
+                pre=False
+                if self.clock()>=end:
+                    phase='renew_failed'
+                    break
+                self.sleep(g,1)
+                continue
+            if s['net']!=old['net']:
+                phase='lost'
+                break
+            pre=s['lease']=='PRE_BOUND' or (pre and s['lease']=='BOUND')
+            if (usable(s) and s['lease']=='BOUND' and
+                    (pre or (old.get('lease_id') and s.get('lease_id')
+                             and old['lease_id']!=s['lease_id']))):
+                phase='renewed'
+                break
+            if self.clock()>=end:
+                phase='lease_retained' if usable(s) else 'renew_failed'
+                break
+            self.sleep(g,1)
+        self.log('renew_result',op=g,phase=phase,rc=r['rc'],state=s)
+        return self.publish(g,phase,s)
+
+    def work(self,g,kind,args):
+        self.guard(g)
+        if kind in ('join','leave','forget','renew'):
+            self.late=None
+        if self.guard_error and kind not in ('poll','check'):
+            if kind=='leave':
+                self.profiles.manual(True)
+            return self.publish(g,'unavailable',self.sample(g))
+        if kind=='leave':
+            self.profiles.manual(True)
+            self.blocked=True
+            r=self.op(g,'leave')
+            s=self.sample(g)
+            return self.publish(g,'off' if not r['rc'] and s['present'] and not s['net'] else 'leave_failed',s)
+        if kind=='forget':
+            self.profiles.forget(*args)
+            self.blocked=True
+        if kind=='scan':
+            r=self.op(g,'scan')
+            return self.publish(g,'scanned' if not r['rc'] else 'scan_failed',
+                                self.sample(g),aps=r.get('aps',[]))
+        s=self.sample(g)
+        if kind=='check':
+            return self.publish(g,'checked',s,checks=access(s))
+        if kind=='join':
+            self.profiles.manual(False)
+            self.retry=0
+            self.blocked=False
+            return self.connect(g,s,*args)
+        if kind=='renew':
+            return self.renew(g,s)
+        if kind=='poll':
+            if s['present']:
+                if self.outage_since is not None:
+                    self.log('recovered',op=g,state=s)
+                self.outage_since=None
+                self.warned=False
+            elif self.outage_since is None:
+                self.outage_since=self.clock()
+                self.log('gap',op=g,state=s)
+            elif not self.warned and self.clock()-self.outage_since>=60:
+                self.warned=True
+                self.log('failure',phase='unavailable',op=g,state=s)
+                return self.publish(g,'unavailable',s)
+            if self.late:
+                net,unsaved,until=self.late
+                if self.late_from_pause and self.clock()>=until:
+                    # An expired result must not remove a persisted user pause.
+                    self.late=None
+                elif self.profiles.manual() and not self.late_from_pause:
+                    self.late=None
+                elif (s.get('abi') is True and s.get('net')==net and usable(s)
+                      and not s['managed'] and not s['tentative']):
+                    profiles=self.profiles.all()
+                    self.guard(g)
+                    if self.late_from_pause:
+                        self.profiles.manual(False)
+                    self.late=None
+                    self.retry=0
+                    self.blocked=False
+                    self.next_auto=0
+                    self.log('ready',op=g,state=s)
+                    return self.publish(g,'ready',s,profiles=profiles,key_unsaved=unsaved)
+                elif self.clock()<until:
+                    # Allow an already requested lease to finish. After
+                    # grace, ordinary automatic recovery remains bounded.
+                    return self.publish(g,'status',s,profiles=self.profiles.all())
+        if usable(s):
+            if not self.profiles.manual():
+                self.retry=0
+                self.blocked=False
+                self.next_auto=0
+        self.publish(g,'status',s,profiles=self.profiles.all())
+        return self.idle(g,s)
+
+    def idle(self,g,s):
+        # Original RC3 client policy. The desktop manager overrides this
+        # hook and only authorizes WPA from a fresh scan.
+        if self.blocked or self.profiles.manual() or self.clock()<self.next_auto or usable(s):
+            return
+        if not s['present'] or s['managed'] or s['config'] not in ('dhcp','missing'):
+            return
+        profiles=self.profiles.all()
+        last=self.profiles.last()
+        net=profiles.get(last)
+        if net and (not s['net'] or s['net']==net):
+            self.log('before_auto',op=g,state=s)
+            self.connect(g,s,net,auto=True)
+
+    def worker(self):
+        while True:
+            with self.cv:
+                if self.closed:
+                    return
+                if self.pending is None:
+                    self.seq+=1
+                g=self.seq
+                self.active=self.pending or ('poll',())
+                self.pending=None
+                kind,args=self.active
+            try:
+                self.work(g,kind,args)
+            except Cancelled:
+                self.log('cancelled',op=g)
+            except Exception as e:
+                self.log('failure',op=g,exc=type(e).__name__)
+                self.blocked=True
+                if self.valid(g):
+                    self.notify(g,'failed',{}, {})
+            finally:
+                with self.cv:
+                    self.active=None
+                    args=None
+                    self.cv.wait_for(lambda:self.closed or self.pending is not None,timeout=4)

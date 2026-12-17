@@ -1,0 +1,102 @@
+"""AX217/v1. Read-only telemetry and a closed vocabulary of active properties."""
+import ctypes as C
+import re
+import time
+from axio import target
+
+def read(name):
+    if not re.fullmatch(r'_ax217_(scan|ap[0-4][0-9])',name):
+        raise ValueError()
+    lib=C.CDLL('libdladm.so.1')
+    handle=C.c_void_p()
+    link=C.c_uint32()
+    lib.dladm_open.argtypes=[C.POINTER(C.c_void_p)]
+    lib.dladm_name2info.argtypes=[C.c_void_p,C.c_char_p,C.POINTER(C.c_uint32),
+                                 C.c_void_p,C.c_void_p,C.c_void_p]
+    lib.dladm_get_linkprop.argtypes=[C.c_void_p,C.c_uint32,C.c_int,C.c_char_p,
+                                    C.POINTER(C.c_char_p),C.POINTER(C.c_uint)]
+    lib.dladm_close.argtypes=[C.c_void_p]
+    lib.dladm_close.restype=None
+    if lib.dladm_open(C.byref(handle)):
+        raise OSError()
+    try:
+        if lib.dladm_name2info(handle,b'iwx0',C.byref(link),None,None,None):
+            raise OSError()
+        buf=C.create_string_buffer(129)
+        v=(C.c_char_p*1)(C.cast(buf,C.c_char_p))
+        count=C.c_uint(1)
+        if lib.dladm_get_linkprop(handle,link,1,name.encode(),v,C.byref(count)) or count.value!=1:
+            raise OSError()
+        return buf.value.decode('ascii')
+    finally:
+        lib.dladm_close(handle)
+
+def meta(get=read):
+    raw=get('_ax217_scan')
+    if not re.fullmatch(r'1-[0-9]{1,10}-[0-4]-[0-9]{1,2}-[01]-[01]-[0-9]{1,8}-[01]',raw):
+        raise ValueError('ABI')
+    _,seq,phase,count,full,off,age,running=map(int,raw.split('-'))
+    if count>48 or seq>=2**32:
+        raise ValueError('bounds')
+    return dict(seq=seq,phase=phase,count=count,full=bool(full),disabled=bool(off),
+                age_ms=age,device_running=bool(running))
+
+def record(raw,seq):
+    if not re.fullmatch(r'[0-9]{1,10}-[0-9]{1,3}-[0-9]{4}-[0-9]{1,3}-[012]-[0-9a-f]{14,76}',raw):
+        raise ValueError()
+    parts=raw.split('-')
+    gen,ch,freq,rssi,sec=map(int,parts[:5])
+    if gen!=seq or rssi>100 or not 1<=ch<=196:
+        raise ValueError()
+    if ch<=14 and freq==(2484 if ch==14 else 2407+5*ch):
+        band=2
+    elif ch>=32 and freq==5000+5*ch:
+        band=5
+    else:
+        raise ValueError()
+    data=bytes.fromhex(parts[-1])
+    try:
+        net=target(data[6:].decode('utf-8'),data[:6].hex(':'),'wpa' if sec else 'none')
+    except ValueError:
+        return None
+    if sec==2:
+        net[2]='unknown'
+    signal=('very weak','weak','good','very good','excellent')[min(4,rssi//20)]
+    return dict(net=net,signal=signal,band=band,channel=ch,freq=freq,speed='',strength=rssi)
+
+def scan(prop,get=read,clock=time.monotonic,pause=time.sleep):
+    def result(rc,source,aps=None,**meta):
+        return dict(rc=rc,stage='survey',source=source,aps=aps or [],**meta)
+    start=clock()
+    try:
+        old=meta(get)
+        if old['disabled'] or not old['device_running']:
+            return result(16,'unavailable')
+        if old['phase'] not in (1,4):
+            rc=prop(b'_ax217_action',b'v1-start')
+            if rc:
+                return result(rc,'busy')
+        seq=(old['seq']+(old['phase'] not in (1,4)))%2**32
+        while True:
+            m=meta(get)
+            if m['seq']!=seq or m['disabled'] or not m['device_running']:
+                return result(16,'stale')
+            if m['phase']!=1:
+                break
+            if m['age_ms']>=15000 or clock()-start>=15:
+                prop(b'_ax217_action',b'v1-abort')
+                return result(124,'timeout')
+            pause(.2)
+        if m['phase']!=2 or m['age_ms']>=18000:
+            return result(5,'failed')
+        aps=[]
+        for i in range(m['count']):
+            a=record(get('_ax217_ap%02d'%i),seq)
+            if a:
+                aps.append(a)
+        end=meta(get)
+        if end['seq']!=seq or end['phase']!=2 or end['disabled'] or not end['device_running']:
+            return result(16,'stale')
+        return result(0,'umac',aps,seq=seq,age_ms=end['age_ms'],full=m['full'])
+    except (OSError,ValueError,AttributeError):
+        return result(95,'unavailable')

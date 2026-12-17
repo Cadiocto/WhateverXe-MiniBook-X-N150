@@ -1,0 +1,96 @@
+"""Install real RC3 + TL13 first. No mutation of the host system."""
+from pathlib import Path
+import sys,runpy,stat,json
+basedir=Path(__file__).parent
+candidate=Path(sys.argv.pop()).resolve()
+vcheck=runpy.run_path
+src0=(basedir/'update-test.py').read_text()
+prefix=src0.split('    def nested():')[0]
+assert prefix.endswith('            assert x.capture(root/k)[0]==h\n')
+args=sys.argv[:]
+sys.argv=[args[0],str(candidate)]
+platform217=runpy.run_path(str(basedir/'tl13-platform.py'))
+sys.argv=args
+exec(compile(prefix+"""
+    a.install()
+    same_parent()
+    v=load(candidate/'update.py','update217')
+    b=v.Upgrade(root,home,candidate)
+    def image():
+        return {str(p.relative_to(root)):v.capture(p) for p in root.rglob('*') if p.is_file() and b.db not in p.parents}
+    if d1:
+        x.replace(home/u.AUTO,json.loads(a.snapshot.read_text())['disabled'])
+    tl=image()
+    bad=root/v.FW
+    orig=v.capture(bad)
+    v.replace(bad,v.item(b'incorrect',*orig[1:4]))
+    reject('wrong firmware',b.install)
+    v.replace(bad,orig)
+    assert image()==tl
+    b.live=True
+    b.user=types.SimpleNamespace(pw_name='admin',pw_uid=os.getuid(),pw_gid=os.getgid())
+    def check_root(folder):
+        assert folder.absolute()==folder.resolve()
+        assert folder==candidate or folder==candidate/'app' or root in folder.parents
+    def platform217check(user):
+        platform217['invoke'](realgtk=True)
+    records=[]
+    def create(cmd,*args,**kw):
+        assert cmd[:2]==['/usr/sbin/beadm','create'] and image()==tl
+        records.append(cmd[2])
+        if fail=='create':raise RuntimeError('BE failed')
+    def listing(cmd,**kw):
+        assert cmd==['/usr/sbin/beadm','list','-H',records[-1]] and image()==tl
+        return (('other' if fail=='verify' else records[-1])+';uuid;;;0;static;1'+chr(10)).encode()
+    with patch.object(v,'secure',check_root),patch.object(v,'platform',platform217check):
+        platform217check(b.user)
+    with patch.object(v,'secure',check_root),patch.object(v,'platform',lambda u:None),patch.object(subprocess,'run',side_effect=create),patch.object(subprocess,'check_output',side_effect=listing):
+        for fail in ('create','verify'):
+            reject('BE '+fail,b.install)
+            assert image()==tl and not b.snapshot.exists()
+        fail=None
+        b.install()
+        assert len(records)==3
+        assert json.loads(b.snapshot.read_text())['backup_be']==records[-1]
+        b.install()
+        assert len(records)==3
+        final=image()
+        assert final[v.MOD][0]==v.sha((candidate/'iwx').read_bytes())!=tl[v.MOD][0]
+        assert final[v.FW]==tl[v.FW]
+        assert not {k for k in set(final)|set(tl) if tl.get(k)!=final.get(k)}-set(v.SCOPE)
+        v.replace(root/v.MOD,tl[v.MOD])
+        reject('module changed later',b.rollback)
+        v.replace(root/v.MOD,final[v.MOD])
+        b.rollback()
+        b.rollback()
+        assert image()==tl
+    b.live=False
+    b.user=None
+    for target in v.SCOPE:
+        original=b.file
+        injected=[]
+        def fault(k,*args):
+            if k==target and args and not injected:
+                injected.append(k)
+                raise OSError('injected')
+            return original(k,*args)
+        with patch.object(b,'file',side_effect=fault):
+            reject('fault '+target,b.install)
+        assert image()==tl and b.status()=='restored' and injected
+    # Simulate hard death after any proper prefix of commit; use a fresh object.
+    for i in range(len(v.SCOPE)+1):
+        for k in v.SCOPE[:i]:
+            v.replace(root/k,final[k])
+        b.mark('installing')
+        v.Upgrade(root,home,candidate).rollback()
+        assert image()==tl
+    same_parent()
+    a.rollback()
+    assert snap()==baseline
+    tx.rollback()
+    assert snap()==initial
+    print('PASS 217 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
+for d1 in (False,True):
+    with tempfile.TemporaryDirectory() as td:
+        scenario(td,d1)
+""",str(basedir/'transaction217.py'),'exec'))

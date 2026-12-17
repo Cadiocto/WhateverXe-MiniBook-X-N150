@@ -14,6 +14,13 @@ assert 'if (len < minsz + sizeof(*notif))' in seg(c,'case IWX_SCAN_COMPLETE_UMAC
 assert 'qid < nitems(sc->txq)' in c and 'idx < IWX_TX_RING_COUNT' in c
 assert all('"_ax217_ap%02d"'%i in g for i in range(48))
 assert 'sc->ax217.state = AX_IDLE;' in c
+# A malformed MPDU must not consume bytes of a different RX notification.
+def bound(line):
+    expr=seg(line,'size_t maxlen = ',';').split(' = ')[1]
+    assert set(expr.split()) <= {'len','minsz','offset','-','IWX_RBUF_SIZE'}
+    return eval(expr,{'__builtins__':{}},dict(len=80,minsz=8,offset=0,IWX_RBUF_SIZE=4096))
+assert bound(c)==72 and bound(c.replace('size_t maxlen = len - minsz;',
+                                      'size_t maxlen = IWX_RBUF_SIZE - offset - minsz;'))>72
 pre=r'''
 #include <stdint.h>
 #include <stdio.h>

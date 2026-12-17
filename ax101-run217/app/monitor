@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+umask 077
+/usr/bin/python3 -I -B -c 'import sys; sys.path.insert(0,"/usr/local/lib/ax101"); import telemetry; telemetry.monitor()' </dev/null &
+exit 0
