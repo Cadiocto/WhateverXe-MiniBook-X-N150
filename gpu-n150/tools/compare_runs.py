@@ -26,6 +26,9 @@ def check(path):
 
 def compare(a,b):
     results={'inputs':[check(a),check(b)]}
+    left,right=results['inputs']
+    if left['RUN_ID']==right['RUN_ID']:
+        raise ValueError('Two independent workflow runs are required')
     for name in ('original','sdk','objects','proto','mapfiles'):
         x,y=[inv(d/(name+'.sha256')) for d in [a,b]]
         diffs=sorted(k for k in x.keys()&y.keys() if x[k]!=y[k])
@@ -41,6 +44,10 @@ def compare(a,b):
         results['exports'][x.name]={'removed':len(xs-ys),'added':len(ys-xs)}
     pm,qm=[json.loads(sp.check_output([sys.executable,'-B',gpu/'ci/providers.py',d]))['modules'] for d in [a,b]]
     p,q=[json.loads((d/'inspection.json').read_text()) for d in [a,b]]
+    expected={'drm_core','linuxkpi','drm_helpers','drm_kms','headless','display'}
+    for modules in (p,q):
+        if set(modules)!=expected or not all(m.get('sha256') for m in modules.values()):
+            raise ValueError('Missing required ELF fingerprints')
     elf={}
     for m in p:
         rx,ry=[(d/m/'elfdump-r.txt').read_text().splitlines() for d in [a,b]]
@@ -69,6 +76,8 @@ if __name__=='__main__':
     same=all(v[key] for v in report['ELF'].values() for key in required)
     if args.require_identical_modules:
         obj=report['objects']
-        same= same and obj['unchanged']==obj['counts'][0]==obj['counts'][1]
+        same=same and 0<obj['unchanged']==obj['counts'][0]==obj['counts'][1]
+        for name in ('sdk.sha256','effective-ddi.mapfile','Cargo.lock','x86_64-illumos-kmod.json'):
+            same=same and report['same_file_contents'].get(name,False)
     if not same:
         raise SystemExit(1)
