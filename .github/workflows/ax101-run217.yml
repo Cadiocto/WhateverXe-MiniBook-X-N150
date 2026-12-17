@@ -355,6 +355,11 @@ jobs:
           test "$(git -C headers rev-parse FETCH_HEAD)" = "$PIN"
           git -C headers checkout -q FETCH_HEAD -- usr/src/uts/intel usr/src/uts/i86pc usr/src/uts/common usr/src/uts/sun usr/src/head usr/src/common usr/src/cmd/svc/dtd
           bash ax101-run216/ci/qualify.sh r5-runner-inputs wifi-ax101 old216 headers/usr/src 2>&1 | tee wifi-ax101-artifacts/qualification-216.log
+          if ! /usr/bin/python3 -I -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk,GdkPixbuf; GdkPixbuf.PixbufLoader.new_with_type("svg")'; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y python3-gi gir1.2-gtk-3.0 librsvg2-common
+          fi
+          python3 -B ax101-run217/tests/tl13-platform.py ax101-run217/update
           bash ax101-run217/ci/qualify.sh r5-runner-inputs wifi-ax101 old216 headers/usr/src ax101-run216 2>&1 | tee wifi-ax101-artifacts/qualification-217.log
           # A branch clone can lack an older commit even when GitHub still
           # serves it explicitly. Verify it before allocating a native VM.
@@ -373,7 +378,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: AX101-RUN217-qualification
-          path: wifi-ax101-artifacts/qualification-216.log
+          path: |
+            wifi-ax101-artifacts/qualification-216.log
+            wifi-ax101-artifacts/qualification-217.log
           if-no-files-found: error
       - name: Run the single exact October 30 OpenIndiana guest build
         id: native-build
@@ -474,6 +481,25 @@ jobs:
         with:
           name: AX101-RUN217-Module
           path: dist217/
+          if-no-files-found: error
+      - name: Reproduce RUN217 small installer and verify member checksums
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for output in candidate217 replay217; do
+            python3 -B ax101-run217/package.py "$output" "$GITHUB_SHA" dist217/iwx "$GITHUB_SHA" "$GITHUB_RUN_ID"
+          done
+          cmp candidate217/AX101-RUN217-Installer.zip replay217/AX101-RUN217-Installer.zip
+          unzip -q replay217/AX101-RUN217-Installer.zip -d replay217
+          python3 -B ax101-run217/tests/launch217.py replay217
+          (cd replay217/AX101-RUN217-Installer && sha256sum -c SHA256SUMS)
+          python3 -B ax101-run217/tests/tl13-platform.py replay217/AX101-RUN217-Installer
+          cmp dist217/iwx replay217/AX101-RUN217-Installer/iwx
+          sha256sum candidate217/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AX101-RUN217-Installer-for-review
+          path: candidate217/
           if-no-files-found: error
       - name: Upload scoped guest and qualification evidence
         if: always()

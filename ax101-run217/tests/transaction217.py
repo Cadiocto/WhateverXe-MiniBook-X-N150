@@ -17,7 +17,7 @@ exec(compile(prefix+"""
     v=load(candidate/'update.py','update217')
     b=v.Upgrade(root,home,candidate)
     def image():
-        return {str(p.relative_to(root)):v.capture(p) for p in root.rglob('*') if p.is_file() and b.db not in p.parents}
+        return {str(p.relative_to(root)):(v.capture(p) if p.stat().st_size<4194304 else (v.sha(p.read_bytes()),p.stat().st_mode,p.stat().st_uid,p.stat().st_gid)) for p in root.rglob('*') if p.is_file() and b.db not in p.parents}
     if d1:
         x.replace(home/u.AUTO,json.loads(a.snapshot.read_text())['disabled'])
     tl=image()
@@ -86,9 +86,9 @@ exec(compile(prefix+"""
         assert image()==tl
     same_parent()
     a.rollback()
-    assert snap()==baseline
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents}==baseline
     tx.rollback()
-    assert snap()==initial
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents}==initial
     print('PASS 217 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:

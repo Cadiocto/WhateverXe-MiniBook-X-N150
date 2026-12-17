@@ -38,10 +38,12 @@ cd "$IWX"
 K="$HEADERS"
 # OI GCC 14 uses GNU17. C23 changes the meaning of nodev() and nulldev().
 gcc --version | head -1
-make -f Makefile.illumos CC='gcc -std=gnu17 -fno-pie -c -D__amd64 -D__amd64__ -D__x86_64 -D__EXTENSIONS__' SYSINC="-I$K/uts/intel -I$K/uts/i86pc -I$K/uts/common -I$K/uts/common/sys -I$K/head -I$K/common -I$K/uts/intel/amd64 -I$K/uts/sun -I$(gcc -print-file-name=include)" obj/iwx_glue.o obj/if_iwx.o obj/iwx_gld.o
+make -f Makefile.illumos CC='gcc -std=gnu17 -fno-pie -c -D__amd64 -D__amd64__ -D__x86_64 -D__EXTENSIONS__' SYSINC="-I$K/uts/intel -I$K/uts/i86pc -I$K/uts/common -I$K/uts/common/sys -I$K/head -I$K/common -I$K/uts/intel/amd64 -I$K/uts/sun -I$(gcc -print-file-name=include)" obj/iwx_glue.o obj/if_iwx.o obj/iwx_gld.o | tee "$TMP/production-commands.log"
+python3 "$Y/tests/umac217.py" "$TMP/production-commands.log"
 echo "RUN217_QUALIFICATION=PASS"
 python3 -B "$Y/tests/fw217.py" "$BASE/payload/iwx-so-a0-hr-b0-77"
 python3 -B "$Y/tests/test217.py"
+python3 -B "$Y/tests/tls217.py"
 bash "$Y/tests/regress.sh" "$X"
 python3 -B "$Y/tests/test_manager.py"
 python3 -B "$Y/tests/tl12_manual_failure.py" "$Y"

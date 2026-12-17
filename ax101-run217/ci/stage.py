@@ -50,7 +50,7 @@ cp "$ARTIFACTS/solnix-tree.txt" "$STAGING/solnix-tree.txt"
 cp "$REPO_ROOT/old216/payload/iwx-so-a0-hr-b0-77" "$STAGING/firmware77"
 cp "$REPO_ROOT/old216/LICENSE.iwlwifi_firmware" "$STAGING/firmware77.license"
 cat > "$STAGING/BUILD-IDENTITY.txt"''')
-        insert('source_repository=', 'run216_parent=c8d410a71b3d706372f5fe3e1d5534757786ebd3\nsource_repository=')
+        insert('source_repository=', 'run217_base=9736c0c4a3353559dce46621dfbc54497444048f\nrun217_parent_driver=4e4c47d493c8103fc84bb3bcb5973c586d044774\nrun216_parent=c8d410a71b3d706372f5fe3e1d5534757786ebd3\nsource_repository=')
     if name=='native-build.sh':
         insert('git clone --no-checkout https://github.com/atiq-cs/solnix.git "$SRC"',
                """git init -q "$SRC"

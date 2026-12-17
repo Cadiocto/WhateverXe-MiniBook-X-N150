@@ -52,10 +52,43 @@ CSS=b"""
 """
 H=Gtk.Orientation.HORIZONTAL
 VTC=Gtk.Orientation.VERTICAL
+# Use the desktop's actual background, including a dark variant under
+# the same GTK theme name. Keep the approved light palette unchanged.
+DARK=b"""
+.ax, .ax notebook > header, .ax notebook > stack {background:#262a2e;color:#eef1f3;}
+.ax label, .ax .flat {color:#eef1f3;}
+.ax .muted {color:#c1c8cc;}
+.ax .positive {color:#94df9c;}
+.ax .problem {color:#ffb982;}
+.ax .card {background:#30353a;border-color:#485158;}
+.ax .air, .ax list {background:#24292e;border-color:#485158;}
+.ax row {border-color:#3e474f;}
+.ax row:hover {background:#343e46;}
+.ax row:selected, .ax button.flat:hover {background:#2c4a60;}
+.ax button {background:#3a424a;color:#eef1f3;border-color:#5e6971;}
+.ax button:hover {background:#48535e;}
+.ax button:active {background:#304d64;}
+.ax button:disabled {background:#30353a;color:#929ca1;}
+.ax button:disabled label, .ax button:disabled image {color:#929ca1;}
+.ax entry, .ax spinbutton, .ax spinbutton button {color:#eef1f3;background:#1f2428;}
+.ax image, .ax .air row:selected image {color:#dde7ee;}
+.ax .bar, .ax switch {background:#535e67;}
+.ax switch:checked {background:#447b4c;}
+.ax.popup {border-color:#525e67;}
+"""
+
 def theme():
     sheet=Gtk.CssProvider()
-    sheet.load_from_data(CSS)
+    def apply(*args):
+        found,bg=Gtk.Box().get_style_context().lookup_color('theme_bg_color')
+        dark=found and (bg.red*.2126+bg.green*.7152+bg.blue*.0722)<.5
+        sheet.load_from_data(CSS+DARK if dark else CSS)
+        return False
+    apply()
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),sheet,610)
+    settings=Gtk.Settings.get_default()
+    for prop in ('gtk-theme-name','gtk-application-prefer-dark-theme'):
+        settings.connect('notify::'+prop,lambda *_:GLib.idle_add(apply))
 
 def style(w,*names):
     for name in names:

@@ -46,6 +46,7 @@ def perform(action,data,run=command,prop=setprop):
                 state['survey']=meta()
             except (OSError,ValueError,AttributeError):
                 state['survey']=None
+                state.update(present=False,abi=False)
         return dict(rc=0,state=state)
     if action=='scan':
         # The native scan may set IFF_UP. Do not start it under NWAM.

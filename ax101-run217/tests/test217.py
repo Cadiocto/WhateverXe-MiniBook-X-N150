@@ -201,12 +201,167 @@ class Policy(unittest.TestCase):
         for _ in range(5000): self.assertTrue(j('probe',password='SECRET',probe='internet'))
         with patch.object(telemetry,'boot_id',return_value=('a'*12,7)):
             text=telemetry.report(self.h,system=self.h/'absent',run=lambda *_:(127,'')).read_text()
+        self.assertEqual(text.splitlines()[0],'AX101 RUN217 / Tray 1.4.4 RUN217')
         self.assertIn('TRAY=available',text)
         self.assertIn('metadata_or_errno_',text)
         self.assertNotIn('SECRET',text)
         self.assertLessEqual(len(list(j.dir.glob('events*'))),4)
         self.assertIn('rejected=2',text)
         for n in old.glob('events*'):self.assertEqual(n.stat().st_mode&0o777,0o644)
+
+    def test_ip_repair_is_bounded(self):
+        sim=self.s
+        sim.s=state(A,survey=survey.meta(lambda n:metadata()),lease='UNKNOWN')
+        sim.c.scan_due=0
+        sim.run()
+        for i in range(25):
+            sim.tick(4)
+            sim.run()
+        self.assertEqual(len(sim.ops('dhcp')),1)
+        self.assertFalse(sim.ops('wpa') or sim.ops('renew'))
+    def test_missing_route_bound_no_reauth(self):
+        sim=self.s
+        sim.s['route']=False
+        sim.s['gateway']=''
+        sim.c.scan_due=0
+        sim.run()
+        for i in range(14):
+            sim.tick(4)
+            sim.run()
+        self.assertFalse(sim.muts())
+    def test_disabled_persistent(self):
+        sim=self.s
+        sim.c.settings.set('enabled',False)
+        sim.s=state(survey={'disabled':True,'device_running':False})
+        sim.new()
+        for _ in range(1000):
+            sim.run()
+            sim.tick(4)
+        self.assertTrue(sim.c.power_confirmed)
+        self.assertFalse(sim.muts() or sim.ops('scan'))
+    def test_disconnected_late_status(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.s=state(A,survey={'disabled':False},lease='INIT_REBOOT')
+        sim.run()
+        sim.tick(8)
+        sim.s=state(A,True,survey={'disabled':False})
+        sim.run()
+        self.assertFalse(sim.muts())
+    def test_freshness_block(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.c.call=sim.call
+        sim.run('scan')
+        self.assertTrue(sim.c.stale)
+        self.assertFalse(sim.c.fresh(B))
+    def test_stale_eviction(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.run('scan')
+        self.assertTrue(sim.c.aps)
+        sim.tick(121)
+        sim.run()
+        self.assertFalse(sim.c.aps)
+    def test_wrong_abi(self):
+        sim=self.s
+        sim.s['survey']=None
+        sim.c.scan_due=0
+        sim.run('scan')
+        self.assertFalse(sim.ops('scan') or sim.muts())
+    def test_off_during_scan(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        from controller import Cancelled
+        def call(n,**kw):
+            if n=='scan':
+                sim.c.submit('power_off')
+                return dict(rc=0,source='umac',aps=sim.aps)
+            return sim.call(n,**kw)
+        sim.c.call=call
+        with self.assertRaises(Cancelled):
+            sim.run('scan')
+        self.assertFalse(sim.c.scanning or sim.c.aps or sim.muts())
+
+    def test_idle_cadence_day(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.c.scan_due=0
+        sim.c.visible=False
+        sim.c.smf_due=1e9
+        for _ in range(21600):
+            sim.run()
+            sim.tick(4)
+        self.assertEqual(len(sim.ops('scan')),288)
+        self.assertFalse(sim.muts())
+        sim.c.visible=True
+        sim.c.scan_due=0
+        for i in range(150):
+            sim.run()
+            sim.tick(4)
+        self.assertEqual(len(sim.ops('scan')),288+38)
+        self.assertFalse(sim.muts())
+    def test_no_switch_on_change_during_survey(self):
+        sim=self.s
+        original=sim.c.call
+        def call(n,**kw):
+            if n=='scan':
+                sim.s=state(C,True,survey=survey.meta(lambda n:metadata()))
+            return original(n,**kw)
+        sim.c.call=call
+        sim.run()
+        self.assertFalse(sim.muts())
+    def test_lost_stale_lease(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.s=state(A,survey=survey.meta(lambda n:metadata()),lease='INIT_REBOOT')
+        sim.c.scan_due=0
+        for i in range(28):
+            sim.run()
+            sim.tick(4)
+        self.assertEqual(sim.muts(),['renew'])
+        sim.s=state(A,True,survey=survey.meta(lambda n:metadata()))
+        sim.run()
+        self.assertTrue(manager.ready(sim.s))
+        self.assertEqual(sim.muts(),['renew'])
+    def test_no_self_roam_across_restart(self):
+        sim=self.s
+        sim.run()
+        self.assertEqual(sim.ops('wpa'),[B])
+        sim.new()
+        sim.c.smf_due=1e10
+        sim.s.update(survey=survey.meta(lambda n:metadata()))
+        w=sim.c.watch
+        w.reset(reach.identity(sim.s))
+        w.due=1000
+        w.status='unreachable'
+        w.failures=9
+        w.last=sim.t
+        w.first=0
+        sim.run()
+        self.assertEqual(sim.ops('wpa'),[B])
+    def test_health_manual_deactivation(self):
+        sim=self.s
+        sim.c.settings.set('external',False)
+        sim.c.watch.probe=Mock(side_effect=AssertionError)
+        sim.run('check')
+        sim.run()
+        self.assertFalse(sim.c.watch.busy)
+        sim.c.watch.probe.assert_not_called()
+        self.assertFalse(sim.muts())
+    def test_auth_failure_preserves(self):
+        sim=self.s
+        sim.s=state(survey=survey.meta(lambda n:metadata()))
+        sim.c.scan_due=0
+        sim.c.settings.set('external',False)
+        sim.rejected=[A,B,C]
+        before=sim.p.get(A)
+        for i in range(80):
+            sim.run()
+            sim.tick(4)
+        self.assertEqual(before,sim.p.get(A))
+        self.assertGreater(len(sim.ops('wpa')),2)
+        self.assertLess(len(sim.ops('wpa')),30)
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

@@ -145,8 +145,10 @@ class Manager(Controller):
 
     def op(self,g,name,**data):
         result=super().op(g,name,**data)
-        if name=='status' and result.get('state') and result['state'].get('abi') is not True:
-            result=dict(result,state=dict(result['state'],present=False))
+        if name=='status' and result.get('state'):
+            s=result['state']
+            if s.get('abi') is not True or ('survey' in s and not s['survey']):
+                result=dict(result,state=dict(s,present=False,abi=False))
         return result
 
     def fail(self,g,key,s,auto):
@@ -286,12 +288,21 @@ class Manager(Controller):
         else:
             self.unusable_since=None
         blocked=self.blocked or self.join_pause or self.profiles.manual() or not self.prefs['auto']
-        if (not blocked and s.get('survey') and s.get('net') and now>=self.repair_due
-                and s['lease'] not in ('BOUND','RENEWING','REBINDING','SELECTING','PRE_BOUND',
-                                       'INIT_REBOOT','INIT','REQUESTING','ADOPTING')
-                and not s.get('tentative') and not s.get('ip') and not s.get('unconfirmed')):
-            self.repair_due=now+120
-            self.op(g,'dhcp',net=s['net'])
+        if s.get('survey') and s.get('net'):
+            # L2 remains up. A missing default route alone does not invalidate
+            # a good lease. Repair only a missing lease or a pending move.
+            pending=s['lease'] in ('SELECTING','PRE_BOUND','INIT_REBOOT','INIT','REQUESTING','ADOPTING')
+            lease_live=s.get('ip') and s['lease'] in ('BOUND','RENEWING','REBINDING')
+            if (not blocked and now>=self.repair_due and not s.get('tentative')
+                    and not s.get('rcs',{}).get('dhcp') and
+                    (not lease_live or s.get('unconfirmed'))):
+                self.repair_due=now+120
+                self.log('before_dhcp',op=g,state=s,phase='recovery')
+                r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
+                if r['rc']:
+                    self.log('dhcp_error',op=g,rc=r['rc'],state=s)
+            if self.prefs['refresh'] and now>=self.scan_due:
+                self.discover(g,s)
             return
         if now<self.scan_due or now<self.next_try:
             return
@@ -406,7 +417,9 @@ class Manager(Controller):
             if not s.get('survey'):
                 return self.publish(g,'checked',s,checks={'probe':'unknown'})
             self.manual_check=identity(s)
-            self.watch.due=0
+            if not self.watch.busy:
+                self.watch.due=0
+                self.watch.status='checking'
             return self.publish(g,'status',s)
         if kind=='preference':
             k,v=args

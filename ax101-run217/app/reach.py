@@ -219,6 +219,8 @@ class Watch:
                 self.due=now+(90 if self.status=='internet' else 30)
                 log('probe',state=s,ms=int((now-start)*1000),phase=self.status,
                     attempt=self.failures,**r)
+            elif ticket==self.ticket and key:
+                self.reset(key)
         except queue.Empty:
             pass
         if key and not self.busy and now>=self.due:

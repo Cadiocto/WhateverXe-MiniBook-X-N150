@@ -161,7 +161,19 @@
  		scan_p->probe_params.direct_scan[0].id = IEEE80211_ELEMID_SSID;
  		scan_p->probe_params.direct_scan[0].len = ic->ic_des_esslen;
  		memcpy(scan_p->probe_params.direct_scan[0].ssid,
-@@ -8768,9 +8888,17 @@
+@@ -8732,6 +8852,11 @@
+ 	uint8_t version;
+ 
+ 	version = iwx_lookup_cmd_ver(sc, IWX_LONG_GROUP, IWX_SCAN_REQ_UMAC);
++	if (sc->ax217.state == AX_BUSY &&
++	    (!isset(sc->sc_enabled_capa, IWX_UCODE_TLV_CAPA_UMAC_SCAN) ||
++	    (version != 14 && version != 15 && version != 17) ||
++	    sc->sc_capa_n_scan_channels <= 0))
++		return EOPNOTSUPP;
+ 	DPRINTF(("%s: scan command version %u\n", DEVNAME(sc), version));
+ 
+ 	switch (version) {
+@@ -8768,9 +8893,17 @@
  	 * command call returns.  Arm SCANNING first so iwx_endscan() does not
  	 * discard that completion.
  	 */
@@ -179,7 +191,7 @@
  		sc->sc_flags &= ~IWX_FLAG_SCANNING;
  		printf("%s: could not initiate scan\n", DEVNAME(sc));
  		return err;
-@@ -8802,6 +8930,9 @@
+@@ -8802,6 +8935,9 @@
  	struct iwx_softc *sc = IC2IFP(ic)->if_softc;
  	int err;
  
@@ -189,7 +201,7 @@
  	if (sc->sc_flags & IWX_FLAG_SCANNING)
  		return 0;
  
-@@ -10713,6 +10844,8 @@
+@@ -10713,6 +10849,8 @@
  	if (sc->sc_dma_error != 0)
  		return (sc->sc_dma_error);
  
@@ -198,7 +210,7 @@
  	generation = ++sc->sc_generation;
  
  	err = iwx_preinit(sc);
-@@ -10973,6 +11106,9 @@
+@@ -10973,6 +11111,9 @@
  	IEEE80211_ADDR_COPY(in->in_macaddr, etheranyaddr);
  
  	sc->sc_flags &= ~(IWX_FLAG_SCANNING | IWX_FLAG_BGSCAN);
@@ -208,7 +220,7 @@
  	sc->sc_flags &= ~IWX_FLAG_MAC_ACTIVE;
  	sc->sc_flags &= ~IWX_FLAG_BINDING_ACTIVE;
  	sc->sc_flags &= ~IWX_FLAG_STA_ACTIVE;
-@@ -11443,7 +11579,9 @@
+@@ -11443,7 +11584,9 @@
  		 * LEGACY group. Firmware API versions >= 50 reject commands
  		 * in group 0, forcing us to use this hack.
  		 */
@@ -219,7 +231,7 @@
  			struct iwx_tx_ring *ring = &sc->txq[qid];
  			struct iwx_tx_data *txdata = &ring->data[idx];
  			if (txdata->flags & IWX_TXDATA_FLAG_CMD_IS_NARROW)
-@@ -11482,7 +11620,7 @@
+@@ -11482,7 +11625,7 @@
  
  		case IWX_REPLY_RX_MPDU_CMD: {
  			void *copy_pktdata;
@@ -228,7 +240,7 @@
  			size_t pktdata_offset = minsz;
  			nextoff = offset +
  			    roundup(len, IWX_FH_RSCSR_FRAME_ALIGN);
-@@ -11747,13 +11885,20 @@
+@@ -11747,13 +11890,20 @@
  
  		case IWX_SCAN_COMPLETE_UMAC: {
  			struct iwx_umac_scan_complete *notif;

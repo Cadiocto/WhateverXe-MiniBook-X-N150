@@ -38,8 +38,10 @@ pre=r'''
 #define IFF_RUNNING 1
 '''
 stub=r'''
-struct ieee80211com {int ic_state,ic_flags;struct {int if_flags;} ic_if;};
-struct iwx_softc {struct ax217_cache ax217;int sc_flags,sc_dma_error;struct ieee80211com sc_ic;};
+struct ifnet {int if_flags,if_snd;};
+struct iwx_il {unsigned il_tx_backpressure;};
+struct ieee80211com {int ic_state,ic_flags;struct ifnet ic_if;};
+struct iwx_softc {struct ax217_cache ax217;int sc_flags,sc_dma_error;struct ieee80211com sc_ic;struct {void *dv_private;} sc_dev;};
 struct iwm_il_state {int s_running,s_connected;};
 static unsigned calls,aborts,joins,fail;static uint64_t now;
 uint64_t gethrtime(void){return now;}
@@ -52,6 +54,66 @@ int iwx_initiate_scan(struct iwx_softc *s,int bg){
 int iwx_umac_scan_abort(struct iwx_softc *s){aborts++;return 0;}
 '''
 test=r'''
+#include <pthread.h>
+#include <stdlib.h>
+typedef int mblk_t;
+#define IC2IFP(i) (&(i)->ic_if)
+static pthread_mutex_t giant=PTHREAD_MUTEX_INITIALIZER;
+static pthread_barrier_t barrier;
+static struct iwx_softc dev;
+static struct iwx_il il;
+static unsigned started,refused,observed;
+#define N 20000
+static void n80211_giant_enter(void){assert(!pthread_mutex_lock(&giant));}
+static void n80211_giant_exit(void){assert(!pthread_mutex_unlock(&giant));}
+static unsigned atomic_swap_32(unsigned *p,unsigned v){unsigned a=*p;*p=v;return a;}
+static int ifq_try_enqueue(int *q,mblk_t *mp) {
+ assert(dev.ax217.state==AX_BUSY && *q==0);
+ if(!(*mp%5)){refused++;return ENOSPC;}
+ *q=1;return 0;
+}
+static void iwx_start(struct ifnet *ifp){assert(ifp->if_snd==1);started++;ifp->if_snd=0;}
+'''+seg(gl,'int\niwx_il_tx_try(', '/* Called for malformed')+r'''
+static void *load(void *arg) {
+ uint8_t b[42]={0x80};
+ b[10]=b[16]=2;b[34]=1;b[37]=1;b[38]='A';b[39]=3;b[40]=1;b[41]=36;
+ for(int i=0;i<N;i++){
+  pthread_barrier_wait(&barrier);
+  if(arg){
+   int mp=i;
+   assert(iwx_il_tx_try(&dev,&mp)==!!(i%5));assert(mp==i);
+  }else{
+   n80211_giant_enter();
+   assert(dev.ax217.state==AX_BUSY);
+   ax217_observe(&dev.ax217,b,sizeof b,36,5180,59);
+   observed+=dev.ax217.count;
+   n80211_giant_exit();
+  }
+  pthread_barrier_wait(&barrier);
+ }
+ return NULL;
+}
+static void stress(void){
+ pthread_t tx,rx;
+ fail=0;
+ dev.sc_ic.ic_state=4;dev.sc_ic.ic_if.if_flags=1;dev.sc_dev.dv_private=&il;
+ assert(!pthread_barrier_init(&barrier,NULL,3));
+ assert(!pthread_create(&tx,NULL,load,&dev));assert(!pthread_create(&rx,NULL,load,NULL));
+ for(unsigned i=0;i<N;i++){
+  n80211_giant_enter();now+=4000000000ULL;
+  assert(!ax217_request(&dev,0));n80211_giant_exit();
+  pthread_barrier_wait(&barrier);
+  pthread_barrier_wait(&barrier);
+  n80211_giant_enter();
+  assert(ax217_complete(&dev.ax217,1,0,1,1));
+  assert(dev.ax217.state==AX_READY && dev.sc_ic.ic_state==4 && dev.sc_ic.ic_if.if_flags);
+  n80211_giant_exit();
+ }
+ assert(!pthread_join(tx,NULL)&&!pthread_join(rx,NULL));
+ assert(!pthread_barrier_destroy(&barrier));
+ assert(started+refused==N && observed==N && refused==N/5 && il.il_tx_backpressure);
+ printf("CONCURRENT=PASS mock giant + queue, real TX admission %u accepted %u refused, %u RX observations during scans\n",started,refused,observed);
+}
 int main(void){
  struct iwx_softc s={0}; struct ax217_cache *q=&s.ax217;
  char out[128];uint8_t b[80]={0x80};unsigned i,x=1009;
@@ -100,10 +162,11 @@ int main(void){
  s.sc_flags=IWX_FLAG_DETACHING;assert(ax217_request(&s,0)==ENXIO);
  assert(ax217_request(&s,3)==ENXIO);
  printf("PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=%u maxAP=%d\n",aborts,AX217_NAP);
+ stress();
 }
 '''
 with tempfile.TemporaryDirectory() as d:
     code=pre+seg(h,'#define AX217_NAP','struct iwx_softc {')+seg(c,'static int\nax217_psk','void\niwx_rx_mpdu_mq(')+stub+seg(gl,'extern int iwx_initiate_scan','/* ---')+test
     Path(d,'test.c').write_text(code)
-    subprocess.run('gcc -O1 -g -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all test.c'.split(),cwd=d,check=True)
+    subprocess.run('gcc -pthread -O1 -g -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all test.c'.split(),cwd=d,check=True)
     subprocess.run(['./a.out'],cwd=d,check=True)
