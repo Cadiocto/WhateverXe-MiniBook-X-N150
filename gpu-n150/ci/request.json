@@ -1,4 +1,4 @@
 {
-  "stage": "A1-R01",
-  "reason": "build pinned gate SDK and qualify target providers"
+  "stage": "A1-R02",
+  "reason": "repeat target build and retain provider symbols and section digests"
 }
