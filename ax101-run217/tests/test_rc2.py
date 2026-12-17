@@ -270,6 +270,29 @@ class RC2(unittest.TestCase):
         s=axio.decode('', 'iwx0/v4:dhcp:ok:192.0.2.18/24','iwx0 BOUND 2 1 0 [PRIMARY]',
             'default 198.51.100.1 UG 1 0 iwx0','disabled')
         self.assertTrue(s['primary'] and s['dhcp_recv']==1 and not s['onlink'])
+    def test_primary_not_inherited(self):
+        # A previous primary indication is not a reservation on other PIFs.
+        s=live(A,1,primary=True)
+        a=live(A,1,ip=False,route=False,rcs={'dhcp':2})
+        run=Mock(return_value=(0,''))
+        with patch.object(priv,'snapshot',side_effect=[s,a]),patch.object(priv,'discard_cache'):
+            r=priv.perform('fresh',dict(generation=[1,100],net=A),run)
+        self.assertFalse(r['rc'])
+        self.assertEqual(run.call_args_list[-1][0][0],priv.IFC+['start','wait','0'])
+
+    def test_same_prefix_wrong_router(self):
+        self.after.update(ack_match=False,gateway='192.0.2.9')
+        self.sim.run('join',B)
+        self.assertFalse(self.read())
+
+    def test_epoch_swap_during_late(self):
+        self.after.update(ip=False,route=False,lease='REQUESTING')
+        self.sim.run('join',B)
+        self.assertIsNotNone(self.c.late)
+        self.sim.s=live(B,3)
+        self.c.sample(0)
+        self.assertIsNone(self.c.late)
+
     def test_stats_sources(self):
         s=telemetry.health(lambda *x:(0,'link:0:iwx0:ierrors 9\niwx:0:mac:ierrors 4'))
         self.assertEqual((s['iwx_ierrors'],s['link_ierrors'],s['ierrors']),(4,9,9))

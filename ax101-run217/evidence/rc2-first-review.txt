@@ -1,0 +1,45 @@
+test_primary_not_inherited (__main__.RC2.test_primary_not_inherited) ... FAIL
+test_same_prefix_wrong_router (__main__.RC2.test_same_prefix_wrong_router) ... FAIL
+test_epoch_swap_during_late (__main__.RC2.test_epoch_swap_during_late) ... FAIL
+
+======================================================================
+FAIL: test_primary_not_inherited (__main__.RC2.test_primary_not_inherited)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 281, in test_primary_not_inherited
+    self.assertEqual(run.call_args_list[-1][0][0],priv.IFC+['start','wait','0'])
+AssertionError: Lists differ: ['/usr/sbin/ifconfig', 'iwx0', 'dhcp', 'primary', 'start', 'wait', '0'] != ['/usr/sbin/ifconfig', 'iwx0', 'dhcp', 'start', 'wait', '0']
+
+First differing element 3:
+'primary'
+'start'
+
+First list contains 1 additional elements.
+First extra element 6:
+'0'
+
+- ['/usr/sbin/ifconfig', 'iwx0', 'dhcp', 'primary', 'start', 'wait', '0']
+?                                       -----------
+
++ ['/usr/sbin/ifconfig', 'iwx0', 'dhcp', 'start', 'wait', '0']
+
+======================================================================
+FAIL: test_same_prefix_wrong_router (__main__.RC2.test_same_prefix_wrong_router)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 286, in test_same_prefix_wrong_router
+    self.assertFalse(self.read())
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_epoch_swap_during_late (__main__.RC2.test_epoch_swap_during_late)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 294, in test_epoch_swap_during_late
+    self.assertIsNone(self.c.late)
+AssertionError: (['Studio', '02:08:00:00:00:02', 'wpa'], False, 84.45) is not None
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.011s
+
+FAILED (failures=3)
