@@ -1,4 +1,4 @@
 {
-  "stage": "A0-R06",
-  "reason": "qualify the nested uio type in the static Rust layout probe"
+  "stage": "A1-R01",
+  "reason": "build pinned gate SDK and qualify target providers"
 }
