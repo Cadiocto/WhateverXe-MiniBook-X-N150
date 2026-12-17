@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — проверить исход A0-R05 и сравнить контрольные суммы с A0-R04.
+**Следующий шаг** — исправить только путь структуры в генераторе теста, проверить все 10 обращений и повторить A0.
 
 ## События RUN003
 
@@ -60,6 +60,8 @@
 
 - **2026-12-18 01:24 UTC+5 · A0-R04 · ELF** Дополнен gpu-n150/docs/ELF_CTF_VALIDATION.md. На R04 подтверждены вызовы до и после всех пяти фрагментов явного asm по wc-disassembly, XMM в ELF остаются. Документированы ограничения маски, CTF и релокаций. A0-R05 остаётся отдельной попыткой проверки hosted, DDI и повторяемости.
 
+- **2026-12-18 01:37 UTC+5 · A0-R05** [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure. TEST. E0463 устранён. Cargo собрал core, alloc и ddi-sys. В сгенерированной probe.rs:78 и ещё 9 местах E0573, ddi_sys::uio — имя модуля, структуре нужен полный путь ddi_sys::uio::uio. R05 красная только по DDI-пробе. Обе hosted-команды прошли, 190 тестов. Dmake 5/5, ELF 6/6, UAPI 729/729 и facade 318/318. Между чистыми VM R04 и R05 побайтно совпали все 548 .o, 33 файла в proto, 6 основных ELF и таблицы поставщиков. Совпадение IPS-архива не утверждается. Проверены 211 файлов evidence. История и ведомость обновлены, активных job нет. [Артефакт 17161267204](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/artifacts/17161267204), SHA-256 a4bbf27c6d7008abc24cddcc90ad04ed002f4629e8a312354502a51517fa9769, 5261634 Б, доступен до 2027-03-17T20:21:28Z.
+
 ## Контрольная точка
 
 | Поле | Проверенное состояние |
@@ -68,9 +70,9 @@
 | Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
 | Последний коммит исходного кода OI GPU | CI и запрос A0-R05 на b1548eba6d6a73429d0624998b1932d05f4ba277. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
 | Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
-| Проверка GitHub Actions | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — in_progress. См. события выше. |
+| Проверка GitHub Actions | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure. См. события выше. |
 | Последняя успешная сборка OI GPU | Пока нет. |
-| Последняя неудачная сборка OI GPU | [A0-R04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50145664414), [журнал job 154629493061](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50145664414/job/154629493061), Run 50145664414, attempt 1, SHA 9b6fd7377cf15bebae0447c1e0c1aeefb65dccae — failure.  |
+| Последняя неудачная сборка OI GPU | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure.  |
 | Тесты VM нового драйвера | Результаты по попыткам в журнале RUN003. Модули не загружались. |
 | Тесты нового драйвера на физическом Chuwi | Не проводились. Результаты имеющегося режима приведены отдельно. Отдельный BE и резервная копия созданы по данным владельца. Практическое восстановление не проверено. |
 
