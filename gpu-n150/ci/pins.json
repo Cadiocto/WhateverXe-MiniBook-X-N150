@@ -1,0 +1,72 @@
+{
+  "rust": [
+    [
+      "nightly",
+      "rustc",
+      "https://static.rust-lang.org/dist/2026-04-16/rustc-nightly-x86_64-unknown-illumos.tar.xz",
+      "6e718cc99f67341f2c5e97522ce5783703bc7736697f873a41a3f9399669a45c"
+    ],
+    [
+      "nightly",
+      "rust-std",
+      "https://static.rust-lang.org/dist/2026-04-16/rust-std-nightly-x86_64-unknown-illumos.tar.xz",
+      "eaea19b06c532b3547aeb0258cd5edb36b6c74ab1de87abdd9844dc2275071b7"
+    ],
+    [
+      "nightly",
+      "cargo",
+      "https://static.rust-lang.org/dist/2026-04-16/cargo-nightly-x86_64-unknown-illumos.tar.xz",
+      "2e815544eee8b5d2484f8009a02be2422b5ae23f7f6f452334248d383d65a31a"
+    ],
+    [
+      "nightly",
+      "rust-src",
+      "https://static.rust-lang.org/dist/2026-04-16/rust-src-nightly.tar.xz",
+      "c3ce4bc81faf69725e2a8773a4ba780a0ccae5c0094413420f82ac8deabb05e0"
+    ],
+    [
+      "stable",
+      "rustc",
+      "https://static.rust-lang.org/dist/2026-07-16/rustc-1.97.1-x86_64-unknown-illumos.tar.xz",
+      "cd79bb3d49c1de196287f479d1abb5d4c0f898d309b5d64c284ae609ceb62c93"
+    ],
+    [
+      "stable",
+      "rust-std",
+      "https://static.rust-lang.org/dist/2026-07-16/rust-std-1.97.1-x86_64-unknown-illumos.tar.xz",
+      "128ef8a63b873da71caafa5b1761730c1d6f524e271253bf0852a1309effa340"
+    ],
+    [
+      "stable",
+      "cargo",
+      "https://static.rust-lang.org/dist/2026-07-16/cargo-1.97.1-x86_64-unknown-illumos.tar.xz",
+      "6ed49feb539b004475037b33573122847abe81c29f75cda348901353bd8675c4"
+    ]
+  ],
+  "image": [
+    [
+      "openindiana-202610-build.profile.json",
+      "d0623e7a7f5a962a4fcc50384fb29d840b78b79648d90eac4a8d3e4554ddcc00"
+    ],
+    [
+      "openindiana-202610-build.qcow2.zst",
+      "41e8793daa0d8fea2f88682a4ac4b573e4da86931f41e9b21d0daaaffeb78289"
+    ],
+    [
+      "openindiana-202610-build.qcow2.zst.1",
+      "ca4f9c69379c41cfd6003d871eeb1e10fac47bca3c3e814e5fd36fe11f9c0b4e"
+    ],
+    [
+      "openindiana-202610-build.qcow2.zst.2",
+      "d2689a7398693ba21ee715d1aee3a9dc436a42b8915725ba3bb4fdc734e7efae"
+    ]
+  ],
+  "release": "2.1.6",
+  "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+  "ddi": "e82e75d406275cb4a0bf5c23e294d87c37a9a96c",
+  "vma": "b0669479e0325a25198dc7ed2a4b6089e98f91b3",
+  "linux": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+  "target": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
+  "map": "cda5b9a49f77a86a151a20cdde0e948a49b37160",
+  "headers": "d109414c4f014aa86b6b6c5d15f5d53aa24c3edb"
+}
