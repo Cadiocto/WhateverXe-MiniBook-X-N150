@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — запросить A0-R06 и сверить job в Actions. Повторный запуск при активной задаче запрещён.
+**Следующий шаг** — проверить job 154652742548 и скачать доказательства. Не дублировать действующую сборку.
 
 ## События RUN003
 
@@ -64,15 +64,17 @@
 
 - **2026-12-18 01:38 UTC+5 · A0-R06 · подготовка** Исправлен путь именно в gpu-n150/ci/abi_layout.py, без изменений DDI или драйвера. В test_ci.py добавлен контроль 81 записи и 10 выражений для типа uio. 5/5 локальных тестов прошли. Нативное подтверждение требуется на чистой VM.
 
+- **2026-12-18 01:38 UTC+5 · A0-R06** [A0-R06](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293), [журнал job 154652742548](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/job/154652742548), Run 50152252293, attempt 1, SHA 6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f — in_progress. Запрос зарегистрирован. Выполняется CI, результат ещё не получен. При проверке артефактов нет.
+
 ## Контрольная точка
 
 | Поле | Проверенное состояние |
 |---|---|
 | Цель | CHUWI MiniBook X N150, Intel ADL-N, PCI 8086:46D4, subsystem 1E50:8039, rev 00, 00:02.0. OpenIndiana Hipster 2026.10 amd64. Сохранить экран, AX101, I²C-тачпад и USB. |
 | Начало GPU-ветки | [cf51935accf6576b15aa3c0e993a838f1ab969b4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/cf51935accf6576b15aa3c0e993a838f1ab969b4) — унаследованное дерево macOS. |
-| Последний коммит исходного кода OI GPU | CI и запрос A0-R05 на b1548eba6d6a73429d0624998b1932d05f4ba277. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
+| Последний коммит исходного кода OI GPU | CI и запрос A0-R06 на 6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f. Внешний драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 неизменён. |
 | Последний технический отчёт | [e496afaf768ff53df02d28694ba40eb20feeb490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/e496afaf768ff53df02d28694ba40eb20feeb490). Это HEAD, проверенный до добавления протокола. Последнюю запись состояния определять командой `git log -1 --format=%H -- GPU-STATE.md` на синхронизированной ветке. |
-| Проверка GitHub Actions | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure. См. события выше. |
+| Проверка GitHub Actions | [A0-R06](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293), [журнал job 154652742548](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/job/154652742548), Run 50152252293, attempt 1, SHA 6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f — in_progress. См. события выше. |
 | Последняя успешная сборка OI GPU | Пока нет. |
 | Последняя неудачная сборка OI GPU | [A0-R05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518), [журнал job 154641188867](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/job/154641188867), Run 50148979518, attempt 1, SHA b1548eba6d6a73429d0624998b1932d05f4ba277 — failure.  |
 | Тесты VM нового драйвера | Результаты по попыткам в журнале RUN003. Модули не загружались. |
