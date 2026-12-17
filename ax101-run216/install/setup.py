@@ -27,8 +27,8 @@ APP='.local/bin/ax101-wifi-tray.py'
 AUTO='.config/autostart/ax101-wifi-tray.desktop'
 OLDAPP='ba9c219fb655b1a977918b388e7d2103a2a26ba40ef53eb053e822e8c51a5293'
 LIB='usr/local/lib/ax101'
-DB='var/adm/ax101-run216'
-LOG='var/adm/ax101'
+DB='var/opt/ax101-run216'
+LOG='var/opt/ax101'
 ENV=dict(LC_ALL='C',PATH='/usr/sbin:/usr/bin:/sbin:/bin',HOME='/')
 def check(ok,why):
     if not ok:

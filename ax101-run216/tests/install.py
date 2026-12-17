@@ -5,6 +5,30 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'install'))
 import setup as x
+sys.path.insert(0,str(ROOT/'app'))
+import telemetry
+
+def test_layout():
+    # Target SUNWcs.p5m: var/adm group=sys mode=0775. A transaction or
+    # trusted system journal must not depend on a group-writeable parent.
+    import stat
+    from types import SimpleNamespace
+    def st(p):
+        return SimpleNamespace(st_uid=0,st_mode=stat.S_IFDIR | (0o775 if str(p)=='/var/adm' else 0o755))
+    with patch.object(Path,'resolve',Path.absolute),patch.object(Path,'exists',lambda p:True),patch.object(Path,'lstat',st):
+        try:
+            x.secure(Path('/var/adm/ax101-run216'))
+        except RuntimeError as exc:
+            assert 'unsafe system directory /var/adm' in str(exc)
+        else:
+            raise AssertionError('did not reject group-writeable ancestor')
+        assert telemetry.SYSTEM==Path('/')/x.LOG
+        for key in [x.DB,x.LOG]:
+            x.secure(Path('/')/key)
+            assert (Path('/')/key).parent==Path('/var/opt')
+    print('SUNWCS_DIRECTORY_POLICY=PASS')
+
+test_layout()
 old=Path(sys.argv[1]).absolute()
 real=len(sys.argv)>2
 def manifest(base):

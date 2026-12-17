@@ -70,6 +70,26 @@ print('NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS')
 import os,tempfile
 sys.path.insert(0,str(Path(sys.argv[1])/'app'))
 import telemetry,controller,storage,priv,axio
+import importlib.util,stat
+spec=importlib.util.spec_from_file_location('setup216',Path(sys.argv[1])/'install/setup.py')
+setup=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(setup)
+for name in ('/var/adm','/var/opt'):
+    print('GUEST_DIR_MODE',name,oct(stat.S_IMODE(Path(name).stat().st_mode)))
+assert os.uname().version=='illumos-c893fd03ad'
+assert telemetry.SYSTEM==Path('/')/setup.LOG
+for name in (setup.LOG,setup.DB,setup.LIB,setup.MOD,setup.FW,setup.HELP,setup.MAN,'usr/bin/ax101-report'):
+    path=Path('/')/name
+    setup.secure(path if name in (setup.DB,setup.LOG,setup.LIB) else path.parent)
+print('GUEST_INSTALL_PATHS=PASS')
+with tempfile.TemporaryDirectory() as temp:
+    dest=Path(temp)/'transaction'
+    before=setup.item(b'RUN215',0o600,os.getuid(),os.getgid())
+    after=setup.item(b'RUN216',0o600,os.getuid(),os.getgid())
+    for version in (before,after,before,None):
+        setup.replace(dest,version)
+        assert setup.capture(dest)==version
+    print('GUEST_FILE_RESTORE=PASS')
 handle=ctypes.c_void_p()
 lib.dladm_open.argtypes=[ctypes.POINTER(ctypes.c_void_p)]
 lib.dladm_close.argtypes=[ctypes.c_void_p]

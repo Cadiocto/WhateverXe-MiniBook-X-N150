@@ -90,6 +90,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             known=False
     config='missing'
     active=False
+    address=''
     tentative=False
     for line in addr.splitlines():
         v=fields(line)
@@ -101,6 +102,8 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             continue
         config=v[1] if config=='missing' else 'conflict'
         active=v[2]=='ok' and valid_ip(v[3])
+        if active:
+            address=str(ipaddress.IPv4Interface(v[3]).ip)
         tentative=v[2].lower()=='tentative'
     lease='UNKNOWN'
     for l in dhcp.splitlines():
@@ -121,7 +124,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         if bool(port)!=bool(net) or (net and not running):
             known=False
     lease_id=hashlib.sha256(dhcp.partition('=')[2].strip().encode()).hexdigest() if '=' in dhcp else ''
-    return dict(present=known,net=net if known else None,ip=active,config=config,
+    return dict(present=known,net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 

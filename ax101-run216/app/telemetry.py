@@ -15,7 +15,7 @@ import time
 from axio import command,snapshot,access,V
 from storage import private,write,read
 
-SYSTEM=Path('/var/adm/ax101')
+SYSTEM=Path('/var/opt/ax101')
 ROOT=Path('/usr/local/lib/ax101')
 CAP=256*1024
 EVENTS=set('start stop boot kernel sample call before_join before_auto before_dhcp dhcp_error failure ready cancelled save_failed notify probe health lost gap'.split())
@@ -59,7 +59,7 @@ def clean(r):
             out[k]=v
         elif k in TEXT and isinstance(v,str) and v in WORDS:
             out[k]=v
-        elif k in ('boot','network','instance') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
+        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
             out[k]=v
         elif k in ('utc','mono') and type(v) in (float,int) and 0<=v<10**11:
             out[k]=round(v,3)
@@ -113,8 +113,11 @@ class Journal:
     def __call__(self,event,**values):
         state=values.pop('state',{})
         row=flatten(state) if state else {}
-        if state and state.get('net'):
-            row['network']=hmac.new(self.key,json.dumps(state['net']).encode(),'sha256').hexdigest()[:12]
+        for name,field in (('network','net'),('address_tag','address'),
+                           ('gateway_tag','gateway'),('lease_tag','lease_id')):
+            if state and state.get(field):
+                data=json.dumps([field,state[field]]).encode()
+                row[name]=hmac.new(self.key,data,'sha256').hexdigest()[:12]
         row.update(values)
         row.update(event=event,origin=self.source,boot=self.boot,instance=self.instance,
                    mono=time.monotonic(),utc=time.time(),skipped=self.dropped)

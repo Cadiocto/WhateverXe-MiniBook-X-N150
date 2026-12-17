@@ -359,6 +359,51 @@ class Test(unittest.TestCase):
             s=''.join(chr(rng.randrange(128)) for _ in range(rng.randrange(120)))
             self.assertFalse(axio.usable(axio.decode(s,s,s,s,s)))
             axio.networks(s)
+    def test_passive_monitor(self):
+        # Two iterations with real journaling, duplicate early kernel lines,
+        # changing DHCP state, and a mocked signal at the end. No probe calls.
+        path=self.home/'system'
+        path.mkdir(mode=0o755)
+        def command(args,timeout):
+            if args==['/usr/sbin/dmesg']:
+                return 0,line
+            if args==['/usr/sbin/prtconf','-D']:
+                return 0,'pci8086,54f0'
+            self.fail('unplanned active command')
+        line='Dec 16 01:02:03 iwx0: ax216 alive attempt=1 err=11 irq=0 '+CANARY
+        flag=threading.Event()
+        waits=[]
+        def wait(t):
+            waits.append(t)
+            if len(waits)==2:
+                flag.set()
+        flag.wait=wait
+        with patch.object(telemetry,'SYSTEM',path),patch('signal.signal'),patch('threading.Event',return_value=flag), \
+                patch('telemetry.boot_id',return_value=('a'*12,11)),patch('telemetry.command',command), \
+                patch('telemetry.tail',return_value=line),patch('telemetry.access',side_effect=AssertionError), \
+                patch('telemetry.health',return_value={'dns_configured':True}), \
+                patch('telemetry.snapshot',side_effect=[state(lease='PRE_BOUND'),state(A,True)]):
+            telemetry.monitor()
+        self.assertEqual(waits,[5,5])
+        rows,bad=telemetry.history(path,os.getuid(),0o644)
+        self.assertEqual(bad,0)
+        self.assertEqual([r['event'] for r in rows],['boot','start','kernel','health','sample','health','sample','stop'])
+        self.assertEqual([r['lease'] for r in rows if 'lease' in r],['PRE_BOUND','BOUND'])
+        self.assertTrue(rows[3]['pci_seen'])
+        self.assertEqual(rows[2]['err'],11)
+        self.assertNotIn(CANARY,str(rows))
+    def test_address_correlation(self):
+        path=self.home/'obs'
+        log=telemetry.Journal(path,boot=('a'*12,10))
+        for ip,lease in [(IP,'one'),(IP,'two'),(IP.replace('2.9','2.7'),'two')]:
+            log('sample',state=axio.decode(RAW,ip,'iwx0 BOUND\nBegan = '+lease,RT,'disabled'))
+        rows,bad=telemetry.history(path,os.getuid(),0o600)
+        self.assertEqual(bad,0)
+        self.assertEqual(len(rows),3)
+        for name,count in [('address_tag',2),('gateway_tag',1),('lease_tag',2),('network',1)]:
+            self.assertEqual(len({z[name] for z in rows}),count)
+        for value in ('192.0.2.',A[0],A[1],'"one"','"two"'):
+            self.assertNotIn(value,(path/'events').read_text())
     def test_boot_history(self):
         path=self.home/'obs'
         for i in range(6):

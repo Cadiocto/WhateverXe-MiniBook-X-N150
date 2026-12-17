@@ -15,7 +15,7 @@ def get(n):
 for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'source_branch=agent/ax101-run216-stability'],
  'target-kernel-identity.txt':['KERNEL_MATCH=PASS','illumos-c893fd03ad'],
  'run216-replay.log':['RUN216_TWO_GENERATIONS=PASS'],
- 'run216-native-python.log':['NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS','GUEST_REPORT_OFFLINE=PASS','GUEST_LIBDLADM_OPEN_CLOSE=PASS'],
+ 'run216-native-python.log':['GUEST_INSTALL_PATHS=PASS','GUEST_FILE_RESTORE=PASS','NATIVE_SYNTAX_SMFFILE_LIBDLADM=PASS','GUEST_REPORT_OFFLINE=PASS','GUEST_LIBDLADM_OPEN_CLOSE=PASS'],
  'native-compile-exit.txt':['gmake_exit=0'],'iwx-modunload-status.txt':['modunload_exit=0'],
  'iwx-krtld-modload-status.txt':['modload_exit=0'],'elf-symbol-reconciliation.txt':['ELF_SYMBOL_INVENTORY=PASS'],
  'STATUS.txt':['NATIVE_OPENINDIANA_BUILD=PASS'],'iwx.dynamic-acceptance.txt':['misc/mac'],
