@@ -43,6 +43,60 @@ class RC2(unittest.TestCase):
         self.assertFalse(self.read())
         self.c=self.sim.new()
         self.assertFalse(self.read())
+    def test_old_ack_tag_on_legacy_refresh(self):
+        # The old controller can issue EXTEND during INIT_REBOOT and
+        # accept changed dates even if it timed out. No new ACK is injected.
+        old=self.c.call
+        def agent(action,**kw):
+            r=old(action,**kw)
+            if action in ('fresh','renew'):
+                self.sim.s=live(B,2,lease_id='different-dates',dhcp_recv=0)
+                return dict(rc=124)
+            return r
+        self.c.call=agent
+        self.sim.run('join',B)
+        self.assertNotIn('ready',[k for k,s,e in self.sim.events])
+        self.assertFalse(self.read())
+
+    def test_dns_five_then_opt_in(self):
+        self.sim.run('join',B)
+        self.sim.t=150
+        self.c.settings.set('external',True)
+        s=self.sim.s
+        w=self.c.watch
+        w.reset(reach.identity(s))
+        w.due=200
+        w.status=w.error_kind='dns_down'
+        w.first,w.last,w.failures=10,150,5
+        self.c.scan_due=300
+        self.assertFalse(self.c.alternative(0,s))
+        self.c.settings.set('switch',True)
+        self.after=live(A,3)
+        usual=self.c.call
+        def call(name,**kw):
+            r=usual(name,**kw)
+            if name=='scan':
+                r.update(source='umac')
+            return r
+        self.c.call=call
+        with patch.object(w,'probe',return_value=dict(probe='unknown')):
+            self.assertTrue(self.c.alternative(0,s))
+            self.assertEqual(self.sim.muts(),['wpa','fresh','wpa','fresh'])
+            self.assertGreater(self.c.switch_due,self.sim.t+1700)
+
+    def test_cancelled_helper_not_trusted(self):
+        old=self.c.call
+        def interrupt(action,**kw):
+            r=old(action,**kw)
+            if action=='fresh':
+                self.c.seq+=1
+            return r
+        self.c.call=interrupt
+        with self.assertRaises(controller.Cancelled):
+            self.sim.run('join',B)
+        self.c=self.sim.new()
+        self.assertFalse(self.read())
+
     def test_equal_private_subnet(self):
         self.sim.run('join',B)
         self.assertTrue(self.read())

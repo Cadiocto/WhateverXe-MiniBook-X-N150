@@ -1,0 +1,35 @@
+test_old_ack_tag_on_legacy_refresh (__main__.RC2.test_old_ack_tag_on_legacy_refresh) ... FAIL
+test_pause_no_pin (__main__.RC2.test_pause_no_pin) ... FAIL
+
+======================================================================
+FAIL: test_old_ack_tag_on_legacy_refresh (__main__.RC2.test_old_ack_tag_on_legacy_refresh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 58, in test_old_ack_tag_on_legacy_refresh
+    self.assertNotIn('ready',[k for k,s,e in self.sim.events])
+AssertionError: 'ready' unexpectedly found in ['joining', 'addressing', 'ready']
+
+======================================================================
+FAIL: test_pause_no_pin (__main__.RC2.test_pause_no_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 202, in test_pause_no_pin
+    self.assertEqual(self.sim.ops('wpa'),[B,A])
+AssertionError: Lists differ: [['St[19 chars]:00:02', 'wpa']] != [['St[19 chars]:00:02', 'wpa'], ['Домашняя сеть', '02:08:00:00:00:01', 'wpa']]
+
+Second list contains 1 additional elements.
+First extra element 1:
+['Домашняя сеть', '02:08:00:00:00:01', 'wpa']
+
+- [['Studio', '02:08:00:00:00:02', 'wpa']]
+?                                        ^
+
++ [['Studio', '02:08:00:00:00:02', 'wpa'],
+?                                        ^
+
++  ['Домашняя сеть', '02:08:00:00:00:01', 'wpa']]
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.007s
+
+FAILED (failures=2)
