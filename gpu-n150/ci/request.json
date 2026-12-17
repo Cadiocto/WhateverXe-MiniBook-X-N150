@@ -1,4 +1,4 @@
 {
-  "stage": "A0-R05",
-  "reason": "build DDI probe with Cargo and run both hosted suites on Linux"
+  "stage": "A0-R06",
+  "reason": "qualify the nested uio type in the static Rust layout probe"
 }
