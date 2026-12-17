@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess as sp
 import sys
+import struct
 import kfpu
 
 E=Path('evidence')
@@ -20,8 +21,30 @@ NEED={
 }
 
 
+def section_inventory(path):
+    data=path.read_bytes()
+    if data[:6]!=b'\x7fELF\x02\x01' or struct.unpack_from('<H',data,18)[0]!=62:
+        raise ValueError('Expected ELF64 AMD64')
+    table=struct.unpack_from('<Q',data,40)[0]
+    width,count,names=struct.unpack_from('<HHH',data,58)
+    if width!=64 or not 0<names<count:
+        raise ValueError('Unexpected ELF section table')
+    entries=[struct.unpack_from('<IIQQQQ',data,table+i*width) for i in range(count)]
+    start,size=entries[names][4:]
+    strings=data[start:start+size]
+    out=[]
+    for i,(idx,kind,flags,addr,off,size) in enumerate(entries):
+        name=strings[idx:].split(b'\0',1)[0].decode('ascii')
+        if kind!=8 and off+size>len(data):
+            raise ValueError('truncated '+name)
+        out.append(dict(index=i,name=name,flags=flags,type=kind,size=size,
+                        sha256=None if kind==8 else hashlib.sha256(data[off:off+size]).hexdigest()))
+    return out
+
+
 def symbols(path):
     listing=sp.check_output(['readelf','-Ws',str(path)],text=True,errors='replace')
+    (E/(path.name+'-readelf-symbols.txt')).write_text(listing)
     refs, defs, weak=set(),set(),set()
     for line in listing.splitlines():
         p=line.split()
@@ -58,6 +81,7 @@ def main():
     for name,p in {**providers,**mods}.items():
         refs,defs,weak=symbols(p)
         definitions[name]=defs
+        (E/(name+'-sections.json')).write_text(json.dumps(section_inventory(p),indent=2)+'\n')
         for group,values in [('exports',defs),('imports',refs),('weak',weak)]:
             (E/(name+'-'+group+'.txt')).write_text(''.join(v+'\n' for v in sorted(values)))
     summary={}

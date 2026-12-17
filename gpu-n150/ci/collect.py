@@ -38,6 +38,11 @@ def record(label, *cmd):
 
 ctf = shutil.which('ctfdump')
 sdk = work/'sdk'
+gate = work/'gate'
+if (gate/'.git').is_dir():
+    others = sp.check_output(['git','-C',str(gate),'ls-files','--others','-z','--','usr/src/uts'])
+    headers = (gate/f for f in others.decode().split('\0') if f.endswith(('.h','.inc')))
+    inventory('gate-generated.sha256',gate,headers)
 inventory('sdk.sha256', sdk, sdk.rglob('*'))
 inventory('objects.sha256', src, intel.rglob('*.o'))
 inventory('proto.sha256', src, (src/'proto').rglob('*'))

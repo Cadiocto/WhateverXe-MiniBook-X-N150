@@ -1,5 +1,6 @@
 """Non-native negative controls, no kernel driver execution."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -31,6 +32,10 @@ class TestCI(unittest.TestCase):
             p=Path(d)/'control.o'
             sp.run(['as','--64','-o',str(p)],input=b'.section .gpu_abi,"a"\n.quad 8,16\n',check=True)
             self.assertEqual(abi_layout.values(p,2),(8,16))
+            match=[row for row in inspect_elf.section_inventory(p) if row['name']=='.gpu_abi']
+            self.assertEqual(len(match),1)
+            self.assertEqual(match[0]['size'],16)
+            self.assertEqual(match[0]['sha256'],hashlib.sha256(bytes([8])+bytes(7)+bytes([16])+bytes(7)).hexdigest())
             self.assertEqual(len(set(n for n,_,_ in abi_layout.entries())),len(list(abi_layout.entries())))
 
     def test_rust_layout_names(self):
