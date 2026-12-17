@@ -1,0 +1,488 @@
+name: AX101 RUN217 native iwx / isolated scan
+on:
+  push:
+    branches: [agent/ax101-run217-full-wifi]
+    paths:
+      - ".github/workflows/ax101-run217.yml"
+      - "ax101-run217/ci/BUILD"
+permissions:
+  contents: read
+  actions: read
+# One global build slot for this workflow; never cancel an active native VM build.
+concurrency:
+  group: ax101-run106-exact-october30-openindiana-global
+  cancel-in-progress: false
+
+jobs:
+  build-iwx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout the exact workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Prepare artifact and transfer directories
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p wifi-ax101-artifacts r5-runner-inputs
+
+      - name: Verify exact R5 Integration candidate transfer before native build
+        id: verify-candidate
+        shell: bash
+        env:
+          EXPECTED_REF: refs/heads/agent/ax101-run217-full-wifi
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
+          INPUTS="$GITHUB_WORKSPACE/r5-runner-inputs"
+          BUNDLE="$ART/r5-integration-runner-inputs.zip"
+          EXPECTED_CANDIDATE_SHA="f251541a7c60cc46cdaecc0719e42c576f6f5bd4699dea712a7db5ab9f54a1d0"
+          EXPECTED_BUNDLE_SHA="a716503cc1a4fcf42004f459584492144739ea7aa12563e6fa1af5d2bc4dab0a"
+          EXPECTED_SOLNIX_SHA="863b183cb8eed61458f3458f4321874d4aed89144e087a7c41f2df4c16913c40"
+          EXPECTED_SOLNIX_BLOB="506136aad8f6d807b52d90146e2f76e53fcbcad1"
+          PIN="1cee7021091f3df92b7816ece2902ff59b37f1be"
+          ILLUMOS_PIN="098e95820891f8a83fae679daece7fcf58b7b3a4"
+          {
+            echo "github_ref=$GITHUB_REF"
+            echo "github_ref_name=$GITHUB_REF_NAME"
+            echo "github_sha=$GITHUB_SHA"
+            echo "checked_out_sha=$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
+          } | tee "$ART/runner-checkout-identity.txt"
+          test "$GITHUB_REF" = "$EXPECTED_REF"
+          test "$GITHUB_REF_NAME" = "agent/ax101-run217-full-wifi"
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          test -s "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "local_candidate_sha256=$EXPECTED_CANDIDATE_SHA" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "solnix_commit=$PIN" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "illumos_gate_commit=$ILLUMOS_PIN" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "firmware_api=77" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "pci_vendor_device=8086:54F0" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+          grep -Fx "pci_subsystem=8086:0244" "$GITHUB_WORKSPACE/r5-integration-transfer/SOURCE-IDENTITY.txt"
+
+          cat "$GITHUB_WORKSPACE"/r5-integration-transfer/parts/part-*.b64 | base64 --decode > "$BUNDLE"
+          printf '%s  %s\n' "$EXPECTED_BUNDLE_SHA" "$BUNDLE" | sha256sum -c -
+          unzip -tq "$BUNDLE"
+          rm -rf "$INPUTS"
+          mkdir -p "$INPUTS"
+          unzip -q "$BUNDLE" -d "$INPUTS"
+
+          python3 - "$INPUTS" <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, os, stat, sys
+          root = Path(sys.argv[1])
+          manifest = root / "R5-TRANSFER-MANIFEST.tsv"
+          if not manifest.is_file():
+              raise SystemExit("missing R5-TRANSFER-MANIFEST.tsv")
+          rows = manifest.read_text().splitlines()
+          if not rows or rows[0] != "type\tmode\tsize\tsha256_or_target\tpath":
+              raise SystemExit("transfer manifest header mismatch")
+          expected = set()
+          failures = []
+          for line_no, line in enumerate(rows[1:], 2):
+              fields = line.split("\t", 4)
+              if len(fields) != 5:
+                  failures.append(f"manifest line {line_no}: malformed")
+                  continue
+              kind, mode, size, digest, rel = fields
+              pp = PurePosixPath(rel)
+              if pp.is_absolute() or ".." in pp.parts or rel in expected:
+                  failures.append(f"manifest line {line_no}: unsafe/duplicate path {rel}")
+                  continue
+              expected.add(rel)
+              p = root.joinpath(*pp.parts)
+              if not (p.exists() or p.is_symlink()):
+                  failures.append(f"missing: {rel}")
+                  continue
+              st = p.lstat()
+              if kind != "link":
+                  actual_mode = f"{stat.S_IMODE(st.st_mode):04o}"
+                  if actual_mode != mode:
+                      # Info-ZIP strips setgid on directory extraction; restore the
+                      # manifest's exact mode before verifying it.
+                      if kind == "dir" and p.is_dir():
+                          os.chmod(p, int(mode, 8))
+                          st = p.lstat()
+                          actual_mode = f"{stat.S_IMODE(st.st_mode):04o}"
+                      if actual_mode != mode:
+                          failures.append(f"mode: {rel}: expected {mode}, got {actual_mode}")
+              if kind == "dir":
+                  if not stat.S_ISDIR(st.st_mode): failures.append(f"not directory: {rel}")
+              elif kind == "link":
+                  if not p.is_symlink() or os.readlink(p) != digest:
+                      failures.append(f"symlink mismatch: {rel}")
+              elif kind == "file":
+                  if not stat.S_ISREG(st.st_mode):
+                      failures.append(f"not regular file: {rel}")
+                  else:
+                      b = p.read_bytes()
+                      if len(b) != int(size) or hashlib.sha256(b).hexdigest() != digest:
+                          failures.append(f"content mismatch: {rel}")
+              else:
+                  failures.append(f"unknown type {kind}: {rel}")
+          actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p != manifest}
+          missing = expected - actual
+          extra = actual - expected
+          failures.extend(f"missing path: {p}" for p in sorted(missing))
+          failures.extend(f"extra path: {p}" for p in sorted(extra))
+          print(f"TRANSFER_MANIFEST_ENTRIES={len(expected)}")
+          print(f"TRANSFER_ACTUAL_ENTRIES={len(actual)}")
+          print(f"TRANSFER_MISSING={len(missing)}")
+          print(f"TRANSFER_EXTRA={len(extra)}")
+          if failures:
+              print("\n".join(failures))
+              raise SystemExit(1)
+          print("TRANSFER_MANIFEST=PASS")
+          PY
+
+          # CI-only tool portability overlay: the R5 fixture must use POSIX nm -P
+          # on OpenIndiana instead of GNU-only --defined-only. The immutable
+          # transfer bundle is fully verified above before this separate overlay.
+          OVERLAY="$GITHUB_WORKSPACE/r5-integration-transfer/ci-overlays/0001-nm-posix-portability.patch"
+          ORIGINAL_HELPER="$INPUTS/wifi-ax101/tests/compile-n80211-taskq-wait.py"
+          EXPECTED_OVERLAY_SHA="6e0d638baa1531e87b5813c084e06d4d08ba27802420d869e8acd38112f2fb9c"
+          EXPECTED_HELPER_SHA="51176a485cb9b09efe4ca98c4eb3a14476b4e926fd6dc730e199a77b6bcd05a9"
+          EXPECTED_ORIGINAL_HELPER_SHA="5c20e790ef2d4f0a03862bd8f357d90395e8f79751ba4377980ba6788fae5b97"
+          test -s "$OVERLAY"
+          printf '%s  %s\n' "$EXPECTED_OVERLAY_SHA" "$OVERLAY" | sha256sum -c -
+          test "$(sha256sum "$ORIGINAL_HELPER" | awk '{print $1}')" = "$EXPECTED_ORIGINAL_HELPER_SHA"
+          patch --batch --dry-run --fuzz=0 -d "$INPUTS" -p1 < "$OVERLAY"
+          patch --batch --forward --fuzz=0 -d "$INPUTS" -p1 < "$OVERLAY"
+          test "$(sha256sum "$ORIGINAL_HELPER" | awk '{print $1}')" = "$EXPECTED_HELPER_SHA"
+          {
+            echo "CI_ONLY_TEST_HARNESS_OVERLAY=0001-nm-posix-portability.patch"
+            echo "CI_OVERLAY_SHA256=$EXPECTED_OVERLAY_SHA"
+            echo "ORIGINAL_HARNESS_SHA256=$EXPECTED_ORIGINAL_HELPER_SHA"
+            echo "PATCHED_HARNESS_SHA256=$EXPECTED_HELPER_SHA"
+            echo "CI_TEST_HARNESS_OVERLAY=PASS"
+          } | tee "$ART/ci-portability-overlay.txt"
+
+          # Keep R5 base replay checks, but defer full-candidate equivalence until
+          # additive 0027 is applied by the integration wrapper.
+          ORDER_PATCH="$GITHUB_WORKSPACE/r5-integration-transfer/ci-overlays/0002-defer-final-tree-check-until-after-0027.patch"
+          EXPECTED_ORDER_PATCH_SHA="c93a9a5e9002005fe0e55e1ab2a3e030dca01ebacf5abb1d802e77b9530fcca8"
+          BASE_REPLAY_SCRIPT="$INPUTS/wifi-ax101/apply-run80-stack.sh"
+          INTEGRATION_REPLAY_SCRIPT="$INPUTS/wifi-ax101/apply-run80-r5-integration-stack.sh"
+          EXPECTED_BASE_BEFORE="0a7f1575802c48e5b302edc0655efba4e059b5e8044660a01217e22d7830872f"
+          EXPECTED_INTEGRATION_BEFORE="d1c7d6d205b4c2268c1a987822d97c6ea1562d76d15f0972b10c83e907679dbd"
+          EXPECTED_BASE_AFTER="e5c494cba7a6108c676f67f6eb6cba8ee3eb193dc6b15454985771f201288266"
+          EXPECTED_INTEGRATION_AFTER="d53e37168f7a44c3ec2e5d63d45f985458be9615fecfdff57ec91384feff97f9"
+          test -s "$ORDER_PATCH"
+          printf '%s  %s\n' "$EXPECTED_ORDER_PATCH_SHA" "$ORDER_PATCH" | sha256sum -c -
+          test "$(sha256sum "$BASE_REPLAY_SCRIPT" | awk '{print $1}')" = "$EXPECTED_BASE_BEFORE"
+          test "$(sha256sum "$INTEGRATION_REPLAY_SCRIPT" | awk '{print $1}')" = "$EXPECTED_INTEGRATION_BEFORE"
+          patch --batch --dry-run --fuzz=0 -d "$INPUTS" -p1 < "$ORDER_PATCH"
+          patch --batch --forward --fuzz=0 -d "$INPUTS" -p1 < "$ORDER_PATCH"
+          test "$(sha256sum "$BASE_REPLAY_SCRIPT" | awk '{print $1}')" = "$EXPECTED_BASE_AFTER"
+          test "$(sha256sum "$INTEGRATION_REPLAY_SCRIPT" | awk '{print $1}')" = "$EXPECTED_INTEGRATION_AFTER"
+          {
+            echo "CI_ONLY_REPLAY_ORDER_OVERLAY=0002-defer-final-tree-check-until-after-0027.patch"
+            echo "CI_REPLAY_ORDER_PATCH_SHA256=$EXPECTED_ORDER_PATCH_SHA"
+            echo "BASE_REPLAY_SCRIPT_SHA256=$EXPECTED_BASE_AFTER"
+            echo "INTEGRATION_REPLAY_SCRIPT_SHA256=$EXPECTED_INTEGRATION_AFTER"
+            echo "CI_REPLAY_ORDER_OVERLAY=PASS"
+          } | tee "$ART/ci-replay-order-overlay.txt"
+
+          # OpenIndiana Hipster's supported python3 is 3.9. Preserve postponed
+          # annotation evaluation in the RUN77 host model; this is test-only.
+          PY39_PATCH="$GITHUB_WORKSPACE/r5-integration-transfer/ci-overlays/0003-run77-model-python39-annotations.patch"
+          RUN77_MODEL="$INPUTS/wifi-ax101/tests/run77-contract-model.py"
+          EXPECTED_PY39_PATCH_SHA="f2146e7f09d4e40232593fef827c7baad4057e1f550bd028f10036b00940e6e6"
+          EXPECTED_RUN77_BEFORE="1bc1ea95393f6969c2f03a7dd8b0be69fa235e9173970506aacec5dc76d95791"
+          EXPECTED_RUN77_AFTER="c7d68a2bbf612b84b4f16cfaa4f45d05d9faf894e28f12ee495a0b71efe7a94b"
+          test -s "$PY39_PATCH"
+          printf '%s  %s\n' "$EXPECTED_PY39_PATCH_SHA" "$PY39_PATCH" | sha256sum -c -
+          test "$(sha256sum "$RUN77_MODEL" | awk '{print $1}')" = "$EXPECTED_RUN77_BEFORE"
+          patch --batch --dry-run --fuzz=0 -d "$INPUTS" -p1 < "$PY39_PATCH"
+          patch --batch --forward --fuzz=0 -d "$INPUTS" -p1 < "$PY39_PATCH"
+          test "$(sha256sum "$RUN77_MODEL" | awk '{print $1}')" = "$EXPECTED_RUN77_AFTER"
+          python3 - "$RUN77_MODEL" <<'PY'
+          import ast, sys
+          from pathlib import Path
+          model = Path(sys.argv[1])
+          source = model.read_text()
+          tree = ast.parse(source, filename=str(model))
+          has_future = any(
+              isinstance(node, ast.ImportFrom)
+              and node.module == "__future__"
+              and any(alias.name == "annotations" for alias in node.names)
+              for node in tree.body
+          )
+          has_union_annotation = any(
+              isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr)
+              for node in ast.walk(tree)
+          )
+          if not has_future or not has_union_annotation:
+              raise SystemExit("RUN77 Python 3.9 annotation compatibility gate failed")
+          print("RUN77_MODEL_FUTURE_ANNOTATIONS=PASS")
+          print("RUN77_MODEL_PEP604_ANNOTATION_PRESENT=PASS")
+          if sys.version_info < (3, 10):
+              mutant = source.replace("from __future__ import annotations" + chr(10), "", 1)
+              try:
+                  exec(compile(mutant, str(model) + ".mutant", "exec"),
+                       {"__name__": "__run77_python39_mutant__"})
+              except TypeError:
+                  print("RUN77_PY39_NEGATIVE_CONTROL=CAUGHT")
+              else:
+                  raise SystemExit("RUN77 Python 3.9 negative control was not caught")
+          PY
+          {
+            echo "CI_ONLY_PYTHON39_OVERLAY=0003-run77-model-python39-annotations.patch"
+            echo "CI_PYTHON39_PATCH_SHA256=$EXPECTED_PY39_PATCH_SHA"
+            echo "RUN77_MODEL_SHA256=$EXPECTED_RUN77_AFTER"
+            echo "CI_RUN77_PYTHON39_COMPAT=PASS"
+          } | tee "$ART/ci-python39-compatibility.txt"
+
+          # The pinned source snapshot is checked out through Git. Git trees do
+          # not store directory mode bits, and the checkout has root .git admin
+          # metadata; restore candidate directory modes and exclude only root .git.
+          TREE_PATCH="$GITHUB_WORKSPACE/r5-integration-transfer/ci-overlays/0004-exact-tree-ignore-git-and-restore-dir-modes.patch"
+          TREE_CHECKER="$INPUTS/wifi-ax101/tests/verify-integration-tree.py"
+          EXPECTED_TREE_PATCH_BLOB="bcd42907ef0d67b9440b2b8b4be6cf0c7b683d6c"
+          if [ ! -s "$TREE_PATCH" ]; then
+            echo "ERROR: exact-tree overlay missing: $TREE_PATCH"
+            find "$GITHUB_WORKSPACE/r5-integration-transfer/ci-overlays" -maxdepth 1 -type f -print
+            exit 1
+          fi
+          ACTUAL_TREE_PATCH_BLOB=$(git -C "$GITHUB_WORKSPACE" ls-tree "$GITHUB_SHA" -- r5-integration-transfer/ci-overlays/0004-exact-tree-ignore-git-and-restore-dir-modes.patch | awk '{print $3}')
+          echo "TREE_PATCH_PATH=$TREE_PATCH"
+          echo "TREE_PATCH_EXPECTED_GIT_BLOB=$EXPECTED_TREE_PATCH_BLOB"
+          echo "TREE_PATCH_ACTUAL_GIT_BLOB=$ACTUAL_TREE_PATCH_BLOB"
+          ls -l "$TREE_PATCH"
+          sha256sum "$TREE_PATCH" | tee "$ART/exact-tree-overlay.sha256"
+          test "$ACTUAL_TREE_PATCH_BLOB" = "$EXPECTED_TREE_PATCH_BLOB"
+          patch --batch --dry-run --fuzz=0 -d "$INPUTS" -p1 < "$TREE_PATCH"
+          patch --batch --forward --fuzz=0 -d "$INPUTS" -p1 < "$TREE_PATCH"
+          sha256sum "$TREE_PATCH" "$TREE_CHECKER" > "$ART/exact-tree-overlay-files.sha256"
+          python3 "$GITHUB_WORKSPACE/wifi-ax101/ci/test_verify_integration_tree.py" "$TREE_CHECKER" | tee "$ART/exact-tree-checker-tests-runner.log"
+          {
+            echo "CI_ONLY_EXACT_TREE_OVERLAY=0004-exact-tree-ignore-git-and-restore-dir-modes.patch"
+            echo "CI_EXACT_TREE_PATCH_GIT_BLOB=$EXPECTED_TREE_PATCH_BLOB"
+            cat "$ART/exact-tree-overlay-files.sha256"
+            echo "CI_EXACT_TREE_CHECKER=PASS"
+          } | tee "$ART/ci-exact-tree-checker.txt"
+
+          # The runner bundle preserves CRLF for these vendored illumos headers.
+          # Validate their canonical LF-normalized Git blobs against the pinned illumos-gate tree.
+          python3 - "$INPUTS" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          root = Path(sys.argv[1]) / "wifi-ax101/compat"
+          expected = {
+              "sys/net80211_proto.h": "4fe7d40604615e3ffd1adb80d6e061fd4859c546",
+              "sys/net80211.h": "be6b65fe905fabd6ebfd31cf74d7048357510e12",
+              "sys/net80211_crypto.h": "72ef3ebec3c9ccc599ba29823d3561198d953252",
+              "sys/net80211_ht.h": "449726aa0feae79d6bcea0f73e0625a7078a150e",
+              "sys/net80211_amrr.h": "36bd2fcd0eacd88c7b2c307c32a4db32bff5ffa0",
+              "net/wpa.h": "82c4fd468a5f623411a98a814c40ba3d9ac4c87b",
+          }
+          for rel, want in expected.items():
+              data = (root / rel).read_bytes().replace(bytes([13, 10]), bytes([10]))
+              blob = hashlib.sha1(b"blob " + str(len(data)).encode() + bytes([0]) + data).hexdigest()
+              if blob != want:
+                  raise SystemExit(f"pinned illumos header mismatch: {rel}: {blob} != {want}")
+              print(f"PINNED_HEADER_LF_BLOB=PASS {rel} {blob}")
+          print("PINNED_ILLUMOS_HEADER_NORMALIZATION=PASS 6/6")
+          PY
+
+          CANDIDATE_MANIFEST="$INPUTS/INTEGRATION-CANDIDATE-MANIFEST.tsv"
+          test -s "$CANDIDATE_MANIFEST"
+          test "$(wc -l < "$CANDIDATE_MANIFEST" | tr -d ' ')" = "4503"
+          awk -F '\t' '$1 == "file" && $5 == "wifi-ax101/patches/0027-run80-r5-active-iwx-integration.patch" && $3 == 520715 { found=1 } END { exit !found }' "$CANDIDATE_MANIFEST"
+          test -s "$INPUTS/wifi-ax101/patches/0027-run80-r5-active-iwx-integration.patch"
+          test -s "$INPUTS/wifi-ax101/patches/0027-FILE-MODES.tsv"
+          test -s "$INPUTS/wifi-ax101/apply-run80-r5-integration-stack.sh"
+          test -s "$INPUTS/wifi-ax101/INTEGRATION-EXPECTED-TREE.tsv"
+          test -s "$INPUTS/solnix-$PIN/src/ports/wifi/iwx/tests/verify-active-iwx-integration.py"
+          test -s "$INPUTS/solnix-$PIN/src/ports/wifi/iwx/tests/test-iwx-gldv3-backpressure.py"
+          test -s "$INPUTS/solnix-$PIN/src/ports/wifi/iwx/iwx_glue.c"
+          grep -Fq 'mac_tx_update' "$INPUTS/wifi-ax101/patches/0027-run80-r5-active-iwx-integration.patch"
+          grep -Fq 'BUS_DMASYNC_POSTREAD' "$INPUTS/wifi-ax101/patches/0024-run80-r5-ownership-closure.patch"
+          grep -Fq 'BUS_DMASYNC_PREREAD' "$INPUTS/wifi-ax101/patches/0024-run80-r5-ownership-closure.patch"
+
+          # The one reused pinned source archive is checked byte-for-byte against
+          # the archive embedded in the local candidate (same Git blob + SHA-256).
+          PIN_ARCHIVE="$GITHUB_WORKSPACE/wifi-ax101/solnix-$PIN.zip"
+          test -s "$PIN_ARCHIVE"
+          printf '%s  %s\n' "$EXPECTED_SOLNIX_SHA" "$PIN_ARCHIVE" | sha256sum -c -
+          test "$(git -C "$GITHUB_WORKSPACE" hash-object "$PIN_ARCHIVE")" = "$EXPECTED_SOLNIX_BLOB"
+          {
+            echo "local_candidate_archive_sha256=$EXPECTED_CANDIDATE_SHA"
+            echo "runner_transfer_bundle_sha256=$EXPECTED_BUNDLE_SHA"
+            echo "candidate_manifest_entries=4502"
+            echo "transfer_manifest_entries=540"
+            echo "solnix_commit=$PIN"
+            echo "solnix_archive_sha256=$EXPECTED_SOLNIX_SHA"
+            echo "solnix_archive_git_blob=$EXPECTED_SOLNIX_BLOB"
+            echo "illumos_gate_commit=$ILLUMOS_PIN"
+            echo "patch=0027-run80-r5-active-iwx-integration.patch"
+            echo "PREBUILD_TRANSFER_VALIDATION=PASS"
+          } | tee "$ART/source-transfer-validation.txt"
+          echo "candidate_inputs=$INPUTS" | tee -a "$ART/source-transfer-validation.txt"
+
+      - name: Test CI diagnostics and exact replay checker harness
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n wifi-ax101/ci/native-diagnostics.sh
+          python3 wifi-ax101/ci/test_native_diagnostics.py
+          python3 wifi-ax101/ci/test_verify_integration_tree.py "$GITHUB_WORKSPACE/r5-runner-inputs/wifi-ax101/tests/verify-integration-tree.py"
+
+      - name: Retrieve verified RUN215 build inputs and firmware (no user data)
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46583251326
+          name: AX101-OpenIndiana-RUN106-46583251326
+          path: old-ci
+      - name: Qualify RC3 and RUN217 before starting the only native guest
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "cc0ba42a280050861005e8afd9f564940ff84e2252a21881513c7de4cb77a7b8  old-ci/AX101-OpenIndiana-RUN106-OFFLINE.zip" | sha256sum -c -
+          unzip -q old-ci/AX101-OpenIndiana-RUN106-OFFLINE.zip -d old216
+          (cd old216 && sha256sum -c SHA256SUMS)
+          python3 -c 'from lxml import etree' || python3 -m pip install lxml
+          PIN=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+          git init -q headers
+          git -C headers -c protocol.version=2 fetch -q --no-tags --depth=1 https://github.com/illumos/illumos-gate.git "$PIN"
+          test "$(git -C headers rev-parse FETCH_HEAD)" = "$PIN"
+          git -C headers checkout -q FETCH_HEAD -- usr/src/uts/intel usr/src/uts/i86pc usr/src/uts/common usr/src/uts/sun usr/src/head usr/src/common usr/src/cmd/svc/dtd
+          bash ax101-run216/ci/qualify.sh r5-runner-inputs wifi-ax101 old216 headers/usr/src 2>&1 | tee wifi-ax101-artifacts/qualification-216.log
+          bash ax101-run217/ci/qualify.sh r5-runner-inputs wifi-ax101 old216 headers/usr/src ax101-run216 2>&1 | tee wifi-ax101-artifacts/qualification-217.log
+          # A branch clone can lack an older commit even when GitHub still
+          # serves it explicitly. Verify it before allocating a native VM.
+          UP=1cee7021091f3df92b7816ece2902ff59b37f1be
+          git init -q upstream216
+          git -C upstream216 remote add origin https://github.com/atiq-cs/solnix.git
+          git -C upstream216 -c protocol.version=2 fetch -q --no-tags --depth=1 origin "$UP"
+          test "$(git -C upstream216 rev-parse FETCH_HEAD)" = "$UP"
+          git -C upstream216 checkout -q --detach "$UP"
+          git -C upstream216 fsck --full --no-reflogs
+          git -C upstream216 rev-parse 'HEAD^{tree}' > wifi-ax101-artifacts/solnix-tree.txt
+          python3 r5-runner-inputs/wifi-ax101/tests/verify-pinned-solnix.py upstream216 --archive "wifi-ax101/solnix-$UP.zip"
+          python3 ax101-run217/ci/stage.py .
+          sh -n run106-support/native-build.sh
+          bash -n run106-support/prepare-builder.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AX101-RUN217-qualification
+          path: wifi-ax101-artifacts/qualification-216.log
+          if-no-files-found: error
+      - name: Run the single exact October 30 OpenIndiana guest build
+        id: native-build
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+          test "$SOURCE_BRANCH" = "agent/ax101-run217-full-wifi"
+          ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
+          mkdir -p "$ART"
+          python3 -m py_compile run106-support/receive-artifact.py run106-support/package-run106.py
+          bash -n run106-support/prepare-builder.sh
+          bash -n run106-support/install-tools.sh
+          sh -n run106-support/native-build.sh
+          RUNNER_HOST_KERNEL="$(uname -a)"
+          printf '%s\n' "$RUNNER_HOST_KERNEL" > "$ART/runner-host-kernel.txt"
+          python3 -u run106-support/receive-artifact.py --root "$ART" > "$ART/receiver.log" 2>&1 &
+          RECEIVER_PID=$!
+          cleanup() {
+            kill "$RECEIVER_PID" 2>/dev/null || true
+            wait "$RECEIVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          sleep 1
+          bash run106-support/prepare-builder.sh \
+            "$GITHUB_WORKSPACE" \
+            "$GITHUB_WORKSPACE/r5-runner-inputs" \
+            "$ART" \
+            "$SOURCE_COMMIT" \
+            "$RUN_ID" \
+            "$RUNNER_HOST_KERNEL" \
+            "$SOURCE_BRANCH"
+          BUILDER="$GITHUB_WORKSPACE/anyvm-openindiana-builder"
+          test "$(git -C "$BUILDER" rev-parse HEAD)" = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
+          python3 ax101-run217/ci/stage.py --boot-retry "$BUILDER" | tee "$ART/bootstrap-216.txt"
+          cd "$BUILDER"
+          VM_SSH_MAX_RESTARTS=1 python3 build.py conf/run106.conf
+          test -s "$BUILDER/build/run106-iso-provenance.txt"
+          cp "$BUILDER/build/run106-iso-provenance.txt" "$ART/run106-iso-provenance.txt"
+      - name: Validate guest evidence with the historical RUN106 packaging gates
+        if: always()
+        shell: bash
+        env:
+          NATIVE_BUILD_OUTCOME: ${{ steps.native-build.outcome }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUNNER_HOST_KERNEL: ${{ runner.os }} ${{ runner.arch }}
+        run: |
+          set +e
+          ART="$GITHUB_WORKSPACE/wifi-ax101-artifacts"
+          mkdir -p "$ART"
+          if [ -s "$ART/guest-artifacts.tar.gz" ]; then
+            mkdir -p "$ART/guest"
+            tar -xzf "$ART/guest-artifacts.tar.gz" -C "$ART/guest"
+            echo "RUN106_GUEST_EVIDENCE=RECEIVED"
+          else
+            echo "RUN106_GUEST_EVIDENCE=MISSING"
+          fi
+          if [ "$NATIVE_BUILD_OUTCOME" = "success" ]; then
+            python3 "$GITHUB_WORKSPACE/run106-support/package-run106.py" \
+              --repo "$GITHUB_WORKSPACE" \
+              --artifacts "$ART" \
+              --run-id "$RUN_ID" \
+              --commit "$SOURCE_COMMIT" \
+              --branch "$SOURCE_BRANCH" \
+              --runner-kernel "$(cat "$ART/runner-host-kernel.txt" 2>/dev/null)" \
+              --builder-commit "25a7144f849eec4c6c31303b41dfd2593ef59cfd" \
+              --iso-sha256 "c5cd9572219f49975c333ac8339b18989e5477ab2e81844b0b84c3ae776a6e1a"
+            exit $?
+          fi
+          {
+            echo "NATIVE_BUILD_OUTCOME=$NATIVE_BUILD_OUTCOME"
+            echo "KERNEL_MATCH=NOT_CONFIRMED"
+            echo "OFFLINE_BUNDLE=NOT_CREATED"
+            if [ -s "$ART/target-kernel-preflight.txt" ]; then
+              echo "=== PRE-TOOL GUEST PREFLIGHT ==="
+              cat "$ART/target-kernel-preflight.txt"
+            fi
+            if [ -s "$ART/receiver.log" ]; then
+              echo "=== RECEIVER LOG ==="
+              cat "$ART/receiver.log"
+            fi
+          } > "$ART/RUN106-FAILURE-SUMMARY.txt"
+          exit 0
+
+      - name: Verify native RUN217, firmware, source replay and kernel link
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ART=wifi-ax101-artifacts
+          python3 -B ax101-run217/ci/verify.py "$ART/guest/ax101-run106-artifacts" old216 dist217 "$GITHUB_SHA" "$GITHUB_RUN_ID" | tee "$ART/release-217.log"
+          (cd dist217 && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AX101-RUN217-Module
+          path: dist217/
+          if-no-files-found: error
+      - name: Upload scoped guest and qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AX101-RUN217-Evidence
+          path: |
+            wifi-ax101-artifacts/*.txt
+            wifi-ax101-artifacts/*.log
+            wifi-ax101-artifacts/guest-artifacts.tar.gz
+          if-no-files-found: warn
+          retention-days: 30
