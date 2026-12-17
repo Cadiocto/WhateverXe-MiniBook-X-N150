@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-V = '1.4.0'
+V = '1.4.1'
 LINK = 'iwx0'
 HELPER = '/usr/local/libexec/ax101-wifi-priv'
 DL = '/usr/sbin/dladm'
@@ -118,13 +118,17 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             gw=str(ipaddress.IPv4Interface(v[1]).ip)
     mgr=nwam.strip()
     meta=meta.strip()
+    wifi_seen=known
+    abi=False
     channel=freq=0
     if re.fullmatch('[01]-[01]-[0-9]{1,3}-[0-9]{1,5}',meta):
         running,port,channel,freq=map(int,meta.split('-'))
-        if bool(port)!=bool(net) or (net and not running):
-            known=False
+        abi=bool(port)==bool(net) and (not port or bool(running)) and channel<=255 and freq<=65535
+    # "present" means a coherent RUN216 sample, not mere PCI presence.
+    # Preserve read-only evidence of a working association during degradation.
+    known=known and abi
     lease_id=hashlib.sha256(dhcp.partition('=')[2].strip().encode()).hexdigest() if '=' in dhcp else ''
-    return dict(present=known,net=net if known else None,ip=active,address=address,config=config,
+    return dict(present=known,wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 
@@ -149,7 +153,7 @@ def snapshot(run=command):
     return state
 
 def usable(s):
-    return bool(not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
+    return bool(s.get('abi',True) and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
                 s['route'] and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):

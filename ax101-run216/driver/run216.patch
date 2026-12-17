@@ -1,6 +1,95 @@
 --- a/src/ports/wifi/iwx/build/if_iwx_illumos.c
 +++ b/src/ports/wifi/iwx/build/if_iwx_illumos.c
-@@ -977,17 +977,15 @@
+@@ -804,84 +804,10 @@
+ int
+ iwx_apply_debug_destination(struct iwx_softc *sc)
+ {
+-	struct iwx_fw_dbg_dest_tlv_v1 *dest_v1;
+-	int i, err;
+-	uint8_t mon_mode, size_power, base_shift, end_shift;
+-	uint32_t base_reg, end_reg;
+-
+-	dest_v1 = sc->sc_fw.dbg_dest_tlv_v1;
+-	mon_mode = dest_v1->monitor_mode;
+-	size_power = dest_v1->size_power;
+-	base_reg = le32toh(dest_v1->base_reg);
+-	end_reg = le32toh(dest_v1->end_reg);
+-	base_shift = dest_v1->base_shift;
+-	end_shift = dest_v1->end_shift;
+-
+-	DPRINTF(("%s: applying debug destination %d\n", DEVNAME(sc), mon_mode));
+-
+-	if (mon_mode == EXTERNAL_MODE) {
+-		err = iwx_alloc_fw_monitor(sc, size_power);
+-		if (err)
+-			return err;
+-	}
+-
+-	if (!iwx_nic_lock(sc))
+-		return EBUSY;
+-
+-	for (i = 0; i < sc->sc_fw.n_dest_reg; i++) {
+-		uint32_t addr, val;
+-		uint8_t op;
+-
+-		addr = le32toh(dest_v1->reg_ops[i].addr);
+-		val = le32toh(dest_v1->reg_ops[i].val);
+-		op = dest_v1->reg_ops[i].op;
+-
+-		DPRINTF(("%s: op=%u addr=%u val=%u\n", __func__, op, addr, val));
+-		switch (op) {
+-		case CSR_ASSIGN:
+-			IWX_WRITE(sc, addr, val);
+-			break;
+-		case CSR_SETBIT:
+-			IWX_SETBITS(sc, addr, (1 << val));
+-			break;
+-		case CSR_CLEARBIT:
+-			IWX_CLRBITS(sc, addr, (1 << val));
+-			break;
+-		case PRPH_ASSIGN:
+-			iwx_write_prph(sc, addr, val);
+-			break;
+-		case PRPH_SETBIT:
+-			err = iwx_set_bits_prph(sc, addr, (1 << val));
+-			if (err)
+-				return err;
+-			break;
+-		case PRPH_CLEARBIT:
+-			err = iwx_clear_bits_prph(sc, addr, (1 << val));
+-			if (err)
+-				return err;
+-			break;
+-		case PRPH_BLOCKBIT:
+-			if (iwx_read_prph(sc, addr) & (1 << val))
+-				goto monitor;
+-			break;
+-		default:
+-			DPRINTF(("%s: FW debug - unknown OP %d\n",
+-			    DEVNAME(sc), op));
+-			break;
+-		}
+-	}
+-
+-monitor:
+-	if (mon_mode == EXTERNAL_MODE && sc->fw_mon.size) {
+-		iwx_write_prph(sc, le32toh(base_reg),
+-		    sc->fw_mon.paddr >> base_shift);
+-		iwx_write_prph(sc, end_reg,
+-		    (sc->fw_mon.paddr + sc->fw_mon.size - 256)
+-		    >> end_shift);
+-	}
+-
+-	iwx_nic_unlock(sc);
+-	return 0;
++	/* AX101 API 77 has no register-programming debug destination.
++	 * Never apply unvalidated addresses or shifts, even on a stale call. */
++	(void)sc;
++	return ENOTSUP;
+ }
+ 
+ void
+@@ -977,17 +903,15 @@
  	IWX_WRITE(sc, IWX_CSR_CTXT_INFO_BA, paddr & 0xffffffff);
  	IWX_WRITE(sc, IWX_CSR_CTXT_INFO_BA + 4, paddr >> 32);
  
@@ -22,7 +111,7 @@
  
  	return 0;
  }
-@@ -1086,13 +1084,9 @@
+@@ -1086,13 +1010,9 @@
  	IWX_SETBITS(sc, IWX_CSR_CTXT_INFO_BOOT_CTRL,
  		    IWX_CSR_AUTO_FUNC_BOOT_ENA);
  
@@ -39,7 +128,7 @@
  	iwx_set_ltr(sc);
  	if (sc->sc_device_family >= IWX_DEVICE_FAMILY_BZ) {
  		IWX_WRITE(sc, IWX_CSR_FUNC_SCRATCH,
-@@ -1103,7 +1097,7 @@
+@@ -1103,7 +1023,7 @@
  		iwx_write_umac_prph(sc, IWX_UREG_CPU_INIT_RUN, 1);
  	iwx_nic_unlock(sc);
  
@@ -48,7 +137,16 @@
  	return 0;
  }
  
-@@ -1191,17 +1185,15 @@
+@@ -1139,7 +1059,7 @@
+ 
+ 	if (type >= IWX_UCODE_TYPE_MAX)
+ 		return EINVAL;
+-	if (dlen < sizeof(uint32_t))
++	if (dlen <= sizeof(uint32_t))
+ 		return EINVAL;
+ 
+ 	fws = &sc->sc_fw.fw_sects[type];
+@@ -1191,17 +1111,15 @@
  void
  iwx_fw_info_free(struct iwx_fw_info *fw)
  {
@@ -72,7 +170,27 @@
  }
  
  #define IWX_FW_ADDR_CACHE_CONTROL 0xC0000000
-@@ -1246,7 +1238,8 @@
+@@ -1213,16 +1131,15 @@
+ 	struct iwx_fw_info *fw = &sc->sc_fw;
+ 	struct iwx_tlv_ucode_header *uhdr;
+ 	struct iwx_ucode_tlv tlv;
+-	uint32_t tlv_type;
++	uint32_t tlv_type = 0, value;
+ 	uint8_t *data;
+ 	int err;
+ 	size_t len;
+ 
++	while (fw->fw_status == IWX_FW_STATUS_INPROGRESS)
++		tsleep_nsec(&sc->sc_fw, 0, "iwxfwp", INFSLP);
+ 	if (fw->fw_status == IWX_FW_STATUS_DONE)
+ 		return 0;
+-
+-	while (fw->fw_status == IWX_FW_STATUS_INPROGRESS)
+-		tsleep_nsec(&sc->sc_fw, 0, "iwxfwp", INFSLP);
+ 	fw->fw_status = IWX_FW_STATUS_INPROGRESS;
+ 
+ 	if (fw->fw_rawdata != NULL)
+@@ -1246,7 +1163,8 @@
  	sc->n_cmd_versions = 0;
  
  	uhdr = (void *)fw->fw_rawdata;
@@ -82,7 +200,262 @@
  	    || le32toh(uhdr->magic) != IWX_TLV_UCODE_MAGIC) {
  		printf("%s: invalid firmware %s\n",
  		    DEVNAME(sc), sc->sc_fwname);
-@@ -2947,6 +2940,10 @@
+@@ -1274,7 +1192,7 @@
+ 		data += sizeof(tlv);
+ 		tlv_data = data;
+ 
+-		if (len < tlv_len) {
++		if (len < tlv_len || roundup(tlv_len, 4) > len) {
+ 			printf("%s: firmware too short: %zu bytes\n",
+ 			    DEVNAME(sc), len);
+ 			err = EINVAL;
+@@ -1287,13 +1205,12 @@
+ 				err = EINVAL;
+ 				goto parse_out;
+ 			}
+-			sc->sc_capa_max_probe_len
+-			    = le32toh(*(uint32_t *)tlv_data);
+-			if (sc->sc_capa_max_probe_len >
+-			    IWX_SCAN_OFFLOAD_PROBE_REQ_SIZE) {
++			value = le32toh(*(uint32_t *)tlv_data);
++			if (value > IWX_SCAN_OFFLOAD_PROBE_REQ_SIZE) {
+ 				err = EINVAL;
+ 				goto parse_out;
+ 			}
++			sc->sc_capa_max_probe_len = (int)value;
+ 			break;
+ 		case IWX_UCODE_TLV_PAN:
+ 			if (tlv_len) {
+@@ -1375,7 +1292,7 @@
+ 
+ 		case IWX_UCODE_TLV_API_CHANGES_SET: {
+ 			struct iwx_ucode_api *api;
+-			int idx, i;
++			uint32_t idx, i, bit;
+ 			if (tlv_len != sizeof(*api)) {
+ 				err = EINVAL;
+ 				goto parse_out;
+@@ -1387,16 +1304,22 @@
+ 				goto parse_out;
+ 			}
+ 			for (i = 0; i < 32; i++) {
+-				if ((le32toh(api->api_flags) & (1 << i)) == 0)
++				if ((le32toh(api->api_flags) & (1U << i)) == 0)
+ 					continue;
+-				setbit(sc->sc_ucode_api, i + (32 * idx));
++				bit = i + 32U * idx;
++				if (bit >= IWX_NUM_UCODE_TLV_API ||
++				    bit >= sizeof(sc->sc_ucode_api) * 8U) {
++					err = EINVAL;
++					goto parse_out;
++				}
++				setbit(sc->sc_ucode_api, bit);
+ 			}
+ 			break;
+ 		}
+ 
+ 		case IWX_UCODE_TLV_ENABLED_CAPABILITIES: {
+ 			struct iwx_ucode_capa *capa;
+-			int idx, i;
++			uint32_t idx, i, bit;
+ 			if (tlv_len != sizeof(*capa)) {
+ 				err = EINVAL;
+ 				goto parse_out;
+@@ -1408,9 +1331,15 @@
+ 				goto parse_out;
+ 			}
+ 			for (i = 0; i < 32; i++) {
+-				if ((le32toh(capa->api_capa) & (1 << i)) == 0)
++				if ((le32toh(capa->api_capa) & (1U << i)) == 0)
+ 					continue;
+-				setbit(sc->sc_enabled_capa, i + (32 * idx));
++				bit = i + 32U * idx;
++				if (bit >= IWX_NUM_UCODE_TLV_CAPA ||
++				    bit >= sizeof(sc->sc_enabled_capa) * 8U) {
++					err = EINVAL;
++					goto parse_out;
++				}
++				setbit(sc->sc_enabled_capa, bit);
+ 			}
+ 			break;
+ 		}
+@@ -1440,12 +1369,12 @@
+ 				err = EINVAL;
+ 				goto parse_out;
+ 			}
+-			sc->sc_capa_n_scan_channels =
+-			  le32toh(*(uint32_t *)tlv_data);
+-			if (sc->sc_capa_n_scan_channels > IWX_MAX_SCAN_CHANNELS) {
++			value = le32toh(*(uint32_t *)tlv_data);
++			if (value == 0 || value > IWX_MAX_SCAN_CHANNELS) {
+ 				err = ERANGE;
+ 				goto parse_out;
+ 			}
++			sc->sc_capa_n_scan_channels = (int)value;
+ 			break;
+ 
+ 		case IWX_UCODE_TLV_FW_VERSION:
+@@ -1460,41 +1389,12 @@
+ 			    le32toh(((uint32_t *)tlv_data)[2]));
+ 			break;
+ 
+-		case IWX_UCODE_TLV_FW_DBG_DEST: {
+-			struct iwx_fw_dbg_dest_tlv_v1 *dest_v1 = NULL;
+-
+-			fw->dbg_dest_ver = (uint8_t *)tlv_data;
+-			if (*fw->dbg_dest_ver != 0) {
+-				err = EINVAL;
+-				goto parse_out;
+-			}
+-
+-			if (fw->dbg_dest_tlv_init)
+-				break;
+-			fw->dbg_dest_tlv_init = true;
+-
+-			dest_v1 = (void *)tlv_data;
+-			fw->dbg_dest_tlv_v1 = dest_v1;
+-			fw->n_dest_reg = tlv_len -
+-			    offsetof(struct iwx_fw_dbg_dest_tlv_v1, reg_ops);
+-			fw->n_dest_reg /= sizeof(dest_v1->reg_ops[0]);
+-			DPRINTF(("%s: found debug dest; n_dest_reg=%d\n", __func__, fw->n_dest_reg));
+-			break;
+-		}
+-
+-		case IWX_UCODE_TLV_FW_DBG_CONF: {
+-			struct iwx_fw_dbg_conf_tlv *conf = (void *)tlv_data;
+-
+-			if (!fw->dbg_dest_tlv_init ||
+-			    conf->id >= nitems(fw->dbg_conf_tlv) ||
+-			    fw->dbg_conf_tlv[conf->id] != NULL)
+-				break;
+-
+-			DPRINTF(("Found debug configuration: %d\n", conf->id));
+-			fw->dbg_conf_tlv[conf->id] = conf;
+-			fw->dbg_conf_tlv_len[conf->id] = tlv_len;
+-			break;
+-		}
++		case IWX_UCODE_TLV_FW_DBG_DEST:
++		case IWX_UCODE_TLV_FW_DBG_CONF:
++			/* No allow-list of register operations for this target.
++			 * Reject before inspecting a version, ID or count. */
++			err = EINVAL;
++			goto parse_out;
+ 
+ 		case IWX_UCODE_TLV_UMAC_DEBUG_ADDRS: {
+ 			struct iwx_umac_debug_addrs *dbg_ptrs =
+@@ -1536,9 +1436,9 @@
+ 			break;
+ 
+ 		case IWX_UCODE_TLV_IML:
+-			if (sc->sc_fw.iml != NULL) {
+-				free(fw->iml, M_DEVBUF, fw->iml_len);
+-				fw->iml_len = 0;
++			if (tlv_len == 0 || fw->iml != NULL) {
++				err = EINVAL;
++				goto parse_out;
+ 			}
+ 			sc->sc_fw.iml = malloc(tlv_len, M_DEVBUF,
+ 			    M_WAIT | M_CANFAIL | M_ZERO);
+@@ -1551,11 +1451,9 @@
+ 			break;
+ 
+ 		case IWX_UCODE_TLV_CMD_VERSIONS:
+-			if (tlv_len % sizeof(struct iwx_fw_cmd_version)) {
+-				tlv_len /= sizeof(struct iwx_fw_cmd_version);
+-				tlv_len *= sizeof(struct iwx_fw_cmd_version);
+-			}
+-			if (sc->n_cmd_versions != 0) {
++			if (tlv_len == 0 ||
++			    tlv_len % sizeof(struct iwx_fw_cmd_version) != 0 ||
++			    sc->n_cmd_versions != 0) {
+ 				err = EINVAL;
+ 				goto parse_out;
+ 			}
+@@ -1571,8 +1469,10 @@
+ 			break;
+ 
+ 		case IWX_UCODE_TLV_PNVM_DATA:
+-			if (fw->pnvm != NULL)
+-				break;
++			if (tlv_len < sizeof(struct iwx_ucode_tlv) || fw->pnvm != NULL) {
++				err = EINVAL;
++				goto parse_out;
++			}
+ 			fw->pnvm = malloc(tlv_len, M_DEVBUF,
+ 			    M_WAITOK | M_CANFAIL);
+ 			if (fw->pnvm == NULL) {
+@@ -1634,15 +1534,44 @@
+ 			goto parse_out;
+ 		}
+ 
+-		/*
+-		 * Check for size_t overflow and ignore missing padding at
+-		 * end of firmware file.
+-		 */
+-		if (roundup(tlv_len, 4) > len)
+-			break;
+-
+ 		len -= roundup(tlv_len, 4);
+ 		data += roundup(tlv_len, 4);
++	}
++
++	/* A valid self-load image must fit each of the three DRAM maps.
++	 * The common section table itself is larger than one map. */
++	if (len != 0 || (sc->sc_device_family >= IWX_DEVICE_FAMILY_AX210 &&
++	    fw->iml == NULL)) {
++		err = EINVAL;
++		goto parse_out;
++	}
++	{
++		const struct iwx_fw_sects *r =
++		    &fw->fw_sects[IWX_UCODE_TYPE_REGULAR];
++		unsigned int group = 0, count = 0;
++		int i;
++
++		for (i = 0; i < r->fw_count; i++) {
++			uint32_t off = le32toh(r->fw_sect[i].fws_devoff);
++			if (off == IWX_CPU1_CPU2_SEPARATOR_SECTION ||
++			    off == IWX_PAGING_SEPARATOR_SECTION) {
++				if (count == 0 || group > 1 ||
++				    (group == 0) !=
++				    (off == IWX_CPU1_CPU2_SEPARATOR_SECTION)) {
++					err = EINVAL;
++					goto parse_out;
++				}
++				group++;
++				count = 0;
++			} else if (++count > IWX_MAX_DRAM_ENTRY) {
++				err = EINVAL;
++				goto parse_out;
++			}
++		}
++		if (group != 2 || count == 0) {
++			err = EINVAL;
++			goto parse_out;
++		}
+ 	}
+ 
+ 	KASSERT(err == 0);
+@@ -1656,6 +1585,18 @@
+  out:
+ 	if (err) {
+ 		fw->fw_status = IWX_FW_STATUS_NONE;
++		sc->sc_capaflags = 0;
++		sc->sc_capa_max_probe_len = 0;
++		sc->sc_capa_n_scan_channels = IWX_DEFAULT_SCAN_CHANNELS;
++		sc->sc_fw_phy_config = 0;
++		sc->sc_fwver[0] = 0;
++		sc->n_cmd_versions = 0;
++		memset(sc->sc_default_calib, 0, sizeof(sc->sc_default_calib));
++		memset(sc->sc_enabled_capa, 0, sizeof(sc->sc_enabled_capa));
++		memset(sc->sc_ucode_api, 0, sizeof(sc->sc_ucode_api));
++		sc->sc_uc.error_event_table_tlv_status = 0;
++		sc->sc_uc.uc_umac_error_event_table = 0;
++		sc->sc_uc.uc_lmac_error_event_table[0] = 0;
+ 		if (fw->fw_rawdata != NULL)
+ 			iwx_fw_info_free(fw);
+ 	} else
+@@ -2947,6 +2888,10 @@
  		rxerr = iwx_disable_rx_dma(sc);
  		/* Bus-master acknowledgement is the final DMA stop proof. */
  		err = iwx_apm_stop(sc);
@@ -93,7 +466,7 @@
  		if (err != 0)
  			return (err);
  		if (rxerr != 0) {
-@@ -2956,6 +2953,30 @@
+@@ -2956,6 +2901,30 @@
  			return (rxerr);
  		}
  	}
@@ -124,7 +497,7 @@
  
  	/*
  	 * A failed RX replacement may leave a slot unbound after retaining its
-@@ -3047,18 +3068,6 @@
+@@ -3047,18 +3016,6 @@
  			return (err);
  	}
  
@@ -143,7 +516,7 @@
  	sc->sc_dma_error = 0;
  	return (0);
  }
-@@ -4319,7 +4328,10 @@
+@@ -4319,7 +4276,10 @@
  
  	splassert(IPL_NET);
  
@@ -155,7 +528,7 @@
  	sc->sc_uc.uc_ok = 0;
  
  	fws = &sc->sc_fw.fw_sects[IWX_UCODE_TYPE_REGULAR];
-@@ -4328,18 +4340,28 @@
+@@ -4328,18 +4288,28 @@
  	else
  		err = iwx_ctxt_info_init(sc, fws);
  	if (err) {
@@ -193,7 +566,7 @@
  
  	cleanup_err = iwx_dma_contig_free(&sc->iml_dma);
  	if (cleanup_err != 0)
-@@ -4348,10 +4370,7 @@
+@@ -4348,10 +4318,7 @@
  	if (cleanup_err != 0)
  		return (cleanup_err);
  
@@ -205,7 +578,111 @@
  }
  
  int
-@@ -10742,8 +10761,10 @@
+@@ -4467,7 +4434,8 @@
+ 	int i;
+ 
+ 	while (len >= sizeof(*tlv)) {
+-		uint32_t tlv_len, tlv_type;
++		size_t tlv_len;
++		uint32_t tlv_type;
+ 
+ 		len -= sizeof(*tlv);
+ 		tlv = (const void *)data;
+@@ -4475,8 +4443,8 @@
+ 		tlv_len = le32toh(tlv->length);
+ 		tlv_type = le32toh(tlv->type);
+ 
+-		if (len < tlv_len) {
+-			printf("%s: invalid TLV len: %zd/%u\n",
++		if (len < tlv_len || roundup(tlv_len, 4) > len) {
++			printf("%s: invalid TLV len: %zu/%zu\n",
+ 			    DEVNAME(sc), len, tlv_len);
+ 			err = EINVAL;
+ 			goto out;
+@@ -4511,13 +4479,18 @@
+ 			uint32_t data_len;
+ 
+ 			section = (const void *)data;
++			if (tlv_len < sizeof(*section)) {
++				err = EINVAL;
++				goto out;
++			}
+ 			data_len = tlv_len - sizeof(*section);
+ 
+ 			/* TODO: remove, this is a deprecated separator */
+ 			if (le32_to_cpup((const uint32_t *)data) == 0xddddeeee)
+ 				break;
+ 
+-			if (pnvm_segs >= nitems(pnvm_data)) {
++			if (data_len == 0 || data_len > 0xffffffffU - size ||
++			    pnvm_segs >= nitems(pnvm_data)) {
+ 				err = ERANGE;
+ 				goto out;
+ 			}
+@@ -4540,10 +4513,12 @@
+ 			break;
+ 		}
+ 
+-		if (roundup(tlv_len, 4) > len)
+-			break;
+ 		len -= roundup(tlv_len, 4);
+ 		data += roundup(tlv_len, 4);
++	}
++	if (len != 0) {
++		err = EINVAL;
++		goto out;
+ 	}
+ done:
+ 	if (!hw_match || size == 0) {
+@@ -4555,7 +4530,6 @@
+ 	if (err) {
+ 		printf("%s: could not allocate DMA memory for PNVM\n",
+ 		    DEVNAME(sc));
+-		err = ENOMEM;
+ 		goto out;
+ 	}
+ 
+@@ -4573,7 +4547,8 @@
+ 	const struct iwx_ucode_tlv *tlv;
+ 
+ 	while (len >= sizeof(*tlv)) {
+-		uint32_t tlv_len, tlv_type;
++		size_t tlv_len;
++		uint32_t tlv_type;
+ 
+ 		len -= sizeof(*tlv);
+ 		tlv = (const void *)data;
+@@ -4588,21 +4563,25 @@
+ 			const struct iwx_sku_id *sku_id =
+ 				(const void *)(data + sizeof(*tlv));
+ 
++			if (tlv_len < sizeof(*sku_id))
++				return EINVAL;
+ 			data += sizeof(*tlv) + roundup(tlv_len, 4);
+ 			len -= roundup(tlv_len, 4);
+ 
+ 			if (sc->sc_sku_id[0] == le32toh(sku_id->data[0]) &&
+ 			    sc->sc_sku_id[1] == le32toh(sku_id->data[1]) &&
+-			    sc->sc_sku_id[2] == le32toh(sku_id->data[2]) &&
+-			    iwx_pnvm_handle_section(sc, data, len) == 0)
+-				return 0;
++			    sc->sc_sku_id[2] == le32toh(sku_id->data[2])) {
++				int err = iwx_pnvm_handle_section(sc, data, len);
++				if (err != ENOENT)
++					return err;
++			}
+ 		} else {
+ 			data += sizeof(*tlv) + roundup(tlv_len, 4);
+ 			len -= roundup(tlv_len, 4);
+ 		}
+ 	}
+ 
+-	return ENOENT;
++	return len == 0 ? ENOENT : EINVAL;
+ }
+ 
+ /* Make AX210 firmware loading context point at PNVM image in DMA memory. */
+@@ -10742,8 +10721,10 @@
  
  	err = iwx_start_hw(sc);
  	if (err) {
@@ -218,7 +695,7 @@
  	}
  
  	err = iwx_init_hw(sc);
-@@ -11576,6 +11597,10 @@
+@@ -11576,6 +11557,10 @@
  			struct iwx_alive_resp_v6 *resp6;
  			int notif_ver;
  
@@ -229,7 +706,7 @@
  			notif_ver = iwx_lookup_notif_ver(sc,
  			    IWX_LEGACY_GROUP, IWX_ALIVE);
  			DPRINTF(("%s: firmware alive version %d\n", __func__, notif_ver));
-@@ -12105,6 +12130,13 @@
+@@ -12105,6 +12090,13 @@
  
  	IWX_WRITE(sc, IWX_CSR_INT, r1 | ~sc->sc_intmask);
  
@@ -243,7 +720,7 @@
  	if (r1 & IWX_CSR_INT_BIT_ALIVE) {
  		int i;
  
-@@ -12818,8 +12850,20 @@
+@@ -12818,8 +12810,20 @@
  	struct iwx_softc *sc = (void *)self;
  
  	KASSERT(!cold);

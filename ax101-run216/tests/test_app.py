@@ -55,7 +55,7 @@ class Test(unittest.TestCase):
         for ip in [IP,IP.replace('ok','tentative'),IP.replace('192.0.2.9','0.0.0.0'),IP.replace('dhcp','static')]:
             for lease in axio.PENDING|axio.LEASE|{'UNKNOWN'}:
                 for route in [RT,RT.replace('iwx0','igb0'),'']:
-                    s=axio.decode(RAW,ip,'iwx0 '+lease,route,'disabled')
+                    s=axio.decode(RAW,ip,'iwx0 '+lease,route,'disabled','1-1-36-5180')
                     self.assertEqual(axio.usable(s),ip==IP and lease in axio.LEASE and route==RT)
     def test_late_wpa(self):
         self.status=lambda:state(A if self.t>8 else None,self.t>=15,lease='BOUND' if self.t>=15 else 'UNKNOWN')
@@ -156,6 +156,16 @@ class Test(unittest.TestCase):
         for _ in range(12):
             self.c.work(0,'poll',());self.tick(20)
         self.assertEqual(sum(a=='wpa' for _,a in self.actions),3)
+        self.assertEqual(self.messages.count('auth_timeout'),1)
+        first=[t for t,a in self.actions if a=='wpa']
+        self.assertGreaterEqual(first[1]-first[0],16+4)
+        self.assertGreaterEqual(first[2]-first[1],16+12)
+        for _ in range(3600):
+            self.c.work(0,'poll',());self.tick(1)
+        starts=[t for t,a in self.actions if a=='wpa']
+        self.assertGreater(len(starts),3)
+        self.assertLessEqual(len(starts),9)
+        self.assertTrue(all(b-a>=300 for a,b in zip(starts[2:],starts[3:])))
         self.assertEqual(self.messages.count('auth_timeout'),1)
     def test_reconnect(self):
         self.status=lambda:state(A,True)
@@ -396,7 +406,7 @@ class Test(unittest.TestCase):
         path=self.home/'obs'
         log=telemetry.Journal(path,boot=('a'*12,10))
         for ip,lease in [(IP,'one'),(IP,'two'),(IP.replace('2.9','2.7'),'two')]:
-            log('sample',state=axio.decode(RAW,ip,'iwx0 BOUND\nBegan = '+lease,RT,'disabled'))
+            log('sample',state=axio.decode(RAW,ip,'iwx0 BOUND\nBegan = '+lease,RT,'disabled','1-1-36-5180'))
         rows,bad=telemetry.history(path,os.getuid(),0o600)
         self.assertEqual(bad,0)
         self.assertEqual(len(rows),3)

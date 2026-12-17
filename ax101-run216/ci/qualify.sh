@@ -26,6 +26,8 @@ d.assertValid(etree.parse(str(x/'app/ax101.xml')))
 print('MANIFEST_DTD=PASS PY39_SYNTAX=PASS')
 PY
 python3 "$X/tests/test_app.py"
+python3 "$X/tests/tl_review_tests.py" "$X"
+python3 "$X/tests/test_rc2.py"
 python3 "$X/tests/install.py" "$BASE"
 python3 "$TOOLS/ci/apply-run87-illumos-adaptation.py" --source-root "$SRC"
 python3 "$TOOLS/ci/apply-run106-rx-ownership-fix.py" --source-root "$SRC"
@@ -37,6 +39,8 @@ cmp "$IWX/build/if_iwx_illumos.c" "$BASE/evidence/run106-generated-iwx-source.c"
 cmp "$TMP/canonical.c" "$IWX/build/if_iwx_illumos.c"
 python3 "$X/tests/kernel.py" "$SRC"
 python3 "$X/driver/apply.py" "$SRC"
+python3 "$X/tests/tl_firmware_parser.py" "$IWX/build/if_iwx_illumos.c" "$BASE/payload/iwx-so-a0-hr-b0-77"
+ASAN_OPTIONS=detect_leaks=0:quarantine_size_mb=16 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/firmware.py" "$SRC" "$BASE/payload/iwx-so-a0-hr-b0-77"
 SAN=1 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/kernel.py" "$SRC"
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/teardown.py" "$SRC"
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/detach.py" "$SRC"

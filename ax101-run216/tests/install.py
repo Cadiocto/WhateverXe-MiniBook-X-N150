@@ -78,6 +78,19 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (root/x.MOD).read_bytes()==(base/'iwx').read_bytes()
         assert (home/x.AUTO).read_bytes().count(b'Exec=')==1
         tx.install()
+        record=json.loads(tx.snapshot.read_text())
+        after=snap()
+        (home/x.AUTO).write_bytes(b'drift')
+        try:tx.restore_home(root);raise AssertionError()
+        except RuntimeError as err:assert 'subsequent change' in str(err)
+        assert x.capture(home/x.APP)==after[str(home/x.APP)]
+        x.replace(home/x.AUTO,record['after']['@'+x.AUTO])
+        tx.restore_home(root)
+        tx.restore_home(root)
+        for key in [x.APP,x.AUTO]:
+            assert x.capture(home/key)==before[str(home/key)]
+            x.replace(home/key,record['after']['@'+key])
+        assert snap()==after
         module=(root/x.MOD).read_bytes()
         (root/x.MOD).write_bytes(b'drift')
         try:tx.rollback();raise AssertionError()

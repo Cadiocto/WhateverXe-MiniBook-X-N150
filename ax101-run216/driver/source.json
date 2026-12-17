@@ -6,10 +6,10 @@
     "src/ports/wifi/iwm/iwm_gld.c": "c707ae8f8315bd4f98bea9f0b15f1089abce47d20e13239f221ff487e0effc03"
   },
   "after": {
-    "src/ports/wifi/iwx/build/if_iwx_illumos.c": "976e3bb14e0c622a3d531a7cbfec76aafefe250c4895f65afd48b3adbae14d87",
+    "src/ports/wifi/iwx/build/if_iwx_illumos.c": "b3bcb18c712dfbe451528ac9f80af1767376fa0c2d26776e6e1fead599d524f7",
     "src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h": "70e50fff0f6110483a1eb2cd48cf1fd016e4c90a085b8f44a69db0996bda12f7",
     "src/ports/wifi/iwx/iwx_glue.c": "d7f8a57bd9fcd10258928be0ad5938499c2dd245a262e1bbbee2a4b41fe4ead1",
     "src/ports/wifi/iwm/iwm_gld.c": "1c638c19c5b35851a7ccd12b55c6fab9ddb706b136df723f4df599d3c9af205f"
   },
-  "patch": "ca3ffbcf5f91dc40e6b56a62791fab098d2901b51614a0fc2c620465e6617345"
+  "patch": "d45afa153a5b4b00a8c802fee93fa1b438c47b7580eb6d88f100eae6bf84c0d5"
 }

@@ -1,4 +1,4 @@
-name: AX101 RUN216 - stability / Tray 1.4.0
+name: AX101 RUN216-RC2 - stability / Tray 1.4.1
 on:
   push:
     branches: [agent/ax101-run216-stability]
@@ -371,7 +371,7 @@ jobs:
           bash -n run106-support/prepare-builder.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AX101-RUN216-qualification
+          name: AX101-RUN216-RC2-qualification
           path: wifi-ax101-artifacts/qualification-216.log
           if-no-files-found: error
       - name: Run the single exact October 30 OpenIndiana guest build
@@ -470,19 +470,19 @@ jobs:
           (cd dist216 && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: AX101-RUN216-Installer
-          path: dist216/AX101-RUN216-Installer.zip
+          name: AX101-RUN216-RC2-Installer
+          path: dist216/AX101-RUN216-RC2-Installer.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: AX101-RUN216-Diagnostics
-          path: dist216/AX101-RUN216-Diagnostics.zip
+          name: AX101-RUN216-RC2-Diagnostics
+          path: dist216/AX101-RUN216-RC2-Diagnostics.zip
           if-no-files-found: error
       - name: Upload scoped guest and qualification evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AX101-RUN216-Evidence
+          name: AX101-RUN216-RC2-Evidence
           path: |
             wifi-ax101-artifacts/*.txt
             wifi-ax101-artifacts/*.log

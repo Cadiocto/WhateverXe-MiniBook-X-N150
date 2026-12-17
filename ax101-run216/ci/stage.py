@@ -108,6 +108,17 @@ with tempfile.TemporaryDirectory() as temp:
     assert q.stat().st_mode & 0o777==0o600 and 'tray=1 rejected=0' in data
     assert 'PROBES not requested' in data and 'VERSIONS / SHA256' in data
     print('GUEST_REPORT_OFFLINE=PASS')
+    assert axio.V=='1.4.1'
+    source=root/'messages'
+    source.write_text('Dec 16 01:02:03 iwx0: ax216 alive attempt=5 err=11 irq=0'+chr(10))
+    for _ in range(2):
+        cursor=telemetry.Cursor(j)
+        cursor.emit(cursor.read(source))
+        assert cursor.path.exists()
+        cursor.close()
+    records,bad=telemetry.history(j.dir,os.getuid(),0o600)
+    assert not bad and sum(r['event']=='kernel' for r in records)==1
+    print('GUEST_CURSOR_REOPEN=PASS')
     print('GUEST_COMMAND_CODES',axio.snapshot()['rcs'])
     print('BOOT_SOURCE_PRESENT',bool(j.epoch))
 print('GUEST_LIBDLADM_OPEN_CLOSE=PASS')

@@ -3,16 +3,19 @@ import json
 import threading
 import time
 from axio import HELPER, command, target, usable, PENDING, access
-from storage import derive
+from storage import derive,load_guard,persist_guard,guarded,mark,new_epoch
 
 def invoke(action, **data):
     rc,out=command(['/usr/bin/pfexec',HELPER,action],32,json.dumps(data).encode())
     if rc:
-        return {'rc':rc}
+        return {'rc':rc,'stage':'pfexec','reason':reason(rc)}
     try:
         return json.loads(out)
     except ValueError:
         return {'rc':125}
+
+def reason(rc):
+    return {124:'timeout',125:'exception',126:'permission',127:'missing'}.get(rc,'exit')
 
 class Cancelled(Exception):
     pass
@@ -30,8 +33,17 @@ class Controller:
         self.next_auto=0
         # A stale lease must stay unconfirmed across retries, cancellation
         # and the next idle poll, not just during one call to _join.
-        self.pending_lease=None
+        self.guard_path=profiles.new/'lease-pending'
+        self.guard_error=False
+        try:
+            self.pending_lease=load_guard(self.guard_path)
+        except (OSError,ValueError) as e:
+            self.pending_lease=None
+            self.guard_error=True
+            self.log('failure',phase='guard',exc=type(e).__name__)
         self.saw_prebound=False
+        self.outage_since=None
+        self.warned=False
         self.last_idle=None
         self.idle_at=0
         self.blocked=False
@@ -77,20 +89,28 @@ class Controller:
         r=self.call(name,**data)
         elapsed=int((self.clock()-start)*1000)
         if name!='status' or self.joining or r['rc'] or elapsed>=1000:
-            self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed)
+            self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed,
+                     stage=r.get('stage','helper'),reason=r.get('reason',reason(r['rc']) if r['rc'] else 'ok'),
+                     errno=r.get('errno'),ipc_ms=r.get('ipc_ms'))
         self.guard(g)
         return r
 
     def sample(self,g):
         r=self.op(g,'status')
         s=r.get('state',{'present':False,'net':None})
-        if self.pending_lease and s['present'] and s['net']==self.pending_lease[0]:
-            old=self.pending_lease[1]
+        if self.guard_error:
+            s=dict(s,present=False,unconfirmed=True)
+        pending=self.pending_lease
+        if pending and s['present'] and guarded(pending,s):
+            current=mark(pending['salt'],s['net'])
             if s['lease']=='PRE_BOUND':
-                self.saw_prebound=True
-            changed=bool(old and s['lease_id'] and s['lease_id']!=old)
-            if usable(s) and s['lease']=='BOUND' and (changed or self.saw_prebound):
+                self.saw_prebound=current
+            if (usable(s) and s['lease']=='BOUND' and
+                    (new_epoch(pending,s) or self.saw_prebound==current)):
+                self.guard_path.unlink()
                 self.pending_lease=None
+                self.saw_prebound=False
+                self.log('lease_confirmed',op=g,state=s)
             else:
                 s=dict(s,unconfirmed=True)
         if self.joining or s!=self.last_idle or self.clock()-self.idle_at>=60 or r['rc']:
@@ -107,13 +127,18 @@ class Controller:
     def fail(self,g,key,s,auto):
         self.log('failure',op=g,phase=key,state=s)
         if auto:
-            self.retry+=1
+            self.retry=min(self.retry+1,5)
             # An unanswered join cannot distinguish a bad key from AP loss.
             # Limit automatic attempts. A later manual selection starts a new epoch.
             if self.retry<3:
                 self.next_auto=self.clock()+(4,12)[self.retry-1]
                 self.publish(g,'backoff',s)
                 return
+            # After the fast cycle: one request after 5, 10, then 15 min.
+            self.next_auto=self.clock()+(300,600,900)[min(self.retry-3,2)]
+            if self.retry>3:
+                return self.publish(g,'cooldown',s)
+            return self.publish(g,key,s)
         self.blocked=True
         self.publish(g,key,s)
 
@@ -136,9 +161,13 @@ class Controller:
         if net[2]=='wpa':
             pmk=self.profiles.get(net) if saved else derive(net,password)
         change=s['net']!=net
-        if change and s['ip']:
-            self.pending_lease=(net,s['lease_id'])
+        if change and (s['ip'] or s.get('lease_id') or self.pending_lease):
+            self.guard(g)
+            # Never replace an unresolved guard with a newly trusted source.
+            if not self.pending_lease or not guarded(self.pending_lease,s) and s.get('lease_id'):
+                self.pending_lease=persist_guard(self.profiles.new,s,net,getattr(self.log,'boot',''))
             self.saw_prebound=False
+            self.log('lease_pending',op=g,state=s)
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -175,7 +204,6 @@ class Controller:
                 self.guard(g)
                 self.retry=0
                 self.blocked=False
-                self.pending_lease=None
                 self.next_auto=0
                 try:
                     if remember and pmk:
@@ -200,7 +228,40 @@ class Controller:
             self.sleep(g,1)
             s=self.sample(g)
 
+    def renew(self,g,old):
+        if not old.get('present') or not old.get('net'):
+            return self.publish(g,'lost',old)
+        self.log('before_dhcp',op=g,state=old)
+        r=self.op(g,'renew',net=old['net'])
+        if r['rc']:
+            self.log('dhcp_error',op=g,rc=r['rc'],state=old)
+        else:
+            self.publish(g,'renew_requested',old)
+        end=self.clock()+12
+        pre=False
+        while True:
+            s=self.sample(g)
+            if not s['present'] or s['net']!=old['net']:
+                phase='lost'
+                break
+            pre=pre or s['lease']=='PRE_BOUND'
+            if (usable(s) and s['lease']=='BOUND' and
+                    (pre or (old.get('lease_id') and s.get('lease_id')
+                             and old['lease_id']!=s['lease_id']))):
+                phase='renewed'
+                break
+            if self.clock()>=end:
+                phase='lease_retained' if usable(s) else 'renew_failed'
+                break
+            self.sleep(g,1)
+        self.log('renew_result',op=g,phase=phase,rc=r['rc'],state=s)
+        return self.publish(g,phase,s)
+
     def work(self,g,kind,args):
+        if self.guard_error and kind not in ('poll','check'):
+            if kind=='leave':
+                self.profiles.manual(True)
+            return self.publish(g,'unavailable',self.sample(g))
         if kind=='leave':
             self.profiles.manual(True)
             self.blocked=True
@@ -223,22 +284,25 @@ class Controller:
             self.blocked=False
             return self.connect(g,s,*args)
         if kind=='renew':
-            if not s['net']:
-                return self.publish(g,'lost',s)
-            r=self.op(g,'renew',net=s['net'])
-            now=self.sample(g)
-            phase='renew_failed'
-            if not r['rc'] and now['net']==s['net']:
-                phase='renew_requested'
-                if (usable(now) and now['lease']=='BOUND' and now['lease_id']
-                        and now['lease_id']!=s['lease_id']):
-                    phase='renewed'
-            return self.publish(g,phase,now)
+            return self.renew(g,s)
+        if kind=='poll':
+            if s['present']:
+                if self.outage_since is not None:
+                    self.log('recovered',op=g,state=s)
+                self.outage_since=None
+                self.warned=False
+            elif self.outage_since is None:
+                self.outage_since=self.clock()
+                self.log('gap',op=g,state=s)
+            elif not self.warned and self.clock()-self.outage_since>=60:
+                self.warned=True
+                self.log('failure',phase='unavailable',op=g,state=s)
+                return self.publish(g,'unavailable',s)
         if usable(s):
             if not self.profiles.manual():
                 self.retry=0
                 self.blocked=False
-            self.pending_lease=None
+                self.next_auto=0
         self.publish(g,'status',s,profiles=self.profiles.all())
         if self.blocked or self.profiles.manual() or self.clock()<self.next_auto or usable(s):
             return

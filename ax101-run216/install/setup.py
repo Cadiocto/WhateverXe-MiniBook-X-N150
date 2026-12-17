@@ -98,7 +98,8 @@ def verify(base):
         check(not f.is_symlink() and f.is_file() and sha(f.read_bytes())==h,'checksum '+n)
         entries[n]=h
     check(set(entries)=={p.relative_to(base).as_posix() for p in base.rglob('*') if p.is_file() and p!=base/'SHA256SUMS'},'file set')
-    check((base/'iwx').read_bytes()[:6]==b'\x7fELF\x02\x01' and entries['iwx']!=OLD[MOD],'invalid module')
+    check((base/'iwx').read_bytes()[:6]==b'\x7fELF\x02\x01' and entries['iwx'] not in
+          (OLD[MOD],'d0477e0f8f7781ed5f5e6aa341d43b2c188cea5f688128d7eefbfb0a2dc47933'),'invalid module')
     check(entries['iwx-so-a0-hr-b0-77']==OLD[FW],'firmware')
     return entries
 
@@ -107,6 +108,44 @@ def command(*args,optional=False):
     if not optional:
         check(p.returncode==0,' '.join(args[:2])+' rc='+str(p.returncode))
     return p
+
+def pci_match(text):
+    # illumos prtconf -v. Only accept all four numeric properties from
+    # one hardware group. No driver bind or live interface is needed.
+    wanted={'vendor-id':0x8086,'device-id':0x54f0,
+            'subsystem-vendor-id':0x8086,'subsystem-id':0x0244}
+    count=0
+    lines=text.expandtabs().splitlines()
+    for i,header in enumerate(lines):
+        if header.strip()!='Hardware properties:':
+            continue
+        indent=len(header)-len(header.lstrip())
+        values={}
+        for k in range(i+1,len(lines)):
+            line=lines[k]
+            if not line.strip():
+                continue
+            if len(line)-len(line.lstrip())<=indent:
+                break
+            name=re.fullmatch(r"name='([a-z-]+)' type=int items=1",line.strip())
+            if not name or name[1] not in wanted:
+                continue
+            if k+1==len(lines) or name[1] in values:
+                break
+            value=re.fullmatch(r'value=([0-9a-fA-F]{8})',lines[k+1].strip())
+            if not value:
+                break
+            values[name[1]]=int(value[1],16)
+        else:
+            k=len(lines)
+        if values==wanted:
+            count+=1
+    return count==1
+
+def platform_checks():
+    check(command('/usr/bin/isainfo','-k').stdout.strip()==b'amd64','kernel architecture')
+    check(pci_match(command('/usr/sbin/prtconf','-v').stdout.decode(errors='replace')),
+          'expected a single 8086:54f0 / 8086:0244 PCI device')
 
 def as_user(user,fn):
     # No root writes through a user-owned path, including during rollback.
@@ -181,6 +220,33 @@ class Upgrade:
             current=self.file(k)
             check(current==after or (partial and current==before),'subsequent change '+k)
 
+    def restore_home(self,mount):
+        # Recovery from a different BE. No system files, markers or SMF.
+        check(mount.is_absolute() and mount!=Path('/'),'mount original BE first')
+        source=mount/DB/'transaction.json'
+        if self.live:
+            secure(source.parent)
+        with os.fdopen(os.open(source,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+            st=os.fstat(f.fileno())
+            check(stat.S_ISREG(st.st_mode) and st.st_uid==self.uid and
+                  not st.st_mode&0o077 and st.st_nlink==1 and st.st_size<12582912,
+                  'unsafe backup')
+            tx=json.load(f)
+        check(tx['home']==str(self.home),'other user')
+        keys=['@'+APP,'@'+AUTO]
+        owner=self.user.pw_uid if self.user else self.uid
+        for key in keys:
+            old=tx['before'][key]
+            check(old[2]==owner and not old[1]&0o7022,'unsafe desktop mode')
+            raw(old)
+            raw(tx['after'][key])
+            check(self.file(key) in (old,tx['after'][key]),'subsequent change '+key)
+        check(tx['before']['@'+APP][0]==OLDAPP,'wrong baseline')
+        for key in keys:
+            if self.file(key)!=tx['before'][key]:
+                self.file(key,tx['before'][key],tx['after'][key])
+        print('HOME_RESTORED=RUN215')
+
     def rollback(self):
         state=self.status()
         check(state in ('installing','rolling-back','installed'),'no active RUN216')
@@ -210,6 +276,7 @@ class Upgrade:
         check(self.status() in ('empty','restored'),'unfinished transaction, rollback first')
         if self.live:
             check(os.uname().version=='illumos-c893fd03ad','kernel mismatch')
+            platform_checks()
             check(re.search('(?m)^iwx\\s+[0-9]+$',(self.root/'etc/name_to_major').read_text()),'driver registration')
             check(any(re.match(r'^iwx\s',x) and 'pci8086,54f0' in x for x in (self.root/'etc/driver_aliases').read_text().splitlines()),'driver alias')
             check('AX101 Wi-Fi Control:suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0' in (self.root/'etc/security/exec_attr').read_text().splitlines(),'RUN215 RBAC')
@@ -273,13 +340,19 @@ class Upgrade:
 
 def main():
     os.umask(0o077)
-    check(os.getuid()==0 and len(sys.argv)==3 and sys.argv[1] in ('install','rollback'),'setup.py install|rollback USER')
+    emergency=len(sys.argv)==4 and sys.argv[1]=='restore-home'
+    check(os.getuid()==0 and (emergency or
+          (len(sys.argv)==3 and sys.argv[1] in ('install','rollback'))),
+          'setup.py install|rollback USER or restore-home USER MOUNT')
     user=pwd.getpwnam(sys.argv[2])
     check(user.pw_uid!=0 and user.pw_dir.startswith('/'),'desktop user')
     secure(Path('/')/DB)
     fd=os.open('/var/run/ax101-update.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     fcntl.lockf(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
     tx=Upgrade(Path('/'),Path(user.pw_dir),BASE,user,True)
-    getattr(tx,sys.argv[1])()
+    if emergency:
+        tx.restore_home(Path(sys.argv[3]))
+    else:
+        getattr(tx,sys.argv[1])()
 if __name__=='__main__':
     main()

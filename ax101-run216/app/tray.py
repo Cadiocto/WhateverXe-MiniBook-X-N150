@@ -13,7 +13,9 @@ from storage import Profiles,private
 from telemetry import Journal,safe_file
 
 TEXT={
-    'unavailable':'iwx0 недоступен или управляется другой службой.',
+    'unavailable':'iwx0 недоступен, несовместим или занят. Выполните ax101-report. Наблюдение продолжается.',
+    'cooldown':'Сеть пока недоступна. Следующая попытка через несколько минут.',
+    'lease_retained':'Обновление не подтверждено. Прежняя аренда пока пригодна.',
     'joining':'Ожидание ассоциации и подтверждения ключа…',
     'addressing':'Ожидание подтверждённого адреса и маршрута…',
     'join_failed':'Драйвер отклонил запрос подключения. Проверьте ax101-report.',
@@ -40,6 +42,8 @@ TEXT={
     'unknown':'Доступ в интернет не подтверждён.'}
 
 def status(s):
+    if s.get('wifi_seen') and not s.get('abi'):
+        return 'iwx0 обнаружен. Состояние RUN216 не подтверждено, управление приостановлено'
     if not s.get('present'):
         return 'iwx0 недоступен'
     if s.get('managed'):
@@ -97,7 +101,8 @@ class Tray:
             self.message='Найдено сетей — %d'%len(self.aps)
         elif key!='status':
             self.message=TEXT.get(key,'')
-        elif usable(s) or self.message in (TEXT['joining'],TEXT['addressing']):
+        elif (usable(s) or self.message in (TEXT['joining'],TEXT['addressing']) or
+              (s.get('present') and self.message==TEXT['unavailable'])):
             self.message=''
         self.icon.set_from_icon_name('network-wireless' if usable(s) else 'network-offline')
         self.icon.set_tooltip_text(status(s)+'\n'+self.message)
@@ -105,7 +110,7 @@ class Tray:
             self.log('notify',op=g,phase=key)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
                    'failed','mismatch','scan_failed','internet','unknown','other_route','offline',
-                   'portal_possible','unavailable','renew_failed','conflict'):
+                   'portal_possible','unavailable','renew_failed','lease_retained','renewed','conflict'):
             try:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify

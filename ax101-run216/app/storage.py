@@ -127,3 +127,45 @@ class Profiles:
             return read(path)!='0'
         except FileNotFoundError:
             return False
+
+# Cross-process guard. No SSID, BSSID, address, password or key on disk here.
+# A boot change or loss of the kstat source alone cannot certify a fresh lease.
+def mark(salt,value):
+    return hashlib.sha256((salt+json.dumps(value,separators=(',',':'))).encode()).hexdigest()
+
+def load_guard(path):
+    import re
+    try:
+        g=json.loads(read(path))
+    except FileNotFoundError:
+        return None
+    if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
+            and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
+        raise ValueError('lease guard')
+    return g
+
+def persist_guard(folder,old,net,boot):
+    import secrets
+    salt=secrets.token_hex(32)
+    g=dict(salt=salt,source=mark(salt,old.get('net')),target=mark(salt,net),
+           lease=mark(salt,old.get('lease_id') or ''),boot=boot if isinstance(boot,str) else '')
+    write(folder/'lease-pending',json.dumps(g))
+    fd=os.open(str(folder),os.O_RDONLY)
+    try:
+        try:
+            os.fsync(fd)
+        except OSError as e:
+            if e.errno!=22:
+                raise
+    finally:
+        os.close(fd)
+    return g
+
+def guarded(g,s):
+    if not g or not s.get('net'):
+        return False
+    return mark(g['salt'],s['net'])!=g['source']
+
+def new_epoch(g,s):
+    return bool(s.get('lease_id') and g['lease']!=mark(g['salt'],'')
+                and g['lease']!=mark(g['salt'],s['lease_id']))
