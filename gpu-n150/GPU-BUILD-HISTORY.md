@@ -7,6 +7,7 @@
 | A0-R01 | [50140159640](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50140159640) / 1 | [154610176474](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50140159640/job/154610176474) | [aabe5c53bd47c50dc26ccdb680bc83698c8f882a](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/aabe5c53bd47c50dc26ccdb680bc83698c8f882a) | failure | transfer / 127 |
 | A0-R02 | [50142077816](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50142077816) / 1 | [154616797644](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50142077816/job/154616797644) | [2a41734ffda09ed209d9eb2cd2f12c3e87cd1c0f](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/2a41734ffda09ed209d9eb2cd2f12c3e87cd1c0f) | failure | toolchain / 137 |
 | A0-R03 | [50143111866](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50143111866) / 1 | [154620452877](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50143111866/job/154620452877) | [fe57703d3898004023272e168c8538e5843472ec](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/fe57703d3898004023272e168c8538e5843472ec) | failure | uapi-rust / 1 |
+| A0-R04 | [50145664414](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50145664414) / 1 | [154629493061](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50145664414/job/154629493061) | [9b6fd7377cf15bebae0447c1e0c1aeefb65dccae](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/9b6fd7377cf15bebae0447c1e0c1aeefb65dccae) | failure | supplemental-failure / 101 |
 
 ## Команды и фактические коды возврата
 
@@ -17,5 +18,7 @@
 - **A0-R02** — installed-tools=0. Сбор данных 0. Проверки на хосте failure.
 
 - **A0-R03** — check=0, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=1. Сбор данных 0. Проверки на хосте failure.
+
+- **A0-R04** — check=0, ddi-abi=1, facade-rust=0, hosted-drm=101, hosted-virtio=101, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=0, virtgpu-v1=0, virtgpu-v2=0. Сбор данных 0. Проверки на хосте success.
 
 Команды восстановления — в [GPU-STATE.md](../GPU-STATE.md). См. также [разбор ошибок](docs/BUILD_FAILURES_AND_FIXES.md) и [хеши результатов](docs/BUILD_ARTIFACTS_MANIFEST.md).
