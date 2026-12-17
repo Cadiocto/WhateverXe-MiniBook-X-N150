@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — контролировать job 154663295344 и получить полный журнал, не дублировать запущенную VM.
+**Следующий шаг** — проверить этап и итог A1-R01, job 154663295344, не дублировать сборку.
 
 ## События RUN003
 
@@ -71,6 +71,8 @@
 - **2026-12-18 01:53 UTC+5 · A0-R06** [A0-R06](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293), [журнал job 154652742548](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/job/154652742548), Run 50152252293, attempt 1, SHA 6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f — success. PASS. Проверены 213 записей evidence и 7 outputs. Нативный полный цикл dmake, hosted 190, C/Rust DDI 81, UAPI 729, facade 318, шесть ELF и сравнение CTF 12/446 прошли. R04, R05 и R06 имеют одинаковые inspection.json, 548 .o, 33 proto и таблицы поставщиков. Бинарники не публикуются. История и ведомость обновлены. Активных запусков нет. Следующая длительная операция — чистая A1-R01 по c893fd03ad, через target-sdk.sh. Драйвер и compiler flags без изменений. [Артефакт 17162424737](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162424737), SHA-256 ffa333d54678ff1d21baabf6d25e79446a0750ee140dd7b8241a958adc719697, 5371320 Б, доступен до 2027-03-17T20:38:19Z. [Артефакт 17162379956](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162379956), SHA-256 791458461ef29d343bd4fa53397c87a8432ea297638485ed21ed2153f4583e41, 3248 Б, доступен до 2027-03-17T20:38:19Z.
 
 - **2026-12-18 01:54 UTC+5 · A1-R01** [A1-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865), [журнал job 154663295344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50155249865/job/154663295344), Run 50155249865, attempt 1, SHA c8b5652d8ff75b3f3d3df54147259d2593bcf43a — in_progress. Запущен первый чистый цикл A1 с собственными заголовками, картой DDI и провайдерами. Ожидается длительная сборка gate. При проверке артефактов нет.
+
+- **2026-12-18 01:55 UTC+5 · A0-R06 · архив** Для восстановления после истечения артефактов сохранён gpu-n150/evidence/A0-R06.json. Перепроверены rc всех native-tools.tsv, ELF, 81 сравнение разметки и реальные инструкции call по десяти релокациям KFPU. Обновлены UPSTREAM_BUILD_A0.md и BUILD_FAILURES_AND_FIXES.md. Это сводка из проверенных архивов, не новый запуск.
 
 ## Контрольная точка
 
