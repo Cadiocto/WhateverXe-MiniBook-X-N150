@@ -1,0 +1,18 @@
+PASS: full.diff replay from 9736c0c4a3353559dce46621dfbc54497444048f to 04ab1f9c9a6459305ca38238169a30f4ebede4e5
+PASS: resume.diff replay from ab19fd892475592a22d858716fb2ac9fdf9cfa00 to 04ab1f9c9a6459305ca38238169a30f4ebede4e5
+PASS: TL14.diff replay from a232c8a2fc85aacf502460339edd00daa92b99c0 to 04ab1f9c9a6459305ca38238169a30f4ebede4e5
+PASS: RC2.diff replay from 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 to 04ab1f9c9a6459305ca38238169a30f4ebede4e5
+BASELINES_UNCHANGED=PASS
+SOURCES_ZIP_GIT_BLOBS=PASS 227
+RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)
+TL14_LIFECYCLE=PASS
+RC2_RADIO=PASS
+RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)
+BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations, fake BE data. No zfs/beadm mutation.
+CTYPES_MARSHAL=PASS mock libdladm, 100 survey + foreground calls, sequence wrap, 4800 records, open/close 5300
+RC2_NEGATIVE_PAIR=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
