@@ -14,7 +14,7 @@ for sym in ('dladm_open','dladm_name2info','dladm_get_linkprop','dladm_wlan_scan
 # GET_TAG on an unmanaged loopback. No DHCP_START, DNS, interface
 # mutation or packet transmission. 2 means the IPC query failed. Bad
 # usage/unknown identifier (3) and absent executables must fail CI.
-for name in ('Xid','Yiaddr','Router','DNSserv'):
+for name in ('Xid','Yiaddr','Router','ClasslessRoute','DNSserv'):
     result=subprocess.run(['/sbin/dhcpinfo','-i','lo0',name],
         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
     assert result.returncode in (0,2), (name,result.returncode)

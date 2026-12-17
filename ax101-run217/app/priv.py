@@ -57,12 +57,23 @@ def ack_fields(s,run,resolvers):
         start=get('Xid')
         addr=ips('Yiaddr')
         routers=ips('Router')
+        # Match bound.c and dhcp_inittab.c decode_route. RFC3442 option
+        # 121 supersedes Router, including when no /0 is supplied.
+        routes=get('ClasslessRoute')
+        if routes:
+            routers=[]
+            for item in ''.join(routes).split(','):
+                prefix,hop=item.split(':')
+                subnet=ipaddress.IPv4Network(prefix)
+                nexthop=str(ipaddress.IPv4Address(hop))
+                if subnet.prefixlen==0:
+                    routers.append(nexthop)
         dns=ips('DNSserv')
         if not start or len(start)!=1 or not re.fullmatch('[0-9]{1,10}',start[0]) or start!=get('Xid'):
             raise ValueError()
-        # Router option may legitimately be absent, e.g. classless routes.
-        out.update(ack_match=addr==[s['address']] and
-                   (not routers or s['gateway'] in routers),
+        current=set(s.get('gateways') or [s['gateway']])
+        out.update(ack_match=addr==[s['address']] and bool(current) and
+                   current.issubset(routers),classless=bool(routes),
                    ack_router=bool(routers),dns_supplied=bool(dns),
                    ack_id=hashlib.sha256(start[0].encode()).hexdigest(),
                    offered_dns_id=hashlib.sha256(json.dumps(dns).encode()).hexdigest())

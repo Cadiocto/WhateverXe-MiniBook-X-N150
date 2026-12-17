@@ -1,0 +1,23 @@
+test_classless_router_priority (__main__.RC2.test_classless_router_priority) ... FAIL
+test_multiple_gateways (__main__.RC2.test_multiple_gateways) ... FAIL
+
+======================================================================
+FAIL: test_classless_router_priority (__main__.RC2.test_classless_router_priority)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 327, in test_classless_router_priority
+    self.assertEqual(r['ack_match'],ok)
+AssertionError: False != True
+
+======================================================================
+FAIL: test_multiple_gateways (__main__.RC2.test_multiple_gateways)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc2.py", line 333, in test_multiple_gateways
+    self.assertEqual(r['ack_match'],ok)
+AssertionError: True != False
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (failures=2)

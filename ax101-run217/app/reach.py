@@ -233,7 +233,7 @@ def check(s):
 
 def identity(s):
     return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
-        s.get('epoch'),s.get('started_ns'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id')
+        s.get('epoch'),s.get('started_ns'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id'),tuple(s.get('gateways',()))
 
 class Watch:
     """One bounded worker, no queued jobs. Consume results in the serial manager."""

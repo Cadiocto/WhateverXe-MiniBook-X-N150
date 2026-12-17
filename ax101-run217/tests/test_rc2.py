@@ -298,7 +298,7 @@ class RC2(unittest.TestCase):
                 ('192.0.2.18','192.0.2.7',False,False),
                 ('192.0.2.19','192.0.2.1',False,False),
                 ('192.0.2.18','192.0.2.1',True,False)):
-            data=iter(['910238',addr,route,'192.0.2.11','910237' if other else '910238'])
+            data=iter(['910238',addr,route,'','192.0.2.11','910237' if other else '910238'])
             def run(args,t):
                 self.assertEqual(args[:3],['/sbin/dhcpinfo','-i','iwx0'])
                 return 0,next(data)
@@ -316,6 +316,21 @@ class RC2(unittest.TestCase):
             self.assertEqual(reach.check(live(dns_id='previous'))['probe'],'unknown')
             one.assert_not_called()
 
+    def test_classless_router_priority(self):
+        for route,gateway,ok in (('0.0.0.0/0:192.0.2.9','192.0.2.9',True),
+              ('0.0.0.0/0:192.0.2.9','192.0.2.1',False),
+              ('203.0.113.0/24:192.0.2.7','192.0.2.1',False),
+              ('bad','192.0.2.1',False)):
+            data=dict(Xid='4294967295',Yiaddr='192.0.2.18',Router='192.0.2.1',
+                      ClasslessRoute=route,DNSserv='192.0.2.3')
+            r=priv.ack_fields(live(gateway=gateway),lambda a,t:(0,data[a[-1]]),[])
+            self.assertEqual(r['ack_match'],ok)
+    def test_multiple_gateways(self):
+        info=dict(Xid='1',Yiaddr='192.0.2.18',Router='192.0.2.1 192.0.2.2',
+                  ClasslessRoute='',DNSserv='')
+        for g,ok in (('192.0.2.2',True),('192.0.2.9',False)):
+            r=priv.ack_fields(live(gateways=['192.0.2.1',g]),lambda a,t:(0,info[a[-1]]),[])
+            self.assertEqual(r['ack_match'],ok)
     def test_stats_sources(self):
         s=telemetry.health(lambda *x:(0,'link:0:iwx0:ierrors 9\niwx:0:mac:ierrors 4'))
         self.assertEqual((s['iwx_ierrors'],s['link_ierrors'],s['ierrors']),(4,9,9))

@@ -139,8 +139,9 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 and 'U' in v[2] and valid_ip(v[1])):
             gw=str(ipaddress.IPv4Interface(v[1]).ip)
             gateways.add(gw)
-    onlink=bool(len(gateways)==1 and subnet and subnet.ip!=ipaddress.IPv4Address(gw)
-                and (subnet.network.prefixlen==32 or ipaddress.IPv4Address(gw) in subnet.network))
+    onlink=bool(gateways and subnet and all(subnet.ip!=ipaddress.IPv4Address(hop)
+                and (subnet.network.prefixlen==32 or ipaddress.IPv4Address(hop) in subnet.network)
+                for hop in gateways))
     mgr=nwam.strip()
     meta=meta.strip()
     wifi_seen=known
@@ -157,7 +158,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     return dict(present=known,running=bool(running) if abi else None,
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
-                dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,
+                dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 
 def snapshot(run=command):
