@@ -174,7 +174,7 @@ class Upgrade:
         if self.live:
             secure(base)
             secure(base/'app')
-        paths={'update.py','BUILD.txt','UPDATE-RU.md','show.desktop','startup.desktop','disabled.desktop'}
+        paths={'update.py','start.py','BUILD.txt','UPDATE-RU.md','show.desktop','startup.desktop','disabled.desktop'}
         paths.update('app/'+f for f in FILES)
         expected={}
         for p in base.rglob('*'):
@@ -190,6 +190,9 @@ class Upgrade:
         exact=''.join(expected[k]+'  '+k+'\n' for k in sorted(paths)).encode()
         check(exact==(base/'SHA256SUMS').read_bytes(),'damaged manifest or payload')
         check(b"V = '1.4.3 RC2'" in (base/'app/axio.py').read_bytes(),'wrong release')
+        info=(base/'BUILD.txt').read_text().splitlines()
+        check('installer=TL13' in info and 'release=AX101-TL13' in info and
+              'candidate=RC2' in info and 'tray=1.4.3' in info,'wrong installer')
         return sha(exact)
 
     def verify_tx(self):
@@ -284,8 +287,12 @@ class Upgrade:
         check(as_user(self.user,lambda:shutil.disk_usage(self.home).free>=1024**2),'need 1 MiB free in HOME')
         tx=dict(home=str(self.home),desktop=desktop,parent=parent,package=package,
                 before=before,after=after,disabled=hidden)
+        if self.live:
+            tx['backup_be']=backup_be()
         replace(self.snapshot,item(json.dumps(tx).encode(),0o600,self.uid,self.gid))
         check(self.verify_tx()==tx,'backup readback')
+        if self.live:
+            print('BACKUP_VERIFIED='+str(self.snapshot),flush=True)
         self.mark('installing')
         try:
             for k,entry in after.items():
@@ -297,7 +304,7 @@ class Upgrade:
             raise
         print('BACKUP='+str(self.snapshot))
         print('DESKTOP='+str(self.home/desktop[1:]))
-        print('INSTALL=PASS TRAY=1.4.3-RC2')
+        print('INSTALL=PASS TRAY=1.4.3-RC2 INSTALLER=TL13')
 
 def find_desktop(home):
     check(home.resolve()==home and home.stat().st_uid==os.getuid(),'unsafe home')
@@ -350,20 +357,61 @@ def find_desktop(home):
     check(len(found)<=1,'duplicate AX101 icons')
     return (found[0] if found else dest).relative_to(home).as_posix()
 
+PROFILE='AX101 Wi-Fi Control'
+ENDPOINT=PROFILE+':suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0'
+
+def has_profile(output,username):
+    # profiles(1) with a username prints a header, then one profile per
+    # indented line. Also accept the exact inline form for the requested user.
+    found=False
+    for line in output.split('\n'):
+        value=line.strip(' \t\r')
+        if ':' in value:
+            owner,value=value.split(':',1)
+            if owner.strip(' \t')!=username:
+                return False
+            value=value.strip(' \t')
+        if value==PROFILE:
+            found=True
+    return found
+
 def platform(user):
     def run(*argv):
-        return subprocess.check_output(argv,cwd='/',env=ENV,timeout=10,stderr=subprocess.DEVNULL).decode().strip()
-    check(os.uname().version=='illumos-c893fd03ad' and run('/usr/bin/isainfo','-k')=='amd64','kernel mismatch')
+        try:
+            return subprocess.check_output(argv,cwd='/',env=ENV,timeout=10,
+                    stderr=subprocess.DEVNULL).decode().strip(' \r\n\t')
+        except (OSError,subprocess.SubprocessError,UnicodeError) as exc:
+            raise RuntimeError('platform check failed: '+argv[0]+' ('+type(exc).__name__+')') from None
+    check(os.uname().version=='illumos-c893fd03ad','kernel mismatch')
+    check(run('/usr/bin/isainfo','-k')=='amd64','kernel architecture')
     value=run('/usr/sbin/dladm','show-linkprop','-c','-o','VALUE','-p','_ax216_state','iwx0')
     m=re.fullmatch(r'([01])-([01])-([0-9]{1,3})-([0-9]{1,5})',value)
     check(m and int(m[2])<=int(m[1]) and int(m[3])<=255 and int(m[4])<=65535,'iwx0 ABI')
     profiles=run('/usr/bin/profiles',user.pw_name)
-    check(any(line.partition(':')[-1].strip()=='AX101 Wi-Fi Control'
-              for line in profiles.splitlines()),'RBAC')
-    check('AX101 Wi-Fi Control:suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0'
-          in Path('/etc/security/exec_attr').read_text().splitlines(),'RBAC endpoint')
-    check(run('/usr/bin/svcs','-H','-o','state','svc:/site/ax101:default')=='online','SMF offline')
-    run('/usr/bin/python3','-I','-B','-c','import gi;gi.require_version("Gtk","3.0");from gi.repository import Gtk,GLib,GdkPixbuf;assert any(f.get_name()=="svg" for f in GdkPixbuf.Pixbuf.get_formats())')
+    check(has_profile(profiles,user.pw_name),'RBAC: missing AX101 Wi-Fi Control for '+user.pw_name)
+    check(ENDPOINT in Path('/etc/security/exec_attr').read_text().split('\n'),'RBAC endpoint')
+    check(run('/usr/bin/svcs','-H','-o','state','svc:/site/ax101:default')=='online','SMF offline or transitioning')
+    run('/usr/bin/python3','-I','-B','-c',
+        'import gi;gi.require_version("Gtk","3.0");'
+        'from gi.repository import Gtk,GLib,Gdk,GdkPixbuf,Pango,Gio;'
+        'p=GdkPixbuf.PixbufLoader.new_with_type("svg");'
+        'p.write(b\'<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>\');'
+        'p.close();raise SystemExit(0 if p.get_pixbuf() is not None and '
+        'any(f.get_name()=="svg" for f in GdkPixbuf.Pixbuf.get_formats()) else 1)')
+
+def backup_be():
+    # Keep the existing BE, never activate, destroy or overwrite one.
+    name='ax101-pre-tl13-'+os.urandom(6).hex()
+    print('BE_REQUEST='+name,flush=True)
+    subprocess.run(['/usr/sbin/beadm','create',name],cwd='/',env=ENV,check=True)
+    listing=subprocess.check_output(['/usr/sbin/beadm','list','-H',name],
+                                   cwd='/',env=ENV,timeout=30).decode()
+    rows=[line.split(';') for line in listing.splitlines() if line.strip()]
+    check(len(rows)==1 and len(rows[0])>=7 and rows[0][0]==name and rows[0][2] in ('','-'),
+          'cannot confirm inactive BE '+name)
+    print('BACKUP_BE='+name,flush=True)
+    return name
+
 
 @contextlib.contextmanager
 def hold(user,home):
