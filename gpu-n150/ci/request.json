@@ -1,4 +1,4 @@
 {
-  "stage": "A0-R02",
-  "reason": "verify transfer with Python and freeze VM packages"
+  "stage": "A0-R03",
+  "reason": "resolve native GCC runtime dependencies for Rust"
 }
