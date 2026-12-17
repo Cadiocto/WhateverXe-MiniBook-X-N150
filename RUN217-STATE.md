@@ -10,6 +10,8 @@
 
 ## DONE
 
+• 03:29 · qualify TL15-21 DHCP epochs, radio recovery and isolated upgrade · база ff3fe41b882e. Разрешён запуск CI на точном коммите изменения ci/BUILD.
+
 • 03:29 · retain TL14 negative controls and qualify RC2 locally · база 4e0c6570a7fa. Два воспроизводимых отрицательных контроля на подлинном приложении 5b55fad8 заменой только тестов. Подтверждена защита от позднего результата после отмены и проверено opt-in DNS переключение.
 
 • 03:28 · pin TL14 and isolate transactional RC2 upgrade · база 681946fbf6f7. TL14 SHA и все заменённые файлы сверяются до установки. Раздельные BE, каталоги и журналы. Проверяется новая storage.py. Новая цель rollback RC2 → TL14 → TL13 → RC3 → 215. Прежняя прошивка неизменна.
@@ -30,7 +32,7 @@
 
 ## IN PROGRESS
 
-Разрешить один запуск изменением ci/BUILD. После него фиксировать идентификаторы и проводить критическое ревью всего diff.
+Проверить текущий run для git log -1 -- ax101-run217/ci/BUILD, дождаться результата, проверить все артефакты и откат. Не дублировать.
 
 ## OPEN DEFECTS
 
@@ -62,11 +64,11 @@ Fallback на прошлый ACK возможен по исходникам, п�
 
 ## BUILD STATUS
 
-Последняя успешная [50149304881](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881), TL14, job 154642327827, SHA 5b55fad8f2b2d32cecb30b3398c51d6642333bb1. Последняя неудачная отсутствует в четырёх известных запусках RUN217. Метаданные и сроки в ax101-run217/evidence/run-*.json. Для старых запусков API не вернул attempt. RC2 пишет фактический GITHUB_RUN_ATTEMPT в журнал CI.
+Ожидается run на этом коммите. Последняя успешная [50149304881](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881), TL14, job 154642327827, SHA 5b55fad8f2b2d32cecb30b3398c51d6642333bb1. Последняя неудачная отсутствует в четырёх известных запусках RUN217. Метаданные и сроки в ax101-run217/evidence/run-*.json. Для старых запусков API не вернул attempt. RC2 пишет фактический GITHUB_RUN_ATTEMPT в журнал CI.
 
 ## NEXT STEPS
 
-Разрешить один запуск изменением ci/BUILD. После него фиксировать идентификаторы и проводить критическое ревью всего diff.
+Проверить текущий run для git log -1 -- ax101-run217/ci/BUILD, дождаться результата, проверить все артефакты и откат. Не дублировать.
 
 ## RECOVERY INSTRUCTIONS
 
