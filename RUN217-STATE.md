@@ -1,20 +1,6 @@
 # AX101 RUN217 · OpenIndiana Hipster amd64 · Tray 1.4.4
 
-**HOLD BEFORE HARDWARE ACCEPTANCE — TL14**
-
-Тимлид заблокировал a232c8a, установку не выполнять. Ветка при приёме 1df242cfc31522a419777b37d2e4354a72279eea. Независимый тест повторён на исходном C с SHA-256 d4c0c46422e8cee701cefe8dce6b4ea56cd824302a5c7ed817f1f147199ebba7. В FOREGROUND_ITERATION и LEGACY_BG_ABORT подтверждена преждевременная передача UID 0. Повторить на сгенерированном дереве командой
-
-    python3 -B ax101-run217/tests/test_tl14_scan_slot.py "$SRC/src/ports/wifi/iwx/build/if_iwx_illumos.c"
-
-## Кандидат TL14 для нативной сборки
-
-Исходный тест тимлида сохранён в f31e6231becfcfa0fa27fcf8cf9ae26196630583. Текущий коммит с изменённым ci/BUILD определяет исходники для Actions. Получить SHA через git log -1 --format=%H -- ax101-run217/ci/BUILD. Драйвер C после генерации имеет SHA-256 91886577292e0cbf8ea4c5de1179dd637907385cd152c85e793fa0e2753d65c6.
-
-Один владелец до final своего UID или успешного stop, удержание при ошибке после публикации, защита занятого дескриптора, обработка раннего final, подавление соседних дубликатов, ожидание при RUN → SCAN. См. ax101-run217/REPLAY-RU.md. Локально оба TL14 PASS, стенд жизненного цикла и формата команды PASS. Исходники RC3, TL13, приложения и установочных скриптов не менялись.
-
-Дождаться нового CI на указанном коммите, проверить четыре артефакта, SHA и нативный журнал TL14. Повторить полные 229 тестов, оба прохода упаковки, транзакции с новым модулем и автономный replay. Записать результаты и обновить полный архив. До независимого ревью аппаратный допуск закрыт. Дальнейшие сведения только для истории a232c8a.
-
-## История a232c8a
+**READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING**
 
 Ветка `agent/ax101-run217-full-wifi`. Цель — устойчивая работа iwx0 на Intel AX101, сохранение рабочей сети при обновлении списка, восстановление и управляемое переключение сетей. Эта контрольная точка после сборки меняет только RUN217-STATE.md. SHA вершины с этой записью доступен через `git rev-parse HEAD`. Для материалов сборки использовать именно SHA исходников ниже.
 
@@ -24,15 +10,23 @@
 | Предыдущий этап | ab19fd892475592a22d858716fb2ac9fdf9cfa00, CI 50127684075, job 154566264862, success |
 | Возобновление | 749e0585af97e945ba271451fa1930ac2025e1c5 |
 | Исправления | 20a74b5b3517bac640fe95c3ccd8b35be1adf85d |
-| Исходники приложения и модуля | a232c8a2fc85aacf502460339edd00daa92b99c0 |
-| Дерево ax101-run217 | 3b6d5515a26bc2d60198a759a6210c8f19c92fab |
+| Исходники приложения и модуля | 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 |
+| Дерево ax101-run217 | 66fa25fad6077656729013f05c4e26fc051d2bf1 |
 | OpenIndiana | illumos-c893fd03ad, заголовки c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 |
-| Нативный [CI 50135381980](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50135381980) | job 154593385944, success |
-| Артефакты | qualification 17153848931, Evidence 17156886693, Module 17157456264, Installer-for-review 17158370619 |
-| iwx SHA-256 | 5063c97f6f385d000b680f8895acb3516f883394f0f81d08de6eb237c06412d5 |
-| AX101-RUN217-Installer.zip SHA-256 | 112c6e213ed135fbab6e439fe98bf5fad95c0c207e39f44a161896c6908be717 |
-| INSTALL-RUN217.txt SHA-256 | 1080c527de3f626c479a3dbf58a98d0a27b9bcef259239037cf5edda17bd754d |
+| Нативный [CI 50149304881](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881) | job 154642327827, success |
+| Артефакты | qualification 17160568544, Evidence 17162818796, Module 17162873707, Installer-for-review 17162778915 |
+| iwx SHA-256 | 9838a29d39f5e06c60ca7dfe59758ca70d9ed8754324469abc76728f19ed8908 |
+| AX101-RUN217-Installer.zip SHA-256 | 763b1f758fb891d51c1e2e9de5c9365f6da68a36f0723259ce7614e6d0b7f7cb |
+| INSTALL-RUN217.txt SHA-256 | 4b4f250b721f5d3b35119e15e37870c4aac381f6fbaa28cb8981361ee411ef7b |
 | Установленная firmware API 77 SHA-256 | bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8 |
+
+## Повторное ревью TL14
+
+Кандидат a232c8a2fc85aacf502460339edd00daa92b99c0 заблокирован независимым ревью. При приёме 1df242cfc31522a419777b37d2e4354a72279eea, тест и фиксация HOLD в f31e6231becfcfa0fa27fcf8cf9ae26196630583. На старом сгенерированном C с SHA-256 d4c0c46422e8cee701cefe8dce6b4ea56cd824302a5c7ed817f1f147199ebba7 оба исходных теста повторили ошибку. Новый C имеет SHA-256 91886577292e0cbf8ea4c5de1179dd637907385cd152c85e793fa0e2753d65c6. Патч run217.patch имеет SHA-256 c2685bda83c2b2f1cce1283ba1ec46c7c9bbe2a7be4dd1f69e8bbce047ba9ea3.
+
+Введено исключительное владение слотом до валидного final или успешной остановки. Обработаны раннее завершение, поздний повтор, потеря связи, OFF/ON и ошибки до и после публикации. Защищён чужой PENDING в кольце команд. Для v15 при UMAC_SCAN индексы 0–3 чередуются последовательно. Идентичный повтор через полный оборот по самому сообщению неотличим. Физическое применение индексов на AX101 требует проверки. Приложение, установочные скрипты, рабочие версии RC3 и TL13 не менялись.
+
+В tests/test_tl14_scan_slot.py оба результата PASS с new_submit=0. В tests/tl14.py пройдены 20 000 последовательных проходов и граничные события. TL14_LIFECYCLE=PASS проверен в госте и на Linux. Проверки в приватном комплекте дополнительно используют net80211, iwm_il_scan, iwx_init, iwx_ioctl, iwx_stop и iwx_il_quiesce_softc. Пройдены 2000 сценариев выбора BSS и ожидания, 18 вариантов остановки, обнаружены 14 намеренных нарушений. Доставка радиособытий на стенде имитирована. Сведения и исходные отрицательные контроли находятся в TL14-RU.md, TL14-review и Controls. При повторении не принимать старые строки FAIL из отрицательного контроля за результат кандидата.
 
 ## Выполнено
 
@@ -52,8 +46,8 @@
     bash "$X/ci/qualify.sh" r5-runner-inputs wifi-ax101 old216 "$H" ax101-run216
     python3 -B "$X/tests/wlan_layout.py" "$H/lib/libdladm/common/libdlwlan.h"
     python3 -B "$X/tests/tl13-illumos.py" "$X/update" "$H/cmd/profiles/profiles.c"
-    python3 -B "$X/ci/verify.py" guest/ax101-run106-artifacts old216 dist217 a232c8a2fc85aacf502460339edd00daa92b99c0 50135381980
-    python3 -B "$X/package.py" out a232c8a2fc85aacf502460339edd00daa92b99c0 dist217/iwx a232c8a2fc85aacf502460339edd00daa92b99c0 50135381980
+    python3 -B "$X/ci/verify.py" guest/ax101-run106-artifacts old216 dist217 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 50149304881
+    python3 -B "$X/package.py" out 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 dist217/iwx 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 50149304881
 
 В приватном TEAMLEAD-HANDOFF из корня распакованного комплекта на Linux предусмотрен `bash replay.sh` для полного повторения на готовых входах. Не смешивать iwx от разных ревизий.
 
