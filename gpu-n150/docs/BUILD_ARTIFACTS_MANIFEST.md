@@ -9,6 +9,8 @@
 | A0-R03 · evidence | [50143111866 / 17157653718](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50143111866/artifacts/17157653718) | 5247757 | `bf7331bdc3d083cbdc75b8b7187c26bef80d2b0672db37edb30819a257b2a904` | 2027-03-17T19:51:47Z | 198 |
 | A0-R04 · evidence | [50145664414 / 17157774911](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50145664414/artifacts/17157774911) | 5260239 | `37e6d9167b94172f935ea2793659f20bb2019929e44db007a0117b5fc9449f8a` | 2027-03-17T20:04:47Z | 207 |
 | A0-R05 · evidence | [50148979518 / 17161267204](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518/artifacts/17161267204) | 5261634 | `a4bbf27c6d7008abc24cddcc90ad04ed002f4629e8a312354502a51517fa9769` | 2027-03-17T20:21:28Z | 211 |
+| A0-R06 · evidence | [50152252293 / 17162424737](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162424737) | 5371320 | `ffa333d54678ff1d21baabf6d25e79446a0750ee140dd7b8241a958adc719697` | 2027-03-17T20:38:19Z | 213 |
+| A0-R06 · outputs | [50152252293 / 17162379956](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162379956) | 3248 | `791458461ef29d343bd4fa53397c87a8432ea297638485ed21ed2153f4583e41` | 2027-03-17T20:38:19Z | 7 |
 
 ## Повторная проверка
 
