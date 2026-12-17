@@ -10,7 +10,7 @@
 
 **Граница** — не менять семантику кода, bindings, illumos, защиту Gen12, aliases, IOMMU и probe. Никаких загрузок модулей, установки, изменений ROTFB, Wi-Fi, тачпада и оборудования. При необходимости функциональной правки передать воспроизведение и предложение TL. TARGET RUNTIME ABI UNVERIFIED. RUN004 требует нового разрешения.
 
-**Следующий шаг** — добавить путь amd64 среды выполнения GCC и проверить ldd, в том числе libssp.so.0.
+**Следующий шаг** — запросить A0-R03 и сверить job в Actions. Повторный запуск при активной задаче запрещён.
 
 ## События RUN003
 
@@ -33,6 +33,8 @@
 - **2026-12-18 00:47 UTC+5 · дорожная карта** Обновлены gpu-n150/GPU-ROADMAP.md и GPU-HARDWARE-TESTS.md. Сохранены P0–P2, критерии для каждого кодека и ускорения, четыре угла ROTFB и границы будущей проверки периферии. Результатов испытаний нового драйвера на Chuwi нет.
 
 - **2026-12-18 00:51 UTC+5 · A0-R02** [A0-R02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50142077816), [журнал job 154616797644](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50142077816/job/154616797644), Run 50142077816, attempt 1, SHA 2a41734ffda09ed209d9eb2cd2f12c3e87cd1c0f — failure. TOOLCHAIN. Контроль gpu-inputs.tar прошёл. ld.so.1 не разрешил libgcc_s.so.1 для rustup-init в guest.sh:75, rc=137. Полный лог и readelf -d подтверждают зависимость, установлен gcc-14-runtime. Оснований объявлять OOM нет. 32/32 файла проверены, обновлены gpu-n150/GPU-BUILD-HISTORY.md и docs/BUILD_ARTIFACTS_MANIFEST.md. Активных запусков нет. [Артефакт 17156974368](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50142077816/artifacts/17156974368), SHA-256 720d0562bac620920822817e0e1e03c5f09644301d6fa351e17cb6b250583793, 120805 Б, доступен до 2027-03-17T19:46:28Z.
+
+- **2026-12-18 00:51 UTC+5 · A0-R03 · подготовка** В gpu-n150/ci/guest.sh добавлены поиск libgcc_s, libssp, libstdc++ через GCC -m64 и /usr/gcc, фильтр ELFCLASS64, локальный LD_LIBRARY_PATH_64 и сохранение ldd-rustup.txt. Без изменения системного crle, флагов модулей или upstream. Прошли bash -n, проверка вложенного Python и 4/4 локальных теста.
 
 ## Контрольная точка
 

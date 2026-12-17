@@ -71,7 +71,37 @@ export HOME=$work/home RUSTUP_HOME=$work/rustup CARGO_HOME=$work/cargo
 mkdir -p "$HOME" "$RUSTUP_HOME" "$CARGO_HOME"
 export PATH="$CARGO_HOME/bin:$PATH"
 phase_start toolchain
+# The official illumos rustup binaries have no GCC runtime RUNPATH.
+# Find the native 64-bit libraries without changing system linker defaults.
+export CC=/usr/gcc/14/bin/gcc LD=/usr/bin/ld
+{
+    for name in libgcc_s.so.1 libssp.so.0 libstdc++.so.6; do
+        "$CC" -m64 -print-file-name="$name"
+    done
+    find /usr/gcc -name libgcc_s.so.1 -o -name libssp.so.0 -o -name libstdc++.so.6
+} | tee "$E/runtime-files.txt"
+runtime=$(python3 - "$E/runtime-files.txt" <<'PYR'
+from pathlib import Path
+import sys
+dirs=[]
+for s in Path(sys.argv[1]).read_text().splitlines():
+    p=Path(s)
+    if not p.is_absolute() or not p.is_file():
+        continue
+    with p.open('rb') as f:
+        if f.read(5)!=b'\x7fELF\x02':
+            continue
+    d=str(p.parent.resolve())
+    if d not in dirs:
+        dirs.append(d)
+print(':'.join(dirs))
+PYR
+)
+test -n "$runtime"
+export LD_LIBRARY_PATH_64="$runtime"
 chmod 0755 ./rustup-init
+/usr/bin/ldd ./rustup-init | tee "$E/ldd-rustup.txt"
+if grep -iq 'not found' "$E/ldd-rustup.txt"; then exit 15; fi
 ./rustup-init -y --profile minimal --no-modify-path --default-toolchain none
 export RUSTUP_AUTO_INSTALL=0
 export RUST_TOOLCHAIN=nightly-2026-04-16
@@ -89,7 +119,6 @@ for group in stable nightly; do
     rustup run "$version" rustc -Vv
     cargo +"$version" --version
 done
-export CC=/usr/gcc/14/bin/gcc LD=/usr/bin/ld
 {
     "$CC" --version
     "$LD" -V 2>&1 || :
