@@ -10,6 +10,8 @@
 
 ## DONE
 
+• 03:30 · track native job 154726927708 · база 04ab1f9c9a64. Записаны SHA и текущий run с URL журнала. После сборки переиздать его JSON с attempt и всеми digest.
+
 • 03:29 · qualify TL15-21 DHCP epochs, radio recovery and isolated upgrade · база ff3fe41b882e. Разрешён запуск CI на точном коммите изменения ci/BUILD.
 
 • 03:29 · retain TL14 negative controls and qualify RC2 locally · база 4e0c6570a7fa. Два воспроизводимых отрицательных контроля на подлинном приложении 5b55fad8 заменой только тестов. Подтверждена защита от позднего результата после отмены и проверено opt-in DNS переключение.
@@ -32,7 +34,7 @@
 
 ## IN PROGRESS
 
-Проверить текущий run для git log -1 -- ax101-run217/ci/BUILD, дождаться результата, проверить все артефакты и откат. Не дублировать.
+Ждать Actions 50173337071 и проверять пакет неизменно из коммита 04ab1f9c9a6459305ca38238169a30f4ebede4e5. Сравнивать только производственный код, журнал состояния пишется дальше.
 
 ## OPEN DEFECTS
 
@@ -64,11 +66,11 @@ Fallback на прошлый ACK возможен по исходникам, п�
 
 ## BUILD STATUS
 
-Ожидается run на этом коммите. Последняя успешная [50149304881](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881), TL14, job 154642327827, SHA 5b55fad8f2b2d32cecb30b3398c51d6642333bb1. Последняя неудачная отсутствует в четырёх известных запусках RUN217. Метаданные и сроки в ax101-run217/evidence/run-*.json. Для старых запусков API не вернул attempt. RC2 пишет фактический GITHUB_RUN_ATTEMPT в журнал CI.
+Активна [50173337071](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071), job 154726927708, SHA 04ab1f9c9a6459305ca38238169a30f4ebede4e5. Фактический attempt сверить по строке AX101_CI. Последняя успешная [50149304881](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50149304881), TL14, job 154642327827, SHA 5b55fad8f2b2d32cecb30b3398c51d6642333bb1. Последняя неудачная отсутствует в четырёх известных запусках RUN217. Метаданные и сроки в ax101-run217/evidence/run-*.json. Для старых запусков API не вернул attempt. RC2 пишет фактический GITHUB_RUN_ATTEMPT в журнал CI.
 
 ## NEXT STEPS
 
-Проверить текущий run для git log -1 -- ax101-run217/ci/BUILD, дождаться результата, проверить все артефакты и откат. Не дублировать.
+Ждать Actions 50173337071 и проверять пакет неизменно из коммита 04ab1f9c9a6459305ca38238169a30f4ebede4e5. Сравнивать только производственный код, журнал состояния пишется дальше.
 
 ## RECOVERY INSTRUCTIONS
 
