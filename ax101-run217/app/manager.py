@@ -44,6 +44,7 @@ class Manager(Controller):
         self.stale=True
         self.penalties={}
         self.last_good=None
+        self.last_radio=None
         self.losses=0
         self.unusable_since=None
         self.power_confirmed=False
@@ -153,6 +154,27 @@ class Manager(Controller):
         self.unusable_since=None
         self.penalties.pop(tuple(s['net']),None)
 
+    def sample(self,g):
+        s=super().sample(g)
+        if 'epoch' in s and safe(s):
+            if s['net']:
+                self.last_radio=s['net']
+            elif self.last_radio and self.prefs['enabled'] and not self.profiles.manual():
+                lost=self.last_radio
+                self.last_radio=self.last_good=None
+                self.late=None
+                # A failed DHCP on a once-authorized port must not pin
+                # recovery after radio loss, including during a survey.
+                self.clear_join_pause()
+                self.losses=0
+                self.scan_due=self.next_try=0
+                self.aps=[a for a in self.aps if a['net']!=lost]
+                self.stale=True
+                self.penalties[tuple(lost)]=(1,self.clock()+8)
+                self.log('lost',op=g,state=dict(s,net=lost),phase='radio')
+                s=dict(s,radio_lost=True)
+        return s
+
     def op(self,g,name,**data):
         result=super().op(g,name,**data)
         if name=='status' and result.get('state'):
@@ -162,6 +184,12 @@ class Manager(Controller):
         return result
 
     def fail(self,g,key,s,auto):
+        if key=='lost' and 'epoch' in s and safe(s) and not s['net'] and not self.profiles.manual():
+            self.clear_join_pause()
+            self.blocked=False
+            self.scan_due=self.next_try=0
+            self.log('failure',op=g,state=s,phase=key)
+            return self.publish(g,'lost',s)
         if not auto and not self.profiles.manual():
             self.guard(g)
             # Controller.fail blocks interactive failures. Give that block
@@ -204,7 +232,8 @@ class Manager(Controller):
         if s.get('survey') and s.get('net') and self.source!='umac':
             r=dict(r,rc=r['rc'] or 95)
         success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
-                 and safe(after) and s['net']==after['net'])
+                 and safe(after) and s['net']==after['net'] and
+                 all(s.get(k)==after.get(k) for k in ('epoch','started_ns')))
         if success:
             self.partial=bool(r.get('full') or len(r['aps'])>256)
             self.aps=r['aps'][:256]
@@ -219,6 +248,8 @@ class Manager(Controller):
                 self.scan_due=self.clock()+(8 if self.visible else 12)
             if not success:
                 self.scan_due=self.clock()+(30 if self.visible else 90)
+        if after.get('radio_lost'):
+            self.scan_due=0
         self.log('scan_end',op=g,source=self.source,seq=r.get('seq'),full=r.get('full'),age_ms=r.get('age_ms'),count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
                  fresh=success and not self.cached,cached=self.cached)
         self.publish(g,'scanned' if success else 'scan_failed',after)
@@ -256,7 +287,7 @@ class Manager(Controller):
         self.verifying=self.recent
         # Block additional discretionary switching, not ordinary recovery
         # to a usable source AP after a failed handover.
-        self.log('switch',op=g,state=dict(net=self.recent),phase='unreachable',delay=1800)
+        self.log('switch',op=g,state=dict(net=self.recent),phase=self.watch.status,delay=1800)
         try:
             self.connect(g,cur,self.recent,auto=True)
         finally:
@@ -291,6 +322,22 @@ class Manager(Controller):
                 return
             self.last_good=None
             self.scan_due=0
+        if s['net'] and 'epoch' in s and s.get('unconfirmed'):
+            # No renew during INIT_REBOOT. Allow the issued client to
+            # complete. Reconcile a cancelled helper or busy dhcpagent
+            # only after a bounded backoff.
+            if (not self.profiles.manual() and self.prefs['auto'] and
+                    not self.blocked and now>=self.repair_due):
+                if self.unusable_since is None:
+                    self.unusable_since=now
+                issued=(self.pending_lease or {}).get('issued')
+                if not issued or now-self.unusable_since>=90:
+                    self.repair_due=now+120
+                    r=self.restart(g,s)
+                    if r['rc']:
+                        self.repair_due=now+30
+                        self.log('dhcp_error',op=g,state=s,rc=r['rc'],stage=r.get('stage'))
+            return
         if s['net']:
             if self.unusable_since is None:
                 self.unusable_since=now
@@ -311,7 +358,12 @@ class Manager(Controller):
                     (not lease_live or s.get('unconfirmed'))):
                 self.repair_due=now+120
                 self.log('before_dhcp',op=g,state=s,phase='recovery')
-                r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
+                if 'epoch' in s:
+                    if pending:
+                        return
+                    r=self.restart(g,s)
+                else:
+                    r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
                 if r['rc']:
                     self.log('dhcp_error',op=g,rc=r['rc'],state=s)
             if self.prefs['refresh'] and now>=self.scan_due:
@@ -495,7 +547,7 @@ class Manager(Controller):
             self.clear_join_pause()
             self.log('pause',op=g,manual=True)
             self.scan_due=0
-            self.last_good=None
+            self.last_good=self.last_radio=None
         if kind=='join':
             s=self.sample(g)
             if not safe(s) or self.guard_error:

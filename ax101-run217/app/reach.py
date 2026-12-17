@@ -228,7 +228,8 @@ def check(s):
     return dict(probe=result,count=len(outcomes),first=outcomes[0],last=outcomes[-1])
 
 def identity(s):
-    return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id')
+    return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
+        s.get('epoch'),s.get('started_ns'),s.get('dns_id')
 
 class Watch:
     """One bounded worker, no queued jobs. Consume results in the serial manager."""
@@ -247,6 +248,7 @@ class Watch:
         self.ticket+=1
         self.due=0
         self.status='unknown'
+        self.error_kind=None
         self.failures=0
         self.first=None
         self.last=None
@@ -261,11 +263,16 @@ class Watch:
             if ticket==self.ticket and key and now-start<=45:
                 self.last=now
                 self.status=r['probe']
-                if self.status=='unreachable':
+                dns=(self.status=='dns_down' and r.get('count')==len(HOSTS)
+                     and r.get('first')==r.get('last')=='dns_down')
+                if self.status=='unreachable' or dns:
+                    if self.error_kind!=self.status:
+                        self.failures=0
+                    self.error_kind=self.status
                     if not self.failures:
                         self.first=now
                     self.failures+=1
-                    if self.failures<3:
+                    if self.failures<3 and not dns:
                         self.status='temporary'
                 else:
                     self.failures=0
@@ -294,5 +301,6 @@ class Watch:
                 self.status='unknown'
                 self.due=now+60
     def prolonged(self):
-        return (not self.busy and self.status=='unreachable' and self.failures>=5
+        return (not self.busy and (self.status=='unreachable' or
+                self.status==self.error_kind=='dns_down') and self.failures>=5
                 and self.clock()-self.first>=120 and self.clock()-self.last<30)

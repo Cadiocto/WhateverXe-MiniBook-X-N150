@@ -149,6 +149,9 @@ def persist_guard(folder,old,net,boot):
     salt=secrets.token_hex(32)
     g=dict(salt=salt,source=mark(salt,old.get('net')),target=mark(salt,net),
            lease=mark(salt,old.get('lease_id') or ''),boot=boot if isinstance(boot,str) else '')
+    return save_guard(folder,g)
+
+def save_guard(folder,g):
     write(folder/'lease-pending',json.dumps(g))
     fd=os.open(str(folder),os.O_RDONLY)
     try:
@@ -169,3 +172,20 @@ def guarded(g,s):
 def new_epoch(g,s):
     return bool(s.get('lease_id') and g['lease']!=mark(g['salt'],'')
                 and g['lease']!=mark(g['salt'],s['lease_id']))
+
+# Only an association-specific START can originate proof. Counter resets
+# at renew are normal after a confirmed BOUND (dhcpagent/renew.c).
+def same_run(guard,s,boot):
+    return bool(guard and guard.get('strict') and s.get('started_ns') and s.get('net')
+                and guard.get('boot')==boot
+                and guard.get('run')==[s['epoch'],s['started_ns']]
+                and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
+
+def proven(guard,s,boot):
+    if not same_run(guard,s,boot) or not guard.get('issued'):
+        return False
+    if guard.get('confirmed'):
+        return s.get('lease') in ('BOUND','RENEWING','REBINDING')
+    return bool(s.get('lease')=='BOUND' and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv',0)>0
+                and s.get('onlink') and not s.get('tentative')
+                and guard['target']==mark(guard['salt'],s['net']))

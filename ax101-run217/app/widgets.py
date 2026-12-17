@@ -192,6 +192,8 @@ def describe(s,key,info):
         return 'Другая служба' if s.get('managed') else 'Состояние неизвестно'
     if (s.get('survey') or {}).get('disabled'):
         return 'Включение не подтверждено'
+    if (s.get('radio_lost') or key=='lost') and not s.get('net'):
+        return 'Связь потеряна · поиск сетей' if info.get('prefs',{}).get('auto') else 'Точка недоступна'
     if key=='searching':
         return 'Обновление списка…' if ready(s) else 'Поиск сетей…'
     if ready(s):
@@ -525,7 +527,7 @@ class Views:
         for k,t in [('startup','Автозапуск при входе в MATE'),('auto','Автоподключение'),
                     ('refresh','Автообновление списка сетей'),('notify','Уведомления'),
                     ('remember','Сохранять сеть по умолчанию'),('external','Проверять интернет через Wi-Fi'),
-                    ('switch','Менять сеть при длительном сбое')]:
+                    ('switch','Менять сеть при долгом сбое интернета')]:
             row=put(page,box())
             put(row,label(t),True)
             w=put(row,Gtk.Switch())
@@ -533,7 +535,7 @@ class Views:
             if k=='external':
                 row.set_tooltip_text('DNS и HTTPS через iwx0 → connectivitycheck.gstatic.com и cp.cloudflare.com. Каждые 90 с, при сбое каждые 30 с.')
             if k=='switch':
-                row.set_tooltip_text('Только сохранённые WPA. После пяти неудачных проверок за две минуты. Пауза между переходами 30 минут.')
+                row.set_tooltip_text('Переключаться на другую сохранённую сеть WPA при длительном отсутствии интернета или отказе DNS. После пяти неудачных проверок за две минуты. Пауза между переходами 30 минут.')
             w.get_accessible().set_name(t)
             w.connect('notify::active',lambda w,p,n=k:self.preference(n,w.get_active()))
         put(page,Gtk.Separator())

@@ -1,5 +1,6 @@
 """One worker owns every sample and mutation. GTK only enqueues intents."""
 import json
+from storage import save_guard, same_run, proven
 import select
 import subprocess
 from axio import ENV
@@ -72,6 +73,8 @@ class Controller:
             self.pending_lease=None
             self.guard_error=True
             self.log('failure',phase='guard',exc=type(e).__name__)
+        self.boot=getattr(log,'boot','')
+        self.period=4
         self.saw_prebound=False
         self.outage_since=None
         self.warned=False
@@ -133,6 +136,29 @@ class Controller:
         self.guard(g)
         return r
 
+    def record(self,g,s,issued=False,confirmed=False):
+        self.guard(g)
+        import secrets
+        salt=secrets.token_hex(32)
+        net=s['net']
+        proof=dict(salt=salt,source=mark(salt,net if confirmed else None),
+            target=mark(salt,net),ess=mark(salt,net[::2]),strict=True,
+            run=[s['epoch'],s['started_ns']],boot=self.boot,issued=issued,
+            confirmed=confirmed,lease=mark(salt,s.get('lease_id','')))
+        try:
+            self.pending_lease=save_guard(self.profiles.new,proof)
+        except (OSError,ValueError):
+            self.guard_error=True
+            raise
+
+    def restart(self,g,s):
+        self.record(g,s)
+        self.log('before_dhcp',op=g,state=s,phase='fresh')
+        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']])
+        if not r['rc']:
+            self.record(g,s,issued=True)
+        return r
+
     def sample(self,g):
         r=self.op(g,'status')
         s=r.get('state') if not r['rc'] else None
@@ -154,7 +180,27 @@ class Controller:
         # this exact AP. Never carry it through loss, restart or a third AP.
         previous=self.saw_prebound
         self.saw_prebound=False
-        if pending and s['present'] and guarded(pending,s):
+        if 'epoch' in s:
+            self.period=1.25 if s.get('net') else 2
+            if s['present'] and s.get('net') and not s.get('managed'):
+                same=same_run(pending,s,self.boot)
+                if (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
+                        or (pending.get('confirmed') and s['lease'] in PENDING)):
+                    self.record(g,s)
+                    pending=self.pending_lease
+                    self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
+                if not proven(pending,s,self.boot):
+                    s=dict(s,unconfirmed=True)
+                elif not pending.get('confirmed') and usable(s):
+                    self.record(g,s,True,True)
+                    self.log('lease_confirmed',op=g,state=s)
+                if s.get('unconfirmed') or self.joining:
+                    self.period=1
+            elif s.get('managed'):
+                s=dict(s,unconfirmed=True)
+        elif pending and pending.get('strict'):
+            s=dict(s,present=False,unconfirmed=True)
+        elif pending and s['present'] and guarded(pending,s):
             current=mark(pending['salt'],s['net'])
             if s['lease']=='PRE_BOUND' or (s['lease']=='BOUND' and previous==current):
                 self.saw_prebound=current
@@ -169,6 +215,9 @@ class Controller:
         observed=s
         if s.get('survey'):
             observed=dict(s,survey={k:v for k,v in s['survey'].items() if k!='age_ms'})
+        if 'epoch' in s:
+            observed={k:v for k,v in observed.items() if k not in
+                      ('rx_age_ms','beacon','rx_crc','rx_bad','tx_fail','tx_code')}
         if self.joining or observed!=self.last_idle or self.clock()-self.idle_at>=60 or r['rc']:
             self.log('sample',op=g,state=s,rc=r['rc'])
             if not self.joining:
@@ -228,7 +277,9 @@ class Controller:
             else:
                 pmk=derive(net,password)
         change=s['net']!=net
-        if change and (s['ip'] or s.get('lease_id') or self.pending_lease):
+        strict='epoch' in s
+        prior=[s.get('epoch'),s.get('started_ns')]
+        if not strict and change and (s['ip'] or s.get('lease_id') or self.pending_lease):
             self.guard(g)
             # Never replace an unresolved guard with a newly trusted source.
             if not self.pending_lease or not guarded(self.pending_lease,s) and s.get('lease_id'):
@@ -251,9 +302,15 @@ class Controller:
                 uncertain=True
         deadline=self.clock()+16
         replies=0
+        observed=None
         while self.clock()<deadline:
             s=self.sample(g)
-            if s['present'] and s['net']==net and (not uncertain or s.get('abi') is True):
+            pair=[s.get('epoch'),s.get('started_ns')]
+            if strict and pair!=observed:
+                observed=pair
+                replies=0
+            moved=not strict or (not change and password is None) or pair!=prior
+            if moved and s['present'] and s['net']==net and (not uncertain or s.get('abi') is True):
                 replies+=1
                 if replies>=2:
                     break
@@ -261,7 +318,7 @@ class Controller:
                 replies=0
                 if s['present'] and s['net'] and s['net']!=net:
                     return self.fail(g,'mismatch',s,auto)
-            self.sleep(g,0.65)
+            self.sleep(g,0.2 if strict else 0.65)
         if replies<2:
             return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
@@ -269,7 +326,15 @@ class Controller:
         end=self.clock()+24
         grace=self.clock()+4
         sent=False
+        if strict and s.get('unconfirmed') and not uncertain and not s.get('managed'):
+            r=self.restart(g,s)
+            sent=True
+            if r['rc']:
+                self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
+            s=self.sample(g)
         while True:
+            if strict and [s.get('epoch'),s.get('started_ns')]!=observed:
+                return self.fail(g,'lost',s,auto)
             if not s['present'] or s['net']!=net or (uncertain and s.get('abi') is not True):
                 return self.fail(g,'lost',s,auto)
             if s['managed'] or s['config'] not in ('missing','dhcp'):
@@ -297,7 +362,7 @@ class Controller:
                 self.late=(net,bool(remember and password is not None),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
             # Never repeat a mutation on an ambiguous helper result.
-            if not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
+            if not strict and not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
                 self.log('before_dhcp',op=g,state=s)
                 r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=net)
                 sent=True
@@ -305,7 +370,7 @@ class Controller:
                 # before the lease changes. Only sample() can confirm it.
                 if r['rc']:
                     self.log('dhcp_error',op=g,rc=r['rc'],state=s)
-            self.sleep(g,1)
+            self.sleep(g,(0.25 if self.clock()<grace else 0.75) if strict else 1)
             s=self.sample(g)
 
     def renew(self,g,old):
@@ -314,7 +379,11 @@ class Controller:
         if not old.get('net'):
             return self.publish(g,'lost',old)
         self.log('before_dhcp',op=g,state=old)
-        r=self.op(g,'renew',net=old['net'])
+        if 'epoch' in old and old.get('unconfirmed'):
+            r=self.restart(g,old)
+        else:
+            r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
+                      if 'epoch' in old else {}))
         if r['rc']:
             self.log('dhcp_error',op=g,rc=r['rc'],state=old)
         else:
@@ -331,7 +400,8 @@ class Controller:
                     break
                 self.sleep(g,1)
                 continue
-            if s['net']!=old['net']:
+            if s['net']!=old['net'] or ('epoch' in old and
+                    (s.get('epoch'),s.get('started_ns'))!=(old['epoch'],old['started_ns'])):
                 phase='lost'
                 break
             pre=s['lease']=='PRE_BOUND' or (pre and s['lease']=='BOUND')
@@ -460,4 +530,4 @@ class Controller:
                 with self.cv:
                     self.active=None
                     args=None
-                    self.cv.wait_for(lambda:self.closed or self.pending is not None,timeout=4)
+                    self.cv.wait_for(lambda:self.closed or self.pending is not None,timeout=self.period)
