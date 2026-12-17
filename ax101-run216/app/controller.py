@@ -6,9 +6,11 @@ from axio import HELPER, command, target, usable, PENDING, access
 from storage import derive,load_guard,persist_guard,guarded,mark,new_epoch
 
 def invoke(action, **data):
-    rc,out=command(['/usr/bin/pfexec',HELPER,action],32,json.dumps(data).encode())
+    detail={}
+    rc,out=command(['/usr/bin/pfexec',HELPER,action],32,json.dumps(data).encode(),detail=detail)
     if rc:
-        return {'rc':rc,'stage':'pfexec','reason':reason(rc)}
+        detail.setdefault('reason',reason(rc))
+        return dict(rc=rc,stage='pfexec',**detail)
     try:
         return json.loads(out)
     except ValueError:
@@ -101,12 +103,16 @@ class Controller:
         if self.guard_error:
             s=dict(s,present=False,unconfirmed=True)
         pending=self.pending_lease
+        # PRE_BOUND is evidence only for an uninterrupted observation of
+        # this exact AP. Never carry it through loss, restart or a third AP.
+        previous=self.saw_prebound
+        self.saw_prebound=False
         if pending and s['present'] and guarded(pending,s):
             current=mark(pending['salt'],s['net'])
-            if s['lease']=='PRE_BOUND':
+            if s['lease']=='PRE_BOUND' or (s['lease']=='BOUND' and previous==current):
                 self.saw_prebound=current
             if (usable(s) and s['lease']=='BOUND' and
-                    (new_epoch(pending,s) or self.saw_prebound==current)):
+                    (new_epoch(pending,s) or previous==current)):
                 self.guard_path.unlink()
                 self.pending_lease=None
                 self.saw_prebound=False
@@ -229,7 +235,9 @@ class Controller:
             s=self.sample(g)
 
     def renew(self,g,old):
-        if not old.get('present') or not old.get('net'):
+        if not old.get('present'):
+            return self.publish(g,'unavailable',old)
+        if not old.get('net'):
             return self.publish(g,'lost',old)
         self.log('before_dhcp',op=g,state=old)
         r=self.op(g,'renew',net=old['net'])
@@ -241,10 +249,18 @@ class Controller:
         pre=False
         while True:
             s=self.sample(g)
-            if not s['present'] or s['net']!=old['net']:
+            # A failed observation is not a confirmed disassociation.
+            if not s['present']:
+                pre=False
+                if self.clock()>=end:
+                    phase='renew_failed'
+                    break
+                self.sleep(g,1)
+                continue
+            if s['net']!=old['net']:
                 phase='lost'
                 break
-            pre=pre or s['lease']=='PRE_BOUND'
+            pre=s['lease']=='PRE_BOUND' or (pre and s['lease']=='BOUND')
             if (usable(s) and s['lease']=='BOUND' and
                     (pre or (old.get('lease_id') and s.get('lease_id')
                              and old['lease_id']!=s['lease_id']))):

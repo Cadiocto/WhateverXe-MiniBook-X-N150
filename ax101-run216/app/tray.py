@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AX101 Wi-Fi Tray 1.4.0 for MATE/GTK 3."""
+"""AX101 Wi-Fi Tray 1.4.1 for MATE/GTK 3."""
 import fcntl
 import os
 from pathlib import Path
@@ -110,7 +110,7 @@ class Tray:
             self.log('notify',op=g,phase=key)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
                    'failed','mismatch','scan_failed','internet','unknown','other_route','offline',
-                   'portal_possible','unavailable','renew_failed','lease_retained','renewed','conflict'):
+                   'portal_possible','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
             try:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify

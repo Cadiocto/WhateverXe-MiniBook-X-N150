@@ -16,17 +16,23 @@ ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/'}
 LEASE = {'BOUND','RENEWING','REBINDING'}
 PENDING = {'INIT','INIT_REBOOT','PRE_BOUND','SELECTING','REQUESTING','ADOPTING'}
 
-def command(args, seconds=3, stdin=None):
+def command(args, seconds=3, stdin=None, *, detail=None):
+    if detail is None:
+        detail={}
     try:
         p = subprocess.run(args, input=stdin or b'', stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, env=ENV, timeout=seconds,
                            cwd='/', close_fds=True)
+        detail['reason']='exit' if p.returncode else 'ok'
         return p.returncode, p.stdout[:131072].decode('utf-8','replace')
     except subprocess.TimeoutExpired:
+        detail.update(reason='timeout')
         return 124, ''
-    except PermissionError:
+    except PermissionError as e:
+        detail.update(reason='permission',errno=e.errno)
         return 126, ''
-    except OSError:
+    except OSError as e:
+        detail.update(reason='missing' if isinstance(e,FileNotFoundError) else 'exception',errno=e.errno)
         return 127, ''
 
 def fields(line):

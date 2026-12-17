@@ -45,8 +45,10 @@ def perform(action,data,run=command,prop=setprop):
         s=snapshot(run)
         if not s['present'] or s.get('abi') is False or s['managed']:
             return dict(stage="guard",rc=16,aps=[])
-        rc,out=run([DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK],18)
-        return dict(rc=rc,aps=networks(out) if not rc else [])
+        detail={}
+        args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK]
+        rc,out=run(args,18,detail=detail) if run is command else run(args,18)
+        return dict(rc=rc,stage='dladm',aps=networks(out) if not rc else [],**detail)
     if action not in ('wpa','open','leave','dhcp','renew'):
         return dict(rc=2)
     net=target(*data['net']) if action!='leave' else None
@@ -65,9 +67,10 @@ def perform(action,data,run=command,prop=setprop):
         else:
             cmd=[IP,'refresh-addr','iwx0/v4']
         start=time.monotonic()
-        rc=run(cmd,9)[0]
-        return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),
-                    reason={124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
+        detail={}
+        rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
+        detail.setdefault('reason',{124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
+        return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),**detail)
     if data.get('auto') and s['net']:
         return dict(stage="guard",rc=18)
     ssid,ap,mode=net
@@ -113,8 +116,9 @@ def main():
     fd=os.open('/var/run/ax101-control.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         reserve(fd)
-    except OSError:
-        return 16
+    except OSError as exc:
+        print(json.dumps(dict(rc=16,stage='guard',reason='busy',errno=exc.errno)))
+        return 0
     if action in ('wpa','open','leave'):
         # Supervise the actual ioctl from a process with matching credentials.
         # Only the fixed child runs ctypes, no user-controlled arguments.

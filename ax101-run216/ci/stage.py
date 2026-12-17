@@ -1,6 +1,30 @@
 """Adapt only the verified build scripts in the ephemeral AX101 runner workspace."""
 from pathlib import Path
 import hashlib,json,sys
+def boot_retry(builder):
+    # The pinned builder retries the first login, but fails outright on a
+    # postBuild reboot timeout. Use the same serial restart once, strictly
+    # before any guest build command. Require the exact audited input.
+    path=builder/'build.py'
+    raw=path.read_bytes()
+    sha=hashlib.sha256(raw).hexdigest()
+    if sha!='fe13b984c2aa99d93516f2178d71cad27665baeaf9395338bd58876460b477a8':
+        raise ValueError('unexpected VM bootstrap source')
+    before=b'        if not _wait_ssh():'
+    after=b'        if not _wait_ssh(max_retries=36, restart_cb=_restart):'
+    if raw.count(before)!=1:
+        raise ValueError('postBuild check not unique')
+    updated=raw.replace(before,after)
+    compile(updated,str(path),'exec')
+    path.write_bytes(updated)
+    print('BOOTSTRAP_PIN_SHA256='+sha)
+    print('BOOTSTRAP_OVERLAY_SHA256='+hashlib.sha256(updated).hexdigest())
+    print('POSTBOOT_SSH_RETRY=PASS')
+
+if sys.argv[1:2]==['--boot-retry']:
+    boot_retry(Path(sys.argv[2]))
+    sys.exit(0)
+
 D=Path(__file__).resolve().parent
 r=Path(sys.argv[1])
 scripts=r/'run106-support'
@@ -122,6 +146,14 @@ with tempfile.TemporaryDirectory() as temp:
     print('GUEST_COMMAND_CODES',axio.snapshot()['rcs'])
     print('BOOT_SOURCE_PRESENT',bool(j.epoch))
 print('GUEST_LIBDLADM_OPEN_CLOSE=PASS')
+# Run the synthetic integration contracts again under the target interpreter.
+# Tests only use temporary files and in-memory network responses.
+import subprocess
+x=Path(sys.argv[1])
+for suite,extra in [('tl_review_tests.py',[str(x)]),('test_rc2.py',[])]:
+    subprocess.run([sys.executable,'-B',str(x/'tests'/suite)]+extra,
+                   stderr=subprocess.STDOUT,check=True)
+print('GUEST_RC2_CONTRACTS=PASS')
 PYCHECK''')
         insert('FWBASE="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain"\ncurl -fL "$FWBASE/iwlwifi-so-a0-hr-b0-77.ucode?id=20241017" -o "$ART/iwx-so-a0-hr-b0-77"\ncurl -fL "$FWBASE/LICENCE.iwlwifi_firmware?id=20241017" -o "$ART/iwx-license"',
                'cp /tmp/run106-inputs/firmware77 "$ART/iwx-so-a0-hr-b0-77"\ncp /tmp/run106-inputs/firmware77.license "$ART/iwx-license"')

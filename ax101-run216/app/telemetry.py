@@ -20,7 +20,7 @@ ROOT=Path('/usr/local/lib/ax101')
 CAP=256*1024
 EVENTS=set('start stop boot kernel lease_pending lease_confirmed recovered renew_result sample call before_join before_auto before_dhcp dhcp_error failure ready cancelled save_failed notify probe health lost gap'.split())
 CODES=set('wifi addr dhcp routes nwam meta kernel kstat pci smf dns boot'.split())
-WORDS=set(('status scan open helper guard pfexec ioctl ioctl_wait ipadm permission exception exit cooldown lease_retained leave wpa dhcp renew backoff addressing joining ready off checked unsaved '
+WORDS=set(('status scan open helper guard pfexec ioctl ioctl_wait ipadm dladm busy permission exception exit cooldown lease_retained leave wpa dhcp renew backoff addressing joining ready off checked unsaved '
            'scanned scan_failed conflict mismatch dhcp_timeout auth_timeout lost preserved unavailable '
            'renewed renew_requested renew_failed failed leave_failed join_failed internet portal_possible offline unknown other_route '
            'running stopped manual ok PermissionError OSError ValueError KeyError TypeError RuntimeError TimeoutExpired '
@@ -199,7 +199,10 @@ class Cursor:
                 pass
             except (OSError,ValueError,TypeError):
                 self.gap=True
-        self.new_boot=not self.pos or not j.epoch or self.pos.get('boot')!=j.epoch
+        # Missing kstat is not evidence that a reboot occurred.
+        self.new_boot=not self.pos or bool(j.epoch and self.pos.get('boot')!=j.epoch)
+        if self.pos and not j.epoch:
+            self.gap=True
         self.boundary=0
 
     def close(self):
@@ -226,8 +229,15 @@ class Cursor:
         # Drain complete records remaining on the rotated descriptor first.
         if self.fd is not None:
             st=os.fstat(self.fd)
-            if self.ident(st)!=self.ident(os.stat(path,follow_symlinks=False)):
-                if st.st_size>self.pos['end']:
+            try:
+                named=os.stat(path,follow_symlinks=False)
+            except FileNotFoundError:
+                # logadm may rename before creating the successor. Retain
+                # only one descriptor, including late writes to the old file.
+                self.gap=True
+                return self.read_batch(st)
+            if self.ident(st)!=self.ident(named):
+                if st.st_size>self.pos.get('end',0):
                     lines=self.read_batch(st)
                     if lines:
                         return lines
@@ -265,7 +275,8 @@ class Cursor:
             self.gap=True
             count=self.cap
         end=n+count
-        now=dict(id=identity,end=end,boot=self.j.epoch,anchor=self.anchor(end))
+        epoch=self.j.epoch or self.pos.get('boot',0)
+        now=dict(id=identity,end=end,boot=epoch,anchor=self.anchor(end))
         if now!=self.pos:
             self.dirty=True
             self.pos=now
@@ -353,7 +364,8 @@ def monitor():
         s=snapshot()
         if s!=previous or tick%12==0:
             journal('sample',state=s)
-        if tick%12==0:
+        if tick%12==0 or (previous and (
+                usable(previous) and not usable(s) or previous.get('present') and not s.get('present'))):
             journal('health',**health())
         previous=s
         tick+=1

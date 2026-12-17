@@ -73,6 +73,10 @@ class RC2(unittest.TestCase):
         self.status=lambda:state(['Other',B[1],'wpa'],True)
         self.assertFalse(axio.usable(c.sample(0)))
         self.status=lambda:state(A,True)
+        self.assertFalse(axio.usable(c.sample(0)))
+        self.status=lambda:state(A,lease='PRE_BOUND')
+        c.sample(0)
+        self.status=lambda:state(A,True)
         self.assertTrue(axio.usable(c.sample(0)))
     def test_renew_late_bound_and_old_lease(self):
         self.rc=124
@@ -158,6 +162,25 @@ class RC2(unittest.TestCase):
         finally:
             p.communicate(b'\n',timeout=5)
         with open(self.home/'control','r+b') as new:priv.reserve(new.fileno())
+    def test_command_exit_distinguished_from_exception(self):
+        for result,why,rc,num in (
+                (PermissionError(13,CANARY),'permission',126,13),
+                (FileNotFoundError(2,CANARY),'missing',127,2),
+                (subprocess.TimeoutExpired(CANARY,3),'timeout',124,None),
+                (subprocess.CompletedProcess([],126,CANARY.encode()),'exit',126,None)):
+            for layer in ('pfexec','ipadm'):
+                with patch('axio.subprocess.run',side_effect=[result]),patch('priv.snapshot',return_value=state(A)):
+                    out=controller.invoke('status') if layer=='pfexec' else priv.perform('renew',dict(net=A))
+                self.assertEqual((out.get('stage'),out.get('reason'),out['rc'],out.get('errno')),(layer,why,rc,num))
+                self.assertNotIn(CANARY,str(out))
+                clean=telemetry.clean(dict(event='call',**out))
+                self.assertEqual((clean['stage'],clean['reason'],clean.get('errno')),(layer,why,num))
+    def test_scan_error_no_stderr(self):
+        with patch('axio.subprocess.run',side_effect=PermissionError(13,CANARY)),patch('priv.snapshot',return_value=state()):
+            out=priv.perform('scan',{})
+        self.assertEqual((out.get('stage'),out.get('reason'),out.get('errno')),('dladm','permission',13))
+        self.assertEqual(out['aps'],[])
+        self.assertNotIn(CANARY,str(out))
     def test_exact_pci_group(self):
         header='    Hardware properties:\n'
         rows=["      name='%s' type=int items=1\n          value=%08x\n"%v for v in
@@ -169,6 +192,63 @@ class RC2(unittest.TestCase):
             self.assertFalse(installer.pci_match(bad))
         with patch('setup.command',return_value=Mock(stdout=b'i386')):
             with self.assertRaises(RuntimeError):installer.platform_checks()
+    def test_prebound_requires_continuous_ap(self):
+        for barrier in (state(B,True),state(),state(present=False),state(A,lease='INIT_REBOOT')):
+            storage.persist_guard(self.p.new,state(B,True),A,'0123456789ab')
+            c=self.resume()
+            self.status=lambda:state(A,lease='PRE_BOUND')
+            c.sample(0)
+            self.status=lambda:barrier
+            c.sample(0)
+            self.status=lambda:state(A,True)
+            self.assertFalse(axio.usable(c.sample(0)))
+            self.status=lambda:state(A,lease='PRE_BOUND')
+            c.sample(0)
+            self.status=lambda:state(A,True)
+            self.assertTrue(axio.usable(c.sample(0)))
+    def test_renew_interrupted_observation(self):
+        self.rc=124
+        self.status=lambda:state(A,True,lease_id='old') if not self.actions[1:] else (
+            state(present=False,link_seen=True) if self.t<5 else state(A,True,lease_id='fresh'))
+        self.c.work(0,'renew',())
+        self.assertEqual(self.messages[-1],'renewed')
+        self.assertEqual(self.t,5)
+    def test_renew_no_abi_is_not_proof_of_loss(self):
+        self.status=lambda:state(A,True) if not self.actions[1:] else state(present=False,link_seen=True)
+        self.c.work(0,'renew',())
+        self.assertEqual(self.messages[-1],'renew_failed')
+    def test_rename_before_recreate(self):
+        p=self.home/'messages'
+        line=lambda n:'Dec 16 01:02:03 iwx0: ax216 alive attempt=%d err=11 irq=0\n'%n
+        j=Mock(epoch=2,key=b'fixture',dir=self.home)
+        c=telemetry.Cursor(j)
+        def tick():
+            try:msg=c.read(p)
+            except OSError:
+                c.close()
+                msg=''
+            c.emit(msg)
+        p.write_text(line(1));tick()
+        with p.open('a') as f:f.write(line(2))
+        rot=self.home/'rotated'
+        p.rename(rot);tick()
+        with rot.open('a') as f:f.write(line(3))
+        p.write_text(line(4))
+        for _ in range(4):tick()
+        c.close()
+        self.assertEqual([r.kwargs['attempt'] for r in j.call_args_list if r.args[0]=='kernel'],[1,2,3,4])
+    def test_kstat_gap_does_not_replay_dmesg(self):
+        p=self.home/'messages'
+        p.write_text('Dec 16 01:02:03 iwx0: ax216 alive attempt=1 err=11 irq=0\n')
+        for epoch,new in ((11,True),(0,False),(11,False),(12,True),(12,False)):
+            j=telemetry.Journal(self.home/'obs',boot=('a'*12,epoch))
+            c=telemetry.Cursor(j)
+            self.assertEqual(c.new_boot,new)
+            c.emit(c.read(p));c.close()
+        rows,bad=telemetry.history(j.dir,os.getuid(),0o600)
+        self.assertFalse(bad)
+        self.assertEqual(sum(r['event']=='kernel' for r in rows),1)
+        self.assertTrue(any(r['event']=='gap' for r in rows))
     def test_persistent_cursor(self):
         folder=self.home/'journal';path=self.home/'messages'
         line=lambda n:'Dec 16 01:02:03 iwx0: ax216 alive attempt=%d err=11 irq=0\n'%n

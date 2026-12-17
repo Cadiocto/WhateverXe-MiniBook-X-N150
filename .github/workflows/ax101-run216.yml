@@ -410,8 +410,9 @@ jobs:
             "$SOURCE_BRANCH"
           BUILDER="$GITHUB_WORKSPACE/anyvm-openindiana-builder"
           test "$(git -C "$BUILDER" rev-parse HEAD)" = "25a7144f849eec4c6c31303b41dfd2593ef59cfd"
+          python3 ax101-run216/ci/stage.py --boot-retry "$BUILDER" | tee "$ART/bootstrap-216.txt"
           cd "$BUILDER"
-          python3 build.py conf/run106.conf
+          VM_SSH_MAX_RESTARTS=1 python3 build.py conf/run106.conf
           test -s "$BUILDER/build/run106-iso-provenance.txt"
           cp "$BUILDER/build/run106-iso-provenance.txt" "$ART/run106-iso-provenance.txt"
       - name: Validate guest evidence with the historical RUN106 packaging gates
