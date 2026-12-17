@@ -21,9 +21,9 @@ def build(out,commit):
         data[path]=(src/'update'/path).read_bytes()
     for f,flags in [('show',(False,)),('startup',(True,)),('disabled',(True,True))]:
         data[f+'.desktop']=desktop.entry(*flags).encode()
-    data['BUILD.txt']=('AX101 Wi-Fi Tray\ntray=1.4.3\nbase=4e4c47d493c8103fc84bb3bcb5973c586d044774\ncommit='+commit+
+    data['BUILD.txt']=('AX101 Wi-Fi Tray\ntray=1.4.3\ncandidate=RC2\nrelease=AX101-WiFi-Tray-1.4.3-RC2\nparent=90471dd9748b62141bc6e5a5897f32f878971d3f\nbase=4e4c47d493c8103fc84bb3bcb5973c586d044774\ncommit='+commit+
                        '\ntarget=illumos-c893fd03ad\nscope=user-space only\nrequires=RUN216-RC3\n'+
                        'expected-installed-iwx='+update.PIN[update.MOD]+'\nexpected-installed-firmware='+update.PIN[update.FW]+'\n').encode()
-    pack(out,'AX101-WiFi-Tray-1.4.3-Update',data)
+    pack(out,'AX101-WiFi-Tray-1.4.3-RC2-Update',data)
 if __name__=='__main__':
     build(Path(sys.argv[1]),sys.argv[2])

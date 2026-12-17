@@ -86,6 +86,10 @@ def replace(p,entry):
                 os.unlink(tmp)
     syncdir(p.parent)
 
+class LauncherConflict(RuntimeError):
+    def __init__(self):
+        super().__init__('AX101: unknown desktop Exec or duplicate autostart. Check .desktop files. No launcher replaced.')
+
 def as_user(user,fn):
     # No root writes through a user-owned path, including during rollback.
     if not user:
@@ -101,9 +105,15 @@ def as_user(user,fn):
                 f.write(json.dumps(fn()).encode())
                 f.flush()
                 os._exit(0)
+            except LauncherConflict:
+                # Pass a fixed code only. Never echo user-controlled Exec to root.
+                os._exit(42)
             except Exception:
                 os._exit(1)
-        check(os.waitpid(pid,0)[1]==0,'user desktop or permissions')
+        status=os.waitpid(pid,0)[1]
+        if os.WIFEXITED(status) and os.WEXITSTATUS(status)==42:
+            raise LauncherConflict()
+        check(status==0,'user desktop or permissions')
         f.seek(0)
         return json.load(f)
 
@@ -179,7 +189,7 @@ class Upgrade:
         check(set(expected)==paths,'wrong package file set')
         exact=''.join(expected[k]+'  '+k+'\n' for k in sorted(paths)).encode()
         check(exact==(base/'SHA256SUMS').read_bytes(),'damaged manifest or payload')
-        check(b"V = '1.4.3'" in (base/'app/axio.py').read_bytes(),'wrong release')
+        check(b"V = '1.4.3 RC2'" in (base/'app/axio.py').read_bytes(),'wrong release')
         return sha(exact)
 
     def verify_tx(self):
@@ -287,7 +297,7 @@ class Upgrade:
             raise
         print('BACKUP='+str(self.snapshot))
         print('DESKTOP='+str(self.home/desktop[1:]))
-        print('INSTALL=PASS TRAY=1.4.3')
+        print('INSTALL=PASS TRAY=1.4.3-RC2')
 
 def find_desktop(home):
     check(home.resolve()==home and home.stat().st_uid==os.getuid(),'unsafe home')
@@ -333,9 +343,9 @@ def find_desktop(home):
             cmds=[x[5:] for x in lines if x.startswith('Exec=')]
             if not (named or 'ax101' in content.lower() or any(c in allowed for c in cmds)):
                 continue
-            check(folder==path and len(cmds)==1 and cmds[0] in allowed and
-                  lines.count('[Desktop Entry]')==1 and 'Type=Application' in lines,
-                  'unknown launcher or duplicate autostart')
+            if not (folder==path and len(cmds)==1 and cmds[0] in allowed and
+                    lines.count('[Desktop Entry]')==1 and 'Type=Application' in lines):
+                raise LauncherConflict()
             found.append(p)
     check(len(found)<=1,'duplicate AX101 icons')
     return (found[0] if found else dest).relative_to(home).as_posix()

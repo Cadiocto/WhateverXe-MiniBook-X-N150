@@ -49,6 +49,15 @@ class Manager(Controller):
         self.smf_due=0
         self.next_try=0
         self.recent=None
+        self.join_pause=None
+        self.saved_attempt=False
+
+    def clear_join_pause(self):
+        # This scope owns only a failed interactive join. Never clear manual-off.
+        if self.join_pause:
+            self.blocked=False
+            self.join_pause=None
+            self.next_try=self.scan_due=0
 
     def submit(self,kind,*args):
         with self.cv:
@@ -71,17 +80,25 @@ class Manager(Controller):
             return super().submit(kind,*args)
 
     def publish(self,g,key,s,**extra):
+        self.guard(g)
+        manual=self.profiles.manual()
+        if manual and self.joining and key in ('ready','unsaved') and ready(s):
+            # Keep a previous explicit disconnect durable across a failed or
+            # cancelled join, including process exit during authentication.
+            self.profiles.manual(False)
+            manual=False
+        if self.prefs['enabled'] and ready(s):
+            self.healthy(s)
         saved=extra.get('profiles') if 'profiles' in extra else self.profiles.all()
         profile_opts={k:self.settings.profile(v) for k,v in saved.items()}
         age=None if self.scan_time is None else int(self.clock()-self.scan_time)
-        extra.update(profiles=saved,options=profile_opts,manual=self.profiles.manual(),
+        extra.update(profiles=saved,options=profile_opts,manual=manual,join_pause=self.join_pause,
                      prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
                      age=age,cached=self.cached,confirmed=self.power_confirmed,smf=self.smf)
-        if self.prefs['enabled'] and ready(s):
-            self.healthy(s)
         super().publish(g,key,s,**extra)
 
     def healthy(self,s):
+        self.clear_join_pause()
         self.losses=0
         self.last_good=s['net']
         self.next_try=0
@@ -95,6 +112,16 @@ class Manager(Controller):
         return result
 
     def fail(self,g,key,s,auto):
+        if not auto and not self.profiles.manual():
+            self.guard(g)
+            # Controller.fail blocks interactive failures. Give that block
+            # an explicit lifetime and reason. Never retain/replay user input.
+            retry=(self.saved_attempt and self.prefs['auto'] and
+                   key in ('auth_timeout','join_failed','lost','dhcp_timeout'))
+            self.join_pause='retry' if retry else 'failed'
+            delay=(60 if key=='dhcp_timeout' else 12) if retry else 0
+            self.next_try=self.clock()+delay
+            self.log('pause',manual=False,op=g,phase=key,delay=delay)
         if auto:
             n=self.recent
             if n:
@@ -164,7 +191,7 @@ class Manager(Controller):
                 return
         else:
             self.unusable_since=None
-        blocked=self.blocked or self.profiles.manual() or not self.prefs['auto']
+        blocked=self.blocked or self.join_pause or self.profiles.manual() or not self.prefs['auto']
         if now<self.scan_due or now<self.next_try:
             return
         if blocked:
@@ -208,6 +235,7 @@ class Manager(Controller):
         self.guard(g)
         self.late=None
         self.settings.set('enabled',enabled)
+        self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
         self.power_confirmed=False
         self.off_pending=not enabled
@@ -250,6 +278,8 @@ class Manager(Controller):
 
     def work(self,g,kind,args):
         self.guard(g)
+        if self.join_pause=='retry' and self.clock()>=self.next_try:
+            self.clear_join_pause()
         if kind not in ('poll','power_off','power_on'):
             self.log('intent',op=g,phase=kind)
         if kind in ('power_off','power_on'):
@@ -259,6 +289,8 @@ class Manager(Controller):
             if k=='enabled':
                 raise ValueError()
             self.settings.set(k,v)
+            if k=='auto' and v and not self.profiles.manual():
+                self.clear_join_pause()
             self.log('preference',op=g,enabled=v)
             self.scan_due=0
         elif kind=='profile':
@@ -272,6 +304,7 @@ class Manager(Controller):
             self.profiles.forget(*args)
             self.settings.profile(args[0],(True,0))
         elif kind=='resume':
+            self.clear_join_pause()
             self.profiles.manual(False)
             self.blocked=False
             self.next_try=self.scan_due=0
@@ -304,6 +337,7 @@ class Manager(Controller):
         if kind in ('preference','profile','forget'):
             return self.publish(g,'status',self.sample(g))
         if kind=='leave':
+            self.clear_join_pause()
             self.log('pause',op=g,manual=True)
             self.scan_due=0
             self.last_good=None
@@ -316,11 +350,17 @@ class Manager(Controller):
                 return self.publish(g,'conflict',s)
             if not self.fresh(net) and not (s['net']==net and net[2]=='wpa'):
                 return self.publish(g,'rescan',s)
-            self.profiles.manual(False)
+            self.clear_join_pause()
             self.blocked=False
             self.retry=0
             self.penalties.pop(tuple(net),None)
-            return self.connect(g,s,*args)
+            self.saved_attempt=(net[2]=='wpa' and (len(args)==1 or args[1] is None)
+                                and self.profiles.all().get(net[1])==net
+                                and self.settings.profile(net)[0])
+            try:
+                return self.connect(g,s,*args)
+            finally:
+                self.saved_attempt=False
         if kind=='renew':
             self.late=None
             s=self.sample(g)

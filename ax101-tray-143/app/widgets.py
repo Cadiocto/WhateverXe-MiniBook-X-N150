@@ -161,6 +161,19 @@ def describe(s,key,info):
         return 'Подключено'
     return ('Нет адреса или маршрута' if key=='dhcp_timeout' else 'Получение IP…') if s.get('net') else 'Не подключено'
 
+def pause_text(info):
+    if not info.get('prefs',{}).get('enabled',True):
+        return ''
+    if info.get('manual'):
+        return 'Ручная пауза автоподключения'
+    if not info.get('prefs',{}).get('auto',True):
+        return 'Автоподключение выключено в настройках'
+    if info.get('join_pause')=='retry':
+        return 'Пауза после ошибки. Повтор автоматически'
+    if info.get('join_pause')=='failed':
+        return 'Автоподключение на паузе после ошибки'
+    return ''
+
 def tooltip(s,key,info):
     text=describe(s,key,info)
     if text=='Подключено':
@@ -169,7 +182,8 @@ def tooltip(s,key,info):
             text+='\nЧастота: '+band(s['freq'])
     if info.get('confirmed'):
         text+=' программно'
-    return text
+    pause=pause_text(info)
+    return text+('\n'+pause if pause else '')
 
 def position(area,anchor,width,height):
     x,y,w,h=area
@@ -347,10 +361,13 @@ class Page:
         visible(self.off,bool(confirmed))
         visible(self.networks.scroll,not confirmed)
         self.resume.set_label('Отменить выключение' if not on else 'Возобновить автоподключение' if u.prefs.get('auto') else 'Снять ручную паузу')
-        visible(self.resume,(on and u.info.get('manual',False)) or (not on and not confirmed))
-        self.note.set_text(u.message)
-        self.note.set_tooltip_text(u.message)
-        visible(self.note,bool(u.message) and u.key not in ('ready','disabled'))
+        paused=u.info.get('manual') or (u.info.get('join_pause') and u.prefs.get('auto'))
+        visible(self.resume,bool((on and paused) or (not on and not confirmed)))
+        pause=pause_text(u.info)
+        message=u.message if u.key not in ('ready','disabled') else ''
+        self.note.set_text(pause or message)
+        self.note.set_tooltip_text('\n'.join(filter(None,(pause,message))))
+        visible(self.note,bool(pause or message))
         self.networks.update()
 
 class Views:

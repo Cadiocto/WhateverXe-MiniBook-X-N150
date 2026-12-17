@@ -53,6 +53,7 @@ class Controller:
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
         self.late=None
+        self.late_from_pause=False
         self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
 
     def submit(self,kind,*args):
@@ -181,7 +182,15 @@ class Controller:
         saved=password is None and net[2]=='wpa'
         pmk=None
         if net[2]=='wpa':
-            pmk=self.profiles.get(net) if saved else derive(net,password)
+            if saved:
+                try:
+                    pmk=self.profiles.get(net)
+                except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                    # A profile can disappear/change between render and click.
+                    # Use the normal pause path. Never fall back to an open join.
+                    return self.fail(g,'failed',s,auto)
+            else:
+                pmk=derive(net,password)
         change=s['net']!=net
         if change and (s['ip'] or s.get('lease_id') or self.pending_lease):
             self.guard(g)
@@ -244,6 +253,9 @@ class Controller:
                 return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and password is not None))
             if self.clock()>=end:
                 self.guard(g)
+                # A manual join can start while manual-off is still durable.
+                # Only its own confirmed result may lift that earlier pause.
+                self.late_from_pause=not auto and self.profiles.manual()
                 self.late=(net,bool(remember and password is not None),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
             # Never repeat a mutation on an ambiguous helper result.
@@ -343,12 +355,17 @@ class Controller:
                 return self.publish(g,'unavailable',s)
             if self.late:
                 net,unsaved,until=self.late
-                if self.profiles.manual():
+                if self.late_from_pause and self.clock()>=until:
+                    # An expired result must not remove a persisted user pause.
+                    self.late=None
+                elif self.profiles.manual() and not self.late_from_pause:
                     self.late=None
                 elif (s.get('abi') is True and s.get('net')==net and usable(s)
                       and not s['managed'] and not s['tentative']):
                     profiles=self.profiles.all()
                     self.guard(g)
+                    if self.late_from_pause:
+                        self.profiles.manual(False)
                     self.late=None
                     self.retry=0
                     self.blocked=False
