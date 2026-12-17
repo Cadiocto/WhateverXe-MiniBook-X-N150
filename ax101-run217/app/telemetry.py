@@ -52,7 +52,7 @@ SOURCES.extend(str(ROOT/x) for x in ('manager.py','desktop.py','widgets.py'))
 
 EVENTS.update('switch survey radio associated'.split())
 WORDS.update(('unreachable dns_down gateway_down temporary checking umac foreground survey '
-              'recovery radio_off radio_on external auto').split())
+              'recovery radio_off radio_on external auto cancelled unconfirmed').split())
 COUNTS.update({'seq','age_ms','survey_phase'})
 BOOL.update({'full','device_running','disabled'})
 TEXT.update({'first','last'})
@@ -105,7 +105,9 @@ def safe_file(path,flags,mode,uid):
     if (not stat.S_ISREG(st.st_mode) or st.st_uid!=uid or st.st_nlink!=1
             or stat.S_IMODE(st.st_mode)&~mode):
         os.close(fd)
-        raise PermissionError()
+        exc=PermissionError()
+        exc.metadata=st
+        raise exc
     return fd
 
 class Journal:
@@ -450,10 +452,13 @@ def history(folder,uid,mode,issues=None):
                 continue
             except OSError as e:
                 try:
-                    st=(folder/(name+suffix)).lstat()
+                    st=getattr(e,'metadata',None) or (folder/(name+suffix)).lstat()
                 except OSError:
                     st=None
-                record(name+suffix,'metadata_or_errno_'+str(e.errno or 0),st)
+                cause=('uid' if st and st.st_uid!=uid else 'type' if st and not stat.S_ISREG(st.st_mode)
+                       else 'links' if st and st.st_nlink!=1 else 'mode' if st and stat.S_IMODE(st.st_mode)&~mode
+                       else 'access')
+                record(name+suffix,'metadata_or_errno_'+str(e.errno or 0)+'_'+cause,st)
                 bad+=1
     return rows,bad
 
@@ -486,7 +491,8 @@ def report(home,probe=False,system=SYSTEM,run=command):
         from survey import meta
         s=dict(s,survey=meta())
     except (OSError,ValueError,AttributeError):
-        pass
+        if run is command:
+            s.update(survey=None,abi=False,present=False)
     lines=['AX101 RUN217 / Tray '+V,
            'Legacy history includes Tray 1.4.3 RC2 and earlier. Current records use ax101-217.',
            'reader_uid=%d home_owned=%s tray217=%d current_boot_tray217=%d'%(

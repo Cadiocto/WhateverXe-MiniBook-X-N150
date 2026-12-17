@@ -64,12 +64,14 @@ def record(raw,seq):
     signal=('very weak','weak','good','very good','excellent')[min(4,rssi//20)]
     return dict(net=net,signal=signal,band=band,channel=ch,freq=freq,speed='',strength=rssi)
 
-def scan(prop,get=read,clock=time.monotonic,pause=time.sleep):
+def scan(prop,get=read,clock=time.monotonic,pause=time.sleep,cancelled=lambda:False):
     def result(rc,source,aps=None,**meta):
         return dict(rc=rc,stage='survey',source=source,aps=aps or [],**meta)
     start=clock()
     try:
         old=meta(get)
+        if cancelled():
+            return result(125,'cancelled')
         if old['disabled'] or not old['device_running']:
             return result(16,'unavailable')
         if old['phase'] not in (1,4):
@@ -83,6 +85,9 @@ def scan(prop,get=read,clock=time.monotonic,pause=time.sleep):
                 return result(16,'stale')
             if m['phase']!=1:
                 break
+            if cancelled():
+                prop(b'_ax217_action',b'v1-abort')
+                return result(125,'cancelled')
             if m['age_ms']>=15000 or clock()-start>=15:
                 prop(b'_ax217_action',b'v1-abort')
                 return result(124,'timeout')
@@ -91,11 +96,14 @@ def scan(prop,get=read,clock=time.monotonic,pause=time.sleep):
             return result(5,'failed')
         aps=[]
         for i in range(m['count']):
+            if cancelled():
+                return result(125,'cancelled')
             a=record(get('_ax217_ap%02d'%i),seq)
             if a:
                 aps.append(a)
         end=meta(get)
-        if end['seq']!=seq or end['phase']!=2 or end['disabled'] or not end['device_running']:
+        if (end['seq']!=seq or end['phase']!=2 or end['disabled'] or not end['device_running']
+                or end['age_ms']>=18000 or end['count']!=m['count'] or end['full']!=m['full']):
             return result(16,'stale')
         return result(0,'umac',aps,seq=seq,age_ms=end['age_ms'],full=m['full'])
     except (OSError,ValueError,AttributeError):

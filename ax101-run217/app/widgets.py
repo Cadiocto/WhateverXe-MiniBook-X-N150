@@ -190,6 +190,8 @@ def describe(s,key,info):
         return 'Драйвер недоступен' if s else 'Проверка состояния…'
     if not safe(s):
         return 'Другая служба' if s.get('managed') else 'Состояние неизвестно'
+    if (s.get('survey') or {}).get('disabled'):
+        return 'Включение не подтверждено'
     if key=='searching':
         return 'Обновление списка…' if ready(s) else 'Поиск сетей…'
     if ready(s):
@@ -384,7 +386,7 @@ class Page:
         self.switch.set_active(not confirmed if not on else True)
         self.switch.set_state(not confirmed if not on else True)
         self.switch.set_sensitive(not u.power_wait)
-        self.flag.set_text(('ВКЛ' if on and safe(s) else 'ВЫКЛ' if confirmed else '?') if not u.power_wait else '…')
+        self.flag.set_text(('ВКЛ' if on and safe(s) and not (s.get('survey') or {}).get('disabled') else 'ВЫКЛ' if confirmed else '?') if not u.power_wait else '…')
         toggle(self.flag,'positive',on and safe(s))
         self.card[0][1].set_text(describe(s,u.key,u.info))
         toggle(self.card[0][1],'positive',active and u.key not in ('joining','addressing'))
@@ -398,7 +400,20 @@ class Page:
             self.card[3][1].set_text(s.get('address','') if active else '—')
         self.source.set_text('' if not on else 'Идёт поиск…' if u.key=='searching' else 'Устаревшие данные' if u.info.get('stale') and u.info.get('age') is not None
                              else 'Эфир · %d с' % (u.info.get('age') or 0) if u.info.get('source')=='umac' else 'Кэш драйвера' if u.info.get('cached') else '↻ Автообновление' if u.prefs.get('refresh') else '')
-        self.source.set_tooltip_text('В режиме RUN возвращается кэш драйвера. Возраст последнего запроса, с — '+str(u.info.get('age') or 0))
+        origin=u.info.get('source')
+        hint={'umac':'Пассивное сканирование при действующем подключении',
+              'foreground':'Поиск без активного подключения',
+              'timeout':'Истекло время ожидания ответа адаптера',
+              'busy':'Адаптер занят', 'failed':'Поиск прерван'}.get(origin,'Нет свежих данных')
+        if u.info.get('cached'):
+            hint='Список из кэша драйвера'
+        if u.info.get('age') is not None:
+            hint+=' · Возраст списка %d с' % u.info['age']
+        if u.info.get('partial'):
+            hint+=' · Список неполный'
+            if on and u.key!='searching' and not u.info.get('stale'):
+                self.source.set_text('Неполный список')
+        self.source.set_tooltip_text(hint)
         visible(self.off,bool(confirmed))
         visible(self.networks.scroll,not confirmed)
         self.resume.set_label('Отменить выключение' if not on else 'Возобновить автоподключение' if u.prefs.get('auto') else 'Снять ручную паузу')
@@ -626,7 +641,7 @@ class Views:
             self.forget.set_sensitive(bool(n and not self.busy))
             self.profile_hint.set_text(self.message if self.message else 'Выберите сеть. Ключ заменяется после подтверждения подключения.')
             self.renew.set_sensitive(bool(self.can() and self.state.get('net')))
-            self.probe.set_sensitive(bool(self.can() and ready(self.state)))
+            self.probe.set_sensitive(bool(self.can() and ready(self.state) and self.prefs.get('external',True)))
             self.reports[1].set_sensitive(bool(self.can() and ready(self.state) and not self.owner.reporting))
             self.reports[0].set_sensitive(not self.owner.reporting)
         finally:

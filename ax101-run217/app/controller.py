@@ -1,5 +1,8 @@
 """One worker owns every sample and mutation. GTK only enqueues intents."""
 import json
+import select
+import subprocess
+from axio import ENV
 import threading
 import time
 from axio import HELPER, command, target, usable, PENDING, access
@@ -15,6 +18,32 @@ def invoke(action, **data):
         return json.loads(out)
     except ValueError:
         return {'rc':125}
+
+def scan_helper(cancelled):
+    """Closing stdin cancels the UMAC wait inside the RBAC process."""
+    try:
+        with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan'],stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                              cwd='/',env=ENV,close_fds=True) as proc:
+            try:
+                end=time.monotonic()+32
+                proc.stdin.write(b'{"watch":true}\n')
+                proc.stdin.flush()
+                while not select.select([proc.stdout],[],[],.15)[0]:
+                    if cancelled() or time.monotonic()>=end:
+                        break
+                proc.stdin.close()
+                proc.stdin=None
+                out=proc.communicate(timeout=max(1,end-time.monotonic()))[0]
+                if proc.returncode:
+                    return dict(rc=proc.returncode,stage='pfexec')
+                return json.loads(out)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                return dict(rc=124,stage='pfexec',reason='timeout')
+    except (OSError,ValueError):
+        return dict(rc=125,stage='pfexec',reason='exception')
 
 def reason(rc):
     return {124:'timeout',125:'exception',126:'permission',127:'missing'}.get(rc,'exit')
@@ -92,7 +121,10 @@ class Controller:
     def op(self,g,name,**data):
         self.guard(g)
         start=self.clock()
-        r=self.call(name,**data)
+        if name=='scan' and self.call is invoke:
+            r=scan_helper(lambda:not self.valid(g))
+        else:
+            r=self.call(name,**data)
         elapsed=int((self.clock()-start)*1000)
         if name!='status' or self.joining or r['rc'] or elapsed>=1000:
             self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed,

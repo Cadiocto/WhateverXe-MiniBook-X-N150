@@ -26,7 +26,7 @@ def candidates(aps,saved,options,last,penalties,now):
         allow,priority=options[n[1]]
         if not allow or penalties.get(tuple(n),(0,0))[1]>now:
             continue
-        choices.append((-priority,-level(a.get('signal')),n[1]!=last,n))
+        choices.append((-priority,-level(a.get('signal')),-a.get('strength',0),n[1]!=last,n))
     return [v[-1] for v in sorted(choices)]
 
 class Manager(Controller):
@@ -52,6 +52,7 @@ class Manager(Controller):
         self.smf_due=0
         self.watch=Watch(self.clock)
         self.switch_from=None
+        self.verifying=None
         self.switch_due=0
         self.ticket_file=self.profiles.new/'switch217'
         try:
@@ -63,6 +64,7 @@ class Manager(Controller):
             self.switch_due=float('inf')
         self.switch_used=False
         self.source='unknown'
+        self.partial=False
         self.scan_reason='auto'
         self.repair_due=0
         self.radio_retry=0
@@ -127,12 +129,20 @@ class Manager(Controller):
                 self.manual_check=None
         if key=='checked' and extra.get('checks',{}).get('probe')=='temporary':
             extra['checks']['probe']='unknown'
+        if self.verifying and key not in ('joining','addressing'):
+            if s.get('net')!=self.verifying or not self.prefs['external']:
+                self.log('switch',op=g,state=s,phase='unconfirmed')
+                self.verifying=None
+            elif self.watch.key and not self.watch.busy and self.watch.last is not None:
+                self.log('switch',op=g,state=s,phase=self.watch.status)
+                if self.watch.status!='temporary':
+                    self.verifying=None
         if self.watch.status=='internet':
             self.switch_used=False
         extra.update(internet=self.watch.status if self.watch.key else None,source=self.source)
         extra.update(profiles=saved,options=profile_opts,manual=manual,join_pause=self.join_pause,
                      prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
-                     age=age,cached=self.cached,confirmed=self.power_confirmed,smf=self.smf)
+                     age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
 
     def healthy(self,s):
@@ -196,6 +206,7 @@ class Manager(Controller):
         success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
                  and safe(after) and s['net']==after['net'])
         if success:
+            self.partial=bool(r.get('full') or len(r['aps'])>256)
             self.aps=r['aps'][:256]
             self.scan_time=self.clock()-r.get('age_ms',0)/1000
         self.stale=not success
@@ -242,7 +253,9 @@ class Manager(Controller):
         self.switch_used=True
         self.switch_from=s['net']
         self.recent=choices[0]
-        self.penalties[tuple(s['net'])]=(1,self.switch_due)
+        self.verifying=self.recent
+        # Block additional discretionary switching, not ordinary recovery
+        # to a usable source AP after a failed handover.
         self.log('switch',op=g,state=dict(net=self.recent),phase='unreachable',delay=1800)
         try:
             self.connect(g,cur,self.recent,auto=True)
@@ -350,9 +363,13 @@ class Manager(Controller):
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
         self.power_confirmed=False
+        self.verifying=None
+        self.watch.reset(None)
         self.off_pending=not enabled
         self.aps=[]
         self.scan_time=None
+        self.source='unknown'
+        self.partial=self.cached=False
         self.scan_due=self.next_try=0
         self.stale=True
         self.last_good=None

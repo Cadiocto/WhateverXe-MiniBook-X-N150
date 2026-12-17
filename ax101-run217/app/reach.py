@@ -1,4 +1,5 @@
 """IPv4 reachability on iwx0. No implicit resolver, redirects or proxies."""
+import errno
 import ipaddress
 import queue
 import secrets
@@ -62,40 +63,80 @@ def servers():
 def question(host):
     return b''.join(bytes([len(label)])+label.encode('ascii') for label in host.split('.'))+b'\0\0\1\0\1'
 
+def dns_name(packet,pos):
+    """Bound expansion, back-references and encoded name length independently."""
+    labels=[]
+    end=None
+    length=1
+    for _ in range(128):
+        if pos>=len(packet):
+            raise ValueError()
+        size=packet[pos]
+        pos+=1
+        if not size:
+            return tuple(labels),end if end is not None else pos
+        if size>=192:
+            if pos>=len(packet):
+                raise ValueError()
+            ptr=((size&63)<<8)|packet[pos]
+            if not 12<=ptr<pos-1:
+                raise ValueError()
+            if end is None:
+                end=pos+1
+            pos=ptr
+            continue
+        length+=size+1
+        if size>63 or length>255 or pos+size>len(packet):
+            raise ValueError()
+        labels.append(packet[pos:pos+size].lower())
+        pos+=size
+    raise ValueError()
+
 def answer(packet,ident,q):
-    # Only use A records in the answer set for the exact question, never glue.
-    # Host authentication is performed independently with the original TLS SNI.
     if len(packet)<12:
         raise ValueError()
     token,flags,qs,n=struct.unpack_from('!4H',packet)
-    if token!=ident or flags&0xfa0f!=0x8000 or qs!=1 or packet[12:12+len(q)]!=q:
+    if (token!=ident or flags&0xfa0f!=0x8000 or qs!=1 or n>64
+            or packet[12:12+len(q)]!=q):
         raise ValueError()
-    j=12+len(q)
-    for _ in range(min(n,64)):
-        while j<len(packet):
-            l=packet[j]
-            j+=1
-            if l==0:
-                break
-            if l>=192:
-                j+=1
-                break
-            if l>63:
-                raise ValueError()
-            j+=l
+    owner,j=dns_name(packet,12)
+    j+=4
+    aliases={}
+    addresses={}
+    for _ in range(n):
+        name,j=dns_name(packet,j)
         if j+10>len(packet):
             raise ValueError()
         typ,cls,ttl,length=struct.unpack_from('!HHIH',packet,j)
         j+=10
-        if j+length>len(packet):
+        end=j+length
+        if end>len(packet):
             raise ValueError()
-        if typ==1 and cls==1 and length==4:
-            return str(ipaddress.IPv4Address(packet[j:j+4]))
-        j+=length
+        if cls==1 and typ==1:
+            if length!=4 or name in aliases:
+                raise ValueError()
+            addresses.setdefault(name,str(ipaddress.IPv4Address(packet[j:end])))
+        if cls==1 and typ==5:
+            alias,stop=dns_name(packet,j)
+            if stop!=end or not alias or name in addresses or name in aliases:
+                raise ValueError()
+            aliases[name]=alias
+        j=end
+    for _ in range(10):
+        if owner in addresses:
+            return addresses[owner]
+        if owner not in aliases:
+            break
+        owner=aliases.pop(owner)
     raise ValueError()
+
+def cancelled(s):
+    return s.get('_cancel') is not None and s['_cancel'].is_set()
 
 def resolve(s,host,addresses):
     for ns in addresses:
+        if cancelled(s):
+            raise Unbound()
         token=secrets.randbits(16)
         q=question(host)
         try:
@@ -133,6 +174,8 @@ def one(s,host,resolvers):
     ip=resolve(s,host,resolvers)
     if not ip:
         return 'dns_down'
+    if cancelled(s):
+        raise Unbound()
     addr=ipaddress.IPv4Address(ip)
     if not addr.is_global or addr.is_multicast:
         return 'portal_possible'
@@ -142,8 +185,14 @@ def one(s,host,resolvers):
         return 'portal_possible'
     except ssl.SSLError:
         return 'unknown'
-    except OSError:
-        return 'unreachable'
+    except OSError as exc:
+        # Trust store, file descriptors, local policy and address changes
+        # are not evidence of two external outages.
+        if isinstance(exc,TimeoutError) or exc.errno in (
+                errno.ETIMEDOUT,errno.ECONNREFUSED,errno.ECONNRESET,
+                errno.EHOSTUNREACH,errno.ENETUNREACH):
+            return 'unreachable'
+        return 'unknown'
 
 def check(s):
     if not usable(s) or s.get('tentative'):
@@ -156,6 +205,8 @@ def check(s):
     outcomes=[]
     try:
         for host in HOSTS:
+            if cancelled(s):
+                raise Unbound()
             outcome=one(s,host,resolvers)
             outcomes.append(outcome)
             if outcome=='internet':
@@ -189,6 +240,9 @@ class Watch:
         self.busy=False
         self.reset(None)
     def reset(self,key):
+        if hasattr(self,"cancel"):
+            self.cancel.set()
+        self.cancel=threading.Event()
         self.key=key
         self.ticket+=1
         self.due=0
@@ -234,7 +288,7 @@ class Watch:
                     r=dict(probe='unknown')
                 self.out.put_nowait((ticket,r,now))
             try:
-                threading.Thread(target=job,args=(dict(s),self.ticket),daemon=True,name='ax217-reach').start()
+                threading.Thread(target=job,args=(dict(s,_cancel=self.cancel),self.ticket),daemon=True,name='ax217-reach').start()
             except RuntimeError:
                 self.busy=False
                 self.status='unknown'

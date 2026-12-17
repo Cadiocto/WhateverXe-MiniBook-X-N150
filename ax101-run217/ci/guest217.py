@@ -29,4 +29,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'tray=2 rejected=0' in t,t[:510]
     print('OI_217_JOURNAL=PASS')
 subprocess.run([sys.executable,'-B',str(root/'tests/test217.py')],check=True)
+subprocess.run([sys.executable,'-B',str(root/'tests/test_resume.py')],check=True)
+print('OI_RUN217_RESUME=PASS')
 print('OI_RUN217_PYTHON=PASS')

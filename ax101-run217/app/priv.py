@@ -11,7 +11,7 @@ import json
 import os
 import re
 import resource
-from axio import command, snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+from axio import command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
 
 def setprop(name,value):
     # libdllink.h. Active only. PMK never appears in argv or the environment.
@@ -37,25 +37,30 @@ def setprop(name,value):
         c.memset(buf,0,c.sizeof(buf))
         lib.dladm_close(handle)
 
-def perform(action,data,run=command,prop=setprop):
+def snapshot(run=command):
+    # Revalidate the active driver at each privileged entry, including
+    # foreground scans, even when a caller bypasses the GUI status poll.
+    state=base_snapshot(run)
+    if state.get('abi'):
+        try:
+            from survey import meta
+            state['survey']=meta()
+        except (OSError,ValueError,AttributeError):
+            state.update(survey=None,present=False,abi=False)
+    return state
+
+def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='status':
-        state=snapshot(run)
-        if state.get('abi'):
-            try:
-                from survey import meta
-                state['survey']=meta()
-            except (OSError,ValueError,AttributeError):
-                state['survey']=None
-                state.update(present=False,abi=False)
-        return dict(rc=0,state=state)
+        return dict(rc=0,state=snapshot(run))
     if action=='scan':
         # The native scan may set IFF_UP. Do not start it under NWAM.
         s=snapshot(run)
-        if not s['present'] or s.get('abi') is False or s['managed']:
+        if (not s['present'] or s.get('abi') is False or s['managed'] or cancelled()
+                or (s.get('survey') or {}).get('disabled')):
             return dict(stage="guard",rc=16,aps=[])
         if s.get('net'):
             from survey import scan
-            return scan(prop)
+            return scan(prop,cancelled=cancelled)
         detail={}
         args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED,MODE',LINK]
         rc,out=run(args,18,detail=detail) if run is command else run(args,18)
@@ -68,6 +73,8 @@ def perform(action,data,run=command,prop=setprop):
         return dict(stage="guard",rc=16)
     if action in ('radio_on','radio_off'):
         return dict(rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
+    if (s.get('survey') or {}).get('disabled'):
+        return dict(stage='guard',rc=16)
     if action=='leave':
         return dict(rc=prop(b'_ax216_control',b'leave'))
     if action in ('dhcp','renew'):
@@ -126,7 +133,7 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=sys.stdin.buffer.read(1025)
+    data=(sys.stdin.buffer.readline(1025) if action=='scan' else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -171,7 +178,14 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    print(json.dumps(perform(action,json.loads(data))))
+    if action=='scan' and data==b'{"watch":true}\n':
+        import select
+        def cancelled():
+            # Only the lifetime of the pipe is used. No commands from it.
+            return bool(select.select([0],[],[],0)[0])
+        print(json.dumps(perform(action,{},cancelled=cancelled)))
+    else:
+        print(json.dumps(perform(action,json.loads(data))))
     return 0
 
 if __name__=='__main__':
