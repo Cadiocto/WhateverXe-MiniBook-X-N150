@@ -33,7 +33,7 @@ python3 "$X/tests/tl_firmware_parser.py" "$IWX/build/if_iwx_illumos.c" "$BASE/pa
 ASAN_OPTIONS=detect_leaks=0:quarantine_size_mb=16 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/firmware.py" "$SRC" "$BASE/payload/iwx-so-a0-hr-b0-77"
 sed '/^#define ax216_control/i #define ax217_request(a,b) (0)' "$X/tests/kernel.py" > "$TMP/kernel217.py"
 SAN=1 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$TMP/kernel217.py" "$SRC"
-ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/teardown.py" "$SRC"
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$Y/tests/rc2_teardown.py" "$X/tests/teardown.py" "$SRC"
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 "$X/tests/detach.py" "$SRC"
 python3 "$TOOLS/tests/run106-scan-contract.py" --source-root "$SRC" --model "$TOOLS/tests/run106-scan-wait-model.c"
 python3 "$TOOLS/tests/rx-ownership-production-contract.py" --source-root "$SRC" --cc gcc --canonical-patch "$IWX/patches/if_iwx.illumos.patch"

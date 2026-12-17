@@ -14,7 +14,7 @@ def get(n):
     return v
 for file,expected in {'BUILD-IDENTITY.txt':['source_commit='+sha,'run_id='+run,'source_branch=agent/ax101-run217-full-wifi'],
  'target-kernel-identity.txt':['KERNEL_MATCH=PASS','illumos-c893fd03ad'],
- 'run217-native-python.log':['OI_RUN217_RESUME=PASS','OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS','OI_RUN217_PYTHON=PASS','OI_217_JOURNAL=PASS'],
+ 'run217-native-python.log':['OI_DHCPINFO_FIELDS=PASS','OI_RUN217_RESUME=PASS','OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS','OI_RUN217_PYTHON=PASS','OI_217_JOURNAL=PASS'],
  'run217-replay.log':['RUN217_TWO_GENERATIONS=PASS','TL14_LIFECYCLE=PASS','RC2_RADIO=PASS'],
  'run217-transaction.log':['OI_RUN217_TRANSACTION=PASS'],
  'run216-replay.log':['RUN216_TWO_GENERATIONS=PASS'],

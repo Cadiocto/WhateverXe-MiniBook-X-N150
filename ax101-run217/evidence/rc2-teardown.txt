@@ -1,0 +1,19 @@
+teardown.c:538:40: error: ‘struct iwx_softc’ has no member named ‘ax218_deadline’
+TEARDOWN_CASES=960 PASS 12 DMA buffers + raw FW & IML each; injected DDI errors 1..14; no hardware
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+REJECTED iteration releases
+REJECTED UID truncated
+REJECTED no rotation
+REJECTED accept short final
+REJECTED unknown status
+REJECTED abort ACK releases owner
+REJECTED abort UID always zero
+REJECTED early callback
+REJECTED early final lost
+REJECTED post-publication error releases
+REJECTED loss timeout reuses
+REJECTED stop loses next UID
+REJECTED stale-off allowance
+REJECTED ignores detaching
+TL14_MUTATIONS=PASS 14

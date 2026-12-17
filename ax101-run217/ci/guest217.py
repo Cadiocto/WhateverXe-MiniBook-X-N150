@@ -11,6 +11,14 @@ for p in root.rglob('*.py'):
 lib=ctypes.CDLL('libdladm.so.1')
 for sym in ('dladm_open','dladm_name2info','dladm_get_linkprop','dladm_wlan_scan','dladm_set_linkprop','dladm_close'):
     getattr(lib,sym)
+# GET_TAG on an unmanaged loopback. No DHCP_START, DNS, interface
+# mutation or packet transmission. 2 means the IPC query failed. Bad
+# usage/unknown identifier (3) and absent executables must fail CI.
+for name in ('Xid','Yiaddr','Router','DNSserv'):
+    result=subprocess.run(['/sbin/dhcpinfo','-i','lo0',name],
+        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
+    assert result.returncode in (0,2), (name,result.returncode)
+print('OI_DHCPINFO_FIELDS=PASS')
 ctx=ssl.create_default_context()
 assert ctx.check_hostname and ctx.verify_mode==ssl.CERT_REQUIRED
 index=socket.if_nametoindex('lo0')

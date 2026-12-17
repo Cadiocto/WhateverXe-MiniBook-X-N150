@@ -437,6 +437,8 @@ def main():
     home=Path(user.pw_dir)
     check(user.pw_uid!=0 and home.is_absolute(),'desktop user')
     root=Path('/')
+    if sys.argv[1]=='install':
+        check(os.access('/sbin/dhcpinfo',os.X_OK),'missing /sbin/dhcpinfo')
     secure(root/DB)
     fd=os.open('/var/run/ax101-update.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     fcntl.lockf(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
