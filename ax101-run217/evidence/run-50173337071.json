@@ -3,17 +3,50 @@
   "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071",
   "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/logs",
   "source": "04ab1f9c9a6459305ca38238169a30f4ebede4e5",
-  "attempt": null,
-  "status": "in_progress",
-  "conclusion": null,
+  "attempt": 1,
+  "status": "completed",
+  "conclusion": "success",
   "jobs": [
     {
       "id": 154726927708,
       "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/job/154726927708",
       "logs": null,
-      "conclusion": null,
-      "status": "in_progress"
+      "conclusion": "success",
+      "status": "completed"
     }
   ],
-  "artifacts": []
+  "artifacts": [
+    {
+      "id": 17175006889,
+      "name": "AX101-RUN217-Installer-for-review",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/artifacts/17175006889",
+      "sha256": "sha256:cc1dcfc6ae4c3090085ccfa7bf7c192872f3e19f452bb2d81b94004f782093d7",
+      "created_at": "2026-12-17T23:08:33Z",
+      "expires_at": "2027-03-17T22:29:51Z"
+    },
+    {
+      "id": 17174282827,
+      "name": "AX101-RUN217-Module",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/artifacts/17174282827",
+      "sha256": "sha256:89c216a24a2abaddd7f33442f10037af371bc54f4ef50b632526d39f76e803c6",
+      "created_at": "2026-12-17T23:08:31Z",
+      "expires_at": "2027-03-17T22:29:51Z"
+    },
+    {
+      "id": 17173823271,
+      "name": "AX101-RUN217-Evidence",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/artifacts/17173823271",
+      "sha256": "sha256:2478a41197c7830ab5d0e1daf82d275caa72cca7373a1737ed443abf609ca910",
+      "created_at": "2026-12-17T23:08:34Z",
+      "expires_at": "2027-01-16T23:08:33Z"
+    },
+    {
+      "id": 17169928772,
+      "name": "AX101-RUN217-qualification",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50173337071/artifacts/17169928772",
+      "sha256": "sha256:6fad2b4e95aaa53394b92695c258da5f05bfd285b5a0f950cf118bf93d0a2174",
+      "created_at": "2026-12-17T22:30:57Z",
+      "expires_at": "2027-03-17T22:29:51Z"
+    }
+  ]
 }
