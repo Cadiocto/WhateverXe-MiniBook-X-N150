@@ -59,7 +59,7 @@ BOOL.update({'full','device_running','disabled'})
 TEXT.update({'first','last'})
 SOURCES.extend(str(ROOT/x) for x in ('reach.py','survey.py'))
 
-WORDS.update('drop drain cache radio'.split())
+WORDS.update('drop drain cache radio route_context'.split())
 COUNTS.update('epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops dhcp_sent dhcp_recv dhcp_bad module'.split())
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
@@ -187,6 +187,11 @@ class Journal:
             return False
 
 def parse_kernel(line):
+    # in.routed does not identify a WLAN here. Capture a timestamp
+    # only, without destination, gateway, PID or any attribution to iwx.
+    if ('nexthop is not directly connected' in line and
+            re.search(r'\bin\.routed(?:\[[0-9]+\])?:',line)):
+        return dict(phase='route_context',stamp=line[:15])
     if not re.search(r'\b(iwx0?|iwm|dhcpagent)\b',line):
         return {}
     m=re.search(r'ax216 (alive|start|retry|context|preinit|retained|irq_enable|pci)\b',line)
@@ -489,6 +494,44 @@ def identity(p):
     except OSError:
         return 'unavailable'
 
+def observations(valid,epoch):
+    """First observations only. Never combine clocks in an elapsed time."""
+    found={}
+    if not epoch:
+        return found
+    for r in sorted(valid,key=lambda r:r.get('mono',0)):
+        if 'mono' not in r or 'utc' not in r or r.get('historic'):
+            continue
+        def first(key):
+            delta=round(r['utc']-epoch,3)
+            found.setdefault(key,[r['mono'],delta if delta>=0 else None])
+        e=r.get('event')
+        if r.get('origin')=='system':
+            if e=='start':
+                first('smf_monitor')
+            if e=='kernel' and r.get('phase')=='alive':
+                first('alive_logged')
+            if e=='sample' and r.get('present'):
+                first('iwx0_seen')
+            continue
+        if r.get('origin')!='tray':
+            continue
+        key={'start':'tray','launch':'launcher','before_auto':'auto',
+             'scan_begin':'scan_start','scan_end':'scan_end','candidate':'selection',
+             'before_join':'join','associated':'port_valid','before_dhcp':'dhcp',
+             'lease_confirmed':'lease_confirmed','ready':'local_ready'}.get(e)
+        if key:
+            first(key)
+        if e=='probe' and r.get('probe')=='internet':
+            first('https_204')
+        if r.get('ip') and r.get('ack_match'):
+            first('address_matches_ack')
+            if r.get('route') and r.get('onlink'):
+                first('route_matches_ack')
+            if r.get('dns_match'):
+                first('resolver_overlap')
+    return found
+
 def report(home,probe=False,system=SYSTEM,run=command):
     boot,epoch=boot_id(run)
     issues=[]
@@ -550,6 +593,8 @@ def report(home,probe=False,system=SYSTEM,run=command):
             first,last=found[0],found[-1]
             lines.append('%s n=%d first_mono=%s last_mono=%s last_ms=%s'%(
                 e,len(found),first.get('mono'),last.get('mono'),last.get('ms')))
+    lines.append('First observations [mono, UTC minus boot epoch in seconds]. Independent observations, not one operation. Kernel stamps may predate capture.')
+    lines.append('OBSERVED '+json.dumps(observations(valid,epoch),sort_keys=True))
     lines.append('RC2 stages in monotonic seconds by boot / Tray / op. Missing stages were not observed.')
     times={}
     for r in sorted(valid,key=lambda r:r.get('mono',0)):

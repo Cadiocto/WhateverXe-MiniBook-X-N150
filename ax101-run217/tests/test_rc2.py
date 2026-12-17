@@ -11,6 +11,28 @@ def live(net=A,epoch=1,**kw):
     return d
 
 class RC2(unittest.TestCase):
+    def test_generic_route_warning(self):
+        prefix='Dec 17 20:00:01 host in.routed[1]: '
+        line=prefix+'route 192.0.2.0 --> 192.0.2.20 nexthop is not directly connected'
+        event=telemetry.parse_kernel(line)
+        self.assertEqual(event,dict(phase='route_context',stamp=line[:15]))
+        self.assertEqual(telemetry.clean(dict(event='kernel',**event))['phase'],'route_context')
+        self.assertFalse(telemetry.parse_kernel(line.replace('in.routed','unknown')))
+        self.assertFalse(telemetry.parse_kernel(prefix+'route ok'))
+    def test_boot_stages(self):
+        rows=[dict(origin='system',event='start',mono=23,utc=110),
+              dict(origin='tray',event='start',mono=25,utc=112),
+              dict(origin='tray',event='associated',mono=30,utc=117),
+              dict(origin='tray',event='ready',mono=35,utc=122),
+              dict(origin='tray',event='probe',probe='internet',mono=36,utc=123),
+              dict(origin='tray',event='start',mono=37,utc=124)]
+        stamps=telemetry.observations(rows,100)
+        self.assertEqual(stamps['smf_monitor'],[23,10])
+        self.assertEqual(stamps['tray'],[25,12])
+        self.assertEqual(stamps['local_ready'],[35,22])
+        self.assertEqual(stamps['https_204'],[36,23])
+        self.assertNotIn('driver',stamps)
+        self.assertEqual(telemetry.observations([],0),{})
     def test_consumed_before_stat(self):
         for exists in (False,True):
             with tempfile.TemporaryDirectory() as d:

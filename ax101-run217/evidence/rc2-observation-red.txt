@@ -1,0 +1,26 @@
+test_generic_route_warning (__main__.RC2.test_generic_route_warning) ... FAIL
+test_boot_stages (__main__.RC2.test_boot_stages) ... ERROR
+
+======================================================================
+ERROR: test_boot_stages (__main__.RC2.test_boot_stages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "project/ax101-run217/tests/test_rc2.py", line 29, in test_boot_stages
+    stamps=telemetry.observations(rows,100)
+           ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'telemetry' has no attribute 'observations'
+
+======================================================================
+FAIL: test_generic_route_warning (__main__.RC2.test_generic_route_warning)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "project/ax101-run217/tests/test_rc2.py", line 18, in test_generic_route_warning
+    self.assertEqual(event,dict(phase='route_context',stamp=line[:15]))
+AssertionError: {} != {'phase': 'route_context', 'stamp': 'Dec 17 20:00:01'}
+- {}
++ {'phase': 'route_context', 'stamp': 'Dec 17 20:00:01'}
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.007s
+
+FAILED (failures=1, errors=1)
