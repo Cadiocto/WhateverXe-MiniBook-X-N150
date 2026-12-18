@@ -6,6 +6,10 @@
 
 [Run 50310419739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) / 1 · [job 155187008673](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739/job/155187008673) · запрос 4032c24b5e754de259997806d14fbd3488e177f6, код bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63. OpenIndiana Hipster 2026.10 amd64. Одна VM. В [индексе](evidence/run007/actions.json) сохранены метаданные, срок доступности, ссылки и SHA-256 архивов 17234776599 и 17235300326. Они проверены после скачивания, 378 + 7 записей. [Сравнение с R5](evidence/run007/R7-R01.json) охватывает исходные ELF, SDK, relocations, CTF и hosted. Дополнительно к 40 этапам R6-R02 выполнены batch-lifetime и components. [Отдельно](docs/RUN007-STACK.md) сохранены отказы GmmLib, iHD, Mesa и Xorg.
 
+### R7-F02 · FAIL до исполнения проб
+
+[Run 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · [job 155202162562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176/job/155202162562) · запрос 330a1f8a54429b3835009c4ca2cbd562bec82c57, код 1226ec891f6ba8886a5576d000f37180446ee079. 15 записей SHA-256 в артефакте 17234693681. [Фрагмент журнала](evidence/run007/R7-F02-runner.log) фиксирует таймаут старта и отказ KVM при автоматическом повторе. Причина первого таймаута не установлена. Подготовка входов и три hosted-теста правки прошли. Гостевой журнал и components.json не получены. Инспекция и финальный контроль закономерно вернули FAIL. Состояние восьми нативных проб этой попытки — NOT TESTED. Разрешения хоста не менялись.
+
 ## GPU-RUN006
 
 Ветка agent/oi-intel-n150-gpu, workflow oi-intel-n150-gpu.yml. Все внешние шаги, коды внутренних этапов, попытки, адреса и сроки хранения доступны в [индексе R6](evidence/run006/actions.json). В артефактах только журналы и ведомости. Версия Guest — OpenIndiana Hipster 2026.10 amd64, illumos-b566148705. Целевое ядро Chuwi остаётся отдельной задачей.

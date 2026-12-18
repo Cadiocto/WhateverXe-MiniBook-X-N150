@@ -6,7 +6,7 @@
 
 **DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — Подготовлен отдельный идентификатор R7-F03 для того же набора F после отказа runner. Не повторять ядро и Rust.
+**IN PROGRESS** — R7-F03 в работе. [Предварительный отчёт](gpu-n150/docs/GPU-RUN007-REPORT.md) по A–G, [дефекты](gpu-n150/GPU-KNOWN-ISSUES.md) и [история](gpu-n150/GPU-BUILD-HISTORY.md) до F02 включительно. Для F03 дождаться гостевых результатов.
 
 **OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — fda46dd952284d3e5f56b6807f908a1dc29fb848. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
+**Проверенная основа** — 73935d04d3f0925fc5d5aacefcd577cef40ea257. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:37 UTC+5** RUN007 · Разделены блокировки допуска и отказы инструментов, сохранён отчёт до R7-F02. Для независимого повтора проверяется предварительная упаковка ранее полученных свидетельств.
 
 - **2026-12-18 19:36 UTC+5** RUN007 · R7-F03 · fda46dd952284d3e5f56b6807f908a1dc29fb848 · run 50317118203, attempt 1, job 155209986042. Первичная проверка входов начата.
 
