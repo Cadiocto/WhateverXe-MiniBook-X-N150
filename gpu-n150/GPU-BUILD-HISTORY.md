@@ -15,6 +15,17 @@
 | [Evidence 17222829955](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17222829955) | 368 | `7b7d8e2363e53eed8f37044d694b226c547c69d9b66e77815d0420ade7b9de54` | 2027-03-18T11:37:43Z |
 | [Outputs 17224056974](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17224056974) | 7 | `d635b73020c9cf744d3a681948498caceb65efa76d6a33b241f9a7a8b10c2c44` | 2027-03-18T11:37:43Z |
 
+### R6-R02 · PASS 40/40 и три изолированных клиента
+
+[Run 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1 · [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490) · [запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/89a0cbeb9205d717f6f5ebef48088cf538bd6792), проверяемый код 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
+
+После линковки клиентских программ проверены символы и записи NEEDED. Штатный stack.json одинаков в двух запусках, отказ штатного libdrm сохранён. [Ведомость R6-R02](evidence/run006/R6-R02.json) содержит дополнительные clients, пять контрольных сумм заголовков и признак executed=false. Предыдущие условия сохранены. 12/12 шагов Actions, 40 кодов 0, 190 Rust. Сравнение C11 и Python даёт те же 20 797 переходов в VM и hosted.
+
+| Артефакт | Внутренних сумм | SHA-256 исходного ZIP | Хранение до UTC |
+|---|---:|---|---|
+| [Evidence 17226332201](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/artifacts/17226332201) | 369 | `e494fd89f15bf64aa65110093c5eed4a0c5d6f0c918c3d4ab45af8432806e671` | 2027-03-18T12:05:37Z |
+| [Outputs 17226072718](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/artifacts/17226072718) | 7 | `6a58d5b382c9dd3fe077ef3334c3774cdba23489889a79f3dd69016aeaee6262` | 2027-03-18T12:05:37Z |
+
 ## GPU-RUN005
 
 [Индекс R5](evidence/run005/actions.json) содержит коды внутренних этапов и внешние шаги GitHub Actions, адреса, идентификаторы и SHA-256 артефактов. Ветка agent/oi-intel-n150-gpu, workflow oi-intel-n150-gpu.yml. Состав выхода ограничен описями и журналами.

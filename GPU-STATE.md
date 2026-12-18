@@ -4,9 +4,9 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Разрешены только офлайн A, B, C, E, F и одна нативная квалификация за раз в одноразовой VM. [План](gpu-n150/docs/GPU-RUN006-PLAN.md) ограничен поручением владельца. D и интеграция Published — HOLD. Никаких загрузок, установки, изменений probe/attach действующего порта, aliases, Gen12, защит, конфигурации, физических устройств, ROTFB, AX101, ввода, USB, macOS, чужих веток и RUN007. [Приоритеты](gpu-n150/GPU-ROADMAP.md) сохранены.
 
-**DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
+**DONE** — [Отчёт RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md). [Платформа A/E](gpu-n150/docs/RUN006-PLATFORM.md), [модели B/C](gpu-n150/docs/RUN006-CONTRACTS.md), [стек и матрица F](gpu-n150/docs/RUN006-DESKTOP.md), [обе нативные серии](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — Подготовка итогового отчёта, проверка ZIP для Team Lead. Оба запроса завершены.
+**IN PROGRESS** — Проверка итогового комплекта по обеим нативным сериям.
 
 **OPEN DEFECTS** — Штатный libdrm в VM не содержит двух требуемых заголовков в /usr/include/drm. Работает отдельная проверенная копия SDK. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 6fdd13a5cf0797a964e0093494d6eb3357be5dad. Последний SHA кода до этой записи 67cea344c71f6b069af5e8839a90cdba618386dd.
+**Проверенная основа** — 86e7a972535f8b11c1885576df0c38ec3fafcdfb. Последний SHA кода до этой записи 67cea344c71f6b069af5e8839a90cdba618386dd.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:26 UTC+5** Итоговый отчёт и актуальные ограничения подготовлены по проверенным результатам 86e7a972535f8b11c1885576df0c38ec3fafcdfb. R6-R02 провела 40/40 обязательных этапов без изменения исходного отказа пакета libdrm. На аппаратные испытания рекомендации нет. Предстоит повтор проверки всего комплекта из чистого каталога.
 
 - **2026-12-18 17:25 UTC+5** R6-R02 · SHA и CRC оригиналов, 369 + 7 внутренних сумм, 40 этапов с кодом 0. Повторный анализ сохранил шесть контрольных и две экспериментальные ведомости ELF, хеши и релокации. Оба stack.json побайтно одинаковы. В /usr/include/drm отсутствуют drm.h и drm_mode.h. В варианте с закреплёнными заголовками успешно слинкованы drmGetVersion и drmModeGetResources с libdrm.so.2. glXQueryVersion доступен через libGL.so.1. Программы не запускались.
 
