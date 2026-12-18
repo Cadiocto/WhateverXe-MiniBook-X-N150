@@ -1,0 +1,162 @@
+GIT_SOURCE_AND_CHECKPOINT=PASS b27ccf28252da47834a0bb10434ce411d12c20ac 1a98c6bad331a06e8fb4b8f08c28001461a9238b
+PREVIOUS_LOGS_UNCHANGED=PASS 232
+RECOVERY_UNCHANGED=PASS 15
+NATIVE_IWX_EQUAL_TO_HELD_RELEASE=PASS 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e
+ROLLBACK_COMMAND_EQUAL=PASS
+SCREENSHOTS=PASS 86
+NEW_INSTALLER c0e3189bbe26b5b032b22936f4490b4b0e1dfc084fac44feb57dd53cf8ba1d8b
+HANDOFF 45114892 8523a850e862ed22c16c8ab261ec09cc1bac1003675404da3202e438c46d89f7
+REPACK_BYTE_MATCH=PASS
+PREVIOUS 304 TL31 21 TOTAL 325
+package RC3_HELD_INSTALLER_REPRODUCED=PASS
+package TL31_BOTH_REPACKS_MATCH=PASS
+package REPLAY_EVIDENCE=PASS
+package TL31: PASS
+package TL31_APPS=PASS
+package REPLAY_PACKAGE=PASS
+package interrupted prefixes 14 D1 True
+package interrupted prefixes 14 D1 False
+package PASS isolated UID 0:
+package REJECT_WRONG_driver=PASS
+package REJECT_WRONG_module=PASS
+package REJECT_WRONG_run=PASS
+local TL31_NEGATIVE_PAIR=PASS
+local FAILED (failures=11)
+local REPLAY_LOCAL=PASS
+local TL14_MUTATIONS=PASS
+local RC3_MUTATIONS=PASS
+local RC3_JOIN=PASS
+local TL23_SAFETY=PASS
+local TL31: PASS
+local RC3_NEGATIVE_PAIR=PASS
+offline TL31_STRESS group=3
+offline RC3_GUEST_REPLAY=PASS
+offline STATE_APPLY=PASS
+offline DIAGNOSTICS_MATCH=PASS
+offline ANALYSIS=PASS
+offline RC3_REPEAT=PASS
+wrap HANDOFF_CROSSCHECK=PASS
+wrap Git blobs 321
+PY39_GRAMMAR=PASS 13
+REJECT_REHASHED=PASS driver
+REJECT_REHASHED=PASS run
+REJECT_REHASHED=PASS revision
+REJECT_REHASHED=PASS new-iwx
+TL31_INSTALLER_PROVENANCE=PASS
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+Ran 53 tests in 3.393s
+Ran 6 tests in 0.310s
+Ran 25 tests in 1.592s
+Ran 6 tests in 0.130s
+Ran 25 tests in 0.611s
+Ran 23 tests in 1.818s
+Ran 3 tests in 0.275s
+Ran 17 tests in 0.917s
+Ran 12 tests in 1.154s
+Ran 13 tests in 1.803s
+Ran 35 tests in 33.462s
+Ran 11 tests in 1.264s
+Ran 38 tests in 0.543s
+Ran 18 tests in 1.697s
+Ran 19 tests in 1.307s
+Ran 21 tests in 1.760s
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5. Перезагрузите систему вручную.
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+t31/final-offline.log:RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+t31/final-offline.log:Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+t31/final-offline.log:RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+t31/final-offline.log:Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+t31/final-offline.log:TL23_TX_EPOCH=PASS
+t31/final-offline.log:TL14_LIFECYCLE=PASS
+t31/final-offline.log:TL23_BMISS=PASS
+t31/final-offline.log:TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+t31/final-offline.log:TL23_BOUNDED=PASS
+t31/final-offline.log:RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+t31/final-offline.log:RC3_MUTATIONS=PASS 7
+t31/final-offline.log:RC3_GUEST_REPLAY=PASS
+t31/final-local.log:TL14_LIFECYCLE=PASS
+t31/final-local.log:TL23_BMISS=PASS
+t31/final-local.log:TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+t31/final-local.log:TL23_BOUNDED=PASS
+t31/final-local.log:RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+t31/final-local.log:TL23_TX_EPOCH=PASS
+t31/final-local.log:TL14_ORIGINAL_NEGATIVE=PASS
+t31/final-local.log:RC2_RADIO_MUTATIONS=PASS 8
+t31/final-local.log:RC3_MUTATIONS=PASS 7
+t31/final-local.log:TL23_MUTATIONS=PASS 9
+t31/final-local.log:TL14_FIXED_POSITIVE=PASS
+t31/final-local.log:TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+t31/final-local.log:TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+t31/final-local.log:TL14_MUTATIONS=PASS 14
+Final logs sha256 (files generated after closing the ZIP)
+37e7dce4b97b48200dfe56186259ab01f99ea62134f3acb39cad26f8d8bc868f  t31/final-audit.log
+3ed0a46ef7c54fcca43e0e64ae6bd218b6b945e5313c14c656ed94148e15ef6e  t31/final-gui.log
+a5fd3c4ee32d61149675afd46a5770380c9ba6e18ee0c581cc8ded8f092ba2f3  t31/final-local.log
+b399175b7ae2c0653ce44f2184c6b4dbeb64d7330b834beb044fa7deec63a71f  t31/final-offline.log
+4397252f2008c3ad1db78c653fbbbccb27a720ac7b6ec1df0905371ef8919801  t31/final-package-pin.log
+ac9b1eee6cdacd51a9f89fa9f6cd7a701cd7eafb7d0d664fb6e43b052a54aea3  t31/final-package.log
+e67b59caedc5282e614942241de3a0a97a0cf8c0fb262c2563bdc5fb02697502  t31/final-repack.log
+a3c208e01476bcb4139890828edb8ddfef5ccc887167982789be921735328192  t31/final-wrap.log
