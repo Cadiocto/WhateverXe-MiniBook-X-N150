@@ -23,6 +23,8 @@ class Journal:
     def __init__(self,profile,backup,*,session=None):
         require(session is None or type(session) is Present,'session')
         self.session=session
+        self.device=None if session is None else session.device
+        self.invalidated_at=None
         require(type(profile) is Profile and not profile.permitted,'inventory only')
         require(type(backup) is Backup and backup.physical==profile.active==(1200,1920)
                 and backup.logical==(1920,1200) and backup.pitch==4800 and backup.bpp==32
@@ -41,6 +43,7 @@ class Journal:
 
     def begin(self):
         require(self.state=='fallback' and not self.held,'busy')
+        self.invalidated_at=None
         self.state='simulated'
         self.held=True
         self.ticket=object()
@@ -72,14 +75,23 @@ class Journal:
                 kind==RESTORE[len(self.steps)],'order')
         # In a combined model a Boolean cannot override observable live resources.
         # Check again at each later step to catch interleaved submissions.
+        if self.session is not None and self.session.device is not self.device:
+            self.steps=()
+            self.invalidated_at=None
+            raise ValueError('different device')
         if self.session is not None and len(self.steps)>=2:
             q=self.session
             d=q.device
-            if (d.quarantined or q.pending or d.fences or d.exports or
+            # A complete allocation/reap or reset can leave every table empty
+            # again. Device._new advances sequence, recover advances generation.
+            checkpoint=(d.generation,d.sequence)
+            stale=len(self.steps)>2 and checkpoint!=self.invalidated_at
+            if (stale or d.quarantined or q.pending or d.fences or d.exports or
                     d.objects or d.vmas or d.maps or d.rights or d.retired or d.slots):
                 if len(self.steps)>2:
                     self.steps=()
-                raise ValueError('display buffers still held')
+                    self.invalidated_at=None
+                raise ValueError('stale or busy display resources')
         if kind=='gop_verified':
             require(type(value) is Backup and value==self.original,'GOP mismatch')
         elif kind=='brightness_verified':
@@ -87,6 +99,8 @@ class Journal:
             self.applied=value
         else:
             require(value is True,'no positive evidence')
+        if self.session is not None and kind=='tlb_invalidated':
+            self.invalidated_at=checkpoint
         self.steps+=kind,
         if self.steps==RESTORE:
             self.ticket=None

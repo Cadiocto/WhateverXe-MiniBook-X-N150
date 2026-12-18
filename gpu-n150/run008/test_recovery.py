@@ -169,7 +169,10 @@ class Restore(unittest.TestCase):
                         resume(j,k,RESTORE[cut])
                     self.assertTrue(j.held)
                     self.assertEqual(j.steps,())
-                    if action!='replaced':
+                    if action=='replaced':
+                        with self.assertRaises(ValueError):
+                            resume(j,k,RESTORE[0])
+                    else:
                         for step in RESTORE:
                             resume(j,k,step)
                         self.assertFalse(j.held)
