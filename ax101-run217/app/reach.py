@@ -60,7 +60,7 @@ def servers():
                     out.append(str(addr))
             except ValueError:
                 continue
-    return out[:2]
+    return out[:3]
 
 def question(host):
     return b''.join(bytes([len(label)])+label.encode('ascii') for label in host.split('.'))+b'\0\0\1\0\1'
@@ -196,6 +196,50 @@ def one(s,host,resolvers):
             return 'unreachable'
         return 'unknown'
 
+# Only this constant is eligible for browser launch. Never forward a
+# Location header, HTML, DNS result, URL parameters or credentials to GTK.
+PORTAL_URL='http://connectivitycheck.gstatic.com/generate_204'
+
+def intercept(s,host,resolvers):
+    ip=resolve(s,host,resolvers)
+    if not ip or cancelled(s):
+        return 0
+    a=ipaddress.IPv4Address(ip)
+    if a.is_loopback or a.is_multicast or a.is_link_local or a.is_unspecified or a.is_reserved:
+        return 0
+    end=time.monotonic()+2
+    with connect(s,ip,80,socket.SOCK_STREAM,1.5) as sock:
+        sock.sendall(('GET /generate_204 HTTP/1.1\r\nHost: '+host+
+                      '\r\nConnection: close\r\n\r\n').encode('ascii'))
+        buf=b''
+        while b'\r\n\r\n' not in buf and len(buf)<4096:
+            left=end-time.monotonic()
+            if left<=0 or cancelled(s):
+                return 0
+            sock.settimeout(left)
+            part=sock.recv(4096-len(buf))
+            if not part:
+                return 0
+            buf+=part
+    head,sep,_=buf.partition(b'\r\n\r\n')
+    if not sep or b'\x00' in head:
+        return 0
+    line,*fields=head.split(b'\r\n')
+    words=line.split()
+    if len(words)<2 or words[0] not in (b'HTTP/1.0',b'HTTP/1.1'):
+        return 0
+    if words[1]==b'511':
+        return 2
+    for field in fields:
+        k,_,v=field.partition(b':')
+        if (words[1] in (b'301',b'302',b'303',b'307',b'308') and
+                k.lower()==b'location' and v.strip().lower().startswith((b'http://',b'https://',b'/'))):
+            return 1
+        if (words[1]==b'200' and k.lower()==b'content-type' and
+                v.strip().lower().split(b';')[0]==b'text/html'):
+            return 1
+    return 0
+
 def check(s):
     if not usable(s) or s.get('tentative'):
         return dict(probe='offline')
@@ -204,14 +248,15 @@ def check(s):
     resolvers=servers()
     if s.get('dns_id') and hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()!=s['dns_id']:
         return dict(probe='unknown')
-    if not resolvers:
+    offered=s.get('lease_dns',[]) if s.get('ack_match') else []
+    if not resolvers and not offered:
         return dict(probe='unknown')
     outcomes=[]
     try:
         for host in HOSTS:
             if cancelled(s):
                 raise Unbound()
-            outcome=one(s,host,resolvers)
+            outcome=one(s,host,resolvers) if resolvers else 'dns_down'
             outcomes.append(outcome)
             if outcome=='internet':
                 break
@@ -229,7 +274,27 @@ def check(s):
             if len(cols)>=3 and cols[:2]==[LINK,s['gateway']] and 'incomplete' in row.lower():
                 result='gateway_down'
                 break
-    return dict(probe=result,count=len(outcomes),first=outcomes[0],last=outcomes[-1])
+    # A lease resolver can help diagnose a stale system configuration.
+    # It cannot establish working application DNS on this desktop.
+    alternate=None
+    if result=='dns_down' and offered and not s.get('dns_match'):
+        try:
+            alternate=bool(resolve(s,HOSTS[0],offered))
+        except (Unbound,OSError,ValueError):
+            pass
+    if (result not in ('internet','gateway_down') and s.get('net') and
+            s['net'][2]=='none' and s.get('port_valid') and not cancelled(s)):
+        points=0
+        for host in HOSTS:
+            try:
+                points+=intercept(s,host,offered if alternate else resolvers)
+            except (Unbound,OSError,ValueError):
+                continue
+            if points>=2:
+                result='portal'
+                break
+    return dict(probe=result,count=len(outcomes),first=outcomes[0],last=outcomes[-1],
+                lease_dns_ok=alternate)
 
 def identity(s):
     return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
@@ -281,7 +346,7 @@ class Watch:
                 else:
                     self.failures=0
                     self.first=None
-                self.due=now+(90 if self.status=='internet' else 30)
+                self.due=now+(90 if self.status=='internet' else 10 if self.status=='portal' else 30)
                 log('probe',state=s,ms=int((now-start)*1000),phase=self.status,
                     attempt=self.failures,**r)
             elif ticket==self.ticket and key:

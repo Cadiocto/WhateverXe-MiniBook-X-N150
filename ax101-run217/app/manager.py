@@ -72,6 +72,7 @@ class Manager(Controller):
         self.radio_retry=0
         self.manual_check=None
         self.next_try=0
+        self.open_request=self.portal_run=None
         self.recent=None
         self.join_pause=None
         self.saved_attempt=False
@@ -122,6 +123,20 @@ class Manager(Controller):
         supported=bool(s.get('survey'))
         self.watch.tick(s,bool(supported and self.prefs['enabled'] and self.prefs['external']
                              and ready(s) and key not in ('joining','addressing')),self.log)
+        if key=='addressing' and self.open_request is not None:
+            op,target=self.open_request
+            self.open_request=None
+            if g==op and s.get('net')==target and s.get('port_valid') and s.get('started_ns'):
+                self.portal_run=(tuple(target),s['epoch'],s['started_ns'])
+        if self.portal_run:
+            run=(tuple(s.get('net') or ()),s.get('epoch'),s.get('started_ns'))
+            if (s.get('present') and run!=self.portal_run) or not self.prefs['enabled']:
+                self.portal_run=None
+            elif (run==self.portal_run and ready(s) and self.watch.key==identity(s)
+                    and self.watch.status in ('portal','internet')):
+                if self.watch.status=='portal' and self.prefs['external']:
+                    extra['launch_portal']=True
+                self.portal_run=None
         if self.manual_check is not None:
             if self.manual_check!=self.watch.key:
                 self.manual_check=None
@@ -201,7 +216,11 @@ class Manager(Controller):
             # from a live port sample, even if the operation is cancelled.
             self.last_radio=self.last_good=None
             self.losses=0
+        if name in ('wpa','open','leave','radio_off','radio_on'):
+            self.open_request=self.portal_run=None
         result=super().op(g,name,**data)
+        if name=='open' and data.get('auto') is False and not result['rc']:
+            self.open_request=(g,data['net'])
         if name=='status' and result.get('state'):
             s=result['state']
             if s.get('abi') is not True or ('survey' in s and not s['survey']):
@@ -454,6 +473,7 @@ class Manager(Controller):
     def power(self,g,enabled):
         self.guard(g)
         self.clear_late()
+        self.open_request=self.portal_run=None
         self.settings.set('enabled',enabled)
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)

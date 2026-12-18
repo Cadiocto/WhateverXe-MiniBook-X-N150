@@ -48,6 +48,7 @@ TEXT={
     'conflict':'Адресом управляет другая конфигурация.',
     'failed':'Операция не выполнена. Проверьте ax101-report.',
     'internet':'Проверка HTTPS через iwx0 успешна.',
+    'portal':'Требуется авторизация в браузере.',
     'portal_possible':'Возможно, сеть требует входа через браузер.',
     'other_route':'Внешний маршрут проходит через другой интерфейс или недоступен.',
     'offline':'Нет подтверждённого адреса и маршрута.',
@@ -150,6 +151,19 @@ class Tray:
         if not self.ctrl.valid(g):
             return False
         self.state=s
+        if (extra.get('launch_portal') and extra.get('internet')=='portal'
+                and ready(s) and s['net'][2]=='none' and not self.exiting):
+            from gi.repository import Gio
+            from reach import PORTAL_URL
+            def launched(obj,res):
+                try:
+                    Gio.AppInfo.launch_default_for_uri_finish(res)
+                except Exception:
+                    self.log('ui_error',phase='portal')
+            try:
+                Gio.AppInfo.launch_default_for_uri_async(PORTAL_URL,None,None,launched)
+            except Exception:
+                self.log('ui_error',phase='portal')
         if key in ('ready','unsaved','off','preserved'):
             self.message=''
         if 'aps' in extra:
@@ -185,7 +199,7 @@ class Tray:
             setattr(self,'repeat_'+key,now+60)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
                    'failed','mismatch','scan_failed','internet','unknown','other_route','offline',
-                   'portal_possible','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
+                   'portal','portal_possible','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
             try:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify

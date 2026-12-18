@@ -79,6 +79,11 @@ def ack_fields(s,run,resolvers):
                    offered_dns_id=hashlib.sha256(json.dumps(dns).encode()).hexdigest())
         if dns:
             out['dns_match']=bool(set(dns).intersection(resolvers))
+            out['system_dns_count']=len(resolvers)
+            out['lease_dns_count']=len(dns)
+            if out['ack_match']:
+                from axio import valid_ip
+                out['lease_dns']=[ip for ip in dns if valid_ip(ip)][:2]
     except OSError as exc:
         out['ack_rc']=exc.errno or 125
     except (ValueError,TypeError):

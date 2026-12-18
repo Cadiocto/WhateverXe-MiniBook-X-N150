@@ -147,5 +147,88 @@ class Stability(unittest.TestCase):
         self.assertFalse(s.ops('wpa'))
         self.assertTrue(s.p.manual())
 
+    def test_open_never_automatic(self):
+        for action in ('poll','power_on','resume','refresh','scan'):
+            s=self.setup_sim()
+            s.aps=[row(D),row(ap(25,A[0],'none'))]
+            s.run(action)
+            for _ in range(10):
+                s.tick(100)
+                s.run()
+            self.assertFalse(s.muts())
+            self.assertGreater(len(s.ops('scan')),1)
+            s.run('scan')
+            s.run('join',D)
+            self.assertEqual(s.events[-1][0],'ready')
+            s.s=live(None,epoch=2,route=False,ip=False)
+            s.run()
+            s.aps.append(row(A))
+            s.tick(60)
+            s.run()
+            self.assertEqual(s.ops('wpa'),[A])
+            self.assertEqual(s.ops('open'),[D])
+
+    def test_no_open_switch(self):
+        s=self.setup_sim()
+        s.c.settings.set('external',True)
+        s.c.settings.set('switch',True)
+        s.aps=[row(D)]
+        s.c.watch.tick=Mock()
+        s.c.watch.prolonged=lambda:True
+        s.c.discover=lambda g,a:(a,True)
+        s.c.aps=s.aps
+        s.c.stale=False
+        s.c.scan_time=0
+        s.c.source='umac'
+        self.assertTrue(s.c.alternative(0,live(A)))
+        self.assertFalse(s.muts())
+
+    def test_browser_once(self):
+        for stale in (False,True):
+            s=self.setup_sim()
+            s.aps=[row(D)]
+            s.c.settings.set('external',True)
+            w=s.c.watch
+            w.tick=Mock()
+            s.run('scan')
+            s.run('join',D)
+            self.assertTrue(s.c.portal_run)
+            w.key=reach.identity(s.s)
+            if stale:
+                s.s.update(epoch=9)
+            for result in ('portal_possible','portal','portal','internet','portal'):
+                w.status=result
+                s.c.publish(s.c.seq,'status',s.s)
+            self.assertEqual(sum(bool(x.get('launch_portal')) for k,t,x in s.events),int(not stale))
+
+    def test_captive_http(self):
+        import io
+        from contextlib import nullcontext
+        for line,expected in [(b'200 OK\r\nContent-Type: text/html',1),
+                 (b'302 Redirect\r\nLocation: https://example.invalid/',1),
+                 (b'302 X\r\nLocation: file:///bogus',0),(b'511 X',2),
+                 (b'302 X',0),(b'204 No Content',0),(b'503 X',0)]:
+            sock=Mock()
+            sock.recv.return_value=b'HTTP/1.1 '+line+b'\r\n\r\n'
+            with patch('reach.resolve',return_value='192.0.2.2'),patch('reach.connect',return_value=nullcontext(sock)) as conn:
+                self.assertEqual(reach.intercept(live(D),reach.HOSTS[0],[]),expected)
+                self.assertEqual(conn.call_args.args[2],80)
+                self.assertNotIn(b'Cookie',sock.sendall.call_args.args[0])
+
+    def test_portal_confirm(self):
+        for net,points,goal in ((A,[2],'portal_possible'),(D,[2],'portal'),
+              (D,[0,1],'portal_possible'),(D,[1,1],'portal'),(D,[0,0],'portal_possible')):
+            with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',return_value='portal_possible'),patch('reach.intercept',side_effect=points):
+                self.assertEqual(reach.check(live(net,port_valid=True))['probe'],goal)
+
+    def test_dns_mismatch_and_fallback(self):
+        st=live(lease_dns=['192.0.2.50'],dns_match=False)
+        with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',return_value='dns_down'),patch('reach.resolve',return_value='192.0.2.4') as dns,patch('reach.command',return_value=(0,'')):
+            result=reach.check(st)
+            self.assertTrue(result['lease_dns_ok'])
+            self.assertEqual(result['probe'],'dns_down')
+            self.assertEqual(dns.call_args.args[2],st['lease_dns'])
+            self.assertNotIn('lease_dns',telemetry.flatten(st))
+
 if __name__=='__main__':
     unittest.main()
