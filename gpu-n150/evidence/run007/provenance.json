@@ -1,0 +1,49 @@
+{
+  "active_NR_root": 1,
+  "baseline_sha256": "e09818b0094f928f7e85526cf58cd574f5273492d1a6c239e42b4139c94bbb6b",
+  "bios": "DNN20A V2.51 2025-04-16",
+  "header_in_filter": true,
+  "header_version": "UNVERIFIED",
+  "kernel_tag": "heads/master-0-gc893fd03ad-dirty",
+  "records": {
+    "consolidation/osnet/osnet-incorporation": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181133Z",
+      "vm": "0.5.11-2026.0.0.23356:20261103T223649Z"
+    },
+    "developer/build/make": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181141Z",
+      "vm": "0.5.11-2026.0.0.23356:20261103T223657Z"
+    },
+    "system/header": {
+      "snapshot": null,
+      "vm": "0.5.11-2026.0.0.23356:20261103T224252Z"
+    },
+    "system/kernel": {
+      "snapshot": null,
+      "vm": "0.5.11-2026.0.0.23356:20261103T224304Z"
+    },
+    "system/kernel/platform": {
+      "snapshot": null,
+      "vm": "0.5.11-2026.0.0.23356:20261103T224317Z"
+    },
+    "system/library/python/libbe-39": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181843Z",
+      "vm": "0.5.11-2026.0.0.23356:20261103T224429Z"
+    },
+    "system/library/python/solaris-39": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181845Z",
+      "vm": "0.5.11-2026.0.0.23356:20261103T224430Z"
+    },
+    "system/library/python/zfs-39": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181847Z",
+      "vm": "0.5.11-2026.0.0.23356:20261103T224432Z"
+    },
+    "system/microcode/intel": {
+      "snapshot": "20260812-2026.0.0.23344:20261030T181901Z",
+      "vm": "20260812-2026.0.0.23356:20261103T224448Z"
+    }
+  },
+  "status": "BLOCKED",
+  "target_runtime_abi": "UNVERIFIED",
+  "vm_packages_sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7"
+}
