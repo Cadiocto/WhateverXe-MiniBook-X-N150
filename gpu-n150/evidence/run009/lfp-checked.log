@@ -1,0 +1,2 @@
+gcc -std=c11 -Werror -Wall -Wextra -Wconversion -pedantic -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie
+bounded C parser, truncations rejected 1582, individual bit flips 12656, refusals 1856
