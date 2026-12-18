@@ -58,6 +58,8 @@ PINS2={LIB+'/'+k:v for k,v in {
 PINS2[MOD]=PIN[MOD]
 TL='var/opt/ax101-tray-143'
 TLHASH='4304bf39eba5e248018483be95f45a42cb04befaabae32bc9a50cbeab3bdad9f'
+NATIVE_RC3=('6359f873338ed8f34dec27e2a610e9058fc02c9a','50302259848',
+            '4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e')
 RC3='var/opt/ax101-run216'
 PARENT='cf759961bb20cb722f2f0336d360e7cb7593be1748687487400e5e82f1cecaea'
 FILES='desktop.py manager.py widgets.py axio.py controller.py priv.py telemetry.py tray.py tray survey.py reach.py storage.py'.split()
@@ -267,14 +269,17 @@ class Upgrade:
         check(set(expected)==paths,'wrong package file set')
         exact=''.join(expected[k]+'  '+k+'\n' for k in sorted(paths)).encode()
         check(exact==(base/'SHA256SUMS').read_bytes(),'damaged manifest or payload')
-        check(b"V = '1.4.6 RUN217-RC3'" in (base/'app/axio.py').read_bytes(),'wrong release')
+        check(b"V = '1.4.7 RUN217-RC3-TL31'" in (base/'app/axio.py').read_bytes(),'wrong release')
         info=(base/'BUILD.txt').read_text().splitlines()
         module=(base/'iwx').read_bytes()
+        check('revision=TL31' in info and 'driver='+NATIVE_RC3[0] in info
+              and 'run='+NATIVE_RC3[1] in info and sha(module)==NATIVE_RC3[2],
+              'wrong RC3 provenance')
         check('installer=RUN217-RC3' in info and 'requires=RUN217-RC2+TL22-TL23' in info
               and 'expected-installed-iwx='+PIN[MOD] in info
               and 'expected-installed-firmware='+PIN[FW] in info
               and b'_ax219_join' in module and b'_ax218_health' in module and b'RC3.146 ax216' in module and 'release=AX101-RUN217-Installer' in info and
-              'new-iwx='+sha(module) in info and 'tray=1.4.6' in info and
+              'new-iwx='+sha(module) in info and 'tray=1.4.7' in info and
               module[:6]==b'\x7fELF\x02\x01' and module[16:20]==b'\x01\0\x3e\0'
               and b'_ax217_action' in module and b'_ax217_scan' in module,
               'wrong driver or installer')
@@ -363,7 +368,7 @@ class Upgrade:
             self.rollback()
             raise
         print('BACKUP='+str(self.snapshot))
-        print('INSTALL=PASS RUN217-RC3 Tray 1.4.6. Перезагрузите систему вручную.')
+        print('INSTALL=PASS RUN217-RC3-TL31 Tray 1.4.7. Перезагрузите систему вручную.')
 
 PROFILE='AX101 Wi-Fi Control'
 ENDPOINT=PROFILE+':suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0'

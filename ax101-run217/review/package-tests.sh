@@ -33,6 +33,9 @@ python3 -B "$t/tests/test_tl22.py"
 python3 -B "$t/tests/repro_scan_after_dhcp.py" "$t"
 echo TL22_APPS=PASS
 python3 -B "$t/tests/test_stability.py"
+python3 -B "$t/tests/test_tl31.py"
+python3 -B "$t/tests/profile-check.py" "$t"
+echo TL31_APPS=PASS
 echo RC3_APPS=PASS
 python3 -B "$t/tests/test_tl12_desktop.py" "$tl"
 echo DESKTOP_PARENT_CONFLICTS=PASS

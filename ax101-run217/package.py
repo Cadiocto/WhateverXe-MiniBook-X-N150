@@ -22,8 +22,9 @@ def build(out,commit,module,driver,run):
     data['iwx']=module.read_bytes()
     assert data['iwx'][:6]==b'\x7fELF\x02\x01' and b'_ax217_action' in data['iwx']
     assert b'_ax218_health' in data['iwx'] and b'RC3.146 ax216' in data['iwx']
-    assert re.fullmatch('[a-f0-9]{40}',driver) and run.isdigit()
-    data['BUILD.txt']=('AX101 RUN217-RC3\nrevision=TL24-TL30\ntray=1.4.6\ninstaller=RUN217-RC3\nrelease=AX101-RUN217-Installer\n'
+    if (driver,run,update.sha(data['iwx']))!=update.NATIVE_RC3:
+        raise ValueError('TL31 requires the reviewed RC3 binary and provenance')
+    data['BUILD.txt']=('AX101 RUN217-RC3-TL31\nrevision=TL31\ntray=1.4.7\ninstaller=RUN217-RC3\nrelease=AX101-RUN217-Installer\n'
         'parent=49cf4bb3d0e2477ac54a67d825f559409a6dcec9\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
         'requires=RUN217-RC2+TL22-TL23\nnew-iwx='+update.sha(data['iwx'])+

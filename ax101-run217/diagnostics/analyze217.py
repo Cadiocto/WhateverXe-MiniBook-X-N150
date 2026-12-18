@@ -2,7 +2,7 @@
 """Read one RUN217 text report. Emit fixed keys, counters and elapsed times only."""
 import collections,json,math,os,re,stat,sys
 def analyze(text):
-    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n")): raise ValueError()
+    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n","AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n")): raise ValueError()
     matches=re.findall(r'^boot=([a-f0-9]{12}) epoch=(\d{1,12})$',text,re.M)
     if len(matches)!=1: raise ValueError()
     boot,epoch=matches[0]

@@ -9,6 +9,25 @@ Q=$PWD/project/ax101-run216
 TOOLS=$PWD/project/wifi-ax101
 R=$PWD/negative
 mkdir "$R"
+if [ "${2-}" != tl14 ];then
+ old="$R/tl31"
+ cp -R project "$old"
+ (cd "$old";git apply -R --whitespace=nowarn "$K/TL31.diff")
+ cmp "$X/tests/profile-check.py" "$K/TL31-review/profile-check.py"
+ r=0
+ python3 -B "$K/TL31-review/profile-check.py" "$old/ax101-run217" >"$R/repro" || r=$?
+ test "$r" = 1
+ cmp "$R/repro" "$K/TL31-review/profile-check.log"
+ cat "$R/repro"
+ python3 -B "$K/TL31-review/profile-check.py" "$X"
+ cp "$X/tests/test_tl31.py" "$old/ax101-run217/tests/"
+ red=(Migration.test_bad_override Migration.test_corrupt_hidden_record Migration.test_duplicates Migration.test_forget_must_not_roam_back Migration.test_mixed_and_legacy_restart Migration.test_priority_and_no_rewrite Migration.test_prohibited_duplicate Migration.test_rekey_only_one Migration.test_three_addresses_two_bands_and_new_channel Migration.test_policy_change_before_send Migration.test_key_change_before_send)
+ if python3 -B "$old/ax101-run217/tests/test_tl31.py" "${red[@]}" >"$R/red31" 2>&1;then exit 1;fi
+ grep -Fx 'FAILED (failures=11)' "$R/red31"
+ grep '^FAIL: test_' "$R/red31"
+ python3 -B "$X/tests/test_tl31.py" "${red[@]}"
+ echo TL31_NEGATIVE_PAIR=PASS
+fi
 # A previous build runs unmodified control logic. Only new fixtures are added.
 cp -R project "$R/tl14-release"
 (cd "$R/tl14-release";git apply -R --whitespace=nowarn "$K/RC2.diff")

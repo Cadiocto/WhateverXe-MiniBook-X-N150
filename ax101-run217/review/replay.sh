@@ -56,7 +56,8 @@ if [ "$mode" != package ] && [ "$mode" != evidence ];then
  echo REPLAY_LOCAL=PASS
 fi
 if [ "$mode" = local ];then exit 0;fi
-sha=$(sed -n "s/^commit=//p" release/BUILD.txt)
+app=$(sed -n "s/^commit=//p" release/BUILD.txt)
+sha=$(sed -n "s/^driver=//p" release/BUILD.txt)
 run=$(sed -n "s/^run=//p" release/BUILD.txt)
 unzip -q "$K/Logs.zip" 'ci/*' -d records
 python3 -B - "$sha" "$run" <<'PY'
@@ -98,11 +99,34 @@ PY
 python3 -B "$X/ci/verify.py" ax101-run106-artifacts old216 check "$sha" "$run"
 (cd "$V-Module" && sha256sum --quiet -c SHA256SUMS)
 cmp check/iwx "$V-Module/iwx"
+cp -R project previous
+(cd previous; git apply -R --whitespace=nowarn "$K/TL31.diff")
+diff -qr previous/ax101-run217/driver "$X/driver"
+cmp previous/ax101-run217/ci/verify.py "$X/ci/verify.py"
+python3 -B previous/ax101-run217/package.py held "$sha" check/iwx "$sha" "$run"
+for file in AX101-RUN217-Installer.zip INSTALL-RUN217.txt;do
+ cmp "held/$file" "$V-Installer-for-review/$file"
+done
+echo RC3_HELD_INSTALLER_REPRODUCED=PASS
+cp check/iwx changed
+printf "." >>changed
+for variant in module driver run;do
+ args=(check/iwx "$sha" "$run")
+ case $variant in
+   module) args[0]=changed;;
+   driver) args[1]="$app";;
+   run) args[2]=0;;
+ esac
+ if python3 -B "$X/package.py" reject "$app" "${args[@]}" >reject.log 2>&1;then exit 1;fi
+ grep -q '^ValueError: TL31 requires the reviewed RC3 binary and provenance' reject.log
+ test ! -f reject/AX101-RUN217-Installer.zip
+ echo REJECT_WRONG_${variant}=PASS
+done
 for out in local1 local2;do
- python3 -B "$X/package.py" "$out" "$sha" check/iwx "$sha" "$run"
+ python3 -B "$X/package.py" "$out" "$app" check/iwx "$sha" "$run"
  for file in AX101-RUN217-Installer.zip INSTALL-RUN217.txt;do
    cmp "$out/$file" "release/$file"
-   cmp "$out/$file" "$V-Installer-for-review/$file"
+   if cmp -s "$out/$file" "held/$file";then exit 1;fi
  done
 done
 unzip -q release/AX101-RUN217-Installer.zip -d release
@@ -110,6 +134,7 @@ pkg="$D/release/AX101-RUN217-Installer"
 (cd "$pkg" && sha256sum --quiet -c SHA256SUMS)
 cmp "$pkg/iwx" check/iwx
 for f in "$pkg"/app/*;do cmp "$f" "$X/app/${f##*/}";done
+echo TL31_BOTH_REPACKS_MATCH=PASS
 echo REPLAY_EVIDENCE=PASS
 if [ "$mode" = evidence ];then exit 0;fi
 bash "$K/package-tests.sh" "$X" "$D/project/ax101-run216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$D/release"

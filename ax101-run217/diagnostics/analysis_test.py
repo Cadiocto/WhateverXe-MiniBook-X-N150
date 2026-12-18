@@ -29,14 +29,14 @@ with tempfile.TemporaryDirectory() as td:
     assert v['other_or_historic']==1 and v['auth_timeouts']==0 and v['scan_end']==11
     assert v['umac_connected_fresh']==10 and v['partial_umac']==1 and v['probes']['internet']==1
     assert v['probes']['portal']==1
-    assert text.startswith('AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n')
-    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2'):
-        assert analyze217.analyze(text.replace('1.4.6 RUN217-RC3',release,1))==v
+    assert text.startswith('AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n')
+    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2','1.4.6 RUN217-RC3'):
+        assert analyze217.analyze(text.replace('1.4.7 RUN217-RC3-TL31',release,1))==v
     assert v['survey_ms']=={'n':10,'median':110,'p95':200}
     assert len(v['tray_start_to_event_seconds'])==1 and 'observed_204' in v['tray_start_to_event_seconds'][0]
     invalid=text.replace('\nTIMELINE\n','\nTIMELINE\n{"event":"FAIL","mono":NaN,"boot":"aaaaaaaaaaaa","origin":"tray"}\n')
     assert analyze217.analyze(invalid)['invalid']==1
-    for sample in ['invalid',text.replace('1.4.6 RUN217-RC3','9.0 unsupported',1),text.replace('epoch=1000000000','epoch=0'),text.split('\nTHIS BOOT')[0]]:
+    for sample in ['invalid',text.replace('1.4.7 RUN217-RC3-TL31','9.0 unsupported',1),text.replace('epoch=1000000000','epoch=0'),text.split('\nTHIS BOOT')[0]]:
         try: analyze217.analyze(sample)
         except ValueError: pass
         else: raise AssertionError()

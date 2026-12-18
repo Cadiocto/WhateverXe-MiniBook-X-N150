@@ -1,4 +1,4 @@
-"""Read-only cross-check of a trusted RUN217-RC3 TL24-TL30 ZIP. No extraction."""
+"""Read-only cross-check of a trusted RUN217-RC3 TL31 ZIP. No extraction."""
 from hashlib import sha1, sha256
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -51,7 +51,7 @@ for row in kit.read('SOURCE-BLOBS.tsv').decode().splitlines():
     paths.add(path)
 require(paths=={i.filename for i in source.infolist() if not i.is_dir()},'Sources list')
 print('Git blobs',len(paths))
-for same in ('RUN217-STATE.md','ACTIONS.json','ENGINEERING-RU.md','TEST-MATRIX-RU.md','HARDWARE-RU.md','REPORT-RU.md'):
+for same in ('RUN217-STATE.md','ACTIONS.json','APPLICATION.json','ENGINEERING-RU.md','TEST-MATRIX-RU.md','HARDWARE-RU.md','REPORT-RU.md'):
     require(release.read(same)==kit.read(same),same)
 for f in ('repro_scan_after_dhcp.py','repro_radio_watchdog.py'):
     require(source.read('ax101-run217/tests/'+f)==kit.read('TL22-TL23-review/'+f),f)
@@ -64,12 +64,19 @@ metadata=json.loads(logs.read('ci/actions.json'))
 build=release.read('BUILD.txt')
 require(build==pkg.read(name+'/BUILD.txt'),'BUILD')
 b=dict(line.split('=',1) for line in build.decode().splitlines() if '=' in line)
-require(b['revision']=='TL24-TL30' and b['commit']==b['driver']==ledger['source'],'revision')
+app=json.loads(kit.read('APPLICATION.json'))
+require(b['revision']=='TL31' and b['tray']=='1.4.7' and b['commit']==app['source']!=b['driver'],'revision')
+require(b['driver']==ledger['source']=='6359f873338ed8f34dec27e2a610e9058fc02c9a','origin')
+require(sha(payload)==app['installer'] and sha(kit.read('TL31.diff'))==app['diff'],'package')
+require(source.read('ax101-run217/tests/profile-check.py')==kit.read('TL31-review/profile-check.py'),'TL31')
+for path in pkg.namelist():
+    if path.startswith(name+'/app/'):
+        require(pkg.read(path)==source.read('ax101-run217/'+path[len(name)+1:]),path)
 require(b['run']==str(ledger['run_id'])==str(metadata['run_id']),'run')
 require(ledger['conclusion']=='success' and ledger['attempt']==1,'conclusion')
 require([j['id'] for j in ledger['jobs']]==[j['id'] for j in metadata['jobs']],'job')
 trace=logs.read('ci/job-%d.log'%ledger['jobs'][0]['id'])
-require(('AX101_CI '+b['run']+' attempt 1 head '+b['commit']).encode() in trace,'log')
+require(('AX101_CI '+b['run']+' attempt 1 head '+b['driver']).encode() in trace,'log')
 index={a['id']:a for a in metadata['artifacts']}
 require(len(index)==len(ledger['artifacts'])==4,'artifact count')
 for a in ledger['artifacts']:
@@ -77,18 +84,20 @@ for a in ledger['artifacts']:
     x=index[ident]
     raw=logs.read('ci/%d.zip'%ident)
     require('sha256:'+sha(raw)==x['digest']==a['sha256'],ident)
-    require(x['workflow_run']['head_sha']==b['commit'] and x['expires_at']==a['expires_at'],ident)
+    require(x['workflow_run']['head_sha']==b['driver'] and x['expires_at']==a['expires_at'],ident)
     item=opened(raw)
     if a['name'].endswith('-Module'):
         require(item.read('iwx')==pkg.read(name+'/iwx')==logs.read('native/iwx'),'module')
     if a['name'].endswith('-Installer-for-review'):
-        require(item.read(name+'.zip')==payload,'installer')
-        require(item.read('INSTALL-RUN217.txt')==release.read('INSTALL-RUN217-RC3.txt'),'install command')
-require(sha(pkg.read(name+'/iwx'))==b['new-iwx'],'iwx digest')
+        held=item.read(name+'.zip')
+        require(held!=payload and sha(held)=='43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785','held')
+        require(sha(held).encode() in item.read('INSTALL-RUN217.txt'),'old anchor')
+        require(opened(held).read(name+'/iwx')==pkg.read(name+'/iwx'),'native unchanged')
+require(sha(pkg.read(name+'/iwx'))==b['new-iwx']==app['iwx']=='4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e','iwx digest')
 for cmd in ('INSTALL','ROLLBACK'):
-    data=release.read(cmd+'-RUN217-RC3.txt')
+    data=release.read(cmd+'-RUN217-RC3-TL31.txt')
     require(data==release.read(cmd+'-RUN217.txt') and len(data.splitlines())==1,cmd)
-require(sha(payload).encode() in release.read('INSTALL-RUN217-RC3.txt'),'trust anchor')
-print('Source',b['commit'],'run',b['run'])
+require(sha(payload).encode() in release.read('INSTALL-RUN217-RC3-TL31.txt'),'trust anchor')
+print('Source',b['commit'],'native',b['driver'],'native run',b['run'])
 print('Installer',sha(payload))
 print('HANDOFF_CROSSCHECK=PASS')
