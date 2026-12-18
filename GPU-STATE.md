@@ -4,9 +4,9 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Разрешены только офлайн A, B, C, E, F и одна нативная квалификация за раз в одноразовой VM. [План](gpu-n150/docs/GPU-RUN006-PLAN.md) ограничен поручением владельца. D и интеграция Published — HOLD. Никаких загрузок, установки, изменений probe/attach действующего порта, aliases, Gen12, защит, конфигурации, физических устройств, ROTFB, AX101, ввода, USB, macOS, чужих веток и RUN007. [Приоритеты](gpu-n150/GPU-ROADMAP.md) сохранены.
 
-**DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). B · стенд b8bac1debad9dff3e69930a9586b3b0c1df8c89a. C · [изолированная модель C11](gpu-n150/run006/lifetime.c), [сверка Python](gpu-n150/run006/lifetime.py).
+**DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — F · сопоставление проверенных исходников с профилем приложений. R6-R01 выполняется в VM, выходы ещё не опубликованы.
+**IN PROGRESS** — R6-R01 в VM. Подготовка воспроизводимого анализа и единой поставки. Собрать фактическую таблицу результатов линковки после получения журнала.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — d261be8cbcd29f7f0fc316e571899039c6633cc3. Последний SHA кода до этой записи d261be8cbcd29f7f0fc316e571899039c6633cc3.
+**Проверенная основа** — a3574d7d8bb8086d36887ed38298b743d8a2a5c4. Последний SHA кода до этой записи a3574d7d8bb8086d36887ed38298b743d8a2a5c4.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:45 UTC+5** F · [матрица](gpu-n150/docs/RUN006-DESKTOP.md) на основе a3574d7d8bb8086d36887ed38298b743d8a2a5c4. Раздельные критерии GLX/EGL, DRI3, Xorg, Glamor, композиции, видео VLD по профилям и двум клиентам. Метрики и длительность предложены к обсуждению TL, физические строки NOT TESTED.
 
 - **2026-12-18 16:43 UTC+5** F · проверены 21 Git blob и 62 признака в рецептах OI, ядре, libdrm, GmmLib, libva и iHD. [Индекс](gpu-n150/evidence/run006/stack-sources.json) воспроизводится run006/stack_sources.py DIR с закреплёнными исходниками. GmmLib указывает 46 бит, i915n для ADLN имеет DMA 39 и PPGTT 48. Проверки сохраняют раздельные пределы. Важны фильтр WC/UC, когерентность и VP9/AV1 VLD. icl_dsi_init у порта без реализации. Наличие 46D4 у iHD не означает его работоспособность.
 
