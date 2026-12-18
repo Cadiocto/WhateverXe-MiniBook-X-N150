@@ -6,6 +6,7 @@ import ips
 import objects
 import media_abi
 import desktop
+import decode
 from patch_audit import inventory, trace
 from replay_ci import verify
 from inspect_stack import load, check, review
@@ -52,6 +53,7 @@ def attempts(data):
         previous[stage]=ev
         result=review(ev)
         if stage=='R8-S04':
+            check(decode.replay(ev)==load(RECORD/'R8-S04-decode.json'),'decoder sample')
             check(desktop.compare(previous['R8-S03'],ev)==load(RECORD/'R8-S04-xorg.json'),
                   'Xorg standalone')
         if result['scope']=='AB' and not result['failed']:

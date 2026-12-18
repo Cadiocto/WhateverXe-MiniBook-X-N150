@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [32/32 локально](gpu-n150/evidence/run008/resumed.log), включая два восстановленных теста Present, 720 перестановок и 6 частичных отказов. Повторены журналы S02–S06, проверены версии, команды и IPS.
+**TEST RESULTS** — [32/32 локально](gpu-n150/evidence/run008/resumed.log), 720 порядков для трёх поверхностей. [Аудит 46D4](gpu-n150/evidence/run008/decode-source.json) и [8 записей S04](gpu-n150/evidence/run008/R8-S04-decode.json), четыре отрицательных контроля. Запуск декодера NOT TESTED.
 
 **BUILD STATUS** — [R8-S07](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) / 1 · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) · SHA 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний SHA кода до записи f9bd7238f3ee838027f4568492b535cef5d3eb20.
+**Основа** — 9a9eac677ec8ac1a9994c81fa2ea4c1aeb9aa260. Последний SHA кода до записи f9bd7238f3ee838027f4568492b535cef5d3eb20.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:21 UTC+5** C/G · [Маршрут ADL-N](gpu-n150/docs/RUN008-STACK.md), условие GETPARAM HAS_BSD и повтор четырёх модулей декодирования по S04. Тесты очереди из f9bd7238f3ee838027f4568492b535cef5d3eb20. S07 в гостевом шаге.
 
 - **2026-12-18 23:19 UTC+5** R8-S07 · 23721d7fa3fd6b3ed5102740e6b02696d56b42e1 · run 50358992075, attempt 1, job 155355771909. Проверены профиль C, SHA запроса, синтаксис Python и Bash, предыдущий запуск завершён.
 

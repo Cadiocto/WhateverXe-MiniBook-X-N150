@@ -121,3 +121,18 @@ Ninja отверг абсолютный путь из базы CMake. В S07 с�
 [1580 из 1580](../evidence/run008/R8-S06-mesa.json) шагов Ninja. [Результат](../evidence/run008/R8-S06-desktop.json) согласован по DRI_DRIVER_PATH и каталогу Iris /var/tmp/oi-gpu.native/components/prefix/lib/dri. Xorg видит GL, EGL и GBM версии 26.2.7 и libdrm 2.4.134. В журнале desktop проверены точные пути к четырём библиотекам при линковке с -z defs, семь импортов, в том числе glXQueryVersion и gbm_create_device, и зависимости Gallium от LLVM 21.1, libSPIRV-Tools, DRI3, Present, Sync и xshmfence. [Старые спорные патчи](../evidence/run008/R8-S06-patches.json) проверены повторно. R8-B02 закрыт для сборки. Пакеты IPS до и после совпадают.
 
 GLXEXT включён, GLX_DRI отдельно не определён. Осталось 221 предупреждение Mesa тех же пяти классов. Пути частного префикса, выбор драйвера загрузчиком и реальная загрузка модулей Xorg нуждаются в отдельном подтверждении. Временный префикс уничтожен вместе с VM. Связка не устанавливалась, исполняемые графические клиенты не запускались.
+
+## C · Что требуется iHD для 46D4
+
+[Проверка исходников](../evidence/run008/decode-source.json) охватывает шесть файлов в двух закреплённых деревьях. В [media_sysinfo_g12.cpp](https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_driver/linux/gen12/ddi/media_sysinfo_g12.cpp#L539-L575) идентификатор 46D4 привязан к adlnGt1Info с IGFX_ALDERLAKE_N и hasLLC=0. В коде фабрик выбраны MediaLibvaCapsG12 и CodechalInterfacesG12Tgllp. InitAdlnMediaSku использует InitTglMediaSku. Статические флаги не гарантируют доступность VAProfile.
+
+| Кодек | Флаг в таблице TGL при наличии hasBsd | Единица в журнале S04 | Проверка браузера и плеера |
+|---|---|---|---|
+| H.264 | FtrAVCVLDLongDecoding | decode_avc_pipeline_m12 | NOT TESTED |
+| HEVC | FtrIntelHEVCVLDMainDecoding | decode_hevc_pipeline_m12 | NOT TESTED |
+| VP9 | FtrVP9VLDDecoding | decode_vp9_pipeline_m12 | NOT TESTED |
+| AV1 | FtrIntelAV1VLDDecoding8bit420 | decode_av1_pipeline_g12 | NOT TESTED |
+
+[Буферный менеджер i915](https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_softlet/linux/common/os/i915/mos_bufmgr.c#L5563-L5567) начинает с hasBsd=0. Изменение требует успешного GETPARAM и ненулевого ответа I915_PARAM_HAS_BSD. [Обработчик](https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_getparam.c#L46-L49) ищет I915_ENGINE_CLASS_VIDEO, экземпляр 0. Поэтому различие R8-C01 относится и к обнаружению декодера. Без ответа устройства нет доказательства выбора VCS, версии профиля, правильных кадров или преимуществ по загрузке CPU.
+
+[Аудит S04](../evidence/run008/R8-S04-decode.json) различает восемь записей Ninja о компиляции и флаги в десяти напечатанных командах с ошибками. Данных о каждой успешной команде из того журнала нет. Четыре искажения доказательств отклоняются при повторе. В том запуске iHD не слинкован.

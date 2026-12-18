@@ -1,0 +1,23 @@
+{
+  "stage": "R8-S04",
+  "observed": {
+    "media_interfaces_g12_adln": 212,
+    "media_libva_caps_g12": 293,
+    "media_sysinfo_g12": 294,
+    "media_sku_wa_g12": 295,
+    "decode_avc_pipeline_m12": 631,
+    "decode_hevc_pipeline_m12": 610,
+    "decode_vp9_pipeline_m12": 639,
+    "decode_av1_pipeline_g12": 554
+  },
+  "failed_commands": 10,
+  "sample_flags": [
+    "-DIGFX_GEN12_ADLN_SUPPORTED",
+    "-D_AVC_DECODE_SUPPORTED",
+    "-D_HEVC_DECODE_SUPPORTED",
+    "-D_VP9_DECODE_SUPPORTED",
+    "-D_AV1_DECODE_SUPPORTED"
+  ],
+  "link": "NOT REACHED",
+  "profiles": "NOT TESTED"
+}

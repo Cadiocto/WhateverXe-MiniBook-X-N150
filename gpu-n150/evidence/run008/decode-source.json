@@ -1,0 +1,24 @@
+{
+  "commits": {
+    "media": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+    "uapi": "f65a9df3079f57a8479cd1d966bcd400e5def710"
+  },
+  "files": {
+    "media_driver/linux/gen12/ddi/media_sysinfo_g12.cpp": "2b61e37b51135253738e461f2d4ea8fd7d93952648d1e2022c1d7191485fb0ba",
+    "media_driver/linux/gen12/ddi/media_libva_caps_g12.cpp": "f95ec7e467767aee751770bb458ddf38ae7ad9f704c72db56674dfca74f226aa",
+    "media_driver/media_interface/media_interfaces_m12_adln/media_interfaces_g12_adln.cpp": "f1d48c100f7bcb465819a1083db3b7a44e2698f2336a9a46149b5a55724a9774",
+    "media_driver/linux/gen12/ddi/media_sku_wa_g12.cpp": "3c038cc83d74dd37ca97f592bd9818a983887ce32da1fff1c2b396b6a70b195b",
+    "media_softlet/linux/common/os/i915/mos_bufmgr.c": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_getparam.c": "e2f14d7c2eb837102d76758fce8a25b0deb02aba42af8c9a98a8c3b501759968"
+  },
+  "device": "46D4",
+  "family": "IGFX_ALDERLAKE_N",
+  "gate": "I915_PARAM_HAS_BSD",
+  "codecs": {
+    "H.264": "FtrAVCVLDLongDecoding",
+    "HEVC": "FtrIntelHEVCVLDMainDecoding",
+    "VP9": "FtrVP9VLDDecoding",
+    "AV1": "FtrIntelAV1VLDDecoding8bit420"
+  },
+  "runtime": "NOT TESTED"
+}
