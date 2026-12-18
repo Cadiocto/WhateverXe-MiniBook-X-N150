@@ -1,0 +1,121 @@
+{
+  "changed_basenames_in_driver_deps": [],
+  "gcc_call_probe": "RDI 4294967297, ESI 4, tail jump for each specfs function",
+  "generated_changes": [
+    "usr/src/uts/i86pc/genassym/obj64/assym.h",
+    "usr/src/uts/i86xpv/genassym/obj64/assym.h",
+    "usr/src/uts/intel/audioemu10k/obj64/emu10k1_dsp.h",
+    "usr/src/uts/intel/audioemu10k/obj64/emu10k2_dsp.h",
+    "usr/src/uts/intel/audioemu10k/obj64/emu10k_gpr.h"
+  ],
+  "generated_normalized_paths": 27,
+  "providers": {
+    "genunix": {
+      "VM_release_section_deltas": [
+        {
+          "index": 2,
+          "name": ".rodata.str1.8"
+        },
+        {
+          "index": 3,
+          "name": ".rodata.str1.1"
+        },
+        {
+          "index": 9,
+          "name": ".comment"
+        },
+        {
+          "index": 12,
+          "name": ".rela.text"
+        },
+        {
+          "index": 13,
+          "name": ".rela.rodata"
+        },
+        {
+          "index": 14,
+          "name": ".rela.data"
+        }
+      ],
+      "common_kind_binding_visibility_delta": 0,
+      "common_size_delta": 1802,
+      "equal_VM_release_exports": 5862,
+      "only_DEBUG": 66,
+      "only_release": 0
+    },
+    "gfx_private": {
+      "VM_release_section_deltas": [
+        {
+          "index": 9,
+          "name": ".comment"
+        },
+        {
+          "index": 12,
+          "name": ".rela.text"
+        }
+      ],
+      "common_kind_binding_visibility_delta": 0,
+      "common_size_delta": 0,
+      "equal_VM_release_exports": 77,
+      "only_DEBUG": 1,
+      "only_release": 0
+    },
+    "specfs": {
+      "VM_release_section_deltas": [
+        {
+          "index": 9,
+          "name": ".comment"
+        },
+        {
+          "index": 12,
+          "name": ".rela.text"
+        }
+      ],
+      "common_kind_binding_visibility_delta": 0,
+      "common_size_delta": 14,
+      "equal_VM_release_exports": 40,
+      "only_DEBUG": 0,
+      "only_release": 0
+    },
+    "unix": {
+      "VM_release_section_deltas": [
+        {
+          "index": 3,
+          "name": ".dynamic"
+        },
+        {
+          "index": 7,
+          "name": ".SUNW_reloc"
+        },
+        {
+          "index": 11,
+          "name": ".data"
+        },
+        {
+          "index": 16,
+          "name": ".comment"
+        }
+      ],
+      "common_kind_binding_visibility_delta": 0,
+      "common_size_delta": 761,
+      "equal_VM_release_exports": 5200,
+      "only_DEBUG": 101,
+      "only_release": 0
+    }
+  },
+  "same_debug_release_inputs_and_outputs": {
+    "compiler-gate.txt": true,
+    "ddi-abi-0.tsv": true,
+    "effective-ddi.mapfile": true,
+    "facade-sdk.out": true,
+    "gate-origin.txt": true,
+    "gate.env": true,
+    "headers-used.txt": true,
+    "objects.sha256": true,
+    "proto.sha256": true,
+    "sdk.sha256": true,
+    "uapi-gcc.out": true,
+    "vendor-content.json": true,
+    "versions.txt": true
+  }
+}

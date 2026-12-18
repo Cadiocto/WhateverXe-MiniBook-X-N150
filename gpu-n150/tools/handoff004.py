@@ -193,6 +193,7 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zname) as z:
         assert b==(report/(r['stage']+'.json')).read_bytes()
     assert sp.check_output(py+[script,a1,n4])==(report/'compare-A1-N4.json').read_bytes()
     assert sp.check_output(py+[tool/'spec_types.py',vm,n4])==(report/'spec-types.json').read_bytes()
+    assert sp.check_output(py+[tool/'release_delta.py',vm,a1,n4])==(report/'release-delta.json').read_bytes()
     print('Offline validation OK. All artifact checksums OK')
     for p in paths:
         assert (Path(tmp)/p).read_bytes()==git('show','FETCH_HEAD:'+p)

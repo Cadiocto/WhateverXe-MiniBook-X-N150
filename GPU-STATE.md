@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50250384606 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
+**NEXT STEPS** — Дождаться 50250384606, проверить распаковку и соответствие v1, обновить агрегаты, собрать единое досье.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:44 UTC+5** A · [release_delta.py](gpu-n150/run004/release_delta.py), README, handoff004.py, [сводка](gpu-n150/evidence/run004/release-delta.json). Проверка A1/N4 дала 13/13 равных файлов контроля. Из 27 внутренних generated после нормализации debug32/64 → obj32/64 изменились 5, в headers-used.txt драйвера этих имён нет. У VM/N4 равны все 11 179 записей exports по type/bind/vis/size. У DEBUG 168 дополнительных имён, отличаются размеры 2577 общих определений во всех таблицах (в используемом подмножестве 78). RDI=4294967297 и ESI=4 в обоих хвостовых переходах C. R4-R03 идёт, код прогона c4ef295fc937246e9e8f12561841eb3825ec4e2b.
 
 - **2026-12-18 12:43 UTC+5** R4-R03 · Запрос gpu-n150/ci/request.json SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68 опубликован. [Run 50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606), attempt 1, [job 154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 

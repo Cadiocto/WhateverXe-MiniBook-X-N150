@@ -53,6 +53,7 @@ python3 -B verify_run.py "$VM" "$VM_SHA" "$A0"
 python3 -B verify_run.py "$N4" "$N4_SHA"
 python3 -B ../tools/compare_runs.py "$A1" "$N4"
 python3 -B spec_types.py "$VM" "$N4"
+python3 -B release_delta.py "$VM" "$A1" "$N4"
 ```
 
 В переменных VM_SHA и N4_SHA должны быть точные сборочные коммиты соответствующих запросов из журнала, не текущий HEAD. Команда spec_types проверяет именно ссылки через CTF ID внутри каждой пары с родителем. Если необходимого типа нет, отказ не означает автоматическую несовместимость.
