@@ -8,23 +8,25 @@
 
 **IN PROGRESS** — R8-S08, профиль C · Активна OpenIndiana VM. Итог ожидается. Офлайн-сверка предыдущих артефактов и подготовка повтора для TL.
 
-**DEFECTS** — R8-D01 · У стенда D отсутствует проверка полной длины строки и высоты кадра свыше 65536. [8 расхождений с WhateverXe](gpu-n150/evidence/run008/R8-D01-before.log). C05 и C06 ожидают S08.
+**DEFECTS** — R8-D01 устранён в стенде D, 16 граничных случаев согласованы с эталоном. R8-C05/C06 ожидают S08. Реальный KMS закрыт.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [18/20 S07](gpu-n150/evidence/run008/R8-S07-media.json), включая все 10 исходников с отказами S04. Тесты сверки заголовков и целей 2/2. Контроль S08 до отправки 24/24.
+**TEST RESULTS** — [8/8 DSI](gpu-n150/evidence/run008/R8-D01-after.log), индексы 0 и 5, полные интервалы по двум осям 65535/65536/65537 и граница поля. [Отказ до исправления](gpu-n150/evidence/run008/R8-D01-before.log).
 
 **BUILD STATUS** — [R8-S08](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) / 1 · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · SHA 8abae99f8ec2ead142b636093c5ab936b48acea5. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — В gpu-n150/run008 повторить python3 -B -m unittest test_panel.Panel.test_total_extent_against_reference и устранить расхождение в подмножестве D. Сохранить строгий предел. Получить результат S08.
+**NEXT STEPS** — Получить результат C 50361087984. Проверить пробную автономную поставку по S07 и повторить полную проверку после всех изменений.
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50361087984 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — cfb018afbbf67ae17ee9c4c959aaa413f93a0cd5. Последний SHA кода до записи cfb018afbbf67ae17ee9c4c959aaa413f93a0cd5.
+**Основа** — 59b84919ce3d4dfaa7c06548402afd03fc816ce8. Последний SHA кода до записи 59b84919ce3d4dfaa7c06548402afd03fc816ce8.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:34 UTC+5** R8-D01 · Исправлены оба ограничения GDTD в run008/panel.py. На 59b84919ce3d4dfaa7c06548402afd03fc816ce8 восемь ошибок, после правки расхождений нет. Нет изменений таймингов оборудования.
 
 - **2026-12-18 23:33 UTC+5** D · Граничный тест на cfb018afbbf67ae17ee9c4c959aaa413f93a0cd5 выявил R8-D01 на искусственных входах в индексах 0 и 5. Остальные части исходника RUN007 не изменены. S08 идёт отдельно.
 

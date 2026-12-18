@@ -1,0 +1,13 @@
+test_conflict_after_v3 (test_panel.Panel.test_conflict_after_v3) ... ok
+test_paired_decoding (test_panel.Panel.test_paired_decoding) ... ok
+test_pwm_limits (test_panel.Panel.test_pwm_limits) ... ok
+test_raster_inverse (test_panel.Panel.test_raster_inverse) ... ok
+test_selection_and_bounds (test_panel.Panel.test_selection_and_bounds) ... ok
+test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) ... ok
+test_unique_orientation (test_panel.Panel.test_unique_orientation) ... ok
+test_wait_only_profile (test_panel.Panel.test_wait_only_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 11.952s
+
+OK

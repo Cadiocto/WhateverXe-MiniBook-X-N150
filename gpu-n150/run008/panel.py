@@ -96,6 +96,9 @@ def describe(blob):
             u16(cfg,6)==12 and cfg[23]==0 and u16(cfg,24)&7==0,'unsupported MIPI link')
     require(u16(cfg,98)>=cfg[94] and u16(cfg,105)>=cfg[104],'PHY bounds')
     dt=b[58][2+28*i:]
+    # Match the paired Mode.valid() bounds, including equality at 65536.
+    require(u16(dt,4)+u16(dt,6)<=65536 and
+            u16(dt,12)+u16(dt,14)<=65536,'GDTD total extent')
     require(u16(dt,8)+u16(dt,10)<u16(dt,6) and
             u16(dt,16)+u16(dt,18)<u16(dt,14),'blanking margin')
     require(rec.active==(1200,1920),'unexpected physical raster')
