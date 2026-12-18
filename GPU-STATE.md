@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [11/11 предварительных проверок](gpu-n150/evidence/run008/controls-S01.log), Python и bash синтаксис PASS. Отдельно 4/4 проверок старого реестра RUN006.
 
-**BUILD STATUS** — Готов к R8-S01 на 909443692acd44b63a16c4182e7b32e2197ea10d. Нужны новые зависимости LLVM 21 и Xorg, перенос iHD и полная карта линковки GmmLib в чистом префиксе. Предыдущая попытка завершена. План только ABC, без загрузки и без повторной сборки ядра.
+**BUILD STATUS** — [R8-S01 · 50333997181](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) / 1 · [job 155268818132](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181/job/155268818132) · SHA 711aece6018e24ac050b6a2989561310dacf1244. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — OI ABI 23344 / 23356 и доступ к аппаратуре. Реальный GPU NOT TESTED. Запуск модуля не разрешён.
 
-**NEXT STEPS** — Один запрос R8-S01, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S01 и сохранить исходные результаты.
 
-**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S01 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50333997181 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 909443692acd44b63a16c4182e7b32e2197ea10d. Последний SHA кода до записи 909443692acd44b63a16c4182e7b32e2197ea10d.
+**Основа** — 711aece6018e24ac050b6a2989561310dacf1244. Последний SHA кода до записи 909443692acd44b63a16c4182e7b32e2197ea10d.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:06 UTC+5** RUN008 · R8-S01 · 711aece6018e24ac050b6a2989561310dacf1244 · run 50333997181, attempt 1, job 155268818132. Первичная проверка входов начата.
 
 - **2026-12-18 21:05 UTC+5** RUN008 · Перед R8-S01 · Код 909443692acd44b63a16c4182e7b32e2197ea10d. Нужны новые зависимости LLVM 21 и Xorg, перенос iHD и полная карта линковки GmmLib в чистом префиксе. Синтаксис проверен. Предыдущий запуск завершён.
 
