@@ -6,13 +6,13 @@
 
 **DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
 
-**IN PROGRESS** — F · шаг OpenIndiana в R5-R01, проверка воспроизводимости и передача TL.
+**IN PROGRESS** — F · шаг OpenIndiana в R5-R01, готова локальная проверка ведомостей. Артефакты и проверка поставки ожидаются.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
-**TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · локально 51 + 16 Python, 4608877 проверок C на каждый режим, 3072 вектора Linux.
+**TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · 4608877 проверок C на каждый режим, 3072 вектора Linux. Локально 51 + 22 Python и 5 CI. В R5-R01 переданы исходные 16 новых тестов.
 
 **BUILD STATUS** — В работе [R5-R01 · 50275677701](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) / 1, [job 155068854155](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/job/155068854155), запрос 8c17e13295255ea7e3a317301652c9a35177b587. Предыдущие [результаты RUN004](gpu-n150/docs/RUN004-BUILDS.md) · успех R4-R03 50250384606, отказ R4-R01 50237934130.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 280447091d4d256fd5f8ce1ef9e97d3dfe99f645. Последний SHA кода до этой записи 280447091d4d256fd5f8ce1ef9e97d3dfe99f645.
+**Проверенная основа** — c7498771c1c886948ea7457215d93d168af1b356. Последний SHA кода до этой записи c7498771c1c886948ea7457215d93d168af1b356.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:31 UTC+5** F · run005/replay.py сверяет SHA, попытку, все коды шагов и полное множество файлов, сравнивает с R4-R03, проверяет подстановку единственного TU и цели релокаций импорта. test_compare.py — шесть локальных проверок, включая подмены имени при равном числе, класса релокации, CTF и поставщика. [22/22](gpu-n150/evidence/run005/replay-tests.log). Реальные R5 evidence ещё не получены. Сборка 50275677701 одна.
 
 - **2026-12-18 15:29 UTC+5** D · run005/publication.py, evidence/run005/publication.log и docs/RUN005-PUBLISHED.md. 437 состояний для двух поколений, 16 переходов между поколениями, контрольный отказ без второго чтения и при оборачивании уменьшенного счётчика. Шесть порядков двух отзывов, два запоздалых снятия без проверки поколения. published.diff оставлен отдельно. Срок завершения в ядре и фактическая причина R4-R01 не установлены. Сборка R5-R01 продолжается.
 
