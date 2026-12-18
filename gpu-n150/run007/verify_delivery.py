@@ -16,7 +16,10 @@ from review import analyze
 def replay():
     sp.run(PY+[GPU/'run006/verify_delivery.py'],cwd=ROOT,check=True)
     data = load(ROOT/'GIT-MANIFEST.json')
-    if any(r['stage'].startswith('R8-') for r in data['actions']):
+    if any(r['stage'].startswith('R9-') for r in data['actions']):
+        check(data['base']=='cb5a86a83c6feb8666a590aacd9c8377bd9d3fa3','R8 base')
+        check(data['prior_zip_sha256']=='facd0d74df158f1699c1191b1a8223d4d8af49688f58117d5709dc057378dd58','R8 archive')
+    elif any(r['stage'].startswith('R8-') for r in data['actions']):
         check(data['base']=='8208f5ae6d32880d62621fdd1ae0338934e6c03c','R7 base')
         check(data['prior_zip_sha256']=='072836197e2429dafee7ca0cd770a567f74c2fb05b4446aa457ca0e255794c06','R7 archive')
     else:

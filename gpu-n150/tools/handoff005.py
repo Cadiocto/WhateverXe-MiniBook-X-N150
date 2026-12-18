@@ -70,7 +70,7 @@ def unpack(root,folder,run):
 
 
 def report(root,head,edition='005'):
-    same(edition in ('005','006','007','008'),'report edition')
+    same(edition in ('005','006','007','008','009'),'report edition')
     src = root/f'gpu-n150/docs/GPU-RUN{edition}-REPORT.md'
     body = sp.check_output(['pandoc','-f','gfm-tex_math_dollars','-t','html5','--wrap=none',src]).decode()
     tree = html.fragment_fromstring(body,create_parent='article')

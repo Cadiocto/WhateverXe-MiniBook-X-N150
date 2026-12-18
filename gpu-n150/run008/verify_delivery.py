@@ -89,7 +89,11 @@ def attempts(data):
             check(status['outcome']['INSPECT']=='failure' and len(dirs)==1 and
                   load(ev/'inspection-error.json')['code']=='CHECK_FAILED','retained FAIL')
         print(stage,status['execution'],result,flush=True)
-    check(read_request(GPU/'ci/request.json')==req,'last request')
+    last=GPU/'ci/request.json'
+    if any(r['stage'].startswith('R9-') for r in data['actions']):
+        last=GPU/'evidence/run009/R8-S10-request.json'
+        check(last.read_bytes()==(previous['R8-S10']/'request.json').read_bytes(),'S10 preserved')
+    check(read_request(last)==req,'last request')
     check(shared_stack.compare(prior,previous)==load(RECORD/'shared-libraries.json'),
           'shared dependencies')
     if 'R8-S08' in previous:
