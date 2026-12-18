@@ -261,6 +261,9 @@ class Controller:
         self.blocked=True
         self.publish(g,key,s)
 
+    def permit_profile(self,net,owner,pmk,auto,saved):
+        return owner==net
+
     def profile_for(self,net):
         return net
 
@@ -312,6 +315,13 @@ class Controller:
             # stop, WPA and port-valid path before replacing a stored key.
             self.log('before_join',op=g,state=s)
             self.publish(g,'joining',s)
+            if pmk:
+                try:
+                    valid=self.permit_profile(net,owner,pmk,auto,saved)
+                except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                    valid=False
+                if not valid:
+                    return self.publish(g,'rescan',s)
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if r['rc']:

@@ -2,6 +2,7 @@
 from axio import usable,target,command
 from controller import Controller
 import time
+import hmac
 from reach import Watch,identity
 from storage import read,write
 from desktop import Settings
@@ -76,6 +77,7 @@ class Manager(Controller):
         self.open_request=self.portal_run=None
         self.recent=None
         self.join_pause=None
+        self.selected_profile=None
         self.saved_attempt=False
 
     def clear_join_pause(self):
@@ -158,12 +160,33 @@ class Manager(Controller):
         if self.watch.status=='internet':
             self.switch_used=False
         extra.update(internet=self.watch.status if self.watch.key else None,source=self.source)
-        extra.update(profiles=saved,owners=self.profiles.owners(self.aps,saved),options=profile_opts,manual=manual,join_pause=self.join_pause,
+        owners,choices=self.profiles.resolve(self.aps,saved)
+        extra.update(profiles=saved,owners=owners,choices=choices,options=profile_opts,manual=manual,join_pause=self.join_pause,
                      prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
                      age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
 
+    def permit_profile(self,net,owner,pmk,auto,saved):
+        # Re-read after the joining notification. A revoked, stale or
+        # changed binding cannot authorize even the first WPA command.
+        if not saved and owner==net and not auto:
+            return True
+        if not self.fresh(net):
+            return False
+        owners,choices=self.profiles.resolve(self.aps,self.profiles.all())
+        if self.selected_profile is not None:
+            if auto or owner!=self.selected_profile or owner not in choices.get(tuple(net),()):
+                return False
+        elif owners.get(tuple(net))!=owner:
+            return False
+        if auto and (not self.prefs['auto'] or self.profiles.manual() or
+                     not self.settings.profile(owner)[0]):
+            return False
+        return not saved or hmac.compare_digest(self.profiles.get(owner),pmk)
+
     def profile_for(self,net):
+        if self.selected_profile is not None:
+            return self.selected_profile
         if not self.fresh(net):
             return net
         return self.profiles.owners(self.aps,self.profiles.all()).get(tuple(net),net)
@@ -636,7 +659,13 @@ class Manager(Controller):
             self.log('pause',op=g,manual=True)
             self.scan_due=0
             self.last_good=self.last_radio=None
-        if kind=='join':
+        if kind in ('join','join_profile'):
+            selected=None
+            if kind=='join_profile':
+                selected=target(*args[1])
+                args=(args[0],)+args[2:]
+                if len(args) not in (1,3) or selected[2]!='wpa':
+                    raise ValueError('profile choice')
             s=self.sample(g)
             if not safe(s) or self.guard_error:
                 return self.publish(g,'unavailable',s)
@@ -645,17 +674,24 @@ class Manager(Controller):
                 return self.publish(g,'conflict',s)
             if not self.fresh(net) and not (s['net']==net and net[2]=='wpa'):
                 return self.publish(g,'rescan',s)
+            if selected is not None:
+                _,choices=self.profiles.resolve(self.aps,self.profiles.all())
+                if (net[2]!='wpa' or not self.fresh(net) or
+                        selected not in choices.get(tuple(net),())):
+                    return self.publish(g,'rescan',s)
             self.clear_join_pause()
             self.blocked=False
             self.retry=0
             self.penalties.pop(tuple(net),None)
-            owner=self.profile_for(net)
+            owner=selected or self.profile_for(net)
             self.saved_attempt=(net[2]=='wpa' and (len(args)==1 or args[1] is None)
                                 and self.profiles.all().get(owner[1])==owner
                                 and self.settings.profile(owner)[0])
+            self.selected_profile=selected
             try:
                 return self.connect(g,s,*args)
             finally:
+                self.selected_profile=None
                 self.saved_attempt=False
         if kind=='renew':
             self.clear_late()

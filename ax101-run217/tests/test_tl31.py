@@ -151,5 +151,81 @@ class Migration(unittest.TestCase):
         self.p.forget(OTHER)
         self.assertFalse(self.owners())
 
+    def test_explicit_and_no_open_or_stale(self):
+        self.p.save(OTHER,self.other)
+        self.s.run('scan')
+        info=self.s.events[-1][2]
+        self.assertNotIn(tuple(NEW),info['owners'])
+        self.assertEqual(info['choices'][tuple(NEW)],(OLD,OTHER))
+        self.s.run('join_profile',NEW,ap(2,'Studio'))
+        self.s.run('join_profile',ap(73,NEW[0],'none'),OTHER)
+        self.s.tick(60)
+        self.s.run('join_profile',NEW,OTHER)
+        self.assertFalse(self.s.muts())
+        self.s.run('scan')
+        original=self.s.call
+        results=[]
+        def record(action,**kw):
+            if action=='wpa':
+                results.append(not kw['auto'] and kw['pmk']==self.other)
+            return original(action,**kw)
+        self.s.c.call=record
+        self.s.run('join_profile',NEW,OTHER)
+        self.assertEqual(results,[True])
+        self.assertIsNone(self.s.c.selected_profile)
+        self.assertFalse(self.owners())
+        self.s.run('power_off')
+        self.s.run('power_on')
+        self.assertEqual(self.s.ops('wpa'),[NEW])
+
+    def test_revoke_after_scan(self):
+        self.p.save(OTHER,self.other)
+        self.s.run('scan')
+        self.p.forget(OTHER)
+        self.s.run('join_profile',NEW,OTHER)
+        self.assertFalse(self.s.muts())
+        self.assertEqual(self.s.events[-1][0],'rescan')
+
+    def test_policy_change_before_send(self):
+        before=self.s.c.notify
+        def emit(g,key,s,extra):
+            if key=='joining':
+                self.s.c.settings.profile(OLD,(False,0))
+            before(g,key,s,extra)
+        self.s.c.notify=emit
+        self.s.run()
+        self.assertFalse(self.s.muts())
+        self.assertEqual(self.s.events[-1][0],'rescan')
+
+    def test_key_change_before_send(self):
+        before=self.s.c.notify
+        def emit(g,key,s,extra):
+            if key=='joining':
+                self.p.save(OLD,self.other)
+                self.p.save(OTHER,self.other)
+            before(g,key,s,extra)
+        self.s.c.notify=emit
+        self.s.run()
+        self.assertFalse(self.s.muts())
+        self.assertEqual(self.s.events[-1][0],'rescan')
+
+    def test_selected_rekey_requires_port(self):
+        self.s.s=live(None,epoch=1,ip=False,route=False)
+        self.s.run('scan')
+        def change(action,**kw):
+            if action=='wpa':
+                self.s.s=live(NEW,epoch=self.s.s['epoch']+1,port_valid=confirmed,
+                    ip=False,route=False,lease='SELECTING')
+                return dict(rc=0)
+            return self.s.call(action,**kw)
+        self.s.c.call=change
+        for confirmed in (False,True):
+            self.s.run('join_profile',NEW,OTHER,'test-alternative',True)
+            self.assertTrue(self.p.get(OLD)==self.key)
+            self.assertTrue(self.p.get(OTHER)==(self.other if confirmed else self.key))
+            self.assertFalse(file(self.p.new,NEW).exists())
+        self.assertFalse(self.owners())
+        self.assertEqual(self.s.events[-1][0],'dhcp_timeout')
+
 if __name__=='__main__':
     unittest.main()
