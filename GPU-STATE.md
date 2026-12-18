@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить статус 50237934130. Подготовить изолированное моделирование владения памятью, зависимостей и дисплея.
+**NEXT STEPS** — Ожидать 50237934130, сверить гостевой CTF, динамику тестов и наличие всех журналов. Подготовить независимую проверку декодера Linux и регрессий.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:17 UTC+5** C–E · gpu-n150/run004/safety.py, test_safety.py и evidence/run004/lifetime.log. Команда python3 -B gpu-n150/run004/test_safety.py -v — 13/13 моделей PASS. Защита разделяет CPU aperture, диапазон GGTT и backing, 2250 страниц на минимальной развёртке. Включены контексты с одинаковой VA, PRIME одного домена, запрет USERPTR, fences, карантин после timeout. rootnex.c:2952 и lkpi_dma.c:175 проверяют addr+size, последний PA под маской не допускается в модели привязки из-за риска copybuf. Синтетическая маска IOVA отдельно. Оборудование не трогалось.
 
 - **2026-12-18 11:14 UTC+5** A · Из артефакта 17171581051 проверена ведомость и извлечены 250 пар «поставщик + имя» ядра, 12 структур, 446 полей. По kobj.c:2917,3023,3139,3403,3458 список прямых зависимостей обходится до primary, тип функции не верифицируется по имени. Созданы abi.py, test_abi.py, evidence/run004/{baseline.json,abi-tests.log}. Из gpu-n150/run004 команда python3 -B test_abi.py -v — 9/9 синтетических тестов. Подмена вида specfind и потеря linuxkpi выявлены. Для идентичного входа runtime остаётся UNVERIFIED. Запуск python3 -B abi.py compare /private/path/result.zip (2 = отличия/недостаток фактов). Не публиковать вход.
 

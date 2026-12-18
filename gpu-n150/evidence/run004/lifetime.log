@@ -1,0 +1,18 @@
+test_context_isolation (__main__.Lifetime.test_context_isolation) ... ok
+test_domains (__main__.Lifetime.test_domains) ... ok
+test_double_mapping (__main__.Lifetime.test_double_mapping) ... ok
+test_failed_fence (__main__.Lifetime.test_failed_fence) ... ok
+test_fence (__main__.Lifetime.test_fence) ... ok
+test_prime_userptr (__main__.Lifetime.test_prime_userptr) ... ok
+test_timeout (__main__.Lifetime.test_timeout) ... ok
+test_exact (__main__.Protection.test_exact) ... ok
+test_incomplete (__main__.Protection.test_incomplete) ... ok
+test_input (__main__.Protection.test_input) ... ok
+test_no_takeover (__main__.Protection.test_no_takeover) ... ok
+test_ownership (__main__.Protection.test_ownership) ... ok
+test_transport (__main__.Protection.test_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.073s
+
+OK
