@@ -6,7 +6,7 @@
 
 **DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
 
-**IN PROGRESS** — Проверка E завершена на синтетических входах. Оформление разбора WhateverXe, DSI и совместимости F03.
+**IN PROGRESS** — Результаты E и исходники WhateverXe сопоставлены. Готовится итоговая матрица F03 и комплект ревью.
 
 **OPEN DEFECTS** — R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена независимым разбором. Открыты iHD FAIL linux/types.h и memalign, Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util, SDK 2.4.109 FAIL.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 21e02445f94858510fcd0a8b49a73860bf7918fe. Последний SHA кода до этой записи 21e02445f94858510fcd0a8b49a73860bf7918fe.
+**Проверенная основа** — 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6. Последний SHA кода до этой записи 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:47 UTC+5** RUN007 · Код перекрёстной проверки 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6. В [DSI](gpu-n150/docs/RUN007-DSI.md) разделены аппаратный результат macOS, инвентаризация, ограничения исходников и архитектура будущего OI. Добавлены PWM, возврат, идемпотентность, профиль 2/43 и R7-E01. Оставлена открытой проверка обхода разделов после 53 в исходном порте.
 
 - **2026-12-18 19:45 UTC+5** RUN007 · C++17 и Python согласованы на 24 профилях. Сохранены [18 записей WhateverXe](gpu-n150/evidence/run007/whateverxe.json) с SHA-256 и Git blob. 120/120 локально. Новых нативных сборок для изолированных тестов не требуется.
 
