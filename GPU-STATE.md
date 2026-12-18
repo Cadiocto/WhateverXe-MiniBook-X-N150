@@ -4,9 +4,9 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Разрешены только офлайн A, B, C, E, F и одна нативная квалификация за раз в одноразовой VM. [План](gpu-n150/docs/GPU-RUN006-PLAN.md) ограничен поручением владельца. D и интеграция Published — HOLD. Никаких загрузок, установки, изменений probe/attach действующего порта, aliases, Gen12, защит, конфигурации, физических устройств, ROTFB, AX101, ввода, USB, macOS, чужих веток и RUN007. [Приоритеты](gpu-n150/GPU-ROADMAP.md) сохранены.
 
-**DONE** — Восстановлена принятая точка RUN005, подтверждены история, обе ведомости R5-R02 и [приоритеты](gpu-n150/GPU-ROADMAP.md).
+**DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). B · стенд b8bac1debad9dff3e69930a9586b3b0c1df8c89a. C · [изолированная модель C11](gpu-n150/run006/lifetime.c), [сверка Python](gpu-n150/run006/lifetime.py).
 
-**IN PROGRESS** — C · реализация и дифференциальная проверка модели управления ресурсами в C11.
+**IN PROGRESS** — Подготовка R6-R01. Запрос не отправлен.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -16,13 +16,15 @@
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — В gpu-n150/run006 сверить время жизни BO, откат, fence, повторное использование и закрытие с run004/safety.py. Затем дополнить CI для R6 без замены проверок R5.
+**NEXT STEPS** — Включить тесты B и C в госте и hosted сверх всех шагов RUN005, проверить локальную регрессию. Сверить доступность единственного запуска перед публикацией запроса.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 46994e7190f1d5eda03f6a248e867a32d6ceb23d. Последний SHA кода до этой записи 46994e7190f1d5eda03f6a248e867a32d6ceb23d.
+**Проверенная основа** — b8bac1debad9dff3e69930a9586b3b0c1df8c89a. Последний SHA кода до этой записи b8bac1debad9dff3e69930a9586b3b0c1df8c89a.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:34 UTC+5** C · [Оба прогона](gpu-n150/evidence/run006/lifetime.log) python3 -Bu gpu-n150/run006/lifetime.py с -O2 и --sanitize совпали с safety.py. 606 последовательностей, 20 797 шагов, 7 158 принятий и 13 639 отказов, 9 непустых откатов. Один слот, три сегмента, выдача, ошибки, закрытие до fence, повторы адреса, просроченные операции, карантин. Устройство не использовано.
 
 - **2026-12-18 16:32 UTC+5** B · исправлен конфликт из 46994e7190f1d5eda03f6a248e867a32d6ceb23d переименованием BAD_BATCH. Проверены оба интерфейса и оба режима headless/display. Тот же -Werror, -pedantic. В локальной среде LSan не проверялся из-за ограничения ptrace, в hosted остаётся включён. Подлинность метаданных и срок удержания в ядре UNVERIFIED.
 

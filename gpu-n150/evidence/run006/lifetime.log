@@ -1,0 +1,4 @@
+-O2 C11 vs RUN005
+lifetime traces=606 steps=20797 accepted=7158 denied=13639 undo_orders=9 sha256=3731ce31f7d9784946d0629a2d9997ed81468465a88584e957d34070cc275198
+ASan UBSan local detect_leaks=0
+lifetime traces=606 steps=20797 accepted=7158 denied=13639 undo_orders=9 sha256=3731ce31f7d9784946d0629a2d9997ed81468465a88584e957d34070cc275198
