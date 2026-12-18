@@ -6,13 +6,13 @@
 
 **DONE** — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) принята офлайн. [Сверка шести FMRI](gpu-n150/evidence/run007/provenance.json), [изменения чистых баз](gpu-n150/evidence/run007/clean-gate.json), [единый запрос через TL](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [DSI](gpu-n150/evidence/run007/dsi.json), группы BO и разбор VBT.
 
-**IN PROGRESS** — Проверка артефактов и отчётов проб, подготовлены инструменты повторной проверки R7 и сборки поставки.
+**IN PROGRESS** — Сохранены ограничения [подключения, групп объектов и concurrency](gpu-n150/docs/RUN007-RESOURCES.md). Проверить полный журнал CI после публикации.
 
 **OPEN DEFECTS** — E · В 292 единицах варианта display отсутствуют четыре реализации DSI. Вместо icl_dsi_init — пустая функция. DCS и DSC возвращают -ENODEV. Входные направления DCS требуют отдельной проверки. A BLOCKED. B без производителя. D HOLD. F штатная проба libdrm R6 FAIL. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — [DSI](gpu-n150/docs/RUN007-DSI.md) — высокая уверенность по внешним данным. Не переносить 50 Гц, параметры VBT или яркость. Собственный коннектор UNKNOWN. Обязательны штатное восстановление и единственный поворот.
 
-**TEST RESULTS** — 15/15 новых тестов C и E. [GmmLib на Linux](gpu-n150/evidence/run007/gmm-linux.json) · 42/42 единицы из списка UMD, линковка -z defs и два экспорта PASS, 177 предупреждений при -Wall. Исполнение NOT TESTED.
+**TEST RESULTS** — По журналу гостя R7-R01 для headless и display по 146464 отказа без событий и 1464 совпавших контрольных трассы. 606 трасс времени жизни с прежним хешем, 20797 переходов. Новые локальные 15/15. Linux GmmLib 42/42, 177 предупреждений, runtime NOT TESTED.
 
 **BUILD STATUS** — [R7-R01 · 50310419739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) / 1 · job 155187008673, SHA 4032c24b5e754de259997806d14fbd3488e177f6. Входы и гостевой этап PASS, начаты hosted-тесты. Итог и отдельные журналы ожидаются.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50310419739 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — fc4276a7b4531dedc94fce8966699302f912b6b6. Последний SHA кода до этой записи fc4276a7b4531dedc94fce8966699302f912b6b6.
+**Проверенная основа** — 0a0bf1df7e9658099ca7405a7d8f0c06e20db9d1. Последний SHA кода до этой записи 0a0bf1df7e9658099ca7405a7d8f0c06e20db9d1.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:15 UTC+5** RUN007 B/C/D · Сверены первые маркеры гостя с R6. Сохранены требования к производителю снимка, жизненному циклу групп и условиям решения по HOLD. Активен только job 155187008673.
 
 - **2026-12-18 19:14 UTC+5** RUN007 · R7-R01 · этап OpenIndiana завершён успешно. Включает обязательную сборку libdrm core и libva DRM. Остальные пробы и итог job ожидают проверки. Разработаны проверки состава команд, хешей журналов, ELF и прошлых квалификаций для ZIP.
 
