@@ -1,0 +1,19 @@
+{
+  "run_id": 50342435105,
+  "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105",
+  "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/logs",
+  "source": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+  "attempt": null,
+  "status": "in_progress",
+  "conclusion": null,
+  "jobs": [
+    {
+      "id": 155298262936,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/job/155298262936",
+      "logs": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/jobs/155298262936/logs",
+      "conclusion": null,
+      "status": "in_progress"
+    }
+  ],
+  "artifacts": []
+}
