@@ -19,6 +19,11 @@ with tempfile.TemporaryDirectory() as td:
     assert log('scan_end',source='cached',rc=0,cached=True)
     assert log('probe',probe='internet',password='NEVER_SHOW')
     assert log('probe',probe='portal')
+    assert log('probe',probe='partial',nss_ok=1,web_ok=0,count=2)
+    assert log('probe',probe='tls_error')
+    assert log('sample',state=dict(state,fw_faults=2,fw_burst=1,sta_errors=1))
+    assert log('sample',state=dict(state,fw_faults=2,fw_burst=1,sta_errors=1))
+    assert log('kernel',phase='fw_fatal')
     with patch.object(telemetry,'boot_id',return_value=b):
         path=telemetry.report(h,system=h/'empty',run=lambda *_:(127,''))
     text=path.read_text()
@@ -29,8 +34,13 @@ with tempfile.TemporaryDirectory() as td:
     assert v['other_or_historic']==1 and v['auth_timeouts']==0 and v['scan_end']==11
     assert v['umac_connected_fresh']==10 and v['partial_umac']==1 and v['probes']['internet']==1
     assert v['probes']['portal']==1
+    assert v['probes']['partial']==v['probes']['tls_error']==1
+    assert v['counter_max']['fw_faults']==2 and v['counter_max']['sta_errors']==1
+    assert v['counter_max']['tx_fail'] is None
+    assert v['kernel_messages']['fw_fatal']==1
+    assert v['paths']['nss_all']==0
     assert text.startswith('AX101 RUN217 / Tray 1.4.8 RUN217-RC4\n')
-    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2','1.4.6 RUN217-RC3'):
+    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2','1.4.6 RUN217-RC3','1.4.7 RUN217-RC3-TL31'):
         assert analyze217.analyze(text.replace('1.4.8 RUN217-RC4',release,1))==v
     assert v['survey_ms']=={'n':10,'median':110,'p95':200}
     assert len(v['tray_start_to_event_seconds'])==1 and 'observed_204' in v['tray_start_to_event_seconds'][0]

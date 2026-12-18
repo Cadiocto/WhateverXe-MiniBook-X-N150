@@ -63,8 +63,24 @@ def analyze(text):
             if e['event']=='probe' and e.get('probe')=='internet':
                 row.setdefault('observed_204',round(e['mono']-rec['mono'],3))
         samples.append(row)
-    states=['internet','unreachable','dns_down','gateway_down','unknown','portal_possible','portal','offline']
-    return dict(observed_only=True,timeline_records=len(events),other_or_historic=skipped,invalid=invalid,
+    states=['partial','other_route','tls_error','temporary','checking','internet','unreachable','dns_down','gateway_down','unknown','portal_possible','portal','offline']
+    # Kernel messages can be duplicated across log sources. Attribute no
+    # incident count to them. Cumulative properties are maxima, never sums.
+    messages=['fw_fatal','sta_remove','fw_fault','fw_recovery','queue_disable',
+              'hw_fatal','dma_stop','alive','bad_address','route_context']
+    counters=['fw_faults','sta_errors','fw_burst','rx_crc','rx_bad','tx_fail',
+              'losses','missed','dma','mgt_expired','mgt_resent','mgt_rejected']
+    proofs=[e for e in tray if e['event']=='probe' and type(e.get('count'))==int]
+    return dict(observed_only=True,
+       counter_max={k:max((e[k] for e in events if type(e.get(k))==int and
+                       0<=e[k]<2**32),default=None) for k in counters},
+       kernel_messages={k:sum(e['event']=='kernel' and e.get('phase')==k for e in events)
+                        for k in messages},
+       paths=dict(detailed=len(proofs),one_204=sum(e.get('probe')=='internet' and e['count']==1 for e in proofs),
+                  nss_all=sum(e.get('nss_ok')==3 for e in proofs),
+                  web_all=sum(e.get('web_ok')==3 for e in proofs),
+                  alternate_dns=sum(e.get('lease_dns_ok') is True for e in proofs),
+                  dns_distinct=sum(e['event']=='ready' and e.get('dns_match') is False for e in tray)),timeline_records=len(events),other_or_historic=skipped,invalid=invalid,
        tray_records=len(tray),cap_possible=len(lines.splitlines())>=2400,
        boot_wall_seconds=dict(first_associated=first('associated'),first_local_ready=first('local_ready')),
        tray_start_to_event_seconds=samples,scan_end=len(scans),umac_connected_fresh=len(surveys),

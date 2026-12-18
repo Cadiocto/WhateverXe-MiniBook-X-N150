@@ -15,5 +15,14 @@
       "status": "in_progress"
     }
   ],
-  "artifacts": []
+  "artifacts": [
+    {
+      "id": 17247123181,
+      "name": "AX101-RUN217-qualification",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17247123181",
+      "sha256": "sha256:36fa7f4ea5b7e26e846b6f6c836304b150019b6f5d64ed85b730705cea84f3b7",
+      "created_at": "2026-12-18T16:51:18Z",
+      "expires_at": "2027-03-18T16:50:04Z"
+    }
+  ]
 }

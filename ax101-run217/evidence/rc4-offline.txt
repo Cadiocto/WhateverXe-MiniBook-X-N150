@@ -1,0 +1,7 @@
+TL37 offline analyzer. Previous synthetic regression in diagnostics/analysis_test.py
+KeyError: 'partial' (lost distinction between partial and unknown).
+python3 -B diagnostics/analysis_test.py PASS including partial, tls_error, path counters and missing fields.
+TL31 hardware aggregate with current parser: median background scan 10838 ms, 18 internet results under old single-204 rule. fw_faults and sta_errors unknown, tx_fail 51.
+SOURCE-BLOBS.tsv: 343 files validated vs e0ea34923388e30d878f81ea5b9d85fd8ee96e3c
+All 9 release diffs applied to recorded bases, including RC4.diff from b27ccf28252da47834a0bb10434ce411d12c20ac.
+This change applies only to the reviewer tool. The installed files and CI source are unchanged.
