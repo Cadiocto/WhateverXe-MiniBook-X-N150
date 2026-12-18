@@ -60,6 +60,26 @@ def summary(ev,stage,log,media,rows):
         require(len(previous)==9 and set(previous)<=set(media['focus_targets']),'S08 targets')
         require(sum(Path(n).name=='oi_bdf.o' for n in args)==1,'native BDF object')
         result['bdf']=True
+        import desktop
+        before=log.split(" $ ['cmake', '-S', 'media'",1)[0]
+        require(re.findall(r'^ +U (\w+)$',before,re.M)==['drmFreeDevice','drmGetDevice2']
+                and desktop.dynamic(before)['bdf-link.so']['needed']==['libdrm.so.2','libc.so.1']
+                and "'gcc', '-shared', '-m64', '-Wl,-z,defs'" in before,'BDF inputs')
+    if stage=='R8-S09':
+        import media_s10 as baseline
+        require(baseline.fingerprint(graph)==baseline.S09_GRAPH and
+                baseline.fingerprint(planned)==baseline.S09_LINK and baseline.VC1<=set(planned),
+                'S09 objective baseline')
+        errors=Path(__file__).resolve().parents[1]/'evidence/run008/R8-S09-errors.log'
+        raw=errors.read_text().splitlines()
+        symbols=[s.split() for s in raw if s.startswith('_Z')]
+        require(failures==['media_driver/iHD_drv_video.so'] and not result['linked']
+                and all(s in log for s in raw) and len({s[0] for s in symbols})==len(symbols)==17
+                and all('CodechalDecodeVc1' in name and obj in baseline.VC1
+                        and obj.endswith('/codechal_decode_vc1_xe_xpm.cpp.o')
+                        for name,obj in symbols),'S09 unresolved references')
+    if fixed:
+        result['delta_from_S09']=delta
     if result['linked']:
         require(not failures and 'Linking CXX shared library media_driver/iHD_drv_video.so' in log,
                 'no successful shared link')
