@@ -1,0 +1,17 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.550s
+
+OK
+in: OK
+F03 replay PASS verified original ledger rc 0 no traceback, checksums valid
+F03 replay FAIL REQUEST_MISSING rc 1 no traceback, checksums valid

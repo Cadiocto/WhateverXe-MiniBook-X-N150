@@ -190,8 +190,11 @@ def inputs(stage):
 
 def main():
     E.mkdir(exist_ok=True)
-    from request_input import read_request
-    request = read_request(CI/'request.json')
+    from request_input import read_request, RequestError
+    try:
+        request = read_request(CI/'request.json')
+    except RequestError as error:
+        raise SystemExit('prepare FAIL REQUEST_'+str(error)+' · ci/request.json') from None
     stage = request['stage']
     require(stage in ('R7-F02','R7-F03','R8-S01','R8-S02') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')

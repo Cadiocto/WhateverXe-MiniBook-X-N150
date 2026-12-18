@@ -14,11 +14,16 @@ def unique(pairs):
     return dict(pairs)
 
 
+def invalid_number(_):
+    raise RequestError('INVALID_JSON')
+
+
 def read_request(path):
     try:
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise RequestError('NOT_REGULAR')
-        data = json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique)
+        data = json.loads(path.read_text(encoding='utf-8'),object_pairs_hook=unique,
+                          parse_constant=invalid_number)
     except FileNotFoundError:
         raise RequestError('MISSING') from None
     except (UnicodeError,json.JSONDecodeError,RecursionError):

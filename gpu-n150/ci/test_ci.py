@@ -61,7 +61,12 @@ class TestCI(unittest.TestCase):
             (root/'request.json').write_bytes(canonical)
             if raw is not None:
                 e.mkdir()
-                (e/'request.json').write_bytes(raw)
+                if raw=='symlink':
+                    (e/'request.json').symlink_to('../request.json')
+                elif raw=='directory':
+                    (e/'request.json').mkdir()
+                else:
+                    (e/'request.json').write_bytes(raw)
             for script in ('inspect_elf.py','seal.py'):
                 proc=sp.run(['python3','-B',script],cwd=d,capture_output=True,text=True)
                 self.assertEqual(proc.returncode,1,proc.stderr)
@@ -78,7 +83,11 @@ class TestCI(unittest.TestCase):
             self.assertEqual(status['execution'],'FAIL')
             if code and code.startswith('REQUEST_'):
                 self.assertEqual(status['error'],code)
-            sp.run(['sha256sum','-c','--quiet','SHA256SUMS.txt'],cwd=e,check=True)
+            if code=='REQUEST_NOT_REGULAR':
+                self.assertEqual(proc.stderr.strip(),'seal FAIL REQUEST_NOT_REGULAR · evidence unsealed')
+                self.assertFalse((e/'SHA256SUMS.txt').exists())
+            else:
+                sp.run(['sha256sum','-c','--quiet','SHA256SUMS.txt'],cwd=e,check=True)
             self.assertFalse((root/'outputs/manifest.json').exists())
 
     def test_missing_and_failed_vm(self):
@@ -95,6 +104,16 @@ class TestCI(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.exercise(raw,'REQUEST_'+reason)
         self.exercise(b'{}','REQUEST_INVALID_JSON',b'{')
+
+    def test_nonregular(self):
+        for kind in ('directory','symlink'):
+            self.exercise(kind,'REQUEST_NOT_REGULAR')
+
+    def test_nonfinite_or_invalid_scope(self):
+        self.exercise(b'{"stage":"A0-R00","x":NaN}','REQUEST_INVALID_JSON')
+        self.exercise(b'{"stage":"R8-S02","scope":"Z"}','REQUEST_INVALID_SCOPE')
+        good=b'{"stage":"R8-S02","scope":"ABC"}'
+        self.exercise(good,'MISSING_TRIALS',good)
 
     def test_missing_userland_components(self):
         profile=b'{"stage":"R7-F03"}'

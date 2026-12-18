@@ -106,6 +106,9 @@ def main():
         status['error']=error
     write(E,'status.json',status)
     (E/'STATUS.txt').write_text(json.dumps(status,indent=2)+'\n')
+    # Do not dereference or silently omit a rejected non-file on sealing.
+    if error=='REQUEST_NOT_REGULAR':
+        raise SystemExit('seal FAIL REQUEST_NOT_REGULAR · evidence unsealed')
     m['files']={str(p.relative_to(E)):p.stat().st_size for p in E.rglob('*') if p.is_file()}
     write(E,'manifest.json',m)
     seal(E)
