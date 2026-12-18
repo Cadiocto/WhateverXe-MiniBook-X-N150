@@ -4,27 +4,29 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — Исправления F, модели D/G, [подтверждение всех объектов S02](gpu-n150/evidence/run008/R8-S02-objects.json), запрос владельцу и дорожная карта. Проверены 42 полных имени, выходные объекты команд и их точная кратность в линковке. Семь отрицательных проб отклонены.
+**DONE** — A · Нативный PASS Mesa 26.2.7, Gallium Iris, GL/EGL/GLX, GBM. 1580/1580 шагов Ninja. XKB и все запрошенные зависимости собраны. GmmLib 42/42, D/G на моделях, F закрыта. Аппаратные действия не выполнялись.
 
-**IN PROGRESS** — R8-S03 выполняется, [история CI](gpu-n150/GPU-BUILD-HISTORY.md) и [отчёт](gpu-n150/docs/GPU-RUN008-REPORT.md) подготовлены по завершённым этапам. Для итогов A–C дождаться job.
+**IN PROGRESS** — B/C · Разбор двух оставшихся отказов R8-S03. Активных запусков нет.
 
-**DEFECTS** — R8-C01 UNVERIFIED · [Сопоставление макросов](gpu-n150/evidence/run008/media-abi.json) для i915 в iHD нашло отличающееся направление GETPARAM между gfx-drm и целевым деревом. Путь частных вызовов допускает сопоставление по номеру, результат копируется отдельно. Ошибка исполнения не установлена. Нужна проверка ABI.
+**DEFECTS** — [Два отказа](gpu-n150/evidence/run008/R8-S03-errors.log) · Xorg_mkdir при линковке, AllocationInfo и SYS_gettid при компиляции iHD. CMRT остаётся FAIL отдельно, R8-C01 UNVERIFIED.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [145/145 локально](gpu-n150/evidence/run008/regression.log) на 6f89bae66124445bad794c5609d59fc7d81ab59a. Контроли F03 PASS и предписанный FAIL, 606 трасс, 20797 переходов. S02 18/23, общий FAIL.
+**TEST RESULTS** — [21/23 S03](gpu-n150/evidence/run008/R8-S03-trials.json). Получены iris_dri.so через libdril_dri.so, libgallium-26.2.7.so, libGL.so.1, libEGL.so.1 и libgbm.so.1. Пакеты неизменны. Все решения по 10 неполным совпадениям прослежены.
 
-**BUILD STATUS** — [R8-S03 · 50340139070](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) / 1 · [job 155290204344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070/job/155290204344) · SHA 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R8-S03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) 50340139070 / 1 · job 155290204344 · SHA 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6 · FAIL INSPECT. Гостевой шаг успешно завершён. [Артефакт 17246864530](gpu-n150/evidence/run008/actions.json) и 56 сумм проверены.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Получить и проверить архив R8-S03 после завершения job 155290204344. Не запускать повторно. Затем пересчитать результаты и сверить изменения.
+**NEXT STEPS** — Проверить платформенные ветви iHD и патч создания каталога XKB. Подготовить только затронутые B/C. Квалифицированную цепочку A не повторять.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50340139070 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53. Последний SHA кода до записи 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53.
+**Основа** — 8ddf564b1803ef8716b73c1316d123913796cf52. Последний SHA кода до записи 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:03 UTC+5** A–C · FAIL S03 при 21 PASS, архив 11c2e46a261e58608c84bd0068fdb9ffeacfb3ba9461136d9fa73f1706cb30b0. Первый нативный успех сборки Iris. Воспроизведены результаты S01–S03.
 
 - **2026-12-18 21:52 UTC+5** A–G · Промежуточный отчёт и метаданные двух завершённых запусков сохранены. Повтор заголовков 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53. Продолжить мониторинг run 50340139070.
 

@@ -1,0 +1,13 @@
+configure: WARNING: unrecognized options: --enable-modesetting
+configure: WARNING: unrecognized options: --enable-modesetting
+Xorg_mkdir                          ../../xkb/.libs/libxkb.a(ddxLoad.o)  (symbol scope specifies local binding)
+ld: fatal: symbol referencing errors. No output written to Xorg
+collect2: error: ld returned 1 exit status
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:166:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:166:69: error: 'SResidencyInfo' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:336:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:336:69: error: 'SResidencyInfo' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:446:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp:446:69: error: 'SResidencyInfo' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_driver/linux/common/cm/hal/cm_innerdef_os.h:89:37: error: 'SYS_gettid' was not declared in this scope; did you mean 'SYS_getgid'?
+/var/tmp/oi-gpu.native/components/media/media_driver/linux/common/cm/hal/cm_innerdef_os.h:89:37: error: 'SYS_gettid' was not declared in this scope; did you mean 'SYS_getgid'?
