@@ -1,5 +1,31 @@
 # OI-Intel-N150 · Состояние проекта
 
+**GPU-RUN004 · Target Kernel ABI & ADL-N Offline Qualification · 18 декабря 2026 г. · IN PROGRESS**
+
+Ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). По заданию Team Lead от владельца 18.12.2026 RUN001 завершена, RUN002 принята, RUN003 принята в пределах нативной сборки, воспроизводимости и статической проверки. RUN004 разрешена в объёме A–E. Только чтение фактов с согласия владельца, изолированные прототипы, тесты, нативная сборка без установки. Не добавлять alias, не менять probe/attach, Gen12, IOMMU, действующие устройства и другие проекты. Никаких загрузок, MMIO и смены дисплея. RUN005 не разрешена.
+
+**DONE** — сверены удалённый HEAD 799b779f65cf116685416868b4538616588c8b72, документы и результаты [A1-R02](gpu-n150/evidence/A1-R02.json).
+
+**IN PROGRESS** — A. Нужен безопасный сбор сведений об активной BE для статического сравнения. B–E выполняются независимо.
+
+**OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Недостаёт данных работающей BE, происхождения dirty и доказательства выбора функций. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
+
+**HYPOTHESES** — в активной BE приоритет прямых зависимостей может соответствовать A1. По строке версии это не подтверждается.
+
+**TEST RESULTS** — на старте наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
+
+**BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
+
+**NEXT STEPS** — Подготовить и передать владельцу сборщик A. Параллельно работать с исходниками для B–E.
+
+**RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
+
+## Журнал RUN004
+
+- **2026-12-18 11:01 UTC+5** Только GPU-STATE.md. HEAD сверён. Push финала RUN003 без CI, A1-R02 success с двумя доступными артефактами. В исходной диагностике нет ELF. Нужен сборщик.
+
+## Архив RUN003 · записи ниже относятся к предыдущей итерации
+
 **GPU-RUN003 · Native Build & ABI Qualification · 18 декабря 2026 г. (UTC+5) · READY FOR TEAM LEAD REVIEW**
 
 Рабочая ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). Единственный источник текущего состояния — этот файл в GitHub, история его изменений, коммиты и соответствующие запуски Actions. При возобновлении прочитать [общие инструкции](AGENTS.md), [протокол GPU](gpu-n150/AGENTS.md) и все актуальные документы из раздела «Карта проекта». Сверить сведения с удалённой веткой до любых изменений.
