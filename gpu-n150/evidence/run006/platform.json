@@ -1,0 +1,39 @@
+{
+  "acpi": {
+    "bytes": 689849,
+    "casefolded_counts": {
+      "$VBT": 0,
+      "DSI": 0,
+      "EDPV": 24,
+      "MIPI": 166,
+      "MipiCam": 1,
+      "UMIpINUM": 1,
+      "mipi-dsi": 0,
+      "mipi-sdw": 164
+    },
+    "tables": 14
+  },
+  "chuwi_kernel_packages": "UNVERIFIED",
+  "comparison": {
+    "consolidation/osnet/osnet-incorporation": false,
+    "entire": true
+  },
+  "inputs": [
+    "e09818b0094f928f7e85526cf58cd574f5273492d1a6c239e42b4139c94bbb6b",
+    "719ef835604c9c573c6454499cef71a71b31a9741021b823612d25c55d7610bf"
+  ],
+  "runtime": "NOT TESTED",
+  "snapshot": {
+    "consolidation/osnet/osnet-incorporation": "0.5.11-2026.0.0.23344:20261030T181133Z",
+    "entire": "0.5.11-2022.0.0.1:20221014T063608Z"
+  },
+  "transport": "UNKNOWN",
+  "v1_combined_exit": 3,
+  "vm": {
+    "consolidation/osnet/osnet-incorporation": "0.5.11-2026.0.0.23356:20261103T223649Z",
+    "entire": "0.5.11-2022.0.0.1:20221014T063608Z",
+    "system/header": "0.5.11-2026.0.0.23356:20261103T224252Z",
+    "system/kernel": "0.5.11-2026.0.0.23356:20261103T224304Z",
+    "system/kernel/platform": "0.5.11-2026.0.0.23356:20261103T224317Z"
+  }
+}

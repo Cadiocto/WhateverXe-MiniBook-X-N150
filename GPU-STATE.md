@@ -6,11 +6,11 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). B · стенд b8bac1debad9dff3e69930a9586b3b0c1df8c89a. C · [изолированная модель C11](gpu-n150/run006/lifetime.c), [сверка Python](gpu-n150/run006/lifetime.py).
 
-**IN PROGRESS** — R6-R01 в Actions. Параллельно A/E · дополнительные доказательства по ранее зафиксированным данным. F · проверка зависимостей пользовательского стека.
+**IN PROGRESS** — F · источники, зависимости и план испытаний. Идёт одноразовая VM, шаг 5.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
-**HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
+**HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в R5-R02 23356. Точные три FMRI, происхождение dirty и привязка BE остаются открыты. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN. [Запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
 
 **TEST RESULTS** — [Linux](gpu-n150/evidence/run006/local.log) 51 + 25 + 3 + 5 = 84 PASS. Прежние C · 4 608 877 условий в двух режимах. [B](gpu-n150/evidence/run006/properties.log) и [C](gpu-n150/evidence/run006/lifetime.log) совпали при -O2 и ASan+UBSan. Новые проверки DDI и библиотек ожидают VM.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — eef6c79dcd756949d3f41005b7d8429d92b1b722. Последний SHA кода до этой записи 2fb268e88768359b37871064fc7b53c591c01f05.
+**Проверенная основа** — c9535bf9fd853f1f4e1187b2b2fb1847de10cc92. Последний SHA кода до этой записи 2fb268e88768359b37871064fc7b53c591c01f05.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:41 UTC+5** A/E · [анализ](gpu-n150/docs/RUN006-PLATFORM.md) и [агрегат](gpu-n150/evidence/run006/platform.json). Сверены сохранённые архивы по SHA. Все 14 таблиц ACPI целы, совпадения MIPI не доказывают DSI, EDPV не доказывает eDP. Откат и дисплей не проверялись. Обнаружено отличие версий osnet-incorporation. Это ограничивает сравнение. Системы не менялись. В R6-R01 шаг 4 прошёл, VM в работе.
 
 - **2026-12-18 16:38 UTC+5** R6-R01 · workflow oi-intel-n150-gpu.yml, ветка agent/oi-intel-n150-gpu. Запрос eef6c79dcd756949d3f41005b7d8429d92b1b722. Run 50287340480, job 155108483265. Выполняется проверка входов, первые три шага завершены. Выходы ещё не опубликованы.
 
