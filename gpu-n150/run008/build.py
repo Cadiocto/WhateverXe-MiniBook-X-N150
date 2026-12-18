@@ -25,6 +25,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def plan(scope):
+    if scope=='AB':
+        return ['inventory','libdrm','ninja',*A_DEPS,'mesa','macros',*X_DEPS,'xorg','desktop','final']
     return (['inventory','libdrm','ninja']+
             (['libva','va_x11','gmmlib','uapi','media'] if 'C' in scope else [])+
             (['macros',*X_DEPS,'xorg'] if 'B' in scope else [])+
@@ -191,7 +193,12 @@ class Suite(Focus):
         xkm=self.prefix/'var/xkb'
         xkm.mkdir(mode=0o700,parents=True)
         self.run(src,'autoreconf','--install','--force')
-        self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),
+        extra=[]
+        if 'mesa' in self.rows and self.rows['mesa']['status']=='PASS':
+            self.run(self.base,'pkg-config','--variable=dridriverdir','dri')
+            if '--with-dri-driver-path' in (src/'configure').read_text():
+                extra.append('--with-dri-driver-path='+str(self.lib/'dri'))
+        self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),*extra,
                  '--disable-install-setuid','--disable-systemd-logind','--disable-xephyr',
                  '--disable-xnest','--disable-xvfb','--disable-kdrive','--enable-xorg',
                  '--with-xkb-output='+str(xkm),'--with-xkb-bin-directory='+str(self.prefix/'bin'),
@@ -259,6 +266,38 @@ class Suite(Focus):
         dest=self.base/'mesa-26.2.7-build'
         self.run(dest,'meson','install','--no-rebuild')
         self.verify_files(self.prefix,('iris_dri.so','libEGL.so.1','libGL.so.1','libgbm.so.1'))
+
+    def desktop(self):
+        import desktop
+        if any(self.rows[key]['status']!='PASS' for key in ('libdrm','mesa','xorg')):
+            raise ValueError('incomplete desktop')
+        server=desktop.server(self.evidence)
+        expected=self.lib/'dri'
+        if server['drivers']!=str(expected) or not (expected/'iris_dri.so').is_file():
+            raise ValueError('DRI directory mismatch')
+        for component in ('gbm','gl','egl'):
+            self.run(self.base,'pkg-config','--exact-version=26.2.7',component)
+            self.run(self.base,'pkg-config','--variable=pcfiledir',component)
+            directory=sp.check_output(['pkg-config','--variable=pcfiledir',component],
+                                      text=True,env=self.env).strip()
+            if Path(directory)!=self.pc:
+                raise ValueError('non-private '+component)
+        libraries=['libGL.so.1','libEGL.so.1','libgbm.so.1','libdrm.so.2']
+        target=self.base/'desktop-link.so'
+        self.run(self.base,'gcc','-fPIC','-shared','-std=gnu11','-m64','-Werror',
+                 '-D__EXTENSIONS__','-D_POSIX_PTHREAD_SEMANTICS','-I'+str(self.include),
+                 '-I'+str(self.include/'drm'),HERE/'desktop_link.c','-Wl,-z,defs',
+                 '-Wl,-R'+str(self.lib),*(self.lib/n for n in libraries),'-o',target)
+        self.run(self.base,'elfdump','-d',target)
+        self.run(self.base,'/usr/gnu/bin/nm','-D','--undefined-only',target)
+        self.run(self.base,'elfdump','-d',self.lib/'libgallium-26.2.7.so')
+        imports=sp.check_output(['elfdump','-d',target],text=True,env=self.env).splitlines()
+        needed=[line.split()[-1] for line in imports if 'NEEDED' in line]
+        if not set(libraries)<=set(needed):
+            raise ValueError('incomplete link')
+        self.record.update(dri=server['drivers'],needed=needed,
+            gallium=hashlib.sha256((self.lib/'libgallium-26.2.7.so').read_bytes()).hexdigest(),
+            test_elf=hashlib.sha256(target.read_bytes()).hexdigest())
 
     def execute(self,scope):
         for key in plan(scope):

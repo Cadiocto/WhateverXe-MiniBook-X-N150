@@ -26,6 +26,7 @@ def attempts(data):
     prior,=[p for p in (ROOT/'evidence').glob('R7-F03-*') if (p/'status.json').is_file()]
     hunks=inventory(prior)
     check(hunks==load(RECORD/'patches.json'),'patch audit')
+    previous={}
     for num,run in enumerate(runs,1):
         stage=run['stage']
         check(stage=='R8-S%02d'%num and run['attempt']==1 and run['status']=='completed','order')
@@ -48,7 +49,13 @@ def attempts(data):
             check(errors and all(s in (ev/'prepare.log').read_text() for s in errors),'prepare log')
             print(stage,'FAIL before VM')
             continue
+        previous[stage]=ev
         result=review(ev)
+        if stage=='R8-S04':
+            check(desktop.compare(previous['R8-S03'],ev)==load(RECORD/'R8-S04-xorg.json'),
+                  'Xorg standalone')
+        if result['scope']=='AB' and not result['failed']:
+            check(desktop.joint(ev)==load(RECORD/(stage+'-desktop.json')),'joint link')
         audit=trace(ev,hunks)
         check(audit==load(RECORD/(stage+'-patches.json')),'patch decisions')
         check(result==load(ev/'r8-review.json') and (not result['failed'])==success,'guest review')

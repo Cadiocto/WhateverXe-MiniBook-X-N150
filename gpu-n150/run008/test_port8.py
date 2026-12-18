@@ -116,3 +116,13 @@ class Anchor(unittest.TestCase):
         self.assertEqual(va_port.adapt(name,source),'uint8_t i; signed char i; int8_t item;')
         with self.assertRaises(ValueError):
             va_port.adapt(name,source+source)
+
+    def test_joint_prefix_order(self):
+        from build import plan
+        self.assertNotIn('desktop',plan('ABC'))
+        self.assertNotIn('desktop',plan('BC'))
+        together=plan('AB')
+        self.assertEqual(len(together),len(set(together)))
+        self.assertLess(together.index('mesa'),together.index('xorg'))
+        self.assertEqual(together[-2:],['desktop','final'])
+        self.assertNotIn('media',together)

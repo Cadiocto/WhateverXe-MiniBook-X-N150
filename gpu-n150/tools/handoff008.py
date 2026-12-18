@@ -53,7 +53,7 @@ def build(root, prior, archives):
     same(pins==old['pins'],'source pins')
     meta = dict(repository=REPO,branch=BRANCH,head=head,tree=ref('rev-parse','HEAD^{tree}'),
                 base=BASE,checkpoint=BASE,prior_zip_sha256=PREVIOUS,changes=changes,
-                latest_code=ref('log','-1','--format=%H','--','gpu-n150/run008/*.py','gpu-n150/run008/*.cpp',
+                latest_code=ref('log','-1','--format=%H','--','gpu-n150/run008/*.py','gpu-n150/run008/*.cpp','gpu-n150/run008/*.c',
                                 'gpu-n150/run007/*.py',
                                 'gpu-n150/run007/*.c','gpu-n150/run007/*.cpp','gpu-n150/run007/*.hpp','gpu-n150/run007/*.h','gpu-n150/run007/*.sh',
                                 'gpu-n150/run006/*.py','gpu-n150/run006/*.c','gpu-n150/run006/*.h',

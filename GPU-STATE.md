@@ -6,25 +6,27 @@
 
 **DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
 
-**IN PROGRESS** — C · R8-S05. A+B · Подготовить первую совместную проверку пути к DRI и ABI в одном префиксе после завершения S05. Предыдущие VM уничтожены, артефакты содержат только журналы.
+**IN PROGRESS** — R8-S05 в VM, C. Подготовлен новый профиль совместной проверки A+B. Предыдущий контроль b8da36e8c0174bcf06ce20720afe32bfdce6835b обнаружил расхождение.
 
 **DEFECTS** — R8-B02 · [Проверка двух сред](gpu-n150/evidence/run008/R8-S04-xorg.json) обнаружила системный DRI_DRIVER_PATH в S04 и GL/EGL/GBM 21.3.9. В отдельной S03 у Iris другой каталог под prefix и версия 26.2.7. Раздельные успехи A и B недостаточны для поставки. Нет подтверждения исполнения.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [19/19 контролей S05](gpu-n150/evidence/run008/controls-S05.log) и применение к 12 проверенным исходникам Intel. S04 Xorg PASS, iHD FAIL.
+**TEST RESULTS** — [20/20 контролей S06](gpu-n150/evidence/run008/controls-S06.log). Связка в единой VM пока NOT TESTED. Локально отсутствуют установленные заголовки GL, EGL, GBM и libdrm. Нативный линковочный контроль предназначен для VM.
 
 **BUILD STATUS** — [R8-S05 · 50350638097](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097) / 1 · [job 155326683666](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097/job/155326683666) · SHA 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S05 и сохранить исходные результаты.
+**NEXT STEPS** — Получить результат R8-S05. Только после её завершения проверить новый профиль AB одним отдельным запросом. Дубль C не запускать.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50350638097 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 9f41f51c6865fa3feb851d7683d70fb6682f2525. Последний SHA кода до записи 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6.
+**Основа** — b8da36e8c0174bcf06ce20720afe32bfdce6835b. Последний SHA кода до записи b8da36e8c0174bcf06ce20720afe32bfdce6835b.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:35 UTC+5** A+B · Для R8-B02 подготовлены сборка Xorg после Mesa, контроль DRI_DRIVER_PATH, приватных .pc, импорта семи GL/EGL/GLX/GBM/DRM функций и elfdump Gallium. Программа не имеет точки входа и не исполняется.
 
 - **2026-12-18 22:34 UTC+5** B · До исправления R8-B02 сравнение каталогов и версий даёт consistent=false. Проверены три ELF, семь флагов и четыре символа модулей S04.
 

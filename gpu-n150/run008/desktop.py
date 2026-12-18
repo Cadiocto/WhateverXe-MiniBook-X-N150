@@ -124,3 +124,22 @@ def compare(mesa_ev,xorg_ev):
                xorg_prefix=versions(xorg_ev))
     dep['consistent']=dep['drivers']==mesa_dir and dep['mesa_prefix']==dep['xorg_prefix']
     return dep
+
+
+def joint(ev):
+    result=compare(ev,ev)
+    row,text=read(ev,'desktop')
+    require(row['status']=='PASS' and result['consistent'] and result['drivers']==row['dri'],'DRI path')
+    require(result['mesa_prefix']==dict(libdrm='2.4.134',egl='26.2.7',gl='26.2.7',gbm='26.2.7'),
+            'private versions')
+    deps=dynamic(text)
+    require(set(deps)=={'desktop-link.so','libgallium-26.2.7.so'},'link evidence')
+    require(deps['desktop-link.so']['needed']==row['needed'] and
+            {'libdrm.so.2','libgbm.so.1','libEGL.so.1','libGL.so.1'}<=set(row['needed']),
+            'link imports')
+    require(all(len(bytes.fromhex(row[k]))==32 for k in ('gallium','test_elf')),'hashes')
+    for s in ('glGetString','glXQueryVersion','eglQueryString','eglGetDisplay','gbm_create_device',
+              'gbm_bo_get_width','drmModeGetResources'):
+        require(re.search(r'\bU\s+'+s+r'(?:@[^\s]+)?$',text,re.M),s)
+    result.update(probe=deps,gallium=row['gallium'],test_elf=row['test_elf'])
+    return result

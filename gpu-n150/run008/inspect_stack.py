@@ -54,6 +54,9 @@ def review(ev):
                 check(actual['symbol']==v['symbol'] and set(v['needed'])<=set(actual['needed'])
                       and len(bytes.fromhex(actual['sha256']))==32 and
                       any('SONAME' in s and s.split()[-1]==n for s in raw.decode().splitlines()),n)
+    if scope=='AB' and 'desktop' not in failed:
+        import desktop
+        desktop.joint(ev)
     return dict(scope=scope,failed=failed,tests=len(rows),unavailable=[
         k for k,r in extras.items() if r['status']!='PINNED'],kernel='NOT REBUILT',runtime='NOT TESTED')
 
