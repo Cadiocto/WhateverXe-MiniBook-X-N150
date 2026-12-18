@@ -75,6 +75,9 @@ def audit(ev):
         require(all(flags<=set(shlex.split(r['command'])) for r in rows),'ADLN codec flags')
         result['adln']=sorted(units)
         result['flags']=sorted(flags)
+        if media.get('focus_pass') and (ev/'media-link.txt').exists():
+            import ninja_review
+            result['graph']=ninja_review.summary(ev,stage,log,media,rows)
     if media['status']=='PASS':
         require(result['focus']['passed']==len(targets) and 'adln' in result,'input coverage')
         require(re.fullmatch(r'[0-9a-f]{64}',media['iHD']),'iHD digest')

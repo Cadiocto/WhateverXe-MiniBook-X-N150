@@ -37,3 +37,16 @@ class MediaReview(unittest.TestCase):
                 p.write_text(changed)
                 with self.assertRaises(ValueError):
                     private_header(directory,good,good)
+
+    def test_graph_partition(self):
+        from ninja_review import partition
+        def files(group,n):
+            return ['media_driver/CMakeFiles/iHD_drv_video_'+group+'.dir/unit'+str(i)+'.o'
+                    for i in range(n)]
+        main=files('COMMON',1450)
+        known=main+files('SOFTLET_DDI',40)+files('mos_softlet',57)
+        self.assertEqual(sum(partition(known,list(reversed(known)),main).values()),97)
+        for actual,planned in [(known[:-1],main),(known[1:]+known[1:2],main),
+                               (known,main[1:]+known[-1:]),(known,main[1:]+main[1:2])]:
+            with self.assertRaises(ValueError):
+                partition(known,actual,planned)

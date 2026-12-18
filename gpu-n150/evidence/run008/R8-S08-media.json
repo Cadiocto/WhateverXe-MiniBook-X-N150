@@ -45,5 +45,28 @@
     "-D_AVC_DECODE_SUPPORTED",
     "-D_HEVC_DECODE_SUPPORTED",
     "-D_VP9_DECODE_SUPPORTED"
-  ]
+  ],
+  "graph": {
+    "objects": 1547,
+    "compiled": 1538,
+    "failed": [
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/dec/av1/features/decode_av1_reference_frames.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_VP.dir/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/hal/bufferMgr/vp_allocator.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/cm_fc_ld/PatchInfoLinker.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/mos_interface.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/mos_interface.cpp.o"
+    ],
+    "driver_inputs": 1450,
+    "auxiliary": {
+      "iHD_drv_video_SOFTLET_DDI.dir": 40,
+      "iHD_drv_video_mos_softlet.dir": 57
+    },
+    "driver_object_failures": 8,
+    "command_sha256": "92c033b5341e23ce750fe43a1e679c38235c19835d7a7582abb8695b75cd10ab",
+    "linked": false
+  }
 }
