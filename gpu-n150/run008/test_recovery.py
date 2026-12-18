@@ -118,7 +118,10 @@ class Restore(unittest.TestCase):
     def test_new_buffer_after_invalidation(self):
         from test_present import setup as client
         from batch import prepare
-        q,a,b,r,_=client(0)
+        from test_batch import fixture
+        from present import Present
+        d,a,r=fixture()
+        q=Present(d)
         saved=setup()
         j=Journal(saved.profile,saved.original,session=q)
         k=j.begin()
@@ -131,5 +134,9 @@ class Restore(unittest.TestCase):
         self.assertTrue(j.held)
         q.device.close(a,bo)
         self.assertEqual(q.device.reap(invalidated=True),1)
-        resume(j,k,RESTORE[-1])
+        self.assertEqual(j.steps,())
+        with self.assertRaises(ValueError):
+            resume(j,k,RESTORE[-1])
+        for s in RESTORE:
+            resume(j,k,s)
         self.assertFalse(j.held)

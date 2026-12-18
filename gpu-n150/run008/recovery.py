@@ -75,9 +75,11 @@ class Journal:
         if self.session is not None and len(self.steps)>=2:
             q=self.session
             d=q.device
-            require(not (d.quarantined or q.pending or d.fences or d.exports or
-                    d.objects or d.vmas or d.maps or d.rights or d.retired or d.slots),
-                    'display buffers still held')
+            if (d.quarantined or q.pending or d.fences or d.exports or
+                    d.objects or d.vmas or d.maps or d.rights or d.retired or d.slots):
+                if len(self.steps)>2:
+                    self.steps=()
+                raise ValueError('display buffers still held')
         if kind=='gop_verified':
             require(type(value) is Backup and value==self.original,'GOP mismatch')
         elif kind=='brightness_verified':
