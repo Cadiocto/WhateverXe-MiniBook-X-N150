@@ -93,8 +93,10 @@ class Suite(Focus):
     def cmake(self,name,*extra):
         opts = ['-DCMAKE_EXPORT_COMPILE_COMMANDS=ON',*extra]
         dest = self.base/(name+'-build')
-        self.run(self.base,'cmake','-S',name,'-B',dest,'-G','Unix Makefiles',
-                 '-DCMAKE_MAKE_PROGRAM=/usr/bin/gmake','-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
+        generator=(['-G','Ninja'] if name=='media' else
+                   ['-G','Unix Makefiles','-DCMAKE_MAKE_PROGRAM=/usr/bin/gmake'])
+        self.run(self.base,'cmake','-S',name,'-B',dest,*generator,
+                 '-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
                  '-DCMAKE_INSTALL_PREFIX='+str(self.prefix),'-DCMAKE_INSTALL_LIBDIR=lib',
                  '-DCMAKE_BUILD_TYPE=Release','-DFETCHCONTENT_FULLY_DISCONNECTED=ON',*opts)
         db = json.loads((dest/'compile_commands.json').read_text())
@@ -105,7 +107,13 @@ class Suite(Focus):
             if flags:
                 raise ValueError('unsupported definitions '+repr(flags))
             print('checked media commands',len(db),file=self.log)
-        self.run(dest,'cmake','--build','.', '--parallel','2')
+        if name=='media':
+            if any('/xe/' in c['file'] or '/cmrtlib/' in c['file'] or
+                   '-DENABLE_XE_KMD' in c['command'] for c in db):
+                raise ValueError('unexpected Linux Xe KMD or CMRT source')
+            self.run(dest,'ninja','-j2','-k','10')
+        else:
+            self.run(dest,'cmake','--build','.', '--parallel','2')
         if name=='gmm':
             link = next(dest.rglob('igfx_gmmumd_dll.dir/link.txt')).read_text()
             (self.evidence/'gmm-link.txt').write_text(link)
@@ -136,7 +144,7 @@ class Suite(Focus):
         # 24.4.4 offers cmrtlib separately. It has its own Linux-only discovery.
         self.record['cmrtlib']='SEPARATE FAIL R8-S02'
         self.cmake('media','-DENABLE_NONFREE_KERNELS=OFF','-DBUILD_KERNELS=OFF',
-                   '-DBUILD_CMRTLIB=OFF')
+                   '-DBUILD_CMRTLIB=OFF','-DENABLE_XE_KMD=OFF')
         driver = next((self.base/'media-build').rglob('iHD_drv_video.so'),None)
         if not driver:
             raise ValueError('iHD output missing')
@@ -174,14 +182,20 @@ class Suite(Focus):
         self.env['CFLAGS']+=' -D_REENTRANT -DXTHREADS -DXUSE_MTSAFE_API'
         self.run(self.base,'pkg-config','--modversion','xkbfile','epoxy','xtrans',
                  'xfont2','xcb-errors','libxcvt','gbm','egl','gl','libdrm')
+        xkm=self.prefix/'var/xkb'
+        xkm.mkdir(mode=0o700,parents=True)
         self.run(src,'autoreconf','--install','--force')
         self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),
                  '--disable-install-setuid','--disable-systemd-logind','--disable-xephyr',
                  '--disable-xnest','--disable-xvfb','--disable-kdrive','--enable-xorg',
-                 '--enable-modesetting','--enable-glamor','--enable-glx','--enable-dri3',
+                 '--with-xkb-output='+str(xkm),'--with-xkb-bin-directory='+str(self.prefix/'bin'),
+                 '--enable-glamor','--enable-glx','--enable-dri3',
                  '--enable-present','--enable-dri2','--enable-dri','--disable-static')
         config=(src/'include/dix-config.h').read_text()
         (self.evidence/'xorg-dix-config.h.txt').write_text(config)
+        for flag in ('DRI3','PRESENT','GLAMOR','GLAMOR_HAS_GBM','GLXEXT'):
+            if '#define '+flag+' 1' not in config.splitlines():
+                raise ValueError('server extension missing '+flag)
         self.run(src,'gmake','-j2')
         self.verify_files(src,('Xorg','modesetting_drv.so','libglamoregl.so'))
 
@@ -221,6 +235,8 @@ class Suite(Focus):
             if not paths:
                 raise ValueError('no ELF64 '+name)
             self.run(root,'elfdump','-d',paths[0])
+            if name in ('modesetting_drv.so','libglamoregl.so'):
+                self.run(root,'/usr/gnu/bin/nm','-D','--defined-only',paths[0])
             self.record.setdefault('elf',{})[name]=hashlib.sha256(paths[0].read_bytes()).hexdigest()
 
     def patches(self,src,folder,count,level):

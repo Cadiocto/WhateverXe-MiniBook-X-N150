@@ -6,13 +6,13 @@
 
 **DONE** — A · Нативный PASS Mesa 26.2.7, Gallium Iris, GL/EGL/GLX, GBM. 1580/1580 шагов Ninja. XKB и все запрошенные зависимости собраны. GmmLib 42/42, D/G на моделях, F закрыта. Аппаратные действия не выполнялись.
 
-**IN PROGRESS** — B/C · Разбор двух оставшихся отказов R8-S03. Активных запусков нет.
+**IN PROGRESS** — B/C · Устранены причины S03 в исходных рецептах. Проверить нативно. Mesa и инструменты SPIR-V в повтор не включены.
 
-**DEFECTS** — [Два отказа](gpu-n150/evidence/run008/R8-S03-errors.log) · Xorg_mkdir при линковке, AllocationInfo и SYS_gettid при компиляции iHD. CMRT остаётся FAIL отдельно, R8-C01 UNVERIFIED.
+**DEFECTS** — S03 2d409c446b24a0348fb52654ff491100de4ba853 · В 06-make_xkm_output_dir определение зависит от SUNSOFT, вызов от MAKE_XKM_OUTPUT_DIR. Выбран штатный каталог XKB под prefix без 06 и смены групп. В iHD у POSIX-ресурса нет WDDM AllocationInfo. Для SunOS используется _lwp_self из sys/lwp.h и профиль i915 без Linux Xe KMD.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [21/23 S03](gpu-n150/evidence/run008/R8-S03-trials.json). Получены iris_dri.so через libdril_dri.so, libgallium-26.2.7.so, libGL.so.1, libEGL.so.1 и libgbm.so.1. Пакеты неизменны. Все решения по 10 неполным совпадениям прослежены.
+**TEST RESULTS** — [17/17 локальных контролей S04](gpu-n150/evidence/run008/controls-S04.log) и пробное применение к обоим исходным файлам iHD. Успех Mesa подтверждён только в S03.
 
 **BUILD STATUS** — [R8-S03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) 50340139070 / 1 · job 155290204344 · SHA 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6 · FAIL INSPECT. Гостевой шаг успешно завершён. [Артефакт 17246864530](gpu-n150/evidence/run008/actions.json) и 56 сумм проверены.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50340139070 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 8ddf564b1803ef8716b73c1316d123913796cf52. Последний SHA кода до записи 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53.
+**Основа** — 2d409c446b24a0348fb52654ff491100de4ba853. Последний SHA кода до записи 0a8ebbe9d8dcdabdc3dfca37cabc74f2a24eef53.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:05 UTC+5** B/C · После S03 подготовлены исправления и проверено строгое ограничение S04 областью BC. Реализация i915 и проверка DRI3, GLAMOR, GBM, GLXEXT, PRESENT обязательны.
 
 - **2026-12-18 22:03 UTC+5** A–C · FAIL S03 при 21 PASS, архив 11c2e46a261e58608c84bd0068fdb9ffeacfb3ba9461136d9fa73f1706cb30b0. Первый нативный успех сборки Iris. Воспроизведены результаты S01–S03.
 

@@ -70,3 +70,20 @@ class Anchor(unittest.TestCase):
             self.assertIn(b'incompatible',baseline.stderr)
             source.write_text(base.replace('int8_t','signed char'))
             sp.run(cmd,check=True)
+
+    def test_followup_scope(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import request_input
+        from build import plan
+        self.assertNotIn('mesa',plan('BC'))
+        self.assertIn('media',plan('BC'))
+        self.assertIn('xorg',plan('BC'))
+        with tempfile.TemporaryDirectory() as work:
+            f=Path(work)/'request.json'
+            for scope in ('ABC','A','','C','B'):
+                f.write_text('{"stage":"R8-S04","scope":"'+scope+'"}')
+                with self.assertRaises(request_input.RequestError):
+                    request_input.read_request(f)
+            f.write_text('{"stage":"R8-S04","scope":"BC"}')
+            self.assertEqual(request_input.read_request(f)['scope'],'BC')

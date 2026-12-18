@@ -21,6 +21,7 @@ def edit(path, changes, log):
 
 
 def media(source, include, log):
+    media_sunos(source,log)
     for component in ('media_driver','media_softlet'):
         path = source/component/'cmake/linux/media_compile_flags_linux.cmake'
         edit(path,[(flag+'\n','') for flag in
@@ -76,7 +77,7 @@ def xorg(trial,src):
     for p in patches:
         # Private amd64 server. Do not patch input devices, login behavior,
         # driver autoselection, or pretend a legacy SIGIO request succeeded.
-        if p.name.startswith(('02-','06-','09-','10-','30-','33-patch-','37-preserve-')):
+        if p.name.startswith(('02-','09-','10-','30-','33-patch-','37-preserve-')):
             exact(trial,src,p,1)
         elif p.name=='16-dixmods-deps.patch':
             dixmods(src,p,trial.log)
@@ -118,3 +119,24 @@ def dixmods(src,patch,log):
     edit(src/'hw/xfree86/Makefile.am',[(before,after)],log)
     libs='XSERVER_SYS_LIBS="${XSERVERLIBS_LIBS} ${SYS_LIBS} ${LIBS}"'
     edit(src/'configure.ac',[(libs,libs[:-1]+' -lm"')],log)
+
+
+def media_sunos(src,log):
+    # The _MOS_SPECIFIC_RESOURCE selected for this OS has no WDDM residency
+    # member. Keep complete surface initialization and all common checks.
+    mmc=src/'media_softlet/agnostic/common/shared/mmc/media_mem_decompression_next.cpp'
+    cm=src/'media_driver/linux/common/cm/hal/cm_innerdef_os.h'
+    for path,sha in ((mmc,'1e60663a9e47b9b4880075c0da63d04bb53827ef654a6574e84aee491ec718e9'),
+                     (cm,'6edf737d30b72eab307dae27e1fb66e87cd82b0598e727856ed7d5de7102541c')):
+        if hashlib.sha256(path.read_bytes()).hexdigest()!=sha:
+            raise ValueError('unreviewed OS adapter '+path.name)
+    source=mmc.read_text()
+    guard='#if !defined(LINUX) && !defined(ANDROID) && !EMUL && !_VULKAN'
+    if source.count(guard)!=3 or source.count('sizeof(SResidencyInfo)')!=3:
+        raise ValueError('residency count')
+    edit(mmc,[(source,source.replace(guard,guard+' && !defined(__sun)'))],log)
+    edit(cm,[('#include <sys/syscall.h>',
+              '#ifdef __sun\n#include <sys/lwp.h>\n#else\n#include <sys/syscall.h>\n#endif'),
+             ('#define CmGetCurThreadId()  syscall(SYS_gettid)',
+              '#ifdef __sun\n#define CmGetCurThreadId()  _lwp_self()\n#else\n'
+              '#define CmGetCurThreadId()  syscall(SYS_gettid)\n#endif')],log)
