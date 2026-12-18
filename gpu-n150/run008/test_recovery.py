@@ -1,0 +1,84 @@
+import unittest
+from dataclasses import replace
+from panel import describe
+from test_witness import artificial,fixture
+from recovery import Backup,Journal,RESTORE
+
+
+def setup():
+    return Journal(describe(fixture(artificial(),256)),Backup(
+        (1200,1920),(1920,1200),4800,32,8192,3021,
+        'db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720'))
+
+
+def resume(j,k,step):
+    value={'brightness_verified':j.original.duty,'gop_verified':j.original}.get(step,True)
+    j.proof(k,step,value)
+
+
+class Restore(unittest.TestCase):
+    def test_incomplete_rollback(self):
+        for fault in range(len(RESTORE)):
+            j=setup()
+            k=j.begin()
+            j.stop(k)
+            for s in RESTORE[:fault]:
+                resume(j,k,s)
+            with self.assertRaises(ValueError):
+                j.proof(k,RESTORE[fault],False)
+            self.assertTrue(j.held)
+            self.assertEqual(j.steps,RESTORE[:fault])
+            with self.assertRaises(ValueError):
+                j.begin()
+            with self.assertRaises(ValueError):
+                resume(j,k,RESTORE[(fault+1)%len(RESTORE)])
+            for s in RESTORE[fault:]:
+                resume(j,k,s)
+            self.assertFalse(j.held)
+            self.assertEqual(j.state,'fallback')
+
+    def test_power_cycle_evidence(self):
+        j=setup()
+        for i in range(100):
+            k=j.begin()
+            duty=j.request(k,i*650)
+            self.assertEqual(j.applied,j.original.duty)
+            with self.assertRaises(ValueError):
+                j.request(k,1)
+            j.observed(k,8192,duty)
+            self.assertEqual(j.applied,duty)
+            j.stop(k)
+            for s in RESTORE:
+                resume(j,k,s)
+            self.assertEqual(j.applied,j.original.duty)
+            with self.assertRaises(ValueError):
+                j.request(k,1)
+
+    def test_lost_readback(self):
+        for period,duty in [(8191,0),(8192,2),(8192,False)]:
+            j=setup()
+            k=j.begin()
+            j.request(k,0)
+            with self.assertRaises(ValueError):
+                j.observed(k,period,duty)
+            self.assertTrue(j.held)
+            self.assertEqual((j.state,j.applied),('retained',3021))
+            with self.assertRaises(ValueError):
+                j.request(k,0)
+
+    def test_wrong_gop_or_previous_generation(self):
+        j=setup()
+        old=j.begin()
+        j.stop(old)
+        for s in RESTORE:
+            resume(j,old,s)
+        k=j.begin()
+        j.stop(k)
+        for s in RESTORE[:3]:
+            resume(j,k,s)
+        for field in [dict(pitch=7680),dict(bpp=24),dict(fallback_sha256='0'*64)]:
+            with self.assertRaises(ValueError):
+                j.proof(k,'gop_verified',replace(j.original,**field))
+        with self.assertRaises(ValueError):
+            j.proof(old,'gop_verified',j.original)
+        self.assertTrue(j.held)
