@@ -1,9 +1,12 @@
 # AX101 RUN217-RC3 · TL24–TL30 · Tray 1.4.6
 
+**READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING**
+
 **HARDWARE ACCEPTANCE PARTIAL — CONTINUE DEVELOPMENT** (решение TL по RC2). RC3 на ноутбук не устанавливать. Только AX101, API 77, OpenIndiana Hipster amd64. Сохранять 49cf4bb и предков, без изменений ядра, видео, тачпада и накопителей. Время записей Екатеринбург.
 
 ## DONE
 
+- 19:01 · qualify RC3 for independent review after full archive replay · база cbcc87852256. Полный последовательный bash replay.sh из пробного ZIP завершён. REPLAY_LOCAL, GUEST_SOURCE_MATCH, REPLAY_EVIDENCE, REPLAY_PACKAGE PASS. Результаты evidence/rc3-replay-trial.txt. Проверены три манифеста, все четыре контейнера GitHub, воспроизводимость упаковки, исправления прежних HOLD, новые контроли, диагностика и rollback.
 - 18:57 · verify offline tools, guest replay and recovery from trial ZIP · база 8b21193b7f91. Проверены три манифеста, 301 Git blob, точный установщик, обратное восстановление Git через state.diff, дополнительная нагрузка и повтор по гостевым исходникам из ZIP. Сводка evidence/rc3-trial-offline.txt. Индикатор PRIVATE KEY в исходниках R5 относится к строке формирования PEM из переменной в cache-submit.py, содержимого ключа в этой строке нет.
 - 18:55 · validate native payload, replay guest files and rollback through RUN215 · база 91f8997296ff. modload=0, modunload=0, 121 проверка Python в госте плюс платформенные контракты и транзакция с ошибкой записи модуля. Два повтора package.py идентичны CI. Из настоящего установщика 304/304 и обе цепочки отката PASS. Сверены все 4 изменённых файла гостя. Вторая проверка на них в Linux включая TL14, TL23, RC3 и семь мутаций PASS. См. review/Controls/guest-check.sh, evidence/rc3-payload.txt, evidence/rc3-verified.json.
 - 18:53 · record native OpenIndiana success and four verified artifact hashes · база 449978e660b5. Сверены attempt 1 и SHA исходников по полному журналу, четыре ZIP по GitHub digest и CRC. iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Установщик 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785. Сохранились шесть предупреждений BASH_XTRACEFD о трассировке и предупреждение runner о Node 20. Артефакты и сроки в evidence/run-50302259848.json.
@@ -28,15 +31,15 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Полный replay.sh из пробного ZIP. После успешного завершения сохранить журнал, собрать и заново проверить итоговый ZIP.
+Финализация контейнера с журналами. Квитанция о повторе именно финального ZIP сохраняется отдельным коммитом после создания архива. Код 6359f873338ed8f34dec27e2a610e9058fc02c9a зафиксирован.
 
 ## REMAINING TASKS
 
-Проверка внешнего архива и его воспроизводимости, передача на независимое ревью. Аппаратная приёмка отдельно.
+Независимое ревью. Только после решения Team Lead и явного согласия владельца — установка RC3 поверх 49cf4bb и аппаратная приёмка по review/HARDWARE-RU.md.
 
 ## CONFIRMED DEFECTS
 
-6/10 автоматических попыток завершились auth_timeout, в том числе первые пять после включений. Владелец наблюдал повторный запрос пароля. 10/10 подтверждений локальной готовности с dns_match=false. Последнее само по себе не доказывает отказ DNS.
+В RC2 подтверждены 6/10 неудачных авто, включая первые пять после ON, повторные запросы пароля и несовпадение двух источников DNS при исправном интернете. Устранены воспроизводимые программные причины и дополнительные RC3-01–04. См. review/ENGINEERING-RU.md и TEST-MATRIX-RU.md. Из этих исправлений не следует, что физическая причина каждого отказа установлена.
 
 ## OPEN DEFECTS
 
@@ -63,11 +66,11 @@ RC3-04. Первый прогон из Diagnostics.zip завершился Unre
 
 ## NEXT STEPS
 
-Выполнить проверку хешей, verify-handoff.py и replay.sh из получившегося ZIP, отдельно проверить Diagnostics.zip и state.diff.
+Передать один проверенный AX101-RUN217-RC3-TEAMLEAD-HANDOFF.zip техническому руководителю. Запрещены автоматическая установка на ноутбук и объявление стабильного выпуска.
 
 ## RECOVERY INSTRUCTIONS
 
-Получить agent/ax101-run217-full-wifi, git log -1 -- RUN217-STATE.md, сверить дерево и запуски Actions по изменениям ci/BUILD и workflow. Прочитать ax101-run217/AGENTS.md, review, evidence, REPLAY-RU.md и текущие секции выше. Для прикладных тестов в ax101-run217 выполнить python3 -m unittest discover -s tests. Исходная контрольная точка 7a8247b9e32c888828445b799ab8e7f82d826031. Материалы владельца в Git не помещать.
+Получить agent/ax101-run217-full-wifi, git log -1 -- RUN217-STATE.md, сверить дерево и запуски Actions по изменениям ci/BUILD и workflow. Не создавать дубль 50302259848. Прочитать ax101-run217/AGENTS.md, review, evidence, REPLAY-RU.md и этот раздел. Стартовый HEAD 7a8247b9e32c888828445b799ab8e7f82d826031. Снимок кода 6359f873338ed8f34dec27e2a610e9058fc02c9a. Приложение, driver, tests, ci, update и package.py не менялись после старта. Последующие проверки, автономный анализатор и документация в state.diff. В доверенном комплекте выполнить sha256sum -c SHA256SUMS, python3 -B verify-handoff.py ../AX101-RUN217-RC3-TEAMLEAD-HANDOFF.zip и bash replay.sh. В GitHub сверить evidence/run-50302259848.json и rc3-verified.json. По квитанции в следующем коммите сверить итоговый SHA. Не помещать в Git личные материалы и бинарные копии.
 
 ---
 

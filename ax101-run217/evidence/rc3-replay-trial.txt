@@ -1,0 +1,26 @@
+Preflight replay for 6359f873338ed8f34dec27e2a610e9058fc02c9a
+TL14_LIFECYCLE=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_NEGATIVE_PAIR=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC3_MUTATIONS=PASS 7
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+GUEST_SOURCE_MATCH=PASS
+REPLAY_EVIDENCE=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+TL22_APPS=PASS
+RC3_APPS=PASS
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+67fc838d417890795da3a4939410d3722ae60c9f34a724e7d05990eee006cd49  r3/logs/trial-replay
+69391961947a8e951be852c411a840e4652a2afee6871c9725beca5b4ea042d6  r3/logs/offline-trial
