@@ -57,12 +57,29 @@ class Protection(unittest.TestCase):
             Device(1,screen,regions,'unknown')
 
 
+def user(d, pid):
+    p=d.process(pid)
+    f=d.open_file(p,1)
+    return p,f,d.context(p,f,1)
+
+
+def certify(d, *segments, **kw):
+    from safety import Translation
+    return d.certify(Translation(d.domain,d.generation,segments,True,True,**kw))
+
+
+def allocate(d, actor, number, cookie, **kw):
+    m=certify(d,cookie,ggtt_inactive=True)
+    return d.create(actor,number,m,(cookie,),cookie.pa.length,zeroed=kw.pop('zeroed',True),**kw)
+
+
 class Lifetime(unittest.TestCase):
     def setUp(self):
-        self.d=Device(1,screen,regions,'verified')
-        self.d.create('a',mapping)
-        self.d.bind('a','ppgtt',1,va)
-        self.key='ppgtt',1,va
+        self.d=d=Device(1,screen,regions,'verified')
+        self.p=user(d,1)
+        self.q=user(d,2)
+        self.a=allocate(d,self.p,1,mapping)
+        d.bind(self.p,self.a,va,synced=True)
 
     def reject(self,fn,*args,**kwargs):
         with self.assertRaises(Refused):
@@ -72,16 +89,17 @@ class Lifetime(unittest.TestCase):
         d=Device(1,screen,iter(regions),'verified')
         self.assertEqual(len(d.reserved),len(regions)+1)
         for _,span in regions:
-            self.reject(d.create,'b',replace(mapping,pa=replace(span,length=PAGE)))
+            self.reject(certify,d,replace(mapping,pa=replace(span,length=PAGE)))
 
     def test_strict_ids(self):
-        self.reject(self.d.submit,True,va,'a')
-        self.reject(self.d.prime,'a',True)
-        self.reject(replace(mapping,generation=True).check,1,1,self.d.reserved)
-        self.reject(replace(mapping,domain=1.0).check,1,1,self.d.reserved)
-        t=self.d.submit(1,va,'a')
-        self.reject(self.d.complete,(True,1,t[2]))
-        self.d.complete(t)
+        d,p,a=self.d,self.p,self.a
+        self.reject(d.submit,(*p[:2],True),a,va)
+        self.reject(d.import_bo,self.q,d.export(p,a,self.q),True)
+        self.reject(replace(mapping,generation=True).check,1,1,d.reserved)
+        self.reject(replace(mapping,domain=1.0).check,1,1,d.reserved)
+        t=d.submit(p,a,va)
+        self.reject(d.complete,(True,1,t.serial))
+        d.complete(t)
 
     def test_bar_alignment(self):
         x=replace(regions[0][1],start=regions[0][1].start+PAGE)
@@ -98,68 +116,77 @@ class Lifetime(unittest.TestCase):
         self.reject(mapping.pa.collision,mapping.iova)
 
     def test_double_mapping(self):
-        self.reject(self.d.create,'b',mapping)
-        self.reject(self.d.bind,'a','ppgtt',1,va)
-        self.reject(self.d.bind,'a','ggtt',1,va)
-        self.reject(self.d.bind,'a','ppgtt',1,replace(va,start=1<<48))
-        self.reject(self.d.bind,'a','ppgtt',2,va,synced=False)
-        self.reject(self.d.bind,'a','ggtt',0,Span('ggtt',4*MB,PAGE))
-        self.d.bind('a','ggtt',0,Span('ggtt',4*MB+FRAME,PAGE))
+        d,p,a=self.d,self.p,self.a
+        self.reject(allocate,d,p,2,mapping)
+        self.reject(d.bind,p,a,va,synced=True)
+        self.reject(d.bind,p,a,Span('ggtt',1,PAGE),synced=True)
+        self.reject(d.bind,p,a,replace(va,start=1<<48),synced=True)
+        self.reject(d.bind,p,a,replace(va,start=va.start+PAGE),synced=False)
+        self.reject(d.bind,p,a,Span('ggtt',4*MB,PAGE),synced=True)
+        d.bind(p,a,Span('ggtt',4*MB+FRAME,PAGE),synced=True)
 
     def test_context_isolation(self):
-        b=Cookie(1,1,Span('iova',7*MB,PAGE),Span('pa',9*MB,PAGE))
-        self.d.create('b',b)
-        self.d.bind('b','ppgtt',2,va)
-        self.reject(self.d.submit,1,va,'b')
-        ta=self.d.submit(1,va,'a')
-        tb=self.d.submit(2,va,'b')
+        d,p,q,a=self.d,self.p,self.q,self.a
+        b=allocate(d,q,1,Cookie(1,1,Span('iova',7*MB,PAGE),Span('pa',9*MB,PAGE)))
+        d.bind(q,b,va,synced=True)
+        self.reject(d.submit,p,b,va)
+        ta=d.submit(p,a,va)
+        tb=d.submit(q,b,va)
         self.assertNotEqual(ta,tb)
-        self.d.complete(tb)
-        self.assertEqual(self.d.objects['a']['fence'],ta)
+        d.complete(tb)
+        self.assertIs(d.objects[a]['fence'],ta)
 
     def test_prime_userptr(self):
-        self.reject(self.d.create,'b',mapping,source='userptr')
-        self.reject(self.d.create,'b',mapping,zeroed=False)
-        self.reject(self.d.prime,'a',2)
-        self.d.prime('a',1)
-        self.d.close('a')
-        self.assertEqual(self.d.objects['a']['refs'],1)
-        self.reject(self.d.close,'a')
-        self.d.unbind(self.key,True)
-        self.d.close('a')
-        self.assertNotIn('a',self.d.objects)
+        d,p,q,a=self.d,self.p,self.q,self.a
+        self.reject(allocate,d,p,2,mapping,source='userptr')
+        self.reject(allocate,d,p,2,mapping,zeroed=False)
+        offer=d.export(p,a,q)
+        self.reject(d.import_bo,q,offer,2)
+        h=d.import_bo(q,offer,1)
+        d.bind(q,h,va,synced=True)
+        t=d.submit(q,h,va)
+        d.close(p,a)
+        self.assertEqual(d.reap(invalidated=True),0)
+        self.assertIn(a,d.objects)
+        d.complete(t)
+        self.reject(d.submit,q,h,va)
+        self.assertEqual(d.reap(invalidated=True),1)
+        self.assertNotIn(a,d.objects)
 
     def test_fence(self):
-        token=self.d.submit(1,va,'a')
-        self.reject(self.d.submit,1,va,'a')
-        self.reject(self.d.unbind,self.key,True)
-        self.reject(self.d.close,'a')
-        self.d.complete(token)
-        self.reject(self.d.complete,token)
-        self.reject(self.d.unbind,self.key,False)
-        self.d.unbind(self.key,True)
-        self.reject(self.d.submit,1,va,'a')
+        d,p,a=self.d,self.p,self.a
+        token=d.submit(p,a,va)
+        self.reject(d.submit,p,a,va)
+        self.reject(d.unbind,p,a,va,invalidate=True)
+        d.complete(token)
+        self.reject(d.complete,token)
+        self.reject(d.unbind,p,a,va,invalidate=False)
+        d.unbind(p,a,va,invalidate=True)
+        self.reject(d.submit,p,a,va)
 
     def test_failed_fence(self):
-        self.d.complete(self.d.submit(1,va,'a'),error=True)
-        self.reject(self.d.submit,1,va,'a')
-        self.reject(self.d.prime,'a',1)
+        d,p,a=self.d,self.p,self.a
+        d.complete(d.submit(p,a,va),error=True)
+        self.reject(d.submit,p,a,va)
+        self.reject(d.export,p,a,self.q)
+        self.reject(d.reap,invalidated=True)
 
     def test_timeout(self):
-        t=self.d.submit(1,va,'a')
-        self.d.timeout()
-        self.reject(self.d.complete,t)
-        self.reject(self.d.recover,False,True)
-        self.reject(self.d.recover,True,False)
-        self.reject(self.d.close,'a')
-        self.d.recover(True,True)
-        self.assertTrue(self.d.objects['a']['poisoned'])
-        self.d.close('a')
-        self.reject(self.d.create,'a',mapping)
-        self.d.create('a',replace(mapping,generation=2))
-        self.d.bind('a','ppgtt',1,va)
-        self.reject(self.d.complete,t)
-        self.assertNotEqual(t,self.d.submit(1,va,'a'))
+        d,p,a=self.d,self.p,self.a
+        t=d.submit(p,a,va)
+        d.timeout()
+        self.reject(d.complete,t)
+        self.reject(d.recover,False,True)
+        self.reject(d.recover,True,False)
+        self.reject(d.reap,invalidated=True)
+        d.recover(True,True)
+        self.assertTrue(d.objects[a]['poisoned'])
+        d.reap(invalidated=True)
+        self.reject(allocate,d,p,1,mapping)
+        b=allocate(d,p,1,replace(mapping,generation=2))
+        d.bind(p,b,va,synced=True)
+        self.reject(d.complete,t)
+        self.assertNotEqual(t,d.submit(p,b,va))
 
 
 if __name__=='__main__':
