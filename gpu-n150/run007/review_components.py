@@ -28,7 +28,7 @@ def verify_sources(sources):
 def trials(ev, success):
     verify_sources(load(ev/'component-sources.json'))
     rows = load(ev/'components.json')
-    focus = load(ev/'request.json')['stage']=='R7-F02'
+    focus = load(ev/'request.json')['stage'] in ('R7-F02','R7-F03')
     check(tuple(rows)==(ORDER+('va_x11',) if focus else ORDER),'trial order')
     result = {}
     for key,row in rows.items():

@@ -6,13 +6,13 @@
 
 **DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — Разбор отказа инфраструктуры сборки, R7-R01 без изменений.
+**IN PROGRESS** — Подготовлен отдельный идентификатор R7-F03 для того же набора F после отказа runner. Не повторять ядро и Rust.
 
 **OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — [DSI](gpu-n150/docs/RUN007-DSI.md) — высокая уверенность по внешним данным. Не переносить 50 Гц, параметры VBT или яркость. Собственный коннектор UNKNOWN. Обязательны штатное восстановление и единственный поворот.
 
-**TEST RESULTS** — [115/115 локально](gpu-n150/evidence/run007/local-focus.log) · 51 + 25 + 12 + 22 + 5. R7-R01 разобрана повторно тем же проверяющим кодом, результат не изменился. 42/42 R7-R01 и 190 Rust сохраняются отдельно от F02.
+**TEST RESULTS** — [115/115 локально](gpu-n150/evidence/run007/local-retry.log) · 51 + 25 + 12 + 22 + 5. Повторены 606 трасс и проверки свойств. 42/42 R7-R01 и 190 Rust сохраняются отдельно от F.
 
 **BUILD STATUS** — [R7-F02 · 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · job 155202162562 · SHA 330a1f8a54429b3835009c4ca2cbd562bec82c57. FAIL до guest, [фрагмент](gpu-n150/evidence/run007/R7-F02-runner.log), артефакт 17234693681. Пробы F02 NOT TESTED.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50314852176 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — b08aba5ef688965e64cdd6b410d843d32e81524c. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
+**Проверенная основа** — 7063157da2cedd40b5228d833b1c9cdebf80a641. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:36 UTC+5** RUN007 · Для повторной квалификации после сбоя VM разрешён точный идентификатор R7-F03 во всех ветвях F. Без изменений сборочных флагов и критериев, 115/115 локально, bash и Python PASS. Проверено завершение R7-F02.
 
 - **2026-12-18 19:35 UTC+5** RUN007 · R7-F02 FAIL. Таймаут первого старта VM. QEMU при автоматическом повторе сообщил Permission denied для KVM. Данных components.json нет, инспекция также завершилась ошибкой. 15 записей внутреннего реестра проверены. Дополнено ограничение RUNPATH библиотек R7-R01.
 

@@ -1,4 +1,4 @@
-"""Static checks and inventory solely for the R7-F02 userland VM."""
+"""Static checks and inventory solely for the R7-F userland VM."""
 from pathlib import Path
 import json
 from focus_stage import EXTRA

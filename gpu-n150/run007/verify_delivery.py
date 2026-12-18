@@ -39,7 +39,7 @@ def replay():
             print(stage, {k:v['status'] for k,v in results.items()},flush=True)
         if ok:
             out, = [p for p in directories if p!=ev]
-            if stage=='R7-F02':
+            if stage in ('R7-F02','R7-F03'):
                 from focus_check import inspect
                 check(inspect(ev,None)==load(out/'userland.json')==load(ev/'userland.json'),'F evidence')
                 check(status['kernel']=='NOT REBUILT' and status['steps']=={key:'0' for key in

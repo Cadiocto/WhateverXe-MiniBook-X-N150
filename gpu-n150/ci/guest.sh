@@ -68,7 +68,7 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
-if [[ $stage = R7-F02 ]]; then
+if [[ $stage = R7-F0[23] ]]; then
     # Fresh VM for F only. No driver sources, KMOD, hosted Rust or prior binaries.
     step userland-build python3 -Bu "$W/gpu-n150/run007/focus_build.py" "$work/components" "$E"
     pkg list -Hv > "$E/packages-after.txt"

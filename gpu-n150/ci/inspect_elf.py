@@ -138,7 +138,7 @@ def main():
 
 
 if __name__=='__main__':
-    if json.loads((E/'request.json').read_text())['stage']=='R7-F02':
+    if json.loads((E/'request.json').read_text())['stage'] in ('R7-F02','R7-F03'):
         sp.run([sys.executable,'-B',Path(__file__).resolve().parents[1]/'run007/focus_check.py'],
                check=True)
         sys.exit(0)
