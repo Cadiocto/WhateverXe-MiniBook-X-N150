@@ -6,7 +6,7 @@
 
 **DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
 
-**IN PROGRESS** — R8-S05 в VM, C. Подготовлен новый профиль совместной проверки A+B. Предыдущий контроль b8da36e8c0174bcf06ce20720afe32bfdce6835b обнаружил расхождение.
+**IN PROGRESS** — R8-S05 · Ждём окончания в VM. Совместный контроль B02 на b513583abef803589dfacdc67260d4465edb6153. В [матрицу](gpu-n150/docs/RUN008-STACK.md) внесён статический результат Xorg и пределы изменения Intel.
 
 **DEFECTS** — R8-B02 · [Проверка двух сред](gpu-n150/evidence/run008/R8-S04-xorg.json) обнаружила системный DRI_DRIVER_PATH в S04 и GL/EGL/GBM 21.3.9. В отдельной S03 у Iris другой каталог под prefix и версия 26.2.7. Раздельные успехи A и B недостаточны для поставки. Нет подтверждения исполнения.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50350638097 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — b8da36e8c0174bcf06ce20720afe32bfdce6835b. Последний SHA кода до записи b8da36e8c0174bcf06ce20720afe32bfdce6835b.
+**Основа** — b513583abef803589dfacdc67260d4465edb6153. Последний SHA кода до записи b513583abef803589dfacdc67260d4465edb6153.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:36 UTC+5** B/C · Полная ведомость S04 и обоснование изменений в S05. Следующий запрос отложен до завершения 50350638097.
 
 - **2026-12-18 22:35 UTC+5** A+B · Для R8-B02 подготовлены сборка Xorg после Mesa, контроль DRI_DRIVER_PATH, приватных .pc, импорта семи GL/EGL/GLX/GBM/DRM функций и elfdump Gallium. Программа не имеет точки входа и не исполняется.
 

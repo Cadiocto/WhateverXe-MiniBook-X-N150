@@ -18,7 +18,11 @@
 
 ### R8-S04 · Отдельный профиль B/C
 
-[Run 50345446740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) · [job 155308692203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740/job/155308692203). Запрос b049af0dbb224444d1164aaf5f7139e697f3b556, код ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2. Повтор только B и C без пересборки Mesa. Результат ожидается.
+[Run 50345446740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) · [job 155308692203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740/job/155308692203). Запрос b049af0dbb224444d1164aaf5f7139e697f3b556, код ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2. Повтор только B и C без пересборки Mesa. [18 из 19](evidence/run008/R8-S04-trials.json). Xorg, modesetting и Glamor собраны. Остановка INSPECT на iHD. Артефакт 17250981755, 52 контрольные суммы. Исправление C на 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6.
+
+### R8-S05 · Адресная квалификация C
+
+[Run 50350638097](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097) · [job 155326683666](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097/job/155326683666). Запрос 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8, код 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Без Mesa и Xorg. Результат ожидается.
 
 ## GPU-RUN007 · Раздельные серии
 
