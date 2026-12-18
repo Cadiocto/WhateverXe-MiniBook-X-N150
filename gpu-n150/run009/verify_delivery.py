@@ -51,6 +51,9 @@ def attempt(run,data,hunks):
     require(all(load(RECORD/'kernel.json')['snapshot'][k]==v for k,v in vm.items()),'FMRI')
     result=inspect9.audit(ev)
     require(result==load(ev/inspect9.FILE) and (not result['failed'])==success,'inspection mismatch')
+    if rows['server9']['status']==rows['interlock']['status']=='PASS':
+        import glx9
+        require(glx9.verify(ev)==load(RECORD/(stage+'-glx.json')),'GLX import partition')
     if stage=='R9-U01':
         import partial9
         require(partial9.check(ev)==load(RECORD/'R9-U01-partial.json'),'original U01')
