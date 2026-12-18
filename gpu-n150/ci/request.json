@@ -1,4 +1,4 @@
 {
-  "stage": "R4-R02",
-  "reason": "retest all original Rust cases with bounded serial harness and isolate withdrawal admissions"
+  "stage": "N4-R01",
+  "reason": "compare non-DEBUG c893fd03ad SDK with A1 and qualify updated memory, CTF and ABI probes"
 }
