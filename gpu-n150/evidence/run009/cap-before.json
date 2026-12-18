@@ -1,0 +1,29 @@
+[
+  {
+    "rc": -1,
+    "value": 0,
+    "wrong": []
+  },
+  {
+    "rc": -1,
+    "value": 1,
+    "wrong": [
+      "has_llc"
+    ]
+  },
+  {
+    "rc": 0,
+    "value": 0,
+    "wrong": [
+      "has_bsd",
+      "has_blt",
+      "has_relaxed_fencing",
+      "has_wait_timeout"
+    ]
+  },
+  {
+    "rc": 0,
+    "value": 1,
+    "wrong": []
+  }
+]

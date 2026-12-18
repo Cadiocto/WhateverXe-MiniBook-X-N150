@@ -1,0 +1,197 @@
+{
+  "adln": "GEN12, SET_PAT unavailable before 12.70",
+  "bsd": "query success may return zero",
+  "hardware": "NOT TESTED",
+  "kernel": {
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_create.c": {
+      "lines": {
+        "GRAPHICS_VER_FULL(i915) < IP_VER(12, 70)": [
+          408
+        ],
+        "[I915_GEM_CREATE_EXT_SET_PAT]": [
+          430
+        ],
+        "ext.pat_index > max_pat_index": [
+          416
+        ],
+        "ext_set_pat(": [
+          397
+        ]
+      },
+      "sha256": "517983ad186a27c582e820481ff0e569b22da19a93a5761028ec8628b1261e8c"
+    },
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c": {
+      "lines": {
+        "DRM_IOCTL_DEF_DRV(I915_GETPARAM, i915_getparam_ioctl, DRM_RENDER_ALLOW)": [
+          1840
+        ]
+      },
+      "sha256": "197a0567eda8b3b92b482846dde07c5fe632040582f2f1970f82384ae7f9e1bf"
+    },
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_getparam.c": {
+      "lines": {
+        "I915_ENGINE_CLASS_COPY, 0": [
+          52
+        ],
+        "I915_ENGINE_CLASS_VIDEO, 0": [
+          48
+        ],
+        "case I915_PARAM_HAS_BSD:": [
+          46
+        ],
+        "put_user(value, param->value)": [
+          206
+        ]
+      },
+      "sha256": "e2f14d7c2eb837102d76758fce8a25b0deb02aba42af8c9a98a8c3b501759968"
+    },
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c": {
+      "lines": {
+        "BIT(VCS0)": [
+          225,
+          233,
+          239,
+          265,
+          313,
+          380,
+          388,
+          447,
+          453,
+          498,
+          513,
+          560,
+          581,
+          614,
+          620,
+          627,
+          643,
+          650,
+          668,
+          677,
+          685,
+          736,
+          754
+        ],
+        "GEN(12),": [
+          633
+        ],
+        "INTEL_ADLN_IDS(INTEL_VGA_DEVICE, &adl_p_info)": [
+          862
+        ]
+      },
+      "sha256": "e81e9e65c93f43bee12ac514a0791e247af81616bee931580a5dc7582973006e"
+    },
+    "usr/src/contrib/linux/include/uapi/drm/i915_drm.h": {
+      "lines": {
+        "DRM_IOWR(DRM_COMMAND_BASE + DRM_I915_GETPARAM,": [
+          496
+        ]
+      },
+      "sha256": "6a6c165125a03132fc6f616cd0dc7938b7d8a81b01073e19f8b9fd4bcbc19e0e"
+    },
+    "usr/src/uts/common/drm/drm_ioctl.h": {
+      "lines": {
+        ".cmd = DRM_IOCTL_##ioctl": [
+          75
+        ]
+      },
+      "sha256": "28350ae5c245d53047170c02fa692ee46fa2164d8ec44491c0943390083de59c"
+    },
+    "usr/src/uts/common/io/drm/drm-core/src/ioctl.rs": {
+      "lines": {
+        "cmd & table_cmd & ioc::IOC_IN": [
+          297,
+          430
+        ],
+        "cmd & table_cmd & ioc::IOC_OUT": [
+          298,
+          433
+        ],
+        "same_number(e.cmd, cmd)": [
+          248,
+          261
+        ]
+      },
+      "sha256": "b9732271eabc89f121f981d5641b86d3c45e644a840bbcf9bfd3589a389eac9f"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/cdriver.rs": {
+      "lines": {
+        "SizePlan::new(entry.cmd, cmd)": [
+          67
+        ],
+        "a.copy_in_struct(": [
+          76
+        ],
+        "a.copy_out_struct(": [
+          85
+        ],
+        "with_frame(": [
+          78,
+          191
+        ]
+      },
+      "sha256": "3c8fa1e033559071abd7d65409c18a6a61af3db7b9acf043f0bde5f6f9a20394"
+    },
+    "usr/src/uts/common/io/linuxkpi/include/asm/ioctl.h": {
+      "lines": {
+        "<sys/ioccom.h>": [
+          6
+        ],
+        "_IOC_DIR(cmd)": [
+          15
+        ]
+      },
+      "sha256": "135a88e9e2f15fff8bf6c4babbb5a76062eebd1aaf767a475b9fa7931d0166e8"
+    },
+    "usr/src/uts/common/io/linuxkpi/include/linux/uaccess.h": {
+      "lines": {
+        "copy_to_user((ptr)": [
+          58
+        ],
+        "drm_copy_to_user(": [
+          7,
+          36
+        ],
+        "put_user(x, ptr)": [
+          56,
+          60,
+          70
+        ]
+      },
+      "sha256": "197ec8c8a35e5dab19183d800e5f56cebcec10e1e970e2cdc054961ac4850f2a"
+    }
+  },
+  "media": {
+    "media_softlet/linux/common/os/i915/mos_bufmgr.c": {
+      "lines": {
+        "bufmgr_gem->has_blt = ret == 0;": [
+          5410
+        ],
+        "bufmgr_gem->has_bsd = ret == 0;": [
+          5402
+        ],
+        "bufmgr_gem->has_llc = *gp.value;": [
+          5424
+        ],
+        "drvInfo->hasBsd = !!retValue;": [
+          5566
+        ],
+        "if (!support_pat_index)": [
+          1048
+        ],
+        "static bool support_pat_index = true": [
+          1025
+        ],
+        "support_pat_index && alloc->ext.pat_index != PAT_INDEX_INVALID": [
+          1153
+        ]
+      },
+      "sha256": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a"
+    }
+  },
+  "pins": {
+    "media": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+    "portlib": "bb26ce690675927f69915c2d7a6bda180f3214b6",
+    "uapi": "f65a9df3079f57a8479cd1d966bcd400e5def710"
+  }
+}
