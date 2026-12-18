@@ -1,0 +1,58 @@
+modload_exit=0
+modunload_exit=0
+OPENINDIANA_GUEST_KERNEL=illumos-c893fd03ad
+TARGET_LAPTOP_KERNEL=illumos-c893fd03ad
+KERNEL_MATCH=PASS
+SunOS openindiana 5.11 illumos-c893fd03ad i86pc i386 i86pc
+Ran 18 tests in 0.479s
+OI_DHCPINFO_FIELDS=PASS
+OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS
+OI_217_JOURNAL=PASS
+OI_RUN217_RESUME=PASS
+OI_RUN217_PYTHON=PASS
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+OI_RUN217_TRANSACTION=PASS temporary tree, synthetic parent, native iwx, retry, rollback and module write fault
+c942c54190f6e4ab33382ac6cec96ed0ab1f0ceaac97bfede3333b90b38b980d  guest/run106-generated-iwxvar.h
+21963e6646931782ef9187066c68ce29d87f3be3660e7f014daf70693e355d8e  guest/run106-generated-iwx-source.c
+3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e  guest/iwx
+FOREGROUND_ITERATION: rc=16 new_submit=0 abort_ACKs=0 prior_final_pending=1 PASS
+LEGACY_BG_ABORT: rc=16 new_submit=0 abort_ACKs=1 prior_final_pending=1 PASS
+HOLD case=0 calls=6 probes=6 losses=1 first_ms=14000
+HOLD case=1 calls=10 probes=0 losses=1 first_ms=13000
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+RC2_RADIO=PASS
+REJECTED reuse blind polls
+REJECTED accept foreign BMISS
+REJECTED restore sparse blind spot
+REJECTED fail forever
+REJECTED age alone
+REJECTED ignore own traffic
+REJECTED erase published UID
+REJECTED count rejection as accepted
+REJECTED premature fallback
+TL23_MUTATIONS=PASS 9
+REJECTED unrelated transmitter
+REJECTED single strike
+REJECTED failed probe counts
+REJECTED abandon survey protection
+REJECTED mask lost final forever
+REJECTED accept truncated beacon
+REJECTED shutdown rearm
+REJECTED increment storm
+RC2_RADIO_MUTATIONS=PASS 8
+NATIVE_RUN217=PASS 49cf4bb3d0e2477ac54a67d825f559409a6dcec9 50238632072 3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+AX101_RUN217_REVIEW_VERIFY=PASS
+REAL_PAYLOAD_OVERLAY=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+Ran 18 tests in 0.586s
+TL22_APPS=PASS
+DESKTOP_PARENT_CONFLICTS=PASS
