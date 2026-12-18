@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен N4-R01 [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657). Последний успех [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50244297657 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
+**NEXT STEPS** — Подготовить точечную проверку хеша через замену равнодлинного version только в отдельном буфере с данными VM. Обработать результат N4, затем при необходимости повторить A0 с новыми 8 условиями и этой проверкой.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:00 UTC+5** A · В 17203805378 unix содержит .data #1 и #11. Reader v1 при повторе имени оставляет только последнюю. Символ utsname относится к #11, OBJECT 1285 байт. Источники c893fd03ad common/os/vers.c:28–35 и common/sys/utsname.h:42–57 подтверждают поле UTS_VERSION. Уточнена граница 20/21 в RUN004-TARGET-ABI. Связь со строкой версии пока гипотеза. N4-R01 активен, сборок параллельно нет.
 
 - **2026-12-18 11:59 UTC+5** N4-R01 · Запрос gpu-n150/ci/request.json SHA 0e09c72378a98d72dd8945d07207248ec64cbf4d опубликован. [Run 50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), attempt 1, [job 154964114658](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/job/154964114658). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 
