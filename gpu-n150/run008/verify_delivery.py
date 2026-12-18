@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess as sp
 import sys
 import ips
+import objects
 from patch_audit import inventory, trace
 from replay_ci import verify
 from inspect_stack import load, check, review
@@ -50,6 +51,8 @@ def attempts(data):
         check(audit==load(RECORD/(stage+'-patches.json')),'patch decisions')
         check(result==load(ev/'r8-review.json') and (not result['failed'])==success,'guest review')
         rows=load(ev/'r8-trials.json')
+        if rows.get('gmmlib',{}).get('status')=='PASS':
+            check(objects.audit(ev)==load(RECORD/(stage+'-objects.json')),'GMM object ledger')
         compact={k:{i:v[i] for i in v if i!='commands'} for k,v in rows.items()}
         check(compact==load(RECORD/(stage+'-trials.json')),stage+' trials')
         pkg=ips.compare((ev/'packages-before.txt').read_text())

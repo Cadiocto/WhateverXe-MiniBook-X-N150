@@ -4,7 +4,7 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — Принятая история сохранена. [F и TL-GPU-002](gpu-n150/docs/RUN008-CI.md), [D и G](gpu-n150/docs/RUN008-DISPLAY.md) завершены на стенде. Связанный тест e56bc4970d6ddd1c473cef42b4bc0cd84edb34ee.
+**DONE** — Исправления F, модели D/G, [подтверждение всех объектов S02](gpu-n150/evidence/run008/R8-S02-objects.json), запрос владельцу и дорожная карта. Проверены 42 полных имени, выходные объекты команд и их точная кратность в линковке. Семь отрицательных проб отклонены.
 
 **IN PROGRESS** — A–C · Исправления после S02 подготовлены для нативной проверки. RGTC signed char без отключения диагностики, libxkbfile через Meson, 16-dixmods с -lm без dtlogin, iHD штатно отдельно от CMRT.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50340139070 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6. Последний SHA кода до записи 6c5cfb4be73d229aff942bf60547e5dee8134be0.
+**Основа** — 92ac352f08a31d6278ad0a1c38bd9694ecfeea54. Последний SHA кода до записи 6c5cfb4be73d229aff942bf60547e5dee8134be0.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:39 UTC+5** C · Сверены compile и link для всех исходников GmmLib, включая Source/Common/AssertTracer/AssertTracer.cpp. Проверка повторяет S01 и S02 со статусами FAIL. Следующий контроль — R8-S03.
 
 - **2026-12-18 21:37 UTC+5** RUN008 · R8-S03 · 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6 · run 50340139070, attempt 1, job 155290204344. Первичная проверка входов начата.
 
