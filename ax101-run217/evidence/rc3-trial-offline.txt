@@ -1,0 +1,15 @@
+RC3 preflight 8b21193 (not final ZIP)
+Manifest entries 86 20 17
+Git blobs 301
+Source 6359f873338ed8f34dec27e2a610e9058fc02c9a run 50302259848
+Installer 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785
+HANDOFF_CROSSCHECK=PASS
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+POST_BUILD_DIAGNOSTICS_MATCH=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_MUTATIONS=PASS 7
+RC3_GUEST_REPLAY=PASS

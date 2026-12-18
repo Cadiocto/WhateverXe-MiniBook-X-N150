@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 18:57 · verify offline tools, guest replay and recovery from trial ZIP · база 8b21193b7f91. Проверены три манифеста, 301 Git blob, точный установщик, обратное восстановление Git через state.diff, дополнительная нагрузка и повтор по гостевым исходникам из ZIP. Сводка evidence/rc3-trial-offline.txt. Индикатор PRIVATE KEY в исходниках R5 относится к строке формирования PEM из переменной в cache-submit.py, содержимого ключа в этой строке нет.
 - 18:55 · validate native payload, replay guest files and rollback through RUN215 · база 91f8997296ff. modload=0, modunload=0, 121 проверка Python в госте плюс платформенные контракты и транзакция с ошибкой записи модуля. Два повтора package.py идентичны CI. Из настоящего установщика 304/304 и обе цепочки отката PASS. Сверены все 4 изменённых файла гостя. Вторая проверка на них в Linux включая TL14, TL23, RC3 и семь мутаций PASS. См. review/Controls/guest-check.sh, evidence/rc3-payload.txt, evidence/rc3-verified.json.
 - 18:53 · record native OpenIndiana success and four verified artifact hashes · база 449978e660b5. Сверены attempt 1 и SHA исходников по полному журналу, четыре ZIP по GitHub digest и CRC. iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Установщик 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785. Сохранились шесть предупреждений BASH_XTRACEFD о трассировке и предупреждение runner о Node 20. Артефакты и сроки в evidence/run-50302259848.json.
 - 18:16 · support RC3 reports in the offline analyzer and stress 500 recoveries · база 78e003e173ae. RC3-04 MEDIUM. Автономный инструмент из Diagnostics.zip читает 1.4.4–1.4.6 и учитывает portal. Подтверждены отказ старой версии, повтор из отдельного архива и чтение RC2 без ошибок. 10 свежих UMAC, медиана 10797 мс, p95 10952 мс в RC2. В review/Controls/rc3-long.py 500 OFF/ON, 500 новых BSSID, 500 потерь, 500 прерванных поисков, 1000 WPA и ноль автоматических open, число дескрипторов и потоков не выросло. См. evidence/rc3-diagnostics.txt. Деревья app, ci, driver, tests, package.py и update совпадают с 6359f87.
@@ -27,7 +28,7 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Изготовление пробного комплекта и независимый повтор из его распаковки.
+Полный replay.sh из пробного ZIP. После успешного завершения сохранить журнал, собрать и заново проверить итоговый ZIP.
 
 ## REMAINING TASKS
 
