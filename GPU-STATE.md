@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Подготовить и передать владельцу сборщик A. Параллельно работать с исходниками для B–E.
+**NEXT STEPS** — Передать комплект, продолжить автономную квалификацию по данным A1-R02. Проверить сборщик в VM при сборке модели.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:04 UTC+5** A · В gpu-n150/run004 добавлены chuwi_abi.py, CHUWI.txt, test_collector.py. Собственный разбор ELF и CTF v2 не требует onbld. Данные не содержат тел модулей. python3 -B gpu-n150/run004/test_collector.py -v — 3/3 локально (сжатый и обычный CTF, широкие поля, отказы, обезличивание, ZIP). Старт на Linux корректно отклонён. Реальная SunOS ещё не проверена. Запуск владельцем только из распакованного каталога через python3 -I -B chuwi_abi.py без sudo. Не помещать ответ в Git.
 
 - **2026-12-18 11:01 UTC+5** Только GPU-STATE.md. HEAD сверён. Push финала RUN003 без CI, A1-R02 success с двумя доступными артефактами. В исходной диагностике нет ELF. Нужен сборщик.
 
