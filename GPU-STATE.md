@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить окно starvation в published.rs, воспроизвести на исходном коде и квалифицировать весь комплект без отключения тестов.
+**NEXT STEPS** — Повторить R4-R02 полностью, затем проверить non-DEBUG N4. Сначала проверить завершение предыдущего запуска.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:41 UTC+5** TEST · SHA be05278b6aa9e7d88c6cd2cc9e4e48ea72faf092 для разбора вложения. В published.rs:45–69 после swap(NULL) новые читатели ещё меняют users, пока не выполнится withdraw, stop выставляется только позже (116–155). Есть механизм задержки. Конкретное расписание зависания R4-R01 не наблюдалось. Добавлены только изолированные published.diff и published.py (проверен SHA и контекст), ci/hosted.sh, seal.py, verify_run.py и workflow GPU. В исходном Rust полный набор, прежние 8 читателей × 50 раундов, сериализованы отдельные случаи, лимит 25 min на cargo с сохранением rc, 35 на шаг. Параллельно с инженерным анализом будет испытана отдельная копия. Пять локальных CI-проверок PASS. Никаких изменений upstream.
 
 - **2026-12-18 11:39 UTC+5** R4-R01 · failure · исходники 94aa674826b2e08b0e53c51eb4a4e8ae191d66f2 · [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) attempt 1, [job 154943285121](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/job/154943285121). TEST · FAIL. OpenIndiana и инспекция прошли. На Linux ASan/UBSan/LSan rc=0, 4 608 869 проверок. В hosted.log 180/181 ok в первом наборе Rust и единственный незавершённый published::tests::withdraw_waits_for_every_user. Таймаут шага 15 min, exit процесса cargo не получен. Не засчитывать оставшиеся тесты. Проверены SHA256, CRC и 249 внутренних файлов. Полный hosted.log в evidence/run004, outputs при отказе отсутствуют. [Evidence 17202117528](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/artifacts/17202117528) sha256:84ce34104866679743ee1b2f16b03ab1a7ee54fa73ec2607c5b577b53a29c3ac до 2027-03-18T06:11:07Z.
 

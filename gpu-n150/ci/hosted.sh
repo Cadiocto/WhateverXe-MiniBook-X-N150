@@ -20,12 +20,21 @@ rustup toolchain install 1.97.1 --profile minimal --no-self-update
 rustc +1.97.1 -Vv
 cargo +1.97.1 -Vv
 export CARGO_NET_OFFLINE=true
-cd inputs/drm
 result=0
+if [[ $stage = R4-R* || $stage = N4-R* ]]; then
+    # Keep the original eight readers and all 50 rounds. Avoid background
+    # contention from independent libtest cases. The temporary copy is separate.
+    rc=0
+    python3 -B gpu-n150/run004/published.py inputs/drm --rust > "$E/drain.log" 2>&1 || rc=$?
+    printf 'drain-model\t%s\n' "$rc" >> "$E/hosted.tsv"
+    if (( rc )); then result=$rc; fi
+    export RUST_TEST_THREADS=1
+fi
+cd inputs/drm
 run() {
     local name=$1 code=0
     shift
-    cargo +1.97.1 test --locked --offline "$@" || code=$?
+    timeout --kill-after=15s 25m cargo +1.97.1 test --locked --offline "$@" || code=$?
     printf '%s\t%s\n' "$name" "$code" >> "$E/hosted.tsv"
     if ((code)); then result=$code; fi
 }

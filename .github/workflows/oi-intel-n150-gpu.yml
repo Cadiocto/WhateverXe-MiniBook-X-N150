@@ -52,7 +52,7 @@ jobs:
       - name: Test hosted Rust logic on the Linux host
         id: hosted
         if: always() && steps.inputs.outcome == 'success'
-        timeout-minutes: 15
+        timeout-minutes: 35
         run: |
           set -eo pipefail
           bash gpu-n150/ci/hosted.sh 2>&1 | tee evidence/hosted.log

@@ -1,0 +1,11 @@
+--- a/published.rs
++++ b/published.rs
+@@ -45,2 +45,8 @@
+     pub fn enter(&self) -> Option<PubGuard<'_, T>> {
++        // Avoid extending a drain after withdrawal. The second load must
++        // remain: the pointer could disappear before we join the count.
++        // Keep both sides SeqCst.
++        if self.p.load(Ordering::SeqCst).is_null() {
++            return None;
++        }
+         self.users.fetch_add(1, Ordering::SeqCst);

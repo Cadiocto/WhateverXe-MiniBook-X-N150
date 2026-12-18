@@ -33,6 +33,11 @@ def verify(path, expected):
     need('183, 46D4 absent, Gen12 blocked' in guest,'guard')
     passed=re.findall(r'test result: ok\. (\d+) passed; 0 failed;',host)
     need(sum(map(int,passed))==190,'host tests')
+    need(status['steps'].get('drain-model')=='0','drain probe')
+    drain=(path/'drain.log').read_text()
+    for tag,n in [('baseline',10000),('candidate',0)]:
+        need(f'{tag} post-clear entries touching users: {n}\n' in drain,tag)
+    need(drain.count('test result: ok. 2 passed; 0 failed;')==3,'drain stress')
     vm=body('vm-proof.json')
     need(len(vm['ctf'])==12 and sum(len(x['bits']) for x in vm['ctf'].values())==446,'native CTF')
     baseline=json.loads((HERE.parent/'evidence'/'run004'/'baseline.json').read_text())

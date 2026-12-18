@@ -45,7 +45,7 @@ def main():
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
     if request['stage'].startswith(('R4-R','N4-R')):
-        extra=['platform-source','offline-cc','offline-native','reader-tests','reader','reader-ctf','offline-sanitizers']
+        extra=['platform-source','offline-cc','offline-native','reader-tests','reader','reader-ctf','offline-sanitizers','drain-model']
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
     if request['stage'].startswith('N4-R'):
         runok=runok and read('gate-mode.txt')=='non-DEBUG' and all(
