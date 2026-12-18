@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — Возможны разные пути drmIoctl и GLX. Доступ к видеодвижку, совместимость с активным ядром и точный профиль DSI не подтверждены.
 
-**TEST RESULTS** — [Общий повтор](gpu-n150/evidence/run009/combined.log) 51+25+12+27+48+9 = 172/172. RUN009 40/40. R7-F03 и R8-S10 в двух режимах каждый, положительный PASS и контролируемый отказ REQUEST_MISSING при удалённом манифесте. Без Traceback.
+**TEST RESULTS** — [Общий повтор](gpu-n150/evidence/run009/combined.log) 172/172 и 40/40. Отдельно 1/1 инвентаризации, 2/2 ABI и три объекта LP64, созданных на Linux из структуры xf86Module.h. Входные hotkey, kbd, mouse по версии проходят 24.1 → 24.4. Штатный видео ABI 23.0 не проходит 25.2. Загрузка модулей Xorg не проверялась.
 
 **BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) in_progress. Результатов и артефактов пока нет. [R8-S10 PASS и R8-S09 FAIL](gpu-n150/evidence/run008/actions.json) сохранены.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U01` после завершения. Сверить SHA запроса 21a574667f04a34cd86b5167e4a6526dd7d5a678. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
 
-**Основа** — d166943984cab95f15e61f7c89df52f02745d0b2. Последний SHA кода до записи d166943984cab95f15e61f7c89df52f02745d0b2.
+**Основа** — 9af9b996481a2060bdf20ff75dd08724ac49cb81. Последний SHA кода до записи d166943984cab95f15e61f7c89df52f02745d0b2.
 
 ## Журнал RUN009
+
+- **2026-12-19 03:22 UTC+5** B. Проверены loadmod.c и штатные версии по закрытому архиву от 17 декабря. До U02 включена независимая проверка трёх бинарных записей Xorg. Правила номера X.Org и границы результата описаны в [RUN009-STACK](gpu-n150/docs/RUN009-STACK.md).
 
 - **2026-12-19 03:19 UTC+5** G. В [матрице](gpu-n150/docs/RUN009-READINESS.md) перечислены 14 узлов, ограничения и семь критериев перехода к аппаратному ускорению. Первое подключение BLOCKED.
 

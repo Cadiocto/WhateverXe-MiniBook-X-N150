@@ -76,6 +76,13 @@ class Unified(build.Suite):
             for p in (src/'include').glob('*config.h')}
         self.record['server']=source9.references(src,source9.ANCHORS)
         self.record['client']=source9.references(self.base/'mesa-26.2.7',source9.MESA)
+        if self.stage!='R9-U01':
+            import module9
+            modules={Path(name).name:module9.record(Path(name).name,(root/src).read_bytes())
+                     for name,src in c.MODULES.items() if name.endswith('.so')}
+            self.record['elf_abi']=modules
+            print('ELF module versions',json.dumps(modules,sort_keys=True),file=self.log)
+            module9.check(modules,{**self.rows['xorg']['elf'],'libglx.so':self.record['glx']})
         dest=self.base/'map9.xkm'
         self.run(self.base,self.prefix/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',dest)
         require(dest.stat().st_size>64,'XKB')

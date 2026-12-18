@@ -105,6 +105,11 @@ def audit(ev):
     require(all(v['text'].strip() in text for v in data['startup'].values()),'loader log')
     summary['relocated']=relocate.validate(data,rows)
     if request['stage']!='R9-U01':
+        import module9
+        symbols=rows['server9']['elf_abi']
+        require('ELF module versions '+json.dumps(symbols,sort_keys=True) in desktop.read(ev,'server9')[1],
+                'module version trace')
+        summary['elf_abi']=module9.check(symbols,{**rows['xorg']['elf'],'libglx.so':rows['server9']['glx']})
         require(rows['media']['capabilities']==load(c.GPU/'evidence/run009/cap-fixed.json'),
                 'native capability check')
         change=(ev/'r9-capabilities.diff').read_text()

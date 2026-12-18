@@ -1,0 +1,35 @@
+{
+  "baseline": "e09818b0094f928f7e85526cf58cd574f5273492d1a6c239e42b4139c94bbb6b",
+  "modules": {
+    "hotkey": {
+      "abi": [
+        24,
+        1
+      ],
+      "loaded_by_new_server": "NOT TESTED",
+      "target": "1.19.5",
+      "version": "1.0.0",
+      "version_compatible": true
+    },
+    "kbd": {
+      "abi": [
+        24,
+        1
+      ],
+      "loaded_by_new_server": "NOT TESTED",
+      "target": "1.19.5",
+      "version": "1.9.0",
+      "version_compatible": true
+    },
+    "mouse": {
+      "abi": [
+        24,
+        1
+      ],
+      "loaded_by_new_server": "NOT TESTED",
+      "target": "1.19.5",
+      "version": "1.9.5",
+      "version_compatible": true
+    }
+  }
+}
