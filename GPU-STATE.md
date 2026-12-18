@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [19/19 контролей S05](gpu-n150/evidence/run008/controls-S05.log) и применение к 12 проверенным исходникам Intel. S04 Xorg PASS, iHD FAIL.
 
-**BUILD STATUS** — [R8-S04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) 50345446740 / 1 · job 155308692203 · b049af0dbb224444d1164aaf5f7139e697f3b556 · FAIL INSPECT. Гостевой шаг успешно завершён. [Артефакт 17250981755](gpu-n150/evidence/run008/actions.json) и 52 суммы проверены.
+**BUILD STATUS** — Готов к R8-S05 на 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Изменены только пользовательская адаптация iHD и выбор затронутых объектов. Без Xorg, Mesa и ядра. Предыдущая попытка завершена. План только C, без загрузки и без повторной сборки ядра.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Квалификация только C по конкретным ошибкам. Сохранить PASS Mesa и Xorg, не пересобирать A и B.
+**NEXT STEPS** — Один запрос R8-S05, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
 
-**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50345446740 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S05 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — c6a0192bbe21c9a6ca10c488f3a12b30bbcae8e6. Последний SHA кода до записи d770ae0bdac186cf792f5c54106d699ca2d9afa3.
+**Основа** — 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Последний SHA кода до записи 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:33 UTC+5** RUN008 · Перед R8-S05 · Код 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Изменены только пользовательская адаптация iHD и выбор затронутых объектов. Без Xorg, Mesa и ядра. Синтаксис проверен. Предыдущий запуск завершён.
 
 - **2026-12-18 22:32 UTC+5** C · Проработаны обе реализации GetDisplayInfo и прежние ошибки индексации. Контроль полноты объектов S04 до нативной линковки, без ложного fbdev и без перехода к аппаратной работе.
 
