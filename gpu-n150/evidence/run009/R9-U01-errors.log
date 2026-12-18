@@ -1,0 +1,6 @@
+
+/var/tmp/oi-gpu.native/components $ ['elfedit', '-e', 'dyn:runpath $ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib', '/var/tmp/oi-gpu.native/components/pack9/lib/xorg/modules/drivers/modesetting_drv.so']
+elfedit: invalid option -- e
+Usage: elfedit <option(s)> elffile(s)
+ Update the ELF header of ELF files
+ld: fatal: option -z has illegal argument 'relro'

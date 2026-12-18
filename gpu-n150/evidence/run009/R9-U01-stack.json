@@ -1,0 +1,845 @@
+{
+  "dependencies": {
+    "clc": "libclc-21.1.8.src",
+    "font-util": "font-util-1.4.2",
+    "libXfont2": "libXfont2-2.0.9",
+    "libfontenc": "libfontenc-1.1.9",
+    "libxcvt": "libxcvt-0.1.3",
+    "libxkbfile": "libxkbfile-1.2.0",
+    "spirv_headers": "SPIRV-Headers-vulkan-sdk-1.4.363.0",
+    "spirv_tools": "SPIRV-Tools-2026.4",
+    "translator": "SPIRV-LLVM-Translator-21.1.13",
+    "translator_headers": "SPIRV-Headers-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498",
+    "xcb-util-errors": "xcb-util-errors-1.0.1",
+    "xkbcomp": "xkbcomp-1.5.0",
+    "xtrans": "xtrans-1.6.0"
+  },
+  "execution": "FAIL",
+  "gpu": "NOT TESTED",
+  "guest": {
+    "failed": [
+      "relocate"
+    ],
+    "kernel": "NOT REBUILT",
+    "runtime": "NOT TESTED",
+    "scope": "UNIFIED",
+    "tests": 27,
+    "unavailable": []
+  },
+  "guest_elf": {
+    "desktop/desktop-link.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "671f5a273007108477ae45c687c71350af9fc13e1bfe97da987a54e67768112a"
+    },
+    "desktop/libgallium-26.2.7.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libLLVM.so.21.1",
+        "libexpat.so.1",
+        "libz.so.1",
+        "libzstd.so.1",
+        "libSPIRV-Tools.so",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-sync.so.1",
+        "libxshmfence.so.1",
+        "libxcb-xfixes.so.0",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "f8aa59a86aa3de04e5c3ef5735ece9c188d7e88be400d778c704e5c4ae6cba50",
+      "soname": "libgallium-26.2.7.so"
+    },
+    "gmmlib/libigdgmm.so.12": {
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "sha256": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038",
+      "soname": "libigdgmm.so.12",
+      "symbol": "InitializeGmm"
+    },
+    "interlock/joint9.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libva.so.2",
+        "libva-drm.so.2",
+        "libva-x11.so.2",
+        "libva-glx.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "libdrm/libdrm.so.2": {
+      "needed": [
+        "libm.so.2",
+        "libdevinfo.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64"
+      ],
+      "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+      "soname": "libdrm.so.2",
+      "symbol": "drmModeGetResources"
+    },
+    "libva/libva-drm.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "4ff5bbbe94a3b0782616b0531fb8fc76ec402d8eb836d25fe7b072f79e841979",
+      "soname": "libva-drm.so.2",
+      "symbol": "vaGetDisplayDRM"
+    },
+    "libva/libva.so.2": {
+      "needed": [
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "sha256": "740bb5eb2d0edc3c18c9a90dfd40fd93e9d97e81f135cbbbaaff3395f9558090",
+      "soname": "libva.so.2",
+      "symbol": "vaInitialize"
+    },
+    "media/bdf-link.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "media/iHD_drv_video.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libpthread.so.1",
+        "libdl.so.1",
+        "libigdgmm.so.12",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "9cb9ddde916e48d96b5b2ace252635fb03612b68c67c3088462172da2589d4db",
+      "soname": "iHD_drv_video.so"
+    },
+    "mesa/iris_dri.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libLLVM.so.21.1",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "aa8c06b12ccf4eed861d680fe6c7a20fe0f8836036f8485baad6f252a3e4ee51",
+      "soname": "libdril_dri.so"
+    },
+    "mesa/libEGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libgbm.so.1",
+        "libexpat.so.1",
+        "libX11-xcb.so.1",
+        "libX11.so.4",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-xfixes.so.0",
+        "libxcb-shm.so.0",
+        "libdrm.so.2",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "91857d7edf1f3ab9dea70313e8e59b25b9fa982e6a7800b8db76ef61c9b9f416",
+      "soname": "libEGL.so.1"
+    },
+    "mesa/libGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libxcb-glx.so.0",
+        "libxcb.so.1",
+        "libX11-xcb.so.1",
+        "libXext.so.0",
+        "libXxf86vm.so.1",
+        "libxcb-shm.so.0",
+        "libexpat.so.1",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-xfixes.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "6042da142f1038ce1ed3efb8a15f11f2e80c608ff47da0c41c90e9c26fa6e281",
+      "soname": "libGL.so.1"
+    },
+    "mesa/libgbm.so.1": {
+      "needed": [
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "aac93a79da8400e9da19d5087e3081ffd476747026c0b2f9e36739c23124e80b",
+      "soname": "libgbm.so.1"
+    },
+    "server9/libglx.so": {
+      "needed": [
+        "libGL.so.1",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+      "soname": "libglx.so"
+    },
+    "va_x11/libva-glx.so.2": {
+      "needed": [
+        "libva-x11.so.2",
+        "libva.so.2",
+        "libGL.so.1",
+        "libX11.so.4",
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "9673096ba3711460fdd8f820a20bdf0ce6ffd7a81df01449721ed305d49b2590",
+      "soname": "libva-glx.so.2",
+      "symbol": "vaGetDisplayGLX"
+    },
+    "va_x11/libva-x11.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libXext.so.0",
+        "libXfixes.so.1",
+        "libX11-xcb.so.1",
+        "libxcb.so.1",
+        "libxcb-dri3.so.0",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "91e6f58f7f8b4c81d09befb94fd8656726ecd203079a2e3f4678177b09faa04e",
+      "soname": "libva-x11.so.2",
+      "symbol": "vaGetDisplay"
+    },
+    "xorg/Xorg": {
+      "needed": [
+        "libhal.so.1.0.0",
+        "libdbus-1.so.3",
+        "libmd.so.1",
+        "libxcvt.so.0",
+        "libpciaccess.so.0",
+        "libdrm.so.2",
+        "libpixman-1.so.0",
+        "libXfont2.so.2",
+        "libbz2.so.1",
+        "libfontenc.so.1",
+        "libz.so.1",
+        "libfreetype.so.6",
+        "libXau.so.6",
+        "libxshmfence.so.1",
+        "libXdmcp.so.6",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "68a55abcdf87a0fa0cb17c509c44da7578a03667dfd374a5c201e0a79c263180"
+    },
+    "xorg/libglamoregl.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libepoxy.so.0",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a",
+      "soname": "libglamoregl.so"
+    },
+    "xorg/modesetting_drv.so": {
+      "needed": [
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "soname": "modesetting_drv.so"
+    }
+  },
+  "loader_rc": {},
+  "moved": {
+    "lib/xorg/modules/drivers/modesetting_drv.so": {
+      "built": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "relocated": null
+    }
+  },
+  "packages": {
+    "lines": 990,
+    "sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7"
+  },
+  "selected": {
+    "interlock": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "igdgmm": {
+        "cflags": "-DGMM_LIB_DLL -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc/common -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/util",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -ligdgmm",
+        "version": "12.5.0"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      },
+      "libva": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva",
+        "version": "1.22.0"
+      },
+      "libva-drm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-drm -lva",
+        "version": "1.22.0"
+      },
+      "libva-glx": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-glx -lva",
+        "version": "1.22.0"
+      },
+      "libva-x11": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-x11 -lva",
+        "version": "1.22.0"
+      }
+    },
+    "va_x11": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      }
+    },
+    "xorg": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      }
+    }
+  },
+  "sources": {
+    "drmport": {
+      "revision": "bb26ce690675927f69915c2d7a6bda180f3214b6",
+      "subset": [
+        "usr/src/common/libdrm",
+        "usr/src/lib/libdrm",
+        "usr/src/uts/common/drm"
+      ],
+      "tree": "e319a7eeee41593508efcce2c238eeb6a0695e6c",
+      "url": "https://github.com/isoriano1968/gfx-drm.git"
+    },
+    "gmm": {
+      "revision": "6ea2f1d66b7904ce004d940a5ed157e485066a52",
+      "subset": [],
+      "tree": "5aaac07540a4fd45488f8283e6287fbc0b335013",
+      "url": "https://github.com/intel/gmmlib.git"
+    },
+    "libdrm-2.4.134": {
+      "sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95",
+      "url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz"
+    },
+    "libva": {
+      "revision": "217da1c28336d6a7e9c0c4cb8f1c303968a675f1",
+      "subset": [],
+      "tree": "00a6f7bdb46ebcb8fdeb4add89782bb6faea821d",
+      "url": "https://github.com/intel/libva.git"
+    },
+    "media": {
+      "revision": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+      "subset": [],
+      "tree": "6486b4db18ca8c4270c2122da70c15bf7a8d88ea",
+      "url": "https://github.com/intel/media-driver.git"
+    },
+    "mesa-26.2.7": {
+      "sha256": "04294f75d22e9f61cd1e050206bc48b3d39366e788f1803a3368e3d5a872ce18",
+      "url": "https://archive.mesa3d.org/mesa-26.2.7.tar.xz"
+    },
+    "ninja": {
+      "revision": "2daa09ba270b0a43e1929d29b073348aa985dfaa",
+      "subset": [],
+      "tree": "a2903da7f05959eba7e9d809bf29befba23a6610",
+      "url": "https://github.com/ninja-build/ninja.git"
+    },
+    "portmesa": {
+      "revision": "8d14454d6d44bde1874b726b0b761873507448a8",
+      "subset": [
+        "components/developer/libclc-21",
+        "components/developer/spirv-llvm-translator-21",
+        "components/x11/mesa/patches",
+        "components/x11/spirv-headers",
+        "components/x11/spirv-tools"
+      ],
+      "tree": "574c2e0e2ddfe6a920e0f09430502131f5d471b2",
+      "url": "https://github.com/isoriano1968/oi-userland.git"
+    },
+    "portx": {
+      "revision": "3bdfde4c7b5c0877a4f9f826b95cf602dac2b0c9",
+      "subset": [
+        "components/x11/font-util",
+        "components/x11/libXfont2",
+        "components/x11/libfontenc",
+        "components/x11/libxcvt",
+        "components/x11/libxkbfile",
+        "components/x11/xcb-util-errors",
+        "components/x11/xkbcomp",
+        "components/x11/xorg-server/patches",
+        "components/x11/xtrans"
+      ],
+      "tree": "de610e314ca7fdc9b1cb9e36abd6b808fcf35e84",
+      "url": "https://github.com/isoriano1968/oi-userland.git"
+    },
+    "xorg-server-21.1.25": {
+      "sha256": "6ad4e3c7b59a309b32c92e5c15ce1267110f9e13f1ac78da62361a628da1a0eb",
+      "url": "https://www.x.org/releases/individual/xserver/xorg-server-21.1.25.tar.xz"
+    }
+  },
+  "stage": "R9-U01",
+  "toolchain": {
+    "LLVM": "21.1.8",
+    "LLVMSPIRVLib": "21.1.0.0",
+    "Ninja": "1.12.1",
+    "SPIRV-Tools": "2026.4.1"
+  },
+  "units": {
+    "clc": [
+      "PASS",
+      0,
+      "928af2cd8a2b618e58036de7c08d56a08500579a169178d1b81696567624e9d3"
+    ],
+    "desktop": [
+      "PASS",
+      0,
+      "2f2cea7c0c75ea79c0f263fa9069087bced9b8b95d47bac1005a5800990d0174"
+    ],
+    "final": [
+      "PASS",
+      0,
+      "3258da6197956778d5b1d2e41e24e451b1264bbb36f1f86ac4e687964d4020b1"
+    ],
+    "font-util": [
+      "PASS",
+      0,
+      "c0d9645eee6d7bd903f657f2ae96d4c9dafe449ed09e1840b0defa60944d836f"
+    ],
+    "gmmlib": [
+      "PASS",
+      0,
+      "bfcd37c0c00cff87597be12764c1800aa4599dcd6480ae2dd5f415ad78e822fa"
+    ],
+    "interlock": [
+      "PASS",
+      0,
+      "cc83e86f647eee70b241d1c2965acc52248ddac7fb853080199e239697bcbd21"
+    ],
+    "inventory": [
+      "PASS",
+      0,
+      "255dd8e6b3a78b5e08476819f1930ad1698182a51ae726bc7cb87ddd8532c904"
+    ],
+    "libXfont2": [
+      "PASS",
+      0,
+      "69b2bfa237b27a6f2d42d02b9b04f4f6c2dbd5621a67aabdaae910fd28aadce1"
+    ],
+    "libdrm": [
+      "PASS",
+      0,
+      "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65"
+    ],
+    "libfontenc": [
+      "PASS",
+      0,
+      "3a69b00006bff6164faa7b5a0fb7894b0e6c38b8b9c3e01c134fdc851c7baa38"
+    ],
+    "libva": [
+      "PASS",
+      0,
+      "35b7ada03e285d574d4b28518b1f611e4902e6cb329c10099447a37bbd802213"
+    ],
+    "libxcvt": [
+      "PASS",
+      0,
+      "37ebad5a7d64fafe577ceee251a3035af1cb042c547d3c02392c7c38ef3428ba"
+    ],
+    "libxkbfile": [
+      "PASS",
+      0,
+      "7e64415ab402ce1c5b2be7495fc401fdc9215839c5b981ea85874fb55c575c8e"
+    ],
+    "macros": [
+      "PASS",
+      0,
+      "98a1ad6c7e4b87bf25698397b52f273b7eb693407aa1662613fa49db86ace2ee"
+    ],
+    "media": [
+      "PASS",
+      0,
+      "6b4d240ed232bbedbee7326356a53e5f2ae93b78df764405c090b10b66cbddc4"
+    ],
+    "mesa": [
+      "PASS",
+      0,
+      "f70b84b38a06f87945180bf37385491caeb4bce619f540be1a26fff3484e16c2"
+    ],
+    "ninja": [
+      "PASS",
+      0,
+      "bd5864e26d4f4efab9b5fb3d250f10b3c03d6b13d7e13c136ddcbf8b7bfe1d0e"
+    ],
+    "relocate": [
+      "FAIL",
+      1,
+      "47992b356d59686771800dedbf769f6472aa8f3a6b7e6003bf5a87d08f8423a5"
+    ],
+    "server9": [
+      "PASS",
+      0,
+      "f0efc9f61e3325cbce7e8bdc0bd0ea7c1ba0bd5c78ed0c8a26941354e9981b2c"
+    ],
+    "spirv_tools": [
+      "PASS",
+      0,
+      "e9e278d932eba245544a8ec09eba0e6aa372bcb56c6ec6c5ac13e9e07c3dbf9f"
+    ],
+    "translator": [
+      "PASS",
+      0,
+      "ee3ca23780182d7e94fbf356fa97863f71f39014ad427f3075ccfebe56d3d3bb"
+    ],
+    "uapi": [
+      "PASS",
+      0,
+      "00079eace5ecb157bb0ed2f46b564ced9953501bde63ed1a8e74ee38c1330bc0"
+    ],
+    "va_x11": [
+      "PASS",
+      0,
+      "fb0753e21cc1e11892a631b8be66518b0e8d73649268a4d5f4691b7d148a4aae"
+    ],
+    "xcb-util-errors": [
+      "PASS",
+      0,
+      "eb3d7a6c6e9e029c431d951d2cffdb514b19cefbc69b55a94de90eb539887d6e"
+    ],
+    "xkbcomp": [
+      "PASS",
+      0,
+      "0d988c9a8e21ba4e90fde912b2c99954c584ce5e6ca9f1621976f29f956e0105"
+    ],
+    "xorg": [
+      "PASS",
+      0,
+      "55f1e7e7a932b99414d0796be985cdbcdc83913b82be73f52d32a0b6fdf4ce90"
+    ],
+    "xtrans": [
+      "PASS",
+      0,
+      "7a3b74a6c26e30428c6599d03beb6cc1af45d1614834df1e6c95e486488a72e0"
+    ]
+  },
+  "versions": {
+    "final": {
+      "LLVMSPIRVLib": "21.1.0.0",
+      "SPIRV-Tools": "2026.4.1",
+      "egl": "26.2.7",
+      "epoxy": "1.5.10",
+      "fontenc": "1.1.9",
+      "fontutil": "1.4.2",
+      "gbm": "26.2.7",
+      "gl": "26.2.7",
+      "igdgmm": "12.5.0",
+      "libclc": "0.2.0",
+      "libdrm": "2.4.134",
+      "libva": "1.22.0",
+      "libva-x11": "1.22.0",
+      "libxcvt": "0.1.3",
+      "pciaccess": "0.18.1",
+      "xcb-errors": "1.0.1",
+      "xfont2": "2.0.9",
+      "xkbcomp": "1.5.0",
+      "xkbfile": "1.2.0",
+      "xorg-macros": "1.20.2",
+      "xproto": "7.0.34",
+      "xtrans": "1.6.0"
+    },
+    "inventory": {
+      "LLVMSPIRVLib": null,
+      "SPIRV-Tools": null,
+      "egl": "21.3.9",
+      "epoxy": "1.5.10",
+      "fontenc": null,
+      "fontutil": null,
+      "gbm": "21.3.9",
+      "gl": "21.3.9",
+      "igdgmm": null,
+      "libclc": null,
+      "libdrm": "2.4.109",
+      "libva": null,
+      "libva-x11": null,
+      "libxcvt": null,
+      "pciaccess": "0.18.1",
+      "xcb-errors": null,
+      "xfont2": null,
+      "xkbcomp": null,
+      "xkbfile": null,
+      "xorg-macros": null,
+      "xproto": "7.0.34",
+      "xtrans": null
+    }
+  },
+  "warnings": {
+    "groups": {
+      "-Wchar-subscripts": 8,
+      "-Wdeprecated-declarations": 4,
+      "-Wdiscarded-qualifiers": 2
+    },
+    "sites": [
+      [
+        "compiler/nir/nir_lower_mediump.c",
+        432,
+        33,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "compiler/nir/nir_validate.c",
+        851,
+        54,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "gallium/auxiliary/translate/translate_sse.c",
+        174,
+        38,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "intel/compiler/elk/elk_fs_visitor.cpp",
+        507,
+        54,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        609,
+        4,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        953,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        954,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentColumnNumber' is deprecated: please use XML_GetCurrentColumnNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        955,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentByteIndex' is deprecated: please use XML_GetCurrentByteIndex64 instead",
+        1
+      ],
+      [
+        "util/build_id.c",
+        150,
+        16,
+        "-Wdiscarded-qualifiers",
+        "passing argument 1 of 'dladdr' discards 'const' qualifier from pointer target type",
+        1
+      ],
+      [
+        "util/format/texcompress_bptc_tmp.h",
+        891,
+        34,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        2
+      ],
+      [
+        "util/format/texcompress_bptc_tmp.h",
+        895,
+        28,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        2
+      ],
+      [
+        "util/u_dl.c",
+        75,
+        15,
+        "-Wdiscarded-qualifiers",
+        "passing argument 1 of 'dladdr' discards 'const' qualifier from pointer target type",
+        1
+      ]
+    ],
+    "total": 14
+  },
+  "x_session": "NOT TESTED"
+}

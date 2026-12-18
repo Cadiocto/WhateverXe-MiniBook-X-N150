@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — A/B/C/F. Ожидание единственной сборки R9-U01. Полный нативный результат пока неизвестен.
+**IN PROGRESS** — A/B/C/F. Разбор архива R9-U01. Общий линк завершён. Встроенный ld 5.11-1.1793 отверг -z relro. Сохранены исходный отказ и контрольная проба без этой опции.
 
 **DEFECTS** — R9-C01 и R9-C02 исправлены локально. Сброс результата перед 15 запросами и проверка ret вместе со значением. 46D4 использует резервный путь GEM_CREATE без SET_PAT. Реальные GETPARAM, размещение, кэширование и аппаратные возможности остаются UNVERIFIED. R9-D01 исправлен.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [Общий повтор](gpu-n150/evidence/run009/combined.log) 172/172. После расширения испытаний [RUN009](gpu-n150/evidence/run009/before-U02.log) 44/44 на 50d71cae0f5c0a57f16854eacee6bdcec7f4a55e. Проверены 29 деревьев, 32 патча и обратное применение сводного патча.
 
-**BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) in_progress. Результатов и артефактов пока нет. [R8-S10 PASS и R8-S09 FAIL](gpu-n150/evidence/run008/actions.json) сохранены.
+**BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Проверить технические критерии инспекции на реальных журналах. Для испытания новых правок R9-C01 и R9-C02 нужна новая чистая VM после U01.
+**NEXT STEPS** — Воспроизвести проверки по полным журналам R9-U01. Установить причину, подтвердить исправление и проверку до нового запуска.
 
-**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U01` после завершения. Сверить SHA запроса 21a574667f04a34cd86b5167e4a6526dd7d5a678. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
+**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. Вызвать python3 -B gpu-n150/run009/ledger9.py для каталога R9-U01 с r8-trials.json. Не повторять принятые профили.
 
-**Основа** — 50d71cae0f5c0a57f16854eacee6bdcec7f4a55e. Последний SHA кода до записи 496a249ec1257715a256244e9f23fa0678e02c2f.
+**Основа** — 690d471f5506c4c5c448dff19d2041e95a841ea2. Последний SHA кода до записи 496a249ec1257715a256244e9f23fa0678e02c2f.
 
 ## Журнал RUN009
+
+- **2026-12-19 03:46 UTC+5** [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [17275080143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/artifacts/17275080143) sha256:d70c3db8fbee5e60115806962a840e296d58f32b9dba8cc3fe4c3d61483f0473 до 2027-03-18T21:50:15Z. Общий линк завершён. Встроенный ld 5.11-1.1793 отверг -z relro. Сохранены исходный отказ и контрольная проба без этой опции.
 
 - **2026-12-19 03:30 UTC+5** F. До ожидания U01 сохранён повтор проверок с дополнительными пробами ABI Xorg, поставщиков и списка инструментов. Следующий разрешённый шаг — получить результат 50395637669.
 
