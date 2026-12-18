@@ -3,7 +3,7 @@ from axio import usable,target,command
 from controller import Controller
 import time
 import hmac
-from reach import Watch,identity
+from reach import Watch,identity,SWITCH_COOLDOWN,SWITCH_WINDOW
 from storage import read,write
 from desktop import Settings
 
@@ -59,7 +59,7 @@ class Manager(Controller):
         self.ticket_file=self.profiles.new/'switch217'
         try:
             stamp=int(read(self.ticket_file))
-            self.switch_due=self.clock()+max(0,min(1800,stamp+1800-time.time()))
+            self.switch_due=self.clock()+max(0,min(SWITCH_COOLDOWN,stamp+SWITCH_COOLDOWN-time.time()))
         except FileNotFoundError:
             pass
         except (ValueError,OSError):
@@ -129,7 +129,7 @@ class Manager(Controller):
             self.stale=True
         supported=bool(s.get('survey'))
         self.watch.tick(s,bool(supported and self.prefs['enabled'] and self.prefs['external']
-                             and ready(s) and key not in ('joining','addressing')),self.log)
+                             and ready(s) and not s['survey'].get('disabled') and key not in ('joining','addressing','lost','failed')),self.log)
         if key=='addressing' and self.open_request is not None:
             op,target=self.open_request
             self.open_request=None
@@ -150,7 +150,7 @@ class Manager(Controller):
                     extra['launch_portal']=True
                 self.portal_run=None
         if self.manual_check is not None:
-            if self.manual_check!=self.watch.key:
+            if self.manual_check!=(self.watch.key,self.watch.ticket):
                 self.manual_check=None
             elif not self.watch.busy and key=='status':
                 extra['checks']={'probe':self.watch.status}
@@ -170,7 +170,7 @@ class Manager(Controller):
             extra['probe_age']=max(0,int(self.clock()-self.watch.last))
         if self.watch.status=='internet':
             self.switch_used=False
-        extra.update(internet=self.watch.status if self.watch.key else None,source=self.source)
+        extra.update(measurement=self.watch.stamp(),internet=self.watch.status if self.watch.key else None,source=self.source)
         owners,choices=self.profiles.resolve(self.aps,saved)
         extra.update(profiles=saved,owners=owners,choices=choices,options=profile_opts,manual=manual,join_pause=self.join_pause,
                      prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
@@ -392,7 +392,7 @@ class Manager(Controller):
                 not self.prefs['switch'] or not self.prefs['auto'] or not self.prefs['external']
                 or self.profiles.manual() or self.join_pause or self.blocked or self.joining or self.late):
             return False
-        self.switch_due=now+120
+        self.switch_due=now+SWITCH_WINDOW
         self.scan_reason='recovery'
         after,ok=self.discover(g,s)
         if (not ok or self.source!='umac' or identity(after)!=identity(s) or not ready(after)
@@ -410,14 +410,14 @@ class Manager(Controller):
             return True
         self.guard(g)
         write(self.ticket_file,str(int(time.time())))
-        self.switch_due=self.clock()+1800
+        self.switch_due=self.clock()+SWITCH_COOLDOWN
         self.switch_used=True
         self.switch_from=s['net']
         self.recent=choices[0]
         self.verifying=self.recent
         # Block additional discretionary switching, not ordinary recovery
         # to a usable source AP after a failed handover.
-        self.log('switch',op=g,state=dict(net=self.recent),phase=self.watch.status,delay=1800)
+        self.log('switch',op=g,state=dict(net=self.recent),phase=self.watch.status,delay=SWITCH_COOLDOWN)
         try:
             self.connect(g,cur,self.recent,auto=True)
         finally:
@@ -664,10 +664,7 @@ class Manager(Controller):
                 return self.publish(g,'offline',s)
             if not s.get('survey'):
                 return self.publish(g,'checked',s,checks={'probe':'unknown'})
-            self.manual_check=identity(s)
-            if not self.watch.busy:
-                self.watch.due=0
-                self.watch.status='checking'
+            self.manual_check=self.watch.request(s)
             return self.publish(g,'status',s)
         if kind=='preference':
             k,v=args

@@ -16,6 +16,9 @@ from axio import command,LINK,usable
 
 HOSTS=('connectivitycheck.gstatic.com','cp.cloudflare.com')
 WEB='example.com'
+ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL=45,10,30
+MAX_AGE=90
+SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN=5,120,1800
 BOUND=0x41  # illumos netinet/in.h IP_BOUND_IF; never use on another OS
 
 class Unbound(Exception):
@@ -404,10 +407,28 @@ class Watch:
         self.failures=0
         self.first=None
         self.last=None
+    def request(self,s):
+        # A manual measurement never adopts an older in-flight or queued
+        # response. Keep its slot occupied until the producer has returned.
+        key=identity(s)
+        if key!=self.key or self.last is not None and self.clock()-self.last>MAX_AGE:
+            self.reset(key)
+        else:
+            self.cancel.set()
+            self.cancel=threading.Event()
+            self.ticket+=1
+            self.last=None
+            self.due=0
+        self.status='checking'
+        return key,self.ticket
+
+    def stamp(self):
+        return self.key,self.ticket,self.status,self.last
+
     def tick(self,s,enabled,log):
         key=identity(s) if enabled else None
         now=self.clock()
-        if key!=self.key or self.last is not None and now-self.last>90:
+        if key!=self.key or self.last is not None and now-self.last>MAX_AGE:
             self.reset(key)
         try:
             ticket,r,start=self.out.get_nowait()
@@ -429,7 +450,7 @@ class Watch:
                 else:
                     self.failures=0
                     self.first=None
-                self.due=now+(45 if self.status=='internet' else 10 if self.status=='portal' else 30)
+                self.due=now+(ONLINE_INTERVAL if self.status=='internet' else PORTAL_INTERVAL if self.status=='portal' else RETRY_INTERVAL)
                 log('probe',state=s,ms=int((now-start)*1000),phase=self.status,
                     attempt=self.failures,**r)
             elif ticket==self.ticket and key:
@@ -453,5 +474,5 @@ class Watch:
                 self.due=now+60
     def prolonged(self):
         return (not self.busy and (self.status=='unreachable' or
-                self.status==self.error_kind=='dns_down') and self.failures>=5
-                and self.clock()-self.first>=120 and self.clock()-self.last<30)
+                self.status==self.error_kind=='dns_down') and self.failures>=SWITCH_FAILURES
+                and self.clock()-self.first>=SWITCH_WINDOW and self.clock()-self.last<RETRY_INTERVAL)
