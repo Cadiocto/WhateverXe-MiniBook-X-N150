@@ -1,0 +1,19 @@
+single_legacy: profile_resolved=True automatic_join=True
+same_credential_two_legacy: profile_resolved=True automatic_join=True
+different_credentials_two_legacy: profile_resolved=False automatic_join=False
+TL31: PASS
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.245s
+
+OK
+Ran 23 tests in 1.262s
+OK
+Ran 19 tests in 0.762s
+OK
+Ran 38 tests in 0.373s
+OK
+Ran 18 tests in 1.056s
+OK
+Ran 11 tests in 0.896s
+OK

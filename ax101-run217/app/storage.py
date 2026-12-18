@@ -1,5 +1,7 @@
 """Private per-user storage. v1.3.1 files stay readable across rollback."""
 import hashlib
+import hmac
+import re
 import json
 import os
 from pathlib import Path
@@ -46,6 +48,30 @@ def derive(net,password):
         raise ValueError('passphrase length')
     return hashlib.pbkdf2_hmac('sha1',password.encode(),net[0].encode(),4096,32).hex()
 
+def profile_id(net):
+    if target(*net)!=net or net[2]!='wpa':
+        raise ValueError('profile identity')
+    return hashlib.sha256(json.dumps(net).encode()).hexdigest()
+
+def profile_policy(folder,net,change=None):
+    path=folder/(profile_id(net)+'.prefs')
+    if change is None:
+        try:
+            change=json.loads(read(path))
+        except FileNotFoundError:
+            return True,0
+        if not isinstance(change,list):
+            raise ValueError('profile policy')
+        save=False
+    else:
+        save=True
+    auto,priority=change
+    if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
+        raise ValueError('profile policy')
+    if save:
+        write(path,json.dumps([auto,priority]))
+    return auto,priority
+
 class Profiles:
     def __init__(self,home):
         self.base=private(Path(home)/'.config/ax101-wifi')
@@ -60,42 +86,75 @@ class Profiles:
                 continue
         return None
 
-    def all(self):
-        import re
+    def _record(self,d,p):
+        v=json.loads(read(p))
+        net=target(v['ssid'],v['bssid'],'wpa')
+        if net[1].replace(':','-')+'.json'!=p.name:
+            raise ValueError('profile identity')
+        if d==self.new:
+            key=v['pmk']
+            if not isinstance(key,str) or not re.fullmatch('[a-f0-9]{64}',key):
+                raise ValueError('profile key')
+        else:
+            key=v['password']
+            if not isinstance(key,str) or not 8<=len(key.encode())<=63:
+                raise ValueError('profile password')
+        return net,key
+
+    def _inventory(self):
+        # The effective file is the same one used by get(). A damaged
+        # override cannot reveal an older, otherwise hidden, credential.
         ret={}
+        complete=True
         for d in (self.old,self.new):
-            for p in sorted(d.glob('*.json'))[:256]:
+            files=sorted(d.glob('*.json'))
+            if len(files)>256:
+                complete=False
+            for p in files[:256]:
                 try:
-                    v=json.loads(read(p))
-                    net=target(v['ssid'],v['bssid'],'wpa')
-                    if net[1].replace(':','-')+'.json'!=p.name:
-                        continue
-                    if d==self.new:
-                        if not re.fullmatch('[a-f0-9]{64}',v['pmk']):
-                            continue
-                    elif not 8<=len(v['password'].encode())<=63:
-                        continue
+                    net,_=self._record(d,p)
                     ret[net[1]]=net
                 except (ValueError,OSError,TypeError,KeyError,AttributeError):
-                    continue
-        return ret
+                    complete=False
+                    ret.pop(p.stem.replace('-',':'),None)
+        return ret,complete
 
-    def owners(self,aps,saved):
-        # Lazy, rollback-readable migration. Nothing is copied onto
-        # disk for a roaming BSSID. Forgetting the owner revokes all aliases.
-        # An ambiguous legacy ESS needs a manual choice, even if priority
-        # differs. Never expose a key to GTK to do this comparison.
+    def all(self):
+        return self._inventory()[0]
+
+    def _revoked(self,net):
+        return self.new/(profile_id(net)+'.forgotten')
+
+    def _equivalent(self,group):
+        # Work only in the serial worker. Compare the effective PMK of
+        # RUN215 password files and later PMK files. Never export it.
+        first=group[0]
+        policy=profile_policy(self.new,first)
+        if len(group)>1:
+            key=self.get(first)
+            for net in group[1:]:
+                if (profile_policy(self.new,net)!=policy or
+                        not hmac.compare_digest(self.get(net),key)):
+                    return None
+        return first
+
+    def resolve(self,aps,saved):
+        """Return automatic bindings and explicit choices, both identity-only."""
         by_name={}
         for n in saved.values():
             by_name.setdefault(n[0],[]).append(n)
-        conflicts={a['net'][1] for a in aps if a['net'][1] in saved
-                   and saved[a['net'][1]]!=a['net']}
+        conflicts=set()
         seen={}
         for a in aps:
             n=a['net']
-            if seen.setdefault(n[1],n)!=n:
+            signature=(tuple(n),a.get('psk') is True)
+            if ((n[1] in saved and saved[n[1]]!=n) or
+                    seen.setdefault(n[1],signature)!=signature or
+                    (n[2]=='wpa' and 'psk' in a and a['psk'] is not True)):
                 conflicts.add(n[1])
-        owners={}
+        owners,manual={},{}
+        checked={}
+        complete=None
         for a in aps:
             n=a['net']
             if n[2]!='wpa' or n[1] in conflicts:
@@ -103,22 +162,46 @@ class Profiles:
             if saved.get(n[1])==n:
                 owners[tuple(n)]=n
                 continue
-            group=by_name.get(n[0],())
-            if (a.get('psk') is True and len(group)==1 and
-                    group[0][1] not in conflicts and n[1] not in saved):
-                owners[tuple(n)]=group[0]
-        return owners
+            group=by_name.get(n[0])
+            if not group or a.get('psk') is not True or n[1] in saved:
+                continue
+            if complete is None:
+                current,complete=self._inventory()
+                complete=complete and current==saved
+            if not complete or any(v[1] in conflicts for v in group):
+                continue
+            try:
+                self._revoked(n).lstat()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                continue
+            else:
+                continue
+            if n[0] not in checked:
+                group.sort(key=lambda v:v[1])
+                try:
+                    checked[n[0]]=self._equivalent(group)
+                except (ValueError,OSError,TypeError,KeyError,AttributeError):
+                    checked[n[0]]=None
+            if checked[n[0]] is not None:
+                owners[tuple(n)]=checked[n[0]]
+            manual[tuple(n)]=tuple(group)
+        return owners,manual
+
+    def owners(self,aps,saved):
+        return self.resolve(aps,saved)[0]
 
     def get(self,net):
         name=net[1].replace(':','-')+'.json'
         for d in (self.new,self.old):
             try:
-                v=json.loads(read(d/name))
+                stored,key=self._record(d,d/name)
             except FileNotFoundError:
                 continue
-            if target(v['ssid'],v['bssid'],'wpa')!=net:
+            if stored!=net:
                 raise ValueError('profile identity')
-            return v['pmk'] if d==self.new else derive(net,v['password'])
+            return key if d==self.new else derive(net,key)
         raise ValueError('missing profile')
 
     def save(self,net,pmk):
@@ -127,12 +210,19 @@ class Profiles:
             raise ValueError('invalid')
         write(self.new/(net[1].replace(':','-')+'.json'),
               json.dumps(dict(ssid=net[0],bssid=net[1],pmk=pmk)))
+        try:
+            self._revoked(net).unlink()
+        except FileNotFoundError:
+            pass
         self.select(net)
 
     def select(self,net):
         write(self.new/'last',net[1])
 
     def forget(self,net):
+        # Without this marker a remaining sibling would make the
+        # forgotten BSSID eligible again as a newly observed address.
+        write(self._revoked(net),'1')
         for d in (self.old,self.new):
             p=d/(net[1].replace(':','-')+'.json')
             try:

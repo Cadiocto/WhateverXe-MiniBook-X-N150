@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import stat
 import time
-from storage import private,read,write
+from storage import private,read,write,profile_policy
 from telemetry import safe_file
 
 AUTO='.config/autostart/ax101-wifi-tray.desktop'
@@ -76,24 +76,10 @@ class Settings:
             write(self.path,json.dumps(d))
         self.values[k]=v
     def profile(self,net,change=None):
-        import hashlib
-        from axio import target
-        if target(*net)!=net or net[2]!='wpa':
-            raise ValueError()
-        path=self.dir/(hashlib.sha256(json.dumps(net).encode()).hexdigest()+'.prefs')
         if change is not None:
-            auto,priority=change
-            if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
-                raise ValueError()
-            write(path,json.dumps([auto,priority]))
-            return change
+            return profile_policy(self.dir,net,change)
         try:
-            auto,priority=json.loads(read(path))
-            if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
-                raise ValueError()
-            return auto,priority
-        except FileNotFoundError:
-            return True,0
+            return profile_policy(self.dir,net)
         except (ValueError,OSError,TypeError):
             return False,0
 
