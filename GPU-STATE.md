@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [13/13 моделей](gpu-n150/evidence/run008/R8-G02-after.log). Все 12 случаев R8-G02 теперь отвергают устаревшее подтверждение. Полный регресс понадобится после S07.
+**TEST RESULTS** — [157/157](gpu-n150/evidence/run008/regression-resume.log) · RUN004–008 и CI 51+25+12+27+33+9. Проверка F03 с обоими входами прошла. Отдельно воспроизведены и устранены 12 случаев R8-G02.
 
 **BUILD STATUS** — [R8-S07](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) / 1 · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) · SHA 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 34c010b79a5f10833c58e971fc7038840d80adcb. Последний SHA кода до записи 34c010b79a5f10833c58e971fc7038840d80adcb.
+**Основа** — fbde8e5b4998414f7dc6163190981897ddf2d283. Последний SHA кода до записи fbde8e5b4998414f7dc6163190981897ddf2d283.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:25 UTC+5** A–G · Полный локальный прогон на fbde8e5b4998414f7dc6163190981897ddf2d283 с R8-G02. Из корня для каждого run004…run008 выполнить python3 -B -m unittest discover -s gpu-n150/run008 -v с соответствующим каталогом, затем python3 -B gpu-n150/ci/test_ci.py -v. S07 в работе.
 
 - **2026-12-18 23:24 UTC+5** D/G · Дефект 34c010b79a5f10833c58e971fc7038840d80adcb устранён привязкой к устройству, generation и sequence. [Условия](gpu-n150/docs/RUN008-DISPLAY.md). Действующее ядро и Published не менялись.
 
