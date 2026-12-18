@@ -60,3 +60,55 @@ class Qualification(unittest.TestCase):
             rows['media'].update(state)
             with self.assertRaises(ValueError):
                 check_plan('UNIFIED',rows)
+
+
+class Relocation(unittest.TestCase):
+    def setUp(self):
+        import relocate as r
+        self.r=r
+        self.n='lib/dri/iHD_drv_video.so'
+        self.row=dict(elf='ELFCLASS64 ELFDATA2LSB EM_AMD64',original='1'*64,sha256='2'*64,
+            dynamic='[0] NEEDED 0x1 libdrm.so.2\n[1] SONAME 0x2 iHD_drv_video.so\n'+
+                    '[2] RUNPATH 0x3 '+r.runpath(self.n)+'\n[3] RPATH 0x3 '+r.runpath(self.n),
+            ldd=dict(rc=0,text='\tlibdrm.so.2 =>\t '+str(r.MOVED/'lib/drm/../libdrm.so.2')))
+
+    def test_move(self):
+        self.r.elf_record(self.n,self.row)
+        for key in ('ELFCLASS64','EM_AMD64','RUNPATH','RPATH ','iHD_drv_video.so','ORIGIN'):
+            row=self.row.copy()
+            for field in ('dynamic','elf'):
+                row[field]=row[field].replace(key,'OTHER') if key!='RPATH ' else row[field].replace(
+                    'RPATH 0x3 $ORIGIN','RPATH 0x3 /usr')
+            with self.assertRaises(ValueError,msg=key):
+                self.r.elf_record(self.n,row)
+
+    def test_not_resolved(self):
+        for p in ('/usr/lib/amd64/libdrm.so.2','(file not found)',str(ROOT/'prefix/lib/libdrm.so.2')):
+            self.row['ldd']['text']='libdrm.so.2 => '+p
+            with self.assertRaises(ValueError):
+                self.r.elf_record(self.n,self.row)
+
+    def test_provider(self):
+        path=str(self.r.MOVED/self.n)
+        drm=str(self.r.MOVED/'lib/libdrm.so.2')
+        result=dict(rc=0,text='OPEN\t'+path+'\n'+''.join('SYMBOL\t'+path+'\t'+k+'\t'+v+'\n'
+           for k,v in [('__vaDriverInit_1_22',path),('mosdrmIoctl',path),
+                        ('drmIoctl',drm),('drmGetDevice2',drm)]))
+        self.assertEqual(self.r.library_result([self.n[4:]],result),4)
+        for change in (dict(rc=1),dict(text=result['text'].replace(drm,path)),
+                       dict(text=result['text'].replace('drmIoctl','drmIoctl2'))):
+            with self.assertRaises(ValueError):
+                self.r.library_result([self.n[4:]],dict(result,**change))
+
+    def test_abi(self):
+        from source9 import abi,ABI
+        with tempfile.TemporaryDirectory() as d:
+            header=Path(d)/'xf86Module.h'
+            lines=''.join('#define ABI_%s_VERSION SET_ABI_VERSION(%d, %d)\n'%(k,*v)
+                          for k,v in ABI.items())
+            header.write_text(lines)
+            self.assertEqual(abi(header),ABI)
+            for tag in ('XINPUT','VIDEODRV','EXTENSION','ANSIC'):
+                header.write_text(lines.replace(tag,'OLD'))
+                with self.assertRaises(ValueError):
+                    abi(header)
