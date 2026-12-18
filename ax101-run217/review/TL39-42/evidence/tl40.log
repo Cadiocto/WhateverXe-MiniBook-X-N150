@@ -1,0 +1,51 @@
+test_control_new_manual_failure (__main__.Review.test_control_new_manual_failure) ... manual B main='DNS недоступен' note='Серверы DNS не вернули адреса.' calls=[(2, 'internet'), (3, 'dns_down'), (3, 'dns_down')] events=[('status', 'checking'), ('checked', 'internet'), ('joining', None), ('addressing', None), ('ready', 'checking'), ('status', 'dns_down'), ('status', 'checking'), ('checked', 'dns_down')]
+ok
+test_no_preclick_result_as_manual_success (__main__.Review.test_no_preclick_result_as_manual_success) ... queued background result on manual click main='Интернет доступен' note='Системный DNS и HTTPS через iwx0 проверены.' calls=[(2, 'internet')] events=[('status', 'checking'), ('checked', 'internet')]
+FAIL
+test_power_off (__main__.Review.test_power_off) ... power off main='Wi-Fi выключен' note='Системный DNS и HTTPS через iwx0 проверены.' calls=[(2, 'internet')] events=[('status', 'checking'), ('checked', 'internet'), ('disabled', None)]
+FAIL
+test_switch_automatic_failure (__main__.Review.test_switch_automatic_failure) ... automatic B main='DNS недоступен' note='Системный DNS и HTTPS через iwx0 проверены.' calls=[(2, 'internet'), (3, 'dns_down')] events=[('status', 'checking'), ('checked', 'internet'), ('joining', None), ('addressing', None), ('ready', 'checking'), ('status', 'dns_down')]
+FAIL
+test_waiting_for_new_manual_result (__main__.Review.test_waiting_for_new_manual_result) ... manual A pending main='Проверка интернета…' note='Системный DNS и HTTPS через iwx0 проверены.' calls=[(2, 'internet'), (2, 'dns_down')] events=[('status', 'checking'), ('checked', 'internet'), ('status', 'checking')]
+FAIL
+
+======================================================================
+FAIL: test_no_preclick_result_as_manual_success (__main__.Review.test_no_preclick_result_as_manual_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl40.py", line 116, in test_no_preclick_result_as_manual_success
+    self.assertNotIn(('checked','internet'),self.prev)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('checked', 'internet') unexpectedly found in [('status', 'checking'), ('checked', 'internet')]
+
+======================================================================
+FAIL: test_power_off (__main__.Review.test_power_off)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl40.py", line 100, in test_power_off
+    self.assertNotEqual(self.note(),tray.TEXT['internet'])
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Системный DNS и HTTPS через iwx0 проверены.' == 'Системный DNS и HTTPS через iwx0 проверены.'
+
+======================================================================
+FAIL: test_switch_automatic_failure (__main__.Review.test_switch_automatic_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl40.py", line 94, in test_switch_automatic_failure
+    self.assertNotEqual(self.note(),tray.TEXT['internet'])
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Системный DNS и HTTPS через iwx0 проверены.' == 'Системный DNS и HTTPS через iwx0 проверены.'
+
+======================================================================
+FAIL: test_waiting_for_new_manual_result (__main__.Review.test_waiting_for_new_manual_result)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl40.py", line 108, in test_waiting_for_new_manual_result
+    self.assertNotEqual(self.note(),tray.TEXT['internet'])
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Системный DNS и HTTPS через iwx0 проверены.' == 'Системный DNS и HTTPS через iwx0 проверены.'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.088s
+
+FAILED (failures=4)

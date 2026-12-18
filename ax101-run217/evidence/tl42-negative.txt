@@ -1,0 +1,8 @@
+2bda8b8 (same app and tests as e0ea349). From ax101-run217 repeat bash review/TL39-42/run-review.sh . ten times. Each exit 1. 6/13.
+test_forget_immediate_off
+test_no_preclick_result_as_manual_success
+test_power_off
+test_revoke_immediate_off
+test_switch_automatic_failure
+test_toggle_on_then_off
+test_waiting_for_new_manual_result

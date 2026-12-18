@@ -1,0 +1,78 @@
+test_control_changed_bssid (__main__.Review.test_control_changed_bssid) ... case=changed pending=-->- saved=True allowed=True after_on=[]
+ok
+test_control_default (__main__.Review.test_control_default) ... case=default pending=-->- saved=True allowed=False after_on=[]
+ok
+test_control_explicit (__main__.Review.test_control_explicit) ... case=explicit pending=-->- saved=True allowed=True after_on=[(True, True, True)]
+ok
+test_control_forget (__main__.Review.test_control_forget) ... case=forget pending=forget->forget saved=False allowed=False after_on=[]
+ok
+test_control_revoke (__main__.Review.test_control_revoke) ... case=revoke pending=profile->profile saved=True allowed=False after_on=[]
+ok
+test_forget_immediate_off (__main__.Review.test_forget_immediate_off) ... case=forget_off pending=forget->power_off saved=True allowed=True after_on=[(True, True, True)]
+FAIL
+test_revoke_immediate_off (__main__.Review.test_revoke_immediate_off) ... case=revoke_off pending=profile->power_off saved=True allowed=True after_on=[(True, True, True)]
+FAIL
+test_toggle_on_then_off (__main__.Review.test_toggle_on_then_off) ... case=toggle pending=profile->profile saved=True allowed=True after_on=[(True, True, True)]
+FAIL
+
+======================================================================
+FAIL: test_forget_immediate_off (__main__.Review.test_forget_immediate_off)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl39.py", line 105, in test_forget_immediate_off
+    def test_forget_immediate_off(self): self.exercise('forget_off')
+                                         ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/RC4-review/test/test_tl39.py", line 89, in exercise
+    self.assertEqual(calls,[(True,True,True)] if mode=='explicit' else [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(True, True, True)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(True, True, True)
+
+- [(True, True, True)]
++ []
+
+======================================================================
+FAIL: test_revoke_immediate_off (__main__.Review.test_revoke_immediate_off)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl39.py", line 104, in test_revoke_immediate_off
+    def test_revoke_immediate_off(self): self.exercise('revoke_off')
+                                         ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/RC4-review/test/test_tl39.py", line 89, in exercise
+    self.assertEqual(calls,[(True,True,True)] if mode=='explicit' else [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(True, True, True)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(True, True, True)
+
+- [(True, True, True)]
++ []
+
+======================================================================
+FAIL: test_toggle_on_then_off (__main__.Review.test_toggle_on_then_off)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/RC4-review/test/test_tl39.py", line 106, in test_toggle_on_then_off
+    def test_toggle_on_then_off(self): self.exercise('toggle',False)
+                                       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/RC4-review/test/test_tl39.py", line 89, in exercise
+    self.assertEqual(calls,[(True,True,True)] if mode=='explicit' else [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(True, True, True)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(True, True, True)
+
+- [(True, True, True)]
++ []
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.277s
+
+FAILED (failures=3)
