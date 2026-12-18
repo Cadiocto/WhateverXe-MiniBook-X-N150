@@ -1,6 +1,7 @@
 """Pure, serial display recovery journal. No hardware commands or timeouts."""
 from dataclasses import dataclass
 from panel import Profile, require
+from present import Present
 
 # Evidence is cumulative. A stopped pipe alone cannot show successful rollback.
 RESTORE = ('writers_drained','scanout_stopped','tlb_invalidated','gop_verified',
@@ -19,7 +20,9 @@ class Backup:
 
 
 class Journal:
-    def __init__(self,profile,backup):
+    def __init__(self,profile,backup,*,session=None):
+        require(session is None or type(session) is Present,'session')
+        self.session=session
         require(type(profile) is Profile and not profile.permitted,'inventory only')
         require(type(backup) is Backup and backup.physical==profile.active==(1200,1920)
                 and backup.logical==(1920,1200) and backup.pitch==4800 and backup.bpp==32
@@ -67,6 +70,14 @@ class Journal:
     def proof(self,ticket,kind,value):
         require(self.state=='retained' and ticket is self.ticket and
                 kind==RESTORE[len(self.steps)],'order')
+        # In a combined model a Boolean cannot override observable live resources.
+        # Check again at each later step to catch interleaved submissions.
+        if self.session is not None and len(self.steps)>=2:
+            q=self.session
+            d=q.device
+            require(not (d.quarantined or q.pending or d.fences or d.exports or
+                    d.objects or d.vmas or d.maps or d.rights or d.retired or d.slots),
+                    'display buffers still held')
         if kind=='gop_verified':
             require(type(value) is Backup and value==self.original,'GOP mismatch')
         elif kind=='brightness_verified':

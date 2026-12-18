@@ -84,3 +84,16 @@ class Panel(unittest.TestCase):
         for owners in [(),('rotfb','plane'),('plane','plane'),('unknown',)]:
             with self.assertRaises(ValueError):
                 physical(0,0,owners)
+
+    def test_raster_inverse(self):
+        from batch import prepare
+        from test_safety import screen
+        visited=bytearray(1200*1920)
+        for y in range(1200):
+            for x in range(1920):
+                px,py=physical(x,y,('plane',))
+                i=py*1200+px
+                if visited[i] or screen.transform('panel-absolute',px,py)!=(x,y):
+                    self.fail((x,y,px,py))
+                visited[i]=1
+        self.assertEqual(visited.count(1),2304000)

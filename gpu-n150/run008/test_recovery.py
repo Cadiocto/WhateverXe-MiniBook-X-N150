@@ -82,3 +82,54 @@ class Restore(unittest.TestCase):
         with self.assertRaises(ValueError):
             j.proof(old,'gop_verified',j.original)
         self.assertTrue(j.held)
+
+    def test_retained_until_present_reap(self):
+        from test_present import setup as client
+        for outcome in ('idle','error','timeout'):
+            q,a,b,r,(bo,)=client()
+            saved=setup()
+            j=Journal(saved.profile,saved.original,session=q)
+            k=j.begin()
+            t=q.queue(a,bo,b,r[0][2],1)
+            q.device.exit_process(a[0])
+            q.device.exit_process(b[0])
+            j.stop(k)
+            for s in RESTORE[:2]:
+                resume(j,k,s)
+            q.event(t,'render')
+            with self.assertRaises(ValueError):
+                resume(j,k,RESTORE[2])
+            if outcome=='timeout':
+                q.device.timeout()
+            else:
+                q.event(t,outcome)
+            if outcome!='idle':
+                with self.assertRaises(ValueError):
+                    resume(j,k,RESTORE[2])
+                q.recovery(renderer_stopped=True,scanout_stopped=True,invalidated=True)
+            with self.assertRaises(ValueError):
+                resume(j,k,RESTORE[2])
+            self.assertTrue(j.held)
+            self.assertEqual(q.device.reap(invalidated=True),1)
+            for s in RESTORE[2:]:
+                resume(j,k,s)
+            self.assertFalse(j.held)
+
+    def test_new_buffer_after_invalidation(self):
+        from test_present import setup as client
+        from batch import prepare
+        q,a,b,r,_=client(0)
+        saved=setup()
+        j=Journal(saved.profile,saved.original,session=q)
+        k=j.begin()
+        j.stop(k)
+        for s in RESTORE[:-1]:
+            resume(j,k,s)
+        bo,=prepare(q.device,a,r[:1])
+        with self.assertRaises(ValueError):
+            resume(j,k,RESTORE[-1])
+        self.assertTrue(j.held)
+        q.device.close(a,bo)
+        self.assertEqual(q.device.reap(invalidated=True),1)
+        resume(j,k,RESTORE[-1])
+        self.assertFalse(j.held)

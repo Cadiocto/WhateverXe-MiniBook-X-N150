@@ -1,0 +1,40 @@
+test_conflict_after_v3 (test_panel.Panel.test_conflict_after_v3) ... ok
+test_paired_decoding (test_panel.Panel.test_paired_decoding) ... ok
+test_pwm_limits (test_panel.Panel.test_pwm_limits) ... ok
+test_raster_inverse (test_panel.Panel.test_raster_inverse) ... ok
+test_selection_and_bounds (test_panel.Panel.test_selection_and_bounds) ... ok
+test_unique_orientation (test_panel.Panel.test_unique_orientation) ... ok
+test_wait_only_profile (test_panel.Panel.test_wait_only_profile) ... ok
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_error_or_timeout (test_present.Transfers.test_error_or_timeout) ... ok
+test_nonreusable_completion (test_present.Transfers.test_nonreusable_completion) ... ok
+test_partial_transaction (test_present.Transfers.test_partial_transaction) ... ok
+test_present_and_close_permutations (test_present.Transfers.test_present_and_close_permutations) ... ok
+test_incomplete_rollback (test_recovery.Restore.test_incomplete_rollback) ... ok
+test_lost_readback (test_recovery.Restore.test_lost_readback) ... ok
+test_new_buffer_after_invalidation (test_recovery.Restore.test_new_buffer_after_invalidation) ... ERROR
+test_power_cycle_evidence (test_recovery.Restore.test_power_cycle_evidence) ... ok
+test_retained_until_present_reap (test_recovery.Restore.test_retained_until_present_reap) ... ok
+test_wrong_gop_or_previous_generation (test_recovery.Restore.test_wrong_gop_or_previous_generation) ... ok
+
+======================================================================
+ERROR: test_new_buffer_after_invalidation (test_recovery.Restore.test_new_buffer_after_invalidation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 121, in test_new_buffer_after_invalidation
+    q,a,b,r,_=client(0)
+              ^^^^^^^^^
+  File "gpu-n150/run008/test_present.py", line 15, in setup
+    return Present(d),a,b,r,prepare(d,a,r[:count])
+                            ^^^^^^^^^^^^^^^^^^^^^^
+  File "gpu-n150/run007/batch.py", line 10, in prepare
+    need(type(rows) is tuple and 0 < len(rows) <= 16, 'batch length')
+  File "gpu-n150/run004/safety.py", line 16, in need
+    raise Refused(reason)
+safety.Refused: batch length
+
+----------------------------------------------------------------------
+Ran 19 tests in 3.524s
+
+FAILED (errors=1)
