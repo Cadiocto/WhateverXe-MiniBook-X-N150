@@ -6,7 +6,7 @@
 
 **DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — F · Отдельный профиль R7-F02 для проверки правок пользовательских компонентов. Ядро, Rust и модули не пересобираются. Добавлены частные зависимости Python 3.14 и xorg-macros, проба VA X11/GLX, сверка IPS до и после.
+**IN PROGRESS** — R7-F02 · входы включая дополнительные библиотеки Python и util-macros прошли проверку, запущена чистая VM. [Матрица](gpu-n150/docs/RUN007-STACK.md) пока включает R7-R01 и Linux.
 
 **OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
@@ -16,15 +16,17 @@
 
 **BUILD STATUS** — [R7-F02 · 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · [job 155202162562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176/job/155202162562) · SHA 330a1f8a54429b3835009c4ca2cbd562bec82c57. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
-**NEXT STEPS** — Вести офлайн-разбор DSI и совместимости. Дождаться R7-F02 и сохранить исходные результаты.
+**NEXT STEPS** — Получить R7-F02, сверить результаты по каждому компоненту. [Повтор ревью](gpu-n150/run007/README.md) и [предложение RUN008](gpu-n150/docs/GPU-RUN008-PROPOSAL.md) подготовлены без начала RUN008.
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50314852176 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 330a1f8a54429b3835009c4ca2cbd562bec82c57. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
+**Проверенная основа** — 3d88082a964f7a7f938053590d63c5a8ecccc254. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:26 UTC+5** RUN007 · R7-F02 step 4 PASS. Описаны предупреждения libdrm и неполное совпадение контекста десяти фрагментов патчей Mesa и Xorg. Перед возможной интеграцией потребуется отдельная проверка каждого.
 
 - **2026-12-18 19:24 UTC+5** RUN007 · R7-F02 · 330a1f8a54429b3835009c4ca2cbd562bec82c57 · run 50314852176, attempt 1, job 155202162562. Первичная проверка входов начата.
 
