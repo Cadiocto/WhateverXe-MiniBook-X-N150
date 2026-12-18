@@ -6,7 +6,7 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — Завершение VM и проверки CI. Требуются независимый разбор и контроль комплекта после получения результатов.
+**IN PROGRESS** — R6-R01 · гостевой этап успешен. Проверяются hosted Rust и санитайзеры, затем ELF и комплектность результатов.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 9f21d249508cbd13daf289e1118eda1bd3ce9d4c. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
+**Проверенная основа** — 3153c7ef68813282e7c3655a3b5d6023b36a5e40. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:51 UTC+5** GitHub Actions подтвердил success у шага 5 Build in disposable OpenIndiana amd64 guest, job 155108483265. Это отдельный результат VM. Ещё требуется подтвердить завершение workflow, скачать метаданные и повторить анализ. Не создавать новых запросов во время R6-R01.
 
 - **2026-12-18 16:51 UTC+5** Контрольная точка 9f21d249508cbd13daf289e1118eda1bd3ce9d4c. Локально 51 + 25 + 5 + 5 тестов прошли. Синтаксис изменённых Python и bash в порядке. 21 файл сторонних исходников проверен повторно по Git blob и результатам, агрегат диагностики A/E совпал побайтно. Все изменения ограничены областью проекта GPU. Ожидается завершение CI.
 
