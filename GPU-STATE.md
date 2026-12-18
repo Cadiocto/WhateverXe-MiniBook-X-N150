@@ -4,13 +4,13 @@
 
 Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлена 18.12 по решению владельца. Vulkan и кодирование необязательны. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
 
-**DONE** — Восстановление, приоритеты, B · изолированная проверка, C/C2 · модель ресурсов и полномочий, регрессии.
+**DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор исходной диагностики и проверка манифестов.
 
-**IN PROGRESS** — F · проверка CI для R5-R01, одноразовая OpenIndiana 202610-build и hosted. D · проверка Published. A и E требуют дополнительных свидетельств.
+**IN PROGRESS** — F · шаг OpenIndiana в R5-R01. D · проверка конкуренции Published.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
-**HYPOTHESES** — Требуется полномочие до bind и независимо до submit. Источник dirty и соответствие активной BE не установлены. Тип панели UNKNOWN.
+**HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
 **TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · локально 51 + 16 Python, 4608877 проверок C на каждый режим, 3072 вектора Linux.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 8c17e13295255ea7e3a317301652c9a35177b587. Последний SHA кода до этой записи f1acae9039ae667bd4a96bdf13ad1985c1918eb8.
+**Проверенная основа** — 0f85a8f3e27119db146b2ecd4d20e841b46dee1a. Последний SHA кода до этой записи f1acae9039ae667bd4a96bdf13ad1985c1918eb8.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:27 UTC+5** A/E · run005/packages.py и evidence/run005/packages.json сопоставили три манифеста c893fd03ad и 16 путей. unix и gfx_private относятся к system/kernel/platform, который v1 не запрашивал. owner_summary на прежнем приватном входе совпал с опубликованным агрегатом. gate_check PASS. [Границы](gpu-n150/docs/RUN005-PLATFORM.md). Входы R5-R01 приняты, гостевой этап в работе.
 
 - **2026-12-18 15:25 UTC+5** F · R5-R01 · GitHub принял 8c17e13295255ea7e3a317301652c9a35177b587, workflow oi-intel-n150-gpu.yml, запуск 50275677701 attempt 1, job 155068854155. Идёт проверка входов, итог и артефакты ожидаются. Рабочие драйверы и workflow YAML без изменений.
 

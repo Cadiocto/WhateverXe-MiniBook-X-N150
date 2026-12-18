@@ -1,0 +1,76 @@
+{
+  "active_be_objects": "UNVERIFIED",
+  "blobs": {
+    "system/header": "01d4cf320dacbb3377ef388a1e44c92a54170e2d",
+    "system/kernel": "d6e87cba5185c8df845ef89a68cd7bf6329ba793",
+    "system/kernel/platform": "7b1396211a3dbcbac271ab502c24bb64554b3cb9"
+  },
+  "device_fmri": "UNKNOWN",
+  "files": {
+    "kernel/amd64/genunix": {
+      "line": 88,
+      "package": "system/kernel"
+    },
+    "kernel/fs/amd64/specfs": {
+      "line": 292,
+      "package": "system/kernel"
+    },
+    "platform/i86pc/kernel/amd64/unix": {
+      "line": 48,
+      "package": "system/kernel/platform"
+    },
+    "platform/i86pc/kernel/misc/amd64/gfx_private": {
+      "line": 100,
+      "package": "system/kernel/platform"
+    },
+    "usr/include/sys/conf.h": {
+      "line": 742,
+      "package": "system/header"
+    },
+    "usr/include/sys/ddi.h": {
+      "line": 795,
+      "package": "system/header"
+    },
+    "usr/include/sys/devops.h": {
+      "line": 823,
+      "package": "system/header"
+    },
+    "usr/include/sys/dma_engine.h": {
+      "line": 841,
+      "package": "system/header"
+    },
+    "usr/include/sys/elf.h": {
+      "line": 855,
+      "package": "system/header"
+    },
+    "usr/include/sys/ksynch.h": {
+      "line": 1093,
+      "package": "system/header"
+    },
+    "usr/include/sys/modctl.h": {
+      "line": 1143,
+      "package": "system/header"
+    },
+    "usr/include/sys/proc.h": {
+      "line": 1217,
+      "package": "system/header"
+    },
+    "usr/include/sys/sunddi.h": {
+      "line": 1377,
+      "package": "system/header"
+    },
+    "usr/include/sys/thread.h": {
+      "line": 1420,
+      "package": "system/header"
+    },
+    "usr/include/sys/types.h": {
+      "line": 1457,
+      "package": "system/header"
+    },
+    "usr/include/sys/uio.h": {
+      "line": 1466,
+      "package": "system/header"
+    }
+  },
+  "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67"
+}
