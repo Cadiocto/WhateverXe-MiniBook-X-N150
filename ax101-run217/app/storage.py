@@ -111,8 +111,7 @@ def finish(path):
     sync_folder(path.parent)
 
 def profile_policy(folder,net,change=None):
-    if change is None and held(hold_path(folder,net)):
-        return False,0
+    denied=change is None and held(hold_path(folder,net))
     if net[2]=='none':
         path=open_path(folder,net)
         if change is None:
@@ -120,7 +119,7 @@ def profile_policy(folder,net,change=None):
                 entry=open_entry(path)
             except FileNotFoundError:
                 return False,0
-            return entry[1:]
+            return (False,entry[2]) if denied else entry[1:]
         auto,prio=change
         if type(auto)!=bool or type(prio)!=int or not 0<=prio<=9:
             raise ValueError('open policy')
@@ -142,7 +141,7 @@ def profile_policy(folder,net,change=None):
         raise ValueError('profile policy')
     if save:
         write(path,json.dumps([auto,priority]))
-    return auto,priority
+    return (False,priority) if denied else (auto,priority)
 
 class Profiles:
     def __init__(self,home):

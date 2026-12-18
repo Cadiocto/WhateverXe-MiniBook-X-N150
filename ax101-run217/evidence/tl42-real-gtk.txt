@@ -1,0 +1,44 @@
+w/logs/g-red.log:GTK_TL42 verified 620 612
+w/logs/g-red.log:    assert not positive() and 'Проверка' in v.probe_note.get_text(),v.probe_note.get_text()
+w/logs/g-red.log:AssertionError: Системный DNS и HTTPS через iwx0 проверены.
+w/logs/g-second.log:GTK_TL42 verified 620 612
+w/logs/g-second.log:GTK_TL42 manual 620 612
+w/logs/g-second.log:GTK_TL42 tls 620 612
+w/logs/g-second.log:GTK_TL42 pending 620 612
+w/logs/g-second.log:GTK_TL42 saved 620 612
+w/logs/g-second.log:GTK_TL42 denied 620 612
+w/logs/g-second.log:    assert c.settings.profile(D)==(True,8)
+w/logs/g-second.log:AssertionError
+w/logs/g-third.log:GTK_TL42 verified 620 612
+w/logs/g-third.log:GTK_TL42 manual 620 612
+w/logs/g-third.log:GTK_TL42 tls 620 612
+w/logs/g-third.log:GTK_TL42 pending 620 612
+w/logs/g-third.log:GTK_TL42 saved 620 612
+w/logs/g-third.log:GTK_TL42 denied 620 612
+w/logs/g-third.log:GTK_TL42_REAL_CONTROLS=PASS Adwaita
+Ran 8 tests in 1.205s
+OK
+Ran 5 tests in 0.274s
+OK
+Ran 27 tests in 2.506s
+OK
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+Ran 53 tests in 2.844s
+Ran 6 tests in 0.148s
+Ran 25 tests in 0.536s
+Ran 6 tests in 0.012s
+Ran 25 tests in 0.166s
+Ran 23 tests in 2.333s
+Ran 3 tests in 0.227s
+Ran 17 tests in 1.362s
+Ran 12 tests in 1.264s
+Ran 13 tests in 1.096s
+Ran 35 tests in 32.667s
+Ran 11 tests in 0.974s
+Ran 38 tests in 1.184s
+Ran 18 tests in 3.144s
+Ran 19 tests in 1.503s
+Ran 21 tests in 0.600s
+Ran 31 tests in 1.179s

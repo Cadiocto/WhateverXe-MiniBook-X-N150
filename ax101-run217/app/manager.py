@@ -320,6 +320,8 @@ class Manager(Controller):
             busy=self.active and self.active[0] not in ('poll','sync')
             if self.pending and self.pending[0] in ('power_off','leave') and kind!='power_off':
                 return
+            if kind=='check' and self.pending and self.pending[0]=='sync' and not (busy or self.joining or self.scanning):
+                self.pending=None
             if kind in ('scan','check','refresh') and (self.pending or busy or self.joining or self.scanning):
                 return
             if kind=='refresh' and self.active:
@@ -335,8 +337,7 @@ class Manager(Controller):
                 return
             if kind in ('join','join_profile','join_open'):
                 self.selection=self.revision
-            super().submit(kind,*args)
-            return True
+            return super().submit(kind,*args)
 
     def publish(self,g,key,s,**extra):
         self.guard(g)

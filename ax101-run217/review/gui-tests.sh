@@ -7,7 +7,7 @@ for theme in light dark;do
   mkdir -p "$out/$theme"
   export GTK_THEME=Adwaita
   if test "$theme" = dark;then export GTK_THEME=Adwaita:dark;fi
-  for suite in gtk217 gtk-test gtk-tl12;do
+  for suite in gtk217 gtk-tl42 gtk-test gtk-tl12;do
     echo "$theme $suite"
     python3 -B "tests/$suite.py" "$out/$theme"
   done

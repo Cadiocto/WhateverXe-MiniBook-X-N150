@@ -245,6 +245,7 @@ def main(argv,manager=Manager):
             if app.exiting:
                 return False
             try:
+                app.views.check_age()
                 if lock.requested():
                     log('activate',phase='secondary')
                     if app.views.dialog:

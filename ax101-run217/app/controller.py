@@ -95,11 +95,12 @@ class Controller:
             req=(kind,args)
             if self.closed or req==self.pending or (req==self.active and not self.pending):
                 return
-            if kind in ('scan','check') and (self.joining or self.pending or (self.active and self.active[0]!='poll')):
+            if kind in ('scan','check') and (self.joining or self.pending or (self.active and self.active[0] not in ('poll','sync'))):
                 return
             self.seq+=1
             self.pending=req
             self.cv.notify_all()
+            return True
 
     def close(self):
         with self.cv:

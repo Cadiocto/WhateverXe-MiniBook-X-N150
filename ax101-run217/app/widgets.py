@@ -4,7 +4,7 @@ import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
 from manager import ready,safe,level,PROBE_TEXT,measurement
-from reach import (HOSTS,WEB,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
+from reach import (HOSTS,WEB,MAX_AGE,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
                    SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN)
 
 PROBE_HINT=('Системный DNS и проверка через iwx0. Адреса — '+', '.join((*HOSTS,WEB))+
@@ -610,9 +610,34 @@ class Views:
 
     def send(self,kind,*args):
         rev=self.owner.ctrl.submit(kind,*args)
+        if rev and kind=='check':
+            self.clear_result('checking')
+        if rev and (kind=='power_off' or kind=='preference' and args==('external',False)):
+            self.clear_result(None)
         if kind in ('profile','preference','forget'):
             self.feedback()
         return rev
+
+    def clear_result(self,status):
+        # A request can sit behind a slow device read. Clear all success
+        # surfaces now, without claiming that the network has changed.
+        info=dict(self.info,internet=status)
+        info.pop('measurement',None)
+        info.pop('probe_age',None)
+        busy,wait=self.busy,self.power_wait
+        self.owner.message=''
+        self.update('status',self.state,info,'')
+        self.busy,self.power_wait=busy,wait
+
+    def check_age(self):
+        stamp=self.info.get('measurement')
+        if stamp and stamp[2]=='internet' and stamp[-1] is not None:
+            age=self.owner.ctrl.clock()-stamp[-1]
+            if age>MAX_AGE:
+                self.clear_result(None)
+            elif int(age)!=self.info.get('probe_age'):
+                self.info=dict(self.info,probe_age=int(age))
+                self.owner.icon.set_tooltip_text(tooltip(self.state,self.key,self.info))
 
     def feedback(self):
         if getattr(self.owner,'exiting',False):
