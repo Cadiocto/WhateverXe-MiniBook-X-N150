@@ -156,6 +156,11 @@ class Manager(Controller):
             earlier=self.writing[1]
         if earlier and earlier[1]=='forget':
             return
+        if kind=='revoke' and earlier and earlier[1]=='profile':
+            kind,args='profile',(args[0],False,earlier[2][2])
+        # Reinsertion keeps surviving edits in revision order. A newer
+        # coalesced choice cannot acknowledge a still pending other key.
+        self.edits.pop(key,None)
         self.revision+=1
         self.changed[key]=self.revision
         self.overlay[key]=self.edits[key]=(self.revision,kind,args)
@@ -308,6 +313,10 @@ class Manager(Controller):
                 return
             if kind in ('preference','profile','forget'):
                 return self._enqueue(kind,args)
+            if kind=='join_open' and len(args)==2 and args[1] is False and args[0][2]=='none':
+                # The explicit denial stands even if the join itself loses
+                # arbitration to an already queued OFF, leave or scan.
+                self._enqueue('revoke',args[:1])
             busy=self.active and self.active[0] not in ('poll','sync')
             if self.pending and self.pending[0] in ('power_off','leave') and kind!='power_off':
                 return
@@ -327,9 +336,7 @@ class Manager(Controller):
             if kind in ('join','join_profile','join_open'):
                 self.selection=self.revision
             super().submit(kind,*args)
-            if kind=='join_open' and len(args)==2 and args[1] is False and args[0][2]=='none':
-                self._enqueue('revoke',args[:1])
-                self.selection=self.revision
+            return True
 
     def publish(self,g,key,s,**extra):
         self.guard(g)
@@ -816,15 +823,10 @@ class Manager(Controller):
         self.guard(g)
         self.clear_late()
         self.open_request=self.portal_run=None
-        try:
-            self.settings.set('enabled',enabled)
-        except (ValueError,OSError):
-            if enabled:
-                raise
-            # Storage trouble must not veto an explicit radio OFF.
-            self.unsafe=True
+        if enabled:
+            self.settings.set('enabled',True)
+        else:
             self.prefs['enabled']=False
-            self.log('save_failed',op=g)
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
         self.power_confirmed=False
@@ -843,7 +845,17 @@ class Manager(Controller):
         self.blocked=False
         self.penalties.clear()
         if not enabled:
-            return self.off(g)
+            # Do not queue radio OFF behind an unrelated preference fsync.
+            # Persist before allowing ON or releasing the instance lock.
+            try:
+                return self.off(g)
+            finally:
+                try:
+                    self.settings.set('enabled',False)
+                except (ValueError,OSError):
+                    self.unsafe=True
+                    self.log('save_failed',op=g)
+                    self.on_policy()
         s=self.sample(g)
         if not safe(s):
             return self.publish(g,'unavailable',s)
