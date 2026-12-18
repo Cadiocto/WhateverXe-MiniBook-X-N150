@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Сверить CI R4-R01. Включить в план отдельный критерий нулевых побочных эффектов до первой привязки.
+**NEXT STEPS** — Подготовить результаты C–E, получить status и проверяемые артефакты GitHub.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:23 UTC+5** A, B · [Матрица и отказ](gpu-n150/docs/RUN004-ADLN.md), [ABI и инструкции](gpu-n150/docs/RUN004-TARGET-ABI.md). Кросс-проверены объявления dev_t, vtype_t и extern C на e82e75d4, тип gfp_t в port. Эталон в Git восстанавливает сравнение без доступа к архиву CI. Ожидание диагностики владельца не отменяет запретов. Тестовый SDK с неизвестным diff создавать нельзя.
 
 - **2026-12-18 11:20 UTC+5** P0 · В i915_driver.c:871–881 отказ Gen12 вызывает pci_disable_device. lkpi_pci.c:489–520 для собственного устройства может записать PCI_COMMAND с очищенным MASTER. По исходному COMMAND=7 переход 7→3 возможен при достижении ветки, успешном доступе и неизменном значении. Никаких записей не выполнялось. Добавлены guard.py и evidence/run004/guard.log. python3 -B gpu-n150/run004/guard.py /path/to/illumos-drm прошёл 8 опорных проверок исходников, 65536 слов и 25 отказов переходов. Предложен veto до con_attach_early и LinuxKPI. Запрещено проверять через пробную загрузку.
 
