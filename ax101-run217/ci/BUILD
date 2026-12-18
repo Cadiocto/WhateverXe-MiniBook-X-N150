@@ -1,1 +1,1 @@
-RUN217-RC3 TL24-TL30 Tray 1.4.6: bounded management and discovery, WPA profiles, manual open and portal, RC2 rollback
+RUN217-RC4 TL32-TL38 / Tray 1.4.8 / API 77. STA queue ownership, firmware fault fence, NSS and HTTPS, explicit open consent. Parent TL31.
