@@ -70,8 +70,9 @@ class Manager(Controller):
         self.policy_lock=threading.Lock()
         self.edits={}
         self.writing=None
-        self.revision=self.selection=0
+        self.revision=self.selection=self.auto_revision=0
         self.changed={}
+        self.overlay={}
         self.ack=0
         self.sync_needed=False
         self.clear_auto_pause=self.forgot=False
@@ -157,18 +158,19 @@ class Manager(Controller):
             return
         self.revision+=1
         self.changed[key]=self.revision
-        self.edits[key]=(self.revision,kind,args)
+        self.overlay[key]=self.edits[key]=(self.revision,kind,args)
         self.sync_needed=True
         if self.pending is None:
             self.pending=('sync',())
         self.cv.notify_all()
         return self.revision
 
-    def policy_view(self):
+    def policy_view(self,shown):
         with self.cv:
-            edits=dict([self.writing]) if self.writing else {}
-            edits.update(self.edits)
-            return self.ack,edits,bool(self.errors or self.unsafe)
+            # Do not let a refresh overwrite a click whose disk state was
+            # sampled before the commit, even if the writer has since exited.
+            overlay={k:v for k,v in self.overlay.items() if v[0]>shown}
+            return overlay,bool(self.writing or self.edits),bool(self.errors or self.unsafe)
 
     def policy_busy(self):
         with self.cv:
@@ -241,7 +243,10 @@ class Manager(Controller):
                     self.ack=max(self.ack,rev)
                     self.writing=None
                     self.cv.notify_all()
-                self.on_policy()
+                try:
+                    self.on_policy()
+                except Exception:
+                    self.log('ui_error')
 
     def prepare_work(self):
         # ON and auto-selection wait for committed policy. OFF and leave
@@ -250,6 +255,7 @@ class Manager(Controller):
                          or self.pending and self.pending[0] in ('power_off','leave'))
         if self.pending and self.pending[0]=='sync':
             self.sync_needed=False
+            self.seq+=1
 
     def completed_work(self):
         if not self.closed and self.sync_needed and not self.pending:
@@ -391,6 +397,10 @@ class Manager(Controller):
                      age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
 
+    def connect(self,g,s,net,password=None,remember=False,auto=False):
+        self.auto_revision=self.revision
+        return super().connect(g,s,net,password,remember,auto)
+
     def permit_open(self,net):
         return bool(not self.policy_busy() and self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
                     and not self.partial and not self.cached and self.fresh(net) and self.profiles.granted(self.aps).get(net[1])==net)
@@ -478,6 +488,8 @@ class Manager(Controller):
 
     def op(self,g,name,**data):
         if name in ('wpa','open') and data.get('auto'):
+            if self.revision!=self.auto_revision:
+                raise Cancelled()
             if self.policy_busy() or not self.prefs['auto'] or (
                     name=='open' and not self.permit_open(data['net'])):
                 raise Cancelled()
@@ -804,7 +816,15 @@ class Manager(Controller):
         self.guard(g)
         self.clear_late()
         self.open_request=self.portal_run=None
-        self.settings.set('enabled',enabled)
+        try:
+            self.settings.set('enabled',enabled)
+        except (ValueError,OSError):
+            if enabled:
+                raise
+            # Storage trouble must not veto an explicit radio OFF.
+            self.unsafe=True
+            self.prefs['enabled']=False
+            self.log('save_failed',op=g)
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
         self.power_confirmed=False
@@ -894,26 +914,21 @@ class Manager(Controller):
                 return self.publish(g,'checked',s,checks={'probe':'unknown'})
             self.manual_check=self.watch.request(s)
             return self.publish(g,'status',s)
+        if kind in ('preference','profile','forget'):
+            # Synchronous entry point, including the offline controller.
+            with self.policy_lock:
+                self._store(kind,args)
         if kind=='preference':
             k,v=args
-            if k=='enabled':
-                raise ValueError()
-            self.settings.set(k,v)
             if k=='auto' and v and not self.profiles.manual():
                 self.clear_join_pause()
             self.log('preference',op=g,enabled=v)
             self.scan_due=0
         elif kind=='profile':
             net,allow,prio=args
-            if self.profiles.displayed().get(net[1])!=net:
-                raise ValueError()
-            self.settings.profile(net,(allow,prio))
             self.log('preference',op=g,state=dict(net=net),enabled=allow,priority=prio)
         elif kind=='forget':
             self.clear_late()
-            self.profiles.forget(*args)
-            if args[0][2]=='wpa':
-                self.settings.profile(args[0],(True,0))
         elif kind=='resume':
             self.clear_join_pause()
             self.profiles.manual(False)

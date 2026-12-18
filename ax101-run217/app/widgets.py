@@ -469,7 +469,8 @@ class Page:
 class Views:
     def __init__(self,owner):
         self.owner=owner
-        self.request=owner.ctrl.submit
+        self.request=self.send
+        owner.ctrl.on_policy=lambda:GLib.idle_add(self.feedback)
         self.state={}
         self.saved={}
         self.key=''
@@ -600,6 +601,36 @@ class Views:
         self.probe_note=put(page,label('',clip=True))
         return page
 
+    def policy(self):
+        view=getattr(self.owner.ctrl,'policy_view',None)
+        if view is None:
+            return {},False,False
+        result=view(self.info.get('policy_rev',0))
+        return result if isinstance(result,tuple) else ({},False,False)
+
+    def send(self,kind,*args):
+        rev=self.owner.ctrl.submit(kind,*args)
+        if kind in ('profile','preference','forget'):
+            self.feedback()
+        return rev
+
+    def feedback(self):
+        if getattr(self.owner,'exiting',False):
+            return False
+        edits,writing,error=self.policy()
+        text=('Запись не подтверждена. Проверьте разрешения сетей.' if error else
+              'Сохраняем изменения…' if writing else
+              'Изменения сохранены.' if edits or self.info.get('policy_rev') else '')
+        self.setting_note.set_text(text or ('Проверьте файл автозапуска' if
+            self.prefs.get('startup') is None else self.message if self.key=='failed' else ''))
+        self.profile_hint.set_text(text or self.message or 'Выберите сеть. Ключ заменяется после подтверждения подключения.')
+        for label in (self.setting_note,self.profile_hint):
+            label.set_tooltip_text(label.get_text())
+            toggle(label,'problem',error or label is self.setting_note and
+                   not text and bool(label.get_text()))
+            toggle(label,'positive',bool(text and not writing and not error))
+        return False
+
     def preference(self,k,value):
         if not self.updating:
             self.request('preference',k,value)
@@ -672,14 +703,19 @@ class Views:
                 p.resume.set_sensitive(bool(self.can() or (not self.on() and not self.power_wait)))
             n=self.known.chosen
             allow,prio=self.info.get('options',{}).get(n[1],(n[2]=='wpa',0)) if n else (False,0)
-            self.user_auto.set_active(allow)
+            edits,_,_=self.policy()
+            item=edits.get(tuple(n)) if n else None
+            if item and item[1]=='profile':
+                allow,prio=item[2][1:]
+            deleting=bool(item and item[1]=='forget')
+            self.user_auto.set_active(bool(allow and not deleting))
             self.priority.set_value(prio)
-            self.user_auto.set_sensitive(bool(n and not self.busy))
-            self.priority.set_sensitive(bool(n and not self.busy))
+            self.user_auto.set_sensitive(bool(n and not deleting))
+            self.priority.set_sensitive(bool(n and not deleting))
             self.connect_saved.set_sensitive(bool(self.known.allowed(n)))
             self.rekey.set_sensitive(bool(n and n[2]=='wpa' and self.can() and (self.known.allowed(n) or self.state.get('net')==self.known.available(n))))
-            self.forget.set_sensitive(bool(n and not self.busy))
-            self.profile_hint.set_text(self.message if self.message else 'Выберите сеть. Ключ заменяется после подтверждения подключения.')
+            self.forget.set_sensitive(bool(n and not deleting))
+            self.feedback()
             self.renew.set_sensitive(bool(self.can() and self.state.get('net')))
             self.probe.set_sensitive(bool(self.can() and ready(self.state) and self.prefs.get('external',True)))
             self.reports[1].set_sensitive(bool(self.can() and ready(self.state) and not self.owner.reporting))
@@ -694,11 +730,11 @@ class Views:
                 p.logo.set_from_pixbuf(graphic(not self.info.get('confirmed'),measurement(self.state,self.key,self.info)=='internet',level(self.state.get('signal')),24))
                 p.render()
             self.known.update()
+            edits,_,_=self.policy()
             for k,w in self.settings.items():
-                w.set_sensitive(not self.busy and self.prefs.get(k) is not None and
+                w.set_sensitive(self.prefs.get(k) is not None and
                     (k!='switch' or self.prefs.get('auto') and self.prefs.get('external')))
-                w.set_active(bool(self.prefs.get(k)))
-            self.setting_note.set_text('Проверьте файл автозапуска' if self.prefs.get('startup') is None else self.message if self.key=='failed' else '')
+                w.set_active(bool(edits[k][2][1] if k in edits else self.prefs.get(k)))
             self.probe.set_sensitive(self.on() and self.prefs.get('external',True) and not self.busy)
             self.version.set_text('Tray '+V+'  ·  SMF '+self.info.get('smf','unknown'))
         finally:
@@ -750,7 +786,9 @@ class Views:
         if not forget:
             cb=Gtk.CheckButton(label='Подключаться автоматически')
             cb.set_tooltip_text(AUTO_HINT)
-            cb.set_active(self.saved.get(n[1])==n and self.info.get('options',{}).get(n[1],(False,0))[0])
+            pending,_,error=self.policy()
+            cb.set_active(not error and tuple(n) not in pending and self.saved.get(n[1])==n
+                          and self.info.get('options',{}).get(n[1],(False,0))[0])
             d.get_message_area().pack_start(cb,False,False,4)
             cb.show()
         self.dialog=d
