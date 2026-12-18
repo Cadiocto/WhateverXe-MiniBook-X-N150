@@ -1,0 +1,27 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 3.225s
+
+OK
+in: OK
+test_exact_conditions (test_port.Port.test_exact_conditions) ... ok
+test_keep_exclusions (test_port.Port.test_keep_exclusions) ... ok
+test_unknown_or_repeat (test_port.Port.test_unknown_or_repeat) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

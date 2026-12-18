@@ -1,0 +1,240 @@
+"""Private, source-only userland qualification. No GPU clients are started."""
+from pathlib import Path
+import contextlib
+import hashlib
+import json
+import os
+import platform
+import re
+import shlex
+import subprocess as sp
+import sys
+import traceback
+import inputs
+import port
+from focus_build import Focus
+
+PC = ('LLVMSPIRVLib','libclc','SPIRV-Tools','fontutil','xtrans','xkbfile','xfont2',
+      'libxcvt','xcb-errors','xorg-macros','pciaccess','fontenc','gbm','egl','gl',
+      'libdrm','libva','igdgmm','libva-x11','libepoxy','xproto','xkbcomp')
+X_DEPS = ('font-util','xtrans','libxkbfile','libfontenc','libXfont2','libxcvt',
+          'xcb-util-errors','xkbcomp')
+A_DEPS = ('translator','clc','spirv_tools')
+LLVM = Path('/usr/clang/21')
+HERE = Path(__file__).resolve().parent
+
+
+def plan(scope):
+    return (['inventory','libdrm','ninja']+
+            (['libva','va_x11','gmmlib','uapi','media'] if 'C' in scope else [])+
+            (['macros',*X_DEPS,'xorg'] if 'B' in scope else [])+
+            ([*A_DEPS,'mesa'] if 'A' in scope else [])+['final'])
+
+
+class Suite(Focus):
+    def __init__(self, base, ev):
+        super().__init__(base,ev)
+        self.paths = [self.pc,self.prefix/'share/pkgconfig',LLVM/'lib/pkgconfig',
+                      LLVM/'share/pkgconfig',Path('/usr/lib/amd64/pkgconfig'),Path('/usr/share/pkgconfig')]
+        search = ':'.join(map(str,self.paths))
+        runtime = str(self.lib)+':/usr/gcc/14/lib/amd64:/usr/clang/21/lib'
+        self.env.update(PKG_CONFIG_PATH=search,PKG_CONFIG_LIBDIR=search,
+            LD_LIBRARY_PATH_64=runtime,ACLOCAL_PATH=str(self.prefix/'share/aclocal'),
+            PATH=str(self.prefix/'bin')+':'+self.env['PATH']+':/usr/clang/21/bin',
+            LDFLAGS='-m64 -L'+str(self.lib)+' -Wl,-R'+runtime,
+            CPPFLAGS='-I'+str(self.include),PYTHONDONTWRITEBYTECODE='1')
+
+    def src(self,key):
+        path = self.base/inputs.DEPS[key]['root']
+        if not path.is_dir():
+            raise FileNotFoundError(key+' missing source')
+        return path
+
+    def inventory(self):
+        for pkg in PC:
+            proc = sp.run(['pkg-config','--modversion',pkg],env=self.env,text=True,
+                          stdout=sp.PIPE,stderr=sp.STDOUT)
+            self.record.setdefault('pkg',{})[pkg] = proc.stdout.strip() if not proc.returncode else None
+            print(pkg,proc.returncode,proc.stdout.strip(),file=self.log)
+        for directory in (LLVM,Path('/usr/lib/amd64'),Path('/usr/share/pkgconfig')):
+            for pattern in ('*spirv*','*SPIRV*','*libclc*','*fontutil*','*xtrans*','*xfont2*','*xkbfile*','*xcvt*','*xcb-errors*'):
+                for path in directory.rglob(pattern):
+                    print('file',path,file=self.log)
+        self.run(self.base,'llvm-config','--version','--cmakedir','--libdir')
+        self.run(self.base,'gcc','-dumpfullversion')
+
+    final = inventory
+
+    def cmake(self,name,*extra):
+        opts = ['-DCMAKE_EXPORT_COMPILE_COMMANDS=ON',*extra]
+        dest = self.base/(name+'-build')
+        self.run(self.base,'cmake','-S',name,'-B',dest,'-G','Unix Makefiles',
+                 '-DCMAKE_MAKE_PROGRAM=/usr/bin/gmake','-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
+                 '-DCMAKE_INSTALL_PREFIX='+str(self.prefix),'-DCMAKE_INSTALL_LIBDIR=lib',
+                 '-DCMAKE_BUILD_TYPE=Release','-DFETCHCONTENT_FULLY_DISCONNECTED=ON',*opts)
+        db = json.loads((dest/'compile_commands.json').read_text())
+        self.record['entries'] = len(db)
+        if name=='media':
+            flags = {f for c in db for f in shlex.split(c['command']) if
+                     re.fullmatch(r'-D(?:__linux__|__linux|LINUX|linux)(?:=.*)?',f)}
+            if flags:
+                raise ValueError('unsupported definitions '+repr(flags))
+            print('checked media commands',len(db),file=self.log)
+        self.run(dest,'cmake','--build','.', '--parallel','2')
+        if name=='gmm':
+            link = next(dest.rglob('igfx_gmmumd_dll.dir/link.txt')).read_text()
+            (self.evidence/'gmm-link.txt').write_text(link)
+            (self.evidence/'gmm-compile.json').write_text(json.dumps(db,indent=2)+'\n')
+            names = [Path(c['file']).name for c in db]
+            expected = json.loads((HERE.parent/'evidence/run007/gmm-linux.json').read_text())['units']
+            wanted = {Path(p).name for p in expected}
+            linked = {Path(v).name[:-2] for v in shlex.split(link) if v.endswith('.o')}
+            self.record.update(linked=sorted(linked),units=sorted(names))
+            if len(wanted)!=42 or wanted!=linked or wanted!=set(names) or len(names)!=42:
+                raise ValueError('unconfirmed GMM inputs '+repr((wanted-linked,wanted-set(names))))
+        return dest
+
+    def va_x11(self):
+        super().va_x11()
+        self.run(self.base/'va-x-build','meson','install','--no-rebuild')
+        self.run(self.base,'pkg-config','--modversion','libva-x11','libva-glx')
+
+    def uapi(self):
+        self.run(self.base,'g++','-std=c++17','-Wall','-Werror','-m64','-D__EXTENSIONS__',
+                 '-I'+str(self.include/'drm'),'-c',HERE/'interface.cpp','-o',self.base/'interface.o')
+        self.run(self.base,'/usr/gnu/bin/nm','-u',self.base/'interface.o')
+
+    def media(self):
+        with (self.evidence/'media-edits.diff').open('w') as log:
+            port.media(self.base/'media',self.include,log)
+        self.run(self.base,'pkg-config','--modversion','igdgmm','libdrm','libva','libva-x11')
+        super().media()
+        driver = next((self.base/'media-build').rglob('iHD_drv_video.so'),None)
+        if not driver:
+            raise ValueError('iHD output missing')
+        self.run(self.base,'elfdump','-d',driver)
+        exported=sp.check_output(['/usr/gnu/bin/nm','-D','--defined-only',driver],text=True)
+        if '__vaDriverInit_' not in exported:
+            raise ValueError('missing VA driver entry')
+        self.record['iHD']=hashlib.sha256(driver.read_bytes()).hexdigest()
+
+    def auto(self,src,*opts):
+        self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),*opts)
+        self.run(src,'gmake','-j2')
+        self.run(src,'gmake','install')
+
+    def macros(self):
+        self.auto(self.base/'util-macros-1.20.2')
+        self.run(self.base,'pkg-config','--exact-version=1.20.2','xorg-macros')
+
+    def xdep(self,key):
+        src=self.src(key)
+        if key=='libxcvt':
+            dest=self.meson(src)
+            self.run(dest,'meson','install','--no-rebuild')
+        else:
+            if key=='xtrans':
+                for p in sorted((self.base/'portx/components/x11/xtrans/patches').glob('*.patch')):
+                    port.exact(self,src,p,1)
+            flags = ['--enable-builtins','--with-bzip2'] if key=='libXfont2' else []
+            self.auto(src,*flags)
+
+    def xorg(self):
+        src=self.base/'xorg-server-21.1.25'
+        port.xorg(self,src)
+        self.env['CPPFLAGS']+=' -I/usr/include/pixman-1 -I/usr/include/X11/dri -I'+str(self.include/'drm')
+        self.env['CFLAGS']+=' -D_REENTRANT -DXTHREADS -DXUSE_MTSAFE_API'
+        self.run(src,'autoreconf','--install','--force')
+        self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),
+                 '--disable-install-setuid','--disable-systemd-logind','--disable-xephyr',
+                 '--disable-xnest','--disable-xvfb','--disable-kdrive','--enable-xorg',
+                 '--enable-modesetting','--enable-glamor','--enable-glx','--enable-dri3',
+                 '--enable-present','--enable-dri2','--enable-dri','--disable-static')
+        self.run(src,'gmake','-j2')
+        self.verify_files(src,('Xorg','modesetting_drv.so','libglamoregl.so'))
+
+    def tool(self,key,*opts):
+        src = self.src(key)
+        dest = self.base/(key+'-build')
+        self.run(self.base,'cmake','-S',src,'-B',dest,'-G','Ninja',
+                 '-DCMAKE_BUILD_TYPE=Release','-DCMAKE_INSTALL_PREFIX='+str(self.prefix),
+                 '-DCMAKE_INSTALL_LIBDIR=lib','-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
+                 '-DCMAKE_INSTALL_RPATH='+str(self.lib)+';/usr/clang/21/lib;/usr/gcc/14/lib/amd64',
+                 '-DFETCHCONTENT_FULLY_DISCONNECTED=ON',*opts)
+        self.run(dest,'ninja','-j2')
+        self.run(dest,'cmake','--install','.')
+
+    def translator(self):
+        self.tool('translator','-DBUILD_SHARED_LIBS=ON','-DLLVM_DIR=/usr/clang/21/lib/cmake/llvm',
+                  '-DLLVM_SPIRV_INCLUDE_TESTS=OFF',
+                  '-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR='+str(self.src('translator_headers')))
+        self.run(self.base,'pkg-config','--modversion','LLVMSPIRVLib')
+
+    def clc(self):
+        self.tool('clc','-DLLVM_CMAKE_DIR=/usr/clang/21/lib/cmake/llvm',
+                  '-DLLVM_SPIRV='+str(self.prefix/'bin/llvm-spirv'),
+                  '-DLIBCLC_TARGETS_TO_BUILD=spirv-mesa3d-;spirv64-mesa3d-')
+        self.run(self.base,'pkg-config','--modversion','libclc')
+
+    def spirv_tools(self):
+        self.tool('spirv_headers')
+        self.tool('spirv_tools','-DBUILD_SHARED_LIBS=ON','-DSPIRV_TOOLS_BUILD_STATIC=OFF',
+                  '-DSPIRV_SKIP_TESTS=ON','-DSPIRV_SKIP_EXECUTABLES=ON',
+                  '-DSPIRV-Headers_SOURCE_DIR='+str(self.src('spirv_headers')))
+        self.run(self.base,'pkg-config','--modversion','SPIRV-Tools')
+
+    def verify_files(self,root,names):
+        for name in names:
+            paths=[p for p in root.rglob(name) if p.is_file() and p.read_bytes()[:6]==b'\x7fELF\x02\x01']
+            if not paths:
+                raise ValueError('no ELF64 '+name)
+            self.run(root,'elfdump','-d',paths[0])
+            self.record.setdefault('elf',{})[name]=hashlib.sha256(paths[0].read_bytes()).hexdigest()
+
+    def patches(self,src,folder,count,level):
+        if folder=='portmesa/components/x11/mesa/patches':
+            port.mesa(self,src)
+        else:
+            super().patches(src,folder,count,level)
+
+    def mesa(self):
+        self.env['CFLAGS']+=' -D_XOPEN_SOURCE=700 -fstack-protector-all'
+        self.env['CPPFLAGS']+=' -D__STDC_CONSTANT_MACROS -D__STDC_LIMIT_MACROS -Drestrict=__restrict__ -DHAVE_NOATEXIT'
+        self.env['LDFLAGS']+=' -Wl,-znolazyload -Wl,-z,rescan-now'
+        super().mesa()
+        dest=self.base/'mesa-26.2.7-build'
+        self.run(dest,'meson','install','--no-rebuild')
+        self.verify_files(self.prefix,('iris_dri.so','libEGL.so.1','libGL.so.1','libgbm.so.1'))
+
+    def execute(self,scope):
+        for key in plan(scope):
+            env=self.env.copy()
+            self.record = dict(commands=[],objects={},status='IN PROGRESS')
+            self.rows[key]=self.record
+            path=self.evidence/('r8-'+key+'.log')
+            print('begin',key,flush=True)
+            with path.open('w') as self.log:
+                try:
+                    if key in X_DEPS:
+                        self.xdep(key)
+                    else:
+                        getattr(self,key)()
+                except Exception as exc:
+                    self.record.update(status='FAIL',error=str(exc),rc=getattr(exc,'returncode',None))
+                    traceback.print_exc(file=self.log)
+                else:
+                    self.record.update(status='PASS',rc=0)
+                finally:
+                    self.env=env
+            self.record['log_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+            print(key,self.record['status'],self.record.get('error',''),flush=True)
+            (self.evidence/'r8-trials.json').write_text(json.dumps(self.rows,indent=2)+'\n')
+
+
+if __name__=='__main__':
+    base, ev = map(Path,sys.argv[1:3])
+    if platform.system()!='SunOS' or base!=Path('/var/tmp/oi-gpu.native/components'):
+        sys.exit('private SunOS guest required')
+    os.environ.setdefault('LD_LIBRARY_PATH_64','/usr/gcc/14/lib/amd64')
+    inputs.verify_recipes(base)
+    Suite(base,ev).execute(sys.argv[3])

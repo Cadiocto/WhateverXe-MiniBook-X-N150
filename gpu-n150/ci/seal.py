@@ -87,12 +87,21 @@ def main():
                  all(x=='0' for x in steps.values()) and user.get('scope')=='USERLAND ONLY'
                  and user.get('kernel')=='NOT REBUILT' and not inspection
                  and not (E/'collect.exit').exists())
+    if request['stage']=='R8-S01':
+        keys={'installed-tools','stack-build','packages-unchanged','stack-controls'}
+        review=json.loads(read('r8-review.json','{}'))
+        runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['stack-complete','0']
+               and steps==dict.fromkeys(keys,'0') and review.get('failed')==[]
+               and review.get('kernel')=='NOT REBUILT' and review.get('scope')==request.get('scope')
+               and not inspection and not (E/'collect.exit').exists())
     runok=runok and not error and not (E/'inspection-error.json').exists()
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
     if request['stage'] in ('R7-F02','R7-F03'):
         status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
+    if request['stage']=='R8-S01':
+        status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE')
     if error:
         status['error']=error
     write(E,'status.json',status)
