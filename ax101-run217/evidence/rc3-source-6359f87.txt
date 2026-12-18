@@ -1,0 +1,22 @@
+6359f873338ed8f34dec27e2a610e9058fc02c9a
+PASS: RC2.diff replay from 5b55fad8f2b2d32cecb30b3398c51d6642333bb1 to 6359f873338ed8f34dec27e2a610e9058fc02c9a
+PASS: first.diff replay from 04ab1f9c9a6459305ca38238169a30f4ebede4e5 to 6359f873338ed8f34dec27e2a610e9058fc02c9a
+PASS: TL22-23.diff replay from 335cd5f308a60bdf6faad13f3a9618c215c7c059 to 6359f873338ed8f34dec27e2a610e9058fc02c9a
+PASS: RC3.diff replay from 49cf4bb3d0e2477ac54a67d825f559409a6dcec9 to 6359f873338ed8f34dec27e2a610e9058fc02c9a
+BASELINES_UNCHANGED=PASS
+SOURCES_ZIP_GIT_BLOBS=PASS 301
+TL14_LIFECYCLE=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_NEGATIVE_PAIR=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC3_MUTATIONS=PASS 7
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+ab27d52fdaaf85c3758461c58b5efb8d4785e8eefed36ddd5e394c56ed71b5d4  evidence/ci/17229126480.zip
+RUN217_APPS=PASS

@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 18:13 · verify exact source replay and GitHub host artifact · база a483e28c54b1. REPLAY_LOCAL=PASS на точном дереве сборки. 301 Git blob, 7 исходных diff, контроль неизменности предков, GitHub host 17229126480 по SHA-256 и ZIP PASS. В evidence/rc3-source-6359f87.txt и review/TEST-MATRIX-RU.md сопоставлены результаты и ограничения.
 - 18:11 · track native job 155158974332 · база 6359f873338e. Проверен удалённый SHA и статус in_progress, журнал и метаданные evidence/run-50302259848.json. Во время ожидания повтор локальных проверок на точном дереве сборки.
 - 18:11 · qualify TL24 to TL30 on OpenIndiana · база 3af93d21d861. Семь запусков проверены, активных нет. Единственное изменение сборки после квалификации — маркер ci/BUILD. Кандидат восстанавливается через git log -1 --format=%H -- ax101-run217/ci/BUILD.
 - 18:10 · pass archive controls and GTK before native qualification · база ec7a5f599257. REPLAY_LOCAL=PASS после восстановления, обратные контроли 7 отказов из 7 на 49cf4bb, 7/7 мутаций C отклонены, TL14 и TL22/TL23 перепроверены. Повторены оба масштаба Xorg и темы GTK, два прогона XEmbed и IPC. Результаты evidence/rc3-replay.txt. Добавлены критерии аппаратной проверки.
@@ -23,7 +24,7 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Изолированная OpenIndiana, сверить номер уже запущенной сборки. Не дублировать.
+На этапе 9 работает гостевая OpenIndiana. Нативный результат ещё не получен.
 
 ## REMAINING TASKS
 
@@ -35,7 +36,7 @@
 
 ## OPEN DEFECTS
 
-TL24–TL30 открыты до проверки соответствующих путей.
+Подтверждённые отказы исправлены на стенде. Открыты фактическая доля автоподключений, источник 13 ierrors, доступность DNS при иных системных настройках, портал, нагрузка и питание. Проверить по review/HARDWARE-RU.md после допуска.
 
 ## HYPOTHESES
 
