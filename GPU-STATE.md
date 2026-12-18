@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [8/9 S05](gpu-n150/evidence/run008/R8-S05-trials.json). Сверка GMM 42/42. Сборка iHD не началась.
 
-**BUILD STATUS** — Готов к R8-S06 на 26298383693ff08b3ca805c92750d5d00c6b9db3. R8-B02 · S04 получила системные библиотеки 21.3.9 и иной DRI_DRIVER_PATH. Для первой совместной проверки требуется собрать Xorg после Mesa в одном префиксе и сверить линковку. Сценарий b513583abef803589dfacdc67260d4465edb6153. Без C. Предыдущая попытка завершена. План только AB, без загрузки и без повторной сборки ядра.
+**BUILD STATUS** — [R8-S06 · 50352416630](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630) / 1 · [job 155332887424](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424) · SHA d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Один запрос R8-S06, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S06 и сохранить исходные результаты.
 
-**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S06 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50352416630 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 26298383693ff08b3ca805c92750d5d00c6b9db3. Последний SHA кода до записи b513583abef803589dfacdc67260d4465edb6153.
+**Основа** — d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. Последний SHA кода до записи b513583abef803589dfacdc67260d4465edb6153.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:43 UTC+5** RUN008 · R8-S06 · d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b · run 50352416630, attempt 1, job 155332887424. Первичная проверка входов начата.
 
 - **2026-12-18 22:42 UTC+5** RUN008 · Перед R8-S06 · Код 26298383693ff08b3ca805c92750d5d00c6b9db3. R8-B02 · S04 получила системные библиотеки 21.3.9 и иной DRI_DRIVER_PATH. Для первой совместной проверки требуется собрать Xorg после Mesa в одном префиксе и сверить линковку. Сценарий b513583abef803589dfacdc67260d4465edb6153. Без C. Синтаксис проверен. Предыдущий запуск завершён.
 
