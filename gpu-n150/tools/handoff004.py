@@ -7,6 +7,7 @@ Run from a checkout with FETCH_HEAD pointing to the verified GPU branch.
 from pathlib import Path
 import re, json, zipfile, subprocess as sp, hashlib, posixpath, tempfile, os, sys
 from lxml import html
+from datetime import datetime
 if not __debug__:
     raise RuntimeError('Requires assertion checks')
 R=Path(__file__).resolve().parents[2]
@@ -150,8 +151,21 @@ HEAD {rev}
 files['SHA256SUMS.txt']=''.join(f'{sha(b)}  {p}\n' for p,b in sorted(files.items())).encode()
 zname=out/'GPU-RUN004-TEAM-LEAD.zip'
 assert not zname.exists()
+# The collector also runs in the isolated VM. Its stdout mentions a
+# VM-local ZIP. Validate every such reference against that same verified
+# artifact's reader interval. The ZIP itself must never appear.
+probe=re.compile(rb'GPU-RUN004-CHUWI-([0-9]{8}-[0-9]{6})')
 for p,b in files.items():
-    assert not re.search(rb'GPU-RUN004-CHUWI-[0-9]{8}-[0-9]{6}',b),p
+    assert not p.lower().endswith(('.zip','.img','.bin','.elf','.o','.so','.key')),p
+    found=probe.findall(b)
+    if not found:
+        continue
+    assert re.fullmatch(r'evidence/[RN]4-R[0-9]+-[0-9]+/guest.log',p) and len(found)==1,p
+    ts=files[p.removesuffix('guest.log')+'timeline.tsv'].decode()
+    stage=dict(x.split('\t',1) for x in ts.splitlines())
+    stamp=datetime.strptime(found[0].decode(),'%Y%m%d-%H%M%S').strftime('%Y-%m-%dT%H:%M:%SZ')
+    assert stage['reader']<=stamp<=stage['reader-ctf'],p
+    assert ('Готово. Передайте только GPU-RUN004-CHUWI-'+found[0].decode()+'.zip').encode() in b.splitlines(),p
 with zipfile.ZipFile(zname,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:
     for p,b in sorted(files.items()):
         z.writestr(p,b)

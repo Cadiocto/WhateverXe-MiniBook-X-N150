@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить сборку 50250384606 и затем дополнить отчёт. Проверить комплект на распакованных независимых ссылочных ведомостях.
+**NEXT STEPS** — Повторить промежуточную упаковку и проверку извлечённых файлов. Дождаться R4-R03.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:49 UTC+5** PACKAGING · Пробная упаковка на e7e04cd остановилась по политике приватности. В guest.log присутствует строка с именем созданного только внутри VM архива тестового читателя. Источник установлен сравнением 3 строк с timeline.tsv reader и reader-ctf. В handoff004.py добавлена строгая проверка внутри сверенного по SHA журнала CI, допускается ровно одна строка в интервале. Ни одно вложение ZIP, ELF или файл владельца не допускается. Содержимое свидетельств не изменено.
 
 - **2026-12-18 12:48 UTC+5** Сохранён [промежуточный отчёт](gpu-n150/docs/GPU-RUN004-REPORT.md) с результатами A–E, точными размерами ELF, фактическим объёмом CTF и аппаратными ограничениями. Подтверждённые R4-R02 и N4-R01 отделены от текущего R4-R03.
 
