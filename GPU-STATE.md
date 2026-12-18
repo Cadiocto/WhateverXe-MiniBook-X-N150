@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [12 тестов профиля](gpu-n150/evidence/run008/controls-S02.log) PASS, в том числе ошибка сети, идентичный файл и отказ при расхождении. Синтаксис guest/hosted проверен.
 
-**BUILD STATUS** — [R8-S01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) / 1 · 711aece6018e24ac050b6a2989561310dacf1244 · job 155268818132 · FAIL на шаге 4. [4 таймаута curl 28](gpu-n150/evidence/run008/R8-S01-errors.log). VM и все компоненты NOT TESTED. Артефакт 17243997931 9/9 SHA-256, [индекс](gpu-n150/evidence/run008/actions.json).
+**BUILD STATUS** — Готов к R8-S02 на 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. После S01 не выполнена ни одна гостевая проба. Включена регистрация источника и проверка зеркал. Предыдущая попытка завершена. План только ABC, без загрузки и без повторной сборки ядра.
 
 **BLOCKED** — OI ABI 23344 / 23356 и доступ к аппаратуре. Реальный GPU NOT TESTED. Запуск модуля не разрешён.
 
-**NEXT STEPS** — Добавить проверяемый резервный источник того же архива с неизменным SHA-256. После проверки один новый запрос.
+**NEXT STEPS** — Один запрос R8-S02, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
 
-**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50333997181 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S02 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — c6252ee04d563808ea10daaeed7e2b278c9717d0. Последний SHA кода до записи dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
+**Основа** — 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. Последний SHA кода до записи 5dec1868cecda3ddce9beb19da6e98ac91bc1c98.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:09 UTC+5** RUN008 · Перед R8-S02 · Код 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. После S01 не выполнена ни одна гостевая проба. Включена регистрация источника и проверка зеркал. Синтаксис проверен. Предыдущий запуск завершён.
 
 - **2026-12-18 21:09 UTC+5** RUN008 · После таймаута libdrm добавлена запись фактического URL и хеша архива, включая резервные серверы. Проверены 12 тестов.
 
