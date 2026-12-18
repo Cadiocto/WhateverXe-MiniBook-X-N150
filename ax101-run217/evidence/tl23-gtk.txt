@@ -1,0 +1,21 @@
+GUI revision a4a86b2, GTK3 with Xorg and simulated radio
+gui3:217-watchdog 390 692
+peak KiB [7, 5, 58480] [7, 5, 58480]
+gui3:217-watchdog 390 692
+peak KiB [7, 5, 58460] [7, 5, 58460]
+gui3:XEmbed handshake ms 682
+gui3:XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+gui3:XEmbed bottom XTEST click 620 996 258 300 PASS
+04: background autostart, 10 sequential + 10 concurrent launches PASS
+gui3:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+gui3:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+gui-font125.log:217-watchdog 390 692
+peak KiB [7, 5, 58944] [7, 5, 58944]
+gui-font125.log:217-watchdog 390 692
+peak KiB [7, 5, 58788] [7, 5, 58788]
+gui-font125.log:XEmbed handshake ms 356
+gui-font125.log:XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+gui-font125.log:XEmbed bottom XTEST click 620 996 258 300 PASS
+04: background autostart, 10 sequential + 10 concurrent launches PASS
+gui-font125.log:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+gui-font125.log:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
