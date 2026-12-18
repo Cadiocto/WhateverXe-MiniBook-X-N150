@@ -106,7 +106,7 @@ def timings(data, panel):
     return (w,h), Fraction(clock*1000,(w+hb)*(h+vb))
 
 
-def inventory(blob):
+def sections(blob):
     require(type(blob) is bytes and 48 <= len(blob) <= 65535,'immutable VBT bytes')
     require(blob[:4]==b'$VBT' and sum(blob)%256==0,'signature/checksum')
     hdr, total, start = struct.unpack_from('<HH2xI',blob,22)
@@ -128,6 +128,11 @@ def inventory(blob):
             length = 5+look.number(4)
         require(length>0,'empty block')
         blocks[key] = src.take(length)
+    return version,blocks
+
+
+def inventory(blob):
+    version,blocks = sections(blob)
     require({40,52,53,58} <= set(blocks),'missing required section')
     panel = blocks[40][0]
     table = sequences(blocks[53])
