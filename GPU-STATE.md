@@ -12,15 +12,17 @@
 
 **HYPOTHESES** — в активной BE приоритет прямых зависимостей может соответствовать A1. По строке версии это не подтверждается.
 
-**TEST RESULTS** — на старте наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
+**TEST RESULTS** — Linux GCC -O2 и UBSan PASS, LSan в scratch завершился ошибкой. Для базового драйвера наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Из gpu-n150/run004 собрать cc -std=c11 -Wall -Wextra -Werror -c candidate.c -o /tmp/gpu-model.o в одноразовой среде. Добавить векторы и проверку в VM.
+**NEXT STEPS** — Включить ASan и C-модель в отдельную нативную квалификацию с контролем CTF по ctfdump.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:08 UTC+5** B–D · test_candidate.c и local.sh, evidence/run004/local-c.log. Из gpu-n150/run004 команда bash local.sh с GCC 14.2 -O2 и UBSan прошла по 4 608 869 проверок, включая 256 GMS и все 2 304 000 пикселей. Отдельная попытка -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie завершилась с 1 в LeakSanitizer (fatal error, подсказка о ptrace, причина не доказана). Не считать ASan пройденным локально. Перенос полного запуска с ASan+UBSan+LSan на штатный Linux-hosted runner, без отключения LSan. Прототип в драйвер не входит.
 
 - **2026-12-18 11:07 UTC+5** B–D · Сборщик 06d16d5d312db3816e8dc089212cf4407f6b92e3 передан владельцу (ZIP SHA-256 6583bc4fd7260765a807e526aec4bb5aa609135de31ec7b580e70146fb7c11ed). Данных пока нет. Изолированные candidate.c и candidate.h по ADL-P/N, A0/D0, BAR, GMS, BSM 0xc0/0xc4, DMA и повороту. Подтверждена проблема в lkpi_pci.c:1120–1169, неизвестная группа и старый 0x5c. При 0xff комментарий Linux заканчивается 0xfe, используем отказ. Подтверждены только исходники и расчёт геометрии, C-код ещё требует тестов.
 

@@ -1,0 +1,14 @@
+gcc (Debian 14.2.0-19) 14.2.0
+-O2
+classification checks=279
+stolen checks=564 GMS=256
+binding checks=21
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608869, hardware=NOT_TESTED
+gcc (Debian 14.2.0-19) 14.2.0
+-O1 -fsanitize=undefined -fno-sanitize-recover=all
+classification checks=279
+stolen checks=564 GMS=256
+binding checks=21
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608869, hardware=NOT_TESTED
