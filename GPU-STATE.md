@@ -6,7 +6,7 @@
 
 **DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
 
-**IN PROGRESS** — F · исправлен путь контрольной линковки, подготовлен R5-R02. Проверка только в одноразовой VM, без загрузки модулей.
+**IN PROGRESS** — F · R5-R02 после исправления пути STT_FILE, итоговая проверка поставки.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -14,15 +14,17 @@
 
 **TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · 4608877 проверок C на каждый режим, 3072 вектора Linux. Локально 51 + 22 Python и 5 CI. В R5-R01 переданы исходные 16 новых тестов.
 
-**BUILD STATUS** — FAIL [R5-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) / 1, [job 155068854155](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/job/155068854155), SHA 8c17e13295255ea7e3a317301652c9a35177b587 · isolated-link rc=1. Последний успех R4-R03 50250384606. Активных job нет.
+**BUILD STATUS** — В работе [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA запроса 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний успех R4-R03 50250384606. Последний отказ [R5-R01](gpu-n150/evidence/run005/actions.json) 50275677701.
 
-**NEXT STEPS** — Проверить последний запрос и отсутствие активной job. Запросить R5-R02 отдельно изменением gpu-n150/ci/request.json. Сверить два варианта и сравнительные описи.
+**NEXT STEPS** — В корне выполнить gh run view 50278544129 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Не дублировать. Сверить guest.exit и isolated/links.json, затем replay.py и проверку архива.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 44466107a2eee8468a36bce5dacc023f422a7264. Последний SHA кода до этой записи 655b05bbabf7833a55fa49cc37f8ed006d7b5b59.
+**Проверенная основа** — 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:42 UTC+5** F · код ea8bd304f7d38696b726be91f3fed717dce4b527, отдельный запрос 6c341cd5f433f25efffeefdf2de3dee0220c4b32. R5-R02 · 50278544129 attempt 1, job 155078616274. Входы проверяются в штатном workflow oi-intel-n150-gpu.yml. Запрос R5-R01 закрыт с ошибкой и не заменён новым результатом.
 
 - **2026-12-18 15:42 UTC+5** F · run005/native.py использует тот же абсолютный путь ld -o только в каталоге продукта dmake в одноразовой VM. Оригинальный inode откладывается и возвращается в finally, проверяется SHA, proto не затрагивается. Отдельный контроль меняет только путь. Сравнение точного SHA ELF и объекта остаётся обязательным. ci/isolated.py отдельно отклоняет незавершённую линковку. Обновлены replay.py и test_native.py. [25/25](gpu-n150/evidence/run005/relink-tests.log), включая имитацию выхода с частичным файлом, и разбор nm по обеим ведомостям R5-R01. Нативный результат ожидается.
 
