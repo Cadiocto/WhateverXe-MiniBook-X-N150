@@ -6,7 +6,7 @@
 
 **DONE** — [Отчёт RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md). [Платформа A/E](gpu-n150/docs/RUN006-PLATFORM.md), [модели B/C](gpu-n150/docs/RUN006-CONTRACTS.md), [стек и матрица F](gpu-n150/docs/RUN006-DESKTOP.md), [обе нативные серии](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — E/F — сверка исходников DSI и условий пробной сборки компонентов. A/B/C/G остаются в объёме. D HOLD.
+**IN PROGRESS** — F · Сверены ревизии и корневые Git tree для семи входов. Подготовка проб компонентов в отдельном каталоге. E · внешние данные совпали с гипотезой TL.
 
 **OPEN DEFECTS** — [Штатная проба libdrm в VM](gpu-n150/docs/RUN006-DESKTOP.md) FAIL из-за отсутствия drm.h в /usr/include/drm. Изолированные клиенты с проверенными заголовками SDK PASS. A/E BLOCKED. B · нет доверенного источника снимка. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — Сверить HEAD ветки agent/oi-intel-n150-gpu, [правила](gpu-n150/AGENTS.md), git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и [индекс CI](gpu-n150/evidence/run006/actions.json). Последний запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Оба запуска завершены, повтор не требуется. [Инструкции по упаковке и проверке](gpu-n150/run006/README.md).
 
-**Проверенная основа** — cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Последний SHA кода до этой записи 2ccf33229ef36dc012b2763a49496a72099fc557.
+**Проверенная основа** — 820a5eb200e69ef4b145e084def79b4a5eb63d93. Последний SHA кода до этой записи 2ccf33229ef36dc012b2763a49496a72099fc557.
 
 **BLOCKED** — A · 23344 против 23356 и происхождение dirty. E · нет идентификации собственной панели и проверенного восстановления.
 
 ## Журнал RUN007
+
+- **2026-12-18 18:55 UTC+5** RUN007 E/F · Issue #4 fstanis подтверждает BIOS, 46d4 и DSI-1 на другом экземпляре. Собственный транспорт UNKNOWN. В VM по описи есть Meson 1.7.2 и CMake 4.4.5. stage.py фиксирует 7 деревьев и 3 SHA-256 дистрибутивов, все 7 локальных ревизий, деревьев и имеющиеся pin blob совпали. CI не запущена.
 
 - **2026-12-18 18:53 UTC+5** RUN007 · Разрешение владельца на офлайн-работы получено. Принятый HEAD cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6 совпал с GitHub. Задания R6-R01 и R6-R02 success. SHA-256 комплекта RUN006 52d138d35b765677ab09c04b2c8482494f5b3ea68fcc99ae79665dc68ea5e8cf. Новых запросов нет.
 
