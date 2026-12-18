@@ -255,11 +255,13 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
         detail.setdefault('reason',{124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
         return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),**detail)
-    if action=='open' and (data.get('auto') or data.get('pmk') or
+    granted=(action=='open' and net[2]=='none' and 'epoch' in s and data.get('auto') is True
+             and data.get('open_grant')==net and data.get('pmk') is None)
+    if action=='open' and not granted and (data.get('auto') or data.get('pmk') or
             ('epoch' in s and data.get('auto') is not False)):
         return dict(stage='guard',rc=18)
     if data.get('switch_from'):
-        if (not data.get('auto') or action!='wpa' or data['switch_from']!=s['net']
+        if (not data.get('auto') or (action!='wpa' and not granted) or data['switch_from']!=s['net']
                 or not usable(s) or s.get('tentative') or net==s['net']):
             return dict(stage="guard",rc=18)
     elif data.get('auto') and s['net']:

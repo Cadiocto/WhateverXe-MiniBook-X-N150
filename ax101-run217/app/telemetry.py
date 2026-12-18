@@ -59,7 +59,7 @@ BOOL.update({'full','device_running','disabled'})
 TEXT.update({'first','last'})
 SOURCES.extend(str(ROOT/x) for x in ('reach.py','survey.py'))
 
-WORDS.update({'portal','join_profile'})
+WORDS.update({'portal','join_profile','join_open'})
 COUNTS.update({'lease_dns_count','system_dns_count'})
 BOOL.add('lease_dns_ok')
 WORDS.update('drop drain cache radio route_context'.split())

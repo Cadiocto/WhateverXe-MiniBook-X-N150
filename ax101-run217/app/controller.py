@@ -261,6 +261,9 @@ class Controller:
         self.blocked=True
         self.publish(g,key,s)
 
+    def permit_open(self,net):
+        return False
+
     def permit_profile(self,net,owner,pmk,auto,saved):
         return owner==net
 
@@ -278,7 +281,7 @@ class Controller:
 
     def _join(self,g,s,net,password,remember,auto):
         net=target(*net)
-        if auto and net[2]!='wpa':
+        if net[2]=='none' and (password is not None or (auto and not self.permit_open(net))):
             return self.publish(g,'conflict',s)
         start=self.clock()
         if not s['present'] or s['managed'] or s['config'] not in ('missing','dhcp'):
@@ -322,7 +325,12 @@ class Controller:
                     valid=False
                 if not valid:
                     return self.publish(g,'rescan',s)
-            r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,
+            consent={}
+            if auto and net[2]=='none':
+                if not strict or not self.permit_open(net):
+                    return self.publish(g,'rescan',s)
+                consent=dict(open_grant=net)
+            r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if r['rc']:
                 # An existing link cannot validate a key edit. Only a

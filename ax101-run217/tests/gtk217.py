@@ -65,6 +65,7 @@ with tempfile.TemporaryDirectory() as td:
     v.popup((420,0,24,24))
     spin()
     for key,text in [('internet','Интернет доступен'),('dns_down','DNS недоступен'),
+                     ('partial','Частичный доступ'),('tls_error','Ошибка TLS'),('other_route','Другой маршрут'),
                      ('portal_possible','Возможен вход'),('unreachable','Без интернета')]:
         c.watch.status=key
         c.publish(0,'status',sim.s)
@@ -72,6 +73,17 @@ with tempfile.TemporaryDirectory() as td:
         assert text in u.icon.get_tooltip_text(),u.icon.get_tooltip_text()
         assert v.info['source']=='umac'
         shot(v.panel,'217-'+key)
+    def choose_open():
+        controls=[w for w in v.dialog.get_message_area().get_children() if isinstance(w,Gtk.CheckButton)]
+        assert len(controls)==1 and not controls[0].get_active()
+        shot(v.dialog,'217-open-default')
+        controls[0].set_active(True)
+        v.dialog.response(Gtk.ResponseType.YES)
+        return False
+    GLib.timeout_add(200,choose_open)
+    v.confirm(D)
+    v.request.assert_called_with('join_open',D,True)
+    v.request.reset_mock()
     c.publish(0,'status',dict(sim.s,checking_radio=1))
     spin()
     assert 'Проверка радиосвязи' in u.icon.get_tooltip_text()

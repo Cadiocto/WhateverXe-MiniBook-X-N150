@@ -320,7 +320,7 @@ class Networks:
         u=self.ui
         if not n or n[2] not in ('wpa','none') or not u.can() or u.info.get('stale',True):
             return False
-        if n[2]=='none' and n[1] in u.saved:
+        if n[2]=='none' and u.saved.get(n[1],n)!=n:
             return False
         return n!=u.state.get('net') and any(n==a['net'] for a in u.info.get('aps',[]))
     def update(self):
@@ -529,7 +529,7 @@ class Views:
         self.known=Networks(self,True)
         put(page,self.known.scroll,True)
         row=put(page,box())
-        self.user_auto=put(row,Gtk.CheckButton(label='Подключать автоматически'),True)
+        self.user_auto=put(row,Gtk.CheckButton(label='Подключаться автоматически'),True)
         put(row,label('Приоритет','muted'))
         self.priority=put(row,Gtk.SpinButton.new_with_range(0,9,1))
         self.user_auto.connect('toggled',self.change_profile)
@@ -654,13 +654,13 @@ class Views:
                 p.refresh.set_sensitive(bool(self.can()))
                 p.resume.set_sensitive(bool(self.can() or (not self.on() and not self.power_wait)))
             n=self.known.chosen
-            allow,prio=self.info.get('options',{}).get(n[1],(True,0)) if n else (False,0)
+            allow,prio=self.info.get('options',{}).get(n[1],(n[2]=='wpa',0)) if n else (False,0)
             self.user_auto.set_active(allow)
             self.priority.set_value(prio)
             self.user_auto.set_sensitive(bool(n and not self.busy))
             self.priority.set_sensitive(bool(n and not self.busy))
             self.connect_saved.set_sensitive(bool(self.known.allowed(n)))
-            self.rekey.set_sensitive(bool(n and self.can() and (self.known.allowed(n) or self.state.get('net')==self.known.available(n))))
+            self.rekey.set_sensitive(bool(n and n[2]=='wpa' and self.can() and (self.known.allowed(n) or self.state.get('net')==self.known.available(n))))
             self.forget.set_sensitive(bool(n and not self.busy))
             self.profile_hint.set_text(self.message if self.message else 'Выберите сеть. Ключ заменяется после подтверждения подключения.')
             self.renew.set_sensitive(bool(self.can() and self.state.get('net')))
@@ -716,16 +716,25 @@ class Views:
     def confirm(self,n,forget=False):
         if not n:
             return
-        title='Забыть сеть и удалить ключи, в том числе RUN215?' if forget else 'Подключиться без шифрования?'
+        title='Забыть открытую сеть?' if forget and n[2]=='none' else 'Забыть сеть и удалить ключи, в том числе RUN215?' if forget else 'Подключиться без шифрования?'
         d=Gtk.MessageDialog(transient_for=self.parent(),modal=True,message_type=Gtk.MessageType.QUESTION,
                             buttons=Gtk.ButtonsType.YES_NO,text=title)
         d.format_secondary_text(n[0]+' · '+n[1])
+        if not forget:
+            cb=Gtk.CheckButton(label='Подключаться автоматически')
+            cb.set_active(self.saved.get(n[1])==n and self.info.get('options',{}).get(n[1],(False,0))[0])
+            d.get_message_area().pack_start(cb,False,False,4)
+            cb.show()
         self.dialog=d
         yes=d.run()==Gtk.ResponseType.YES
+        choice=not forget and cb.get_active()
         d.destroy()
         self.dialog=None
         if yes:
-            self.request('forget' if forget else 'join',n)
+            if forget:
+                self.request('forget',n)
+            else:
+                self.request('join_open',n,choice)
 
     def choose_profile(self,n,choices):
         # Receive addresses and policy only. The worker revalidates the

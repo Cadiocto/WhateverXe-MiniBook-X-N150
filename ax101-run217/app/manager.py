@@ -18,11 +18,11 @@ def safe(s):
 def ready(s):
     return bool(safe(s) and usable(s) and not s.get('tentative'))
 
-def candidates(aps,saved,options,last,penalties,now):
+def candidates(aps,saved,options,last,penalties,now,granted=None):
     choices=[]
     for a in aps:
         n=a['net']
-        if n[2]!='wpa' or saved.get(n[1])!=n:
+        if saved.get(n[1])!=n or (n[2]!='wpa' and (granted or {}).get(n[1])!=n):
             continue
         allow,priority=options[n[1]]
         if not allow or penalties.get(tuple(n),(0,0))[1]>now:
@@ -78,6 +78,7 @@ class Manager(Controller):
         self.recent=None
         self.join_pause=None
         self.selected_profile=None
+        self.open_choice=None
         self.saved_attempt=False
 
     def clear_join_pause(self):
@@ -117,7 +118,7 @@ class Manager(Controller):
             manual=False
         if self.prefs['enabled'] and ready(s):
             self.healthy(s)
-        saved=extra.get('profiles') if 'profiles' in extra else self.profiles.all()
+        saved=self.profiles.displayed(extra.get('profiles'))
         profile_opts={k:self.settings.profile(v) for k,v in saved.items()}
         age=None if self.scan_time is None else int(self.clock()-self.scan_time)
         if age is not None and age>120:
@@ -131,6 +132,11 @@ class Manager(Controller):
             self.open_request=None
             if g==op and s.get('net')==target and s.get('port_valid') and s.get('started_ns'):
                 self.portal_run=(tuple(target),s['epoch'],s['started_ns'])
+                if self.open_choice is not None:
+                    try:
+                        self.settings.profile(target,(self.open_choice,self.settings.profile(target)[1]))
+                    except (ValueError,OSError):
+                        self.log('save_failed',op=g)
         if self.portal_run:
             run=(tuple(s.get('net') or ()),s.get('epoch'),s.get('started_ns'))
             if (s.get('present') and run!=self.portal_run) or not self.prefs['enabled']:
@@ -166,6 +172,10 @@ class Manager(Controller):
                      age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
 
+    def permit_open(self,net):
+        return bool(self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
+                    and not self.partial and not self.cached and self.fresh(net) and self.profiles.granted(self.aps).get(net[1])==net)
+
     def permit_profile(self,net,owner,pmk,auto,saved):
         # Re-read after the joining notification. A revoked, stale or
         # changed binding cannot authorize even the first WPA command.
@@ -196,6 +206,9 @@ class Manager(Controller):
         owners=self.profiles.owners(self.aps,saved)
         allowed={n[1]:list(n) for n in owners}
         prefs={n[1]:self.settings.profile(v) for n,v in owners.items()}
+        for key,n in self.profiles.granted(self.aps).items():
+            allowed[key]=n
+            prefs[key]=self.settings.profile(n)
         return allowed,prefs
 
     def healthy(self,s):
@@ -365,7 +378,7 @@ class Manager(Controller):
                 or not self.watch.prolonged()):
             return True
         saved,opts=self.options()
-        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now)
+        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.profiles.granted(self.aps))
         choices=[n for n in choices if n[::2]!=s['net'][::2] and self.fresh(n)]
         if not choices:
             self.log('switch',op=g,state=s,phase='preserved')
@@ -484,7 +497,7 @@ class Manager(Controller):
             return
         saved,opts=self.options()
         self.penalties={k:v for k,v in self.penalties.items() if v[1]+900>now}
-        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now)
+        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.profiles.granted(self.aps))
         if s['net']:
             choices=[n for n in choices if n==s['net']]
         observed=[ap for ap in self.aps if ap['net'][1] in saved]
@@ -609,14 +622,15 @@ class Manager(Controller):
             self.scan_due=0
         elif kind=='profile':
             net,allow,prio=args
-            if self.profiles.all().get(net[1])!=net:
+            if self.profiles.displayed().get(net[1])!=net:
                 raise ValueError()
             self.settings.profile(net,(allow,prio))
             self.log('preference',op=g,state=dict(net=net),enabled=allow,priority=prio)
         elif kind=='forget':
             self.clear_late()
             self.profiles.forget(*args)
-            self.settings.profile(args[0],(True,0))
+            if args[0][2]=='wpa':
+                self.settings.profile(args[0],(True,0))
         elif kind=='resume':
             self.clear_join_pause()
             self.profiles.manual(False)
@@ -659,7 +673,13 @@ class Manager(Controller):
             self.log('pause',op=g,manual=True)
             self.scan_due=0
             self.last_good=self.last_radio=None
-        if kind in ('join','join_profile'):
+        if kind in ('join','join_profile','join_open'):
+            choice=None
+            if kind=='join_open':
+                if len(args)!=2 or type(args[1])!=bool or target(*args[0])[2]!='none':
+                    raise ValueError('open choice')
+                choice=args[1]
+                args=args[:1]
             selected=None
             if kind=='join_profile':
                 selected=target(*args[1])
@@ -670,7 +690,8 @@ class Manager(Controller):
             if not safe(s) or self.guard_error:
                 return self.publish(g,'unavailable',s)
             net=target(*args[0])
-            if net[2]=='none' and net[1] in self.profiles.all():
+            if net[2]=='none' and (len(args)!=1 or net[1] in self.profiles.all() or
+                    self.profiles.displayed().get(net[1],net)!=net):
                 return self.publish(g,'conflict',s)
             if not self.fresh(net) and not (s['net']==net and net[2]=='wpa'):
                 return self.publish(g,'rescan',s)
@@ -687,10 +708,17 @@ class Manager(Controller):
             self.saved_attempt=(net[2]=='wpa' and (len(args)==1 or args[1] is None)
                                 and self.profiles.all().get(owner[1])==owner
                                 and self.settings.profile(owner)[0])
+            if net[2]=='none':
+                if choice is None:
+                    choice=self.settings.profile(net)[0]
+                if not choice and net[1] in self.profiles.displayed():
+                    self.settings.profile(net,(False,self.settings.profile(net)[1]))
+            self.open_choice=choice
             self.selected_profile=selected
             try:
                 return self.connect(g,s,*args)
             finally:
+                self.open_choice=None
                 self.selected_profile=None
                 self.saved_attempt=False
         if kind=='renew':

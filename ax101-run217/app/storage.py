@@ -53,7 +53,34 @@ def profile_id(net):
         raise ValueError('profile identity')
     return hashlib.sha256(json.dumps(net).encode()).hexdigest()
 
+def open_path(folder,net):
+    if target(*net)!=net or net[2]!='none':
+        raise ValueError('open identity')
+    return folder/(hashlib.sha256(json.dumps(net).encode()).hexdigest()+'.open')
+
+def open_entry(path):
+    data=json.loads(read(path))
+    if (not isinstance(data,dict) or set(data)!={'policy','net','auto','priority'}
+            or data['policy']!='open-148' or not isinstance(data['net'],list)
+            or path!=open_path(path.parent,data['net']) or type(data['auto'])!=bool
+            or type(data['priority'])!=int or not 0<=data['priority']<=9):
+        raise ValueError('open policy')
+    return data['net'],data['auto'],data['priority']
+
 def profile_policy(folder,net,change=None):
+    if net[2]=='none':
+        path=open_path(folder,net)
+        if change is None:
+            try:
+                entry=open_entry(path)
+            except FileNotFoundError:
+                return False,0
+            return entry[1:]
+        auto,prio=change
+        if type(auto)!=bool or type(prio)!=int or not 0<=prio<=9:
+            raise ValueError('open policy')
+        write(path,json.dumps(dict(policy='open-148',net=net,auto=auto,priority=prio)))
+        return auto,prio
     path=folder/(profile_id(net)+'.prefs')
     if change is None:
         try:
@@ -122,6 +149,38 @@ class Profiles:
     def all(self):
         return self._inventory()[0]
 
+    def displayed(self,protected=None):
+        if protected is None:
+            protected=self.all()
+        entries={}
+        for path in sorted(self.new.glob('*.open'))[:256]:
+            try:
+                net,_,_=open_entry(path)
+                entries[net[1]]=net if net[1] not in entries else None
+            except (ValueError,OSError,TypeError,KeyError,AttributeError):
+                continue
+        return {**{k:v for k,v in entries.items() if v},**protected}
+
+    def granted(self,aps):
+        protected,complete=self._inventory()
+        if not complete:
+            return {}
+        saved=self.displayed(protected)
+        allowed={}
+        for a in aps:
+            n=a['net']
+            if (n[2]!='none' or saved.get(n[1])!=n or a.get('psk',False) is not False or
+                    any(p[0]==n[0] for p in protected.values()) or
+                    any((b['net'][1]==n[1] and (b['net']!=n or b.get('psk',False) is not False))
+                        or (b['net'][0]==n[0] and b['net'][2]!='none') for b in aps)):
+                continue
+            try:
+                if profile_policy(self.new,n)[0]:
+                    allowed[n[1]]=n
+            except (ValueError,OSError,TypeError,KeyError,AttributeError):
+                continue
+        return allowed
+
     def _revoked(self,net):
         return self.new/(profile_id(net)+'.forgotten')
 
@@ -140,6 +199,7 @@ class Profiles:
 
     def resolve(self,aps,saved):
         """Return automatic bindings and explicit choices, both identity-only."""
+        saved={k:n for k,n in saved.items() if n[2]=='wpa'}
         by_name={}
         for n in saved.values():
             by_name.setdefault(n[0],[]).append(n)
@@ -208,6 +268,9 @@ class Profiles:
         import re
         if target(*net)!=net or net[2]!='wpa' or not re.fullmatch('[a-f0-9]{64}',pmk):
             raise ValueError('invalid')
+        for other in self.displayed().values():
+            if other[2]=='none' and (other[0]==net[0] or other[1]==net[1]):
+                profile_policy(self.new,other,(False,0))
         write(self.new/(net[1].replace(':','-')+'.json'),
               json.dumps(dict(ssid=net[0],bssid=net[1],pmk=pmk)))
         try:
@@ -220,6 +283,9 @@ class Profiles:
         write(self.new/'last',net[1])
 
     def forget(self,net):
+        if net[2]=='none':
+            open_path(self.new,net).unlink(missing_ok=True)
+            return
         # Without this marker a remaining sibling would make the
         # forgotten BSSID eligible again as a newly observed address.
         write(self._revoked(net),'1')

@@ -92,5 +92,133 @@ class Paths(unittest.TestCase):
                 self.assertEqual(w.status,'checking')
                 self.assertIsNone(w.last)
 
+class Consent(unittest.TestCase):
+    def sim(self,choice=False):
+        import test_stability
+        s=test_stability.Stability.setup_sim(self)
+        s.aps=[row(D)]
+        s.run('scan')
+        s.run('join_open',D,choice)
+        self.assertEqual(s.events[-1][0],'ready')
+        self.assertEqual(s.c.settings.profile(D),(choice,0))
+        s.run()
+        self.assertEqual(s.events[-1][2]['profiles'][D[1]],D)
+        self.assertNotIn(D[1],s.p.all())
+        return s
+
+    def test_explicit_and_default(self):
+        for choice in (False,True):
+            s=self.sim(choice)
+            for i in range(10):
+                s.run('power_off')
+                s.run('power_on')
+            self.assertEqual(len(s.ops('open')),11 if choice else 1)
+
+    def test_restart(self):
+        for choice in (False,True):
+            s=self.sim(choice)
+            call=s.c.call
+            s.s=live(None,epoch=50,ip=False,route=False)
+            s.new().call=call
+            s.run()
+            self.assertEqual(len(s.ops('open')),1+int(choice))
+
+    def test_revoke(self):
+        s=self.sim(True)
+        s.run('profile',D,False,9)
+        s.run('power_off')
+        s.run('power_on')
+        self.assertEqual(s.ops('open'),[D])
+        s.run('profile',D,True,9)
+        s.tick(60)
+        s.run()
+        self.assertEqual(s.ops('open'),[D,D])
+        s.run('forget',D)
+        self.assertNotIn(D[1],s.p.displayed())
+        self.assertEqual(s.c.settings.profile(D),(False,0))
+
+    def test_malformed(self):
+        s=self.sim(True)
+        p=storage.open_path(s.p.new,D)
+        for text in ('[true,0]', '{}',p.read_text().replace('true','1'),
+                p.read_text().replace('Guest','Guest2')):
+            storage.write(p,text)
+            self.assertFalse(s.p.granted(s.aps))
+
+    def test_security_and_identity(self):
+        s=self.sim(True)
+        for other in (ap(50,D[0],'none'),ap(4,'Other','none'),ap(4,D[0]),ap(50,D[0])):
+            self.assertFalse(s.p.granted([row(other)]))
+            if other[2]=='wpa':
+                self.assertFalse(s.p.granted([row(D),row(other)]))
+        s.p.save(ap(80,D[0]),'2'*64)
+        self.assertFalse(s.p.granted([row(D)]))
+        self.assertFalse(s.c.settings.profile(D)[0])
+
+    def test_lost_ap_and_crash(self):
+        for choice in (False,True):
+            for fault in (0,1):
+                s=self.sim(choice)
+                s.s=live(None,epoch=33,ip=False,route=False,fw_faults=fault)
+                s.aps=[row(D)]
+                s.run()
+                s.tick(60)
+                s.run()
+                self.assertEqual(len(s.ops('open')),1+int(choice))
+    def test_user_paused(self):
+        s=self.sim(True)
+        s.run('leave')
+        s.tick(100)
+        s.run()
+        self.assertEqual(s.ops('open'),[D])
+
+    def test_revoke_before_command(self):
+        s=self.sim(True)
+        s.run('power_off')
+        old=s.c.publish
+        def publish(g,key,st,**kw):
+            if key=='joining':
+                s.c.settings.profile(D,(False,0))
+            return old(g,key,st,**kw)
+        s.c.publish=publish
+        s.run('power_on')
+        self.assertEqual(s.ops('open'),[D])
+
+    def test_priv_exact(self):
+        prop=Mock(return_value=0)
+        for cur in (None,A):
+            s=live(cur)
+            with patch.object(priv,'snapshot',return_value=s):
+                for grant in (None,True,A,ap(22,D[0],'none'),D):
+                    d=dict(net=D,auto=True,open_grant=grant,switch_from=cur)
+                    self.assertEqual(priv.perform('open',d,prop=prop)['rc']==0,grant==D)
+        self.assertEqual(prop.call_count,2)
+
+    def test_failed_join_not_consent(self):
+        s=self.sim(False)
+        s.run('power_off')
+        s.run('power_on')
+        s.rejected=[D]
+        s.run('scan')
+        s.run('join_open',D,True)
+        self.assertFalse(s.p.granted(s.aps))
+
+    def test_switch(self):
+        for choice in (False,True):
+            s=self.sim(choice)
+            s.s=live(A,epoch=20,port_valid=True)
+            s.c.settings.set('external',True)
+            s.c.settings.set('switch',True)
+            s.c.watch.tick=Mock()
+            s.c.watch.prolonged=lambda:True
+            s.c.discover=lambda g,a:(a,True)
+            s.c.aps=s.aps
+            s.c.stale=False
+            s.c.scan_time=s.t
+            s.c.source='umac'
+            s.c.sample=Mock(return_value=s.s)
+            s.c.alternative(0,s.s)
+            self.assertEqual(len(s.ops('open')),1+int(choice))
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

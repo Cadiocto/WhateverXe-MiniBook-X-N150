@@ -1,0 +1,30 @@
+test_explicit_and_default (__main__.Consent.test_explicit_and_default) ... ok
+test_failed_join_not_consent (__main__.Consent.test_failed_join_not_consent) ... ok
+test_lost_ap_and_crash (__main__.Consent.test_lost_ap_and_crash) ... ok
+test_malformed (__main__.Consent.test_malformed) ... ok
+test_priv_exact (__main__.Consent.test_priv_exact) ... ok
+test_restart (__main__.Consent.test_restart) ... ok
+test_revoke (__main__.Consent.test_revoke) ... ok
+test_revoke_before_command (__main__.Consent.test_revoke_before_command) ... ok
+test_security_and_identity (__main__.Consent.test_security_and_identity) ... ok
+test_switch (__main__.Consent.test_switch) ... ok
+test_user_paused (__main__.Consent.test_user_paused) ... ok
+test_console (__main__.Faults.test_console) ... ok
+test_console_gap (__main__.Faults.test_console_gap) ... ok
+test_invalid_fault (__main__.Faults.test_invalid_fault) ... ok
+test_certificate (__main__.Paths.test_certificate) ... ok
+test_dhcp_servers_may_differ (__main__.Paths.test_dhcp_servers_may_differ) ... ok
+test_filtered_web (__main__.Paths.test_filtered_web) ... ok
+test_late_across_same_prefix (__main__.Paths.test_late_across_same_prefix) ... ok
+test_no_port (__main__.Paths.test_no_port) ... ok
+test_nss_required (__main__.Paths.test_nss_required) ... ok
+test_numeric_egress (__main__.Paths.test_numeric_egress) ... ok
+test_resolver_deadline (__main__.Paths.test_resolver_deadline) ... ok
+test_route_generation (__main__.Paths.test_route_generation) ... ok
+test_single_204 (__main__.Paths.test_single_204) ... ok
+test_vpn (__main__.Paths.test_vpn) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.406s
+
+OK
