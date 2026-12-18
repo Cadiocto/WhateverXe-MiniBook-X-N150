@@ -31,6 +31,34 @@ class Migration(unittest.TestCase):
         file(self.p.new,n).unlink()
         storage.write(file(self.p.old,n),json.dumps(dict(ssid=n[0],bssid=n[1],password='test-value')))
 
+    def test_malformed_policy(self):
+        path=self.p.new/(storage.profile_id(OTHER)+'.prefs')
+        for raw in ('[1, 0]','[true, true]','[true, 10]','{}',''):
+            storage.write(path,raw)
+            self.assertEqual(self.s.c.settings.profile(OTHER),(False,0))
+            self.assertFalse(self.owners())
+            self.s.run('power_on')
+            self.assertFalse(self.s.ops('wpa') or self.s.ops('open'))
+            self.assertEqual(storage.read(path),raw)
+        self.s.c.settings.profile(OTHER,(True,0))
+        self.assertIn(tuple(NEW),self.owners())
+
+    def test_repeated_resolve_no_persistent_binding(self):
+        self.legacy(OTHER)
+        original=self.p.all()
+        self.s.run('power_off')
+        self.s.new()
+        self.s.aps=[seen(NEW)]
+        self.s.run('power_on')
+        self.assertEqual(self.s.ops('wpa'),[NEW])
+        self.assertEqual(self.p.all(),original)
+        self.s.run('power_off')
+        self.s.new()
+        self.s.aps=[seen(ap(73,NEW[0],'none'))]
+        self.s.run('power_on')
+        self.assertFalse(self.s.ops('open'))
+        self.assertEqual(self.p.all(),original)
+
     def test_duplicates(self):
         self.s.run()
         self.assertEqual(self.s.ops('wpa'),[NEW])

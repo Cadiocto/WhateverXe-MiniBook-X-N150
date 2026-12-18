@@ -8,6 +8,15 @@ candidate=Path(sys.argv.pop()).resolve()
 vcheck=runpy.run_path
 src0=(basedir/'update-test.py').read_text()
 prefix=src0.split('    def nested():')[0]
+# Include TL31 per-profile metadata in the full byte, uid, gid and
+# mode snapshots from RUN215 onwards. No production user is involved.
+pending="    initial=snap()"
+assert prefix.count(pending)==1
+prefix=prefix.replace(pending,'''    for suffix,data in (('.forgotten','1'),('.prefs','[false, 9]')):
+        f=home/'.config/ax101-wifi/run216'/('a'*64+suffix)
+        f.write_text(data)
+        f.chmod(0o600)
+    initial=snap()''')
 assert prefix.endswith('            assert x.capture(root/k)[0]==h\n')
 args=sys.argv[:]
 sys.argv=[args[0],str(candidate)]

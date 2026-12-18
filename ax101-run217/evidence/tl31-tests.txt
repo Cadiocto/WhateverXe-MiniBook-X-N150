@@ -1,0 +1,41 @@
+HOST_QUALIFICATION=PASS
+RUN217_APPS=PASS
+done
+Ran 35 tests in 29.371s
+Ran 11 tests in 1.107s
+Ran 38 tests in 0.545s
+Ran 18 tests in 1.461s
+Ran 19 tests in 2.066s
+Ran 19 tests in 0.730s
+Ran 53 tests in 2.559s
+Ran 6 tests in 0.465s
+Ran 25 tests in 0.704s
+Ran 6 tests in 0.039s
+Ran 25 tests in 0.350s
+Ran 23 tests in 2.455s
+Ran 3 tests in 0.126s
+Ran 17 tests in 0.686s
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 0.815s
+
+OK
+t31/gui1
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+t31/gui125
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+TL31_STRESS group=3
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)

@@ -12,6 +12,11 @@ def main():
     try:
         s=owner.setup_sim()
         start=(len(os.listdir('/proc/self/fd')),threading.active_count())
+        if '--duplicates' in sys.argv:
+            # Add two historical address records with the same effective key.
+            for addr in (70,71):
+                s.p.save(ap(addr,A[0]),s.p.get(A))
+            print('TL31_STRESS group=3')
         refs=s.p.all()
         ops=0
         for i in range(500):
