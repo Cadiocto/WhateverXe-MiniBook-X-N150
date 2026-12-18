@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50237934130 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
+**NEXT STEPS** — Проверить статус 50237934130. Подготовить изолированное моделирование владения памятью, зависимостей и дисплея.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:14 UTC+5** A · Из артефакта 17171581051 проверена ведомость и извлечены 250 пар «поставщик + имя» ядра, 12 структур, 446 полей. По kobj.c:2917,3023,3139,3403,3458 список прямых зависимостей обходится до primary, тип функции не верифицируется по имени. Созданы abi.py, test_abi.py, evidence/run004/{baseline.json,abi-tests.log}. Из gpu-n150/run004 команда python3 -B test_abi.py -v — 9/9 синтетических тестов. Подмена вида specfind и потеря linuxkpi выявлены. Для идентичного входа runtime остаётся UNVERIFIED. Запуск python3 -B abi.py compare /private/path/result.zip (2 = отличия/недостаток фактов). Не публиковать вход.
 
 - **2026-12-18 11:11 UTC+5** R4-R01 · Запрос gpu-n150/ci/request.json SHA 94aa674826b2e08b0e53c51eb4a4e8ae191d66f2 опубликован. [Run 50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130), attempt undefined, [job 154943285121](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/job/154943285121). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 

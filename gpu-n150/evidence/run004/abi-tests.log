@@ -1,0 +1,14 @@
+test_ambiguous (__main__.TestTarget.test_ambiguous) ... ok
+test_changed_after_boot (__main__.TestTarget.test_changed_after_boot) ... ok
+test_equal_is_not_runtime (__main__.TestTarget.test_equal_is_not_runtime) ... ok
+test_layout (__main__.TestTarget.test_layout) ... ok
+test_no_lkpi (__main__.TestTarget.test_no_lkpi) ... ok
+test_symbol_collision (__main__.TestTarget.test_symbol_collision) ... ok
+test_unknown_be (__main__.TestTarget.test_unknown_be) ... ok
+test_visibility (__main__.TestTarget.test_visibility) ... ok
+test_wrong_kind (__main__.TestTarget.test_wrong_kind) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.325s
+
+OK
