@@ -1,0 +1,252 @@
+cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+classification checks=279
+stolen checks=564 GMS=256
+binding checks=21
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608869, hardware=NOT_TESTED
+directory = "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/inputs/vendor"
+info: syncing channel updates for 1.97.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-16 for version 1.97.1 (8bab26f4f 2026-07-14)
+info: downloading 3 components
+
+  1.97.1-x86_64-unknown-linux-gnu installed - rustc 1.97.1 (8bab26f4f 2026-07-14)
+
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+binary: rustc
+commit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452
+commit-date: 2026-07-14
+host: x86_64-unknown-linux-gnu
+release: 1.97.1
+LLVM version: 22.1.6
+cargo 1.97.1 (c980f4866 2026-06-30)
+release: 1.97.1
+commit-hash: c980f4866141969fab6254a680546a277789d6f0
+commit-date: 2026-06-30
+host: x86_64-unknown-linux-gnu
+libgit2: 1.9.2 (sys:0.20.4 vendored)
+libcurl: 8.20.0-DEV (sys:0.4.88+curl-8.20.0 vendored ssl:OpenSSL/3.6.2)
+ssl: OpenSSL 3.6.2 7 Apr 2026
+os: Ubuntu 24.4.0 (noble) [64-bit]
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling zerocopy v0.8.59
+   Compiling ddi-sys v0.0.1 (https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d4)
+   Compiling drm-uapi v0.0.2 (/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/inputs/drm/usr/src/uts/common/io/drm/drm-uapi)
+   Compiling drm-facade-sys v0.0.2 (/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/inputs/drm/usr/src/uts/common/io/drm/drm-facade-sys)
+   Compiling illumos-kernel-private-sys v0.0.1 (https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d4)
+   Compiling syn v2.0.119
+   Compiling zerocopy-derive v0.8.59
+   Compiling ddi v0.0.1 (https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d4)
+   Compiling drm-core v0.0.2 (/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/inputs/drm/usr/src/uts/common/io/drm/drm-core)
+   Compiling drm-facade v0.0.2 (/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/inputs/drm/usr/src/uts/common/io/drm/drm-facade)
+warning: field `link` is never read
+  --> usr/src/uts/common/io/drm/drm-core/src/objects.rs:87:16
+   |
+74 | pub struct ObjCommon {
+   |            --------- field in this struct
+...
+87 |     pub(crate) link: DeferLink,
+   |                ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `set_offset` is never used
+   --> usr/src/uts/common/io/drm/drm-core/src/objects.rs:119:19
+    |
+ 90 | impl ObjCommon {
+    | -------------- method in this implementation
+...
+119 |     pub(crate) fn set_offset(&self, off: u64) {
+    |                   ^^^^^^^^^^
+
+warning: `drm-core` (lib test) generated 2 warnings
+    Finished `test` profile [optimized + debuginfo] target(s) in 21.62s
+     Running unittests src/lib.rs (/home/runner/work/_temp/gpu-host-tests/debug/deps/drm_core-e097d24d6b794c7e)
+
+running 181 tests
+test anon_fd::tests::anonymous_minors_are_disjoint_from_file_minors ... ok
+test anon_fd::tests::booking_rules ... ok
+test caps::tests::client_caps ... ok
+test caps::tests::device_caps ... ok
+test cfence::tests::a_driver_signalling_by_hand_reaches_the_core ... ok
+test cfence::tests::a_shadow_leads_back_to_its_driver_structure_until_release ... ok
+test cfence::tests::a_proxy_follows_its_core_fence ... ok
+test cfence::tests::deadline_and_names ... ok
+test cfence::tests::a_sibling_proxys_callback_drops_the_last_reference ... ok
+test cfence::tests::extra_put_warns_and_does_not_release_twice ... ok
+test cfence::tests::last_put_defers_in_interrupt_context_and_under_the_lock ... ok
+test cfence::tests::enable_signaling_runs_once_and_false_means_signalled ... ok
+test cfence::tests::released_unsignalled_with_callbacks_signals_edeadlk ... ok
+test anon_fd::tests::exports_race_last_close ... ok
+test cfence::tests::signal_runs_callbacks_in_order_under_the_lock ... ok
+test cfence::tests::signaled_op_is_polled_and_signals ... ok
+test cfence::tests::the_bridge_signals_the_shadow_and_keeps_the_fence ... ok
+test cfence::tests::native_of_races_the_last_put ... ok
+test defer::tests::atomic_drop_defers_until_drain ... ok
+test defer::tests::concurrent_mixed_context_drops ... ok
+test defer::tests::raw_defer_runs_every_node_once ... ok
+test dmaerr::tests::allocation_errors ... ok
+test dmaerr::tests::every_dma_code_has_the_documented_errno ... ok
+test dmaerr::tests::failed_binds_are_enomem_not_efault ... ok
+test dmaerr::tests::framework_faults_and_unknown_codes_are_eio ... ok
+test dmaerr::tests::requests_that_can_never_succeed_are_einval ... ok
+test driver::tests::bus_id_refuses_overflow_and_nul ... ok
+test driver::tests::features ... ok
+test dumb::tests::common_formats ... ok
+test dumb::tests::linux_leniency ... ok
+test dumb::tests::refuses_bad_requests ... ok
+test dumb::tests::refuses_overflow ... ok
+test fence::tests::arrays_all_any_and_errors ... ok
+test fence::tests::chain_after_binary_fence ... ok
+test fence::tests::chain_orders_a_timeline ... ok
+test cfence::tests::wait_uses_the_wait_op_or_the_core ... ok
+test fence::tests::errors_and_seqno_wraparound ... ok
+test fence::tests::implicit_and_atomic_drops_defer ... ok
+test fence::tests::concurrent_add_remove_signal ... ok
+test fence::tests::signal_runs_callbacks_once_in_order ... ok
+test fence::tests::waits_time_out_are_interrupted_and_complete ... ok
+test idmap::tests::lowest_free_number_from_one ... ok
+test idmap::tests::refuses_a_broken_allocator ... ok
+test ioctl::tests::core_numbers_for_32_bit_callers ... ok
+test ioctl::tests::driver_exact_value_first ... ok
+test ioctl::tests::driver_range ... ok
+test ioctl::tests::driver_write_only_form_of_a_read_write_entry ... ok
+test ioctl::tests::grown_syncobj_commands ... ok
+test ioctl::tests::handler_structures_match_their_commands ... ok
+test ioctl::tests::match_ignores_size_but_not_direction ... ok
+test ioctl::tests::plan_cases ... ok
+test ioctl::tests::sizes_follow_linux_drm_ioctl ... ok
+test ioctl::tests::table_is_consistent ... ok
+test karc::tests::concurrent_clone_and_drop_frees_once ... ok
+test karc::tests::last_reference_is_handed_on ... ok
+test karc::tests::upgrade_fails_at_zero_and_raw_round_trip ... ok
+test kms::edid::tests::broken_edids ... ok
+test kms::edid::tests::detailed_timing_fields ... ok
+test kms::edid::tests::edid_13_standard_timings_and_cvt ... ok
+test kms::edid::tests::hdmi_tv_with_cea_extension ... ok
+test kms::edid::tests::large_cvt_codes ... ok
+test kms::edid::tests::rdrmnull_edid ... ok
+test kms::events::tests::budget_and_close ... ok
+test kms::events::tests::device_cap ... ok
+test kms::events::tests::flip_completes_at_next_vblank ... ok
+test kms::events::tests::read_whole_events_only_and_put_back ... ok
+test kms::events::tests::sorted_waits_and_list_invariants ... ok
+test kms::events::tests::waits_passed_and_disabled ... ok
+test kms::events::tests::wake_set ... ok
+test kms::events::tests::widen ... ok
+test kms::formats::tests::codes ... ok
+test kms::formats::tests::in_formats_layout ... ok
+test kms::ioctl::tests::table ... ok
+test kms::modes::tests::cvt_matches_the_vesa_generator ... ok
+test kms::modes::tests::extreme_timings_do_not_overflow ... ok
+test kms::modes::tests::list_order_limits_and_duplicates ... ok
+test kms::modes::tests::names_and_refresh ... ok
+test kms::modes::tests::umode_round_trip_and_validation ... ok
+test kms::objects::tests::fb_request_checks ... ok
+test kms::objects::tests::ids_lowest_free ... ok
+test kms::objects::tests::layout_validation ... ok
+test kms::objects::tests::mode_blob_round_trip ... ok
+test kms::props::tests::table_order_and_flags ... ok
+test kms::props::tests::values ... ok
+test kms::tests::blobs ... ok
+test kms::tests::check_errnos ... ok
+test kms::tests::close_turns_off_the_cursor_of_the_crtc_it_turns_off ... ok
+test kms::tests::close_turns_off_the_legacy_cursors_the_file_set ... ok
+test kms::tests::connector_modes_from_edid ... ok
+test kms::tests::detach_check_changes_nothing_it_refuses ... ok
+test kms::tests::duplication_and_rollback ... ok
+test kms::tests::framebuffers_and_modifiers ... ok
+test kms::tests::gamma ... ok
+test kms::tests::legacy_wrappers ... ok
+test kms::tests::objects_ids_and_properties ... ok
+test kms::tests::rmfb_and_close_turn_off_what_they_show ... ok
+test kvec::tests::drops_every_element_once ... ok
+test kvec::tests::push_grow_remove_drop ... ok
+test kvec::tests::reserve_then_try_push_never_fails ... ok
+test lkms::events::tests::budget_reserve_unreserve_deliver_read ... ok
+test lkms::events::tests::closing_file_drops_events_and_gives_back_space ... ok
+test lkms::events::tests::device_bound_exempts_the_master ... ok
+test lkms::events::tests::held_event_survives_a_full_ring ... ok
+test lkms::events::tests::held_event_survives_concurrent_deliveries ... ok
+test lkms::events::tests::malformed_and_unreserved_deliveries_are_refused ... ok
+test lkms::events::tests::partial_reads_return_whole_events ... ok
+test lkms::events::tests::ring_wraps_around ... ok
+test lkms::tests::c_argument_sizes ... ok
+test lkms::tests::caps_before_and_after_start ... ok
+test lkms::tests::close_order_and_lastclose ... ok
+test lkms::tests::forward_checks_permission_first_and_copies_back ... ok
+test lkms::tests::forward_errors ... ok
+test lkms::tests::forward_follows_the_size_rule ... ok
+test lkms::tests::negative_results ... ok
+test lkms::tests::open_order_and_undo ... ok
+test lkms::tests::start_and_unregister_order ... ok
+test lkms::tests::start_failure_owes_nothing ... ok
+test managed::tests::add_or_reset_calls_the_action_on_failure ... ok
+test managed::tests::concurrent_registration ... ok
+test managed::tests::misuse_is_refused_with_a_warning ... ok
+test managed::tests::released_in_reverse_order_once ... ok
+test minor::tests::instance_mapping ... ok
+test minor::tests::layout_matches_libdrm_mask ... ok
+test minor::tests::node_names ... ok
+test minor::tests::rejects_foreign_minors ... ok
+test fence::tests::long_chains_do_not_recurse ... ok
+test objects::tests::concurrent_hooks_follow_the_handles ... ok
+test objects::tests::failed_creation_undoes_only_its_own_open ... ok
+test objects::tests::handle_name_life_cycle ... ok
+test objects::tests::handle_walk_is_stable_under_concurrent_close ... ok
+test objects::tests::reimport_and_second_handles_keep_the_attachment ... ok
+test offsets::tests::exact_lookup_and_reuse ... ok
+test offsets::tests::linux_offset_space ... ok
+test offsets::tests::page_rounding ... ok
+test offsets::tests::refuses_bad_lengths_and_exhaustion ... ok
+test offsets::tests::refuses_overlaps_from_a_broken_allocator ... ok
+test print::tests::composing ... ok
+test print::tests::debug_categories ... ok
+test print::tests::levels_and_routes ... ok
+test published::tests::nothing_published ... ok
+test objects::tests::concurrent_handles_and_names ... ok
+test refcount::tests::counts_and_refuses_to_come_back ... ok
+test refcount::tests::exactly_one_last_and_no_resurrection ... ok
+test refcount::tests::external_count_clone_upgrade_and_last_put ... ok
+test refcount::tests::external_underflow_is_ignored ... ok
+test resv::tests::concurrent_jobs_serialise_through_reservations ... ok
+test resv::tests::usages_replacement_and_waits ... ok
+test slots::tests::concurrent_attach_and_detach ... ok
+test slots::tests::exhaustion ... ok
+test slots::tests::lowest_free_and_reuse ... ok
+test slots::tests::wrong_frees_change_nothing ... ok
+test state::tests::clone_ids_run_out_cleanly ... ok
+test state::tests::concurrent_open_close_auth_master ... ok
+test state::tests::consumed_magic_is_not_reissued_after_wrap ... ok
+test state::tests::file_flags_store_into_drm_file ... ok
+test state::tests::file_flags_track_master ... ok
+test state::tests::first_primary_open_is_master ... ok
+test state::tests::magic_auth_round_trip ... ok
+test state::tests::master_hand_over ... ok
+test state::tests::privilege_is_asked_only_when_needed ... ok
+test state::tests::privileged_openers_are_authenticated ... ok
+test state::tests::render_files_skip_auth_and_master ... ok
+test state::tests::unique_and_version ... ok
+test sync_file::tests::ioctl_numbers ... ok
+test sync_file::tests::merge_dedups_contexts_and_skips_signaled ... ok
+test syncobj::tests::binary_semantics ... ok
+test syncobj::tests::concurrent_waits_and_signals ... ok
+test syncobj::tests::timeline_semantics ... ok
+test syncobj::tests::wait_for_submit_and_available_across_threads ... ok
+test wwmutex::tests::already_class_and_slow_rules ... ok
+test wwmutex::tests::concurrent_lock_all ... ok
+test wwmutex::tests::interruptible_lock ... ok
+test wwmutex::tests::mixed_c_and_rust_transactions_lock_all ... ok
+test wwmutex::tests::older_transaction_waits_for_younger_c_holder ... ok
+test wwmutex::tests::opposite_order_deadlock_is_avoided ... ok
+test wwmutex::tests::raw_ctx_follows_wait_die_with_rust_transactions ... ok
+test wwmutex::tests::raw_lock_belongs_to_its_thread ... ok
+test wwmutex::tests::try_lock_raw_takes_only_a_free_mutex ... ok
+test cfence::tests::proxy_release_races_the_relay ... ok
+test cfence::tests::signal_races_add_remove_and_put ... ok
+test published::tests::withdraw_waits_for_every_user has been running for over 60 seconds

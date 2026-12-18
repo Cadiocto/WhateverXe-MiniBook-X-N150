@@ -14,13 +14,15 @@
 
 **TEST RESULTS** — Linux GCC -O2 и UBSan PASS, LSan в scratch завершился ошибкой. Для базового драйвера наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
 
-**BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
+**BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить исход hosted R4-R01. Обработать полные журналы, подготовить запуск non-DEBUG N4.
+**NEXT STEPS** — Проверить окно starvation в published.rs, воспроизвести на исходном коде и квалифицировать весь комплект без отключения тестов.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:39 UTC+5** R4-R01 · failure · исходники 94aa674826b2e08b0e53c51eb4a4e8ae191d66f2 · [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) attempt 1, [job 154943285121](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/job/154943285121). TEST · FAIL. OpenIndiana и инспекция прошли. На Linux ASan/UBSan/LSan rc=0, 4 608 869 проверок. В hosted.log 180/181 ok в первом наборе Rust и единственный незавершённый published::tests::withdraw_waits_for_every_user. Таймаут шага 15 min, exit процесса cargo не получен. Не засчитывать оставшиеся тесты. Проверены SHA256, CRC и 249 внутренних файлов. Полный hosted.log в evidence/run004, outputs при отказе отсутствуют. [Evidence 17202117528](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/artifacts/17202117528) sha256:84ce34104866679743ee1b2f16b03ab1a7ee54fa73ec2607c5b577b53a29c3ac до 2027-03-18T06:11:07Z.
 
 - **2026-12-18 11:38 UTC+5** A · owner_summary.py, evidence/run004/owner-summary.json. Повторный расчёт по исходным readelf 6 потребителей A1, а не только ранее вычисленным маршрутам. Все 1769 имён по 6 спискам имеют ожидаемых поставщиков с учётом прямых зависимостей. Из 250 эталонных пар 249 общих. Тип, привязка и видимость одинаковы. Все 78 различий размеров — функции, unix 10, genunix 67, specfs 1. Вне этого набора для unix/genunix/gfx_private на 101/66/1 экспорт меньше, чем в DEBUG. В specfs и gfx_private совпадают .data и .rodata. Полных сведений о загруженном ядре нет. Предыдущий код N4 0111c7e4c1c56823b8c8ca556aecaa2fd467f9e8.
 
