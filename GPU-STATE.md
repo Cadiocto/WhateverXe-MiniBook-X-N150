@@ -1,12 +1,12 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN004 · Target Kernel ABI & ADL-N Offline Qualification · 18 декабря 2026 г. · IN PROGRESS**
+**GPU-RUN004 · Target Kernel ABI & ADL-N Offline Qualification · 18 декабря 2026 г. · FINAL VERIFICATION**
 
 Ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). По заданию Team Lead от владельца 18.12.2026 RUN001 завершена, RUN002 принята, RUN003 принята в пределах нативной сборки, воспроизводимости и статической проверки. RUN004 разрешена в объёме A–E. Только чтение фактов с согласия владельца, изолированные прототипы, тесты, нативная сборка без установки. Не добавлять alias, не менять probe/attach, Gen12, IOMMU, действующие устройства и другие проекты. Никаких загрузок, MMIO и смены дисплея. RUN005 не разрешена.
 
 **DONE** — R4-R03 проверен через verify_run.py и owner_summary.py. Связь со снимком владельца проверена приватно. Анализ A–E в разрешённом объёме закончен. Контрольные входы RUN003 сохранены.
 
-**IN PROGRESS** — Последняя редакция сопоставления ABI и отчёта для TL. Автономный код 6f24c892be278e3bc2baea2f9c837fdda39b3e6f, код CI c4ef295fc937246e9e8f12561841eb3825ec4e2b. Драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 не изменён.
+**IN PROGRESS** — Финальная проверка упаковки. Автономный код 6f24c892be278e3bc2baea2f9c837fdda39b3e6f, код CI c4ef295fc937246e9e8f12561841eb3825ec4e2b. Драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 не изменён.
 
 **OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Нет происхождения dirty и доказательства выбора функций в памяти работающего ядра. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — Последний успех R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606) / 1, [job 154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715), SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68. Активных запросов нет. Последний отказ R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) / 1, тайм-аут hosted. [Индекс попыток, шагов, SHA-256 и сроков](gpu-n150/evidence/run004/actions.json).
 
-**NEXT STEPS** — Закончить итоговый отчёт, проверить ZIP из опубликованного дерева и передать его TL. При воспроизведении из корня `python3 -B gpu-n150/tools/handoff004.py "$CI" "$CI" "$OUT"` с 11 оригинальными STAGE-ID.zip и пустым выходным каталогом. RUN005 закрыта для запуска.
+**NEXT STEPS** — Из корня `python3 -B gpu-n150/tools/handoff004.py "$CI" "$CI" "$OUT"` с 11 оригинальными STAGE-ID.zip и пустым выходным каталогом. Сверить извлечённую поставку, отдельно повторить закрытый расчёт и передать результаты на ревью TL. RUN005 закрыта для запуска.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 13:27 UTC+5** RUN004 · [Итоговый отчёт](gpu-n150/docs/GPU-RUN004-REPORT.md) и [прямое сравнение R4-R03 с N4](gpu-n150/evidence/run004/compare-R4-R03-N4.json) добавлены после 5e2561d7b15d79ee3a800f0f772a3ab728ecfea0. Два разных SDK дают 548/548 одинаковых .o и 2/6 одинаковых ELF. У остальных четырёх среди хешированных секций различаются только .rela.*. Совпадает состав записей, отличается порядок. Все ссылки сборок, SHA и сроки сверены с индексом, числа и различия в таблице 6 модулей проверены по исходным JSON. Команды повтора в run004/README.md. Остаётся проверить передачу из опубликованного дерева.
 
 - **2026-12-18 13:24 UTC+5** RUN004 · [Сравнение ядра](gpu-n150/docs/RUN004-TARGET-ABI.md) завершено. Проверены все числа таблицы CTF и SHA трёх вариантов UTS_VERSION против исходных ведомостей. Разделены прямое сравнение 20/21, достаточное изменение в копии VM и ограничения N4. Сохранены 95 открытых условий v1 для DEBUG. В GPU-KNOWN-ISSUES, GPU-HARDWARE-TESTS, GPU-CHANGELOG и архиве плана разделены результаты модели и снимка. Предыдущая публикация ff4a4b7b5d9377e0fd554412d8ec2640c7a5d3d9 подтверждена fetch и проверкой дерева.
 

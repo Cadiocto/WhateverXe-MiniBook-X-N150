@@ -57,7 +57,10 @@ python3 -B verify_run.py "$VM" "$VM_SHA" "$A0" > "$T/R4-R03.json"
 cmp "$T/R4-R03.json" ../evidence/run004/R4-R03.json
 python3 -B verify_run.py "$N4" "$N4_SHA" > "$T/N4-R01.json"
 cmp "$T/N4-R01.json" ../evidence/run004/N4-R01.json
-python3 -B ../tools/compare_runs.py "$A1" "$N4"
+python3 -B ../tools/compare_runs.py "$A1" "$N4" > "$T/compare-A1-N4.json"
+cmp "$T/compare-A1-N4.json" ../evidence/run004/compare-A1-N4.json
+python3 -B ../tools/compare_runs.py "$VM" "$N4" > "$T/compare-R4-R03-N4.json"
+cmp "$T/compare-R4-R03-N4.json" ../evidence/run004/compare-R4-R03-N4.json
 python3 -B spec_types.py "$VM" "$N4"
 python3 -B release_delta.py "$VM" "$A1" "$N4"
 ```
