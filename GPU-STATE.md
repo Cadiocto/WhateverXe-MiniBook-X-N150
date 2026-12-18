@@ -6,23 +6,25 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — R6-R02 завершилась успешно. Сверка оригинальных архивов и подготовка комплекта TL.
+**IN PROGRESS** — Подготовка итогового отчёта, проверка ZIP для Team Lead. Оба запроса завершены.
 
-**OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — Штатный libdrm в VM не содержит двух требуемых заголовков в /usr/include/drm. Работает отдельная проверенная копия SDK. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в R5-R02 23356. Точные три FMRI, происхождение dirty и привязка BE остаются открыты. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN. [Запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
 
-**TEST RESULTS** — [93 локальных теста](gpu-n150/evidence/run006/metrics-after.log) · 51 + 25 + 12 + 5. R6-R01 · 39/39, 190 Rust, отдельный отказ клиента libdrm. Измерений производительности на Chuwi нет.
+**TEST RESULTS** — [R6-R02](gpu-n150/evidence/run006/R6-R02.json) 40/40 и [R6-R01](gpu-n150/evidence/run006/R6-R01.json) 39/39, по 190 Rust. Сохранены 6 + 2 ELF относительно R5-R02. 93 локальных теста. Штатный libdrm FAIL, отдельные клиенты с SDK и GLX через libGL PASS 3/3. Исполнение NOT TESTED.
 
 **BUILD STATUS** — PASS [R6-R02 · 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1, [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490). Запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Предыдущий [PASS R6-R01](gpu-n150/evidence/run006/actions.json) · 50287340480, последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
 
-**NEXT STEPS** — Получить R6-R02, проверить SHA и CRC, выполнить run006/review.py. Сверить штатный отказ и изменённый путь клиентов. Новая сборка не требуется.
+**NEXT STEPS** — Обновить отчёт и проверить итоговый архив командой python3 -B gpu-n150/tools/handoff006.py PRIOR.zip ARCHIVES OUTPUT.zip. Для независимого повтора внутри ZIP запустить python3 -B gpu-n150/run006/verify_delivery.py.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 7d998f8d3f047c7ecb3d23eba296d97525d05af3. Последний SHA кода до этой записи 67cea344c71f6b069af5e8839a90cdba618386dd.
+**Проверенная основа** — 6fdd13a5cf0797a964e0093494d6eb3357be5dad. Последний SHA кода до этой записи 67cea344c71f6b069af5e8839a90cdba618386dd.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:25 UTC+5** R6-R02 · SHA и CRC оригиналов, 369 + 7 внутренних сумм, 40 этапов с кодом 0. Повторный анализ сохранил шесть контрольных и две экспериментальные ведомости ELF, хеши и релокации. Оба stack.json побайтно одинаковы. В /usr/include/drm отсутствуют drm.h и drm_mode.h. В варианте с закреплёнными заголовками успешно слинкованы drmGetVersion и drmModeGetResources с libdrm.so.2. glXQueryVersion доступен через libGL.so.1. Программы не запускались.
 
 - **2026-12-18 17:25 UTC+5** R6-R02 · 12/12 шагов GitHub, success. [Evidence 17226332201](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/artifacts/17226332201) e494fd89f15bf64aa65110093c5eed4a0c5d6f0c918c3d4ab45af8432806e671. [Outputs 17226072718](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/artifacts/17226072718) 6a58d5b382c9dd3fe077ef3334c3774cdba23489889a79f3dd69016aeaee6262. Срок хранения по данным GitHub 2027-03-18T12:05:37Z. Статус job и выдача артефактов подтверждены.
 
