@@ -1,4 +1,4 @@
 {
-  "stage": "R4-R03",
-  "reason": "test unix UTS_VERSION hypothesis, padded CTF and final A0 regression"
+  "stage": "R5-R01",
+  "reason": "qualify isolated pre-attach copies, resource lifetime and native ABI regression"
 }
