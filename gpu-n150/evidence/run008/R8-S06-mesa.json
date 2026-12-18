@@ -1,0 +1,88 @@
+{
+  "ninja": 1580,
+  "elf": {
+    "iris_dri.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libLLVM.so.21.1",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "soname": "libdril_dri.so",
+      "sha256": "d419980161e9b5b5961a7406f62ac5ae391adc5ef55d5d3b4c7d7831380fa182"
+    },
+    "libEGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libgbm.so.1",
+        "libexpat.so.1",
+        "libX11-xcb.so.1",
+        "libX11.so.4",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-xfixes.so.0",
+        "libxcb-shm.so.0",
+        "libdrm.so.2",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "soname": "libEGL.so.1",
+      "sha256": "80073e7d7daa47446f44480de2ebe0dd94b66c52b227882d6020d2e5eeea0bf4"
+    },
+    "libGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libxcb-glx.so.0",
+        "libxcb.so.1",
+        "libX11-xcb.so.1",
+        "libXext.so.0",
+        "libXxf86vm.so.1",
+        "libxcb-shm.so.0",
+        "libexpat.so.1",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-xfixes.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "soname": "libGL.so.1",
+      "sha256": "6042da142f1038ce1ed3efb8a15f11f2e80c608ff47da0c41c90e9c26fa6e281"
+    },
+    "libgbm.so.1": {
+      "needed": [
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "soname": "libgbm.so.1",
+      "sha256": "aac93a79da8400e9da19d5087e3081ffd476747026c0b2f9e36739c23124e80b"
+    }
+  },
+  "drivers": [
+    "iris"
+  ],
+  "runtime": "NOT TESTED",
+  "warnings": {
+    "-Wdiscarded-qualifiers": 2,
+    "-Wsign-compare": 177,
+    "-Wchar-subscripts": 8,
+    "-Wpointer-sign": 30,
+    "-Wdeprecated-declarations": 4
+  },
+  "rejected": [
+    "incomplete",
+    "software",
+    "missing DRI3",
+    "wrong loader"
+  ]
+}

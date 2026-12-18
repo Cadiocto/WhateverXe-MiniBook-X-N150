@@ -22,7 +22,11 @@
 
 ### R8-S05 · Адресная квалификация C
 
-[Run 50350638097](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097) · [job 155326683666](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097/job/155326683666). Запрос 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8, код 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Без Mesa и Xorg. Результат ожидается.
+[Run 50350638097](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097) · [job 155326683666](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097/job/155326683666). Запрос 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8, код 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Без Mesa и Xorg. [8 из 9](evidence/run008/R8-S05-trials.json). R8-C04 · Ninja не принимает абсолютное имя объекта, rc=1. INSPECT FAIL. Артефакт 17250458288, 41 сумма. Исправление 50af70d1a51633102b787d56dede3215b896c69a.
+
+### R8-S06 · Успешная совместная сборка A+B
+
+[Run 50352416630](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630) · [job 155332887424](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424). Запрос d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b, сценарий b513583abef803589dfacdc67260d4465edb6153. [19 из 19](evidence/run008/R8-S06-trials.json). Проверены 47 сумм evidence 17253576949 и 2 суммы outputs 17254450639, оба внешних SHA-256, соответствие r8-review.json. [R8-B02](evidence/run008/R8-S06-desktop.json) устранён в профиле сборки. Исполнение NOT TESTED.
 
 ## GPU-RUN007 · Раздельные серии
 

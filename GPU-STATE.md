@@ -4,27 +4,29 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
+**DONE** — S06 A+B PASS на d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. 19/19, Mesa Iris и Xorg с Glamor и modesetting, приватная линковка. Проверены оба архива и 49 внутренних сумм. R8-B02 закрыт для сборки. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — A+B · Одна VM R8-S06. C · На 50af70d1a51633102b787d56dede3215b896c69a исправлен R8-C04. Для R8-C01 добавлена проверка GETPARAM в нативном объекте amd64. Ожидается S07.
+**IN PROGRESS** — C · R8-S07, только iHD и необходимые зависимости. Предварительные исправления на 50af70d1a51633102b787d56dede3215b896c69a и f62145509d524b5494dc4b5e99803262a411c18c. Запрос ещё не отправлен.
 
-**DEFECTS** — R8-C04 · Сопоставлять выходы CMake с точными именами из ninja -t targets all. Требовать весь набор и сохранять граф. На OI исправление UNVERIFIED. R8-B02 ожидает совместную проверку.
+**DEFECTS** — R8-C04 · Проверить на OI точные цели Ninja вместо абсолютных путей CMake. R8-C01 · Проверить направление GETPARAM без вызова ioctl. Исполнение графики NOT TESTED.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [3/3 статических контроля UAPI](gpu-n150/evidence/run008/abi-controls.log) · Синтетические значения и проверка символа nm с GCC. [22/22 контролей S07](gpu-n150/evidence/run008/controls-S07.log). Сохранены выводы S01–S05.
+**TEST RESULTS** — [32/32 локально](gpu-n150/evidence/run008/resumed.log), включая два восстановленных теста Present, 720 перестановок и 6 частичных отказов. Повторены журналы S02–S06, проверены версии, команды и IPS.
 
-**BUILD STATUS** — [R8-S06 · 50352416630](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630) / 1 · [job 155332887424](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424) · SHA d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R8-S06 SUCCESS](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424) attempt 1. Последний FAIL S05 50350638097 · Ninja rc=1. [Артефакты и сроки](gpu-n150/evidence/run008/actions.json). Активных запросов нет.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Получить результат AB 50352416630. Затем один профиль C для проверки исправления R8-C04 и реальной компиляции iHD. Не повторять A+B без отдельного основания.
+**NEXT STEPS** — Один запрос R8-S07 C. Сохранить результат всех проверок, не повторять A+B.
 
-**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50352416630 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu и git log -1 --format=%H -- gpu-n150/ci/request.json. Сверить gh run list --branch agent/oi-intel-n150-gpu. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 50af70d1a51633102b787d56dede3215b896c69a. Последний SHA кода до записи 50af70d1a51633102b787d56dede3215b896c69a.
+**Основа** — f62145509d524b5494dc4b5e99803262a411c18c. Последний SHA кода до записи f62145509d524b5494dc4b5e99803262a411c18c.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:17 UTC+5** Возобновление с f62145509d524b5494dc4b5e99803262a411c18c по поручению владельца. Подтверждение TL и Actions для S06 совпало. Повтор журналов, доказательства A+B, восстановленные тесты G. OFFLINE ONLY.
 
 - **2026-12-18 22:46 UTC+5** C · R8-C01 · Проверяем декорированное имя функции в объекте без его исполнения. Добавлены отказы при повторе, неверном размере, направлении. История S05 сохранена.
 

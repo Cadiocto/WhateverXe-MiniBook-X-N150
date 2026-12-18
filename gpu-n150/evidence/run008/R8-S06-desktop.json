@@ -1,0 +1,117 @@
+{
+  "elf": {
+    "Xorg": {
+      "needed": [
+        "libhal.so.1.0.0",
+        "libdbus-1.so.3",
+        "libmd.so.1",
+        "libxcvt.so.0",
+        "libpciaccess.so.0",
+        "libdrm.so.2",
+        "libpixman-1.so.0",
+        "libXfont2.so.2",
+        "libbz2.so.1",
+        "libfontenc.so.1",
+        "libz.so.1",
+        "libfreetype.so.6",
+        "libXau.so.6",
+        "libxshmfence.so.1",
+        "libXdmcp.so.6",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "2680ead03c4288355a9b7688a80278dd51fd1704982fe85dce04c7e8c036e0a7"
+    },
+    "modesetting_drv.so": {
+      "needed": [
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "soname": "modesetting_drv.so",
+      "sha256": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1"
+    },
+    "libglamoregl.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libepoxy.so.0",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "soname": "libglamoregl.so",
+      "sha256": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a"
+    }
+  },
+  "flags": [
+    "COMPOSITE",
+    "DRI3",
+    "PRESENT",
+    "GLXEXT",
+    "GLAMOR",
+    "GLAMOR_HAS_GBM",
+    "XTRANS_SEND_FDS"
+  ],
+  "exports": [
+    "modesettingModuleData",
+    "glamoreglModuleData",
+    "glamor_egl_init",
+    "glamor_egl_create_textured_pixmap_from_gbm_bo"
+  ],
+  "drivers": "/var/tmp/oi-gpu.native/components/prefix/lib/dri",
+  "glx_dri": false,
+  "runtime": "NOT TESTED",
+  "mesa_directory": "/var/tmp/oi-gpu.native/components/prefix/lib/dri",
+  "mesa_prefix": {
+    "libdrm": "2.4.134",
+    "gl": "26.2.7",
+    "egl": "26.2.7",
+    "gbm": "26.2.7"
+  },
+  "xorg_prefix": {
+    "libdrm": "2.4.134",
+    "gl": "26.2.7",
+    "egl": "26.2.7",
+    "gbm": "26.2.7"
+  },
+  "consistent": true,
+  "probe": {
+    "desktop-link.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libc.so.1"
+      ]
+    },
+    "libgallium-26.2.7.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libLLVM.so.21.1",
+        "libexpat.so.1",
+        "libz.so.1",
+        "libzstd.so.1",
+        "libSPIRV-Tools.so",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-sync.so.1",
+        "libxshmfence.so.1",
+        "libxcb-xfixes.so.0",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "soname": "libgallium-26.2.7.so"
+    }
+  },
+  "gallium": "2a519c6fb525f4eb1a2eec0e01aa2a90ca28db14900d172eb6eb39e8bfda0372",
+  "test_elf": "671f5a273007108477ae45c687c71350af9fc13e1bfe97da987a54e67768112a"
+}

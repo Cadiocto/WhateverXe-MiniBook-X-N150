@@ -612,6 +612,140 @@
           "stack-controls": "0"
         }
       }
+    },
+    {
+      "stage": "R8-S06",
+      "id": 50352416630,
+      "sha": "d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b",
+      "status": "completed",
+      "attempt": 1,
+      "conclusion": "success",
+      "job": 155332887424,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630",
+      "job_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "gpu-R8-S06-outputs-d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b-50352416630-1",
+          "id": 17254450639,
+          "size_in_bytes": 761,
+          "digest": "sha256:8de990a93746fb19c766fd591c25fa26969f9011a538488ca55352bfcd638f51",
+          "expired": false,
+          "expires_at": "2027-03-18T17:42:58Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/artifacts/17254450639",
+          "n": 2
+        },
+        {
+          "name": "gpu-R8-S06-evidence-d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b-50352416630-1",
+          "id": 17253576949,
+          "size_in_bytes": 150274,
+          "digest": "sha256:15e709a8f64ae21473c486ccae3869b6a7d5500810630f78c99f904f1aec948c",
+          "expired": false,
+          "expires_at": "2027-03-18T17:42:58Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/artifacts/17253576949",
+          "n": 47
+        }
+      ],
+      "qualification": {
+        "abi_review": "REQUIRED",
+        "collection": "NOT APPLICABLE",
+        "driver_load": "NOT TESTED",
+        "execution": "PASS",
+        "guest": [
+          "stack-complete",
+          "0",
+          "2026-12-18T18:07:51Z"
+        ],
+        "kernel": "NOT REBUILT",
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "success",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "scope": "AB",
+        "stage": "R8-S06",
+        "steps": {
+          "installed-tools": "0",
+          "packages-unchanged": "0",
+          "stack-build": "0",
+          "stack-controls": "0"
+        }
+      }
     }
   ]
 }

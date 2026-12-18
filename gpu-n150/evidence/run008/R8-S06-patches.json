@@ -1,0 +1,11 @@
+{
+  "patch-src_egl_drivers_dri2_platform__drm.c.patch": "anchor",
+  "patch-src_gallium_drivers_freedreno_freedreno__util.h.patch": "omit",
+  "patch-src_gallium_drivers_nouveau_nouveau__vp3__video.c.patch": "omit",
+  "patch-src_gallium_drivers_vc4_vc4__bufmgr.c.patch": "omit",
+  "patch-src_mesa_main_context.c.patch": "anchor",
+  "14-signal-handler.patch": "omit",
+  "18-hotkey.patch": "omit",
+  "22-record-regset.patch": "anchor",
+  "26-add-input-dev-in-multi-session.patch": "omit"
+}

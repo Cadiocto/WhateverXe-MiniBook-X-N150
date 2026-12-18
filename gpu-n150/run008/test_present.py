@@ -97,3 +97,51 @@ class Transfers(unittest.TestCase):
                 q.event(u,'render')
             self.assertEqual(d.reap(invalidated=True),2)
             self.empty(d)
+
+    def test_three_buffers_after_close(self):
+        edges=tuple((n,phase) for n in range(3) for phase in ('idle','render'))
+        for order in permutations(edges):
+            q,a,b,r,handles=setup(3)
+            d=q.device
+            tickets=[q.queue(a,h,b,r[i][2],1) for i,h in enumerate(handles)]
+            d.exit_process(b[0])
+            d.exit_process(a[0])
+            self.assertEqual(d.reap(invalidated=True),0)
+            remaining=set(tickets)
+            for pos,(i,phase) in enumerate(order):
+                t=tickets[i]
+                q.event(t,phase)
+                release=(i,'idle' if phase=='render' else 'render') in order[:pos]
+                if release:
+                    remaining.remove(t)
+                self.assertEqual(set(q.pending),remaining)
+                self.assertEqual(d.reap(invalidated=True),int(release))
+                self.assertEqual(len(d.maps),len(remaining))
+                self.assertEqual(len(d.fences),len(remaining))
+                with self.assertRaises(Refused):
+                    q.event(t,phase)
+            self.empty(d)
+
+    def test_partial_failure_does_not_cancel_other_buffers(self):
+        for fault in ('map','queue'):
+            for idx in range(3):
+                q,a,b,r,handles=setup(3)
+                d=q.device
+                live=[]
+                for i,h in enumerate(handles):
+                    if i==idx:
+                        with self.assertRaises(Refused):
+                            q.queue(a,h,b,r[i][2],1,fault=fault)
+                    else:
+                        live.append(q.queue(a,h,b,r[i][2],1))
+                self.assertEqual(set(q.pending),set(live))
+                self.assertEqual(len(d.fences),2)
+                for h in handles:
+                    d.close(a,h)
+                self.assertEqual(d.reap(invalidated=True),1)
+                for t in reversed(live):
+                    q.event(t,'idle')
+                    self.assertEqual(d.reap(invalidated=True),0)
+                    q.event(t,'render')
+                    self.assertEqual(d.reap(invalidated=True),1)
+                self.empty(d)

@@ -1,0 +1,11 @@
+test_error_or_timeout (test_present.Transfers.test_error_or_timeout) ... ok
+test_nonreusable_completion (test_present.Transfers.test_nonreusable_completion) ... ok
+test_partial_failure_does_not_cancel_other_buffers (test_present.Transfers.test_partial_failure_does_not_cancel_other_buffers) ... ok
+test_partial_transaction (test_present.Transfers.test_partial_transaction) ... ok
+test_present_and_close_permutations (test_present.Transfers.test_present_and_close_permutations) ... ok
+test_three_buffers_after_close (test_present.Transfers.test_three_buffers_after_close) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.458s
+
+OK
