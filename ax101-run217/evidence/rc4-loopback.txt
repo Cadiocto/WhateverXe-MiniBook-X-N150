@@ -1,0 +1,12 @@
+LOCAL_NSS_CHILD=PASS
+PATH ok internet PASS 6
+PATH one partial PASS 4
+PATH web partial PASS 6
+PATH nss dns_down PASS 5
+PATH vpn other_route PASS 4
+PATH trust tls_error PASS 4
+PATH lease dns_down PASS 3
+PATH gateway gateway_down PASS 2
+PATH portal portal PASS 6
+PATH ok internet PASS 6
+RC4_LOOPBACK=PASS (4, 1) (4, 1)

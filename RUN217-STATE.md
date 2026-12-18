@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 22:01 · exercise the whole reachability decision on loopback · база 23b245541f9a. Дополнительная проверка вне 356. Из ax101-run217 выполнить python3 -B review/Controls/rc4-loopback.py . на Linux. Реальные UDP, HTTPS, TLS, портал HTTP и отдельный дочерний NSS для localhost. Подмена выходного интерфейса и ответов NSS для .invalid. Десять решений верны, до и после 4 FD и 1 поток. Внешней сети не было. Результат evidence/rc4-loopback.txt.
 - 22:00 · trace DHCP configuration ownership and measured connection phases · база 3d41f6f66c4f. Привязка десяти переходов к двум процессам и операциям, длительности этапов, состояние после потери AP, ограничения проверки NSS. Подтверждена разница функций net-loc и PRIMARY. Источник конкретных отказов приложений не установлен. См. review/RC4-ENGINEERING-RU.md и RC4-PERFORMANCE-RU.md.
 - 21:56 · extend offline analysis for partial and unknown paths · база 9d59478b0e84. TL37. Автономный разборщик для ревью теперь учитывает partial, TLS и состояние пути, отличает недоступные счётчики от нуля. До исправления KeyError partial. Повторный тест и все 9 diff к исходникам сборки прошли. Приложение и модуль без новых изменений.
 - 21:50 · track RC4 source and active native job · база e0ea34923388. Запуск подтверждён для e0ea34923388e30d878f81ea5b9d85fd8ee96e3c. Сохранён текущий реестр с идентификатором задачи. Attempt и хеши дополняются по завершённому журналу.
