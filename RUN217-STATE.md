@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 17:43 · isolate OFF penalties and missing AUTH clock · база da577ce25085. Обезличенные интервалы в evidence/rc3-baseline.txt. 5/5 первых попыток после ON начались при published=1, с ложной потерей и штрафом 40 с. 95 не объясняется одним published. Во всех шести изменился канал, epoch не вырос. В GLD отсутствует вызов if_watchdog для ic_mgt_timer. ieee80211_output.c назначает IEEE80211_TRANS_WAIT, ieee80211.c должен отсчитывать его в AUTH/ASSOC. На фото 24 успешных ALIVE, отдельные routed и dhcpagent, сообщения накопителя и рабочего стола не доказывают ошибку AX101.
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
@@ -23,7 +24,7 @@ TL24–TL30 открыты до проверки соответствующих 
 
 ## HYPOTHESES
 
-Пересечение сканирования с присоединением, смена BSSID, отличия системного и выданного DHCP набора DNS. Нет пакетной трассы неудачного WPA.
+Нет доказательства потери конкретного кадра AUTH либо ASSOC. По телеметрии выбор BSS состоялся, RUN не наступил. TL28 — два набора DNS в ACK и один неизменный набор системных проб, 0/10 PRIMARY. В RC2 сравнивались только два адреса из resolv.conf.
 
 ## TEST RESULTS
 

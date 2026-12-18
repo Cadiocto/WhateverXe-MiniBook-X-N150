@@ -1,0 +1,20 @@
+RC2 TL22/23, current boot only. Tray operations. Times in ms, channels and traffic excluded.
+op mode last_scan_ms gap_ms before_published after_published ioctl_rc epoch_before epoch_after port_ms total_ms outcome
+17 manual 4487 4781 1 0 0 0 1 1153 6418 ready
+83 manual 10782 16492 0 0 0 1 2 1237 7507 ready
+95 auto 2598 5 0 0 0 2 2 - 16540 auth_timeout
+101 auto 350 5 0 0 0 2 3 1222 6554 ready
+124 auto 4393 5 1 0 0 3 3 - 16653 auth_timeout
+138 manual 296 4844 0 0 0 3 4 1178 6409 ready
+143 auto 4305 4 1 0 0 4 4 - 16428 auth_timeout
+158 manual 297 1438 0 0 0 4 5 1184 5190 ready
+167 auto 4406 4 1 0 0 5 5 - 16368 auth_timeout
+189 auto 292 7 0 0 0 5 6 1185 6397 ready
+195 auto 297 5 0 0 0 6 7 1200 7384 ready
+203 auto 4311 5 1 0 0 7 7 - 16542 auth_timeout
+218 manual 293 933 0 0 0 7 8 1171 6371 ready
+222 auto 2901 5 0 0 0 8 9 1205 5593 ready
+252 auto 4408 4 1 0 0 9 9 - 16417 auth_timeout
+270 manual 307 7773 0 0 0 9 10 1177 7317 ready
+ON with false loss and first penalty [(119, 40), (141, 40), (165, 40), (201, 40), (250, 40)]
+ready, supplied DNS, overlap, distinct offered, distinct system, primary 10 10 0 2 1 0
