@@ -6,13 +6,13 @@
 
 **DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
 
-**IN PROGRESS** — Результаты E и исходники WhateverXe сопоставлены. Готовится итоговая матрица F03 и комплект ревью.
+**IN PROGRESS** — Сверка F03 с R7-R01 выполнена. Итоговый отчёт и тестирование полной поставки.
 
 **OPEN DEFECTS** — R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена независимым разбором. Открыты iHD FAIL linux/types.h и memalign, Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util, SDK 2.4.109 FAIL.
 
 **HYPOTHESES** — Статус MIPI DSI повышен до подтверждённого под macOS на этом экземпляре 13.11.2026. 1920×1200 при 50 Гц, 270° и перезагрузка PASS в macOS. PWM и путь DSI A пока только предположения по коду. В OI не задавать режим по числу из отчёта. ROTFB №12 сохранён.
 
-**TEST RESULTS** — [120/120 локально](gpu-n150/evidence/run007/local-mac.log) · 51 + 25 + 12 + 27 + 5. Повторены 606 трасс времени жизни. 24 синтетических профиля, шесть неверных длин, четыре расхождения профиля и контроль суммы. R7-R01 42/42, 190 Rust. F03 отдельно.
+**TEST RESULTS** — [120/120](gpu-n150/evidence/run007/local-mac.log) · R7-R01 42/42, 190 Rust. F03 4/4. [Три совпадающих SHA-256 ELF](gpu-n150/evidence/run007/stack-check.json), оба списка 990 записей IPS идентичны. В журнале OI видны 41 из 42 имён файлов контроля Linux.
 
 **BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · job 155209986042 · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. PASS 4/4, 5 успешных проб, 3 FAIL. R7-F02 FAIL до гостя. [Индекс](gpu-n150/evidence/run007/actions.json).
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6. Последний SHA кода до этой записи 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6.
+**Проверенная основа** — 418204605820d18ba08e8666704346ee879d6170. Последний SHA кода до этой записи 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:48 UTC+5** RUN007 · Раздельно перепроверены F03 evidence и outputs, коды и причины отказов, 3 совпадающих хеша с R01, 9 не обнаруженных пакетов рецептов и наблюдаемое расхождение списка GmmLib. AssertTracer.cpp не виден в тексте прогресса CMake. По этому факту нельзя доказать исключение файла.
 
 - **2026-12-18 19:47 UTC+5** RUN007 · Код перекрёстной проверки 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6. В [DSI](gpu-n150/docs/RUN007-DSI.md) разделены аппаратный результат macOS, инвентаризация, ограничения исходников и архитектура будущего OI. Добавлены PWM, возврат, идемпотентность, профиль 2/43 и R7-E01. Оставлена открытой проверка обхода разделов после 53 в исходном порте.
 

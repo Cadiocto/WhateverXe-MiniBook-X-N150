@@ -1,0 +1,45 @@
+{
+  "first_log_lines": {
+    "media": {
+      "'memalign' was not declared": 145,
+      "Found igdgmm, version 12.5.0": 95,
+      "Found libva, version 1.22.0": 60,
+      "fatal error: linux/types.h:": 134
+    },
+    "mesa": {
+      "ERROR: Dependency \"LLVMSPIRVLib\" not found": 296,
+      "Program python3.14 found: YES": 117,
+      "found: YES 21.1.8": 293
+    },
+    "xorg": {
+      "--exact-version=1.20.2": 33,
+      "must install font-util 1.1": 192
+    }
+  },
+  "gmm_object_lines": 41,
+  "ips_lines": 990,
+  "ips_sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7",
+  "linux_units_not_seen_in_progress": [
+    "AssertTracer.cpp"
+  ],
+  "same_elf": {
+    "libdrm.so.2": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+    "libva-drm.so.2": "1072d8f5d17ab352f6ee5db4ed77371f054f372c823380c50543550cd7da4872",
+    "libva.so.2": "af5c8d3d9f7bbaf9da306ee5ff5a65925a21a6a3c4d31eace4f0b916cd92f044"
+  },
+  "selected_packages_not_listed": {
+    "portmesa": [
+      "developer/llvm/spirv-llvm-translator-21",
+      "developer/llvm/libclc-21",
+      "x11/library/spirv-tools"
+    ],
+    "portx": [
+      "x11/font-util",
+      "x11/library/xtrans",
+      "x11/library/libxkbfile",
+      "x11/library/libxfont2",
+      "x11/library/libxcvt",
+      "x11/library/xcb-util-errors"
+    ]
+  }
+}

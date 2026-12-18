@@ -25,11 +25,19 @@ def replay():
     gmm(ROOT)
     fresh = load(record/'actions.json')['runs']
     check(fresh and fresh==[r for r in data['actions'] if r['stage'].startswith('R7-')],'runs')
+    from stack_review import review
+    evidence = {}
+    check([(r['stage'],r['conclusion']) for r in fresh]==[
+          ('R7-R01','success'),('R7-F02','failure'),('R7-F03','success')],'R7 attempts')
     for run in fresh:
         stage = run['stage']
         directories = [ROOT/'evidence'/(stage+'-'+str(a['id'])) for a in run['artifacts']]
         ev, = [p for p in directories if 'REF' in load(p/'manifest.json')]
+        evidence[stage] = ev
         status = load(ev/'status.json')
+        if stage=='R7-F02':
+            check(not (ev/'components.json').exists() and status['outcome']['VM']=='failure'
+                  and status['kernel']=='NOT REBUILT','F02 VM failure')
         ok = run['conclusion']=='success'
         check(status==run['qualification'] and status['stage']==stage and
               status['execution']==('PASS' if ok else 'FAIL'),'workflow result')
@@ -50,6 +58,9 @@ def replay():
             result = analyze(ev,out,ROOT/'evidence/R4-R03-17205613987',
                              ROOT/'evidence/R5-R02-17219831141',run['sha'],run['id'],run['attempt'])
             check((ev/'components.json').exists() and result==load(record/(stage+'.json')),stage)
+    check(review(evidence['R7-R01'],evidence['R7-F03'])==load(record/'stack-check.json'),
+          'component cross-check')
+    print('F02 failure, F03 diagnostics and three common ELF digests verified')
     sp.run(PY+['-m','unittest','discover','-s',HERE,'-v'],cwd=ROOT,check=True)
     print('RUN007 evidence verified. Component failures remain failures. No device execution.')
 
