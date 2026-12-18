@@ -1,0 +1,50 @@
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+test_drain (test_display9.Display.test_drain) ... ok
+test_generation (test_display9.Display.test_generation) ... ok
+test_identity (test_display9.Display.test_identity) ... ok
+test_lost_release (test_display9.Display.test_lost_release) ... ok
+test_partial (test_display9.Display.test_partial) ... ok
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+test_select (test_ledger9.Toolchain.test_select) ... ok
+test_audit (test_mesa9.Ranges.test_audit) ... ok
+test_signed_bounds (test_mesa9.Ranges.test_signed_bounds) ... ok
+test_signed_bytes (test_mesa9.Ranges.test_signed_bytes) ... ok
+test_inputs (test_module9.Xorg.test_inputs) ... ok
+test_record (test_module9.Xorg.test_record) ... ok
+test_bounds (test_panel9.Panel9.test_bounds) ... ok
+test_paired (test_panel9.Panel9.test_paired) ... ok
+test_positions (test_panel9.Panel9.test_positions) ... ok
+test_selected (test_panel9.Panel9.test_selected) ... ok
+test_shorter_complete_tables (test_panel9.Panel9.test_shorter_complete_tables) ... ok
+test_v3_and_single_table (test_panel9.Panel9.test_v3_and_single_table) ... ok
+test_require_match (test_readiness9.Definitions.test_require_match) ... ok
+test_bad_owner_and_drain (test_video9.Video.test_bad_owner_and_drain) ... ok
+test_close_at_each_boundary (test_video9.Video.test_close_at_each_boundary) ... ok
+test_partial (test_video9.Video.test_partial) ... ok
+test_quarantine (test_video9.Video.test_quarantine) ... ok
+test_slot_reuse (test_video9.Video.test_slot_reuse) ... ok
+test_surface (test_video9.Video.test_surface) ... ok
+test_triplets (test_video9.Video.test_triplets) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 3.744s
+
+OK

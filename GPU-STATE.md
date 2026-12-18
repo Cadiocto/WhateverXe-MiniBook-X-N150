@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — Статическая цепочка GETPARAM допускает 16 байт на входе и отдельный возврат значения в int. Команда в слинкованной таблице и копирование через границу ядра не измерены. Ожидается единственный drmIoctl из частного libdrm.
 
-**TEST RESULTS** — [U01](gpu-n150/evidence/run009/R9-U01-partial.json) FAIL. Отдельно проверены 63 импорта GLX из Xorg, 1543 компиляции iHD, 1446 объектных входов Intel и oi_bdf.o, 4 пары GETPARAM и 24 отказа, Mesa 14 предупреждений GCC из прежних 221. 172/172 и 44/44 локально.
+**TEST RESULTS** — [U02 до запуска](gpu-n150/evidence/run009/U02-preflight.log) 45/45, ранее 172/172. На 1887f491862f91002171bed267dee77020a15164 совпали пересчитанные U01 partial и stack. shell-сценарии прошли bash -n.
 
 **BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. Вызвать python3 -B gpu-n150/run009/ledger9.py для каталога R9-U01 с r8-trials.json. Не повторять принятые профили.
 
-**Основа** — 4847ce866bed00f1130850dd55cfe849539c321a. Последний SHA кода до записи 4847ce866bed00f1130850dd55cfe849539c321a.
+**Основа** — 1887f491862f91002171bed267dee77020a15164. Последний SHA кода до записи 1887f491862f91002171bed267dee77020a15164.
 
 ## Журнал RUN009
+
+- **2026-12-19 03:49 UTC+5** Нативный повтор U02 обоснован исправлением R9-F01, двумя новыми правками менеджера BO, инспекцией двоичных ABI, C-обработчиком и измерением разрешения зависимостей после переноса. Успешные профили RUN008 не повторяются.
 
 - **2026-12-19 03:49 UTC+5** R9-F01. [14/14 локально](gpu-n150/evidence/run009/elfedit.log), включая отказ на исходной команде, пути GNU, подмене файла и неполном наборе команд. Достоверность переноса определит нативная проверка.
 
