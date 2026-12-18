@@ -68,6 +68,20 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
+# Standalone value tests, independent of all kmod translation units.
+if [[ $stage = R4-R* ]]; then
+    Q=$W/gpu-n150/run004
+    mkdir offline
+    cd offline
+    step platform-source python3 -B "$Q/source_check.py" "$work/drm"
+    step offline-cc /usr/gcc/14/bin/gcc -m64 -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+        "$Q/candidate.c" "$Q/test_candidate.c" -o candidate
+    step offline-native ./candidate
+    step reader-tests python3 -B "$Q/test_collector.py" -v
+    step reader python3 -I -B "$Q/chuwi_abi.py"
+    step reader-ctf python3 -B "$Q/vm_check.py" "$E"
+    cd "$work"
+fi
 export HOME=$work/home RUSTUP_HOME=$work/rustup CARGO_HOME=$work/cargo
 mkdir -p "$HOME" "$RUSTUP_HOME" "$CARGO_HOME"
 export PATH="$CARGO_HOME/bin:$PATH"
@@ -143,7 +157,7 @@ export CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked CARGO_BUILD_JOBS=2 DMAKE_MAX_
 phase_start SDK
 export SYSINC=$work/sdk DDI_MAPFILE=$work/ddi.mapfile
 mkdir "$SYSINC"
-if [[ $stage = A0-* ]]; then
+if [[ $stage = A0-* || $stage = R4-R* ]]; then
     cp -R /usr/include/. "$SYSINC/"
     export GPU_PROVIDER_ROOT=/
 else

@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Включить ASan и C-модель в отдельную нативную квалификацию с контролем CTF по ctfdump.
+**NEXT STEPS** — Запросить R4-R01 для проверки на OpenIndiana и Linux ASan/LSan, сверить результат всех шагов, отдельно сравнить ELF с A0-R06.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:10 UTC+5** B–E · source_check.py сопоставил 9 исходников f65a9df3, защиту Gen12 и отсутствие alias в 183 строках. i915n_attach вызывает con_attach_early до lkpi_pci_attach, а та lkpi_intel_stolen до probe. Текущая проверка Gen12 не обеспечивает раннего отказа до этих действий. Нужен предохранитель до con_attach_early. Изменены GPU workflow и ci/{prepare.py,guest.sh,hosted.sh,seal.py}, добавлен vm_check.py. Только R4-Rxx включает модель и сравнение сборщика с ctfdump. Полный контроль A0 и hosted сохранён. Локально bash -n и 5/5 тестов test_ci.py прошли. Прежних активных запусков не обнаружено.
 
 - **2026-12-18 11:08 UTC+5** B–D · test_candidate.c и local.sh, evidence/run004/local-c.log. Из gpu-n150/run004 команда bash local.sh с GCC 14.2 -O2 и UBSan прошла по 4 608 869 проверок, включая 256 GMS и все 2 304 000 пикселей. Отдельная попытка -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie завершилась с 1 в LeakSanitizer (fatal error, подсказка о ptrace, причина не доказана). Не считать ASan пройденным локально. Перенос полного запуска с ASan+UBSan+LSan на штатный Linux-hosted runner, без отключения LSan. Прототип в драйвер не входит.
 

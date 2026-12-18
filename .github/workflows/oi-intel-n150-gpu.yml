@@ -1,5 +1,5 @@
 name: OI Intel N150 GPU native qualification
-run-name: GPU-RUN003 · ${{ github.event.head_commit.message }}
+run-name: OI N150 · ${{ github.event.head_commit.message }}
 on:
   push:
     branches: [agent/oi-intel-n150-gpu]

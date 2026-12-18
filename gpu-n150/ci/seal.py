@@ -44,6 +44,9 @@ def main():
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
+    if request['stage'].startswith('R4-R'):
+        extra=['platform-source','offline-cc','offline-native','reader-tests','reader','reader-ctf','offline-sanitizers']
+        runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}

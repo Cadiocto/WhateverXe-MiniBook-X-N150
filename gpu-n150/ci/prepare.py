@@ -189,7 +189,7 @@ def main():
     E.mkdir(exist_ok=True)
     request = json.loads((CI/'request.json').read_text())
     stage = request['stage']
-    require(re.fullmatch('A[01]-R[0-9]{2,3}',stage), 'invalid stage')
+    require(re.fullmatch('(?:A[01]|R4)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)
