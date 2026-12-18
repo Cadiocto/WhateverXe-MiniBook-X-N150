@@ -1,0 +1,17 @@
+Preflight full replay in disposable directory, identical native sources and installer
+TL23_MUTATIONS=PASS 9
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+REPLAY_LOCAL=PASS
+GUEST_SOURCE_MATCH=PASS
+NATIVE_RUN217=PASS 49cf4bb3d0e2477ac54a67d825f559409a6dcec9 50238632072 3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e
+REPLAY_EVIDENCE=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+TL22_APPS=PASS
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
