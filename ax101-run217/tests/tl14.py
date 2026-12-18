@@ -83,6 +83,7 @@ program = r'''
 #define iwx_deauth(s) 0
 #define iwx_auth(s) (++auths,0)
 #define iwx_run(s) 0
+#define ax219_arm(s) ((void)0)
 #define iwx_schedule_init_task(s) (++resets)
 #define tsleep_nsec(a,b,c,d) wait_irq(sc)
 #define gethrtime() (clock_ns)

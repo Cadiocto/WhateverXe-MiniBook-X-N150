@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
 subprocess.run([sys.executable,'-B',str(root/'tests/test217.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_resume.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_tl22.py')],check=True)
+subprocess.run([sys.executable,'-B',str(root/'tests/test_stability.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/repro_scan_after_dhcp.py'),str(root)],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_rc2.py')],check=True)
 print('OI_RUN217_RESUME=PASS')

@@ -6,8 +6,8 @@
  		sc->sc_uc.uc_timeout++;
 -	printf("%s: ax216 alive attempt=%u err=%d irq=%u hw=%u cause=%u "
 -	    "fh=%u late=%u\n", DEVNAME(sc), sc->sc_uc.uc_attempt, err,
-+	printf("%s: RC2.145 ax216 alive attempt=%u err=%d irq=%u hw=%u cause=%u "
-+	    "fh=%u late=%u tl=23\n", DEVNAME(sc), sc->sc_uc.uc_attempt, err,
++	printf("%s: RC3.146 ax216 alive attempt=%u err=%d irq=%u hw=%u cause=%u "
++	    "fh=%u late=%u tl=30\n", DEVNAME(sc), sc->sc_uc.uc_attempt, err,
  	    sc->sc_uc.uc_irq, sc->sc_uc.uc_alive_irq, sc->sc_uc.uc_cause,
  	    sc->sc_uc.uc_fh, sc->sc_uc.uc_late);
  	if (err != 0)
@@ -837,7 +837,7 @@
  	err = iwx_flush_sta(sc, in);
  	if (err) {
  		printf("%s: could not flush Tx path (error %d)\n",
-@@ -10127,6 +10563,39 @@
+@@ -10127,6 +10563,151 @@
  	return err;
  }
  
@@ -874,10 +874,122 @@
 +	}
 +}
 +
++/* The illumos GLD shim does not run BSD's if_slowtimo. Use the same
++ * serialized and drained callout as the RUN watchdog, in disjoint states.
++ * A missing reply is not a negative WPA verdict. Retry one management
++ * exchange per phase on this station, never reinstall keys or restart FW. */
++static void
++ax219_clock(void *arg)
++{
++	struct iwx_softc *sc = arg;
++	struct ieee80211com *ic = &sc->sc_ic;
++	struct ax217_cache *c = &sc->ax217;
++	int auth = ic->ic_state == IEEE80211_S_AUTH;
++	int err;
++
++	if (c->disabled || (sc->sc_flags &
++	    (IWX_FLAG_DETACHING | IWX_FLAG_SHUTDOWN | IWX_FLAG_HW_ERR)))
++		return;
++	if (ic->ic_state == IEEE80211_S_RUN) {
++		ax218_tick(arg);
++		return;
++	}
++	if ((!auth && ic->ic_state != IEEE80211_S_ASSOC) ||
++	    !ic->ic_bss || sc->ns_nstate != ic->ic_state ||
++	    c->mgt_state != (unsigned)ic->ic_state)
++		return;
++	if (ic->ic_mgt_timer > 0)
++		ic->ic_mgt_timer--;
++	if (++c->mgt_ticks >= IEEE80211_TRANS_WAIT) {
++		c->mgt_expired++;
++		if (c->mgt_retry || !(ic->ic_flags & IEEE80211_F_RSNON)) {
++			ic->ic_mgt_timer = 0;
++			ieee80211_new_state(ic, IEEE80211_S_SCAN, -1);
++			return;
++		}
++		c->mgt_retry = 1;
++		c->mgt_ticks = 0;
++		err = IEEE80211_SEND_MGMT(ic, ic->ic_bss,
++		    auth ? IEEE80211_FC0_SUBTYPE_AUTH :
++		    IEEE80211_FC0_SUBTYPE_ASSOC_REQ, auth ? 1 : 0);
++		if (err)
++			c->mgt_rejected++;
++		else
++			c->mgt_resent++;
++	}
++	timeout_add_msec(&sc->ax218_deadline, 1000);
++}
++
++static void
++ax219_arm(struct iwx_softc *sc)
++{
++	struct ieee80211com *ic = &sc->sc_ic;
++	if (ic->ic_opmode != IEEE80211_M_STA ||
++	    (ic->ic_state != IEEE80211_S_AUTH &&
++	    ic->ic_state != IEEE80211_S_ASSOC))
++		return;
++	timeout_del(&sc->ax218_deadline);
++	sc->ax217.mgt_ticks = sc->ax217.mgt_retry = 0;
++	sc->ax217.mgt_state = ic->ic_state;
++	timeout_add_msec(&sc->ax218_deadline, 1000);
++}
++
++static void
++ax219_clear(struct ieee80211com *ic)
++{
++	ic->ic_des_esslen = 0;
++	ic->ic_flags &= ~(IEEE80211_F_AUTO_JOIN | IEEE80211_F_DESBSSID);
++}
++
++/* No implicit open association on init, rescan, loss or recovery.
++ * A WL_SCAN without a join target ends after one complete FW pass.
++ * ieee80211_end_scan has advanced ic_scan_count before calling us. */
++static int
++ax219_next(struct ieee80211com *ic, enum ieee80211_state next, int arg)
++{
++	struct iwx_softc *sc = IC2IFP(ic)->if_softc;
++	struct ax217_cache *c = &sc->ax217;
++
++	if (ic->ic_opmode == IEEE80211_M_STA) {
++		if (ic->ic_state == IEEE80211_S_RUN && next != IEEE80211_S_RUN &&
++		    !(ic->ic_flags & IEEE80211_F_RSNON)) {
++			c->open_once = 0;
++			ax219_clear(ic);
++			next = IEEE80211_S_SCAN;
++		}
++		if (next == IEEE80211_S_SCAN) {
++			if (ic->ic_state >= IEEE80211_S_AUTH) {
++				c->open_once = 0;
++				ax219_clear(ic);
++			}
++			if (ic->ic_state == IEEE80211_S_SCAN && ic->ic_scan_count &&
++			    !c->foreground && !c->published &&
++			    !(sc->sc_flags & (IWX_FLAG_SCANNING | IWX_FLAG_BGSCAN))) {
++				/* One hint plus a full search. Never free a wire
++				 * slot here. Only a matching final can get here. */
++				if (!ic->ic_des_esslen || ic->ic_scan_count >= 2) {
++					c->open_once = 0;
++					ax219_clear(ic);
++					c->parked = 1;
++					wakeup(&ic->ic_scan_count);
++					return 0;
++				}
++			}
++		} else if (next >= IEEE80211_S_AUTH &&
++		    !(ic->ic_flags & IEEE80211_F_RSNON) &&
++		    (!c->open_once || !(ic->ic_flags & IEEE80211_F_DESBSSID) ||
++		    !ic->ic_des_esslen || !ic->ic_bss ||
++		    memcmp(ic->ic_des_bssid, ic->ic_bss->ni_bssid, 6))) {
++			return EACCES;
++		}
++	}
++	return iwx_newstate(ic, next, arg);
++}
++
  void
  iwx_newstate_task(void *psc)
  {
-@@ -10144,6 +10613,18 @@
+@@ -10144,6 +10725,18 @@
  		return;
  	}
  
@@ -896,7 +1008,19 @@
  	if (ostate == IEEE80211_S_SCAN) {
  		if (nstate == ostate) {
  			if (sc->sc_flags & IWX_FLAG_SCANNING) {
-@@ -10246,6 +10727,10 @@
+@@ -10213,8 +10806,10 @@
+ 	if ((sc->sc_flags & IWX_FLAG_SHUTDOWN) == 0) {
+ 		if (err)
+ 			iwx_schedule_init_task(sc);
+-		else
++		else {
+ 			sc->sc_newstate(ic, nstate, arg);
++			ax219_arm(sc);
++		}
+ 	}
+ 	refcnt_rele_wake(&sc->task_refs);
+ 	splx(s);
+@@ -10246,6 +10841,10 @@
  		iwx_del_task(sc, systq, &sc->bgscan_done_task);
  	}
  
@@ -907,7 +1031,7 @@
  	sc->ns_nstate = nstate;
  	sc->ns_arg = arg;
  
-@@ -10259,7 +10744,9 @@
+@@ -10259,7 +10858,9 @@
  {
  	struct ieee80211com *ic = &sc->sc_ic;
  
@@ -918,7 +1042,7 @@
  		return;
  
  	sc->sc_flags &= ~(IWX_FLAG_SCANNING | IWX_FLAG_BGSCAN);
-@@ -10713,6 +11200,8 @@
+@@ -10713,6 +11314,8 @@
  	if (sc->sc_dma_error != 0)
  		return (sc->sc_dma_error);
  
@@ -927,15 +1051,16 @@
  	generation = ++sc->sc_generation;
  
  	err = iwx_preinit(sc);
-@@ -10754,6 +11243,7 @@
+@@ -10754,6 +11357,8 @@
  		return 0;
  	}
  
++	sc->ax217.pass_start = gethrtime();
 +	sc->ax217.fast = (ic->ic_flags & IEEE80211_F_DESBSSID) != 0;
  	ieee80211_begin_scan(ifp);
  
  	/*
-@@ -10769,7 +11259,7 @@
+@@ -10769,7 +11374,7 @@
  			int stop_err = iwx_stop(ifp);
  			return (stop_err != 0 ? stop_err : err);
  		}
@@ -944,7 +1069,7 @@
  
  	return 0;
  }
-@@ -10891,6 +11381,21 @@
+@@ -10891,6 +11496,21 @@
  		ni->ni_unref_cb = NULL;
  }
  
@@ -966,7 +1091,7 @@
  int
  iwx_stop(struct ifnet *ifp)
  {
-@@ -10903,6 +11408,8 @@
+@@ -10903,6 +11523,8 @@
  	rw_assert_wrlock(&sc->ioctl_rwl);
  
  	sc->sc_flags |= IWX_FLAG_SHUTDOWN; /* Disallow new tasks. */
@@ -975,18 +1100,22 @@
  
  	/* Cancel scheduled tasks and let any stale tasks finish up. */
  	(void) task_del(systq, &sc->init_task);
-@@ -10924,6 +11431,10 @@
+@@ -10924,6 +11546,14 @@
  			    INFSLP);
  	}
  
 +	timeout_del(&sc->ax218_deadline);
 +	timeout_wait(&sc->ax218_deadline);
 +	sc->ax217.stops++;
++	sc->ax217.parked = sc->ax217.open_once = 0;
++	if (ic->ic_opmode == IEEE80211_M_STA &&
++	    !(ic->ic_flags & IEEE80211_F_RSNON))
++		ax219_clear(ic);
 +
  	if (ic->ic_opmode == IEEE80211_M_STA &&
  	    ic->ic_state == IEEE80211_S_RUN &&
  	    (ic->ic_bss->ni_flags & IEEE80211_NODE_MFP))
-@@ -10972,7 +11483,7 @@
+@@ -10972,7 +11602,7 @@
  	in->in_flags = 0;
  	IEEE80211_ADDR_COPY(in->in_macaddr, etheranyaddr);
  
@@ -995,7 +1124,7 @@
  	sc->sc_flags &= ~IWX_FLAG_MAC_ACTIVE;
  	sc->sc_flags &= ~IWX_FLAG_BINDING_ACTIVE;
  	sc->sc_flags &= ~IWX_FLAG_STA_ACTIVE;
-@@ -11406,6 +11917,41 @@
+@@ -11406,6 +12036,41 @@
  	    pkt->len_n_flags != htole32(IWX_FH_RSCSR_FRAME_INVALID));
  }
  
@@ -1037,7 +1166,7 @@
  int
  iwx_rx_pkt(struct iwx_softc *sc, struct iwx_rx_data *data, struct mbuf_list *ml)
  {
-@@ -11443,7 +11989,9 @@
+@@ -11443,7 +12108,9 @@
  		 * LEGACY group. Firmware API versions >= 50 reject commands
  		 * in group 0, forcing us to use this hack.
  		 */
@@ -1048,7 +1177,7 @@
  			struct iwx_tx_ring *ring = &sc->txq[qid];
  			struct iwx_tx_data *txdata = &ring->data[idx];
  			if (txdata->flags & IWX_TXDATA_FLAG_CMD_IS_NARROW)
-@@ -11482,7 +12030,7 @@
+@@ -11482,7 +12149,7 @@
  
  		case IWX_REPLY_RX_MPDU_CMD: {
  			void *copy_pktdata;
@@ -1057,7 +1186,7 @@
  			size_t pktdata_offset = minsz;
  			nextoff = offset +
  			    roundup(len, IWX_FH_RSCSR_FRAME_ALIGN);
-@@ -11536,6 +12084,10 @@
+@@ -11536,6 +12203,10 @@
  			break;
  
  		case IWX_TX_CMD:
@@ -1068,7 +1197,7 @@
  			iwx_rx_tx_cmd(sc, pkt, data);
  			break;
  
-@@ -11639,6 +12191,8 @@
+@@ -11639,6 +12310,8 @@
  
  		case IWX_STATISTICS_NOTIFICATION: {
  			struct iwx_notif_statistics *stats;
@@ -1077,7 +1206,7 @@
  			SYNC_RESP_STRUCT(stats, pkt);
  			memcpy(&sc->sc_stats, stats, sizeof(sc->sc_stats));
  			sc->sc_noise = iwx_get_noise(&stats->rx.general);
-@@ -11655,6 +12209,8 @@
+@@ -11655,6 +12328,8 @@
  		case IWX_WIDE_ID(IWX_PHY_OPS_GROUP,
  		    IWX_CT_KILL_NOTIFICATION): {
  			struct iwx_ct_kill_notif *notif;
@@ -1086,7 +1215,7 @@
  			SYNC_RESP_STRUCT(notif, pkt);
  			printf("%s: device at critical temperature (%u degC), "
  			    "stopping device\n",
-@@ -11747,20 +12303,21 @@
+@@ -11747,20 +12422,21 @@
  
  		case IWX_SCAN_COMPLETE_UMAC: {
  			struct iwx_umac_scan_complete *notif;
@@ -1114,7 +1243,7 @@
  			SYNC_RESP_STRUCT(notif, pkt);
  			iwx_mcc_update(sc, notif);
  			break;
-@@ -11768,6 +12325,8 @@
+@@ -11768,6 +12444,8 @@
  
  		case IWX_REPLY_ERROR: {
  			struct iwx_error_resp *resp;
@@ -1123,7 +1252,7 @@
  			SYNC_RESP_STRUCT(resp, pkt);
  			printf("%s: firmware error 0x%x, cmd 0x%x\n",
  				DEVNAME(sc), le32toh(resp->error_type),
-@@ -11778,6 +12337,8 @@
+@@ -11778,6 +12456,8 @@
  		case IWX_TIME_EVENT_NOTIFICATION: {
  			struct iwx_time_event_notif *notif;
  			uint32_t action;
@@ -1132,7 +1261,7 @@
  			SYNC_RESP_STRUCT(notif, pkt);
  
  			if (sc->sc_time_event_uid != le32toh(notif->unique_id))
-@@ -11794,6 +12355,8 @@
+@@ -11794,6 +12474,8 @@
  			struct ieee80211_node *ni = ic->ic_bss;
  			struct iwx_uapsd_misbehaving_ap_notif *notif;
  
@@ -1141,7 +1270,7 @@
  			SYNC_RESP_STRUCT(notif, pkt);
  
  			if (ni == NULL ||
-@@ -11820,6 +12383,8 @@
+@@ -11820,6 +12502,8 @@
  			struct iwx_session_prot_notif *notif;
  			uint32_t status, start, conf_id;
  
@@ -1150,14 +1279,39 @@
  			SYNC_RESP_STRUCT(notif, pkt);
  
  			status = le32toh(notif->status);
-@@ -13371,6 +13936,7 @@
+@@ -13371,6 +14055,7 @@
  		for (j = 0; j < nitems(rxba->entries); j++)
  			ml_init(&rxba->entries[j].frames);
  	}
-+	timeout_set(&sc->ax218_deadline, ax218_tick, sc);
++	timeout_set(&sc->ax218_deadline, ax219_clock, sc);
  	sc->sc_attach_state |= IWX_ATTACH_TIMEOUTS;
  	task_set(&sc->init_task, iwx_init_task, sc);
  	task_set(&sc->newstate_task, iwx_newstate_task, sc);
+@@ -13388,7 +14073,7 @@
+ 
+ 	/* Override 802.11 state transition machine. */
+ 	sc->sc_newstate = ic->ic_newstate;
+-	ic->ic_newstate = iwx_newstate;
++	ic->ic_newstate = ax219_next;
+ 	ic->ic_updatechan = iwx_updatechan;
+ 	ic->ic_updateprot = iwx_updateprot;
+ 	ic->ic_updateslot = iwx_updateslot;
+@@ -13446,13 +14131,13 @@
+ 		return;
+ 	}
+ 
+-	if (ifp->if_flags & IFF_RUNNING)
++	if (ifp->if_flags & IFF_RUNNING) {
+ 		if (iwx_stop(ifp) != 0) {
+ 			rw_exit(&sc->ioctl_rwl);
+ 			splx(s);
+ 			return;
+ 		}
+-	else
++	} else
+ 		sc->sc_flags &= ~IWX_FLAG_HW_ERR;
+ 
+ 	if (!fatal && (ifp->if_flags & (IFF_UP | IFF_RUNNING)) == IFF_UP)
 --- a/src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h
 +++ b/src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h
 @@ -246,6 +246,7 @@
@@ -1168,7 +1322,7 @@
  	bus_dmamap_t	map;
  	bus_addr_t	cmd_paddr;
  	struct mbuf	*m;
-@@ -665,6 +666,37 @@
+@@ -665,6 +666,40 @@
  #define IWX_SUBDEVICE_NO_160(subdevice)	((uint16_t)((subdevice) & 0x0200) >> 9)
  #define IWX_SUBDEVICE_CORES(subdevice)	((uint16_t)((subdevice) & 0x1c00) >> 10)
  
@@ -1201,12 +1355,15 @@
 +		uint8_t bssid[6], channel;
 +	} hint[48];
 +	unsigned cursor;
++	uint64_t pass_start;
++	unsigned parked, open_once, mgt_retry, mgt_ticks, mgt_state;
++	uint32_t mgt_expired, mgt_resent, mgt_rejected, passes;
 +};
 +
  struct iwx_softc {
  	struct device sc_dev;
  	struct ieee80211com sc_ic;
-@@ -781,6 +813,8 @@
+@@ -781,6 +816,8 @@
  
  	int sc_intmask;
  	int sc_flags;
@@ -1247,7 +1404,37 @@
  	    !(ifp->if_flags & IFF_RUNNING) ||
  	    sc->sc_ic.ic_state != IEEE80211_S_RUN) {
  		(void) atomic_swap_32(&il->il_tx_backpressure, 1);
-@@ -392,9 +397,11 @@
+@@ -301,7 +306,12 @@
+ 	}
+ 	n->n_privacy = (ni->ni_capinfo & IEEE80211_CAPINFO_PRIVACY) ? 1 : 0;
+ 	n->n_ess = (ni->ni_capinfo & IEEE80211_CAPINFO_ESS) ? 1 : 0;
+-	n->n_rsn = (ni->ni_rsnprotos != IEEE80211_PROTO_NONE) ? 1 : 0;
++	n->n_rsn = (ni->ni_rsnprotos & IEEE80211_PROTO_RSN) &&
++	    (ni->ni_rsnakms & IEEE80211_AKM_PSK) &&
++	    (ni->ni_rsnciphers & IEEE80211_CIPHER_CCMP) &&
++	    ni->ni_rsngroupcipher == IEEE80211_CIPHER_CCMP;
++	if (ni->ni_rsnprotos != IEEE80211_PROTO_NONE && !n->n_rsn)
++		n->n_privacy = 1; /* incompatible RSN never looks open */
+ 	n->n_ht = (ni->ni_flags & IEEE80211_NODE_HT) ? 1 : 0;
+ 	nr = MIN(ni->ni_rates.rs_nrates, (int)sizeof (n->n_rates));
+ 	for (i = 0; i < nr; i++)
+@@ -379,6 +389,15 @@
+ 			continue;
+ 		if (ni->ni_esslen == 0 && ni->ni_rssi == 0)
+ 			continue;
++		if (sc->ax217.parked) {
++			unsigned j;
++			for (j = 0; j < AX217_NAP; j++)
++				if (sc->ax217.hint[j].seen >= sc->ax217.pass_start &&
++				    !memcmp(sc->ax217.hint[j].bssid, ni->ni_bssid, 6))
++					break;
++			if (j == AX217_NAP)
++				continue;
++		}
+ 		iwx_il_fill_node(ic, ni, &n[cnt++]);
+ 	}
+ 	return (cnt);
+@@ -392,9 +411,11 @@
  	struct ieee80211com *ic = &sc->sc_ic;
  	struct ifnet *ifp = &ic->ic_if;
  	uint8_t start;
@@ -1260,15 +1447,22 @@
  	if (ic->ic_state == IEEE80211_S_RUN) {
  		*cnt = iwm_il_nodes(sc, n, max);
  		return (0);
-@@ -404,6 +411,7 @@
+@@ -404,6 +425,14 @@
  		err = iwx_ioctl(ifp, SIOCSIFFLAGS, NULL);
  		if (err != 0)
  			return (err);
 +		started = 1;
++	} else if (sc->ax217.parked && ic->ic_state == IEEE80211_S_SCAN) {
++		sc->ax217.parked = 0;
++		sc->ax217.pass_start = gethrtime();
++		ieee80211_begin_scan(ifp);
++		started = 1;
++	} else if (ic->ic_state != IEEE80211_S_SCAN || ic->ic_des_esslen) {
++		return EBUSY; /* AUTH/ASSOC or directed search is not discovery */
  	}
  	if (!(ifp->if_flags & IFF_RUNNING))
  		return (ENETDOWN);
-@@ -414,7 +422,9 @@
+@@ -414,7 +443,9 @@
  	 * A stop/recovery or a return to INIT is an interrupted scan, not an
  	 * empty successful scan.  Keep the existing bounded 10-second wait.
  	 */
@@ -1279,7 +1473,7 @@
  	for (i = 0; i < 100; i++) {
  		enum iwx_scan_wait_decision decision;
  
-@@ -462,6 +472,8 @@
+@@ -462,6 +493,8 @@
  
  	if (sc->sc_flags & IWX_FLAG_DETACHING)
  		return (ENXIO);
@@ -1288,7 +1482,7 @@
  	if (len < 0 || len > IEEE80211_NWID_LEN)
  		return (EINVAL);
  	restart = ((ifp->if_flags & (IFF_UP | IFF_RUNNING)) ==
-@@ -507,6 +519,8 @@
+@@ -507,6 +540,8 @@
  
  	if (sc->sc_flags & IWX_FLAG_DETACHING)
  		return (ENXIO);
@@ -1297,7 +1491,7 @@
  	if (pmklen != IEEE80211_PMK_LEN || esslen < 1 ||
  	    esslen > IEEE80211_NWID_LEN)
  		return (EINVAL);
-@@ -575,6 +589,8 @@
+@@ -575,6 +610,8 @@
  
  	if (sc->sc_flags & IWX_FLAG_DETACHING)
  		return (ENXIO);
@@ -1306,10 +1500,22 @@
  	ifp->if_flags &= ~IFF_UP;
  	if (ifp->if_flags & IFF_RUNNING) {
  		err = iwx_ioctl(ifp, SIOCSIFFLAGS, NULL);
-@@ -590,6 +606,130 @@
- 	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
- }
- 
+@@ -586,8 +623,139 @@
+ 		return (err);
+ 	IEEE80211_ADDR_COPY(ic->ic_des_bssid, ap);
+ 	ic->ic_flags |= IEEE80211_F_DESBSSID;
++	sc->ax217.open_once = 1;
+ 	ifp->if_flags |= IFF_UP;
+-	return (iwx_ioctl(ifp, SIOCSIFFLAGS, NULL));
++	err = iwx_ioctl(ifp, SIOCSIFFLAGS, NULL);
++	if (err) {
++		sc->ax217.open_once = 0;
++		ic->ic_des_esslen = 0;
++		ic->ic_flags &= ~IEEE80211_F_DESBSSID;
++	}
++	return err;
++}
++
 +extern int iwx_initiate_scan(struct iwx_softc *, int);
 +extern int iwx_umac_scan_abort(struct iwx_softc *);
 +
@@ -1432,12 +1638,10 @@
 +	if (err && c->state == AX_BUSY)
 +		c->state = AX_FAILED;
 +	return err;
-+}
-+
- /* ---------------------------------------------------------- DDI attach --- */
+ }
  
- /* Caller holds n80211_giant. Close admission, cancel queued work, and drain. */
-@@ -669,6 +809,9 @@
+ /* ---------------------------------------------------------- DDI attach --- */
+@@ -669,6 +837,9 @@
  	n80211_giant_enter();
  	if (final) {
  		if (sc->sc_attach_state & IWX_ATTACH_TIMEOUTS) {
