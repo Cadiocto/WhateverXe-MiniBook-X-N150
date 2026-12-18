@@ -1,0 +1,4 @@
+nan inspect_elf.py 1 traceback False diagnostic inspection FAIL REQUEST_MISMATCH · evidence/request.json
+nan seal.py 1 traceback False diagnostic -
+nonregular inspect_elf.py 1 traceback False diagnostic inspection FAIL REQUEST_NOT_REGULAR · evidence/request.json
+nonregular seal.py 1 traceback True diagnostic ValueError: evidence/request.json
