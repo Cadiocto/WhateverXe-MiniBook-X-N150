@@ -199,6 +199,9 @@ supplement=0
 if [[ $stage = R6-R* ]]; then
     step type-contract python3 -Bu "$Q6/sdk.py" ddi
     step stack-inventory python3 -Bu "$Q6/sdk.py" stack "$E/stack.json"
+    if [[ $stage != R6-R01 ]]; then
+        step staged-clients python3 -Bu "$Q6/clients.py" "$E"
+    fi
 fi
 step ddi-abi python3 "$C/abi_layout.py" "$E" "$work" || supplement=$?
 u=usr/src/tools/uapi

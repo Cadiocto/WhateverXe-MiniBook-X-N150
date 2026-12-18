@@ -16,13 +16,15 @@ GROUPS = ('typed-snapshots','bo-lifetime','type-contract','stack-inventory',
 
 
 class Ledger(unittest.TestCase):
-    def seal(self, missing='', failed='', fewer=False):
+    def seal(self, missing='', failed='', fewer=False, second=False):
         with tempfile.TemporaryDirectory() as work:
             w = Path(work)
             e = w/'evidence'
             (e/'isolated').mkdir(parents=True)
             (w/'outputs').mkdir()
-            (w/'request.json').write_text('{"stage":"R6-R01"}')
+            (w/'request.json').write_text(json.dumps({'stage':'R6-R02' if second else 'R6-R01'}))
+            if second:
+                (e/'clients.json').write_text('{}')
             for name in ['seal.py','pins.json']:
                 shutil.copyfile(GPU/'ci'/name,w/name)
             (e/'guest.exit').write_text('complete\t0')
@@ -36,6 +38,8 @@ class Ledger(unittest.TestCase):
             steps = dict(previous['control']['status']['steps'])
             self.assertEqual(len(steps),33)
             steps.update(dict.fromkeys(GROUPS,'0'))
+            if second:
+                steps['staged-clients']='0'
             (e/'steps.tsv').write_text(''.join(f'{k}\t{1 if k==failed else 0}\n'
                                                 for k in steps if k!=missing))
             env = dict(os.environ,**{k+'_OUTCOME':'success' for k in ('PREPARE','VM','HOSTED','INSPECT')})
@@ -60,3 +64,8 @@ class Ledger(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+    def test_new_variant_requires_clients(self):
+        self.assertTrue(self.seal(second=True))
+        self.assertFalse(self.seal(second=True,missing='staged-clients'))
+        self.assertFalse(self.seal(second=True,failed='staged-clients'))

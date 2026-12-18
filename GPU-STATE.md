@@ -6,7 +6,7 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — F · обнаружен отдельный FAIL штатной сборки потребителя libdrm в VM. Разобрать SDK и отдельно квалифицировать правильный путь заголовков. R6-R01 завершена.
+**IN PROGRESS** — F · добавлен изолированный шаг staged-clients для проверки нового варианта с заголовками SDK, в разработке локальные проверки.
 
 **OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 377429fc2b08baee32b2d77dab3fcba91d746c73. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
+**Проверенная основа** — 1599f010dfbe0f2636581802a381fe3c783e2c2a. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:04 UTC+5** WIP · после FAIL штатной пробы R6-R01 реализован отдельный вариант run006/clients.py. В ходе самопроверки обнаружен пропуск одного нового теста · unittest discover нашёл 7 вместо ожидаемых 8, test_new_variant_requires_clients расположен ниже блока запуска unittest.main(). До публикации R6-R02 переместить метод в класс, проверить новый шаг и все предыдущие критерии. Запрос не создавался.
 
 - **2026-12-18 17:02 UTC+5** [R6-R01](gpu-n150/evidence/run006/actions.json) · оба архива совпали по SHA и CRC, 368 + 7 записей. 39/39 этапов, 190 Rust, DDI PASS, отрицательная сигнатура отклонена. Подтверждено совпадение 6 контрольных и 2 экспериментальных ELF с R5-R02. F · FAIL штатного пути libdrm 2.4.109. С -I/usr/include/drm диагностика xf86drm.h:40 fatal error drm.h. Статус инвентаризации CI подтверждает сбор сведений, успешную линковку всех клиентов он не утверждает. Системные файлы оставлены без изменений.
 

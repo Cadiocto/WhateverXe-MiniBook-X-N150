@@ -42,6 +42,8 @@ def validate(root, output, previous, revision, run, attempt):
     if o['stage'].startswith('R6-R'):
         extra.update(('typed-snapshots','bo-lifetime','typed-sanitizers',
                       'lifetime-sanitizers','type-contract','stack-inventory'))
+        if o['stage']!='R6-R01':
+            extra.add('staged-clients')
     same(set(steps)==set(load(previous/'status.json')['steps'])|extra and
          set(steps.values())=={'0'},'step set')
     rows = (root/'steps.tsv').read_text().splitlines()+(root/'hosted.tsv').read_text().splitlines()

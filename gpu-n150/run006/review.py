@@ -50,7 +50,8 @@ def analyze(evidence, outputs, r4, r5, sha, run, attempt):
     raw = validate(evidence,outputs,r4,sha,run,attempt)
     record = json.loads(json.dumps(raw))
     steps = record['control']['status']['steps']
-    same(record['control']['status']['stage'].startswith('R6-R') and len(steps)==39,'R6')
+    stage = record['control']['status']['stage']
+    same(stage.startswith('R6-R') and len(steps)==(39 if stage=='R6-R01' else 40),'R6')
     base = load(GPU/'evidence/run005/R5-R02.json')
     for key in ('modules','sdk','kernel','ctf_members','ctf_same_as_A1','hosted'):
         same(record['control'][key]==base['control'][key],'R5 control '+key)
@@ -68,6 +69,13 @@ def analyze(evidence, outputs, r4, r5, sha, run, attempt):
     record['run006'] = dict(ddi=DDI,vm_packages=packages,headers=HEADERS,properties=LABEL,
                             lifetime=TRACE,stack=inventory(load(evidence/'stack.json')),
                             isolated_identical_to='R5-R02',hardware='NOT TESTED')
+    if stage!='R6-R01':
+        from clients import validate as validate_clients
+        clients = load(evidence/'clients.json')
+        validate_clients(clients,load(evidence/'stack.json'))
+        same(record['run006']['stack']==load(GPU/'evidence/run006/R6-R01.json')['run006']['stack'],
+             'R6-R01 stock probe results changed')
+        record['run006']['clients'] = clients
     return record
 
 

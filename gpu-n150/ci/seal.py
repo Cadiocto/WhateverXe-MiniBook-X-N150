@@ -62,6 +62,8 @@ def main():
               'type-contract','stack-inventory']
         runok=runok and all(steps.get(k)=='0' for k in keys) and len(
             json.loads(read('stack.json','{}')))==16
+        if request['stage']!='R6-R01':
+            runok=runok and steps.get('staged-clients')=='0' and bool(read('clients.json'))
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
