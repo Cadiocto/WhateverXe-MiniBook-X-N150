@@ -1,4 +1,4 @@
 {
-  "stage": "R5-R02",
-  "reason": "verify STT_FILE path control, isolated i915n links and full regression"
+  "stage": "R6-R01",
+  "reason": "qualify synthetic wrapper input, C lifetime, SDK type contract and desktop link inventory with full R5 regression"
 }
