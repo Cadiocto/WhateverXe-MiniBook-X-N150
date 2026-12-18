@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен N4-R01 [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657). Последний успех [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Дождаться gh run view 50244297657 -R Cadiocto/WhateverXe-MiniBook-X-N150 и проверить его доказательства. Затем A0 R4-R03 с целью проверки UTS_VERSION. RUN005 не разрешена.
+**NEXT STEPS** — Проверить hosted и публикацию 50244297657, отработать verify_run.py и owner_summary.py. После проверки запуска и его статуса подготовить R4-R03.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:38 UTC+5** N4-R01 · 50244297657/154964114658. Этап OpenIndiana прошёл 12:00:48–12:36:28 UTC+5. Статус всего CI пока не присвоен, hosted в работе. Артефакты и фактические изменения non-DEBUG ещё предстоит проверить. Ожидание единственной записанной job без локальных изменений.
 
 - **2026-12-18 12:06 UTC+5** Этапы C–E · В RUN004-MEMORY сохранены 4 класса дефектов моделей и условия регрессии. В RUN004-FRAMEBUFFER учтена повторная проверка файла. RUN004-WITHDRAW разделяет полные 190 тестов и отдельный эксперимент. [План RUN005](gpu-n150/docs/GPU-RUN005-PLAN.md) только для решения TL. Инструмент упаковки a2389d4d1ce150fa095d14fc3be6e987a1cef0ff ещё не квалифицирован. Активный N4-R01 не повторять.
 
