@@ -1,1 +1,1 @@
-RUN217-RC2 TL22-TL23 Tray 1.4.5: survey after DHCP, bounded radio watchdog, BMISS, TX and UMAC verification
+RUN217-RC3 TL24-TL30 Tray 1.4.6: bounded management and discovery, WPA profiles, manual open and portal, RC2 rollback
