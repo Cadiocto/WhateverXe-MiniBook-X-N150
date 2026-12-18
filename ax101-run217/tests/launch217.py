@@ -6,7 +6,7 @@ for old,new,count in [('AX101-TL13','AX101-RUN217-Installer',2),('INSTALL-TL13.t
                       ('ax101-pre-tl13-','ax101-pre-217rc4-',1)]:
     assert suite.count(old)==count
     suite=suite.replace(old,new)
-suite=suite.replace('self.root/name', "self.root/'AX101-RUN217-RC4-Installer'")
-suite=suite.replace('/root/AX101-RUN217-Installer/','/root/AX101-RUN217-RC4-Installer/')
-suite=suite.replace("self.home/'Downloads'/archive.name","self.home/'Downloads'/'AX101-RUN217-RC4-Installer.zip'").replace('/archive.name',"/'AX101-RUN217-RC4-Installer.zip'")
+suite=suite.replace('self.root/name', "self.root/'AX101-RUN217-RC4-TL42-Installer'")
+suite=suite.replace('/root/AX101-RUN217-Installer/','/root/AX101-RUN217-RC4-TL42-Installer/')
+suite=suite.replace("self.home/'Downloads'/archive.name","self.home/'Downloads'/'AX101-RUN217-RC4-TL42-Installer.zip'").replace('/archive.name',"/'AX101-RUN217-RC4-TL42-Installer.zip'")
 exec(compile(suite,str(src),'exec'))

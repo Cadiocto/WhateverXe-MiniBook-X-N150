@@ -21,16 +21,15 @@ def build(out,commit,module,driver,run):
         data[path]=(src/'update'/path).read_bytes()
     data['iwx']=module.read_bytes()
     assert data['iwx'][:6]==b'\x7fELF\x02\x01' and b'_ax217_action' in data['iwx']
-    if (driver!=commit or not re.fullmatch('[1-9][0-9]{0,18}',run)
+    if ((driver,run,update.sha(data['iwx']))!=update.NATIVE_RC4 or commit==driver or not re.fullmatch('[1-9][0-9]{0,18}',run)
             or not all(tag in data['iwx'] for tag in
                 (b'_ax218_health',b'_ax219_join',b'_ax220_fault',b'RC4.148 ax216'))):
         raise ValueError('RC4 requires current driver and matching provenance')
-    marker=b'NATIVE_RC4=None'
+    marker=b'APP_COMMIT=None'
     if data['update.py'].count(marker)!=1:
         raise ValueError('bad updater template')
-    pin=(driver,run,update.sha(data['iwx']))
-    data['update.py']=data['update.py'].replace(marker,b'NATIVE_RC4='+repr(pin).encode('ascii'))
-    data['BUILD.txt']=('AX101 RUN217-RC4\nrevision=TL32-TL38\ntray=1.4.8\ninstaller=RUN217-RC4\nrelease=AX101-RUN217-Installer\n'
+    data['update.py']=data['update.py'].replace(marker,b'APP_COMMIT='+repr(commit).encode('ascii'))
+    data['BUILD.txt']=('AX101 RUN217-RC4-TL42\nrevision=TL39-TL42\ntray=1.4.9\ninstaller=RUN217-RC4-TL42\nrelease=AX101-RUN217-Installer\n'
         'parent=b27ccf28252da47834a0bb10434ce411d12c20ac\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
         'requires=RUN217-RC3+TL31\nnew-iwx='+update.sha(data['iwx'])+
@@ -46,8 +45,8 @@ def command(digest):
     code=('import os,stat,sys,pwd,hashlib,zipfile,io;'
           'os.getuid()==os.geteuid()==0 or sys.exit("STOP root");'
           'h=pwd.getpwnam("admin").pw_dir;'
-          'p=[d+"/AX101-RUN217-RC4-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-RC4-Installer.zip")];'
-          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-RC4-Installer.zip in Downloads, home or /var/tmp");'
+          'p=[d+"/AX101-RUN217-RC4-TL42-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-RC4-TL42-Installer.zip")];'
+          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-RC4-TL42-Installer.zip in Downloads, home or /var/tmp");'
           'f=os.open(p[0],os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK);'
           's=os.fstat(f);'
           'stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=1048576 or sys.exit("STOP ZIP");'

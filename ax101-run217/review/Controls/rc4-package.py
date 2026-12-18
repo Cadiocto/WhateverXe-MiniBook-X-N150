@@ -14,10 +14,10 @@ if os.getuid()==0 or not __debug__:
     raise SystemExit('non-root, no -O')
 base='AX101-RUN217-Installer'
 with ZipFile('AX101-RUN217-Complete-Release.zip') as release:
-    payload=release.read('AX101-RUN217-RC4-Installer.zip')
+    payload=release.read('AX101-RUN217-RC4-TL42-Installer.zip')
     meta=release.read('BUILD.txt').decode()
     files=dict(line.split('=',1) for line in meta.splitlines() if '=' in line)
-    command=release.read('INSTALL-RUN217-RC4.txt')
+    command=release.read('INSTALL-RUN217-RC4-TL42.txt')
     assert hashlib.sha256(payload).hexdigest().encode() in command
 with tempfile.TemporaryDirectory() as work:
     tmp=Path(work)
@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as work:
             if path.name!='SHA256SUMS' and path.is_file():
                 lines.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.relative_to(pkg).as_posix()+'\n')
         (pkg/'SHA256SUMS').write_text(''.join(lines))
-    for variant in ('driver','run','revision','new-iwx'):
+    for variant in ('commit','driver','run','revision','new-iwx'):
         value=files[variant]
         if variant=='new-iwx':
             data=original+b'.'

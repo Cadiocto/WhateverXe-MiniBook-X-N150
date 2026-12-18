@@ -101,18 +101,24 @@ PY
 python3 -B "$X/ci/verify.py" ax101-run106-artifacts old216 check "$sha" "$run"
 (cd "$V-Module" && sha256sum --quiet -c SHA256SUMS)
 cmp check/iwx "$V-Module/iwx"
-test "$app" = "$sha"
-cp release/AX101-RUN217-RC4-Installer.zip release/AX101-RUN217-Installer.zip
-cp release/INSTALL-RUN217-RC4.txt release/INSTALL-RUN217.txt
+test "$app" != "$sha"
+test "$sha" = e0ea34923388e30d878f81ea5b9d85fd8ee96e3c
+test "$run" = 50342435105
+echo "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79  check/iwx" |sha256sum -c -
+echo "4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19  $V-Installer-for-review/AX101-RUN217-Installer.zip" |sha256sum -c -
+unzip -p "$V-Installer-for-review/AX101-RUN217-Installer.zip" AX101-RUN217-Installer/iwx |cmp - check/iwx
+cp release/AX101-RUN217-RC4-TL42-Installer.zip release/AX101-RUN217-Installer.zip
+cp release/INSTALL-RUN217-RC4-TL42.txt release/INSTALL-RUN217.txt
 mkdir changed
 cp check/{iwx,SHA256SUMS} changed/
 printf "." >>changed/iwx
-for variant in module driver run;do
+for variant in module driver run oldrun;do
  args=(check/iwx "$sha" "$run")
  case $variant in
    module) args[0]=changed/iwx;;
    driver) args[1]=b27ccf28252da47834a0bb10434ce411d12c20ac;;
    run) args[2]=0;;
+   oldrun) args[2]=50238632072;;
  esac
  if python3 -B "$X/package.py" reject "$app" "${args[@]}" >reject.log 2>&1;then exit 1;fi
  grep -Eq '^ValueError: (RC4 requires current driver and matching provenance|unverified module)' reject.log
@@ -123,7 +129,7 @@ for out in local1 local2;do
  python3 -B "$X/package.py" "$out" "$app" check/iwx "$sha" "$run"
  for file in AX101-RUN217-Installer.zip INSTALL-RUN217.txt;do
    cmp "$out/$file" "release/$file"
-   cmp "$out/$file" "$V-Installer-for-review/$file"
+   ! cmp -s "$out/$file" "$V-Installer-for-review/$file" || exit 1
  done
 done
 unzip -q release/AX101-RUN217-Installer.zip -d release
