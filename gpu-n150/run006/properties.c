@@ -88,39 +88,39 @@ exercise(struct receipt r)
     }
     invalid(NULL,&r);
     invalid(&b,NULL);
-#define BAD(x) do { u=b; alt=r; x; invalid(&u,&alt); } while (0)
-    BAD(u.version=2);
-    BAD(u.count--);
-    BAD(u.count++);
-    BAD(u.begin--);
-    BAD(u.end++);
-    BAD(alt.generation++);
-    BAD(alt.held=0);
-    BAD(alt.held=2);
-    BAD(alt.node++);
-    BAD(u.node=alt.node=0);
-    BAD(u.begin=u.end=alt.generation=0);
-    BAD(u.begin=u.end=alt.generation=UINT64_MAX);
-    BAD(u.fields[OWNER].value=alt.expected[OWNER]=N150_UNKNOWN);
-    BAD(u.fields[RESOURCES].value=alt.expected[RESOURCES]=0);
+#define BAD_BATCH(x) do { u=b; alt=r; x; invalid(&u,&alt); } while (0)
+    BAD_BATCH(u.version=2);
+    BAD_BATCH(u.count--);
+    BAD_BATCH(u.count++);
+    BAD_BATCH(u.begin--);
+    BAD_BATCH(u.end++);
+    BAD_BATCH(alt.generation++);
+    BAD_BATCH(alt.held=0);
+    BAD_BATCH(alt.held=2);
+    BAD_BATCH(alt.node++);
+    BAD_BATCH(u.node=alt.node=0);
+    BAD_BATCH(u.begin=u.end=alt.generation=0);
+    BAD_BATCH(u.begin=u.end=alt.generation=UINT64_MAX);
+    BAD_BATCH(u.fields[OWNER].value=alt.expected[OWNER]=N150_UNKNOWN);
+    BAD_BATCH(u.fields[RESOURCES].value=alt.expected[RESOURCES]=0);
     for (unsigned j=0; j<NFIELDS; ++j) {
-        BAD(u.fields[j].id=NFIELDS);
-        BAD(u.fields[j]=b.fields[(j+1)%NFIELDS]);
-        BAD(u.fields[j].id=(j+1)%NFIELDS);
-        BAD(u.fields[j].bytes=8);
-        BAD(u.fields[j].bytes=0);
-        BAD(u.fields[j].present=0);
-        BAD(u.fields[j].present=2);
-        BAD(u.fields[j].origin=0);
-        BAD(u.fields[j].origin=1+u.fields[j].origin%3);
-        BAD(u.fields[j].node++);
-        BAD(u.fields[j].generation--);
-        BAD(u.fields[j].value^=1);
-        BAD(alt.expected[j]^=1);
-        BAD(u.fields[j].value+=(UINT64_C(1)<<32));
-        BAD(u.fields[j].value=alt.expected[j]=0xffffffffu);
+        BAD_BATCH(u.fields[j].id=NFIELDS);
+        BAD_BATCH(u.fields[j]=b.fields[(j+1)%NFIELDS]);
+        BAD_BATCH(u.fields[j].id=(j+1)%NFIELDS);
+        BAD_BATCH(u.fields[j].bytes=8);
+        BAD_BATCH(u.fields[j].bytes=0);
+        BAD_BATCH(u.fields[j].present=0);
+        BAD_BATCH(u.fields[j].present=2);
+        BAD_BATCH(u.fields[j].origin=0);
+        BAD_BATCH(u.fields[j].origin=1+u.fields[j].origin%3);
+        BAD_BATCH(u.fields[j].node++);
+        BAD_BATCH(u.fields[j].generation--);
+        BAD_BATCH(u.fields[j].value^=1);
+        BAD_BATCH(alt.expected[j]^=1);
+        BAD_BATCH(u.fields[j].value+=(UINT64_C(1)<<32));
+        BAD_BATCH(u.fields[j].value=alt.expected[j]=0xffffffffu);
     }
-#undef BAD
+#undef BAD_BATCH
     for (unsigned i=N150_FIRMWARE; i<=N150_CONSOLE; ++i) {
         r.expected[OWNER]=i;
         b=make(&r);

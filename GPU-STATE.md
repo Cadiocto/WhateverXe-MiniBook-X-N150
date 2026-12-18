@@ -6,23 +6,25 @@
 
 **DONE** — Восстановлена принятая точка RUN005, подтверждены история, обе ведомости R5-R02 и [приоритеты](gpu-n150/GPU-ROADMAP.md).
 
-**IN PROGRESS** — B · стенд run006/properties.c, properties.h, qualify.py. Первичная компиляция остановлена, тесты ещё не запускались.
+**IN PROGRESS** — C · реализация и дифференциальная проверка модели управления ресурсами в C11.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
-**TEST RESULTS** — R5-R02 · 12 внешних шагов и 33 внутренних кода 0, 190 Rust, гостевые группы 16 + 25, 4608877 условий C в каждом окружении. 6/6 базовых ELF совпали с R4-R03. Варианты headless/display сохранили 421/853 импорта. Локально 51 + 25 Python и 5 CI.
+**TEST RESULTS** — B PASS Linux amd64 GCC 14.2 при -O2 и ASan+UBSan. По 36 064 некорректных пакета и 146 464 отказа без событий на вариант, по 1 464 совпавших контрольных трассы и отказа wrapper с NULL. [Журнал](gpu-n150/evidence/run006/properties.log).
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — Из корня сверить gpu-n150/run005/{trace.c,isolate.py,preflight.h} и gpu-n150/run004/safety.py. Создать стенды в gpu-n150/run006. Перед запросом R6 проверить все последние запросы Actions.
+**NEXT STEPS** — В gpu-n150/run006 сверить время жизни BO, откат, fence, повторное использование и закрытие с run004/safety.py. Затем дополнить CI для R6 без замены проверок R5.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 6e77698a4897094731adfe99e13575d084b00773. Последний SHA кода до этой записи 6f1abd7a8e23707300d3e41740f5db79d791d1b3.
+**Проверенная основа** — 46994e7190f1d5eda03f6a248e867a32d6ceb23d. Последний SHA кода до этой записи 46994e7190f1d5eda03f6a248e867a32d6ceb23d.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:32 UTC+5** B · исправлен конфликт из 46994e7190f1d5eda03f6a248e867a32d6ceb23d переименованием BAD_BATCH. Проверены оба интерфейса и оба режима headless/display. Тот же -Werror, -pedantic. В локальной среде LSan не проверялся из-за ограничения ptrace, в hosted остаётся включён. Подлинность метаданных и срок удержания в ядре UNVERIFIED.
 
 - **2026-12-18 16:32 UTC+5** B · FAIL local gcc 14.2 -Werror. При python3 -Bu gpu-n150/run006/qualify.py PORT старое определение BAD(f,v) из run005/trace.c конфликтует с BAD(x) нового стенда. Устранить совпадение имён только в новом файле и повторить при тех же флагах. CI не запускался.
 

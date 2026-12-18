@@ -1,0 +1,8 @@
+gcc (Debian 14.2.0-19) 14.2.0
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+headless properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
+display properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
+ASan UBSan local detect_leaks=0
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+headless properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
+display properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
