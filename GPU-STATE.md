@@ -1,12 +1,12 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN005 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
+**GPU-RUN006 · PRE-HARDWARE QUALIFICATION · IN PROGRESS**
 
-Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлена 18.12 по решению владельца. Vulkan и кодирование необязательны. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
+Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Разрешены только офлайн A, B, C, E, F и одна нативная квалификация за раз в одноразовой VM. [План](gpu-n150/docs/GPU-RUN006-PLAN.md) ограничен поручением владельца. D и интеграция Published — HOLD. Никаких загрузок, установки, изменений probe/attach действующего порта, aliases, Gen12, защит, конфигурации, физических устройств, ROTFB, AX101, ввода, USB, macOS, чужих веток и RUN007. [Приоритеты](gpu-n150/GPU-ROADMAP.md) сохранены.
 
-**DONE** — [Итоговый отчёт](gpu-n150/docs/GPU-RUN005-REPORT.md) и [приоритеты](gpu-n150/GPU-ROADMAP.md). Доступный объём A–F выполнен в изоляции, включая C2 и [R5-R02](gpu-n150/evidence/run005/R5-R02.json). Проверен повтор из распакованного комплекта.
+**DONE** — Восстановлена принятая точка RUN005, подтверждены история, обе ведомости R5-R02 и [приоритеты](gpu-n150/GPU-ROADMAP.md).
 
-**IN PROGRESS** — Активных разработок и запросов CI нет. Ожидается независимое решение Team Lead.
+**IN PROGRESS** — B и C · синтетическая передача свойств до wrapper, модель времени жизни и её сверка с RUN005. A, E и F независимы.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -16,11 +16,15 @@
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — Независимый повтор из распакованного ZIP командой `python3 -B gpu-n150/run005/verify_delivery.py`. Team Lead отдельно рассматривает A/E, интеграцию B–D и условия следующего этапа. RUN006 и аппаратные опыты без нового решения не начинать.
+**NEXT STEPS** — Из корня сверить gpu-n150/run005/{trace.c,isolate.py,preflight.h} и gpu-n150/run004/safety.py. Создать стенды в gpu-n150/run006. Перед запросом R6 проверить все последние запросы Actions.
 
-**RECOVERY INSTRUCTIONS** — В ветке agent/oi-intel-n150-gpu сверить HEAD и [правила](gpu-n150/AGENTS.md), прочитать [отчёт](gpu-n150/docs/GPU-RUN005-REPORT.md) и [историю](gpu-n150/GPU-BUILD-HISTORY.md). Последний запрос проверить через `git log -1 --format=%H -- gpu-n150/ci/request.json` и Actions. Повторять CI для упаковки не требуется. [Команды, входы и ограничения поставки](gpu-n150/run005/README.md). При продолжении сохранять состояние сразу после событий и чаще 10 минут при активной работе.
+**RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 6f1abd7a8e23707300d3e41740f5db79d791d1b3. Последний SHA кода до этой записи 6f1abd7a8e23707300d3e41740f5db79d791d1b3.
+**Проверенная основа** — bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Последний SHA кода до этой записи 6f1abd7a8e23707300d3e41740f5db79d791d1b3.
+
+## Журнал RUN006
+
+- **2026-12-18 16:30 UTC+5** GPU-RUN006 · Восстановление. Git HEAD совпал с решением TL. Владелец передал независимые результаты RUN005 · 1889/1889 файлов по SHA, 1705/1705 внутренних сумм, 159/159 записей Git, 11/11 метаданных, 81/81 локальных тестов, 33/33 этапов и 190 Rust по CI, релокации и геометрия подтверждены. Проверены запрос 6c341cd5f433f25efffeefdf2de3dee0220c4b32, job 155078616274, success и доступность двух артефактов. Повтор R5 не требуется. Нативный R6 не запускался.
 
 ## Журнал RUN005
 
