@@ -1,0 +1,39 @@
+modload_exit=0
+modunload_exit=0
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+AX101_RUN217_REVIEW_VERIFY=PASS
+REAL_PAYLOAD_OVERLAY=PASS
+Ran 53 tests in 2.237s
+Ran 6 tests in 0.220s
+Ran 25 tests in 0.573s
+Ran 6 tests in 0.024s
+Ran 25 tests in 0.264s
+Ran 23 tests in 1.347s
+Ran 3 tests in 0.079s
+Ran 17 tests in 0.426s
+Ran 12 tests in 0.684s
+Ran 13 tests in 1.048s
+LEGACY_PYTHON_183=PASS
+Ran 35 tests in 15.129s
+Ran 11 tests in 0.907s
+RUN217_PYTHON_46=PASS
+Ran 38 tests in 0.304s
+RC2_APPS=PASS
+Ran 18 tests in 0.787s
+TL22_APPS=PASS
+Ran 19 tests in 0.573s
+RC3_APPS=PASS
+DESKTOP_PARENT_CONFLICTS=PASS
+MATCH 54f14fa4f57fa7b8510a71c7c83c52d288e8814b1afb2809042d29fdb8a87a83 src/ports/wifi/iwx/build/if_iwx_illumos.c
+MATCH 440a56eb4fccc1b187e30c5c2066a79f676276876c49d3936df7707b42bae19d src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h
+MATCH 51e7c868aa194fb951d9b065b19548f1b72ac2badd988952e7dc4e6ddd84f06f src/ports/wifi/iwx/iwx_glue.c
+MATCH d77feca2653015b3e9a0e402be5dda9ed62591ebc80e5055912f245ea69b0a08 src/ports/wifi/iwm/iwm_gld.c
+TL23_TX_EPOCH=PASS
+TL14_LIFECYCLE=PASS
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_MUTATIONS=PASS 7
+RC3_GUEST_REPLAY=PASS

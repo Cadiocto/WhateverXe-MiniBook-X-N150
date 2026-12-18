@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 18:55 · validate native payload, replay guest files and rollback through RUN215 · база 91f8997296ff. modload=0, modunload=0, 121 проверка Python в госте плюс платформенные контракты и транзакция с ошибкой записи модуля. Два повтора package.py идентичны CI. Из настоящего установщика 304/304 и обе цепочки отката PASS. Сверены все 4 изменённых файла гостя. Вторая проверка на них в Linux включая TL14, TL23, RC3 и семь мутаций PASS. См. review/Controls/guest-check.sh, evidence/rc3-payload.txt, evidence/rc3-verified.json.
 - 18:53 · record native OpenIndiana success and four verified artifact hashes · база 449978e660b5. Сверены attempt 1 и SHA исходников по полному журналу, четыре ZIP по GitHub digest и CRC. iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Установщик 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785. Сохранились шесть предупреждений BASH_XTRACEFD о трассировке и предупреждение runner о Node 20. Артефакты и сроки в evidence/run-50302259848.json.
 - 18:16 · support RC3 reports in the offline analyzer and stress 500 recoveries · база 78e003e173ae. RC3-04 MEDIUM. Автономный инструмент из Diagnostics.zip читает 1.4.4–1.4.6 и учитывает portal. Подтверждены отказ старой версии, повтор из отдельного архива и чтение RC2 без ошибок. 10 свежих UMAC, медиана 10797 мс, p95 10952 мс в RC2. В review/Controls/rc3-long.py 500 OFF/ON, 500 новых BSSID, 500 потерь, 500 прерванных поисков, 1000 WPA и ноль автоматических open, число дескрипторов и потоков не выросло. См. evidence/rc3-diagnostics.txt. Деревья app, ci, driver, tests, package.py и update совпадают с 6359f87.
 - 18:13 · verify exact source replay and GitHub host artifact · база a483e28c54b1. REPLAY_LOCAL=PASS на точном дереве сборки. 301 Git blob, 7 исходных diff, контроль неизменности предков, GitHub host 17229126480 по SHA-256 и ZIP PASS. В evidence/rc3-source-6359f87.txt и review/TEST-MATRIX-RU.md сопоставлены результаты и ограничения.
@@ -26,11 +27,11 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Проверка фактического содержимого гостя, установщика и комплекта ревью.
+Изготовление пробного комплекта и независимый повтор из его распаковки.
 
 ## REMAINING TASKS
 
-Нативная сборка, контроль поставки и отката, независимое ревью и аппаратура.
+Проверка внешнего архива и его воспроизводимости, передача на независимое ревью. Аппаратная приёмка отдельно.
 
 ## CONFIRMED DEFECTS
 
@@ -46,13 +47,14 @@
 
 ## TEST RESULTS
 
-304/304 локально, обе цепочки отката на стенде, ASan/UBSan, GTK, IPC и REPLAY_LOCAL=PASS. Модуль ещё не собран в OpenIndiana.
+304/304 на локальном и нативном пакете в Linux. В госте OI 121 тест Python, ABI, сборка, журнал, DHCP-поля, bound_if на loopback, TL14, TL23, 20000 переходов MLME, проверка модуля и транзакции. Отдельно ASan/UBSan, GTK, IPC и отрицательные прогоны на Linux. Физических результатов RC3 нет.
 
 ## BUILD STATUS
 
 Последняя успешная RC3 6359f873338ed8f34dec27e2a610e9058fc02c9a, [run 50302259848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848), attempt 1, [job 155158974332](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848/job/155158974332), success. URL, SHA-256 и expires_at для каждого ZIP в ax101-run217/evidence/run-50302259848.json, журнал и копии в архиве. Срок Evidence до 17 января 2027, остальных до 18 марта 2027 UTC. Предыдущий успех RC2 49cf4bb3d0e2477ac54a67d825f559409a6dcec9, 50238632072 attempt 1 job 154945576727. Последняя неудачная сборка — отсутствует в восьми запусках серии. История локальных ошибок, исходных HOLD и отрицательных контролей сохранена.
 
 ## FAILED APPROACHES
+Дополнительный Linux-прогон TX по извлечённым файлам гостя потребовал также неизменённый if_iwxreg.h. Заголовок из базового дерева сверяется по SHA-256. Сохранены исходный отказ и повтор.
 RC3-04. Первый прогон из Diagnostics.zip завершился Unreadable or unsupported report. Внешний разборщик принимал только 1.4.4 и 1.4.5. Отрицательный журнал сохранён. Исправление не входит в системный Tray.
 При первом повторе из архива проверка имени BE ожидала RC2. Исправлен префикс теста. Проверка повторного SCAN теперь отличает время предыдущего прохода от нового, в первой фикстуре предполагался ноль после предыдущего перехода.
 
@@ -60,7 +62,7 @@ RC3-04. Первый прогон из Diagnostics.zip завершился Unre
 
 ## NEXT STEPS
 
-Выполнить ci/verify.py, два повтора package.py, проверку установщика и транзакций, сопоставить гостевые исходники и пройти replay из ZIP.
+Выполнить проверку хешей, verify-handoff.py и replay.sh из получившегося ZIP, отдельно проверить Diagnostics.zip и state.diff.
 
 ## RECOVERY INSTRUCTIONS
 
