@@ -1,14 +1,14 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN005 · Safe Pre-Attach & Resource Qualification · IN PROGRESS**
+**GPU-RUN005 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
 
 Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлена 18.12 по решению владельца. Vulkan и кодирование необязательны. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
 
-**DONE** — Восстановление, [приоритеты](gpu-n150/GPU-ROADMAP.md), [A/E](gpu-n150/docs/RUN005-PLATFORM.md), B · отдельные копии, C/C2 · модель, [D](gpu-n150/docs/RUN005-PUBLISHED.md), [F](gpu-n150/evidence/run005/R5-R02.json) · нативная регрессия.
+**DONE** — [Итоговый отчёт](gpu-n150/docs/GPU-RUN005-REPORT.md) и [приоритеты](gpu-n150/GPU-ROADMAP.md). Доступный объём A–F выполнен в изоляции, включая C2 и [R5-R02](gpu-n150/evidence/run005/R5-R02.json). Проверен повтор из распакованного комплекта.
 
-**IN PROGRESS** — Итоговая проверка единой поставки для независимого ревью Team Lead.
+**IN PROGRESS** — Активных разработок и запросов CI нет. Ожидается независимое решение Team Lead.
 
-**OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
@@ -16,13 +16,15 @@
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — Из корня чистой копии выполнить python3 -B gpu-n150/tools/handoff005.py ARCHIVES PORT OUTPUT.zip. Сверить CRC, внутренние ведомости и повтор из распакованного комплекта.
+**NEXT STEPS** — Независимый повтор из распакованного ZIP командой `python3 -B gpu-n150/run005/verify_delivery.py`. Team Lead отдельно рассматривает A/E, интеграцию B–D и условия следующего этапа. RUN006 и аппаратные опыты без нового решения не начинать.
 
-**RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
+**RECOVERY INSTRUCTIONS** — В ветке agent/oi-intel-n150-gpu сверить HEAD и [правила](gpu-n150/AGENTS.md), прочитать [отчёт](gpu-n150/docs/GPU-RUN005-REPORT.md) и [историю](gpu-n150/GPU-BUILD-HISTORY.md). Последний запрос проверить через `git log -1 --format=%H -- gpu-n150/ci/request.json` и Actions. Повторять CI для упаковки не требуется. [Команды, входы и ограничения поставки](gpu-n150/run005/README.md). При продолжении сохранять состояние сразу после событий и чаще 10 минут при активной работе.
 
-**Проверенная основа** — 23ea29c427f9a269e44c42d276bfa342aa852c43. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
+**Проверенная основа** — 6f1abd7a8e23707300d3e41740f5db79d791d1b3. Последний SHA кода до этой записи 6f1abd7a8e23707300d3e41740f5db79d791d1b3.
 
 ## Журнал RUN005
+
+- **2026-12-18 16:03 UTC+5** GPU-RUN005 · Подготовка к независимому ревью. На 6f1abd7a8e23707300d3e41740f5db79d791d1b3 проверено 1890 файлов пробного ZIP, 159 записей Git, ведомости и CRC. Полный повтор из распакованного дерева прошёл, включая R5-R02, обе внутренние ссылки на таблицу 183 ID, 51 + 25 + 5 тестов, C и воспроизведение двух исходных отказов модели. Для итогового архива с этой записью выполнить тот же повтор. Точный SHA поставки записывается в GIT-MANIFEST.json. Решение о приёмке остаётся за Team Lead.
 
 - **2026-12-18 16:00 UTC+5** F · локальная сверка run005/relocations.py и [двух ссылок](gpu-n150/evidence/run005/R5-R02-relocations.json) подтверждает ровно одну добавленную R_AMD64_32S из n150_decide к массиву 183 прежних идентификаторов в каждом варианте. Добавлено в verify_delivery.py. [Отчёт RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md), [история сборок](gpu-n150/GPU-BUILD-HISTORY.md), ограничения и инструкции повтора обновлены. Остаётся сверить ZIP.
 
