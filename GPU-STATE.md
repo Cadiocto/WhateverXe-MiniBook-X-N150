@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50242039770 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
+**NEXT STEPS** — Устранить расхождения в изолированных моделях, повторить локально, включить в N4 после завершения R4-R02.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:43 UTC+5** C · При проверке одноразового итератора Device теряет фиксированные зоны на втором проходе, ACPI ошибочно допущен. В Python True совпадает с ctx=1. Приняты смещение BAR0 на страницу, короткая RMRR и верхняя PA в C, в отличие от консервативной модели rootnex. Только модели. Добавлены отрицательные тесты и лог до исправления. R4-R01 сравнение с A0-R06 548/548 объектов, 33/33 proto и 6/6 ELF совпадают. Код R4-R02 3fdad16047fac5b2388987b1298c9964f1bd79b6, выполняется предыдущая матрица.
 
 - **2026-12-18 11:41 UTC+5** R4-R02 · Запрос gpu-n150/ci/request.json SHA d2c41a2c453143c532c2786fb32b230151bdddd4 опубликован. [Run 50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), attempt 1, [job 154956693305](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/job/154956693305). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 

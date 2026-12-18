@@ -1,0 +1,55 @@
+test_bar_alignment (__main__.Lifetime.test_bar_alignment) ... FAIL
+test_context_isolation (__main__.Lifetime.test_context_isolation) ... ok
+test_domains (__main__.Lifetime.test_domains) ... ok
+test_double_mapping (__main__.Lifetime.test_double_mapping) ... ok
+test_failed_fence (__main__.Lifetime.test_failed_fence) ... ok
+test_fence (__main__.Lifetime.test_fence) ... ok
+test_iterable_snapshot (__main__.Lifetime.test_iterable_snapshot) ... FAIL
+test_prime_userptr (__main__.Lifetime.test_prime_userptr) ... ok
+test_strict_ids (__main__.Lifetime.test_strict_ids) ... FAIL
+test_timeout (__main__.Lifetime.test_timeout) ... ok
+test_exact (__main__.Protection.test_exact) ... ok
+test_incomplete (__main__.Protection.test_incomplete) ... ok
+test_input (__main__.Protection.test_input) ... ok
+test_no_takeover (__main__.Protection.test_no_takeover) ... ok
+test_ownership (__main__.Protection.test_ownership) ... ok
+test_transport (__main__.Protection.test_transport) ... ok
+
+======================================================================
+FAIL: test_bar_alignment (__main__.Lifetime.test_bar_alignment)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_safety.py", line 88, in test_bar_alignment
+    self.reject(Device,1,screen,(('BAR0',x),)+regions[1:],'verified')
+  File "test_safety.py", line 68, in reject
+    with self.assertRaises(Refused):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refused not raised
+
+======================================================================
+FAIL: test_iterable_snapshot (__main__.Lifetime.test_iterable_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_safety.py", line 73, in test_iterable_snapshot
+    self.assertEqual(len(d.reserved),len(regions)+1)
+AssertionError: 1 != 5
+
+======================================================================
+FAIL: test_strict_ids (__main__.Lifetime.test_strict_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_safety.py", line 78, in test_strict_ids
+    self.reject(self.d.submit,True,va,'a')
+  File "test_safety.py", line 68, in reject
+    with self.assertRaises(Refused):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refused not raised
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.077s
+
+FAILED (failures=3)
+gcc (Debian 14.2.0-19) 14.2.0
+-O2
+line 112 failed: stolen(&target,&m,&out)==(BAD_RESERVE)
+classification checks=279

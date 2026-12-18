@@ -109,6 +109,9 @@ static void memory(void)
     MEM(ownership.start,0x10100000,BAD_RESERVE);
     MEM(ownership.kind,IOVA,BAD_RESERVE);
     MEM(rmrr.start,map.ownership.start,RMRR_CONFLICT);
+    MEM(rmrr.bytes,PAGE_BYTES,BAD_RESERVE);
+    MEM(rmrr.start,target.mmio.start,BAR_CONFLICT);
+    MEM(scanout.start,target.aperture.start,BAR_CONFLICT);
     MEM(scanout.start,map.ownership.start-SCAN_BYTES+1,FB_CONFLICT);
     MEM(scanout.start,map.ownership.start+64*MIB-1,FB_CONFLICT);
     MEM(scanout.bytes,SCAN_BYTES-1,BAD_RESERVE);
@@ -142,6 +145,8 @@ static void mapping(void)
     DMA(domain,3,BAD_DOMAIN);
     DMA(generation,43,BAD_DOMAIN);
     DMA(page.kind,GPU_VA,BAD_ADDRESS);
+    DMA(page.start,PA_TOP+1-8192,BAD_ADDRESS);
+    DMA(page.start,PA_TOP+1-12288,MATCH_OFFLINE);
     DMA(cookie.kind,PA,BAD_COOKIE);
     DMA(cookie.start,0,BAD_COOKIE);
     DMA(cookie.start,DMA_TOP+1-4096,BAD_COOKIE);

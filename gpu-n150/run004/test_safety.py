@@ -68,6 +68,25 @@ class Lifetime(unittest.TestCase):
         with self.assertRaises(Refused):
             fn(*args,**kwargs)
 
+    def test_iterable_snapshot(self):
+        d=Device(1,screen,iter(regions),'verified')
+        self.assertEqual(len(d.reserved),len(regions)+1)
+        for _,span in regions:
+            self.reject(d.create,'b',replace(mapping,pa=replace(span,length=PAGE)))
+
+    def test_strict_ids(self):
+        self.reject(self.d.submit,True,va,'a')
+        self.reject(self.d.prime,'a',True)
+        self.reject(replace(mapping,generation=True).check,1,1,self.d.reserved)
+        self.reject(replace(mapping,domain=1.0).check,1,1,self.d.reserved)
+        t=self.d.submit(1,va,'a')
+        self.reject(self.d.complete,(True,1,t[2]))
+        self.d.complete(t)
+
+    def test_bar_alignment(self):
+        x=replace(regions[0][1],start=regions[0][1].start+PAGE)
+        self.reject(Device,1,screen,(('BAR0',x),)+regions[1:],'verified')
+
     def test_domains(self):
         for item in [dict(domain=2),dict(generation=2),dict(bounce=True),
                      dict(iova=replace(mapping.iova,domain='pa')),
