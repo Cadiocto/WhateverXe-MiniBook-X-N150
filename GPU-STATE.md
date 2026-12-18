@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Дождаться 50250384606. Обновить индекс и свойства отчёта, затем повторить проверку полного комплекта на финальном HEAD.
+**NEXT STEPS** — Получить артефакты gh run view 50250384606. На успешном прогоне проверить verify_run.py и owner_summary.py, обновить индекс, отчёт и контрольную точку.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:56 UTC+5** R4-R03 шаг гостя OpenIndiana прошёл 12:44:22–12:52:24 UTC+5. Сводка изменений и устранённых ошибок добавлена в GPU-CHANGELOG.md. На момент последнего запроса hosted не завершён. Статус всего прогона и предсказание .data не закрыты до получения артефактов.
 
 - **2026-12-18 12:50 UTC+5** Повтор на 5f41b944ca55743b167c30ffbc065d7de0076539 успешен. Это промежуточная проверка до R4-R03, не выдача. Временный ZIP распакован, проверены 1406 файлов, 114 файлов Git, 36 страниц, все SHA исходных CI и вложенных ведомостей. Из распакованного дерева воспроизведены 47 тестов, прогоны C, пересчёт A1, R4-R02, N4-R01, типы и сравнение заголовков. Приватные данные в поставку не включены.
 
