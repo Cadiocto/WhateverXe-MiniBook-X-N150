@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Подготовить результаты C–E, получить status и проверяемые артефакты GitHub.
+**NEXT STEPS** — Получить журналы и артефакты R4-R01, сверить с A0-R06. Не запускать повтор без причины.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:25 UTC+5** C–E · См. [RUN004-MEMORY](gpu-n150/docs/RUN004-MEMORY.md) и [RUN004-FRAMEBUFFER](gpu-n150/docs/RUN004-FRAMEBUFFER.md). i915n_headless_fb_reserve вызывается под I915N_DISPLAY и не даёт общей гарантии сохранности загрузочного GPU. Отсутствие EDID в выводе ROTFB не различает eDP и DSI. Резерв 9 216 000 байт только нижняя граница. Guest job 154943285121 завершила шаг VM успешно, проверки всего CI ещё не завершены.
 
 - **2026-12-18 11:23 UTC+5** A, B · [Матрица и отказ](gpu-n150/docs/RUN004-ADLN.md), [ABI и инструкции](gpu-n150/docs/RUN004-TARGET-ABI.md). Кросс-проверены объявления dev_t, vtype_t и extern C на e82e75d4, тип gfp_t в port. Эталон в Git восстанавливает сравнение без доступа к архиву CI. Ожидание диагностики владельца не отменяет запретов. Тестовый SDK с неизвестным diff создавать нельзя.
 
