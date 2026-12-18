@@ -1,0 +1,4 @@
+single_legacy: profile_resolved=True automatic_join=True
+same_credential_two_legacy: profile_resolved=False automatic_join=False
+different_credentials_two_legacy: profile_resolved=False automatic_join=False
+TL31: compatible historical duplicate profile remains unresolved
