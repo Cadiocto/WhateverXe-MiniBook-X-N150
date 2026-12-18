@@ -75,6 +75,7 @@ Y=/tmp/run106-inputs/ax101-run217
 python3 "$Y/driver/apply.py" "$SRC" 2>&1 | tee "$ART/run217-replay.log"
 grep -Fx 'RUN217_TWO_GENERATIONS=PASS' "$ART/run217-replay.log"
 python3 -B "$Y/tests/tl14.py" "$SRC" 2>&1 | tee -a "$ART/run217-replay.log"
+python3 -B "$Y/tests/tl23_radio.py" "$SRC" 2>&1 | tee -a "$ART/run217-replay.log"
 python3 -B "$Y/tests/rc2_radio.py" "$SRC" 2>&1 | tee -a "$ART/run217-replay.log"
 grep -Fx 'TL14_LIFECYCLE=PASS' "$ART/run217-replay.log"
 cd "$SRC/src/ports/wifi/iwx"

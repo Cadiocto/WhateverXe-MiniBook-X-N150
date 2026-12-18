@@ -23,7 +23,7 @@ def build(out,commit,module,driver,run):
     assert data['iwx'][:6]==b'\x7fELF\x02\x01' and b'_ax217_action' in data['iwx']
     assert b'_ax218_health' in data['iwx'] and b'RC2.145 ax216' in data['iwx']
     assert re.fullmatch('[a-f0-9]{40}',driver) and run.isdigit()
-    data['BUILD.txt']=('AX101 RUN217-RC2\ntray=1.4.5\ninstaller=RUN217-RC2\nrelease=AX101-RUN217-Installer\n'
+    data['BUILD.txt']=('AX101 RUN217-RC2\nrevision=TL22-TL23\ntray=1.4.5\ninstaller=RUN217-RC2\nrelease=AX101-RUN217-Installer\n'
         'parent=5b55fad8f2b2d32cecb30b3398c51d6642333bb1\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
         'requires=RUN217+TL14\nnew-iwx='+update.sha(data['iwx'])+

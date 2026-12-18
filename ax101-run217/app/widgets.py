@@ -192,6 +192,8 @@ def describe(s,key,info):
         return 'Другая служба' if s.get('managed') else 'Состояние неизвестно'
     if (s.get('survey') or {}).get('disabled'):
         return 'Включение не подтверждено'
+    if s.get('checking_radio') and s.get('net'):
+        return 'Проверка связи с точкой доступа…'
     if (s.get('radio_lost') or key=='lost') and not s.get('net'):
         return 'Связь потеряна · поиск сетей' if info.get('prefs',{}).get('auto') else 'Точка недоступна'
     if key=='searching':

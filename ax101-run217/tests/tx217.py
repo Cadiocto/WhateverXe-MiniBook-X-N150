@@ -30,9 +30,10 @@ struct iwx_cmd_header {uint8_t code,flags,idx,qid;};
 struct iwx_rx_packet { uint32_t len;struct iwx_cmd_header hdr;uint8_t data[2048];};
 struct iwx_rx_data {int unused;};
 struct map {int dm_bound;};
-struct iwx_tx_data {void *m;struct map *map;};
+struct iwx_tx_data {void *m;struct map *map;uint64_t home_run,home_post;};
+#define gethrtime() 9100000000ULL
 struct iwx_tx_ring {int tail,tail_hw,queued,qid;struct iwx_tx_data data[256];};
-struct iwx_softc { struct ieee80211com sc_ic; struct iwx_tx_ring txq[10]; int sc_tx_timer[10],max_tfd_queue_size,sc_dma_error,sc_flags; struct {unsigned tx_fail,last_tx;} ax217; };
+struct iwx_softc { struct ieee80211com sc_ic; struct iwx_tx_ring txq[10]; int sc_tx_timer[10],max_tfd_queue_size,sc_dma_error,sc_flags; struct {unsigned tx_fail,last_tx,leaving,published,disabled,home_ok,trials,attempts,tx_bad,checking,suspect;uint64_t tx_ok,started,last_rx;} ax217; };
 static int retired;
 #define iwx_rx_packet_len(p) ((p)->len+4)
 #define iwx_rx_packet_payload_len(p) ((p)->len)
@@ -79,6 +80,26 @@ int main(void) {
  assert(!iwx_txq_advance(&s,q,1)&&retired==1);
  q->tail_hw=255;
  assert(!iwx_txq_advance(&s,q,0)&&retired==2&&q->queued==0);
+ for(int i=0;i<13;i++){
+  memset(&s,0,sizeof(s));s.max_tfd_queue_size=256;q->qid=1;q->queued=1;
+  struct iwx_tx_data *d=&q->data[0];
+  s.ax217.started=5000000000ULL;s.ax217.trials=s.ax217.checking=1;
+  d->home_post=i==3?6000000000ULL:i==4?9200000000ULL:9000000000ULL;
+  d->home_run=i==1?1:i==2?0:s.ax217.started;
+  d->m=&s;
+  s.ax217.leaving=i==5;s.ax217.disabled=i==6;s.ax217.published=i==7;
+  if(i==8)s.ax217.last_rx=9010000000ULL;
+  p.hdr.idx=(i==9);
+  r->status.status=i==10?2:i==11?3:1;
+  p.data[sizeof(*r)]=i==12?0:1;
+  iwx_rx_tx_cmd(&s,&p,NULL);
+  assert(s.ax217.home_ok==(i==0)&&s.ax217.checking==(i!=0));
+  assert(s.ax217.tx_bad==(i==11));
+  assert(s.ax217.tx_ok==(i==0?9000000000ULL:0));
+  iwx_rx_tx_cmd(&s,&p,NULL);
+  assert(s.ax217.home_ok==(i==0)&&s.ax217.tx_bad==(i==11));
+ }
+ puts("TL23_TX_EPOCH=PASS");
  puts("TX217 PASS all short records, invalid queues, zero count, stale/ahead/duplicate and wrap");
 }
 '''

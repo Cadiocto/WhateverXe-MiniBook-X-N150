@@ -1,0 +1,29 @@
+HOLD case=0 calls=6 probes=6 losses=1 first_ms=14000
+HOLD case=1 calls=10 probes=0 losses=1 first_ms=13000
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL23_TX_EPOCH=PASS
+TX217 PASS all short records, invalid queues, zero count, stale/ahead/duplicate and wrap
+RC2_RADIO=PASS
+REJECTED unrelated transmitter
+REJECTED single strike
+REJECTED failed probe counts
+REJECTED abandon survey protection
+REJECTED mask lost final forever
+REJECTED accept truncated beacon
+REJECTED shutdown rearm
+REJECTED increment storm
+RC2_RADIO_MUTATIONS=PASS 8
+TL14 foreground, RX, stale UID, repeats, 20000 serial scans PASS
+TL14 early final, aborted foreground retry and SCAN/AUTH/ASSOC/RUN PASS
+iwx-test: could not abort background scan
+TL14 legacy BG and AX217, abort failure, ACK before/after final PASS
+TL14 link loss, delayed/missing final, detach and superseded state PASS
+RC2 DEAUTH/DISASSOC drain final, missing, superseded and detach PASS
+iwx-test: could not initiate scan
+iwx-test: could not initiate scan
+TL14 rejection before WR_PTR and failure after WR_PTR in all paths PASS
+iwx-test: could not initiate scan
+iwx-test: could not initiate scan
+TL14 OFF/ON, failed stop, detach/shutdown, version gate PASS
+TL14_LIFECYCLE=PASS
