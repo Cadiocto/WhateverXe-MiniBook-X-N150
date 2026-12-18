@@ -39,6 +39,13 @@ def replay():
             print(stage, {k:v['status'] for k,v in results.items()},flush=True)
         if ok:
             out, = [p for p in directories if p!=ev]
+            if stage=='R7-F02':
+                from focus_check import inspect
+                check(inspect(ev,None)==load(out/'userland.json')==load(ev/'userland.json'),'F evidence')
+                check(status['kernel']=='NOT REBUILT' and status['steps']=={key:'0' for key in
+                      ('installed-tools','userland-build','packages-unchanged','userland-port-tests')},
+                      'F ledger')
+                continue
             check(symbols(ev/'display-readelf-symbols.txt')==baseline,stage+' DSI')
             result = analyze(ev,out,ROOT/'evidence/R4-R03-17205613987',
                              ROOT/'evidence/R5-R02-17219831141',run['sha'],run['id'],run['attempt'])

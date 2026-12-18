@@ -70,9 +70,20 @@ def main():
             set(trials)=={'libdrm','ninja','libva','gmmlib','media','mesa','xorg'} and
             all(trials[k]['status']=='PASS' for k in ('libdrm','ninja','libva')) and
             all(read('build-'+k+'.log') for k in trials))
+    if request['stage']=='R7-F02':
+        # A disjoint qualification with its own ledger. No kernel PASS is emitted.
+        user = json.loads(read('userland.json','{}'))
+        keys = {'installed-tools','userland-build','packages-unchanged','userland-port-tests'}
+        runok = (all(x=='success' for x in outcome.values()) and
+                 guest[:2]==['userland-complete','0'] and set(steps)==keys and
+                 all(x=='0' for x in steps.values()) and user.get('scope')=='USERLAND ONLY'
+                 and user.get('kernel')=='NOT REBUILT' and not inspection
+                 and not (E/'collect.exit').exists())
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
+    if request['stage']=='R7-F02':
+        status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
     write(E,'status.json',status)
     (E/'STATUS.txt').write_text(json.dumps(status,indent=2)+'\n')
     m['files']={str(p.relative_to(E)):p.stat().st_size for p in E.rglob('*') if p.is_file()}

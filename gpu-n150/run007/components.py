@@ -139,7 +139,8 @@ class Trial:
         self.run(src,'gmake','-j2')
 
     def build(self):
-        for name in ORDER:
+        order = ORDER+('va_x11',) if hasattr(self,'va_x11') else ORDER
+        for name in order:
             self.record = dict(commands=[],objects={},status='IN PROGRESS')
             self.rows[name] = self.record
             path = self.evidence/('build-'+name+'.log')

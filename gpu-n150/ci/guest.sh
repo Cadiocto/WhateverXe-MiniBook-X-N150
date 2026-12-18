@@ -68,6 +68,14 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
+if [[ $stage = R7-F02 ]]; then
+    # Fresh VM for F only. No driver sources, KMOD, hosted Rust or prior binaries.
+    step userland-build python3 -Bu "$W/gpu-n150/run007/focus_build.py" "$work/components" "$E"
+    pkg list -Hv > "$E/packages-after.txt"
+    step packages-unchanged cmp "$E/packages-before.txt" "$E/packages-after.txt"
+    phase_start userland-complete
+    exit 0
+fi
 # Standalone value tests, independent of all kmod translation units.
 if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = N4-R* ]]; then
     Q=$W/gpu-n150/run004

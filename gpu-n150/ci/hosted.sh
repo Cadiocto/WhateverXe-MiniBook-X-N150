@@ -3,6 +3,12 @@
 set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
+if [[ $stage = R7-F02 ]]; then
+    rc=0
+    python3 -B -m unittest discover -s gpu-n150/run007 -p test_port.py -v || rc=$?
+    printf 'userland-port-tests\t%s\n' "$rc" >> "$E/hosted.tsv"
+    exit "$rc"
+fi
 if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = N4-R* ]]; then
     cc --version
     cc -m64 -std=c11 -Wall -Wextra -Werror -O1 -fno-omit-frame-pointer -fsanitize=address,undefined \

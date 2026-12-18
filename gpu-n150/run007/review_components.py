@@ -28,7 +28,8 @@ def verify_sources(sources):
 def trials(ev, success):
     verify_sources(load(ev/'component-sources.json'))
     rows = load(ev/'components.json')
-    check(tuple(rows)==ORDER,'trial order')
+    focus = load(ev/'request.json')['stage']=='R7-F02'
+    check(tuple(rows)==(ORDER+('va_x11',) if focus else ORDER),'trial order')
     result = {}
     for key,row in rows.items():
         raw = (ev/('build-'+key+'.log')).read_bytes()
@@ -41,6 +42,9 @@ def trials(ev, success):
               ('error' not in row)==ok, key+' status')
         expected = {'libdrm':{'libdrm.so.2':'drmModeGetResources'},
                     'libva':{'libva.so.2':'vaInitialize','libva-drm.so.2':'vaGetDisplayDRM'}}
+        if focus:
+            expected.update(gmmlib={'libigdgmm.so.12':'InitializeGmm'},
+                            va_x11={'libva-x11.so.2':'vaGetDisplay','libva-glx.so.2':'vaGetDisplayGLX'})
         if key in expected and ok:
             check({s:v['symbol'] for s,v in row['objects'].items()}==expected[key],key+' exports')
             for so, data in row['objects'].items():

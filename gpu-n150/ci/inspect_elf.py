@@ -138,6 +138,10 @@ def main():
 
 
 if __name__=='__main__':
+    if json.loads((E/'request.json').read_text())['stage']=='R7-F02':
+        sp.run([sys.executable,'-B',Path(__file__).resolve().parents[1]/'run007/focus_check.py'],
+               check=True)
+        sys.exit(0)
     rc=main()
     if not rc and (E/'request.json').is_file() and json.loads(
             (E/'request.json').read_text())['stage'].startswith(('R5-R','R6-R','R7-R')):
