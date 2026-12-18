@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [16/16 S03](gpu-n150/evidence/run008/controls-S03.log), синтаксис Python и shell PASS. Проверен RGTC Git blob 49c37b4fb965872d1e6b80442b7fa7849c39278c тега mesa-26.2.7. Локальная проба -Werror отклоняет несовместимые указатели и принимает исправление.
 
-**BUILD STATUS** — Готов к R8-S03 на 6c5cfb4be73d229aff942bf60547e5dee8134be0. Все три цепочки останавливались. Проверить исправленные типы RGTC, Meson для libxkbfile, перенос правила Xorg и собственную сборку iHD. Зависимости нужны в чистой VM. Предыдущая попытка завершена. План только ABC, без загрузки и без повторной сборки ядра.
+**BUILD STATUS** — [R8-S03 · 50340139070](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) / 1 · [job 155290204344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070/job/155290204344) · SHA 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Один запрос R8-S03, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S03 и сохранить исходные результаты.
 
-**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S03 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50340139070 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 6c5cfb4be73d229aff942bf60547e5dee8134be0. Последний SHA кода до записи 6c5cfb4be73d229aff942bf60547e5dee8134be0.
+**Основа** — 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6. Последний SHA кода до записи 6c5cfb4be73d229aff942bf60547e5dee8134be0.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:37 UTC+5** RUN008 · R8-S03 · 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6 · run 50340139070, attempt 1, job 155290204344. Первичная проверка входов начата.
 
 - **2026-12-18 21:37 UTC+5** RUN008 · Перед R8-S03 · Код 6c5cfb4be73d229aff942bf60547e5dee8134be0. Все три цепочки останавливались. Проверить исправленные типы RGTC, Meson для libxkbfile, перенос правила Xorg и собственную сборку iHD. Зависимости нужны в чистой VM. Синтаксис проверен. Предыдущий запуск завершён.
 
