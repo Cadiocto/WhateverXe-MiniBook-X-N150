@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Дождаться 50250384606, проверить распаковку и соответствие v1, обновить агрегаты, собрать единое досье.
+**NEXT STEPS** — Дождаться R4-R03. Проверить контрольные суммы вложений, провести финальное сравнение и комплектование.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:45 UTC+5** A · [RUN004-TARGET-ABI](gpu-n150/docs/RUN004-TARGET-ABI.md) содержит изменение только режима чистой сборки при одинаковых версиях, 27 generated, отдельные секции VM/N4 и ограничения сравнения релокаций. Указаны цепочки CTF через genunix, реальные типы из Rust, константы, переданные в RDI и ESI в ассемблере, и установленная причина ошибки v1. Анализатор e25a9d87a5b1668aa205abda5a6b040e55025a72. Драйвер не загружался.
 
 - **2026-12-18 12:44 UTC+5** A · [release_delta.py](gpu-n150/run004/release_delta.py), README, handoff004.py, [сводка](gpu-n150/evidence/run004/release-delta.json). Проверка A1/N4 дала 13/13 равных файлов контроля. Из 27 внутренних generated после нормализации debug32/64 → obj32/64 изменились 5, в headers-used.txt драйвера этих имён нет. У VM/N4 равны все 11 179 записей exports по type/bind/vis/size. У DEBUG 168 дополнительных имён, отличаются размеры 2577 общих определений во всех таблицах (в используемом подмножестве 78). RDI=4294967297 и ESI=4 в обоих хвостовых переходах C. R4-R03 идёт, код прогона c4ef295fc937246e9e8f12561841eb3825ec4e2b.
 
