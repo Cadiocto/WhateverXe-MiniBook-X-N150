@@ -21,9 +21,10 @@ class ScanLease(unittest.TestCase):
         m.stale=False
         s.during=lambda:None
         def call(name,**kw):
+            before=s.s.get('epoch',0)
             r=s.call(name,**kw)
             if name=='wpa':
-                s.s=live(kw['net'],len(s.ops('wpa'))+1,lease='INIT_REBOOT')
+                s.s=live(kw['net'],before+1,lease='INIT_REBOOT')
             if name=='fresh':
                 if kw['net']==n:
                     s.s=live(n,2,lease='SELECTING',ip=False,route=False,dhcp_recv=0)

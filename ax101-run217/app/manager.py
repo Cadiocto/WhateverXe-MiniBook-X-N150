@@ -68,6 +68,7 @@ class Manager(Controller):
         self.partial=False
         self.scan_reason='auto'
         self.repair_due=0
+        self.repair_run=None
         self.radio_retry=0
         self.manual_check=None
         self.next_try=0
@@ -157,12 +158,17 @@ class Manager(Controller):
     def sample(self,g):
         s=super().sample(g)
         if 'epoch' in s and safe(s):
+            pair=(s['epoch'],s.get('started_ns'))
+            if pair!=self.repair_run:
+                self.repair_run=pair
+                self.repair_due=0
+                self.unusable_since=None
             if s['net']:
                 self.last_radio=s['net']
             elif self.last_radio and self.prefs['enabled'] and not self.profiles.manual():
                 lost=self.last_radio
                 self.last_radio=self.last_good=None
-                self.late=None
+                self.clear_late()
                 # A failed DHCP on a once-authorized port must not pin
                 # recovery after radio loss, including during a survey.
                 self.clear_join_pause()
@@ -213,8 +219,17 @@ class Manager(Controller):
                 self.retry=count-1
         return super().fail(g,key,s,auto)
 
+    def waiting(self,g,s):
+        # No WPA / renew / switch during DHCP grace. A live, enabled
+        # association still permits an independently paced UMAC survey.
+        if (s.get('net') and s.get('survey') and self.prefs['refresh']
+                and self.clock()>=self.scan_due):
+            self.scan_reason='visible' if self.visible else 'quiet'
+            self.discover(g,s)
+
     def discover(self,g,s):
-        if not safe(s) or not self.prefs['enabled'] or self.guard_error:
+        if (not safe(s) or not self.prefs['enabled'] or self.guard_error
+                or (s.get('survey') or {}).get('disabled')):
             return s,False
         start=self.clock()
         self.scanning=True
@@ -232,7 +247,8 @@ class Manager(Controller):
         if s.get('survey') and s.get('net') and self.source!='umac':
             r=dict(r,rc=r['rc'] or 95)
         success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
-                 and safe(after) and s['net']==after['net'] and
+                 and safe(after) and not (after.get('survey') or {}).get('disabled')
+                 and s['net']==after['net'] and
                  all(s.get(k)==after.get(k) for k in ('epoch','started_ns')))
         if success:
             self.partial=bool(r.get('full') or len(r['aps'])>256)
@@ -253,6 +269,7 @@ class Manager(Controller):
         self.log('scan_end',op=g,source=self.source,seq=r.get('seq'),full=r.get('full'),age_ms=r.get('age_ms'),count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
                  fresh=success and not self.cached,cached=self.cached)
         self.publish(g,'scanned' if success else 'scan_failed',after)
+        self.finish_late(g,after)
         return after,success
 
     def alternative(self,g,s):
@@ -323,13 +340,13 @@ class Manager(Controller):
             self.last_good=None
             self.scan_due=0
         if s['net'] and 'epoch' in s and s.get('unconfirmed'):
+            if self.unusable_since is None:
+                self.unusable_since=now
             # No renew during INIT_REBOOT. Allow the issued client to
             # complete. Reconcile a cancelled helper or busy dhcpagent
             # only after a bounded backoff.
             if (not self.profiles.manual() and self.prefs['auto'] and
                     not self.blocked and now>=self.repair_due):
-                if self.unusable_since is None:
-                    self.unusable_since=now
                 issued=(self.pending_lease or {}).get('issued')
                 if not issued or now-self.unusable_since>=90:
                     self.repair_due=now+120
@@ -337,7 +354,9 @@ class Manager(Controller):
                     if r['rc']:
                         self.repair_due=now+30
                         self.log('dhcp_error',op=g,state=s,rc=r['rc'],stage=r.get('stage'))
-            return
+                    # Do not start a survey with the pre-restart sample.
+                    return
+            return self.waiting(g,s)
         if s['net']:
             if self.unusable_since is None:
                 self.unusable_since=now
@@ -410,7 +429,7 @@ class Manager(Controller):
 
     def power(self,g,enabled):
         self.guard(g)
-        self.late=None
+        self.clear_late()
         self.settings.set('enabled',enabled)
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
@@ -506,7 +525,7 @@ class Manager(Controller):
             self.settings.profile(net,(allow,prio))
             self.log('preference',op=g,state=dict(net=net),enabled=allow,priority=prio)
         elif kind=='forget':
-            self.late=None
+            self.clear_late()
             self.profiles.forget(*args)
             self.settings.profile(args[0],(True,0))
         elif kind=='resume':
@@ -529,9 +548,12 @@ class Manager(Controller):
             s=self.sample(g)
             if not safe(s):
                 return self.publish(g,'unavailable',s)
-            if self.late or (self.last_good and not s['net']) or (s.get('net') and not ready(s) and
+            if s.get('net') and s.get('survey'):
+                self.finish_late(g,s)
+                if kind=='refresh' and not self.prefs['refresh']:
+                    return self.publish(g,'status',s)
+            elif self.late or (self.last_good and not s['net']) or (s.get('net') and not ready(s) and
                     (self.unusable_since is None or self.clock()-self.unusable_since<24)):
-                # Do not let a window activation displace the late lease check.
                 return super().work(g,'poll',())
             if kind=='refresh':
                 if self.scan_time is not None and self.clock()-self.scan_time<2:
@@ -569,7 +591,7 @@ class Manager(Controller):
             finally:
                 self.saved_attempt=False
         if kind=='renew':
-            self.late=None
+            self.clear_late()
             s=self.sample(g)
             if not safe(s):
                 return self.publish(g,'unavailable',s)

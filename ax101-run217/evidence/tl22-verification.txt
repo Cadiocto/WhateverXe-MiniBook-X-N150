@@ -1,0 +1,23 @@
+Baseline 335cd5f with unique simulated epoch per RUN
+Ran 12 tests in 0.147s
+FAILED (failures=12)
+First local recovery fixture reused stopped epoch, backoff instead of ready. Capture epoch before Sim.call. Restest:
+test_auto_only (__main__.ScanLease.test_auto_only) ... ok
+test_cancel_leave (__main__.ScanLease.test_cancel_leave) ... ok
+test_expired_slot (__main__.ScanLease.test_expired_slot) ... ok
+test_failed_survey_not_authority (__main__.ScanLease.test_failed_survey_not_authority) ... ok
+test_late_before_during_after (__main__.ScanLease.test_late_before_during_after) ... ok
+test_late_cannot_lift_expired_pause (__main__.ScanLease.test_late_cannot_lift_expired_pause) ... ok
+test_manual_neighbor (__main__.ScanLease.test_manual_neighbor) ... ok
+test_manual_only (__main__.ScanLease.test_manual_only) ... ok
+test_radio_loss_in_survey (__main__.ScanLease.test_radio_loss_in_survey) ... ok
+test_refresh_not_join (__main__.ScanLease.test_refresh_not_join) ... ok
+test_refuse_stale_ack (__main__.ScanLease.test_refuse_stale_ack) ... ok
+test_rerun_during_scan (__main__.ScanLease.test_rerun_during_scan) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.525s
+
+OK
+after join: 24.45 dhcp_timeout late= (['Workshop', '02:08:00:00:00:05', 'wpa'], True, 84.45) pause= failed
+after three minutes, 18 polls and 18 manual scans: 204.45 scans= 19 net= ['Workshop', '02:08:00:00:00:05', 'wpa'] lease= SELECTING late= None pause= failed unusable_since= 84.45 last event= scanned

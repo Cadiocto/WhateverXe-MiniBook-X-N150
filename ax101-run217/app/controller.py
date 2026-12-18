@@ -84,9 +84,7 @@ class Controller:
         self.joining=False
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
-        self.late=None
-        self.late_run=None
-        self.late_from_pause=False
+        self.clear_late()
         self.thread=threading.Thread(target=self.worker,name='ax101-serial',daemon=False)
 
     def submit(self,kind,*args):
@@ -169,14 +167,23 @@ class Controller:
             s={'present':False,'net':None}
         if s.get('abi') is False:
             s=dict(s,present=False)
-        if self.late and s['present']:
+        if self.late and self.clock()>=self.late[2]:
+            # Expiry ends the mutation hold, never the DHCP proof.
+            # A paused interactive request loses its authority at expiry.
+            if self.late_from_pause:
+                self.clear_late()
+            else:
+                self.late_notice=self.late[:2]
+                self.late=None
+        pending_notice=self.late or self.late_notice
+        if pending_notice and s['present']:
             # Failure to read a route or service is neither readiness nor
             # proof that the AP or network manager has changed.
             takeover=s['managed'] and not s.get('rcs',{}).get('nwam')
-            if (s['net']!=self.late[0] or takeover or
+            if (s['net']!=pending_notice[0] or takeover or
                     (self.late_run and self.late_run!=[s.get('epoch'),s.get('started_ns')]) or
                     s['config'] not in ('missing','dhcp','unknown')):
-                self.late=None
+                self.clear_late()
         if self.guard_error:
             s=dict(s,present=False,unconfirmed=True)
         pending=self.pending_lease
@@ -253,7 +260,7 @@ class Controller:
 
     def connect(self,g,s,net,password=None,remember=False,auto=False):
         self.guard(g)
-        self.late=None
+        self.clear_late()
         self.joining=True
         try:
             return self._join(g,s,net,password,remember,auto)
@@ -422,10 +429,48 @@ class Controller:
         self.log('renew_result',op=g,phase=phase,rc=r['rc'],state=s)
         return self.publish(g,phase,s)
 
+    def clear_late(self):
+        self.late=None
+        self.late_notice=None
+        self.late_run=None
+        self.late_from_pause=False
+
+    def finish_late(self,g,s):
+        # Only use a fresh sample, which has already checked RUN, boot,
+        # takeover and address proof. Survey results grant no authority.
+        notice=self.late or self.late_notice
+        if not notice:
+            return False
+        if ((self.late_from_pause and self.clock()>=self.late[2])
+                or (not self.late_from_pause and self.profiles.manual())):
+            self.clear_late()
+            return False
+        net,unsaved=notice[:2]
+        if (s.get('abi') is not True or (s.get('survey') or {}).get('disabled')
+                or s.get('net')!=net or not usable(s)
+                or s['managed'] or s['tentative'] or
+                (self.late_run and self.late_run!=[s.get('epoch'),s.get('started_ns')])):
+            return False
+        profiles=self.profiles.all()
+        self.guard(g)
+        if self.late_from_pause:
+            self.profiles.manual(False)
+        self.clear_late()
+        self.retry=0
+        self.blocked=False
+        self.next_auto=0
+        self.log('ready',op=g,state=s)
+        self.publish(g,'ready',s,profiles=profiles,key_unsaved=unsaved)
+        return True
+
+    def waiting(self,g,s):
+        # Subclasses may observe the radio but must not mutate the lease.
+        pass
+
     def work(self,g,kind,args):
         self.guard(g)
         if kind in ('join','leave','forget','renew'):
-            self.late=None
+            self.clear_late()
         if self.guard_error and kind not in ('poll','check'):
             if kind=='leave':
                 self.profiles.manual(True)
@@ -466,29 +511,11 @@ class Controller:
                 self.warned=True
                 self.log('failure',phase='unavailable',op=g,state=s)
                 return self.publish(g,'unavailable',s)
+            if self.finish_late(g,s):
+                return
             if self.late:
-                net,unsaved,until=self.late
-                if self.late_from_pause and self.clock()>=until:
-                    # An expired result must not remove a persisted user pause.
-                    self.late=None
-                elif self.profiles.manual() and not self.late_from_pause:
-                    self.late=None
-                elif (s.get('abi') is True and s.get('net')==net and usable(s)
-                      and not s['managed'] and not s['tentative']):
-                    profiles=self.profiles.all()
-                    self.guard(g)
-                    if self.late_from_pause:
-                        self.profiles.manual(False)
-                    self.late=None
-                    self.retry=0
-                    self.blocked=False
-                    self.next_auto=0
-                    self.log('ready',op=g,state=s)
-                    return self.publish(g,'ready',s,profiles=profiles,key_unsaved=unsaved)
-                elif self.clock()<until:
-                    # Allow an already requested lease to finish. After
-                    # grace, ordinary automatic recovery remains bounded.
-                    return self.publish(g,'status',s,profiles=self.profiles.all())
+                self.publish(g,'status',s,profiles=self.profiles.all())
+                return self.waiting(g,s)
         if usable(s):
             if not self.profiles.manual():
                 self.retry=0
