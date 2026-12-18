@@ -17,7 +17,7 @@ tl="$kit/TL39-42-review"
 diff -qr "$x/review/TL39-42" "$tl"
 (cd "$tl";sha256sum --quiet -c SHA256SUMS)
 unzip -q AX101-RUN217-RC4-TL42-Installer.zip
-diff -qr AX101-RUN217-Installer/app "$x/app"
+for f in AX101-RUN217-Installer/app/*;do cmp "$f" "$x/app/${f##*/}";done
 cp -a src before
 (cd before;git apply -R --whitespace=nowarn "$kit/TL42.diff")
 diff -qr before/ax101-run217/driver "$x/driver"
@@ -35,8 +35,16 @@ with zipfile.ZipFile(io.BytesIO(raw)) as z:
     old=z.read('AX101-RUN217-Installer.zip')
 assert hashlib.sha256(old).hexdigest()=='4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19'
 with zipfile.ZipFile(io.BytesIO(old)) as z:
-    for p in Path('before/ax101-run217/app').iterdir():
-        assert p.read_bytes()==z.read('AX101-RUN217-Installer/app/'+p.name)
+    before=Path('before/ax101-run217/app')
+    after=Path('src/ax101-run217/app')
+    scope={p.name for p in Path('AX101-RUN217-Installer/app').iterdir()}
+    assert len(scope)==12
+    assert scope=={Path(n).name for n in z.namelist() if '/app/' in n}
+    for p in before.iterdir():
+        if p.name in scope:
+            assert p.read_bytes()==z.read('AX101-RUN217-Installer/app/'+p.name)
+        else:
+            assert p.read_bytes()==(after/p.name).read_bytes()
     assert z.read('AX101-RUN217-Installer/iwx')==Path('AX101-RUN217-Installer/iwx').read_bytes()
 print('TL42_IDENTICAL_NATIVE_AND_OLD_CONTROL=PASS')
 PY

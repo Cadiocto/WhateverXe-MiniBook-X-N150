@@ -1,0 +1,60 @@
+light gtk217
+217-internet 390 692
+217-dns_down 390 692
+217-partial 390 692
+217-tls_error 390 692
+217-other_route 390 692
+217-portal_possible 390 692
+217-unreachable 390 692
+217-open-default 352 159
+217-watchdog 390 692
+217-portal 390 692
+217-settings 620 612
+217-tl31-profiles 387 193
+light gtk-test
+UI 01-07 geometry, Escape, settings, saved, password, stale, 61 AP PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58676] [7, 5, 58676]
+light gtk-tl12
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+dark gtk217
+217-internet 390 692
+217-dns_down 390 692
+217-partial 390 692
+217-tls_error 390 692
+217-other_route 390 692
+217-portal_possible 390 692
+217-unreachable 390 692
+217-open-default 352 159
+217-watchdog 390 692
+217-portal 390 692
+217-settings 620 612
+217-tl31-profiles 387 193
+dark gtk-test
+UI 01-07 geometry, Escape, settings, saved, password, stale, 61 AP PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58668] [7, 5, 58668]
+dark gtk-tl12
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+XEmbed handshake ms 552
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+pre1 comparison failure, followed by corrected split scope
+Only in src/ax101-run217/app: ax101-report
+Only in src/ax101-run217/app: ax101-wifi-priv
+Only in src/ax101-run217/app: ax101.xml
+Only in src/ax101-run217/app: monitor
+TL42_IDENTICAL_NATIVE_AND_OLD_CONTROL=PASS
+TL42_NEGATIVE_PAIR=PASS test_forget_immediate_off test_revoke_immediate_off test_toggle_on_then_off test_no_preclick_result_as_manual_success test_power_off test_switch_automatic_failure test_waiting_for_new_manual_result
+Ran 8 tests in 0.575s
+OK
+Ran 5 tests in 0.316s
+OK
+Ran 24 tests in 2.076s
+OK
+TL42_REPEAT=PASS 1
