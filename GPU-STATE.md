@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [115/115 локально](gpu-n150/evidence/run007/local-retry.log) · 51 + 25 + 12 + 22 + 5. Повторены 606 трасс и проверки свойств. 42/42 R7-R01 и 190 Rust сохраняются отдельно от F.
 
-**BUILD STATUS** — Готов к R7-F03 на dca75cea6ac77cb7526ceb085086f6a2c90e9e1a. После таймаута и отказа KVM в F02 не выполнено ни одной пробы в госте. Предыдущая попытка завершена. План только F · 4 шага, 8 отдельных проб. Критерии R7-R01 без изменений.
+**BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · [job 155209986042](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/job/155209986042) · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
-**NEXT STEPS** — Один запрос R7-F03, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Вести офлайн-разбор DSI и совместимости. Дождаться R7-F03 и сохранить исходные результаты.
 
-**RECOVERY INSTRUCTIONS** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R7-F03 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — dca75cea6ac77cb7526ceb085086f6a2c90e9e1a. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
+**Проверенная основа** — fda46dd952284d3e5f56b6807f908a1dc29fb848. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:36 UTC+5** RUN007 · R7-F03 · fda46dd952284d3e5f56b6807f908a1dc29fb848 · run 50317118203, attempt 1, job 155209986042. Первичная проверка входов начата.
 
 - **2026-12-18 19:36 UTC+5** RUN007 · Перед R7-F03 · Код dca75cea6ac77cb7526ceb085086f6a2c90e9e1a. После таймаута и отказа KVM в F02 не выполнено ни одной пробы в госте. Синтаксис проверен. Предыдущий запуск завершён.
 
