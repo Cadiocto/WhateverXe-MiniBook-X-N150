@@ -8,7 +8,7 @@
 
 **IN PROGRESS** — Ожидание ZIP владельца по A. Изолированные прототипы B–E не связаны с драйвером.
 
-**OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Недостаёт данных работающей BE, происхождения dirty и доказательства выбора функций. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
+**OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Недостаёт данных работающей BE, происхождения dirty и доказательства выбора функций. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
 **HYPOTHESES** — в активной BE приоритет прямых зависимостей может соответствовать A1. По строке версии это не подтверждается.
 
@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить нативную сборку R4-R01 и независимые отрицательные контроли. Подготовить предложения TL.
+**NEXT STEPS** — Сверить CI R4-R01. Включить в план отдельный критерий нулевых побочных эффектов до первой привязки.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:20 UTC+5** P0 · В i915_driver.c:871–881 отказ Gen12 вызывает pci_disable_device. lkpi_pci.c:489–520 для собственного устройства может записать PCI_COMMAND с очищенным MASTER. По исходному COMMAND=7 переход 7→3 возможен при достижении ветки, успешном доступе и неизменном значении. Никаких записей не выполнялось. Добавлены guard.py и evidence/run004/guard.log. python3 -B gpu-n150/run004/guard.py /path/to/illumos-drm прошёл 8 опорных проверок исходников, 65536 слов и 25 отказов переходов. Предложен veto до con_attach_early и LinuxKPI. Запрещено проверять через пробную загрузку.
 
 - **2026-12-18 11:18 UTC+5** C · linux_oracle.py, evidence/run004/oracle.log. Сверены через GitHub blob 6b6f32f40cbeb4930193f2949c0d5cdd6da140ce и 1fdaabed14702072d32dce90a8146444c41d72fe на Linux 8d3ae592. python3 -B gpu-n150/run004/linux_oracle.py /path/to/linux сравнивает два раздельных процесса. Из 3072 векторов 3048 допустимых совпали, для 0 и 255 модель отказала 24 раза. Для 255 Linux вычисляет 64 MiB за пределом документированного комментария. Никаких обращений к PCI. Не интерпретировать как измерение реальной базы.
 

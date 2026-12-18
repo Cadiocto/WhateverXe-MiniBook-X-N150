@@ -1,0 +1,3 @@
+source sequence and disable path anchors 8
+model 65536 command words, 32768 would change, example 0x0007 -> 0x0003
+25 device transition refusals, inventory controls passed, hardware untouched
