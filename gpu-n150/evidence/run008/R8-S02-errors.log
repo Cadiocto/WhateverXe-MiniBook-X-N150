@@ -1,0 +1,14 @@
+=== libxkbfile
+FileNotFoundError: [Errno 2] No such file or directory: './configure'
+=== xkbcomp
+configure: error: Package requirements (x11 xkbfile xproto >= 7.0.17) were not met:
+No package 'xkbfile' found
+=== xorg
+Hunk #2 FAILED at 1666.
+=== media
+/var/tmp/oi-gpu.native/components/media/cmrtlib/linux/hardware/drm_device.h:268:19: error: 'DRM_MAJOR' was not declared in this scope
+=== mesa
+FAILED: src/util/libmesa_util.a.p/format_u_format_rgtc.c.o
+../mesa-26.2.7/src/util/format/u_format_rgtc.c:239:52: error: passing argument 2 of 'util_format_signed_encode_rgtc_ubyte' from incompatible pointer type [-Wincompatible-pointer-types]
+../mesa-26.2.7/src/util/format/u_format_rgtc.c:540:52: error: passing argument 2 of 'util_format_signed_encode_rgtc_ubyte' from incompatible pointer type [-Wincompatible-pointer-types]
+../mesa-26.2.7/src/util/format/u_format_rgtc.c:541:56: error: passing argument 2 of 'util_format_signed_encode_rgtc_ubyte' from incompatible pointer type [-Wincompatible-pointer-types]

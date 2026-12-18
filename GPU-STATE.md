@@ -6,25 +6,27 @@
 
 **DONE** — Принятая история сохранена. [F и TL-GPU-002](gpu-n150/docs/RUN008-CI.md), [D и G](gpu-n150/docs/RUN008-DISPLAY.md) завершены на стенде. Связанный тест e56bc4970d6ddd1c473cef42b4bc0cd84edb34ee.
 
-**IN PROGRESS** — A–C · [Матрица](gpu-n150/docs/RUN008-STACK.md) и [дорожная карта](gpu-n150/GPU-ROADMAP.md) актуализированы. Для численных итогов ждём артефакты.
+**IN PROGRESS** — A–C · Рассмотреть пять сбоев R8-S02. Активных запусков нет.
 
-**DEFECTS** — R8-G01 из 9eeb83af99fd941ce89a1f25ffcd7583b1c10701 исправлен и повторён. Исходная проверка длины пакета сохранена. TL-GPU-002 и R8-F01 проходят обе ветви контроля.
+**DEFECTS** — [S02](gpu-n150/evidence/run008/R8-S02-errors.log) · Mesa CC 113/1580 RGTC, нет ./configure libxkbfile, зависимость xkbcomp, 16-dixmods-deps.patch, DRM_MAJOR в iHD. TL-GPU-002 исправлен, R8-F01 и R8-G01 закрыты в тестах.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [19/19 RUN008](gpu-n150/evidence/run008/combined.log), включая связанный откат с внешними событиями модели и все 2304000 точек. [9/9 CI](gpu-n150/evidence/run008/ci-replay.log) и две копии F03. Первый прогон 138/138.
+**TEST RESULTS** — [18/23 S02](gpu-n150/evidence/run008/R8-S02-trials.json). Нативные translator, libclc, SPIRV-Tools, font-util и GMM 42/42, AssertTracer.cpp подтверждён. IPS неизменны. 19/19 D/G/порты и 9/9 CI. Контроль патчей расширен.
 
-**BUILD STATUS** — [R8-S02 · 50334724503](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) / 1 · [job 155271420025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503/job/155271420025) · SHA 27246004b38b7835f6a734f3206df3a920847c5b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R8-S02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) 50334724503 / 1 · job 155271420025 · 27246004b38b7835f6a734f3206df3a920847c5b · FAIL. VM 4/4 шагов включая контроль на хосте, отказ INSPECT. [Артефакт 17245034333](gpu-n150/evidence/run008/actions.json) и 55 SHA-256 проверены. Успешная предшествующая квалификация F03.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Обработать исходы CI. Сопоставить результаты с трассами, проверить комплект после распаковки.
+**NEXT STEPS** — Исправить отказавшие шаги. Повторять только затронутые цепочки в отдельной VM. Не повторять ядро.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50334724503 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 7e1b9294ec824904adec1c921a62cd1e1201d252. Последний SHA кода до записи 7e1b9294ec824904adec1c921a62cd1e1201d252.
+**Основа** — 244888ce8ae708c940c2376def32071ef581af9d. Последний SHA кода до записи 7e1b9294ec824904adec1c921a62cd1e1201d252.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:34 UTC+5** A–C · Получен FAIL R8-S02 после 18/23 PASS. SHA-256 9491bc46fc96690c9bdef6f189834fd1de618febdf07959f6195c91d4ba5ce93. Суммы, статусы и команды сверены. Неизменные списки пакетов, прежнее расхождение ABI.
 
 - **2026-12-18 21:23 UTC+5** A/B/C · Проверка согласованных рецептов LLVM 21, вспомогательных компонентов X11, флагов iHD, доказательств связки. Аудит патчей на 7e1b9294ec824904adec1c921a62cd1e1201d252. Новых действий с оборудованием нет.
 
