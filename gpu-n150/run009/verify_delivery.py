@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,subprocess as sp,sys
 import contract as c
 from contract import require,GPU
-import git9,inspect9,readiness9,kernel9,replay9,ips,desktop,mesa9,media_review,objects
+import git9,ledger9,inspect9,readiness9,kernel9,replay9,ips,desktop,mesa9,media_review,objects
 from patch_audit import inventory,trace
 from inspect_stack import load
 sys.path.insert(0,str(GPU/'ci'))
@@ -46,6 +46,7 @@ def attempt(run,data,hunks):
     rows=load(ev/'r8-trials.json')
     compact={k:{i:v for i,v in row.items() if i in FIELDS} for k,row in rows.items()}
     require(compact==load(RECORD/(stage+'-trials.json')),'guest snapshot')
+    require(ledger9.ledger(ev)==load(RECORD/(stage+'-stack.json')),'component ledger')
     vm=ips.compare((ev/'packages-before.txt').read_text())
     require(all(load(RECORD/'kernel.json')['snapshot'][k]==v for k,v in vm.items()),'FMRI')
     result=inspect9.audit(ev)

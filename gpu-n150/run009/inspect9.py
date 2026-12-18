@@ -105,6 +105,19 @@ def audit(ev):
     require(all(v['text'].strip() in text for v in data['startup'].values()),'loader log')
     summary['relocated']=relocate.validate(data,rows)
     if request['stage']!='R9-U01':
+        installed=rows['interlock']['installed']
+        require(set(installed)==set(c.LIBS)|{'libigdgmm.so.12'} and
+                'Installed stack '+json.dumps(installed,sort_keys=True) in desktop.read(ev,'interlock')[1],
+                'installed inventory')
+        for n,value in installed.items():
+            require(data['files']['lib/'+n]['original']==value,'installed identity '+n)
+        final_va=desktop.dynamic(desktop.read(ev,'interlock')[1])
+        for n in ('libva.so.2','libva-drm.so.2'):
+            expected=rows['libva']['objects'][n]['needed']
+            require(final_va[n]['soname']==n and set(expected)<=set(final_va[n]['needed'])
+                    and final_va[n]['needed']==summary['relocated']['files']['lib/'+n]['needed'],
+                    'final VA '+n)
+        summary['installed']=installed
         import module9
         symbols=rows['server9']['elf_abi']
         require('ELF module versions '+json.dumps(symbols,sort_keys=True) in desktop.read(ev,'server9')[1],

@@ -121,6 +121,15 @@ class Unified(build.Suite):
 
     def interlock(self):
         self.pc_check({**c.PC,**c.VA})
+        if self.stage!='R9-U01':
+            # The X11 build installs libva and libva-drm a second time.
+            # Identify the installed files after that transaction.
+            names=[*c.LIBS,'libigdgmm.so.12']
+            self.record['installed']={name:hashlib.sha256((self.lib/name).read_bytes()).hexdigest()
+                                      for name in names}
+            print('Installed stack',json.dumps(self.record['installed'],sort_keys=True),file=self.log)
+            for name in ('libva.so.2','libva-drm.so.2'):
+                self.run(self.base,'elfdump','-d',self.lib/name)
         joint=self.base/'joint9.so'
         self.run(self.base,'gcc','-fPIC','-shared','-std=gnu11','-m64','-H',
                  '-D__EXTENSIONS__','-D_POSIX_PTHREAD_SEMANTICS','-I'+str(self.include),
