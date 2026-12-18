@@ -1,0 +1,31 @@
+Preflight on 0effab6, before shortening GTK status text
+gui2:217-watchdog 390 692
+gui2:217-watchdog 390 692
+gui2:XEmbed handshake ms 751
+gui2:XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+gui2:XEmbed bottom XTEST click 620 996 258 300 PASS
+gui2:IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+gui2:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+gui2:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+fonts2:217-watchdog 390 692
+fonts2:217-watchdog 390 692
+fonts2:XEmbed handshake ms 702
+fonts2:XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+fonts2:XEmbed bottom XTEST click 620 996 258 300 PASS
+fonts2:IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+fonts2:IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+fonts2:IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+TL22_APPS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL23_TX_EPOCH=PASS
+RC2_RADIO_MUTATIONS=PASS 8
+TL23_MUTATIONS=PASS 7
+TL22_TL23_NEGATIVE_PAIR=PASS
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS

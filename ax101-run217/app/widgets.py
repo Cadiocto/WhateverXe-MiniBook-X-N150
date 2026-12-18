@@ -193,7 +193,7 @@ def describe(s,key,info):
     if (s.get('survey') or {}).get('disabled'):
         return 'Включение не подтверждено'
     if s.get('checking_radio') and s.get('net'):
-        return 'Проверка связи с точкой доступа…'
+        return 'Проверка радиосвязи…'
     if (s.get('radio_lost') or key=='lost') and not s.get('net'):
         return 'Связь потеряна · поиск сетей' if info.get('prefs',{}).get('auto') else 'Точка недоступна'
     if key=='searching':
@@ -674,6 +674,8 @@ class Views:
             self.info=info
             self.saved=info.get('profiles',{})
             self.prefs=info['prefs']
+        if s.get('checking_radio'):
+            s=dict(s,signal=None)
         self.state=s
         self.key=key
         self.power_wait=False

@@ -6,6 +6,7 @@
 
 ## DONE
 
+- 11:11 · show uncertain radio without a stale signal and verify rollback · база 0effab6b11dd. Обычный GTK и 125% успешно прошли XEmbed и IPC. TL23b низкая. При визуальной проверке обнаружены обрезка текста и старый уровень сигнала на карточке. Сокращён статус и убран RSSI на время проверки. Исходная геометрия сохранена.
 - 11:07 · reject seven watchdog mutations and wait for the XEmbed handshake · база ef506ca5cae7. Добавлены отрицательные контроли 335cd5f и семь мутаций, новый статус GTK и стенд ожидания фактического XEmbed до 6 с вместо фиксированной секунды. Исходная проверка встраивания остаётся обязательной.
 - 11:05 · bind UMAC intent to RUN and keep discovery on a blind receiver · база 869d01a2e1f7. TL22a HIGH. До запроса helper могла исчезнуть ассоциация и произойти подмена UMAC на foreground. Сверяем epoch и started_ns. TL23a HIGH. Самопроверка при отсутствии исходных признаков могла навсегда отложить survey. Режим 2 сохраняет поиск без мутаций, режим 1 защищает короткую серию проверок на домашнем канале. Стоимость TX-меток 40960 байт на адаптер.
 - 11:03 · bound sparse RX and BMISS recovery without releasing UMAC · база 387be36ee601. Кандидат TL23 различает принятый запрос, отказ отправки и одиночную передачу SUCCESS текущего RUN. Фильтр MAC ID, защита survey и отдельная индикация неопределённости. Версия 1.4.5, ревизия TL22-TL23 в BUILD и tl=23 в ALIVE.
@@ -16,7 +17,7 @@
 
 ## IN PROGRESS
 
-Повторить GTK, проверку установщика и полный replay local. Пока HOLD.
+Завершить повтор обеих тем и масштабов. Проверить очередь Actions, затем разрешить CI через ci/BUILD.
 
 ## OPEN DEFECTS
 
@@ -28,6 +29,7 @@ TL22 и TL23 исправлены в рабочей версии. Требуют
 
 ## TEST RESULTS
 
+- REPLAY_LOCAL=PASS с обратным diff 335cd5f, TL22_TL23_NEGATIVE_PAIR, 183+46+38+18, два варианта D1 и 14 границ прерываний до RUN215 PASS. Подробности evidence/tl22-tl23-preflight.txt.
 - bash qualify PASS. Семь мутаций TL23 отклонены. Первый прогон Xorg при одновременных тестах прервался на is_embedded после 1 с, причина задержки не доказана. См. evidence/tl22-tl23-local.txt.
 - На 869d01a три FAIL и один ERROR в дополнительных проверках. Теперь 18 PASS, 11 resume PASS, 100000 уведомлений, 250000 RX, 10000 ON/OFF, concurrent TX и TL14 PASS. См. evidence/tl22-tl23-edges.txt.
 - tl23_radio.py, ASan/UBSan, переход в SCAN ровно один раз на 14 и 13 с синтетического времени, 5000 циклов. TL14, 8 прежних мутаций, TX epoch и gcc GNU17 PASS. См. evidence/tl23-first.txt.
@@ -42,7 +44,7 @@ TL22 и TL23 исправлены в рабочей версии. Требуют
 
 ## NEXT STEPS
 
-Повторить GTK, проверку установщика и полный replay local. Пока HOLD.
+Завершить повтор обеих тем и масштабов. Проверить очередь Actions, затем разрешить CI через ci/BUILD.
 
 ## RECOVERY INSTRUCTIONS
 
