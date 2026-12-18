@@ -1,30 +1,32 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN008 · WIP · OFFLINE ONLY**
+**GPU-RUN008 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — S06 A+B PASS 19/19. S10 C PASS 9/9. Получены Mesa Iris 26.2.7, Xorg 21.1.25 с Glamor и отдельно iHD 24.4.4. TL-GPU-002, R8-D01, R8-G02 устранены в моделях и инструментах.
+**DONE** — [Итог RUN008 A–G](gpu-n150/docs/GPU-RUN008-REPORT.md). S06 A+B PASS 19/19, Mesa Iris и Xorg/Glamor. S10 C PASS 9/9, Intel Media Driver. D и G проверены на стендах. F исправлен, E BLOCKED.
 
-**IN PROGRESS** — Подготовка итогового отчёта, проверка извлечённого архива. Все нативные задания завершены.
+**IN PROGRESS** — Кодирование RUN008 завершено. Независимое ревью TL ожидается. Активных запусков нет. Решение о приёмке не вынесено.
 
 **DEFECTS** — R8-C01 и R8-C12 · ABI обмена и фактическая привязка drmIoctl не проверены. Проба RELRO не прошла. B03/B04 · временные пути и GL 21.3.9 в libva-glx. DSI, возврат, ресурсы и стабильность на Chuwi остаются открыты.
 
-**HYPOTHESES** — R8-C01 · На OI LP64 измерены 0x80106446 и 0xc0106446. Обмен с ядром UNVERIFIED. Профиль DSI неизвестен.
+**HYPOTHESES** — Возможны разные пути drmIoctl и GLX. Доступ к видеодвижку, совместимость с активным ядром и точный профиль DSI не подтверждены.
 
 **TEST RESULTS** — [172/172 локально](gpu-n150/evidence/run008/regression-final.log), 51+25+12+27+48+9. Пара F03, перепроверены через GitHub 10 заданий и 12 архивов RUN008. 437 внутренних сумм CI. S10 · [сверка ELF](gpu-n150/evidence/run008/R8-S10-media.json). Устройство NOT TESTED.
 
 **BUILD STATUS** — [R8-S10](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) / 1 · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341) · dcfc864c980e97526da1818d95fe4140b67201d0 PASS. Последний FAIL S09 50367022061, job 155383708389, a695d2a5c1ce945abb63c2a453c82059f9131447, INSPECT rc=1. [История](gpu-n150/GPU-BUILD-HISTORY.md) и [12 архивов](gpu-n150/evidence/run008/actions.json).
 
-**BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
+**BLOCKED** — E · В 125 файлах владельца нет трёх нужных FMRI. 23344 на ноутбуке, 23356 в VM. [Один запрос через TL](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Выполнить общий повтор и проверить ZIP. Новых нативных запусков не требуется. После передачи остановиться на независимом ревью TL.
+**NEXT STEPS** — Независимая проверка Team Lead и рассмотрение минимального запроса по E. Не запускать RUN009, установку, работу на устройстве или новые сборки без решения TL.
 
-**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50373607450 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Из корня сверить git fetch origin agent/oi-intel-n150-gpu, git rev-parse HEAD FETCH_HEAD и git diff --exit-code FETCH_HEAD HEAD. Последний запрос dcfc864c980e97526da1818d95fe4140b67201d0. Из распакованного ZIP выполнить python3 -B gpu-n150/run008/verify_delivery.py по [инструкции](gpu-n150/run008/README.md).
 
-**Основа** — 343aa2713b555cf4c8299639032dff0eba9640a8. Последний SHA кода до записи fca6468ba737fce7b54a2bd48296ace0489fc88d.
+**Основа** — 83edc8ebbb1783881f1ff4651e2399f3e93416ca. Последний SHA кода до записи 83edc8ebbb1783881f1ff4651e2399f3e93416ca.
 
 ## Журнал RUN008
+
+- **2026-12-19 01:08 UTC+5** RUN008 · Готово к независимому ревью OFFLINE ONLY. Последний код 83edc8ebbb1783881f1ff4651e2399f3e93416ca проверен повторным чтением после краткого HTTP 503. Добавлены матрица A–G, результаты S10, условия остановки и состав комплекта. Ревизия документации фиксируется в манифесте ZIP. RUN009 не запускалась.
 
 - **2026-12-19 01:07 UTC+5** Итоговая регрессия · 172/172 и F03 с контрольным отказом. Все 10 job и 12 артефактов текущей серии повторно совпали с индексом Actions. R8-C12 открыт по журналу символов. Расширен независимый контроль S10 по elfdump и nm, включая 11 отрицательных сценариев. Далее подготовить один ZIP и проверить распакованные файлы.
 
