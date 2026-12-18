@@ -1,5 +1,5 @@
 {
-  "stage": "R8-S05",
-  "scope": "C",
-  "reason": "isolated OpenIndiana desktop components C · R8-S05"
+  "stage": "R8-S06",
+  "scope": "AB",
+  "reason": "isolated OpenIndiana desktop components AB · R8-S06"
 }
