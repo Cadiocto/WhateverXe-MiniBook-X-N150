@@ -120,7 +120,8 @@ class Suite(Focus):
             units=[row for row in db if PurePath(row['file']).stem in expected]
             (self.evidence/'media-adln.json').write_text(json.dumps(units,indent=2)+'\n')
             import va_port
-            selection=va_port.selection(db)
+            import media_s09
+            selection=va_port.selection(db,media_s09.TARGETS)
             self.record['focus']=selection
             listing=sp.check_output(['ninja','-t','targets','all'],cwd=dest,
                                     env=self.env,text=True)
@@ -181,7 +182,16 @@ class Suite(Focus):
         self.run(self.base,'pkg-config','--modversion','igdgmm','libdrm','libva','libva-x11')
         # 24.4.4 offers cmrtlib separately. It has its own Linux-only discovery.
         self.record['cmrtlib']='SEPARATE FAIL R8-S02'
-        self.cmake('media','-DENABLE_NONFREE_KERNELS=OFF','-DBUILD_KERNELS=OFF',
+        obj=self.base/'oi_bdf.o'
+        drm=self.lib/'libdrm.so.2'
+        self.run(self.base,'gcc','-fPIC','-fvisibility=hidden','-std=gnu11','-m64','-Wall','-Werror',
+                 '-D__EXTENSIONS__','-D_POSIX_PTHREAD_SEMANTICS','-I'+str(self.include),
+                 '-I'+str(self.include/'drm'),'-c',HERE/'oi_bdf.c','-o',obj)
+        self.run(self.base,'/usr/gnu/bin/nm','-u',obj)
+        self.run(self.base,'gcc','-shared','-m64','-Wl,-z,defs',obj,drm,'-o',self.base/'bdf-link.so')
+        self.run(self.base,'elfdump','-d',self.base/'bdf-link.so')
+        self.cmake('media','-DOI_BDF_OBJECT='+str(obj),'-DOI_DRM_LIBRARY='+str(drm),
+                   '-DENABLE_NONFREE_KERNELS=OFF','-DBUILD_KERNELS=OFF',
                    '-DBUILD_CMRTLIB=OFF','-DENABLE_XE_KMD=OFF')
         driver = next((self.base/'media-build').rglob('iHD_drv_video.so'),None)
         if not driver:

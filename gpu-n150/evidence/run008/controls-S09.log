@@ -1,0 +1,42 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.320s
+
+OK
+in: OK
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_followup_scope (test_port8.Anchor.test_followup_scope) ... ok
+test_joint_prefix_order (test_port8.Anchor.test_joint_prefix_order) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+test_s05_absolute_ninja_outputs (test_port8.Anchor.test_s05_absolute_ninja_outputs) ... ok
+test_s07_scope (test_port8.Anchor.test_s07_scope) ... ok
+test_s08_private_header (test_port8.Anchor.test_s08_private_header) ... ok
+test_s08_scope (test_port8.Anchor.test_s08_scope) ... ok
+test_s09_failures (test_port8.Anchor.test_s09_failures) ... ok
+test_s09_platform_guards (test_port8.Anchor.test_s09_platform_guards) ... ok
+test_s09_scope (test_port8.Anchor.test_s09_scope) ... ok
+test_signed_block_abi (test_port8.Anchor.test_signed_block_abi) ... ok
+test_va_indices (test_port8.Anchor.test_va_indices) ... ok
+test_va_targets (test_port8.Anchor.test_va_targets) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.148s
+
+OK
+test_complete_target_set (test_media_review.MediaReview.test_complete_target_set) ... ok
+test_same_probe_header (test_media_review.MediaReview.test_same_probe_header) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.008s
+
+OK

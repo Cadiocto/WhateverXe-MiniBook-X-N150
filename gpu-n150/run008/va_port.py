@@ -85,13 +85,13 @@ def apply(root,log,edit):
         edit(p,[(text,adapt(p.name,text))],log)
 
 
-def selection(db):
-    result={name:[] for name in TARGETS|SYSTEM}
+def selection(db,additional=frozenset()):
+    result={name:[] for name in TARGETS|SYSTEM|additional}
     for c in db:
         name=Path(c['file']).name
         if name in result:
             result[name].append(c['output'])
-    if any(not result[key] for key in TARGETS):
+    if any(not result[key] for key in TARGETS|additional):
         raise ValueError('missing failure targets')
     return {k:result[k] for k in sorted(result) if result[k]}
 

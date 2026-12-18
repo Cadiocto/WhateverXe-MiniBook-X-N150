@@ -182,3 +182,43 @@ class Anchor(unittest.TestCase):
                     request_input.read_request(f)
             f.write_text('{"stage":"R8-S08","scope":"C"}')
             self.assertEqual(request_input.read_request(f)['scope'],'C')
+
+    def test_s09_failures(self):
+        import media_s09,va_port,re
+        errors=(Path(__file__).resolve().parents[1]/'evidence/run008/R8-S08-errors.log').read_text()
+        names=[Path(n).name[:-2] for n in re.findall(r'^FAILED: (\S+)',errors,re.M)]
+        self.assertEqual(len(names),9)
+        self.assertEqual(set(names),media_s09.TARGETS)
+        db=[dict(file=n,output=str(i)+'/'+n+'.o')
+            for i,n in enumerate(names+sorted(va_port.TARGETS))]
+        selected=va_port.selection(db,media_s09.TARGETS)
+        self.assertEqual(len(selected['mos_interface.cpp']),2)
+        with self.assertRaises(ValueError):
+            va_port.selection(db[1:],media_s09.TARGETS)
+
+    def test_s09_platform_guards(self):
+        from media_s09 import adapt
+        line='DepGraph(Collection &_C, unsigned P) : C(_C), Policy(P)'
+        self.assertNotIn('_C',adapt('DepGraph.h',line))
+        with self.assertRaises(ValueError):
+            adapt('DepGraph.h',line+line)
+        line='for (int8_t m = 0; for (int8_t n = 2; RefFrameList[dupIdx]'
+        out=adapt('decode_hevc_reference_frames.cpp',line)
+        self.assertEqual(out.count('signed char'),2)
+        self.assertIn('[static_cast<int>(dupIdx)]',out)
+        guard='#if (!LINUX && !ANDROID)\n'
+        self.assertEqual(adapt('hal_kerneldll_next.c',guard*2).count('!defined(__sun)'),2)
+        with self.assertRaises(ValueError):
+            adapt('hal_kerneldll_next.c',guard)
+    def test_s09_scope(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import request_input
+        with tempfile.TemporaryDirectory() as work:
+            f=Path(work)/'request.json'
+            for scope in ('ABC','BC','AB','A','B',''):
+                f.write_text('{"stage":"R8-S09","scope":"'+scope+'"}')
+                with self.assertRaises(request_input.RequestError):
+                    request_input.read_request(f)
+            f.write_text('{"stage":"R8-S09","scope":"C"}')
+            self.assertEqual(request_input.read_request(f)['scope'],'C')
