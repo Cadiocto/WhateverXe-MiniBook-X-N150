@@ -211,7 +211,7 @@ int iwx_ioctl(struct ifnet *, u_long, caddr_t);
 #undef iwx_ioctl
 #undef ax216_control
 '''
-program += fn('ax219_clear ieee80211_begin_scan ieee80211_next_scan ieee80211_node_join_bss ieee80211_end_scan iwx_init iwx_stop iwx_ioctl ax216_control iwx_il_quiesce_softc iwm_il_scan')
+program += fn('ax219_clear ieee80211_begin_scan ieee80211_next_scan ieee80211_node_join_bss ieee80211_end_scan ax220_held iwx_init iwx_stop iwx_ioctl ax216_control iwx_il_quiesce_softc iwm_il_scan')
 program += r'''
 int main(void){
  int count;

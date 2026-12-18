@@ -26,7 +26,7 @@ echo "63c2418dd2cccedf8364375c9a5ca28f6555809065af5ca8f3555ec293091fe8  $reg" | 
 cp "$reg" "$D/src/ports/wifi/iwx/build/dev/pci/"
 unset PYTHONOPTIMIZE PYTHONPATH
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
-for t in scan217 tx217 tl14 rc2_radio tl23_radio rc3_join rc3_mutations;do
+for t in scan217 tx217 tl14 rc2_radio tl23_radio rc3_join rc4_sta rc3_mutations;do
     python3 -B "$X/tests/$t.py" "$D"
 done
 echo RC3_GUEST_REPLAY=PASS

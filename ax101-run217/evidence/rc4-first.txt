@@ -1,0 +1,26 @@
+TL14 foreground, RX, stale UID, repeats, 20000 serial scans PASS
+TL14 early final, aborted foreground retry and SCAN/AUTH/ASSOC/RUN PASS
+TL14 legacy BG and AX217, abort failure, ACK before/after final PASS
+TL14 link loss, delayed/missing final, detach and superseded state PASS
+TL14 rejection before WR_PTR and failure after WR_PTR in all paths PASS
+TL14 OFF/ON, failed stop, detach/shutdown, version gate PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+TL14 command ring occupied slots PASS
+RUN217_QUALIFICATION=PASS
+Ran 35 tests in 12.669s
+Ran 11 tests in 0.925s
+Ran 38 tests in 0.406s
+Ran 18 tests in 0.620s
+Ran 19 tests in 0.709s
+Ran 21 tests in 0.677s
+TL31_APPS=PASS
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+Ran 53 tests in 0.890s
+Ran 6 tests in 0.117s
+Ran 25 tests in 0.280s
+Ran 6 tests in 0.013s
+Ran 25 tests in 0.109s
+Ran 23 tests in 0.684s
+Ran 3 tests in 0.043s
+Ran 17 tests in 0.380s
+RUN217_APPS=PASS
