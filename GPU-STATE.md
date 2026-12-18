@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в R5-R02 23356. Точные три FMRI, происхождение dirty и привязка BE остаются открыты. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN. [Запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
 
-**TEST RESULTS** — [Linux](gpu-n150/evidence/run006/local.log) 51 + 25 + 3 + 5 = 84 PASS. Прежние C · 4 608 877 условий в двух режимах. [B](gpu-n150/evidence/run006/properties.log) и [C](gpu-n150/evidence/run006/lifetime.log) совпали при -O2 и ASan+UBSan. Новые проверки DDI и библиотек ожидают VM.
+**TEST RESULTS** — [Linux](gpu-n150/evidence/run006/final-local.log) · 86/86 с двумя новыми проверками анализа. [C RUN004](gpu-n150/evidence/run006/local.log) 4 608 877 условий в двух режимах. [B](gpu-n150/evidence/run006/properties.log) и [C](gpu-n150/evidence/run006/lifetime.log) совпали при -O2 и ASan+UBSan. По журналу VM обе модели совпали, итог R6-R01 ещё не объявлен.
 
 **BUILD STATUS** — IN PROGRESS [R6-R01 · 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480), [native · 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265), исходный запрос eef6c79dcd756949d3f41005b7d8429d92b1b722, запуск 1. Предыдущий [PASS R5-R02 и FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md).
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — d34b25a067e4bc25da3eab4abd481a6865a5cec7. Последний SHA кода до этой записи d34b25a067e4bc25da3eab4abd481a6865a5cec7.
+**Проверенная основа** — 9f21d249508cbd13daf289e1118eda1bd3ce9d4c. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:51 UTC+5** Контрольная точка 9f21d249508cbd13daf289e1118eda1bd3ce9d4c. Локально 51 + 25 + 5 + 5 тестов прошли. Синтаксис изменённых Python и bash в порядке. 21 файл сторонних исходников проверен повторно по Git blob и результатам, агрегат диагностики A/E совпал побайтно. Все изменения ограничены областью проекта GPU. Ожидается завершение CI.
 
 - **2026-12-18 16:50 UTC+5** Контракты B/C, требования к IRQ и освобождению, карта ограничений и правила воспроизведения опубликованы. Код упаковки d34b25a067e4bc25da3eab4abd481a6865a5cec7. Запуск R6-R01 единственный. Реальные KMS, вывод и ввод остаются NOT TESTED.
 

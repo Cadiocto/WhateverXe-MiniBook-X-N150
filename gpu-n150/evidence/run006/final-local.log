@@ -1,0 +1,23 @@
+GPU scope and Python parsing PASS
+run004
+----------------------------------------------------------------------
+Ran 51 tests in 0.277s
+
+OK
+run005
+----------------------------------------------------------------------
+Ran 25 tests in 0.370s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+run006
+----------------------------------------------------------------------
+Ran 5 tests in 1.678s
+
+OK
+----------------------------------------------------------------------
+Ran 5 tests in 0.438s
+
+OK
+21 source blobs and markers PASS
+read-only platform summary reproduced
