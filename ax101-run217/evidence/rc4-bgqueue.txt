@@ -1,0 +1,4 @@
+LEGACY_BGSCAN orders=40320 wrong_queue=40319
+RC3_BGQUEUE_EXPECTED_FAILURE=PASS
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown

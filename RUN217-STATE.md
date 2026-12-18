@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 22:06 · replay all 40320 legacy background TX queue permutations · база ed3353c0712c. TL34-B. Полная производственная iwx_bgscan_done_task с имитацией net80211 и Firmware. При всех восьми занятых очередях RC3 выбирал неверную очередь в 40319 из 40320 перестановок, RC4 в 0. Пройдены ещё 5 отказов и остановка в составе этих 5. Асинхронность реального адаптера не моделируется. Из ax101-run217 выполнить python3 -B review/Controls/rc4-bgqueue.py SRC для RC4, с --baseline для TL31. Подключено к дополнительным проверкам review.
 - 22:04 · cross-check the launcher digest and rollback target · база 32f39e7f7596. Сценарий verify-handoff.py дополнительно разбирает фактическое присваивание expected_sha256, проверяет имя отката, маркеры модуля и предка. Локально перепутанный и двойной хеш отклонены. Сохранены обезличенные длительности, процедура восстановления, STOP и минимальная аппаратная приёмка после допуска.
 - 22:01 · exercise the whole reachability decision on loopback · база 23b245541f9a. Дополнительная проверка вне 356. Из ax101-run217 выполнить python3 -B review/Controls/rc4-loopback.py . на Linux. Реальные UDP, HTTPS, TLS, портал HTTP и отдельный дочерний NSS для localhost. Подмена выходного интерфейса и ответов NSS для .invalid. Десять решений верны, до и после 4 FD и 1 поток. Внешней сети не было. Результат evidence/rc4-loopback.txt.
 - 22:00 · trace DHCP configuration ownership and measured connection phases · база 3d41f6f66c4f. Привязка десяти переходов к двум процессам и операциям, длительности этапов, состояние после потери AP, ограничения проверки NSS. Подтверждена разница функций net-loc и PRIMARY. Источник конкретных отказов приложений не установлен. См. review/RC4-ENGINEERING-RU.md и RC4-PERFORMANCE-RU.md.
@@ -30,7 +31,7 @@
 
 ## CONFIRMED DEFECTS
 
-TL33, TL34, TL37. Текущая загрузка содержит 18 подробных проверок с count=1, десять ACK при неизменном наборе системного DNS и двух разных наборах от DHCP. Видимые на консоли сообщения fatal firmware error и could not remove STA (error 11) в отчёт не попали.
+TL33 единственный ответ принимался без проверки приложений. TL34-A пропуск последней TXQ, TL34-B неверное соответствие TID и QID, TL34-C команды после SW_ERR. TL37 утрата событий консоли. Контрольные примеры и исправления в evidence/rc4-*.txt и review/RC4-ENGINEERING-RU.md.
 
 ## ROOT CAUSES
 

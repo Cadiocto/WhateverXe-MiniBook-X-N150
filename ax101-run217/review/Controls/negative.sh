@@ -91,6 +91,7 @@ if [ "${2-}" != tl14 ];then
  python3 "$before/driver/apply.py" "$R/pre4"
  if python3 "$X/tests/rc4_sta.py" "$R/pre4" --baseline >"$R/repro34" 2>&1;then exit 1;fi
  grep -Fx LAST_TXQ_STILL_OWNED "$R/repro34"
+ python3 "$K/Controls/rc4-bgqueue.py" "$R/pre4" --baseline
  python3 "$X/tests/rc4_negative.py" "$before" --baseline
  python3 "$X/tests/rc4_negative.py" "$X"
 fi

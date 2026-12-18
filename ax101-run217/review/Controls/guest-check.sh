@@ -29,4 +29,5 @@ export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 for t in scan217 tx217 tl14 rc2_radio tl23_radio rc3_join rc4_sta rc3_mutations;do
     python3 -B "$X/tests/$t.py" "$D"
 done
+python3 -B "$(dirname "$0")/rc4-bgqueue.py" "$G/run106-generated-iwx-source.c"
 echo RC3_GUEST_REPLAY=PASS
