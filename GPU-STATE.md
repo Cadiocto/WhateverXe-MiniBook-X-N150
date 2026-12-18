@@ -14,13 +14,15 @@
 
 **TEST RESULTS** — Linux GCC -O2 и UBSan PASS, LSan в scratch завершился ошибкой. Для базового драйвера наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
 
-**BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
+**BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Повторить R4-R02 полностью, затем проверить non-DEBUG N4. Сначала проверить завершение предыдущего запуска.
+**NEXT STEPS** — Проверить gh run view 50242039770 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:41 UTC+5** R4-R02 · Запрос gpu-n150/ci/request.json SHA d2c41a2c453143c532c2786fb32b230151bdddd4 опубликован. [Run 50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), attempt 1, [job 154956693305](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/job/154956693305). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 
 - **2026-12-18 11:41 UTC+5** TEST · SHA be05278b6aa9e7d88c6cd2cc9e4e48ea72faf092 для разбора вложения. В published.rs:45–69 после swap(NULL) новые читатели ещё меняют users, пока не выполнится withdraw, stop выставляется только позже (116–155). Есть механизм задержки. Конкретное расписание зависания R4-R01 не наблюдалось. Добавлены только изолированные published.diff и published.py (проверен SHA и контекст), ci/hosted.sh, seal.py, verify_run.py и workflow GPU. В исходном Rust полный набор, прежние 8 читателей × 50 раундов, сериализованы отдельные случаи, лимит 25 min на cargo с сохранением rc, 35 на шаг. Параллельно с инженерным анализом будет испытана отдельная копия. Пять локальных CI-проверок PASS. Никаких изменений upstream.
 
