@@ -5,6 +5,7 @@ import json
 import subprocess as sp
 import sys
 from replay import manifest, validate
+from relocations import audit
 from compare import same
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,8 @@ def check():
         # Convert tuples to their serialized JSON form before comparison.
         same(json.loads(json.dumps(summary))==json.loads(
             (GPU/'evidence/run005'/(stage+'.json')).read_text()),'replay report')
+        same(audit(ev)==json.loads((GPU/'evidence/run005'/(stage+'-relocations.json')).read_text()),
+             'relocation target')
         print(stage,'verified',flush=True)
     a0 = inputs['A0-R06','evidence']
     a1 = inputs['A1-R02','evidence']

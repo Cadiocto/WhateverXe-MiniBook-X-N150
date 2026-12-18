@@ -1,0 +1,22 @@
+{
+  "display": {
+    "bytes": 314,
+    "relocation": "R_AMD64_32S",
+    "rodata_offset": "0x2d7a0",
+    "site": "0x1caa11",
+    "start": "0x1ca920",
+    "symbol": "n150_decide",
+    "table_bytes": 366,
+    "target": "legacy.2"
+  },
+  "headless": {
+    "bytes": 314,
+    "relocation": "R_AMD64_32S",
+    "rodata_offset": "0x10080",
+    "site": "0x921b1",
+    "start": "0x920c0",
+    "symbol": "n150_decide",
+    "table_bytes": 366,
+    "target": "legacy.2"
+  }
+}

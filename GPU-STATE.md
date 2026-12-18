@@ -6,7 +6,7 @@
 
 **DONE** — Восстановление, [приоритеты](gpu-n150/GPU-ROADMAP.md), [A/E](gpu-n150/docs/RUN005-PLATFORM.md), B · отдельные копии, C/C2 · модель, [D](gpu-n150/docs/RUN005-PUBLISHED.md), [F](gpu-n150/evidence/run005/R5-R02.json) · нативная регрессия.
 
-**IN PROGRESS** — Разбор одной дополнительной внутренней релокации в каждом варианте. Финальная проверка передачи.
+**IN PROGRESS** — Итоговая проверка единой поставки для независимого ревью Team Lead.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -16,13 +16,15 @@
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — Проверить адрес ссылки на .rodata в интервале n150_decide. Довести отчёт и повторить сборку ZIP через gpu-n150/tools/handoff005.py. Новая VM не требуется.
+**NEXT STEPS** — Из корня чистой копии выполнить python3 -B gpu-n150/tools/handoff005.py ARCHIVES PORT OUTPUT.zip. Сверить CRC, внутренние ведомости и повтор из распакованного комплекта.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — b9e57cff96b8f338508ced46fb4c4b7d71ef2856. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
+**Проверенная основа** — 23ea29c427f9a269e44c42d276bfa342aa852c43. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
 
 ## Журнал RUN005
+
+- **2026-12-18 16:00 UTC+5** F · локальная сверка run005/relocations.py и [двух ссылок](gpu-n150/evidence/run005/R5-R02-relocations.json) подтверждает ровно одну добавленную R_AMD64_32S из n150_decide к массиву 183 прежних идентификаторов в каждом варианте. Добавлено в verify_delivery.py. [Отчёт RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md), [история сборок](gpu-n150/GPU-BUILD-HISTORY.md), ограничения и инструкции повтора обновлены. Остаётся сверить ZIP.
 
 - **2026-12-18 15:59 UTC+5** F · R5-R02 SUCCESS. Оба ZIP проверены по CRC, SHA, 367 + 7 записям. [Evidence 17219831141](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/artifacts/17219831141) · 75688e771a25f78a6e6dc51a158748fa362da3018b5b08fa5186a5fb1527f7d8. [Outputs 17219636562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/artifacts/17219636562) · e92059046a930440dc7ac7e6ab06a7cb6cc304ab87c471bbde5bca4f89b4ea06. До 2027-03-18T10:42:43Z. [Индекс](gpu-n150/evidence/run005/actions.json). replay.py PASS, 158/292 объекта в вариантах. Контроль с равным путём побайтово совпал, смена одного пути меняет SHA. Единственная добавленная запись по классу и цели в каждом варианте — R_AMD64_32S к .rodata. Внешних дельт по типу, секции и имени нет.
 

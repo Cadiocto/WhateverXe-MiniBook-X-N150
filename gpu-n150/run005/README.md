@@ -43,3 +43,22 @@ python3 -B gpu-n150/run005/publication.py "$PORT"
 ## Границы проверки
 
 Файл preflight.diff описывает только изменение одного TU. Генератор сверяет его с новыми байтами и добавляет в отдельный каталог preflight.h и legacy.inc из точного набора alias. Стенд с fixtures/port поддерживает запуск isolate.py по двум MIT-файлам. Полный исходный контроль source_check.py требует полного PORT. Поставщика снимка PCI в KMOD-копии нет, wrapper отказывает для всех ID. Не применять diff к действующему дереву. Сборка изолированных модулей допускается только внутри одноразовой VM по [правилам ветки](../AGENTS.md). Весь пакет предназначен для независимой проверки офлайн.
+
+## Проверить только R5-R02
+
+Из корня распакованного архива выполнить
+
+```sh
+set -eu
+E=evidence/R5-R02-17219831141
+O=evidence/R5-R02-17219636562
+R=evidence/R4-R03-17205613987
+T=$(mktemp -d)
+python3 -B gpu-n150/run005/replay.py "$E" "$O" "$R" \
+    6c341cd5f433f25efffeefdf2de3dee0220c4b32 50278544129 1 > "$T/result.json"
+cmp "$T/result.json" gpu-n150/evidence/run005/R5-R02.json
+python3 -B gpu-n150/run005/relocations.py "$E" > "$T/relocations.json"
+cmp "$T/relocations.json" gpu-n150/evidence/run005/R5-R02-relocations.json
+```
+
+Для пересборки пакета из чистого checkout с проверенным FETCH_HEAD использовать `python3 -B gpu-n150/tools/handoff005.py ARCHIVES PORT OUTPUT.zip`. Нужны pandoc, lxml и исходные архивы Actions с именами STAGE-ID.zip для A0-R06, A1-R02, N4-R01, R4-R03 и всех попыток R5. Сводные SHA-256 оригиналов приведены в индексах [RUN004](../evidence/run004/actions.json) и [RUN005](../evidence/run005/actions.json). Выходной ZIP создаётся только по новому пути.
