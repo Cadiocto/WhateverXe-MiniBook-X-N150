@@ -288,6 +288,140 @@
           "userland-port-tests": "0"
         }
       }
+    },
+    {
+      "stage": "R7-F03",
+      "id": 50317118203,
+      "sha": "fda46dd952284d3e5f56b6807f908a1dc29fb848",
+      "status": "completed",
+      "attempt": 1,
+      "conclusion": "success",
+      "job": 155209986042,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203",
+      "job_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/job/155209986042",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "gpu-R7-F03-evidence-fda46dd952284d3e5f56b6807f908a1dc29fb848-50317118203-1",
+          "id": 17236870250,
+          "size_in_bytes": 80031,
+          "digest": "sha256:cc011ce3eebcf99b5a98cd1ac2d44807569b0ee46a61d47f9324b3ab59772395",
+          "expired": false,
+          "expires_at": "2027-03-18T14:36:33Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/artifacts/17236870250",
+          "n": 34
+        },
+        {
+          "name": "gpu-R7-F03-outputs-fda46dd952284d3e5f56b6807f908a1dc29fb848-50317118203-1",
+          "id": 17234998575,
+          "size_in_bytes": 2020,
+          "digest": "sha256:f9b22a50b122149e46c56dbfcab27b22269a078daa747434e189deee9be221ee",
+          "expired": false,
+          "expires_at": "2027-03-18T14:36:33Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/artifacts/17234998575",
+          "n": 2
+        }
+      ],
+      "qualification": {
+        "abi_review": "REQUIRED",
+        "collection": "NOT APPLICABLE",
+        "driver_load": "NOT TESTED",
+        "execution": "PASS",
+        "guest": [
+          "userland-complete",
+          "0",
+          "2026-12-18T14:41:56Z"
+        ],
+        "kernel": "NOT REBUILT",
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "success",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "scope": "USERLAND ONLY",
+        "stage": "R7-F03",
+        "steps": {
+          "installed-tools": "0",
+          "packages-unchanged": "0",
+          "userland-build": "0",
+          "userland-port-tests": "0"
+        }
+      }
     }
   ]
 }

@@ -4,27 +4,29 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
 
-**DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
+**DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
 
-**IN PROGRESS** — R7-F03 в работе. [Предварительный отчёт](gpu-n150/docs/GPU-RUN007-REPORT.md) по A–G, [дефекты](gpu-n150/GPU-KNOWN-ISSUES.md) и [история](gpu-n150/GPU-BUILD-HISTORY.md) до F02 включительно. Для F03 дождаться гостевых результатов.
+**IN PROGRESS** — Сопоставление исходников WhateverXe с архитектурой DSI OpenIndiana. Разбор F03 и блокировок сборки.
 
-**OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — R7-F03 · iHD FAIL linux/types.h и memalign. Mesa FAIL LLVMSPIRVLib. Xorg FAIL font-util. SDK 2.4.109 FAIL. Заглушки DSI, нет готового коннектора и доверенного производителя снимка.
 
-**HYPOTHESES** — [DSI](gpu-n150/docs/RUN007-DSI.md) — высокая уверенность по внешним данным. Не переносить 50 Гц, параметры VBT или яркость. Собственный коннектор UNKNOWN. Обязательны штатное восстановление и единственный поворот.
+**HYPOTHESES** — Статус MIPI DSI повышен до подтверждённого под macOS на этом экземпляре 13.11.2026. 1920×1200 при 50 Гц, 270° и перезагрузка PASS в macOS. PWM и путь DSI A пока только предположения по коду. В OI не задавать режим по числу из отчёта. ROTFB №12 сохранён.
 
 **TEST RESULTS** — [115/115 локально](gpu-n150/evidence/run007/local-retry.log). Предварительная распаковка до F02 дала 3129 внешних и 2856 внутренних SHA-256, 239 файлов Git и 18 артефактов. Из 3 патчей восстановлено точное дерево. R7-R01 42/42 и 190 Rust.
 
-**BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · [job 155209986042](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/job/155209986042) · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · job 155209986042 · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. PASS 4/4, 5 успешных проб, 3 FAIL. R7-F02 FAIL до гостя. [Индекс](gpu-n150/evidence/run007/actions.json).
 
-**NEXT STEPS** — Вести офлайн-разбор DSI и совместимости. Дождаться R7-F03 и сохранить исходные результаты.
+**NEXT STEPS** — Закончить сверку DSI и анализ отказов F03. Сохранить отчёт и проверить поставку целиком.
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 5f088a8681b819b846ba98a9f6365444c75fd0aa. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
+**Проверенная основа** — 8a857aad02c62b814a88f1e67bc59ec338b78be0. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
 
-**BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
+**BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:42 UTC+5** RUN007 · Дополнение TL. Проверено 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4 только для чтения. Скорректирован статус MIPI DSI, версии WhateverXe и AppleIntelTGLCompat 0.8.0. Завершена F03, 34+2 контрольные суммы артефактов. Впервые нативно собраны GmmLib и VA X11/GLX. Отказы iHD, Mesa и Xorg сохранены.
 
 - **2026-12-18 19:39 UTC+5** RUN007 · Полный локальный прогон поставки на 5f088a8681b819b846ba98a9f6365444c75fd0aa PASS, включая 16 ссылок HTML, повтор ожидаемых исторических отказов и раздельный учёт R7-F02. Итоговый архив перепроверить с F03.
 

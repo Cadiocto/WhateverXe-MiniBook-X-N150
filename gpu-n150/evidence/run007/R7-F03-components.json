@@ -1,0 +1,120 @@
+{
+  "gmmlib": {
+    "log_sha256": "41a5e3f102f379ff1b0e1172ca71d5cf67d524f31229eb81660c5c58e3ec451d",
+    "objects": {
+      "libigdgmm.so.12": {
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "a6f32d78ffaec045e3bc9833d648072908876b1d9760485a2f8a22c26db39f20",
+        "symbol": "InitializeGmm"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "libdrm": {
+    "log_sha256": "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65",
+    "objects": {
+      "libdrm.so.2": {
+        "needed": [
+          "libm.so.2",
+          "libdevinfo.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+        "symbol": "drmModeGetResources"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "libva": {
+    "log_sha256": "0e7cc1195008e9919b7f1eec8c8eac5c9d114d956afb5c68711d150eb84972bc",
+    "objects": {
+      "libva-drm.so.2": {
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libc.so.1"
+        ],
+        "sha256": "1072d8f5d17ab352f6ee5db4ed77371f054f372c823380c50543550cd7da4872",
+        "symbol": "vaGetDisplayDRM"
+      },
+      "libva.so.2": {
+        "needed": [
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "af5c8d3d9f7bbaf9da306ee5ff5a65925a21a6a3c4d31eace4f0b916cd92f044",
+        "symbol": "vaInitialize"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "media": {
+    "error": "Command '['cmake', '--build', '.', '--parallel', '2']' returned non-zero exit status 2.",
+    "log_sha256": "d73d08c7e34ea92911d6fe75a895d4edca832ebed7f912cb24f198bb066d6627",
+    "objects": {},
+    "rc": 2,
+    "status": "FAIL"
+  },
+  "mesa": {
+    "error": "Command '['meson', 'setup', '/var/tmp/oi-gpu.native/components/mesa-26.2.7-build', '/var/tmp/oi-gpu.native/components/mesa-26.2.7', '--prefix=/var/tmp/oi-gpu.native/components/prefix', '--libdir=lib', '--wrap-mode=nodownload', '-Dgallium-drivers=iris', '-Dvulkan-drivers=', '-Dplatforms=x11', '-Dglx=dri', '-Degl=enabled', '-Dgbm=enabled', '-Dglvnd=disabled', '-Dmesa-clc=enabled', '-Dprecomp-compiler=enabled', '-Dstatic-libclc=all']' returned non-zero exit status 1.",
+    "log_sha256": "c94dac3a872e0fecad517cad7440db17270eade6f8a28de297488e82733fc5fb",
+    "objects": {},
+    "rc": 1,
+    "status": "FAIL"
+  },
+  "ninja": {
+    "log_sha256": "0a95edd83685e9bdea55467d46c8176f58f7b263d0d088b6769db8a168fcca90",
+    "objects": {},
+    "rc": 0,
+    "status": "PASS"
+  },
+  "va_x11": {
+    "log_sha256": "5b9a04a9a058f0cb22f2b0160eee6348882a664076414da23af93e1248585a11",
+    "objects": {
+      "libva-glx.so.2": {
+        "needed": [
+          "libva-x11.so.2",
+          "libva.so.2",
+          "libGL.so.1",
+          "libX11.so.4",
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "b0a62d94c9b6321d7d1cfcabe5ad71e3bd76b538919d8116b5fd4aea281d47fb",
+        "symbol": "vaGetDisplayGLX"
+      },
+      "libva-x11.so.2": {
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libX11.so.4",
+          "libXext.so.0",
+          "libXfixes.so.1",
+          "libX11-xcb.so.1",
+          "libxcb.so.1",
+          "libxcb-dri3.so.0",
+          "libc.so.1"
+        ],
+        "sha256": "9a6a40c39481c5695f9ed249014f57d10cff528fef5c19f7740228924fbc1431",
+        "symbol": "vaGetDisplay"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "xorg": {
+    "error": "Command '['autoreconf', '--install', '--force']' returned non-zero exit status 1.",
+    "log_sha256": "3e32e13bfca1618e5e50199e74c369a31ed8c9b7bb3f03ded8d43c94fdcf7eaf",
+    "objects": {},
+    "rc": 1,
+    "status": "FAIL"
+  }
+}
