@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [19/19 контролей S05](gpu-n150/evidence/run008/controls-S05.log) и применение к 12 проверенным исходникам Intel. S04 Xorg PASS, iHD FAIL.
 
-**BUILD STATUS** — Готов к R8-S05 на 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Изменены только пользовательская адаптация iHD и выбор затронутых объектов. Без Xorg, Mesa и ядра. Предыдущая попытка завершена. План только C, без загрузки и без повторной сборки ядра.
+**BUILD STATUS** — [R8-S05 · 50350638097](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097) / 1 · [job 155326683666](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50350638097/job/155326683666) · SHA 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Один запрос R8-S05, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S05 и сохранить исходные результаты.
 
-**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S05 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50350638097 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Последний SHA кода до записи 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6.
+**Основа** — 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8. Последний SHA кода до записи 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:33 UTC+5** RUN008 · R8-S05 · 74f7a730c8c1ec9de52e6c026c3bc51a544abdf8 · run 50350638097, attempt 1, job 155326683666. Первичная проверка входов начата.
 
 - **2026-12-18 22:33 UTC+5** RUN008 · Перед R8-S05 · Код 9dcd8aa5a7b2fd17d539b2f5a3597b890cd1cbb6. Изменены только пользовательская адаптация iHD и выбор затронутых объектов. Без Xorg, Mesa и ядра. Синтаксис проверен. Предыдущий запуск завершён.
 
