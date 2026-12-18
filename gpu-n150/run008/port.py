@@ -46,6 +46,7 @@ def exact(trial,folder,patch,strip):
 
 
 def mesa(trial,src):
+    rgtc(src/'src/util/format/u_format_rgtc.c',trial.log)
     patches = sorted((trial.base/'portmesa/components/x11/mesa/patches').glob('*.patch'))
     if len(patches)!=22:
         raise ValueError('Mesa patch inventory')
@@ -75,11 +76,45 @@ def xorg(trial,src):
     for p in patches:
         # Private amd64 server. Do not patch input devices, login behavior,
         # driver autoselection, or pretend a legacy SIGIO request succeeded.
-        if p.name.startswith(('02-','06-','09-','10-','16-','30-','31-','33-patch-','37-preserve-')):
+        if p.name.startswith(('02-','06-','09-','10-','30-','33-patch-','37-preserve-')):
             exact(trial,src,p,1)
+        elif p.name=='16-dixmods-deps.patch':
+            dixmods(src,p,trial.log)
         elif p.name=='22-record-regset.patch':
             path = src/'record/record.c'
             anchor = 'enum { REQ,'
             edit(path,[(anchor,'#ifdef __sun\n#undef ERR\n#endif\n'+anchor)],trial.log)
         else:
             print('not in isolated server profile',p.name,file=trial.log)
+
+
+def rgtc(path, log):
+    # illumos int8_t aliases plain char. The codec API requires signed char
+    # arrays. Preserve all arithmetic, dimensions and unsigned codecs.
+    raw=path.read_bytes()
+    blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+    if blob!='49c37b4fb965872d1e6b80442b7fa7849c39278c':
+        raise ValueError('unreviewed RGTC source '+blob)
+    old=raw.decode()
+    dst='      int8_t *dst = (int8_t *)dst_row;'
+    if old.count(dst)!=2:
+        raise ValueError('RGTC destination count')
+    result=old.replace(dst,'      signed char *dst = (signed char *)dst_row;')
+    for name in ('tmp','tmp_r','tmp_g'):
+        decl='         int8_t '+name+'[4][4];'
+        if result.count(decl)!=1:
+            raise ValueError('RGTC declaration '+name)
+        result=result.replace(decl,decl.replace('int8_t','signed char'))
+    edit(path,[(old,result)],log)
+
+
+def dixmods(src,patch,log):
+    # 16's configure.ac part presupposes 07's dtlogin integration.
+    # Preserve the SDK preprocessing change and use a direct -lm for the server.
+    before,after=[l[1:] for l in patch.read_text().splitlines() if
+                  l.startswith(('-\t$(AM_V_GEN)CPP=', '+\t$(AM_V_GEN)CPP='))]
+    if not after.startswith(before+' -I/usr/include '):
+        raise ValueError('unreviewed sdksyms rule')
+    edit(src/'hw/xfree86/Makefile.am',[(before,after)],log)
+    libs='XSERVER_SYS_LIBS="${XSERVERLIBS_LIBS} ${SYS_LIBS} ${LIBS}"'
+    edit(src/'configure.ac',[(libs,libs[:-1]+' -lm"')],log)

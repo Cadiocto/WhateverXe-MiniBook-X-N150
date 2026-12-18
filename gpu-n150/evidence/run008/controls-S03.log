@@ -1,0 +1,32 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 4.458s
+
+OK
+in: OK
+test_exact_conditions (test_port.Port.test_exact_conditions) ... ok
+test_keep_exclusions (test_port.Port.test_keep_exclusions) ... ok
+test_unknown_or_repeat (test_port.Port.test_unknown_or_repeat) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+test_signed_block_abi (test_port8.Anchor.test_signed_block_abi) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.073s
+
+OK

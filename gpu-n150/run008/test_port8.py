@@ -49,3 +49,24 @@ class Anchor(unittest.TestCase):
                     trace(folder,[])
             p.write_text("src $ ['patch', '--fuzz=0', '-i', 'another.patch']")
             self.assertEqual(trace(folder,[]),{})
+
+    def test_signed_block_abi(self):
+        import subprocess as sp
+        from port import rgtc
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source=root/'test.c'
+            base=('extern void encode(signed char *,signed char [4][4]);\n'
+                  'void pack(unsigned char *dst_row){\n'
+                  '      int8_t *dst = (int8_t *)dst_row;\n'
+                  '         int8_t tmp[4][4];\n'
+                  '         encode(dst,tmp);\n}\n')
+            source.write_text('typedef char int8_t;\n'+base)
+            with self.assertRaises(ValueError):
+                rgtc(source,io.StringIO())
+            cmd=['gcc','-fsyntax-only','-std=c11','-Werror=incompatible-pointer-types',source]
+            baseline=sp.run(cmd,capture_output=True,env={'LC_ALL':'C','PATH':'/usr/bin'})
+            self.assertNotEqual(baseline.returncode,0)
+            self.assertIn(b'incompatible',baseline.stderr)
+            source.write_text(base.replace('int8_t','signed char'))
+            sp.run(cmd,check=True)

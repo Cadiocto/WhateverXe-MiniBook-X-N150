@@ -6,13 +6,13 @@
 
 **DONE** — Принятая история сохранена. [F и TL-GPU-002](gpu-n150/docs/RUN008-CI.md), [D и G](gpu-n150/docs/RUN008-DISPLAY.md) завершены на стенде. Связанный тест e56bc4970d6ddd1c473cef42b4bc0cd84edb34ee.
 
-**IN PROGRESS** — A–C · Рассмотреть пять сбоев R8-S02. Активных запусков нет.
+**IN PROGRESS** — A–C · Исправления после S02 подготовлены для нативной проверки. RGTC signed char без отключения диагностики, libxkbfile через Meson, 16-dixmods с -lm без dtlogin, iHD штатно отдельно от CMRT.
 
-**DEFECTS** — [S02](gpu-n150/evidence/run008/R8-S02-errors.log) · Mesa CC 113/1580 RGTC, нет ./configure libxkbfile, зависимость xkbcomp, 16-dixmods-deps.patch, DRM_MAJOR в iHD. TL-GPU-002 исправлен, R8-F01 и R8-G01 закрыты в тестах.
+**DEFECTS** — S02 FAIL из 29630899884509b010aa568e7d49600f64a19bbe. CMRT отдельно требует переноса определения устройств. Нет константы DRM_MAJOR и обработчика drmParseSubsystemType. Для iHD не подставлять Linux major.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [18/23 S02](gpu-n150/evidence/run008/R8-S02-trials.json). Нативные translator, libclc, SPIRV-Tools, font-util и GMM 42/42, AssertTracer.cpp подтверждён. IPS неизменны. 19/19 D/G/порты и 9/9 CI. Контроль патчей расширен.
+**TEST RESULTS** — [16/16 S03](gpu-n150/evidence/run008/controls-S03.log), синтаксис Python и shell PASS. Проверен RGTC Git blob 49c37b4fb965872d1e6b80442b7fa7849c39278c тега mesa-26.2.7. Локальная проба -Werror отклоняет несовместимые указатели и принимает исправление.
 
 **BUILD STATUS** — [R8-S02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) 50334724503 / 1 · job 155271420025 · 27246004b38b7835f6a734f3206df3a920847c5b · FAIL. VM 4/4 шагов включая контроль на хосте, отказ INSPECT. [Артефакт 17245034333](gpu-n150/evidence/run008/actions.json) и 55 SHA-256 проверены. Успешная предшествующая квалификация F03.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50334724503 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 244888ce8ae708c940c2376def32071ef581af9d. Последний SHA кода до записи 7e1b9294ec824904adec1c921a62cd1e1201d252.
+**Основа** — 29630899884509b010aa568e7d49600f64a19bbe. Последний SHA кода до записи 7e1b9294ec824904adec1c921a62cd1e1201d252.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:37 UTC+5** A–C · Локальные исправления и тесты. Время отдельной команды компиляции до 4200 с в пределах того же лимита VM, сохранён код ошибки. Три затронутые цепочки остаются неквалифицированными.
 
 - **2026-12-18 21:34 UTC+5** A–C · Получен FAIL R8-S02 после 18/23 PASS. SHA-256 9491bc46fc96690c9bdef6f189834fd1de618febdf07959f6195c91d4ba5ce93. Суммы, статусы и команды сверены. Неизменные списки пакетов, прежнее расхождение ABI.
 

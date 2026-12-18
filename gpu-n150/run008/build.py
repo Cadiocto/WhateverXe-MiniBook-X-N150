@@ -16,7 +16,7 @@ from focus_build import Focus
 
 PC = ('LLVMSPIRVLib','libclc','SPIRV-Tools','fontutil','xtrans','xkbfile','xfont2',
       'libxcvt','xcb-errors','xorg-macros','pciaccess','fontenc','gbm','egl','gl',
-      'libdrm','libva','igdgmm','libva-x11','libepoxy','xproto','xkbcomp')
+      'libdrm','libva','igdgmm','libva-x11','epoxy','xproto','xkbcomp')
 X_DEPS = ('font-util','xtrans','libxkbfile','libfontenc','libXfont2','libxcvt',
           'xcb-util-errors','xkbcomp')
 A_DEPS = ('translator','clc','spirv_tools')
@@ -43,6 +43,31 @@ class Suite(Focus):
             PATH=str(self.prefix/'bin')+':'+self.env['PATH']+':/usr/clang/21/bin',
             LDFLAGS='-m64 -L'+str(self.lib)+' -Wl,-R'+runtime,
             CPPFLAGS='-I'+str(self.include),PYTHONDONTWRITEBYTECODE='1')
+
+    def run(self,cwd,*args):
+        if args[:2]==('ninja','-j2') and cwd.name=='mesa-26.2.7-build':
+            # Ask for several independent compiler diagnostics. The original
+            # non-zero Ninja exit is mandatory even after one failed target.
+            args=('ninja','-j3','-k','8')
+        if args[0] not in ('ninja','gmake') and args[:2]!=('cmake','--build'):
+            return super().run(cwd,*args)
+        line=list(map(str,args))
+        self.record['commands'].append(line)
+        self.log.write('\n'+str(cwd)+' $ '+repr(line)+'\n')
+        self.log.flush()
+        import signal
+        with sp.Popen(line,cwd=cwd,env=self.env,stdout=self.log,stderr=sp.STDOUT,
+                      start_new_session=True) as proc:
+            try:
+                code=proc.wait(timeout=4200)
+            except sp.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid,signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                raise
+            if code:
+                raise sp.CalledProcessError(code,line)
 
     def src(self,key):
         path = self.base/inputs.DEPS[key]['root']
@@ -108,7 +133,10 @@ class Suite(Focus):
         with (self.evidence/'media-edits.diff').open('w') as log:
             port.media(self.base/'media',self.include,log)
         self.run(self.base,'pkg-config','--modversion','igdgmm','libdrm','libva','libva-x11')
-        super().media()
+        # 24.4.4 offers cmrtlib separately. It has its own Linux-only discovery.
+        self.record['cmrtlib']='SEPARATE FAIL R8-S02'
+        self.cmake('media','-DENABLE_NONFREE_KERNELS=OFF','-DBUILD_KERNELS=OFF',
+                   '-DBUILD_CMRTLIB=OFF')
         driver = next((self.base/'media-build').rglob('iHD_drv_video.so'),None)
         if not driver:
             raise ValueError('iHD output missing')
@@ -129,7 +157,7 @@ class Suite(Focus):
 
     def xdep(self,key):
         src=self.src(key)
-        if key=='libxcvt':
+        if key in ('libxcvt','libxkbfile'):
             dest=self.meson(src)
             self.run(dest,'meson','install','--no-rebuild')
         else:
@@ -144,12 +172,16 @@ class Suite(Focus):
         port.xorg(self,src)
         self.env['CPPFLAGS']+=' -I/usr/include/pixman-1 -I/usr/include/X11/dri -I'+str(self.include/'drm')
         self.env['CFLAGS']+=' -D_REENTRANT -DXTHREADS -DXUSE_MTSAFE_API'
+        self.run(self.base,'pkg-config','--modversion','xkbfile','epoxy','xtrans',
+                 'xfont2','xcb-errors','libxcvt','gbm','egl','gl','libdrm')
         self.run(src,'autoreconf','--install','--force')
         self.run(src,'./configure','--prefix='+str(self.prefix),'--libdir='+str(self.lib),
                  '--disable-install-setuid','--disable-systemd-logind','--disable-xephyr',
                  '--disable-xnest','--disable-xvfb','--disable-kdrive','--enable-xorg',
                  '--enable-modesetting','--enable-glamor','--enable-glx','--enable-dri3',
                  '--enable-present','--enable-dri2','--enable-dri','--disable-static')
+        config=(src/'include/dix-config.h').read_text()
+        (self.evidence/'xorg-dix-config.h.txt').write_text(config)
         self.run(src,'gmake','-j2')
         self.verify_files(src,('Xorg','modesetting_drv.so','libglamoregl.so'))
 
@@ -161,7 +193,7 @@ class Suite(Focus):
                  '-DCMAKE_INSTALL_LIBDIR=lib','-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
                  '-DCMAKE_INSTALL_RPATH='+str(self.lib)+';/usr/clang/21/lib;/usr/gcc/14/lib/amd64',
                  '-DFETCHCONTENT_FULLY_DISCONNECTED=ON',*opts)
-        self.run(dest,'ninja','-j2')
+        self.run(dest,'ninja','-j2' if key=='translator' else '-j3')
         self.run(dest,'cmake','--install','.')
 
     def translator(self):
