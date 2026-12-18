@@ -6,6 +6,7 @@
 
 ## DONE
 
+- 11:19 · match six diffs and downloaded CI qualification to 49cf4bb · база 872dfff6b24b. Повтор из Sources.zip подтвердил 282 файла Git и воспроизводимость шести diff. Проверена загрузка ZIP квалификации CI 17201096235, срок и SHA в реестре запуска. Нативный шаг 9 выполняется.
 - 11:16 · track native run 50238632072 and verify the submitted tree · база 49cf4bb3d0e2. Сверены удалённый ref и дерево исходников 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Статус job 154945576727 при записи — in_progress.
 - 11:16 · qualify TL22 and TL23 in native OpenIndiana · база 3e91ec084b4b. Сборка по результатам полного локального повтора. Тестовые и производственные файлы неизменны с 9a49755, добавлены свидетельства и переключатель CI.
 - 11:14 · record TL22 and TL23 review matrix and repeated Xorg tests · база 9a497554fe4a. Зафиксированы условия, уровни доказательств, риски, команды воспроизведения и границы аппаратной приёмки. Проверены итоговые снимки 217-watchdog и сохранена утверждённая компоновка.
@@ -21,7 +22,7 @@
 
 ## IN PROGRESS
 
-Продолжить текущий job. После завершения обновить реестр, сверить SHA и повторить квалификацию артефактов. Локальный replay закреплён на SHA нативной сборки.
+Дождаться завершения run 50238632072. Не менять ci/BUILD. Нужны оставшиеся артефакты, проверка гостя, команды установки, отката и воспроизведение конечного ZIP.
 
 ## OPEN DEFECTS
 
@@ -33,6 +34,7 @@
 
 ## TEST RESULTS
 
+- 49cf4bb, локальный REPLAY_LOCAL=PASS с отрицательными контролями. На runner HOST_QUALIFICATION=PASS и RUN217_APPS=PASS, включая TL23_BMISS, TL23_BOUNDED и TL23_TX_EPOCH. См. evidence/tl22-tl23-source-49cf4bb.txt.
 - 9a49755 REPLAY_LOCAL=PASS, 285 Python, ASan/UBSan, TL14, 9 новых мутаций, две темы GTK3 и 2 масштаба, транзакции до RUN215 PASS. См. evidence/tl22-tl23-before-native.txt.
 - GTK3 в Xorg, Adwaita и Adwaita dark, 100% и 125%, XEmbed сверху и снизу и 200 IPC на масштаб PASS. См. evidence/tl23-gtk.txt.
 - До исправления сработал assert при первой проверке после позднего BMISS. После исправления получены новые запросы и RX предотвратил ложный разрыв. Укороченные и чужие BMISS отвергнуты. Все 9 новых и 8 прежних мутаций отвергнуты. См. evidence/tl23-bmiss.txt.
@@ -47,13 +49,13 @@
 
 ## BUILD STATUS
 
-Активная нативная сборка [50238632072](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072), [job 154945576727](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/job/154945576727), source 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Попытку подтвердить по AX101_CI из журнала после завершения. Ссылки в evidence/run-50238632072.json. Повторно не запускать.
+Активная нативная сборка [50238632072](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072), [job 154945576727](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/job/154945576727), source 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Попытку подтвердить по AX101_CI из журнала после завершения. Шаг 7 успешен. Проверен ZIP 17201096235. Ссылки и сроки в evidence/run-50238632072.json. Повторно не запускать.
 
 Последняя успешная [50180273429](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50180273429), попытка 1, job 154751034452, исходники 335cd5f308a60bdf6faad13f3a9618c215c7c059. HOLD. Последняя неудачная отсутствует в шести проверенных запусках RUN217. Хеши, ссылки и сроки в ax101-run217/evidence/run-50180273429.json.
 
 ## NEXT STEPS
 
-Продолжить текущий job. После завершения обновить реестр, сверить SHA и повторить квалификацию артефактов. Локальный replay закреплён на SHA нативной сборки.
+Дождаться завершения run 50238632072. Не менять ci/BUILD. Нужны оставшиеся артефакты, проверка гостя, команды установки, отката и воспроизведение конечного ZIP.
 
 ## RECOVERY INSTRUCTIONS
 
