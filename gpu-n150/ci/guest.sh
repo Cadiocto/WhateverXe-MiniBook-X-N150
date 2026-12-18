@@ -69,7 +69,7 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
 # Standalone value tests, independent of all kmod translation units.
-if [[ $stage = R4-R* || $stage = R5-R* || $stage = N4-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[56]-R* || $stage = N4-R* ]]; then
     Q=$W/gpu-n150/run004
     mkdir offline
     cd offline
@@ -78,10 +78,15 @@ if [[ $stage = R4-R* || $stage = R5-R* || $stage = N4-R* ]]; then
         "$Q/candidate.c" "$Q/test_candidate.c" -o candidate
     step offline-native ./candidate
     step memory-tests python3 -B "$Q/test_safety.py" -v
-    if [[ $stage = R5-R* ]]; then
+    if [[ $stage = R[56]-R* ]]; then
         Q5=$W/gpu-n150/run005
         step attach-traces python3 -Bu "$Q5/isolate.py" "$work/drm"
         step resource-models python3 -B -m unittest discover -s "$Q5" -v
+    fi
+    if [[ $stage = R6-R* ]]; then
+        Q6=$W/gpu-n150/run006
+        step typed-snapshots python3 -Bu "$Q6/qualify.py" "$work/drm"
+        step bo-lifetime python3 -Bu "$Q6/lifetime.py"
     fi
     step reader-tests python3 -B "$Q/test_collector.py" -v
     step reader python3 -I -B "$Q/chuwi_abi.py"
@@ -163,7 +168,7 @@ export CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked CARGO_BUILD_JOBS=2 DMAKE_MAX_
 phase_start SDK
 export SYSINC=$work/sdk DDI_MAPFILE=$work/ddi.mapfile
 mkdir "$SYSINC"
-if [[ $stage = A0-* || $stage = R4-R* || $stage = R5-R* ]]; then
+if [[ $stage = A0-* || $stage = R4-R* || $stage = R[56]-R* ]]; then
     cp -R /usr/include/. "$SYSINC/"
     export GPU_PROVIDER_ROOT=/
 else
@@ -191,6 +196,10 @@ python3 "$C/verify.py" "$work/original.sha256" > "$E/source-after.txt"
 step packages-list pkgrepo -s "$PKGREPO" list
 phase_start layouts
 supplement=0
+if [[ $stage = R6-R* ]]; then
+    step type-contract python3 -Bu "$Q6/sdk.py" ddi
+    step stack-inventory python3 -Bu "$Q6/sdk.py" stack "$E/stack.json"
+fi
 step ddi-abi python3 "$C/abi_layout.py" "$E" "$work" || supplement=$?
 u=usr/src/tools/uapi
 step uapi-c "$CC" -m64 -I"$u/include" -I"$SYSINC/drm" -I"$SYSINC" "$u/drm_layout.c" -o "$work/drm-layout"
@@ -221,14 +230,14 @@ if [[ $stage = N4-R* ]]; then
         -S "$Q/call_abi.c" -o "$E/call.s" || supplement=$?
     for sym in specfind makespecvp; do grep -F "$sym" "$E/call.s" || supplement=$?; done
 fi
-if [[ $stage = R4-R* || $stage = R5-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[56]-R* ]]; then
     step padding-tests python3 -B "$Q/test_padding.py" -v || supplement=$?
     step padding-proof python3 -B "$Q/ctf_padding.py" "$E" || supplement=$?
     step version-tests python3 -B "$Q/test_version.py" -v || supplement=$?
     step version-proof python3 -B "$Q/version_probe.py" "$E" || supplement=$?
 fi
 if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
-if [[ $stage = R5-R* ]]; then
+if [[ $stage = R[56]-R* ]]; then
     step isolated-link python3 -Bu "$Q5/native.py" "$work/drm" "$W" "$work/isolated"
     step recheck-tree python3 "$C/verify.py" "$work/original.sha256" > "$E/source-after-isolated.txt"
 fi

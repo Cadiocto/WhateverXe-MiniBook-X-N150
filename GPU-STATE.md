@@ -6,23 +6,25 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). B · стенд b8bac1debad9dff3e69930a9586b3b0c1df8c89a. C · [изолированная модель C11](gpu-n150/run006/lifetime.c), [сверка Python](gpu-n150/run006/lifetime.py).
 
-**IN PROGRESS** — Подготовка R6-R01. Запрос не отправлен.
+**IN PROGRESS** — Подготовлено расширение CI. Запрос R6-R01 ещё не опубликован.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
-**TEST RESULTS** — B PASS Linux amd64 GCC 14.2 при -O2 и ASan+UBSan. По 36 064 некорректных пакета и 146 464 отказа без событий на вариант, по 1 464 совпавших контрольных трассы и отказа wrapper с NULL. [Журнал](gpu-n150/evidence/run006/properties.log).
+**TEST RESULTS** — [Linux](gpu-n150/evidence/run006/local.log) 51 + 25 + 3 + 5 = 84 PASS. Прежние C · 4 608 877 условий в двух режимах. [B](gpu-n150/evidence/run006/properties.log) и [C](gpu-n150/evidence/run006/lifetime.log) совпали при -O2 и ASan+UBSan. Новые проверки DDI и библиотек ожидают VM.
 
 **BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — Включить тесты B и C в госте и hosted сверх всех шагов RUN005, проверить локальную регрессию. Сверить доступность единственного запуска перед публикацией запроса.
+**NEXT STEPS** — Записать SHA кода, проверить завершённость предыдущих запусков. Отдельно изменить только gpu-n150/ci/request.json на R6-R01. Следить за единственным запуском workflow oi-intel-n150-gpu.yml.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — b8bac1debad9dff3e69930a9586b3b0c1df8c89a. Последний SHA кода до этой записи b8bac1debad9dff3e69930a9586b3b0c1df8c89a.
+**Проверенная основа** — 10c88ff12c0ca357d9ce96d1e856aa04b406a950. Последний SHA кода до этой записи 10c88ff12c0ca357d9ce96d1e856aa04b406a950.
 
 ## Журнал RUN006
+
+- **2026-12-18 16:37 UTC+5** Код C 10c88ff12c0ca357d9ce96d1e856aa04b406a950. A/C/F · в run006/ddi.c и sdk.py добавлены статические проверки девяти сигнатур, трёх свойств и неверного типа, инвентаризация 16 компонентов без запуска линкованных программ. SHA-256 sys/sunddi.h и sys/dditypes.h в c893fd03ad совпадают с SDK R5. В ci сохранены 33 шага R5 и добавлены 6 обязательных проверок. test_ledger.py отвергает пропуск и отказ каждой из 6 и неполный инвентарь. Семь последних запросов Actions завершены.
 
 - **2026-12-18 16:34 UTC+5** C · [Оба прогона](gpu-n150/evidence/run006/lifetime.log) python3 -Bu gpu-n150/run006/lifetime.py с -O2 и --sanitize совпали с safety.py. 606 последовательностей, 20 797 шагов, 7 158 принятий и 13 639 отказов, 9 непустых откатов. Один слот, три сегмента, выдача, ошибки, закрытие до fence, повторы адреса, просроченные операции, карантин. Устройство не использовано.
 

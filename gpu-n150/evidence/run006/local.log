@@ -1,0 +1,37 @@
+run004
+----------------------------------------------------------------------
+Ran 51 tests in 0.315s
+
+OK
+run005
+----------------------------------------------------------------------
+Ran 25 tests in 0.369s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+run006
+----------------------------------------------------------------------
+Ran 3 tests in 1.312s
+
+OK
+----------------------------------------------------------------------
+Ran 5 tests in 0.432s
+
+OK
+headless checks=152159 denied=71404 events_on_denial=0 legacy_trace_equal=732
+display checks=153623 denied=71404 events_on_denial=0 legacy_trace_equal=732
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+gcc (Debian 14.2.0-19) 14.2.0
+-O2
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
+gcc (Debian 14.2.0-19) 14.2.0
+-O1 -fsanitize=undefined -fno-sanitize-recover=all
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
