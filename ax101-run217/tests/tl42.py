@@ -256,6 +256,48 @@ class Queue(unittest.TestCase):
                 self.go.set()
             self.idle()
         self.assertFalse(self.restart().prefs['enabled'])
+    def test_denial_of_first_wpa_edit(self):
+        self.paused()
+        with patch.object(storage,'write',side_effect=PermissionError()):
+            self.c.submit('profile',A,False,4)
+            self.commit()
+        c=self.restart()
+        self.assertFalse(c.settings.profile(A)[0])
+    def test_silent_store_loss(self):
+        self.paused()
+        with patch.object(storage,'write',return_value=None):
+            self.c.submit('profile',D,False,2)
+            self.commit()
+        self.assertTrue(self.c.policy_view(0)[2])
+        self.assertFalse(self.restart().settings.profile(D)[0])
+    def test_silent_forget_loss(self):
+        self.paused()
+        with patch.object(self.s.p,'forget',return_value=None):
+            self.c.submit('forget',D)
+            self.commit()
+        self.assertTrue(self.c.policy_view(0)[2])
+        self.assertFalse(self.restart().settings.profile(D)[0])
+    def test_silent_global_loss(self):
+        self.paused()
+        with patch('desktop.write',return_value=None):
+            self.c.submit('preference','auto',False)
+            self.commit()
+        self.assertTrue(self.c.policy_view(0)[2])
+        self.assertFalse(self.restart().prefs['auto'])
+    def test_invalid_scan_excluded_before_ranking(self):
+        c=self.c
+        c.aps=[row(D),row(A)]
+        c.scan_time=self.s.t
+        c.cached=c.stale=c.partial=False
+        self.assertIn(D[1],c.options()[0])
+        for k in ('stale','partial','cached'):
+            setattr(c,k,True)
+            saved,opts=c.options()
+            self.assertNotIn(D[1],saved)
+            self.assertIn(A[1],saved)
+            setattr(c,k,False)
+        c.scan_time=self.s.t+1
+        self.assertFalse(c.permit_open(D))
     def test_open_observation_quality(self):
         c=self.c
         c.aps=[row(D)]
@@ -362,6 +404,11 @@ class Probe(unittest.TestCase):
         self.s.s=dict(state,route_id='changed')
         self.send()
         self.t.apply(self.s.c.seq,'checked',state,dict(info,checks={'probe':'internet'}))
+        self.clear()
+    def test_late_green_after_external_off_intent(self):
+        self.green()
+        self.s.c.submit('preference','external',False)
+        self.t.apply(self.s.c.seq,'status',self.s.s,self.v.info)
         self.clear()
     def test_stale_clock(self):
         self.green()

@@ -1,0 +1,17 @@
+FAIL: test_late_green_after_external_off_intent (__main__.Probe.test_late_green_after_external_off_intent)
+FAIL: test_denial_of_first_wpa_edit (__main__.Queue.test_denial_of_first_wpa_edit)
+FAIL: test_invalid_scan_excluded_before_ranking (__main__.Queue.test_invalid_scan_excluded_before_ranking)
+FAIL: test_silent_forget_loss (__main__.Queue.test_silent_forget_loss)
+FAIL: test_silent_global_loss (__main__.Queue.test_silent_global_loss)
+FAIL: test_silent_store_loss (__main__.Queue.test_silent_store_loss)
+Ran 33 tests in 1.912s
+FAILED (failures=6)
+RC4_BOTH_REPACKS_MATCH=PASS
+RC4_INSTALLER_PROVENANCE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+REPLAY_EVIDENCE=PASS
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
