@@ -3,19 +3,43 @@
   "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105",
   "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/logs",
   "source": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
-  "attempt": null,
-  "status": "in_progress",
-  "conclusion": null,
+  "attempt": 1,
+  "status": "completed",
+  "conclusion": "success",
   "jobs": [
     {
       "id": 155298262936,
       "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/job/155298262936",
       "logs": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/jobs/155298262936/logs",
-      "conclusion": null,
-      "status": "in_progress"
+      "conclusion": "success",
+      "status": "completed"
     }
   ],
   "artifacts": [
+    {
+      "id": 17249973592,
+      "name": "AX101-RUN217-Module",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249973592",
+      "sha256": "sha256:d17be7e6a724edf2c67b062cd7322b803b2355ed861870361ba2d984f52704bd",
+      "created_at": "2026-12-18T17:27:48Z",
+      "expires_at": "2027-03-18T16:50:04Z"
+    },
+    {
+      "id": 17249852847,
+      "name": "AX101-RUN217-Evidence",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249852847",
+      "sha256": "sha256:917c653f0a778b6f4ff75ff44668ee66b9d0b3da4aa0ce9477536b08566c3e87",
+      "created_at": "2026-12-18T17:27:52Z",
+      "expires_at": "2027-01-17T17:27:51Z"
+    },
+    {
+      "id": 17249779535,
+      "name": "AX101-RUN217-Installer-for-review",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249779535",
+      "sha256": "sha256:23067eaeb229109ed49c2415c1d79fde6f1c65656eaa79910fe004dc947c9dc7",
+      "created_at": "2026-12-18T17:27:51Z",
+      "expires_at": "2027-03-18T16:50:04Z"
+    },
     {
       "id": 17247123181,
       "name": "AX101-RUN217-qualification",

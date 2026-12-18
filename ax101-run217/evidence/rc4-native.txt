@@ -1,0 +1,24 @@
+NATIVE_RUN217=PASS e0ea34923388e30d878f81ea5b9d85fd8ee96e3c 50342435105 0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79
+4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19  AX101-RUN217-RC4-Installer.zip
+2a89821f827d6fc10c12102519d8f80700513a2466c21413b59dc7fcdc6a6fe8  INSTALL-RUN217-RC4.txt
+3beb5f97ca25729e45256e0f9f7b47545cd7353c16ba64698d81600ada25a143  ROLLBACK-RUN217-RC4.txt
+NATIVE_OPENINDIANA_BUILD=PASS
+BUILD_OK: exact R5 integration + RUN216 replayed; native module built, ELF checked, registered, loaded and unloaded; firmware API-77 image staged
+modload_exit=0
+modunload_exit=0
+Ran 35 tests in 10.806s
+Ran 11 tests in 0.886s
+Ran 18 tests in 0.574s
+Ran 19 tests in 0.608s
+Ran 38 tests in 0.398s
+Ran 21 tests in 0.437s
+Ran 31 tests in 0.570s
+OI_LOOPBACK_ROUTE 0 other_route
+OI_DHCPINFO_FIELDS=PASS
+OI_UDP_TCP_BOUND_IF_LOOPBACK=PASS
+OI_217_JOURNAL=PASS
+OI_TL31_RC4=PASS
+OI_RUN217_RESUME=PASS
+OI_RUN217_PYTHON=PASS
+OI_RUN217_TRANSACTION=PASS temporary tree, synthetic parent, native iwx, retry, rollback and module write fault
+RC4_STAGE_MATCH=PASS
