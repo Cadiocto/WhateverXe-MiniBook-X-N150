@@ -1,0 +1,60 @@
+{
+  "modules": {
+    "headless": {
+      "start": "0xa100",
+      "size": 1416,
+      "relocation": "0xa198",
+      "offset": 152,
+      "slot": 6,
+      "handler_bytes": 1456
+    },
+    "display": {
+      "start": "0x276e0",
+      "size": 1416,
+      "relocation": "0x27778",
+      "offset": 152,
+      "slot": 6,
+      "handler_bytes": 1456
+    }
+  },
+  "lp64": {
+    "gfx": "0x80106446",
+    "iowr": "0xc0106446",
+    "bytes": 16,
+    "offset": 8,
+    "kernel_table": "UNVERIFIED",
+    "execution": "NOT TESTED"
+  },
+  "model": [
+    {
+      "user": "0x80106446",
+      "entry_hypothesis": "0x80106446",
+      "match": "exact",
+      "struct_in": 16,
+      "struct_out": 0
+    },
+    {
+      "user": "0x80106446",
+      "entry_hypothesis": "0xc0106446",
+      "match": "group+number",
+      "struct_in": 16,
+      "struct_out": 0
+    },
+    {
+      "user": "0xc0106446",
+      "entry_hypothesis": "0x80106446",
+      "match": "group+number",
+      "struct_in": 16,
+      "struct_out": 0
+    },
+    {
+      "user": "0xc0106446",
+      "entry_hypothesis": "0xc0106446",
+      "match": "exact",
+      "struct_in": 16,
+      "struct_out": 16
+    }
+  ],
+  "nested_copyout": "NOT TESTED",
+  "device": "NOT TESTED"
+}
