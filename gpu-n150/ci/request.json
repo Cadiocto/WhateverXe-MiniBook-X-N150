@@ -1,4 +1,4 @@
 {
-  "stage": "R5-R01",
-  "reason": "qualify isolated pre-attach copies, resource lifetime and native ABI regression"
+  "stage": "R5-R02",
+  "reason": "verify STT_FILE path control, isolated i915n links and full regression"
 }
