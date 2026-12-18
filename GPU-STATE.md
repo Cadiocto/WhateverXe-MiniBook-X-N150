@@ -6,7 +6,7 @@
 
 **DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
 
-**IN PROGRESS** — F · R5-R02 после исправления пути STT_FILE, итоговая проверка поставки.
+**IN PROGRESS** — F · гостевой этап R5-R02 SUCCESS. Ожидаются hosted, статическая проверка, итоговая сверка артефактов.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — fc6ecba29bc29dd904a7a63b2769eef6e71fcac0. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
+**Проверенная основа** — b664592aa05f7340ec0c89958df0408bbccab7ac. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:54 UTC+5** F · [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274) · шаг 5 Build in disposable OpenIndiana amd64 guest SUCCESS. Отказ контрольного ld в R5-R01 не повторился при исправлении ea8bd304f7d38696b726be91f3fed717dce4b527. На момент опроса идёт hosted. Полный PASS до проверки отдельных SHA и описи не присваивается. Продолжать gh run view 50278544129 --repo Cadiocto/WhateverXe-MiniBook-X-N150.
 
 - **2026-12-18 15:54 UTC+5** F · в начальном фрагменте журнала job 155078616274 за 15:46:20–15:46:22 UTC+5 подтверждены 16 тестов модели и 25 RUN005 в гостевой OpenIndiana, включая имитацию сбоя линковки. Повтор B дал по 71404 отказа без событий и 732 совпадения, C дал 4608877 проверок. Последний опрос шага 5 — in progress. Контроль STT_FILE и итоговый статус ещё не подтверждены.
 
