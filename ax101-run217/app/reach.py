@@ -1,4 +1,4 @@
-"""IPv4 reachability on iwx0. No implicit resolver, redirects or proxies."""
+"""IPv4 reachability on iwx0. Explicit NSS and interface checks, no redirects or proxies."""
 import errno
 import hashlib
 import json
@@ -15,6 +15,7 @@ from pathlib import Path
 from axio import command,LINK,usable
 
 HOSTS=('connectivitycheck.gstatic.com','cp.cloudflare.com')
+WEB='example.com'
 BOUND=0x41  # illumos netinet/in.h IP_BOUND_IF; never use on another OS
 
 class Unbound(Exception):
@@ -153,7 +154,8 @@ def secure(s,host,ip):
     ctx=ssl.create_default_context()
     with connect(s,ip,443,socket.SOCK_STREAM,2.4) as raw:
         with ctx.wrap_socket(raw,server_hostname=host) as sock:
-            sock.sendall(('GET /generate_204 HTTP/1.1\r\nHost: '+host+
+            path='/' if host==WEB else '/generate_204'
+            sock.sendall(('GET '+path+' HTTP/1.1\r\nHost: '+host+
                           '\r\nConnection: close\r\n\r\n').encode('ascii'))
             buf=b''
             end=time.monotonic()+2.4
@@ -169,6 +171,8 @@ def secure(s,host,ip):
             line=buf.partition(b'\n')[0].split()
             if b'\n' not in buf or len(line)<2 or line[0] not in (b'HTTP/1.1',b'HTTP/1.0'):
                 return 'unknown'
+            if host==WEB:
+                return 'internet' if line[1]==b'200' else 'partial'
             return ('internet' if line[1]==b'204' else 'portal_possible' if line[1]
                     in (b'200',b'301',b'302',b'303',b'307',b'308',b'511') else 'unknown')
 
@@ -178,15 +182,19 @@ def one(s,host,resolvers):
         return 'dns_down'
     if cancelled(s):
         raise Unbound()
+    result=tls(s,host,ip)
+    if result=='internet' and '_verified' in s:
+        s['_verified'][host]=ip
+    return result
+
+def tls(s,host,ip):
     addr=ipaddress.IPv4Address(ip)
     if not addr.is_global or addr.is_multicast:
         return 'portal_possible'
     try:
         return secure(s,host,ip)
-    except ssl.SSLCertVerificationError:
-        return 'portal_possible'
     except ssl.SSLError:
-        return 'unknown'
+        return 'tls_error'
     except OSError as exc:
         # Trust store, file descriptors, local policy and address changes
         # are not evidence of two external outages.
@@ -240,6 +248,70 @@ def intercept(s,host,resolvers):
             return 1
     return 0
 
+def route(ip):
+    # route.c RTM_GET, nonverbose, numeric. No route changes.
+    rc,output=command(['/usr/sbin/route','-n','get',str(ipaddress.IPv4Address(ip))],1.5)
+    interfaces=[f[1] for l in output.splitlines() if len(f:=l.split())==2 and f[0]=='interface:']
+    if rc or len(interfaces)!=1:
+        return 'unknown'
+    return 'iwx' if interfaces==[LINK] else 'other_route'
+
+def system(host):
+    # Isolate libc/NSS in a fresh bounded process. A blocked plugin cannot
+    # leave resolver threads behind or retain the previous resolver state.
+    if host not in (*HOSTS,WEB):
+        raise ValueError()
+    script=('import socket as s,sys; print(s.getaddrinfo(sys.argv[1],443,'
+            's.AF_INET,s.SOCK_STREAM)[0][4][0])')
+    rc,value=command([sys.executable,'-ISB','-c',script,host],3)
+    if rc:
+        return None if rc in (1,124) else ''
+    return str(ipaddress.IPv4Address(value.strip()))
+
+def desktop(s,resolvers,d):
+    # A cached positive NSS result alone never establishes connectivity.
+    # Require ordinary web access as well as both dedicated 204 services.
+    if not resolvers or cancelled(s):
+        return 'unknown'
+    for ns in resolvers:
+        path=route(ns)
+        if path!='iwx':
+            return path
+    for host in (WEB,*HOSTS):
+        if cancelled(s):
+            raise Unbound()
+        ip=system(host)
+        if not ip:
+            return 'dns_down' if ip is None else 'unknown'
+        d['nss_ok']+=1
+        path=route(ip)
+        if path!='iwx':
+            return path
+        if host==WEB:
+            bound=resolve(s,host,resolvers)
+            if not bound:
+                return 'dns_down'
+            if not ipaddress.IPv4Address(bound).is_global:
+                return 'portal_possible'
+        if cancelled(s):
+            raise Unbound()
+        state='internet' if s.get('_verified',{}).get(host)==ip else tls(s,host,ip)
+        if state!='internet':
+            return state if state in ('tls_error','portal_possible') else 'partial'
+        d['web_ok']+=1
+    return 'internet'
+
+def resolver_id():
+    digest=hashlib.sha256()
+    for path in ('/etc/resolv.conf','/etc/nsswitch.conf'):
+        try:
+            with open(path,'rb') as f:
+                digest.update(f.read(65536))
+        except OSError:
+            digest.update(b'-')
+        digest.update(b'\0')
+    return digest.hexdigest()
+
 def check(s):
     if not usable(s) or s.get('tentative'):
         return dict(probe='offline')
@@ -251,6 +323,10 @@ def check(s):
     offered=s.get('lease_dns',[]) if s.get('ack_match') else []
     if not resolvers and not offered:
         return dict(probe='unknown')
+    if s.get('resolver_id') and s['resolver_id']!=resolver_id():
+        return dict(probe='unknown')
+    s=dict(s,_verified={})
+    details=dict(nss_ok=0,web_ok=0)
     outcomes=[]
     try:
         for host in HOSTS:
@@ -258,14 +334,21 @@ def check(s):
                 raise Unbound()
             outcome=one(s,host,resolvers) if resolvers else 'dns_down'
             outcomes.append(outcome)
-            if outcome=='internet':
-                break
+
     except (Unbound,OSError,ValueError,KeyError):
         return dict(probe='unknown')
     states=set(outcomes)
-    result=('internet' if 'internet' in states else 'portal_possible' if 'portal_possible' in states
+    result=('internet' if states=={'internet'} and len(outcomes)==2 else
+            'tls_error' if 'tls_error' in states else 'partial' if 'internet' in states else 'portal_possible' if 'portal_possible' in states
             else 'dns_down' if states=={'dns_down'} else 'unreachable' if states=={'unreachable'}
             else 'unknown')
+    if result=='internet':
+        try:
+            result=desktop(s,resolvers,details)
+        except (Unbound,OSError,ValueError,KeyError):
+            result='unknown'
+    if cancelled(s) or s.get('resolver_id') and s['resolver_id']!=resolver_id():
+        return dict(probe='unknown')
     # Only inspect the local neighbour table. ICMP filtering is inconclusive.
     if result in ('dns_down','unreachable'):
         rc,table=command(['/usr/sbin/arp','-an'],2)
@@ -294,11 +377,11 @@ def check(s):
                 result='portal'
                 break
     return dict(probe=result,count=len(outcomes),first=outcomes[0],last=outcomes[-1],
-                lease_dns_ok=alternate)
+                lease_dns_ok=alternate,**details)
 
 def identity(s):
     return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
-        s.get('epoch'),s.get('started_ns'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id'),tuple(s.get('gateways',()))
+        s.get('epoch'),s.get('started_ns'),s.get('fw_faults'),s.get('route_id'),s.get('port_valid'),s.get('resolver_id'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id'),tuple(s.get('gateways',()))
 
 class Watch:
     """One bounded worker, no queued jobs. Consume results in the serial manager."""
@@ -324,12 +407,12 @@ class Watch:
     def tick(self,s,enabled,log):
         key=identity(s) if enabled else None
         now=self.clock()
-        if key!=self.key or self.last is not None and now-self.last>180:
+        if key!=self.key or self.last is not None and now-self.last>90:
             self.reset(key)
         try:
             ticket,r,start=self.out.get_nowait()
             self.busy=False
-            if ticket==self.ticket and key and now-start<=45:
+            if ticket==self.ticket and key and now-start<=30:
                 self.last=now
                 self.status=r['probe']
                 dns=(self.status=='dns_down' and r.get('count')==len(HOSTS)
@@ -346,7 +429,7 @@ class Watch:
                 else:
                     self.failures=0
                     self.first=None
-                self.due=now+(90 if self.status=='internet' else 10 if self.status=='portal' else 30)
+                self.due=now+(45 if self.status=='internet' else 10 if self.status=='portal' else 30)
                 log('probe',state=s,ms=int((now-start)*1000),phase=self.status,
                     attempt=self.failures,**r)
             elif ticket==self.ticket and key:
@@ -355,8 +438,7 @@ class Watch:
             pass
         if key and not self.busy and now>=self.due:
             self.busy=True
-            if self.last is None:
-                self.status='checking'
+            self.status='checking'
             def job(snapshot,ticket):
                 try:
                     r=self.probe(snapshot)

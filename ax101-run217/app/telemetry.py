@@ -68,6 +68,8 @@ COUNTS.update('mlme mgt_ticks mgt_expired mgt_resent mgt_rejected passes epoch s
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
+WORDS.update('partial tls_error'.split())
+COUNTS.update({'nss_ok','web_ok'})
 WORDS.update('fw_fatal sta_remove fw_fault fw_recovery hw_fatal queue_disable'.split())
 COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors fw_dead fw_burst fw_hold'.split())
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
@@ -99,7 +101,7 @@ def clean(r):
             out[k]=v
         elif k in TEXT and isinstance(v,str) and v in WORDS:
             out[k]=v
-        elif k in ('boot','network','instance','address_tag','gateway_tag','lease_tag','dns_tag','ack_tag','offered_dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
+        elif k in ('boot','network','instance','route_tag','resolver_tag','address_tag','gateway_tag','lease_tag','dns_tag','ack_tag','offered_dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
             out[k]=v
         elif k in ('utc','mono') and type(v) in (float,int) and 0<=v<10**11:
             out[k]=round(v,3)
@@ -156,7 +158,7 @@ class Journal:
         state=values.pop('state',{})
         row=flatten(state) if state else {}
         for name,field in (('network','net'),('address_tag','address'),
-                           ('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id'),
+                           ('route_tag','route_id'),('resolver_tag','resolver_id'),('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id'),
                            ('ack_tag','ack_id'),('offered_dns_tag','offered_dns_id')):
             if state and state.get(field):
                 data=json.dumps([field,state[field]]).encode()
@@ -629,7 +631,14 @@ def report(home,probe=False,system=SYSTEM,run=command):
             times.setdefault(key,{})[r['event']]=r['mono']
     for (instance,op),vals in list(times.items())[-64:]:
         lines.append('STAGES '+json.dumps(dict(instance=instance,op=op,**vals)))
-    lines.append('PROBES '+(json.dumps(access(s,run)) if probe else 'not requested (offline safe)'))
+    if probe:
+        result=access(s,run)
+        if run is command:
+            from reach import identity as connection_key
+            after=snapshot()
+            if connection_key(after)!=connection_key(s) or not usable(after):
+                result=dict(probe='unknown')
+    lines.append('PROBES '+(json.dumps(result) if probe else 'not requested (offline safe)'))
     name='AX101-REPORT-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'-'+secrets.token_hex(3)+'.txt'
     path=home/name
     fd=os.open(str(path),os.O_CREAT|os.O_WRONLY|os.O_EXCL|os.O_NOFOLLOW,0o600)

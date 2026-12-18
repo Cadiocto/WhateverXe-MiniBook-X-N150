@@ -202,6 +202,7 @@ def describe(s,key,info):
         return {'internet':'Интернет доступен','checking':'Проверка интернета…',
                 'temporary':'Временный сбой','unreachable':'Без интернета',
                 'dns_down':'DNS недоступен','gateway_down':'Шлюз недоступен',
+                'partial':'Частичный доступ','tls_error':'Ошибка TLS','other_route':'Другой маршрут',
                 'portal':'Требуется авторизация','portal_possible':'Возможен вход в сеть',
                 'unknown':'Интернет не проверен'}.get(info.get('internet'),'Подключено')
     return ('Нет адреса или маршрута' if key=='dhcp_timeout' else 'Получение IP…') if s.get('net') else 'Не подключено'
@@ -699,12 +700,12 @@ class Views:
         self.power_wait=False
         self.busy=key in ('joining','addressing','searching')
         self.message=message
-        if key in ('unreachable','gateway_down','dns_down','internet','offline','portal','portal_possible','unknown','other_route','renewed','renew_failed','lease_retained'):
+        if key in ('unreachable','gateway_down','dns_down','internet','offline','portal','portal_possible','tls_error','partial','unknown','other_route','renewed','renew_failed','lease_retained'):
             self.probe_note.set_text(message)
             self.probe_note.set_tooltip_text(message)
         self.render()
         self.owner.icon.set_tooltip_text(tooltip(s,key,self.info))
-        if ready(s) and self.info.get('internet') in ('unreachable','dns_down','gateway_down','portal','portal_possible'):
+        if ready(s) and self.info.get('internet') in ('unreachable','dns_down','gateway_down','portal','portal_possible','tls_error','partial'):
             self.owner.icon.set_from_icon_name('network-error')
         else:
             self.owner.icon.set_from_pixbuf(graphic(not self.info.get('confirmed'),ready(s),level(s.get('signal')),22))

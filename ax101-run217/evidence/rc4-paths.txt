@@ -1,0 +1,42 @@
+bash ci/qualify.sh (input arguments in REPLAY-RU.md), subset test217 test_resume test_rc2 test_tl22 test_stability test_tl31 test_rc4 test_manager test_tl12_recovery
+UnboundLocalError: cannot access local variable 'identity' where it is not associated with a value
+Ran 35 tests in 14.137s
+OK
+Ran 11 tests in 0.937s
+OK
+Ran 38 tests in 0.331s
+OK
+Ran 18 tests in 0.757s
+OK
+Ran 19 tests in 0.455s
+OK
+Ran 21 tests in 0.552s
+OK
+Ran 14 tests in 0.035s
+OK
+Ran 23 tests in 1.315s
+OK
+Ran 17 tests in 0.226s
+OK
+illumos-gate c893fd03ad
+d3f4c851864d49c185cb48bf4fd6d01c1431b7cc1a9b8c473fb24e5ea959b72f  usr/src/cmd/cmd-inet/lib/nwamd/loc.c
+0515dee03fcca741cac76a575df7ad6fe4f0fa98eeb23459bdd2ab85fc77160b  usr/src/cmd/cmd-inet/lib/nwamd/ncu_ip.c
+6166e1a6ae51f10055dcd58a65b7eeb4d42dec9935a5b78c4be5ab785840c64c  usr/src/cmd/cmd-inet/sbin/dhcpagent/agent.c
+a9ae9b98db2e554699b49151445e089788f3d21e81646ad3835b1fc92cfaa9d5  usr/src/cmd/cmd-inet/sbin/dhcpagent/bound.c
+d6b00af9b4a2f8b90df04e3e88521137706b9514d826b231371909c570f19328  usr/src/cmd/cmd-inet/sbin/dhcpagent/interface.c
+e8acad35bed370dedc68b42733b22cdcce92f182db0e6e10d5c4cb8406d3d661  usr/src/cmd/cmd-inet/sbin/dhcpagent/packet.c
+053591db8e397415a812366d715e3c48ecaea5f88d2f8a3766191c95c73d164b  usr/src/cmd/cmd-inet/sbin/dhcpagent/request.c
+5b1331fb84b35b7881b749db026c382daed7620781b1321f56ed753d8f980cf9  usr/src/cmd/cmd-inet/sbin/dhcpagent/script_handler.c
+8335dff84d600dcf99020e45ecb8ad433ffb3d499ab1029bd1d5047d21d2a657  usr/src/cmd/cmd-inet/sbin/dhcpagent/states.c
+83b550b8ba876459bf774cd030b0105b2fe5affc4ee9a1adf79935d7f51dc30f  usr/src/cmd/cmd-inet/usr.sbin/ifconfig/ifconfig.c
+f3658046a59acb01939272f159782882ef99f62b7f51cafd140b1c39da37b105  usr/src/cmd/svc/milestone/net-loc
+9b046678594b9880dc9d9c70d72cabd2356b3b5b8afa0e57c2a697a910dbb2fb  usr/src/cmd/svc/milestone/net-physical
+a932badae010e0901fb6297a83a4d2a80b470a17545c24a896125ec47d2484d7  usr/src/cmd/svc/shell/net_include.sh
+3ef69c64c7cbeb71cacaec4cada2f347cbf084ec21c7f91cd0071281c99fbb06  usr/src/lib/libipadm/common/ipadm_addr.c
+1ac4d2c62f9b713ee9cb88b506b15e372dfdcbca83ac1886861ff63a02b41df8  usr/src/man/man1/dhcpinfo.1
+5d875bf989068d194096640ff1193214b335f1e592dba57193c9ad52a6c16396  usr/src/man/man8/dhcpagent.8
+995fd5e623839c5f2ae663a6c7539d56da21388c13ea3ffdca1147b9d9a2eeac  usr/src/man/man8/inetadm.8
+0c2259e338b50ea6741907ee9395b45becc709e709ff5872ad1e125e0ecd5eef  usr/src/cmd/cmd-inet/usr.sbin/route.c
+f1468f721d6e8dab16250ac9cfaf081a285565acbb99f23a405afc95f43d4402  usr/src/lib/libresolv2/common/resolv/res_init.c
+c1d2b3472f0cfc4aa5c1e6e9691da7a8092b8060d12679670df44d096c63a0c3  usr/src/man/man5/resolv.conf.5
+aec7dbc485daad42177ad90ce6c5ce3c1b59fac048d60019c2602989ef770968  usr/src/man/man5/nsswitch.conf.5

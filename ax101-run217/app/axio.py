@@ -133,7 +133,13 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 primary='[PRIMARY]' in v[5:]
     gateways=set()
     gw=''
+    paths=set()
     for l in routes.splitlines():
+        # Use the route prefix, gateway, flags and interface. The use and
+        # reference counters change on every lookup and are not identity.
+        f=l.split()
+        if len(f)>=4 and 'U' in f[2] and (f[0]=='default' or re.match(r'^\d',f[0])):
+            paths.add((f[0],f[1],f[2],f[-1] if not f[-1].isdigit() else ''))
         v=l.split()
         if (len(v)>=4 and v[0] in ('default','0.0.0.0') and v[-1]==LINK
                 and 'U' in v[2] and valid_ip(v[1])):
@@ -159,6 +165,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
                 dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
+                route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 
 def snapshot(run=command):
@@ -182,7 +189,7 @@ def snapshot(run=command):
     return state
 
 def usable(s):
-    return bool(not s.get('fw_dead') and not s.get('fw_hold') and s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
+    return bool(s.get('port_valid',True) and not s.get('fw_dead') and not s.get('fw_hold') and s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
                 s['route'] and ('epoch' not in s or (s.get('onlink') and s.get('ack_match') is True)) and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):

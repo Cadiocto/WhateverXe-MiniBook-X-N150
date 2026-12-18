@@ -76,14 +76,14 @@ class Probes(unittest.TestCase):
                 sock.close.assert_called_once()
                 self.assertEqual(sock.connect.call_count,1)
     def test_classifier(self):
-        for results,expect in [(('internet',),'internet'),(('unreachable','internet'),'internet'),
+        for results,expect in [(('internet','internet'),'internet'),(('unreachable','internet'),'partial'),
                 (('dns_down','unreachable'),'unknown'),(('dns_down',)*2,'dns_down'),
                 (('unreachable',)*2,'unreachable'),(('portal_possible','unreachable'),'portal_possible')]:
-            with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',side_effect=results),patch('reach.command',return_value=(0,'')):
+            with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',side_effect=results),patch('reach.desktop',return_value='internet'),patch('reach.command',return_value=(0,'')):
                 self.assertEqual(reach.check(state(A,True))['probe'],expect)
     def test_tls_and_dns(self):
         with patch('reach.resolve',return_value='8.8.8.8'),patch('reach.secure',side_effect=reach.ssl.SSLCertVerificationError):
-            self.assertEqual(reach.one(state(A,True),'example.com',[]),'portal_possible')
+            self.assertEqual(reach.one(state(A,True),'example.com',[]),'tls_error')
         q=reach.question('example.com')
         data=struct.pack('!6H',9,0x8180,1,1,0,0)+q+bytes.fromhex('c00c0001000100000022000401020304')
         self.assertEqual(reach.answer(data,9,q),'1.2.3.4')

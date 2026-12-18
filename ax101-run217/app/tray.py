@@ -47,7 +47,9 @@ TEXT={
     'scan_failed':'Сканирование не удалось.',
     'conflict':'Адресом управляет другая конфигурация.',
     'failed':'Операция не выполнена. Проверьте ax101-report.',
-    'internet':'Проверка HTTPS через iwx0 успешна.',
+    'internet':'Системный DNS и HTTPS через iwx0 проверены.',
+    'tls_error':'Ошибка защищённого соединения TLS.',
+    'partial':'Доступна только часть проверенных сайтов.',
     'portal':'Требуется авторизация в браузере.',
     'portal_possible':'Возможно, сеть требует входа через браузер.',
     'other_route':'Внешний маршрут проходит через другой интерфейс или недоступен.',
@@ -199,7 +201,7 @@ class Tray:
             setattr(self,'repeat_'+key,now+60)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
                    'failed','mismatch','scan_failed','internet','unknown','other_route','offline',
-                   'portal','portal_possible','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
+                   'portal','portal_possible','tls_error','partial','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
             try:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify

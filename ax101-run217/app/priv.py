@@ -106,7 +106,8 @@ def snapshot(run=command):
             from survey import meta
             state['survey']=meta()
             if native:
-                from reach import servers
+                from reach import servers,resolver_id
+                state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
                 if (state['present'] and state['net'] and state['ip'] and state['route']
