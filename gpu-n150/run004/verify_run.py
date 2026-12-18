@@ -26,7 +26,10 @@ def verify(path, expected):
     for test in ('platform-source','offline-cc','offline-native','reader-tests','reader','reader-ctf',
                  'offline-sanitizers','check','lint','package','ddi-abi','hosted-drm','hosted-virtio'):
         need(status['steps'].get(test)=='0',test)
-    model='PASS assertions=4608869, hardware=NOT_TESTED'
+    total = 4608869 if status['stage'] in ('R4-R01','R4-R02') else 4608877
+    if total==4608877:
+        need(status["steps"].get("memory-tests")=="0","memory-tests")
+    model=f'PASS assertions={total}, hardware=NOT_TESTED'
     guest=(path/'guest.log').read_text(errors='replace')
     host=(path/'hosted.log').read_text(errors='replace')
     need(model in guest and model in host,'C test')

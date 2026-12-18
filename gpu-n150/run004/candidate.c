@@ -58,10 +58,12 @@ enum result stolen(const struct identity *p, const struct memory *m, struct span
     /* Positive tests use an independently proved exact reservation. */
     if (!valid(m->ownership, PA, PA_TOP, MIB) ||
         s.start != m->ownership.start || s.bytes != m->ownership.bytes ||
-        !valid(m->rmrr, PA, PA_TOP, PAGE_BYTES) ||
+        !valid(m->rmrr, PA, PA_TOP, PAGE_BYTES) || m->rmrr.bytes != 68*MIB ||
         !valid(m->scanout, PA, PA_TOP, 1) || m->scanout.bytes < SCAN_BYTES)
         return BAD_RESERVE;
-    if (overlaps(s,p->mmio) || overlaps(s,p->aperture))
+    if (overlaps(s,p->mmio) || overlaps(s,p->aperture) ||
+        overlaps(m->rmrr,p->mmio) || overlaps(m->rmrr,p->aperture) ||
+        overlaps(m->scanout,p->mmio) || overlaps(m->scanout,p->aperture))
         return BAR_CONFLICT;
     if (overlaps(s,m->rmrr))
         return RMRR_CONFLICT;
@@ -85,7 +87,8 @@ enum result check_binding(const struct binding *b)
     if (!b->domain || b->domain != b->device_domain || !b->generation ||
         b->generation != b->bound_generation)
         return BAD_DOMAIN;
-    if (!valid(b->page, PA, PA_TOP, PAGE_BYTES))
+    /* Refuse the copy-buffer edge in rootnex_get_sgl: addr+size > hi. */
+    if (!valid(b->page, PA, PA_TOP, PAGE_BYTES) || b->page.bytes > PA_TOP-b->page.start)
         return BAD_ADDRESS;
     if (!b->cookie_valid || b->bounced ||
         !valid(b->cookie, IOVA, DMA_TOP, PAGE_BYTES) || b->cookie.bytes != b->page.bytes)

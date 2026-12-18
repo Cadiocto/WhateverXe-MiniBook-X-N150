@@ -21,7 +21,7 @@ class Span:
     length: int
 
     def checked(self, domain, width, align=PAGE):
-        need(domain==self.domain and type(self.start) is int and type(self.length) is int, 'space')
+        need(type(domain) is str and domain==self.domain and type(self.start) is int and type(self.length) is int, 'space')
         need(0 < self.start < 1<<width and 0 < self.length <= (1<<width)-self.start, 'extent')
         need(not self.start % align and not self.length % align, 'alignment')
         return self
@@ -86,10 +86,11 @@ class Cookie:
     bounce: bool = False
 
     def check(self, domain, generation, reserved):
+        need(all(type(i) is int for i in (domain,generation,self.domain,self.generation)), 'typed identity')
         need((domain,generation)==(self.domain,self.generation) and domain>0 and generation>0,'ownership')
         self.pa.checked('pa',39)
         self.iova.checked('iova',39)
-        need(not self.bounce and self.pa.length==self.iova.length,'bounce or extent')
+        need(self.bounce is False and self.pa.length==self.iova.length,'bounce or extent')
         # rootnex_get_sgl compares address + size (not last byte) to addrhi.
         need(self.pa.start+self.pa.length <= (1<<39)-1,'possible copy buffer')
         need(not any(self.pa.collision(r.checked('pa',39)) for r in reserved),'protected')
@@ -100,6 +101,8 @@ class Device:
     def __init__(self, domain, console, reservations, iommu):
         need(type(domain) is int and domain>0 and iommu=='verified','unknown translation')
         self.aperture=console.protect()
+        # A caller may supply a one-pass inventory. Freeze before both passes.
+        reservations=tuple(reservations)
         fixed={}
         for kind,s in reservations:
             if kind in ('BAR0','BAR2','RMRR'):
@@ -107,7 +110,9 @@ class Device:
                 fixed[kind]=s.checked('pa',39)
         need('RMRR' in fixed and fixed['RMRR'].length==68*1024**2,'RMRR proof')
         need('BAR0' in fixed and fixed['BAR0'].length==16*1024**2,'BAR proof')
+        fixed['BAR0'].checked('pa',39,16*1024**2)
         a=console.aperture
+        a.checked('aperture',39,256*1024**2)
         need(fixed.get('BAR2')==Span('pa',a.start,a.length),'BAR2 window')
         need(not fixed['BAR0'].collision(fixed['BAR2']),'BAR overlap')
         for k in ('BAR0','BAR2'):
@@ -131,7 +136,7 @@ class Device:
         self.objects[obj]=dict(cookie=cookie, refs=1, fence=None, poisoned=False)
 
     def prime(self, obj, domain):
-        need(domain==self.domain and not self.quarantined,'cross-device PRIME')
+        need(type(domain) is int and domain==self.domain and not self.quarantined,'cross-device PRIME')
         state=self.objects[obj]
         need(not state['poisoned'] and state['refs']>0,'stale export')
         state['refs']+=1
@@ -153,6 +158,8 @@ class Device:
         self.vmas[space,ctx,span]=obj
 
     def submit(self, ctx, span, expected):
+        need(type(ctx) is int and ctx>0,'context')
+        span.checked('ppgtt',48)
         key=('ppgtt',ctx,span)
         need(not self.quarantined and self.vmas.get(key)==expected and expected in self.objects,'stale')
         state=self.objects[expected]
@@ -164,11 +171,16 @@ class Device:
         return token
 
     def complete(self, token, error=False):
+        need(type(token) is tuple and len(token)==3 and all(type(v) is int for v in token),'token type')
+        need(type(error) is bool,'error status')
         need(token in self.fences and not self.quarantined,'duplicate or stale signal')
         state=self.objects[self.fences.pop(token)]
         state.update(fence=None,poisoned=error)
 
     def unbind(self, key, invalidate):
+        space,ctx,span=key
+        need(type(ctx) is int and key in self.vmas,'binding key')
+        span.checked(space,32 if space=='ggtt' else 48)
         state=self.objects[self.vmas[key]]
         need(not self.quarantined and state['fence'] is None and invalidate is True,'no TLB proof')
         del self.vmas[key]

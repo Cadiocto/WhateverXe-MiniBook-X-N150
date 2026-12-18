@@ -1,0 +1,38 @@
+gcc (Debian 14.2.0-19) 14.2.0
+-O2
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
+gcc (Debian 14.2.0-19) 14.2.0
+-O1 -fsanitize=undefined -fno-sanitize-recover=all
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
+test_bar_alignment (__main__.Lifetime.test_bar_alignment) ... ok
+test_context_isolation (__main__.Lifetime.test_context_isolation) ... ok
+test_domains (__main__.Lifetime.test_domains) ... ok
+test_double_mapping (__main__.Lifetime.test_double_mapping) ... ok
+test_failed_fence (__main__.Lifetime.test_failed_fence) ... ok
+test_fence (__main__.Lifetime.test_fence) ... ok
+test_iterable_snapshot (__main__.Lifetime.test_iterable_snapshot) ... ok
+test_prime_userptr (__main__.Lifetime.test_prime_userptr) ... ok
+test_strict_ids (__main__.Lifetime.test_strict_ids) ... ok
+test_timeout (__main__.Lifetime.test_timeout) ... ok
+test_exact (__main__.Protection.test_exact) ... ok
+test_incomplete (__main__.Protection.test_incomplete) ... ok
+test_input (__main__.Protection.test_input) ... ok
+test_no_takeover (__main__.Protection.test_no_takeover) ... ok
+test_ownership (__main__.Protection.test_ownership) ... ok
+test_transport (__main__.Protection.test_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.137s
+
+OK
+Linux 8d3ae592 gen11_stolen_base + gen9_stolen_size
+validated 3072 matched allowed 3048 rejected GMS=0/255 24
+GMS=255 Linux calculation 67108864 bytes; offline policy refuses undocumented value

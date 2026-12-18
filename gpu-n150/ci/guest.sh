@@ -77,6 +77,7 @@ if [[ $stage = R4-R* || $stage = N4-R* ]]; then
     step offline-cc /usr/gcc/14/bin/gcc -m64 -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
         "$Q/candidate.c" "$Q/test_candidate.c" -o candidate
     step offline-native ./candidate
+    step memory-tests python3 -B "$Q/test_safety.py" -v
     step reader-tests python3 -B "$Q/test_collector.py" -v
     step reader python3 -I -B "$Q/chuwi_abi.py"
     step reader-ctf python3 -B "$Q/vm_check.py" "$E"
