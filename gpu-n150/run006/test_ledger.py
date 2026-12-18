@@ -61,11 +61,11 @@ class Ledger(unittest.TestCase):
     def test_short_inventory(self):
         self.assertFalse(self.seal(fewer=True))
 
-
-if __name__=='__main__':
-    unittest.main()
-
     def test_new_variant_requires_clients(self):
         self.assertTrue(self.seal(second=True))
         self.assertFalse(self.seal(second=True,missing='staged-clients'))
         self.assertFalse(self.seal(second=True,failed='staged-clients'))
+
+
+if __name__=='__main__':
+    unittest.main()

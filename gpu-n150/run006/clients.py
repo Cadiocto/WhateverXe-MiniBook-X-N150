@@ -43,7 +43,8 @@ def validate(result, stock):
               ('sdk/drm' if pc=='libdrm' else None),key+' flags')
         check(soname in row['needed'] and row['undefined_symbol']==symbol,key+' linkage')
         check(row['rc']==0,key+' compile')
-    check(all(v is False for v in result['system_pair'].values()) and
+    check(result['system_pair']['drm.h'] is False and
+          type(result['system_pair']['drm_mode.h']) is bool and
           set(result['system_pair'])=={'drm.h','drm_mode.h'},'base image')
 
 

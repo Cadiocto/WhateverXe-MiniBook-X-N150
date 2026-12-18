@@ -1,0 +1,26 @@
+test_require_link_and_symbol (test_clients.Clients.test_require_link_and_symbol) ... ok
+test_require_unmodified_control (test_clients.Clients.test_require_unmodified_control) ... ok
+test_complete (test_ledger.Ledger.test_complete) ... ok
+test_each_new_group_required (test_ledger.Ledger.test_each_new_group_required) ... ok
+test_new_variant_requires_clients (test_ledger.Ledger.test_new_variant_requires_clients) ... ok
+test_short_inventory (test_ledger.Ledger.test_short_inventory) ... ok
+test_inventory (test_review.Review.test_inventory) ... ok
+test_native_markers (test_review.Review.test_native_markers) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.062s
+
+OK
+----------------------------------------------------------------------
+Ran 51 tests in 0.201s
+
+OK
+----------------------------------------------------------------------
+Ran 25 tests in 0.382s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+----------------------------------------------------------------------
+Ran 5 tests in 0.290s
+
+OK

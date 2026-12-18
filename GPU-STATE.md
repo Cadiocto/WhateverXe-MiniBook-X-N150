@@ -6,23 +6,25 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — F · добавлен изолированный шаг staged-clients для проверки нового варианта с заголовками SDK, в разработке локальные проверки.
+**IN PROGRESS** — F · новый вариант staged-clients готов к квалификации. Отдельный запрос ещё не создан.
 
 **OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в R5-R02 23356. Точные три FMRI, происхождение dirty и привязка BE остаются открыты. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN. [Запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
 
-**TEST RESULTS** — [R6-R01](gpu-n150/evidence/run006/R6-R01.json) · 39/39, 190 Rust, 6+2 ELF идентичны R5-R02. 9 проб LINKED, 1 LINK_FAILED, 6 NO_PC_MATCH. Локально 86/86.
+**TEST RESULTS** — [89 локальных тестов](gpu-n150/evidence/run006/clients-local.log) · 51 + 25 + 8 + 5. Повторный анализ 39 шагов R6-R01 совпал побайтно. Штатный клиент libdrm 2.4.109 получил FAIL. Новый путь ещё не проверен в VM.
 
 **BUILD STATUS** — PASS [R6-R01 · 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480) / 1, [job 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265). Запрос eef6c79dcd756949d3f41005b7d8429d92b1b722. Последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
 
-**NEXT STEPS** — В run006/sdk.py разнести штатный контроль и дополнительный линк с зафиксированной парой заголовков. Проверить GLX через поставляемую libGL. Не заменять результаты R6-R01 и не устанавливать пакеты.
+**NEXT STEPS** — Зафиксировать SHA нового варианта, перед R6-R02 сверить статус завершённого R6-R01. Запросить новую проверку 40 шагов на закреплённых исходниках. Установка на Chuwi исключена.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 1599f010dfbe0f2636581802a381fe3c783e2c2a. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
+**Проверенная основа** — e48a026e2cf7df30516e4933dd0d07d7c688b1aa. Последний SHA кода до этой записи e48a026e2cf7df30516e4933dd0d07d7c688b1aa.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:04 UTC+5** Исправлена позиция теста из e48a026e2cf7df30516e4933dd0d07d7c688b1aa. Все 8 тестов RUN006 обнаружены и выполнены. Подтверждена проверка обязательности 40-го шага, сохранена исходная ошибка штатного комплекта. Наличие второго системного заголовка drm_mode.h записывается как наблюдение, его состояние до запуска неизвестно. Для нового варианта обязательны оба хеша в проверенном SDK, три символа и три ожидаемые зависимости.
 
 - **2026-12-18 17:04 UTC+5** WIP · после FAIL штатной пробы R6-R01 реализован отдельный вариант run006/clients.py. В ходе самопроверки обнаружен пропуск одного нового теста · unittest discover нашёл 7 вместо ожидаемых 8, test_new_variant_requires_clients расположен ниже блока запуска unittest.main(). До публикации R6-R02 переместить метод в класс, проверить новый шаг и все предыдущие критерии. Запрос не создавался.
 
