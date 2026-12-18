@@ -105,6 +105,7 @@ def audit(ev):
     require(all(v['text'].strip() in text for v in data['startup'].values()),'loader log')
     summary['relocated']=relocate.validate(data,rows)
     if request['stage']!='R9-U01':
+        relocate.editor_trace(row['commands'])
         installed=rows['interlock']['installed']
         require(set(installed)==set(c.LIBS)|{'libigdgmm.so.12'} and
                 'Installed stack '+json.dumps(installed,sort_keys=True) in desktop.read(ev,'interlock')[1],

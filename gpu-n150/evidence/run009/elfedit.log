@@ -1,0 +1,19 @@
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.746s
+
+OK

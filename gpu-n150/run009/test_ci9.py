@@ -72,6 +72,23 @@ class Relocation(unittest.TestCase):
                     '[2] RUNPATH 0x3 '+r.runpath(self.n)+'\n[3] RPATH 0x3 '+r.runpath(self.n),
             ldd=dict(rc=0,text='\tlibdrm.so.2 =>\t '+str(r.MOVED/'lib/drm/../libdrm.so.2')))
 
+    def test_native_editor(self):
+        r=self.r
+        commands=[r.edit_command(n) for n in r.c.RUNTIME]
+        self.assertEqual(len(commands),25)
+        self.assertEqual(commands[0],['/usr/bin/elfedit','-e',
+           'dyn:runpath $ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib',
+           str(ROOT/'pack9/lib/xorg/modules/drivers/modesetting_drv.so')])
+        r.editor_trace(commands)
+        for tool in ('elfedit','/usr/gnu/bin/elfedit'):
+            with self.assertRaises(ValueError):
+                r.editor_trace([[tool,*commands[0][1:]],*commands[1:]])
+        for bad in (commands[:-1],commands[::-1],commands+[commands[0]]):
+            with self.assertRaises(ValueError):
+                r.editor_trace(bad)
+        with self.assertRaises(ValueError):
+            r.edit_command('/usr/lib/amd64/libGL.so.1')
+
     def test_move(self):
         self.r.elf_record(self.n,self.row)
         for key in ('ELFCLASS64','EM_AMD64','RUNPATH','RPATH ','iHD_drv_video.so','ORIGIN'):

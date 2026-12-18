@@ -14,6 +14,18 @@ def runpath(name):
     return '$ORIGIN'+('' if rel=='.' else '/'+rel)+':/usr/gcc/14/lib/amd64:/usr/clang/21/lib'
 
 
+def edit_command(name):
+    require(name in c.RUNTIME,'non-private object')
+    # The inherited PATH has /usr/gnu/bin before /usr/bin. GNU binutils
+    # elfedit edits ELF headers only and cannot issue a dyn:runpath command.
+    return ['/usr/bin/elfedit','-e','dyn:runpath '+runpath(name),str(ROOT/'pack9'/name)]
+
+
+def editor_trace(commands):
+    actual=[cmd for cmd in commands if cmd and Path(cmd[0]).name=='elfedit']
+    require(actual==[edit_command(n) for n in c.RUNTIME],'native editor sequence')
+
+
 def inputs(b):
     root=b.base/'xorg-server-21.1.25/hw/xfree86'
     return {**{k:root/v for k,v in c.MODULES.items()},'lib/joint9.so':b.base/'joint9.so',
@@ -43,8 +55,9 @@ def measure(b):
             shutil.copyfile(src,dst)
             dst.chmod(0o700 if name.startswith('bin/') else 0o600)
             row=data['files'][name]=dict(original=sha(dst))
-            b.run(b.base,'elfedit','-e','dyn:runpath '+runpath(name),dst)
+            b.run(b.base,*edit_command(name))
             row['sha256']=sha(dst)
+        editor_trace(b.record['commands'])
         pack.rename(MOVED)
         hidden=b.base/'offline9'
         b.prefix.rename(hidden)
