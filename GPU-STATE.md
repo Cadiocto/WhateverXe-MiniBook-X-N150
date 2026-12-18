@@ -6,7 +6,7 @@
 
 **DONE** — Восстановлены HEAD и 251 файл принятого комплекта, проверены предыдущие задания и 5 доступных архивов Actions. История сохранена ниже.
 
-**IN PROGRESS** — R8-S01 в Actions. D · разбор профиля и яркости квалифицирован на синтетических входах. Далее G · время жизни импортированных поверхностей и возврат.
+**IN PROGRESS** — Разбор отказа доставки исходника libdrm. Профиль D на dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
 
 **DEFECTS** — [iHD](gpu-n150/evidence/run008/headers.json) · две копии media_compile_flags_linux.cmake задают __linux__ и LINUX явно. В illumos memalign объявлена в stdlib.h. Не добавлять заглушки linux/types.h. TL-GPU-002 исправлен на 929ebd04f42f0910b6f675955da1de190c1697b9.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [6/6 D](gpu-n150/evidence/run008/panel.log), 24 перекрёстные сверки с оригинальным декодером WhateverXe и 2×65536 значений PWM, 11/11 предварительных проверок S01. Аппаратные тесты не проводились.
 
-**BUILD STATUS** — [R8-S01 · 50333997181](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) / 1 · [job 155268818132](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181/job/155268818132) · SHA 711aece6018e24ac050b6a2989561310dacf1244. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R8-S01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) / 1 · 711aece6018e24ac050b6a2989561310dacf1244 · job 155268818132 · FAIL на шаге 4. [4 таймаута curl 28](gpu-n150/evidence/run008/R8-S01-errors.log). VM и все компоненты NOT TESTED. Артефакт 17243997931 9/9 SHA-256, [индекс](gpu-n150/evidence/run008/actions.json).
 
 **BLOCKED** — OI ABI 23344 / 23356 и доступ к аппаратуре. Реальный GPU NOT TESTED. Запуск модуля не разрешён.
 
-**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S01 и сохранить исходные результаты.
+**NEXT STEPS** — Добавить проверяемый резервный источник того же архива с неизменным SHA-256. После проверки один новый запрос.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50333997181 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — c64c57dbd738a9f8b25d3af3631a2c63c9055700. Последний SHA кода до записи 909443692acd44b63a16c4182e7b32e2197ea10d.
+**Основа** — dbe6737e992ce2124a10a40ef3cbde9a47d3da33. Последний SHA кода до записи dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:08 UTC+5** RUN008 · S01 не достигла гостя из-за недоступности dri.freedesktop.org. Отказ сохранён отдельно от TL-GPU-002. Состояние FAIL, артефакт проверен.
 
 - **2026-12-18 21:07 UTC+5** RUN008 D · Переиспользован строгий разбор R7-E01. Добавлены BDB 2 и 43, контроль пути DSI, ориентации, яркости, пауз, конфликтов с 41/42. Согласованность с WhateverXe на синтетике, профиль машины остаётся неподтверждённым.
 

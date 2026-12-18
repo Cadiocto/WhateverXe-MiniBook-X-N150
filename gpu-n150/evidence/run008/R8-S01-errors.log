@@ -1,0 +1,4 @@
+curl: (28) Failed to connect to dri.freedesktop.org port 443 after 20000 ms: Timeout was reached
+curl: (28) Failed to connect to dri.freedesktop.org port 443 after 20001 ms: Timeout was reached
+curl: (28) Failed to connect to dri.freedesktop.org port 443 after 20002 ms: Timeout was reached
+curl: (28) Failed to connect to dri.freedesktop.org port 443 after 20002 ms: Timeout was reached
