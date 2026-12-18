@@ -1,0 +1,58 @@
+Package snapshot da842ee61fa7bbece486d2bb48dcc229ca59aafe
+e8926d3243ec558a4496e8ef5ca761a1b06737a9aab26ac1f226451c00eff7b7  AX101-RUN217-RC3-TEAMLEAD-HANDOFF.zip
+88d128074c54f4c3ac2b6bb76433e5314a27489bfbf4029ea1c3c0c7d7df164e  outer/AX101-RUN217-Complete-Release.zip
+43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785  review/AX101-RUN217-Installer.zip
+REPACK_IDENTICAL=PASS
+Manifest entries 86 20 17
+Git blobs 301
+Source 6359f873338ed8f34dec27e2a610e9058fc02c9a run 50302259848
+Installer 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785
+HANDOFF_CROSSCHECK=PASS
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+POST_BUILD_DIAGNOSTICS_MATCH=PASS
+RC3_GUEST_REPLAY=PASS
+TL14_LIFECYCLE=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_NEGATIVE_PAIR=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC3_MUTATIONS=PASS 7
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+GUEST_SOURCE_MATCH=PASS
+NATIVE_RUN217=PASS 6359f873338ed8f34dec27e2a610e9058fc02c9a 50302259848 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e
+REPLAY_EVIDENCE=PASS
+Ran 53 tests in 5.069s
+Ran 6 tests in 0.291s
+Ran 25 tests in 1.198s
+Ran 6 tests in 0.059s
+Ran 25 tests in 1.193s
+Ran 23 tests in 3.421s
+Ran 3 tests in 0.113s
+Ran 17 tests in 1.190s
+Ran 12 tests in 1.367s
+Ran 13 tests in 1.896s
+LEGACY_PYTHON_183=PASS
+Ran 35 tests in 45.659s
+Ran 11 tests in 1.171s
+RUN217_PYTHON_46=PASS
+Ran 38 tests in 2.044s
+RC2_APPS=PASS
+Ran 18 tests in 1.433s
+TL22_APPS=PASS
+Ran 19 tests in 1.057s
+RC3_APPS=PASS
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+fe4226663b93fc63755229572366f32bd48c8c6bea10ef06c2783f79e0d5747c  r3/logs/offline-final
+70e9e7b23af85ccceae6c4ce0776c94d0c5a4581f39432fae2b7b267ea8bad80  r3/logs/final-package
+3ceefd9d1b1f6f669e0d447d8a6c24d9251b43168c70ef67e18e0a1b2b6f5176  r3/logs/final-local

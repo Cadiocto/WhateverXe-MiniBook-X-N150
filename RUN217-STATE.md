@@ -6,6 +6,7 @@
 
 ## DONE
 
+- 19:06 · verify final RC3 handoff and publish SHA-256 receipt · база da842ee61fa7. AX101-RUN217-RC3-TEAMLEAD-HANDOFF.zip, 44640979 байт, SHA-256 e8926d3243ec558a4496e8ef5ca761a1b06737a9aab26ac1f226451c00eff7b7. Внутренний снимок da842ee61fa7bbece486d2bb48dcc229ca59aafe. Проверка готового ZIP, раздельные replay.sh local и package, автономная диагностика, 500 циклов, сверка исходников гостя, четыре ZIP и повторная упаковка PASS. Этот коммит добавляет только квитанцию и состояние.
 - 19:01 · qualify RC3 for independent review after full archive replay · база cbcc87852256. Полный последовательный bash replay.sh из пробного ZIP завершён. REPLAY_LOCAL, GUEST_SOURCE_MATCH, REPLAY_EVIDENCE, REPLAY_PACKAGE PASS. Результаты evidence/rc3-replay-trial.txt. Проверены три манифеста, все четыре контейнера GitHub, воспроизводимость упаковки, исправления прежних HOLD, новые контроли, диагностика и rollback.
 - 18:57 · verify offline tools, guest replay and recovery from trial ZIP · база 8b21193b7f91. Проверены три манифеста, 301 Git blob, точный установщик, обратное восстановление Git через state.diff, дополнительная нагрузка и повтор по гостевым исходникам из ZIP. Сводка evidence/rc3-trial-offline.txt. Индикатор PRIVATE KEY в исходниках R5 относится к строке формирования PEM из переменной в cache-submit.py, содержимого ключа в этой строке нет.
 - 18:55 · validate native payload, replay guest files and rollback through RUN215 · база 91f8997296ff. modload=0, modunload=0, 121 проверка Python в госте плюс платформенные контракты и транзакция с ошибкой записи модуля. Два повтора package.py идентичны CI. Из настоящего установщика 304/304 и обе цепочки отката PASS. Сверены все 4 изменённых файла гостя. Вторая проверка на них в Linux включая TL14, TL23, RC3 и семь мутаций PASS. См. review/Controls/guest-check.sh, evidence/rc3-payload.txt, evidence/rc3-verified.json.
@@ -31,7 +32,7 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Финализация контейнера с журналами. Квитанция о повторе именно финального ZIP сохраняется отдельным коммитом после создания архива. Код 6359f873338ed8f34dec27e2a610e9058fc02c9a зафиксирован.
+Разработка и программная квалификация RC3 завершены. Ожидается независимое решение Technical Team Lead. Аппаратной приёмки RC3 ещё не было.
 
 ## REMAINING TASKS
 
@@ -51,7 +52,7 @@
 
 ## TEST RESULTS
 
-304/304 на локальном и нативном пакете в Linux. В госте OI 121 тест Python, ABI, сборка, журнал, DHCP-поля, bound_if на loopback, TL14, TL23, 20000 переходов MLME, проверка модуля и транзакции. Отдельно ASan/UBSan, GTK, IPC и отрицательные прогоны на Linux. Физических результатов RC3 нет.
+Из итогового ZIP проверены 304/304 на файлах установщика, Linux ASan/UBSan, отрицательные мутации, TL14 и TL22/TL23, новая MLME и восстановление, две конфигурации отката до 215. На CI OpenIndiana 121 тест Python, платформенные проверки, реальная компиляция, modload=0 и modunload=0. В Xorg отдельно GTK3 и IPC, две темы и два масштаба. Квитанция evidence/handoff-50302259848.txt. Сведения о запуске и артефактах evidence/run-50302259848.json. Повтор из упаковки не измеряет радио или питание.
 
 ## BUILD STATUS
 
@@ -66,7 +67,7 @@ RC3-04. Первый прогон из Diagnostics.zip завершился Unre
 
 ## NEXT STEPS
 
-Передать один проверенный AX101-RUN217-RC3-TEAMLEAD-HANDOFF.zip техническому руководителю. Запрещены автоматическая установка на ноутбук и объявление стабильного выпуска.
+Передать на независимое ревью. Сверить доверенный SHA-256 с evidence/handoff-50302259848.txt и прочитать 00-START-HERE-RU.md. Тестирование на физическом ноутбуке допускается только после решения Team Lead и разрешения владельца.
 
 ## RECOVERY INSTRUCTIONS
 
