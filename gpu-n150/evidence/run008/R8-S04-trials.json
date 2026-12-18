@@ -1,0 +1,328 @@
+{
+  "inventory": {
+    "objects": {},
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": null,
+      "libclc": null,
+      "SPIRV-Tools": null,
+      "fontutil": null,
+      "xtrans": null,
+      "xkbfile": null,
+      "xfont2": null,
+      "libxcvt": null,
+      "xcb-errors": null,
+      "xorg-macros": null,
+      "pciaccess": "0.18.1",
+      "fontenc": null,
+      "gbm": "21.3.9",
+      "egl": "21.3.9",
+      "gl": "21.3.9",
+      "libdrm": "2.4.109",
+      "libva": null,
+      "igdgmm": null,
+      "libva-x11": null,
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": null
+    },
+    "rc": 0,
+    "log_sha256": "255dd8e6b3a78b5e08476819f1930ad1698182a51ae726bc7cb87ddd8532c904"
+  },
+  "libdrm": {
+    "objects": {
+      "libdrm.so.2": {
+        "symbol": "drmModeGetResources",
+        "needed": [
+          "libm.so.2",
+          "libdevinfo.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65"
+  },
+  "ninja": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "16966baf06128609b51a45f339c749deda8ae8b43f866a43d5dcad452b56a339"
+  },
+  "libva": {
+    "objects": {
+      "libva.so.2": {
+        "symbol": "vaInitialize",
+        "needed": [
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "740bb5eb2d0edc3c18c9a90dfd40fd93e9d97e81f135cbbbaaff3395f9558090"
+      },
+      "libva-drm.so.2": {
+        "symbol": "vaGetDisplayDRM",
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libc.so.1"
+        ],
+        "sha256": "4ff5bbbe94a3b0782616b0531fb8fc76ec402d8eb836d25fe7b072f79e841979"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "35b7ada03e285d574d4b28518b1f611e4902e6cb329c10099447a37bbd802213"
+  },
+  "va_x11": {
+    "objects": {
+      "libva-x11.so.2": {
+        "symbol": "vaGetDisplay",
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libX11.so.4",
+          "libXext.so.0",
+          "libXfixes.so.1",
+          "libX11-xcb.so.1",
+          "libxcb.so.1",
+          "libxcb-dri3.so.0",
+          "libc.so.1"
+        ],
+        "sha256": "91e6f58f7f8b4c81d09befb94fd8656726ecd203079a2e3f4678177b09faa04e"
+      },
+      "libva-glx.so.2": {
+        "symbol": "vaGetDisplayGLX",
+        "needed": [
+          "libva-x11.so.2",
+          "libva.so.2",
+          "libGL.so.1",
+          "libX11.so.4",
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "1d8bb321ffc401dda7941267f66f80f30c655d40da0e3bdc880bd8df1cec3101"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "d5a2493b7391878dfc2d8cfe27a5686d0efbafa2a3da32cf20834c94d3090e00"
+  },
+  "gmmlib": {
+    "objects": {
+      "libigdgmm.so.12": {
+        "symbol": "InitializeGmm",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038"
+      }
+    },
+    "status": "PASS",
+    "entries": 42,
+    "linked": [
+      "AssertTracer.cpp",
+      "CpuSwizzleBlt.c",
+      "GmmAuxTable.cpp",
+      "GmmCachePolicy.cpp",
+      "GmmCachePolicyCommon.cpp",
+      "GmmClientContext.cpp",
+      "GmmGen10CachePolicy.cpp",
+      "GmmGen10Platform.cpp",
+      "GmmGen10Texture.cpp",
+      "GmmGen11CachePolicy.cpp",
+      "GmmGen11Platform.cpp",
+      "GmmGen11Texture.cpp",
+      "GmmGen12CachePolicy.cpp",
+      "GmmGen12Platform.cpp",
+      "GmmGen12Texture.cpp",
+      "GmmGen12dGPUCachePolicy.cpp",
+      "GmmGen7Texture.cpp",
+      "GmmGen8CachePolicy.cpp",
+      "GmmGen8Platform.cpp",
+      "GmmGen8Texture.cpp",
+      "GmmGen9CachePolicy.cpp",
+      "GmmGen9Platform.cpp",
+      "GmmGen9Texture.cpp",
+      "GmmInfo.cpp",
+      "GmmLibDllMain.cpp",
+      "GmmLog.cpp",
+      "GmmPageTableMgr.cpp",
+      "GmmPlatform.cpp",
+      "GmmResourceInfo.cpp",
+      "GmmResourceInfoCommon.cpp",
+      "GmmResourceInfoCommonEx.cpp",
+      "GmmResourceInfoLinCWrapper.cpp",
+      "GmmRestrictions.cpp",
+      "GmmTexture.cpp",
+      "GmmTextureAlloc.cpp",
+      "GmmTextureOffset.cpp",
+      "GmmTextureSpecialCases.cpp",
+      "GmmUmdTranslationTable.cpp",
+      "GmmUtility.cpp",
+      "GmmXe2_LPGCachePolicy.cpp",
+      "GmmXe_LPGCachePolicy.cpp",
+      "GmmXe_LPGTexture.cpp"
+    ],
+    "units": [
+      "AssertTracer.cpp",
+      "CpuSwizzleBlt.c",
+      "GmmAuxTable.cpp",
+      "GmmCachePolicy.cpp",
+      "GmmCachePolicyCommon.cpp",
+      "GmmClientContext.cpp",
+      "GmmGen10CachePolicy.cpp",
+      "GmmGen10Platform.cpp",
+      "GmmGen10Texture.cpp",
+      "GmmGen11CachePolicy.cpp",
+      "GmmGen11Platform.cpp",
+      "GmmGen11Texture.cpp",
+      "GmmGen12CachePolicy.cpp",
+      "GmmGen12Platform.cpp",
+      "GmmGen12Texture.cpp",
+      "GmmGen12dGPUCachePolicy.cpp",
+      "GmmGen7Texture.cpp",
+      "GmmGen8CachePolicy.cpp",
+      "GmmGen8Platform.cpp",
+      "GmmGen8Texture.cpp",
+      "GmmGen9CachePolicy.cpp",
+      "GmmGen9Platform.cpp",
+      "GmmGen9Texture.cpp",
+      "GmmInfo.cpp",
+      "GmmLibDllMain.cpp",
+      "GmmLog.cpp",
+      "GmmPageTableMgr.cpp",
+      "GmmPlatform.cpp",
+      "GmmResourceInfo.cpp",
+      "GmmResourceInfoCommon.cpp",
+      "GmmResourceInfoCommonEx.cpp",
+      "GmmResourceInfoLinCWrapper.cpp",
+      "GmmRestrictions.cpp",
+      "GmmTexture.cpp",
+      "GmmTextureAlloc.cpp",
+      "GmmTextureOffset.cpp",
+      "GmmTextureSpecialCases.cpp",
+      "GmmUmdTranslationTable.cpp",
+      "GmmUtility.cpp",
+      "GmmXe2_LPGCachePolicy.cpp",
+      "GmmXe_LPGCachePolicy.cpp",
+      "GmmXe_LPGTexture.cpp"
+    ],
+    "rc": 0,
+    "log_sha256": "06df2325bca226810ac1b9a3ab4792032c0bda8698b33cc2a554cfd9c72dd080"
+  },
+  "uapi": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "ec0f24b835fb28f2a6d87e8ef2e3789dcbb9049d646f381fdff9ce5b5fddc90c"
+  },
+  "media": {
+    "objects": {},
+    "status": "FAIL",
+    "cmrtlib": "SEPARATE FAIL R8-S02",
+    "entries": 1547,
+    "error": "Command '['ninja', '-j2', '-k', '10']' returned non-zero exit status 1.",
+    "rc": 1,
+    "log_sha256": "6f003298d0db388bcc174142a2bf0126c853f372713bb1ee7a3f56a75156035b"
+  },
+  "macros": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "98a1ad6c7e4b87bf25698397b52f273b7eb693407aa1662613fa49db86ace2ee"
+  },
+  "font-util": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "c0d9645eee6d7bd903f657f2ae96d4c9dafe449ed09e1840b0defa60944d836f"
+  },
+  "xtrans": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "7a3b74a6c26e30428c6599d03beb6cc1af45d1614834df1e6c95e486488a72e0"
+  },
+  "libxkbfile": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "7e64415ab402ce1c5b2be7495fc401fdc9215839c5b981ea85874fb55c575c8e"
+  },
+  "libfontenc": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "3a69b00006bff6164faa7b5a0fb7894b0e6c38b8b9c3e01c134fdc851c7baa38"
+  },
+  "libXfont2": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "ce63793ae2dc7e40613f633dedcbf10d3e2308fae9a357d9e126943c4944de8e"
+  },
+  "libxcvt": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "37ebad5a7d64fafe577ceee251a3035af1cb042c547d3c02392c7c38ef3428ba"
+  },
+  "xcb-util-errors": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "5ee158d0023c9e1850d04e734bc368145d57a21ba322ed3108f80fcd36747180"
+  },
+  "xkbcomp": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "f1ca80003fd49a47701d3f51154345939ce9ef6d404d6a6cdcd03a8311ab07df"
+  },
+  "xorg": {
+    "objects": {},
+    "status": "PASS",
+    "elf": {
+      "Xorg": "1a5a337e1060968326ba2e7604b2b81840f34863eb69b5c39aca33c634bdabbd",
+      "modesetting_drv.so": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "libglamoregl.so": "858cb1662ee82eeee0e87e8c037b5863a25bd0ebf6d06f47e7077738260d8184"
+    },
+    "rc": 0,
+    "log_sha256": "24555305a0bd55fc65712f10ce86a34740d82218a25b736dd5f8d7b1534390b6"
+  },
+  "final": {
+    "objects": {},
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": null,
+      "libclc": null,
+      "SPIRV-Tools": null,
+      "fontutil": "1.4.2",
+      "xtrans": "1.6.0",
+      "xkbfile": "1.2.0",
+      "xfont2": "2.0.9",
+      "libxcvt": "0.1.3",
+      "xcb-errors": "1.0.1",
+      "xorg-macros": "1.20.2",
+      "pciaccess": "0.18.1",
+      "fontenc": "1.1.9",
+      "gbm": "21.3.9",
+      "egl": "21.3.9",
+      "gl": "21.3.9",
+      "libdrm": "2.4.134",
+      "libva": "1.22.0",
+      "igdgmm": "12.5.0",
+      "libva-x11": "1.22.0",
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": "1.5.0"
+    },
+    "rc": 0,
+    "log_sha256": "9146e2eac5f60469d8d95295c7df1f6db55b43a3fd091daba8293f6dbb4579f9"
+  }
+}

@@ -4,27 +4,29 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — A · Нативный PASS Mesa 26.2.7, Gallium Iris, GL/EGL/GLX, GBM. 1580/1580 шагов Ninja. XKB и все запрошенные зависимости собраны. GmmLib 42/42, D/G на моделях, F закрыта. Аппаратные действия не выполнялись.
+**DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
 
-**IN PROGRESS** — R8-S04 · Гостевой шаг выполняется. Полный протокол A на d770ae0bdac186cf792f5c54106d699ca2d9afa3. Подготовить итоговые выводы после извлечения архивов.
+**IN PROGRESS** — C · Сверить путь к framebuffer и диагностику индексов в исходниках 24.4.4. Активных запусков нет.
 
-**DEFECTS** — S03 2d409c446b24a0348fb52654ff491100de4ba853 · В 06-make_xkm_output_dir определение зависит от SUNSOFT, вызов от MAKE_XKM_OUTPUT_DIR. Выбран штатный каталог XKB под prefix без 06 и смены групп. В iHD у POSIX-ресурса нет WDDM AllocationInfo. Для SunOS используется _lwp_self из sys/lwp.h и профиль i915 без Linux Xe KMD.
+**DEFECTS** — [S04 iHD](gpu-n150/evidence/run008/R8-S04-errors.log) · linux/fb.h и char-subscripts в 10 объектах. До линковки 841/1549 позиций, не число успешных команд. Не снижать строгость GCC. Отдельно CMRT и направление GETPARAM.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [148/148 локально](gpu-n150/evidence/run008/regression-S04.log), 51+25+12+27+24+9. Плюс проверка F03 с обоими исходами, 606 трасс и изолированные варианты. S03 21/23, общий FAIL, Mesa PASS 1580/1580.
+**TEST RESULTS** — [18/19 S04](gpu-n150/evidence/run008/R8-S04-trials.json). Xorg и модули, символы modesettingModuleData и glamoreglModuleData. 42/42 GMM. Локально 148/148.
 
-**BUILD STATUS** — [R8-S04 · 50345446740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) / 1 · [job 155308692203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740/job/155308692203) · SHA b049af0dbb224444d1164aaf5f7139e697f3b556. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R8-S04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) 50345446740 / 1 · job 155308692203 · b049af0dbb224444d1164aaf5f7139e697f3b556 · FAIL INSPECT. Гостевой шаг успешно завершён. [Артефакт 17250981755](gpu-n150/evidence/run008/actions.json) и 52 суммы проверены.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S04 и сохранить исходные результаты.
+**NEXT STEPS** — Квалификация только C по конкретным ошибкам. Сохранить PASS Mesa и Xorg, не пересобирать A и B.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50345446740 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — d770ae0bdac186cf792f5c54106d699ca2d9afa3. Последний SHA кода до записи d770ae0bdac186cf792f5c54106d699ca2d9afa3.
+**Основа** — ac99a985cc71d8366942274593af7793b6d9cdac. Последний SHA кода до записи d770ae0bdac186cf792f5c54106d699ca2d9afa3.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:30 UTC+5** B/C · S04 18/19, FAIL iHD. SHA-256 d6540c6ed0a750d6797a4cebb05abdb84496f06e4a4226166a49a09211b8a74c. Первый успешный Xorg. Проверены ведомости S01–S04.
 
 - **2026-12-18 22:07 UTC+5** A–G · Полный регресс после изменений B/C. Числа и статусы S03 зафиксированы в матрице и истории. R8-S04 прошла подготовку.
 

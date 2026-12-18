@@ -1,0 +1,36 @@
+FAILED: media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/agnostic/common/shared/media_perf_profiler_legacy.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:441:25: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:447:87: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:448:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:528:25: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:534:85: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/shared/media_perf_profiler_legacy.cpp:535:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/ddi/media_libva.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/linux/common/ddi/media_libva.cpp:39:10: fatal error: linux/fb.h: No such file or directory
+FAILED: media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/codec/ddi/media_libva_decoder.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/linux/common/codec/ddi/media_libva_decoder.cpp:50:10: fatal error: linux/fb.h: No such file or directory
+FAILED: media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp:29:10: fatal error: linux/fb.h: No such file or directory
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_COMMON.dir/__/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:329:25: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:330:28: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:563:25: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:569:87: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:570:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:644:25: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:650:85: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:651:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp:1000:18: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp:252:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp:252:64: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp:111:29: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp:111:64: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/media_softlet/agnostic/gen12/codec/hal/dec/av1/features/decode_av1_reference_frames_g12.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/media_softlet/agnostic/gen12/codec/hal/dec/av1/features/decode_av1_reference_frames_g12.cpp:439:47: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/av1/features/encode_av1_segmentation.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/enc/av1/features/encode_av1_segmentation.cpp:118:79: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp:1025:38: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp:1048:38: error: array subscript has type 'char' [-Werror=char-subscripts]

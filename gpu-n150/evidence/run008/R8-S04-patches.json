@@ -1,0 +1,6 @@
+{
+  "14-signal-handler.patch": "omit",
+  "18-hotkey.patch": "omit",
+  "22-record-regset.patch": "anchor",
+  "26-add-input-dev-in-multi-session.patch": "omit"
+}
