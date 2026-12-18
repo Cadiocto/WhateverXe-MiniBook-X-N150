@@ -4,25 +4,27 @@
 
 Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлена 18.12 по решению владельца. Vulkan и кодирование необязательны. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
 
-**DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
+**DONE** — Восстановление, [приоритеты](gpu-n150/GPU-ROADMAP.md), [A/E](gpu-n150/docs/RUN005-PLATFORM.md), B · отдельные копии, C/C2 · модель, [D](gpu-n150/docs/RUN005-PUBLISHED.md), [F](gpu-n150/evidence/run005/R5-R02.json) · нативная регрессия.
 
-**IN PROGRESS** — F · гостевой этап R5-R02 SUCCESS. Ожидаются hosted, статическая проверка, итоговая сверка артефактов.
+**IN PROGRESS** — Разбор одной дополнительной внутренней релокации в каждом варианте. Финальная проверка передачи.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
-**TEST RESULTS** — R5-R02 · в гостевом журнале 16 + 25 тестов, 4608877 проверок C, обе трассы отказов PASS. Локально 51 + 25 Python и 5 CI. Для R5-R01 отдельно 190 hosted PASS и отказ линковки.
+**TEST RESULTS** — R5-R02 · 12 внешних шагов и 33 внутренних кода 0, 190 Rust, гостевые группы 16 + 25, 4608877 условий C в каждом окружении. 6/6 базовых ELF совпали с R4-R03. Варианты headless/display сохранили 421/853 импорта. Локально 51 + 25 Python и 5 CI.
 
-**BUILD STATUS** — В работе [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA запроса 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний успех R4-R03 50250384606. Последний отказ [R5-R01](gpu-n150/evidence/run005/actions.json) 50275677701.
+**BUILD STATUS** — PASS [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний отказ [R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701 / 1. Активных запросов нет.
 
-**NEXT STEPS** — В корне выполнить gh run view 50278544129 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Не дублировать. Сверить guest.exit и isolated/links.json, затем replay.py и проверку архива.
+**NEXT STEPS** — Проверить адрес ссылки на .rodata в интервале n150_decide. Довести отчёт и повторить сборку ZIP через gpu-n150/tools/handoff005.py. Новая VM не требуется.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — b664592aa05f7340ec0c89958df0408bbccab7ac. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
+**Проверенная основа** — b9e57cff96b8f338508ced46fb4c4b7d71ef2856. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:59 UTC+5** F · R5-R02 SUCCESS. Оба ZIP проверены по CRC, SHA, 367 + 7 записям. [Evidence 17219831141](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/artifacts/17219831141) · 75688e771a25f78a6e6dc51a158748fa362da3018b5b08fa5186a5fb1527f7d8. [Outputs 17219636562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/artifacts/17219636562) · e92059046a930440dc7ac7e6ab06a7cb6cc304ab87c471bbde5bca4f89b4ea06. До 2027-03-18T10:42:43Z. [Индекс](gpu-n150/evidence/run005/actions.json). replay.py PASS, 158/292 объекта в вариантах. Контроль с равным путём побайтово совпал, смена одного пути меняет SHA. Единственная добавленная запись по классу и цели в каждом варианте — R_AMD64_32S к .rodata. Внешних дельт по типу, секции и имени нет.
 
 - **2026-12-18 15:54 UTC+5** F · [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274) · шаг 5 Build in disposable OpenIndiana amd64 guest SUCCESS. Отказ контрольного ld в R5-R01 не повторился при исправлении ea8bd304f7d38696b726be91f3fed717dce4b527. На момент опроса идёт hosted. Полный PASS до проверки отдельных SHA и описи не присваивается. Продолжать gh run view 50278544129 --repo Cadiocto/WhateverXe-MiniBook-X-N150.
 
