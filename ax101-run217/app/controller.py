@@ -329,6 +329,12 @@ class Controller:
             if strict and pair!=observed:
                 observed=pair
                 replies=ports=0
+            # A parked SCAN has exhausted its target and owns no wire
+            # request. Never infer this from a timer or an empty AP list.
+            if (strict and s.get('parked') and s.get('mlme')==1 and
+                    s.get('present') and not s.get('published') and not s.get('net')
+                    and not uncertain and (change or password is not None)):
+                return self.fail(g,'join_failed',s,auto)
             moved=not strict or (not change and password is None) or pair!=prior
             if (moved and s['present'] and s['net']==net and s.get('port_valid',True) is True
                     and (not uncertain or s.get('abi') is True)):
@@ -342,7 +348,10 @@ class Controller:
                 replies=ports=0
                 if s['present'] and s['net'] and s['net']!=net:
                     return self.fail(g,'mismatch',s,auto)
-            self.sleep(g,0.2 if strict else 0.65)
+            if strict and ports==1:
+                continue  # re-read the port immediately in a separate helper
+            fast=strict and 'mlme' in s and self.clock()-start<2
+            self.sleep(g,0.08 if fast else 0.2 if strict else 0.65)
         if replies<2:
             return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
@@ -406,7 +415,10 @@ class Controller:
                 # before the lease changes. Only sample() can confirm it.
                 if r['rc']:
                     self.log('dhcp_error',op=g,rc=r['rc'],state=s)
-            self.sleep(g,(0.25 if self.clock()<grace else 0.75) if strict else 1)
+            # Keep responsive through the offer window and DAD. No extra
+            # DHCP commands and no short deadline on a slow server.
+            active=strict and 'mlme' in s and self.clock()-start<9
+            self.sleep(g,0.2 if active else (0.25 if self.clock()<grace else 0.75) if strict else 1)
             s=self.sample(g)
 
     def renew(self,g,old):

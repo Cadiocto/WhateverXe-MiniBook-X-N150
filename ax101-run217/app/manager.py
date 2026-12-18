@@ -71,6 +71,7 @@ class Manager(Controller):
         self.repair_run=None
         self.radio_retry=0
         self.manual_check=None
+        self.empty_rounds=0
         self.next_try=0
         self.open_request=self.portal_run=None
         self.recent=None
@@ -205,6 +206,7 @@ class Manager(Controller):
                 self.scan_due=self.next_try=0
                 self.aps=[a for a in self.aps if a['net']!=lost]
                 self.stale=True
+                self.empty_rounds=0
                 self.penalties[tuple(lost)]=(0,self.clock()+4)
                 self.log('lost',op=g,state=dict(s,net=lost),phase='radio')
                 s=dict(s,radio_lost=True)
@@ -249,7 +251,7 @@ class Manager(Controller):
             if n:
                 k=tuple(n)
                 count=min(5,self.penalties.get(k,(0,0))[0]+1)
-                delay=(12,40,300,600,900)[count-1]
+                delay=((4,12,120,300,900) if 'mlme' in s and key in ('auth_timeout','join_failed') else (12,40,300,600,900))[count-1]
                 self.penalties[k]=(count,self.clock()+delay)
                 self.next_try=self.clock()+4
                 self.scan_due=self.next_try
@@ -291,6 +293,11 @@ class Manager(Controller):
                  and safe(after) and not (after.get('survey') or {}).get('disabled')
                  and s['net']==after['net'] and
                  all(s.get(k)==after.get(k) for k in ('epoch','started_ns')))
+        if success and not s.get('net') and 'parked' in after:
+            # Even a successful dladm query may have read the live node
+            # tree during a directed search, not an idle full pass.
+            success=(self.source=='foreground' and after['parked'] and
+                     not after.get('published') and after.get('mlme')==1)
         if success:
             self.partial=bool(r.get('full') or len(r['aps'])>256)
             self.aps=r['aps'][:256]
@@ -458,11 +465,15 @@ class Manager(Controller):
             self.log('candidate',op=g,state=dict(net=n),phase=why,priority=opts[n[1]][1],
                      level=level(ap.get('signal')),source='mode' if ap.get('band') else 'unknown')
         if not choices:
+            if 'parked' in s and not self.visible:
+                self.empty_rounds=min(4,self.empty_rounds+1)
+                self.scan_due=self.clock()+(3,6,12,24)[self.empty_rounds-1]
             until=[p[1] for p in self.penalties.values() if p[1]>self.clock()]
             if until:
                 self.scan_due=min(self.scan_due,min(until))
             return
         self.guard(g)
+        self.empty_rounds=0
         self.recent=choices[0]
         self.log('before_auto',op=g,state=s)
         try:
@@ -489,7 +500,7 @@ class Manager(Controller):
         self.stale=True
         self.last_good=self.last_radio=None
         self.unusable_since=self.repair_run=None
-        self.losses=self.radio_retry=self.repair_due=0
+        self.empty_rounds=self.losses=self.radio_retry=self.repair_due=0
         self.blocked=False
         self.penalties.clear()
         if not enabled:

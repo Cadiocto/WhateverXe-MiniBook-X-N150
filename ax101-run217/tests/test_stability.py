@@ -230,5 +230,37 @@ class Stability(unittest.TestCase):
             self.assertEqual(dns.call_args.args[2],st['lease_dns'])
             self.assertNotIn('lease_dns',telemetry.flatten(st))
 
+    def test_parked_end(self):
+        for published in (0,1):
+            s=self.setup_sim()
+            s.s.update(parked=True,mlme=1,published=0)
+            s.aps=[row(A)]
+            s.rejected=[A]
+            original=s.c.call
+            def call(name,**kw):
+                if name=='wpa':
+                    s.s['published']=published
+                return original(name,**kw)
+            s.c.call=call
+            s.run()
+            self.assertEqual(s.ops('wpa'),[A])
+            self.assertEqual(s.t>=16,bool(published))
+            self.assertEqual(s.c.penalties[tuple(A)][1],s.t+4)
+
+    def test_live_tree_not_fresh(self):
+        s=self.setup_sim()
+        s.s.update(parked=False,mlme=1,published=1)
+        s.run()
+        self.assertTrue(s.c.stale)
+        self.assertFalse(s.ops('wpa'))
+
+    def test_fast_confirmation(self):
+        s=self.setup_sim()
+        s.aps=[row(A)]
+        s.run()
+        self.assertEqual(s.events[-1][0],'ready')
+        self.assertEqual(s.t,0)
+        self.assertGreaterEqual(len(s.ops('status')),5)
+
 if __name__=='__main__':
     unittest.main()
