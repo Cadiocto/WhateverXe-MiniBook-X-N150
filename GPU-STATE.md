@@ -6,7 +6,7 @@
 
 **DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
 
-**IN PROGRESS** — F · шаг OpenIndiana в R5-R01, [промежуточный отчёт](gpu-n150/docs/GPU-RUN005-REPORT.md). Проверка передачи TL.
+**IN PROGRESS** — F · запущен R5-R01, нужно проверить оба артефакта при успехе и повторить окончательную поставку.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -16,13 +16,15 @@
 
 **BUILD STATUS** — В работе [R5-R01 · 50275677701](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) / 1, [job 155068854155](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/job/155068854155), запрос 8c17e13295255ea7e3a317301652c9a35177b587. Предыдущие [результаты RUN004](gpu-n150/docs/RUN004-BUILDS.md) · успех R4-R03 50250384606, отказ R4-R01 50237934130.
 
-**NEXT STEPS** — В корне проверить gh run view 50275677701 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Не дублировать. Пока идёт job, отдельно проверить A, D и E.
+**NEXT STEPS** — Проверить gh run view 50275677701 --repo Cadiocto/WhateverXe-MiniBook-X-N150. После получения архивов сверить размеры и суммы, запустить python3 -B gpu-n150/run005/replay.py с аргументами EVIDENCE OUTPUTS R4_EVIDENCE SHA RUN ATTEMPT. Не повторять активную сборку.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 655b05bbabf7833a55fa49cc37f8ed006d7b5b59. Последний SHA кода до этой записи 655b05bbabf7833a55fa49cc37f8ed006d7b5b59.
+**Проверенная основа** — b622b4865c8384b35b5346e6467e1955565cd757. Последний SHA кода до этой записи 655b05bbabf7833a55fa49cc37f8ed006d7b5b59.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:35 UTC+5** Пробная проверка поставки на b622b4865c8384b35b5346e6467e1955565cd757 с восемью оригинальными архивами A0-R06, A1-R02, N4-R01 и R4-R03. Проверены 1207 файлов, 152 файла Git, 51 + 22 + 5 тестов, оба контроля FAIL на прежних версиях и обе C-конфигурации. Это подготовительный повтор без R5. Ожидание job 155068854155, артефактов R5 при последнем запросе ещё нет.
 
 - **2026-12-18 15:35 UTC+5** Документация · сохранены промежуточный docs/GPU-RUN005-REPORT.md и проект docs/GPU-RUN006-PLAN.md. Разделены отдельный wrapper с NULL и функции с подтверждённым владельцем. Отмечены реальные пределы devmap, когерентности WC/UC и PRIME по f65a9df3. Статус job 155068854155 — guest in progress. Дальше пробный повтор передачи с четырьмя эталонами, затем разбор R5.
 
