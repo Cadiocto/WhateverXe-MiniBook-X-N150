@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен N4-R01 [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657). Последний успех [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50244297657 и журналы N4. После него R4-R03 для контроля .data #11 и расширенной матрицы на A0. Не подключать ноутбук.
+**NEXT STEPS** — Дождаться N4-R01, проверить новые типы, размеры и результаты R4-R03 после отдельного запуска. Добавить actions.json и проверить итоговый ZIP.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:04 UTC+5** Инструмент tools/handoff004.py собирает Git-файлы и конкретные Actions ZIP по будущему evidence/run004/actions.json, проверяет распакованные суммы и повторяет тесты. Доступ к приватной диагностике для упаковки не нужен. Синтаксис проверен, полный прогон только после завершения CI и добавления документов. Код проверки версии a600ca1baec1b2db01da03b1736ed9ad1efaa137. N4-R01 ещё в VM.
 
 - **2026-12-18 12:01 UTC+5** A · Подготовлены version_probe.py, test_version.py, включены в следующий R4 через guest.sh, seal.py. verify_run сверит индексы, размеры и суммы обеих .data, owner_summary приватно сопоставит три прогноза. Только чтение unix в VM, изменяются отдельные bytes в процессе. Четыре новых теста с дублями имён и подменой shndx, всего 44/44 локальных Python, CI 5/5, синтаксис bash проверен. README и offline.log актуальны. N4-R01 0e09c72 запущен на предшествующем снимке.
 
