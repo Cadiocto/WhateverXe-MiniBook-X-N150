@@ -87,3 +87,40 @@ def audit(ev):
 
 if __name__=='__main__':
     print(json.dumps(audit(Path(sys.argv[1])),indent=2))
+
+
+def server(ev):
+    row,log=read(ev,'xorg')
+    config=(ev/'xorg-dix-config.h.txt').read_text()
+    flags=('COMPOSITE','DRI3','PRESENT','GLXEXT','GLAMOR','GLAMOR_HAS_GBM','XTRANS_SEND_FDS')
+    require(all('#define '+n+' 1' in config.splitlines() for n in flags),'Xorg configuration')
+    drivers,=re.findall(r'^#define DRI_DRIVER_PATH "([^"]+)"',config,re.M)
+    require(row['status']=='PASS' and row['rc']==0,'server status')
+    elf=dynamic(log)
+    require(set(row['elf'])==set(elf)=={'Xorg','modesetting_drv.so','libglamoregl.so'},'outputs')
+    for name,obj in elf.items():
+        require(len(bytes.fromhex(row['elf'][name]))==32,name)
+        obj['sha256']=row['elf'][name]
+        if name!='Xorg':
+            require(obj['soname']==name,name)
+    require({'libdrm.so.2','libpciaccess.so.0','libXfont2.so.2'}<=set(elf['Xorg']['needed']),'server')
+    require({'libgbm.so.1','libepoxy.so.0'}<=set(elf['libglamoregl.so']['needed']),'Glamor')
+    exports=['modesettingModuleData','glamoreglModuleData','glamor_egl_init',
+             'glamor_egl_create_textured_pixmap_from_gbm_bo']
+    for symbol in exports:
+        require(re.search(r'^[0-9a-f]+ [DT] '+symbol+'$',log,re.M),symbol)
+    return dict(elf=elf,flags=list(flags),exports=exports,drivers=drivers,
+                glx_dri='#define GLX_DRI 1' in config.splitlines(),runtime='NOT TESTED')
+
+
+def compare(mesa_ev,xorg_ev):
+    dep=server(xorg_ev)
+    _,log=read(mesa_ev,'mesa')
+    mesa_dir,=re.findall(r'^ +Driver dir +: (\S+)',log,re.M)
+    def versions(folder):
+        row,_=read(folder,'final')
+        return {k:row['pkg'][k] for k in ('libdrm','gl','egl','gbm')}
+    dep.update(mesa_directory=mesa_dir,mesa_prefix=versions(mesa_ev),
+               xorg_prefix=versions(xorg_ev))
+    dep['consistent']=dep['drivers']==mesa_dir and dep['mesa_prefix']==dep['xorg_prefix']
+    return dep
