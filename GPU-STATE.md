@@ -1,30 +1,32 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN007 · WIP · OFFLINE ONLY**
+**GPU-RUN007 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
 
-**DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
+**DONE** — [Инженерный отчёт A–G](gpu-n150/docs/GPU-RUN007-REPORT.md), [DSI и собственный тест macOS](gpu-n150/docs/RUN007-DSI.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [матрица компонентов](gpu-n150/docs/RUN007-STACK.md), [MATE и 8 видеопар](gpu-n150/docs/RUN007-DESKTOP-TESTS.md), [дорожная карта](gpu-n150/GPU-ROADMAP.md). Код и журналы в gpu-n150/run007, ci, tools и evidence/run007. Сохранены принятые результаты.
 
-**IN PROGRESS** — Итоговый отчёт составлен. Проверка полного комплекта с F03 и контрольным разбором WhateverXe перед передачей.
+**IN PROGRESS** — Активных сборок и инженерных работ нет. Остановка для независимого решения Technical Team Lead. RUN008 не начата. Интеграция D на HOLD.
 
-**OPEN DEFECTS** — R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена независимым разбором. Открыты iHD FAIL linux/types.h и memalign, Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util, SDK 2.4.109 FAIL.
+**OPEN DEFECTS** — [Ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) · iHD FAIL linux/types.h и memalign. Mesa FAIL LLVMSPIRVLib. Xorg FAIL font-util. SDK 2.4.109 FAIL. R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена тестами 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6.
 
 **HYPOTHESES** — Статус MIPI DSI повышен до подтверждённого под macOS на этом экземпляре 13.11.2026. 1920×1200 при 50 Гц, 270° и перезагрузка PASS в macOS. PWM и путь DSI A пока только предположения по коду. В OI не задавать режим по числу из отчёта. ROTFB №12 сохранён.
 
-**TEST RESULTS** — [120/120](gpu-n150/evidence/run007/local-mac.log) · R7-R01 42/42, 190 Rust. F03 4/4. [Три совпадающих SHA-256 ELF](gpu-n150/evidence/run007/stack-check.json), оба списка 990 записей IPS идентичны. В журнале OI видны 41 из 42 имён файлов контроля Linux.
+**TEST RESULTS** — [120/120](gpu-n150/evidence/run007/local-mac.log) · 51 + 25 + 12 + 27 + 5. В том числе 24 синтетических профиля, 606 трасс времени жизни с 20 797 переходами дополнительно. OI · 42/42 R7-R01, hosted 190 Rust. F03 4/4. [Контроль](gpu-n150/evidence/run007/stack-check.json) трёх ELF и 990 строк IPS. Аппаратное ускорение, сон, подсветка, KMS и декодирование на Chuwi под OI NOT TESTED.
 
-**BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · job 155209986042 · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. PASS 4/4, 5 успешных проб, 3 FAIL. R7-F02 FAIL до гостя. [Индекс](gpu-n150/evidence/run007/actions.json).
+**BUILD STATUS** — oi-intel-n150-gpu.yml · [R7-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) PASS 42/42. [R7-F02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) FAIL до гостя, job 155202162562, шаг 5, KVM при повторе. [R7-F03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) PASS 4/4, job 155209986042, fda46dd952284d3e5f56b6807f908a1dc29fb848. 5 проб PASS, 3 FAIL, без пересборки KMOD. Везде attempt 1, отмен нет. [Все SHA, шаги, ID, сроки и URL](gpu-n150/evidence/run007/actions.json), [причины и критерии](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**NEXT STEPS** — Воспроизвести результаты из ZIP в чистом каталоге, сверить дерево и суммы, остановиться для независимого ревью.
+**NEXT STEPS** — Независимо проверить комплект. Рассмотреть [один запрос владельцу](gpu-n150/docs/RUN007-OWNER-REQUEST.md) и [предложение RUN008](gpu-n150/docs/GPU-RUN008-PROPOSAL.md). До решения не начинать работу следующего этапа.
 
-**RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu и сравнить HEAD с FETCH_HEAD. См. [отчёт](gpu-n150/docs/GPU-RUN007-REPORT.md), [историю](gpu-n150/GPU-BUILD-HISTORY.md) и [повтор](gpu-n150/run007/README.md). Запуски завершены. Не создавать дубль.
+**RECOVERY INSTRUCTIONS** — Из корня синхронизированной копии выполнить git fetch origin agent/oi-intel-n150-gpu и сравнить HEAD, FETCH_HEAD и head в GIT-MANIFEST.json поставки. Из корня распакованного ZIP выполнить python3 -B gpu-n150/run007/verify_delivery.py по [инструкции](gpu-n150/run007/README.md). Не запускать повторные Actions. [Правила проекта](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 49db35d265554eed8fe67201028579e88b768c0c. Последний SHA кода до этой записи 49db35d265554eed8fe67201028579e88b768c0c.
+**Проверенная основа** — b56ccf081060410245682abf1b1e5c4d4c3ca361. Последний SHA кода до этой записи 49db35d265554eed8fe67201028579e88b768c0c.
 
-**BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
+**BLOCKED** — A · Обе базы dirty. Не привязаны три FMRI, runtime ABI UNVERIFIED. B · Открыты происхождение свойств и применимость изменений PCIe. E · профиль VBT, параметры панели и возврат в OI. F · неполный стек. Аппаратные испытания BLOCKED.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:54 UTC+5** RUN007 · Полная репетиция поставки на b56ccf081060410245682abf1b1e5c4d4c3ca361 PASS. Проверены 3180 внешних и 2892 внутренних SHA-256, 251 файл Git, 20 артефактов, 120 тестов, 26 ссылок HTML, четыре восстановления точного дерева из патчей. Поставка формируется после этой записи с повтором всех проверок. Ветка macOS осталась на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. Независимая приёмка ожидается.
 
 - **2026-12-18 19:50 UTC+5** RUN007 · Итоговая [матрица F](gpu-n150/docs/RUN007-STACK.md) включает сборки R01 и F03, отказ F02 и список отсутствующих зависимостей. Проверено 269 внутренних ссылок. Сверка и упаковка 49db35d265554eed8fe67201028579e88b768c0c.
 
