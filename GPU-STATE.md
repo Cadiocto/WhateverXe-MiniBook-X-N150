@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — A BLOCKED · нет diff dirty, toolchain, трёх FMRI и соответствия active BE. E BLOCKED · тип панели UNKNOWN, проверенного отката на Chuwi нет.
 
-**TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · 4608877 проверок C на каждый режим, 3072 вектора Linux. Локально 51 + 22 Python и 5 CI. В R5-R01 переданы исходные 16 новых тестов.
+**TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · 4608877 условий C, 3072 вектора Linux. Локально 51 + 25 Python и 5 CI. Для первого R5 отдельно 190 hosted PASS и отказ линковки.
 
 **BUILD STATUS** — В работе [R5-R02 · 50278544129](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129) / 1, [job 155078616274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50278544129/job/155078616274). SHA запроса 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний успех R4-R03 50250384606. Последний отказ [R5-R01](gpu-n150/evidence/run005/actions.json) 50275677701.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 6c341cd5f433f25efffeefdf2de3dee0220c4b32. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
+**Проверенная основа** — 5d494da9b01b66959ff19688ec901d3bc12f7224. Последний SHA кода до этой записи ea8bd304f7d38696b726be91f3fed717dce4b527.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:46 UTC+5** Пробный ZIP на 5d494da9b01b66959ff19688ec901d3bc12f7224 распакован и проверен, 1511 файлов с исходным отказом R5-R01. Окончательная передача ожидает R5-R02. Обновлены GPU-BUILD-HISTORY, GPU-CHANGELOG, GPU-HARDWARE-TESTS, GPU-KNOWN-ISSUES и промежуточный отчёт. R5-R02 прошёл проверку входов и перешёл к шагу 5. В работе только job 155078616274. Следующая проверка gh run view 50278544129 --repo Cadiocto/WhateverXe-MiniBook-X-N150.
 
 - **2026-12-18 15:42 UTC+5** F · код ea8bd304f7d38696b726be91f3fed717dce4b527, отдельный запрос 6c341cd5f433f25efffeefdf2de3dee0220c4b32. R5-R02 · 50278544129 attempt 1, job 155078616274. Входы проверяются в штатном workflow oi-intel-n150-gpu.yml. Запрос R5-R01 закрыт с ошибкой и не заменён новым результатом.
 

@@ -12,7 +12,7 @@
 | C2 · [TL-GPU-001](../run005/test_access.py) | PASS в модели, требуется ревью | Владелец и явное полномочие проверяются до bind и независимо до submit |
 | D · [Отзыв Published](RUN005-PUBLISHED.md) | PASS для заданных моделей, HOLD для интеграции | Остаются ограничения по поколениям, контексту, переполнению и ожиданию |
 | E · [Экран](RUN005-PLATFORM.md) | PASS для геометрии, BLOCKED для транспорта и восстановления | Все 2 304 000 точек, относительный ввод без поворота. eDP или DSI UNKNOWN |
-| F · Нативная регрессия | IN PROGRESS | [R5-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) |
+| F · Нативная регрессия | IN PROGRESS | [R5-R01 отклонён, идёт R5-R02](../GPU-BUILD-HISTORY.md) |
 
 ## B · Как проверен ранний отказ
 
