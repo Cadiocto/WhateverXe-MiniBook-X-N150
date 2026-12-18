@@ -1,0 +1,11 @@
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+Unreadable or unsupported report, or unknown boot.
+Ran 35 tests in 15.318s
+Ran 11 tests in 0.963s
+Ran 38 tests in 0.468s
+Ran 18 tests in 0.762s
+Ran 19 tests in 0.595s
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+2aa6823478a6e44968c1ddc0e7e693f79709180f69d0de855ae2ec5ceaa20f52  review/Diagnostics.zip
