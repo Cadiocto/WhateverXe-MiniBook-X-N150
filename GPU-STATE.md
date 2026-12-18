@@ -6,7 +6,7 @@
 
 **DONE** — сверены удалённый HEAD 799b779f65cf116685416868b4538616588c8b72, документы и результаты [A1-R02](gpu-n150/evidence/A1-R02.json).
 
-**IN PROGRESS** — A. Нужен безопасный сбор сведений об активной BE для статического сравнения. B–E выполняются независимо.
+**IN PROGRESS** — Ожидание ZIP владельца по A. Изолированные прототипы B–E не связаны с драйвером.
 
 **OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Недостаёт данных работающей BE, происхождения dirty и доказательства выбора функций. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Передать комплект, продолжить автономную квалификацию по данным A1-R02. Проверить сборщик в VM при сборке модели.
+**NEXT STEPS** — Из gpu-n150/run004 собрать cc -std=c11 -Wall -Wextra -Werror -c candidate.c -o /tmp/gpu-model.o в одноразовой среде. Добавить векторы и проверку в VM.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:07 UTC+5** B–D · Сборщик 06d16d5d312db3816e8dc089212cf4407f6b92e3 передан владельцу (ZIP SHA-256 6583bc4fd7260765a807e526aec4bb5aa609135de31ec7b580e70146fb7c11ed). Данных пока нет. Изолированные candidate.c и candidate.h по ADL-P/N, A0/D0, BAR, GMS, BSM 0xc0/0xc4, DMA и повороту. Подтверждена проблема в lkpi_pci.c:1120–1169, неизвестная группа и старый 0x5c. При 0xff комментарий Linux заканчивается 0xfe, используем отказ. Подтверждены только исходники и расчёт геометрии, C-код ещё требует тестов.
 
 - **2026-12-18 11:04 UTC+5** A · В gpu-n150/run004 добавлены chuwi_abi.py, CHUWI.txt, test_collector.py. Собственный разбор ELF и CTF v2 не требует onbld. Данные не содержат тел модулей. python3 -B gpu-n150/run004/test_collector.py -v — 3/3 локально (сжатый и обычный CTF, широкие поля, отказы, обезличивание, ZIP). Старт на Linux корректно отклонён. Реальная SunOS ещё не проверена. Запуск владельцем только из распакованного каталога через python3 -I -B chuwi_abi.py без sudo. Не помещать ответ в Git.
 
