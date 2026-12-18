@@ -6,7 +6,7 @@
 
 **DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
 
-**IN PROGRESS** — Сверка F03 с R7-R01 выполнена. Итоговый отчёт и тестирование полной поставки.
+**IN PROGRESS** — Итоговый отчёт составлен. Проверка полного комплекта с F03 и контрольным разбором WhateverXe перед передачей.
 
 **OPEN DEFECTS** — R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена независимым разбором. Открыты iHD FAIL linux/types.h и memalign, Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util, SDK 2.4.109 FAIL.
 
@@ -16,15 +16,17 @@
 
 **BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · job 155209986042 · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. PASS 4/4, 5 успешных проб, 3 FAIL. R7-F02 FAIL до гостя. [Индекс](gpu-n150/evidence/run007/actions.json).
 
-**NEXT STEPS** — Обновить отчёт по двум сериям F и сверке R7-E01. Упаковать и проверить набор для Team Lead.
+**NEXT STEPS** — Воспроизвести результаты из ZIP в чистом каталоге, сверить дерево и суммы, остановиться для независимого ревью.
 
-**RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu и сравнить HEAD с FETCH_HEAD. См. [отчёт](gpu-n150/docs/GPU-RUN007-REPORT.md), [историю](gpu-n150/GPU-BUILD-HISTORY.md) и [повтор](gpu-n150/run007/README.md). Запуски завершены. Не создавать дубль.
 
-**Проверенная основа** — 418204605820d18ba08e8666704346ee879d6170. Последний SHA кода до этой записи 5eb75e1ca6d266ab5ac88a8905005b272b18b9a6.
+**Проверенная основа** — 49db35d265554eed8fe67201028579e88b768c0c. Последний SHA кода до этой записи 49db35d265554eed8fe67201028579e88b768c0c.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:50 UTC+5** RUN007 · Итоговая [матрица F](gpu-n150/docs/RUN007-STACK.md) включает сборки R01 и F03, отказ F02 и список отсутствующих зависимостей. Проверено 269 внутренних ссылок. Сверка и упаковка 49db35d265554eed8fe67201028579e88b768c0c.
 
 - **2026-12-18 19:48 UTC+5** RUN007 · Раздельно перепроверены F03 evidence и outputs, коды и причины отказов, 3 совпадающих хеша с R01, 9 не обнаруженных пакетов рецептов и наблюдаемое расхождение списка GmmLib. AssertTracer.cpp не виден в тексте прогресса CMake. По этому факту нельзя доказать исключение файла.
 

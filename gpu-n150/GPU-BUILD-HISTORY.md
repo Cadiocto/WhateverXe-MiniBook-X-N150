@@ -10,6 +10,12 @@
 
 [Run 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · [job 155202162562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176/job/155202162562) · запрос 330a1f8a54429b3835009c4ca2cbd562bec82c57, код 1226ec891f6ba8886a5576d000f37180446ee079. 15 записей SHA-256 в артефакте 17234693681. [Фрагмент журнала](evidence/run007/R7-F02-runner.log) фиксирует таймаут старта и отказ KVM при автоматическом повторе. Причина первого таймаута не установлена. Подготовка входов и три hosted-теста правки прошли. Гостевой журнал и components.json не получены. Инспекция и финальный контроль закономерно вернули FAIL. Состояние восьми нативных проб этой попытки — NOT TESTED. Разрешения хоста не менялись.
 
+### R7-F03 · PASS 4/4 в профиле F, отдельные FAIL 3/8
+
+[Run 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · [job 155209986042](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203/job/155209986042) · запрос fda46dd952284d3e5f56b6807f908a1dc29fb848, код dca75cea6ac77cb7526ceb085086f6a2c90e9e1a. 12 внешних шагов, 4 внутренних проверки. Гость OpenIndiana Hipster 2026.10 amd64, illumos-b566148705-dirty. Артефакты 17236870250 и 17234998575 содержат 34 и 2 проверенные записи. Сроки и SHA-256 в [индексе](evidence/run007/actions.json). Восемь проб выполнены после сбоя старта F02. Временная установка инструментов и библиотек в частный префикс, [список пакетов совпал](evidence/run007/stack-check.json).
+
+Собраны libdrm core, Ninja, libva DRM, GmmLib с изменениями SunOS и libva X11/GLX. [Отказы iHD, Mesa и Xorg](docs/RUN007-STACK.md) сохранены. Обязательные этапы профиля F — проверка установленных инструментов, пользовательская сборка, неизменность пакетов и три hosted-теста правки. Отдельно проверены все журналы и зависимости, ELF GmmLib обязателен. KMOD и Rust не пересобирались. Новая сверка macOS-профиля и коррекция стенда Python выполнялись вне нативных сборок.
+
 ## GPU-RUN006
 
 Ветка agent/oi-intel-n150-gpu, workflow oi-intel-n150-gpu.yml. Все внешние шаги, коды внутренних этапов, попытки, адреса и сроки хранения доступны в [индексе R6](evidence/run006/actions.json). В артефактах только журналы и ведомости. Версия Guest — OpenIndiana Hipster 2026.10 amd64, illumos-b566148705. Целевое ядро Chuwi остаётся отдельной задачей.
