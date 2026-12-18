@@ -8,23 +8,25 @@
 
 **IN PROGRESS** — A/B/C/F. Разбор архива R9-U01. Общий линк завершён. Встроенный ld 5.11-1.1793 отверг -z relro. Сохранены исходный отказ и контрольная проба без этой опции.
 
-**DEFECTS** — R9-C01 и R9-C02 исправлены локально. Сброс результата перед 15 запросами и проверка ret вместе со значением. 46D4 использует резервный путь GEM_CREATE без SET_PAT. Реальные GETPARAM, размещение, кэширование и аппаратные возможности остаются UNVERIFIED. R9-D01 исправлен.
+**DEFECTS** — R9-F01. В PATH до /usr/bin стоит /usr/gnu/bin. GNU elfedit 2.46.1 не поддерживает -e. Установленный developer/object-file поставляет /usr/bin/elfedit и dyn.so. Функции библиотек пока не разрешались. RELRO не поддержан ld 5.11-1.1793. R9-C01/C02 требуют нативного повтора.
 
 **HYPOTHESES** — Статическая цепочка GETPARAM допускает 16 байт на входе и отдельный возврат значения в int. Команда в слинкованной таблице и копирование через границу ядра не измерены. Ожидается единственный drmIoctl из частного libdrm.
 
-**TEST RESULTS** — [Общий повтор](gpu-n150/evidence/run009/combined.log) 172/172. После расширения испытаний [RUN009](gpu-n150/evidence/run009/before-U02.log) 44/44 на 50d71cae0f5c0a57f16854eacee6bdcec7f4a55e. Проверены 29 деревьев, 32 патча и обратное применение сводного патча.
+**TEST RESULTS** — [U01](gpu-n150/evidence/run009/R9-U01-partial.json) FAIL. Отдельно проверены 63 импорта GLX из Xorg, 1543 компиляции iHD, 1446 объектных входов Intel и oi_bdf.o, 4 пары GETPARAM и 24 отказа, Mesa 14 предупреждений GCC из прежних 221. 172/172 и 44/44 локально.
 
 **BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Воспроизвести проверки по полным журналам R9-U01. Установить причину, подтвердить исправление и проверку до нового запуска.
+**NEXT STEPS** — Выбрать /usr/bin/elfedit явно, проверить отказ при подмене, выполнить подготовленную квалификацию U02 с новыми пробами ABI и iHD после сверки HEAD и Actions.
 
 **RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. Вызвать python3 -B gpu-n150/run009/ledger9.py для каталога R9-U01 с r8-trials.json. Не повторять принятые профили.
 
-**Основа** — 690d471f5506c4c5c448dff19d2041e95a841ea2. Последний SHA кода до записи 496a249ec1257715a256244e9f23fa0678e02c2f.
+**Основа** — 2c59a711dd2070c568a2d64536ad96c8eefa7aa6. Последний SHA кода до записи 496a249ec1257715a256244e9f23fa0678e02c2f.
 
 ## Журнал RUN009
+
+- **2026-12-19 03:48 UTC+5** Причина R9-F01 подтверждена журналом и манифестами. При U01 исходные и конечные списки пакетов совпали. Зафиксирован результат 26/27 FAIL. Новый запрос пока не отправлен.
 
 - **2026-12-19 03:46 UTC+5** [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [17275080143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/artifacts/17275080143) sha256:d70c3db8fbee5e60115806962a840e296d58f32b9dba8cc3fe4c3d61483f0473 до 2027-03-18T21:50:15Z. Общий линк завершён. Встроенный ld 5.11-1.1793 отверг -z relro. Сохранены исходный отказ и контрольная проба без этой опции.
 
