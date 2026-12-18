@@ -6,6 +6,7 @@ import ips
 import objects
 import media_abi
 import getparam_review
+import shared_stack
 import desktop
 import decode
 from patch_audit import inventory, trace
@@ -89,6 +90,8 @@ def attempts(data):
                   load(ev/'inspection-error.json')['code']=='CHECK_FAILED','retained FAIL')
         print(stage,status['execution'],result,flush=True)
     check(read_request(GPU/'ci/request.json')==req,'last request')
+    check(shared_stack.compare(prior,previous)==load(RECORD/'shared-libraries.json'),
+          'shared dependencies')
     if 'R8-S08' in previous:
         native=ROOT/'evidence/R7-R01-17234776599'
         check(getparam_review.audit(previous['R8-S08'],native)==load(RECORD/'GETPARAM.json'),

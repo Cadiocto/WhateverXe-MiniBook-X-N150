@@ -1,0 +1,132 @@
+{
+  "libraries": {
+    "libdrm.so.2": {
+      "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+      "runpath": [
+        "/usr/gcc/14/lib/amd64"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S06",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": true,
+      "F03_path_equal": true
+    },
+    "libva.so.2": {
+      "sha256": "740bb5eb2d0edc3c18c9a90dfd40fd93e9d97e81f135cbbbaaff3395f9558090",
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": false,
+      "F03_path_equal": false
+    },
+    "libva-drm.so.2": {
+      "sha256": "4ff5bbbe94a3b0782616b0531fb8fc76ec402d8eb836d25fe7b072f79e841979",
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": false,
+      "F03_path_equal": false
+    },
+    "libva-x11.so.2": {
+      "sha256": "91e6f58f7f8b4c81d09befb94fd8656726ecd203079a2e3f4678177b09faa04e",
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": false,
+      "F03_path_equal": false
+    },
+    "libva-glx.so.2": {
+      "sha256": "1d8bb321ffc401dda7941267f66f80f30c655d40da0e3bdc880bd8df1cec3101",
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/",
+        "/usr/lib/mesa/amd64"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": false,
+      "F03_path_equal": false
+    },
+    "libigdgmm.so.12": {
+      "sha256": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038",
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "stages": [
+        "R8-S02",
+        "R8-S03",
+        "R8-S04",
+        "R8-S05",
+        "R8-S07",
+        "R8-S08"
+      ],
+      "F03_digest_equal": false,
+      "F03_path_equal": false
+    }
+  },
+  "va_glx_gl": {
+    "R8-S02": "21.3.9",
+    "R8-S03": "21.3.9",
+    "R8-S04": "21.3.9",
+    "R8-S05": "21.3.9",
+    "R8-S07": "21.3.9",
+    "R8-S08": "21.3.9"
+  },
+  "combined_runtime": "NOT TESTED"
+}
