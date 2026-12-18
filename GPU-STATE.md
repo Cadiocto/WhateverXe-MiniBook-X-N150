@@ -6,7 +6,7 @@
 
 **DONE** — S06 A+B PASS, 19/19. Версии GL/EGL/GBM 26.2.7, DRI единый. Пробная распаковка доказательств S01–S07 на 15783a75af241bc9e70a1fa292e053fb6c7749de прошла. D01 и G02 исправлены.
 
-**IN PROGRESS** — C · Подготовлена R8-S09 в рамках RUN008. Изменены 7 файлов в частной копии Intel по [привязкам](gpu-n150/run008/s09-files.json), добавлен изолированный объект BDF и контроль CMake.
+**IN PROGRESS** — C · R8-S09 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
 
 **DEFECTS** — R8-C07–C10 исправлены в сценарии, нативная проверка впереди. Проба -z relro в S08 не прошла. Вопросы фактического DRM и согласованности памяти остаются открыты.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [26/26 адресных](gpu-n150/evidence/run008/controls-S09.log). Применение всех адаптаций на d3c30f6d PASS, проверены шесть мест SResidencyInfo и восемь единиц из девяти ошибок. Прежний локальный счётчик ожидал только три места до добавления VP.
 
-**BUILD STATUS** — [R8-S08 FAIL](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · attempt 1 · 8abae99f8ec2ead142b636093c5ab936b48acea5 · 8/9, 20/20 до общей компиляции. [История с S06 PASS](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R8-S09](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061) / 1 · [job 155383708389](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061/job/155383708389) · SHA a695d2a5c1ce945abb63c2a453c82059f9131447. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Одна сборка S09 C. Проверить сначала все девять отказов, затем полный модуль и зависимости. Установка и загрузка запрещены.
+**NEXT STEPS** — Проверить нативный журнал R8-S09, доказательства и результат каждой пробы. Без дублирования.
 
-**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50361087984 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50367022061 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 9739de7b624af732e8a6f76430f0621f26069088. Последний SHA кода до записи 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84.
+**Основа** — a695d2a5c1ce945abb63c2a453c82059f9131447. Последний SHA кода до записи 1717c46d1f2b50db49b3f1340c06f636acc6f3d5.
 
 ## Журнал RUN008
+
+- **2026-12-19 00:02 UTC+5** R8-S09 · a695d2a5c1ce945abb63c2a453c82059f9131447 · run 50367022061, attempt 1, job 155383708389. Проверены профиль C, SHA запроса, синтаксис Python и Bash, предыдущий запуск завершён.
 
 - **2026-12-19 00:02 UTC+5** C · Восстановлены точные отказы S08 и подготовлен SunOS BDF для отдельной линковки с libdrm, без обращения к GPU. [Матрица](gpu-n150/docs/RUN008-STACK.md). R8-S09 остаётся этапом RUN008.
 
