@@ -1,0 +1,18 @@
+F
+======================================================================
+FAIL: test_interrupted_discovery_backoff (__main__.Stability.test_interrupted_discovery_backoff)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d04f2dab27fb/r3/delay/tests/test_stability.py", line 20, in test_interrupted_discovery_backoff
+    self.assertEqual(s.c.scan_due-s.t,delay)
+AssertionError: 90 != 3
+
+----------------------------------------------------------------------
+Ran 1 test in 0.025s
+
+FAILED (failures=1)
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 0.947s
+
+OK

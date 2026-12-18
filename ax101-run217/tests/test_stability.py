@@ -6,6 +6,28 @@ from unittest.mock import patch,Mock
 import priv,reach,survey,telemetry
 
 class Stability(unittest.TestCase):
+    def test_interrupted_discovery_backoff(self):
+        for visible in (False,True):
+            s=self.setup_sim()
+            s.c.visible=visible
+            s.aps=[row(A),row(D)]
+            s.s.update(parked=False,mlme=1,published=1)
+            for i,delay in enumerate((3,6,12,24,24)):
+                s.scan_rc=16 if i%2 else 0
+                s.run()
+                self.assertEqual(len(s.ops('scan')),i+1)
+                self.assertFalse(s.muts())
+                self.assertEqual(s.c.scan_due-s.t,delay)
+                s.tick(delay-1)
+                s.run()
+                self.assertEqual(len(s.ops('scan')),i+1)
+                s.tick(1)
+            s.scan_rc=0
+            s.s.update(parked=True,published=0)
+            s.run()
+            self.assertEqual(s.ops('wpa'),[A])
+            self.assertEqual(s.c.empty_rounds,0)
+
     def setup_sim(self):
         d=tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)

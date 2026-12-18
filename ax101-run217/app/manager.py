@@ -312,6 +312,15 @@ class Manager(Controller):
                 self.scan_due=self.clock()+(8 if self.visible else 12)
             if not success:
                 self.scan_due=self.clock()+(30 if self.visible else 90)
+        # A transient busy/down transition while disconnected should
+        # not inherit the 90 s quiet-mode survey penalty. A failed
+        # discovery still grants no permission to use an old tree.
+        if (not success and not s.get('net') and not after.get('net')
+                and 'parked' in after and safe(after)
+                and not (after.get('survey') or {}).get('disabled')
+                and self.prefs['auto'] and not self.profiles.manual()):
+            self.empty_rounds=min(4,self.empty_rounds+1)
+            self.scan_due=self.clock()+(3,6,12,24)[self.empty_rounds-1]
         if after.get('radio_lost'):
             self.scan_due=0
         self.log('scan_end',op=g,source=self.source,seq=r.get('seq'),full=r.get('full'),age_ms=r.get('age_ms'),count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
