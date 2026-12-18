@@ -1,0 +1,18 @@
+RC4 review trial 1, checkout 4d72945df86b5b0105799e7c357305fdbf4a6402
+229f80bb2ecee66dc954b42ed4c378f80281b865e5327526bee099c2af44574c  trial.zip
+GUI setup collided with outer state, separate Sources directory used. Application and native artifact unchanged.
+RC4_GUI_ARCHIVE=PASS
+RC4_OFFLINE=PASS
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+replay.sh local FAIL. check-abi.py expected prefix ax101-pre-217rc3-, production RC4 uses ax101-pre-217rc4-.
+BE_REQUEST=ax101-pre-217rc4-000000000000
+Traceback (most recent call last):
+  File "/staging/trial/check-abi.py", line 63, in <module>
+    assert create.call_args.args[0]==['/usr/sbin/beadm','create',name]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Recheck with stale RC3 BE as additional negative control
+BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations and mismatched RC3 name, fake BE data. No zfs/beadm mutation.
+CTYPES_MARSHAL=PASS mock libdladm, 100 survey + foreground calls, sequence wrap, 4800 records, open/close 5300

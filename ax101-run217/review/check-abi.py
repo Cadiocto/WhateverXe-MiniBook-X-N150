@@ -52,9 +52,9 @@ int main(int argc,char **argv){
 '''
     binary=path/'formatter'
     cc(c,binary,[])
-    for flags in range(16):
-        name='ax101-pre-217rc3-'+'00'*6
-        value=subprocess.check_output([binary,name,str(flags)])
+    name='ax101-pre-217rc4-'+'00'*6
+    for flags,seen in [(i,name) for i in range(16)]+[(0,'ax101-pre-217rc3-'+'00'*6)]:
+        value=subprocess.check_output([binary,seen,str(flags)])
         with patch.object(update.os,'urandom',return_value=b'\0'*6),patch.object(update.subprocess,'run') as create,patch.object(update.subprocess,'check_output',return_value=value) as listing:
             try: accepted=update.backup_be()==name
             except RuntimeError as err:
@@ -62,8 +62,8 @@ int main(int argc,char **argv){
                 accepted=False
             assert create.call_args.args[0]==['/usr/sbin/beadm','create',name]
             assert listing.call_args.args[0]==['/usr/sbin/beadm','list','-H',name]
-            assert accepted==(flags==0), (flags,value)
-    print('BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations, fake BE data. No zfs/beadm mutation.')
+            assert accepted==(flags==0 and seen==name), (flags,value)
+    print('BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations and mismatched RC3 name, fake BE data. No zfs/beadm mutation.')
     # Same C record types, strict pointer widths, simulated calls, real ctypes marshalling.
     header=source('lib/libdladm/common/libdlwlan.h','2176910d354b54ad0f63fdf506e94be5238e1588')
     c='#include <stdint.h>\n#include <assert.h>\n#include <string.h>\n#include <stdio.h>\ntypedef unsigned int uint_t;\n'

@@ -28,7 +28,7 @@ if test -s "$package"/state.diff; then git apply --whitespace=nowarn "$package"/
 cmp RUN217-STATE.md "$package"/RUN217-STATE.md
 if [ -n "$checkout" ];then diff -qr ax101-run217 "$checkout/ax101-run217" -x __pycache__;fi
 sha256sum --quiet -c ../frozen
-for f in replay.sh package-tests.sh verify-handoff.py verify-offline.sh Controls/{guest-check.sh,negative.sh,rc4-bgqueue.py,rc4-phases.py,rc4-package.py};do
+for f in check-abi.py replay.sh package-tests.sh verify-handoff.py verify-offline.sh Controls/{guest-check.sh,negative.sh,rc4-bgqueue.py,rc4-phases.py,rc4-package.py};do
     cmp "$package/$f" "ax101-run217/review/$f"
 done
 for f in ax101-run217/review/RC4-*-RU.md;do
