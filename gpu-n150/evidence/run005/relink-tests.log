@@ -1,0 +1,31 @@
+test_context_reuse (test_access.Access.test_context_reuse) ... ok
+test_file_and_process_reuse (test_access.Access.test_file_and_process_reuse) ... ok
+test_id_reuse_and_stale_grants (test_access.Access.test_id_reuse_and_stale_grants) ... ok
+test_import_only_once_and_only_designated_target (test_access.Access.test_import_only_once_and_only_designated_target) ... ok
+test_old_binding_not_authority (test_access.Access.test_old_binding_not_authority) ... ok
+test_owner_exit_in_flight (test_access.Access.test_owner_exit_in_flight) ... ok
+test_share_and_revoke (test_access.Access.test_share_and_revoke) ... ok
+test_tl_gpu_001 (test_access.Access.test_tl_gpu_001) ... ok
+test_changed_name_same_count (test_compare.Review.test_changed_name_same_count) ... ok
+test_control (test_compare.Review.test_control) ... ok
+test_ctf_change (test_compare.Review.test_ctf_change) ... ok
+test_link_drift (test_compare.Review.test_link_drift) ... ok
+test_new_relocation_class (test_compare.Review.test_new_relocation_class) ... ok
+test_provider_change (test_compare.Review.test_provider_change) ... ok
+test_exact_name (test_native.LinkTest.test_exact_name) ... ok
+test_missing_and_invalid_output (test_native.LinkTest.test_missing_and_invalid_output) ... ok
+test_restore_after_partial_link (test_native.LinkTest.test_restore_after_partial_link) ... ok
+test_active_ggtt_and_injected_errors (test_resources.Resources.test_active_ggtt_and_injected_errors) ... ok
+test_both_serial_orders (test_resources.Resources.test_both_serial_orders) ... ok
+test_cookie_order_coverage_and_rollback (test_resources.Resources.test_cookie_order_coverage_and_rollback) ... ok
+test_map_bounds_and_unknown_translation (test_resources.Resources.test_map_bounds_and_unknown_translation) ... ok
+test_map_reservation_is_exclusive_until_retired (test_resources.Resources.test_map_reservation_is_exclusive_until_retired) ... ok
+test_parallel_submit_and_complete (test_resources.Resources.test_parallel_submit_and_complete) ... ok
+test_single_import_concurrent_close_and_reuse (test_resources.Resources.test_single_import_concurrent_close_and_reuse) ... ok
+test_submit_races_with_retirement (test_resources.Resources.test_submit_races_with_retirement) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.281s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed

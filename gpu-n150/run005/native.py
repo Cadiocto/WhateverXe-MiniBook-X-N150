@@ -22,8 +22,37 @@ def flags(path, variant):
     return f
 
 
+def same_output_name(build_file, destination, link):
+    """Use the same STT_FILE spelling only in a disposable build directory.
+    Never write the original inode or touch installed/proto files.
+    """
+    require(build_file.name == 'i915n' and build_file.parent.name in ('headless64','display64')
+            and build_file.parent.parent.name == 'i915n', 'unexpected build path')
+    saved = destination.with_name('original.saved')
+    require(build_file.is_file() and not build_file.is_symlink() and
+            not destination.exists() and not saved.exists(), 'invalid link workspace')
+    expected = sha(build_file)
+    build_file.rename(saved)
+    try:
+        link()
+        require(build_file.is_file() and not build_file.is_symlink(), 'missing link product')
+        build_file.rename(destination)
+    finally:
+        saved.replace(build_file)
+        require(sha(build_file) == expected, 'failed to restore control')
+
+
+def output_symbol(module):
+    lines = sp.check_output(['/usr/bin/nm',str(module)],text=True).splitlines()
+    rows = [[x.strip() for x in l.split('|')] for l in lines if l.startswith('[1]')]
+    require(len(rows) == 1 and rows[0][3:5] == ['FILE','LOCL'], 'missing FILE symbol')
+    return rows[0][-1]
+
+
 def build(src, workspace, out):
     require(platform.system() == 'SunOS', 'guest only')
+    require(src.resolve() == Path('/var/tmp/oi-gpu.native/drm').resolve()
+            and out.parent.resolve() == src.parent.resolve(), 'disposable build root')
     out.mkdir()
     copy = out/'copy'
     prepare(src, copy)
@@ -52,11 +81,23 @@ def build(src, workspace, out):
             cc = ['/usr/gcc/14/bin/gcc',*f['CFLAGS'],*f['CPPFLAGS'],
                   '-DKBUILD_BASENAME="i915_illumos"',*f['DEPFLAGS'],str(obj.with_suffix('.d')),
                   '-c',str(source),'-o',str(obj)]
-            ld = ['/usr/bin/ld',*f['LDFLAGS'],'-o',str(mod),
+            original = base/'i915n'
+            ld = ['/usr/bin/ld',*f['LDFLAGS'],'-o',str(original),
                   *(str(obj if x == orig else x) for x in objs)]
             (record/(kind+'.json')).write_text(json.dumps(dict(cc=cc,ld=ld),indent=2)+'\n')
             sp.run(cc,check=True)
-            sp.run(ld,check=True)
+            if kind == 'control':
+                # Single-variable negative control, same exact objects and flags.
+                alternate = root/'different-name'
+                path_test = ld.copy()
+                path_test[path_test.index('-o')+1] = str(alternate)
+                sp.run(path_test,check=True)
+                meta['alternate'] = sha(alternate)
+                meta['names'] = [output_symbol(x) for x in (original,alternate)]
+                require(meta['names'] == list(map(str,(original,alternate))) and
+                        meta['alternate'] != meta['baseline'], 'STT_FILE control')
+            same_output_name(original,mod,lambda: sp.run(ld,check=True))
+            require(output_symbol(mod) == str(original), 'output name mismatch')
             meta[kind+'_tu'] = sha(obj)
             meta[kind] = sha(mod)
             if kind == 'control':

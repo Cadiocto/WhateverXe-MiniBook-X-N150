@@ -14,6 +14,9 @@ def main():
     e = Path('evidence')
     dst = e/'isolated'
     original = Path('static-inputs')
+    required = [dst/'links.json',original/'isolated/headless',original/'isolated/display']
+    if not all(p.is_file() for p in required):
+        raise ValueError('incomplete isolated link, inspect guest.exit and guest.log')
     shutil.copyfile(e/'original.sha256', dst/'original.sha256')
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)

@@ -49,7 +49,8 @@ def validate(root, output, previous, revision, run, attempt):
             same(re.search(r'^'+tag+r' checks=\d+ denied=71404 events_on_denial=0 legacy_trace_equal=732$',
                            text,re.M),log+' '+tag)
         if log=='guest.log':
-            same('Ran 16 tests' in text and 'test_submit_races_with_retirement' in text and
+            same('Ran 16 tests' in text and 'Ran 25 tests' in text and
+                 'test_restore_after_partial_link' in text and 'test_submit_races_with_retirement' in text and
                  'test_map_reservation_is_exclusive_until_retired' in text,'new tests')
     lines = (root/'source-before.txt').read_text().splitlines()
     same(len(lines)==1579 and (root/'source-after-isolated.txt').read_text().splitlines()[-len(lines):]
@@ -79,7 +80,10 @@ def validate(root, output, previous, revision, run, attempt):
         a,b = [load(shadow/name/(v+'.json')) for v in ('control','candidate')]
         same(a['cc'][:a['cc'].index('-MF')]==b['cc'][:b['cc'].index('-MF')],name+' cc flags')
         at = a['ld'].index('-o')
-        same(a['ld'][:at]==b['ld'][:at],name+' ld flags')
+        same(a['ld'][:at+2]==b['ld'][:at+2],name+' ld flags and output')
+        same(row['links']['alternate'] != row['links']['control'] and
+             row['links']['names'][0] == a['ld'][at+1] and
+             row['links']['names'][1] != row['links']['names'][0],name+' path control')
         for record in (a,b):
             objects = record['ld'][at+2:]
             same(len(objects)==len(expected),name+' count')
