@@ -1,0 +1,48 @@
+217-partial 390 692
+217-tls_error 390 692
+217-open-default 352 159
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58632] [7, 5, 58632]
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+217-partial 390 692
+217-tls_error 390 692
+217-open-default 352 159
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58564] [7, 5, 58564]
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+XEmbed handshake ms 406
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+217-partial 390 692
+217-tls_error 390 692
+217-open-default 417 172
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 59072] [7, 5, 59072]
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+217-partial 390 692
+217-tls_error 390 692
+217-open-default 417 172
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58672] [7, 5, 58672]
+TL12 real GTK failure -> visible resume on both pages -> click -> ready PASS
+TL12 real GTK disconnect survives settings toggle, resume explicit PASS
+TL12 real GTK auto switch clears only failed join pause PASS
+XEmbed handshake ms 987
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS

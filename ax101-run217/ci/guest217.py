@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'app'))
 import reach,survey,telemetry,priv,manager,desktop,storage,axio
 assert sys.platform=='sunos5' and os.uname().version=='illumos-c893fd03ad'
-assert axio.V=='1.4.7 RUN217-RC3-TL31'
+assert axio.V=='1.4.8 RUN217-RC4'
 for p in root.rglob('*.py'):
     compile(p.read_bytes(),str(p),'exec')
 lib=ctypes.CDLL('libdladm.so.1')
@@ -42,5 +42,8 @@ subprocess.run([sys.executable,'-B',str(root/'tests/test_tl22.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_stability.py')],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/repro_scan_after_dhcp.py'),str(root)],check=True)
 subprocess.run([sys.executable,'-B',str(root/'tests/test_rc2.py')],check=True)
+for suite in ('test_tl31.py','test_rc4.py'):
+    subprocess.run([sys.executable,'-B',str(root/'tests'/suite)],check=True)
+print('OI_TL31_RC4=PASS')
 print('OI_RUN217_RESUME=PASS')
 print('OI_RUN217_PYTHON=PASS')

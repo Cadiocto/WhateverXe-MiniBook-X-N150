@@ -9,7 +9,7 @@ def pack(out,name,data):
     manifest=''.join(hashlib.sha256(data[f]).hexdigest()+'  '+f+'\n' for f in sorted(data))
     with zipfile.ZipFile(out/(name+'.zip'),'w',compression=zipfile.ZIP_DEFLATED) as z:
         for f,b in sorted(dict(data,SHA256SUMS=manifest.encode()).items()):
-            e=zipfile.ZipInfo(name+'/'+f,(2026,12,17,0,0,0))
+            e=zipfile.ZipInfo(name+'/'+f,(2026,12,18,0,0,0))
             e.create_system=3
             e.external_attr=0o100644<<16
             z.writestr(e,b,zipfile.ZIP_DEFLATED,compresslevel=9)
@@ -21,13 +21,14 @@ def build(out,commit,module,driver,run):
         data[path]=(src/'update'/path).read_bytes()
     data['iwx']=module.read_bytes()
     assert data['iwx'][:6]==b'\x7fELF\x02\x01' and b'_ax217_action' in data['iwx']
-    assert b'_ax218_health' in data['iwx'] and b'RC3.146 ax216' in data['iwx']
-    if (driver,run,update.sha(data['iwx']))!=update.NATIVE_RC3:
-        raise ValueError('TL31 requires the reviewed RC3 binary and provenance')
-    data['BUILD.txt']=('AX101 RUN217-RC3-TL31\nrevision=TL31\ntray=1.4.7\ninstaller=RUN217-RC3\nrelease=AX101-RUN217-Installer\n'
-        'parent=49cf4bb3d0e2477ac54a67d825f559409a6dcec9\ncommit='+commit+
+    if (driver!=commit or not re.fullmatch('[1-9][0-9]{0,18}',run)
+            or not all(tag in data['iwx'] for tag in
+                (b'_ax218_health',b'_ax219_join',b'_ax220_fault',b'RC4.148 ax216'))):
+        raise ValueError('RC4 requires current driver and matching provenance')
+    data['BUILD.txt']=('AX101 RUN217-RC4\nrevision=TL32-TL38\ntray=1.4.8\ninstaller=RUN217-RC4\nrelease=AX101-RUN217-Installer\n'
+        'parent=b27ccf28252da47834a0bb10434ce411d12c20ac\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
-        'requires=RUN217-RC2+TL22-TL23\nnew-iwx='+update.sha(data['iwx'])+
+        'requires=RUN217-RC3+TL31\nnew-iwx='+update.sha(data['iwx'])+
         '\nexpected-installed-iwx='+update.PIN[update.MOD]+'\nexpected-installed-firmware='+update.PIN[update.FW]+'\n').encode()
     pack(out,'AX101-RUN217-Installer',data)
     digest=hashlib.sha256((out/'AX101-RUN217-Installer.zip').read_bytes()).hexdigest()
@@ -40,8 +41,8 @@ def command(digest):
     code=('import os,stat,sys,pwd,hashlib,zipfile,io;'
           'os.getuid()==os.geteuid()==0 or sys.exit("STOP root");'
           'h=pwd.getpwnam("admin").pw_dir;'
-          'p=[d+"/AX101-RUN217-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-Installer.zip")];'
-          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-Installer.zip in Downloads, home or /var/tmp");'
+          'p=[d+"/AX101-RUN217-RC4-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-RC4-Installer.zip")];'
+          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-RC4-Installer.zip in Downloads, home or /var/tmp");'
           'f=os.open(p[0],os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK);'
           's=os.fstat(f);'
           'stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=1048576 or sys.exit("STOP ZIP");'

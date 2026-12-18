@@ -201,7 +201,7 @@ class Policy(unittest.TestCase):
         for _ in range(5000): self.assertTrue(j('probe',password='SECRET',probe='internet'))
         with patch.object(telemetry,'boot_id',return_value=('a'*12,7)):
             text=telemetry.report(self.h,system=self.h/'absent',run=lambda *_:(127,'')).read_text()
-        self.assertEqual(text.splitlines()[0],'AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31')
+        self.assertEqual(text.splitlines()[0],'AX101 RUN217 / Tray 1.4.8 RUN217-RC4')
         self.assertIn('TRAY=available',text)
         self.assertIn('metadata_or_errno_',text)
         self.assertNotIn('SECRET',text)
