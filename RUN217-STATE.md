@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 18:53 · record native OpenIndiana success and four verified artifact hashes · база 449978e660b5. Сверены attempt 1 и SHA исходников по полному журналу, четыре ZIP по GitHub digest и CRC. iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Установщик 43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785. Сохранились шесть предупреждений BASH_XTRACEFD о трассировке и предупреждение runner о Node 20. Артефакты и сроки в evidence/run-50302259848.json.
 - 18:16 · support RC3 reports in the offline analyzer and stress 500 recoveries · база 78e003e173ae. RC3-04 MEDIUM. Автономный инструмент из Diagnostics.zip читает 1.4.4–1.4.6 и учитывает portal. Подтверждены отказ старой версии, повтор из отдельного архива и чтение RC2 без ошибок. 10 свежих UMAC, медиана 10797 мс, p95 10952 мс в RC2. В review/Controls/rc3-long.py 500 OFF/ON, 500 новых BSSID, 500 потерь, 500 прерванных поисков, 1000 WPA и ноль автоматических open, число дескрипторов и потоков не выросло. См. evidence/rc3-diagnostics.txt. Деревья app, ci, driver, tests, package.py и update совпадают с 6359f87.
 - 18:13 · verify exact source replay and GitHub host artifact · база a483e28c54b1. REPLAY_LOCAL=PASS на точном дереве сборки. 301 Git blob, 7 исходных diff, контроль неизменности предков, GitHub host 17229126480 по SHA-256 и ZIP PASS. В evidence/rc3-source-6359f87.txt и review/TEST-MATRIX-RU.md сопоставлены результаты и ограничения.
 - 18:11 · track native job 155158974332 · база 6359f873338e. Проверен удалённый SHA и статус in_progress, журнал и метаданные evidence/run-50302259848.json. Во время ожидания повтор локальных проверок на точном дереве сборки.
@@ -25,7 +26,7 @@
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Изолированная OpenIndiana, запуск 50302259848. Перед повтором архива взять актуальные diagnostics и review из state.diff, Sources.zip оставить точной копией дерева 6359f87.
+Проверка фактического содержимого гостя, установщика и комплекта ревью.
 
 ## REMAINING TASKS
 
@@ -49,7 +50,7 @@
 
 ## BUILD STATUS
 
-В работе RC3 6359f873338ed8f34dec27e2a610e9058fc02c9a, [run 50302259848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848), первый запуск, [job 155158974332](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848/job/155158974332). До получения журнала attempt отмечен 1 по первому запуску. Последний успех — RC2 49cf4bb3d0e2477ac54a67d825f559409a6dcec9, 50238632072 attempt 1 job 154945576727. Реквизиты в ax101-run217/evidence/run-<ID>.json. Во всех семи предыдущих запусках этой серии нет неудачного CI. Отрицательные тесты и HOLD не являются неудачными сборками.
+Последняя успешная RC3 6359f873338ed8f34dec27e2a610e9058fc02c9a, [run 50302259848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848), attempt 1, [job 155158974332](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848/job/155158974332), success. URL, SHA-256 и expires_at для каждого ZIP в ax101-run217/evidence/run-50302259848.json, журнал и копии в архиве. Срок Evidence до 17 января 2027, остальных до 18 марта 2027 UTC. Предыдущий успех RC2 49cf4bb3d0e2477ac54a67d825f559409a6dcec9, 50238632072 attempt 1 job 154945576727. Последняя неудачная сборка — отсутствует в восьми запусках серии. История локальных ошибок, исходных HOLD и отрицательных контролей сохранена.
 
 ## FAILED APPROACHES
 RC3-04. Первый прогон из Diagnostics.zip завершился Unreadable or unsupported report. Внешний разборщик принимал только 1.4.4 и 1.4.5. Отрицательный журнал сохранён. Исправление не входит в системный Tray.
@@ -59,7 +60,7 @@ RC3-04. Первый прогон из Diagnostics.zip завершился Unre
 
 ## NEXT STEPS
 
-Следить за 50302259848 без перезапуска, сверить журнал и четыре контейнера GitHub, произвести независимую проверку и сборку архива.
+Выполнить ci/verify.py, два повтора package.py, проверку установщика и транзакций, сопоставить гостевые исходники и пройти replay из ZIP.
 
 ## RECOVERY INSTRUCTIONS
 
