@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить окончание R4-R02. После него N4 с отдельным анализом boot-ref и SDK. Снимок пользователя не нужен на runner.
+**NEXT STEPS** — Проверить итоги [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Получить и проверить обе ведомости при успехе.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:54 UTC+5** [Актуальные выводы A](gpu-n150/docs/RUN004-TARGET-ABI.md), GPU-ROADMAP, GPU-KNOWN-ISSUES, GPU-HARDWARE-TESTS. Не складывать повторные 323 смещения gfx_private с 446 genunix как независимые поля. Код сравнения и подготовки N4 8559be93c3c75bddd27bb9ebe12d86e7a8a037d4. Только офлайн, наблюдение владельца получено.
 
 - **2026-12-18 11:52 UTC+5** A · owner_summary.py и owner-summary.json расширены сверкой с A0-R06 и артефактом 17202117528. Ведомость A0 проверена, все четыре файла CTF, SDK и providers.tsv VM совпали с A0. На ноутбуке совпали 20/21 хешей выбранных секций, включая все .text, .SUNW_ctf и .symtab. Отличается .data у unix. В остальных трёх ELF отличия вне полученных секций. Равны множества, размеры и типы 11 179 видимых определений. Не доказана идентичность загруженной BE. sdk_proof.py, verify_run.py будут сверять родительский CTF для обеих пар VM и N4. Повторно 36/36 Python. Тесты снимка 5285b549673d6c216d1059a7cd78886bd9c3eac2.
 
