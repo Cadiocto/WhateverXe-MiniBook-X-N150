@@ -272,6 +272,8 @@ class Controller:
 
     def _join(self,g,s,net,password,remember,auto):
         net=target(*net)
+        if auto and net[2]!='wpa':
+            return self.publish(g,'conflict',s)
         start=self.clock()
         if not s['present'] or s['managed'] or s['config'] not in ('missing','dhcp'):
             return self.fail(g,'unavailable',s,auto)

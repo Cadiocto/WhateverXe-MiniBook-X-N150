@@ -5,7 +5,7 @@ import time
 from axio import target
 
 def read(name):
-    if not re.fullmatch(r'(?:_ax217_(scan|ap[0-4][0-9])|_ax218_(health|io))',name):
+    if not re.fullmatch(r'(?:_ax219_join|_ax217_(scan|ap[0-4][0-9])|_ax218_(health|io))',name):
         raise ValueError()
     lib=C.CDLL('libdladm.so.1')
     handle=C.c_void_p()
@@ -44,6 +44,18 @@ def health(get=read,io=False):
             or r.get('rx_age_ms',0)>86400000 or r.get('started_ns',0)>=2**63):
         raise ValueError('driver fields')
     return r
+
+def admission(get=read):
+    raw=get('_ax219_join')
+    if not re.fullmatch(r'146-[0-4]-[01]-[01]-[0-5](?:-[0-9]{1,10}){4}',raw):
+        raise ValueError('join ABI')
+    keys='mlme port_valid parked mgt_ticks mgt_expired mgt_resent mgt_rejected passes'.split()
+    d=dict(zip(keys,map(int,raw.split('-')[1:])))
+    if any(v>=2**32 for v in d.values()) or (d['port_valid'] and d['mlme']!=4):
+        raise ValueError('join bounds')
+    for k in ('port_valid','parked'):
+        d[k]=bool(d[k])
+    return d
 
 def meta(get=read):
     raw=get('_ax217_scan')

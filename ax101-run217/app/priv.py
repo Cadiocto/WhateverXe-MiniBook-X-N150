@@ -91,7 +91,7 @@ def snapshot(run=command):
     native=run is command and sys.platform=='sunos5'
     if native:
         try:
-            from survey import health
+            from survey import health,admission
             before=health()
         except (OSError,ValueError,AttributeError):
             before=None
@@ -108,6 +108,9 @@ def snapshot(run=command):
                         and state['lease'] in ('BOUND','RENEWING','REBINDING')):
                     state.update(ack_fields(state,run,resolvers))
                 state.update(health(io=True))
+                state.update(admission())
+                if state['port_valid']!=bool(state.get('net')):
+                    raise ValueError('port changed')
                 h=health()
                 state.update(h)
                 if (not before or generation(h)!=generation(before) or
@@ -245,6 +248,9 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
         detail.setdefault('reason',{124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
         return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),**detail)
+    if action=='open' and (data.get('auto') or data.get('pmk') or
+            ('epoch' in s and data.get('auto') is not False)):
+        return dict(stage='guard',rc=18)
     if data.get('switch_from'):
         if (not data.get('auto') or action!='wpa' or data['switch_from']!=s['net']
                 or not usable(s) or s.get('tentative') or net==s['net']):

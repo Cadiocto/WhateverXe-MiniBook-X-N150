@@ -3,7 +3,7 @@ from fixtures import Sim,A,B,C,D,E,ap,row,manager,storage
 from test_rc2 import live
 import tempfile,unittest
 from unittest.mock import patch,Mock
-import priv,reach
+import priv,reach,survey,telemetry
 
 class Stability(unittest.TestCase):
     def setup_sim(self):
@@ -59,6 +59,27 @@ class Stability(unittest.TestCase):
         self.assertEqual(s.ops('wpa'),[A,B])
         self.assertEqual(sum(k=='lost' for k,v in s.logs),1)
         self.assertFalse(s.ops('open'))
+
+    def test_driver_diag(self):
+        value="146-3-0-0-5-3-2-1-123"
+        a=survey.admission(lambda _:value)
+        self.assertEqual(a['mgt_expired'],3)
+        self.assertFalse(a['port_valid'])
+        self.assertEqual(telemetry.clean(dict(event='sample',**a))['mlme'],3)
+        for v in (value+'-1',value[:-3]+'4294967296',value.replace('-3-0','-3-1'),value[1:]):
+            with self.assertRaises(ValueError):
+                survey.admission(lambda _:v)
+
+    def test_no_open_entry(self):
+        s=self.setup_sim()
+        s.c.connect(s.c.seq,s.s,D,auto=True)
+        self.assertFalse(s.muts())
+        with patch.object(priv,'snapshot',return_value=s.s):
+            prop=Mock(return_value=0)
+            for args in ({},{'auto':True},{'auto':0},{'auto':False,'pmk':'x'}):
+                self.assertNotEqual(priv.perform('open',dict(net=D,**args),prop=prop)['rc'],0)
+            prop.assert_not_called()
+            self.assertEqual(priv.perform('open',dict(net=D,auto=False),prop=prop)['rc'],0)
 
 if __name__=='__main__':
     unittest.main()

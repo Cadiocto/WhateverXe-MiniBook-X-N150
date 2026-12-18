@@ -60,7 +60,8 @@ TEXT.update({'first','last'})
 SOURCES.extend(str(ROOT/x) for x in ('reach.py','survey.py'))
 
 WORDS.update('drop drain cache radio route_context'.split())
-COUNTS.update('epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops tl checking_radio home_ok loss_reason probe_reject dhcp_sent dhcp_recv dhcp_bad module'.split())
+BOOL.update({'port_valid','parked'})
+COUNTS.update('mlme mgt_ticks mgt_expired mgt_resent mgt_rejected passes epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops tl checking_radio home_ok loss_reason probe_reject dhcp_sent dhcp_recv dhcp_bad module'.split())
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
@@ -199,6 +200,8 @@ def parse_kernel(line):
     if m:
         if 'RC2.145 ax216' in line:
             data['module']=145
+        if 'RC3.146 ax216' in line:
+            data['module']=146
         data['phase']=m[1]
         for k,v in re.findall(r'([a-z]+)=([0-9]{1,10})\b',line[m.end():]):
             if k in COUNTS:
@@ -595,7 +598,7 @@ def report(home,probe=False,system=SYSTEM,run=command):
                 e,len(found),first.get('mono'),last.get('mono'),last.get('ms')))
     lines.append('First observations [mono, UTC minus boot epoch in seconds]. Independent observations, not one operation. Kernel stamps may predate capture.')
     lines.append('OBSERVED '+json.dumps(observations(valid,epoch),sort_keys=True))
-    lines.append('RC2 stages in monotonic seconds by boot / Tray / op. Missing stages were not observed.')
+    lines.append('RC3 stages in monotonic seconds by boot / Tray / op. Missing stages were not observed.')
     times={}
     for r in sorted(valid,key=lambda r:r.get('mono',0)):
         if r.get('origin')!='tray' or 'op' not in r or 'mono' not in r:
