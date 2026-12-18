@@ -24,6 +24,7 @@ def media(source, include, log):
     import va_port
     va_port.apply(source,log,edit)
     media_sunos(source,log)
+    media_link(source,log)
     for component in ('media_driver','media_softlet'):
         path = source/component/'cmake/linux/media_compile_flags_linux.cmake'
         edit(path,[(flag+'\n','') for flag in
@@ -40,6 +41,13 @@ def media(source, include, log):
             raise ValueError(name)
         log.write('UAPI '+name+' '+hashlib.sha256(path.read_bytes()).hexdigest()+
                   ' -> '+hashlib.sha256(data).hexdigest()+'\n')
+        if name=='i915_drm.h':
+            import pat
+            original=path.read_bytes()
+            data=pat.compose(data,original)
+            log.write('PRIVATE i915_drm.h '+pat.GFX+' -> '+pat.sha(data)+'\n')
+            log.writelines(difflib.unified_diff((include/'drm'/name).read_text().splitlines(True),
+                           data.decode().splitlines(True),fromfile='gfx/'+name,tofile='private/'+name))
         path.write_bytes(data)
 
 
@@ -142,3 +150,31 @@ def media_sunos(src,log):
              ('#define CmGetCurThreadId()  syscall(SYS_gettid)',
               '#ifdef __sun\n#define CmGetCurThreadId()  _lwp_self()\n#else\n'
               '#define CmGetCurThreadId()  syscall(SYS_gettid)\n#endif')],log)
+
+
+def media_link(src,log):
+    # The native ELF linker has -z record, now, defs and text. Check the
+    # actual linker for RELRO rather than claiming support based on its name.
+    for folder in ('media_driver','media_softlet'):
+        top=src/folder/'media_top_cmake.cmake'
+        line='set(MEDIA_LINK_FLAGS "-Wl,--no-as-needed -Wl,--gc-sections -z relro -z now -fPIC")'
+        edit(top,[(line,'''if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_REQUIRED_LINK_OPTIONS "-Wl,-z,fatal-warnings,-z,relro")
+    check_cxx_source_compiles("int main() {return 0;}" OI_LINKER_RELRO)
+    unset(CMAKE_REQUIRED_LINK_OPTIONS)
+    set(MEDIA_LINK_FLAGS "-Wl,-z,record,-z,defs,-z,text,-z,now -fPIC")
+    if(OI_LINKER_RELRO)
+        string(APPEND MEDIA_LINK_FLAGS " -Wl,-z,relro")
+    endif()
+else()
+    '''+line+'''
+endif()''')],log)
+        flags=src/folder/'cmake/linux/media_compile_flags_linux.cmake'
+        old=flags.read_text()
+        new=old
+        for opt in ('-Wl,--gc-sections','-Wl,--no-as-needed'):
+            if old.count(opt)!=2:
+                raise ValueError('link options changed')
+            new=new.replace(opt,'')
+        edit(flags,[(old,new)],log)

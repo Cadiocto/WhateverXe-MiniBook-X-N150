@@ -23,6 +23,16 @@ static_assert(offsetof(drm_i915_getparam_t,param)==0);
 static_assert(offsetof(drm_i915_getparam_t,value)==8);
 constexpr unsigned int from_gfx = DRM_IOCTL_I915_GETPARAM;
 constexpr unsigned int as_iowr =
-    DRM_IOWR(DRM_COMMAND_BASE + DRM_I915_GETPARAM, drm_i915_getparam_t);
+    DRM_IOWR((DRM_COMMAND_BASE + DRM_I915_GETPARAM), drm_i915_getparam_t);
 template<unsigned int U, unsigned int R> void oi_getparam_layout() {}
 template void oi_getparam_layout<from_gfx, as_iowr>();
+
+// R8-C06. Use the reviewed Intel declaration and OpenIndiana base types.
+static_assert(I915_GEM_CREATE_EXT_SET_PAT==2);
+static_assert(sizeof(i915_user_extension)==32);
+static_assert(sizeof(drm_i915_gem_create_ext)==24);
+static_assert(offsetof(drm_i915_gem_create_ext,extensions)==16);
+static_assert(sizeof(drm_i915_gem_create_ext_set_pat)==40);
+static_assert(offsetof(drm_i915_gem_create_ext_set_pat,base)==0);
+static_assert(offsetof(drm_i915_gem_create_ext_set_pat,pat_index)==32);
+static_assert(offsetof(drm_i915_gem_create_ext_set_pat,rsvd)==36);

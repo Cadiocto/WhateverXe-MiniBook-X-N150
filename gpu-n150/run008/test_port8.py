@@ -160,3 +160,25 @@ class Anchor(unittest.TestCase):
                     request_input.read_request(f)
             f.write_text('{"stage":"R8-S07","scope":"C"}')
             self.assertEqual(request_input.read_request(f)['scope'],'C')
+
+    def test_s08_private_header(self):
+        import pat
+        for sdk,intel in [(b'',b''),(b'#define FAKE',b'i915')]:
+            with self.assertRaises(ValueError):
+                pat.compose(sdk,intel)
+        text='struct item {\n int x;\n};'
+        self.assertEqual(pat.fields(text,'item'),'struct item { int x; };')
+        with self.assertRaises(ValueError):
+            pat.fields(text+'\n'+text,'item')
+    def test_s08_scope(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import request_input
+        with tempfile.TemporaryDirectory() as work:
+            f=Path(work)/'request.json'
+            for scope in ('ABC','BC','AB','A','B',''):
+                f.write_text('{"stage":"R8-S08","scope":"'+scope+'"}')
+                with self.assertRaises(request_input.RequestError):
+                    request_input.read_request(f)
+            f.write_text('{"stage":"R8-S08","scope":"C"}')
+            self.assertEqual(request_input.read_request(f)['scope'],'C')

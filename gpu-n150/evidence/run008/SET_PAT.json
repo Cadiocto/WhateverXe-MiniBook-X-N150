@@ -1,0 +1,14 @@
+{
+  "media": "80084173cf4c080b9e8468777498d09e97591d53c90600df030ba564b861b1a5",
+  "port": "7e75c6d3695188d95840e744f77e076158c8491630965181ef6dbb1309056c9a",
+  "target": "6a6c165125a03132fc6f616cd0dc7938b7d8a81b01073e19f8b9fd4bcbc19e0e",
+  "create_source": "517983ad186a27c582e820481ff0e569b22da19a93a5761028ec8628b1261e8c",
+  "private": "7e4e2a14e23418639c5677b5945ecaec5c461581a0579f938b36839e12c18c73",
+  "declarations": {
+    "i915_user_extension": "struct i915_user_extension { __u64 next_extension; __u32 name; __u32 flags; __u32 rsvd[4]; };",
+    "drm_i915_gem_create_ext_set_pat": "struct drm_i915_gem_create_ext_set_pat { struct i915_user_extension base; __u32 pat_index; __u32 rsvd; };",
+    "drm_i915_gem_create_ext": "struct drm_i915_gem_create_ext { __u64 size; __u32 handle; __u32 flags; __u64 extensions; };"
+  },
+  "extension": 2,
+  "execution": "NOT TESTED"
+}

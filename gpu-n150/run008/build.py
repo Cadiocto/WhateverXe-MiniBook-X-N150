@@ -113,6 +113,12 @@ class Suite(Focus):
             if any('/xe/' in c['file'] or '/cmrtlib/' in c['file'] or
                    '-DENABLE_XE_KMD' in c['command'] for c in db):
                 raise ValueError('unexpected Linux Xe KMD or CMRT source')
+            import decode
+            from pathlib import PurePath
+            expected=set(decode.UNITS)|{'decode_'+c+'_pipeline_'+('g12' if c=='av1' else 'm12')
+                                      for c,_,_ in decode.CODECS.values()}
+            units=[row for row in db if PurePath(row['file']).stem in expected]
+            (self.evidence/'media-adln.json').write_text(json.dumps(units,indent=2)+'\n')
             import va_port
             selection=va_port.selection(db)
             self.record['focus']=selection
@@ -123,7 +129,10 @@ class Suite(Focus):
             self.record['focus_targets']=targets
             self.run(dest,'ninja','-j2','-k','0',*targets)
             self.record['focus_pass']=True
-            self.run(dest,'ninja','-j2','-k','10')
+            link=sp.check_output(["ninja","-t","commands"],cwd=dest,env=self.env,text=True)
+            links=[line for line in link.splitlines() if "iHD_drv_video.so" in line and " -o " in line]
+            (self.evidence/"media-link.txt").write_text("\n".join(links)+"\n")
+            self.run(dest,'ninja','-j3','-k','24')
         else:
             self.run(dest,'cmake','--build','.', '--parallel','2')
         if name=='gmm':
@@ -145,8 +154,15 @@ class Suite(Focus):
         self.run(self.base,'pkg-config','--modversion','libva-x11','libva-glx')
 
     def uapi(self):
+        import pat
+        private=self.base/'probe-include'
+        private.mkdir()
+        merged=pat.compose((self.include/'drm/i915_drm.h').read_bytes(),
+                           (self.base/'media'/pat.REL).read_bytes())
+        (private/'i915_drm.h').write_bytes(merged)
+        self.record['private_header']=pat.sha(merged)
         self.run(self.base,'g++','-std=c++17','-Wall','-Werror','-m64','-D__EXTENSIONS__',
-                 '-I'+str(self.include/'drm'),'-c',HERE/'interface.cpp','-o',self.base/'interface.o')
+                 '-I'+str(private),'-I'+str(self.include/'drm'),'-c',HERE/'interface.cpp','-o',self.base/'interface.o')
         self.run(self.base,'/usr/gnu/bin/nm','-u',self.base/'interface.o')
         import media_abi
         symbols=['/usr/gnu/bin/nm','-C','--defined-only',self.base/'interface.o']
@@ -157,6 +173,11 @@ class Suite(Focus):
     def media(self):
         with (self.evidence/'media-edits.diff').open('w') as log:
             port.media(self.base/'media',self.include,log)
+        import pat
+        header=pat.sha((self.base/'media'/pat.REL).read_bytes())
+        if self.rows['uapi'].get('private_header')!=header:
+            raise ValueError('different probe and driver UAPI')
+        self.record['private_header']=header
         self.run(self.base,'pkg-config','--modversion','igdgmm','libdrm','libva','libva-x11')
         # 24.4.4 offers cmrtlib separately. It has its own Linux-only discovery.
         self.record['cmrtlib']='SEPARATE FAIL R8-S02'
@@ -167,6 +188,11 @@ class Suite(Focus):
             raise ValueError('iHD output missing')
         self.run(self.base,'elfdump','-d',driver)
         exported=sp.check_output(['/usr/gnu/bin/nm','-D','--defined-only',driver],text=True)
+        self.run(self.base,'/usr/gnu/bin/nm','-D','--undefined-only',driver)
+        self.run(self.base,'/usr/gnu/bin/nm','-D','--defined-only',driver)
+        self.run(self.base,'elfdump','-e',driver)
+        if driver.read_bytes()[:6]!=b'\x7fELF\x02\x01':
+            raise ValueError('not ELF64 LE')
         if '__vaDriverInit_' not in exported:
             raise ValueError('missing VA driver entry')
         self.record['iHD']=hashlib.sha256(driver.read_bytes()).hexdigest()

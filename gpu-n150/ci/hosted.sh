@@ -3,7 +3,7 @@
 set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
-if [[ $stage = R8-S0[1234567] ]]; then
+if [[ $stage = R8-S0[12345678] ]]; then
     rc=0
     python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
     python3 -B -m unittest discover -s gpu-n150/run007 -p test_port.py -v || rc=$?
