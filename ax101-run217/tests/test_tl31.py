@@ -187,6 +187,7 @@ class Migration(unittest.TestCase):
         self.assertEqual(self.s.events[-1][0],'rescan')
 
     def test_policy_change_before_send(self):
+        self.p.forget(OTHER)
         before=self.s.c.notify
         def emit(g,key,s,extra):
             if key=='joining':
@@ -198,11 +199,11 @@ class Migration(unittest.TestCase):
         self.assertEqual(self.s.events[-1][0],'rescan')
 
     def test_key_change_before_send(self):
+        self.p.forget(OTHER)
         before=self.s.c.notify
         def emit(g,key,s,extra):
             if key=='joining':
                 self.p.save(OLD,self.other)
-                self.p.save(OTHER,self.other)
             before(g,key,s,extra)
         self.s.c.notify=emit
         self.s.run()

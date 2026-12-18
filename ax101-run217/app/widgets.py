@@ -287,7 +287,7 @@ class Networks:
         self.list=Gtk.ListBox()
         self.list.set_sort_func(lambda x,y:x.order-y.order)
         self.list.connect('row-selected',self.select)
-        self.list.connect('row-activated',lambda l,r:ui.choose(self.available(r.net)) if self.allowed(r.net) else None)
+        self.list.connect('row-activated',lambda l,r:self.activate(r.net))
         self.list.set_activate_on_single_click(False)
         self.scroll.add(self.list)
         self.empty=label('','muted')
@@ -298,12 +298,19 @@ class Networks:
         if not self.changing:
             self.chosen=row.net if row else None
             self.ui.sensitivity()
+    def activate(self,n,change=False):
+        if not n or (not change and not self.allowed(n)):
+            return
+        actual=self.available(n)
+        self.ui.choose(actual,change,n if actual!=n else None)
+
     def available(self,n):
         if not self.saved or not n:
             return n
         info=self.ui.info
         candidates=[a for a in info.get('aps',[]) if
-                    info.get('owners',{}).get(tuple(a['net']))==n]
+                    (info.get('owners',{}).get(tuple(a['net']))==n or
+                     n in info.get('choices',{}).get(tuple(a['net']),()))]
         if candidates:
             return max(candidates,key=lambda a:(a['net']==n,level(a.get('signal'))))['net']
         return n
@@ -528,8 +535,8 @@ class Views:
         self.priority.connect('value-changed',self.change_profile)
         row=put(page,box())
         row.set_homogeneous(True)
-        self.connect_saved=put(row,button('Подключить',lambda:self.choose(self.known.available(self.known.chosen))),True)
-        self.rekey=put(row,button('Изменить пароль',lambda:self.choose(self.known.available(self.known.chosen),True)),True)
+        self.connect_saved=put(row,button('Подключить',lambda:self.known.activate(self.known.chosen)),True)
+        self.rekey=put(row,button('Изменить пароль',lambda:self.known.activate(self.known.chosen,True)),True)
         self.forget=put(row,button('Забыть',lambda:self.confirm(self.known.chosen,True)),True)
         self.profile_hint=put(page,label('','muted','small',clip=True))
         return page
@@ -719,15 +726,51 @@ class Views:
         if yes:
             self.request('forget' if forget else 'join',n)
 
-    def choose(self,n,change=False):
+    def choose_profile(self,n,choices):
+        # Receive addresses and policy only. The worker revalidates the
+        # exact selection against a fresh scan after the dialog closes.
+        d=Gtk.Dialog(title='Выберите сохранённый профиль',
+                     transient_for=self.parent(),modal=True)
+        self.dialog=style(d,'ax')
+        d.add_buttons('Отмена',Gtk.ResponseType.CANCEL,'Подключиться',Gtk.ResponseType.OK)
+        d.set_response_sensitive(Gtk.ResponseType.OK,False)
+        page=style(box(True,10),'ax','dialog')
+        put(d.get_content_area(),page)
+        put(page,label(n[0],'strong',clip=True))
+        put(page,label('Точка доступа · '+n[1],'muted'))
+        put(page,label('Профили различаются. Выбор действует один раз.'))
+        pick=put(page,Gtk.ComboBoxText())
+        for record in choices:
+            auto,priority=self.info['options'][record[1]]
+            mode='Авто' if auto else 'Вручную'
+            pick.append_text(f'{record[1]} · {mode} · Приоритет {priority}')
+        pick.connect('changed',lambda w:d.set_response_sensitive(
+            Gtk.ResponseType.OK,0<=w.get_active()<len(choices)))
+        d.show_all()
+        result=d.run()
+        index=pick.get_active()
+        d.destroy()
+        self.dialog=None
+        if result==Gtk.ResponseType.OK and 0<=index<len(choices):
+            self.request('join_profile',n,choices[index])
+
+    def choose(self,n,change=False,profile=None):
         if not n or not self.can():
             return
         if n[2]=='none':
             return self.confirm(n)
         if n[2]!='wpa':
             return
+        if profile is not None:
+            if profile not in self.info.get('choices',{}).get(tuple(n),()):
+                return
+            if not change:
+                return self.request('join_profile',n,profile)
         if not change and (self.saved.get(n[1])==n or tuple(n) in self.info.get('owners',{})):
             return self.request('join',n)
+        choices=self.info.get('choices',{}).get(tuple(n),())
+        if not change and choices:
+            return self.choose_profile(n,choices)
         d=Gtk.Dialog(title='Изменить пароль' if change else 'Подключение к Wi-Fi',
                      transient_for=self.parent(),modal=True)
         self.dialog=style(d,'ax')
@@ -738,6 +781,8 @@ class Views:
         put(d.get_content_area(),page)
         put(page,label(n[0],'strong',clip=True))
         put(page,label(n[1],'muted'))
+        if profile is not None:
+            put(page,label('Профиль · '+profile[1],'muted'))
         e=put(page,Gtk.Entry())
         e.set_visibility(False)
         e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
@@ -752,7 +797,10 @@ class Views:
             remember.set_sensitive(False)
         d.show_all()
         if d.run()==Gtk.ResponseType.OK:
-            self.request('join',n,e.get_text(),remember.get_active())
+            if profile is None:
+                self.request('join',n,e.get_text(),remember.get_active())
+            else:
+                self.request('join_profile',n,profile,e.get_text(),remember.get_active())
         e.set_text('')
         d.destroy()
         self.dialog=None

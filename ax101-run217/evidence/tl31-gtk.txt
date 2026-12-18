@@ -1,0 +1,7 @@
+FAIL: test_policy_change_before_send (__main__.Migration.test_policy_change_before_send)
+AssertionError: ['wpa'] is not false
+FAIL: test_key_change_before_send (__main__.Migration.test_key_change_before_send)
+AssertionError: ['wpa'] is not false
+FAILED (failures=2)
+GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS

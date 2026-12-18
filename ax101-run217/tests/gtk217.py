@@ -103,6 +103,60 @@ with tempfile.TemporaryDirectory() as td:
     v.settings['switch'].set_active(True)
     assert v.request.called
     shot(v.window,'217-settings')
+    # TL31 uses the production chooser. No GTK callback reads a profile.
+    n1,n2,n3=[ap(i,'Мобильная точка') for i in (71,72,73)]
+    sim.p.save(n1,'1'*64)
+    sim.p.save(n2,'1'*64)
+    c.aps=[dict(row(n3),psk=True)]
+    c.stale=False
+    c.scan_time=c.clock()
+    c.publish(0,'scanned',sim.s)
+    spin()
+    v.request.reset_mock()
+    with patch.object(v,'choose_profile',side_effect=AssertionError):
+        v.choose(n3)
+    v.request.assert_called_once_with('join',n3)
+    sim.p.save(n2,'2'*64)
+    c.settings.profile(n2,(False,6))
+    c.publish(0,'scanned',sim.s)
+    spin()
+    v.full(1)
+    spin()
+    v.request.reset_mock()
+    def pick():
+        page=v.dialog.get_content_area().get_children()[0]
+        assert not any(isinstance(w,Gtk.Entry) for w in page.get_children())
+        selector=next(w for w in page.get_children() if isinstance(w,Gtk.ComboBoxText))
+        go=v.dialog.get_widget_for_response(Gtk.ResponseType.OK)
+        assert not go.get_sensitive() and selector.get_active()==-1
+        selector.set_active(1)
+        assert go.get_sensitive() and n2[1] in selector.get_active_text()
+        shot(v.dialog,'217-tl31-profiles')
+        v.dialog.response(Gtk.ResponseType.OK)
+        return False
+    GLib.timeout_add(100,pick)
+    v.choose(n3)
+    v.request.assert_called_once_with('join_profile',n3,n2)
+    v.request.reset_mock()
+    GLib.timeout_add(100,lambda:v.dialog.response(Gtk.ResponseType.CANCEL) or False)
+    v.choose(n3)
+    v.request.assert_not_called()
+    v.known.list.select_row(v.known.rows[tuple(n1)])
+    assert v.connect_saved.get_sensitive()
+    v.connect_saved.clicked()
+    v.request.assert_called_once_with('join_profile',n3,n1)
+    v.request.reset_mock()
+    def rekey_selected():
+        page=v.dialog.get_content_area().get_children()[0]
+        entry=next(w for w in page.get_children() if isinstance(w,Gtk.Entry))
+        assert not entry.get_visibility() and entry.get_text()==''
+        entry.set_text('new-fixture')
+        v.dialog.response(Gtk.ResponseType.OK)
+        return False
+    GLib.timeout_add(100,rekey_selected)
+    v.rekey.clicked()
+    assert v.request.call_args.args==('join_profile',n3,n1,'new-fixture',True)
+    print('GTK_TL31=PASS equivalent, explicit selection, cancellation, saved row and targeted rekey')
     v.hide(v.window)
     u.icon.set_visible(False)
     c.close()
