@@ -1,4 +1,4 @@
 {
-  "stage": "N4-R01",
-  "reason": "compare non-DEBUG c893fd03ad SDK with A1 and qualify updated memory, CTF and ABI probes"
+  "stage": "R4-R03",
+  "reason": "test unix UTS_VERSION hypothesis, padded CTF and final A0 regression"
 }
