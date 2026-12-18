@@ -39,7 +39,7 @@ API={
  'libva-drm.so.2':['vaGetDisplayDRM'],'libva-x11.so.2':['vaGetDisplay'],
  'libva-glx.so.2':['vaGetDisplayGLX'],'libigdgmm.so.12':['InitializeGmm'],
  'dri/iHD_drv_video.so':['__vaDriverInit_1_22','mosdrmIoctl','drmIoctl','drmGetDevice2'],
- 'dri/iris_dri.so':[],'libgallium-26.2.7.so':[]}
+ 'gbm/dri_gbm.so':['gbmint_get_backend'],'dri/iris_dri.so':['__driDriverGetExtensions_iris'],'libgallium-26.2.7.so':[]}
 AUX=['libSPIRV-Tools.so','libfontenc.so.1','libXfont2.so.2','libxkbfile.so.1',
      'libxcvt.so.0','libxcb-errors.so.0']
 MODULES={'lib/xorg/modules/drivers/modesetting_drv.so':'drivers/modesetting/.libs/modesetting_drv.so',

@@ -51,7 +51,7 @@ def measure(b):
         try:
             require(not os.path.lexists(b.prefix) and not pack.exists(),'old prefix still visible')
             b.env=dict(PATH='/usr/bin:/usr/sbin',LC_ALL='C',HOME=str(b.base),
-                       LIBGL_DRIVERS_PATH=str(MOVED/'lib/dri'),LIBVA_DRIVERS_PATH=str(MOVED/'lib/dri'))
+                       GBM_BACKENDS_PATH=str(MOVED/'lib/gbm'),LIBGL_DRIVERS_PATH=str(MOVED/'lib/dri'),LIBVA_DRIVERS_PATH=str(MOVED/'lib/dri'))
             data.update(env=b.env,absent=[str(pack),str(b.prefix)])
             for name,row in data['files'].items():
                 target=MOVED/name
@@ -128,7 +128,7 @@ def elf_record(name,row):
 def validate(data,rows):
     require(data['absent']==[str(ROOT/'pack9'),str(ROOT/'prefix')] and
             data['env']==dict(PATH='/usr/bin:/usr/sbin',LC_ALL='C',HOME=str(ROOT),
-                LIBGL_DRIVERS_PATH=str(MOVED/'lib/dri'),LIBVA_DRIVERS_PATH=str(MOVED/'lib/dri')),
+                GBM_BACKENDS_PATH=str(MOVED/'lib/gbm'),LIBGL_DRIVERS_PATH=str(MOVED/'lib/dri'),LIBVA_DRIVERS_PATH=str(MOVED/'lib/dri')),
             'not isolated')
     require(set(data['files'])==set(c.RUNTIME) and set(ORDERS)==set(data['startup']),'runtime set')
     original={**rows['xorg']['elf'],**rows['mesa']['elf'],'libglx.so':rows['server9']['glx'],

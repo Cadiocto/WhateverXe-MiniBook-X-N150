@@ -112,3 +112,17 @@ class Relocation(unittest.TestCase):
                 header.write_text(lines.replace(tag,'OLD'))
                 with self.assertRaises(ValueError):
                     abi(header)
+
+
+class NegativeCI(unittest.TestCase):
+    def test_request_missing(self):
+        import replay9
+        self.assertEqual(replay9.replay(broken='missing'),'FAIL')
+
+    def test_no_trials(self):
+        import replay9
+        self.assertEqual(replay9.replay(broken='trials'),'FAIL')
+
+    def test_fabricated_pass(self):
+        import replay9
+        self.assertEqual(replay9.replay(broken='fabricated'),'FAIL')
