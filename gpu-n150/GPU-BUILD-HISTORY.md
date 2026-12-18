@@ -1,5 +1,21 @@
 # OI-Intel-N150 · История GitHub Actions
 
+## GPU-RUN008 · Прикладной стек без KMOD
+
+Жизненный цикл проверок сохранён в [индексе](evidence/run008/actions.json) и [матрице](docs/RUN008-STACK.md). На каждой ревизии запрошен один запуск, attempt 1. Каждый SHA запроса отделён от кода и записей о ходе разработки. Имена, размеры, ссылки, контрольные суммы и сроки хранения указаны в индексе. Полные исходные журналы находятся в составе ZIP. Последний успешный запуск до серии S — R7-F03, успешная сборка модулей до неё — R7-R01. Это исторические данные.
+
+### R8-S01 · FAIL подготовки
+
+[Run 50333997181](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) · [job 155268818132](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181/job/155268818132). Запрос 711aece6018e24ac050b6a2989561310dacf1244, код 909443692acd44b63a16c4182e7b32e2197ea10d. [Четыре тайм-аута curl 28](evidence/run008/R8-S01-errors.log) при загрузке libdrm. Гостевой шаг пропущен. Артефакт 17243997931, 9 контрольных сумм. В 5dec1868cecda3ddce9beb19da6e98ac91bc1c98 добавлены источники с обязательной проверкой исходного SHA-256. Неверный хеш прерывает подготовку.
+
+### R8-S02 · FAIL компонентов
+
+[Run 50334724503](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) · [job 155271420025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503/job/155271420025). Запрос 27246004b38b7835f6a734f3206df3a920847c5b, код 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. Исходный сервер libdrm ответил. Нативный шаг и контроль хоста завершились, четыре записи ведомости имеют код 0. [18 из 23](evidence/run008/R8-S02-trials.json) проверок успешны, libxkbfile, xkbcomp, Xorg, Mesa и media завершились отказами. Инспектор вернул 1, seal сохранил FAIL. Артефакт 17245034333, 55 контрольных сумм. Исправления 6c5cfb4be73d229aff942bf60547e5dee8134be0 проверены локально перед S03.
+
+### R8-S03 · Повтор после изменений
+
+[Run 50340139070](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) · [job 155290204344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070/job/155290204344). Запрос 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6, код 6c5cfb4be73d229aff942bf60547e5dee8134be0. Входные архивы проходят проверку по прежним хешам. В работе три цепочки A, B и C в одной VM. Результат ожидается.
+
 ## GPU-RUN007 · Раздельные серии
 
 ### R7-R01 · PASS 42/42, 190 Rust, отдельные FAIL компонентов
