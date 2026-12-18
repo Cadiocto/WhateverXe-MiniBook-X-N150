@@ -1,3 +1,45 @@
+# AX101 RUN217-RC2 · TL22 и TL23 · Tray 1.4.5
+
+**HOLD — решение Technical Team Lead по 335cd5f. Не устанавливать.**
+
+Ветка agent/ax101-run217-full-wifi, восстановлена от c5f165ff9cec3df59e453bd8e8ded80216e3c1d7. Аппаратная база 5b55fad8f2b2d32cecb30b3398c51d6642333bb1, RUN217 + TL14 / Tray 1.4.4. Не менять GPU, тачпад, ядро или Firmware 77. Аппаратная приёмка владельцем после разрешения Team Lead.
+
+## DONE
+
+- 10:52 · record Team Lead HOLD and reproduce both blockers · база c5f165ff9cec. Замечания по 335cd5f открыты. SHA комплекта ревью 3e3726cb274b4702e8f06c33fd6da319708c75a5bd8c372b63d5d091725d6e17, девять файлов сверены. Неизменённые воспроизведения добавлены в tests.
+
+## IN PROGRESS
+
+Развязать позднее подтверждение адреса и доступность UMAC, затем расследовать границы контроля живого BSS.
+
+## OPEN DEFECTS
+
+TL22 HIGH — потеря автоматического и ручного поиска после DHCP timeout. TL23 HIGH — неполный набор свидетельств активности, отказ отправки probe.
+
+## HYPOTHESES
+
+Воспроизведены программные сценарии. Неизвестны частота пропуска BMISS, отказ очереди, прохождение DHCP и длительность восстановления в эфире.
+
+## TEST RESULTS
+
+- Старые 267 PASS по ревью. Вновь на 335cd5f TL22 FAIL, 0 вызовов за 18 запросов. TL23 REPRODUCED, обе ветви 180 с без выхода из RUN на C гостя. Журнал evidence/tl22-tl23-red.txt.
+
+## BUILD STATUS
+
+Последняя успешная [50180273429](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50180273429), попытка 1, job 154751034452, исходники 335cd5f308a60bdf6faad13f3a9618c215c7c059. HOLD. Последняя неудачная отсутствует в шести проверенных запусках RUN217. Хеши, ссылки и сроки в ax101-run217/evidence/run-50180273429.json.
+
+## NEXT STEPS
+
+Развязать позднее подтверждение адреса и доступность UMAC, затем расследовать границы контроля живого BSS.
+
+## RECOVERY INSTRUCTIONS
+
+Получить эту ветку. Проверить git log -1 -- RUN217-STATE.md и git log -1 -- ax101-run217/ci/BUILD. Прочитать ax101-run217/AGENTS.md, REPLAY-RU.md, evidence и review. Перед запуском проверить Actions по SHA правок BUILD и workflow. Продолжить активный run, не дублировать. Из корня выполнить python3 -B ax101-run217/tests/repro_scan_after_dhcp.py ax101-run217. Старый отрицательный контроль watchdog — python3 -B ax101-run217/tests/repro_radio_watchdog.py GUEST, где GUEST есть ax101-run106-artifacts из Evidence 17177198053 сборки 50180273429. Далее см. журнал выше и .github/workflows/ax101-run217.yml. Только осознанное изменение ci/BUILD запускает нативную сборку.
+
+---
+
+# Архив до HOLD по 335cd5f. Прежние статусы не применяются
+
 # AX101 RUN217-RC2 · Tray 1.4.5 · OpenIndiana
 
 **READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING**

@@ -1,0 +1,13 @@
+335cd5f source and CI guest 17177198053
+0a7fc2afc06bb70eea6545194606d1a7f03d0df85dbf221559a62c4e7a401939  follow/tl/repro_radio_watchdog.py
+f8d74d88ca64aa0515e603e39538abad5089388adf589bd11e0e0803232de985  follow/tl/repro_scan_after_dhcp.py
+after join: 24.45 dhcp_timeout late= (['Workshop', '02:08:00:00:00:05', 'wpa'], True, 84.45) pause= failed
+after three minutes, 18 polls and 18 manual scans: 204.45 scans= 0 net= ['Workshop', '02:08:00:00:00:05', 'wpa'] lease= SELECTING late= (['Workshop', '02:08:00:00:00:05', 'wpa'], True, 84.45) pause= failed unusable_since= None last event= status
+Traceback (most recent call last):
+  File "follow/tl/repro_scan_after_dhcp.py", line 40, in <module>
+    assert after>before, 'FAIL: no UMAC scan despite connected AP, refresh enabled and manual scan'
+           ^^^^^^^^^^^^
+AssertionError: FAIL: no UMAC scan despite connected AP, refresh enabled and manual scan
+no firmware BMISS, one beacon + validated data, then silence: state=1 probes=0 losses=0
+BMISS present, permanent probe enqueue failure: state=1 probes=0 losses=0
+RC2_WATCHDOG_UNBOUNDED_BRANCHES=REPRODUCED (model only)
