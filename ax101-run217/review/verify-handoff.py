@@ -1,10 +1,10 @@
-"""Read-only cross-check of a trusted RUN217-RC3 TL31 ZIP. No extraction."""
+"""Read-only cross-check of a trusted RUN217-RC4 ZIP. No extraction."""
 from hashlib import sha1, sha256
 from io import BytesIO
 from pathlib import PurePosixPath
 from sys import argv
 from zipfile import ZipFile
-import json
+import json, re, shlex, ast
 
 def require(ok, context):
     if not ok:
@@ -99,6 +99,19 @@ for cmd in ('INSTALL','ROLLBACK'):
     require(data==kit.read(cmd+'-RUN217-RC4.txt') and len(data.splitlines())==1,cmd)
 cmd=release.read('INSTALL-RUN217-RC4.txt')
 require(sha(payload).encode() in cmd and b'AX101-RUN217-RC4-Installer.zip' in cmd,'trust anchor')
+words=shlex.split(cmd.decode('utf-8'))
+require(len(words)==6 and words[:5]==['/usr/bin/python3','-ISB','-X','utf8','-c'],'bootstrap')
+script=ast.parse(words[-1])
+pins=[node.value.value for node in script.body if isinstance(node,ast.Assign)
+      and len(node.targets)==1 and getattr(node.targets[0],'id',None)=='expected_sha256'
+      and isinstance(node.value,ast.Constant)]
+require(pins==[sha(payload)] and re.findall(r'[0-9a-f]{64}',words[-1])==pins,'only trusted digest')
+require(release.read('ROLLBACK-RUN217-RC4.txt').splitlines()==[
+    b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC4-Installer/pkg/update.py rollback admin'],'rollback target')
+require(b['requires']=='RUN217-RC3+TL31' and b['parent']=='b27ccf28252da47834a0bb10434ce411d12c20ac','parent revision')
+require(b['expected-installed-firmware']=='bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8','firmware')
+require(b'_ax220_fault' in pkg.read(name+'/iwx') and b'RC4.148' in pkg.read(name+'/iwx'),'native RC4 tags')
+print('RC4_ANCHOR=PASS',pins[0])
 require(kit.read('AX101-RUN217-RC4-Installer.zip')==payload,'separate installer')
 print('Source',b['commit'],'native',b['driver'],'native run',b['run'])
 print('Installer',sha(payload))
