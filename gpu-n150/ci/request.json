@@ -1,4 +1,4 @@
 {
-  "stage": "R6-R02",
-  "reason": "qualify staged SDK DRM and modesetting clients plus GLX via libGL, retain stock control and 39 prior gates"
+  "stage": "R7-R01",
+  "reason": "qualify isolated OI core DRM and VA builds, trial Mesa Xorg GMM iHD and test grouped BO rollback · R7-R01"
 }
