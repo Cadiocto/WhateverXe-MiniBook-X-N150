@@ -1,0 +1,57 @@
+AX101-RUN217-RC2-TL22-TL23-TEAMLEAD-HANDOFF.zip
+Bytes 41423584
+SHA256 683d4b3e2b5ca5562cb37509020795df21973022bfb3bc513a60c3833d9a92b4
+State 66eb668353d39d29fe782ade7715313e7ff88a89
+Source 49cf4bb3d0e2477ac54a67d825f559409a6dcec9
+Actions 50238632072 attempt 1 job 154945576727
+First joint replay interrupted by workspace restart. Final isolated reruns below.
+python3 -B verify-handoff.py <ZIP>
+bash replay.sh local
+bash replay.sh package
+OUT=<directory> bash <kit>/gui-tests.sh (from Sources.zip project, isolated Xorg)
+
+cross-final SHA256 85c490c27e4a97f9681102169c27b80e307748815ba0444bbb4761d3ac9fb984
+Manifest entries 71 19 17
+Git blobs 282
+HANDOFF_CROSSCHECK=PASS
+
+repack SHA256 7793aed5097be997d31d222271b7b430b439d3feb0dba522ab1e18e4ce917414
+EXACT_REPACK=PASS
+
+offline-final SHA256 8c53211633ce8e62c1ab76e0150cded0d8bcaeb224999f03be5ebec07aafe79c
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS
+
+final-gtk SHA256 b412d96bac426a6e9f368ea5d2efde9b89b85c66a94d499558e3f9661ec4268a
+GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+GTK217 real widgets + mocked iwx0, four health states and switch action PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+
+final-local SHA256 681026729e5cd94831161a4f982b4ef611866b123706f31ead6ad3afd8eeddd2
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL23_TX_EPOCH=PASS
+TL23_MUTATIONS=PASS 9
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC2_RADIO_MUTATIONS=PASS 8
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+
+final-package SHA256 207bcb8c287038dd73dc5fc8ee18559d9ce9f8d4ea65c72f35c1aaa55875cdbe
+GUEST_SOURCE_MATCH=PASS
+NATIVE_RUN217=PASS 49cf4bb3d0e2477ac54a67d825f559409a6dcec9 50238632072 3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e
+REPLAY_EVIDENCE=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+TL22_APPS=PASS
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+FINAL_HANDOFF_VERIFIED=PASS
