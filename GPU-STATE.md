@@ -6,21 +6,23 @@
 
 **DONE** — сверены удалённый HEAD 799b779f65cf116685416868b4538616588c8b72, документы и результаты [A1-R02](gpu-n150/evidence/A1-R02.json).
 
-**IN PROGRESS** — Ожидание ZIP владельца по A. Изолированные прототипы B–E не связаны с драйвером.
+**IN PROGRESS** — Снимок A получен и обработан приватно. Изолированные прототипы B–E не связаны с драйвером.
 
-**OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Недостаёт данных работающей BE, происхождения dirty и доказательства выбора функций. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
+**OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Нет происхождения dirty и доказательства выбора функций в памяти работающего ядра. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
-**HYPOTHESES** — в активной BE приоритет прямых зависимостей может соответствовать A1. По строке версии это не подтверждается.
+**HYPOTHESES** — Различия размеров и отсутствие unix:alloc_pages могут быть связаны с non-DEBUG, проверить +d на том же gate. Приоритет прямых зависимостей проверен статически.
 
 **TEST RESULTS** — Linux GCC -O2 и UBSan PASS, LSan в scratch завершился ошибкой. Для базового драйвера наследуются только [принятые результаты RUN003](gpu-n150/docs/GPU-RUN003-REPORT.md). Испытаний на Chuwi нет.
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Получить журналы и артефакты R4-R01, сверить с A0-R06. Не запускать повтор без причины.
+**NEXT STEPS** — Проверить гипотезу DEBUG отдельно чистой сборкой +d и сопоставлением с частным снимком. Сначала дождаться завершения R4-R01. Обновить отчёт.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:28 UTC+5** A · Получен приватный результат сборщика v1. Проверены хеш сценария и обе суммы ZIP. Одна активная BE, 4 модуля с именами в modinfo, соответствующие файлы на диске старше загрузки по mtime. ROTFB совпал. 12 структур genunix/446 полей равны A1. abi.py compare вернул 2, 95 из 2070 условий не подтверждены: 4 отличающихся файла, 12 отсутствующих заголовков, 78 отличий размеров экспортов и отсутствие экспортированного unix:alloc_pages (OBJECT в DEBUG A1). specfs:specfind 273 вместо 323. Изменения типа у общих определений пока не выявлены. pkg list вернул 3, фильтр v1 не сохраняет частичный вывод. CTF unix не разобран, genunix доступен. Точная природа dirty неизвестна. verify_run.py добавлен как WIP до окончания CI. Нового аппаратного запуска нет.
 
 - **2026-12-18 11:25 UTC+5** C–E · См. [RUN004-MEMORY](gpu-n150/docs/RUN004-MEMORY.md) и [RUN004-FRAMEBUFFER](gpu-n150/docs/RUN004-FRAMEBUFFER.md). i915n_headless_fb_reserve вызывается под I915N_DISPLAY и не даёт общей гарантии сохранности загрузочного GPU. Отсутствие EDID в выводе ROTFB не различает eDP и DSI. Резерв 9 216 000 байт только нижняя граница. Guest job 154943285121 завершила шаг VM успешно, проверки всего CI ещё не завершены.
 
