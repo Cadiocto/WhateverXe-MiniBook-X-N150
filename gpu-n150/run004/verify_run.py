@@ -38,13 +38,26 @@ def verify(path, expected):
     baseline=json.loads((HERE.parent/'evidence'/'run004'/'baseline.json').read_text())
     need(vm['ctf']==baseline['layout'],'A1 vs VM')
     sha={Path(k).name:v for k,v in (s.split('\t') for s in (path/'providers.tsv').read_text().splitlines())}
+    release=status['stage'].startswith('N4-R')
+    if release:
+        need((path/'gate-mode.txt').read_text().strip()=='non-DEBUG','mode')
+        need(status['steps']['sdk-proof']=='0','non-DEBUG collector')
+        proto=body('sdk-proof.json')
+        need(set(proto)==set(vm['providers']),'sdk providers')
+        for k,r in proto.items():
+            need(r['sha256']==sha[k],'sdk '+k)
+            sections={t['name']:t['sha256'] for t in body(k+'-sections.json')}
+            need(all(sections[n]==v for n,v in r['sections'].items()),'sections')
+        need(proto['genunix']['layout']==baseline['layout'],'release layouts')
+        sha=json.loads((HERE.parent/'evidence/A0-R06.json').read_text())['providers']
+        sha={Path(k).name:v for k,v in sha.items()}
     watch={}
     for module,data in vm['providers'].items():
         need(sha[module]==data['sha'],module)
         watch[module]=data['watched']
     ins=body('inspection.json')
     need(len(ins)==6 and all(item['result']=='PASS' for item in ins.values()),'module inspection')
-    return dict(SHA=expected,run=req['RUN_ID'],attempt=req['RUN_ATTEMPT'],kernel=vm['kernel'],
+    return dict(sdk='non-DEBUG' if release else 'VM',SHA=expected,run=req['RUN_ID'],attempt=req['RUN_ATTEMPT'],kernel=vm['kernel'],
                 model=model,hosted=sum(map(int,passed)),ctf_members=446,ctf_same_as_A1=True,
                 watch=watch,vm_tools=vm['tools'],status=status,
                 modules={k:v['sha256'] for k,v in ins.items()})

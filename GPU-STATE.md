@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить hosted и полные журналы R4-R01. Обеспечить непрерывную проверку защит, затем N4.
+**NEXT STEPS** — Проверить окончание R4, сверить гостевые и hosted логи, при отказе исправить причину.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:37 UTC+5** Контроль HEAD 230c25f показал сохранение только состояния, ещё четыре пути были в рабочем каталоге. В этой точке публикуются sdk_proof.py, verify_run.py и ci/{guest.sh,seal.py}. Не запускать по одному описанию, проверять дерево Git.
 
 - **2026-12-18 11:36 UTC+5** Подготовка N4 · В verify_run.py разделены поставщики запущенной VM и файлы proto, которые отличались бы по назначению. В sdk_proof.py, ci/guest.sh и seal.py добавлены сверка секций, контроль alloc_pages, типы релокаций и ctfdump -f для specfs и unix чистой цели. Без дополнительного запроса владельцу. Локально bash -n и 5 тестов инфраструктуры пройдены, выполнение в VM ожидается. Не менять v1, иначе проверка исходного ZIP потеряет воспроизводимость.
 

@@ -163,6 +163,9 @@ if [[ $stage = A0-* || $stage = R4-R* ]]; then
 else
     test -f "$C/target-sdk.sh"
     . "$C/target-sdk.sh"
+    if [[ $stage = N4-R* ]]; then
+        step sdk-proof python3 -B "$Q/sdk_proof.py" "$GPU_PROVIDER_ROOT" "$E"
+    fi
 fi
 if [[ ! -f $SYSINC/drm/drm.h ]]; then
     mkdir -p "$SYSINC/drm"
