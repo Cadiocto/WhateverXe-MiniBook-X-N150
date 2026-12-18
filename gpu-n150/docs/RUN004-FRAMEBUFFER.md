@@ -1,6 +1,6 @@
 # RUN004 · Защита framebuffer и определение панели
 
-**Единственный действующий режим — ROTFB Build №12.** SHA-256 `db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720` по принятому снимку. Новый запуск на Chuwi отсутствует. Сохранены [основание геометрии](PANEL_ROTATION_PLAN.md) и [исходник ROTFB](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/26529144cade11fe4210d199e44b1faf72c8b287/rotfb-ddx/src/illumosfb_driver.c#L570-L635).
+**Единственный действующий режим — ROTFB Build №12.** SHA-256 `db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720` по принятому снимку. Владелец подтвердил совпадение файла повторным снимком RUN004. Драйвер i915n на Chuwi не запускался. Сохранены [основание геометрии](PANEL_ROTATION_PLAN.md) и [исходник ROTFB](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/26529144cade11fe4210d199e44b1faf72c8b287/rotfb-ddx/src/illumosfb_driver.c#L570-L635).
 
 ## D · Инварианты
 
