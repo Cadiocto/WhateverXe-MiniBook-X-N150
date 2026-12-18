@@ -1,0 +1,76 @@
+RC4 preflight. Linux compile/link objects, not a native package.
+Ran 53 tests in 3.209s
+OK
+Ran 6 tests in 0.727s
+OK
+Ran 25 tests in 1.081s
+OK
+Ran 6 tests in 0.038s
+OK
+Ran 25 tests in 0.599s
+OK
+Ran 23 tests in 2.804s
+OK
+Ran 3 tests in 0.172s
+OK
+Ran 17 tests in 0.868s
+OK
+Ran 12 tests in 0.763s
+OK
+Ran 13 tests in 0.947s
+OK
+LEGACY_PYTHON_183=PASS
+Ran 35 tests in 41.619s
+OK
+Ran 11 tests in 1.051s
+OK
+RUN217_PYTHON_46=PASS
+Ran 38 tests in 0.512s
+OK
+RC2_APPS=PASS
+Ran 18 tests in 1.422s
+OK
+TL22_APPS=PASS
+Ran 19 tests in 1.102s
+OK
+Ran 21 tests in 0.769s
+OK
+Ran 31 tests in 0.884s
+OK
+TL31_APPS=PASS
+RC3_APPS=PASS
+DESKTOP_PARENT_CONFLICTS=PASS
+Total 356
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+Ran 13 tests in 0.777s
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+RC4_PATH_CONTROLS=PASS
+RC3_MUTATIONS=PASS 7
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+NEGATIVE_CONTROLS=PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed handshake ms 592
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed handshake ms 554
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+PY39_GRAMMAR=PASS 13
+REJECT_REHASHED=PASS driver
+REJECT_REHASHED=PASS run
+REJECT_REHASHED=PASS revision
+REJECT_REHASHED=PASS new-iwx
+RC4_INSTALLER_PROVENANCE=PASS
