@@ -155,7 +155,7 @@ def inspect_request():
         stage = pair(ci/'request.json',E/'request.json')['stage']
     except RequestError as e:
         return failure('REQUEST_'+str(e))
-    if stage in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09'):
+    if stage in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10'):
         if not (E/'r8-trials.json').is_file():
             return failure('MISSING_TRIALS')
         check = ci.parent/'run008/inspect_stack.py'

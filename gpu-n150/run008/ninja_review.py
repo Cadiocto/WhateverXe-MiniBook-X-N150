@@ -9,11 +9,11 @@ from desktop import require
 ROOT=Path('/var/tmp/oi-gpu.native/components/media-build')
 
 
-def partition(graph,objects,planned):
-    require(len(graph)==len(set(graph))==1547,'Ninja graph size')
+def partition(graph,objects,planned,excluded=0):
+    require(len(graph)==len(set(graph))==1547-excluded,'Ninja graph size')
     require(sorted(objects)==sorted(graph),'incomplete or repeated compilation')
     linked=set(planned)
-    require(len(linked)==len(planned)==1450 and linked<=set(graph),'link object identity')
+    require(len(linked)==len(planned)==1450-excluded and linked<=set(graph),'link object identity')
     extra=Counter(Path(n).parts[2] for n in set(graph)-linked)
     require(extra=={'iHD_drv_video_mos_softlet.dir':57,'iHD_drv_video_SOFTLET_DDI.dir':40},
             'unexpected omitted group')
@@ -29,11 +29,18 @@ def summary(ev,stage,log,media,rows):
     line=(ev/'media-link.txt').read_text()
     require(len(line.splitlines())==1,'one iHD link')
     args=shlex.split(line)
+    fixed=int(stage[4:])>=10
+    if fixed:
+        import media_s10
+        delta=media_s10.verify_plan((ev/'media-ninja-targets.txt').read_text(),line)
+        require(delta==media['vc1_delta'],'native VC1 delta')
+    else:
+        require('-Wl,--no-undefined' in args,'prior link check')
     require(args[args.index('-o')+1]=='media_driver/iHD_drv_video.so' and
-            set(('-Wl,-z,record,-z,defs,-z,text,-z,now','-Wl,--no-undefined',
+            set(('-Wl,-z,record,-z,defs,-z,text,-z,now',
                  '-fstack-protector','-ligdgmm'))<=set(args),'link flags')
     planned=[n for n in args if n.endswith('.o') and Path(n).name!='oi_bdf.o']
-    auxiliary=partition(graph,objects,planned)
+    auxiliary=partition(graph,objects,planned,4 if fixed else 0)
     require(media['entries']==len(objects),'CMake count')
     require(all(str(Path(r['output']).relative_to(ROOT)) in planned for r in rows),
             'ADLN coverage in planned link')

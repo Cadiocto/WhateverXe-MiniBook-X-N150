@@ -133,6 +133,10 @@ class Suite(Focus):
             link=sp.check_output(["ninja","-t","commands"],cwd=dest,env=self.env,text=True)
             links=[line for line in link.splitlines() if "iHD_drv_video.so" in line and " -o " in line]
             (self.evidence/"media-link.txt").write_text("\n".join(links)+"\n")
+            import media_s10
+            if len(links)!=1 or any('-D_VC1_DECODE_SUPPORTED' in c['command'] for c in db):
+                raise ValueError('expected one link and disabled VC1')
+            self.record['vc1_delta']=media_s10.verify_plan(listing,links[0])
             self.run(dest,'ninja','-j3','-k','24')
         else:
             self.run(dest,'cmake','--build','.', '--parallel','2')
