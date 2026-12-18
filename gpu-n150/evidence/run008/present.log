@@ -1,0 +1,9 @@
+test_error_or_timeout (test_present.Transfers.test_error_or_timeout) ... ok
+test_nonreusable_completion (test_present.Transfers.test_nonreusable_completion) ... ok
+test_partial_transaction (test_present.Transfers.test_partial_transaction) ... ok
+test_present_and_close_permutations (test_present.Transfers.test_present_and_close_permutations) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.190s
+
+OK
