@@ -71,4 +71,8 @@ def probe(root, out, rust):
 
 
 if __name__ == '__main__':
-    probe(*map(Path,sys.argv[1:]))
+    root,out,rust=map(Path,sys.argv[1:])
+    vm=out/'boot-ref'
+    vm.mkdir()
+    probe(Path('/'),vm,rust)
+    probe(root,out,rust)

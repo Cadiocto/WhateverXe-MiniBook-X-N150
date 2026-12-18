@@ -70,6 +70,10 @@ def verify(path, expected):
         need(proto['genunix']['layout']==baseline['layout'],'release layouts')
         sha=json.loads((HERE.parent/'evidence/A0-R06.json').read_text())['providers']
         sha={Path(k).name:v for k,v in sha.items()}
+        guest=body('boot-ref/sdk-proof.json')
+        need(set(guest)==set(proto),'guest reference set')
+        for k,r in guest.items():
+            need(r['sha256']==sha[k],'boot '+k)
     watch={}
     for module,data in vm['providers'].items():
         need(sha[module]==data['sha'],module)

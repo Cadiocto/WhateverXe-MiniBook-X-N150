@@ -79,9 +79,14 @@ def route(root,baseline,defs):
     return result
 
 
-def compare_sdk(root,baseline,records,symbols):
+def compare_sdk(root,baseline,records,symbols,proof_dir=None):
     providers={Path(k).name:v for k,v in (s.split('\t') for s in (root/'providers.tsv').read_text().splitlines())}
-    proof=load(root/'sdk-proof.json') if (root/'sdk-proof.json').is_file() else {}
+    evidence=(proof_dir or root)/'sdk-proof.json'
+    proof=load(evidence) if evidence.is_file() else {}
+    if proof_dir:
+        check(set(proof)==set(SYSTEM),'expected boot proof')
+    for k,item in proof.items():
+        check(item['sha256']==providers[k],'different reference')
     result={}
     for k in SYSTEM:
         rec=records[k]
@@ -111,7 +116,7 @@ def compare_sdk(root,baseline,records,symbols):
     return dict(run=load(root/'manifest.json')['RUN_ID'], providers=result, routes=routes,
                 total=sum(x['count'] for x in routes.values()))
 
-def summarize(data,debug,release=None):
+def summarize(data,debug,release=None,vm=None,a0=None):
     base=a.generate(debug)
     check(base==load(a.BASELINE),'A1 contract')
     records,symbols=system(data)
@@ -136,6 +141,24 @@ def summarize(data,debug,release=None):
         manifest=load(release/'manifest.json')
         check(verify_run.verify(release,manifest['SHA'])['sdk']=='non-DEBUG','release')
         result['N4']=compare_sdk(release,base,records,symbols)
+    if vm:
+        import verify_run
+        import subprocess as sp
+        import sys
+        check(a0 and a.collector.sha((a0/'SHA256SUMS.txt').read_bytes())==
+              '4347d0427dcb0ed774715a03be1db0eff1e0859f72b74c0443ca33e9dd5d7794','A0 manifest')
+        for path in (a0,vm):
+            sp.run([sys.executable,'-B',a.HERE.parent/'ci/verify.py','SHA256SUMS.txt'],
+                   cwd=path,check=True,stdout=sp.DEVNULL)
+        check(load(a0/'manifest.json')['RUN_ID']=='50152252293','A0')
+        check(load(vm/'manifest.json')['request']['stage'].startswith('R4-R'),'VM')
+        check(load(vm/'status.json')['guest'][:2]==['complete','0'],'guest')
+        for name in ['providers.tsv','sdk.sha256']+[k+'-ctf.txt' for k in SYSTEM]:
+            check((a0/name).read_bytes()==(vm/name).read_bytes(),name)
+        for k,x in load(a0/'inspection.json').items():
+            check(load(vm/'inspection.json')[k]['sha256']==x['sha256'],'different A0 module')
+        result['VM']=compare_sdk(vm,base,records,symbols,release/'boot-ref' if release else None)
+        result['VM']['A0_provider_hashes_verified']=True
     return result
 
 
@@ -145,6 +168,8 @@ if __name__=='__main__':
     p.add_argument('sha256')
     p.add_argument('debug',type=Path)
     p.add_argument('release',type=Path,nargs='?')
+    p.add_argument('--vm',type=Path)
+    p.add_argument('--a0',type=Path)
     args=p.parse_args()
     d=verify_owner(args.private,args.sha256)
-    print(json.dumps(summarize(d,args.debug,args.release),indent=2,sort_keys=True))
+    print(json.dumps(summarize(d,args.debug,args.release,args.vm,args.a0),indent=2,sort_keys=True))
