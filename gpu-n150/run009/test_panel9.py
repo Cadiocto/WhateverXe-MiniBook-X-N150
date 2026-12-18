@@ -98,11 +98,20 @@ class Panel9(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.reconcile(fixture(rows,256),self.compare)
 
+    def test_shorter_complete_tables(self):
+        for count in range(1,7):
+            rows=tables()
+            ptr,b,d=[bytes(dict(rows)[k]) for k in (41,42,58)]
+            offset=int.from_bytes(ptr[1:3],'little')
+            end=2+28*count
+            self.assertEqual(self.compare(ptr,len(ptr),b,len(b),offset,d[:end],end,0),0)
+            self.assertNotEqual(self.compare(ptr,len(ptr),b,len(b),offset,d[:end],end,count),0)
+
     def test_bounds(self):
-        rows=tables()
+        rows=tables(5)
         ptr,b,d=[bytes(dict(rows)[k]) for k in (41,42,58)]
         offset=int.from_bytes(ptr[1:3],'little')
-        args=[ptr,len(ptr),b,len(b),offset,d,len(d),0]
+        args=[ptr,len(ptr),b,len(b),offset,d,len(d),5]
         self.assertEqual(self.compare(*args),0)
         for pos in (1,3,6):
             for i in range(args[pos]):

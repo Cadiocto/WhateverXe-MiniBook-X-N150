@@ -1,0 +1,11 @@
+test_bounds (test_panel9.Panel9.test_bounds) ... ok
+test_paired (test_panel9.Panel9.test_paired) ... ok
+test_positions (test_panel9.Panel9.test_positions) ... ok
+test_selected (test_panel9.Panel9.test_selected) ... ok
+test_shorter_complete_tables (test_panel9.Panel9.test_shorter_complete_tables) ... ok
+test_v3_and_single_table (test_panel9.Panel9.test_v3_and_single_table) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.268s
+
+OK
