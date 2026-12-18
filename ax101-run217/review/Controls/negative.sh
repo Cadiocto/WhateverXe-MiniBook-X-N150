@@ -70,6 +70,31 @@ cp -a "$SRC" "$R/post14"
 python3 "$X/driver/apply.py" "$R/post14"
 ulimit -c 0
 python3 -B "$X/tests/rc2_negative.py" "$R/post14"
+# Restore precisely 335cd5f. Keep both review scripts byte-identical.
+cp -R project "$R/hold"
+(cd "$R/hold";git apply -R --whitespace=nowarn "$K/TL22-23.diff")
+hold="$R/hold/ax101-run217"
+for case in repro_scan_after_dhcp.py repro_radio_watchdog.py;do
+ cmp "$X/tests/$case" "$K/TL22-TL23-review/$case"
+done
+if python3 -B "$X/tests/repro_scan_after_dhcp.py" "$hold" >"$R/repro22" 2>&1;then exit 1;fi
+grep '^AssertionError: FAIL: no UMAC scan' "$R/repro22"
+cp "$X/tests/test_tl22.py" "$hold/tests/"
+if python3 -B "$hold/tests/test_tl22.py" ScanLease.test_auto_only ScanLease.test_manual_only >"$R/intent" 2>&1;then exit 1;fi
+grep -Fx 'FAILED (failures=2)' "$R/intent"
+cp -a "$SRC" "$R/pre23"
+python3 "$hold/driver/apply.py" "$R/pre23"
+build="$R/pre23/src/ports/wifi/iwx/build"
+echo "2915d90424b124b207f6c1d98b5f4671ced16f882dff49c4431b7521cd282a32  $build/if_iwx_illumos.c"|sha256sum -c -
+cp "$build/if_iwx_illumos.c" "$R/run106-generated-iwx-source.c"
+cp "$build/dev/pci/if_iwxvar.h" "$R/run106-generated-iwxvar.h"
+python3 -B "$X/tests/repro_radio_watchdog.py" "$R" >"$R/repro23"
+grep 'RC2_WATCHDOG_UNBOUNDED_BRANCHES=REPRODUCED' "$R/repro23"
+if python3 -B "$X/tests/tl23_radio.py" "$R/pre23" >"$R/red23" 2>&1;then exit 1;fi
+test "$(grep -c 'losses=0 first_ms=0' "$R/red23")" = 2
+grep 'SIGABRT' "$R/red23"
+python3 -B "$X/tests/tl23_negative.py" "$R/post14"
+echo TL22_TL23_NEGATIVE_PAIR=PASS
 cp -R project "$R/first"
 (cd "$R/first";git apply -R --whitespace=nowarn "$K/first.diff")
 old="$R/first/ax101-run217"

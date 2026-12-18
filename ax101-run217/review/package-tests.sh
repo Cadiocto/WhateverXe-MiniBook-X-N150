@@ -29,5 +29,8 @@ python3 -B "$t/tests/test_resume.py"
 echo RUN217_PYTHON_46=PASS
 python3 -B "$t/tests/test_rc2.py"
 echo RC2_APPS=PASS
+python3 -B "$t/tests/test_tl22.py"
+python3 -B "$t/tests/repro_scan_after_dhcp.py" "$t"
+echo TL22_APPS=PASS
 python3 -B "$t/tests/test_tl12_desktop.py" "$tl"
 echo DESKTOP_PARENT_CONFLICTS=PASS

@@ -1,0 +1,54 @@
+bash qualify
+HOST_QUALIFICATION=PASS
+RUN217_APPS=PASS
+done
+RUN217_TWO_GENERATIONS=PASS
+PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=33334 maxAP=48
+TL14_LIFECYCLE=PASS
+RC2_RADIO=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL23_TX_EPOCH=PASS
+TX217 PASS all short records, invalid queues, zero count, stale/ahead/duplicate and wrap
+RX_OWNERSHIP_MUTATION_CAUGHT=old-inverted-guard
+RX_OWNERSHIP_MUTATION_CAUGHT=flip-alias-equality
+RX_OWNERSHIP_MUTATION_CAUGHT=or-to-and
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-alias-term
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-old-identity-term
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-new-null-term
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-hold-null-term
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-map-null-term
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-map-bound-term
+RX_OWNERSHIP_MUTATION_CAUGHT=compare-hold-to-new
+RX_OWNERSHIP_MUTATION_CAUGHT=remove-m_hold-transfer
+RX_OWNERSHIP_MUTATION_CONTROLS=PASS (10/10)
+RUN217_QUALIFICATION=PASS
+Ran 35 tests in 21.257s
+Ran 11 tests in 0.946s
+Ran 38 tests in 0.630s
+Ran 18 tests in 1.493s
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+Ran 53 tests in 1.428s
+Ran 6 tests in 0.165s
+Ran 25 tests in 0.612s
+Ran 6 tests in 0.026s
+Ran 25 tests in 0.260s
+Ran 23 tests in 0.917s
+Ran 3 tests in 0.060s
+Ran 17 tests in 0.281s
+RUN217_APPS=PASS
+REJECTED restore sparse blind spot
+REJECTED fail forever
+REJECTED age alone
+REJECTED ignore own traffic
+REJECTED erase published UID
+REJECTED count rejection as accepted
+REJECTED premature fallback
+TL23_MUTATIONS=PASS 7
+First Xorg pass, under concurrent build and tests
+Traceback (most recent call last):
+  File "tests/xembed.py", line 72, in <module>
+    assert u.icon.is_embedded()
+           ~~~~~~~~~~~~~~~~~~^^
+AssertionError
+Recheck Gtk.StatusIcon after handshake, timeout 6s. Full XEmbed still required.

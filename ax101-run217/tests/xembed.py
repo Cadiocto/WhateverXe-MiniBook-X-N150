@@ -67,8 +67,14 @@ with tempfile.TemporaryDirectory() as d:
             break
     else:raise AssertionError('no dock request')
     host=subprocess.Popen([sys.executable,'-B',__file__,'--host',str(ev.data[2])],stdin=subprocess.PIPE)
-    spin(.5)
-    spin(.5)
+    # Wait for the actual XEmbed handshake. An interpreter starting
+    # under parallel sanitizer load can outlive a fixed one-second sleep.
+    launched=time.monotonic()
+    while not u.icon.is_embedded() and time.monotonic()-launched<6:
+        assert host.poll() is None,'XEmbed host died'
+        spin(.02)
+    print('XEmbed handshake ms',round(1000*(time.monotonic()-launched)),flush=True)
+    spin(.15)
     assert u.icon.is_embedded()
     ok,screen,r,orient=u.icon.get_geometry()
     assert ok

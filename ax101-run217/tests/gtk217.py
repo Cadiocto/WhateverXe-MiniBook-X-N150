@@ -72,6 +72,13 @@ with tempfile.TemporaryDirectory() as td:
         assert text in u.icon.get_tooltip_text(),u.icon.get_tooltip_text()
         assert v.info['source']=='umac'
         shot(v.panel,'217-'+key)
+    c.publish(0,'status',dict(sim.s,checking_radio=1))
+    spin()
+    assert 'Проверка связи с точкой' in u.icon.get_tooltip_text()
+    assert 'Интернет доступен' not in u.icon.get_tooltip_text()
+    shot(v.panel,'217-watchdog')
+    c.publish(0,'status',sim.s)
+    spin()
     v.hide(v.panel)
     v.full(2)
     spin()
