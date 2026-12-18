@@ -1,0 +1,58 @@
+{
+  "original": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a",
+  "sha256": "65f24e0ad83e6f2a1c17abbc986b287b5cc7b727953b430eeed40cf41d0cc397",
+  "before": [
+    {
+      "rc": -1,
+      "value": 0,
+      "wrong": []
+    },
+    {
+      "rc": -1,
+      "value": 1,
+      "wrong": [
+        "has_llc"
+      ]
+    },
+    {
+      "rc": 0,
+      "value": 0,
+      "wrong": [
+        "has_bsd",
+        "has_blt",
+        "has_relaxed_fencing",
+        "has_wait_timeout"
+      ]
+    },
+    {
+      "rc": 0,
+      "value": 1,
+      "wrong": []
+    }
+  ],
+  "after": [
+    {
+      "rc": -1,
+      "value": 0,
+      "wrong": []
+    },
+    {
+      "rc": -1,
+      "value": 1,
+      "wrong": []
+    },
+    {
+      "rc": 0,
+      "value": 0,
+      "wrong": []
+    },
+    {
+      "rc": 0,
+      "value": 1,
+      "wrong": []
+    }
+  ],
+  "probes": 36,
+  "resets": 15,
+  "pat_46d4": false
+}

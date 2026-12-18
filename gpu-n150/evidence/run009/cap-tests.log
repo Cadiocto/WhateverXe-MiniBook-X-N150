@@ -1,0 +1,8 @@
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.267s
+
+OK
