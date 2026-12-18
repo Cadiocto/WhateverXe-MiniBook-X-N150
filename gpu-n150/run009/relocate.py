@@ -1,6 +1,6 @@
 """Stage regular ELF copies. Hide the build prefix, clear LD_* and measure two orders."""
 from pathlib import Path
-import hashlib,json,os,re,shutil
+import hashlib,json,os,re,shutil,subprocess as sp
 import contract as c
 from contract import require,ROOT,HERE
 MOVED=ROOT/'relocated9'
@@ -61,6 +61,23 @@ def measure(b):
             for k,order in ORDERS.items():
                 values=[v for n in order for v in (MOVED/'lib'/n,','.join(c.API.get(n,[])))]
                 data['startup'][k]=b.capture(b.base/'loader9',*values,allow=True)
+            if b.stage!='R9-U01':
+                # Record only the three relevant relocation names. Diagnostic
+                # binding output is additional evidence, not the loader oracle.
+                driver=MOVED/'lib/dri/iHD_drv_video.so'
+                def matches(lines):
+                    return [s for s in lines if re.search(r'\bdrm(?:Ioctl|GetDevice2|FreeDevice)\b',s)]
+                with sp.Popen(['elfdump','-r',driver],env=b.env,cwd=b.base,stdout=sp.PIPE,
+                              text=True,errors='replace') as proc:
+                    data['relocations']=matches(proc.stdout)
+                    require(proc.wait()==0,'driver relocations')
+                args=[v for n in ORDERS['driver'] for v in (MOVED/'lib'/n,','.join(c.API.get(n,[])))]
+                binding=sp.run([b.base/'loader9',*args],cwd=b.base,
+                               env=dict(b.env,LD_DEBUG='bindings'),stdout=sp.PIPE,
+                               stderr=sp.PIPE,text=True,errors='replace',timeout=150)
+                data['bindings']=matches(binding.stderr.splitlines())
+                print('resolver evidence',binding.returncode,data['relocations'],data['bindings'],file=b.log)
+                require(binding.returncode==0,'binding replay')
             out=b.base/'moved9.xkm'
             b.run(b.base,MOVED/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',out)
             data['xkm']=sha(out)

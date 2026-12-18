@@ -36,7 +36,7 @@ def read_request(path):
         raise RequestError('INVALID_JSON') from None
     if not isinstance(data,dict) or not isinstance(data.get('stage'),str):
         raise RequestError('INVALID_SCHEMA')
-    if not re.fullmatch(r'(?:(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}|R7-F0[23]|R8-S(?:0[1-9]|10)|R9-U01)',data['stage']):
+    if not re.fullmatch(r'(?:(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}|R7-F0[23]|R8-S(?:0[1-9]|10)|R9-U0[12])',data['stage']):
         raise RequestError('INVALID_STAGE')
     if data['stage'].startswith('R9-') and (data.get('scope')!='UNIFIED' or
             set(data)-{'reason','scope','stage'}):

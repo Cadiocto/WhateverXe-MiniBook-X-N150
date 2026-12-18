@@ -81,7 +81,7 @@ def compatibility(ev,rows):
 
 def audit(ev):
     request=load(ev/'request.json')
-    require(request['stage']=='R9-U01' and request['scope']=='UNIFIED','profile')
+    require(request['stage'] in ('R9-U01','R9-U02') and request['scope']=='UNIFIED','profile')
     summary=review(ev,steps=c.STEPS)
     if summary['failed']:
         return summary
@@ -104,6 +104,23 @@ def audit(ev):
                     (entry['elf'],entry['dynamic'],entry['ldd']['text'])),'runtime record')
     require(all(v['text'].strip() in text for v in data['startup'].values()),'loader log')
     summary['relocated']=relocate.validate(data,rows)
+    if request['stage']!='R9-U01':
+        require(rows['media']['capabilities']==load(c.GPU/'evidence/run009/cap-fixed.json'),
+                'native capability check')
+        change=(ev/'r9-capabilities.diff').read_text()
+        require('pci_device != 0x46d4' in change and change.count('+    tmp = 0;')==15,
+                'GETPARAM + PAT evidence')
+        require(relocate.sha(ev/'r9-identity.json')==rows['inventory']['identity9'],'IPS proof')
+        summary['guest_files']=load(ev/'r9-identity.json')['guest_files']
+        summary['caps']=rows['media']['capabilities']
+        expected=(c.GPU/'evidence/run009/lfp-checked.log').read_text().splitlines()[-1]
+        require(rows['uapi']['lfp']==expected and expected in desktop.read(ev,'uapi')[1],
+                'guest LFP model')
+        summary['lfp']=expected
+        for k in ('drmIoctl','drmGetDevice2','drmFreeDevice'):
+            require(any(k in s and 'R_AMD64_' in s for s in data['relocations']),'iHD relocation '+k)
+        summary['drm_relocations']=data['relocations']
+        summary['bindings']=data['bindings']
     summary.update(library_loading='PASS VM ONLY',runtime='DEVICE NOT TESTED')
     return summary
 

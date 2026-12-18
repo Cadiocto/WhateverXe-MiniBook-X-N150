@@ -1,6 +1,6 @@
 """One private prefix, no PCI devices, no system installation and no X server startup."""
 from pathlib import Path
-import hashlib
+import hashlib,json
 import os
 import platform
 import subprocess as sp
@@ -11,6 +11,21 @@ import provider,mesa9,source9
 
 
 class Unified(build.Suite):
+    def __init__(self,base,ev):
+        super().__init__(base,ev)
+        self.stage=json.loads((ev/'request.json').read_text())['stage']
+        require(self.stage in ('R9-U01','R9-U02'),'unknown job')
+
+    def inventory(self):
+        super().inventory()
+        if self.stage!='R9-U01':
+            # Before any private library exists. Only installed IPS manifests.
+            src=sp.check_output(['python3','-B',HERE/'identity9.py','guest'],
+                                cwd=self.base,env=self.env,timeout=320)
+            self.record['identity9']=hashlib.sha256(src).hexdigest()
+            (self.evidence/'r9-identity.json').write_bytes(src)
+            print('VM IPS files',json.loads(src)['guest_files'],file=self.log)
+
     def run(self,cwd,*args):
         if cwd==self.base/'xorg-server-21.1.25' and args[0]=='gmake':
             args+=('V=1',)
@@ -71,6 +86,11 @@ class Unified(build.Suite):
         super().va_x11()
 
     def cmake(self,name,*opts):
+        if name=='media' and self.stage!='R9-U01':
+            import cap9
+            with (self.evidence/'r9-capabilities.diff').open('w') as f:
+                self.record['capabilities']=cap9.apply(self.base/name,build.port.edit,f,self.env)
+            print('Intel capabilities',self.record['capabilities'],file=self.log)
         if name=='media':
             with (self.evidence/'r9-provider.diff').open('w') as f:
                 provider.adapt(self.base/name,build.port.edit,f)
@@ -82,6 +102,15 @@ class Unified(build.Suite):
                  '-I'+str(self.base/'probe-include'),'-I'+str(self.include/'drm'),
                  HERE/'layout9.cpp','-o',self.base/'layout9')
         self.run(self.base,self.base/'layout9')
+
+        if self.stage!='R9-U01':
+            import lfp_checks
+            self.run(self.base,'gcc','-std=c11','-m64','-D__EXTENSIONS__','-Wall','-Wextra',
+                     '-Wconversion','-Werror','-pedantic',HERE/'lfp9.c',HERE/'lfp_test.c',
+                     '-o',self.base/'lfp9')
+            self.record['lfp']=sp.check_output([self.base/'lfp9'],env=self.env,cwd=self.base,
+                input=lfp_checks.vectors(),timeout=60).decode('ascii').strip()
+            print(self.record['lfp'],file=self.log)
 
     def interlock(self):
         self.pc_check({**c.PC,**c.VA})

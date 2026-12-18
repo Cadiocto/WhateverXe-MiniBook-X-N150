@@ -68,10 +68,10 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
-if [[ $stage = R9-U01 || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
+if [[ $stage = R9-U0[12] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
     scope=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["scope"])' "$C/request.json")
     builder=run008/build.py
-    if [[ $stage = R9-U01 ]]; then builder=run009/build9.py; fi
+    if [[ $stage = R9-U0[12] ]]; then builder=run009/build9.py; fi
     step stack-build python3 -Bu "$W/gpu-n150/$builder" "$work/components" "$E" "$scope"
     pkg list -Hv > "$E/packages-after.txt"
     step packages-unchanged cmp "$E/packages-before.txt" "$E/packages-after.txt"
