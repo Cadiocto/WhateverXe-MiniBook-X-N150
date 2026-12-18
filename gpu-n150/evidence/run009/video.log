@@ -1,0 +1,12 @@
+test_bad_owner_and_drain (test_video9.Video.test_bad_owner_and_drain) ... ok
+test_close_at_each_boundary (test_video9.Video.test_close_at_each_boundary) ... ok
+test_partial (test_video9.Video.test_partial) ... ok
+test_quarantine (test_video9.Video.test_quarantine) ... ok
+test_slot_reuse (test_video9.Video.test_slot_reuse) ... ok
+test_surface (test_video9.Video.test_surface) ... ok
+test_triplets (test_video9.Video.test_triplets) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.674s
+
+OK
