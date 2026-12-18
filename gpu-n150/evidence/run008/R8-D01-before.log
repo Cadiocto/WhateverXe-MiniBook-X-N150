@@ -1,0 +1,77 @@
+FFFFFFFF
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=0, axis=6, total=65537)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=0, axis=6, total=66735)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=0, axis=14, total=65537)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=0, axis=14, total=67455)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=5, axis=6, total=65537)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=5, axis=6, total=66735)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=5, axis=14, total=65537)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) (slot=5, axis=14, total=67455)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_panel.py", line 114, in test_total_extent_against_reference
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 3.214s
+
+FAILED (failures=8)

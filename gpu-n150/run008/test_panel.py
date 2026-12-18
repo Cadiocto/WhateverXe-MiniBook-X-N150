@@ -97,3 +97,24 @@ class Panel(unittest.TestCase):
                     self.fail((x,y,px,py))
                 visited[i]=1
         self.assertEqual(visited.count(1),2304000)
+
+    def test_total_extent_against_reference(self):
+        for slot in (0,5):
+            for shift,active in [(6,1200),(14,1920)]:
+                for total in (65535,65536,65537,active+65535):
+                    with self.subTest(slot=slot,axis=shift,total=total):
+                        data=reference.artificial(slot)
+                        dt=bytearray(data[5][1])
+                        pack_into('<H',dt,2+28*slot+shift,total-active)
+                        data[5]=(58,bytes(dt))
+                        raw=fixture(data,256)
+                        witness=reference.Witness().decode(raw)
+                        if total>65536:
+                            self.assertIsNone(witness)
+                            with self.assertRaises(ValueError):
+                                describe(raw)
+                        else:
+                            self.assertIsNotNone(witness)
+                            p=describe(raw)
+                            self.assertEqual(p.hz,Fraction(witness[3]*1000,witness[4]*witness[5]))
+                            self.assertFalse(p.permitted)
