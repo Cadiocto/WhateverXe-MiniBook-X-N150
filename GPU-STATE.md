@@ -6,7 +6,7 @@
 
 **DONE** — S06 A+B PASS, 19/19. Версии GL/EGL/GBM 26.2.7, DRI единый. Пробная распаковка доказательств S01–S07 на 15783a75af241bc9e70a1fa292e053fb6c7749de прошла. D01 и G02 исправлены.
 
-**IN PROGRESS** — Подготовлена R8-S10 только C. Для Xe_XPM и Xe_HPM отбор VC-1 привязан к общему флагу. Вариант без VC-1 совпадает с исходным открытым профилем.
+**IN PROGRESS** — R8-S10 · Одна изолированная VM только C. Проверяется R8-C11. Отсутствие повторной сборки успешного профиля S06.
 
 **DEFECTS** — R8-C11 · исправление ожидает нативной проверки. Предварительный план исключает ровно четыре лишних объекта из S09. Убрано дублирование -z defs, строгость проверяется до полной сборки.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [171/171](gpu-n150/evidence/run008/controls-S10.log) локально, два ожидаемых исхода F03 и воспроизведение S07–S09. Применены правки на закреплённых исходниках. Цель C, другие области для S10 отвергнуты.
 
-**BUILD STATUS** — [R8-S09](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061) / 1 · [job 155383708389](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061/job/155383708389) · SHA a695d2a5c1ce945abb63c2a453c82059f9131447. FAIL INSPECT. Последний PASS S06 50352416630. [История](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R8-S10](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) / 1 · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341) · SHA dcfc864c980e97526da1818d95fe4140b67201d0. Последний PASS S06 50352416630. Последний FAIL S09 50367022061. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Проверить окончание предыдущего запуска и отдельным коммитом запросить R8-S10 только C. Одна VM, без KMOD, Mesa и Xorg.
+**NEXT STEPS** — Получить результат R8-S10 и исходные артефакты, сверить план, журналы и выходные данные. Не повторять активное задание.
 
-**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50367022061 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50373607450 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — f08693406c9206dfd47935ed8316e3144865811b. Последний SHA кода до записи d175ec94aa7ee96d271214e5046dba9a1f067361.
+**Основа** — dcfc864c980e97526da1818d95fe4140b67201d0. Последний SHA кода до записи ec06fdce0b48b6f2791372cb2c49e3fef3d6d29a.
 
 ## Журнал RUN008
+
+- **2026-12-19 00:39 UTC+5** R8-S10 · dcfc864c980e97526da1818d95fe4140b67201d0 · run 50373607450, attempt 1, job 155406642341. Предыдущая попытка закрыта, проверены профиль C, SHA запроса, синтаксис Python и Bash. Получить результат без повторного запуска.
 
 - **2026-12-19 00:38 UTC+5** R8-C11 · Условия CMake согласованы в двух списках, -z defs обязателен. Проверка до сборки требует ожидаемые 1543 объекта, 1446 в линковке и отдельный C-объект. Контроли, ограничения и точные источники в [матрице](gpu-n150/docs/RUN008-STACK.md). Нативный результат S10 ещё неизвестен.
 
