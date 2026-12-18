@@ -1,0 +1,22 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.612s
+
+OK
+in: OK
+test_complete (test_ledger.Ledger.test_complete) ... ok
+test_each_new_group_required (test_ledger.Ledger.test_each_new_group_required) ... ok
+test_new_variant_requires_clients (test_ledger.Ledger.test_new_variant_requires_clients) ... ok
+test_short_inventory (test_ledger.Ledger.test_short_inventory) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.795s
+
+OK

@@ -52,17 +52,53 @@ class TestCI(unittest.TestCase):
                 sp.run(['as','--64','-o',str(p)],input=('.text\n'+op+'\n').encode(),check=True)
                 self.assertEqual(len(inspect_elf.disassemble(p)),count)
 
-    def test_missing_and_failed_vm(self):
+    def exercise(self,raw,code,canonical=b'{"stage":"A0-R00"}'):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            for p in ('seal.py','pins.json'):
-                shutil.copy(Path(__file__).with_name(p),root)
-            (root/'request.json').write_text('{"stage":"A0-R00"}')
-            self.assertEqual(sp.run(['python3',str(Path(__file__).with_name('inspect_elf.py').resolve())],cwd=d).returncode,1)
-            self.assertEqual(sp.run(['python3','seal.py'],cwd=d).returncode,1)
-            self.assertEqual(json.loads((root/'evidence/status.json').read_text())['execution'],'FAIL')
-            sp.run(['sha256sum','-c','SHA256SUMS.txt'],cwd=root/'evidence',check=True)
+            e=root/'evidence'
+            for name in ('seal.py','pins.json','inspect_elf.py','kfpu.py','request_input.py'):
+                shutil.copy(Path(__file__).with_name(name),root)
+            (root/'request.json').write_bytes(canonical)
+            if raw is not None:
+                e.mkdir()
+                (e/'request.json').write_bytes(raw)
+            for script in ('inspect_elf.py','seal.py'):
+                proc=sp.run(['python3','-B',script],cwd=d,capture_output=True,text=True)
+                self.assertEqual(proc.returncode,1,proc.stderr)
+                self.assertNotIn('Traceback',proc.stderr+proc.stdout)
+                if script=='inspect_elf.py':
+                    if code:
+                        self.assertEqual(proc.stderr.strip(),'inspection FAIL '+code+' · evidence/request.json')
+                        self.assertEqual(json.loads((e/'inspection-error.json').read_text()),
+                            dict(result='FAIL',code=code,input='evidence/request.json'))
+                    else:
+                        self.assertEqual(json.loads((e/'inspection.json').read_text()),
+                                         {k:{'result':'MISSING'} for k in inspect_elf.NEED})
+            status=json.loads((e/'status.json').read_text())
+            self.assertEqual(status['execution'],'FAIL')
+            if code and code.startswith('REQUEST_'):
+                self.assertEqual(status['error'],code)
+            sp.run(['sha256sum','-c','--quiet','SHA256SUMS.txt'],cwd=e,check=True)
             self.assertFalse((root/'outputs/manifest.json').exists())
+
+    def test_missing_and_failed_vm(self):
+        self.exercise(None,'REQUEST_MISSING')
+        self.exercise(b'{"stage":"A0-R00"}',None)
+
+    def test_malformed_requests(self):
+        for raw,reason in [(b'','INVALID_JSON'),(b'{','INVALID_JSON'),(b'\xff','INVALID_JSON'),
+                           (b'[]','INVALID_SCHEMA'),(b'{}','INVALID_SCHEMA'),
+                           (b'{"stage":null}','INVALID_SCHEMA'),(b'{"stage":1}','INVALID_SCHEMA'),
+                           (b'{"stage":"garbage"}','INVALID_STAGE'),
+                           (b'{"stage":"A0-R00","stage":"A0-R00"}','DUPLICATE_KEY'),
+                           (b'{"stage":"R7-F03"}','MISMATCH')]:
+            with self.subTest(raw=raw):
+                self.exercise(raw,'REQUEST_'+reason)
+        self.exercise(b'{}','REQUEST_INVALID_JSON',b'{')
+
+    def test_missing_userland_components(self):
+        profile=b'{"stage":"R7-F03"}'
+        self.exercise(profile,'MISSING_COMPONENTS',profile)
 
 
 if __name__=='__main__':

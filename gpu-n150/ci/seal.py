@@ -32,7 +32,15 @@ def seal(folder):
 
 def main():
     E.mkdir(exist_ok=True)
-    request=json.loads((CI/'request.json').read_text())
+    from request_input import pair,RequestError,read_request
+    error=None
+    request={'stage':'INVALID'}
+    try:
+        request=read_request(CI/'request.json')
+        pair(CI/'request.json',E/'request.json')
+    except RequestError as exc:
+        error='REQUEST_'+str(exc)
+
     m={k:os.environ.get('GITHUB_'+k) for k in ['REPOSITORY','REF','SHA','RUN_ID','RUN_ATTEMPT','JOB','WORKFLOW']}
     m.update(pins=json.loads((CI/'pins.json').read_text()),request=request,
              timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -79,11 +87,14 @@ def main():
                  all(x=='0' for x in steps.values()) and user.get('scope')=='USERLAND ONLY'
                  and user.get('kernel')=='NOT REBUILT' and not inspection
                  and not (E/'collect.exit').exists())
+    runok=runok and not error and not (E/'inspection-error.json').exists()
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
     if request['stage'] in ('R7-F02','R7-F03'):
         status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
+    if error:
+        status['error']=error
     write(E,'status.json',status)
     (E/'STATUS.txt').write_text(json.dumps(status,indent=2)+'\n')
     m['files']={str(p.relative_to(E)):p.stat().st_size for p in E.rglob('*') if p.is_file()}

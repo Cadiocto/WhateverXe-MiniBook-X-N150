@@ -137,13 +137,35 @@ def main():
     return 0 if all(x['result']=='PASS' for x in summary.values()) else 1
 
 
+def failure(code):
+    result = dict(result='FAIL',code=code,input='evidence/request.json')
+    print('inspection FAIL '+code+' · '+result['input'],file=sys.stderr)
+    try:
+        E.mkdir(exist_ok=True)
+        (E/'inspection-error.json').write_text(json.dumps(result,sort_keys=True)+'\n')
+    except OSError:
+        print('inspection report unavailable',file=sys.stderr)
+    return 1
+
+
+def inspect_request():
+    from request_input import pair,RequestError
+    ci = Path(__file__).resolve().parent
+    try:
+        stage = pair(ci/'request.json',E/'request.json')['stage']
+    except RequestError as e:
+        return failure('REQUEST_'+str(e))
+    if stage in ('R7-F02','R7-F03'):
+        if not (E/'components.json').is_file():
+            return failure('MISSING_COMPONENTS')
+        check = ci.parent/'run007/focus_check.py'
+    else:
+        rc=main()
+        if rc or not stage.startswith(('R5-R','R6-R','R7-R')):
+            return rc
+        check = ci/'isolated.py'
+    return 0 if sp.run([sys.executable,'-B',check]).returncode==0 else failure('CHECK_FAILED')
+
+
 if __name__=='__main__':
-    if json.loads((E/'request.json').read_text())['stage'] in ('R7-F02','R7-F03'):
-        sp.run([sys.executable,'-B',Path(__file__).resolve().parents[1]/'run007/focus_check.py'],
-               check=True)
-        sys.exit(0)
-    rc=main()
-    if not rc and (E/'request.json').is_file() and json.loads(
-            (E/'request.json').read_text())['stage'].startswith(('R5-R','R6-R','R7-R')):
-        sp.run([sys.executable,'-B',Path(__file__).with_name('isolated.py')],check=True)
-    sys.exit(rc)
+    sys.exit(inspect_request())

@@ -25,7 +25,8 @@ class Ledger(unittest.TestCase):
             (w/'request.json').write_text(json.dumps({'stage':'R6-R02' if second else 'R6-R01'}))
             if second:
                 (e/'clients.json').write_text('{}')
-            for name in ['seal.py','pins.json']:
+            shutil.copyfile(w/'request.json',e/'request.json')
+            for name in ['seal.py','pins.json','request_input.py']:
                 shutil.copyfile(GPU/'ci'/name,w/name)
             (e/'guest.exit').write_text('complete\t0')
             (e/'collect.exit').write_text('0')
