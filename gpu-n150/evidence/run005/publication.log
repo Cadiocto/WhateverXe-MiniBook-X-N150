@@ -1,0 +1,16 @@
+patching file published.rs
+published.rs unchanged e6fba40d9ef4ca2734993a0a17bb6745037faba499dd1eecfccbf0d940e23fe7
+upstream starvation possible 57
+candidate drains under fairness 86
+missing_recheck unsafe (2, 'held', 'start')
+drm-core/src/published.rs e6fba40d9ef4ca2734993a0a17bb6745037faba499dd1eecfccbf0d940e23fe7
+drm_core/src/ffi/device.rs 601ec3a37c3c2183e6821a6456c2056f0827d6a10328440efbfb2910d5f9becf
+drm_core/src/devcore.rs f24a4bd95e5ec35a50d3ae8f76a384330b93d176b4fae0f54d7d457e4496613b
+drm_core/src/table.rs 7c71dd288f9e5147f3171b0f8156fd97d2068cb6ba0d276a02699dc7bcee97fa
+checked {'states': 437, 'transitions': 1022, 'cross_epoch': 16, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {}}
+epoch_bound {'states': 437, 'transitions': 1022, 'cross_epoch': 16, 'old_request_refused': 16, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {}}
+lost_recheck {'states': 432, 'transitions': 770, 'cross_epoch': 0, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (74, 74), 'failures': {'retired_guard': ('r0.pre', 'clear1', 'finish1', 'r0.counted', 'r0.held')}}
+wrap {'states': 461, 'transitions': 1072, 'cross_epoch': 16, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {'retired_guard': ('r0.pre', 'r0.counted', 'r0.held', 'r1.pre', 'clear1', 'r1.counted', 'finish1')}}
+saturate {'states': 341, 'transitions': 782, 'cross_epoch': 8, 'old_request_refused': 0, 'overflow_refused': 96, 'busy': (75, 75), 'failures': {}}
+competing writers {'busy': 2, 'guarded': 6, 'stale': 4, 'stale_removal_without_epoch': 2}
+writer policy: 1 admitted, 26 refused, offline contract only
