@@ -34,7 +34,7 @@ def validate(root, output, previous, revision, run, attempt):
     same(m['SHA']==o['sha']==revision and str(m['RUN_ID'])==str(o['run'])==str(run)
          and str(m['RUN_ATTEMPT'])==str(o['attempt'])==str(attempt),'identity')
     same(m['REPOSITORY']=='Cadiocto/WhateverXe-MiniBook-X-N150' and
-         m['request']['stage']==o['stage'] and re.fullmatch('R5-R\d{2,3}',o['stage'])
+         m['request']['stage']==o['stage'] and re.fullmatch(r'R5-R\d{2,3}',o['stage'])
          and m['pins']==load(HERE.parent/'ci/pins.json'),'request')
     result = verify(root,revision)
     steps = result['status']['steps']
