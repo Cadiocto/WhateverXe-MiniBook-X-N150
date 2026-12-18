@@ -1,0 +1,7 @@
+GitHub Actions 50314852176 job 155202162562 attempt 1 · selected runner lines UTC
+2026-12-18T14:29:45.6663416Z [2026-12-18 14:29:45.665] slirp reports no guest-originated traffic after 180s: the guest likely never brought networking up (kernel panic or boot hang), not a DHCP/IP mismatch.
+2026-12-18T14:31:51.8278766Z [2026-12-18 14:31:51.826] Boot timed out after 180 seconds. Killing QEMU and retrying...
+2026-12-18T14:32:31.5824220Z Error: QEMU exited immediately on retry (code 1). Output:
+2026-12-18T14:32:31.5824749Z Could not access KVM kernel module: Permission denied
+2026-12-18T14:32:31.5826045Z qemu-system-x86_64: failed to initialize kvm: Permission denied
+2026-12-18T14:32:31.8667753Z FileNotFoundError: [Errno 2] No such file or directory: 'evidence/components.json'

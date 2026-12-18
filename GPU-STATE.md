@@ -6,7 +6,7 @@
 
 **DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — R7-F02 в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) и [история](gpu-n150/GPU-BUILD-HISTORY.md) обновлены. Приёмка остаётся независимой.
+**IN PROGRESS** — Разбор отказа инфраструктуры сборки, R7-R01 без изменений.
 
 **OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [115/115 локально](gpu-n150/evidence/run007/local-focus.log) · 51 + 25 + 12 + 22 + 5. R7-R01 разобрана повторно тем же проверяющим кодом, результат не изменился. 42/42 R7-R01 и 190 Rust сохраняются отдельно от F02.
 
-**BUILD STATUS** — [R7-F02 · 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · [job 155202162562](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176/job/155202162562) · SHA 330a1f8a54429b3835009c4ca2cbd562bec82c57. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
+**BUILD STATUS** — [R7-F02 · 50314852176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50314852176) / 1 · job 155202162562 · SHA 330a1f8a54429b3835009c4ca2cbd562bec82c57. FAIL до guest, [фрагмент](gpu-n150/evidence/run007/R7-F02-runner.log), артефакт 17234693681. Пробы F02 NOT TESTED.
 
-**NEXT STEPS** — Получить R7-F02, сверить результаты по каждому компоненту. [Повтор ревью](gpu-n150/run007/README.md) и [предложение RUN008](gpu-n150/docs/GPU-RUN008-PROPOSAL.md) подготовлены без начала RUN008.
+**NEXT STEPS** — Квалификация F на доступной изолированной VM. Не менять права KVM или ограничения хоста и гостя.
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50314852176 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 3a12f88d18594d3a1de5f75c2e294672dd705090. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
+**Проверенная основа** — b08aba5ef688965e64cdd6b410d843d32e81524c. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:35 UTC+5** RUN007 · R7-F02 FAIL. Таймаут первого старта VM. QEMU при автоматическом повторе сообщил Permission denied для KVM. Данных components.json нет, инспекция также завершилась ошибкой. 15 записей внутреннего реестра проверены. Дополнено ограничение RUNPATH библиотек R7-R01.
 
 - **2026-12-18 19:27 UTC+5** RUN007 · Зафиксированы приоритеты MATE, DSI, яркости, Iris и декодирования в двух приложениях. Обновлены записи об отсутствии аппаратных испытаний. Результат R7-F02 ожидается.
 
