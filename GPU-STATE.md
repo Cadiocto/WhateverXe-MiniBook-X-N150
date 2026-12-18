@@ -6,7 +6,7 @@
 
 **DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — R7-F02 · входы включая дополнительные библиотеки Python и util-macros прошли проверку, запущена чистая VM. [Матрица](gpu-n150/docs/RUN007-STACK.md) пока включает R7-R01 и Linux.
+**IN PROGRESS** — R7-F02 в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) и [история](gpu-n150/GPU-BUILD-HISTORY.md) обновлены. Приёмка остаётся независимой.
 
 **OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50314852176 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 3d88082a964f7a7f938053590d63c5a8ecccc254. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
+**Проверенная основа** — 3a12f88d18594d3a1de5f75c2e294672dd705090. Последний SHA кода до этой записи 1226ec891f6ba8886a5576d000f37180446ee079.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:27 UTC+5** RUN007 · Зафиксированы приоритеты MATE, DSI, яркости, Iris и декодирования в двух приложениях. Обновлены записи об отсутствии аппаратных испытаний. Результат R7-F02 ожидается.
 
 - **2026-12-18 19:26 UTC+5** RUN007 · R7-F02 step 4 PASS. Описаны предупреждения libdrm и неполное совпадение контекста десяти фрагментов патчей Mesa и Xorg. Перед возможной интеграцией потребуется отдельная проверка каждого.
 
