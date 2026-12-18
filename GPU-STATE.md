@@ -1,26 +1,32 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN006 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
+**GPU-RUN007 · WIP · OFFLINE ONLY**
 
-Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на bc1c3fec611b16ddc85112aaf8fa864c5ae9788d. Разрешены только офлайн A, B, C, E, F и одна нативная квалификация за раз в одноразовой VM. [План](gpu-n150/docs/GPU-RUN006-PLAN.md) ограничен поручением владельца. D и интеграция Published — HOLD. Никаких загрузок, установки, изменений probe/attach действующего порта, aliases, Gen12, защит, конфигурации, физических устройств, ROTFB, AX101, ввода, USB, macOS, чужих веток и RUN007. [Приоритеты](gpu-n150/GPU-ROADMAP.md) сохранены.
+Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
 
 **DONE** — [Отчёт RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md). [Платформа A/E](gpu-n150/docs/RUN006-PLATFORM.md), [модели B/C](gpu-n150/docs/RUN006-CONTRACTS.md), [стек и матрица F](gpu-n150/docs/RUN006-DESKTOP.md), [обе нативные серии](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — Работа остановлена для независимой приёмки. Активных запросов CI нет. Аппаратные испытания не разрешены, RUN007 не начата.
+**IN PROGRESS** — E/F — сверка исходников DSI и условий пробной сборки компонентов. A/B/C/G остаются в объёме. D HOLD.
 
 **OPEN DEFECTS** — [Штатная проба libdrm в VM](gpu-n150/docs/RUN006-DESKTOP.md) FAIL из-за отсутствия drm.h в /usr/include/drm. Изолированные клиенты с проверенными заголовками SDK PASS. A/E BLOCKED. B · нет доверенного источника снимка. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
-**HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в обеих VM R6 23356. Не хватает точных трёх FMRI, происхождения dirty и связи с активной BE. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN, откат не подтверждён. [Отдельный запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
+**HYPOTHESES** — MIPI DSI — высокая уверенность по другому N150 с тем же BIOS DNN20A V2.51 от 16.04.2025 и GPU. Интерфейс, конкретная матрица и штатная частота владельца UNKNOWN.
 
 **TEST RESULTS** — [R6-R02](gpu-n150/evidence/run006/R6-R02.json) 40/40 и [R6-R01](gpu-n150/evidence/run006/R6-R01.json) 39/39, по 190 Rust. Сохранены 6 + 2 ELF относительно R5-R02. 93 локальных теста. Штатный libdrm FAIL, отдельные клиенты с SDK и GLX через libGL PASS 3/3. Исполнение NOT TESTED.
 
 **BUILD STATUS** — PASS [R6-R02 · 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1, [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490). Запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Предыдущий [PASS R6-R01](gpu-n150/evidence/run006/actions.json) · 50287340480, последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
 
-**NEXT STEPS** — Независимо проверить распакованный комплект командой python3 -B gpu-n150/run006/verify_delivery.py. Team Lead рассматривает [отчёт](gpu-n150/docs/GPU-RUN006-REPORT.md), [открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md) и запрос A/E. До нового решения не продолжать разработку и испытания.
+**NEXT STEPS** — Квалифицировать отдельные компоненты стека в частном каталоге, провести сравнение DSI и развить стенд ресурсов.
 
 **RECOVERY INSTRUCTIONS** — Сверить HEAD ветки agent/oi-intel-n150-gpu, [правила](gpu-n150/AGENTS.md), git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и [индекс CI](gpu-n150/evidence/run006/actions.json). Последний запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Оба запуска завершены, повтор не требуется. [Инструкции по упаковке и проверке](gpu-n150/run006/README.md).
 
-**Проверенная основа** — 0db0b7f4f4e888813e54e3acf63913a3bdf8ca6b. Последний SHA кода до этой записи 2ccf33229ef36dc012b2763a49496a72099fc557.
+**Проверенная основа** — cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Последний SHA кода до этой записи 2ccf33229ef36dc012b2763a49496a72099fc557.
+
+**BLOCKED** — A · 23344 против 23356 и происхождение dirty. E · нет идентификации собственной панели и проверенного восстановления.
+
+## Журнал RUN007
+
+- **2026-12-18 18:53 UTC+5** RUN007 · Разрешение владельца на офлайн-работы получено. Принятый HEAD cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6 совпал с GitHub. Задания R6-R01 и R6-R02 success. SHA-256 комплекта RUN006 52d138d35b765677ab09c04b2c8482494f5b3ea68fcc99ae79665dc68ea5e8cf. Новых запросов нет.
 
 ## Журнал RUN006
 
