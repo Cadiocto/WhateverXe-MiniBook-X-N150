@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — Подготовка U02 с исправленным переносом, изменёнными двумя единицами Intel, окончательными libva, расширенной проверкой ABI Xorg, IPS, привязки символов и C-обработчика LFP. В U01 не было готового дерева для повторного использования.
+**IN PROGRESS** — A/B/C/F. Идёт R9-U02 на 63b23833d33341a229aef6a84af9c18721b57b37. Единственная VM. Работы D/E/G и проверка поставки независимы от результата.
 
 **DEFECTS** — R9-F01 исправлен в исходниках. Указан /usr/bin/elfedit. 25 команд проверяются до переноса и повторно при инспекции. RELRO не поддержан ld 5.11-1.1793. Пробы R9-C01 и R9-C02 готовы к новой нативной проверке.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [U02 до запуска](gpu-n150/evidence/run009/U02-preflight.log) 45/45, ранее 172/172. На 1887f491862f91002171bed267dee77020a15164 совпали пересчитанные U01 partial и stack. shell-сценарии прошли bash -n.
 
-**BUILD STATUS** — [R9-U01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669) run 50395637669 attempt 1 [job 155484774601](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/job/155484774601) FAIL на 21a574667f04a34cd86b5167e4a6526dd7d5a678. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. На relocate утилита GNU elfedit не понимает опцию -e illumos, rc=1. Перенос и загрузка не выполнены. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
+**BUILD STATUS** — [R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) in_progress. Результатов и артефактов пока нет. [U01 FAIL, 26/27 и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Выполнить проверку CI и исходного FAIL, после неё сверить HEAD и завершение предыдущих сборок. Отправить только новый request U02.
+**NEXT STEPS** — Дождаться нового результата, продолжая проверку поставки. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
 
-**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50395637669 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. Вызвать python3 -B gpu-n150/run009/ledger9.py для каталога R9-U01 с r8-trials.json. Не повторять принятые профили.
+**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U02` после завершения. Сверить SHA запроса 63b23833d33341a229aef6a84af9c18721b57b37. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
 
-**Основа** — 1887f491862f91002171bed267dee77020a15164. Последний SHA кода до записи 1887f491862f91002171bed267dee77020a15164.
+**Основа** — 63b23833d33341a229aef6a84af9c18721b57b37. Последний SHA кода до записи 1887f491862f91002171bed267dee77020a15164.
 
 ## Журнал RUN009
+
+- **2026-12-19 03:50 UTC+5** Подтверждён запрос R9-U02 63b23833d33341a229aef6a84af9c18721b57b37 отдельным коммитом. Проверены HEAD, завершённые предыдущие Actions и job 155516754140, run 50404989949, attempt 1. Ожидается результат.
 
 - **2026-12-19 03:49 UTC+5** Нативный повтор U02 обоснован исправлением R9-F01, двумя новыми правками менеджера BO, инспекцией двоичных ABI, C-обработчиком и измерением разрешения зависимостей после переноса. Успешные профили RUN008 не повторяются.
 
