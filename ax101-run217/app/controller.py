@@ -384,7 +384,7 @@ class Controller:
                 remember and password is not None and pmk):
             self.guard(g)
             try:
-                self.profiles.save(owner,pmk)
+                self.save_key(g,owner,pmk)
                 remember=False
             except (OSError,ValueError):
                 self.log('save_failed',op=g)
@@ -413,7 +413,7 @@ class Controller:
                 self.next_auto=0
                 try:
                     if remember and pmk and not uncertain and ('port_valid' not in s or ports>=2):
-                        self.profiles.save(owner,pmk)
+                        self.save_key(g,owner,pmk)
                     elif saved and not uncertain:
                         self.profiles.select(owner)
                 except (OSError,ValueError):
@@ -597,9 +597,19 @@ class Controller:
             self.log('before_auto',op=g,state=s)
             self.connect(g,s,net,auto=True)
 
+    def save_key(self,g,owner,pmk):
+        self.profiles.save(owner,pmk)
+
+    def prepare_work(self):
+        pass
+
+    def completed_work(self):
+        pass
+
     def worker(self):
         while True:
             with self.cv:
+                self.prepare_work()
                 if self.closed:
                     return
                 if self.pending is None:
@@ -620,5 +630,6 @@ class Controller:
             finally:
                 with self.cv:
                     self.active=None
+                    self.completed_work()
                     args=None
                     self.cv.wait_for(lambda:self.closed or self.pending is not None,timeout=self.period)

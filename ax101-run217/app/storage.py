@@ -67,7 +67,52 @@ def open_entry(path):
         raise ValueError('open policy')
     return data['net'],data['auto'],data['priority']
 
+def sync_folder(folder):
+    fd=os.open(str(folder),os.O_RDONLY)
+    try:
+        try:
+            os.fsync(fd)
+        except OSError as e:
+            if e.errno!=22: # EINVAL on filesystems without directory fsync
+                raise
+    finally:
+        os.close(fd)
+
+def hold_path(folder,key):
+    # No key material or network names in transaction markers.
+    name=key if isinstance(key,str) else hashlib.sha256(json.dumps(key).encode()).hexdigest()
+    if not re.fullmatch('[a-z]+|[0-9a-f]{64}',name):
+        raise ValueError('policy id')
+    return folder/('hold-'+name)
+
+def held(path):
+    try:
+        path.lstat()
+        return True
+    except FileNotFoundError:
+        return False
+
+def arm(path):
+    try:
+        fd=os.open(str(path),os.O_EXCL|os.O_CREAT|os.O_WRONLY,0o600)
+    except FileExistsError:
+        if read(path)!='':
+            raise ValueError('policy marker')
+    else:
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    sync_folder(path.parent)
+
+def finish(path):
+    sync_folder(path.parent)
+    path.unlink()
+    sync_folder(path.parent)
+
 def profile_policy(folder,net,change=None):
+    if change is None and held(hold_path(folder,net)):
+        return False,0
     if net[2]=='none':
         path=open_path(folder,net)
         if change is None:
@@ -338,15 +383,7 @@ def persist_guard(folder,old,net,boot):
 
 def save_guard(folder,g):
     write(folder/'lease-pending',json.dumps(g))
-    fd=os.open(str(folder),os.O_RDONLY)
-    try:
-        try:
-            os.fsync(fd)
-        except OSError as e:
-            if e.errno!=22:
-                raise
-    finally:
-        os.close(fd)
+    sync_folder(folder)
     return g
 
 def guarded(g,s):

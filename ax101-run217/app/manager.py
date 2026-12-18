@@ -1,10 +1,11 @@
 """One serial network worker. Only new observations can authorize an auto join."""
 from axio import usable,target,command
-from controller import Controller
+from controller import Controller,Cancelled
 import time
 import hmac
+import threading
 from reach import Watch,identity,MAX_AGE,SWITCH_COOLDOWN,SWITCH_WINDOW
-from storage import read,write
+from storage import read,write,held,hold_path,arm,finish,sync_folder
 from desktop import Settings
 
 LEVELS={'very weak':1,'weak':2,'good':3,'very good':4,'excellent':5}
@@ -65,6 +66,31 @@ class Manager(Controller):
         super().__init__(*args,**kw)
         self.settings=Settings(self.profiles)
         self.prefs=self.settings.values
+        # The network slot may be superseded by OFF. Settings cannot.
+        self.policy_lock=threading.Lock()
+        self.edits={}
+        self.writing=None
+        self.revision=self.selection=0
+        self.changed={}
+        self.ack=0
+        self.sync_needed=False
+        self.clear_auto_pause=self.forgot=False
+        self.session=self.profiles.new/'policy-session'
+        self.unsafe=False
+        self.errors=set(self.profiles.new.glob('hold-*'))
+        self.on_policy=lambda:None
+        if held(self.session):
+            # Previous exit without a flush. Unknown final intent cannot
+            # authorize an automatic join. Keep all profiles and keys.
+            try:
+                for path in self.profiles.new.glob('*.open'):
+                    if len(path.stem)==64:
+                        arm(hold_path(self.profiles.new,path.stem))
+                arm(hold_path(self.profiles.new,'auto'))
+                self.errors.update(self.profiles.new.glob('hold-*'))
+            except (OSError,ValueError):
+                self.unsafe=True
+            self.prefs['auto']=False
         self.visible=False
         self.aps=[]
         self.scan_time=None
@@ -120,11 +146,163 @@ class Manager(Controller):
             self.join_pause=None
             self.next_try=self.scan_due=0
 
+    def _enqueue(self,kind,args):
+        # cv protects only in-memory data. Neither fsync nor a network
+        # call runs under this lock. Coalesce only edits to the same item.
+        key=args[0] if kind=='preference' else tuple(args[0])
+        earlier=self.edits.get(key)
+        if earlier is None and self.writing and key==self.writing[0]:
+            earlier=self.writing[1]
+        if earlier and earlier[1]=='forget':
+            return
+        self.revision+=1
+        self.changed[key]=self.revision
+        self.edits[key]=(self.revision,kind,args)
+        self.sync_needed=True
+        if self.pending is None:
+            self.pending=('sync',())
+        self.cv.notify_all()
+        return self.revision
+
+    def policy_view(self):
+        with self.cv:
+            edits=dict([self.writing]) if self.writing else {}
+            edits.update(self.edits)
+            return self.ack,edits,bool(self.errors or self.unsafe)
+
+    def policy_busy(self):
+        with self.cv:
+            return bool(self.writing or self.edits or self.unsafe)
+
+    def _store(self,kind,args):
+        # Serialize with late authenticated saves, never with OFF or GTK.
+        # Deny before mutation. A failed replace, unlink or verification
+        # leaves the marker in force even across process restarts.
+        key=args[0]
+        if kind=='preference' and (key not in self.prefs or key=='enabled'):
+            raise ValueError('preference')
+        path=hold_path(self.profiles.new,key)
+        try:
+            arm(path)
+            if kind=='preference':
+                self.settings.set(*args)
+            elif kind=='forget':
+                self.profiles.forget(key)
+                if key[2]=='wpa':
+                    self.settings.profile(key,(True,0))
+                    sync_folder(self.profiles.old)
+            else:
+                saved=self.profiles.displayed().get(key[1])==key
+                if kind=='revoke':
+                    if saved:
+                        from storage import open_entry,open_path
+                        priority=open_entry(open_path(self.profiles.new,key))[2]
+                        self.settings.profile(key,(False,priority))
+                else:
+                    if kind=='profile' and not saved:
+                        raise ValueError('missing profile')
+                    if kind=='consent' and self.profiles.displayed().get(key[1],key)!=key:
+                        raise ValueError('profile conflict')
+                    self.settings.profile(key,args[1:])
+            finish(path)
+        except Exception:
+            if kind=='preference' and key in ('auto','external','switch'):
+                self.prefs[key]=False
+            try:
+                arm(path)
+            except Exception:
+                self.unsafe=True
+                self.prefs['auto']=False
+            with self.cv:
+                self.errors.add(path)
+            raise
+        with self.cv:
+            self.errors.discard(path)
+
+    def policy_worker(self):
+        while True:
+            with self.cv:
+                self.cv.wait_for(lambda:self.closed or self.edits)
+                if not self.edits:
+                    return
+                key=next(iter(self.edits))
+                rev,kind,args=item=self.edits.pop(key)
+                self.writing=(key,item)
+            try:
+                with self.policy_lock:
+                    self._store(kind,args)
+                with self.cv:
+                    self.clear_auto_pause |= kind=='preference' and args==('auto',True)
+                    self.forgot |= kind=='forget'
+            except Exception as e:
+                self.log('save_failed',exc=type(e).__name__)
+            finally:
+                with self.cv:
+                    self.ack=max(self.ack,rev)
+                    self.writing=None
+                    self.cv.notify_all()
+                self.on_policy()
+
+    def prepare_work(self):
+        # ON and auto-selection wait for committed policy. OFF and leave
+        # take priority even if the settings writer is still working.
+        self.cv.wait_for(lambda:self.closed or not (self.writing or self.edits)
+                         or self.pending and self.pending[0] in ('power_off','leave'))
+        if self.pending and self.pending[0]=='sync':
+            self.sync_needed=False
+
+    def completed_work(self):
+        if not self.closed and self.sync_needed and not self.pending:
+            self.pending=('sync',())
+        self.cv.notify_all()
+
+    def worker(self):
+        try:
+            arm(self.session)
+        except (ValueError,OSError):
+            self.unsafe=True
+            self.prefs['auto']=False
+        writer=threading.Thread(target=self.policy_worker,name='ax101-settings',daemon=False)
+        writer.start()
+        try:
+            super().worker()
+        finally:
+            self.close()
+            writer.join()
+            if not self.unsafe:
+                try:
+                    finish(self.session)
+                except OSError:
+                    self.log('save_failed')
+
+    def close(self):
+        super().close()
+        self.watch.cancel.set()
+
+    def save_key(self,g,owner,pmk):
+        with self.policy_lock:
+            self.guard(g)
+            if self.changed.get(tuple(owner),0)>self.selection:
+                raise ValueError('superseded')
+            super().save_key(g,owner,pmk)
+
+    def save_consent(self,g,net,allow):
+        with self.policy_lock:
+            self.guard(g)
+            if self.changed.get(tuple(net),0)>self.selection:
+                return
+            try:
+                self._store('consent',(net,allow,self.settings.profile(net)[1]))
+            except (ValueError,OSError):
+                self.log('save_failed',op=g)
+
     def submit(self,kind,*args):
         with self.cv:
             if self.closed:
                 return
-            busy=self.active and self.active[0]!='poll'
+            if kind in ('preference','profile','forget'):
+                return self._enqueue(kind,args)
+            busy=self.active and self.active[0] not in ('poll','sync')
             if self.pending and self.pending[0] in ('power_off','leave') and kind!='power_off':
                 return
             if kind in ('scan','check','refresh') and (self.pending or busy or self.joining or self.scanning):
@@ -136,9 +314,16 @@ class Manager(Controller):
                 return
             if kind=='scan':
                 self.click_limit=self.clock()+2
+            if kind in ('join','join_profile','join_open') and self.pending and self.pending[0]=='sync' and not busy and not self.joining:
+                self.pending=None
             if kind not in ('power_off','leave','power_on') and (self.pending or busy or self.joining):
                 return
-            return super().submit(kind,*args)
+            if kind in ('join','join_profile','join_open'):
+                self.selection=self.revision
+            super().submit(kind,*args)
+            if kind=='join_open' and len(args)==2 and args[1] is False and args[0][2]=='none':
+                self._enqueue('revoke',args[:1])
+                self.selection=self.revision
 
     def publish(self,g,key,s,**extra):
         self.guard(g)
@@ -150,6 +335,7 @@ class Manager(Controller):
             manual=False
         if self.prefs['enabled'] and ready(s):
             self.healthy(s)
+        extra['policy_rev']=self.ack
         saved=self.profiles.displayed(extra.get('profiles'))
         profile_opts={k:self.settings.profile(v) for k,v in saved.items()}
         age=None if self.scan_time is None else int(self.clock()-self.scan_time)
@@ -165,10 +351,9 @@ class Manager(Controller):
             if g==op and s.get('net')==target and s.get('port_valid') and s.get('started_ns'):
                 self.portal_run=(tuple(target),s['epoch'],s['started_ns'])
                 if self.open_choice is not None:
-                    try:
-                        self.settings.profile(target,(self.open_choice,self.settings.profile(target)[1]))
-                    except (ValueError,OSError):
-                        self.log('save_failed',op=g)
+                    self.save_consent(g,target,self.open_choice)
+                    saved=self.profiles.displayed()
+                    profile_opts={k:self.settings.profile(v) for k,v in saved.items()}
         if self.portal_run:
             run=(tuple(s.get('net') or ()),s.get('epoch'),s.get('started_ns'))
             if (s.get('present') and run!=self.portal_run) or not self.prefs['enabled']:
@@ -207,7 +392,7 @@ class Manager(Controller):
         super().publish(g,key,s,**extra)
 
     def permit_open(self,net):
-        return bool(self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
+        return bool(not self.policy_busy() and self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
                     and not self.partial and not self.cached and self.fresh(net) and self.profiles.granted(self.aps).get(net[1])==net)
 
     def permit_profile(self,net,owner,pmk,auto,saved):
@@ -223,7 +408,7 @@ class Manager(Controller):
                 return False
         elif owners.get(tuple(net))!=owner:
             return False
-        if auto and (not self.prefs['auto'] or self.profiles.manual() or
+        if auto and (self.policy_busy() or not self.prefs['auto'] or self.profiles.manual() or
                      not self.settings.profile(owner)[0]):
             return False
         return not saved or hmac.compare_digest(self.profiles.get(owner),pmk)
@@ -292,6 +477,10 @@ class Manager(Controller):
         return s
 
     def op(self,g,name,**data):
+        if name in ('wpa','open') and data.get('auto'):
+            if self.policy_busy() or not self.prefs['auto'] or (
+                    name=='open' and not self.permit_open(data['net'])):
+                raise Cancelled()
         if name in ('wpa','open'):
             # Retire the source before the intentional link-down. Reacquire
             # from a live port sample, even if the operation is cancelled.
@@ -679,6 +868,16 @@ class Manager(Controller):
 
     def work(self,g,kind,args):
         self.guard(g)
+        if kind=='sync':
+            with self.cv:
+                forget,resume=self.forgot,self.clear_auto_pause
+                self.forgot=self.clear_auto_pause=False
+            if forget:
+                self.clear_late()
+            if resume and self.prefs['auto'] and not self.profiles.manual():
+                self.clear_join_pause()
+            self.scan_due=0
+            return self.publish(g,'status',self.sample(g))
         if self.join_pause=='retry' and self.clock()>=self.next_try:
             self.clear_join_pause()
         if kind!='poll':
@@ -758,6 +957,8 @@ class Manager(Controller):
             self.scan_due=0
             self.last_good=self.last_radio=None
         if kind in ('join','join_profile','join_open'):
+            if not self.thread.is_alive():
+                self.selection=self.revision
             choice=None
             if kind=='join_open':
                 if len(args)!=2 or type(args[1])!=bool or target(*args[0])[2]!='none':
@@ -796,7 +997,7 @@ class Manager(Controller):
                 if choice is None:
                     choice=self.settings.profile(net)[0]
                 if not choice and net[1] in self.profiles.displayed():
-                    self.settings.profile(net,(False,self.settings.profile(net)[1]))
+                    self.save_consent(g,net,False)
             self.open_choice=choice
             self.selected_profile=selected
             try:

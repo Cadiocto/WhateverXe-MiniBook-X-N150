@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import stat
 import time
-from storage import private,read,write,profile_policy
+from storage import private,read,write,profile_policy,held,hold_path
+import threading
 from telemetry import safe_file
 
 AUTO='.config/autostart/ax101-wifi-tray.desktop'
@@ -35,6 +36,7 @@ def autostart(home,value=None):
 class Settings:
     defaults=dict(enabled=True,auto=True,refresh=True,notify=True,remember=True)
     def __init__(self,profiles):
+        self.lock=threading.Lock()
         self.dir=profiles.new
         self.home=profiles.base.parent.parent
         self.path=self.dir/'tray143.prefs'
@@ -59,7 +61,14 @@ class Settings:
             self.values['startup']=autostart(self.home)
         except (OSError,ValueError):
             self.values['startup']=None
+        # No implicit permission from a file left by a failed transaction.
+        for key in ('auto','external','switch'):
+            if held(hold_path(self.dir,key)):
+                self.values[key]=False
     def set(self,k,v):
+        with self.lock:
+            self._set(k,v)
+    def _set(self,k,v):
         if type(v)!=bool:
             raise ValueError()
         if k in ('external','switch'):
