@@ -8,23 +8,25 @@
 
 **IN PROGRESS** — C · R8-S07 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
 
-**DEFECTS** — R8-B03 · Девять RUNPATH с временным префиксом. Перенос BLOCKED. R8-C04 и R8-C01 проверяет S07.
+**DEFECTS** — R8-G02 · После подтверждения инвалидации журнал пропускает транзитный BO, восстановление поколения и замену устройства между соседними проверками. Ложное завершение модели отката. R8-B03 · Перенос BLOCKED. R8-C01/C04 проверяет S07.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [32/32 локально](gpu-n150/evidence/run008/resumed.log), 720 порядков для трёх поверхностей. [Аудит 46D4](gpu-n150/evidence/run008/decode-source.json) и [8 записей S04](gpu-n150/evidence/run008/R8-S04-decode.json), четыре отрицательных контроля. Запуск декодера NOT TESTED.
+**TEST RESULTS** — [R8-G02 до исправления](gpu-n150/evidence/run008/R8-G02-before.log). 12/12 сценариев ошибочно принимают старое подтверждение. В gpu-n150/run008 выполнить python3 -B -m unittest test_recovery.Restore.test_activity_between_proofs.
 
 **BUILD STATUS** — [R8-S07](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) / 1 · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) · SHA 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Проверить нативный журнал R8-S07, доказательства и результат каждой пробы. Без дублирования.
+**NEXT STEPS** — В последовательном журнале D/G привязать подтверждение инвалидации к экземпляру устройства, поколению и счётчику выдачи прав. Дождаться S07.
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 5d7b587b517f32932746afa3850da68ef4a8f185. Последний SHA кода до записи 5d7b587b517f32932746afa3850da68ef4a8f185.
+**Основа** — 8db41f518629c675f951dc4652f257205d72e145. Последний SHA кода до записи 8db41f518629c675f951dc4652f257205d72e145.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:23 UTC+5** D/G · Обнаружен R8-G02 на 8db41f518629c675f951dc4652f257205d72e145. Отдельная репродукция до исправления. В текущей сборке S07 тесты восстановления не запускаются.
 
 - **2026-12-18 23:22 UTC+5** A+B · Повтор 9 RUNPATH, 3 pcfiledir, 4 путей линковки и 5 негативных контролей R8-B03. [Результат](gpu-n150/evidence/run008/R8-S06-paths.json). Сверка C на 5d7b587b517f32932746afa3850da68ef4a8f185. Новых нативных запросов нет.
 

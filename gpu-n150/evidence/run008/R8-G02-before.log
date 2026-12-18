@@ -1,0 +1,113 @@
+FFFFFFFFFFFF
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=3, action='reaped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=3, action='recovered')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=3, action='replaced')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=4, action='reaped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=4, action='recovered')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=4, action='replaced')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=5, action='reaped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=5, action='recovered')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=5, action='replaced')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=6, action='reaped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=6, action='recovered')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) (cut=6, action='replaced')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run008/test_recovery.py", line 168, in test_activity_between_proofs
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.132s
+
+FAILED (failures=12)

@@ -140,3 +140,36 @@ class Restore(unittest.TestCase):
         for s in RESTORE:
             resume(j,k,s)
         self.assertFalse(j.held)
+
+    def test_activity_between_proofs(self):
+        from batch import prepare
+        from test_batch import fixture
+        from present import Present
+        for cut in range(3,len(RESTORE)):
+            for action in ('reaped','recovered','replaced'):
+                with self.subTest(cut=cut,action=action):
+                    d,a,r=fixture()
+                    q=Present(d)
+                    saved=setup()
+                    j=Journal(saved.profile,saved.original,session=q)
+                    k=j.begin()
+                    j.stop(k)
+                    for step in RESTORE[:cut]:
+                        resume(j,k,step)
+                    if action=='reaped':
+                        bo,=prepare(d,a,r[:1])
+                        d.close(a,bo)
+                        self.assertEqual(d.reap(invalidated=True),1)
+                    elif action=='recovered':
+                        d.timeout()
+                        q.recovery(renderer_stopped=True,scanout_stopped=True,invalidated=True)
+                    else:
+                        q.device=fixture()[0]
+                    with self.assertRaises(ValueError):
+                        resume(j,k,RESTORE[cut])
+                    self.assertTrue(j.held)
+                    self.assertEqual(j.steps,())
+                    if action!='replaced':
+                        for step in RESTORE:
+                            resume(j,k,step)
+                        self.assertFalse(j.held)
