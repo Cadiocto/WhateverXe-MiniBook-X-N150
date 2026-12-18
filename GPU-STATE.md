@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Сопоставить результаты R4-R02 и запустить N4 после его завершения. Не связывать тест вызовов с каким-либо загружаемым объектом.
+**NEXT STEPS** — Проверить сборку 50242039770 и её логи. Не менять источник published.rs или драйвер.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:48 UTC+5** E · Код контроля gate и вызовов 312c4cc2b717f793a10991da69fbc632b65f036a. drain_model.py доказал существование цикла с прогрессом обоих читателей и писателя, который не видит 0 после отзыва, в ограниченной SeqCst модели. 57 состояний исходного и 86 кандидата. Удаление повторной проверки позволило получить guard после возврата withdraw. Граф и ограничения в [разборе](gpu-n150/docs/RUN004-WITHDRAW.md) и evidence/run004/drain-model.log. Причину конкретного расписания runner без трассы установить нельзя.
 
 - **2026-12-18 11:47 UTC+5** A · В intel/ml/modstubs.S:119–140, 227–228, 280–286 для обоих дублей unix подтверждён NO_UNLOAD_STUB(specfs,…,nomod_zero). Это не вторая реализация specfs. В common/sys/fs/snode.h:153,156 сигнатуры struct vnode *(dev_t,vtype_t). В A1 sys/{types,vnode,fs/snode}.h совпали с gate по SHA. gate_check.py локально проверил 9 исходников, лог в evidence/run004. Для N4 добавлены call_abi.c, получение ассемблера только через -S, сверка деклараций в pinned Rust, ci/{guest.sh,seal.py}, verify_run.py. Пять локальных тестов CI прошли. Код граничных исправлений 2e79d48d97388400e75763d84523cc1c011bc303. Старый R4-R02 ещё идёт.
 
