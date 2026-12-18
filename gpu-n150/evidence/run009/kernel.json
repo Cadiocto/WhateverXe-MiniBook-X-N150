@@ -1,0 +1,302 @@
+{
+  "ctf": {
+    "genunix": {
+      "bits_checked": 446,
+      "complete": true,
+      "matched": 12,
+      "parser": "read",
+      "reference": 12
+    },
+    "gfx_private": {
+      "bits_checked": 323,
+      "complete": true,
+      "matched": 4,
+      "parser": "read",
+      "reference": 4
+    },
+    "specfs": {
+      "bits_checked": 0,
+      "complete": false,
+      "matched": 0,
+      "parser": "read",
+      "reference": 0
+    },
+    "unix": {
+      "bits_checked": 0,
+      "complete": false,
+      "matched": 0,
+      "parser": "unsupported",
+      "reference": 5
+    }
+  },
+  "device": "BLOCKED",
+  "getparam": {
+    "display": {
+      "handler_bytes": 1456,
+      "offset": 152,
+      "relocation": "0x27778",
+      "size": 1416,
+      "slot": 6,
+      "start": "0x276e0"
+    },
+    "headless": {
+      "handler_bytes": 1456,
+      "offset": 152,
+      "relocation": "0xa198",
+      "size": 1416,
+      "slot": 6,
+      "start": "0xa100"
+    }
+  },
+  "imports": 1769,
+  "modules": {
+    "display": {
+      "imports": 853,
+      "isolated": true,
+      "sha256": "76193d18dc319c8812c452bc034ea4185784d4fc1e150a1aa1465bd033dd4f14",
+      "sites": {
+        "R_AMD64_32S": 66,
+        "R_AMD64_64": 133,
+        "R_AMD64_PC32": 19732
+      },
+      "via": {
+        "drm_core": 58,
+        "drm_helpers": 12,
+        "drm_kms": 371,
+        "genunix": 23,
+        "gfx_private": 9,
+        "linuxkpi": 344,
+        "unix": 36
+      },
+      "watch": {
+        "alloc_pages": [
+          [
+            "linuxkpi",
+            "R_AMD64_PC32",
+            ".rela.text",
+            "0x142899"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "drm_core": {
+      "imports": 96,
+      "isolated": false,
+      "sha256": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2",
+      "sites": {
+        "R_AMD64_32S": 10,
+        "R_AMD64_64": 1,
+        "R_AMD64_PLT32": 2625
+      },
+      "via": {
+        "genunix": 79,
+        "specfs": 2,
+        "unix": 15
+      },
+      "watch": {
+        "makespecvp": [
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x223a"
+          ]
+        ],
+        "specfind": [
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x2219"
+          ],
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x2d5c"
+          ],
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x575b3"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "drm_helpers": {
+      "imports": 25,
+      "isolated": false,
+      "sha256": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd",
+      "sites": {
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 69
+      },
+      "via": {
+        "genunix": 5,
+        "linuxkpi": 14,
+        "unix": 6
+      },
+      "watch": {},
+      "weak": 0
+    },
+    "drm_kms": {
+      "imports": 177,
+      "isolated": false,
+      "sha256": "6a40fd56155620131f46a7249a83c9b4a5cf917522fb96e53819c0944ed42135",
+      "sites": {
+        "R_AMD64_32S": 13,
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 3674
+      },
+      "via": {
+        "drm_core": 24,
+        "genunix": 14,
+        "linuxkpi": 113,
+        "unix": 26
+      },
+      "watch": {},
+      "weak": 0
+    },
+    "headless": {
+      "imports": 421,
+      "isolated": true,
+      "sha256": "788911fe146e0578cfffa05ece088fe63b0cd6528f65b900e19a69c4ad831896",
+      "sites": {
+        "R_AMD64_32S": 49,
+        "R_AMD64_64": 91,
+        "R_AMD64_PC32": 7747
+      },
+      "via": {
+        "drm_core": 57,
+        "drm_helpers": 12,
+        "genunix": 13,
+        "linuxkpi": 309,
+        "unix": 30
+      },
+      "watch": {
+        "alloc_pages": [
+          [
+            "linuxkpi",
+            "R_AMD64_PC32",
+            ".rela.text",
+            "0xd259"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "linuxkpi": {
+      "imports": 197,
+      "isolated": false,
+      "sha256": "6630989ff4693b684a3377bfe60f8657bdc548a3ffba8f860fb6f4a9c029ddee",
+      "sites": {
+        "R_AMD64_32S": 3,
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 1734
+      },
+      "via": {
+        "drm_core": 38,
+        "genunix": 107,
+        "unix": 52
+      },
+      "watch": {},
+      "weak": 0
+    }
+  },
+  "owner_evidence_sha256": "4a5091995968cb16a15183ace43fb1f3b3453f9310e16f7db23c06fe00ab4e03",
+  "owner_runtime_abi": "UNVERIFIED",
+  "private_transport": "719ef835604c9c573c6454499cef71a71b31a9741021b823612d25c55d7610bf",
+  "provider_file_equal": {
+    "genunix": false,
+    "gfx_private": false,
+    "specfs": false,
+    "unix": false
+  },
+  "sdk": {
+    "clean": 1844,
+    "common": 1451,
+    "diff": {
+      "inet/cc.h": {
+        "clean": "52eb4e4d4aa2d97f737b74e6d8416ef7ecff266aab79402548d17517718c105a",
+        "used": [],
+        "vm": "152ad7f1419e68587768a88b9ea3f6831f082a4bb2397d29e7f5192d9a8dee50"
+      },
+      "libmilter/mfapi.h": {
+        "clean": "64ecf21a7311289f4d54906fe0a145ab66c7e20c351a2624e323b65240dc6ba2",
+        "used": [],
+        "vm": "b073afefaa01e8ea318bb8f32c8c75a6b55a975c824b77333c434eecf1cd00ec"
+      },
+      "libmilter/mfdef.h": {
+        "clean": "cf59ee8dfa040a6060692adbf27238946ab8ae0878333e16668b6e076d0b2f78",
+        "used": [],
+        "vm": "499215d9aef23ece6b108382c9dad1ea2a72da2543c7438264cfdc8d4e7e1f6e"
+      },
+      "sys/param.h": {
+        "clean": "3984aaa66a640cd10d630410d360744c87a888ef37d170e266f2dda2e2070823",
+        "used": [
+          "drm_kms/obj64",
+          "i915n/display64",
+          "i915n/headless64"
+        ],
+        "vm": "688cec9afb81140512aa951b94e6ecc688ec66b01b6918d1da23dc2b2e31f2b2"
+      },
+      "userdefs.h": {
+        "clean": "4a4d7bf462a068f80ae0db5b96bc1f0e0edc34a344b082d380e14618a4e8b729",
+        "used": [],
+        "vm": "291cb52c3d7ccc0533889c3c445cb6370ffadcea8029c180f219a8dfa2c50ac3"
+      }
+    },
+    "installed_vm": 7071,
+    "owner": "12 files unavailable",
+    "same": 1446,
+    "selected": {
+      "sys/conf.h": "8dfe367ff572e2cc6a641e9e8837759f295e43a1b55a44141557065e74786c95",
+      "sys/ddi.h": "f985c3d03b5890b6299262f48c94c948d449501513226fbe1d1f7f31cf59a984",
+      "sys/devops.h": "3693180b38fb3c8b2d7f98a72bc2d874991671b2e7ef2a11a7a1e655e14a5b8f",
+      "sys/dma_engine.h": "d5d3714dab774792a8854516f3e7f0a4b9dc3dc65f73d20f9d8e3d21ecc4b6e5",
+      "sys/elf.h": "6d6a811889bd656a8752f0fba0d491f51220f44e1e72286591b3bee297dad3e6",
+      "sys/ksynch.h": "9703b8a9a9b1d94942e5933e357feaa75ab9ced12d3b55f3ba6caa6d20f1bae2",
+      "sys/modctl.h": "cd785cfed293edd8860868d78144c6dae271cd91c597ec405e0ec6c04fd7356b",
+      "sys/proc.h": "71db204b6cd271525795c2dc6c10edd0823b1571f32a2a6a947a423f6e78ae4b",
+      "sys/sunddi.h": "07b878ab66b9422e8d45a8e179b5176156fc783c9ebe27e6dfceba4b9362a694",
+      "sys/thread.h": "0cd3652ee3ef10a86c872dd026a78a4dadf97d6ae823469f4a970e4e82f9ed85",
+      "sys/types.h": "924e7dbd0d0228dcddbe21671435497d5db047c2f2aaaf45db084648f8639be0",
+      "sys/uio.h": "1ce57073059788f868069aa954cc7d0784cce11da299c0b699879b7eae4b9d23"
+    }
+  },
+  "sites": 35950,
+  "snapshot": {
+    "baseline_sha256": "e09818b0094f928f7e85526cf58cd574f5273492d1a6c239e42b4139c94bbb6b",
+    "files": 125,
+    "guest_sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7",
+    "kernel": "BLOCKED",
+    "missing": [
+      "system/kernel",
+      "system/kernel/platform",
+      "system/header"
+    ],
+    "records": {
+      "consolidation/osnet/osnet-incorporation": {
+        "guest": "0.5.11-2026.0.0.23356:20261103T223649Z",
+        "snapshot": "0.5.11-2026.0.0.23344:20261030T181133Z"
+      },
+      "system/header": {
+        "guest": "0.5.11-2026.0.0.23356:20261103T224252Z",
+        "snapshot": null
+      },
+      "system/kernel": {
+        "guest": "0.5.11-2026.0.0.23356:20261103T224304Z",
+        "snapshot": null
+      },
+      "system/kernel/platform": {
+        "guest": "0.5.11-2026.0.0.23356:20261103T224317Z",
+        "snapshot": null
+      }
+    },
+    "runtime": "UNVERIFIED",
+    "target_fmris": 0
+  }
+}
