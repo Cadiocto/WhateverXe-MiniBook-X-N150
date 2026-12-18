@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "gpu-n150/ci/inspect_elf.py", line 141, in <module>
+    if json.loads((E/'request.json').read_text())['stage'] in ('R7-F02','R7-F03'):
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'evidence/request.json'
+return_code=1
+FileNotFoundError: [Errno 2] No such file or directory: 'evidence/request.json'
+Ran 1 test in 0.186s
+OK

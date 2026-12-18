@@ -8,7 +8,7 @@
 
 **IN PROGRESS** — Регрессия TL-GPU-002 и согласование зависимостей.
 
-**DEFECTS** — По ревью TL отсутствующий request.json приводит к исключению, тест ложноположительный. Из RUN007 перенесены отказы LLVMSPIRVLib, font-util, linux/types.h, memalign, SDK 2.4.109.
+**DEFECTS** — [TL-GPU-002 воспроизведён](gpu-n150/evidence/run008/TL-GPU-002-before.log). Отсутствует evidence/request.json, traceback rc=1, прежний тест OK. Остались отказы сборок A–C RUN007.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, сверить HEAD и FETCH_HEAD, git log -1 --format=%H -- gpu-n150/ci/request.json. [Порядок](gpu-n150/AGENTS.md). Ветка без force.
 
-**Основа** — 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Последний SHA кода до записи 49db35d265554eed8fe67201028579e88b768c0c.
+**Основа** — 4f6fa2cae9e3b5468cea1ae47a39855cb7867b9a. Последний SHA кода до записи 49db35d265554eed8fe67201028579e88b768c0c.
 
 ## Журнал RUN008
+
+- **2026-12-18 20:58 UTC+5** RUN008 F · Воспроизведение TL-GPU-002, ошибочно успешный тест при аварийном завершении инспектора. Протокол с нормализованными путями сохранён.
 
 - **2026-12-18 20:58 UTC+5** RUN008 · Получен допуск TL только на офлайн-работы. HEAD и исторические CI сверены. ZIP RUN007 SHA-256 072836197e2429dafee7ca0cd770a567f74c2fb05b4446aa457ca0e255794c06.
 
