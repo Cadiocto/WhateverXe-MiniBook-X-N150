@@ -84,8 +84,12 @@ def pauses(data,selected):
 def describe(blob):
     rec=inventory(blob)
     version,b=sections(blob)
-    require(236<=version<=256 and {2,43}<=b.keys(),'unqualified profile')
     require(not {41,42}.intersection(b),'legacy LFP reconciliation required')
+    return _profile(rec,version,b)
+
+
+def _profile(rec,version,b):
+    require(236<=version<=256 and {2,43}<=b.keys(),'unqualified profile')
     endpoint(b[2])
     i=rec.selected
     pwm=backlight(b[43],i)
