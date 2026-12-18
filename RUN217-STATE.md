@@ -4,6 +4,7 @@
 
 ## DONE
 
+- 19:57 · verify both installers and eight source diffs · база b27ccf28252d. Пробный контейнер. 321/321 Git blob. 8/8 diff. Модуль совпал с гостем. Установщик 1.4.6 совпал с оригиналом из CI. Два запуска упаковки 1.4.7 совпали с новой поставкой. Неверный модуль, SHA драйвера и run отвергнуты. Идентификаторы и проверки в evidence/tl31-package.json и tl31-packaging.txt.
 - 19:54 · freeze Tray 1.4.7 profile migration and reproduction suite · база 20c2eb6584b5. Квалификация Linux и оба масштаба Xorg PASS. Дополнено до 21 нового теста. Два варианта 500 циклов с 0 автоматических open, 4 FD и 1 поток до и после. Протоколы и разбор в evidence/tl31-tests.txt и review/TL31-RU.md. Все 8 запусков нативного workflow завершены успешно.
 - 19:51 · pin native RC3 provenance and separate Tray 1.4.7 release from held CI installer · база 0b052c1ccd92. Новый код упаковки требует точный SHA нативного модуля, SHA исходников драйвера и run. В replay восстановление исторического установщика отделено от воспроизведения новой версии. Уточнены AGENTS, контроль аналитики отчётов и инструкция обновления.
 - 19:49 · select an existing profile explicitly in GTK on policy or key conflict · база ad537a5ad072. GTK выбор без пароля и без варианта по умолчанию. Активация конкретной сохранённой строки, отмена и смена только выбранного ключа проверены. TL31-C HIGH. При изменении ключа или политики после уведомления joining исходная версия передавала устаревший запрос WPA. На одиночной записи обе ошибки воспроизведены и закрыты. См. evidence/tl31-gtk.txt.
@@ -13,7 +14,7 @@
 - 19:41 · reproduce duplicate legacy profile HOLD on the exact RC3 tree · база e5c62eadab41. Подтверждены ветка, 8 завершённых запусков, архив RC3, 5/5 файлов заключения TL31. Исходный контроль сохранён побайтно. Точные одиночный и конфликтующий контроли ведут себя штатно. Только два одинаковых профиля теряют новый адрес.
 ## IN PROGRESS
 
-Фиксация исходников пользовательской части, затем упаковка и проверка обоих установщиков.
+Прогоны local и package из предварительного ZIP. Гость проверяется по сохранённым артефактам.
 
 ## REMAINING TASKS
 
@@ -37,7 +38,7 @@ TL31 открыт до повторного ревью.
 
 ## BUILD STATUS
 
-Последняя успешная сборка iwx — [50302259848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848), attempt 1, [job 155158974332](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848/job/155158974332). Код 6359f873338ed8f34dec27e2a610e9058fc02c9a, iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Ссылки, сроки и SHA-256 в ax101-run217/evidence/run-50302259848.json. Последняя неудачная сборка отсутствует среди 8 проверенных запусков. TL31 ещё не поставлен. Не менять ci/BUILD.
+Tray 1.4.7 и упаковка — b27ccf28252da47834a0bb10434ce411d12c20ac, установщик SHA-256 c0e3189bbe26b5b032b22936f4490b4b0e1dfc084fac44feb57dd53cf8ba1d8b. Точный iwx из [50302259848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848), attempt 1, [job 155158974332](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50302259848/job/155158974332). Код 6359f873338ed8f34dec27e2a610e9058fc02c9a, iwx 4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e. Нативный прогон Python относится только к 1.4.6. Новая сборка iwx не проводилась. Логи, сроки, ссылки и SHA-256 всех четырёх контейнеров в ax101-run217/evidence/run-50302259848.json. Последняя успешная сборка — 50302259848. Последняя неудачная — отсутствует среди восьми проверенных запусков. Не менять ci/BUILD.
 
 ## FAILED APPROACHES
 

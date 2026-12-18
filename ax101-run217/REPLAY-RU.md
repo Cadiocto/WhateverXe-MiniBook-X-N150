@@ -71,3 +71,14 @@ GENERATED указывает на корень временной копии R5 
     python3 -B review/Controls/tl14-stack.py "$PWD" "$SRC"
 
 При отрицательном контроле приложения переносить только test_stability.py в исходные tests RC2. Имена семи проверок перечислены в review/Controls/negative.sh. Несовместимость отсутствующих API старой версии не засчитывать. Исторические номера тестов выше относятся к своим срезам.
+
+## Повторное ревью TL31
+
+Использовать точный код b27ccf28252da47834a0bb10434ce411d12c20ac и проверенный iwx из 17232536534.zip. Хеши в evidence/tl31-package.json и evidence/run-50302259848.json. Актуальная ветка содержит также записи о готовности и повторной проверке. Из корня репозитория в чистых исходниках приложения выполнить
+
+    python3 -B ax101-run217/tests/profile-check.py ax101-run217
+    python3 -B ax101-run217/tests/test_tl31.py
+    python3 -B ax101-run217/review/Controls/rc3-long.py ax101-run217 --duplicates
+    python3 -B ax101-run217/package.py out b27ccf28252da47834a0bb10434ce411d12c20ac /path/to/iwx 6359f873338ed8f34dec27e2a610e9058fc02c9a 50302259848
+
+Указать путь к проверенному iwx. Оригинальный контроль на 6359f87 должен дать код 1 и evidence/tl31-original.log. Для полной проверки из распакованного TEAMLEAD-HANDOFF запустить bash replay.sh. Варианты local, package и evidence можно выполнить по отдельности. Прежний установщик из Actions сохранён для отрицательного контроля. На ноутбук его не устанавливать.

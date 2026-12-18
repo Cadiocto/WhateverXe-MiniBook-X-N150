@@ -1,0 +1,14 @@
+{
+  "tray": "1.4.7",
+  "source": "b27ccf28252da47834a0bb10434ce411d12c20ac",
+  "source_tree": "7f62b161cfd843ad47bfa44339c697f790f3d77a",
+  "checkpoint": "b27ccf28252da47834a0bb10434ce411d12c20ac",
+  "driver_source": "6359f873338ed8f34dec27e2a610e9058fc02c9a",
+  "native_run": 50302259848,
+  "native_scope": "RC3 iwx unchanged. Native Tray tests apply to 1.4.6 only.",
+  "iwx": "4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e",
+  "installer": "c0e3189bbe26b5b032b22936f4490b4b0e1dfc084fac44feb57dd53cf8ba1d8b",
+  "diff": "e87c0d54e36f737e82424904e358f970733167037a0d05b81f434fb1b2770b7c",
+  "sources_zip": "700545125fe4a57b3ddd9f78cf389081609f6336b0f5cb25578ee8fc0ec375be",
+  "held_installer": "43fbbaa1dcac1243c5e5979fb40da522473500ad22399f336f13ec17a12dc785"
+}
