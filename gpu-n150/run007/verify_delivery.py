@@ -1,0 +1,51 @@
+"""Offline R7 review. Retain all previous integrity and replay gates."""
+from pathlib import Path
+import sys
+import subprocess as sp
+from dsi_sources import symbols
+from review_components import trials, load, check, gmm
+
+HERE = Path(__file__).resolve().parent
+GPU = HERE.parent
+ROOT = GPU.parent
+PY = [sys.executable,'-B']
+sys.path.insert(0,str(GPU/'run006'))
+from review import analyze
+
+
+def replay():
+    sp.run(PY+[GPU/'run006/verify_delivery.py'],cwd=ROOT,check=True)
+    data = load(ROOT/'GIT-MANIFEST.json')
+    check(data['base']=='cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6','R6 base')
+    check(data['prior_zip_sha256']=='52d138d35b765677ab09c04b2c8482494f5b3ea68fcc99ae79665dc68ea5e8cf',
+          'R6 archive')
+    record = GPU/'evidence/run007'
+    baseline = load(record/'dsi.json')['control_function_bytes']
+    check(symbols(ROOT/'evidence/R6-R02-17226332201/display-readelf-symbols.txt')==baseline,'baseline')
+    gmm(ROOT)
+    fresh = load(record/'actions.json')['runs']
+    check(fresh and fresh==[r for r in data['actions'] if r['stage'].startswith('R7-')],'runs')
+    for run in fresh:
+        stage = run['stage']
+        directories = [ROOT/'evidence'/(stage+'-'+str(a['id'])) for a in run['artifacts']]
+        ev, = [p for p in directories if 'REF' in load(p/'manifest.json')]
+        status = load(ev/'status.json')
+        ok = run['conclusion']=='success'
+        check(status==run['qualification'] and status['stage']==stage and
+              status['execution']==('PASS' if ok else 'FAIL'),'workflow result')
+        if (ev/'components.json').exists():
+            results = trials(ev,ok)
+            check(results==load(record/(stage+'-components.json')),stage+' trials')
+            print(stage, {k:v['status'] for k,v in results.items()},flush=True)
+        if ok:
+            out, = [p for p in directories if p!=ev]
+            check(symbols(ev/'display-readelf-symbols.txt')==baseline,stage+' DSI')
+            result = analyze(ev,out,ROOT/'evidence/R4-R03-17205613987',
+                             ROOT/'evidence/R5-R02-17219831141',run['sha'],run['id'],run['attempt'])
+            check((ev/'components.json').exists() and result==load(record/(stage+'.json')),stage)
+    sp.run(PY+['-m','unittest','discover','-s',HERE,'-v'],cwd=ROOT,check=True)
+    print('RUN007 evidence verified. Component failures remain failures. No device execution.')
+
+
+if __name__=='__main__':
+    replay()

@@ -16,7 +16,10 @@ def check():
     same(len(entries)==len(names) and names==existing-{'SHA256SUMS.txt'},'outer inventory')
     sp.run(PY+[GPU/'run005/verify_delivery.py'],cwd=ROOT,check=True)
     data = load(ROOT/'GIT-MANIFEST.json')
-    same(data['base']=='bc1c3fec611b16ddc85112aaf8fa864c5ae9788d','baseline')
+    expected = ('cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6'
+                if any(r['stage'].startswith('R7-') for r in data['actions']) else
+                'bc1c3fec611b16ddc85112aaf8fa864c5ae9788d')
+    same(data['base']==expected,'baseline')
     inputs = {}
     count = 0
     for run in data['actions']:
