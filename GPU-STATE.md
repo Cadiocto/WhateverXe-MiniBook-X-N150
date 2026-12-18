@@ -4,15 +4,15 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — Восстановлены HEAD и 251 файл принятого комплекта, проверены предыдущие задания и 5 доступных архивов Actions. История сохранена ниже.
+**DONE** — Восстановлены предыдущие 251 файл, CI и история. TL-GPU-002, модели D и G прошли локальный регресс. Модель восстановления на 1bddd59e657f3fe0578446158a3919f998079c22.
 
-**IN PROGRESS** — R8-S02 · сборка в VM. Начат полный локальный регресс. Материалы E на ec8f9a0ec2d3f49e5f3f863cd5258221d6f40fc2.
+**IN PROGRESS** — R8-S02 и подготовка воспроизведения без подключения к GitHub.
 
 **DEFECTS** — [iHD](gpu-n150/evidence/run008/headers.json) · две копии media_compile_flags_linux.cmake задают __linux__ и LINUX явно. В illumos memalign объявлена в stdlib.h. Не добавлять заглушки linux/types.h. TL-GPU-002 исправлен на 929ebd04f42f0910b6f675955da1de190c1697b9.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [4/4 recovery](gpu-n150/evidence/run008/recovery.log) · сохранение резерва ROTFB при неполном откате и устаревших событиях. 4/4 Present, 6/6 D и 12/12 предварительных S02.
+**TEST RESULTS** — [138/138 Linux](gpu-n150/evidence/run008/local.log) · Python 3.12.16 и GCC 14.2.0. Сохранены 120 тестов RUN007. Оба варианта по 146464 отказа без событий. 606 трасс времени жизни, 20797 переходов.
 
 **BUILD STATUS** — [R8-S02 · 50334724503](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) / 1 · [job 155271420025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503/job/155271420025) · SHA 27246004b38b7835f6a734f3206df3a920847c5b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50334724503 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — ec8f9a0ec2d3f49e5f3f863cd5258221d6f40fc2. Последний SHA кода до записи ec8f9a0ec2d3f49e5f3f863cd5258221d6f40fc2.
+**Основа** — 1bddd59e657f3fe0578446158a3919f998079c22. Последний SHA кода до записи 1bddd59e657f3fe0578446158a3919f998079c22.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:15 UTC+5** A–G · Локальный регресс 51+25+12+27+16+7 PASS. Подтверждена неизменность результатов моделей RUN006. Продолжается нативная проверка пользовательских компонентов.
 
 - **2026-12-18 21:14 UTC+5** D · Модель журнала отката, контроль поколения и сохранения рабочего стола. Локальные тесты PASS. Физических действий нет.
 
