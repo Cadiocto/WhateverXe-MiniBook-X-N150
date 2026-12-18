@@ -1,4 +1,4 @@
 {
-  "stage": "R4-R01",
-  "reason": "qualify the read-only collector and isolated ADL-N candidate against native A0"
+  "stage": "R4-R02",
+  "reason": "retest all original Rust cases with bounded serial harness and isolate withdrawal admissions"
 }
