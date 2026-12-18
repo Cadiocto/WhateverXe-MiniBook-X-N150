@@ -1,0 +1,3 @@
+Linux 8d3ae592 gen11_stolen_base + gen9_stolen_size
+validated 3072 matched allowed 3048 rejected GMS=0/255 24
+GMS=255 Linux calculation 67108864 bytes; offline policy refuses undocumented value

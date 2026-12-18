@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Ожидать 50237934130, сверить гостевой CTF, динамику тестов и наличие всех журналов. Подготовить независимую проверку декодера Linux и регрессий.
+**NEXT STEPS** — Проверить нативную сборку R4-R01 и независимые отрицательные контроли. Подготовить предложения TL.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:18 UTC+5** C · linux_oracle.py, evidence/run004/oracle.log. Сверены через GitHub blob 6b6f32f40cbeb4930193f2949c0d5cdd6da140ce и 1fdaabed14702072d32dce90a8146444c41d72fe на Linux 8d3ae592. python3 -B gpu-n150/run004/linux_oracle.py /path/to/linux сравнивает два раздельных процесса. Из 3072 векторов 3048 допустимых совпали, для 0 и 255 модель отказала 24 раза. Для 255 Linux вычисляет 64 MiB за пределом документированного комментария. Никаких обращений к PCI. Не интерпретировать как измерение реальной базы.
 
 - **2026-12-18 11:17 UTC+5** C–E · gpu-n150/run004/safety.py, test_safety.py и evidence/run004/lifetime.log. Команда python3 -B gpu-n150/run004/test_safety.py -v — 13/13 моделей PASS. Защита разделяет CPU aperture, диапазон GGTT и backing, 2250 страниц на минимальной развёртке. Включены контексты с одинаковой VA, PRIME одного домена, запрет USERPTR, fences, карантин после timeout. rootnex.c:2952 и lkpi_dma.c:175 проверяют addr+size, последний PA под маской не допускается в модели привязки из-за риска copybuf. Синтетическая маска IOVA отдельно. Оборудование не трогалось.
 
