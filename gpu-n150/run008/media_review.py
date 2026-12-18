@@ -43,6 +43,43 @@ def private_header(ev,uapi,media):
     return digest
 
 
+def driver_elf(log):
+    """Limit each claim to the command that actually produced its output."""
+    import ast
+    name='iHD_drv_video.so'
+    chunks=re.split(r"^/var/tmp/oi-gpu.native/components \$ (\[.*\])$",log,flags=re.M)
+    blocks={}
+    for raw,body in zip(chunks[1::2],chunks[2::2]):
+        argv=ast.literal_eval(raw)
+        if Path(argv[-1]).name==name:
+            key=tuple(argv[:-1])
+            require(key not in blocks,'duplicate driver command')
+            blocks[key]=body
+    nm='/usr/gnu/bin/nm'
+    keys=[('elfdump','-d'),(nm,'-D','--undefined-only'),(nm,'-D','--defined-only'),('elfdump','-e')]
+    require(set(blocks)==set(keys),'missing ELF measurements')
+    dyn,imports,exports,header=(blocks[k] for k in keys)
+    for key,value in [('ei_class','ELFCLASS64'),('ei_data','ELFDATA2LSB'),
+                      ('ei_osabi','ELFOSABI_SOLARIS'),('e_machine','EM_AMD64'),('e_type','ET_DYN')]:
+        require(re.findall(r'\b'+key+r':\s+(\S+)',header)==[value],key)
+    require(re.search(r'\bFLAGS\s+0x8\s+\[ BIND_NOW \]',dyn) and
+            re.search(r'\bFLAGS_1\s+0x1\s+\[ NOW \]',dyn) and 'TEXTREL' not in dyn,'binding')
+    paths=re.findall(r'\]\s+RUNPATH\s+\S+\s+(\S+)',dyn)
+    require(len(paths)==1 and '/var/tmp/oi-gpu.native/components/prefix/lib' in paths[0].split(':'),
+            'private iHD path')
+    deps=desktop.dynamic(log)[name]
+    require(deps['soname']==name and {'libdrm.so.2','libigdgmm.so.12'}<=set(deps['needed']),
+            'DRM and GmmLib dependencies')
+    defined=re.findall(r'^\w+ T ((?:__vaDriverInit_|drm|mosdrm)\S+)$',exports,re.M)
+    undefined=re.findall(r'^ +U ((?:drm|mosdrm|ioctl)\S*)$',imports,re.M)
+    require(defined==['__vaDriverInit_1_22','drmIoctl','mosdrmIoctl'] and
+            undefined==['drmFreeDevice','drmGetDevice2','ioctl@SUNW_0.7'],'VA / DRM symbols')
+    require('OI_LINKER_RELRO - Failed' in log,'RELRO probe changed')
+    return dict(**deps,entry=defined[0],format='ELF64 LSB Solaris amd64 ET_DYN',
+                bind_now=True,relro_probe='FAILED',runpath=paths[0].split(':'),
+                drm_exports=defined[1:],drm_imports=undefined,provider='UNVERIFIED')
+
+
 def audit(ev):
     media,log=desktop.read(ev,'media')
     uapi,abi=desktop.read(ev,'uapi')
@@ -81,10 +118,7 @@ def audit(ev):
     if media['status']=='PASS':
         require(result['focus']['passed']==len(targets) and 'adln' in result,'input coverage')
         require(re.fullmatch(r'[0-9a-f]{64}',media['iHD']),'iHD digest')
-        require(re.search(r'^\w+ T __vaDriverInit_1_22(?:@\S+)?$',log,re.M),'libva 1.22 entry')
-        deps=desktop.dynamic(log)['iHD_drv_video.so']
-        require('libigdgmm.so.12' in deps['needed'],'GmmLib dependency')
-        result['elf']=dict(sha256=media['iHD'],entry='__vaDriverInit_1_22',**deps)
+        result['elf']=dict(sha256=media['iHD'],**driver_elf(log))
     return result
 
 

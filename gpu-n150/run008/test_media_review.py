@@ -50,3 +50,25 @@ class MediaReview(unittest.TestCase):
                                (known,main[1:]+known[-1:]),(known,main[1:]+main[1:2])]:
             with self.assertRaises(ValueError):
                 partition(known,actual,planned)
+
+    def test_driver_evidence(self):
+        from media_review import driver_elf
+        nm='/usr/gnu/bin/nm'
+        def cmd(*opts):
+            return "/var/tmp/oi-gpu.native/components $ "+repr([*opts,'iHD_drv_video.so'])+'\n'
+        text=(cmd('elfdump','-d')+
+              ' [0] NEEDED 0xa libdrm.so.2\n [1] NEEDED 0xb libigdgmm.so.12\n'
+              ' [2] SONAME 0x1 iHD_drv_video.so\n [3] FLAGS 0x8 [ BIND_NOW ]\n'
+              ' [4] FLAGS_1 0x1 [ NOW ]\n [5] RUNPATH 0x3 /var/tmp/oi-gpu.native/components/prefix/lib\n'+
+              cmd(nm,'-D','--undefined-only')+' U drmFreeDevice\n U drmGetDevice2\n U ioctl@SUNW_0.7\n'+
+              cmd(nm,'-D','--defined-only')+'a T __vaDriverInit_1_22\nb T drmIoctl\nc T mosdrmIoctl\n'+
+              cmd('elfdump','-e')+'ei_class: ELFCLASS64 ei_data: ELFDATA2LSB\n'
+              'ei_osabi: ELFOSABI_SOLARIS e_machine: EM_AMD64\ne_type: ET_DYN\n')
+        prefix='OI_LINKER_RELRO - Failed\n'
+        self.assertTrue(driver_elf(prefix+text)['bind_now'])
+        for field in ('libigdgmm.so.12','libdrm.so.2','BIND_NOW','RUNPATH','drmGetDevice2',
+                      '__vaDriverInit_1_22','mosdrmIoctl','EM_AMD64','ELFCLASS64','ET_DYN'):
+            with self.assertRaises(ValueError):
+                driver_elf(prefix+field+'\n'+text.replace(field,'wrong'))
+        with self.assertRaises(ValueError):
+            driver_elf(prefix+text+text)

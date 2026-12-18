@@ -6,13 +6,13 @@
 
 **DONE** — S06 A+B PASS 19/19. S10 C PASS 9/9. Получены Mesa Iris 26.2.7, Xorg 21.1.25 с Glamor и отдельно iHD 24.4.4. TL-GPU-002, R8-D01, R8-G02 устранены в моделях и инструментах.
 
-**IN PROGRESS** — Заключительная сверка ELF, локальная регрессия и один комплект для независимого ревью TL. Активных нативных сборок нет.
+**IN PROGRESS** — Подготовка итогового отчёта, проверка извлечённого архива. Все нативные задания завершены.
 
-**DEFECTS** — R8-C11 устранён в ec06fdce0b48b6f2791372cb2c49e3fef3d6d29a. Проба RELRO не прошла. В iHD есть собственный drmIoctl и импорт libdrm. B03/B04 · временные пути и GL 21.3.9 в libva-glx. Остаются ABI, DSI и восстановление.
+**DEFECTS** — R8-C01 и R8-C12 · ABI обмена и фактическая привязка drmIoctl не проверены. Проба RELRO не прошла. B03/B04 · временные пути и GL 21.3.9 в libva-glx. DSI, возврат, ресурсы и стабильность на Chuwi остаются открыты.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 измерены 0x80106446 и 0xc0106446. Обмен с ядром UNVERIFIED. Профиль DSI неизвестен.
 
-**TEST RESULTS** — [R8-S10](gpu-n150/evidence/run008/R8-S10-media.json) · 29/29 адресных, 1543/1543 объектов, 1446 + oi_bdf.o для shared, 97 вспомогательных. iHD SHA-256 0d170e6d826c7d5ba0e4f7cd049276581dc891adbd21e74064bee78a92880238. Проверены обе ведомости, 45 сумм. Аппаратные тесты NOT TESTED.
+**TEST RESULTS** — [172/172 локально](gpu-n150/evidence/run008/regression-final.log), 51+25+12+27+48+9. Пара F03, перепроверены через GitHub 10 заданий и 12 архивов RUN008. 437 внутренних сумм CI. S10 · [сверка ELF](gpu-n150/evidence/run008/R8-S10-media.json). Устройство NOT TESTED.
 
 **BUILD STATUS** — [R8-S10](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) / 1 · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341) · dcfc864c980e97526da1818d95fe4140b67201d0 PASS. Последний FAIL S09 50367022061, job 155383708389, a695d2a5c1ce945abb63c2a453c82059f9131447, INSPECT rc=1. [История](gpu-n150/GPU-BUILD-HISTORY.md) и [12 архивов](gpu-n150/evidence/run008/actions.json).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50373607450 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — fca6468ba737fce7b54a2bd48296ace0489fc88d. Последний SHA кода до записи fca6468ba737fce7b54a2bd48296ace0489fc88d.
+**Основа** — 343aa2713b555cf4c8299639032dff0eba9640a8. Последний SHA кода до записи fca6468ba737fce7b54a2bd48296ace0489fc88d.
 
 ## Журнал RUN008
+
+- **2026-12-19 01:07 UTC+5** Итоговая регрессия · 172/172 и F03 с контрольным отказом. Все 10 job и 12 артефактов текущей серии повторно совпали с индексом Actions. R8-C12 открыт по журналу символов. Расширен независимый контроль S10 по elfdump и nm, включая 11 отрицательных сценариев. Далее подготовить один ZIP и проверить распакованные файлы.
 
 - **2026-12-19 01:05 UTC+5** S10 · Успех профиля C. Проверены 43+2 суммы, обе внешние SHA-256 и идентичность r8-review.json. Сверены ELF64, EM_AMD64, ET_DYN, SONAME, точка входа libva 1.22, зависимости и BIND_NOW. [Итог](gpu-n150/GPU-BUILD-HISTORY.md). Кода ядра и установочных пакетов не выпускали. Последний код повтора fca6468ba737fce7b54a2bd48296ace0489fc88d.
 

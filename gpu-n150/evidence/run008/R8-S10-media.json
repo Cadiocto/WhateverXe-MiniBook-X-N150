@@ -72,7 +72,6 @@
   },
   "elf": {
     "sha256": "0d170e6d826c7d5ba0e4f7cd049276581dc891adbd21e74064bee78a92880238",
-    "entry": "__vaDriverInit_1_22",
     "needed": [
       "libdrm.so.2",
       "libpthread.so.1",
@@ -83,6 +82,26 @@
       "libgcc_s.so.1",
       "libc.so.1"
     ],
-    "soname": "iHD_drv_video.so"
+    "soname": "iHD_drv_video.so",
+    "entry": "__vaDriverInit_1_22",
+    "format": "ELF64 LSB Solaris amd64 ET_DYN",
+    "bind_now": true,
+    "relro_probe": "FAILED",
+    "runpath": [
+      "/usr/gcc/14/lib/amd64",
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "drm_exports": [
+      "drmIoctl",
+      "mosdrmIoctl"
+    ],
+    "drm_imports": [
+      "drmFreeDevice",
+      "drmGetDevice2",
+      "ioctl@SUNW_0.7"
+    ],
+    "provider": "UNVERIFIED"
   }
 }
