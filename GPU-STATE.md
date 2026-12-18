@@ -12,15 +12,17 @@
 
 **HYPOTHESES** — Различия размеров и отсутствие unix:alloc_pages могут быть связаны с non-DEBUG, проверить +d на том же gate. Приоритет прямых зависимостей проверен статически.
 
-**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 36/36. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
+**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 40/40. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить итоги [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Получить и проверить обе ведомости при успехе.
+**NEXT STEPS** — Проверить окончание R4-R02 и запустить N4 после получения и сохранения результата.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:55 UTC+5** A · spec_types.py, test_spec_types.py и offline.log. На двух исходных парах A0 и A1 проверено индексирование 13458/13479 записей и распознавание dev_t, vtype_t через родителя. Функции предстоит проверить по новым дампам. 40 тестов прошли, включая подмену parent, указателя, коллизию идентификаторов, лишние и переставленные аргументы. Никаких данных с владельца не требуется для этой проверки.
 
 - **2026-12-18 11:54 UTC+5** [Актуальные выводы A](gpu-n150/docs/RUN004-TARGET-ABI.md), GPU-ROADMAP, GPU-KNOWN-ISSUES, GPU-HARDWARE-TESTS. Не складывать повторные 323 смещения gfx_private с 446 genunix как независимые поля. Код сравнения и подготовки N4 8559be93c3c75bddd27bb9ebe12d86e7a8a037d4. Только офлайн, наблюдение владельца получено.
 

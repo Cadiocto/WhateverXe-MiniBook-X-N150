@@ -1,3 +1,7 @@
+test_bad_args (test_spec_types.Prototype.test_bad_args) ... ok
+test_collision (test_spec_types.Prototype.test_collision) ... ok
+test_ref (test_spec_types.Prototype.test_ref) ... ok
+test_wrong_parent (test_spec_types.Prototype.test_wrong_parent) ... ok
 test_digest (test_summary.Summary.test_digest) ... ok
 test_false_manifest (test_summary.Summary.test_false_manifest) ... ok
 test_false_reader (test_summary.Summary.test_false_reader) ... ok
@@ -36,6 +40,6 @@ test_ownership (test_safety.Protection.test_ownership) ... ok
 test_transport (test_safety.Protection.test_transport) ... ok
 
 ----------------------------------------------------------------------
-Ran 36 tests in 0.189s
+Ran 40 tests in 0.232s
 
 OK
