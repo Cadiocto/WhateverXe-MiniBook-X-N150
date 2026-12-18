@@ -1,0 +1,107 @@
+Trial of the handoff prior to the final report. Application, native module and installer frozen.
+Trial snapshot 062297d5d8a7d7a9fd81ea217e8535787e3ac84f
+d95de4d0e4a2346a2ad33938430dc9b4fbf745c6c2d7254d0d5ddf61ab0e2dd1  trial2.zip
+4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19  trial2/AX101-RUN217-RC4-Installer.zip
+2a89821f827d6fc10c12102519d8f80700513a2466c21413b59dc7fcdc6a6fe8  trial2/INSTALL-RUN217-RC4.txt
+3beb5f97ca25729e45256e0f9f7b47545cd7353c16ba64698d81600ada25a143  trial2/ROLLBACK-RUN217-RC4.txt
+PREVIOUS 325 RC4 31 TOTAL 356
+package RC4_INSTALLER_PROVENANCE=PASS
+package RC4_BOTH_REPACKS_MATCH=PASS
+package REPLAY_EVIDENCE=PASS
+package TL31: PASS
+package TL31_APPS=PASS
+package REPLAY_PACKAGE=PASS
+package interrupted prefixes 14 D1 True
+package interrupted prefixes 14 D1 False
+package PASS isolated UID 0:
+package REJECT_WRONG_driver=PASS
+package REJECT_WRONG_module=PASS
+package REJECT_WRONG_run=PASS
+local RC3_BGQUEUE_EXPECTED_FAILURE=PASS
+local RC4_PATH_CONTROLS=PASS
+local TL31_NEGATIVE_PAIR=PASS
+local FAILED (failures=11)
+local REPLAY_LOCAL=PASS
+local TL14_MUTATIONS=PASS
+local RC3_MUTATIONS=PASS
+local RC3_JOIN=PASS
+local TL23_SAFETY=PASS
+local TL31: PASS
+local RC3_NEGATIVE_PAIR=PASS
+offline RC4_BGQUEUE=PASS
+offline RC4_LOOPBACK=PASS
+offline TL31_STRESS group=3
+offline RC3_GUEST_REPLAY=PASS
+offline STATE_APPLY=PASS
+offline DIAGNOSTICS_MATCH=PASS
+offline ANALYSIS=PASS
+offline RC3_REPEAT=PASS
+wrap RC4_ANCHOR=PASS
+wrap HANDOFF_CROSSCHECK=PASS
+wrap Git blobs
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_OFFLINE=PASS
+REJECT_REHASHED=PASS driver
+REJECT_REHASHED=PASS run
+REJECT_REHASHED=PASS revision
+REJECT_REHASHED=PASS new-iwx
+Ran 53 tests in 1.648s
+OK
+Ran 6 tests in 0.581s
+OK
+Ran 25 tests in 0.410s
+OK
+Ran 6 tests in 0.053s
+OK
+Ran 25 tests in 0.398s
+OK
+Ran 23 tests in 1.195s
+OK
+Ran 3 tests in 0.139s
+OK
+Ran 17 tests in 0.773s
+OK
+Ran 12 tests in 1.063s
+OK
+Ran 13 tests in 1.162s
+OK
+Ran 35 tests in 39.410s
+OK
+Ran 11 tests in 1.148s
+OK
+Ran 38 tests in 0.707s
+OK
+Ran 18 tests in 1.763s
+OK
+Ran 19 tests in 1.064s
+OK
+Ran 21 tests in 0.810s
+OK
+Ran 31 tests in 0.883s
+OK
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed handshake ms 287
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed handshake ms 1084
+XEmbed Gtk.Socket, live tooltip, top XTEST click 610 0 248 32
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+RC4_GUI_ARCHIVE=PASS
+Trial GUI setup attempt 1 incorrectly reused the outer state file path. Extracted Sources.zip into a separate directory for the actual test.
