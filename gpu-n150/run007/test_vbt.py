@@ -2,7 +2,11 @@
 from fractions import Fraction
 from struct import pack
 import unittest
-from vbt import inventory, sequences
+import hashlib
+from pathlib import Path
+import tempfile
+import subprocess as sp
+from vbt import inventory, sequences, configuration
 
 
 def record(i, payload):
@@ -21,8 +25,13 @@ def mode(clock=130000,width=1200):
     return pack('<I10H4x',clock,width,100,10,20,1920,80,10,8,1,1)
 
 
+def links():
+    configs = b''.join(pack('<HIH114x',0x1234+i,0x5080,(3-i%4)<<2) for i in range(6))
+    return configs+bytes(10)+pack('<5H',1,2,3,4,5)+bytes(40+24+6)
+
+
 def blocks():
-    return [(40,b'\0'),(52,b'opaque'),(53,section(seq())),(58,b'\x1c\0'+mode())]
+    return [(40,b'\0'),(52,links()),(53,section(seq())),(58,b'\x1c\0'+mode())]
 
 
 def fixture(rows,version=229):
@@ -41,11 +50,13 @@ class VBT(unittest.TestCase):
         self.assertEqual(r.transport,'UNKNOWN')
 
     def test_second_panel_index_and_distinct_rate(self):
-        rows = [(40,b'\1'),(43,b'opaque'),(52,b'opaque'),(53,section(seq(1)+seq())),
+        rows = [(40,b'\1'),(43,b'opaque'),(52,links()),(53,section(seq(1)+seq())),
                 (58,b'\x1c\0'+mode()+mode(131001))]
         r = inventory(fixture(rows))
         self.assertEqual((r.selected,r.refresh),(1,Fraction(131001,2600)))
         self.assertTrue(r.backlight_block)
+        self.assertEqual((r.link.config_id,r.link.lanes,r.link.delays_100us),
+                         (0x1235,3,(1,2,3,4,5)))
         self.assertFalse(r.permitted)
 
     def test_all_prefixes_and_bad_checksum(self):
@@ -65,6 +76,32 @@ class VBT(unittest.TestCase):
                     inventory(fixture(bad))
         with self.assertRaises(ValueError):
             inventory(fixture(rows,228))
+
+    def test_mipi_layout_against_pinned_header(self):
+        src = Path(__file__).resolve().parent
+        hdr = src/'upstream/intel_dsi_vbt_defs.h'
+        self.assertEqual(hashlib.sha256(hdr.read_bytes()).hexdigest(),
+                         '7fbcf6a94dd0ded194f8cb8b2faa3ffa4edb08b3ba0c6da5622d2d23ba1aa14a')
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root/'linux').mkdir()
+            (root/'linux/types.h').touch()
+            sp.run(['gcc','-m64','-std=c11','-Wall','-Wextra','-Werror','-pedantic',
+                    '-I'+work,src/'layout.c','-o',root/'layout'],check=True)
+            sizes, slot = sp.check_output([root/'layout']).split(b'\n',1)
+        self.assertEqual(sizes,b'122 10 11 12 7')
+        self.assertEqual(slot,links()[:122])
+        link = configuration(slot+links()[122:],0)
+        self.assertEqual((link.lanes,link.transfer_mode,link.color_format,link.rotation_code),
+                         (4,2,4,1))
+
+    def test_invalid_link_fields_and_size(self):
+        for raw in [links()[:-1],bytes(822),links()[:6]+b'\x03'+links()[7:],
+                    links()[:2]+bytes(4)+links()[6:]]:
+            rows = blocks()
+            rows[1] = 52,raw
+            with self.assertRaises(ValueError):
+                inventory(fixture(rows))
 
     def test_bad_mode(self):
         for data in [b'\0\0',b'\x1c\0'+mode(0),b'\x1c\0'+mode(width=0),

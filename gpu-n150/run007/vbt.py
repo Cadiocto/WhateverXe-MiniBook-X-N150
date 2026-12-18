@@ -27,6 +27,30 @@ class Cursor:
 
 
 @dataclass(frozen=True)
+class Link:
+    config_id: int
+    lanes: int
+    dual_link: int
+    cmd_mode: bool
+    transfer_mode: int
+    color_format: int
+    rotation_code: int
+    delays_100us: tuple
+
+
+def configuration(data, panel):
+    # Version 229+ subset, six packed slots followed by PPS, PWM and bus IDs.
+    require(0<=panel<6 and len(data)==6*(122+10+4+1),'MIPI config size')
+    key, bits, port = struct.unpack_from('<HIH',data,panel*122)
+    color = (bits>>10)&15
+    mode = (bits>>6)&3
+    cmd = bool(bits&32)
+    require(1<=color<=4 and (cmd or mode) and port&3!=3,'link description')
+    pps = struct.unpack_from('<5H',data,6*122+panel*10)
+    return Link(key,1+((port>>2)&3),port&3,cmd,mode,color,(bits>>14)&3,pps)
+
+
+@dataclass(frozen=True)
 class Inventory:
     version: int
     panels: tuple
@@ -34,6 +58,7 @@ class Inventory:
     active: tuple
     refresh: Fraction
     blocks: tuple
+    link: Link
     backlight_block: bool
     transport: str = 'UNKNOWN'
     permitted: bool = False
@@ -108,4 +133,4 @@ def inventory(blob):
     require(panel in table,'no matching sequence')
     active, rate = timings(blocks[58],panel)
     return Inventory(version,tuple(sorted(table.items())),panel,active,rate,
-                     tuple(sorted(blocks)),43 in blocks)
+                     tuple(sorted(blocks)),configuration(blocks[52],panel),43 in blocks)
