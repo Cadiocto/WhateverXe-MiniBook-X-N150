@@ -1,0 +1,354 @@
+{
+  "SHA": "3e111898bf91b11a50b4f0f804d8e0cd862edf68",
+  "attempt": "1",
+  "comparison": {
+    "ELF": {
+      "display": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      },
+      "drm_core": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      },
+      "drm_helpers": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      },
+      "drm_kms": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      },
+      "headless": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      },
+      "linuxkpi": {
+        "changed_position_lines": 0,
+        "same_chosen_providers": true,
+        "same_elf_bytes": true,
+        "same_imports": true,
+        "same_nm": true,
+        "same_relocation_multiset": true
+      }
+    },
+    "exports": {
+      "cdrmnull-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "ctf-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "display-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "drm_core-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "drm_helpers-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "drm_helpers_test-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "drm_kms-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "genunix-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "gfx_private-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "headless-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "linuxkpi-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "linuxkpi_selftest-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "rdrmnull-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "specfs-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "unix-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "virtio-exports.txt": {
+        "added": 0,
+        "removed": 0
+      },
+      "virtio_gpu-exports.txt": {
+        "added": 0,
+        "removed": 0
+      }
+    },
+    "inputs": [
+      {
+        "RUN_ATTEMPT": "1",
+        "RUN_ID": "50152252293",
+        "SHA": "6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f",
+        "request": {
+          "reason": "qualify the nested uio type in the static Rust layout probe",
+          "stage": "A0-R06"
+        }
+      },
+      {
+        "RUN_ATTEMPT": "1",
+        "RUN_ID": "50250384606",
+        "SHA": "3e111898bf91b11a50b4f0f804d8e0cd862edf68",
+        "request": {
+          "reason": "test unix UTS_VERSION hypothesis, padded CTF and final A0 regression",
+          "stage": "R4-R03"
+        }
+      }
+    ],
+    "mapfiles": {
+      "added": 0,
+      "changed": 0,
+      "counts": [
+        13,
+        13
+      ],
+      "first_changed_paths": [],
+      "removed": 0,
+      "unchanged": 13
+    },
+    "objects": {
+      "added": 0,
+      "changed": 0,
+      "counts": [
+        548,
+        548
+      ],
+      "first_changed_paths": [],
+      "removed": 0,
+      "unchanged": 548
+    },
+    "original": {
+      "added": 0,
+      "changed": 0,
+      "counts": [
+        1579,
+        1579
+      ],
+      "first_changed_paths": [],
+      "removed": 0,
+      "unchanged": 1579
+    },
+    "proto": {
+      "added": 0,
+      "changed": 0,
+      "counts": [
+        33,
+        33
+      ],
+      "first_changed_paths": [],
+      "removed": 0,
+      "unchanged": 33
+    },
+    "same_file_contents": {
+      "Cargo.lock": true,
+      "build-std.lock": true,
+      "ddi-abi-0.tsv": true,
+      "effective-ddi.mapfile": true,
+      "generated/target/check/facade-gcc.out": true,
+      "headers-used.txt": true,
+      "packages.txt": true,
+      "probe.d": true,
+      "providers.tsv": true,
+      "sdk.sha256": true,
+      "uapi-gcc.out": true,
+      "vendor-content.json": true,
+      "vm-image.sha256": true,
+      "x86_64-illumos-kmod.json": true
+    },
+    "sdk": {
+      "added": 0,
+      "changed": 0,
+      "counts": [
+        7071,
+        7071
+      ],
+      "first_changed_paths": [],
+      "removed": 0,
+      "unchanged": 7071
+    }
+  },
+  "ctf_members": 446,
+  "ctf_same_as_A1": true,
+  "hosted": 190,
+  "kernel": [
+    "SunOS",
+    "5.11",
+    "illumos-b566148705",
+    "i86pc"
+  ],
+  "model": "PASS assertions=4608877, hardware=NOT_TESTED",
+  "modules": {
+    "display": "d01cfdafd3e1f0c39c263419fd7d9230556c2cec9b65975f82acd821dc95491b",
+    "drm_core": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2",
+    "drm_helpers": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd",
+    "drm_kms": "6a40fd56155620131f46a7249a83c9b4a5cf917522fb96e53819c0944ed42135",
+    "headless": "1bafbfc5580ef2a5faa4d07e0445e818cf037a6bd97e1b5eb6531e75c48eb6c6",
+    "linuxkpi": "6630989ff4693b684a3377bfe60f8657bdc548a3ffba8f860fb6f4a9c029ddee"
+  },
+  "run": "50250384606",
+  "sdk": "VM",
+  "status": {
+    "abi_review": "REQUIRED",
+    "collection": "0",
+    "driver_load": "NOT TESTED",
+    "execution": "PASS",
+    "guest": [
+      "complete",
+      "0",
+      "2026-12-18T07:52:05Z"
+    ],
+    "outcome": {
+      "HOSTED": "success",
+      "INSPECT": "success",
+      "PREPARE": "success",
+      "VM": "success"
+    },
+    "runtime_abi": "UNVERIFIED",
+    "stage": "R4-R03",
+    "steps": {
+      "check": "0",
+      "ddi-abi": "0",
+      "drain-model": "0",
+      "facade-rust": "0",
+      "hosted-drm": "0",
+      "hosted-virtio": "0",
+      "install": "0",
+      "installed-tools": "0",
+      "lint": "0",
+      "memory-tests": "0",
+      "offline-cc": "0",
+      "offline-native": "0",
+      "offline-sanitizers": "0",
+      "package": "0",
+      "packages-list": "0",
+      "padding-proof": "0",
+      "padding-tests": "0",
+      "platform-source": "0",
+      "reader": "0",
+      "reader-ctf": "0",
+      "reader-tests": "0",
+      "setup": "0",
+      "uapi-c": "0",
+      "uapi-rust": "0",
+      "version-proof": "0",
+      "version-tests": "0",
+      "virtgpu-v1": "0",
+      "virtgpu-v2": "0"
+    }
+  },
+  "vm_tools": {
+    "beadm": 0,
+    "functions:kernel/amd64/genunix": 0,
+    "functions:kernel/fs/amd64/specfs": 0,
+    "functions:platform/i86pc/kernel/amd64/unix": 0,
+    "functions:platform/i86pc/kernel/misc/amd64/gfx_private": 0,
+    "isainfo": 0,
+    "kstat": 0,
+    "modinfo": 0,
+    "pkg": 0
+  },
+  "watch": {
+    "genunix": [
+      [
+        "makespecvp",
+        0,
+        1,
+        0,
+        0,
+        false
+      ],
+      [
+        "specfind",
+        0,
+        1,
+        0,
+        0,
+        false
+      ]
+    ],
+    "gfx_private": [],
+    "specfs": [
+      [
+        "makespecvp",
+        2,
+        1,
+        0,
+        300,
+        true
+      ],
+      [
+        "specfind",
+        2,
+        1,
+        0,
+        273,
+        true
+      ]
+    ],
+    "unix": [
+      [
+        "makespecvp",
+        2,
+        1,
+        0,
+        40,
+        true
+      ],
+      [
+        "specfind",
+        2,
+        1,
+        0,
+        40,
+        true
+      ]
+    ]
+  }
+}

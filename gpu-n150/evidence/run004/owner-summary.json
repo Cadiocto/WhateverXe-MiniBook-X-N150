@@ -666,8 +666,14 @@
         "watch": {}
       }
     },
-    "run": "50242039770",
-    "total": 1769
+    "run": "50250384606",
+    "total": 1769,
+    "unix_ctf_reference_matches": true,
+    "version_probe": {
+      "matches_control": false,
+      "matches_original": false,
+      "matches_target": true
+    }
   },
   "a1_conditions": 2070,
   "a1_open": 95,

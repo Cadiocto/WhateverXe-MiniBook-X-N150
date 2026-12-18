@@ -1,0 +1,19 @@
+{
+  "control": "79f69357c195f89dc88c097f2dfb1a87e24b0138cccd27b2ab1b44288c431c71",
+  "data": [
+    {
+      "bytes": 106124,
+      "digest": "4dc3bfefd6dcc4df1218455a4c85ef01dfb26b19d38aefdce1680032f076bcec",
+      "index": 1
+    },
+    {
+      "bytes": 151216,
+      "digest": "22e72135b85e18a65864d020753c9894254256d75a24e8667b43c3bf9237550e",
+      "index": 11
+    }
+  ],
+  "observed": "VM file only, no target input",
+  "rule": "UTS_VERSION only, same length",
+  "target": "e3c2705c4ab0105423dc4a887381e1f82846f1663dabea0206d751a68ac2ed38",
+  "vm_file": "afce96c85d190d1c5056746d6301b2f8f9baa2cb8e90ff95cf2c96f256e7c04b"
+}
