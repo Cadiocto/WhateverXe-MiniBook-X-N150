@@ -1,0 +1,11 @@
+FAIL: test_bad_override (__main__.Migration.test_bad_override)
+FAIL: test_corrupt_hidden_record (__main__.Migration.test_corrupt_hidden_record)
+FAIL: test_duplicates (__main__.Migration.test_duplicates)
+FAIL: test_forget_must_not_roam_back (__main__.Migration.test_forget_must_not_roam_back)
+FAIL: test_mixed_and_legacy_restart (__main__.Migration.test_mixed_and_legacy_restart)
+FAIL: test_priority_and_no_rewrite (__main__.Migration.test_priority_and_no_rewrite)
+FAIL: test_prohibited_duplicate (__main__.Migration.test_prohibited_duplicate)
+FAIL: test_rekey_only_one (__main__.Migration.test_rekey_only_one)
+FAIL: test_three_addresses_two_bands_and_new_channel (__main__.Migration.test_three_addresses_two_bands_and_new_channel)
+Ran 14 tests in 0.232s
+FAILED (failures=9)
