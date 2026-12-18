@@ -31,7 +31,7 @@ class Measurement(unittest.TestCase):
                 segment(dict(self.ui,**values))
 
     def test_video_discontinuity(self):
-        for rows in ([[0,0,0],[0,0,0]],[[20,0,0],[21,2,0]],[[100,8,2],[101,7,3]],
+        for rows in ([[0,0],[1,1]],[[0,0,0],[0,0,0]],[[20,0,0],[21,2,0]],[[100,8,2],[101,7,3]],
                      [[0,0,0],[5,0,6]],[[0,0,0],[1,0,False]]):
             with self.assertRaises(ValueError):
                 segment(dict(self.video,video=rows))

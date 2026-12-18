@@ -46,7 +46,7 @@ def segment(data):
                                 for q in (50,95,99)})
     elif data['kind']=='video':
         samples=data['video']
-        deltas=list(pairs(samples,2))
+        deltas=list(pairs(samples,3))
         require(all(d<=t and c<=t for t,d,c in samples),'invalid absolute video counts')
         require(all(d<=t and c<=t for t,d,c in deltas),'invalid video deltas')
         total,dropped,corrupt=map(sum,zip(*deltas))

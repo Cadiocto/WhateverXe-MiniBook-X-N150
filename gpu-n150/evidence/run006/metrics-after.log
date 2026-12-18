@@ -1,0 +1,32 @@
+test_require_link_and_symbol (test_clients.Clients.test_require_link_and_symbol) ... ok
+test_require_unmodified_control (test_clients.Clients.test_require_unmodified_control) ... ok
+test_complete (test_ledger.Ledger.test_complete) ... ok
+test_each_new_group_required (test_ledger.Ledger.test_each_new_group_required) ... ok
+test_new_variant_requires_clients (test_ledger.Ledger.test_new_variant_requires_clients) ... ok
+test_short_inventory (test_ledger.Ledger.test_short_inventory) ... ok
+test_bad_segment (test_metrics.Measurement.test_bad_segment) ... ok
+test_ui_percentiles_and_cpu (test_metrics.Measurement.test_ui_percentiles_and_cpu) ... ok
+test_video_denominator (test_metrics.Measurement.test_video_denominator) ... ok
+test_video_discontinuity (test_metrics.Measurement.test_video_discontinuity) ... ok
+test_inventory (test_review.Review.test_inventory) ... ok
+test_native_markers (test_review.Review.test_native_markers) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.958s
+
+OK
+----------------------------------------------------------------------
+Ran 51 tests in 0.262s
+
+OK
+----------------------------------------------------------------------
+Ran 25 tests in 0.358s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+----------------------------------------------------------------------
+Ran 5 tests in 0.302s
+
+OK
+{'cpu_machine_percent': 37.5, 'cpu_one_core_percent': 150.0, 'interval_us': {'p50': 15000, 'p95': 30000, 'p99': 30000}, 'intervals': 3, 'kind': 'ui', 'missed_percent': 25.0, 'missed_updates': 1, 'source': 'synthetic', 'wall_us': 100000}
+{'corrupt': 1, 'cpu_machine_percent': 37.5, 'cpu_one_core_percent': 150.0, 'dropped': 2, 'dropped_percent': 2.0, 'kind': 'video', 'source': 'synthetic', 'total': 100, 'wall_us': 100000}

@@ -6,13 +6,13 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — R6-R02 идёт в VM. F · локальный расчёт будущих метрик по синтетическим данным. Обнаружен отказ теста корректной тройки счётчиков видео.
+**IN PROGRESS** — R6-R02 в одноразовой VM. Офлайн-метрики F исправлены, требуется результат новых нативных проб и проверка итоговой поставки.
 
 **OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — A BLOCKED · osnet-incorporation на Chuwi 23344, в R5-R02 23356. Точные три FMRI, происхождение dirty и привязка BE остаются открыты. E BLOCKED · MIPI DSI вероятен по другим экземплярам, тип этой панели UNKNOWN. [Запрос TL](gpu-n150/docs/RUN006-TL-REQUEST.md).
 
-**TEST RESULTS** — [89 локальных тестов](gpu-n150/evidence/run006/clients-local.log) · 51 + 25 + 8 + 5. Повторный анализ 39 шагов R6-R01 совпал побайтно. Штатный клиент libdrm 2.4.109 получил FAIL. Новый путь ещё не проверен в VM.
+**TEST RESULTS** — [93 локальных теста](gpu-n150/evidence/run006/metrics-after.log) · 51 + 25 + 12 + 5. R6-R01 · 39/39, 190 Rust, отдельный отказ клиента libdrm. Измерений производительности на Chuwi нет.
 
 **BUILD STATUS** — IN PROGRESS [R6-R02 · 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1, [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490). Запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Последний [PASS R6-R01](gpu-n150/evidence/run006/actions.json) · 50287340480, последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — a2fb6d852fdc91b76e3752298312bec35a959849. Последний SHA кода до этой записи 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
+**Проверенная основа** — 0a23468d3a4eb83f61479005dc76e19d0b3752dc. Последний SHA кода до этой записи 0a23468d3a4eb83f61479005dc76e19d0b3752dc.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:09 UTC+5** F · исправлен отказ 0a23468d3a4eb83f61479005dc76e19d0b3752dc. В видео проверяются три накопленных счётчика. Добавлен явный отказ для двух полей. 12 тестов run006 и 81 прежний тест прошли, а также оба примера JSON через CLI. Утилита не подключается к процессам или устройствам. Вывод помечен synthetic. Ждём 50291659171.
 
 - **2026-12-18 17:08 UTC+5** F · [FAIL в новом тесте](gpu-n150/evidence/run006/metrics-before.log) test_video_denominator. Обработчик видео в run006/metrics.py требовал пару значений как у UI, при том что у него три счётчика total, dropped, corrupt. Исправить схему и проверить положительные и отрицательные случаи. Эти расчёты отдельны от нативной job.
 
