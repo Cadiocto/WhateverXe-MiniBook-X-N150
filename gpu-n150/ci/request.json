@@ -1,4 +1,4 @@
 {
-  "stage": "R7-R01",
-  "reason": "qualify isolated OI core DRM and VA builds, trial Mesa Xorg GMM iHD and test grouped BO rollback · R7-R01"
+  "stage": "R7-F02",
+  "reason": "userland only - validate SunOS GMM changes, Mesa Python dependencies, Xorg macros and VA X11 · R7-F02"
 }
