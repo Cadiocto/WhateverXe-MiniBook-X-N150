@@ -94,6 +94,15 @@ def main():
                and steps==dict.fromkeys(keys,'0') and review.get('failed')==[]
                and review.get('kernel')=='NOT REBUILT' and review.get('scope')==request.get('scope')
                and not inspection and not (E/'collect.exit').exists())
+    if request['stage']=='R9-U01':
+        import sys
+        sys.path.insert(0,str(CI.parent/'run009'))
+        from inspect9 import validated
+        runok=(not error and not inspection and not (E/'collect.exit').exists()
+               and all(x=='success' for x in outcome.values())
+               and guest[:2]==['stack-complete','0']
+               and steps==dict.fromkeys(('installed-tools','stack-build',
+                   'packages-unchanged','stack-controls'),'0') and validated(E,O))
     runok=runok and not error and not (E/'inspection-error.json').exists()
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
@@ -102,6 +111,9 @@ def main():
         status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
     if request['stage'] in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10'):
         status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE')
+    if request['stage']=='R9-U01':
+        status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE',
+                      library_test='SEE R9 EVIDENCE',hardware='NOT TESTED')
     if error:
         status['error']=error
     write(E,'status.json',status)

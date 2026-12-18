@@ -43,7 +43,7 @@ def private_header(ev,uapi,media):
     return digest
 
 
-def driver_elf(log):
+def driver_elf(log,unified=False):
     """Limit each claim to the command that actually produced its output."""
     import ast
     name='iHD_drv_video.so'
@@ -72,8 +72,13 @@ def driver_elf(log):
             'DRM and GmmLib dependencies')
     defined=re.findall(r'^\w+ T ((?:__vaDriverInit_|drm|mosdrm)\S+)$',exports,re.M)
     undefined=re.findall(r'^ +U ((?:drm|mosdrm|ioctl)\S*)$',imports,re.M)
-    require(defined==['__vaDriverInit_1_22','drmIoctl','mosdrmIoctl'] and
-            undefined==['drmFreeDevice','drmGetDevice2','ioctl@SUNW_0.7'],'VA / DRM symbols')
+    if unified:
+        require(defined==['__vaDriverInit_1_22','mosdrmIoctl'] and
+                [n for n in undefined if n.startswith('drm')]==[
+                    'drmFreeDevice','drmGetDevice2','drmIoctl'],'single external DRM provider')
+    else:
+        require(defined==['__vaDriverInit_1_22','drmIoctl','mosdrmIoctl'] and
+                undefined==['drmFreeDevice','drmGetDevice2','ioctl@SUNW_0.7'],'VA / DRM symbols')
     require('OI_LINKER_RELRO - Failed' in log,'RELRO probe changed')
     return dict(**deps,entry=defined[0],format='ELF64 LSB Solaris amd64 ET_DYN',
                 bind_now=True,relro_probe='FAILED',runpath=paths[0].split(':'),
@@ -118,7 +123,7 @@ def audit(ev):
     if media['status']=='PASS':
         require(result['focus']['passed']==len(targets) and 'adln' in result,'input coverage')
         require(re.fullmatch(r'[0-9a-f]{64}',media['iHD']),'iHD digest')
-        result['elf']=dict(sha256=media['iHD'],**driver_elf(log))
+        result['elf']=dict(sha256=media['iHD'],**driver_elf(log,stage.startswith('R9-')))
     return result
 
 

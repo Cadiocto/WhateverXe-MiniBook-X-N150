@@ -348,8 +348,8 @@ class Suite(Focus):
             gallium=hashlib.sha256((self.lib/'libgallium-26.2.7.so').read_bytes()).hexdigest(),
             test_elf=hashlib.sha256(target.read_bytes()).hexdigest())
 
-    def execute(self,scope):
-        for key in plan(scope):
+    def execute(self,scope,*,steps=None):
+        for key in (plan(scope) if steps is None else steps):
             env=self.env.copy()
             self.record = dict(commands=[],objects={},status='IN PROGRESS')
             self.rows[key]=self.record

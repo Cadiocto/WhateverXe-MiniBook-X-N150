@@ -10,11 +10,11 @@ from review_components import load,check,verify_sources
 HERE=Path(__file__).resolve().parent
 
 
-def review(ev):
+def review(ev,*,steps=None):
     scope=load(ev/'request.json')['scope']
     verify_sources(load(ev/'component-sources.json'))
     rows=load(ev/'r8-trials.json')
-    check(list(rows)==plan(scope),'trial order')
+    check(list(rows)==(plan(scope) if steps is None else steps),'trial order')
     extras=load(ev/'r8-inputs.json')
     check(set(extras)==set(inputs.DEPS),'inputs')
     for key,pin in inputs.DEPS.items():
