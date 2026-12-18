@@ -164,17 +164,6 @@ if [[ $stage = A0-* || $stage = R4-R* ]]; then
 else
     test -f "$C/target-sdk.sh"
     . "$C/target-sdk.sh"
-    if [[ $stage = N4-R* ]]; then
-        step sdk-proof python3 -B "$Q/sdk_proof.py" "$GPU_PROVIDER_ROOT" "$E"
-        step gate-check python3 -B "$Q/gate_check.py" "$work/gate/usr/src/uts"
-        step call-abi "$CC" -m64 -D_KERNEL -D_SYSCALL32 -D__EXTENSIONS__ -std=gnu11 -O2 \
-            -ffreestanding -mcmodel=kernel -mno-red-zone -fno-pie -fno-pic -mno-80387 \
-            -mno-mmx -mno-sse -mno-sse2 -mno-avx -nostdinc -I"$SYSINC" -MD -MF "$E/call.d" \
-            -S "$Q/call_abi.c" -o "$E/call.s"
-        for sym in specfind makespecvp; do grep -w "$sym" "$E/call.s"; done
-        # Evidence from the pinned vendor checkout. No third-party source is patched.
-        grep -nE 'fn (makespecvp|specfind)' "$work/vendor/illumos-kernel-private-sys-0.0.1/src/specfs.rs" > "$E/specfs-decls.txt"
-    fi
 fi
 if [[ ! -f $SYSINC/drm/drm.h ]]; then
     mkdir -p "$SYSINC/drm"
@@ -216,6 +205,16 @@ if [[ $stage = A1-* || $stage = N4-R* ]]; then
         -I"$SYSINC" -MD -MF "$E/facade-sdk.d" -S -o "$work/facade.s" usr/src/tools/facade/facade_layout.c
     sed -n 's/^.*@@ //p' "$work/facade.s" | tr -d '"' > "$E/facade-sdk.out"
     step facade-sdk-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check "$E/facade-sdk.out"
+fi
+if [[ $stage = N4-R* ]]; then
+    step sdk-proof python3 -B "$Q/sdk_proof.py" "$GPU_PROVIDER_ROOT" "$E" \
+        "$work/vendor/illumos-kernel-private-sys-0.0.1/src/specfs.rs" || supplement=$?
+    step gate-check python3 -B "$Q/gate_check.py" "$work/gate/usr/src/uts" || supplement=$?
+    step call-abi "$CC" -m64 -D_KERNEL -D_SYSCALL32 -D__EXTENSIONS__ -std=gnu11 -O2 \
+        -ffreestanding -mcmodel=kernel -mno-red-zone -fno-pie -fno-pic -mno-80387 \
+        -mno-mmx -mno-sse -mno-sse2 -mno-avx -nostdinc -I"$SYSINC" -MD -MF "$E/call.d" \
+        -S "$Q/call_abi.c" -o "$E/call.s" || supplement=$?
+    for sym in specfind makespecvp; do grep -F "$sym" "$E/call.s" || supplement=$?; done
 fi
 if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
 phase_start complete
