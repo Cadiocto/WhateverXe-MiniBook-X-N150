@@ -6,13 +6,13 @@
 
 **DONE** — S06 A+B PASS на d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. 19/19, Mesa Iris и Xorg с Glamor и modesetting, приватная линковка. Проверены оба архива и 49 внутренних сумм. R8-B02 закрыт для сборки. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — C · R8-S08 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
+**IN PROGRESS** — R8-S08, профиль C · Активна OpenIndiana VM. Итог ожидается. Офлайн-сверка предыдущих артефактов и подготовка повтора для TL.
 
-**DEFECTS** — S07 FAIL · Скобки GETPARAM и отсутствующее объявление SET_PAT. Подготовлены локальные правки и проверка линковки SunOS. Реальное кэширование и GETPARAM остаются UNVERIFIED.
+**DEFECTS** — R8-C05/C06 · Ожидается проверка изменений 81512cefe61472273166ccc0403b91589cdfc38d. Последний отказ S07 50358992075. R8-B03, R8-C01 и ABI открыты.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — [24/24 адресных](gpu-n150/evidence/run008/controls-S08.log). На закреплённых исходниках сверены три структуры и номер расширения. При первой локальной подготовке выявлен пропущенный аргумент log для CMake, исправлен. Повтор адаптера на исходниках 24.4.4 PASS.
+**TEST RESULTS** — [18/20 S07](gpu-n150/evidence/run008/R8-S07-media.json), включая все 10 исходников с отказами S04. Тесты сверки заголовков и целей 2/2. Контроль S08 до отправки 24/24.
 
 **BUILD STATUS** — [R8-S08](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) / 1 · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · SHA 8abae99f8ec2ead142b636093c5ab936b48acea5. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50361087984 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 8abae99f8ec2ead142b636093c5ab936b48acea5. Последний SHA кода до записи 81512cefe61472273166ccc0403b91589cdfc38d.
+**Основа** — ce0342167a117ced21e7192b1ad891381d42d2bd. Последний SHA кода до записи 81512cefe61472273166ccc0403b91589cdfc38d.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:32 UTC+5** C · Сверены адресные объекты и имена двух отказавших целей, добавлены проверки изменения входов и повтора строк. Для локального повторения python3 -B -m unittest discover -s gpu-n150/run008 -p test_media_review.py -v. S08 в работе.
 
 - **2026-12-18 23:30 UTC+5** R8-S08 · 8abae99f8ec2ead142b636093c5ab936b48acea5 · run 50361087984, attempt 1, job 155363055636. Проверены профиль C, SHA запроса, синтаксис Python и Bash, предыдущий запуск завершён.
 

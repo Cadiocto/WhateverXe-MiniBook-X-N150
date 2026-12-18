@@ -30,3 +30,14 @@ python3 -B -m unittest discover -s gpu-n150/run008 -v
 Для дополнительного сравнения первоисточников R8-C01 выполнить python3 -B gpu-n150/run008/media_abi.py MEDIA_DRIVER GFX_DRM ILLUMOS_DRM. Аргументы — корни трёх уже извлечённых деревьев на ревизиях из [результата](../evidence/run008/media-abi.json). Сверить полученный JSON. Внутренний повтор комплекта без этих исходников сверяет хеши пересечения заголовков в артефактах, тестирует лексический анализ и сохраняет статус ABI UNVERIFIED.
 
 Для сверки [цепочки 46D4](../evidence/run008/decode-source.json) на закреплённых исходниках выполнить python3 -B gpu-n150/run008/decode.py MEDIA_DRIVER ILLUMOS_DRM. Отдельно выполнить python3 -B gpu-n150/run008/decode.py evidence/R8-S04-17250981755 для повтора по журналу S04 без внешних исходников. Второй контроль уже включён в verify_delivery.py.
+
+## Сверка Intel Media Driver
+
+Начиная с S07 проверка media_review.py сопоставляет строки Ninja с назначенными объектами. Для S08 также сравниваются два отпечатка частного заголовка и запись о его построении. Сверка на полных исходных деревьях выполняется отдельно, в том же порядке аргументов, что и у media_abi.py.
+
+```sh
+python3 -B gpu-n150/run008/pat.py MEDIA_DRIVER GFX_DRM ILLUMOS_DRM
+python3 -B gpu-n150/run008/media_review.py evidence/R8-S07-17255586988
+```
+
+Сравнить с [составом UAPI](../evidence/run008/SET_PAT.json) и [адресными результатами S07](../evidence/run008/R8-S07-media.json). Все команды предназначены для проверки файлов, доступ к узлам устройств не нужен.

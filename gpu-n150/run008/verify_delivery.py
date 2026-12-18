@@ -65,17 +65,9 @@ def attempts(data):
         rows=load(ev/'r8-trials.json')
         if rows.get('mesa',{}).get('status')=='PASS':
             check(desktop.audit(ev)==load(RECORD/(stage+'-mesa.json')),'Mesa audit')
-        if num>=7 and 'media' in rows:
-            import va_port
-            media=rows['media']
-            if 'focus_targets' in media:
-                targets=va_port.graph_targets(Path('/var/tmp/oi-gpu.native/components/media-build'),
-                    media['focus'],(ev/'media-ninja-targets.txt').read_text())
-                check(targets==media['focus_targets'] and
-                      ['ninja','-j2','-k','0']+targets in media['commands'],'CMake/Ninja mapping')
-            if rows['uapi']['status']=='PASS':
-                report=media_abi.getparam((ev/'r8-uapi.log').read_text())
-                check(report==rows['uapi']['getparam'],'GETPARAM')
+        if num>=7 and 'media' in rows and 'focus_targets' in rows['media']:
+            import media_review
+            check(media_review.audit(ev)==load(RECORD/(stage+'-media.json')),'media evidence')
         if 'media' in rows and rows['media'].get('entries'):
             media_abi.match_headers(ev)
         if rows.get('gmmlib',{}).get('status')=='PASS':

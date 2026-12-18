@@ -1,0 +1,26 @@
+{
+  "stage": "R8-S07",
+  "focus": {
+    "count": 20,
+    "passed": 18,
+    "failed": [
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o"
+    ],
+    "old_failures_compiled": [
+      "codechal_huc_cmd_initializer.cpp",
+      "codechal_huc_cmd_initializer_g11.cpp",
+      "ddi_decode_functions.cpp",
+      "decode_av1_reference_frames_g12.cpp",
+      "encode_av1_segmentation.cpp",
+      "encode_avc_brc.cpp",
+      "media_libva.cpp",
+      "media_libva_decoder.cpp",
+      "media_perf_profiler.cpp",
+      "media_perf_profiler_legacy.cpp"
+    ]
+  },
+  "uapi": "FAIL",
+  "media": "FAIL",
+  "runtime": "NOT TESTED"
+}
