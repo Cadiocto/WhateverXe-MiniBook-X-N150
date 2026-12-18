@@ -6,7 +6,7 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — F · перед R6-R02. Новый вариант клиентов, код 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7. Активных сборок нет.
+**IN PROGRESS** — R6-R02 · проверка входов нового варианта клиентов в Actions. Ждать результата, не дублировать сборку.
 
 **OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -14,15 +14,17 @@
 
 **TEST RESULTS** — [89 локальных тестов](gpu-n150/evidence/run006/clients-local.log) · 51 + 25 + 8 + 5. Повторный анализ 39 шагов R6-R01 совпал побайтно. Штатный клиент libdrm 2.4.109 получил FAIL. Новый путь ещё не проверен в VM.
 
-**BUILD STATUS** — PASS [R6-R01 · 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480) / 1, [job 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265). Запрос eef6c79dcd756949d3f41005b7d8429d92b1b722. Последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
+**BUILD STATUS** — IN PROGRESS [R6-R02 · 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1, [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490). Запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Последний [PASS R6-R01](gpu-n150/evidence/run006/actions.json) · 50287340480, последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701.
 
-**NEXT STEPS** — Зафиксировать SHA нового варианта, перед R6-R02 сверить статус завершённого R6-R01. Запросить новую проверку 40 шагов на закреплённых исходниках. Установка на Chuwi исключена.
+**NEXT STEPS** — Выполнить gh run view 50291659171 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Сверить артефакты и сравнить результаты со штатным контролем. Повторить run006/review.py для каждого запуска и собрать единый архив.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7. Последний SHA кода до этой записи 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
+**Проверенная основа** — 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Последний SHA кода до этой записи 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:05 UTC+5** R6-R02 · workflow oi-intel-n150-gpu.yml, branch agent/oi-intel-n150-gpu, 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Run 50291659171 и job 155123050490 зарегистрированы, шаги 1–3 success, выполняется шаг 4. Активна только эта job. До получения артефактов результат проверки клиентов не подтверждён.
 
 - **2026-12-18 17:05 UTC+5** R6-R02 · код 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7. Нужна нативная проверка изменённого пути включения двух закреплённых заголовков в отдельные клиенты DRM и KMS и прямая проверка GLX через libGL. Повторный запуск исходного запроса не нужен. Единственный существующий workflow проводит проверку в одноразовой VM вместе со всеми обязательными регрессиями, 40 этапов. R6-R01 завершена, результаты и ошибка сохранены.
 
