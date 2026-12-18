@@ -143,3 +143,60 @@ def joint(ev):
         require(re.search(r'\bU\s+'+s+r'(?:@[^\s]+)?$',text,re.M),s)
     result.update(probe=deps,gallium=row['gallium'],test_elf=row['test_elf'])
     return result
+
+
+def private_paths(logs):
+    """Check original command lines, values printed by pkg-config and ELF paths."""
+    root='/var/tmp/oi-gpu.native/components/prefix/lib'
+    expected={'mesa':{'iris_dri.so','libGL.so.1','libEGL.so.1','libgbm.so.1'},
+              'xorg':{'Xorg','modesetting_drv.so','libglamoregl.so'},
+              'desktop':{'desktop-link.so','libgallium-26.2.7.so'}}
+    paths={}
+    pkg={}
+    link=[]
+    for group,names in expected.items():
+        lines=logs[group].splitlines()
+        elf=None
+        seen=set()
+        for i,line in enumerate(lines):
+            if ' $ [' in line:
+                argv=ast.literal_eval(line.split(' $ ',1)[1])
+                elf=None
+                if argv[:2]==['elfdump','-d']:
+                    elf=Path(argv[2]).name
+                    require(elf in names and elf not in seen,'unexpected '+elf)
+                    seen.add(elf)
+                if group=='desktop':
+                    if argv[0]=='gcc':
+                        link.append(argv)
+                    if argv[:2]==['pkg-config','--variable=pcfiledir']:
+                        require(argv[2] not in pkg and i+1<len(lines),'duplicate or missing .pc')
+                        pkg[argv[2]]=lines[i+1]
+            elif elf and re.match(r'^\s*\[\d+\]\s+RUNPATH\s+',line):
+                parts=line.split()[-1].split(':')
+                require(elf not in paths and root in parts and '' not in parts,'RUNPATH '+elf)
+                paths[elf]=parts
+        require(seen==names and seen<=set(paths),group+' ELF inventory')
+    require(pkg==dict.fromkeys(('egl','gl','gbm'),root+'/pkgconfig'),'private .pc')
+    libraries=[root+'/'+n for n in ('libGL.so.1','libEGL.so.1','libgbm.so.1','libdrm.so.2')]
+    require(len(link)==1 and '-Wl,-z,defs' in link[0] and link[0][-6:-2]==libraries,
+            'exact libraries')
+    return dict(pc=pkg,link=libraries,runpath=paths,relocatable='UNVERIFIED')
+
+
+def path_audit(ev):
+    logs={key:read(ev,key)[1] for key in ('mesa','xorg','desktop')}
+    output=private_paths(logs)
+    output['rejected']=[]
+    for name,key,before in [('system GBM','desktop','/prefix/lib/libgbm.so.1'),
+                            ('wrong .pc','desktop','/prefix/lib/pkgconfig'),
+                            ('no defs','desktop','-Wl,-z,defs'),
+                            ('no Xorg path','xorg','RUNPATH'),
+                            ('no Mesa path','mesa','RUNPATH')]:
+        try:
+            private_paths({**logs,key:logs[key].replace(before,'/discarded')})
+        except ValueError:
+            output['rejected'].append(name)
+        else:
+            raise ValueError('accepted '+name)
+    return output

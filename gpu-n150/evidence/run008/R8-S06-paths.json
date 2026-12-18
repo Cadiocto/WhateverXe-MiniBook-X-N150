@@ -1,0 +1,71 @@
+{
+  "pc": {
+    "gbm": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+    "gl": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+    "egl": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig"
+  },
+  "link": [
+    "/var/tmp/oi-gpu.native/components/prefix/lib/libGL.so.1",
+    "/var/tmp/oi-gpu.native/components/prefix/lib/libEGL.so.1",
+    "/var/tmp/oi-gpu.native/components/prefix/lib/libgbm.so.1",
+    "/var/tmp/oi-gpu.native/components/prefix/lib/libdrm.so.2"
+  ],
+  "runpath": {
+    "iris_dri.so": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "libEGL.so.1": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "libGL.so.1": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "libgbm.so.1": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "Xorg": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "modesetting_drv.so": [
+      "/usr/gcc/14/lib/amd64",
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "libglamoregl.so": [
+      "/usr/gcc/14/lib/amd64",
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ],
+    "desktop-link.so": [
+      "/usr/gcc/14/lib/amd64",
+      "/var/tmp/oi-gpu.native/components/prefix/lib"
+    ],
+    "libgallium-26.2.7.so": [
+      "/var/tmp/oi-gpu.native/components/prefix/lib",
+      "/usr/gcc/14/lib/amd64",
+      "/usr/clang/21/lib"
+    ]
+  },
+  "relocatable": "UNVERIFIED",
+  "rejected": [
+    "system GBM",
+    "wrong .pc",
+    "no defs",
+    "no Xorg path",
+    "no Mesa path"
+  ]
+}

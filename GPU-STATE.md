@@ -8,7 +8,7 @@
 
 **IN PROGRESS** — C · R8-S07 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
 
-**DEFECTS** — R8-C04 · Проверить на OI точные цели Ninja вместо абсолютных путей CMake. R8-C01 · Проверить направление GETPARAM без вызова ioctl. Исполнение графики NOT TESTED.
+**DEFECTS** — R8-B03 · Девять RUNPATH с временным префиксом. Перенос BLOCKED. R8-C04 и R8-C01 проверяет S07.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 9a9eac677ec8ac1a9994c81fa2ea4c1aeb9aa260. Последний SHA кода до записи f9bd7238f3ee838027f4568492b535cef5d3eb20.
+**Основа** — 5d7b587b517f32932746afa3850da68ef4a8f185. Последний SHA кода до записи 5d7b587b517f32932746afa3850da68ef4a8f185.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:22 UTC+5** A+B · Повтор 9 RUNPATH, 3 pcfiledir, 4 путей линковки и 5 негативных контролей R8-B03. [Результат](gpu-n150/evidence/run008/R8-S06-paths.json). Сверка C на 5d7b587b517f32932746afa3850da68ef4a8f185. Новых нативных запросов нет.
 
 - **2026-12-18 23:21 UTC+5** C/G · [Маршрут ADL-N](gpu-n150/docs/RUN008-STACK.md), условие GETPARAM HAS_BSD и повтор четырёх модулей декодирования по S04. Тесты очереди из f9bd7238f3ee838027f4568492b535cef5d3eb20. S07 в гостевом шаге.
 

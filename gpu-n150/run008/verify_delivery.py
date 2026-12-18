@@ -57,6 +57,7 @@ def attempts(data):
             check(desktop.compare(previous['R8-S03'],ev)==load(RECORD/'R8-S04-xorg.json'),
                   'Xorg standalone')
         if result['scope']=='AB' and not result['failed']:
+            check(desktop.path_audit(ev)==load(RECORD/(stage+'-paths.json')),'private prefix')
             check(desktop.joint(ev)==load(RECORD/(stage+'-desktop.json')),'joint link')
         audit=trace(ev,hunks)
         check(audit==load(RECORD/(stage+'-patches.json')),'patch decisions')
