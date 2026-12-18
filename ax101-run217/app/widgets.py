@@ -1,6 +1,7 @@
 """GTK3 views. No privileged operations or network commands on this thread."""
 from functools import lru_cache
 import gi
+import time
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
 from manager import ready,safe,level,PROBE_TEXT,measurement
@@ -630,6 +631,9 @@ class Views:
         self.busy,self.power_wait=busy,wait
 
     def check_age(self):
+        if getattr(self,'saved_until',0) and time.monotonic()>=self.saved_until:
+            self.saved_until=0
+            self.feedback()
         stamp=self.info.get('measurement')
         if stamp and stamp[2]=='internet' and stamp[-1] is not None:
             age=self.owner.ctrl.clock()-stamp[-1]
@@ -643,9 +647,13 @@ class Views:
         if getattr(self.owner,'exiting',False):
             return False
         edits,writing,error=self.policy()
+        revision=self.info.get('policy_rev',0)
+        if revision>getattr(self,'seen_policy',0):
+            self.seen_policy=revision
+            self.saved_until=time.monotonic()+5
         text=('Запись не подтверждена. Проверьте разрешения сетей.' if error else
               'Сохраняем изменения…' if writing else
-              'Изменения сохранены.' if edits or self.info.get('policy_rev') else '')
+              'Изменения сохранены.' if edits or getattr(self,'saved_until',0)>time.monotonic() else '')
         self.setting_note.set_text(text or ('Проверьте файл автозапуска' if
             self.prefs.get('startup') is None else self.message if self.key=='failed' else ''))
         self.profile_hint.set_text(text or self.message or 'Выберите сеть. Ключ заменяется после подтверждения подключения.')

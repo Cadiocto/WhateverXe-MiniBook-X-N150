@@ -62,8 +62,11 @@ print('TL42_NEGATIVE_PAIR=PASS',*fails)
 PY
 for i in $(seq 1 "${1:-1}");do
     bash "$tl/run-review.sh" "$x" >independent.log 2>&1 || { cat independent.log; exit 1; }
-    grep -E '^Ran (8|5) tests|^OK$' independent.log
+    grep -E '^Ran 8 tests' independent.log
+    grep -E '^Ran 5 tests' independent.log
     test "$(grep -c '^OK$' independent.log)" = 2
-    /usr/bin/python3 -B "$x/tests/tl42.py" -v
+    /usr/bin/python3 -B "$x/tests/tl42.py" -v 2>&1 |tee new.log
+    grep -q '^Ran 33 tests' new.log
+    grep -qx 'OK' new.log
     echo TL42_REPEAT=PASS "$i"
 done

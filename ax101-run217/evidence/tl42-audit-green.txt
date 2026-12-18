@@ -1,0 +1,41 @@
+Ran 8 tests in 0.316s
+OK
+Ran 5 tests in 0.203s
+OK
+test_delayed_callback_in_same_operation (__main__.Probe.test_delayed_callback_in_same_operation) ... ok
+test_external_disabled (__main__.Probe.test_external_disabled) ... ok
+test_failures_after_green (__main__.Probe.test_failures_after_green) ... ok
+test_identity (__main__.Probe.test_identity) ... ok
+test_late_green_after_external_off_intent (__main__.Probe.test_late_green_after_external_off_intent) ... ok
+test_late_other_network (__main__.Probe.test_late_other_network) ... ok
+test_manual_new_failure (__main__.Probe.test_manual_new_failure) ... ok
+test_manual_while_running (__main__.Probe.test_manual_while_running) ... ok
+test_port_loss (__main__.Probe.test_port_loss) ... ok
+test_stale_clock (__main__.Probe.test_stale_clock) ... ok
+test_tooltips (__main__.Probe.test_tooltips) ... ok
+test_close_preserves_forget (__main__.Queue.test_close_preserves_forget) ... ok
+test_close_preserves_revoke (__main__.Queue.test_close_preserves_revoke) ... ok
+test_denial_of_first_wpa_edit (__main__.Queue.test_denial_of_first_wpa_edit) ... ok
+test_dialog_revoke_even_with_pending_off (__main__.Queue.test_dialog_revoke_even_with_pending_off) ... ok
+test_failed_forget_denies_after_restart (__main__.Queue.test_failed_forget_denies_after_restart) ... ok
+test_file_denied_and_explicit_recovery (__main__.Queue.test_file_denied_and_explicit_recovery) ... ok
+test_global_auto_off_before_power_cycle (__main__.Queue.test_global_auto_off_before_power_cycle) ... ok
+test_global_io_not_before_radio_off (__main__.Queue.test_global_io_not_before_radio_off) ... ok
+test_global_write_denied (__main__.Queue.test_global_write_denied) ... ok
+test_invalid_scan_excluded_before_ranking (__main__.Queue.test_invalid_scan_excluded_before_ranking) ... ok
+test_late_consent_after_forget (__main__.Queue.test_late_consent_after_forget) ... ok
+test_late_consent_after_revoke (__main__.Queue.test_late_consent_after_revoke) ... ok
+test_manual_leave_does_not_replace_revoke (__main__.Queue.test_manual_leave_does_not_replace_revoke) ... ok
+test_mixed_policy_watermark (__main__.Queue.test_mixed_policy_watermark) ... ok
+test_off_does_not_wait_for_profile_io (__main__.Queue.test_off_does_not_wait_for_profile_io) ... ok
+test_open_observation_quality (__main__.Queue.test_open_observation_quality) ... ok
+test_priority_refresh_and_double_click (__main__.Queue.test_priority_refresh_and_double_click) ... ok
+test_silent_forget_loss (__main__.Queue.test_silent_forget_loss) ... ok
+test_silent_global_loss (__main__.Queue.test_silent_global_loss) ... ok
+test_silent_store_loss (__main__.Queue.test_silent_store_loss) ... ok
+test_thread_storm (__main__.Queue.test_thread_storm) ... ok
+test_unclean_exit_quarantines_old_consent (__main__.Queue.test_unclean_exit_quarantines_old_consent) ... ok
+Ran 33 tests in 1.829s
+OK
+Ran 31 tests in 1.236s
+OK

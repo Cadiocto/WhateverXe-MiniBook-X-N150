@@ -75,14 +75,20 @@ class Settings:
             d={n:self.values[n] for n in ('external','switch')}
             d[k]=v
             write(self.policy,json.dumps(d))
+            if read(self.policy)!=json.dumps(d):
+                raise OSError('probe preference readback')
         elif k=='startup':
             autostart(self.home,v)
+            if autostart(self.home)!=v:
+                raise OSError('autostart readback')
         else:
             if k not in self.defaults:
                 raise ValueError()
             d={n:self.values[n] for n in self.defaults}
             d[k]=v
             write(self.path,json.dumps(d))
+            if read(self.path)!=json.dumps(d):
+                raise OSError('preference readback')
         self.values[k]=v
     def profile(self,net,change=None):
         if change is not None:

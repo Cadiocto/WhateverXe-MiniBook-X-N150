@@ -124,13 +124,15 @@ def profile_policy(folder,net,change=None):
         if type(auto)!=bool or type(prio)!=int or not 0<=prio<=9:
             raise ValueError('open policy')
         write(path,json.dumps(dict(policy='open-148',net=net,auto=auto,priority=prio)))
+        if open_entry(path)!=(net,auto,prio):
+            raise OSError('open policy readback')
         return auto,prio
     path=folder/(profile_id(net)+'.prefs')
     if change is None:
         try:
             change=json.loads(read(path))
         except FileNotFoundError:
-            return True,0
+            return not denied,0
         if not isinstance(change,list):
             raise ValueError('profile policy')
         save=False
@@ -140,7 +142,10 @@ def profile_policy(folder,net,change=None):
     if type(auto)!=bool or type(priority)!=int or not 0<=priority<=9:
         raise ValueError('profile policy')
     if save:
-        write(path,json.dumps([auto,priority]))
+        value=json.dumps([auto,priority])
+        write(path,value)
+        if read(path)!=value:
+            raise OSError('profile readback')
     return (False,priority) if denied else (auto,priority)
 
 class Profiles:

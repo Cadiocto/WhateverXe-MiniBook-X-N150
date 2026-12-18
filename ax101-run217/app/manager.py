@@ -5,7 +5,7 @@ import time
 import hmac
 import threading
 from reach import Watch,identity,MAX_AGE,SWITCH_COOLDOWN,SWITCH_WINDOW
-from storage import read,write,held,hold_path,arm,finish,sync_folder
+from storage import read,write,held,hold_path,arm,finish,sync_folder,open_entry,open_path
 from desktop import Settings
 
 LEVELS={'very weak':1,'weak':2,'good':3,'very good':4,'excellent':5}
@@ -195,14 +195,16 @@ class Manager(Controller):
                 self.settings.set(*args)
             elif kind=='forget':
                 self.profiles.forget(key)
+                if (key[2]=='none' and held(open_path(self.profiles.new,key)) or
+                        key[2]=='wpa' and self.profiles.all().get(key[1])==key):
+                    raise OSError('forget readback')
                 if key[2]=='wpa':
                     self.settings.profile(key,(True,0))
                     sync_folder(self.profiles.old)
             else:
                 saved=self.profiles.displayed().get(key[1])==key
                 if kind=='revoke':
-                    if saved:
-                        from storage import open_entry,open_path
+                    if held(open_path(self.profiles.new,key)):
                         priority=open_entry(open_path(self.profiles.new,key))[2]
                         self.settings.profile(key,(False,priority))
                 else:
@@ -409,9 +411,15 @@ class Manager(Controller):
         self.auto_revision=self.revision
         return super().connect(g,s,net,password,remember,auto)
 
+    def open_grants(self):
+        if (self.source not in ('foreground','umac') or self.partial or self.cached or self.stale or self.scan_time is None or
+                not 0<=self.clock()-self.scan_time<=45 or self.policy_busy()):
+            return {}
+        return self.profiles.granted(self.aps)
+
     def permit_open(self,net):
         return bool(not self.policy_busy() and self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
-                    and not self.partial and not self.cached and self.fresh(net) and self.profiles.granted(self.aps).get(net[1])==net)
+                    and self.fresh(net) and self.open_grants().get(net[1])==net)
 
     def permit_profile(self,net,owner,pmk,auto,saved):
         # Re-read after the joining notification. A revoked, stale or
@@ -443,7 +451,7 @@ class Manager(Controller):
         owners=self.profiles.owners(self.aps,saved)
         allowed={n[1]:list(n) for n in owners}
         prefs={n[1]:self.settings.profile(v) for n,v in owners.items()}
-        for key,n in self.profiles.granted(self.aps).items():
+        for key,n in self.open_grants().items():
             allowed[key]=n
             prefs[key]=self.settings.profile(n)
         return allowed,prefs
@@ -637,7 +645,7 @@ class Manager(Controller):
                 or not self.watch.prolonged()):
             return True
         saved,opts=self.options()
-        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.profiles.granted(self.aps))
+        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.open_grants())
         choices=[n for n in choices if n[::2]!=s['net'][::2] and self.fresh(n)]
         if not choices:
             self.log('switch',op=g,state=s,phase='preserved')
@@ -791,7 +799,7 @@ class Manager(Controller):
             return
         saved,opts=self.options()
         self.penalties={k:v for k,v in self.penalties.items() if v[1]+900>now}
-        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.profiles.granted(self.aps))
+        choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.open_grants())
         if s['net']:
             choices=[n for n in choices if n==s['net']]
         observed=[ap for ap in self.aps if ap['net'][1] in saved]
@@ -1044,5 +1052,5 @@ class Manager(Controller):
         return super().work(g,'poll' if kind=='resume' else kind,args)
 
     def fresh(self,net):
-        return (not self.stale and self.scan_time is not None and self.clock()-self.scan_time<=45
+        return (not self.stale and self.scan_time is not None and 0<=self.clock()-self.scan_time<=45
                 and any(a['net']==net for a in self.aps))

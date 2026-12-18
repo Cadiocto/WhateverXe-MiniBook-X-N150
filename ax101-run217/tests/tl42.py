@@ -296,6 +296,10 @@ class Queue(unittest.TestCase):
             self.assertNotIn(D[1],saved)
             self.assertIn(A[1],saved)
             setattr(c,k,False)
+        source=c.source
+        for c.source in ('cached','unknown','busy'):
+            self.assertNotIn(D[1],c.options()[0])
+        c.source=source
         c.scan_time=self.s.t+1
         self.assertFalse(c.permit_open(D))
     def test_open_observation_quality(self):

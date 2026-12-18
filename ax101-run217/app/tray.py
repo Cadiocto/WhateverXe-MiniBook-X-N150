@@ -146,6 +146,11 @@ class Tray:
             return False
         if stamp and stamp[-1] is not None:
             extra=dict(extra,probe_age=max(0,int(self.ctrl.clock()-stamp[-1])))
+        if stamp:
+            edits,_,_=self.ctrl.policy_view(extra.get('policy_rev',0))
+            ext=edits.get('external')
+            if not self.ctrl.prefs['external'] or ext and ext[2][1] is False:
+                extra=dict(extra,prefs=dict(extra['prefs'],external=False))
         current=measurement(s,key,extra)
         if current!=extra.get('internet'):
             extra=dict(extra,internet=current)
