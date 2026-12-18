@@ -6,7 +6,7 @@
 
 **DONE** — Восстановление, приоритеты, B · отдельные копии, C/C2 · модель, [A/E](gpu-n150/docs/RUN005-PLATFORM.md) · повтор, [D](gpu-n150/docs/RUN005-PUBLISHED.md) · ревью и перебор двух поколений.
 
-**IN PROGRESS** — F · шаг 5 гостевой VM завершён с ошибкой. Идут hosted и сбор свидетельств, точная причина пока неизвестна.
+**IN PROGRESS** — F · R5-R01 завершён с ошибкой. Требуется отдельный повтор после исправления пути ld.
 
 **OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -14,15 +14,17 @@
 
 **TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · 4608877 проверок C на каждый режим, 3072 вектора Linux. Локально 51 + 22 Python и 5 CI. В R5-R01 переданы исходные 16 новых тестов.
 
-**BUILD STATUS** — [R5-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) / 1, [job 155068854155](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/job/155068854155), SHA 8c17e13295255ea7e3a317301652c9a35177b587 · guest FAILURE, job ещё активна. Предыдущий успех R4-R03 50250384606, предыдущий отказ R4-R01 50237934130.
+**BUILD STATUS** — FAIL [R5-R01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701) / 1, [job 155068854155](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/job/155068854155), SHA 8c17e13295255ea7e3a317301652c9a35177b587 · isolated-link rc=1. Последний успех R4-R03 50250384606. Активных job нет.
 
-**NEXT STEPS** — Проверить gh run view 50275677701 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Получить evidence, проверить guest.exit, steps.tsv, guest.log и collect.exit. Установить причину до повторного запроса.
+**NEXT STEPS** — В run005/native.py разделить проверку влияния пути и точное сравнение с тем же значением ld -o. Проверить возврат лабораторного файла на всех выходах. До запроса R5-R02 выполнить локальные тесты.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 53c9c4bc1dfe1edb0c63016d4c23ca653a7378b8. Последний SHA кода до этой записи 655b05bbabf7833a55fa49cc37f8ed006d7b5b59.
+**Проверенная основа** — 5280841ed91dac3948f792662cbad67175d3b5bc. Последний SHA кода до этой записи 655b05bbabf7833a55fa49cc37f8ed006d7b5b59.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:41 UTC+5** F · R5-R01 FAIL. [Evidence 17219000028](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50275677701/artifacts/17219000028), SHA-256 42a9a2940ed5da7010e437acb45dff86bca0928c56f3f015881938211ce63ec5, до 2027-03-18T10:24:50Z. CRC и 300 сумм PASS. Все 6 контрольных KMOD совпали с R4-R03, hosted 190 и оба санитайзера PASS. В native.py:64 отклонён контрольный ELF headless при одинаковом объекте. Символ FILE #1 содержит путь ld -o. [Диагностика](gpu-n150/evidence/run005/R5-R01-diagnosis.json). Сравнение кандидата не достигнуто. Следствие — нет файла для readelf и отказ seal. Outputs не создан. Полные метаданные сохранены в evidence/run005/actions.json.
 
 - **2026-12-18 15:38 UTC+5** F · в job 155068854155 завершился с ошибкой шаг Build in disposable OpenIndiana amd64 guest. В доступной начальной части журнала подтверждены 4608877 проверок C, 16 + 16 Python, обе трассы headless/display по 71404 отказа без событий. Конец журнала и код отказа пока недоступны. Предупреждение rustup о HOME было и в успешной R4-R03. Не считать его установленной причиной.
 

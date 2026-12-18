@@ -1,0 +1,95 @@
+{
+  "sha": "8c17e13295255ea7e3a317301652c9a35177b587",
+  "exit": [
+    "isolated-link",
+    "1",
+    "2026-12-18T10:37:13Z"
+  ],
+  "error": "ValueError: control link drift",
+  "hosted": 190,
+  "argv_changes": [
+    [
+      21,
+      "/var/tmp/oi-gpu.native/drm/usr/src/uts/intel/i915n/headless64/i915n",
+      "/var/tmp/oi-gpu.native/isolated/headless/control/i915n"
+    ],
+    [
+      162,
+      "/var/tmp/oi-gpu.native/drm/usr/src/uts/intel/i915n/headless64/obj/illumos/i915_illumos.o",
+      "/var/tmp/oi-gpu.native/isolated/headless/control/i915_illumos.o"
+    ]
+  ],
+  "stt_file": "     1: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS /var/tmp/oi-gpu.native/drm/usr/src/uts/intel/i915n/headless64/i915n",
+  "control_modules": {
+    "drm_core": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "linuxkpi": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_helpers": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_kms": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "headless": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "display": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    }
+  },
+  "source": {
+    "counts": [
+      1579,
+      1579
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 1579,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "objects": {
+    "counts": [
+      548,
+      548
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 548,
+    "changed": 0,
+    "first_changed_paths": []
+  }
+}
