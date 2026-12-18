@@ -4,25 +4,27 @@
 
 Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлена 18.12 по решению владельца. Vulkan и кодирование необязательны. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
 
-**DONE** — Восстановление, приоритеты, B · проверка до attach в отдельной копии. Рабочие probe/attach и 183 alias без изменений.
+**DONE** — Восстановление, приоритеты, B · изолированная проверка, C/C2 · модель ресурсов и полномочий, регрессии.
 
-**IN PROGRESS** — F · подготовка нативного сравнения, C/C2 · тесты конкуренции и ресурсов, D · проверка Published.
+**IN PROGRESS** — F · отдельная нативная проверка B/C. D · проверка конкуренции Published. A и E требуют дополнительных свидетельств.
 
-**OPEN DEFECTS** — C · две перекрывающиеся карты можно сертифицировать до create в модели. C2 требует новых гонок. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — TL-GPU-001 закрыт в модели, ожидается независимое ревью. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — Требуется полномочие до bind и независимо до submit. Источник dirty и соответствие активной BE не установлены. Тип панели UNKNOWN.
 
-**TEST RESULTS** — B · headless и display, по 71404 отказа без событий и 732 эквивалентные трассы на вариант. [Журнал](gpu-n150/evidence/run005/preflight.log). C2 ранее пройдено 51 + 8.
+**TEST RESULTS** — B · [трассы](gpu-n150/evidence/run005/preflight.log). [C/C2](gpu-n150/evidence/run005/resources.log) · локально 51 + 16 Python, 4608877 проверок C на каждый режим, 3072 вектора Linux.
 
 **BUILD STATUS** — Активных запросов нет. Последний успех R4-R03 50250384606 / 1, job 154984062715, SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68, Evidence 17205613987, Outputs 17205474411. Последний отказ R4-R01 50237934130, тайм-аут hosted. [Ссылки, сроки и суммы](gpu-n150/docs/RUN004-BUILDS.md).
 
-**NEXT STEPS** — В run004/safety.py исключить повторные PA/IOVA при certify, предусмотреть отмену и отказ при смене перевода. Затем из gpu-n150/run005 выполнить python3 -B -m unittest discover -v.
+**NEXT STEPS** — Включить нативную сборку отдельных копий i915n headless/display и проверку интерфейсов. До запроса проверить python3 -B gpu-n150/ci/test_ci.py и актуальность Actions.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — c0b6704420d96b3b153bc5583889d3f3b94f6e84. Последний SHA кода до этой записи c0b6704420d96b3b153bc5583889d3f3b94f6e84.
+**Проверенная основа** — b5e027d4d7574bc55bdca654b8b0613773ecca83. Последний SHA кода до этой записи b5e027d4d7574bc55bdca654b8b0613773ecca83.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:22 UTC+5** C/C2 · После FAIL b5e027d4d7574bc55bdca654b8b0613773ecca83 в run004/safety.py введено исключительное резервирование PA/IOVA до снятия карты, отмена неиспользованного резерва и карантин при смене перевода. Проверены rollback по фазам, 1–256 сегментов на выбранных размерах, неверный порядок и смена поколения, оба порядка submit/revoke, 60 пар потоков и однократные операции. run005/test_resources.py, журнал resources.log. Оба режима GCC PASS. В ядре изменений нет.
 
 - **2026-12-18 15:22 UTC+5** C · Отрицательный контроль на c0b6704420d96b3b153bc5583889d3f3b94f6e84. python3 -B -m unittest -v test_resources.Resources.test_map_reservation_is_exclusive_until_retired дал rc=1, Refused not raised. Проверка alias действует только внутри одного доказательства и при создании BO. После снятия первой карты возможно повторное применение выданного ранее перекрывающегося свидетельства. [Журнал](gpu-n150/evidence/run005/reservation-before.log). В test_resources.py также подготовлены ещё не проверенные тесты, часть ожидает новые методы модели.
 

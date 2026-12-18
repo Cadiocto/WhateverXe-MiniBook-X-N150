@@ -225,9 +225,28 @@ class Device:
             c.check(self.domain,self.generation,self.reserved)
             for x in proof.segments[:n]:
                 need(not c.pa.collision(x.pa) and not c.iova.collision(x.iova),'segment alias')
+            # Reservations include maps issued before BO creation. A later
+            # create must not consume an alias retained across retirement.
+            for other in self.maps.values():
+                for x in other.segments:
+                    need(not c.pa.collision(x.pa) and not c.iova.collision(x.iova),
+                         'overlapping translation reservation')
         m=self._new('map',self.generation)
         self.maps[m]=proof
         return m
+
+    @locked
+    def cancel_map(self, m):
+        """Trusted allocator abandons an unused reservation after rollback."""
+        self._live(m,self.maps)
+        need(not self.quarantined and
+             not any(state['map'] is m for state in self.objects.values()),'map busy')
+        del self.maps[m]
+
+    @locked
+    def translation_changed(self):
+        # No mappings are released until quiescence and invalidation are proved.
+        self.quarantined=True
 
     def _current(self, state):
         proof=self._live(state['map'],self.maps)
