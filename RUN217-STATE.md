@@ -1,3 +1,54 @@
+# AX101 RUN217-RC3 · TL24–TL30 · Tray 1.4.6
+
+**HARDWARE ACCEPTANCE PARTIAL — CONTINUE DEVELOPMENT** (решение TL по RC2). RC3 на ноутбук не устанавливать. Только AX101, API 77, OpenIndiana Hipster amd64. Сохранять 49cf4bb и предков, без изменений ядра, видео, тачпада и накопителей. Время записей Екатеринбург.
+
+## DONE
+
+- 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
+## IN PROGRESS
+
+Разбор TL24–TL30 на исходниках 49cf4bb.
+
+## REMAINING TASKS
+
+Реализация, локальная квалификация, нативная сборка, контроль поставки и отката.
+
+## CONFIRMED DEFECTS
+
+6/10 автоматических попыток завершились auth_timeout, в том числе первые пять после включений. Владелец наблюдал повторный запрос пароля. 10/10 подтверждений локальной готовности с dns_match=false. Последнее само по себе не доказывает отказ DNS.
+
+## OPEN DEFECTS
+
+TL24–TL30 открыты до проверки соответствующих путей.
+
+## HYPOTHESES
+
+Пересечение сканирования с присоединением, смена BSSID, отличия системного и выданного DHCP набора DNS. Нет пакетной трассы неудачного WPA.
+
+## TEST RESULTS
+
+RC2 по материалам владельца — 6/6 ручных, 4/10 автоматических, DHCP 10/10 после ассоциации, внешний доступ 11/11. RC3 ещё не проверена.
+
+## BUILD STATUS
+
+Последняя успешная RC2 49cf4bb3d0e2477ac54a67d825f559409a6dcec9, 50238632072 attempt 1 job 154945576727. Ссылки, сроки и SHA-256 в ax101-run217/evidence/run-50238632072.json. Последняя неудачная RC3 отсутствует. История предыдущих сборок ниже.
+
+## FAILED APPROACHES
+
+Для RC3 пока нет. Сохранять отрицательные опыты отдельно.
+
+## NEXT STEPS
+
+Сопоставить вызовы сканирования, WPA и DHCP с переходами net80211.
+
+## RECOVERY INSTRUCTIONS
+
+Получить agent/ax101-run217-full-wifi, git log -1 -- RUN217-STATE.md, сверить дерево и запуски Actions по изменениям ci/BUILD и workflow. Прочитать ax101-run217/AGENTS.md, review, evidence, REPLAY-RU.md и текущие секции выше. Для прикладных тестов в ax101-run217 выполнить python3 -m unittest discover -s tests. Исходная контрольная точка 7a8247b9e32c888828445b799ab8e7f82d826031. Материалы владельца в Git не помещать.
+
+---
+
+# Архив предыдущих решений и квалификации
+
 # AX101 RUN217-RC2 · TL22 и TL23 · Tray 1.4.5
 
 **READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING**
