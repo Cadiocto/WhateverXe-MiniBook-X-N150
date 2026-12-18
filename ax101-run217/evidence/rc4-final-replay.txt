@@ -1,0 +1,79 @@
+Final handoff 0fc2f31f4b2341bc1682e429e8292ec1dbb2fa4e77455b0deaac470e16d2db5c
+PREVIOUS 325 RC4 31 TOTAL 356
+package RC4_INSTALLER_PROVENANCE=PASS
+package RC4_BOTH_REPACKS_MATCH=PASS
+package REPLAY_EVIDENCE=PASS
+package TL31: PASS
+package TL31_APPS=PASS
+package REPLAY_PACKAGE=PASS
+package interrupted prefixes 14 D1 True
+package interrupted prefixes 14 D1 False
+package PASS isolated UID 0:
+package REJECT_WRONG_driver=PASS
+package REJECT_WRONG_module=PASS
+package REJECT_WRONG_run=PASS
+local RC3_BGQUEUE_EXPECTED_FAILURE=PASS
+local RC4_PATH_CONTROLS=PASS
+local TL31_NEGATIVE_PAIR=PASS
+local FAILED (failures=11)
+local REPLAY_LOCAL=PASS
+local TL14_MUTATIONS=PASS
+local RC3_MUTATIONS=PASS
+local RC3_JOIN=PASS
+local TL23_SAFETY=PASS
+local TL31: PASS
+local RC3_NEGATIVE_PAIR=PASS
+offline RC4_BGQUEUE=PASS
+offline RC4_LOOPBACK=PASS
+offline TL31_STRESS group=3
+offline RC3_GUEST_REPLAY=PASS
+offline STATE_APPLY=PASS
+offline DIAGNOSTICS_MATCH=PASS
+offline ANALYSIS=PASS
+offline RC3_REPEAT=PASS
+wrap RC4_ANCHOR=PASS
+wrap HANDOFF_CROSSCHECK=PASS
+wrap Git blobs
+TL14_LIFECYCLE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations and mismatched RC3 name, fake BE data. No zfs/beadm mutation.
+CTYPES_MARSHAL=PASS mock libdladm, 100 survey + foreground calls, sequence wrap, 4800 records, open/close 5300
+LEGACY_BGSCAN orders=40320 wrong_queue=40319
+RC3_BGQUEUE_EXPECTED_FAILURE=PASS
+RC4_PATH_CONTROLS=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+RC4_GUI_ARCHIVE=PASS
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+Synthetic helper calls 12000 process FD/threads before/after (4, 1) (4, 1)
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+TL14_LIFECYCLE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+RC4_OFFLINE=PASS
+RC4_BOTH_REPACKS_MATCH=PASS
+RC4_INSTALLER_PROVENANCE=PASS
+TL14_LIFECYCLE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+REPLAY_EVIDENCE=PASS
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS

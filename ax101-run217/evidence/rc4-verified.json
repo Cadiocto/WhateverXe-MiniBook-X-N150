@@ -1,0 +1,75 @@
+{
+  "review": "READY FOR INDEPENDENT TEAM LEAD REVIEW — HARDWARE ACCEPTANCE PENDING",
+  "hardware_installation": false,
+  "source": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+  "checkpoint": "89077f9f45d41c3fa7a799bb6e04713ff0691893",
+  "iwx": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+  "firmware": "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8",
+  "actions_registry": "evidence/run-50342435105.json",
+  "attempt": 1,
+  "job": 155298262936,
+  "run": 50342435105,
+  "files": {
+    "AX101-RUN217-RC4-TEAMLEAD-HANDOFF.zip": {
+      "sha256": "0fc2f31f4b2341bc1682e429e8292ec1dbb2fa4e77455b0deaac470e16d2db5c",
+      "size": 52142233
+    },
+    "AX101-RUN217-RC4-Installer.zip": {
+      "sha256": "4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19",
+      "size": 258586
+    },
+    "INSTALL-RUN217-RC4.txt": {
+      "sha256": "2a89821f827d6fc10c12102519d8f80700513a2466c21413b59dc7fcdc6a6fe8",
+      "size": 901
+    },
+    "ROLLBACK-RUN217-RC4.txt": {
+      "sha256": "3beb5f97ca25729e45256e0f9f7b47545cd7353c16ba64698d81600ada25a143",
+      "size": 91
+    }
+  },
+  "command_hash": "4f5a8f716f7402652b8ed6611c5bed58b160546bd90af22b45423da961f93f19",
+  "tests": {
+    "local": {
+      "log_sha256": "30e2be577c507c177f084b71a61845fdfac08b942e0b46bd9e12a3219198a11d",
+      "result": "PASS"
+    },
+    "package": {
+      "log_sha256": "556c485c3bafa732bf394edcf9c38a88c62ba14ad9e3bf9fc41cce81dbd889ce",
+      "counts": [
+        53,
+        6,
+        25,
+        6,
+        25,
+        23,
+        3,
+        17,
+        12,
+        13,
+        35,
+        11,
+        38,
+        18,
+        19,
+        21,
+        31
+      ],
+      "result": "PASS"
+    },
+    "offline": {
+      "log_sha256": "0e7f247ad06f472ec0cc5a245602b9d9aa7adec2c441e67891588bc49a0d937b",
+      "result": "PASS"
+    },
+    "wrap": {
+      "log_sha256": "702a83f71613237e95d83599d7e73142c7f1af3c0271b0a982bd14e38915d43b",
+      "result": "PASS"
+    },
+    "gui": {
+      "log_sha256": "6fb78bfd2639319be52a1a84501fe588a01e2fade31e4579bc12e77bb1a8a9e9",
+      "result": "PASS"
+    }
+  },
+  "photos_of_owner_included": false,
+  "fixture_png": 102,
+  "note": "Final bytes tested after packaging. Review snapshot contains previous trial logs. The final receipt is necessarily separate."
+}
