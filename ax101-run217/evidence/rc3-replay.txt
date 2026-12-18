@@ -1,0 +1,29 @@
+TL14_LIFECYCLE=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+RC3_NEGATIVE_PAIR=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC3_MUTATIONS=PASS 7
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+Gtk 3 24 49 theme Adwaita dpi scale 1
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58624] [7, 5, 58624]
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+Gtk 3 24 49 theme Adwaita:dark dpi scale 1
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58752] [7, 4, 58752]
+XEmbed handshake ms 1145
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+Gtk 3 24 49 theme Adwaita dpi scale 1.25
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 58804] [7, 5, 58804]
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+Gtk 3 24 49 theme Adwaita:dark dpi scale 1.25
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 59008] [7, 5, 59008]
+XEmbed handshake ms 1074
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
