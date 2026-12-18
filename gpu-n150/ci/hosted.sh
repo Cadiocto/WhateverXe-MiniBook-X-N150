@@ -3,7 +3,7 @@
 set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
-if [[ $stage = R4-R* || $stage = R[56]-R* || $stage = N4-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = N4-R* ]]; then
     cc --version
     cc -m64 -std=c11 -Wall -Wextra -Werror -O1 -fno-omit-frame-pointer -fsanitize=address,undefined \
        -fno-sanitize-recover=all -no-pie gpu-n150/run004/{candidate,test_candidate}.c -o "$RUNNER_TEMP/model"
@@ -12,13 +12,13 @@ if [[ $stage = R4-R* || $stage = R[56]-R* || $stage = N4-R* ]]; then
     printf 'offline-sanitizers\t%s\n' "$rc" >> "$E/hosted.tsv"
     if (( rc )); then exit "$rc"; fi
 fi
-if [[ $stage = R[56]-R* ]]; then
+if [[ $stage = R[567]-R* ]]; then
     rc=0
     ASAN_OPTIONS=detect_leaks=1 python3 -Bu gpu-n150/run005/isolate.py inputs/drm --sanitize || rc=$?
     printf 'trace-sanitizers\t%s\n' "$rc" >> "$E/hosted.tsv"
     if (( rc )); then exit "$rc"; fi
 fi
-if [[ $stage = R6-R* ]]; then
+if [[ $stage = R[67]-R* ]]; then
     for item in typed-sanitizers lifetime-sanitizers; do
         rc=0
         args=(gpu-n150/run006/qualify.py inputs/drm)
@@ -37,7 +37,7 @@ rustc +1.97.1 -Vv
 cargo +1.97.1 -Vv
 export CARGO_NET_OFFLINE=true
 result=0
-if [[ $stage = R4-R* || $stage = R[56]-R* || $stage = N4-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = N4-R* ]]; then
     # Keep the original eight readers and all 50 rounds. Avoid background
     # contention from independent libtest cases. The temporary copy is separate.
     rc=0

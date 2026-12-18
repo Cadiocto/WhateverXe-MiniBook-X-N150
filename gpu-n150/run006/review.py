@@ -51,7 +51,8 @@ def analyze(evidence, outputs, r4, r5, sha, run, attempt):
     record = json.loads(json.dumps(raw))
     steps = record['control']['status']['steps']
     stage = record['control']['status']['stage']
-    same(stage.startswith('R6-R') and len(steps)==(39 if stage=='R6-R01' else 40),'R6')
+    expected = 42 if stage.startswith('R7-R') else (39 if stage=='R6-R01' else 40)
+    same(stage.startswith(('R6-R','R7-R')) and len(steps)==expected,'native steps')
     base = load(GPU/'evidence/run005/R5-R02.json')
     for key in ('modules','sdk','kernel','ctf_members','ctf_same_as_A1','hosted'):
         same(record['control'][key]==base['control'][key],'R5 control '+key)

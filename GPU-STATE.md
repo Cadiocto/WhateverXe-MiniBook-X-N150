@@ -6,25 +6,27 @@
 
 **DONE** — [Отчёт RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md). [Платформа A/E](gpu-n150/docs/RUN006-PLATFORM.md), [модели B/C](gpu-n150/docs/RUN006-CONTRACTS.md), [стек и матрица F](gpu-n150/docs/RUN006-DESKTOP.md), [обе нативные серии](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — F · Сверены ревизии и корневые Git tree для семи входов. Подготовка проб компонентов в отдельном каталоге. E · внешние данные совпали с гипотезой TL.
+**IN PROGRESS** — F · Проверка сценария частной сборки в одноразовой OpenIndiana. C · модель группового резервирования, запуска и отложенного освобождения. D HOLD.
 
 **OPEN DEFECTS** — [Штатная проба libdrm в VM](gpu-n150/docs/RUN006-DESKTOP.md) FAIL из-за отсутствия drm.h в /usr/include/drm. Изолированные клиенты с проверенными заголовками SDK PASS. A/E BLOCKED. B · нет доверенного источника снимка. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — MIPI DSI — высокая уверенность по другому N150 с тем же BIOS DNN20A V2.51 от 16.04.2025 и GPU. Интерфейс, конкретная матрица и штатная частота владельца UNKNOWN.
 
-**TEST RESULTS** — [R6-R02](gpu-n150/evidence/run006/R6-R02.json) 40/40 и [R6-R01](gpu-n150/evidence/run006/R6-R01.json) 39/39, по 190 Rust. Сохранены 6 + 2 ELF относительно R5-R02. 93 локальных теста. Штатный libdrm FAIL, отдельные клиенты с SDK и GLX через libGL PASS 3/3. Исполнение NOT TESTED.
+**TEST RESULTS** — RUN007 · 5/5 тестов C локально. 27 точек отказа при соседе, 36 сочетаний порядка закрытий и завершений. Синтаксис Python и Bash PASS. RUN006 · 93 локальных и 40/40 R6-R02 сохранены.
 
-**BUILD STATUS** — PASS [R6-R02 · 50291659171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171) / 1, [job 155123050490](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50291659171/job/155123050490). Запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Предыдущий [PASS R6-R01](gpu-n150/evidence/run006/actions.json) · 50287340480, последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
+**BUILD STATUS** — Подготовка R7-R01 без изменения workflow. Предыдущий R6-R02 50291659171 PASS. Новых запросов нет. План 40 прежних проверок и две новые, обязательны обе библиотеки libdrm core и libva DRM, остальные пробы оценивать раздельно.
 
-**NEXT STEPS** — Квалифицировать отдельные компоненты стека в частном каталоге, провести сравнение DSI и развить стенд ресурсов.
+**NEXT STEPS** — Проверить состояние ветки и Actions перед единственным запросом R7-R01.
 
 **RECOVERY INSTRUCTIONS** — Сверить HEAD ветки agent/oi-intel-n150-gpu, [правила](gpu-n150/AGENTS.md), git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и [индекс CI](gpu-n150/evidence/run006/actions.json). Последний запрос 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Оба запуска завершены, повтор не требуется. [Инструкции по упаковке и проверке](gpu-n150/run006/README.md).
 
-**Проверенная основа** — 820a5eb200e69ef4b145e084def79b4a5eb63d93. Последний SHA кода до этой записи 2ccf33229ef36dc012b2763a49496a72099fc557.
+**Проверенная основа** — b858091d182cfebab8404945bd9c642e8670c94a. Последний SHA кода до этой записи b858091d182cfebab8404945bd9c642e8670c94a.
 
 **BLOCKED** — A · 23344 против 23356 и происхождение dirty. E · нет идентификации собственной панели и проверенного восстановления.
 
 ## Журнал RUN007
+
+- **2026-12-18 18:59 UTC+5** RUN007 C/F · Первая серия модели из пяти тестов PASS. Подготовлены частные сборки с SHA-256 дистрибутивов, проверки ELF, журналы всех проб и сохранены прежние пороги, без установки на систему. До запроса нужно закрепить SHA кода.
 
 - **2026-12-18 18:55 UTC+5** RUN007 E/F · Issue #4 fstanis подтверждает BIOS, 46d4 и DSI-1 на другом экземпляре. Собственный транспорт UNKNOWN. В VM по описи есть Meson 1.7.2 и CMake 4.4.5. stage.py фиксирует 7 деревьев и 3 SHA-256 дистрибутивов, все 7 локальных ревизий, деревьев и имеющиеся pin blob совпали. CI не запущена.
 

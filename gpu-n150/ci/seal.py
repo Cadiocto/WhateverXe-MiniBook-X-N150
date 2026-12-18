@@ -44,26 +44,32 @@ def main():
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
-    if request['stage'].startswith(('R4-R','N4-R','R5-R','R6-R')):
+    if request['stage'].startswith(('R4-R','N4-R','R5-R','R6-R','R7-R')):
         extra=['platform-source','offline-cc','offline-native','memory-tests','reader-tests','reader','reader-ctf','offline-sanitizers','drain-model']
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
-    if request['stage'].startswith(('R4-R','R5-R','R6-R')):
+    if request['stage'].startswith(('R4-R','R5-R','R6-R','R7-R')):
         runok=runok and bool(read('version-proof.json')) and all(
             steps.get(k)=='0' for k in ['version-tests','version-proof','padding-tests','padding-proof'])
     if request['stage'].startswith('N4-R'):
         runok=runok and read('gate-mode.txt')=='non-DEBUG' and all(
             steps.get(k)=='0' for k in ['gate-check','call-abi','sdk-proof','gate-bootstrap','gate-setup','gate-uts','facade-sdk','facade-sdk-rust'])
-    if request['stage'].startswith(('R5-R','R6-R')):
+    if request['stage'].startswith(('R5-R','R6-R','R7-R')):
         keys=['attach-traces','resource-models','isolated-link','recheck-tree','trace-sanitizers']
         runok=runok and all(steps.get(k)=='0' for k in keys) and set(
             json.loads(read('isolated/comparison.json','{}'))) == {'headless','display'}
-    if request['stage'].startswith('R6-R'):
+    if request['stage'].startswith(('R6-R','R7-R')):
         keys=['typed-snapshots','bo-lifetime','typed-sanitizers','lifetime-sanitizers',
               'type-contract','stack-inventory']
         runok=runok and all(steps.get(k)=='0' for k in keys) and len(
             json.loads(read('stack.json','{}')))==16
         if request['stage']!='R6-R01':
             runok=runok and steps.get('staged-clients')=='0' and bool(read('clients.json'))
+    if request['stage'].startswith('R7-R'):
+        trials=json.loads(read('components.json','{}'))
+        runok=runok and steps.get('batch-lifetime')=='0' and steps.get('components')=='0' and (
+            set(trials)=={'libdrm','ninja','libva','gmmlib','media','mesa','xorg'} and
+            all(trials[k]['status']=='PASS' for k in ('libdrm','ninja','libva')) and
+            all(read('build-'+k+'.log') for k in trials))
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}

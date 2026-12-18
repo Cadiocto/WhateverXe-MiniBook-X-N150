@@ -157,6 +157,9 @@ def inputs(stage):
                  '9d4100ed5e07833d4ccabb21341749c11dbfb6ee')
         verify(B/'gate/usr/src/uts/common/mapfiles/ddi.mapfile',
                '3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b')
+    if stage.startswith('R7-R'):
+        sp.run(['python3','-Bu',CI.parent/'run007/stage.py',B/'components',
+                E/'component-sources.json'],check=True)
     std = rust()
     lock = tomllib.loads((source/'Cargo.lock').read_text())
     gitdeps = {q['source'] for q in lock['package'] if q.get('source','').startswith('git+')}
@@ -189,7 +192,7 @@ def main():
     E.mkdir(exist_ok=True)
     request = json.loads((CI/'request.json').read_text())
     stage = request['stage']
-    require(re.fullmatch('(?:A[01]|R4|N4|R5|R6)-R[0-9]{2,3}',stage), 'invalid stage')
+    require(re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)
