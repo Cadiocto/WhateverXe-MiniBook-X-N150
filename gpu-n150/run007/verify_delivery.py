@@ -16,9 +16,13 @@ from review import analyze
 def replay():
     sp.run(PY+[GPU/'run006/verify_delivery.py'],cwd=ROOT,check=True)
     data = load(ROOT/'GIT-MANIFEST.json')
-    check(data['base']=='cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6','R6 base')
-    check(data['prior_zip_sha256']=='52d138d35b765677ab09c04b2c8482494f5b3ea68fcc99ae79665dc68ea5e8cf',
-          'R6 archive')
+    if any(r['stage'].startswith('R8-') for r in data['actions']):
+        check(data['base']=='8208f5ae6d32880d62621fdd1ae0338934e6c03c','R7 base')
+        check(data['prior_zip_sha256']=='072836197e2429dafee7ca0cd770a567f74c2fb05b4446aa457ca0e255794c06','R7 archive')
+    else:
+        check(data['base']=='cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6','R6 base')
+        check(data['prior_zip_sha256']=='52d138d35b765677ab09c04b2c8482494f5b3ea68fcc99ae79665dc68ea5e8cf',
+              'R6 archive')
     record = GPU/'evidence/run007'
     baseline = load(record/'dsi.json')['control_function_bytes']
     check(symbols(ROOT/'evidence/R6-R02-17226332201/display-readelf-symbols.txt')==baseline,'baseline')
