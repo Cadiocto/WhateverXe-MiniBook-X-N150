@@ -12,7 +12,8 @@
         "R8-S05",
         "R8-S06",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": true,
       "F03_path_equal": true
@@ -31,7 +32,8 @@
         "R8-S04",
         "R8-S05",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": false,
       "F03_path_equal": false
@@ -52,7 +54,8 @@
         "R8-S04",
         "R8-S05",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": false,
       "F03_path_equal": false
@@ -73,7 +76,8 @@
         "R8-S04",
         "R8-S05",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": false,
       "F03_path_equal": false
@@ -95,7 +99,8 @@
         "R8-S04",
         "R8-S05",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": false,
       "F03_path_equal": false
@@ -114,7 +119,8 @@
         "R8-S04",
         "R8-S05",
         "R8-S07",
-        "R8-S08"
+        "R8-S08",
+        "R8-S09"
       ],
       "F03_digest_equal": false,
       "F03_path_equal": false
@@ -126,7 +132,8 @@
     "R8-S04": "21.3.9",
     "R8-S05": "21.3.9",
     "R8-S07": "21.3.9",
-    "R8-S08": "21.3.9"
+    "R8-S08": "21.3.9",
+    "R8-S09": "21.3.9"
   },
   "combined_runtime": "NOT TESTED"
 }

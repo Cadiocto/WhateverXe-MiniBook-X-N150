@@ -1,0 +1,25 @@
+FAILED: media_driver/iHD_drv_video.so
+ld: warning: option -z[defs|nodefs] appears more than once, first setting taken
+Undefined			first referenced
+ symbol  			    in file
+_ZTI20CodechalDecodeVc1G12          media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1218CalcRequestedSpaceERjS0_S0_ media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G12C2EP19CodechalHwInterfaceP22CodechalDebugInterfaceP23_CODECHAL_STANDARD_INFO media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc120UpdateVc1KernelStateEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1216AllocateStandardEP15CodechalSetting media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G12D2Ev       media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1216DecodeStateLevelEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1223DecodePrimitiveLevelVLDEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1214SetFrameStatesEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc117PackMotionVectorsEP23_MHW_VDBOX_VC1_MB_STATEPsS2_S2_ media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc120DecodePrimitiveLevelEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc111SetCurbeOlpEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc117AllocateResourcesEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1212InitMmcStateEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1220SetGpuCtxCreatOptionEP15CodechalSetting media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN17CodechalDecodeVc112AddVc1OlpCmdEP31_CODECHAL_DECODE_VC1_OLP_PARAMS media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+_ZN20CodechalDecodeVc1G1222DecodePrimitiveLevelITEv media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o
+ld: fatal: symbol referencing errors. No output written to media_driver/iHD_drv_video.so
+collect2: error: ld returned 1 exit status
+[1520/1520] Linking CXX static library media_driver/iHD_drv_video.a
+ninja: build stopped: cannot make progress due to previous errors.

@@ -36,6 +36,10 @@
 
 [Run 50361087984](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636). Запрос 8abae99f8ec2ead142b636093c5ab936b48acea5 на коде 81512cefe61472273166ccc0403b91589cdfc38d. [Все 20 адресных объектов PASS](evidence/run008/R8-S08-media.json). GETPARAM в объекте 0x80106446 и 0xc0106446. SET_PAT проверен статически. Совпадает отпечаток заголовка. Девять ошибок компиляции объектов на следующих 1527 шагах. Линковка не началась. [Первичные сообщения](evidence/run008/R8-S08-errors.log). Ninja rc=1, INSPECT FAIL. Артефакт 17257966231, 44 суммы.
 
+### R8-S09 · 8 из 9, FAIL линковки
+
+[Run 50367022061](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061) · [job 155383708389](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061/job/155383708389). Запрос a695d2a5c1ce945abb63c2a453c82059f9131447, исходники 1717c46d1f2b50db49b3f1340c06f636acc6f3d5. [Сверены](evidence/run008/R8-S09-media.json) 29/29 адресных входов, 1547/1547 заданий компиляции и отдельный C-объект. Контрольная библиотека bdf-link.so имеет зависимость libdrm.so.2. R8-C07–C10 устранены на уровне компиляции. [R8-C11](evidence/run008/R8-S09-errors.log) · линковщик не разрешил 17 символов CodechalDecodeVc1 и CodechalDecodeVc1G12, ошибка media, rc=1, INSPECT FAIL. Отдельно предупреждение о двойном -z defs. Артефакт 17261001479, 44 суммы. Ведомость успеха не создавалась.
+
 ## GPU-RUN007 · Раздельные серии
 
 ### R7-R01 · PASS 42/42, 190 Rust, отдельные FAIL компонентов
