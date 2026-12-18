@@ -1,0 +1,9 @@
+/var/tmp/oi-gpu.native/components/prefix/include/drm/i915_drm.h:486:67: error: suggest parentheses around arithmetic in operand of '|' [-Werror=parentheses]
+/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run008/interface.cpp:26:31: error: suggest parentheses around arithmetic in operand of '|' [-Werror=parentheses]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/linux/common/os/i915/mos_bufmgr.c:1155:56: error: aggregate 'mos_gem_bo_alloc_internal(mos_bufmgr*, mos_drm_bo_alloc*)::drm_i915_gem_create_ext_set_pat set_pat_ext' has incomplete type and cannot be defined
+/var/tmp/oi-gpu.native/components/media/media_softlet/linux/common/os/i915/mos_bufmgr.c:1157:41: error: 'I915_GEM_CREATE_EXT_SET_PAT' was not declared in this scope; did you mean 'I915_CONTEXT_CREATE_EXT_SETPARAM'?
+FAILED: media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/linux/common/os/i915/mos_bufmgr.c:1155:56: error: aggregate 'mos_gem_bo_alloc_internal(mos_bufmgr*, mos_drm_bo_alloc*)::drm_i915_gem_create_ext_set_pat set_pat_ext' has incomplete type and cannot be defined
+/var/tmp/oi-gpu.native/components/media/media_softlet/linux/common/os/i915/mos_bufmgr.c:1157:41: error: 'I915_GEM_CREATE_EXT_SET_PAT' was not declared in this scope; did you mean 'I915_CONTEXT_CREATE_EXT_SETPARAM'?
+ninja: build stopped: cannot make progress due to previous errors.

@@ -746,6 +746,130 @@
           "stack-controls": "0"
         }
       }
+    },
+    {
+      "stage": "R8-S07",
+      "id": 50358992075,
+      "sha": "23721d7fa3fd6b3ed5102740e6b02696d56b42e1",
+      "status": "completed",
+      "attempt": 1,
+      "conclusion": "failure",
+      "job": 155355771909,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075",
+      "job_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "gpu-R8-S07-evidence-23721d7fa3fd6b3ed5102740e6b02696d56b42e1-50358992075-1",
+          "id": 17255586988,
+          "size_in_bytes": 110011,
+          "digest": "sha256:68ed7128fbe4010040543efc358757103ac4ef80fb0c6e0427acbc4b5864233c",
+          "expired": false,
+          "expires_at": "2027-03-18T18:18:40Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/artifacts/17255586988",
+          "n": 42
+        }
+      ],
+      "qualification": {
+        "abi_review": "REQUIRED",
+        "collection": "NOT APPLICABLE",
+        "driver_load": "NOT TESTED",
+        "execution": "FAIL",
+        "guest": [
+          "stack-complete",
+          "0",
+          "2026-12-18T18:25:18Z"
+        ],
+        "kernel": "NOT REBUILT",
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "failure",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "scope": "C",
+        "stage": "R8-S07",
+        "steps": {
+          "installed-tools": "0",
+          "packages-unchanged": "0",
+          "stack-build": "0",
+          "stack-controls": "0"
+        }
+      }
     }
   ]
 }

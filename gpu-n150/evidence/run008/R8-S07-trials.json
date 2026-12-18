@@ -1,0 +1,338 @@
+{
+  "inventory": {
+    "objects": {},
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": null,
+      "libclc": null,
+      "SPIRV-Tools": null,
+      "fontutil": null,
+      "xtrans": null,
+      "xkbfile": null,
+      "xfont2": null,
+      "libxcvt": null,
+      "xcb-errors": null,
+      "xorg-macros": null,
+      "pciaccess": "0.18.1",
+      "fontenc": null,
+      "gbm": "21.3.9",
+      "egl": "21.3.9",
+      "gl": "21.3.9",
+      "libdrm": "2.4.109",
+      "libva": null,
+      "igdgmm": null,
+      "libva-x11": null,
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": null
+    },
+    "rc": 0,
+    "log_sha256": "255dd8e6b3a78b5e08476819f1930ad1698182a51ae726bc7cb87ddd8532c904"
+  },
+  "libdrm": {
+    "objects": {
+      "libdrm.so.2": {
+        "symbol": "drmModeGetResources",
+        "needed": [
+          "libm.so.2",
+          "libdevinfo.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65"
+  },
+  "ninja": {
+    "objects": {},
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "a1538bf294e29df259e523c31333359ac90f86876d867ff85a36d1358edd0544"
+  },
+  "libva": {
+    "objects": {
+      "libva.so.2": {
+        "symbol": "vaInitialize",
+        "needed": [
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "740bb5eb2d0edc3c18c9a90dfd40fd93e9d97e81f135cbbbaaff3395f9558090"
+      },
+      "libva-drm.so.2": {
+        "symbol": "vaGetDisplayDRM",
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libc.so.1"
+        ],
+        "sha256": "4ff5bbbe94a3b0782616b0531fb8fc76ec402d8eb836d25fe7b072f79e841979"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "35b7ada03e285d574d4b28518b1f611e4902e6cb329c10099447a37bbd802213"
+  },
+  "va_x11": {
+    "objects": {
+      "libva-x11.so.2": {
+        "symbol": "vaGetDisplay",
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libX11.so.4",
+          "libXext.so.0",
+          "libXfixes.so.1",
+          "libX11-xcb.so.1",
+          "libxcb.so.1",
+          "libxcb-dri3.so.0",
+          "libc.so.1"
+        ],
+        "sha256": "91e6f58f7f8b4c81d09befb94fd8656726ecd203079a2e3f4678177b09faa04e"
+      },
+      "libva-glx.so.2": {
+        "symbol": "vaGetDisplayGLX",
+        "needed": [
+          "libva-x11.so.2",
+          "libva.so.2",
+          "libGL.so.1",
+          "libX11.so.4",
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "1d8bb321ffc401dda7941267f66f80f30c655d40da0e3bdc880bd8df1cec3101"
+      }
+    },
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "d5a2493b7391878dfc2d8cfe27a5686d0efbafa2a3da32cf20834c94d3090e00"
+  },
+  "gmmlib": {
+    "objects": {
+      "libigdgmm.so.12": {
+        "symbol": "InitializeGmm",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038"
+      }
+    },
+    "status": "PASS",
+    "entries": 42,
+    "linked": [
+      "AssertTracer.cpp",
+      "CpuSwizzleBlt.c",
+      "GmmAuxTable.cpp",
+      "GmmCachePolicy.cpp",
+      "GmmCachePolicyCommon.cpp",
+      "GmmClientContext.cpp",
+      "GmmGen10CachePolicy.cpp",
+      "GmmGen10Platform.cpp",
+      "GmmGen10Texture.cpp",
+      "GmmGen11CachePolicy.cpp",
+      "GmmGen11Platform.cpp",
+      "GmmGen11Texture.cpp",
+      "GmmGen12CachePolicy.cpp",
+      "GmmGen12Platform.cpp",
+      "GmmGen12Texture.cpp",
+      "GmmGen12dGPUCachePolicy.cpp",
+      "GmmGen7Texture.cpp",
+      "GmmGen8CachePolicy.cpp",
+      "GmmGen8Platform.cpp",
+      "GmmGen8Texture.cpp",
+      "GmmGen9CachePolicy.cpp",
+      "GmmGen9Platform.cpp",
+      "GmmGen9Texture.cpp",
+      "GmmInfo.cpp",
+      "GmmLibDllMain.cpp",
+      "GmmLog.cpp",
+      "GmmPageTableMgr.cpp",
+      "GmmPlatform.cpp",
+      "GmmResourceInfo.cpp",
+      "GmmResourceInfoCommon.cpp",
+      "GmmResourceInfoCommonEx.cpp",
+      "GmmResourceInfoLinCWrapper.cpp",
+      "GmmRestrictions.cpp",
+      "GmmTexture.cpp",
+      "GmmTextureAlloc.cpp",
+      "GmmTextureOffset.cpp",
+      "GmmTextureSpecialCases.cpp",
+      "GmmUmdTranslationTable.cpp",
+      "GmmUtility.cpp",
+      "GmmXe2_LPGCachePolicy.cpp",
+      "GmmXe_LPGCachePolicy.cpp",
+      "GmmXe_LPGTexture.cpp"
+    ],
+    "units": [
+      "AssertTracer.cpp",
+      "CpuSwizzleBlt.c",
+      "GmmAuxTable.cpp",
+      "GmmCachePolicy.cpp",
+      "GmmCachePolicyCommon.cpp",
+      "GmmClientContext.cpp",
+      "GmmGen10CachePolicy.cpp",
+      "GmmGen10Platform.cpp",
+      "GmmGen10Texture.cpp",
+      "GmmGen11CachePolicy.cpp",
+      "GmmGen11Platform.cpp",
+      "GmmGen11Texture.cpp",
+      "GmmGen12CachePolicy.cpp",
+      "GmmGen12Platform.cpp",
+      "GmmGen12Texture.cpp",
+      "GmmGen12dGPUCachePolicy.cpp",
+      "GmmGen7Texture.cpp",
+      "GmmGen8CachePolicy.cpp",
+      "GmmGen8Platform.cpp",
+      "GmmGen8Texture.cpp",
+      "GmmGen9CachePolicy.cpp",
+      "GmmGen9Platform.cpp",
+      "GmmGen9Texture.cpp",
+      "GmmInfo.cpp",
+      "GmmLibDllMain.cpp",
+      "GmmLog.cpp",
+      "GmmPageTableMgr.cpp",
+      "GmmPlatform.cpp",
+      "GmmResourceInfo.cpp",
+      "GmmResourceInfoCommon.cpp",
+      "GmmResourceInfoCommonEx.cpp",
+      "GmmResourceInfoLinCWrapper.cpp",
+      "GmmRestrictions.cpp",
+      "GmmTexture.cpp",
+      "GmmTextureAlloc.cpp",
+      "GmmTextureOffset.cpp",
+      "GmmTextureSpecialCases.cpp",
+      "GmmUmdTranslationTable.cpp",
+      "GmmUtility.cpp",
+      "GmmXe2_LPGCachePolicy.cpp",
+      "GmmXe_LPGCachePolicy.cpp",
+      "GmmXe_LPGTexture.cpp"
+    ],
+    "rc": 0,
+    "log_sha256": "7d25369d7ae57e9bb9104a6e13a5381c9678e974246916023f1649b8c1455028"
+  },
+  "uapi": {
+    "objects": {},
+    "status": "FAIL",
+    "error": "Command '['g++', '-std=c++17', '-Wall', '-Werror', '-m64', '-D__EXTENSIONS__', '-I/var/tmp/oi-gpu.native/components/prefix/include/drm', '-c', '/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run008/interface.cpp', '-o', '/var/tmp/oi-gpu.native/components/interface.o']' returned non-zero exit status 1.",
+    "rc": 1,
+    "log_sha256": "6656e22d1b25057132e8b46ce89ae7ff577c1cd5b53f46d57134f52b13796def"
+  },
+  "media": {
+    "objects": {},
+    "status": "FAIL",
+    "cmrtlib": "SEPARATE FAIL R8-S02",
+    "entries": 1547,
+    "focus": {
+      "codechal_huc_cmd_initializer.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp.o"
+      ],
+      "codechal_huc_cmd_initializer_g11.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp.o"
+      ],
+      "ddi_decode_functions.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o",
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o"
+      ],
+      "decode_av1_reference_frames_g12.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/media_softlet/agnostic/gen12/codec/hal/dec/av1/features/decode_av1_reference_frames_g12.cpp.o"
+      ],
+      "encode_av1_segmentation.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/av1/features/encode_av1_segmentation.cpp.o"
+      ],
+      "encode_avc_brc.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp.o"
+      ],
+      "media_libva.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/ddi/media_libva.cpp.o"
+      ],
+      "media_libva_decoder.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/codec/ddi/media_libva_decoder.cpp.o"
+      ],
+      "media_libva_interface_next.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o",
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o"
+      ],
+      "media_perf_profiler.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_SOFTLET_COMMON.dir/__/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp.o"
+      ],
+      "media_perf_profiler_legacy.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/agnostic/common/shared/media_perf_profiler_legacy.cpp.o"
+      ],
+      "mos_bufmgr.c": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o",
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o"
+      ],
+      "mos_os_specific.c": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos.dir/linux/common/os/mos_os_specific.c.o"
+      ],
+      "mos_utilities_specific.cpp": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o",
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o"
+      ],
+      "xf86drm.c": [
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o",
+        "/var/tmp/oi-gpu.native/components/media-build/media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o"
+      ]
+    },
+    "focus_targets": [
+      "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/media_softlet/agnostic/gen12/codec/hal/dec/av1/features/decode_av1_reference_frames_g12.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/agnostic/common/shared/media_perf_profiler_legacy.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/codec/ddi/media_libva_decoder.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/ddi/media_libva.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/av1/features/encode_av1_segmentation.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_COMMON.dir/__/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos.dir/linux/common/os/mos_os_specific.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o",
+      "media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o"
+    ],
+    "error": "Command '['ninja', '-j2', '-k', '0', 'media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/common/codec/hal/codechal_huc_cmd_initializer.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/gen11/codec/hal/codechal_huc_cmd_initializer_g11.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/media_softlet/agnostic/gen12/codec/hal/dec/av1/features/decode_av1_reference_frames_g12.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/agnostic/common/shared/media_perf_profiler_legacy.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/codec/ddi/media_libva_decoder.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_COMMON.dir/linux/common/ddi/media_libva.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/av1/features/encode_av1_segmentation.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/enc/avc/features/encode_avc_brc.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_SOFTLET_COMMON.dir/__/media_softlet/agnostic/common/shared/profiler/media_perf_profiler.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/codec/ddi/dec/ddi_decode_functions.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_SOFTLET_DDI.dir/__/media_softlet/linux/common/ddi/media_libva_interface_next.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o', 'media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o', 'media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o', 'media_driver/CMakeFiles/iHD_drv_video_mos.dir/linux/common/os/mos_os_specific.c.o', 'media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/mos_bufmgr.c.o', 'media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/i915/xf86drm.c.o', 'media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/osservice/mos_utilities_specific.cpp.o']' returned non-zero exit status 1.",
+    "rc": 1,
+    "log_sha256": "ac4bbffc3b296773a6656e97873a4fe79e4a06f3e0dde6718f85df9c86745616"
+  },
+  "final": {
+    "objects": {},
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": null,
+      "libclc": null,
+      "SPIRV-Tools": null,
+      "fontutil": null,
+      "xtrans": null,
+      "xkbfile": null,
+      "xfont2": null,
+      "libxcvt": null,
+      "xcb-errors": null,
+      "xorg-macros": null,
+      "pciaccess": "0.18.1",
+      "fontenc": null,
+      "gbm": "21.3.9",
+      "egl": "21.3.9",
+      "gl": "21.3.9",
+      "libdrm": "2.4.134",
+      "libva": "1.22.0",
+      "igdgmm": "12.5.0",
+      "libva-x11": "1.22.0",
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": null
+    },
+    "rc": 0,
+    "log_sha256": "f4424bb12a1c991ebf94adfd40a3a6aa4c9ac43c6e03eb78183340cbe4546531"
+  }
+}

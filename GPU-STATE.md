@@ -6,25 +6,27 @@
 
 **DONE** — S06 A+B PASS на d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. 19/19, Mesa Iris и Xorg с Glamor и modesetting, приватная линковка. Проверены оба архива и 49 внутренних сумм. R8-B02 закрыт для сборки. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — C · R8-S07 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
+**IN PROGRESS** — C · Запрос S07 завершён, два отказа воспроизведены по нативным журналам. A+B закрыты по критериям сборки.
 
-**DEFECTS** — R8-G02 исправлен в последовательном стенде. R8-B03 · Перенос BLOCKED. R8-C01/C04 проверяет S07.
+**DEFECTS** — R8-C05 · GCC 14.3.0 -Werror=parentheses, GETPARAM пока не измерен. R8-C06 · gfx-drm не содержит SET_PAT и структуры, обе цели mos_bufmgr.c не скомпилированы. [Отказы](gpu-n150/evidence/run008/R8-S07-errors.log).
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
 **TEST RESULTS** — [157/157](gpu-n150/evidence/run008/regression-resume.log) · RUN004–008 и CI 51+25+12+27+33+9. Проверка F03 с обоими входами прошла. Отдельно воспроизведены и устранены 12 случаев R8-G02.
 
-**BUILD STATUS** — [R8-S07](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) / 1 · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) · SHA 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R8-S07 FAIL](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) attempt 1 · 23721d7fa3fd6b3ed5102740e6b02696d56b42e1 · 7/9, INSPECT rc=1, VM завершилась. Последний PASS S06 50352416630. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Получить результат R8-S07 C, сверить оба направления GETPARAM в нативном объекте и журнал Ninja. Без дублирования.
+**NEXT STEPS** — Исправить R8-C05 и R8-C06 в частных входах компиляции C. Сохранить строгие предупреждения и семантику кэширования. Только после локального контроля новый профиль C.
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — fbde8e5b4998414f7dc6163190981897ddf2d283. Последний SHA кода до записи fbde8e5b4998414f7dc6163190981897ddf2d283.
+**Основа** — cac864f1e02820b28eac20206fa175d80a24e9d4. Последний SHA кода до записи fbde8e5b4998414f7dc6163190981897ddf2d283.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:26 UTC+5** S07 FAIL · R8-C04 исправлен. 20 целей, 18 PASS, прошли все прежние отказы S04. Два новых препятствия. Проверены внешний хеш 17255586988 и 42 суммы.
 
 - **2026-12-18 23:25 UTC+5** A–G · Полный локальный прогон на fbde8e5b4998414f7dc6163190981897ddf2d283 с R8-G02. Из корня для каждого run004…run008 выполнить python3 -B -m unittest discover -s gpu-n150/run008 -v с соответствующим каталогом, затем python3 -B gpu-n150/ci/test_ci.py -v. S07 в работе.
 
