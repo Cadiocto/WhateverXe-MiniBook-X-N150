@@ -6,7 +6,7 @@
 
 **DONE** — восстановлен принятый 799b779f65cf116685416868b4538616588c8b72, исследован приватный архив Chuwi. Сверены A1, A0 и секции файлов VM. Изолированные B–E и проверки воспроизведены локально. Журнал и технические ограничения ниже.
 
-**IN PROGRESS** — Снимок A получен и обработан приватно. Изолированные прототипы B–E не связаны с драйвером.
+**IN PROGRESS** — Проверить R4-R03 против A0-R06 и сопоставить с Chuwi, затем обновить документацию и проверить единую поставку. Код CI c4ef295fc937246e9e8f12561841eb3825ec4e2b, автономный анализ e25a9d87a5b1668aa205abda5a6b040e55025a72, упаковщик 5f41b944ca55743b167c30ffbc065d7de0076539.
 
 **OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Нет происхождения dirty и доказательства выбора функций в памяти работающего ядра. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
@@ -14,13 +14,15 @@
 
 **TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 47/47. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
 
-**BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
+**BUILD STATUS** — Последний успех R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606) / 1, [job 154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715), SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68. Активных запросов нет. Последний отказ R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) / 1, тайм-аут hosted. [Индекс попыток, шагов, SHA-256 и сроков](gpu-n150/evidence/run004/actions.json).
 
-**NEXT STEPS** — Получить артефакты gh run view 50250384606. На успешном прогоне проверить verify_run.py и owner_summary.py, обновить индекс, отчёт и контрольную точку.
+**NEXT STEPS** — Из gpu-n150/run004 выполнить `python3 -B verify_run.py "$VM" "$VM_SHA" "$A0"`, затем owner_summary.py по [инструкции](gpu-n150/run004/README.md). Не повторять сборку.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 13:16 UTC+5** RUN004 · Возобновление по поручению владельца с подтверждённого TL 3fdef6b57cb398ee5e57f244dd22187b78d77afc. Проверены история, завершение job, шаги и журнал GitHub. Скачаны обе ведомости R4-R03, совпали SHA-256, CRC и 253 + 7 сумм. Все 28 кодов равны нулю. Шесть записей Outputs совпадают с inspection.json. Повторно получены девять архивов предыдущих запусков. Вложение Chuwi проверено отдельно, SHA-256 совпал с переданным TL, CRC и 2/2 сумм верны. Восстановлены GPU-STATE.md и evidence/run004/actions.json. Переход к локальной сверке. Новый запрос CI, работа с оборудованием и RUN005 исключены.
 
 - **2026-12-18 12:56 UTC+5** R4-R03 шаг гостя OpenIndiana прошёл 12:44:22–12:52:24 UTC+5. Сводка изменений и устранённых ошибок добавлена в GPU-CHANGELOG.md. На момент последнего запроса hosted не завершён. Статус всего прогона и предсказание .data не закрыты до получения артефактов.
 
