@@ -4,27 +4,29 @@
 
 18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
 
-**DONE** — S06 A+B PASS, 19/19. Версии GL/EGL/GBM 26.2.7, DRI единый. Пробная распаковка доказательств S01–S07 на 15783a75af241bc9e70a1fa292e053fb6c7749de прошла. D01 и G02 исправлены.
+**DONE** — S06 A+B PASS 19/19. S10 C PASS 9/9. Получены Mesa Iris 26.2.7, Xorg 21.1.25 с Glamor и отдельно iHD 24.4.4. TL-GPU-002, R8-D01, R8-G02 устранены в моделях и инструментах.
 
-**IN PROGRESS** — R8-S10 · Одна VM только C. Верификатор архива теперь сверяет базовый состав S09 и все неразрешённые имена с первичным журналом.
+**IN PROGRESS** — Заключительная сверка ELF, локальная регрессия и один комплект для независимого ревью TL. Активных нативных сборок нет.
 
-**DEFECTS** — R8-C11 · исправление ожидает нативной проверки. Предварительный план исключает ровно четыре лишних объекта из S09. Убрано дублирование -z defs, строгость проверяется до полной сборки.
+**DEFECTS** — R8-C11 устранён в ec06fdce0b48b6f2791372cb2c49e3fef3d6d29a. Проба RELRO не прошла. В iHD есть собственный drmIoctl и импорт libdrm. B03/B04 · временные пути и GL 21.3.9 в libva-glx. Остаются ABI, DSI и восстановление.
 
 **HYPOTHESES** — R8-C01 · На OI LP64 измерены 0x80106446 и 0xc0106446. Обмен с ядром UNVERIFIED. Профиль DSI неизвестен.
 
-**TEST RESULTS** — Воспроизведены результаты S07–S09. Контроль libdrm и причин отказа отклонил 4/4 подмены. 171/171 до расширения верификатора. Полный повтор после завершения VM.
+**TEST RESULTS** — [R8-S10](gpu-n150/evidence/run008/R8-S10-media.json) · 29/29 адресных, 1543/1543 объектов, 1446 + oi_bdf.o для shared, 97 вспомогательных. iHD SHA-256 0d170e6d826c7d5ba0e4f7cd049276581dc891adbd21e74064bee78a92880238. Проверены обе ведомости, 45 сумм. Аппаратные тесты NOT TESTED.
 
-**BUILD STATUS** — [R8-S10](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) / 1 · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341) · SHA dcfc864c980e97526da1818d95fe4140b67201d0. Последний PASS S06 50352416630. Последний FAIL S09 50367022061. [История](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R8-S10](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) / 1 · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341) · dcfc864c980e97526da1818d95fe4140b67201d0 PASS. Последний FAIL S09 50367022061, job 155383708389, a695d2a5c1ce945abb63c2a453c82059f9131447, INSPECT rc=1. [История](gpu-n150/GPU-BUILD-HISTORY.md) и [12 архивов](gpu-n150/evidence/run008/actions.json).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Получить результат R8-S10 и исходные артефакты, сверить план, журналы и выходные данные. Не повторять активное задание.
+**NEXT STEPS** — Выполнить общий повтор и проверить ZIP. Новых нативных запусков не требуется. После передачи остановиться на независимом ревью TL.
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50373607450 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 684e07ae7274e97dedb06d42923a1e31b1502f45. Последний SHA кода до записи ec06fdce0b48b6f2791372cb2c49e3fef3d6d29a.
+**Основа** — fca6468ba737fce7b54a2bd48296ace0489fc88d. Последний SHA кода до записи fca6468ba737fce7b54a2bd48296ace0489fc88d.
 
 ## Журнал RUN008
+
+- **2026-12-19 01:05 UTC+5** S10 · Успех профиля C. Проверены 43+2 суммы, обе внешние SHA-256 и идентичность r8-review.json. Сверены ELF64, EM_AMD64, ET_DYN, SONAME, точка входа libva 1.22, зависимости и BIND_NOW. [Итог](gpu-n150/GPU-BUILD-HISTORY.md). Кода ядра и установочных пакетов не выпускали. Последний код повтора fca6468ba737fce7b54a2bd48296ace0489fc88d.
 
 - **2026-12-19 00:41 UTC+5** A–C · Проверен исходный набор S09 для сверки с S10, два импорта BDF и линковка bdf-link.so. Сводка и реестр отражают различие между клиентами GLX и совместным результатом S06. Дополнительная проверка не меняет входы активной VM. Следующий шаг — принять её реальные журналы.
 

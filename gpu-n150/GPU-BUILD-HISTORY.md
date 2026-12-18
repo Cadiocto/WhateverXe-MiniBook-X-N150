@@ -40,6 +40,10 @@
 
 [Run 50367022061](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061) · [job 155383708389](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50367022061/job/155383708389). Запрос a695d2a5c1ce945abb63c2a453c82059f9131447, исходники 1717c46d1f2b50db49b3f1340c06f636acc6f3d5. [Сверены](evidence/run008/R8-S09-media.json) 29/29 адресных входов, 1547/1547 заданий компиляции и отдельный C-объект. Контрольная библиотека bdf-link.so имеет зависимость libdrm.so.2. R8-C07–C10 устранены на уровне компиляции. [R8-C11](evidence/run008/R8-S09-errors.log) · линковщик не разрешил 17 символов CodechalDecodeVc1 и CodechalDecodeVc1G12, ошибка media, rc=1, INSPECT FAIL. Отдельно предупреждение о двойном -z defs. Артефакт 17261001479, 44 суммы. Ведомость успеха не создавалась.
 
+### R8-S10 · Успешная сборка C
+
+[Run 50373607450](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450) · [job 155406642341](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50373607450/job/155406642341). Запрос dcfc864c980e97526da1818d95fe4140b67201d0, исходники ec06fdce0b48b6f2791372cb2c49e3fef3d6d29a. [Все 9 проб](evidence/run008/R8-S10-trials.json) пройдены. [Сверка iHD](evidence/run008/R8-S10-media.json) подтвердила 29 адресных входов, 1543 задания компиляции и динамическую библиотеку iHD_drv_video.so с __vaDriverInit_1_22. Ровно четыре объекта VC-1 отсутствуют относительно S09. R8-C11 закрыт в этом профиле. Evidence 17261099871 и outputs 17263200915, оба SHA-256 и все 43+2 внутренние суммы совпали. Ведомости идентичны. Восемь прежних отказов зафиксированы, повторных попыток одного Run ID нет. Результат ограничен сборкой. Драйвер не загружался, ABI не подтверждён.
+
 ## GPU-RUN007 · Раздельные серии
 
 ### R7-R01 · PASS 42/42, 190 Rust, отдельные FAIL компонентов
