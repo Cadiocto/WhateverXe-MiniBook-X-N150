@@ -1,5 +1,35 @@
 # OI-Intel-N150 · Состояние проекта
 
+**GPU-RUN005 · Safe Pre-Attach & Resource Qualification · IN PROGRESS**
+
+Ветка `agent/oi-intel-n150-gpu`. Решение TL, переданное владельцем 18.12.2026 вместе с поручением RUN005 — RUN004 ACCEPT OFFLINE QUALIFICATION ONLY. Владелец разрешил A–F, включая C2 и отдельную нативную квалификацию в одноразовой VM. [Дорожная карта](gpu-n150/GPU-ROADMAP.md) сохраняется полностью. Только изолированные варианты и стенды. Не менять рабочие probe/attach, aliases, блокировку Gen12, IOMMU, экран, ROTFB, сеть, ввод и USB. Никаких загрузок, установки на Chuwi, MMIO, записи PCI или прошивок. RUN006 не разрешена.
+
+**DONE** — Восстановлены принятая точка RUN004 и исходные материалы.
+
+**IN PROGRESS** — Воспроизведение TL-GPU-001 на принятой модели.
+
+**OPEN DEFECTS** — P0 TL-GPU-001 в модели. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+
+**HYPOTHESES** — Требуется полномочие до bind и независимо до submit. Источник dirty и соответствие активной BE не установлены. Тип панели UNKNOWN.
+
+**TEST RESULTS** — RUN004 по [заключению](gpu-n150/docs/GPU-RUN004-REPORT.md). Внутри SDK 6/6 ELF, между SDK 2/6. Итоги RUN005 ещё не получены.
+
+**BUILD STATUS** — Активных запросов нет. Последний успех R4-R03 50250384606 / 1, job 154984062715, SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68, Evidence 17205613987, Outputs 17205474411. Последний отказ R4-R01 50237934130, тайм-аут hosted. [Ссылки, сроки и суммы](gpu-n150/docs/RUN004-BUILDS.md).
+
+**NEXT STEPS** — Из gpu-n150/run004 выполнить последовательность create(a), bind 1, bind 2, submit 2 из ревью TL. Сохранить результат до изменения модели.
+
+**RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
+
+**Проверенная основа** — 34f65383d784c860b04c389b7b77733ef8946b94. Последний опубликованный код до этой записи 6f24c892be278e3bc2baea2f9c837fdda39b3e6f.
+
+## Журнал RUN005
+
+- **2026-12-18 14:32 UTC+5** Восстановление с 34f65383d784c860b04c389b7b77733ef8946b94. Прочитано TEAM-LEAD-RUN004-REVIEW.md из мастер-архива, сверены 142 суммы, предыдущая передача и документы ветки. Проверены 12 завершённых GPU Actions и последующие коммиты, артефакты R4-R03 актуальны. Принимаю поручение владельца с указанными границами. Изменён GPU-STATE.md.
+
+## Архив RUN004
+
+### Состояние до приёмки RUN004
+
 **GPU-RUN004 · Target Kernel ABI & ADL-N Offline Qualification · 18 декабря 2026 г. · READY FOR INDEPENDENT TEAM LEAD REVIEW**
 
 Ветка [agent/oi-intel-n150-gpu](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/tree/agent/oi-intel-n150-gpu). По заданию Team Lead от владельца 18.12.2026 RUN001 завершена, RUN002 принята, RUN003 принята в пределах нативной сборки, воспроизводимости и статической проверки. RUN004 разрешена в объёме A–E. Только чтение фактов с согласия владельца, изолированные прототипы, тесты, нативная сборка без установки. Не добавлять alias, не менять probe/attach, Gen12, IOMMU, действующие устройства и другие проекты. Никаких загрузок, MMIO и смены дисплея. RUN005 не разрешена.
