@@ -170,7 +170,7 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zname) as z:
     ev=folder.resolve()/'evidence'
     tool=folder.resolve()/'gpu-n150/run004'
     py=[sys.executable,'-B']
-    sp.run(py+['-m','unittest','-q','test_version','test_spec_types','test_abi','test_safety','test_summary','test_collector'],cwd=tool,check=True)
+    sp.run(py+['-m','unittest','-q','test_padding','test_version','test_spec_types','test_abi','test_safety','test_summary','test_collector'],cwd=tool,check=True)
     sp.run(['bash','local.sh'],cwd=tool,check=True,stdout=sp.DEVNULL)
     report=tool.parent/'evidence/run004'
     def evidence(r):

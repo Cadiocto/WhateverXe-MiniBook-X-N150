@@ -1,3 +1,6 @@
+test_allowed (test_padding.Padding.test_allowed) ... ok
+test_tampered (test_padding.Padding.test_tampered) ... ok
+test_unauthorized (test_padding.Padding.test_unauthorized) ... ok
 test_bad_arguments (test_version.Version.test_bad_arguments) ... ok
 test_incomplete (test_version.Version.test_incomplete) ... ok
 test_isolated_copy (test_version.Version.test_isolated_copy) ... ok
@@ -44,6 +47,6 @@ test_ownership (test_safety.Protection.test_ownership) ... ok
 test_transport (test_safety.Protection.test_transport) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 0.231s
+Ran 47 tests in 0.400s
 
 OK

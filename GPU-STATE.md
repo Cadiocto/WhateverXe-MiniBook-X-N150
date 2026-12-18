@@ -10,17 +10,19 @@
 
 **OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Нет происхождения dirty и доказательства выбора функций в памяти работающего ядра. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
-**HYPOTHESES** — Различия размеров и отсутствие unix:alloc_pages могут быть связаны с non-DEBUG, проверить +d на том же gate. Приоритет прямых зависимостей проверен статически.
+**HYPOTHESES** — Гипотеза non-DEBUG воспроизведена в чистом gate. Неизвестен diff dirty. Проверяется влияние UTS_VERSION на .data #11. Приоритет прямых зависимостей проверен статически.
 
-**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 44/44. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
+**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 47/47. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
 
 **BUILD STATUS** — новых запусков нет. Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — До R4-R03 подготовить раздельный строгий разбор нулевого хвоста unix, сверить его с ctfdump, испытать прогноз .data. Сохранить v1 неизменным.
+**NEXT STEPS** — Запустить R4-R03 на той же VM после проверки отсутствия активных jobs. Требуются сравнение .data #11 и unix CTF с родителем, полная регрессия A0 с новыми условиями.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:42 UTC+5** Режим A · ctf_padding.py принимает только закреплённую .SUNW_ctf с точным размером нулевого хвоста после валидного EOF. Не удаляет нули из checksum zlib. test_padding.py проверяет точный размер, неверный SHA, конкатенацию, усечение и ненулевые хвосты. 47 Python и 5 CI PASS локально. Изменены guest.sh, seal.py, verify_run, owner_summary, handoff004, README и offline.log. Для реальной проверки нужны совпадение 5 структур и 414 полей с ctfdump, эталон N4 уже получен. Никаких правок исходного чтеца или ядра.
 
 - **2026-12-18 12:40 UTC+5** N4-R01 · success · исходники 0e09c72378a98d72dd8945d07207248ec64cbf4d · [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657) attempt 1, [job 154964114658](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/job/154964114658). PASS · Оба ZIP проверены, 278 + 7 записей. 190 Rust, 4 608 877 C, 16 memory, 6 KMOD статически. У A1 и N4 идентичны 1844 файла SDK, 548 .o, 33 proto, 6 ELF. С Chuwi в non-DEBUG совпадают 11179 экспортов, 1769 маршрутов, четыре гистограммы релокаций и 20/21 сохранённых хешей секций. Все 78 отличий st_size и unix:alloc_pages исчезли. CTF с genunix подтвердил обе сигнатуры specfs, GCC RDI и ESI. Для unix v1 отклоняет 108394 нулевых байта после zlib, одинаково в N4 и VM. Доказательства N4-R01, compare-A1-N4, owner-summary и spec-types в evidence/run004. Состояние загруженной BE неизвестно. [Outputs 17205651058](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/artifacts/17205651058) sha256:c33d36c68232404a855ae598b6f72592841cee0f2b99a83a57fb61ded52d2ad1 до 2027-03-18T06:58:51Z. [Evidence 17205456714](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/artifacts/17205456714) sha256:1a133b81d74c5208c2c35ccb5d3c7a664fa28914477fd1585161f28815b0d0ab до 2027-03-18T06:58:51Z.
 

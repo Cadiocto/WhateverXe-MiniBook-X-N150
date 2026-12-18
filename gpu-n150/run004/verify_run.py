@@ -48,8 +48,12 @@ def verify(path, expected):
     sha={Path(k).name:v for k,v in (s.split('\t') for s in (path/'providers.tsv').read_text().splitlines())}
     release=status['stage'].startswith('N4-R')
     if not release and total==4608877:
-        for name in ('version-tests','version-proof'):
+        for name in ('version-tests','version-proof','padding-tests','padding-proof'):
             need(status['steps'].get(name)=='0',name)
+        from ctf_padding import PIN
+        unix=body('padded-unix.json')
+        need(unix['section']==PIN and unix['tail']==108394,'compressed stream')
+        need(len(unix['layout'])==5 and sum(len(v['bits']) for v in unix['layout'].values())==414,'unix layouts')
         version=body('version-proof.json')
         need(sha['unix']==version['vm_file'],'version input')
         sections=[dict(index=s['index'],bytes=s['size'],digest=s['sha256'])

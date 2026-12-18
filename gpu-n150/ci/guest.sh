@@ -217,6 +217,8 @@ if [[ $stage = N4-R* ]]; then
     for sym in specfind makespecvp; do grep -F "$sym" "$E/call.s" || supplement=$?; done
 fi
 if [[ $stage = R4-R* ]]; then
+    step padding-tests python3 -B "$Q/test_padding.py" -v || supplement=$?
+    step padding-proof python3 -B "$Q/ctf_padding.py" "$E" || supplement=$?
     step version-tests python3 -B "$Q/test_version.py" -v || supplement=$?
     step version-proof python3 -B "$Q/version_probe.py" "$E" || supplement=$?
 fi

@@ -161,6 +161,11 @@ def summarize(data,debug,release=None,vm=None,a0=None):
         result['VM']['A0_provider_hashes_verified']=True
         if (vm/'version-proof.json').is_file():
             verify_run.verify(vm,load(vm/'manifest.json')['SHA'])
+            padded=load(vm/'padded-unix.json')
+            result['VM']['unix_ctf_reference_matches']=(
+                records['unix']['sections']['.SUNW_ctf']==padded['section'] and
+                records['genunix']['sections']['.SUNW_ctf']==next(x['sha256'] for x in
+                    load(vm/'genunix-sections.json') if x['name']=='.SUNW_ctf'))
             proof=load(vm/'version-proof.json')
             selected=records['unix']['sections']['.data']
             result['VM']['version_probe']={
