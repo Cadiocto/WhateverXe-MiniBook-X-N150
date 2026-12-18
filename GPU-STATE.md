@@ -6,13 +6,13 @@
 
 **DONE** — Восстановлены HEAD и 251 файл принятого комплекта, проверены предыдущие задания и 5 доступных архивов Actions. История сохранена ниже.
 
-**IN PROGRESS** — Закреплены 13 источников из двух деревьев oi-userland. Нужна проверка наличия библиотек в VM и сборка в отдельном префиксе.
+**IN PROGRESS** — Внесены правила выбора патчей и правки iHD в частной копии. Готовится нативный профиль для A–C.
 
 **DEFECTS** — [iHD](gpu-n150/evidence/run008/headers.json) · две копии media_compile_flags_linux.cmake задают __linux__ и LINUX явно. В illumos memalign объявлена в stdlib.h. Не добавлять заглушки linux/types.h. TL-GPU-002 исправлен на 929ebd04f42f0910b6f675955da1de190c1697b9.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [7 тестов CI и 4 проверки реестра RUN006](gpu-n150/evidence/run008/TL-GPU-002-after.log) PASS. Проверены ожидаемая причина, статус и отсутствие traceback.
+**TEST RESULTS** — 13/13 закреплённых рецептов сверены с Git blob. Локально применены изменения двух CMake, двух заголовков и пяти UAPI iHD в копии. TL-GPU-002 7+4 PASS.
 
 **BUILD STATUS** — [RUN007](gpu-n150/GPU-BUILD-HISTORY.md) R7-R01 50310419739 PASS, R7-F02 50314852176 FAIL, R7-F03 50317118203 PASS по критериям VM. Все завершены, дублей нет.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, сверить HEAD и FETCH_HEAD, git log -1 --format=%H -- gpu-n150/ci/request.json. [Порядок](gpu-n150/AGENTS.md). Ветка без force.
 
-**Основа** — 929ebd04f42f0910b6f675955da1de190c1697b9. Последний SHA кода до записи 929ebd04f42f0910b6f675955da1de190c1697b9.
+**Основа** — 5b66a6f1958e95d7ac2ea3b7d2319a8a703e036c. Последний SHA кода до записи 929ebd04f42f0910b6f675955da1de190c1697b9.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:02 UTC+5** RUN008 · inputs.py и port.py. Точное применение без fuzz, карантин старых правок SIGIO и ввода Xorg. Внешние зависимости только по SHA-256. Убран выбор Linux через CMake в одноразовой копии Intel. Компиляция OI ожидается.
 
 - **2026-12-18 21:01 UTC+5** RUN008 A–C · Проверены Git blob рецептов и хеши 13 входов включая две разные версии SPIRV-Headers. В CMake iHD найдена причина выбора linux/types.h. [Манифест](gpu-n150/run008/deps.json).
 
