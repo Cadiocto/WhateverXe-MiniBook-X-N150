@@ -1,0 +1,66 @@
+{
+  "N4": {
+    "makespecvp": {
+      "device": [
+        "typedef dev_t",
+        "typedef ulong_t",
+        "unsigned long encoding=0x0 offset=0 bits=64"
+      ],
+      "kind": [
+        "typedef vtype_t",
+        "enum vtype"
+      ],
+      "returns": [
+        "struct vnode *",
+        "struct vnode (216 bytes)"
+      ]
+    },
+    "specfind": {
+      "device": [
+        "typedef dev_t",
+        "typedef ulong_t",
+        "unsigned long encoding=0x0 offset=0 bits=64"
+      ],
+      "kind": [
+        "typedef vtype_t",
+        "enum vtype"
+      ],
+      "returns": [
+        "struct vnode *",
+        "struct vnode (216 bytes)"
+      ]
+    }
+  },
+  "VM": {
+    "makespecvp": {
+      "device": [
+        "typedef dev_t",
+        "typedef ulong_t",
+        "unsigned long encoding=0x0 offset=0 bits=64"
+      ],
+      "kind": [
+        "typedef vtype_t",
+        "enum vtype"
+      ],
+      "returns": [
+        "struct vnode *",
+        "struct vnode (216 bytes)"
+      ]
+    },
+    "specfind": {
+      "device": [
+        "typedef dev_t",
+        "typedef ulong_t",
+        "unsigned long encoding=0x0 offset=0 bits=64"
+      ],
+      "kind": [
+        "typedef vtype_t",
+        "enum vtype"
+      ],
+      "returns": [
+        "struct vnode *",
+        "struct vnode (216 bytes)"
+      ]
+    }
+  }
+}

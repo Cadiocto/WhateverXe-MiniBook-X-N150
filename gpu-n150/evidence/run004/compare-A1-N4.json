@@ -1,0 +1,215 @@
+{
+  "inputs": [
+    {
+      "SHA": "be8b145e97255fb7edfcc0d756421c1050608196",
+      "RUN_ID": "50164333482",
+      "RUN_ATTEMPT": "1",
+      "request": {
+        "reason": "repeat target build and retain provider symbols and section digests",
+        "stage": "A1-R02"
+      }
+    },
+    {
+      "SHA": "0e09c72378a98d72dd8945d07207248ec64cbf4d",
+      "RUN_ID": "50244297657",
+      "RUN_ATTEMPT": "1",
+      "request": {
+        "reason": "compare non-DEBUG c893fd03ad SDK with A1 and qualify updated memory, CTF and ABI probes",
+        "stage": "N4-R01"
+      }
+    }
+  ],
+  "original": {
+    "counts": [
+      1579,
+      1579
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 1579,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "sdk": {
+    "counts": [
+      1844,
+      1844
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 1844,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "objects": {
+    "counts": [
+      548,
+      548
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 548,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "proto": {
+    "counts": [
+      33,
+      33
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 33,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "mapfiles": {
+    "counts": [
+      13,
+      13
+    ],
+    "removed": 0,
+    "added": 0,
+    "unchanged": 13,
+    "changed": 0,
+    "first_changed_paths": []
+  },
+  "same_file_contents": {
+    "ddi-abi-0.tsv": true,
+    "probe.d": true,
+    "facade-sdk.out": true,
+    "effective-ddi.mapfile": true,
+    "uapi-gcc.out": true,
+    "generated/target/check/facade-gcc.out": true,
+    "Cargo.lock": true,
+    "build-std.lock": true,
+    "vendor-content.json": true,
+    "headers-used.txt": true,
+    "providers.tsv": false,
+    "packages.txt": true,
+    "x86_64-illumos-kmod.json": true,
+    "sdk.sha256": true,
+    "gate-generated.sha256": false,
+    "vm-image.sha256": true
+  },
+  "exports": {
+    "cdrmnull-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "ctf-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "display-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_core-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_helpers-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_helpers_test-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "drm_kms-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "genunix-exports.txt": {
+      "removed": 66,
+      "added": 0
+    },
+    "gfx_private-exports.txt": {
+      "removed": 1,
+      "added": 0
+    },
+    "headless-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "linuxkpi-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "linuxkpi_selftest-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "rdrmnull-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "specfs-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "unix-exports.txt": {
+      "removed": 101,
+      "added": 0
+    },
+    "virtio-exports.txt": {
+      "removed": 0,
+      "added": 0
+    },
+    "virtio_gpu-exports.txt": {
+      "removed": 0,
+      "added": 0
+    }
+  },
+  "ELF": {
+    "drm_core": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "linuxkpi": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_helpers": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "drm_kms": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "headless": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    },
+    "display": {
+      "same_elf_bytes": true,
+      "changed_position_lines": 0,
+      "same_relocation_multiset": true,
+      "same_chosen_providers": true,
+      "same_nm": true,
+      "same_imports": true
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "SHA": "0e09c72378a98d72dd8945d07207248ec64cbf4d",
+  "attempt": "1",
+  "ctf_members": 446,
+  "ctf_same_as_A1": true,
+  "hosted": 190,
+  "kernel": [
+    "SunOS",
+    "5.11",
+    "illumos-b566148705",
+    "i86pc"
+  ],
+  "model": "PASS assertions=4608877, hardware=NOT_TESTED",
+  "modules": {
+    "display": "ae14bfe5b841b4360b74084ec2bdc8d7d9e2707242f295937565c95519b8ad0a",
+    "drm_core": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2",
+    "drm_helpers": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd",
+    "drm_kms": "aeb5c7128d51edcd9f67bda20ec66c064281e7ba1c84388f826d7c5670dc2ff0",
+    "headless": "8595a5676fb661aa894c80b7b9d52367cddf89e6b309b568a4d8c6b4145a200c",
+    "linuxkpi": "f85d1a354e5abba1b4d8673c53dddd7172591f888026380d1df9687ab82a36ce"
+  },
+  "run": "50244297657",
+  "sdk": "non-DEBUG",
+  "status": {
+    "abi_review": "REQUIRED",
+    "collection": "0",
+    "driver_load": "NOT TESTED",
+    "execution": "PASS",
+    "guest": [
+      "complete",
+      "0",
+      "2026-12-18T07:36:09Z"
+    ],
+    "outcome": {
+      "HOSTED": "success",
+      "INSPECT": "success",
+      "PREPARE": "success",
+      "VM": "success"
+    },
+    "runtime_abi": "UNVERIFIED",
+    "stage": "N4-R01",
+    "steps": {
+      "call-abi": "0",
+      "check": "0",
+      "ddi-abi": "0",
+      "drain-model": "0",
+      "facade-rust": "0",
+      "facade-sdk": "0",
+      "facade-sdk-rust": "0",
+      "gate-bootstrap": "0",
+      "gate-check": "0",
+      "gate-setup": "0",
+      "gate-uts": "0",
+      "hosted-drm": "0",
+      "hosted-virtio": "0",
+      "install": "0",
+      "installed-tools": "0",
+      "lint": "0",
+      "memory-tests": "0",
+      "offline-cc": "0",
+      "offline-native": "0",
+      "offline-sanitizers": "0",
+      "package": "0",
+      "packages-list": "0",
+      "platform-source": "0",
+      "reader": "0",
+      "reader-ctf": "0",
+      "reader-tests": "0",
+      "sdk-proof": "0",
+      "setup": "0",
+      "uapi-c": "0",
+      "uapi-rust": "0",
+      "virtgpu-v1": "0",
+      "virtgpu-v2": "0"
+    }
+  },
+  "vm_tools": {
+    "beadm": 0,
+    "functions:kernel/amd64/genunix": 0,
+    "functions:kernel/fs/amd64/specfs": 0,
+    "functions:platform/i86pc/kernel/amd64/unix": 0,
+    "functions:platform/i86pc/kernel/misc/amd64/gfx_private": 0,
+    "isainfo": 0,
+    "kstat": 0,
+    "modinfo": 0,
+    "pkg": 0
+  },
+  "watch": {
+    "genunix": [
+      [
+        "makespecvp",
+        0,
+        1,
+        0,
+        0,
+        false
+      ],
+      [
+        "specfind",
+        0,
+        1,
+        0,
+        0,
+        false
+      ]
+    ],
+    "gfx_private": [],
+    "specfs": [
+      [
+        "makespecvp",
+        2,
+        1,
+        0,
+        300,
+        true
+      ],
+      [
+        "specfind",
+        2,
+        1,
+        0,
+        273,
+        true
+      ]
+    ],
+    "unix": [
+      [
+        "makespecvp",
+        2,
+        1,
+        0,
+        40,
+        true
+      ],
+      [
+        "specfind",
+        2,
+        1,
+        0,
+        40,
+        true
+      ]
+    ]
+  }
+}

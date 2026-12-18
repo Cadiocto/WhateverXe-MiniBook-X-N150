@@ -230,8 +230,7 @@
     "run": "50164333482",
     "total": 1769
   },
-  "VM": {
-    "A0_provider_hashes_verified": true,
+  "N4": {
     "providers": {
       "genunix": {
         "all_kind_binding_visibility_delta": 0,
@@ -253,7 +252,7 @@
         "only_device": 0,
         "only_reference": 0,
         "reference_watch": {},
-        "reloc_histogram_equal": null,
+        "reloc_histogram_equal": true,
         "sections_equal": {
           ".SUNW_ctf": true,
           ".data": true,
@@ -282,7 +281,7 @@
         "only_device": 0,
         "only_reference": 0,
         "reference_watch": {},
-        "reloc_histogram_equal": null,
+        "reloc_histogram_equal": true,
         "sections_equal": {
           ".SUNW_ctf": true,
           ".data": true,
@@ -324,7 +323,7 @@
             273
           ]
         },
-        "reloc_histogram_equal": null,
+        "reloc_histogram_equal": true,
         "sections_equal": {
           ".SUNW_ctf": true,
           ".data": true,
@@ -366,7 +365,7 @@
             40
           ]
         },
-        "reloc_histogram_equal": null,
+        "reloc_histogram_equal": true,
         "sections_equal": {
           ".SUNW_ctf": true,
           ".data": false,
@@ -447,7 +446,227 @@
         "watch": {}
       }
     },
-    "run": "50237934130",
+    "run": "50244297657",
+    "total": 1769
+  },
+  "VM": {
+    "A0_provider_hashes_verified": true,
+    "providers": {
+      "genunix": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 0,
+        "contract_common": 162,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {},
+        "ctf": {
+          "bits_checked": 446,
+          "complete": true,
+          "matched": 12,
+          "parser": "read",
+          "reference": 12
+        },
+        "exports_common": 5862,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 0,
+        "reference_watch": {},
+        "reloc_histogram_equal": true,
+        "sections_equal": {
+          ".SUNW_ctf": true,
+          ".data": true,
+          ".rodata": true,
+          ".symtab": true,
+          ".text": true
+        }
+      },
+      "gfx_private": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 0,
+        "contract_common": 9,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {},
+        "ctf": {
+          "bits_checked": 323,
+          "complete": true,
+          "matched": 4,
+          "parser": "read",
+          "reference": 4
+        },
+        "exports_common": 77,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 0,
+        "reference_watch": {},
+        "reloc_histogram_equal": true,
+        "sections_equal": {
+          ".SUNW_ctf": true,
+          ".data": true,
+          ".rodata": true,
+          ".symtab": true,
+          ".text": true
+        }
+      },
+      "specfs": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 0,
+        "contract_common": 2,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {},
+        "ctf": {
+          "bits_checked": 0,
+          "complete": false,
+          "matched": 0,
+          "parser": "read",
+          "reference": 0
+        },
+        "exports_common": 40,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 0,
+        "reference_watch": {
+          "makespecvp": [
+            2,
+            1,
+            0,
+            300
+          ],
+          "specfind": [
+            2,
+            1,
+            0,
+            273
+          ]
+        },
+        "reloc_histogram_equal": true,
+        "sections_equal": {
+          ".SUNW_ctf": true,
+          ".data": true,
+          ".rodata": true,
+          ".symtab": true,
+          ".text": true
+        }
+      },
+      "unix": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 0,
+        "contract_common": 76,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {},
+        "ctf": {
+          "bits_checked": 0,
+          "complete": false,
+          "matched": 0,
+          "parser": "unsupported",
+          "reference": 5
+        },
+        "exports_common": 5200,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 0,
+        "reference_watch": {
+          "makespecvp": [
+            2,
+            1,
+            0,
+            40
+          ],
+          "specfind": [
+            2,
+            1,
+            0,
+            40
+          ]
+        },
+        "reloc_histogram_equal": true,
+        "sections_equal": {
+          ".SUNW_ctf": true,
+          ".data": false,
+          ".dynsym": true,
+          ".rodata": true,
+          ".symtab": true,
+          ".text": true
+        }
+      }
+    },
+    "routes": {
+      "display": {
+        "count": 853,
+        "via": {
+          "drm_core": 58,
+          "drm_helpers": 12,
+          "drm_kms": 371,
+          "genunix": 23,
+          "gfx_private": 9,
+          "linuxkpi": 344,
+          "unix": 36
+        },
+        "watch": {
+          "alloc_pages": "linuxkpi"
+        }
+      },
+      "drm_core": {
+        "count": 96,
+        "via": {
+          "genunix": 79,
+          "specfs": 2,
+          "unix": 15
+        },
+        "watch": {
+          "makespecvp": "specfs",
+          "specfind": "specfs"
+        }
+      },
+      "drm_helpers": {
+        "count": 25,
+        "via": {
+          "genunix": 5,
+          "linuxkpi": 14,
+          "unix": 6
+        },
+        "watch": {}
+      },
+      "drm_kms": {
+        "count": 177,
+        "via": {
+          "drm_core": 24,
+          "genunix": 14,
+          "linuxkpi": 113,
+          "unix": 26
+        },
+        "watch": {}
+      },
+      "headless": {
+        "count": 421,
+        "via": {
+          "drm_core": 57,
+          "drm_helpers": 12,
+          "genunix": 13,
+          "linuxkpi": 309,
+          "unix": 30
+        },
+        "watch": {
+          "alloc_pages": "linuxkpi"
+        }
+      },
+      "linuxkpi": {
+        "count": 197,
+        "via": {
+          "drm_core": 38,
+          "genunix": 107,
+          "unix": 52
+        },
+        "watch": {}
+      }
+    },
+    "run": "50242039770",
     "total": 1769
   },
   "a1_conditions": 2070,
