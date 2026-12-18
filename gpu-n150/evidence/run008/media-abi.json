@@ -1,0 +1,101 @@
+{
+  "pins": {
+    "media": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+    "portlib": "bb26ce690675927f69915c2d7a6bda180f3214b6",
+    "uapi": "f65a9df3079f57a8479cd1d966bcd400e5def710"
+  },
+  "files": {
+    "media/media_softlet/linux/common/os/i915/mos_bufmgr.c": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a",
+    "media/media_softlet/linux/common/os/i915/include/uapi/i915_drm.h": "80084173cf4c080b9e8468777498d09e97591d53c90600df030ba564b861b1a5",
+    "media/media_softlet/linux/common/os/i915/include/uapi/drm.h": "e51ac82cadfd341809db83f4f1c81c574e44013c7b039a02dc9cc9cf21053f2f",
+    "media/media_softlet/linux/common/os/i915/include/uapi/drm_mode.h": "7abe7b569908ec66ccf33a33b939a02a35b52798aaf087735c3e26b79944c7e7",
+    "port/usr/src/uts/common/drm/i915_drm.h": "7e75c6d3695188d95840e744f77e076158c8491630965181ef6dbb1309056c9a",
+    "port/usr/src/uts/common/drm/drm.h": "2d066b9fdd2e9a5b14537eb676b21b1ae79bc53d0830c7f2b3ac6f0aae38806b",
+    "port/usr/src/uts/common/drm/drm_mode.h": "ee4068c026dfb6c85c668cb4e41ff9cbf30e99c10c5e7ef2ad1c7870d3f9a3bf",
+    "target/usr/src/contrib/linux/include/uapi/drm/i915_drm.h": "6a6c165125a03132fc6f616cd0dc7938b7d8a81b01073e19f8b9fd4bcbc19e0e",
+    "target/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c": "197a0567eda8b3b92b482846dde07c5fe632040582f2f1970f82384ae7f9e1bf",
+    "target/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_getparam.c": "e2f14d7c2eb837102d76758fce8a25b0deb02aba42af8c9a98a8c3b501759968",
+    "target/usr/src/uts/common/io/drm/drm-core/src/ioctl.rs": "b9732271eabc89f121f981d5641b86d3c45e644a840bbcf9bfd3589a389eac9f"
+  },
+  "identifiers": [
+    "DRM_IOCTL_GEM_CLOSE",
+    "DRM_IOCTL_GEM_FLINK",
+    "DRM_IOCTL_GEM_OPEN",
+    "DRM_IOCTL_I915_GEM_BUSY",
+    "DRM_IOCTL_I915_GEM_CONTEXT_CREATE",
+    "DRM_IOCTL_I915_GEM_CONTEXT_CREATE_EXT",
+    "DRM_IOCTL_I915_GEM_CONTEXT_DESTROY",
+    "DRM_IOCTL_I915_GEM_CONTEXT_GETPARAM",
+    "DRM_IOCTL_I915_GEM_CONTEXT_SETPARAM",
+    "DRM_IOCTL_I915_GEM_CREATE",
+    "DRM_IOCTL_I915_GEM_CREATE_EXT",
+    "DRM_IOCTL_I915_GEM_EXECBUFFER2_WR",
+    "DRM_IOCTL_I915_GEM_GET_APERTURE",
+    "DRM_IOCTL_I915_GEM_GET_TILING",
+    "DRM_IOCTL_I915_GEM_MADVISE",
+    "DRM_IOCTL_I915_GEM_MMAP",
+    "DRM_IOCTL_I915_GEM_MMAP_GTT",
+    "DRM_IOCTL_I915_GEM_MMAP_OFFSET",
+    "DRM_IOCTL_I915_GEM_SET_DOMAIN",
+    "DRM_IOCTL_I915_GEM_SET_TILING",
+    "DRM_IOCTL_I915_GEM_SW_FINISH",
+    "DRM_IOCTL_I915_GEM_USERPTR",
+    "DRM_IOCTL_I915_GEM_VM_CREATE",
+    "DRM_IOCTL_I915_GEM_VM_DESTROY",
+    "DRM_IOCTL_I915_GEM_WAIT",
+    "DRM_IOCTL_I915_GETPARAM",
+    "DRM_IOCTL_I915_GET_RESET_STATS",
+    "DRM_IOCTL_I915_QUERY",
+    "DRM_IOCTL_I915_REG_READ",
+    "I915_PARAM_CHIPSET_ID",
+    "I915_PARAM_CS_TIMESTAMP_FREQUENCY",
+    "I915_PARAM_EU_TOTAL",
+    "I915_PARAM_HAS_ALIASING_PPGTT",
+    "I915_PARAM_HAS_BLT",
+    "I915_PARAM_HAS_BSD",
+    "I915_PARAM_HAS_BSD2",
+    "I915_PARAM_HAS_EXECBUF2",
+    "I915_PARAM_HAS_EXEC_ASYNC",
+    "I915_PARAM_HAS_EXEC_CAPTURE",
+    "I915_PARAM_HAS_EXEC_SOFTPIN",
+    "I915_PARAM_HAS_LLC",
+    "I915_PARAM_HAS_RELAXED_FENCING",
+    "I915_PARAM_HAS_VEBOX",
+    "I915_PARAM_HAS_WAIT_TIMEOUT",
+    "I915_PARAM_HUC_STATUS",
+    "I915_PARAM_MMAP_GTT_VERSION",
+    "I915_PARAM_MMAP_VERSION",
+    "I915_PARAM_NUM_FENCES_AVAIL",
+    "I915_PARAM_REVISION",
+    "I915_PARAM_SUBSLICE_TOTAL"
+  ],
+  "requests": 29,
+  "definitions": {
+    "media": 50,
+    "port": 50,
+    "target": 47
+  },
+  "differences": {
+    "DRM_IOCTL_I915_GETPARAM": {
+      "media": "DRM_IOWR ( DRM_COMMAND_BASE + DRM_I915_GETPARAM , drm_i915_getparam_t )",
+      "port": "DRM_IOW ( DRM_COMMAND_BASE + DRM_I915_GETPARAM , drm_i915_getparam_t )",
+      "target": "DRM_IOWR ( DRM_COMMAND_BASE + DRM_I915_GETPARAM , drm_i915_getparam_t )"
+    }
+  },
+  "sources": {
+    "driver": {
+      "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c",
+      "line": 1840
+    },
+    "handler": {
+      "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_getparam.c",
+      "line": 206
+    },
+    "dispatch": {
+      "path": "usr/src/uts/common/io/drm/drm-core/src/ioctl.rs",
+      "line": 248
+    }
+  },
+  "abi": "UNVERIFIED",
+  "ioctl": "NOT TESTED"
+}
