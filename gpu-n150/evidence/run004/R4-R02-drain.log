@@ -1,0 +1,40 @@
+
+running 1 test
+test post_withdraw ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+baseline post-clear entries touching users: 10000
+patching file published.rs
+
+running 1 test
+test post_withdraw ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+candidate post-clear entries touching users: 0
+isolated candidate stress 1
+
+running 2 tests
+test tests::nothing_published ... ok
+test tests::withdraw_waits_for_every_user ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+isolated candidate stress 2
+
+running 2 tests
+test tests::nothing_published ... ok
+test tests::withdraw_waits_for_every_user ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+isolated candidate stress 3
+
+running 2 tests
+test tests::nothing_published ... ok
+test tests::withdraw_waits_for_every_user ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+published.rs unchanged e6fba40d9ef4ca2734993a0a17bb6745037faba499dd1eecfccbf0d940e23fe7
