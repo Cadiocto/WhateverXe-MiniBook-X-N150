@@ -1,0 +1,643 @@
+{
+  "references": [
+    {
+      "artifacts": [
+        {
+          "digest": "sha256:ffa333d54678ff1d21baabf6d25e79446a0750ee140dd7b8241a958adc719697",
+          "expired": false,
+          "expires_at": "2027-03-17T20:38:19Z",
+          "id": 17162424737,
+          "n": 213,
+          "name": "gpu-A0-R06-evidence-6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f-50152252293-1",
+          "size_in_bytes": 5371320,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162424737"
+        },
+        {
+          "digest": "sha256:791458461ef29d343bd4fa53397c87a8432ea297638485ed21ed2153f4583e41",
+          "expired": false,
+          "expires_at": "2027-03-17T20:38:19Z",
+          "id": 17162379956,
+          "n": 7,
+          "name": "gpu-A0-R06-outputs-6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f-50152252293-1",
+          "size_in_bytes": 3248,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/artifacts/17162379956"
+        }
+      ],
+      "attempt": 1,
+      "code": "737690e104c32c3dff1d271cbc77321b9874699e",
+      "conclusion": "success",
+      "guest": {
+        "abi_review": "REQUIRED",
+        "collection": "0",
+        "driver_load": "NOT TESTED",
+        "execution": "PASS",
+        "guest": [
+          "complete",
+          "0",
+          "2026-12-17T20:50:49Z"
+        ],
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "success",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "stage": "A0-R06",
+        "steps": {
+          "check": "0",
+          "ddi-abi": "0",
+          "facade-rust": "0",
+          "hosted-drm": "0",
+          "hosted-virtio": "0",
+          "install": "0",
+          "installed-tools": "0",
+          "lint": "0",
+          "package": "0",
+          "packages-list": "0",
+          "setup": "0",
+          "uapi-c": "0",
+          "uapi-rust": "0",
+          "virtgpu-v1": "0",
+          "virtgpu-v2": "0"
+        }
+      },
+      "guest_result": [
+        "complete",
+        "0",
+        "2026-12-17T20:50:49Z"
+      ],
+      "id": 50152252293,
+      "job": 154652742548,
+      "log": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293/job/154652742548",
+      "number": 6,
+      "sha": "6e13bd1ec90ed519a1c07f8d665d3c61ad48b36f",
+      "stage": "A0-R06",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Initialise evidence",
+          "success"
+        ],
+        [
+          "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Check request, source, SDK inputs and VM image",
+          "success"
+        ],
+        [
+          "Build in disposable OpenIndiana amd64 guest",
+          "success"
+        ],
+        [
+          "Test hosted Rust logic on the Linux host",
+          "success"
+        ],
+        [
+          "Inspect static outputs even after partial failure",
+          "success"
+        ],
+        [
+          "Seal evidence and retain original status",
+          "success"
+        ],
+        [
+          "Archive evidence only",
+          "success"
+        ],
+        [
+          "Archive qualified output inventories separately",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "steps_rc": {
+        "check": "0",
+        "ddi-abi": "0",
+        "facade-rust": "0",
+        "hosted-drm": "0",
+        "hosted-virtio": "0",
+        "install": "0",
+        "installed-tools": "0",
+        "lint": "0",
+        "package": "0",
+        "packages-list": "0",
+        "setup": "0",
+        "uapi-c": "0",
+        "uapi-rust": "0",
+        "virtgpu-v1": "0",
+        "virtgpu-v2": "0"
+      },
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50152252293"
+    },
+    {
+      "artifacts": [
+        {
+          "digest": "sha256:5d3c5c2958afaba09298bbadec48e435938c354e32cef81ed1d51f7856faa12c",
+          "expired": false,
+          "expires_at": "2027-03-17T21:41:14Z",
+          "id": 17171581051,
+          "n": 259,
+          "name": "gpu-A1-R02-evidence-be8b145e97255fb7edfcc0d756421c1050608196-50164333482-1",
+          "size_in_bytes": 6573905,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17171581051"
+        },
+        {
+          "digest": "sha256:5af93407c5563c3724d2f7c8888da4027fa7cef8f5dd54918aac5acae1214105",
+          "expired": false,
+          "expires_at": "2027-03-17T21:41:14Z",
+          "id": 17170217371,
+          "n": 7,
+          "name": "gpu-A1-R02-outputs-be8b145e97255fb7edfcc0d756421c1050608196-50164333482-1",
+          "size_in_bytes": 3246,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/artifacts/17170217371"
+        }
+      ],
+      "attempt": 1,
+      "code": "ddca1434b059a0aff2c77343206f117f97250df0",
+      "conclusion": "success",
+      "guest": {
+        "abi_review": "REQUIRED",
+        "collection": "0",
+        "driver_load": "NOT TESTED",
+        "execution": "PASS",
+        "guest": [
+          "complete",
+          "0",
+          "2026-12-17T22:22:34Z"
+        ],
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "success",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "stage": "A1-R02",
+        "steps": {
+          "check": "0",
+          "ddi-abi": "0",
+          "facade-rust": "0",
+          "facade-sdk": "0",
+          "facade-sdk-rust": "0",
+          "gate-bootstrap": "0",
+          "gate-setup": "0",
+          "gate-uts": "0",
+          "hosted-drm": "0",
+          "hosted-virtio": "0",
+          "install": "0",
+          "installed-tools": "0",
+          "lint": "0",
+          "package": "0",
+          "packages-list": "0",
+          "setup": "0",
+          "uapi-c": "0",
+          "uapi-rust": "0",
+          "virtgpu-v1": "0",
+          "virtgpu-v2": "0"
+        }
+      },
+      "guest_result": [
+        "complete",
+        "0",
+        "2026-12-17T22:22:34Z"
+      ],
+      "id": 50164333482,
+      "job": 154695384043,
+      "log": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482/job/154695384043",
+      "number": 8,
+      "sha": "be8b145e97255fb7edfcc0d756421c1050608196",
+      "stage": "A1-R02",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Initialise evidence",
+          "success"
+        ],
+        [
+          "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Check request, source, SDK inputs and VM image",
+          "success"
+        ],
+        [
+          "Build in disposable OpenIndiana amd64 guest",
+          "success"
+        ],
+        [
+          "Test hosted Rust logic on the Linux host",
+          "success"
+        ],
+        [
+          "Inspect static outputs even after partial failure",
+          "success"
+        ],
+        [
+          "Seal evidence and retain original status",
+          "success"
+        ],
+        [
+          "Archive evidence only",
+          "success"
+        ],
+        [
+          "Archive qualified output inventories separately",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "steps_rc": {
+        "check": "0",
+        "ddi-abi": "0",
+        "facade-rust": "0",
+        "facade-sdk": "0",
+        "facade-sdk-rust": "0",
+        "gate-bootstrap": "0",
+        "gate-setup": "0",
+        "gate-uts": "0",
+        "hosted-drm": "0",
+        "hosted-virtio": "0",
+        "install": "0",
+        "installed-tools": "0",
+        "lint": "0",
+        "package": "0",
+        "packages-list": "0",
+        "setup": "0",
+        "uapi-c": "0",
+        "uapi-rust": "0",
+        "virtgpu-v1": "0",
+        "virtgpu-v2": "0"
+      },
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482"
+    }
+  ],
+  "runs": [
+    {
+      "artifacts": [
+        {
+          "digest": "sha256:84ce34104866679743ee1b2f16b03ab1a7ee54fa73ec2607c5b577b53a29c3ac",
+          "expired": false,
+          "expires_at": "2027-03-18T06:11:07Z",
+          "id": 17202117528,
+          "n": 249,
+          "name": "gpu-R4-R01-evidence-94aa674826b2e08b0e53c51eb4a4e8ae191d66f2-50237934130-1",
+          "size_in_bytes": 6163964,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/artifacts/17202117528"
+        }
+      ],
+      "attempt": 1,
+      "code": "086dd2a8cedd7d09304aecddfb5da2f701344ac2",
+      "conclusion": "failure",
+      "guest_result": [
+        "complete",
+        "0",
+        "2026-12-18T06:23:22Z"
+      ],
+      "id": 50237934130,
+      "job": 154943285121,
+      "log": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/job/154943285121",
+      "number": 9,
+      "sha": "94aa674826b2e08b0e53c51eb4a4e8ae191d66f2",
+      "stage": "R4-R01",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Initialise evidence",
+          "success"
+        ],
+        [
+          "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Check request, source, SDK inputs and VM image",
+          "success"
+        ],
+        [
+          "Build in disposable OpenIndiana amd64 guest",
+          "success"
+        ],
+        [
+          "Test hosted Rust logic on the Linux host",
+          "failure"
+        ],
+        [
+          "Inspect static outputs even after partial failure",
+          "success"
+        ],
+        [
+          "Seal evidence and retain original status",
+          "failure"
+        ],
+        [
+          "Archive evidence only",
+          "success"
+        ],
+        [
+          "Archive qualified output inventories separately",
+          "skipped"
+        ],
+        [
+          "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "steps_rc": {
+        "check": "0",
+        "ddi-abi": "0",
+        "facade-rust": "0",
+        "install": "0",
+        "installed-tools": "0",
+        "lint": "0",
+        "offline-cc": "0",
+        "offline-native": "0",
+        "offline-sanitizers": "0",
+        "package": "0",
+        "packages-list": "0",
+        "platform-source": "0",
+        "reader": "0",
+        "reader-ctf": "0",
+        "reader-tests": "0",
+        "setup": "0",
+        "uapi-c": "0",
+        "uapi-rust": "0",
+        "virtgpu-v1": "0",
+        "virtgpu-v2": "0"
+      },
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130"
+    },
+    {
+      "artifacts": [
+        {
+          "digest": "sha256:3dd69e7b65c26b1a3a01b4062fb713503a2f3066d24ebdb803554b91fbcb075b",
+          "expired": false,
+          "expires_at": "2027-03-18T06:41:48Z",
+          "id": 17203805378,
+          "n": 250,
+          "name": "gpu-R4-R02-evidence-d2c41a2c453143c532c2786fb32b230151bdddd4-50242039770-1",
+          "size_in_bytes": 6164957,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/artifacts/17203805378"
+        },
+        {
+          "digest": "sha256:a9b22dce1232a9f0bc2e0fd72bd2c3dad73039f99d455116fa81ed88707ccec3",
+          "expired": false,
+          "expires_at": "2027-03-18T06:41:48Z",
+          "id": 17202284319,
+          "n": 7,
+          "name": "gpu-R4-R02-outputs-d2c41a2c453143c532c2786fb32b230151bdddd4-50242039770-1",
+          "size_in_bytes": 3249,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/artifacts/17202284319"
+        }
+      ],
+      "attempt": 1,
+      "code": "3fdad16047fac5b2388987b1298c9964f1bd79b6",
+      "conclusion": "success",
+      "guest_result": [
+        "complete",
+        "0",
+        "2026-12-18T06:54:42Z"
+      ],
+      "id": 50242039770,
+      "job": 154956693305,
+      "log": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/job/154956693305",
+      "number": 10,
+      "sha": "d2c41a2c453143c532c2786fb32b230151bdddd4",
+      "stage": "R4-R02",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Initialise evidence",
+          "success"
+        ],
+        [
+          "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Check request, source, SDK inputs and VM image",
+          "success"
+        ],
+        [
+          "Build in disposable OpenIndiana amd64 guest",
+          "success"
+        ],
+        [
+          "Test hosted Rust logic on the Linux host",
+          "success"
+        ],
+        [
+          "Inspect static outputs even after partial failure",
+          "success"
+        ],
+        [
+          "Seal evidence and retain original status",
+          "success"
+        ],
+        [
+          "Archive evidence only",
+          "success"
+        ],
+        [
+          "Archive qualified output inventories separately",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "steps_rc": {
+        "check": "0",
+        "ddi-abi": "0",
+        "drain-model": "0",
+        "facade-rust": "0",
+        "hosted-drm": "0",
+        "hosted-virtio": "0",
+        "install": "0",
+        "installed-tools": "0",
+        "lint": "0",
+        "offline-cc": "0",
+        "offline-native": "0",
+        "offline-sanitizers": "0",
+        "package": "0",
+        "packages-list": "0",
+        "platform-source": "0",
+        "reader": "0",
+        "reader-ctf": "0",
+        "reader-tests": "0",
+        "setup": "0",
+        "uapi-c": "0",
+        "uapi-rust": "0",
+        "virtgpu-v1": "0",
+        "virtgpu-v2": "0"
+      },
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770"
+    },
+    {
+      "artifacts": [
+        {
+          "digest": "sha256:c33d36c68232404a855ae598b6f72592841cee0f2b99a83a57fb61ded52d2ad1",
+          "expired": false,
+          "expires_at": "2027-03-18T06:58:51Z",
+          "id": 17205651058,
+          "n": 7,
+          "name": "gpu-N4-R01-outputs-0e09c72378a98d72dd8945d07207248ec64cbf4d-50244297657-1",
+          "size_in_bytes": 3245,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/artifacts/17205651058"
+        },
+        {
+          "digest": "sha256:1a133b81d74c5208c2c35ccb5d3c7a664fa28914477fd1585161f28815b0d0ab",
+          "expired": false,
+          "expires_at": "2027-03-18T06:58:51Z",
+          "id": 17205456714,
+          "n": 278,
+          "name": "gpu-N4-R01-evidence-0e09c72378a98d72dd8945d07207248ec64cbf4d-50244297657-1",
+          "size_in_bytes": 6860370,
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/artifacts/17205456714"
+        }
+      ],
+      "attempt": 1,
+      "code": "20c5919fbe6ef113fb4ec1fa924cce9a10f3b2fc",
+      "conclusion": "success",
+      "guest_result": [
+        "complete",
+        "0",
+        "2026-12-18T07:36:09Z"
+      ],
+      "id": 50244297657,
+      "job": 154964114658,
+      "log": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/job/154964114658",
+      "number": 11,
+      "sha": "0e09c72378a98d72dd8945d07207248ec64cbf4d",
+      "stage": "N4-R01",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Initialise evidence",
+          "success"
+        ],
+        [
+          "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Check request, source, SDK inputs and VM image",
+          "success"
+        ],
+        [
+          "Build in disposable OpenIndiana amd64 guest",
+          "success"
+        ],
+        [
+          "Test hosted Rust logic on the Linux host",
+          "success"
+        ],
+        [
+          "Inspect static outputs even after partial failure",
+          "success"
+        ],
+        [
+          "Seal evidence and retain original status",
+          "success"
+        ],
+        [
+          "Archive evidence only",
+          "success"
+        ],
+        [
+          "Archive qualified output inventories separately",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "steps_rc": {
+        "call-abi": "0",
+        "check": "0",
+        "ddi-abi": "0",
+        "drain-model": "0",
+        "facade-rust": "0",
+        "facade-sdk": "0",
+        "facade-sdk-rust": "0",
+        "gate-bootstrap": "0",
+        "gate-check": "0",
+        "gate-setup": "0",
+        "gate-uts": "0",
+        "hosted-drm": "0",
+        "hosted-virtio": "0",
+        "install": "0",
+        "installed-tools": "0",
+        "lint": "0",
+        "memory-tests": "0",
+        "offline-cc": "0",
+        "offline-native": "0",
+        "offline-sanitizers": "0",
+        "package": "0",
+        "packages-list": "0",
+        "platform-source": "0",
+        "reader": "0",
+        "reader-ctf": "0",
+        "reader-tests": "0",
+        "sdk-proof": "0",
+        "setup": "0",
+        "uapi-c": "0",
+        "uapi-rust": "0",
+        "virtgpu-v1": "0",
+        "virtgpu-v2": "0"
+      },
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657"
+    }
+  ]
+}
