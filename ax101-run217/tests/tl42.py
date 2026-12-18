@@ -202,6 +202,60 @@ class Queue(unittest.TestCase):
         self.assertEqual(c.settings.profile(D),(False,7))
         self.assertFalse(c.prefs['auto'])
         self.assertFalse(c.prefs['enabled'])
+    def test_dialog_revoke_even_with_pending_off(self):
+        self.paused()
+        self.c.submit('power_off')
+        self.c.submit('join_open',D,False)
+        self.go.set()
+        self.idle()
+        self.assertFalse(self.restart().settings.profile(D)[0])
+    def test_mixed_policy_watermark(self):
+        # A coalesced later toggle must not acknowledge an intervening item.
+        self.c.submit('profile',D,True,1)
+        self.c.submit('profile',A,False,4)
+        self.c.submit('profile',D,False,3)
+        store=self.c._store
+        def disk(kind,args):
+            if args[0]==A:
+                self.gate.set()
+                if not self.go.wait(6):
+                    raise AssertionError('disk')
+            return store(kind,args)
+        with patch.object(self.c,'_store',disk):
+            self.c.thread.start()
+            self.assertTrue(self.gate.wait(4))
+            try:
+                self.c.publish(self.c.seq,'status',self.s.s)
+                shown=self.s.events[-1][2]['policy_rev']
+                self.assertIn(tuple(A),self.c.policy_view(shown)[0])
+            finally:
+                self.go.set()
+            self.idle()
+    def test_global_io_not_before_radio_off(self):
+        call=self.c.call
+        off=threading.Event()
+        write=manager.Settings._set
+        def blocked(obj,k,v):
+            if k=='auto':
+                self.gate.set()
+                if not self.go.wait(6):
+                    raise AssertionError('disk')
+            write(obj,k,v)
+        def backend(k,**kw):
+            if k=='radio_off':off.set()
+            return call(k,**kw)
+        self.c.call=backend
+        with patch.object(manager.Settings,'_set',blocked):
+            self.c.thread.start()
+            self.c.submit('preference','auto',False)
+            self.assertTrue(self.gate.wait(4))
+            try:
+                self.c.submit('power_off')
+                self.assertTrue(off.wait(3))
+            finally:
+                self.go.set()
+            self.idle()
+        self.assertFalse(self.restart().prefs['enabled'])
     def test_open_observation_quality(self):
         c=self.c
         c.aps=[row(D)]

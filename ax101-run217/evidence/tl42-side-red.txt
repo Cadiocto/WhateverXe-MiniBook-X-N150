@@ -1,0 +1,9 @@
+FAIL: test_dialog_revoke_even_with_pending_off (__main__.Queue.test_dialog_revoke_even_with_pending_off)
+AssertionError: True is not false
+FAIL: test_global_io_not_before_radio_off (__main__.Queue.test_global_io_not_before_radio_off)
+AssertionError: False is not true
+FAIL: test_mixed_policy_watermark (__main__.Queue.test_mixed_policy_watermark)
+AssertionError: ('Домашняя сеть', '02:08:00:00:00:01', 'wpa') not found in {}
+Ran 27 tests in 4.753s
+FAILED (failures=3)
+Files ax101-run217/review/replay-tl42.sh and /host/project/ax101-run217/review/replay-tl42.sh differ
