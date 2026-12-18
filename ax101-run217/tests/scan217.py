@@ -153,6 +153,8 @@ int main(void){
  for(i=43;i<62;i++){ax217_observe(q,b,i,36,5180,51);assert(!q->count);}
  ax217_observe(q,b,62,1,2412,51);assert(!q->count);
  ax217_observe(q,b,62,36,5180,51);assert(q->count==1 && q->ap[0].sec==1);
+ b[47]=2;ax217_observe(q,b,62,36,5180,51);assert(q->ap[0].sec==2);
+ b[47]=4;
  b[61]=8;ax217_observe(q,b,62,36,5180,51);assert(q->ap[0].sec==2);
  for(i=0;i<250000;i++){
   x=x*1664525u+1013904223u;b[36+x%44]=x>>24;

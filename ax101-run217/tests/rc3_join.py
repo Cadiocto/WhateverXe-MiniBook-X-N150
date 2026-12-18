@@ -42,6 +42,7 @@ struct ieee80211com {
 struct iwx_softc {struct ieee80211com sc_ic;struct ax217_cache ax217;
  unsigned sc_flags,ax218_deadline;enum ieee80211_state ns_nstate;};
 static unsigned reject,auths,assocs,radio,wakes,schedule;
+#define gethrtime() 9876ULL
 #define timeout_del(t) (*(t)=0)
 #define timeout_add_msec(t,n) (*(t)=n)
 #define ax218_tick(x) (++radio)
@@ -76,11 +77,11 @@ int main(void){
   unsigned prev=schedule;
   assert(!ax219_next(ic,IEEE80211_S_SCAN,0));
   assert(s.ax217.parked && schedule==prev);
-  s.ax217.parked=0;s.ax217.published=1;
+  s.ax217.parked=0;s.ax217.published=1;s.ax217.pass_start=73;
   ax219_next(ic,IEEE80211_S_SCAN,0);
-  assert(!s.ax217.parked && s.ax217.published);
+  assert(!s.ax217.parked && s.ax217.published && s.ax217.pass_start==73);
   s.ax217.published=0;ic->ic_des_esslen=4;ic->ic_flags=6;
-  ax219_next(ic,IEEE80211_S_SCAN,0);assert(!s.ax217.parked);
+  ax219_next(ic,IEEE80211_S_SCAN,0);assert(!s.ax217.parked && s.ax217.pass_start==9876);
   ic->ic_scan_count=2;
   ax219_next(ic,IEEE80211_S_SCAN,0);assert(s.ax217.parked && !ic->ic_des_esslen);
   s.ax217.parked=0;ic->ic_des_esslen=4;

@@ -1,0 +1,43 @@
+r3/logs/red-rc3_join:join: /tmp/tmprx1biel2/join.c:214: main: Assertion `!s.ax217.parked && s.ax217.pass_start==9876' failed.
+r3/logs/red-scan217:a.out: test.c:453: main: Assertion `q->ap[0].sec==2' failed.
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+REJECTED early timeout
+REJECTED repeat forever
+REJECTED superseded timer
+REJECTED foreign open
+REJECTED reauth open on loss
+REJECTED no directed fallback
+REJECTED no timeout recovery
+RC3_MUTATIONS=PASS 7
+PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=33334 maxAP=48
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BACKUP_BE=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_REQUEST=ax101-pre-217rc3-000000000000
+BE_FORMAT=PASS exact illumos print_be_nodes, 16 flag combinations, fake BE data. No zfs/beadm mutation.
+CTYPES_MARSHAL=PASS mock libdladm, 100 survey + foreground calls, sequence wrap, 4800 records, open/close 5300
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS
+XEmbed handshake ms 1296
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+XEmbed handshake ms 854
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS

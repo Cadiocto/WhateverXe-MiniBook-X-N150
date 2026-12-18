@@ -303,3 +303,42 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['gcc', '-std=gnu11', '-O1', '-no-pie', '-fsanitize=address,undefined',
                     '-fno-sanitize-recover=all', str(source), '-o', str(exe)], check=True)
     subprocess.run([str(exe)], check=True, env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0'))
+
+# Exercise the installed dispatch hook as well as the original low-level
+# transition harness above. Each blank WL_SCAN must park and resume with
+# exactly one new UID even when the previous final arrived before the ACK.
+park=program[:program.index('int main(void)')]
+park=park.replace('ni_macaddr[6],ni_essid', 'ni_macaddr[6],ni_bssid[6],ni_essid')
+park=park.replace('#define ieee80211_new_state iwx_newstate','#define ieee80211_new_state ax219_next')
+park=park.replace(fn('ax219_clear'),fn('ax219_clear ax219_next'))
+park=park.replace('assert(!strcmp(tag,"iwxscan"));scan_waits++;',
+    'assert(!strcmp(tag,"iwxscan"));scan_waits++; if (!q->published) iwx_newstate_task(s);')
+park+=r'''
+int main(void){
+ int count;
+ for(int k=0;k<200;k++){
+  reset_model(IEEE80211_S_INIT);
+  visible=stall=init_waits=scan_waits=selections=copied=0;
+  memset(&bss,0,sizeof(bss));
+  bss.ni_chan=&ic->ic_channels[0];ic->ic_bss=&bss;
+  ic->ic_opmode=IEEE80211_M_STA;ic->ic_caps=IEEE80211_C_SCANALLBAND;
+  ic->ic_if.if_flags=0;
+  for(int i=0;i<32;i++){
+   early=fast_final=i==0 && (k&1);
+   ic->ic_chan_scan=15;
+   assert(!iwm_il_scan(s,NULL,1,&count));
+   assert(count==0 && !q->published && !q->foreground && q->parked);
+   assert(q->passes==i+1 && q->wire_uid==(i%4) && requests==i+1 && !resets);
+   noise();
+  }
+ }
+ puts("RC3_PARK=PASS 6400 real WL_SCAN dispatch, early and late final, no implicit rediscovery");
+}
+'''
+with tempfile.TemporaryDirectory() as td:
+    source=Path(td)/'park.c'
+    exe=Path(td)/'park'
+    source.write_text(park)
+    subprocess.run(['gcc','-std=gnu11','-O1','-no-pie','-fsanitize=address,undefined',
+                    '-fno-sanitize-recover=all',str(source),'-o',str(exe)],check=True)
+    subprocess.run([str(exe)],check=True,env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0'))
