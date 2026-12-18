@@ -1,0 +1,96 @@
+{
+  "commit": "7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4",
+  "branch": "dsi-diagnostics-macos",
+  "files": {
+    "docs/hardware-testing/chuwi-minibook-x-n150-dsi-rotation.md": {
+      "blob": "68aca66a8275203a9700cd3a0d58dce7b50e1fbe",
+      "sha256": "ac93202ed139ba41c5a229dca0c81ac9cac96891e177ee40be4de911a5ad5aed",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/docs/hardware-testing/chuwi-minibook-x-n150-dsi-rotation.md"
+    },
+    "docs/hardware-testing/chuwi-minibook-x-n150-complete-setup-ru.md": {
+      "blob": "be149e3f8662b9bace53f1f22729d3fefbd769e5",
+      "sha256": "f25d83cfea3b8fcdb140c74d70ab42ea22c05205809278369330f5eaea47363a",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/docs/hardware-testing/chuwi-minibook-x-n150-complete-setup-ru.md"
+    },
+    "LICENSE.txt": {
+      "blob": "40a5fcb639b170ac09ff645148d99bc3b76c8b15",
+      "sha256": "8f99f6082ccc808df2ece79446108bfd5c0c04da9ba81c5463568ced862a0b05",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/LICENSE.txt"
+    },
+    "tools/dsi-rotation/DSIRotate.c": {
+      "blob": "5482e6e25e14962216164ce53cb4bd351de70041",
+      "sha256": "dda9482a6ede8b480a77b02028cb1200fbc06a698ffc483ada463894d9204f1b",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/tools/dsi-rotation/DSIRotate.c"
+    },
+    "tests/dsi_profile.cpp": {
+      "blob": "1a366df65d1d23cf9bd84d4bd30c1bcd3e6a6792",
+      "sha256": "c27931f462ac206dfd90278815e397b869ddb6b03daa8f92af63695c202befb9",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/tests/dsi_profile.cpp"
+    },
+    "WhateverXe/kern_vbt.hpp": {
+      "blob": "9b1ae56f44138c5d390c45dc9c28ed4bcf5a7302",
+      "sha256": "382d711862ed386006d53ff2cb5dd3c45743bc5b07bf463fc6e4fbe22c842a1c",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_vbt.hpp"
+    },
+    "WhateverXe/kern_display13_dsi_trial.hpp": {
+      "blob": "ee2708f8556b8fb616513d90bff55441d4738c62",
+      "sha256": "5ece7e3890056a614c6a9d130422126da40db4af82c538a58ada66d1f3195d2e",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_display13_dsi_trial.hpp"
+    },
+    "WhateverXe/kern_dsi_profile.hpp": {
+      "blob": "e2aa04d1aa14e4d3a3ffa72f5c231fa62c77c9e4",
+      "sha256": "db383b351c521a0318b5f17d7695077445462fbccc6811b0316e59e1ff3d9c3d",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_profile.hpp"
+    },
+    "WhateverXe/kern_dsi_sequence.hpp": {
+      "blob": "12c5a9dbbf1d7f2c24e17b36a0080245fd8fc63e",
+      "sha256": "35d0867b474892a3381bdee532add181d1bd1323028f1c45d77b40d78789c311",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_sequence.hpp"
+    },
+    "WhateverXe/kern_dsi_panel.hpp": {
+      "blob": "4bd49c51850e0965da5aca46f6847fdf47055469",
+      "sha256": "fb527c39af3029d2e3031c50cc442ca6d2feae811a47119b4eec73d95b5af1f5",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_panel.hpp"
+    },
+    "WhateverXe/kern_dsi_backlight.hpp": {
+      "blob": "9614297255eaad1b68459692f0e3e2ad725857f5",
+      "sha256": "08fb630ad31ab8019dc9d264f44f6d96873a81a556aa0bc2728a2041bd8dcee3",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_backlight.hpp"
+    },
+    "WhateverXe/kern_dsi_boot.hpp": {
+      "blob": "62a4f8dcb0d473a3bb7b75c784c49386d6ac4bcd",
+      "sha256": "1d660e4dc6abe31d35e81d3a91db79201f4d1cebfe0f67db60ada8659f58f295",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_boot.hpp"
+    },
+    "WhateverXe/kern_dsi_session.hpp": {
+      "blob": "d44f92bb5b066c462e55274309a092e1eaf2ebdf",
+      "sha256": "37ea6e938ea82569473434269dfb15da6a2c4605d55402b19421d2145fa5c4c3",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_session.hpp"
+    },
+    "WhateverXe/kern_dsi_quiesce.hpp": {
+      "blob": "f1c4a9bd970b164131c11719fe932394e596d96f",
+      "sha256": "a8b3ea03cab1ddee026288c19b72fb510bc0c197b12def81144decea7f5645f1",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_quiesce.hpp"
+    },
+    "WhateverXe/kern_dsi_sleep_image.hpp": {
+      "blob": "a51f2ead2cf4baf8cad35b1a7f9c2eb27f9f5a71",
+      "sha256": "51b88bc00946f5f4ec90bdb46fa91bdcb5a5f511af1e034f5a75ea5c8c0e39a5",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_sleep_image.hpp"
+    },
+    "WhateverXe/kern_dsi_restart.hpp": {
+      "blob": "a579442a0478590b1a9e9d244d321a7e3089c3ae",
+      "sha256": "d7483f3487fdb8a1fc36bf83dde2719f14d023962a454d569f8f69678b3f1521",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_restart.hpp"
+    },
+    "WhateverXe/kern_dsi_adapter_boot.inc": {
+      "blob": "ab31d0cfe2ebaa279d9f619b0ad5ba6aad93526e",
+      "sha256": "791dee510de7529d0fbb2c798e9480b98e3db7a63fd2fb0eac08649e0f4022bf",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_adapter_boot.inc"
+    },
+    "WhateverXe/kern_dsi_adapter_lifecycle.inc": {
+      "blob": "522fa0f1b1252470a0bd73d6383e475ba3ebf3b4",
+      "sha256": "1850333c815e66ee4e3b92f09347033feeb77763f32dd13237afa479dae75096",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/blob/7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4/WhateverXe/kern_dsi_adapter_lifecycle.inc"
+    }
+  }
+}

@@ -6,25 +6,27 @@
 
 **DONE** — [Собственные испытания macOS](gpu-n150/docs/RUN007-DSI.md) сверены с неизменённой веткой dsi-diagnostics-macos на 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4. [Запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md) сокращён. [Ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [R7-R01](gpu-n150/evidence/run007/R7-R01.json), [R7-F03](gpu-n150/evidence/run007/R7-F03-components.json).
 
-**IN PROGRESS** — R7-E01 исправлена в исследовательском анализаторе. Идёт подготовка перекрёстного теста на двух оригинальных заголовках WhateverXe с лицензией BSD. macOS не менялась.
+**IN PROGRESS** — Проверка E завершена на синтетических входах. Оформление разбора WhateverXe, DSI и совместимости F03.
 
-**OPEN DEFECTS** — R7-E01 исправлена по эталонной последовательности, нужен независимый разбор. iHD FAIL linux/types.h и memalign. Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util. SDK 2.4.109 FAIL.
+**OPEN DEFECTS** — R7-E01 исправлена в 21e02445f94858510fcd0a8b49a73860bf7918fe и подтверждена независимым разбором. Открыты iHD FAIL linux/types.h и memalign, Mesa FAIL LLVMSPIRVLib, Xorg FAIL font-util, SDK 2.4.109 FAIL.
 
 **HYPOTHESES** — Статус MIPI DSI повышен до подтверждённого под macOS на этом экземпляре 13.11.2026. 1920×1200 при 50 Гц, 270° и перезагрузка PASS в macOS. PWM и путь DSI A пока только предположения по коду. В OI не задавать режим по числу из отчёта. ROTFB №12 сохранён.
 
-**TEST RESULTS** — [11/11 VBT после коррекции](gpu-n150/evidence/run007/v3-after.log). Полный повтор после перекрёстного теста ещё не выполнен. 42/42 R7-R01 и 190 Rust сохранены.
+**TEST RESULTS** — [120/120 локально](gpu-n150/evidence/run007/local-mac.log) · 51 + 25 + 12 + 27 + 5. Повторены 606 трасс времени жизни. 24 синтетических профиля, шесть неверных длин, четыре расхождения профиля и контроль суммы. R7-R01 42/42, 190 Rust. F03 отдельно.
 
 **BUILD STATUS** — [R7-F03 · 50317118203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50317118203) / 1 · job 155209986042 · SHA fda46dd952284d3e5f56b6807f908a1dc29fb848. PASS 4/4, 5 успешных проб, 3 FAIL. R7-F02 FAIL до гостя. [Индекс](gpu-n150/evidence/run007/actions.json).
 
-**NEXT STEPS** — Ввести независимый тест байтов, сверить исправление с парсером WhateverXe в изоляции и повторить регрессии. Без изменения кода ядра, ограничений или macOS.
+**NEXT STEPS** — Обновить отчёт по двум сериям F и сверке R7-E01. Упаковать и проверить набор для Team Lead.
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50317118203 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 67ca5a9ad5071646385d15f8973d13eb74848450. Последний SHA кода до этой записи dca75cea6ac77cb7526ceb085086f6a2c90e9e1a.
+**Проверенная основа** — 21e02445f94858510fcd0a8b49a73860bf7918fe. Последний SHA кода до этой записи 21e02445f94858510fcd0a8b49a73860bf7918fe.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Открыто влияние изменений PCIe. E · профиль VBT, матрица, точные параметры панели и возврат в OI. F · неполный стек.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:45 UTC+5** RUN007 · C++17 и Python согласованы на 24 профилях. Сохранены [18 записей WhateverXe](gpu-n150/evidence/run007/whateverxe.json) с SHA-256 и Git blob. 120/120 локально. Новых нативных сборок для изолированных тестов не требуется.
 
 - **2026-12-18 19:44 UTC+5** RUN007 · R7-E01 · Размер v3 теперь учитывает только группы после version и u32, курсор проходит пять байт отдельно. 11/11 PASS, включая независимый фиксированный вектор, неверные длины и обе позиции 53. Добавлены два неизменённых заголовка только для контрольного разбора.
 

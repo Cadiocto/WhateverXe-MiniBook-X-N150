@@ -53,7 +53,7 @@ def build(root, prior, archives):
     meta = dict(repository=REPO,branch=BRANCH,head=head,tree=ref('rev-parse','HEAD^{tree}'),
                 base=BASE,checkpoint=BASE,prior_zip_sha256=PREVIOUS,changes=changes,
                 latest_code=ref('log','-1','--format=%H','--','gpu-n150/run007/*.py',
-                                'gpu-n150/run007/*.c','gpu-n150/run007/*.h','gpu-n150/run007/*.sh',
+                                'gpu-n150/run007/*.c','gpu-n150/run007/*.cpp','gpu-n150/run007/*.hpp','gpu-n150/run007/*.h','gpu-n150/run007/*.sh',
                                 'gpu-n150/run006/*.py','gpu-n150/run006/*.c','gpu-n150/run006/*.h',
                                 'gpu-n150/run005/*.py','gpu-n150/run004/*.py',
                                 'gpu-n150/tools/*.py','gpu-n150/ci/*.py','gpu-n150/ci/*.sh'),
@@ -65,7 +65,7 @@ def build(root, prior, archives):
 {REPO}/commit/{head}
 
 Откройте GPU-RUN007-REPORT.html или gpu-n150/docs/GPU-RUN007-REPORT.md.
-Из корня распакованного архива в Linux amd64 с Python 3.11+, GCC и binutils
+Из корня распакованного архива в Linux amd64 с Python 3.11+, GCC, G++ и binutils
 запустите python3 -B gpu-n150/run007/verify_delivery.py
 Условия повтора и отдельные внешние входы перечислены в gpu-n150/run007/README.md.
 
