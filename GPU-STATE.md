@@ -14,13 +14,15 @@
 
 **TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 47/47. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
 
-**BUILD STATUS** — новых запусков нет. Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
+**BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Запустить R4-R03 на той же VM после проверки отсутствия активных jobs. Требуются сравнение .data #11 и unix CTF с родителем, полная регрессия A0 с новыми условиями.
+**NEXT STEPS** — Проверить gh run view 50250384606 -R Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты после завершения. Не повторять активную задачу. Параллельно работать офлайн.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:43 UTC+5** R4-R03 · Запрос gpu-n150/ci/request.json SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68 опубликован. [Run 50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606), attempt 1, [job 154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715). Результат и артефакты ещё ожидаются. Изменён GPU-STATE.md.
 
 - **2026-12-18 12:42 UTC+5** Режим A · ctf_padding.py принимает только закреплённую .SUNW_ctf с точным размером нулевого хвоста после валидного EOF. Не удаляет нули из checksum zlib. test_padding.py проверяет точный размер, неверный SHA, конкатенацию, усечение и ненулевые хвосты. 47 Python и 5 CI PASS локально. Изменены guest.sh, seal.py, verify_run, owner_summary, handoff004, README и offline.log. Для реальной проверки нужны совпадение 5 структур и 414 полей с ctfdump, эталон N4 уже получен. Никаких правок исходного чтеца или ядра.
 
