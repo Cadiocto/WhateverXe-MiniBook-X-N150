@@ -12,9 +12,13 @@
 
 [Run 50334724503](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) · [job 155271420025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503/job/155271420025). Запрос 27246004b38b7835f6a734f3206df3a920847c5b, код 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. Исходный сервер libdrm ответил. Нативный шаг и контроль хоста завершились, четыре записи ведомости имеют код 0. [18 из 23](evidence/run008/R8-S02-trials.json) проверок успешны, libxkbfile, xkbcomp, Xorg, Mesa и media завершились отказами. Инспектор вернул 1, seal сохранил FAIL. Артефакт 17245034333, 55 контрольных сумм. Исправления 6c5cfb4be73d229aff942bf60547e5dee8134be0 проверены локально перед S03.
 
-### R8-S03 · Повтор после изменений
+### R8-S03 · FAIL двух компонентов, нативная Mesa PASS
 
-[Run 50340139070](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) · [job 155290204344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070/job/155290204344). Запрос 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6, код 6c5cfb4be73d229aff942bf60547e5dee8134be0. Входные архивы проходят проверку по прежним хешам. В работе три цепочки A, B и C в одной VM. Результат ожидается.
+[Run 50340139070](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070) · [job 155290204344](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50340139070/job/155290204344). Запрос 0abaebbe2b6b2078ba6675dd1007ed5249b4b6b6, код 6c5cfb4be73d229aff942bf60547e5dee8134be0. Входные архивы проходят проверку по прежним хешам. Завершены все три цепочки. [21 из 23](evidence/run008/R8-S03-trials.json), FAIL на инспекции Xorg и iHD. Пройдены [1580 шагов Ninja Mesa](evidence/run008/R8-S03-mesa.json), ELFs проверены статически, все решения по патчам прослежены. Артефакт 17246864530, 56 контрольных сумм. Исправления B и C на ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2.
+
+### R8-S04 · Отдельный профиль B/C
+
+[Run 50345446740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) · [job 155308692203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740/job/155308692203). Запрос b049af0dbb224444d1164aaf5f7139e697f3b556, код ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2. Повтор только B и C без пересборки Mesa. Результат ожидается.
 
 ## GPU-RUN007 · Раздельные серии
 
