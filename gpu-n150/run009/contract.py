@@ -29,3 +29,22 @@ def check_pc(records,root,packages):
         row=records[name]
         require(row['version']==version and Path(row['dir'])==root/'lib/pkgconfig',name+' origin')
         require(Path(row['lib'])==root/'lib',name+' libdir')
+
+LIBS=('libGL.so.1','libEGL.so.1','libgbm.so.1','libdrm.so.2','libva.so.2','libva-drm.so.2',
+      'libva-x11.so.2','libva-glx.so.2')
+API={
+ 'libdrm.so.2':['drmIoctl','drmGetDevice2','drmFreeDevice'],
+ 'libGL.so.1':['glGetString','glXQueryVersion'],'libEGL.so.1':['eglQueryString'],
+ 'libgbm.so.1':['gbm_create_device'],'libva.so.2':['vaInitialize'],
+ 'libva-drm.so.2':['vaGetDisplayDRM'],'libva-x11.so.2':['vaGetDisplay'],
+ 'libva-glx.so.2':['vaGetDisplayGLX'],'libigdgmm.so.12':['InitializeGmm'],
+ 'dri/iHD_drv_video.so':['__vaDriverInit_1_22','mosdrmIoctl','drmIoctl','drmGetDevice2'],
+ 'dri/iris_dri.so':[],'libgallium-26.2.7.so':[]}
+AUX=['libSPIRV-Tools.so','libfontenc.so.1','libXfont2.so.2','libxkbfile.so.1',
+     'libxcvt.so.0','libxcb-errors.so.0']
+MODULES={'lib/xorg/modules/drivers/modesetting_drv.so':'drivers/modesetting/.libs/modesetting_drv.so',
+         'lib/xorg/modules/extensions/libglx.so':'dixmods/.libs/libglx.so',
+         'lib/xorg/modules/libglamoregl.so':'glamor_egl/.libs/libglamoregl.so',
+         'bin/Xorg':'Xorg'}
+RUNTIME=list(MODULES)+['lib/'+a for a in list(API)+AUX]+['bin/xkbcomp','lib/joint9.so']
+ABI={'VIDEODRV':[25,2],'XINPUT':[24,4],'EXTENSION':[10,0],'ANSIC':[0,4]}
