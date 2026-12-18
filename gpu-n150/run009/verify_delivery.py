@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,subprocess as sp,sys
 import contract as c
 from contract import require,GPU
-import git9,inspect9,kernel9,replay9,ips,desktop,mesa9,media_review,objects
+import git9,inspect9,readiness9,kernel9,replay9,ips,desktop,mesa9,media_review,objects
 from patch_audit import inventory,trace
 from inspect_stack import load
 sys.path.insert(0,str(GPU/'ci'))
@@ -80,6 +80,7 @@ def main():
     git9.replay(ROOT)
     replay9.historical(ROOT)
     require(kernel9.summarize(ROOT/'evidence')==load(RECORD/'kernel.json'),'kernel replay')
+    require(readiness9.summarize(ROOT/"evidence")==load(RECORD/"definitions.json"),"module definitions")
     mesa=kernel9.source(ROOT/'evidence','R8-S06')
     reference=load(RECORD/'mesa-s06.json')
     actual=mesa9.diagnostics(desktop.read(mesa,'mesa')[1])

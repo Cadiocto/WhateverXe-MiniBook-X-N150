@@ -1,0 +1,113 @@
+{
+  "display": {
+    "definitions": 9186,
+    "selected_bytes": {
+      "_fini": 68,
+      "_init": 228,
+      "i915_driver_probe": 825,
+      "i915_driver_remove": 139,
+      "i915_gem_create_ext_ioctl": 375,
+      "i915_gem_create_ioctl": 128,
+      "i915_gem_execbuffer2_ioctl": 597,
+      "i915_gem_mmap_offset_ioctl": 247,
+      "i915_gem_prime_import": 247,
+      "i915_gem_wait_ioctl": 208,
+      "i915_getparam_ioctl": 1456,
+      "i915_illumos_opregion_vbt": 1194,
+      "i915_pci_probe": 299,
+      "i915_request_add": 133,
+      "icl_dsi_init": 8,
+      "intel_atomic_check": 2331,
+      "intel_atomic_commit": 542,
+      "intel_bios_init_panel": 392,
+      "intel_crtc_init": 263,
+      "intel_display_power_get": 73,
+      "intel_dsi_dcs_init_backlight_funcs": 16,
+      "intel_gt_init": 508,
+      "intel_gt_reset": 685,
+      "intel_irq_handler": 132,
+      "intel_pwm_enable_backlight": 71,
+      "intel_runtime_pm_get": 28,
+      "mipi_dsi_compression_mode": 13,
+      "mipi_dsi_picture_parameter_set": 13
+    },
+    "sha256": "76193d18dc319c8812c452bc034ea4185784d4fc1e150a1aa1465bd033dd4f14"
+  },
+  "drm_core": {
+    "definitions": 1172,
+    "selected_bytes": {
+      "_fini": 688,
+      "_init": 816,
+      "dma_buf_fd": 1695,
+      "dma_fence_signal": 100,
+      "drm_gem_object_init": 15,
+      "drm_ioctl": 4410,
+      "drm_open": 1385,
+      "drm_syncobj_create": 215
+    },
+    "sha256": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2"
+  },
+  "drm_helpers": {
+    "definitions": 48,
+    "selected_bytes": {
+      "_fini": 18,
+      "_init": 66,
+      "drm_memcpy_from_wc": 154,
+      "drm_mm_init": 160,
+      "drm_mm_insert_node_in_range": 894,
+      "drm_mm_remove_node": 218,
+      "drm_mm_takedown": 51
+    },
+    "sha256": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd"
+  },
+  "drm_kms": {
+    "definitions": 1495,
+    "selected_bytes": {
+      "_fini": 52,
+      "_init": 98,
+      "drm_atomic_commit": 262,
+      "drm_atomic_helper_commit": 285,
+      "drm_mode_addfb2_ioctl": 18,
+      "drm_mode_page_flip_ioctl": 2081,
+      "drm_vblank_get": 240
+    },
+    "sha256": "6a40fd56155620131f46a7249a83c9b4a5cf917522fb96e53819c0944ed42135"
+  },
+  "headless": {
+    "definitions": 3619,
+    "selected_bytes": {
+      "_fini": 63,
+      "_init": 228,
+      "i915_driver_probe": 809,
+      "i915_driver_remove": 139,
+      "i915_gem_create_ext_ioctl": 375,
+      "i915_gem_create_ioctl": 128,
+      "i915_gem_execbuffer2_ioctl": 597,
+      "i915_gem_mmap_offset_ioctl": 247,
+      "i915_gem_prime_import": 247,
+      "i915_gem_wait_ioctl": 208,
+      "i915_getparam_ioctl": 1456,
+      "i915_pci_probe": 299,
+      "i915_request_add": 133,
+      "intel_display_power_get": 10,
+      "intel_gt_init": 508,
+      "intel_gt_reset": 685,
+      "intel_irq_handler": 132,
+      "intel_runtime_pm_get": 28
+    },
+    "sha256": "788911fe146e0578cfffa05ece088fe63b0cd6528f65b900e19a69c4ad831896"
+  },
+  "linuxkpi": {
+    "definitions": 965,
+    "selected_bytes": {
+      "_fini": 111,
+      "_init": 199,
+      "alloc_pages": 169,
+      "dma_buf_attach": 15,
+      "dma_map_sg_attrs": 43,
+      "dma_sync_sg_for_device": 20,
+      "dma_unmap_sg_attrs": 100
+    },
+    "sha256": "6630989ff4693b684a3377bfe60f8657bdc548a3ffba8f860fb6f4a9c029ddee"
+  }
+}
