@@ -1,0 +1,106 @@
+{
+  "font-util": {
+    "recipe": "components/x11/font-util/Makefile",
+    "repo": "portx",
+    "blob": "e64d9017e9dce71ba69fc2ca2051f86eec3d7ce0",
+    "sha256": "02e4f8afdcf03cc8372ca9c37aa104b1e36b47722dbc79531be08f0a4c622999",
+    "url": "https://www.x.org/releases/individual/font/font-util-1.4.2.tar.xz",
+    "root": "font-util-1.4.2"
+  },
+  "xtrans": {
+    "recipe": "components/x11/xtrans/Makefile",
+    "repo": "portx",
+    "blob": "8c57b05ab29cbdb5e88a21ca0496568beae19494",
+    "sha256": "faafea166bf2451a173d9d593352940ec6404145c5d1da5c213423ce4d359e92",
+    "url": "https://www.x.org/releases/individual/lib/xtrans-1.6.0.tar.xz",
+    "root": "xtrans-1.6.0"
+  },
+  "libxkbfile": {
+    "recipe": "components/x11/libxkbfile/Makefile",
+    "repo": "portx",
+    "blob": "026b2bc44721b15f4c186728e97381a317f3cfdb",
+    "sha256": "7f71884e5faf56fb0e823f3848599cf9b5a9afce51c90982baeb64f635233ebf",
+    "url": "https://www.x.org/releases/individual/lib/libxkbfile-1.2.0.tar.xz",
+    "root": "libxkbfile-1.2.0"
+  },
+  "libfontenc": {
+    "recipe": "components/x11/libfontenc/Makefile",
+    "repo": "portx",
+    "blob": "51d5a8821d05243a541ccc9cc1bed3f07877abcf",
+    "sha256": "9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2",
+    "url": "https://www.x.org/releases/individual/lib/libfontenc-1.1.9.tar.xz",
+    "root": "libfontenc-1.1.9"
+  },
+  "libXfont2": {
+    "recipe": "components/x11/libXfont2/Makefile",
+    "repo": "portx",
+    "blob": "d308e7330518e5cad772978ca9b0c544a732eb97",
+    "sha256": "f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2",
+    "url": "https://www.x.org/releases/individual/lib/libXfont2-2.0.9.tar.xz",
+    "root": "libXfont2-2.0.9"
+  },
+  "libxcvt": {
+    "recipe": "components/x11/libxcvt/Makefile",
+    "repo": "portx",
+    "blob": "db45812bd59c3059e466d65b77df0e67a44c60bf",
+    "sha256": "a929998a8767de7dfa36d6da4751cdbeef34ed630714f2f4a767b351f2442e01",
+    "url": "https://www.x.org/releases/individual/lib/libxcvt-0.1.3.tar.xz",
+    "root": "libxcvt-0.1.3"
+  },
+  "xcb-util-errors": {
+    "recipe": "components/x11/xcb-util-errors/Makefile",
+    "repo": "portx",
+    "blob": "c5cee9a12b1fe37a483668fe9a5184651685f9e1",
+    "sha256": "5628c87b984259ad927bacd8a42958319c36bdf4b065887803c9d820fb80f357",
+    "url": "https://xcb.freedesktop.org/dist/xcb-util-errors-1.0.1.tar.xz",
+    "root": "xcb-util-errors-1.0.1"
+  },
+  "xkbcomp": {
+    "recipe": "components/x11/xkbcomp/Makefile",
+    "repo": "portx",
+    "blob": "3674ee5e1defd676a858e3273632fcc4efdfc2a3",
+    "sha256": "2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060",
+    "url": "https://www.x.org/releases/individual/app/xkbcomp-1.5.0.tar.xz",
+    "root": "xkbcomp-1.5.0"
+  },
+  "translator": {
+    "recipe": "components/developer/spirv-llvm-translator-21/Makefile",
+    "repo": "portmesa",
+    "blob": "380ecc2c8a9b1f3e3a187254824bf35a88dd0dc1",
+    "sha256": "f80d32d266df54eeb75e41b87ed4ea4bfdbe8f0eaea510de1d7cc3f088ebbd9d",
+    "url": "https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v21.1.13.tar.gz",
+    "root": "SPIRV-LLVM-Translator-21.1.13"
+  },
+  "translator_headers": {
+    "recipe": "components/developer/spirv-llvm-translator-21/Makefile",
+    "repo": "portmesa",
+    "blob": "380ecc2c8a9b1f3e3a187254824bf35a88dd0dc1",
+    "sha256": "117010e525fe36b1ce006e0e58a6e0a3b415aabc9179d912b92737f41f3f994f",
+    "url": "https://github.com/KhronosGroup/SPIRV-Headers/archive/cb42dec3830d3ac67fa449ecdc0c0f73d5e74498.tar.gz",
+    "root": "SPIRV-Headers-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498"
+  },
+  "clc": {
+    "recipe": "components/developer/libclc-21/Makefile",
+    "repo": "portmesa",
+    "blob": "58a936ac4ca6b5338e187845d1fd2271cbf96b92",
+    "sha256": "6c2677362a53531c35edf482bdc9171ea0471ca0a1e9138ac9b5a1782925616f",
+    "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/libclc-21.1.8.src.tar.xz",
+    "root": "libclc-21.1.8.src"
+  },
+  "spirv_headers": {
+    "recipe": "components/x11/spirv-headers/Makefile",
+    "repo": "portmesa",
+    "blob": "125e1422c1490004997a4316cf4087f922639723",
+    "sha256": "5b3a0d099f5c7649e29c0938476c462e71d66ad89a0bde42fa1ba3eb476956c9",
+    "url": "https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-1.4.363.0.tar.gz",
+    "root": "SPIRV-Headers-vulkan-sdk-1.4.363.0"
+  },
+  "spirv_tools": {
+    "recipe": "components/x11/spirv-tools/Makefile",
+    "repo": "portmesa",
+    "blob": "11db36bf9082bd8c1506b8e2b52c82295458942f",
+    "sha256": "92df4c377603f086c3d2a1eb2bd9b8f883a73ca890fb939d78a0cecdcc01686c",
+    "url": "https://github.com/KhronosGroup/SPIRV-Tools/archive/refs/tags/v2026.4.tar.gz",
+    "root": "SPIRV-Tools-2026.4"
+  }
+}

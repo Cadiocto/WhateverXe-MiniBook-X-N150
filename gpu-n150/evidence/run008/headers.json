@@ -1,0 +1,11 @@
+{
+  "repo": "OpenIndiana/illumos-gate",
+  "commit": "b56614870515295c253babb2b10fffdd3c60fdbe",
+  "blobs": {
+    "usr/src/head/stdlib.h": "b34a632147e6c5857c0897594f68328dec746fcc",
+    "usr/src/head/malloc.h": "67dd71718c9920401e2cbe11152ffb58e844d1fb"
+  },
+  "memalign_declared_in": "usr/src/head/stdlib.h",
+  "media_flags": ["media_driver/cmake/linux/media_compile_flags_linux.cmake", "media_softlet/cmake/linux/media_compile_flags_linux.cmake"],
+  "unsupported_defines": ["-DLINUX=1", "-DLINUX", "-D__linux__"]
+}
