@@ -1,0 +1,8 @@
+test_code_and_diagnostics (test_media_abi.Declarations.test_code_and_diagnostics) ... ok
+test_distinct_direction (test_media_abi.Declarations.test_distinct_direction) ... ok
+test_native_constant_record (test_media_abi.Declarations.test_native_constant_record) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.062s
+
+OK

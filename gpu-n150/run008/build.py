@@ -148,6 +148,11 @@ class Suite(Focus):
         self.run(self.base,'g++','-std=c++17','-Wall','-Werror','-m64','-D__EXTENSIONS__',
                  '-I'+str(self.include/'drm'),'-c',HERE/'interface.cpp','-o',self.base/'interface.o')
         self.run(self.base,'/usr/gnu/bin/nm','-u',self.base/'interface.o')
+        import media_abi
+        symbols=['/usr/gnu/bin/nm','-C','--defined-only',self.base/'interface.o']
+        self.run(self.base,*symbols)
+        self.record['getparam']=media_abi.getparam(
+            sp.check_output(symbols,text=True,env=self.env))
 
     def media(self):
         with (self.evidence/'media-edits.diff').open('w') as log:

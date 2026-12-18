@@ -21,3 +21,21 @@ class Declarations(unittest.TestCase):
         self.assertNotEqual(a,definitions([code.replace('IOW','IOWR')],[key]))
         with self.assertRaises(ValueError):
             definitions([code,code],[key])
+
+    def test_native_constant_record(self):
+        import subprocess as sp
+        import tempfile
+        from pathlib import Path
+        from media_abi import getparam
+        with tempfile.TemporaryDirectory() as d:
+            obj=Path(d)/'control.o'
+            src=('template<unsigned U, unsigned R> void oi_getparam_layout() {}\n'
+                 'template void oi_getparam_layout<0x80106446,0xc0106446>();')
+            sp.run(['g++','-std=c++17','-Wall','-Werror','-x','c++','-c','-','-o',obj],
+                   text=True,input=src,check=True)
+            out=sp.check_output(['nm','-C','--defined-only',obj],text=True)
+            self.assertEqual(getparam(out)['gfx'],'0x80106446')
+            for invalid in ('',out+out,out.replace(str(0x80106446),str(0xc0106446)),
+                            out.replace(str(0xc0106446),str(0xc0086446))):
+                with self.assertRaises(ValueError):
+                    getparam(invalid)

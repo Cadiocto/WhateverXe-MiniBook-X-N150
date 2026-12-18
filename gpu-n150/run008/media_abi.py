@@ -83,3 +83,16 @@ def match_headers(ev):
             if (arrow!='->' or old!=report['files']['media/media_softlet/linux/common/os/i915/include/uapi/'+name]
                 or new!=report['files']['port/usr/src/uts/common/drm/'+name]):
                 raise ValueError('media header '+name)
+
+
+def getparam(symbols):
+    """Match C++ constants against drm-uapi/src/ioc.rs for illumos LP64."""
+    matches=re.findall(r'\boi_getparam_layout<(\d+)u, (\d+)u>\(\)',symbols)
+    if len(matches)!=1:
+        raise ValueError('missing or ambiguous GETPARAM')
+    user,bidir=map(int,matches[0])
+    args=(16<<16)|(ord('d')<<8)|(0x40+6)
+    if user!=(0x80000000|args) or bidir!=(0xc0000000|args):
+        raise ValueError('GETPARAM value')
+    return dict(gfx=hex(user),iowr=hex(bidir),bytes=16,offset=8,
+                kernel_table='UNVERIFIED',execution='NOT TESTED')
