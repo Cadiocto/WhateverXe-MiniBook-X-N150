@@ -1,4 +1,4 @@
 {
-  "stage": "A1-R02",
-  "reason": "repeat target build and retain provider symbols and section digests"
+  "stage": "R4-R01",
+  "reason": "qualify the read-only collector and isolated ADL-N candidate against native A0"
 }
