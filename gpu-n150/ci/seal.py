@@ -44,15 +44,19 @@ def main():
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
-    if request['stage'].startswith(('R4-R','N4-R')):
+    if request['stage'].startswith(('R4-R','N4-R','R5-R')):
         extra=['platform-source','offline-cc','offline-native','memory-tests','reader-tests','reader','reader-ctf','offline-sanitizers','drain-model']
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
-    if request['stage'].startswith('R4-R'):
+    if request['stage'].startswith(('R4-R','R5-R')):
         runok=runok and bool(read('version-proof.json')) and all(
             steps.get(k)=='0' for k in ['version-tests','version-proof','padding-tests','padding-proof'])
     if request['stage'].startswith('N4-R'):
         runok=runok and read('gate-mode.txt')=='non-DEBUG' and all(
             steps.get(k)=='0' for k in ['gate-check','call-abi','sdk-proof','gate-bootstrap','gate-setup','gate-uts','facade-sdk','facade-sdk-rust'])
+    if request['stage'].startswith('R5-R'):
+        keys=['attach-traces','resource-models','isolated-link','recheck-tree','trace-sanitizers']
+        runok=runok and all(steps.get(k)=='0' for k in keys) and set(
+            json.loads(read('isolated/comparison.json','{}'))) == {'headless','display'}
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}

@@ -138,4 +138,8 @@ def main():
 
 
 if __name__=='__main__':
-    sys.exit(main())
+    rc=main()
+    if not rc and (E/'request.json').is_file() and json.loads(
+            (E/'request.json').read_text())['stage'].startswith('R5-R'):
+        sp.run([sys.executable,'-B',Path(__file__).with_name('isolated.py')],check=True)
+    sys.exit(rc)

@@ -1,0 +1,17 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ELF inventory [] providers []
+{'stage': 'A0-R00', 'outcome': {'PREPARE': 'unknown', 'VM': 'unknown', 'INSPECT': 'unknown', 'HOSTED': 'unknown'}, 'steps': {}, 'guest': [''], 'collection': 'MISSING', 'runtime_abi': 'UNVERIFIED', 'driver_load': 'NOT TESTED', 'execution': 'FAIL', 'abi_review': 'REQUIRED'}
+STATUS.txt: OK
+inspection.json: OK
+manifest.json: OK
+status.json: OK
+ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.291s
+
+OK
+in: OK
