@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Дождаться завершения R4-R01. Затем запросить N4-R01, сопоставить четыре поставщика, типы, CTF и сохранённый снимок. Без разрешения не запускать на железе.
+**NEXT STEPS** — Сопоставить типы, размеры, секции и маршруты по исходным артефактам, проверить R4-R01 и запустить N4 только после завершения R4.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:35 UTC+5** Team Lead CONTINUE DEVELOPMENT. Вложение сверено напрямую с SHA-256 от TL, CRC, SHA256SUMS 2/2 и читателем v1. Заново пройдены все суммы оригинала 17171581051, эталон A1 совпал. В CTF genunix точны 12/446, gfx_private 4/323. Поиск по 1769 записям не дал пропусков. Четыре иные контрольные суммы файлов, unix CTF unsupported, 12 FileNotFoundError и pkg rc=3. c893fd03ad uts/common/vm/page.h:91 и vm_page.c:205,271 объясняют условное объявление uint_t alloc_pages[9] при VM_STATS. Код подготовки N4 79febdab243955ce43957ef42e890b61cc03fe45. R4-R01 ещё активен. Сырые данные не публиковать.
 
 - **2026-12-18 11:31 UTC+5** P0 · Источник OBJECT установлен. В gate c893fd03ad common/vm/page.h:87–99 DEBUG включает VM_STATS, common/vm/vm_page.c:205–275 объявляет uint_t alloc_pages[9], 36 байт. Утверждать наличие этого экспорта на Chuwi неверно. Проверяется режим +d. В ci/{prepare.py,guest.sh,hosted.sh,target-sdk.sh,seal.py} подготовлен N4-Rxx для чистой non-DEBUG базы без изменения upstream, с полным набором A1 и отдельной проверкой mode в обоих логах. Никаких данных владельца в CI. Проверки синтаксиса и 5 тестов прошли. В R4-R01 получено подтверждение guest 4608869 и 12/446.
 
