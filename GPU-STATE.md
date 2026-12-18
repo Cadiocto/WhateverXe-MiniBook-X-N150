@@ -6,7 +6,7 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — R6-R02 · проверка входов нового варианта клиентов в Actions. Ждать результата, не дублировать сборку.
+**IN PROGRESS** — R6-R02 · шаг 5, одноразовая OpenIndiana VM. Первый пробный архив на R6-R01 воспроизведён. Итоговый архив должен включать и вторую серию.
 
 **OPEN DEFECTS** — F · xf86drm.h:40 не находит drm.h с флагами штатного pkg-config. A/E BLOCKED. B · активного производителя нет. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -20,9 +20,11 @@
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Последний SHA кода до этой записи 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
+**Проверенная основа** — ae5c696e0633fce32584c95a5de1b689bf8a4067. Последний SHA кода до этой записи 75b54d3caec81bca4721e3b4abfbcbdd3b5a40c7.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:07 UTC+5** Пробный комплект на ae5c696e0633fce32584c95a5de1b689bf8a4067 · CRC, 2298 внешних и 2080 внутренних сумм, 13 наборов CI, 89 тестов и повтор C прошли. В [истории](gpu-n150/GPU-BUILD-HISTORY.md) и [матрице F](gpu-n150/docs/RUN006-DESKTOP.md) зафиксированы измерения R6-R01 и различие между клиентами и SDK. В R6-R02 шаг 4 выполнен, началась VM.
 
 - **2026-12-18 17:05 UTC+5** R6-R02 · workflow oi-intel-n150-gpu.yml, branch agent/oi-intel-n150-gpu, 89a0cbeb9205d717f6f5ebef48088cf538bd6792. Run 50291659171 и job 155123050490 зарегистрированы, шаги 1–3 success, выполняется шаг 4. Активна только эта job. До получения артефактов результат проверки клиентов не подтверждён.
 

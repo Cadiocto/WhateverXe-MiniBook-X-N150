@@ -1,5 +1,20 @@
 # OI-Intel-N150 · История GitHub Actions
 
+## GPU-RUN006
+
+Ветка agent/oi-intel-n150-gpu, workflow oi-intel-n150-gpu.yml. Все внешние шаги, коды внутренних этапов, попытки, адреса и сроки хранения доступны в [индексе R6](evidence/run006/actions.json). В артефактах только журналы и ведомости. Версия Guest — OpenIndiana Hipster 2026.10 amd64, illumos-b566148705. Целевое ядро Chuwi остаётся отдельной задачей.
+
+### R6-R01 · PASS 39/39, отдельный FAIL штатного клиента libdrm
+
+[Run 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480) / 1 · [job 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265) · [запрос eef6c79dcd756949d3f41005b7d8429d92b1b722](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/eef6c79dcd756949d3f41005b7d8429d92b1b722), проверяемый код 2fb268e88768359b37871064fc7b53c591c01f05.
+
+12/12 шагов Actions, 39 кодов 0, 190 Rust, гостевая сборка и сбор ведомостей завершены с кодом 0. [Сверка R6-R01](evidence/run006/R6-R01.json) подтверждает сохранение 6 контрольных и обеих экспериментальных сборок. Гостевой шаг stack-inventory отвечает за наличие результатов 16 проб. Внутри 9 успешных линковок, отказ при включении xf86drm.h и 6 отсутствующих совпадений по pkg-config. [Причина и границы](docs/RUN006-DESKTOP.md).
+
+| Артефакт | Внутренних сумм | SHA-256 исходного ZIP | Хранение до UTC |
+|---|---:|---|---|
+| [Evidence 17222829955](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17222829955) | 368 | `7b7d8e2363e53eed8f37044d694b226c547c69d9b66e77815d0420ade7b9de54` | 2027-03-18T11:37:43Z |
+| [Outputs 17224056974](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17224056974) | 7 | `d635b73020c9cf744d3a681948498caceb65efa76d6a33b241f9a7a8b10c2c44` | 2027-03-18T11:37:43Z |
+
 ## GPU-RUN005
 
 [Индекс R5](evidence/run005/actions.json) содержит коды внутренних этапов и внешние шаги GitHub Actions, адреса, идентификаторы и SHA-256 артефактов. Ветка agent/oi-intel-n150-gpu, workflow oi-intel-n150-gpu.yml. Состав выхода ограничен описями и журналами.
