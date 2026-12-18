@@ -13,15 +13,12 @@ import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,GLib
 from axio import V,usable
-from manager import Manager,ready,level
+from manager import Manager,ready,level,PROBE_TEXT,measurement
 from desktop import Instance
 from storage import Profiles,private
 from telemetry import Journal,safe_file
 
 TEXT={
-    'unreachable':'Сеть подключена, оба узла проверки интернета недоступны.',
-    'dns_down':'Не удалось получить ответ DNS через Wi-Fi.',
-    'gateway_down':'Шлюз Wi-Fi недоступен.',
     'unavailable':'iwx0 недоступен, несовместим или занят. Выполните ax101-report. Наблюдение продолжается.',
     'cooldown':'Сеть пока недоступна. Следующая попытка через несколько минут.',
     'lease_retained':'Обновление не подтверждено. Прежняя аренда пока пригодна.',
@@ -47,17 +44,7 @@ TEXT={
     'scan_failed':'Сканирование не удалось.',
     'conflict':'Адресом управляет другая конфигурация.',
     'failed':'Операция не выполнена. Проверьте ax101-report.',
-    'internet':'Системный DNS и HTTPS через iwx0 проверены.',
-    'tls_error':'Ошибка защищённого соединения TLS.',
-    'partial':'Доступна только часть проверенных сайтов.',
-    'portal':'Требуется авторизация в браузере.',
-    'portal_possible':'Возможно, сеть требует входа через браузер.',
-    'other_route':'Внешний маршрут проходит через другой интерфейс или недоступен.',
-    'offline':'Нет подтверждённого адреса и маршрута.',
-    'unreachable':'Оба адреса проверки интернета недоступны.',
-    'dns_down':'Серверы DNS не вернули адреса.',
-    'gateway_down':'Адрес шлюза не разрешён.',
-    'unknown':'Доступ в интернет не подтверждён.'}
+    **PROBE_TEXT}
 
 def status(s):
     if s.get('wifi_seen') and not s.get('abi'):
@@ -152,6 +139,21 @@ class Tray:
     def apply(self,g,key,s,extra):
         if not self.ctrl.valid(g):
             return False
+        # A GTK callback can be queued across several samples in one
+        # operation. Reject obsolete success, notification and portal alike.
+        stamp=extra.get('measurement')
+        if stamp and stamp!=self.ctrl.watch.stamp():
+            return False
+        if stamp and stamp[-1] is not None:
+            extra=dict(extra,probe_age=max(0,int(self.ctrl.clock()-stamp[-1])))
+        current=measurement(s,key,extra)
+        if current!=extra.get('internet'):
+            extra=dict(extra,internet=current)
+            extra.pop('probe_age',None)
+            if key=='checked':
+                key='status'
+        if self.message in PROBE_TEXT.values():
+            self.message=''
         self.state=s
         if (extra.get('launch_portal') and extra.get('internet')=='portal'
                 and ready(s) and s['net'][2]=='none' and not self.exiting):

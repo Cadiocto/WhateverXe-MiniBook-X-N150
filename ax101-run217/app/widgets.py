@@ -3,7 +3,18 @@ from functools import lru_cache
 import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
-from manager import ready,safe,level
+from manager import ready,safe,level,PROBE_TEXT,measurement
+from reach import (HOSTS,WEB,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
+                   SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN)
+
+PROBE_HINT=('Системный DNS и проверка через iwx0. Адреса — '+', '.join((*HOSTS,WEB))+
+            '. Повтор после успеха через %d с, после обнаружения портала через %d с, '
+            'при других результатах через %d с.'%(ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL))
+AUTO_HINT=('Сохранённые сети WPA и только явно разрешённые открытые сети. '
+           'Для каждой открытой точки разрешение по умолчанию выключено.')
+SWITCH_HINT=('При недоступности интернета или отказе DNS нужны минимум %d проверок '
+             'с ошибкой за период от %d с. Между переходами не менее %d мин. '%(
+              SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN//60)+AUTO_HINT)
 from axio import V
 
 CSS=b"""
@@ -208,7 +219,7 @@ def describe(s,key,info):
                 'dns_down':'DNS недоступен','gateway_down':'Шлюз недоступен',
                 'partial':'Частичный доступ','tls_error':'Ошибка TLS','other_route':'Другой маршрут',
                 'portal':'Требуется авторизация','portal_possible':'Возможен вход в сеть',
-                'unknown':'Интернет не проверен'}.get(info.get('internet'),'Подключено')
+                'unknown':'Интернет не проверен'}.get(measurement(s,key,info),'Подключено')
     return ('Нет адреса или маршрута' if key=='dhcp_timeout' else 'Получение IP…') if s.get('net') else 'Не подключено'
 
 def pause_text(info):
@@ -230,7 +241,7 @@ def tooltip(s,key,info):
         text+=(' к ' if text=='Подключено' else '\n')+s['net'][0]+'\nСигнал: '+signal(s)
         if band(s.get('freq',0))!='—':
             text+='\nЧастота: '+band(s['freq'])
-    if info.get('internet')=='internet' and 'probe_age' in info:
+    if measurement(s,key,info)=='internet' and 'probe_age' in info:
         text+='\nПроверено %d с назад'%info['probe_age']
     if info.get('confirmed'):
         text+=' программно'
@@ -418,7 +429,7 @@ class Page:
         self.flag.set_text(('ВКЛ' if on and safe(s) and not (s.get('survey') or {}).get('disabled') else 'ВЫКЛ' if confirmed else '?') if not u.power_wait else '…')
         toggle(self.flag,'positive',on and safe(s))
         self.card[0][1].set_text(describe(s,u.key,u.info))
-        toggle(self.card[0][1],'positive',active and u.key not in ('joining','addressing'))
+        toggle(self.card[0][1],'positive',measurement(s,u.key,u.info)=='internet')
         for r,w in self.card[1:]:
             visible(r,bool(s.get('net')) and not confirmed)
         if s.get('net'):
@@ -559,10 +570,10 @@ class Views:
             put(row,label(t),True)
             w=put(row,Gtk.Switch())
             self.settings[k]=w
-            if k=='external':
-                row.set_tooltip_text('DNS и HTTPS через iwx0 → connectivitycheck.gstatic.com и cp.cloudflare.com. Каждые 90 с, при сбое каждые 30 с.')
-            if k=='switch':
-                row.set_tooltip_text('Переключаться на другую сохранённую сеть WPA при длительном отсутствии интернета или отказе DNS. После пяти неудачных проверок за две минуты. Пауза между переходами 30 минут.')
+            hint={'external':PROBE_HINT,'auto':AUTO_HINT,'switch':SWITCH_HINT}.get(k)
+            if hint:
+                row.set_tooltip_text(hint)
+                w.set_tooltip_text(hint)
             w.get_accessible().set_name(t)
             w.connect('notify::active',lambda w,p,n=k:self.preference(n,w.get_active()))
         put(page,Gtk.Separator())
@@ -586,7 +597,7 @@ class Views:
         self.result.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.result.set_selectable(True)
         self.result.set_max_width_chars(55)
-        self.probe_note=put(page,label('','positive',clip=True))
+        self.probe_note=put(page,label('',clip=True))
         return page
 
     def preference(self,k,value):
@@ -680,7 +691,7 @@ class Views:
         self.updating=True
         try:
             for p in self.pages:
-                p.logo.set_from_pixbuf(graphic(not self.info.get('confirmed'),ready(self.state),level(self.state.get('signal')),24))
+                p.logo.set_from_pixbuf(graphic(not self.info.get('confirmed'),measurement(self.state,self.key,self.info)=='internet',level(self.state.get('signal')),24))
                 p.render()
             self.known.update()
             for k,w in self.settings.items():
@@ -706,15 +717,25 @@ class Views:
         self.power_wait=False
         self.busy=key in ('joining','addressing','searching')
         self.message=message
-        if key in ('unreachable','gateway_down','dns_down','internet','offline','portal','portal_possible','tls_error','partial','unknown','other_route','renewed','renew_failed','lease_retained'):
-            self.probe_note.set_text(message)
-            self.probe_note.set_tooltip_text(message)
+        status=measurement(s,key,info)
+        if status is None:
+            # Even a failed sample without prefs must clear the prior result.
+            self.info=dict(self.info,internet=None)
+            self.info.pop('probe_age',None)
+        note=PROBE_TEXT.get(status)
+        if not note:
+            note=('Внешняя проверка выключена.' if self.on() and not self.prefs.get('external',True)
+                  else PROBE_TEXT['unknown'] if ready(s) and self.on() else describe(s,key,self.info))
+        self.probe_note.set_text(note)
+        self.probe_note.set_tooltip_text(note)
+        toggle(self.probe_note,'positive',status=='internet')
+        toggle(self.probe_note,'problem',status not in (None,'internet','unknown','checking'))
         self.render()
         self.owner.icon.set_tooltip_text(tooltip(s,key,self.info))
-        if ready(s) and self.info.get('internet') in ('unreachable','dns_down','gateway_down','portal','portal_possible','tls_error','partial'):
+        if status in ('unreachable','dns_down','gateway_down','portal','portal_possible','tls_error','partial'):
             self.owner.icon.set_from_icon_name('network-error')
         else:
-            self.owner.icon.set_from_pixbuf(graphic(not self.info.get('confirmed'),ready(s),level(s.get('signal')),22))
+            self.owner.icon.set_from_pixbuf(graphic(not self.info.get('confirmed'),status=='internet',level(s.get('signal')),22))
 
     def parent(self):
         return self.panel if self.panel.get_visible() else self.window
@@ -728,6 +749,7 @@ class Views:
         d.format_secondary_text(n[0]+' · '+n[1])
         if not forget:
             cb=Gtk.CheckButton(label='Подключаться автоматически')
+            cb.set_tooltip_text(AUTO_HINT)
             cb.set_active(self.saved.get(n[1])==n and self.info.get('options',{}).get(n[1],(False,0))[0])
             d.get_message_area().pack_start(cb,False,False,4)
             cb.show()

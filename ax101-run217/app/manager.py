@@ -3,7 +3,7 @@ from axio import usable,target,command
 from controller import Controller
 import time
 import hmac
-from reach import Watch,identity,SWITCH_COOLDOWN,SWITCH_WINDOW
+from reach import Watch,identity,MAX_AGE,SWITCH_COOLDOWN,SWITCH_WINDOW
 from storage import read,write
 from desktop import Settings
 
@@ -17,6 +17,35 @@ def safe(s):
 
 def ready(s):
     return bool(safe(s) and usable(s) and not s.get('tentative'))
+
+PROBE_TEXT={
+    'checking':'Проверка интернета…',
+    'temporary':'Временный сбой проверки.',
+    'internet':'Системный DNS и HTTPS через iwx0 проверены.',
+    'tls_error':'Ошибка защищённого соединения TLS.',
+    'partial':'Доступна только часть проверенных сайтов.',
+    'portal':'Требуется авторизация в браузере.',
+    'portal_possible':'Возможно, сеть требует входа через браузер.',
+    'other_route':'Внешний маршрут проходит через другой интерфейс или недоступен.',
+    'offline':'Нет подтверждённого адреса и маршрута.',
+    'unreachable':'Оба адреса проверки интернета недоступны.',
+    'dns_down':'Серверы DNS не вернули адреса.',
+    'gateway_down':'Адрес шлюза не разрешён.',
+    'unknown':'Доступ в интернет не подтверждён.'}
+
+def measurement(s,key,info):
+    prefs=info.get('prefs',{})
+    if (not ready(s) or not prefs.get('enabled',True) or not prefs.get('external',True)
+            or (s.get('survey') or {}).get('disabled') or key in
+            ('joining','addressing','failed','lost','off','disabled','unavailable')):
+        return None
+    status=info.get('internet')
+    stamp=info.get('measurement')
+    if stamp and (stamp[0]!=identity(s) or stamp[2]!=status):
+        return None
+    if info.get('probe_age',0)>MAX_AGE:
+        return None
+    return status
 
 def candidates(aps,saved,options,last,penalties,now,granted=None):
     choices=[]
