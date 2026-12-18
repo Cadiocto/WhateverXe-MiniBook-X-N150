@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as d:
         output=io.StringIO()
         with contextlib.redirect_stdout(output):
             tx.rollback()
-        assert output.getvalue().startswith("ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4."),output.getvalue()
+        assert output.getvalue().startswith("ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5."),output.getvalue()
         print(output.getvalue(),end="")
         for k in u.SCOPE:
             assert tx.file(k)==old.get(k)

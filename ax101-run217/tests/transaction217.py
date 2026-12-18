@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,runpy,stat,json
 basedir=Path(__file__).parent
+rc2pkg=Path(sys.argv.pop()).resolve()
 previous=Path(sys.argv.pop()).resolve()
 candidate=Path(sys.argv.pop()).resolve()
 vcheck=runpy.run_path
@@ -18,6 +19,9 @@ exec(compile(prefix+"""
     u14=load(previous/'update.py','update14')
     z=u14.Upgrade(root,home,previous)
     z.install()
+    u2=load(rc2pkg/'update.py','updateRC2')
+    q2=u2.Upgrade(root,home,rc2pkg)
+    q2.install()
     v=load(candidate/'update.py','update217')
     b=v.Upgrade(root,home,candidate)
     def image():
@@ -31,6 +35,10 @@ exec(compile(prefix+"""
     z.mark('restored')
     reject('inactive TL14',b.install)
     z.mark('installed')
+    assert image()==tl
+    q2.mark('restored')
+    reject('inactive RC2',b.install)
+    q2.mark('installed')
     assert image()==tl
     bad=root/v.FW
     orig=v.capture(bad)
@@ -76,7 +84,7 @@ exec(compile(prefix+"""
         output=io.StringIO()
         with contextlib.redirect_stdout(output):
             b.rollback()
-        assert output.getvalue().startswith("ROLLBACK=PASS RUN217 + TL14 / Tray 1.4.4."),output.getvalue()
+        assert output.getvalue().startswith("ROLLBACK=PASS RUN217-RC2 + TL22/TL23 / Tray 1.4.5."),output.getvalue()
         print(output.getvalue(),end="")
         b.rollback()
         assert image()==tl
@@ -100,13 +108,14 @@ exec(compile(prefix+"""
         b.mark('installing')
         v.Upgrade(root,home,candidate).rollback()
         assert image()==tl
+    q2.rollback()
     z.rollback()
     same_parent()
     a.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents}==baseline
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents}==baseline
     tx.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents}==initial
-    print('PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents}==initial
+    print('PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:
         scenario(td,d1)

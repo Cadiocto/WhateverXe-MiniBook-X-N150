@@ -84,7 +84,7 @@ def verify(folder,blob,files):
 def stage(parent,blob,expected):
     require(len(blob)<=1024**2 and sha(blob)==expected,'ZIP SHA-256')
     directory(parent,False)
-    target=parent/'AX101-RUN217-RC2-Installer'
+    target=parent/'AX101-RUN217-RC3-Installer'
     if os.path.lexists(target):
         return verify(target,blob,unpack(blob))
     temp=Path(tempfile.mkdtemp(prefix='.ax101-run217-',dir=str(parent)))
