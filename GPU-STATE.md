@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [12 тестов профиля](gpu-n150/evidence/run008/controls-S02.log) PASS, в том числе ошибка сети, идентичный файл и отказ при расхождении. Синтаксис guest/hosted проверен.
 
-**BUILD STATUS** — Готов к R8-S02 на 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. После S01 не выполнена ни одна гостевая проба. Включена регистрация источника и проверка зеркал. Предыдущая попытка завершена. План только ABC, без загрузки и без повторной сборки ядра.
+**BUILD STATUS** — [R8-S02 · 50334724503](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503) / 1 · [job 155271420025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50334724503/job/155271420025) · SHA 27246004b38b7835f6a734f3206df3a920847c5b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — OI ABI 23344 / 23356 и доступ к аппаратуре. Реальный GPU NOT TESTED. Запуск модуля не разрешён.
 
-**NEXT STEPS** — Один запрос R8-S02, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S02 и сохранить исходные результаты.
 
-**RECOVERY** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R8-S02 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50334724503 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. Последний SHA кода до записи 5dec1868cecda3ddce9beb19da6e98ac91bc1c98.
+**Основа** — 27246004b38b7835f6a734f3206df3a920847c5b. Последний SHA кода до записи 5dec1868cecda3ddce9beb19da6e98ac91bc1c98.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:10 UTC+5** RUN008 · R8-S02 · 27246004b38b7835f6a734f3206df3a920847c5b · run 50334724503, attempt 1, job 155271420025. Первичная проверка входов начата.
 
 - **2026-12-18 21:09 UTC+5** RUN008 · Перед R8-S02 · Код 5dec1868cecda3ddce9beb19da6e98ac91bc1c98. После S01 не выполнена ни одна гостевая проба. Включена регистрация источника и проверка зеркал. Синтаксис проверен. Предыдущий запуск завершён.
 
