@@ -261,6 +261,9 @@ class Controller:
         self.blocked=True
         self.publish(g,key,s)
 
+    def profile_for(self,net):
+        return net
+
     def connect(self,g,s,net,password=None,remember=False,auto=False):
         self.guard(g)
         self.clear_late()
@@ -282,10 +285,11 @@ class Controller:
             return self.publish(g,'preserved',s)
         saved=password is None and net[2]=='wpa'
         pmk=None
+        owner=self.profile_for(net)
         if net[2]=='wpa':
             if saved:
                 try:
-                    pmk=self.profiles.get(net)
+                    pmk=self.profiles.get(owner)
                 except (OSError,ValueError,TypeError,KeyError,AttributeError):
                     # A profile can disappear/change between render and click.
                     # Use the normal pause path. Never fall back to an open join.
@@ -317,27 +321,42 @@ class Controller:
                     return self.fail(g,'join_failed',self.sample(g),auto)
                 uncertain=True
         deadline=self.clock()+16
-        replies=0
+        replies=ports=0
         observed=None
         while self.clock()<deadline:
             s=self.sample(g)
             pair=[s.get('epoch'),s.get('started_ns')]
             if strict and pair!=observed:
                 observed=pair
-                replies=0
+                replies=ports=0
             moved=not strict or (not change and password is None) or pair!=prior
-            if moved and s['present'] and s['net']==net and (not uncertain or s.get('abi') is True):
+            if (moved and s['present'] and s['net']==net and s.get('port_valid',True) is True
+                    and (not uncertain or s.get('abi') is True)):
+                ports=ports+1 if (s.get('port_valid') is True and s.get('abi') is True
+                    and s.get('started_ns') and not s.get('managed') and not s.get('leaving')
+                    and not s.get('checking_radio') and not (s.get('survey') or {}).get('disabled')) else 0
                 replies+=1
                 if replies>=2:
                     break
             else:
-                replies=0
+                replies=ports=0
                 if s['present'] and s['net'] and s['net']!=net:
                     return self.fail(g,'mismatch',s,auto)
             self.sleep(g,0.2 if strict else 0.65)
         if replies<2:
             return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
+        # Port authorization and lease confirmation are independent.
+        # Only commit a new key after two coherent native WPA samples
+        # from a different RUN following an acknowledged command.
+        if (strict and ports>=2 and not uncertain and observed!=prior and
+                remember and password is not None and pmk):
+            self.guard(g)
+            try:
+                self.profiles.save(owner,pmk)
+                remember=False
+            except (OSError,ValueError):
+                self.log('save_failed',op=g)
         self.publish(g,'addressing',s)
         end=self.clock()+24
         grace=self.clock()+4
@@ -361,10 +380,10 @@ class Controller:
                 self.blocked=False
                 self.next_auto=0
                 try:
-                    if remember and pmk and not uncertain:
-                        self.profiles.save(net,pmk)
+                    if remember and pmk and not uncertain and ('port_valid' not in s or ports>=2):
+                        self.profiles.save(owner,pmk)
                     elif saved and not uncertain:
-                        self.profiles.select(net)
+                        self.profiles.select(owner)
                 except (OSError,ValueError):
                     self.log('save_failed',op=g)
                     return self.publish(g,'unsaved',s)

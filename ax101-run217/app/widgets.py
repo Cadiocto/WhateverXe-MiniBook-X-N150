@@ -287,7 +287,7 @@ class Networks:
         self.list=Gtk.ListBox()
         self.list.set_sort_func(lambda x,y:x.order-y.order)
         self.list.connect('row-selected',self.select)
-        self.list.connect('row-activated',lambda l,r:ui.choose(r.net) if self.allowed(r.net) else None)
+        self.list.connect('row-activated',lambda l,r:ui.choose(self.available(r.net)) if self.allowed(r.net) else None)
         self.list.set_activate_on_single_click(False)
         self.scroll.add(self.list)
         self.empty=label('','muted')
@@ -298,7 +298,17 @@ class Networks:
         if not self.changing:
             self.chosen=row.net if row else None
             self.ui.sensitivity()
+    def available(self,n):
+        if not self.saved or not n:
+            return n
+        info=self.ui.info
+        candidates=[a for a in info.get('aps',[]) if
+                    info.get('owners',{}).get(tuple(a['net']))==n]
+        if candidates:
+            return max(candidates,key=lambda a:(a['net']==n,level(a.get('signal'))))['net']
+        return n
     def allowed(self,n):
+        n=self.available(n)
         u=self.ui
         if not n or n[2] not in ('wpa','none') or not u.can() or u.info.get('stale',True):
             return False
@@ -312,7 +322,7 @@ class Networks:
         aps={tuple(a['net']):a for a in u.info.get('aps',[]) if u.on()}
         if current:
             aps[tuple(current)]=dict(net=current,signal=s.get('signal'),frequency=band(s.get('freq',0)))
-        arr=[aps.get(tuple(n),dict(net=n)) for n in u.saved.values()] if self.saved else list(aps.values())
+        arr=[dict(aps.get(tuple(self.available(n)),{}),net=n) for n in u.saved.values()] if self.saved else list(aps.values())
         arr.sort(key=lambda a:(a['net']!=current,-level(a.get('signal')),a['net'][0].casefold(),a['net'][1]))
         keys={tuple(a['net']) for a in arr}
         self.changing=True
@@ -333,8 +343,9 @@ class Networks:
                 self.list.add(row)
             r=self.rows[k]
             r.order=i
-            r.update(a,current==n,u.saved.get(n[1])==n,counts[n[0]]>1,
-                     k in aps and (current==n or not u.info.get('stale')))
+            actual=self.available(n)
+            r.update(a,current==actual,u.saved.get(n[1])==n or k in u.info.get('owners',{}),counts[n[0]]>1,
+                     tuple(actual) in aps and (current==actual or not u.info.get('stale')))
         self.list.invalidate_sort()
         if self.chosen:
             self.list.select_row(self.rows[tuple(self.chosen)])
@@ -517,8 +528,8 @@ class Views:
         self.priority.connect('value-changed',self.change_profile)
         row=put(page,box())
         row.set_homogeneous(True)
-        self.connect_saved=put(row,button('Подключить',lambda:self.choose(self.known.chosen)),True)
-        self.rekey=put(row,button('Изменить пароль',lambda:self.choose(self.known.chosen,True)),True)
+        self.connect_saved=put(row,button('Подключить',lambda:self.choose(self.known.available(self.known.chosen))),True)
+        self.rekey=put(row,button('Изменить пароль',lambda:self.choose(self.known.available(self.known.chosen),True)),True)
         self.forget=put(row,button('Забыть',lambda:self.confirm(self.known.chosen,True)),True)
         self.profile_hint=put(page,label('','muted','small',clip=True))
         return page
@@ -641,7 +652,7 @@ class Views:
             self.user_auto.set_sensitive(bool(n and not self.busy))
             self.priority.set_sensitive(bool(n and not self.busy))
             self.connect_saved.set_sensitive(bool(self.known.allowed(n)))
-            self.rekey.set_sensitive(bool(n and self.can() and (self.known.allowed(n) or self.state.get('net')==n)))
+            self.rekey.set_sensitive(bool(n and self.can() and (self.known.allowed(n) or self.state.get('net')==self.known.available(n))))
             self.forget.set_sensitive(bool(n and not self.busy))
             self.profile_hint.set_text(self.message if self.message else 'Выберите сеть. Ключ заменяется после подтверждения подключения.')
             self.renew.set_sensitive(bool(self.can() and self.state.get('net')))
@@ -715,7 +726,7 @@ class Views:
             return self.confirm(n)
         if n[2]!='wpa':
             return
-        if not change and self.saved.get(n[1])==n:
+        if not change and (self.saved.get(n[1])==n or tuple(n) in self.info.get('owners',{})):
             return self.request('join',n)
         d=Gtk.Dialog(title='Изменить пароль' if change else 'Подключение к Wi-Fi',
                      transient_for=self.parent(),modal=True)

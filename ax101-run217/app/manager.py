@@ -142,10 +142,22 @@ class Manager(Controller):
         if self.watch.status=='internet':
             self.switch_used=False
         extra.update(internet=self.watch.status if self.watch.key else None,source=self.source)
-        extra.update(profiles=saved,options=profile_opts,manual=manual,join_pause=self.join_pause,
+        extra.update(profiles=saved,owners=self.profiles.owners(self.aps,saved),options=profile_opts,manual=manual,join_pause=self.join_pause,
                      prefs=self.prefs.copy(),aps=self.aps,stale=self.stale or age is None or age>45,
                      age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
+
+    def profile_for(self,net):
+        if not self.fresh(net):
+            return net
+        return self.profiles.owners(self.aps,self.profiles.all()).get(tuple(net),net)
+
+    def options(self):
+        saved=self.profiles.all()
+        owners=self.profiles.owners(self.aps,saved)
+        allowed={n[1]:list(n) for n in owners}
+        prefs={n[1]:self.settings.profile(v) for n,v in owners.items()}
+        return allowed,prefs
 
     def healthy(self,s):
         self.clear_join_pause()
@@ -294,10 +306,9 @@ class Manager(Controller):
         if (not ok or self.source!='umac' or identity(after)!=identity(s) or not ready(after)
                 or not self.watch.prolonged()):
             return True
-        saved=self.profiles.all()
-        opts={k:self.settings.profile(n) for k,n in saved.items()}
+        saved,opts=self.options()
         choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now)
-        choices=[n for n in choices if n!=s['net'] and self.fresh(n)]
+        choices=[n for n in choices if n[::2]!=s['net'][::2] and self.fresh(n)]
         if not choices:
             self.log('switch',op=g,state=s,phase='preserved')
             return True
@@ -413,9 +424,8 @@ class Manager(Controller):
         s,ok=self.discover(g,s)
         if not ok or ready(s):
             return
-        saved=self.profiles.all()
-        opts={k:self.settings.profile(n) for k,n in saved.items()}
-        self.penalties={k:v for k,v in self.penalties.items() if saved.get(k[1])==list(k)}
+        saved,opts=self.options()
+        self.penalties={k:v for k,v in self.penalties.items() if v[1]+900>now}
         choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now)
         if s['net']:
             choices=[n for n in choices if n==s['net']]
@@ -599,9 +609,10 @@ class Manager(Controller):
             self.blocked=False
             self.retry=0
             self.penalties.pop(tuple(net),None)
+            owner=self.profile_for(net)
             self.saved_attempt=(net[2]=='wpa' and (len(args)==1 or args[1] is None)
-                                and self.profiles.all().get(net[1])==net
-                                and self.settings.profile(net)[0])
+                                and self.profiles.all().get(owner[1])==owner
+                                and self.settings.profile(owner)[0])
             try:
                 return self.connect(g,s,*args)
             finally:

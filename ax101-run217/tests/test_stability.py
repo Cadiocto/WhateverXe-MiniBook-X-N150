@@ -81,5 +81,71 @@ class Stability(unittest.TestCase):
             prop.assert_not_called()
             self.assertEqual(priv.perform('open',dict(net=D,auto=False),prop=prop)['rc'],0)
 
+    def test_mobile_profile(self):
+        s=self.setup_sim()
+        n=ap(90,A[0])
+        s.aps=[dict(row(n),psk=True),row(D)]
+        s.c.settings.profile(A,(False,9))
+        s.run()
+        self.assertFalse(s.ops('wpa'))
+        self.assertEqual(s.events[-1][2]['owners'][tuple(n)],A)
+        s.run('join',n)
+        self.assertEqual(s.ops('wpa'),[n])
+        self.assertNotIn(n[1],s.p.all())
+        self.assertEqual(s.p.last(),A[1])
+        self.assertEqual(s.c.settings.profile(A),(False,9))
+        s.c.settings.profile(A,(True,9))
+        s.run('power_off')
+        s.run('power_on')
+        self.assertEqual(s.ops('wpa'),[n,n])
+        p=storage.Profiles(s.home)
+        self.assertEqual(p.owners(s.aps,p.all())[tuple(n)],A)
+        p.forget(A)
+        self.assertFalse(p.owners(s.aps,p.all()))
+
+    def test_incompatible_collision(self):
+        for kind in ('none','unknown','wep','wpa'):
+            s=self.setup_sim()
+            n=ap(25,A[0],kind)
+            s.aps=[dict(row(n),psk=kind!='wpa')]
+            s.run()
+            self.assertFalse(s.muts())
+        s.p.save(ap(98,A[0]),'2'*64)
+        s.aps=[dict(row(n),psk=True)]
+        s.tick(45)
+        s.run()
+        self.assertFalse(s.muts())
+
+    def test_profile_after_port_before_lease(self):
+        for ok,ack in ((True,True),(True,False),(False,True)):
+            s=self.setup_sim()
+            s.aps=[row(E)]
+            s.run('scan')
+            def call(name,**kw):
+                r=s.call(name,**kw)
+                if name=='wpa':
+                    s.s=live(E,epoch=4,port_valid=ok,ip=False,route=False,lease='SELECTING')
+                    if not ack:
+                        r['rc']=124
+                return r
+            s.c.call=call
+            s.run('join',E,'fixture-only',True)
+            self.assertEqual(s.events[-1][0],'dhcp_timeout' if ok else 'auth_timeout')
+            self.assertEqual(E[1] in s.p.all(),ok and ack)
+            if ok:
+                self.assertEqual(s.c.late[1],not ack)
+            else:
+                self.assertIsNone(s.c.late)
+
+    def test_manual_off_over_alias(self):
+        s=self.setup_sim()
+        s.p.manual(True)
+        s.aps=[dict(row(ap(30,A[0])),psk=True)]
+        for _ in range(10):
+            s.run('power_off')
+            s.run('power_on')
+        self.assertFalse(s.ops('wpa'))
+        self.assertTrue(s.p.manual())
+
 if __name__=='__main__':
     unittest.main()

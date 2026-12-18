@@ -88,7 +88,7 @@ def record(raw,seq):
     if sec==2:
         net[2]='unknown'
     signal=('very weak','weak','good','very good','excellent')[min(4,rssi//20)]
-    return dict(net=net,signal=signal,band=band,channel=ch,freq=freq,speed='',strength=rssi)
+    return dict(net=net,psk=sec==1,signal=signal,band=band,channel=ch,freq=freq,speed='',strength=rssi)
 
 def scan(prop,get=read,clock=time.monotonic,pause=time.sleep,cancelled=lambda:False):
     def result(rc,source,aps=None,**meta):
@@ -152,7 +152,7 @@ def from_wlan(a):
         return None
     net[2]=sec
     signal={1:'very weak',2:'weak',3:'good',4:'very good',5:'excellent'}
-    ap=dict(net=net,signal=signal.get(a.signal,'') if a.valid&8 else '',speed='',band=None)
+    ap=dict(net=net,psk=sec=='wpa',signal=signal.get(a.signal,'') if a.valid&8 else '',speed='',band=None)
     ch=a.channel
     if a.valid&0x110==0x110:
         if a.mode in (2,3,4) and 1<=ch<=14:

@@ -80,6 +80,35 @@ class Profiles:
                     continue
         return ret
 
+    def owners(self,aps,saved):
+        # Lazy, rollback-readable migration. Nothing is copied onto
+        # disk for a roaming BSSID. Forgetting the owner revokes all aliases.
+        # An ambiguous legacy ESS needs a manual choice, even if priority
+        # differs. Never expose a key to GTK to do this comparison.
+        by_name={}
+        for n in saved.values():
+            by_name.setdefault(n[0],[]).append(n)
+        conflicts={a['net'][1] for a in aps if a['net'][1] in saved
+                   and saved[a['net'][1]]!=a['net']}
+        seen={}
+        for a in aps:
+            n=a['net']
+            if seen.setdefault(n[1],n)!=n:
+                conflicts.add(n[1])
+        owners={}
+        for a in aps:
+            n=a['net']
+            if n[2]!='wpa' or n[1] in conflicts:
+                continue
+            if saved.get(n[1])==n:
+                owners[tuple(n)]=n
+                continue
+            group=by_name.get(n[0],())
+            if (a.get('psk') is True and len(group)==1 and
+                    group[0][1] not in conflicts and n[1] not in saved):
+                owners[tuple(n)]=group[0]
+        return owners
+
     def get(self,net):
         name=net[1].replace(':','-')+'.json'
         for d in (self.new,self.old):
