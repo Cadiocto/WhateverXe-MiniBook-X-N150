@@ -4,11 +4,11 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
 
-**DONE** — [Отчёт RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md). [Платформа A/E](gpu-n150/docs/RUN006-PLATFORM.md), [модели B/C](gpu-n150/docs/RUN006-CONTRACTS.md), [стек и матрица F](gpu-n150/docs/RUN006-DESKTOP.md), [обе нативные серии](gpu-n150/GPU-BUILD-HISTORY.md).
+**DONE** — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) принята офлайн. RUN007 · [сверка Linux, сборочных списков и ELF R6-R02](gpu-n150/evidence/run007/dsi.json), частные сборочные сценарии F, первая группа C.
 
-**IN PROGRESS** — F · Проверка сценария частной сборки в одноразовой OpenIndiana. C · модель группового резервирования, запуска и отложенного освобождения. D HOLD.
+**IN PROGRESS** — R7-R01 · проверка входов PASS, выполняется VM. E · проработка офлайн-разбора VBT и доказательств штатного режима.
 
-**OPEN DEFECTS** — [Штатная проба libdrm в VM](gpu-n150/docs/RUN006-DESKTOP.md) FAIL из-за отсутствия drm.h в /usr/include/drm. Изолированные клиенты с проверенными заголовками SDK PASS. A/E BLOCKED. B · нет доверенного источника снимка. C только модель. D HOLD. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — E · В 292 единицах варианта display отсутствуют четыре реализации DSI. Вместо icl_dsi_init — пустая функция. DCS и DSC возвращают -ENODEV. Входные направления DCS требуют отдельной проверки. A BLOCKED. B без производителя. D HOLD. F штатная проба libdrm R6 FAIL. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — MIPI DSI — высокая уверенность по другому N150 с тем же BIOS DNN20A V2.51 от 16.04.2025 и GPU. Интерфейс, конкретная матрица и штатная частота владельца UNKNOWN.
 
@@ -20,11 +20,13 @@
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50310419739 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 4032c24b5e754de259997806d14fbd3488e177f6. Последний SHA кода до этой записи bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63.
+**Проверенная основа** — d8135e94a4e28a259f9cc1b4d8bf2967cf240f25. Последний SHA кода до этой записи bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63.
 
 **BLOCKED** — A · 23344 против 23356 и происхождение dirty. E · нет идентификации собственной панели и проверенного восстановления.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:02 UTC+5** RUN007 E/F · R7-R01 step 4 PASS, VM в работе. По двум спискам 158/292, по четырём Linux TU 3340 строк, вызовов семейства mipi_dsi 10. Упрощённый заголовок порта содержит одно имя из десяти. Подтверждена связь с ELF display R6-R02, идентификация панели остаётся открытой.
 
 - **2026-12-18 19:00 UTC+5** RUN007 · R7-R01 · 4032c24b5e754de259997806d14fbd3488e177f6 · run 50310419739, attempt 1, job 155187008673. Первичная проверка входов начата.
 

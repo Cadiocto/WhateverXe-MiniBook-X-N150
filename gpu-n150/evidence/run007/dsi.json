@@ -1,0 +1,143 @@
+{
+  "calls": [
+    "mipi_dsi_attach",
+    "mipi_dsi_create_packet",
+    "mipi_dsi_dcs_nop",
+    "mipi_dsi_dcs_read",
+    "mipi_dsi_dcs_write",
+    "mipi_dsi_dcs_write_buffer",
+    "mipi_dsi_generic_write",
+    "mipi_dsi_packet_format_is_long",
+    "mipi_dsi_pixel_format_to_bpp",
+    "mipi_dsi_set_maximum_return_packet_size"
+  ],
+  "control_function_bytes": {
+    "i915_illumos_opregion_vbt": 1194,
+    "icl_dsi_init": 8,
+    "intel_bios_is_dsi_present": 198,
+    "intel_dsi_dcs_init_backlight_funcs": 16,
+    "mipi_dsi_compression_mode": 13,
+    "mipi_dsi_picture_parameter_set": 13
+  },
+  "linux_bus_lines": 2081,
+  "missing_units_lines": {
+    "icl_dsi": 2043,
+    "intel_dsi": 131,
+    "intel_dsi_dcs_backlight": 206,
+    "intel_dsi_vbt": 960
+  },
+  "only_names_in_compat": [
+    "mipi_dsi_pixel_format_to_bpp"
+  ],
+  "physical_transport": "UNKNOWN",
+  "port_display": 292,
+  "port_headless": 158,
+  "runtime": "NOT TESTED",
+  "sources": {
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/SOURCES": {
+      "blob": "29137c0afbe150637eb2b1a283c86387044cb461",
+      "lines": 849,
+      "sha256": "e4dac5708cb4997f674630438e5e3e05c6ad18be607b3b11f79b19025b9811da"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_backlight.c": {
+      "blob": "b128896cb1c2de2d04225202da8f877a2319ee66",
+      "lines": 1856,
+      "sha256": "0e8507c37a7f3fd658333f4801ec5ee7fddc656a280746888cccd7d86c38857d"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c": {
+      "blob": "b2afe0ce2e272ff52f1bd9aab1c78b9eba820478",
+      "lines": 3892,
+      "sha256": "9602acf6f3b5023ca0769552f7ed334d2330f8f5fc883bc75caa1466952ca563"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_ddi.c": {
+      "blob": "95008e0c0eb8759dd56a15c9fc33e301474ef6cb",
+      "lines": 5523,
+      "sha256": "8ca02eea120eb65a0d8193da3bf8515a538dd0916876d6c262d6dea38563e39a"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_display_device.c": {
+      "blob": "2b35ab2a3826450be0a8b2f44c4cc4553b53c20f",
+      "lines": 2026,
+      "sha256": "d61128979142149765f25ad2f710b9d543907fb51b3e15a727573a5690998957"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c": {
+      "blob": "82415af47d54088bb01e8eafc3079acf1c911dcb",
+      "lines": 1042,
+      "sha256": "e81e9e65c93f43bee12ac514a0791e247af81616bee931580a5dc7582973006e"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/tools/build/tus.sh": {
+      "blob": "9226e5a62a30fb650ff9ccf01275b3e8acb2001b",
+      "lines": 33,
+      "sha256": "2af1e8dd73e70741ea479687f46fb831aedd973a54a959da0eb96328d738c3f7"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/common/io/linuxkpi/include/drm/drm_mipi_dsi.h": {
+      "blob": "5f50be6e0549c2c1a122a1dc4cdb46746c304819",
+      "lines": 88,
+      "sha256": "0a149796bf61f8f2a7f58f1de9bbe878a1ac644fc8b94075d0925725bb432e8b"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/display-tus.txt": {
+      "blob": "2b4f8d2fc20c4a7fccd1265986374dd1ee8a9628",
+      "lines": 168,
+      "sha256": "5643804d567ee9fa8e3e1fe8e5083b2479eeab0493d077242fb7d87f97a561f2"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/illumos/i915_excluded.c": {
+      "blob": "714caa93b8975fd166ec8a7fd16452ebc024999c",
+      "lines": 378,
+      "sha256": "a50a50101e5cf2a76b937d5c72b702ab5df0d2ce5aa1decda1afbd7b67e15549"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/illumos/i915_illumos_vbt.c": {
+      "blob": "f8a526ab81c5a37ba634f497b6e0d1dcdcdfbec9",
+      "lines": 213,
+      "sha256": "d8efd8833d0b118314ca2698fa3fb415104d34604373bfe1c5d808232a6d1763"
+    },
+    "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/tus.txt": {
+      "blob": "8fb0ca560dde669adfcb74fcdb2adf6d078bd053",
+      "lines": 158,
+      "sha256": "a61d697c1272bd73b74d53e54947b96a137544a53607d2a9e34c0b8f7ab90749"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/drm_mipi_dsi.c": {
+      "blob": "3ac1dd5ad640a982d4da691f833be51bc238e1a7",
+      "lines": 2081,
+      "sha256": "634ea3e6f848b725e758a8525e6ef93d5bc3068862f04a0d0c6514bee435d6b3"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/Makefile": {
+      "blob": "07802a7f4ce50b892b324c8d18272a1afa9e609c",
+      "lines": 459,
+      "sha256": "b5746653aa69c1c4d6f6ed534d333306433fac9e3cf085f79eae38abf1e78813"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/icl_dsi.c": {
+      "blob": "a549f1fac81036f39d6cd6b28e7e7e7769d73f37",
+      "lines": 2043,
+      "sha256": "e3218ed14a5f5f395f55febb15b1bd2bec62014667598291653d95012c2ac3c2"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/intel_bios.c": {
+      "blob": "ded2ee497bbf2d25b3d4c50d918850df4f43b8ce",
+      "lines": 3881,
+      "sha256": "c99b19980c9822473d593a67b32e2c2f20837012d1038dad1673fc24664ac199"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/intel_dsi.c": {
+      "blob": "3a111f041071a5bf9fe2020b6cfa6c57651966e0",
+      "lines": 131,
+      "sha256": "d7726405689a2a07adaa4874ebbbe9a587549b55b4e648c899ca61c9d7cff2e2"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/intel_dsi_dcs_backlight.c": {
+      "blob": "b3c453bf7d5c194ea69c24d9631c9585ca747b29",
+      "lines": 206,
+      "sha256": "e16d54bc4ab86830b9a55a1c57c89261a386eb46224465b383e119f42cc19e09"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/intel_dsi_vbt.c": {
+      "blob": "fe12041e913cd45e20fb536508c57fc27b66cb20",
+      "lines": 960,
+      "sha256": "544105707a4f0aa168c1483e0e7611a3ed346779b48f6f649f50000e17853ab0"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/drivers/gpu/drm/i915/display/intel_vbt_defs.h": {
+      "blob": "0dc13d080e8aa92c9b083ec67ae2dbb350b4db47",
+      "lines": 1672,
+      "sha256": "75f0d7e96dd8aa00564b69fcfef6fe2781c84def6fe1705ad40e37db34bcb1fe"
+    },
+    "https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/include/drm/drm_mipi_dsi.h": {
+      "blob": "b429acde4f71a3b6b9dd51291baa7cc39b8aaed8",
+      "lines": 590,
+      "sha256": "b8fd21b7298e4906bf6987ddd8cc84167a54beff2fa92e89a0b1b49abdc5cb67"
+    }
+  }
+}
