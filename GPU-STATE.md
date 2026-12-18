@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606). Последний успех [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить gh run view 50250384606 -R Cadiocto/WhateverXe-MiniBook-X-N150. Сверить реальный результат, закончить индекс и отчёт, проверить архив.
+**NEXT STEPS** — Проверить сборку 50250384606 и затем дополнить отчёт. Проверить комплект на распакованных независимых ссылочных ведомостях.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:48 UTC+5** Сохранён [промежуточный отчёт](gpu-n150/docs/GPU-RUN004-REPORT.md) с результатами A–E, точными размерами ELF, фактическим объёмом CTF и аппаратными ограничениями. Подтверждённые R4-R02 и N4-R01 отделены от текущего R4-R03.
 
 - **2026-12-18 12:46 UTC+5** Сохранены [ход и артефакты](gpu-n150/docs/RUN004-BUILDS.md), evidence/run004/actions.json для завершённых R4-R01/02, N4-R01, ссылочных A0-R06 и A1-R02 с кодами выхода, источниками, сроками и SHA. Активный R4-R03 появится в индексе после проверки. Сведения из архива владельца в CI не включались.
 
