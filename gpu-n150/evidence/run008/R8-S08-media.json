@@ -1,0 +1,49 @@
+{
+  "stage": "R8-S08",
+  "focus": {
+    "count": 20,
+    "passed": 20,
+    "failed": [],
+    "old_failures_compiled": [
+      "codechal_huc_cmd_initializer.cpp",
+      "codechal_huc_cmd_initializer_g11.cpp",
+      "ddi_decode_functions.cpp",
+      "decode_av1_reference_frames_g12.cpp",
+      "encode_av1_segmentation.cpp",
+      "encode_avc_brc.cpp",
+      "media_libva.cpp",
+      "media_libva_decoder.cpp",
+      "media_perf_profiler.cpp",
+      "media_perf_profiler_legacy.cpp"
+    ]
+  },
+  "uapi": "PASS",
+  "media": "FAIL",
+  "runtime": "NOT TESTED",
+  "header": "7e4e2a14e23418639c5677b5945ecaec5c461581a0579f938b36839e12c18c73",
+  "getparam": {
+    "gfx": "0x80106446",
+    "iowr": "0xc0106446",
+    "bytes": 16,
+    "offset": 8,
+    "kernel_table": "UNVERIFIED",
+    "execution": "NOT TESTED"
+  },
+  "adln": [
+    "decode_av1_pipeline_g12",
+    "decode_avc_pipeline_m12",
+    "decode_hevc_pipeline_m12",
+    "decode_vp9_pipeline_m12",
+    "media_interfaces_g12_adln",
+    "media_libva_caps_g12",
+    "media_sku_wa_g12",
+    "media_sysinfo_g12"
+  ],
+  "flags": [
+    "-DIGFX_GEN12_ADLN_SUPPORTED",
+    "-D_AV1_DECODE_SUPPORTED",
+    "-D_AVC_DECODE_SUPPORTED",
+    "-D_HEVC_DECODE_SUPPORTED",
+    "-D_VP9_DECODE_SUPPORTED"
+  ]
+}

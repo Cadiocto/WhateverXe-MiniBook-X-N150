@@ -32,6 +32,10 @@
 
 [Run 50358992075](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909). Запрос 23721d7fa3fd6b3ed5102740e6b02696d56b42e1, профиль C. [Пробы](evidence/run008/R8-S07-trials.json) и [диагностика](evidence/run008/R8-S07-errors.log). На двух этапах rc=1. R8-C04 исправлен в 50af70d1a51633102b787d56dede3215b896c69a, сопоставлены 20/20 целей, успешно скомпилированы 18. R8-C05 · GCC требует скобки в двух раскрытиях GETPARAM. R8-C06 · Два объекта mos_bufmgr.c не видят определения SET_PAT в gfx-drm. Артефакт 17255586988 проверен, 42 суммы. Полная компиляция iHD не начиналась. На S01–S06 дополнительно сверены семь метаданных архивов и шесть заданий через Actions.
 
+### R8-S08 · 8 из 9, FAIL media
+
+[Run 50361087984](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636). Запрос 8abae99f8ec2ead142b636093c5ab936b48acea5 на коде 81512cefe61472273166ccc0403b91589cdfc38d. [Все 20 адресных объектов PASS](evidence/run008/R8-S08-media.json). GETPARAM в объекте 0x80106446 и 0xc0106446. SET_PAT проверен статически. Совпадает отпечаток заголовка. Девять ошибок компиляции объектов на следующих 1527 шагах. Линковка не началась. [Первичные сообщения](evidence/run008/R8-S08-errors.log). Ninja rc=1, INSPECT FAIL. Артефакт 17257966231, 44 суммы.
+
 ## GPU-RUN007 · Раздельные серии
 
 ### R7-R01 · PASS 42/42, 190 Rust, отдельные FAIL компонентов

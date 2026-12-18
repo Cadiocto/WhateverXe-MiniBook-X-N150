@@ -6,25 +6,27 @@
 
 **DONE** — S06 A+B PASS, 19/19. Версии GL/EGL/GBM 26.2.7, DRI единый. Пробная распаковка доказательств S01–S07 на 15783a75af241bc9e70a1fa292e053fb6c7749de прошла. D01 и G02 исправлены.
 
-**IN PROGRESS** — R8-S08, профиль C · Активна OpenIndiana VM. Итог ожидается. Офлайн-сверка предыдущих артефактов и подготовка повтора для TL.
+**IN PROGRESS** — C · R8-S08 завершён. Предстоит адресный ремонт девяти объектов iHD и проверка линковки.
 
-**DEFECTS** — R8-D01 устранён в стенде D, 16 граничных случаев согласованы с эталоном. R8-C05/C06 ожидают S08. Реальный KMS закрыт.
+**DEFECTS** — R8-C07 HEVC/AV1 индексы, C08 три Windows-ветви, C09 коллизия _C, C10 несовместимый drm_device.h из CMRT. [Факты S08](gpu-n150/evidence/run008/R8-S08-errors.log). C05 и C06 устранены на 81512cefe61472273166ccc0403b91589cdfc38d.
 
-**HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
+**HYPOTHESES** — R8-C01 · На OI LP64 измерены 0x80106446 и 0xc0106446. Обмен с ядром UNVERIFIED. Профиль DSI неизвестен.
 
 **TEST RESULTS** — [162/162](gpu-n150/evidence/run008/regression-S08.log) · RUN004 51, RUN005 25, RUN006 12, RUN007 27, RUN008 38, CI 9 плюс два исхода повтора F03. Исполнение iHD, 2D и 3D NOT TESTED.
 
-**BUILD STATUS** — [R8-S08](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) / 1 · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · SHA 8abae99f8ec2ead142b636093c5ab936b48acea5. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R8-S08 FAIL](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · attempt 1 · 8abae99f8ec2ead142b636093c5ab936b48acea5 · 8/9, 20/20 до общей компиляции. [История с S06 PASS](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Получить R8-S08, сверить заявленные и фактические результаты, завершить квалификацию медиа. Повторить все проверки на итоговом SHA.
+**NEXT STEPS** — Изучить доступные интерфейсы libdrm 2.4.134 и исправить C07–C10. Первый контроль в следующей попытке по всем девяти отказавшим объектам, только C.
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50361087984 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — c69e93c4fe9043df377d0492f600b9520c2c37f1. Последний SHA кода до записи 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84.
+**Основа** — 5f41045bbea95ab55ad138a2ce44a6e584e107a3. Последний SHA кода до записи 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:59 UTC+5** S08 · Проверен артефакт 17257966231, 44 суммы. R8-C05/C06 PASS. Результат компиляции iHD FAIL на 9 объектах из 1547, линковка не достигнута. -z relro проба не прошла.
 
 - **2026-12-18 23:36 UTC+5** A–G · Полный локальный прогон после D01 на c69e93c4fe9043df377d0492f600b9520c2c37f1. PASS. Состояние запросов совпадает с GitHub. Дождаться R8-S08, run 50361087984. Без новых запросов до получения результата.
 

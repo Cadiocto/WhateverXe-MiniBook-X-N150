@@ -1,0 +1,42 @@
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:417:27: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:417:53: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:421:23: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:425:36: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:425:61: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:427:31: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:428:37: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:430:30: error: array subscript has type 'char' [-Werror=char-subscripts]
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/hevc/features/decode_hevc_reference_frames.cpp:456:81: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_CODEC.dir/__/media_softlet/agnostic/common/codec/hal/dec/av1/features/decode_av1_reference_frames.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/codec/hal/dec/av1/features/decode_av1_reference_frames.cpp:470:47: error: array subscript has type 'char' [-Werror=char-subscripts]
+FAILED: media_driver/CMakeFiles/iHD_drv_video_VP.dir/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:218:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:218:69: error: 'SResidencyInfo' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:378:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:378:69: error: 'SResidencyInfo' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:497:46: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'AllocationInfo'; did you mean 'iAllocationIndex'?
+/var/tmp/oi-gpu.native/components/media/media_driver/agnostic/common/vp/hal/vphal_render_vebox_memdecomp.cpp:497:69: error: 'SResidencyInfo' was not declared in this scope
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/hal/bufferMgr/vp_allocator.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/hal/bufferMgr/vp_allocator.cpp:751:52: error: 'MOS_RESOURCE' {aka 'struct _MOS_SPECIFIC_RESOURCE'} has no member named 'ResType'
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c:3936:32: error: '::SetErrorMode' has not been declared; did you mean 'prevErrorMode'?
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c:3936:45: error: 'SEM_FAILCRITICALERRORS' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c:3936:70: error: 'SEM_NOGPFAULTERRORBOX' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/kdll/hal_kerneldll_next.c:4066:7: error: '::SetErrorMode' has not been declared; did you mean 'prevErrorMode'?
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/cm_fc_ld/PatchInfoLinker.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:24: error: expected ',' or '...' before numeric constant
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:56: error: 'P' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:44: error: invalid initialization of non-const reference of type 'cm::patch::Collection&' from an rvalue of type 'int'
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/PatchInfoLinker.cpp:202:35: error: no matching function for call to 'cm::patch::DepGraph::DepGraph(cm::patch::Collection&, unsigned int&)'
+FAILED: media_driver/CMakeFiles/iHD_drv_video_SOFTLET_VP.dir/__/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.cpp.o
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:24: error: expected ',' or '...' before numeric constant
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:56: error: 'P' was not declared in this scope
+/var/tmp/oi-gpu.native/components/media/media_softlet/agnostic/common/vp/cm_fc_ld/DepGraph.h:55:44: error: invalid initialization of non-const reference of type 'cm::patch::Collection&' from an rvalue of type 'int'
+FAILED: media_driver/CMakeFiles/iHD_drv_video_mos.dir/__/media_softlet/linux/common/os/mos_interface.cpp.o
+/var/tmp/oi-gpu.native/components/media/cmrtlib/linux/hardware/drm_device.h:58:9: error: "ARRAY_SIZE" redefined [-Werror]
+/var/tmp/oi-gpu.native/components/media/cmrtlib/linux/hardware/drm_device.h:976:6: error: #warning "Missing implementation of drmParseSubsystemType" [-Werror=cpp]
+/var/tmp/oi-gpu.native/components/media/cmrtlib/linux/hardware/drm_device.h:268:19: error: 'DRM_MAJOR' was not declared in this scope; did you mean 'DRM_IOR'?
+FAILED: media_driver/CMakeFiles/iHD_drv_video_mos_softlet.dir/__/media_softlet/linux/common/os/mos_interface.cpp.o
+/var/tmp/oi-gpu.native/components/media/cmrtlib/linux/hardware/drm_device.h:268:19: error: 'DRM_MAJOR' was not declared in this scope; did you mean 'DRM_IOR'?
+ninja: build stopped: cannot make progress due to previous errors.
