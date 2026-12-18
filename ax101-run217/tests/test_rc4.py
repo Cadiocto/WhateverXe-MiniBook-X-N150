@@ -220,5 +220,94 @@ class Consent(unittest.TestCase):
             s.c.alternative(0,s.s)
             self.assertEqual(len(s.ops('open')),1+int(choice))
 
+class Recovery(unittest.TestCase):
+    def sim(self):
+        import test_stability
+        s=test_stability.Stability.setup_sim(self)
+        s.s.update(fw_faults=0,parked=True,mlme=1,published=0)
+        s.aps=[row(A,'excellent'),row(B)]
+        s.rejected=[A]
+        return s
+
+    def test_second_without_rescan(self):
+        s=self.sim()
+        s.run()
+        self.assertTrue(s.c.fallback)
+        s.tick(.15)
+        s.run()
+        self.assertEqual(s.ops('wpa'),[A,B])
+        self.assertEqual(len(s.ops('scan')),1)
+        self.assertEqual(s.events[-1][0],'ready')
+
+    def test_second_requires_live_evidence(self):
+        for reason in ('expiry','profile','manual','fw','on_air','held','epoch'):
+            s=self.sim()
+            s.run()
+            s.aps=[]
+            if reason=='expiry':
+                s.tick(23)
+            if reason=='profile':
+                s.c.settings.profile(B,(False,0))
+            if reason=='manual':
+                s.p.manual(True)
+            if reason=='fw':
+                s.s.update(fw_faults=1)
+            if reason=='on_air':
+                s.s.update(published=1)
+            if reason=='held':
+                s.s.update(fw_hold=1)
+            if reason=='epoch':
+                s.s.update(epoch=55)
+            s.run()
+            self.assertEqual(s.ops('wpa'),[A],reason)
+
+    def test_firmware_hold(self):
+        s=self.sim()
+        s.s.update(fw_hold=1,fw_dead=1)
+        for i in range(60):
+            s.run()
+            s.tick(1)
+        self.assertEqual(s.actions,[(t,'status',None) for t in range(60)])
+        with patch.object(priv,'snapshot',return_value=s.s):
+            self.assertNotEqual(priv.perform('wpa',dict(net=A,pmk='1'*64),prop=Mock(return_value=0))['rc'],0)
+        s.s.update(fw_hold=0,fw_dead=0)
+        s.run()
+        self.assertEqual(len(s.ops('scan')),1)
+
+    def test_crash_during_join(self):
+        s=self.sim()
+        old=s.c.call
+        def call(name,**kw):
+            r=old(name,**kw)
+            if name=='wpa':
+                s.s.update(fw_faults=1,fw_dead=1)
+            return r
+        s.c.call=call
+        s.run()
+        self.assertFalse(s.ops('fresh'))
+        self.assertNotEqual(s.events[-1][0],'ready')
+
+    def test_bounded_repair(self):
+        s=self.sim()
+        st=live(A,ack_match=False,unconfirmed=True,ip=False,route=False,lease='SELECTING')
+        s.c.pending_lease=dict(issued=True)
+        s.c.restart=Mock(return_value={'rc':0})
+        s.c.waiting=Mock()
+        for i in range(60):
+            s.c.idle(0,st)
+            s.tick(90)
+        self.assertEqual(s.c.restart.call_count,2)
+
+    def test_watch_does_not_repeat_old_positive(self):
+        s=live()
+        w=reach.Watch(lambda:50)
+        w.reset(reach.identity(s))
+        w.last=0
+        w.due=45
+        w.status='internet'
+        with patch('reach.threading.Thread.start'):
+            w.tick(s,True,Mock())
+            self.assertEqual(w.status,'checking')
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

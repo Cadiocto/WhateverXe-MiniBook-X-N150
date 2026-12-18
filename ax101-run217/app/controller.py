@@ -338,12 +338,16 @@ class Controller:
                 if not change or not pmk:
                     return self.fail(g,'join_failed',self.sample(g),auto)
                 uncertain=True
+        initial_faults=s.get("fw_faults")
         deadline=self.clock()+16
         replies=ports=0
         observed=None
         while self.clock()<deadline:
             s=self.sample(g)
             pair=[s.get('epoch'),s.get('started_ns')]
+            if strict and (s.get('fw_dead') or s.get('fw_hold') or
+                    s.get('fw_faults',initial_faults)!=initial_faults):
+                return self.fail(g,'lost',s,auto)
             if strict and pair!=observed:
                 observed=pair
                 replies=ports=0
@@ -395,7 +399,8 @@ class Controller:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
             s=self.sample(g)
         while True:
-            if strict and [s.get('epoch'),s.get('started_ns')]!=observed:
+            if strict and (s.get('fw_dead') or s.get('fw_hold') or
+                    s.get('fw_faults',initial_faults)!=initial_faults or [s.get('epoch'),s.get('started_ns')]!=observed):
                 return self.fail(g,'lost',s,auto)
             if not s['present'] or s['net']!=net or (uncertain and s.get('abi') is not True):
                 return self.fail(g,'lost',s,auto)

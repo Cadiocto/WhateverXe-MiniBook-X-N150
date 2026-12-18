@@ -180,6 +180,10 @@ def signal(s):
 def describe(s,key,info):
     if not info.get('prefs',{}).get('enabled',True):
         return 'Wi-Fi выключен' if info.get('confirmed') else 'Выключение не подтверждено'
+    if s.get('fw_hold'):
+        return 'Пауза после сбоев Wi-Fi'
+    if s.get('fw_dead'):
+        return 'Восстановление Wi-Fi…'
     if key=='joining':
         return 'Подключение…'
     if key=='addressing':
@@ -226,6 +230,8 @@ def tooltip(s,key,info):
         text+=(' к ' if text=='Подключено' else '\n')+s['net'][0]+'\nСигнал: '+signal(s)
         if band(s.get('freq',0))!='—':
             text+='\nЧастота: '+band(s['freq'])
+    if info.get('internet')=='internet' and 'probe_age' in info:
+        text+='\nПроверено %d с назад'%info['probe_age']
     if info.get('confirmed'):
         text+=' программно'
     pause=pause_text(info)

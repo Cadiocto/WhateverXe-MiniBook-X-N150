@@ -160,6 +160,7 @@ def stop_client(s,run):
 def fresh(s,data,net,run):
     def matches(a):
         return (a.get('present') and a.get('abi') and not a.get('managed')
+                and not a.get('fw_dead') and not a.get('fw_hold')
                 and a.get('net')==net and a.get('started_ns') and not a.get('leaving')
                 and data.get('generation')==generation(a)
                 and not (a.get('survey') or {}).get('disabled')
@@ -203,7 +204,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
                     or any(type(x) is not int or x<0 for x in pair)
                     or not pair[1] or pair!=generation(s)):
                 return dict(stage='guard',rc=16,aps=[])
-        if (not s['present'] or s.get('abi') is False or s['managed'] or cancelled()
+        if (s.get('fw_hold') or not s['present'] or s.get('abi') is False or s['managed'] or cancelled()
                 or (s.get('survey') or {}).get('disabled')):
             return dict(stage="guard",rc=16,aps=[])
         if s.get('net'):
@@ -236,6 +237,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(stage='guard',rc=16)
     if action=='leave':
         return dict(drop_rc=drop,rc=prop(b'_ax216_control',b'leave'))
+    if s.get('fw_dead') or s.get('fw_hold'):
+        return dict(stage='guard',rc=16)
     if action=='fresh':
         return fresh(s,data,net,run)
     if action in ('dhcp','renew'):

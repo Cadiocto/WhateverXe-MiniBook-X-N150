@@ -68,7 +68,7 @@ COUNTS.update('mlme mgt_ticks mgt_expired mgt_resent mgt_rejected passes epoch s
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
-WORDS.update('partial tls_error'.split())
+WORDS.update('alternate partial tls_error'.split())
 COUNTS.update({'nss_ok','web_ok'})
 WORDS.update('fw_fatal sta_remove fw_fault fw_recovery hw_fatal queue_disable'.split())
 COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors fw_dead fw_burst fw_hold'.split())

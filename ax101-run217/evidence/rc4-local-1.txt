@@ -1,0 +1,9 @@
+Ran 13 tests in 0.807s
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+----------------------------------------------------------------------
+Ran 31 tests in 0.442s
+
+OK
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers

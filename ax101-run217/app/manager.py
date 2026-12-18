@@ -70,6 +70,9 @@ class Manager(Controller):
         self.scan_reason='auto'
         self.repair_due=0
         self.repair_run=None
+        self.repairs=0
+        self.fallback=None
+        self.faults=None
         self.radio_retry=0
         self.manual_check=None
         self.empty_rounds=0
@@ -163,6 +166,8 @@ class Manager(Controller):
                 self.log('switch',op=g,state=s,phase=self.watch.status)
                 if self.watch.status!='temporary':
                     self.verifying=None
+        if self.watch.key and self.watch.last is not None:
+            extra['probe_age']=max(0,int(self.clock()-self.watch.last))
         if self.watch.status=='internet':
             self.switch_used=False
         extra.update(internet=self.watch.status if self.watch.key else None,source=self.source)
@@ -214,6 +219,7 @@ class Manager(Controller):
     def healthy(self,s):
         self.clear_join_pause()
         self.losses=0
+        self.repairs=0
         self.last_good=s['net']
         self.next_try=0
         self.unusable_since=None
@@ -225,8 +231,16 @@ class Manager(Controller):
             pair=(s['epoch'],s.get('started_ns'))
             if pair!=self.repair_run:
                 self.repair_run=pair
+                self.repairs=0
                 self.repair_due=0
                 self.unusable_since=None
+            if self.faults is not None and s.get('fw_faults')!=self.faults:
+                self.stale=True
+                self.scan_due=self.next_try=0
+                self.fallback=None
+                self.watch.reset(None)
+                self.log('recovered',op=g,state=s,phase='fw_fault')
+            self.faults=s.get('fw_faults')
             if not self.prefs['enabled'] or (s.get('survey') or {}).get('disabled'):
                 self.last_radio=None
             elif s['net']:
@@ -293,6 +307,13 @@ class Manager(Controller):
                 self.scan_due=self.next_try
                 self.log('cooldown',op=g,state=dict(net=n),delay=delay,attempt=count,phase=key)
                 self.retry=count-1
+                # A target exhausted in ASSOC does not invalidate *another*
+                # observed WPA AP. Give that AP one chance on the next poll.
+                if (count==1 and key=='join_failed' and self.source=='foreground'
+                        and not self.switch_from and self.fast_choices(s,n)):
+                    self.fallback=(tuple(n),s['epoch'],s.get('fw_faults'),self.scan_time)
+                    self.next_try=self.scan_due=self.clock()
+                    self.period=0.15
         return super().fail(g,key,s,auto)
 
     def waiting(self,g,s):
@@ -403,11 +424,29 @@ class Manager(Controller):
             self.switch_from=self.recent=None
         return True
 
+    def fast_choices(self,s,failed):
+        if (not safe(s) or s.get('net') or 'epoch' not in s or s.get('mlme')!=1
+                or s.get('parked') is not True or s.get('published')!=0
+                or s.get('leaving') or s.get('fw_dead') or s.get('fw_hold')
+                or self.stale or self.partial or self.cached or self.scan_time is None
+                or not 0<=self.clock()-self.scan_time<=22 or self.profiles.manual()
+                or not self.prefs['auto'] or not self.prefs['enabled']):
+            return []
+        saved,opts=self.options()
+        return [n for n in candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,self.clock())
+                if n[2]=='wpa' and n[1]!=failed[1] and self.fresh(n)]
+
     def idle(self,g,s):
         now=self.clock()
         if not safe(s) or self.guard_error:
             self.losses=0
             self.unusable_since=None
+            return
+        if s.get('fw_hold'):
+            self.stale=True
+            self.scan_due=self.next_try=0
+            return
+        if s.get('fw_dead') and s.get('net'):
             return
         if (s.get('survey') or {}).get('disabled'):
             if now>=self.radio_retry:
@@ -442,9 +481,10 @@ class Manager(Controller):
             # complete. Reconcile a cancelled helper or busy dhcpagent
             # only after a bounded backoff.
             if (not self.profiles.manual() and self.prefs['auto'] and
-                    not self.blocked and now>=self.repair_due):
+                    not self.blocked and self.repairs<2 and now>=self.repair_due):
                 issued=(self.pending_lease or {}).get('issued')
                 if not issued or now-self.unusable_since>=90:
+                    self.repairs+=1
                     self.repair_due=now+120
                     r=self.restart(g,s)
                     if r['rc']:
@@ -468,7 +508,7 @@ class Manager(Controller):
             # a good lease. Repair only a missing lease or a pending move.
             pending=s['lease'] in ('SELECTING','PRE_BOUND','INIT_REBOOT','INIT','REQUESTING','ADOPTING')
             lease_live=s.get('ip') and s['lease'] in ('BOUND','RENEWING','REBINDING')
-            if (not blocked and now>=self.repair_due and not s.get('tentative')
+            if (not blocked and self.repairs<2 and now>=self.repair_due and not s.get('tentative')
                     and not s.get('rcs',{}).get('dhcp') and
                     (not lease_live or s.get('unconfirmed'))):
                 self.repair_due=now+120
@@ -476,6 +516,7 @@ class Manager(Controller):
                 if 'epoch' in s:
                     if pending:
                         return
+                    self.repairs+=1
                     r=self.restart(g,s)
                 else:
                     r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
@@ -492,6 +533,21 @@ class Manager(Controller):
                 if not self.visible:
                     self.scan_due=self.clock()+90
             return
+        if self.fallback:
+            failed,epoch,faults,stamp=self.fallback
+            self.fallback=None
+            if (s.get('epoch'),s.get('fw_faults'),self.scan_time)==(epoch,faults,stamp):
+                options=self.fast_choices(s,failed)
+                if options:
+                    self.guard(g)
+                    self.recent=options[0]
+                    self.log('before_auto',op=g,state=s,phase='alternate',cached=True,
+                             age_ms=int((self.clock()-stamp)*1000))
+                    try:
+                        self.connect(g,s,self.recent,auto=True)
+                    finally:
+                        self.recent=self.fallback=None
+                    return
         s,ok=self.discover(g,s)
         if not ok or ready(s):
             return
@@ -596,6 +652,8 @@ class Manager(Controller):
         self.guard(g)
         if self.join_pause=='retry' and self.clock()>=self.next_try:
             self.clear_join_pause()
+        if kind!='poll':
+            self.fallback=None
         if kind not in ('poll','power_off','power_on'):
             self.log('intent',op=g,phase=kind)
         if kind in ('power_off','power_on'):
@@ -722,6 +780,7 @@ class Manager(Controller):
                 self.selected_profile=None
                 self.saved_attempt=False
         if kind=='renew':
+            self.watch.reset(None)
             self.clear_late()
             s=self.sample(g)
             if not safe(s):
