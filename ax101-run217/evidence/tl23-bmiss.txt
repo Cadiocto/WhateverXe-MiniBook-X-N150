@@ -1,0 +1,28 @@
+Prior a4a86b2, injected BMISS after 180s cold receiver
+HOLD case=0 calls=6 probes=6 losses=1 first_ms=14000
+HOLD case=1 calls=10 probes=0 losses=1 first_ms=13000
+radio: /tmp/test/radio.c:243: main: Assertion `!loss && calls==baseline+1' failed.
+HOLD case=0 calls=6 probes=6 losses=1 first_ms=14000
+HOLD case=1 calls=10 probes=0 losses=1 first_ms=13000
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+REJECTED reuse blind polls
+REJECTED accept foreign BMISS
+REJECTED restore sparse blind spot
+REJECTED fail forever
+REJECTED age alone
+REJECTED ignore own traffic
+REJECTED erase published UID
+REJECTED count rejection as accepted
+REJECTED premature fallback
+TL23_MUTATIONS=PASS 9
+REJECTED unrelated transmitter
+REJECTED single strike
+REJECTED failed probe counts
+REJECTED abandon survey protection
+REJECTED mask lost final forever
+REJECTED accept truncated beacon
+REJECTED shutdown rearm
+REJECTED increment storm
+RC2_RADIO_MUTATIONS=PASS 8

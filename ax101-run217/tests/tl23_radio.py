@@ -11,7 +11,14 @@ pre=r'''
 #include <assert.h>
 #include <string.h>
 '''+h[h.index('#define AX217_NAP'):h.index('struct iwx_softc {')]+r'''
-struct ieee80211com {int ic_state,ic_bss,ic_mgt_timer;};
+struct iwx_node {unsigned in_id;};
+struct ieee80211com {int ic_state;struct iwx_node *ic_bss;int ic_mgt_timer,ic_opmode;unsigned ic_bmissthres;};
+struct iwx_rx_data {int unused;};
+struct iwx_missed_beacons_notif {uint32_t mac_id,consec_missed_beacons_since_last_rx;};
+struct iwx_rx_packet {unsigned len;struct iwx_missed_beacons_notif data[1];};
+enum {IEEE80211_M_STA=1};
+#define iwx_rx_packet_payload_len(p) ((p)->len)
+#define le32toh(v) (v)
 struct iwx_softc {struct ieee80211com sc_ic; struct ax217_cache ax217;
  unsigned sc_flags,ax218_deadline;};
 enum {IEEE80211_S_SCAN,IEEE80211_S_RUN,IWX_FLAG_DETACHING=1,IWX_FLAG_SHUTDOWN=2,IWX_FLAG_HW_ERR=4};
@@ -22,13 +29,15 @@ static int reject,loss,arms,calls;
 #define ieee80211_new_state(i,s,a) do{loss++;(i)->ic_state=(s);}while(0)
 #define timeout_add_msec(t,n) do{assert((n)==500);arms++;}while(0)
 '''+c[c.index('static void\nax218_rx('):c.index('static int\nax217_psk(')]
+pre+=c[c.index('void\niwx_rx_bmiss('):c.index('int\niwx_binding_cmd(',c.index('void\niwx_rx_bmiss('))]
 main=r'''
 #define S 1000000000ULL
 static uint8_t f[36]={0x80},ap[6]={2,1,1,1,1,1},data[24]={8,2},alt[6]={4};
 static struct iwx_softc sc;
 static struct ax217_cache *p=&sc.ax217;
 static void reset(int mode){
- memset(&sc,0,sizeof(sc));sc.sc_ic.ic_state=1;sc.sc_ic.ic_bss=1;
+ memset(&sc,0,sizeof(sc));sc.sc_ic.ic_state=1;static struct iwx_node bss={2};
+ sc.sc_ic.ic_bss=&bss;sc.sc_ic.ic_opmode=1;sc.sc_ic.ic_bmissthres=4;
  p->started=clock_ns=S;loss=arms=calls=0;reject=0;
  if(mode&1)ax218_rx(p,f,36,36,ap,S);
  if(mode&2)ax218_rx(p,data,24,36,ap,2*S);
@@ -48,6 +57,26 @@ int main(void){
  }
  fflush(stdout);assert(failures==0);
 #ifdef EXTENDED
+ reset(0);
+ struct iwx_rx_packet m={0,{{2,5}}};
+ for(m.len=0;m.len<8;m.len++)iwx_rx_bmiss(&sc,&m,NULL);
+ m.data->mac_id=9;iwx_rx_bmiss(&sc,&m,NULL);
+ m.data->mac_id=2;m.data->consec_missed_beacons_since_last_rx=4;
+ iwx_rx_bmiss(&sc,&m,NULL);
+ assert(!p->missed && !p->suspect);
+ for(int i=6;i<361;i++)tick(i);
+ assert(p->checking==2 && !loss);
+ m.data->consec_missed_beacons_since_last_rx=5;
+ iwx_rx_bmiss(&sc,&m,NULL);
+ assert(p->missed==1 && p->suspect);
+ int baseline=calls;
+ tick(362);
+ assert(!loss && calls==baseline+1);
+ iwx_rx_bmiss(&sc,&m,NULL);
+ tick(364);assert(!loss && calls==baseline+2);
+ ax218_rx(p,f,36,36,ap,183*S);
+ tick(368);assert(!loss && !p->suspect);
+ puts("TL23_BMISS=PASS");
  for(int k=0;k<5000;k++){
   reset(1+k%3);
   for(int i=6;i<=360;i++){

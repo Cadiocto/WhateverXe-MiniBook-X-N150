@@ -8,6 +8,8 @@ c=Path('src/ports/wifi/iwx/build/if_iwx_illumos.c')
 h=Path('src/ports/wifi/iwx/build/dev/pci/if_iwxvar.h')
 source=(base/c).read_text()
 mutations=[
+    ('reuse blind polls','if (c->checking == 2 && evidence)', 'if (0)'),
+    ('accept foreign BMISS','if (le32toh(mbn->mac_id) !=', 'if (0 && le32toh(mbn->mac_id) !='),
     ('restore sparse blind spot','if (!last || c->leaving','if ((!c->suspect && c->heard < 3) || !last || c->leaving'),
     ('fail forever','c->trials >= 7','c->trials > 7'),
     ('age alone','if (evidence && now - last','if (now - last'),
