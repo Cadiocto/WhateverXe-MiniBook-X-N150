@@ -152,7 +152,7 @@ def inputs(stage):
             B/'headers'/name, digest)
     get(RAW+'illumos/illumos-gate/'+P['map']+'/usr/src/uts/common/mapfiles/ddi.mapfile',
         B/'ddi.mapfile','e54803cdfbe4f9e2877594489971e24201cff4f8ba05085f7f55bb3bec8af080')
-    if stage.startswith('A1'):
+    if stage.startswith(('A1','N4')):
         checkout('https://github.com/illumos/illumos-gate.git', B/'gate', P['target'],
                  '9d4100ed5e07833d4ccabb21341749c11dbfb6ee')
         verify(B/'gate/usr/src/uts/common/mapfiles/ddi.mapfile',
@@ -189,7 +189,7 @@ def main():
     E.mkdir(exist_ok=True)
     request = json.loads((CI/'request.json').read_text())
     stage = request['stage']
-    require(re.fullmatch('(?:A[01]|R4)-R[0-9]{2,3}',stage), 'invalid stage')
+    require(re.fullmatch('(?:A[01]|R4|N4)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)

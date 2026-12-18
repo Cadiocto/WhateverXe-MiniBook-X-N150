@@ -3,7 +3,7 @@
 set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
-if [[ $stage = R4-R* ]]; then
+if [[ $stage = R4-R* || $stage = N4-R* ]]; then
     cc --version
     cc -m64 -std=c11 -Wall -Wextra -Werror -O1 -fno-omit-frame-pointer -fsanitize=address,undefined \
        -fno-sanitize-recover=all -no-pie gpu-n150/run004/{candidate,test_candidate}.c -o "$RUNNER_TEMP/model"

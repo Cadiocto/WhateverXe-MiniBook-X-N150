@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Sourced only in an A1 guest. Use the pinned gate's bootstrap and setup
+# Sourced in A1 DEBUG and N4 non-DEBUG guests. Use the pinned gate's bootstrap and setup
 # rules, then the kernel's own install target into its private proto.
 gate=$work/gate
 export GPU_PROVIDER_ROOT=$gate/proto/root_i386
@@ -44,9 +44,21 @@ gate_build() {
     return "$rc"
 }
 gate_build gate-bootstrap +d 'cd "$SRC/tools" && /usr/bin/dmake -m parallel -j 2 TARGET=install bootstrap'
-gate_build gate-setup -d 'cd "$SRC" && /usr/bin/dmake -m parallel -j 2 setup'
-gate_build gate-uts -d 'cd "$SRC/uts" && /usr/bin/dmake -m parallel -j 2 install'
+gate_mode=-d
+if [[ $stage = N4-R* ]]; then
+    gate_mode=+d
+    git grep -nw alloc_pages -- usr/src/uts/common/vm/vm_page.c > "$E/gate-pages.txt"
+    git grep -nw VM_STATS -- usr/src/uts/common/vm/page.h >> "$E/gate-pages.txt"
+fi
+gate_build gate-setup "$gate_mode" 'cd "$SRC" && /usr/bin/dmake -m parallel -j 2 setup'
+gate_build gate-uts "$gate_mode" 'cd "$SRC/uts" && /usr/bin/dmake -m parallel -j 2 install'
 phase_start verify-sdk
+if [[ $stage = N4-R* ]]; then
+    for log in gate-setup gate-uts; do
+        test "$(head -1 "$E/$log.log")" = 'Build type   is  non-DEBUG'
+    done
+    echo non-DEBUG > "$E/gate-mode.txt"
+fi
 git diff --exit-code HEAD -- > "$E/gate-after.diff"
 for f in usr/include/sys/ddi.h usr/include/sys/sunddi.h usr/include/sys/conf.h \
     platform/i86pc/kernel/amd64/unix kernel/amd64/genunix kernel/fs/amd64/specfs; do

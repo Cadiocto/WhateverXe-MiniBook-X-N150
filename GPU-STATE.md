@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить гипотезу DEBUG отдельно чистой сборкой +d и сопоставлением с частным снимком. Сначала дождаться завершения R4-R01. Обновить отчёт.
+**NEXT STEPS** — Дождаться завершения R4-R01. Затем запросить N4-R01, сопоставить четыре поставщика, типы, CTF и сохранённый снимок. Без разрешения не запускать на железе.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:31 UTC+5** P0 · Источник OBJECT установлен. В gate c893fd03ad common/vm/page.h:87–99 DEBUG включает VM_STATS, common/vm/vm_page.c:205–275 объявляет uint_t alloc_pages[9], 36 байт. Утверждать наличие этого экспорта на Chuwi неверно. Проверяется режим +d. В ci/{prepare.py,guest.sh,hosted.sh,target-sdk.sh,seal.py} подготовлен N4-Rxx для чистой non-DEBUG базы без изменения upstream, с полным набором A1 и отдельной проверкой mode в обоих логах. Никаких данных владельца в CI. Проверки синтаксиса и 5 тестов прошли. В R4-R01 получено подтверждение guest 4608869 и 12/446.
 
 - **2026-12-18 11:28 UTC+5** A · Получен приватный результат сборщика v1. Проверены хеш сценария и обе суммы ZIP. Одна активная BE, 4 модуля с именами в modinfo, соответствующие файлы на диске старше загрузки по mtime. ROTFB совпал. 12 структур genunix/446 полей равны A1. abi.py compare вернул 2, 95 из 2070 условий не подтверждены: 4 отличающихся файла, 12 отсутствующих заголовков, 78 отличий размеров экспортов и отсутствие экспортированного unix:alloc_pages (OBJECT в DEBUG A1). specfs:specfind 273 вместо 323. Изменения типа у общих определений пока не выявлены. pkg list вернул 3, фильтр v1 не сохраняет частичный вывод. CTF unix не разобран, genunix доступен. Точная природа dirty неизвестна. verify_run.py добавлен как WIP до окончания CI. Нового аппаратного запуска нет.
 

@@ -69,7 +69,7 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
 # Standalone value tests, independent of all kmod translation units.
-if [[ $stage = R4-R* ]]; then
+if [[ $stage = R4-R* || $stage = N4-R* ]]; then
     Q=$W/gpu-n150/run004
     mkdir offline
     cd offline
@@ -199,7 +199,7 @@ step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/u
 step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out || supplement=$?
 # check.sh uses system defaults for the facade fixture. Recompile the
 # fixture with only the selected SDK for the target qualification.
-if [[ $stage = A1-* ]]; then
+if [[ $stage = A1-* || $stage = N4-R* ]]; then
     step facade-sdk "$CC" -m64 -D_KERNEL -std=gnu99 -nostdinc -I"$PWD/usr/src/uts/common" \
         -I"$SYSINC" -MD -MF "$E/facade-sdk.d" -S -o "$work/facade.s" usr/src/tools/facade/facade_layout.c
     sed -n 's/^.*@@ //p' "$work/facade.s" | tr -d '"' > "$E/facade-sdk.out"
