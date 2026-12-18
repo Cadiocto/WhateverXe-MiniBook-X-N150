@@ -1,0 +1,10 @@
+test_drain (test_display9.Display.test_drain) ... ok
+test_generation (test_display9.Display.test_generation) ... ok
+test_identity (test_display9.Display.test_identity) ... ok
+test_lost_release (test_display9.Display.test_lost_release) ... ok
+test_partial (test_display9.Display.test_partial) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.139s
+
+OK
