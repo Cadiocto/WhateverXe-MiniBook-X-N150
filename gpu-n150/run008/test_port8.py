@@ -126,3 +126,37 @@ class Anchor(unittest.TestCase):
         self.assertLess(together.index('mesa'),together.index('xorg'))
         self.assertEqual(together[-2:],['desktop','final'])
         self.assertNotIn('media',together)
+
+    def test_s05_absolute_ninja_outputs(self):
+        import json
+        import va_port
+        record=Path(__file__).resolve().parents[1]/'evidence/run008/R8-S05-trials.json'
+        selected=json.loads(record.read_text())['media']['focus']
+        root=Path('/var/tmp/oi-gpu.native/components/media-build')
+        relative=sorted(str(Path(obj).relative_to(root))
+                        for group in selected.values() for obj in group)
+        self.assertEqual(len(selected),15)
+        listing=[name+': CXX_COMPILER__test_Release' for name in relative]
+        def match(lines):
+            return va_port.graph_targets(root,selected,'\n'.join(lines))
+        self.assertEqual(match(listing),relative)
+        for malformed in (listing[1:],listing+listing[:1],listing+[str(root/listing[0])],
+                          [relative[0]+': phony']+listing[1:]):
+            with self.assertRaises(ValueError):
+                match(malformed)
+        for bad in ('../foo.c.o','/outside/foo.c.o','wrong.c.o'):
+            with self.assertRaises(ValueError):
+                va_port.graph_targets(root,{'foo.c':[bad]},bad+': CC')
+
+    def test_s07_scope(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import request_input
+        with tempfile.TemporaryDirectory() as work:
+            f=Path(work)/'request.json'
+            for scope in ('ABC','BC','AB','A','B',''):
+                f.write_text('{"stage":"R8-S07","scope":"'+scope+'"}')
+                with self.assertRaises(request_input.RequestError):
+                    request_input.read_request(f)
+            f.write_text('{"stage":"R8-S07","scope":"C"}')
+            self.assertEqual(request_input.read_request(f)['scope'],'C')

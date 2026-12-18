@@ -116,7 +116,11 @@ class Suite(Focus):
             import va_port
             selection=va_port.selection(db)
             self.record['focus']=selection
-            targets=sorted({n for objects in selection.values() for n in objects})
+            listing=sp.check_output(['ninja','-t','targets','all'],cwd=dest,
+                                    env=self.env,text=True)
+            (self.evidence/'media-ninja-targets.txt').write_text(listing)
+            targets=va_port.graph_targets(dest,selection,listing)
+            self.record['focus_targets']=targets
             self.run(dest,'ninja','-j2','-k','0',*targets)
             self.record['focus_pass']=True
             self.run(dest,'ninja','-j2','-k','10')

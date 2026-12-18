@@ -6,25 +6,27 @@
 
 **DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
 
-**IN PROGRESS** — C · Нужна коррекция имён целей Ninja. A+B · подготовка R8-S06. Активных запусков нет.
+**IN PROGRESS** — A+B · Один запрос R8-S06. C · Исправлен R8-C04. Для R8-S07 подготовлен профиль C, запуск отложен до завершения S06.
 
-**DEFECTS** — R8-C04 · [Ninja отказал](gpu-n150/evidence/run008/R8-S05-errors.log) до компиляции. Из базы CMake передан абсолютный путь к codechal_huc_cmd_initializer.cpp.o вместо имени в графе Ninja. Исправления S04 в iHD пока UNVERIFIED. R8-B02 открыт.
+**DEFECTS** — R8-C04 · Сопоставлять выходы CMake с точными именами из ninja -t targets all. Требовать весь набор и сохранять граф. На OI исправление UNVERIFIED. R8-B02 ожидает совместную проверку.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [8/9 S05](gpu-n150/evidence/run008/R8-S05-trials.json). Сверка GMM 42/42. Сборка iHD не началась.
+**TEST RESULTS** — [22/22 контролей S07](gpu-n150/evidence/run008/controls-S07.log) · 9 CI, 3 прежних, 10 для RUN008. Проверены реальные 15 путей S05 на синтетическом списке графа, отказ на пропуски, неоднозначность и неверные каталоги. Проверено воспроизведение S01–S05.
 
 **BUILD STATUS** — [R8-S06 · 50352416630](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630) / 1 · [job 155332887424](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424) · SHA d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Продолжить офлайн-модели. Дождаться R8-S06 и сохранить исходные результаты.
+**NEXT STEPS** — Получить результат AB 50352416630. Затем один профиль C для проверки исправления R8-C04 и реальной компиляции iHD. Не повторять A+B без отдельного основания.
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50352416630 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. Последний SHA кода до записи b513583abef803589dfacdc67260d4465edb6153.
+**Основа** — 00db1bf401acb000fc6c3d742c2db47b1580085b. Последний SHA кода до записи b513583abef803589dfacdc67260d4465edb6153.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:44 UTC+5** C · R8-C04 исправлен в сценарии и проверен на локальной модели. Профиль R8-S07 только C. Работа в VM ещё не запускалась для этого исправления.
 
 - **2026-12-18 22:43 UTC+5** RUN008 · R8-S06 · d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b · run 50352416630, attempt 1, job 155332887424. Первичная проверка входов начата.
 

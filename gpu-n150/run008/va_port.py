@@ -94,3 +94,31 @@ def selection(db):
     if any(not result[key] for key in TARGETS):
         raise ValueError('missing failure targets')
     return {k:result[k] for k in sorted(result) if result[k]}
+
+
+def graph_targets(directory, selected, listing):
+    """Match CMake outputs to exact Ninja names without basename guessing."""
+    root=Path(directory)
+    expected=set()
+    for name,outputs in selected.items():
+        for output in outputs:
+            path=(root/output).relative_to(root)
+            if '..' in path.parts or path.name!=name+'.o' or path in expected:
+                raise ValueError('invalid object '+str(path))
+            expected.add(path)
+    matches={}
+    for line in listing.splitlines():
+        target,sep,rule=line.rpartition(': ')
+        if not sep or not rule:
+            continue
+        p=root/target
+        if not p.is_relative_to(root):
+            continue
+        rel=p.relative_to(root)
+        if rel in expected:
+            if rel in matches or rule=='phony' or target.startswith('-'):
+                raise ValueError('invalid target '+target)
+            matches[rel]=target
+    if not expected or expected!=set(matches):
+        raise ValueError('missing Ninja targets '+repr(sorted(expected-set(matches))))
+    return sorted(matches.values())
