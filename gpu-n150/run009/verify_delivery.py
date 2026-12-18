@@ -79,6 +79,10 @@ def main():
     sp.run(PY+[GPU/'run008/verify_delivery.py'],cwd=ROOT,check=True)
     data=load(ROOT/'GIT-MANIFEST.json')
     git9.replay(ROOT)
+    old=load(RECORD/'prior-actions.json')
+    require(old['head']==data['base'] and old['records']==[
+            [r['stage'],r['id'],r['job'],r['conclusion'],*[a['id'] for a in r['artifacts']]]
+            for r in data['actions'] if not r['stage'].startswith('R9-')],'previous CI identities')
     replay9.historical(ROOT)
     require(kernel9.summarize(ROOT/'evidence')==load(RECORD/'kernel.json'),'kernel replay')
     require(readiness9.summarize(ROOT/"evidence")==load(RECORD/"definitions.json"),"module definitions")
