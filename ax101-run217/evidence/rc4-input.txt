@@ -1,0 +1,77 @@
+AX101 RUN217 / Tray 1.4.4 RUN217 389 current entries
+start first seconds after boot 14.075
+scan_begin first seconds after boot 14.237
+before_join first seconds after boot 16.68
+associated first seconds after boot 21.632
+ready first seconds after boot 27.909
+associated ms n min median max 6 4954 5058.0 5090
+ready ms n min median max 5 5046 5097 11231
+probe ms n min median max 11 4109 4130 14800
+primary {None: 6}
+dns_match {None: 6}
+dns_supplied {None: 6}
+ack_router {None: 6}
+ack_match {None: 6}
+lease {'BOUND': 6}
+distinct network 3
+distinct address_tag 1
+distinct gateway_tag 1
+distinct offered_dns_tag 0
+distinct dns_tag 0
+probes {('internet', 1): 9, ('dns_down', 2): 2}
+kernel {'alive': 7, 'link_up': 6, 'bad_address': 2, 'retransmit': 2, 'link_down': 5}
+maximum counters {'missed': 0, 'losses': 0, 'dma': 0, 'rx_bad': 0, 'tx_fail': 0, 'mgt_expired': 0, 'mgt_resent': 0, 'ierrors': 91, 'oerrors': 31}
+failure 17 177.657 dhcp_timeout None None
+AX101 RUN217 / Tray 1.4.5 RUN217-RC2 1639 current entries
+start first seconds after boot 15.232
+scan_begin first seconds after boot 15.415
+before_join first seconds after boot 56.189
+associated first seconds after boot 57.338
+ready first seconds after boot 62.607
+associated ms n min median max 10 1153 1184.5 1237
+ready ms n min median max 10 5190 6415.0 7508
+probe ms n min median max 11 1172 1182 2594
+primary {False: 10}
+dns_match {False: 10}
+dns_supplied {True: 10}
+ack_router {True: 10}
+ack_match {True: 10}
+lease {'BOUND': 10}
+distinct network 3
+distinct address_tag 2
+distinct gateway_tag 2
+distinct offered_dns_tag 2
+distinct dns_tag 1
+probes {('internet', 1): 11}
+kernel {'pci': 1, 'alive': 24, 'preinit': 1, 'link_up': 10, 'bad_address': 10, 'route_context': 1, 'link_down': 9}
+maximum counters {'missed': 38, 'losses': 2, 'dma': 0, 'rx_bad': 0, 'tx_fail': 34, 'mgt_expired': 0, 'mgt_resent': 0, 'ierrors': 13, 'oerrors': 34}
+failure 95 253.28 auth_timeout None None
+failure 124 350.454 auth_timeout None None
+failure 143 421.308 auth_timeout None None
+failure 167 510.898 auth_timeout None None
+failure 203 642.998 auth_timeout None None
+failure 252 786.09 auth_timeout None None
+AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31 929 current entries
+start first seconds after boot 14.369
+scan_begin first seconds after boot 14.562
+before_join first seconds after boot 19.22
+associated first seconds after boot 43.925
+ready first seconds after boot 48.039
+associated ms n min median max 10 664 935.5 1068
+ready ms n min median max 10 4964 5942.0 7104
+probe ms n min median max 18 1170 1240.5 10822
+primary {False: 10}
+dns_match {False: 10}
+dns_supplied {True: 10}
+ack_router {True: 10}
+ack_match {True: 10}
+lease {'BOUND': 10}
+distinct network 5
+distinct address_tag 2
+distinct gateway_tag 2
+distinct offered_dns_tag 2
+distinct dns_tag 1
+probes {('internet', 1): 18, ('internet', None): 3}
+kernel {'pci': 1, 'alive': 15, 'preinit': 1, 'link_up': 10, 'bad_address': 10, 'route_context': 1, 'link_down': 9}
+maximum counters {'missed': 46, 'losses': 3, 'dma': 0, 'rx_bad': 0, 'tx_fail': 51, 'mgt_expired': 2, 'mgt_resent': 1, 'ierrors': 277, 'oerrors': 32}
+failure 1 60.191 join_failed 1 True
