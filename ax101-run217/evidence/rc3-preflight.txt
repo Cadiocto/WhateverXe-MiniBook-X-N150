@@ -1,0 +1,51 @@
+Linux preflight, actual RC3 app and driver objects, synthetic module/OS, no hardware
+RUN217_TWO_GENERATIONS=PASS
+PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=33334 maxAP=48
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+TL14_LIFECYCLE=PASS
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+RC3_JOIN=PASS 20000 management retries, pending state, stop, scan, open loss
+TL23_TX_EPOCH=PASS
+FW_PREDICATE=PASS RETRY_BOUND=PASS PROPERTY_FUZZ=20000 STOP_ORDER=STATIC_PASS
+RUN217_QUALIFICATION=PASS
+RUN217_APPS=PASS
+Ran 13 tests in 0.530s
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC3 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+Ran 53 tests in 1.900s
+Ran 6 tests in 0.128s
+Ran 25 tests in 0.512s
+Ran 6 tests in 0.015s
+Ran 25 tests in 0.298s
+Ran 23 tests in 1.138s
+Ran 3 tests in 0.252s
+Ran 17 tests in 0.256s
+Ran 12 tests in 0.418s
+Ran 13 tests in 1.714s
+LEGACY_PYTHON_183=PASS
+Ran 35 tests in 20.311s
+Ran 11 tests in 0.964s
+RUN217_PYTHON_46=PASS
+Ran 38 tests in 0.259s
+RC2_APPS=PASS
+Ran 18 tests in 1.918s
+TL22_APPS=PASS
+REJECTED early timeout
+REJECTED repeat forever
+REJECTED superseded timer
+REJECTED foreign open
+REJECTED reauth open on loss
+REJECTED no directed fallback
+REJECTED no timeout recovery
+RC3_MUTATIONS=PASS 7
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+FAIL: test_fast_confirmation (__main__.Stability.test_fast_confirmation)
+FAIL: test_intentional_switch_is_not_loss (__main__.Stability.test_intentional_switch_is_not_loss)
+FAIL: test_live_tree_not_fresh (__main__.Stability.test_live_tree_not_fresh)
+FAIL: test_no_open_entry (__main__.Stability.test_no_open_entry)
+FAIL: test_on_is_not_loss (__main__.Stability.test_on_is_not_loss)
+FAIL: test_parked_end (__main__.Stability.test_parked_end)
+FAIL: test_profile_after_port_before_lease (__main__.Stability.test_profile_after_port_before_lease)

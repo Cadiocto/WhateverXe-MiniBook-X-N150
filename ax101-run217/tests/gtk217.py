@@ -78,6 +78,23 @@ with tempfile.TemporaryDirectory() as td:
     assert not v.state.get('signal')
     assert 'Интернет доступен' not in u.icon.get_tooltip_text()
     shot(v.panel,'217-watchdog')
+    from gi.repository import Gio
+    opened=state(D,True,survey=sim.s['survey'],port_valid=True,epoch=22,started_ns=90,
+                 ack_match=True,onlink=True)
+    c.watch.reset(reach.identity(opened))
+    c.watch.status='portal'
+    c.watch.due=9999
+    c.portal_run=(tuple(D),22,90)
+    with patch.object(Gio.AppInfo,'launch_default_for_uri_async') as browser:
+        for i in range(3):
+            c.publish(0,'status',opened)
+            spin()
+        assert browser.call_count==1 and browser.call_args.args[0]==reach.PORTAL_URL
+        assert 'Требуется авторизация' in u.icon.get_tooltip_text()
+        shot(v.panel,'217-portal')
+    c.watch.reset(reach.identity(sim.s))
+    c.watch.due=9999
+    c.watch.status='internet'
     c.publish(0,'status',sim.s)
     spin()
     v.hide(v.panel)
@@ -89,4 +106,4 @@ with tempfile.TemporaryDirectory() as td:
     v.hide(v.window)
     u.icon.set_visible(False)
     c.close()
-    print('GTK217 real widgets + mocked iwx0, four health states and switch action PASS')
+    print('GTK217 real widgets + mocked iwx0, health states, portal launch and switch action PASS')

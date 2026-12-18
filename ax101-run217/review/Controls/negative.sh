@@ -26,6 +26,18 @@ for rev in "$R/tl14-release/ax101-run217" "$X";do
  fi
 done
 echo RC2_NEGATIVE_PAIR=PASS
+cp -R project "$R/rc2"
+(cd "$R/rc2";git apply -R --whitespace=nowarn "$K/RC3.diff")
+rc2="$R/rc2/ax101-run217"
+cp "$X/tests/test_stability.py" "$rc2/tests/"
+red=(Stability.test_on_is_not_loss Stability.test_intentional_switch_is_not_loss
+     Stability.test_fast_confirmation Stability.test_no_open_entry Stability.test_profile_after_port_before_lease
+     Stability.test_live_tree_not_fresh Stability.test_parked_end)
+if python3 -B "$rc2/tests/test_stability.py" "${red[@]}" >"$R/red24" 2>&1;then exit 1;fi
+grep -Fx 'FAILED (failures=7)' "$R/red24"
+grep '^FAIL: test_' "$R/red24"
+python3 -B "$X/tests/test_stability.py" "${red[@]}"
+echo RC3_NEGATIVE_PAIR=PASS
 if [ "${2:-full}" != tl14 ]; then
 unzip -q "$K/Recovery/AX101-RUN216-RC3-Complete-Release.zip" -d "$R"
 (cd "$R/AX101-RUN216-RC3-Complete-Release" && bash extra/negative-controls.sh)
@@ -93,6 +105,7 @@ grep 'RC2_WATCHDOG_UNBOUNDED_BRANCHES=REPRODUCED' "$R/repro23"
 if python3 -B "$X/tests/tl23_radio.py" "$R/pre23" >"$R/red23" 2>&1;then exit 1;fi
 test "$(grep -c 'losses=0 first_ms=0' "$R/red23")" = 2
 grep 'SIGABRT' "$R/red23"
+python3 -B "$X/tests/rc3_mutations.py" "$R/post14"
 python3 -B "$X/tests/tl23_negative.py" "$R/post14"
 echo TL22_TL23_NEGATIVE_PAIR=PASS
 cp -R project "$R/first"

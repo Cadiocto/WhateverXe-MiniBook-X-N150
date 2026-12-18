@@ -165,6 +165,7 @@ program += r'''
 #define IEEE80211_NODE_MFP 16
 #define IEEE80211_F_PMGTON 32
 #define IEEE80211_F_DESBSSID 64
+#define IEEE80211_F_AUTO_JOIN 128
 #define nitems(a) (sizeof(a)/sizeof((a)[0]))
 #define iwx_clear_reorder_buffer(...) ((void)0)
 static unsigned char etheranyaddr[6];
@@ -210,7 +211,7 @@ int iwx_ioctl(struct ifnet *, u_long, caddr_t);
 #undef iwx_ioctl
 #undef ax216_control
 '''
-program += fn('ieee80211_begin_scan ieee80211_next_scan ieee80211_node_join_bss ieee80211_end_scan iwx_init iwx_stop iwx_ioctl ax216_control iwx_il_quiesce_softc iwm_il_scan')
+program += fn('ax219_clear ieee80211_begin_scan ieee80211_next_scan ieee80211_node_join_bss ieee80211_end_scan iwx_init iwx_stop iwx_ioctl ax216_control iwx_il_quiesce_softc iwm_il_scan')
 program += r'''
 int main(void){
  int count;

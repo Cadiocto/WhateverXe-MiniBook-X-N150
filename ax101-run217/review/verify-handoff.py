@@ -1,4 +1,4 @@
-"""Read-only cross-check of a trusted RUN217-RC2 TL22-TL23 ZIP. No extraction."""
+"""Read-only cross-check of a trusted RUN217-RC3 TL24-TL30 ZIP. No extraction."""
 from hashlib import sha1, sha256
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -57,13 +57,14 @@ for f in ('repro_scan_after_dhcp.py','repro_radio_watchdog.py'):
     require(source.read('ax101-run217/tests/'+f)==kit.read('TL22-TL23-review/'+f),f)
 require(source.read('ax101-run217/driver/run217.patch')==release.read('driver.patch'),'patch')
 require(sha(kit.read('Recovery/TL14/'+name+'.zip'))=='763b1f758fb891d51c1e2e9de5c9365f6da68a36f0723259ce7614e6d0b7f7cb','TL14')
+require(sha(kit.read('Recovery/RC2/'+name+'.zip'))=='ac5e76e78594e3460d492101b4d17cf913e6e259d28d768db28228417b7a234f','RC2')
 logs=opened(kit.read('Logs.zip'))
 ledger=json.loads(kit.read('ACTIONS.json'))
 metadata=json.loads(logs.read('ci/actions.json'))
 build=release.read('BUILD.txt')
 require(build==pkg.read(name+'/BUILD.txt'),'BUILD')
 b=dict(line.split('=',1) for line in build.decode().splitlines() if '=' in line)
-require(b['revision']=='TL22-TL23' and b['commit']==b['driver']==ledger['source'],'revision')
+require(b['revision']=='TL24-TL30' and b['commit']==b['driver']==ledger['source'],'revision')
 require(b['run']==str(ledger['run_id'])==str(metadata['run_id']),'run')
 require(ledger['conclusion']=='success' and ledger['attempt']==1,'conclusion')
 require([j['id'] for j in ledger['jobs']]==[j['id'] for j in metadata['jobs']],'job')
@@ -82,12 +83,12 @@ for a in ledger['artifacts']:
         require(item.read('iwx')==pkg.read(name+'/iwx')==logs.read('native/iwx'),'module')
     if a['name'].endswith('-Installer-for-review'):
         require(item.read(name+'.zip')==payload,'installer')
-        require(item.read('INSTALL-RUN217.txt')==release.read('INSTALL-RUN217-RC2.txt'),'install command')
+        require(item.read('INSTALL-RUN217.txt')==release.read('INSTALL-RUN217-RC3.txt'),'install command')
 require(sha(pkg.read(name+'/iwx'))==b['new-iwx'],'iwx digest')
 for cmd in ('INSTALL','ROLLBACK'):
-    data=release.read(cmd+'-RUN217-RC2.txt')
+    data=release.read(cmd+'-RUN217-RC3.txt')
     require(data==release.read(cmd+'-RUN217.txt') and len(data.splitlines())==1,cmd)
-require(sha(payload).encode() in release.read('INSTALL-RUN217-RC2.txt'),'trust anchor')
+require(sha(payload).encode() in release.read('INSTALL-RUN217-RC3.txt'),'trust anchor')
 print('Source',b['commit'],'run',b['run'])
 print('Installer',sha(payload))
 print('HANDOFF_CROSSCHECK=PASS')

@@ -28,6 +28,8 @@ unzip -q AX101-RUN216-RC3-Complete-Release/AX101-RUN216-RC3-Installer.zip
 unzip -q "$R/AX101-TL13.zip"
 echo "763b1f758fb891d51c1e2e9de5c9365f6da68a36f0723259ce7614e6d0b7f7cb  $R/TL14/AX101-RUN217-Installer.zip" | sha256sum -c -
 unzip -q "$R/TL14/AX101-RUN217-Installer.zip" -d tl14
+echo "ac5e76e78594e3460d492101b4d17cf913e6e259d28d768db28228417b7a234f  $R/RC2/AX101-RUN217-Installer.zip" | sha256sum -c -
+unzip -q "$R/RC2/AX101-RUN217-Installer.zip" -d rc2
 unzip -q "$R"/AX101-Diagnostics-RUN215-D1-verified.zip
 X="$D/project/ax101-run217"
 H="$D/headers/usr/src"
@@ -113,5 +115,5 @@ if [ "$mode" = evidence ];then exit 0;fi
 bash "$K/package-tests.sh" "$X" "$D/project/ax101-run216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$D/release"
 python3 -B "$X/tests/tl13-illumos.py" "$pkg" "$H/cmd/profiles/profiles.c"
 bash "$X/tests/box217.sh" release
-TMPDIR=/dev/shm python3 -B "$X/tests/transaction217.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer"
+TMPDIR=/dev/shm python3 -B "$X/tests/transaction217.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer"
 echo REPLAY_PACKAGE=PASS
