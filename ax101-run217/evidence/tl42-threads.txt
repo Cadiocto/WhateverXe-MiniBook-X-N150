@@ -1,0 +1,111 @@
+bash review/TL39-42/run-review.sh . && /usr/bin/python3 -B tests/tl42.py -v
+Round 1
+Ran 8 tests in 0.466s
+OK
+Ran 5 tests in 0.161s
+OK
+Ran 24 tests in 1.089s
+OK
+Round 2
+Ran 8 tests in 0.453s
+OK
+Ran 5 tests in 0.173s
+OK
+Ran 24 tests in 0.839s
+OK
+Round 3
+Ran 8 tests in 0.313s
+OK
+Ran 5 tests in 0.124s
+OK
+Ran 24 tests in 0.814s
+OK
+Round 4
+Ran 8 tests in 0.332s
+OK
+Ran 5 tests in 0.166s
+OK
+Ran 24 tests in 0.833s
+OK
+Round 5
+Ran 8 tests in 0.285s
+OK
+Ran 5 tests in 0.165s
+OK
+Ran 24 tests in 0.915s
+OK
+Round 6
+Ran 8 tests in 0.426s
+OK
+Ran 5 tests in 0.208s
+OK
+Ran 24 tests in 1.104s
+OK
+Round 7
+Ran 8 tests in 0.404s
+OK
+Ran 5 tests in 0.208s
+OK
+Ran 24 tests in 1.174s
+OK
+Round 8
+Ran 8 tests in 0.401s
+OK
+Ran 5 tests in 0.188s
+OK
+Ran 24 tests in 0.806s
+OK
+Round 9
+Ran 8 tests in 0.526s
+OK
+Ran 5 tests in 0.226s
+OK
+Ran 24 tests in 0.969s
+OK
+Round 10
+Ran 8 tests in 0.374s
+OK
+Ran 5 tests in 0.200s
+OK
+Ran 24 tests in 0.932s
+OK
+test_delayed_callback_in_same_operation (__main__.Probe.test_delayed_callback_in_same_operation) ... ok
+test_external_disabled (__main__.Probe.test_external_disabled) ... ok
+test_failures_after_green (__main__.Probe.test_failures_after_green) ... ok
+test_identity (__main__.Probe.test_identity) ... ok
+test_late_other_network (__main__.Probe.test_late_other_network) ... ok
+test_manual_new_failure (__main__.Probe.test_manual_new_failure) ... ok
+test_manual_while_running (__main__.Probe.test_manual_while_running) ... ok
+test_port_loss (__main__.Probe.test_port_loss) ... ok
+test_stale_clock (__main__.Probe.test_stale_clock) ... ok
+test_tooltips (__main__.Probe.test_tooltips) ... ok
+test_close_preserves_forget (__main__.Queue.test_close_preserves_forget) ... ok
+test_close_preserves_revoke (__main__.Queue.test_close_preserves_revoke) ... ok
+test_failed_forget_denies_after_restart (__main__.Queue.test_failed_forget_denies_after_restart) ... ok
+test_file_denied_and_explicit_recovery (__main__.Queue.test_file_denied_and_explicit_recovery) ... ok
+test_global_auto_off_before_power_cycle (__main__.Queue.test_global_auto_off_before_power_cycle) ... ok
+test_global_write_denied (__main__.Queue.test_global_write_denied) ... ok
+test_late_consent_after_forget (__main__.Queue.test_late_consent_after_forget) ... ok
+test_late_consent_after_revoke (__main__.Queue.test_late_consent_after_revoke) ... ok
+test_manual_leave_does_not_replace_revoke (__main__.Queue.test_manual_leave_does_not_replace_revoke) ... ok
+test_off_does_not_wait_for_profile_io (__main__.Queue.test_off_does_not_wait_for_profile_io) ... ok
+test_open_observation_quality (__main__.Queue.test_open_observation_quality) ... ok
+test_priority_refresh_and_double_click (__main__.Queue.test_priority_refresh_and_double_click) ... ok
+test_thread_storm (__main__.Queue.test_thread_storm) ... ok
+test_unclean_exit_quarantines_old_consent (__main__.Queue.test_unclean_exit_quarantines_old_consent) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.932s
+
+OK
+First attempt on synthetic fixtures before test isolation
+FAIL: test_identity (__main__.Probe.test_identity) (field='started_ns')
+FAIL: test_identity (__main__.Probe.test_identity) (field='lease_id')
+FAIL: test_identity (__main__.Probe.test_identity) (field='ack_id')
+FAIL: test_identity (__main__.Probe.test_identity) (field='resolver_id')
+FAIL: test_identity (__main__.Probe.test_identity) (field='dns_id')
+FAIL: test_identity (__main__.Probe.test_identity) (field='offered_dns_id')
+FAIL: test_identity (__main__.Probe.test_identity) (field='fw_faults')
+FAIL: test_late_consent_after_forget (__main__.Queue.test_late_consent_after_forget)
+FAIL: test_late_consent_after_revoke (__main__.Queue.test_late_consent_after_revoke)
+FAILED (failures=9)
