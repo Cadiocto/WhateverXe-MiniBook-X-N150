@@ -1,5 +1,5 @@
 {
-  "stage": "R8-S10",
-  "scope": "C",
-  "reason": "isolated OpenIndiana desktop components C \u00b7 R8-S10"
+  "stage": "R9-U01",
+  "scope": "UNIFIED",
+  "reason": "First unified OpenIndiana amd64 profile, Mesa before Xorg and VA GLX, server GLX ABI, iHD external libdrm, relocation with build prefix offline"
 }
