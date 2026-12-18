@@ -69,8 +69,9 @@ def unpack(root,folder,run):
                 output(root,'evidence/'+key+'/'+name,raw)
 
 
-def report(root,head):
-    src = root/'gpu-n150/docs/GPU-RUN005-REPORT.md'
+def report(root,head,edition='005'):
+    same(edition in ('005','006'),'report edition')
+    src = root/f'gpu-n150/docs/GPU-RUN{edition}-REPORT.md'
     body = sp.check_output(['pandoc','-f','gfm-tex_math_dollars','-t','html5','--wrap=none',src]).decode()
     tree = html.fragment_fromstring(body,create_parent='article')
     for el in tree.xpath('.//a[@href]'):
@@ -89,12 +90,12 @@ table{width:100%;border-collapse:collapse;background:white}code,td,header{overfl
 code{font:0.91em monospace}pre{overflow:auto}strong{color:#842f16} @media print{body{font-size:11pt}
 a{color:inherit}tr{break-inside:avoid}h2{break-after:avoid}}'''
     doc = f'''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport"
-content="width=device-width,initial-scale=1"><title>GPU-RUN005 · Инженерное ревью</title>
-<style>{css}</style><header>OPENINDIANA / N150 · GPU-RUN005 · {escape(head)}</header>
+content="width=device-width,initial-scale=1"><title>GPU-RUN{edition} · Инженерное ревью</title>
+<style>{css}</style><header>OPENINDIANA / N150 · GPU-RUN{edition} · {escape(head)}</header>
 <nav><a href="GPU-STATE.md">Состояние</a><a href="gpu-n150/GPU-ROADMAP.md">Дорожная карта</a>
-<a href="gpu-n150/run005/README.md">Воспроизведение</a><a href="GIT-MANIFEST.json">Манифест</a>
+<a href="gpu-n150/run{edition}/README.md">Воспроизведение</a><a href="GIT-MANIFEST.json">Манифест</a>
 <a href="SHA256SUMS.txt">SHA-256</a></nav>{body}</html>'''
-    output(root,'GPU-RUN005-REPORT.html',doc.encode())
+    output(root,f'GPU-RUN{edition}-REPORT.html',doc.encode())
 
 
 def build(root,folder,port,actions):
