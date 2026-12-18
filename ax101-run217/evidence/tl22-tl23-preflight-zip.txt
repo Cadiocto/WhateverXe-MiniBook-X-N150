@@ -1,0 +1,9 @@
+Manifest entries 70 19 17
+Git blobs 282
+Source 49cf4bb3d0e2477ac54a67d825f559409a6dcec9 run 50238632072
+Installer ac5e76e78594e3460d492101b4d17cf913e6e259d28d768db28228417b7a234f
+HANDOFF_CROSSCHECK=PASS
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS

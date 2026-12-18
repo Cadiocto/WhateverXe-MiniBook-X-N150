@@ -1,0 +1,93 @@
+"""Read-only cross-check of a trusted RUN217-RC2 TL22-TL23 ZIP. No extraction."""
+from hashlib import sha1, sha256
+from io import BytesIO
+from pathlib import PurePosixPath
+from sys import argv
+from zipfile import ZipFile
+import json
+
+def require(ok, context):
+    if not ok:
+        raise SystemExit("FAILED " + str(context))
+
+def sha(data):
+    return sha256(data).hexdigest()
+
+def opened(source):
+    z=ZipFile(BytesIO(source) if isinstance(source,bytes) else source)
+    require(len(set(z.namelist()))==len(z.namelist()),"duplicate name")
+    for name in z.namelist():
+        p=PurePosixPath(name)
+        require(not p.is_absolute() and '..' not in p.parts and '\\' not in name, name)
+    require(z.testzip() is None,"ZIP CRC")
+    return z
+
+def manifest(z,prefix=''):
+    key=prefix+'SHA256SUMS'
+    names=set()
+    for row in z.read(key).decode().splitlines():
+        digest,name=row.split('  ',1)
+        path=prefix+name
+        require(path not in names and digest==sha(z.read(path)),path)
+        names.add(path)
+    require(names=={i.filename for i in z.infolist() if not i.is_dir()}-{key},key)
+    return len(names)
+
+if len(argv)!=2:
+    raise SystemExit("python3 -B verify-handoff.py PATH_TO_HANDOFF.zip")
+kit=opened(argv[1])
+release=opened(kit.read('AX101-RUN217-Complete-Release.zip'))
+name='AX101-RUN217-Installer'
+payload=release.read(name+'.zip')
+pkg=opened(payload)
+print('Manifest entries',manifest(kit),manifest(release),manifest(pkg,name+'/'))
+source=opened(release.read('Sources.zip'))
+paths=set()
+for row in kit.read('SOURCE-BLOBS.tsv').decode().splitlines():
+    meta,path=row.split('\t')
+    data=source.read(path)
+    oid=sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+    require(path not in paths and oid==meta.split()[2],path)
+    paths.add(path)
+require(paths=={i.filename for i in source.infolist() if not i.is_dir()},'Sources list')
+print('Git blobs',len(paths))
+for same in ('RUN217-STATE.md','ACTIONS.json','ENGINEERING-RU.md','TEST-MATRIX-RU.md','HARDWARE-RU.md','REPORT-RU.md'):
+    require(release.read(same)==kit.read(same),same)
+for f in ('repro_scan_after_dhcp.py','repro_radio_watchdog.py'):
+    require(source.read('ax101-run217/tests/'+f)==kit.read('TL22-TL23-review/'+f),f)
+require(source.read('ax101-run217/driver/run217.patch')==release.read('driver.patch'),'patch')
+require(sha(kit.read('Recovery/TL14/'+name+'.zip'))=='763b1f758fb891d51c1e2e9de5c9365f6da68a36f0723259ce7614e6d0b7f7cb','TL14')
+logs=opened(kit.read('Logs.zip'))
+ledger=json.loads(kit.read('ACTIONS.json'))
+metadata=json.loads(logs.read('ci/actions.json'))
+build=release.read('BUILD.txt')
+require(build==pkg.read(name+'/BUILD.txt'),'BUILD')
+b=dict(line.split('=',1) for line in build.decode().splitlines() if '=' in line)
+require(b['revision']=='TL22-TL23' and b['commit']==b['driver']==ledger['source'],'revision')
+require(b['run']==str(ledger['run_id'])==str(metadata['run_id']),'run')
+require(ledger['conclusion']=='success' and ledger['attempt']==1,'conclusion')
+require([j['id'] for j in ledger['jobs']]==[j['id'] for j in metadata['jobs']],'job')
+trace=logs.read('ci/job-%d.log'%ledger['jobs'][0]['id'])
+require(('AX101_CI '+b['run']+' attempt 1 head '+b['commit']).encode() in trace,'log')
+index={a['id']:a for a in metadata['artifacts']}
+require(len(index)==len(ledger['artifacts'])==4,'artifact count')
+for a in ledger['artifacts']:
+    ident=a['id']
+    x=index[ident]
+    raw=logs.read('ci/%d.zip'%ident)
+    require('sha256:'+sha(raw)==x['digest']==a['sha256'],ident)
+    require(x['workflow_run']['head_sha']==b['commit'] and x['expires_at']==a['expires_at'],ident)
+    item=opened(raw)
+    if a['name'].endswith('-Module'):
+        require(item.read('iwx')==pkg.read(name+'/iwx')==logs.read('native/iwx'),'module')
+    if a['name'].endswith('-Installer-for-review'):
+        require(item.read(name+'.zip')==payload,'installer')
+        require(item.read('INSTALL-RUN217.txt')==release.read('INSTALL-RUN217-RC2.txt'),'install command')
+require(sha(pkg.read(name+'/iwx'))==b['new-iwx'],'iwx digest')
+for cmd in ('INSTALL','ROLLBACK'):
+    data=release.read(cmd+'-RUN217-RC2.txt')
+    require(data==release.read(cmd+'-RUN217.txt') and len(data.splitlines())==1,cmd)
+require(sha(payload).encode() in release.read('INSTALL-RUN217-RC2.txt'),'trust anchor')
+print('Source',b['commit'],'run',b['run'])
+print('Installer',sha(payload))
+print('HANDOFF_CROSSCHECK=PASS')
