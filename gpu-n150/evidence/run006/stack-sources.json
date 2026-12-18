@@ -1,0 +1,355 @@
+{
+  "adln": {
+    "lines": {
+      "IGFX_GEN12_ADLN_SUPPORTED": [
+        539
+      ],
+      "RegisterDevice(0x46D4": [
+        574
+      ],
+      "adlnGt1Info": [
+        540,
+        562,
+        565,
+        568,
+        571,
+        574
+      ],
+      "hasLLC": [
+        198,
+        219,
+        241,
+        279,
+        300,
+        341,
+        363,
+        446,
+        554
+      ]
+    },
+    "sha256": "2b61e37b51135253738e461f2d4ea8fd7d93952648d1e2022c1d7191485fb0ba",
+    "url": "https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_driver/linux/gen12/ddi/media_sysinfo_g12.cpp"
+  },
+  "display": {
+    "lines": {
+      "(void) devdata;": [
+        80
+      ],
+      "icl_dsi_init(": [
+        76
+      ]
+    },
+    "sha256": "a50a50101e5cf2a76b937d5c72b702ab5df0d2ce5aa1decda1afbd7b67e15549",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/illumos/i915_excluded.c"
+  },
+  "dma": {
+    "lines": {
+      "ERR_PTR(-ENODEV)": [
+        675,
+        693,
+        724,
+        730,
+        737,
+        749,
+        756
+      ],
+      "dma_buf_attach(": [
+        728
+      ]
+    },
+    "sha256": "4e1cf60d4663e5893d849716b97f371b7b135334eef5b6e76c8658269e5c1f1c",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c"
+  },
+  "drmport": {
+    "lines": {
+      "drmCheckModesettingSupported()": [
+        46
+      ],
+      "libdevinfo": [
+        94
+      ]
+    },
+    "sha256": "d6a0dbdd87ce355774ec4235f73edbec0e923a0d382df900861ee469126333fb",
+    "url": "https://github.com/isoriano1968/gfx-drm/blob/bb26ce690675927f69915c2d7a6bda180f3214b6/usr/src/common/libdrm/README.illumos"
+  },
+  "gmm": {
+    "lines": {
+      "IGFX_ALDERLAKE_N": [
+        375
+      ],
+      "NoOfBitsSupported                = 46;": [
+        378
+      ]
+    },
+    "sha256": "00a6193a524b128ffacccdfac0b1f2db93bddf8fefa8444d26e3ac9cef839b3e",
+    "url": "https://github.com/intel/gmmlib/blob/6ea2f1d66b7904ce004d940a5ed157e485066a52/Source/GmmLib/Platform/GmmGen12Platform.cpp"
+  },
+  "id": {
+    "lines": {
+      "INTEL_ADLN_IDS": [
+        862
+      ],
+      "adl_p_info": [
+        681,
+        861,
+        862,
+        865,
+        866
+      ],
+      "dma_mask_size = 39": [
+        416,
+        459,
+        521,
+        678,
+        687
+      ],
+      "ppgtt_size = 48": [
+        418,
+        523,
+        686,
+        718
+      ]
+    },
+    "sha256": "e81e9e65c93f43bee12ac514a0791e247af81616bee931580a5dc7582973006e",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c"
+  },
+  "ihd": {
+    "lines": {
+      "igdgmm>=12.0.0": [
+        39
+      ]
+    },
+    "sha256": "9e061e6b18768f4a2971deec340dde9698fbb2f11293dab7d81c868896efac16",
+    "url": "https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_driver/media_top_cmake.cmake"
+  },
+  "ioctl": {
+    "lines": {
+      "DRM_IOCTL_SYNCOBJ_TIMELINE_WAIT": [
+        58
+      ],
+      "DRM_IOCTL_SYNCOBJ_WAIT": [
+        55
+      ]
+    },
+    "sha256": "def40c7ac990a35b01a441b8b759aeb0dc161069f31163200758b50eec206964",
+    "url": "https://github.com/isoriano1968/gfx-drm/blob/bb26ce690675927f69915c2d7a6bda180f3214b6/usr/src/lib/libdrm/common/sun_ioctl.c"
+  },
+  "libva": {
+    "lines": {
+      "\"i915\"": [
+        63
+      ],
+      "\"iHD\"": [
+        62,
+        63
+      ]
+    },
+    "sha256": "79c5bae7deef0ed1365ca4747cfbe5cacf26873b2ab66951e514e8851786f330",
+    "url": "https://github.com/intel/libva/blob/217da1c28336d6a7e9c0c4cb8f1c303968a675f1/va/drm/va_drm_utils.c"
+  },
+  "media": {
+    "lines": {
+      "FtrIntelAV1VLDDecoding10bit420": [
+        110
+      ],
+      "FtrIntelHEVCVLDMain10Decoding": [
+        96
+      ],
+      "FtrIntelVP9VLDProfile2Decoding": [
+        108,
+        161
+      ],
+      "IGFX_GEN12_ADLN_SUPPORTED": [
+        637
+      ],
+      "InitAdlnMediaSku": [
+        638,
+        685
+      ],
+      "drvInfo->hasBsd": [
+        77
+      ]
+    },
+    "sha256": "3c038cc83d74dd37ca97f592bd9818a983887ce32da1fff1c2b396b6a70b195b",
+    "url": "https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_driver/linux/gen12/ddi/media_sku_wa_g12.cpp"
+  },
+  "mediaVA": {
+    "lines": {
+      "libva>=1.8.0": [
+        29
+      ]
+    },
+    "sha256": "a53026a79619cd5c2b11f6f7c35d7de2c1bf9df1e183806920eac729b32fee83",
+    "url": "https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_driver/cmake/linux/media_include_paths_linux.cmake"
+  },
+  "mediaelf": {
+    "lines": {
+      "DRM_I915_QUERY_ENGINE_INFO": [
+        4596,
+        4621,
+        4658,
+        4684
+      ],
+      "DRM_I915_QUERY_MEMORY_REGIONS": [
+        920
+      ],
+      "DRM_IOCTL_I915_GEM_CONTEXT_CREATE_EXT": [
+        4432,
+        4557
+      ],
+      "DRM_IOCTL_I915_GEM_EXECBUFFER2_WR": [
+        3037,
+        3252
+      ],
+      "I915_MMAP_OFFSET_WC": [
+        1816
+      ]
+    },
+    "sha256": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a",
+    "url": "https://github.com/intel/media-driver/blob/d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726/media_softlet/linux/common/os/i915/mos_bufmgr.c"
+  },
+  "mesaips": {
+    "lines": {
+      "iris_dri.so": [
+        130
+      ],
+      "radeonsi_drv_video.so": [
+        134
+      ]
+    },
+    "sha256": "b677795b5dfd2a62808e83b4caa67ec7b9fcbec1df0196b5f0871caed1bd227e",
+    "url": "https://github.com/isoriano1968/oi-userland/blob/8d14454d6d44bde1874b726b0b761873507448a8/components/x11/mesa/mesa.p5m"
+  },
+  "mmap": {
+    "lines": {
+      "HAS_LLC(i915)": [
+        373
+      ],
+      "I915_BO_CACHE_COHERENT_FOR_WRITE": [
+        363
+      ],
+      "I915_MMAP_TYPE_WC": [
+        371
+      ]
+    },
+    "sha256": "76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c"
+  },
+  "portlib": {
+    "lines": {
+      "di_init(": [
+        275
+      ],
+      "renderD": [
+        28,
+        34,
+        105,
+        117
+      ]
+    },
+    "sha256": "cddc417e7d131a1d7357479c29c204719861c5f9f375b106a7a952b17db169db",
+    "url": "https://github.com/isoriano1968/gfx-drm/blob/bb26ce690675927f69915c2d7a6bda180f3214b6/usr/src/lib/libdrm/common/sun_devinfo.c"
+  },
+  "portmesa": {
+    "lines": {
+      "-Degl=enabled": [
+        72
+      ],
+      "-Dgbm=enabled": [
+        65
+      ],
+      "-Dglx=dri": [
+        71
+      ],
+      "-Dstatic-libclc=all": [
+        62
+      ],
+      "-Dvulkan-drivers=''": [
+        64
+      ],
+      "26.2.7": [
+        23
+      ],
+      "crocus,iris": [
+        59
+      ],
+      "spirv-llvm-translator-21": [
+        128
+      ]
+    },
+    "sha256": "a855d15f81e5218946184f9d31c0633146911e9474dc363523e4d3b290e26848",
+    "url": "https://github.com/isoriano1968/oi-userland/blob/8d14454d6d44bde1874b726b0b761873507448a8/components/x11/mesa/Makefile"
+  },
+  "portx": {
+    "lines": {
+      "--enable-dri3": [
+        89
+      ],
+      "--enable-glamor": [
+        90
+      ],
+      "21.1.25": [
+        21
+      ],
+      "libepoxy": [
+        220
+      ],
+      "libxshmfence": [
+        212
+      ],
+      "x11/library/mesa": [
+        222
+      ]
+    },
+    "sha256": "7ec74c092df8059da7ac3d22f3b83ca2e0d4e77592906e5a91cf0eed440136c6",
+    "url": "https://github.com/isoriano1968/oi-userland/blob/3bdfde4c7b5c0877a4f9f826b95cf602dac2b0c9/components/x11/xorg-server/Makefile"
+  },
+  "prime": {
+    "lines": {
+      "ENOTSUP": [
+        22
+      ],
+      "same device": [
+        19
+      ]
+    },
+    "sha256": "ea1801c02acd91522bdabfa293976e145fd4c7f47de41d106d61081608eb7d0c",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/common/io/drm/drm-core/src/prime.rs"
+  },
+  "stockmesa": {
+    "lines": {
+      "21.3.9": [
+        21
+      ],
+      "swrast, i915, r600": [
+        51
+      ]
+    },
+    "sha256": "347745112438532041939af19db18d6c03038319c62b714d54f1eda299c5e379",
+    "url": "https://github.com/OpenIndiana/oi-userland/blob/c23238b3542128e1f712d7d1ce56b77c0fa6e9bc/components/x11/mesa/Makefile"
+  },
+  "stockx": {
+    "lines": {
+      "--disable-glamor": [
+        93
+      ],
+      "--enable-dri3": [
+        92
+      ],
+      "1.19.7": [
+        21
+      ]
+    },
+    "sha256": "954d224bb14d790dbdfe92b9a7248c6abd297f35dac327513c409f7fb213d456",
+    "url": "https://github.com/OpenIndiana/oi-userland/blob/c23238b3542128e1f712d7d1ce56b77c0fa6e9bc/components/x11/xorg-server/Makefile"
+  },
+  "uapi": {
+    "lines": {
+      "ioc::IOCPARM_MASK": [
+        267
+      ]
+    },
+    "sha256": "b9732271eabc89f121f981d5641b86d3c45e644a840bbcf9bfd3589a389eac9f",
+    "url": "https://github.com/isoriano1968/illumos-drm/blob/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/common/io/drm/drm-core/src/ioctl.rs"
+  }
+}
