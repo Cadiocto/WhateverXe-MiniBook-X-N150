@@ -8,7 +8,7 @@
 
 **IN PROGRESS** — F · подготовка нативного сравнения, C/C2 · тесты конкуренции и ресурсов, D · проверка Published.
 
-**OPEN DEFECTS** — P0 TL-GPU-001 в модели. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — C · две перекрывающиеся карты можно сертифицировать до create в модели. C2 требует новых гонок. [Остальные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md) сохраняются. TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — Требуется полномочие до bind и независимо до submit. Источник dirty и соответствие активной BE не установлены. Тип панели UNKNOWN.
 
@@ -16,13 +16,15 @@
 
 **BUILD STATUS** — Активных запросов нет. Последний успех R4-R03 50250384606 / 1, job 154984062715, SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68, Evidence 17205613987, Outputs 17205474411. Последний отказ R4-R01 50237934130, тайм-аут hosted. [Ссылки, сроки и суммы](gpu-n150/docs/RUN004-BUILDS.md).
 
-**NEXT STEPS** — Включить отдельное сравнение исправленного TU и контроля в одноразовой VM, проверить CI до запроса. Для B из gpu-n150/run005 запустить python3 -B isolate.py /путь/к/illumos-drm.
+**NEXT STEPS** — В run004/safety.py исключить повторные PA/IOVA при certify, предусмотреть отмену и отказ при смене перевода. Затем из gpu-n150/run005 выполнить python3 -B -m unittest discover -v.
 
 **RECOVERY INSTRUCTIONS** — Из чистого корня прочитать [правила](gpu-n150/AGENTS.md), выполнить `git log -8 --oneline`, `git log -1 --format=%H -- gpu-n150/ci/request.json` и сверить запросы и действия по этой ветке. Перед каждым новым этапом сохранять состояние и изменения, незавершённое — WIP с [skip ci] чаще 10 минут. Прежние [команды повтора](gpu-n150/run004/README.md) относятся к RUN004. Не публиковать частные исходные данные.
 
-**Проверенная основа** — 8ccee8016fc5ed0c53f2c7569b804cfa20086f91. Последний SHA кода до этой записи 452f5fcd796dec7a99fcf3d8b945c07fa8d99bdf.
+**Проверенная основа** — c0b6704420d96b3b153bc5583889d3f3b94f6e84. Последний SHA кода до этой записи c0b6704420d96b3b153bc5583889d3f3b94f6e84.
 
 ## Журнал RUN005
+
+- **2026-12-18 15:22 UTC+5** C · Отрицательный контроль на c0b6704420d96b3b153bc5583889d3f3b94f6e84. python3 -B -m unittest -v test_resources.Resources.test_map_reservation_is_exclusive_until_retired дал rc=1, Refused not raised. Проверка alias действует только внутри одного доказательства и при создании BO. После снятия первой карты возможно повторное применение выданного ранее перекрывающегося свидетельства. [Журнал](gpu-n150/evidence/run005/reservation-before.log). В test_resources.py также подготовлены ещё не проверенные тесты, часть ожидает новые методы модели.
 
 - **2026-12-18 15:20 UTC+5** B · Из f65a9df3079f57a8479cd1d966bcd400e5def710 генерируется отдельный TU (run005/isolate.py, preflight.h, preflight.diff). trace.c проверяет сгенерированный код. В копии KMOD нет поставщика snapshot, при NULL возврат DDI_FAILURE для любого ID. 46D4 только инвентаризация/отказ. Обычная сборка и ASan+UBSan пройдены локально. Первая попытка LSan завершилась ошибкой окружения ptrace, в локальном повторе detect_leaks=0, в hosted нужен полный режим. Git push через CLI без авторизации, публикация через GitHub с проверкой SHA.
 

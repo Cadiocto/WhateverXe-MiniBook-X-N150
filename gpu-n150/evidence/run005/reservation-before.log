@@ -1,0 +1,17 @@
+test_map_reservation_is_exclusive_until_retired (test_resources.Resources.test_map_reservation_is_exclusive_until_retired) ... FAIL
+
+======================================================================
+FAIL: test_map_reservation_is_exclusive_until_retired (test_resources.Resources.test_map_reservation_is_exclusive_until_retired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "gpu-n150/run005/test_resources.py", line 53, in test_map_reservation_is_exclusive_until_retired
+    self.denied(certify,d,replace(c,pa=mapping.pa))
+  File "gpu-n150/run005/test_resources.py", line 44, in denied
+    with self.assertRaises(Refused):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=1)
