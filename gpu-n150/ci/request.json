@@ -1,5 +1,5 @@
 {
-  "stage": "R9-U01",
+  "stage": "R9-U02",
   "scope": "UNIFIED",
-  "reason": "First unified OpenIndiana amd64 profile, Mesa before Xorg and VA GLX, server GLX ABI, iHD external libdrm, relocation with build prefix offline"
+  "reason": "Fix R9-F01 native elfedit selection, qualify corrected GETPARAM capability checks and ADL-N PAT fallback in iHD, inspect module ABI, final VA objects, LFP and actual loader bindings after relocation"
 }
