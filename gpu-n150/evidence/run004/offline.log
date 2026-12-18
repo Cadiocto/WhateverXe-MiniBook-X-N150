@@ -1,0 +1,41 @@
+test_digest (test_summary.Summary.test_digest) ... ok
+test_false_manifest (test_summary.Summary.test_false_manifest) ... ok
+test_false_reader (test_summary.Summary.test_false_reader) ... ok
+test_layout_strict (test_summary.Summary.test_layout_strict) ... ok
+test_same_name_different_type (test_summary.Summary.test_same_name_different_type) ... ok
+test_shadow (test_summary.Summary.test_shadow) ... ok
+test_type (test_summary.Summary.test_type) ... ok
+test_visibility (test_summary.Summary.test_visibility) ... ok
+test_ambiguous (test_abi.TestTarget.test_ambiguous) ... ok
+test_changed_after_boot (test_abi.TestTarget.test_changed_after_boot) ... ok
+test_equal_is_not_runtime (test_abi.TestTarget.test_equal_is_not_runtime) ... ok
+test_layout (test_abi.TestTarget.test_layout) ... ok
+test_no_lkpi (test_abi.TestTarget.test_no_lkpi) ... ok
+test_symbol_collision (test_abi.TestTarget.test_symbol_collision) ... ok
+test_unknown_be (test_abi.TestTarget.test_unknown_be) ... ok
+test_visibility (test_abi.TestTarget.test_visibility) ... ok
+test_wrong_kind (test_abi.TestTarget.test_wrong_kind) ... ok
+test_ctf (test_collector.TestReader.test_ctf) ... ok
+test_private (test_collector.TestReader.test_private) ... ok
+test_reject (test_collector.TestReader.test_reject) ... ok
+test_bar_alignment (test_safety.Lifetime.test_bar_alignment) ... ok
+test_context_isolation (test_safety.Lifetime.test_context_isolation) ... ok
+test_domains (test_safety.Lifetime.test_domains) ... ok
+test_double_mapping (test_safety.Lifetime.test_double_mapping) ... ok
+test_failed_fence (test_safety.Lifetime.test_failed_fence) ... ok
+test_fence (test_safety.Lifetime.test_fence) ... ok
+test_iterable_snapshot (test_safety.Lifetime.test_iterable_snapshot) ... ok
+test_prime_userptr (test_safety.Lifetime.test_prime_userptr) ... ok
+test_strict_ids (test_safety.Lifetime.test_strict_ids) ... ok
+test_timeout (test_safety.Lifetime.test_timeout) ... ok
+test_exact (test_safety.Protection.test_exact) ... ok
+test_incomplete (test_safety.Protection.test_incomplete) ... ok
+test_input (test_safety.Protection.test_input) ... ok
+test_no_takeover (test_safety.Protection.test_no_takeover) ... ok
+test_ownership (test_safety.Protection.test_ownership) ... ok
+test_transport (test_safety.Protection.test_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.189s
+
+OK
