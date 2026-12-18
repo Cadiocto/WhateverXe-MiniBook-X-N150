@@ -1,0 +1,8 @@
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.030s
+
+OK

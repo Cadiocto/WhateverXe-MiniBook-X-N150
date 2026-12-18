@@ -35,3 +35,17 @@ class Anchor(unittest.TestCase):
         self.assertEqual(history[1]['sha256'],digest)
         with self.assertRaises(ValueError):
             acquire(url,digest,[],lambda _:b'changed')
+
+    def test_patch_audit(self):
+        from patch_audit import trace
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)
+            p=folder/'r8-mesa.log'
+            for bad in ("Hunk #2 succeeded at 165 with fuzz 1.",
+                        "src $ ['patch', '-i', 'another.patch']",
+                        "src $ ['patch', '--fuzz=0', '-i', '22-record-regset.patch']"):
+                p.write_text(bad)
+                with self.assertRaises(ValueError):
+                    trace(folder,[])
+            p.write_text("src $ ['patch', '--fuzz=0', '-i', 'another.patch']")
+            self.assertEqual(trace(folder,[]),{})

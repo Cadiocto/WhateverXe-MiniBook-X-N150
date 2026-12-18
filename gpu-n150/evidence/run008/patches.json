@@ -1,0 +1,72 @@
+[
+  {
+    "target": "mesa",
+    "name": "patch-src_egl_drivers_dri2_platform__drm.c.patch",
+    "source": "src/egl/drivers/dri2/platform_drm.c",
+    "hunk": "Hunk #1 succeeded at 576 with fuzz 1 (offset -73 lines).",
+    "disposition": "anchor"
+  },
+  {
+    "target": "mesa",
+    "name": "patch-src_gallium_drivers_freedreno_freedreno__util.h.patch",
+    "source": "src/gallium/drivers/freedreno/freedreno_util.h",
+    "hunk": "Hunk #2 succeeded at 105 with fuzz 1 (offset -11 lines).",
+    "disposition": "omit"
+  },
+  {
+    "target": "mesa",
+    "name": "patch-src_gallium_drivers_nouveau_nouveau__vp3__video.c.patch",
+    "source": "src/gallium/drivers/nouveau/nouveau_vp3_video.c",
+    "hunk": "Hunk #1 succeeded at 302 with fuzz 1 (offset 8 lines).",
+    "disposition": "omit"
+  },
+  {
+    "target": "mesa",
+    "name": "patch-src_gallium_drivers_vc4_vc4__bufmgr.c.patch",
+    "source": "src/gallium/drivers/vc4/vc4_bufmgr.c",
+    "hunk": "Hunk #1 succeeded at 27 with fuzz 2.",
+    "disposition": "omit"
+  },
+  {
+    "target": "mesa",
+    "name": "patch-src_mesa_main_context.c.patch",
+    "source": "src/mesa/main/context.c",
+    "hunk": "Hunk #2 succeeded at 223 with fuzz 2 (offset -138 lines).",
+    "disposition": "anchor"
+  },
+  {
+    "target": "xorg",
+    "name": "14-signal-handler.patch",
+    "source": "hw/xfree86/dri/dri.c",
+    "hunk": "Hunk #1 succeeded at 339 with fuzz 1 (offset -2161 lines).",
+    "disposition": "omit"
+  },
+  {
+    "target": "xorg",
+    "name": "14-signal-handler.patch",
+    "source": "hw/xfree86/dri/dri.c",
+    "hunk": "Hunk #2 succeeded at 353 with fuzz 2 (offset -2161 lines).",
+    "disposition": "omit"
+  },
+  {
+    "target": "xorg",
+    "name": "18-hotkey.patch",
+    "source": "include/inputstr.h",
+    "hunk": "Hunk #1 succeeded at 61 with fuzz 2 (offset 4 lines).",
+    "disposition": "omit"
+  },
+  {
+    "target": "xorg",
+    "name": "22-record-regset.patch",
+    "source": "record/record.c",
+    "hunk": "Hunk #1 succeeded at 1404 with fuzz 2 (offset 11 lines).",
+    "disposition": "anchor"
+  },
+  {
+    "target": "xorg",
+    "name": "26-add-input-dev-in-multi-session.patch",
+    "source": "config/hal.c",
+    "hunk": "Hunk #3 succeeded at 184 with fuzz 2 (offset 43 lines).",
+    "disposition": "omit"
+  }
+]

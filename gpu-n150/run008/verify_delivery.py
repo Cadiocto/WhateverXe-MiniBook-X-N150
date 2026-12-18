@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess as sp
 import sys
 import ips
+from patch_audit import inventory, trace
 from replay_ci import verify
 from inspect_stack import load, check, review
 
@@ -19,6 +20,9 @@ def attempts(data):
     runs=load(RECORD/'actions.json')['runs']
     check(runs and runs==[r for r in data['actions'] if r['stage'].startswith('R8-')],'attempts')
     check(len(set(r['id'] for r in runs))==len(runs),'repeated run')
+    prior,=[p for p in (ROOT/'evidence').glob('R7-F03-*') if (p/'status.json').is_file()]
+    hunks=inventory(prior)
+    check(hunks==load(RECORD/'patches.json'),'patch audit')
     for num,run in enumerate(runs,1):
         stage=run['stage']
         check(stage=='R8-S%02d'%num and run['attempt']==1 and run['status']=='completed','order')
@@ -42,6 +46,8 @@ def attempts(data):
             print(stage,'FAIL before VM')
             continue
         result=review(ev)
+        audit=trace(ev,hunks)
+        check(audit==load(RECORD/(stage+'-patches.json')),'patch decisions')
         check(result==load(ev/'r8-review.json') and (not result['failed'])==success,'guest review')
         rows=load(ev/'r8-trials.json')
         compact={k:{i:v[i] for i in v if i!='commands'} for k,v in rows.items()}
