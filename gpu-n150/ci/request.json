@@ -1,4 +1,4 @@
 {
-  "stage": "R6-R01",
-  "reason": "qualify synthetic wrapper input, C lifetime, SDK type contract and desktop link inventory with full R5 regression"
+  "stage": "R6-R02",
+  "reason": "qualify staged SDK DRM and modesetting clients plus GLX via libGL, retain stock control and 39 prior gates"
 }
