@@ -1,5 +1,5 @@
 {
-  "stage": "R8-S08",
+  "stage": "R8-S09",
   "scope": "C",
-  "reason": "isolated OpenIndiana desktop components C \u00b7 R8-S08"
+  "reason": "isolated OpenIndiana desktop components C \u00b7 R8-S09"
 }
