@@ -21,6 +21,8 @@ def edit(path, changes, log):
 
 
 def media(source, include, log):
+    import va_port
+    va_port.apply(source,log,edit)
     media_sunos(source,log)
     for component in ('media_driver','media_softlet'):
         path = source/component/'cmake/linux/media_compile_flags_linux.cmake'

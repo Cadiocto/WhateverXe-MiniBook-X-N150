@@ -87,3 +87,32 @@ class Anchor(unittest.TestCase):
                     request_input.read_request(f)
             f.write_text('{"stage":"R8-S04","scope":"BC"}')
             self.assertEqual(request_input.read_request(f)['scope'],'BC')
+
+    def test_va_targets(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
+        import request_input
+        import va_port
+        from build import plan
+        self.assertEqual(len(va_port.TARGETS),10)
+        db=[dict(file='/vendor/'+name,output=name+'.o') for name in sorted(va_port.TARGETS)]
+        self.assertEqual(set(va_port.selection(db)),va_port.TARGETS)
+        for i in range(len(db)):
+            with self.assertRaises(ValueError):
+                va_port.selection(db[:i]+db[i+1:])
+        self.assertNotIn('xorg',plan('C'))
+        self.assertNotIn('mesa',plan('C'))
+        with tempfile.TemporaryDirectory() as work:
+            f=Path(work)/'request.json'
+            for scope in ('ABC','BC','B'):
+                f.write_text('{"stage":"R8-S05","scope":"'+scope+'"}')
+                with self.assertRaises(request_input.RequestError):
+                    request_input.read_request(f)
+
+    def test_va_indices(self):
+        import va_port
+        name='codechal_huc_cmd_initializer.cpp'
+        source='uint8_t i; int8_t i; int8_t item;'
+        self.assertEqual(va_port.adapt(name,source),'uint8_t i; signed char i; int8_t item;')
+        with self.assertRaises(ValueError):
+            va_port.adapt(name,source+source)

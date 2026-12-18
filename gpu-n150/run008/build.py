@@ -111,6 +111,12 @@ class Suite(Focus):
             if any('/xe/' in c['file'] or '/cmrtlib/' in c['file'] or
                    '-DENABLE_XE_KMD' in c['command'] for c in db):
                 raise ValueError('unexpected Linux Xe KMD or CMRT source')
+            import va_port
+            selection=va_port.selection(db)
+            self.record['focus']=selection
+            targets=sorted({n for objects in selection.values() for n in objects})
+            self.run(dest,'ninja','-j2','-k','0',*targets)
+            self.record['focus_pass']=True
             self.run(dest,'ninja','-j2','-k','10')
         else:
             self.run(dest,'cmake','--build','.', '--parallel','2')

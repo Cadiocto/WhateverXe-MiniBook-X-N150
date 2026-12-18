@@ -6,13 +6,13 @@
 
 **DONE** — A и B нативный PASS отдельных сборок. В S04 получены Xorg, modesetting_drv.so и libglamoregl.so. Подтверждены поля DRI3, GLAMOR, GLAMOR_HAS_GBM, GLXEXT, PRESENT. Рендеринг и совместное исполнение NOT TESTED.
 
-**IN PROGRESS** — C · Сверить путь к framebuffer и диагностику индексов в исходниках 24.4.4. Активных запусков нет.
+**IN PROGRESS** — C · Подготовлена адресная проба 10 отказавших единиц и системных компонентов. При её успехе продолжить полную сборку iHD в той же VM.
 
-**DEFECTS** — [S04 iHD](gpu-n150/evidence/run008/R8-S04-errors.log) · linux/fb.h и char-subscripts в 10 объектах. До линковки 841/1549 позиций, не число успешных команд. Не снижать строгость GCC. Отдельно CMRT и направление GETPARAM.
+**DEFECTS** — S04 c6a0192bbe21c9a6ca10c488f3a12b30bbcae8e6 · Разрешение только из X11-контекста, иначе неизвестно. Временные индексы с определённой знаковостью, сохранены проверки и флаги GCC. SONAME libX11.so.4 по S03.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [18/19 S04](gpu-n150/evidence/run008/R8-S04-trials.json). Xorg и модули, символы modesettingModuleData и glamoreglModuleData. 42/42 GMM. Локально 148/148.
+**TEST RESULTS** — [19/19 контролей S05](gpu-n150/evidence/run008/controls-S05.log) и применение к 12 проверенным исходникам Intel. S04 Xorg PASS, iHD FAIL.
 
 **BUILD STATUS** — [R8-S04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) 50345446740 / 1 · job 155308692203 · b049af0dbb224444d1164aaf5f7139e697f3b556 · FAIL INSPECT. Гостевой шаг успешно завершён. [Артефакт 17250981755](gpu-n150/evidence/run008/actions.json) и 52 суммы проверены.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50345446740 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — ac99a985cc71d8366942274593af7793b6d9cdac. Последний SHA кода до записи d770ae0bdac186cf792f5c54106d699ca2d9afa3.
+**Основа** — c6a0192bbe21c9a6ca10c488f3a12b30bbcae8e6. Последний SHA кода до записи d770ae0bdac186cf792f5c54106d699ca2d9afa3.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:32 UTC+5** C · Проработаны обе реализации GetDisplayInfo и прежние ошибки индексации. Контроль полноты объектов S04 до нативной линковки, без ложного fbdev и без перехода к аппаратной работе.
 
 - **2026-12-18 22:30 UTC+5** B/C · S04 18/19, FAIL iHD. SHA-256 d6540c6ed0a750d6797a4cebb05abdb84496f06e4a4226166a49a09211b8a74c. Первый успешный Xorg. Проверены ведомости S01–S04.
 
