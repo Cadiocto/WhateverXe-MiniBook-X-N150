@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — RUN007 · 5/5 тестов C локально. 27 точек отказа при соседе, 36 сочетаний порядка закрытий и завершений. Синтаксис Python и Bash PASS. RUN006 · 93 локальных и 40/40 R6-R02 сохранены.
 
-**BUILD STATUS** — Готов к R7-R01 на bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63. Новые нативные пробы F и групповой жизненный цикл C. Предыдущая попытка завершена. План 42 этапа с сохранением старых критериев.
+**BUILD STATUS** — [R7-R01 · 50310419739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) / 1 · [job 155187008673](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739/job/155187008673) · SHA 4032c24b5e754de259997806d14fbd3488e177f6. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
-**NEXT STEPS** — Один запрос R7-R01, затем проверить статус job, журналы и артефакты. Другой запуск не создавать.
+**NEXT STEPS** — Вести офлайн-разбор DSI и совместимости. Дождаться R7-R01 и сохранить исходные результаты.
 
-**RECOVERY INSTRUCTIONS** — Сверить HEAD ветки agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions по SHA запроса. При наличии R7-R01 продолжить наблюдение. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50310419739 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63. Последний SHA кода до этой записи bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63.
+**Проверенная основа** — 4032c24b5e754de259997806d14fbd3488e177f6. Последний SHA кода до этой записи bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63.
 
 **BLOCKED** — A · 23344 против 23356 и происхождение dirty. E · нет идентификации собственной панели и проверенного восстановления.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:00 UTC+5** RUN007 · R7-R01 · 4032c24b5e754de259997806d14fbd3488e177f6 · run 50310419739, attempt 1, job 155187008673. Первичная проверка входов начата.
 
 - **2026-12-18 18:59 UTC+5** RUN007 · Перед R7-R01 · Код bcd4e0dade2eb3cdbce1a56fee5d687c1673bd63. Новые нативные пробы F и групповой жизненный цикл C. Синтаксис проверен. Предыдущий запуск завершён.
 
