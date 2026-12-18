@@ -6,13 +6,13 @@
 
 **DONE** — A · Нативный PASS Mesa 26.2.7, Gallium Iris, GL/EGL/GLX, GBM. 1580/1580 шагов Ninja. XKB и все запрошенные зависимости собраны. GmmLib 42/42, D/G на моделях, F закрыта. Аппаратные действия не выполнялись.
 
-**IN PROGRESS** — B/C · Устранены причины S03 в исходных рецептах. Проверить нативно. Mesa и инструменты SPIR-V в повтор не включены.
+**IN PROGRESS** — R8-S04 · Только BC. Проверить ведомости и недостающие зависимости. [Mesa](gpu-n150/evidence/run008/R8-S03-mesa.json) дополнительно проверена на хосте по исходным журналам S03.
 
 **DEFECTS** — S03 2d409c446b24a0348fb52654ff491100de4ba853 · В 06-make_xkm_output_dir определение зависит от SUNSOFT, вызов от MAKE_XKM_OUTPUT_DIR. Выбран штатный каталог XKB под prefix без 06 и смены групп. В iHD у POSIX-ресурса нет WDDM AllocationInfo. Для SunOS используется _lwp_self из sys/lwp.h и профиль i915 без Linux Xe KMD.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [17/17 локальных контролей S04](gpu-n150/evidence/run008/controls-S04.log) и пробное применение к обоим исходным файлам iHD. Успех Mesa подтверждён только в S03.
+**TEST RESULTS** — S03 21/23. Ninja без разрывов с 1 по 1580. Подтверждены OpenGL, GLX dri, EGL, GBM, Iris Gen12, три зависимости XCB и четыре ELF-пути. 221 предупреждение компилятора сохранено. Четыре искажения журнала отвергнуты.
 
 **BUILD STATUS** — [R8-S04 · 50345446740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740) / 1 · [job 155308692203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50345446740/job/155308692203) · SHA b049af0dbb224444d1164aaf5f7139e697f3b556. Запущен один запрос. Ожидается результат. Предыдущие результаты сохраняются.
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50345446740 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — b049af0dbb224444d1164aaf5f7139e697f3b556. Последний SHA кода до записи ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2.
+**Основа** — d15c9cc49379b2620aeb507c85e405b5e2ac53a3. Последний SHA кода до записи ee8b5105a6d723c64c7ae3dd357f5aace72dd3f2.
 
 ## Журнал RUN008
+
+- **2026-12-18 22:06 UTC+5** A · Повтор статического анализа S03 и проверка состава GL/EGL по elfdump. У iris_dri.so SONAME libdril_dri.so. Факт реальной загрузки и работа GPU не проверены.
 
 - **2026-12-18 22:06 UTC+5** RUN008 · R8-S04 · b049af0dbb224444d1164aaf5f7139e697f3b556 · run 50345446740, attempt 1, job 155308692203. Первичная проверка входов начата.
 
