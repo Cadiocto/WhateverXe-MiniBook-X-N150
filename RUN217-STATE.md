@@ -6,6 +6,7 @@
 
 ## DONE
 
+- 11:55 · verify native run 50238632072 and all four artifact digests · база 8cd48dc5e9f1. Job 154945576727 завершён успешно. AX101_CI подтверждает попытку 1 и SHA. Проверены четыре ZIP. Предупреждения BASH_XTRACEFD в трассировке shell и переход GitHub с Node.js 20 на 24 сохранены в журнале.
 - 11:19 · match six diffs and downloaded CI qualification to 49cf4bb · база 872dfff6b24b. Повтор из Sources.zip подтвердил 282 файла Git и воспроизводимость шести diff. Проверена загрузка ZIP квалификации CI 17201096235, срок и SHA в реестре запуска. Нативный шаг 9 выполняется.
 - 11:16 · track native run 50238632072 and verify the submitted tree · база 49cf4bb3d0e2. Сверены удалённый ref и дерево исходников 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Статус job 154945576727 при записи — in_progress.
 - 11:16 · qualify TL22 and TL23 in native OpenIndiana · база 3e91ec084b4b. Сборка по результатам полного локального повтора. Тестовые и производственные файлы неизменны с 9a49755, добавлены свидетельства и переключатель CI.
@@ -22,11 +23,11 @@
 
 ## IN PROGRESS
 
-Дождаться завершения run 50238632072. Не менять ci/BUILD. Нужны оставшиеся артефакты, проверка гостя, команды установки, отката и воспроизведение конечного ZIP.
+Повторить ci/verify.py, сверить побайтно iwx и дважды собранный установщик с CI, проверить транзакции и воспроизведение поставки.
 
 ## OPEN DEFECTS
 
-До подтверждения нативной сборки, ревью и повторной проверки из ZIP сохраняется HOLD. Для проверки на AX101 требуется разрешение Team Lead.
+Нативный job успешен. HOLD до проверки модуля и повторного воспроизведения из архива. Физическая приёмка только после решения TL.
 
 ## HYPOTHESES
 
@@ -34,6 +35,7 @@
 
 ## TEST RESULTS
 
+- Нативная OpenIndiana, 49cf4bb, EXACT_NATIVE_GMAKE, KRTLD_NATIVE_MODLOAD и NATIVE_RUN217 PASS. См. evidence/native-50238632072.txt.
 - 49cf4bb, локальный REPLAY_LOCAL=PASS с отрицательными контролями. На runner HOST_QUALIFICATION=PASS и RUN217_APPS=PASS, включая TL23_BMISS, TL23_BOUNDED и TL23_TX_EPOCH. См. evidence/tl22-tl23-source-49cf4bb.txt.
 - 9a49755 REPLAY_LOCAL=PASS, 285 Python, ASan/UBSan, TL14, 9 новых мутаций, две темы GTK3 и 2 масштаба, транзакции до RUN215 PASS. См. evidence/tl22-tl23-before-native.txt.
 - GTK3 в Xorg, Adwaita и Adwaita dark, 100% и 125%, XEmbed сверху и снизу и 200 IPC на масштаб PASS. См. evidence/tl23-gtk.txt.
@@ -49,13 +51,20 @@
 
 ## BUILD STATUS
 
-Активная нативная сборка [50238632072](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072), [job 154945576727](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/job/154945576727), source 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Попытку подтвердить по AX101_CI из журнала после завершения. Шаг 7 успешен. Проверен ZIP 17201096235. Ссылки и сроки в evidence/run-50238632072.json. Повторно не запускать.
+Последняя успешная сборка [50238632072](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072) · попытка 1 · [job 154945576727](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/job/154945576727) · [журнал](https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/jobs/154945576727/logs) · исходники 49cf4bb3d0e2477ac54a67d825f559409a6dcec9. Полная запись в ax101-run217/evidence/run-50238632072.json. SHA-256 ниже относятся к ZIP GitHub.
 
-Последняя успешная [50180273429](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50180273429), попытка 1, job 154751034452, исходники 335cd5f308a60bdf6faad13f3a9618c215c7c059. HOLD. Последняя неудачная отсутствует в шести проверенных запусках RUN217. Хеши, ссылки и сроки в ax101-run217/evidence/run-50180273429.json.
+- [17202997714 · AX101-RUN217-Module](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/artifacts/17202997714) · sha256:2ab385db9dbf10acfc7684c9d825824ed3e381f6f46af0bec890c61a5e8fab13 · до 2027-03-18T06:16:21Z
+- [17202912023 · AX101-RUN217-Installer-for-review](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/artifacts/17202912023) · sha256:4f68d706d6b595c196fccac49d9f9eafcce36ee2556566d946229417f0fab73f · до 2027-03-18T06:16:21Z
+- [17202837127 · AX101-RUN217-Evidence](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/artifacts/17202837127) · sha256:7056e869abe3e95e84f605bea955173baf08b3477507aeb5772056dbb7d9c38b · до 2027-01-17T06:54:15Z
+- [17201096235 · AX101-RUN217-qualification](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50238632072/artifacts/17201096235) · sha256:f453d76dfdf6bf1510b64f68ca68e576ac594d88807132ab17765b05c23ab51b · до 2027-03-18T06:16:21Z
+
+SHA-256 внутри контейнеров. Модуль 3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e. Установщик ac5e76e78594e3460d492101b4d17cf913e6e259d28d768db28228417b7a234f. Журнал af8995bf4f18b5d1bee27f6f3c8434cad06a291447423eab5c388f503903bbba.
+
+Последняя неудачная сборка отсутствует среди семи проверенных запусков RUN217. Предыдущий успех 50180273429 по 335cd5f получил HOLD. Первая неудача XEmbed и отрицательные контроли зафиксированы отдельно от нативных запусков.
 
 ## NEXT STEPS
 
-Дождаться завершения run 50238632072. Не менять ci/BUILD. Нужны оставшиеся артефакты, проверка гостя, команды установки, отката и воспроизведение конечного ZIP.
+Повторить ci/verify.py, сверить побайтно iwx и дважды собранный установщик с CI, проверить транзакции и воспроизведение поставки.
 
 ## RECOVERY INSTRUCTIONS
 
