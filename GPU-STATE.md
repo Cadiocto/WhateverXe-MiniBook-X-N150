@@ -6,7 +6,7 @@
 
 **DONE** — S06 A+B PASS на d95fee0c2bb2e9e9d664daeab2b7445d5c9c1e7b. 19/19, Mesa Iris и Xorg с Glamor и modesetting, приватная линковка. Проверены оба архива и 49 внутренних сумм. R8-B02 закрыт для сборки. [История](gpu-n150/GPU-BUILD-HISTORY.md).
 
-**IN PROGRESS** — C · R8-S07, только iHD и необходимые зависимости. Предварительные исправления на 50af70d1a51633102b787d56dede3215b896c69a и f62145509d524b5494dc4b5e99803262a411c18c. Запрос ещё не отправлен.
+**IN PROGRESS** — C · R8-S07 в отдельной OpenIndiana amd64 VM. Только iHD, UAPI и зависимости C. Без повторения Mesa и Xorg.
 
 **DEFECTS** — R8-C04 · Проверить на OI точные цели Ninja вместо абсолютных путей CMake. R8-C01 · Проверить направление GETPARAM без вызова ioctl. Исполнение графики NOT TESTED.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [32/32 локально](gpu-n150/evidence/run008/resumed.log), включая два восстановленных теста Present, 720 перестановок и 6 частичных отказов. Повторены журналы S02–S06, проверены версии, команды и IPS.
 
-**BUILD STATUS** — [R8-S06 SUCCESS](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50352416630/job/155332887424) attempt 1. Последний FAIL S05 50350638097 · Ninja rc=1. [Артефакты и сроки](gpu-n150/evidence/run008/actions.json). Активных запросов нет.
+**BUILD STATUS** — [R8-S07](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075) / 1 · [job 155355771909](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50358992075/job/155355771909) · SHA 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
 **BLOCKED** — E · Поиск в 125 файлах владельца не нашёл три FMRI. [Запрос](gpu-n150/docs/RUN008-OWNER-REQUEST.md) только про локальные пакеты и сборку. A–C не зависят от ответа. Аппаратные испытания BLOCKED.
 
-**NEXT STEPS** — Один запрос R8-S07 C. Сохранить результат всех проверок, не повторять A+B.
+**NEXT STEPS** — Проверить нативный журнал R8-S07, доказательства и результат каждой пробы. Без дублирования.
 
-**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu и git log -1 --format=%H -- gpu-n150/ci/request.json. Сверить gh run list --branch agent/oi-intel-n150-gpu. [Правила](gpu-n150/AGENTS.md).
+**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50358992075 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — f62145509d524b5494dc4b5e99803262a411c18c. Последний SHA кода до записи f62145509d524b5494dc4b5e99803262a411c18c.
+**Основа** — 23721d7fa3fd6b3ed5102740e6b02696d56b42e1. Последний SHA кода до записи f9bd7238f3ee838027f4568492b535cef5d3eb20.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:19 UTC+5** R8-S07 · 23721d7fa3fd6b3ed5102740e6b02696d56b42e1 · run 50358992075, attempt 1, job 155355771909. Проверены профиль C, SHA запроса, синтаксис Python и Bash, предыдущий запуск завершён.
 
 - **2026-12-18 23:17 UTC+5** Возобновление с f62145509d524b5494dc4b5e99803262a411c18c по поручению владельца. Подтверждение TL и Actions для S06 совпало. Повтор журналов, доказательства A+B, восстановленные тесты G. OFFLINE ONLY.
 
