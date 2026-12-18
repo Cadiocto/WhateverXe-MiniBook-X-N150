@@ -4,11 +4,12 @@
 
 ## DONE
 
+- 17:44 · TL25 retire intentional link transitions before recovery · база 115ee0d7b7b1. Реальные функции Manager до изменения воспроизвели два отказа. Сброшена ссылка на старое радио при переключении и OFF, отказ поиска исчезнувшего AP не увеличивает число ошибок пароля. tests/test_stability.py, test_manager, test_rc2, test_tl22, test_tl12_recovery — 99 PASS, включая 25 циклов.
 - 17:43 · isolate OFF penalties and missing AUTH clock · база da577ce25085. Обезличенные интервалы в evidence/rc3-baseline.txt. 5/5 первых попыток после ON начались при published=1, с ложной потерей и штрафом 40 с. 95 не объясняется одним published. Во всех шести изменился канал, epoch не вырос. В GLD отсутствует вызов if_watchdog для ic_mgt_timer. ieee80211_output.c назначает IEEE80211_TRANS_WAIT, ieee80211.c должен отсчитывать его в AUTH/ASSOC. На фото 24 успешных ALIVE, отдельные routed и dhcpagent, сообщения накопителя и рабочего стола не доказывают ошибку AX101.
 - 17:41 · restore RC2 baseline and pin RC3 recovery protocol · база 7a8247b9e32c. Сверены HEAD GitHub, 7 запусков, активных нет. Изолирована текущая загрузка, 1639 событий, 24 ALIVE, 10 link_up, 9 link_down.
 ## IN PROGRESS
 
-Разбор TL24–TL30 на исходниках 49cf4bb.
+TL24, TL29 и TL30. Ограничение повторного поиска и таймеры ассоциации.
 
 ## REMAINING TASKS
 
@@ -40,7 +41,7 @@ RC2 по материалам владельца — 6/6 ручных, 4/10 ав
 
 ## NEXT STEPS
 
-Сопоставить вызовы сканирования, WPA и DHCP с переходами net80211.
+Восстановить отсчёт AUTH/ASSOC без нарушения TL14 и TL23, отделить разовое открытое подключение от повторного выбора.
 
 ## RECOVERY INSTRUCTIONS
 

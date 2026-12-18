@@ -163,7 +163,9 @@ class Manager(Controller):
                 self.repair_run=pair
                 self.repair_due=0
                 self.unusable_since=None
-            if s['net']:
+            if not self.prefs['enabled'] or (s.get('survey') or {}).get('disabled'):
+                self.last_radio=None
+            elif s['net']:
                 self.last_radio=s['net']
             elif self.last_radio and self.prefs['enabled'] and not self.profiles.manual():
                 lost=self.last_radio
@@ -176,12 +178,17 @@ class Manager(Controller):
                 self.scan_due=self.next_try=0
                 self.aps=[a for a in self.aps if a['net']!=lost]
                 self.stale=True
-                self.penalties[tuple(lost)]=(1,self.clock()+8)
+                self.penalties[tuple(lost)]=(0,self.clock()+4)
                 self.log('lost',op=g,state=dict(s,net=lost),phase='radio')
                 s=dict(s,radio_lost=True)
         return s
 
     def op(self,g,name,**data):
+        if name in ('wpa','open'):
+            # Retire the source before the intentional link-down. Reacquire
+            # from a live port sample, even if the operation is cancelled.
+            self.last_radio=self.last_good=None
+            self.losses=0
         result=super().op(g,name,**data)
         if name=='status' and result.get('state'):
             s=result['state']
@@ -450,7 +457,9 @@ class Manager(Controller):
         self.partial=self.cached=False
         self.scan_due=self.next_try=0
         self.stale=True
-        self.last_good=None
+        self.last_good=self.last_radio=None
+        self.unusable_since=self.repair_run=None
+        self.losses=self.radio_retry=self.repair_due=0
         self.blocked=False
         self.penalties.clear()
         if not enabled:
