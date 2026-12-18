@@ -68,6 +68,8 @@ COUNTS.update('mlme mgt_ticks mgt_expired mgt_resent mgt_rejected passes epoch s
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
+WORDS.update('fw_fatal sta_remove fw_fault fw_recovery hw_fatal queue_disable'.split())
+COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors fw_dead fw_burst fw_hold'.split())
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
 def flatten(state):
@@ -198,9 +200,25 @@ def parse_kernel(line):
         return dict(phase='route_context',stamp=line[:15])
     if not re.search(r'\b(iwx0?|iwm|dhcpagent)\b',line):
         return {}
+    if re.search(r'\biwx0?\b',line):
+        for needle,code in [('fatal firmware error','fw_fatal'),('could not remove STA','sta_remove'),
+                            ('hardware error','hw_fatal'),('could not disable Tx queue','queue_disable'),
+                            ('ax220 fault ','fw_fault'),('ax220 recovery ','fw_recovery')]:
+            if needle in line:
+                data=dict(phase=code,stamp=line[:15])
+                tail=line.partition(needle)[2]
+                m=re.search(r'\(error ([0-9]{1,6})\)',tail)
+                if m:
+                    data['err']=int(m[1])
+                if needle.startswith('ax220'):
+                    for k,v in re.findall(r'\b(total|burst|cmd|epoch|uid|published|sta|queues|mlme|fw|err|held)=([0-9]{1,10})\b',tail):
+                        data[k]=int(v)
+                return data
     m=re.search(r'ax216 (alive|start|retry|context|preinit|retained|irq_enable|pci)\b',line)
     data={}
     if m:
+        if 'RC4.148 ax216' in line:
+            data['module']=148
         if 'RC2.145 ax216' in line:
             data['module']=145
         if 'RC3.146 ax216' in line:

@@ -182,7 +182,7 @@ def snapshot(run=command):
     return state
 
 def usable(s):
-    return bool(s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
+    return bool(not s.get('fw_dead') and not s.get('fw_hold') and s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
                 s['route'] and ('epoch' not in s or (s.get('onlink') and s.get('ack_match') is True)) and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):

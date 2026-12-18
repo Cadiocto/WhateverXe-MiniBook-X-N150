@@ -55,6 +55,7 @@ python3 -B "$Y/tests/test_rc2.py"
 python3 -B "$Y/tests/test_tl22.py"
 python3 -B "$Y/tests/test_stability.py"
 python3 -B "$Y/tests/test_tl31.py"
+python3 -B "$Y/tests/test_rc4.py"
 python3 -B "$Y/tests/profile-check.py" "$Y"
 echo TL31_APPS=PASS
 python3 -B "$Y/tests/repro_scan_after_dhcp.py" "$Y"

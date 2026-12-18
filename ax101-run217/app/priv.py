@@ -96,7 +96,7 @@ def snapshot(run=command):
     native=run is command and sys.platform=='sunos5'
     if native:
         try:
-            from survey import health,admission
+            from survey import health,admission,fault
             before=health()
         except (OSError,ValueError,AttributeError):
             before=None
@@ -114,6 +114,7 @@ def snapshot(run=command):
                     state.update(ack_fields(state,run,resolvers))
                 state.update(health(io=True))
                 state.update(admission())
+                state.update(fault())
                 if state['port_valid']!=bool(state.get('net')):
                     raise ValueError('port changed')
                 h=health()
