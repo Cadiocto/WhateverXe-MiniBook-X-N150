@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить окончание R4-R02 и запустить N4 после получения и сохранения результата.
+**NEXT STEPS** — Проверить gh run view 50242039770. Сохранить результат Rust и статические ведомости, затем N4.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:56 UTC+5** R4-R02 VM шаг success в 11:55:03 UTC+5. Остальные проверки ещё не оценены. [Инструкции](gpu-n150/run004/README.md) отделяют повторяемые тесты в Linux от работы только с доверенным приватным архивом. Анализатор типов 20c5919fbe6ef113fb4ec1fa924cce9a10f3b2fc. Запросить новую сборку только по результату активной.
 
 - **2026-12-18 11:55 UTC+5** A · spec_types.py, test_spec_types.py и offline.log. На двух исходных парах A0 и A1 проверено индексирование 13458/13479 записей и распознавание dev_t, vtype_t через родителя. Функции предстоит проверить по новым дампам. 40 тестов прошли, включая подмену parent, указателя, коллизию идентификаторов, лишние и переставленные аргументы. Никаких данных с владельца не требуется для этой проверки.
 
