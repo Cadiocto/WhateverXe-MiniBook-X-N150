@@ -1,0 +1,48 @@
+Preflight 9a497554fe4a4d8af18b7610143ab816aa04019b. Source diff to 3e91ec0 empty for driver, app, ci, tests, package.py and update.
+Linux non-root release replay local, 335cd5f restored by reverse TL22-23.diff
+Ran 53 tests in 1.750s
+Ran 6 tests in 0.233s
+Ran 25 tests in 0.602s
+Ran 6 tests in 0.032s
+Ran 25 tests in 0.209s
+PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=33334 maxAP=48
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+TL14_LIFECYCLE=PASS
+RC2_RADIO=PASS
+TL23_BMISS=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL23_TX_EPOCH=PASS
+Ran 35 tests in 22.561s
+Ran 11 tests in 0.910s
+Ran 38 tests in 0.331s
+Ran 18 tests in 0.565s
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+Ran 53 tests in 1.015s
+Ran 6 tests in 0.147s
+Ran 25 tests in 0.337s
+Ran 6 tests in 0.010s
+Ran 25 tests in 0.137s
+Ran 23 tests in 0.975s
+Ran 3 tests in 0.043s
+Ran 17 tests in 0.260s
+RUN217_APPS=PASS
+TL14_ORIGINAL_NEGATIVE=PASS
+RC2_RADIO_MUTATIONS=PASS 8
+TL23_MUTATIONS=PASS 9
+TL22_TL23_NEGATIVE_PAIR=PASS
+TL14_FIXED_POSITIVE=PASS
+TL14_STACK=PASS 950 direct BSS, 950 empty then BSS, 100 missing final then late delivery
+TL14_STOP=PASS 18 real stop/ioctl, OFF, reversible/final detach cases, simulated hardware stop
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+Installer staging. GNU ld local stand only
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REAL_PAYLOAD_OVERLAY=PASS
+LEGACY_PYTHON_183=PASS
+RUN217_PYTHON_46=PASS
+RC2_APPS=PASS
+TL22_APPS=PASS
+DESKTOP_PARENT_CONFLICTS=PASS
