@@ -12,7 +12,7 @@
 
 **HYPOTHESES** — R8-C01 · На OI LP64 ожидаются 0x80106446 для DRM_IOW и 0xc0106446 для DRM_IOWR по правилам drm-uapi. Проверить нативно, без ioctl. Для DSI неизвестны PWM, линия, матрица и точный профиль. Не задавать режим по macOS.
 
-**TEST RESULTS** — Промежуточный повтор · 3597 внешних и 3196 внутренних сумм, 28 артефактов, 345 файлов Git. Все 15 патчей дали ожидаемые деревья Git. Сохранены отказы S01–S05 и S07. После этого код D01 на 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84 и контроль заголовков C требуют нового итогового повтора.
+**TEST RESULTS** — [162/162](gpu-n150/evidence/run008/regression-S08.log) · RUN004 51, RUN005 25, RUN006 12, RUN007 27, RUN008 38, CI 9 плюс два исхода повтора F03. Исполнение iHD, 2D и 3D NOT TESTED.
 
 **BUILD STATUS** — [R8-S08](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984) / 1 · [job 155363055636](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50361087984/job/155363055636) · SHA 8abae99f8ec2ead142b636093c5ab936b48acea5. Последний PASS S06 50352416630. [Предыдущие результаты](gpu-n150/GPU-BUILD-HISTORY.md).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50361087984 --repo Cadiocto/WhateverXe-MiniBook-X-N150. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84. Последний SHA кода до записи 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84.
+**Основа** — c69e93c4fe9043df377d0492f600b9520c2c37f1. Последний SHA кода до записи 2ade6c4f2dd400e2f8c09ec4478bdeabcc7d5e84.
 
 ## Журнал RUN008
+
+- **2026-12-18 23:36 UTC+5** A–G · Полный локальный прогон после D01 на c69e93c4fe9043df377d0492f600b9520c2c37f1. PASS. Состояние запросов совпадает с GitHub. Дождаться R8-S08, run 50361087984. Без новых запросов до получения результата.
 
 - **2026-12-18 23:35 UTC+5** A–G · Обновлены отчёт, реестр, история изменений и дорожная карта. Проверена пробная автономная распаковка с 28 артефактами по S07. Это предварительная проверка, итоговой передачи ещё нет. Сборка S08 активна.
 
