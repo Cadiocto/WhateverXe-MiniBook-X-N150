@@ -1,0 +1,76 @@
+{
+  "gmmlib": {
+    "error": "Command '['cmake', '--build', '.', '--parallel', '2']' returned non-zero exit status 2.",
+    "log_sha256": "1ea19836ccd5721537c5956caf6f6f57ec97c8166f5d03ed56dbe92d4f053c52",
+    "objects": {},
+    "rc": 2,
+    "status": "FAIL"
+  },
+  "libdrm": {
+    "log_sha256": "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65",
+    "objects": {
+      "libdrm.so.2": {
+        "needed": [
+          "libm.so.2",
+          "libdevinfo.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+        "symbol": "drmModeGetResources"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "libva": {
+    "log_sha256": "0e7cc1195008e9919b7f1eec8c8eac5c9d114d956afb5c68711d150eb84972bc",
+    "objects": {
+      "libva-drm.so.2": {
+        "needed": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libc.so.1"
+        ],
+        "sha256": "1072d8f5d17ab352f6ee5db4ed77371f054f372c823380c50543550cd7da4872",
+        "symbol": "vaGetDisplayDRM"
+      },
+      "libva.so.2": {
+        "needed": [
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "sha256": "af5c8d3d9f7bbaf9da306ee5ff5a65925a21a6a3c4d31eace4f0b916cd92f044",
+        "symbol": "vaInitialize"
+      }
+    },
+    "rc": 0,
+    "status": "PASS"
+  },
+  "media": {
+    "error": "Command '['cmake', '-S', 'media', '-B', '/var/tmp/oi-gpu.native/components/media-build', '-G', 'Unix Makefiles', '-DCMAKE_MAKE_PROGRAM=/usr/bin/gmake', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5', '-DCMAKE_INSTALL_PREFIX=/var/tmp/oi-gpu.native/components/prefix', '-DCMAKE_INSTALL_LIBDIR=lib', '-DCMAKE_BUILD_TYPE=Release', '-DFETCHCONTENT_FULLY_DISCONNECTED=ON', '-DENABLE_NONFREE_KERNELS=OFF', '-DBUILD_KERNELS=OFF']' returned non-zero exit status 1.",
+    "log_sha256": "730aa59202e22786351e6de8fd405df16921db85a0661ac7eb52385e10ebafea",
+    "objects": {},
+    "rc": 1,
+    "status": "FAIL"
+  },
+  "mesa": {
+    "error": "Command '['meson', 'setup', '/var/tmp/oi-gpu.native/components/mesa-26.2.7-build', '/var/tmp/oi-gpu.native/components/mesa-26.2.7', '--prefix=/var/tmp/oi-gpu.native/components/prefix', '--libdir=lib', '--wrap-mode=nodownload', '-Dgallium-drivers=iris', '-Dvulkan-drivers=', '-Dplatforms=x11', '-Dglx=dri', '-Degl=enabled', '-Dgbm=enabled', '-Dglvnd=disabled', '-Dmesa-clc=enabled', '-Dprecomp-compiler=enabled', '-Dstatic-libclc=all']' returned non-zero exit status 1.",
+    "log_sha256": "cf707f7ae07f6ada658361ce1abb8649ce390497fe90df0cb080f1592bfc7e69",
+    "objects": {},
+    "rc": 1,
+    "status": "FAIL"
+  },
+  "ninja": {
+    "log_sha256": "09a8f90ed8c1181fab6f55e104236ec55fa4c04738e4dae205ffec446bcb80da",
+    "objects": {},
+    "rc": 0,
+    "status": "PASS"
+  },
+  "xorg": {
+    "error": "Command '['autoreconf', '--install', '--force']' returned non-zero exit status 1.",
+    "log_sha256": "61d1cafa61665a25fa506a911245fb86a9723096cbb048b05e26a3968a8c0c72",
+    "objects": {},
+    "rc": 1,
+    "status": "FAIL"
+  }
+}

@@ -4,27 +4,29 @@
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
 
-**DONE** — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) принята офлайн. [Сверка шести FMRI](gpu-n150/evidence/run007/provenance.json), [изменения чистых баз](gpu-n150/evidence/run007/clean-gate.json), [единый запрос через TL](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [DSI](gpu-n150/evidence/run007/dsi.json), группы BO и разбор VBT.
+**DONE** — [Исходные базы и запрос](gpu-n150/docs/RUN007-OWNER-REQUEST.md), [ресурсы](gpu-n150/docs/RUN007-RESOURCES.md), [DSI](gpu-n150/docs/RUN007-DSI.md), [проверка R7-R01](gpu-n150/evidence/run007/R7-R01.json), [пробы компонентов](gpu-n150/evidence/run007/R7-R01-components.json).
 
-**IN PROGRESS** — Проверить оба опубликованных архива, внутренние коды и отдельные отказы сборок стека.
+**IN PROGRESS** — F · Проверить условия определения типов в GmmLib, зависимости Mesa и Xorg, оценить точечные исправления в частной сборке. D HOLD.
 
-**OPEN DEFECTS** — E · В 292 единицах варианта display отсутствуют четыре реализации DSI. Вместо icl_dsi_init — пустая функция. DCS и DSC возвращают -ENODEV. Входные направления DCS требуют отдельной проверки. A BLOCKED. B без производителя. D HOLD. F штатная проба libdrm R6 FAIL. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
+**OPEN DEFECTS** — R7-R01 · GmmLib FAIL отсутствуют типы callbacks. iHD FAIL igdgmm. Mesa FAIL выбор Python с нужными модулями. Xorg FAIL макросы и риск неточного применения патчей. Штатный клиент libdrm 2.4.109 FAIL. DSI отсутствует. DRIVER LOAD NOT TESTED. INSTALL NOT APPROVED.
 
 **HYPOTHESES** — [DSI](gpu-n150/docs/RUN007-DSI.md) — высокая уверенность по внешним данным. Не переносить 50 Гц, параметры VBT или яркость. Собственный коннектор UNKNOWN. Обязательны штатное восстановление и единственный поворот.
 
 **TEST RESULTS** — [112/112 локально](gpu-n150/evidence/run007/local-full.log) · 51 + 25 + 12 + 19 + 5. Добавлены контроль сравнимости интервалов и дробная частота G. Результаты ускорения NOT TESTED.
 
-**BUILD STATUS** — [R7-R01 · 50310419739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) / 1 · [job 155187008673](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739/job/155187008673), SHA 4032c24b5e754de259997806d14fbd3488e177f6. GitHub success, все внешние шаги PASS. Анализ отдельных проб ещё не завершён.
+**BUILD STATUS** — [R7-R01 · 50310419739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50310419739) / 1 · job 155187008673, SHA 4032c24b5e754de259997806d14fbd3488e177f6 PASS 42/42, 190 Rust. Артефакты 17234776599 и 17235300326 · [SHA и ссылки](gpu-n150/evidence/run007/actions.json). Активных запусков нет.
 
-**NEXT STEPS** — Вести офлайн-разбор DSI и совместимости. Дождаться R7-R01 и сохранить исходные результаты.
+**NEXT STEPS** — Воспроизвести расхождение GmmLib локально и квалифицировать исправление при наличии. Повторять R7-R01 без изменений нельзя.
 
 **RECOVERY INSTRUCTIONS** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50310419739 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Проверенная основа** — 69e14c6836945fe92bf628d4330aa360fc337442. Последний SHA кода до этой записи 0a0bf1df7e9658099ca7405a7d8f0c06e20db9d1.
+**Проверенная основа** — 5792cf774921e659e7002bc5e9b9307412a427db. Последний SHA кода до этой записи 5792cf774921e659e7002bc5e9b9307412a427db.
 
 **BLOCKED** — A · Обе базы dirty. Нет точных трёх FMRI владельца, diff и связи с поставщиками. B · Отдельно оценить применимость изменений PCIe. E · не подтверждены матрица, режим и восстановление.
 
 ## Журнал RUN007
+
+- **2026-12-18 19:19 UTC+5** RUN007 · Проверка артефактов R7-R01 PASS 378+7 внутренних сумм, 42/42, 190 Rust, неизменные 6+2 ELF. Частные libdrm 2.4.134 и libva 2.22.0 DRM PASS. Сохранены все четыре FAIL и штатный контроль.
 
 - **2026-12-18 19:18 UTC+5** RUN007 · R7-R01 run 50310419739 job 155187008673 success. Запросы завершены. Сохранены [критерии MATE и видео](gpu-n150/docs/RUN007-DESKTOP-TESTS.md), проверка двух интервалов без ложного заключения об ускорении, 112/112 локально.
 
