@@ -1,0 +1,59 @@
+Manifest entries 162 21 17
+Git blobs 387
+Installer bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5
+HANDOFF_CROSSCHECK=PASS
+TL42_IDENTICAL_NATIVE_AND_OLD_CONTROL=PASS
+TL42_NEGATIVE_PAIR=PASS test_forget_immediate_off test_revoke_immediate_off test_toggle_on_then_off test_no_preclick_result_as_manual_success test_power_off test_switch_automatic_failure test_waiting_for_new_manual_result
+Ran 8 tests in 0.464s
+Ran 5 tests in 0.250s
+Ran 33 tests in 4.295s
+TL42_REPEAT=PASS 1
+Ran 8 tests in 0.883s
+Ran 5 tests in 0.260s
+Ran 33 tests in 2.615s
+TL42_REPEAT=PASS 2
+Ran 8 tests in 0.768s
+Ran 5 tests in 0.207s
+Ran 33 tests in 6.370s
+TL42_REPEAT=PASS 3
+Ran 8 tests in 0.665s
+Ran 5 tests in 0.358s
+Ran 33 tests in 3.504s
+TL42_REPEAT=PASS 4
+Ran 8 tests in 1.142s
+Ran 5 tests in 1.290s
+Ran 33 tests in 2.511s
+TL42_REPEAT=PASS 5
+Ran 8 tests in 0.851s
+Ran 5 tests in 0.611s
+Ran 33 tests in 2.359s
+TL42_REPEAT=PASS 6
+Ran 8 tests in 0.736s
+Ran 5 tests in 0.256s
+Ran 33 tests in 1.800s
+TL42_REPEAT=PASS 7
+Ran 8 tests in 1.239s
+Ran 5 tests in 0.461s
+Ran 33 tests in 2.993s
+TL42_REPEAT=PASS 8
+Ran 8 tests in 0.712s
+Ran 5 tests in 1.114s
+Ran 33 tests in 6.195s
+TL42_REPEAT=PASS 9
+Ran 8 tests in 0.831s
+Ran 5 tests in 0.817s
+Ran 33 tests in 2.172s
+TL42_REPEAT=PASS 10
+REJECT_WRONG_module=PASS
+REJECT_WRONG_driver=PASS
+REJECT_WRONG_run=PASS
+REJECT_WRONG_oldrun=PASS
+RC4_BOTH_REPACKS_MATCH=PASS
+REJECT_REHASHED=PASS commit
+REJECT_REHASHED=PASS driver
+REJECT_REHASHED=PASS run
+REJECT_REHASHED=PASS revision
+REJECT_REHASHED=PASS new-iwx
+RC4_INSTALLER_PROVENANCE=PASS
+GTK_TL42_REAL_CONTROLS=PASS Adwaita
+GTK_TL42_REAL_CONTROLS=PASS Adwaita:dark
