@@ -1,0 +1,232 @@
+AX101 RUN217-RC4 + TL39–TL42 / Tray 1.4.9
+Archive SHA-256  be61b782aa94d5b75f63145f5447a84f7181e38fd6e39c46331a230dd3b59e97
+Packaging snapshot  e5531e69c41ca5cc11e43a78fe96d24686cb4e98
+Application  bb4d5345aa027d2e3df2e86754df5f09aec0dbbe
+Driver  e0ea34923388e30d878f81ea5b9d85fd8ee96e3c
+Review pending. No hardware run. OpenIndiana guest evidence for the original RC4 used Tray 1.4.8.
+Linux replay on the final ZIP. The five original stage logs were recovered after archive closure.
+Logs.zip contains the pre-closure full rehearsal. The post-closure measurements below are separate.
+Distinct groups: 356 standard, 13 independent, 33 extra. Repeated passes are not added to 402.
+
+Reproduction from a verified extraction directory with the delivered ZIP one level above
+sha256sum --quiet -c SHA256SUMS
+python3 -B verify-handoff.py ../TEAMLEAD-HANDOFF.zip
+bash replay-tl42.sh 10
+bash replay.sh package
+bash replay.sh local
+bash verify-offline.sh
+GTK instructions in REPLAY-RU.md. Run as an unprivileged user on an isolated Linux test host.
+
+Final wrap, controls and Linux replay
+Manifest entries 164 21 17
+Git blobs 387
+RC4_ANCHOR=PASS bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5
+HANDOFF_CROSSCHECK=PASS
+TL42_IDENTICAL_NATIVE_AND_OLD_CONTROL=PASS
+TL42_NEGATIVE_PAIR=PASS test_forget_immediate_off test_revoke_immediate_off test_toggle_on_then_off test_no_preclick_result_as_manual_success test_power_off test_switch_automatic_failure test_waiting_for_new_manual_result
+Ran 8 tests in 0.562s
+Ran 5 tests in 0.242s
+Ran 33 tests in 2.526s
+TL42_REPEAT=PASS 1
+Ran 8 tests in 0.668s
+Ran 5 tests in 0.228s
+Ran 33 tests in 4.256s
+TL42_REPEAT=PASS 2
+Ran 8 tests in 0.996s
+Ran 5 tests in 1.044s
+Ran 33 tests in 1.778s
+TL42_REPEAT=PASS 3
+Ran 8 tests in 1.042s
+Ran 5 tests in 0.248s
+Ran 33 tests in 1.914s
+TL42_REPEAT=PASS 4
+Ran 8 tests in 0.682s
+Ran 5 tests in 0.797s
+Ran 33 tests in 1.630s
+TL42_REPEAT=PASS 5
+Ran 8 tests in 0.375s
+Ran 5 tests in 0.206s
+Ran 33 tests in 1.585s
+TL42_REPEAT=PASS 6
+Ran 8 tests in 0.517s
+Ran 5 tests in 0.753s
+Ran 33 tests in 4.619s
+TL42_REPEAT=PASS 7
+Ran 8 tests in 0.590s
+Ran 5 tests in 0.692s
+Ran 33 tests in 3.969s
+TL42_REPEAT=PASS 8
+Ran 8 tests in 1.402s
+Ran 5 tests in 0.961s
+Ran 33 tests in 5.393s
+TL42_REPEAT=PASS 9
+Ran 8 tests in 0.865s
+Ran 5 tests in 0.181s
+Ran 33 tests in 1.420s
+TL42_REPEAT=PASS 10
+GUEST_SOURCE_MATCH=PASS
+REJECT_WRONG_module=PASS
+REJECT_WRONG_driver=PASS
+REJECT_WRONG_run=PASS
+REJECT_WRONG_oldrun=PASS
+RC4_BOTH_REPACKS_MATCH=PASS
+RC4_INSTALLER_PROVENANCE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+REPLAY_EVIDENCE=PASS
+REAL_PAYLOAD_OVERLAY=PASS
+Ran 53 tests in 3.044s
+OK
+Ran 6 tests in 0.222s
+OK
+Ran 25 tests in 0.616s
+OK
+Ran 6 tests in 0.013s
+OK
+Ran 25 tests in 0.506s
+OK
+Ran 23 tests in 2.200s
+OK
+Ran 3 tests in 0.100s
+OK
+Ran 17 tests in 0.816s
+OK
+Ran 12 tests in 0.914s
+OK
+Ran 13 tests in 1.241s
+OK
+Ran 35 tests in 54.927s
+OK
+Ran 11 tests in 1.143s
+OK
+Ran 38 tests in 0.437s
+OK
+Ran 18 tests in 1.202s
+OK
+Ran 19 tests in 2.894s
+OK
+Ran 21 tests in 1.043s
+OK
+Ran 31 tests in 0.876s
+OK
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
+DIAGNOSTICS_MATCH=PASS
+STATE_APPLY=PASS
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+RC3_GUEST_REPLAY=PASS
+RC4_OFFLINE=PASS
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL31_NEGATIVE_PAIR=PASS
+RC3_NEGATIVE_PAIR=PASS
+RC3_BGQUEUE_EXPECTED_FAILURE=PASS
+RC4_PATH_CONTROLS=PASS
+RC3_MUTATIONS=PASS 7
+TL14_MUTATIONS=PASS 14
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+GTK_TL42_REAL_CONTROLS=PASS Adwaita
+GTK_TL42_REAL_CONTROLS=PASS Adwaita:dark
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK_TL42_REAL_CONTROLS=PASS Adwaita
+GTK_TL42_REAL_CONTROLS=PASS Adwaita:dark
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+126 png
+RC4_GUI_ARCHIVE=PASS
+
+Recovery check on an identical fresh extraction
+Outer ZIP reproduced byte for byte. All 126 PNG files verified.
+52 unique ZIP and 6 tar archives checked recursively. 5225 distinct payloads.
+One PEM marker in upstream cache-submit.py is a Python formatting string.
+GitHub: matched tracked files, 9/9 successful push runs, no workflow runs on 15 TL39–TL42 commits
+GitHub: native driver head, job and 4 digests
+17249973592 AX101-RUN217-Module sha256:d17be7e6a724edf2c67b062cd7322b803b2355ed861870361ba2d984f52704bd
+17249852847 AX101-RUN217-Evidence sha256:917c653f0a778b6f4ff75ff44668ee66b9d0b3da4aa0ce9477536b08566c3e87
+17249779535 AX101-RUN217-Installer-for-review sha256:23067eaeb229109ed49c2415c1d79fde6f1c65656eaa79910fe004dc947c9dc7
+17247123181 AX101-RUN217-qualification sha256:36fa7f4ea5b7e26e846b6f6c836304b150019b6f5d64ed85b730705cea84f3b7
+PASS: unchanged final archive, separate files, Actions iwx, snapshots and logs
+TL42_IDENTICAL_NATIVE_AND_OLD_CONTROL=PASS
+TL42_NEGATIVE_PAIR=PASS test_forget_immediate_off test_revoke_immediate_off test_toggle_on_then_off test_no_preclick_result_as_manual_success test_power_off test_switch_automatic_failure test_waiting_for_new_manual_result
+TL42_REPEAT=PASS 1
+TL42_REPEAT=PASS 2
+TL42_REPEAT=PASS 3
+TL42_REPEAT=PASS 4
+TL42_REPEAT=PASS 5
+TL42_REPEAT=PASS 6
+TL42_REPEAT=PASS 7
+TL42_REPEAT=PASS 8
+TL42_REPEAT=PASS 9
+TL42_REPEAT=PASS 10
+GUEST_SOURCE_MATCH=PASS
+REJECT_WRONG_module=PASS
+REJECT_WRONG_driver=PASS
+REJECT_WRONG_run=PASS
+REJECT_WRONG_oldrun=PASS
+RC4_BOTH_REPACKS_MATCH=PASS
+RC4_INSTALLER_PROVENANCE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+REPLAY_EVIDENCE=PASS
+REAL_PAYLOAD_OVERLAY=PASS
+Ran 53 tests in 1.108s
+OK
+Ran 6 tests in 0.523s
+OK
+Ran 25 tests in 1.196s
+OK
+Ran 6 tests in 0.022s
+OK
+Ran 25 tests in 0.655s
+OK
+Ran 23 tests in 1.133s
+OK
+Ran 3 tests in 0.065s
+OK
+Ran 17 tests in 0.681s
+OK
+Ran 12 tests in 0.934s
+OK
+Ran 13 tests in 0.860s
+OK
+Ran 35 tests in 17.828s
+OK
+Ran 11 tests in 0.895s
+OK
+Ran 38 tests in 0.497s
+OK
+Ran 18 tests in 0.765s
+OK
+Ran 19 tests in 1.100s
+OK
+Ran 21 tests in 0.435s
+OK
+Ran 31 tests in 1.065s
+OK
+PASS isolated UID 0: exact shell command, SHA, private copy, retry, real update.py entry and expected refusal before install
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 False
+PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes 14 D1 True
+REPLAY_PACKAGE=PASS
+
+SHA-256 of post-closure logs (summarized above, not members of the sealed ZIP)
+b3baee27a634eff18f1cf9468ece545f38afac9e4dcc7ecf7bb98511e7d050c4  final-extra.log
+ecfce9c5f59d33fcb6af6b99d9ec4398ac48296e9257336bb0caea03a65382c0  final-gui.log
+52ce1ae5c3face4a3700fb4f624d0856c152f58323f38c87e64070789b714fc1  final-local.log
+f7b8e32b7130fc9b0ceffc4bd88ef5e3ead7aa85950340d523cd204a17b4f10c  final-offline.log
+7571052f1d63e7fadbd8971b66dbde1303d9320d8d6170c66771a9c048e657f1  final-package.log
+7c1d1a9fc4b1ca9a244f1ce9586a48907e09a9af875c861db951389a42d7001b  final-prepare.log
+ad6753c17b00042d109379a98480ec498596ea99817c99880f13f723534c64f1  final-wrap.log
+f0f08b6fd83ab8a0a29d57937146106fe494d0eea8367757273a1dd992f3aa25  recheck-package.log
+a5f2b8d43b8a35790bebadce6fae68a933b4e6be995ccf2f7d9ba6d4d1dd6a4d  recheck-tl42.log

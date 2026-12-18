@@ -1,0 +1,106 @@
+{
+  "archive": "TEAMLEAD-HANDOFF.zip",
+  "sha256": "be61b782aa94d5b75f63145f5447a84f7181e38fd6e39c46331a230dd3b59e97",
+  "bytes": 53943811,
+  "application": "bb4d5345aa027d2e3df2e86754df5f09aec0dbbe",
+  "checkpoint": "e5531e69c41ca5cc11e43a78fe96d24686cb4e98",
+  "baseline": "2bda8b8193ace7d97b6bd1c7962a6a16a83d683b",
+  "tree": "3eaeb1043c04fbf4fd376b0c67c0e6cdc7e7dcd9",
+  "driver": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+  "iwx": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+  "run": 50342435105,
+  "attempt": 1,
+  "job": 155298262936,
+  "provenance": "ax101-run217/evidence/run-50342435105.json",
+  "native_scope": "RC4 binary reuse only. Tray 1.4.9 qualified locally.",
+  "member_sha256": {
+    "AX101-RUN217-RC4-TL42-Installer.zip": "bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5",
+    "INSTALL-RUN217-RC4-TL42.txt": "5dfaf19ae77136f38c49a6faf01008a8d866513c69571762184a590f5901e8a5",
+    "ROLLBACK-RUN217-RC4-TL42.txt": "ef010f68d131e62ba248ac0cece2a013c78fcd56988fd561a70d045629ba70ff",
+    "AX101-RUN217-Complete-Release.zip": "c1d17122c3dc91da6b292fab33bb42707f499824d8c62bfb6c53446dbb66a0ff",
+    "Logs.zip": "291775f02ce3c155feb383756e5f5392bd090bf7161275daaabb70b3b13c4380",
+    "Screenshots.zip": "9e53dcc5974745eb7281e144dcd53777fb758458857602ca79093235d7e39463",
+    "TL42.diff": "97a319d290159e16686f4ff8a8dae6efd7d33d27a5b0753547b8a019e2527f06",
+    "hold.diff": "0a6363bd08ce97b431fedc59dfb8c347ab918e708158dac7ce598b5884a6fd03",
+    "state.diff": "70420bde314d3aaace8b5153fc20d2a028023acec422f1bcd0be8d14d2f0d598",
+    "SHA256SUMS": "e4666362192db853553a4a36374ab93823635a506be69651029f65f857b911d9"
+  },
+  "sources_zip": "ca8ae76c0b32e57349ae2c25349559b93f0807e26d558bceca31e72a61000e1f",
+  "git_blobs": 387,
+  "screenshots": 126,
+  "hardware": false,
+  "packaged_as": "AX101-RUN217-RC4-TL42-TEAMLEAD-HANDOFF.zip",
+  "tray": "1.4.9",
+  "installer": "bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5",
+  "distribution_sha256": {
+    "AX101-RUN217-RC4-TL42-Installer.zip": "bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5",
+    "INSTALL.txt": "5dfaf19ae77136f38c49a6faf01008a8d866513c69571762184a590f5901e8a5",
+    "ROLLBACK.txt": "ef010f68d131e62ba248ac0cece2a013c78fcd56988fd561a70d045629ba70ff",
+    "TEAMLEAD-HANDOFF.zip": "be61b782aa94d5b75f63145f5447a84f7181e38fd6e39c46331a230dd3b59e97"
+  },
+  "external_copies": {
+    "INSTALL.txt": "INSTALL-RUN217-RC4-TL42.txt",
+    "ROLLBACK.txt": "ROLLBACK-RUN217-RC4-TL42.txt"
+  },
+  "review": "PENDING_INDEPENDENT_REVIEW",
+  "hardware_authorized": false,
+  "native_build_started": false,
+  "final_replay": {
+    "standard": 356,
+    "independent": 13,
+    "extra": 33,
+    "distinct_passed": 402,
+    "distinct_total": 402,
+    "extra_and_independent_repeats": 10,
+    "expected_failures_on_1.4.8": 7,
+    "manifest_entries": [
+      164,
+      21,
+      17
+    ],
+    "stages_passed": [
+      "replay-tl42",
+      "package",
+      "local",
+      "offline",
+      "gui"
+    ],
+    "rollback_to": "RUN215",
+    "interrupted_prefixes_per_D1_mode": 14,
+    "D1_modes": [
+      false,
+      true
+    ]
+  },
+  "recovery_check": {
+    "outer_zip_byte_identical": true,
+    "github_artifacts_matched": 4,
+    "replayed": [
+      "replay-tl42 10",
+      "package"
+    ],
+    "recovered_logs_validated": [
+      "wrap",
+      "extra",
+      "package",
+      "local",
+      "offline",
+      "gui"
+    ]
+  },
+  "results": "tl42-closed.txt",
+  "results_sha256": "38be768bb87985f938c9f36176179b485a0741f517a595991eee755c9031ee8b",
+  "native_push_runs": {
+    "6359f873338ed8f34dec27e2a610e9058fc02c9a": 50302259848,
+    "49cf4bb3d0e2477ac54a67d825f559409a6dcec9": 50238632072,
+    "335cd5f308a60bdf6faad13f3a9618c215c7c059": 50180273429,
+    "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c": 50342435105,
+    "ab19fd892475592a22d858716fb2ac9fdf9cfa00": 50127684075,
+    "5b55fad8f2b2d32cecb30b3398c51d6642333bb1": 50149304881,
+    "04ab1f9c9a6459305ca38238169a30f4ebede4e5": 50173337071,
+    "a232c8a2fc85aacf502460339edd00daa92b99c0": 50135381980,
+    "20b470fe1df0c7bebf1cc444a7213a84975ef793": 50119859257
+  },
+  "tl42_pre_receipt_commits_without_push_runs": 15,
+  "verified_utc": "2026-12-18T19:04:43+00:00"
+}
