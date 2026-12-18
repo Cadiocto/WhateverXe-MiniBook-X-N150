@@ -192,5 +192,73 @@ class ScanLease(unittest.TestCase):
         self.assertTrue(s.c.fresh(NEW))
         self.assertEqual(s.muts(),['wpa','fresh'])
 
+    def test_survey_recheck(self):
+        from unittest.mock import patch
+        import priv
+        for snapshot in (live(None,3),live(B,3),live(E,2,started_ns=202),live(E,2,leaving=1)):
+            with patch('priv.snapshot',return_value=snapshot),patch('survey.scan') as scan:
+                r=priv.perform('scan',dict(survey_run=[2,200]),run=lambda *args: (0,''))
+                self.assertEqual(r.get('stage'),'guard')
+                self.assertEqual(r['rc'],16)
+                scan.assert_not_called()
+        with patch('priv.snapshot',return_value=live(E,2)),patch('survey.scan',return_value={'rc':0}) as scan:
+            self.assertEqual(priv.perform('scan',dict(survey_run=[2,200]))['rc'],0)
+            scan.assert_called_once()
+
+    def test_survey_recheck_worker(self):
+        s=self.timeout()
+        fn=s.c.call
+        sent=[]
+        def helper(name,**kw):
+            if name=='scan':sent.append(kw.get('survey_run'))
+            return fn(name,**kw)
+        s.c.call=helper
+        s.run('scan')
+        self.assertEqual(sent,[[2,200]])
+
+    def test_checking_radio(self):
+        s=self.timeout()
+        s.s=live(E,2,checking_radio=1)
+        s.tick(10);s.run()
+        self.assertFalse(manager.ready(s.events[-1][1]))
+        self.assertFalse(s.ops('scan'))
+        self.assertTrue(s.c.late)
+        s.s=live(E,2)
+        s.run()
+        self.assertEqual(s.events[-1][0],'ready')
+        self.assertEqual(s.muts(),['wpa','fresh'])
+
+    def test_blind_receiver(self):
+        s=self.timeout()
+        s.s=live(E,2,checking_radio=2)
+        for i in range(12):
+            s.tick(20);s.run()
+        self.assertGreaterEqual(len(s.ops('scan')),2)
+        self.assertTrue(s.c.fresh(NEW))
+        self.assertFalse(manager.ready(s.events[-1][1]))
+        self.assertEqual(s.muts(),['wpa','fresh'])
+
+    def test_diagnostics(self):
+        import survey,telemetry
+        raw='145-3-4-5-6-7-8-9-10-3-2'
+        r=survey.health(lambda _:raw,True)
+        d=telemetry.clean(dict(event='sample',**r))
+        self.assertEqual([d[k] for k in ('probe_reject','home_ok','loss_reason','checking_radio')],[9,10,3,2])
+        for bad in (raw[:-1]+'3',raw[:-3]+'4-0',raw+'-1','145-0-0-0-0-0-0'):
+            with self.assertRaises(ValueError):survey.health(lambda _:bad,True)
+
+    def test_quiet_and_off(self):
+        s=self.timeout(auto=False)
+        s.c.visible=False
+        for i in range(29):
+            s.tick(10);s.run()
+        self.assertEqual(len(s.ops('scan')),1)
+        s.tick(23);s.run()
+        self.assertEqual(len(s.ops('scan')),2)
+        s.s=live(E,2,survey={'disabled':True})
+        s.run('scan')
+        self.assertFalse(any(k=='ready' for k,_,_ in s.events))
+        self.assertEqual(len(s.ops('scan')),2)
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

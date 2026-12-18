@@ -184,6 +184,15 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='scan':
         # The native scan may set IFF_UP. Do not start it under NWAM.
         s=snapshot(run)
+        # An attached survey is never permission to start foreground
+        # discovery after a disconnect or a different RUN.
+        if 'survey_run' in data:
+            pair=data['survey_run']
+            if (not s.get('net') or s.get('leaving') or not s.get('survey')
+                    or not isinstance(pair,list) or len(pair)!=2
+                    or any(type(x) is not int or x<0 for x in pair)
+                    or not pair[1] or pair!=generation(s)):
+                return dict(stage='guard',rc=16,aps=[])
         if (not s['present'] or s.get('abi') is False or s['managed'] or cancelled()
                 or (s.get('survey') or {}).get('disabled')):
             return dict(stage="guard",rc=16,aps=[])
@@ -323,12 +332,12 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action=='scan' and data==b'{"watch":true}\n':
+    if action=='scan' and json.loads(data).get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
-        print(json.dumps(perform(action,{},cancelled=cancelled)))
+        print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
     else:
         print(json.dumps(perform(action,json.loads(data))))
     return 0

@@ -6,6 +6,7 @@
 
 ## DONE
 
+- 11:05 · bind UMAC intent to RUN and keep discovery on a blind receiver · база 869d01a2e1f7. TL22a HIGH. До запроса helper могла исчезнуть ассоциация и произойти подмена UMAC на foreground. Сверяем epoch и started_ns. TL23a HIGH. Самопроверка при отсутствии исходных признаков могла навсегда отложить survey. Режим 2 сохраняет поиск без мутаций, режим 1 защищает короткую серию проверок на домашнем канале. Стоимость TX-меток 40960 байт на адаптер.
 - 11:03 · bound sparse RX and BMISS recovery without releasing UMAC · база 387be36ee601. Кандидат TL23 различает принятый запрос, отказ отправки и одиночную передачу SUCCESS текущего RUN. Фильтр MAC ID, защита survey и отдельная индикация неопределённости. Версия 1.4.5, ревизия TL22-TL23 в BUILD и tl=23 в ALIVE.
 - 11:00 · prove unbounded watchdog branches on the preserved source · база fd234110f9c9. ieee80211_output.c принимает probe в очередь до подтверждения доставки. iwx_rx_tx_cmd различает SUCCESS, DIRECT_DONE и отказ. В старом ax218_due без трёх beacon нет probes, при ошибке SEND_MGMT нет прогресса.
 - 10:58 · separate UMAC discovery from DHCP grace and repair · база d715eba14485. После 60 с ожидания остаётся только разовое уведомление того же RUN. Пауза не продлевается. Измерение backoff привязано к поколению. Ручной и фоновый survey разделены с renew и WPA.
@@ -14,7 +15,7 @@
 
 ## IN PROGRESS
 
-Проверить цену хранения TX, границы привилегированного scan, интеграцию и мутации. Пересобрать стенд.
+Добавить отрицательные контроли, провести квалификацию по AGENTS.md.
 
 ## OPEN DEFECTS
 
@@ -26,6 +27,7 @@ TL22 и TL23 исправлены в рабочей версии. Требуют
 
 ## TEST RESULTS
 
+- На 869d01a три FAIL и один ERROR в дополнительных проверках. Теперь 18 PASS, 11 resume PASS, 100000 уведомлений, 250000 RX, 10000 ON/OFF, concurrent TX и TL14 PASS. См. evidence/tl22-tl23-edges.txt.
 - tl23_radio.py, ASan/UBSan, переход в SCAN ровно один раз на 14 и 13 с синтетического времени, 5000 циклов. TL14, 8 прежних мутаций, TX epoch и gcc GNU17 PASS. См. evidence/tl23-first.txt.
 - Старый C, tests/tl23_radio.py FAIL. За 180 с получено 0 вызовов и 178 отказов соответственно, losses=0. Повторно PASS Python 38+35+11+23+17.
 - TL22 на старом коде 12/12 FAIL, после исправления 12/12 PASS. Независимый тест 19 scan вместо 0. В стенде устранён повтор epoch отключения при возврате AP. См. evidence/tl22-verification.txt.
@@ -38,7 +40,7 @@ TL22 и TL23 исправлены в рабочей версии. Требуют
 
 ## NEXT STEPS
 
-Проверить цену хранения TX, границы привилегированного scan, интеграцию и мутации. Пересобрать стенд.
+Добавить отрицательные контроли, провести квалификацию по AGENTS.md.
 
 ## RECOVERY INSTRUCTIONS
 

@@ -20,7 +20,7 @@ def invoke(action, **data):
     except ValueError:
         return {'rc':125}
 
-def scan_helper(cancelled):
+def scan_helper(cancelled,survey_run=None):
     """Closing stdin cancels the UMAC wait inside the RBAC process."""
     try:
         with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan'],stdin=subprocess.PIPE,
@@ -28,7 +28,10 @@ def scan_helper(cancelled):
                               cwd='/',env=ENV,close_fds=True) as proc:
             try:
                 end=time.monotonic()+32
-                proc.stdin.write(b'{"watch":true}\n')
+                msg={'watch':True}
+                if survey_run is not None:
+                    msg['survey_run']=survey_run
+                proc.stdin.write(json.dumps(msg,separators=(',',':')).encode('ascii')+b'\n')
                 proc.stdin.flush()
                 while not select.select([proc.stdout],[],[],.15)[0]:
                     if cancelled() or time.monotonic()>=end:
@@ -124,7 +127,7 @@ class Controller:
         self.guard(g)
         start=self.clock()
         if name=='scan' and self.call is invoke:
-            r=scan_helper(lambda:not self.valid(g))
+            r=scan_helper(lambda:not self.valid(g),data.get('survey_run'))
         else:
             r=self.call(name,**data)
         elapsed=int((self.clock()-start)*1000)

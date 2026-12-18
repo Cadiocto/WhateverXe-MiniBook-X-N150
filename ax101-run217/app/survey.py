@@ -39,7 +39,7 @@ def health(get=read,io=False):
         raise ValueError('driver version')
     r=dict(zip(fields,map(int,raw.split('-')[1:])))
     if (any(v>=2**32 for k,v in r.items() if k!='started_ns') or
-            r.get('checking_radio',0)>1 or r.get('loss_reason',0)>3 or
+            r.get('checking_radio',0)>2 or r.get('loss_reason',0)>3 or
             r.get('uid',0)>3 or r.get('published',0)>1 or r.get('leaving',0)>1
             or r.get('rx_age_ms',0)>86400000 or r.get('started_ns',0)>=2**63):
         raise ValueError('driver fields')

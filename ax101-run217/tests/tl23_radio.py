@@ -74,7 +74,7 @@ int main(void){
   assert(loss==1 && p->published==(k%2==0));
   reset(0);
   for(int i=6;i<360;i++){ax218_rx(p,f,36,36,alt,i*S/2);tick(i);}
-  assert(!loss && p->checking && calls>0 && calls<50);
+  assert(!loss && p->checking==2 && calls>0 && calls<50);
   p->tx_bad=2;
   for(int i=360;i<376;i++)tick(i);
   assert(loss==1);

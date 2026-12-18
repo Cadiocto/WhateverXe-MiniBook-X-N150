@@ -119,6 +119,11 @@ int main(void){
  char out[128];uint8_t b[80]={0x80};unsigned i,x=1009;
  b[10]=b[16]=2;b[34]=1;b[37]=1;b[38]='A';b[39]=3;b[40]=1;b[41]=36;
  s.sc_ic.ic_state=4;s.sc_ic.ic_if.if_flags=1;
+ q->checking=1;
+ assert(ax217_request(&s,0)==EBUSY && !calls);
+ q->checking=2;
+ assert(!ax217_read(&s,"_ax218_io",out,sizeof(out)));
+ assert(!strcmp(out,"145-0-0-0-0-0-0-0-0-0-2"));
  for(i=0;i<100000;i++){
   now+=4000000000ULL;assert(!ax217_request(&s,0));assert(!ax217_request(&s,0));
   assert(calls==i+1 && q->state==AX_BUSY && !joins && !q->count);

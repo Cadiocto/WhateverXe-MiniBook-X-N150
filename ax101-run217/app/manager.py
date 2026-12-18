@@ -222,7 +222,7 @@ class Manager(Controller):
     def waiting(self,g,s):
         # No WPA / renew / switch during DHCP grace. A live, enabled
         # association still permits an independently paced UMAC survey.
-        if (s.get('net') and s.get('survey') and not s.get('checking_radio') and self.prefs['refresh']
+        if (s.get('net') and s.get('survey') and s.get('checking_radio')!=1 and self.prefs['refresh']
                 and self.clock()>=self.scan_due):
             self.scan_reason='visible' if self.visible else 'quiet'
             self.discover(g,s)
@@ -236,7 +236,10 @@ class Manager(Controller):
         self.log('scan_begin',op=g,state=s,phase=self.scan_reason)
         try:
             self.publish(g,'searching',s)
-            r=self.op(g,'scan')
+            req={}
+            if s.get('net') and 'epoch' in s:
+                req['survey_run']=[s['epoch'],s.get('started_ns')]
+            r=self.op(g,'scan',**req)
             after=self.sample(g)
         finally:
             self.scanning=False
@@ -325,7 +328,7 @@ class Manager(Controller):
         if s.get('net') and s.get('checking_radio'):
             # No lease repair or roam on a watchdog challenge. Avoid
             # extending a probe train with periodic off-channel dwell.
-            return
+            return self.waiting(g,s)
         if ready(s):
             self.healthy(s)
             if self.alternative(g,s):

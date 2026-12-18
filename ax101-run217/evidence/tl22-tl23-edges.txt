@@ -1,0 +1,49 @@
+Prior 869d01a with 6 extra tests
+ERROR: test_diagnostics (__main__.ScanLease.test_diagnostics)
+FAIL: test_blind_receiver (__main__.ScanLease.test_blind_receiver)
+FAIL: test_survey_recheck (__main__.ScanLease.test_survey_recheck)
+FAIL: test_survey_recheck_worker (__main__.ScanLease.test_survey_recheck_worker)
+Ran 18 tests in 0.651s
+FAILED (failures=3, errors=1)
+test_auto_only (__main__.ScanLease.test_auto_only) ... ok
+test_blind_receiver (__main__.ScanLease.test_blind_receiver) ... ok
+test_cancel_leave (__main__.ScanLease.test_cancel_leave) ... ok
+test_checking_radio (__main__.ScanLease.test_checking_radio) ... ok
+test_diagnostics (__main__.ScanLease.test_diagnostics) ... ok
+test_expired_slot (__main__.ScanLease.test_expired_slot) ... ok
+test_failed_survey_not_authority (__main__.ScanLease.test_failed_survey_not_authority) ... ok
+test_late_before_during_after (__main__.ScanLease.test_late_before_during_after) ... ok
+test_late_cannot_lift_expired_pause (__main__.ScanLease.test_late_cannot_lift_expired_pause) ... ok
+test_manual_neighbor (__main__.ScanLease.test_manual_neighbor) ... ok
+test_manual_only (__main__.ScanLease.test_manual_only) ... ok
+test_quiet_and_off (__main__.ScanLease.test_quiet_and_off) ... ok
+test_radio_loss_in_survey (__main__.ScanLease.test_radio_loss_in_survey) ... ok
+test_refresh_not_join (__main__.ScanLease.test_refresh_not_join) ... ok
+test_refuse_stale_ack (__main__.ScanLease.test_refuse_stale_ack) ... ok
+test_rerun_during_scan (__main__.ScanLease.test_rerun_during_scan) ... ok
+test_survey_recheck (__main__.ScanLease.test_survey_recheck) ... ok
+test_survey_recheck_worker (__main__.ScanLease.test_survey_recheck_worker) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.052s
+
+OK
+PASS fake_FW=100000 RX_mutations=250000 ON_OFF=10000 abort=33334 maxAP=48
+CONCURRENT=PASS mock giant + queue, real TX admission 16000 accepted 4000 refused, 20000 RX observations during scans
+HOLD case=0 calls=6 probes=6 losses=1 first_ms=14000
+HOLD case=1 calls=10 probes=0 losses=1 first_ms=13000
+TL23_SAFETY=PASS 5000 idle, mixed failures, silence, TX, off-channel, UID retention
+TL23_BOUNDED=PASS
+TL14 foreground, RX, stale UID, repeats, 20000 serial scans PASS
+TL14 early final, aborted foreground retry and SCAN/AUTH/ASSOC/RUN PASS
+iwx-test: could not abort background scan
+TL14 legacy BG and AX217, abort failure, ACK before/after final PASS
+TL14 link loss, delayed/missing final, detach and superseded state PASS
+RC2 DEAUTH/DISASSOC drain final, missing, superseded and detach PASS
+iwx-test: could not initiate scan
+iwx-test: could not initiate scan
+TL14 rejection before WR_PTR and failure after WR_PTR in all paths PASS
+iwx-test: could not initiate scan
+iwx-test: could not initiate scan
+TL14 OFF/ON, failed stop, detach/shutdown, version gate PASS
+TL14_LIFECYCLE=PASS
