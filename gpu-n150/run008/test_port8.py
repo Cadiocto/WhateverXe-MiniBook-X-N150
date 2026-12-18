@@ -18,3 +18,20 @@ class Anchor(unittest.TestCase):
             edit(p,[('a','d')],log)
             self.assertEqual(p.read_text(),'d\nb\n')
             self.assertIn('+d',log.getvalue())
+
+    def test_only_identical_fallback(self):
+        import hashlib
+        import subprocess as sp
+        from inputs import acquire
+        url='https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz'
+        digest=hashlib.sha256(b'sample').hexdigest()
+        def get(args):
+            if args[-1]==url:
+                raise sp.CalledProcessError(28,args)
+            return b'sample'
+        history=[]
+        self.assertEqual(acquire(url,digest,history,get),b'sample')
+        self.assertEqual(history[0],dict(url=url,error=28))
+        self.assertEqual(history[1]['sha256'],digest)
+        with self.assertRaises(ValueError):
+            acquire(url,digest,[],lambda _:b'changed')

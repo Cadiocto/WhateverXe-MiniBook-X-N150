@@ -25,13 +25,48 @@ def verify_recipes(root):
             raise ValueError(name+' recipe mismatch')
 
 
+def mirrors(url):
+    name=url.rsplit('/',1)[1]
+    result=[url]
+    if name.startswith('libdrm-'):
+        result.extend(['https://distfiles.macports.org/libdrm/'+name,
+                       'https://sources.buildroot.net/libdrm/'+name,
+                       'https://deb.debian.org/debian/pool/main/libd/libdrm/'+
+                       name.replace('libdrm-','libdrm_').replace('.tar.xz','.orig.tar.xz')])
+    if name.endswith('.tar.xz'):
+        bucket=hashlib.blake2b(name.encode()).hexdigest()[:2]
+        result.append('https://distfiles.gentoo.org/distfiles/'+bucket+'/'+name)
+    return result
+
+
+def acquire(url,expected,log,fetch=sp.check_output):
+    for source in mirrors(url):
+        try:
+            data=fetch(['curl','--proto','=https','--proto-redir','=https',
+                        '--connect-timeout','12','--max-time','240','--retry','1','-fsSL',source])
+        except sp.CalledProcessError as e:
+            log.append(dict(url=source,error=e.returncode))
+            continue
+        if hashlib.sha256(data).hexdigest()!=expected:
+            raise ValueError('digest mismatch '+source)
+        log.append(dict(url=source,sha256=expected))
+        return data
+    raise sp.CalledProcessError(1,['no verified source',url])
+
+
 def prepare(root,evidence):
-    focus_stage.prepare(root,evidence)
+    log=[]
+    def download(url,target,digest):
+        try:
+            target.write_bytes(acquire(url,digest,log))
+        finally:
+            (evidence/'r8-downloads.json').write_text(json.dumps(log,indent=2)+'\n')
+    focus_stage.prepare(root,evidence,download)
     verify_recipes(root)
     records = {}
     for key,pin in DEPS.items():
         try:
-            raw = focus_stage.fetch(pin['url'])
+            raw = acquire(pin['url'],pin['sha256'],log)
         except sp.CalledProcessError as e:
             records[key] = dict(status='UNAVAILABLE',rc=e.returncode)
             continue
@@ -47,6 +82,7 @@ def prepare(root,evidence):
         tmp.unlink()
         records[key] = dict(status='PINNED',**pin)
         print('R8 checked',key,pin['sha256'],flush=True)
+    (evidence/'r8-downloads.json').write_text(json.dumps(log,indent=2)+'\n')
     (evidence/'r8-inputs.json').write_text(json.dumps(records,indent=2)+'\n')
 
 

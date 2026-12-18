@@ -22,9 +22,9 @@ def fetch(url):
                             '-fsSL',url])
 
 
-def prepare(base, evidence):
+def prepare(base, evidence, download=None):
     base.parent.mkdir(parents=True,exist_ok=True)
-    stage.stage(base,evidence/'component-sources.json')
+    stage.stage(base,evidence/'component-sources.json',download)
     extras = {}
     for key,digest in EXTRA.items():
         name,version = key.rsplit('-',1)

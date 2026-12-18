@@ -6,13 +6,13 @@
 
 **DONE** — Восстановлены HEAD и 251 файл принятого комплекта, проверены предыдущие задания и 5 доступных архивов Actions. История сохранена ниже.
 
-**IN PROGRESS** — Разбор отказа доставки исходника libdrm. Профиль D на dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
+**IN PROGRESS** — Добавлен выбор резервного источника только при сбое загрузки. SHA-256 не менялся. При несовпадении немедленная остановка. Исходный профиль R7 по умолчанию не изменён.
 
 **DEFECTS** — [iHD](gpu-n150/evidence/run008/headers.json) · две копии media_compile_flags_linux.cmake задают __linux__ и LINUX явно. В illumos memalign объявлена в stdlib.h. Не добавлять заглушки linux/types.h. TL-GPU-002 исправлен на 929ebd04f42f0910b6f675955da1de190c1697b9.
 
 **HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
 
-**TEST RESULTS** — [6/6 D](gpu-n150/evidence/run008/panel.log), 24 перекрёстные сверки с оригинальным декодером WhateverXe и 2×65536 значений PWM, 11/11 предварительных проверок S01. Аппаратные тесты не проводились.
+**TEST RESULTS** — [12 тестов профиля](gpu-n150/evidence/run008/controls-S02.log) PASS, в том числе ошибка сети, идентичный файл и отказ при расхождении. Синтаксис guest/hosted проверен.
 
 **BUILD STATUS** — [R8-S01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50333997181) / 1 · 711aece6018e24ac050b6a2989561310dacf1244 · job 155268818132 · FAIL на шаге 4. [4 таймаута curl 28](gpu-n150/evidence/run008/R8-S01-errors.log). VM и все компоненты NOT TESTED. Артефакт 17243997931 9/9 SHA-256, [индекс](gpu-n150/evidence/run008/actions.json).
 
@@ -22,9 +22,11 @@
 
 **RECOVERY** — git fetch origin agent/oi-intel-n150-gpu, git log -1 --format=%H -- gpu-n150/ci/request.json. Проверить gh run view 50333997181 --repo Cadiocto/WhateverXe-MiniBook-X-N150 и артефакты. Не создавать дубль. [Правила](gpu-n150/AGENTS.md).
 
-**Основа** — dbe6737e992ce2124a10a40ef3cbde9a47d3da33. Последний SHA кода до записи dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
+**Основа** — c6252ee04d563808ea10daaeed7e2b278c9717d0. Последний SHA кода до записи dbe6737e992ce2124a10a40ef3cbde9a47d3da33.
 
 ## Журнал RUN008
+
+- **2026-12-18 21:09 UTC+5** RUN008 · После таймаута libdrm добавлена запись фактического URL и хеша архива, включая резервные серверы. Проверены 12 тестов.
 
 - **2026-12-18 21:08 UTC+5** RUN008 · S01 не достигла гостя из-за недоступности dri.freedesktop.org. Отказ сохранён отдельно от TL-GPU-002. Состояние FAIL, артефакт проверен.
 

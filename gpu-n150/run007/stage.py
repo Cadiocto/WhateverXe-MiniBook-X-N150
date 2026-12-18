@@ -34,7 +34,7 @@ DIST = {
 }
 
 
-def stage(directory, evidence):
+def stage(directory, evidence, download=None):
     directory.mkdir()
     manifest = {}
     for key, tree in TREES.items():
@@ -67,8 +67,11 @@ def stage(directory, evidence):
     for name,(base,expected) in DIST.items():
         dest = directory/(name+'.tar.xz')
         url = base+dest.name
-        sp.run(['curl','--proto','=https','--proto-redir','=https','--retry','3',
-                '--connect-timeout','20','--max-time','240','-fsSL','-o',dest,url],check=True)
+        if download is not None:
+            download(url,dest,expected)
+        else:
+            sp.run(['curl','--proto','=https','--proto-redir','=https','--retry','3',
+                    '--connect-timeout','20','--max-time','240','-fsSL','-o',dest,url],check=True)
         with dest.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest() != expected:
                 raise ValueError('archive hash '+name)
