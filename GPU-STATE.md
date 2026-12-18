@@ -1,5 +1,36 @@
 # OI-Intel-N150 · Состояние проекта
 
+**GPU-RUN008 · WIP · OFFLINE ONLY**
+
+18.12.2026 · Владелец передал решение Technical Team Lead. [RUN007](gpu-n150/docs/GPU-RUN007-REPORT.md) ACCEPT OFFLINE ONLY на 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Разрешена RUN008 A–G в agent/oi-intel-n150-gpu. P0 — Mesa Iris, Xorg, iHD и MIPI DSI. Одна изолированная сборка за раз. Аппаратные действия, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, macOS и остальных веток запрещены. Published HOLD. RUN009 не разрешена.
+
+**DONE** — Восстановлены HEAD и 251 файл принятого комплекта, проверены предыдущие задания и 5 доступных архивов Actions. История сохранена ниже.
+
+**IN PROGRESS** — Регрессия TL-GPU-002 и согласование зависимостей.
+
+**DEFECTS** — По ревью TL отсутствующий request.json приводит к исключению, тест ложноположительный. Из RUN007 перенесены отказы LLVMSPIRVLib, font-util, linux/types.h, memalign, SDK 2.4.109.
+
+**HYPOTHESES** — Под macOS на этом ноутбуке подтверждены MIPI DSI и результат после перезагрузки. PWM, линия DSI A, матрица и точный профиль требуют проверки. В OI не задавать режим по данным macOS.
+
+**TEST RESULTS** — TL независимо подтвердил 120/120 RUN007, 3180+2892 суммы, 20 артефактов. Новые испытания ещё не начаты.
+
+**BUILD STATUS** — [RUN007](gpu-n150/GPU-BUILD-HISTORY.md) R7-R01 50310419739 PASS, R7-F02 50314852176 FAIL, R7-F03 50317118203 PASS по критериям VM. Все завершены, дублей нет.
+
+**BLOCKED** — OI ABI 23344 / 23356 и доступ к аппаратуре. Реальный GPU NOT TESTED. Запуск модуля не разрешён.
+
+**NEXT STEPS** — Воспроизвести и исправить TL-GPU-002. Собирать только затронутые компоненты и нужные зависимости.
+
+**RECOVERY** — Из корня git fetch origin agent/oi-intel-n150-gpu, сверить HEAD и FETCH_HEAD, git log -1 --format=%H -- gpu-n150/ci/request.json. [Порядок](gpu-n150/AGENTS.md). Ветка без force.
+
+**Основа** — 8208f5ae6d32880d62621fdd1ae0338934e6c03c. Последний SHA кода до записи 49db35d265554eed8fe67201028579e88b768c0c.
+
+## Журнал RUN008
+
+- **2026-12-18 20:58 UTC+5** RUN008 · Получен допуск TL только на офлайн-работы. HEAD и исторические CI сверены. ZIP RUN007 SHA-256 072836197e2429dafee7ca0cd770a567f74c2fb05b4446aa457ca0e255794c06.
+
+## Принятая история RUN007
+
+
 **GPU-RUN007 · READY FOR INDEPENDENT TEAM LEAD REVIEW · OFFLINE ONLY**
 
 Ветка `agent/oi-intel-n150-gpu`. 18 декабря 2026 г. владелец передал решение Team Lead — [RUN006](gpu-n150/docs/GPU-RUN006-REPORT.md) ACCEPT OFFLINE QUALIFICATION ONLY на cb7bcc6642fae066e1d86c6b0ec5fc434b0ecfa6. Разрешена RUN007, офлайн A–G с приоритетом E/F, D только архитектура, интеграция Published на HOLD. Одна изолированная сборка за раз. Запрещены аппаратные опыты, установка и загрузка, изменения действующих probe/attach, PCI aliases, Gen12, защит, частот, прошивки, ROTFB №12, AX101, ввода, USB, macOS и других веток. RUN008 требует нового решения.
