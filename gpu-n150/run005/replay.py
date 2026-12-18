@@ -34,11 +34,14 @@ def validate(root, output, previous, revision, run, attempt):
     same(m['SHA']==o['sha']==revision and str(m['RUN_ID'])==str(o['run'])==str(run)
          and str(m['RUN_ATTEMPT'])==str(o['attempt'])==str(attempt),'identity')
     same(m['REPOSITORY']=='Cadiocto/WhateverXe-MiniBook-X-N150' and
-         m['request']['stage']==o['stage'] and re.fullmatch(r'R5-R\d{2,3}',o['stage'])
+         m['request']['stage']==o['stage'] and re.fullmatch(r'R[56]-R\d{2,3}',o['stage'])
          and m['pins']==load(HERE.parent/'ci/pins.json'),'request')
     result = verify(root,revision)
     steps = result['status']['steps']
     extra = {'isolated-link','recheck-tree','trace-sanitizers','resource-models','attach-traces'}
+    if o['stage'].startswith('R6-R'):
+        extra.update(('typed-snapshots','bo-lifetime','typed-sanitizers',
+                      'lifetime-sanitizers','type-contract','stack-inventory'))
     same(set(steps)==set(load(previous/'status.json')['steps'])|extra and
          set(steps.values())=={'0'},'step set')
     rows = (root/'steps.tsv').read_text().splitlines()+(root/'hosted.tsv').read_text().splitlines()
