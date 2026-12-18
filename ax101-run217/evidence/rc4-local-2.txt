@@ -1,0 +1,33 @@
+RUN217_TWO_GENERATIONS=PASS
+TL14_LIFECYCLE=PASS
+RC4_STA=PASS 256 queue subsets, last Q, failure before REMOVE, IRQ coalescing, hold and expiry, stop/detach
+RUN217_QUALIFICATION=PASS
+Ran 35 tests in 26.832s
+Ran 11 tests in 1.127s
+Ran 38 tests in 1.729s
+Ran 18 tests in 2.621s
+Ran 19 tests in 0.889s
+Ran 21 tests in 0.525s
+Ran 31 tests in 0.669s
+TL31_APPS=PASS
+LOOPBACK=PASS UDP DNS, TLS real 204/302/200/503, wrong host, untrusted certificate, exact outbound request
+Ran 53 tests in 2.106s
+Ran 6 tests in 0.371s
+Ran 25 tests in 1.288s
+Ran 6 tests in 0.033s
+Ran 25 tests in 0.185s
+Ran 23 tests in 1.206s
+Ran 3 tests in 0.057s
+Ran 17 tests in 1.008s
+RUN217_APPS=PASS
+LAST_TXQ_STILL_OWNED
+one 204 internet 1
+EXPECTED_RC3_FAILURES=PASS
+one 204 partial 2
+RC4_PATH_CONTROLS=PASS
+PY39_GRAMMAR=PASS 13
+REJECT_REHASHED=PASS driver
+REJECT_REHASHED=PASS run
+REJECT_REHASHED=PASS revision
+REJECT_REHASHED=PASS new-iwx
+RC4_INSTALLER_PROVENANCE=PASS

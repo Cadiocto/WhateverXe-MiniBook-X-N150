@@ -25,6 +25,11 @@ def build(out,commit,module,driver,run):
             or not all(tag in data['iwx'] for tag in
                 (b'_ax218_health',b'_ax219_join',b'_ax220_fault',b'RC4.148 ax216'))):
         raise ValueError('RC4 requires current driver and matching provenance')
+    marker=b'NATIVE_RC4=None'
+    if data['update.py'].count(marker)!=1:
+        raise ValueError('bad updater template')
+    pin=(driver,run,update.sha(data['iwx']))
+    data['update.py']=data['update.py'].replace(marker,b'NATIVE_RC4='+repr(pin).encode('ascii'))
     data['BUILD.txt']=('AX101 RUN217-RC4\nrevision=TL32-TL38\ntray=1.4.8\ninstaller=RUN217-RC4\nrelease=AX101-RUN217-Installer\n'
         'parent=b27ccf28252da47834a0bb10434ce411d12c20ac\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
@@ -53,4 +58,8 @@ def command(digest):
     return "/usr/bin/python3 -ISB -X utf8 -c '"+code+"'"
 
 if __name__=='__main__':
+    m=Path(sys.argv[3])
+    pins=(m.parent/'SHA256SUMS').read_text().splitlines()
+    if [v for v in pins if v.endswith('  '+m.name)]!=[update.sha(m.read_bytes())+'  '+m.name]:
+        raise ValueError('unverified module')
     build(Path(sys.argv[1]),sys.argv[2],Path(sys.argv[3]),sys.argv[4],sys.argv[5])

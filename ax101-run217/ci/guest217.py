@@ -18,6 +18,11 @@ for name in ('Xid','Yiaddr','Router','ClasslessRoute','DNSserv'):
     result=subprocess.run(['/sbin/dhcpinfo','-i','lo0',name],
         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10)
     assert result.returncode in (0,2), (name,result.returncode)
+assert os.access('/usr/sbin/route',os.X_OK)
+probe=subprocess.run(['/usr/sbin/route','-n','get','127.0.0.1'],timeout=8,
+        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=axio.ENV)
+print('OI_LOOPBACK_ROUTE',probe.returncode,reach.route('127.0.0.1'))
+assert reach.route('127.0.0.1')!='iwx'
 print('OI_DHCPINFO_FIELDS=PASS')
 ctx=ssl.create_default_context()
 assert ctx.check_hostname and ctx.verify_mode==ssl.CERT_REQUIRED

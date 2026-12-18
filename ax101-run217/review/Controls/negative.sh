@@ -83,6 +83,17 @@ python3 "$TOOLS/ci/apply-run106-rx-ownership-fix.py" --source-root "$SRC"
 python3 "$TOOLS/ci/apply-run106-scan-fix.py" --source-root "$SRC" --wait-header "$TOOLS/patches/iwx_scan_wait.h"
 (cd "$SRC/src/ports/wifi/iwx"; bash gen-illumos-src.sh --update; bash gen-illumos-src.sh)
 python3 "$Q/driver/apply.py" "$SRC"
+if [ "${2-}" != tl14 ];then
+ cp -R project "$R/tl31-base"
+ (cd "$R/tl31-base";git apply -R --whitespace=nowarn "$K/RC4.diff")
+ cp -a "$SRC" "$R/pre4"
+ before="$R/tl31-base/ax101-run217"
+ python3 "$before/driver/apply.py" "$R/pre4"
+ if python3 "$X/tests/rc4_sta.py" "$R/pre4" --baseline >"$R/repro34" 2>&1;then exit 1;fi
+ grep -Fx LAST_TXQ_STILL_OWNED "$R/repro34"
+ python3 "$X/tests/rc4_negative.py" "$before" --baseline
+ python3 "$X/tests/rc4_negative.py" "$X"
+fi
 # Restore precisely the audited a232c8a before the TL14 fix.
 cp -R project "$R/tl14-old"
 (cd "$R/tl14-old"; git apply -R --whitespace=nowarn "$K/TL14.diff")

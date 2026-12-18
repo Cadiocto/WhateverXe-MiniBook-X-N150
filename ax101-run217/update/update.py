@@ -74,6 +74,7 @@ PINS2={LIB+'/'+k:v for k,v in {
 PINS2[MOD]=PIN[MOD]
 TL='var/opt/ax101-tray-143'
 TLHASH='4304bf39eba5e248018483be95f45a42cb04befaabae32bc9a50cbeab3bdad9f'
+NATIVE_RC4=None
 NATIVE_RC3=('6359f873338ed8f34dec27e2a610e9058fc02c9a','50302259848',
             '4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e')
 PINS3[MOD]=NATIVE_RC3[2]
@@ -309,7 +310,8 @@ class Upgrade:
         module=(base/'iwx').read_bytes()
         fields=dict(line.split('=',1) for line in info[1:])
         commit=fields.get('commit','')
-        check(info[0]=='AX101 RUN217-RC4' and len(fields)==len(info)-1
+        check(NATIVE_RC4==(commit,fields.get('run'),sha(module))
+              and info[0]=='AX101 RUN217-RC4' and len(fields)==len(info)-1
               and fields.get('parent')=='b27ccf28252da47834a0bb10434ce411d12c20ac'
               and re.fullmatch('[a-f0-9]{40}',commit) and fields.get('driver')==commit
               and re.fullmatch('[1-9][0-9]{0,18}',fields.get('run',''))

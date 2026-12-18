@@ -30,6 +30,8 @@ echo "763b1f758fb891d51c1e2e9de5c9365f6da68a36f0723259ce7614e6d0b7f7cb  $R/TL14/
 unzip -q "$R/TL14/AX101-RUN217-Installer.zip" -d tl14
 echo "ac5e76e78594e3460d492101b4d17cf913e6e259d28d768db28228417b7a234f  $R/RC2/AX101-RUN217-Installer.zip" | sha256sum -c -
 unzip -q "$R/RC2/AX101-RUN217-Installer.zip" -d rc2
+echo "c0e3189bbe26b5b032b22936f4490b4b0e1dfc084fac44feb57dd53cf8ba1d8b  $R/TL31/AX101-RUN217-Installer.zip" |sha256sum -c -
+unzip -q "$R/TL31/AX101-RUN217-Installer.zip" -d tl31
 unzip -q "$R"/AX101-Diagnostics-RUN215-D1-verified.zip
 X="$D/project/ax101-run217"
 H="$D/headers/usr/src"
@@ -99,26 +101,21 @@ PY
 python3 -B "$X/ci/verify.py" ax101-run106-artifacts old216 check "$sha" "$run"
 (cd "$V-Module" && sha256sum --quiet -c SHA256SUMS)
 cmp check/iwx "$V-Module/iwx"
-cp -R project previous
-(cd previous; git apply -R --whitespace=nowarn "$K/TL31.diff")
-diff -qr previous/ax101-run217/driver "$X/driver"
-cmp previous/ax101-run217/ci/verify.py "$X/ci/verify.py"
-python3 -B previous/ax101-run217/package.py held "$sha" check/iwx "$sha" "$run"
-for file in AX101-RUN217-Installer.zip INSTALL-RUN217.txt;do
- cmp "held/$file" "$V-Installer-for-review/$file"
-done
-echo RC3_HELD_INSTALLER_REPRODUCED=PASS
-cp check/iwx changed
-printf "." >>changed
+test "$app" = "$sha"
+cp release/AX101-RUN217-RC4-Installer.zip release/AX101-RUN217-Installer.zip
+cp release/INSTALL-RUN217-RC4.txt release/INSTALL-RUN217.txt
+mkdir changed
+cp check/{iwx,SHA256SUMS} changed/
+printf "." >>changed/iwx
 for variant in module driver run;do
  args=(check/iwx "$sha" "$run")
  case $variant in
-   module) args[0]=changed;;
-   driver) args[1]="$app";;
+   module) args[0]=changed/iwx;;
+   driver) args[1]=b27ccf28252da47834a0bb10434ce411d12c20ac;;
    run) args[2]=0;;
  esac
  if python3 -B "$X/package.py" reject "$app" "${args[@]}" >reject.log 2>&1;then exit 1;fi
- grep -q '^ValueError: TL31 requires the reviewed RC3 binary and provenance' reject.log
+ grep -Eq '^ValueError: (RC4 requires current driver and matching provenance|unverified module)' reject.log
  test ! -f reject/AX101-RUN217-Installer.zip
  echo REJECT_WRONG_${variant}=PASS
 done
@@ -126,7 +123,7 @@ for out in local1 local2;do
  python3 -B "$X/package.py" "$out" "$app" check/iwx "$sha" "$run"
  for file in AX101-RUN217-Installer.zip INSTALL-RUN217.txt;do
    cmp "$out/$file" "release/$file"
-   if cmp -s "$out/$file" "held/$file";then exit 1;fi
+   cmp "$out/$file" "$V-Installer-for-review/$file"
  done
 done
 unzip -q release/AX101-RUN217-Installer.zip -d release
@@ -134,11 +131,13 @@ pkg="$D/release/AX101-RUN217-Installer"
 (cd "$pkg" && sha256sum --quiet -c SHA256SUMS)
 cmp "$pkg/iwx" check/iwx
 for f in "$pkg"/app/*;do cmp "$f" "$X/app/${f##*/}";done
-echo TL31_BOTH_REPACKS_MATCH=PASS
+echo RC4_BOTH_REPACKS_MATCH=PASS
+(cd "$K"; python3 -B Controls/rc4-package.py)
+bash "$K/Controls/guest-check.sh" "$X" "$D/ax101-run106-artifacts"
 echo REPLAY_EVIDENCE=PASS
 if [ "$mode" = evidence ];then exit 0;fi
 bash "$K/package-tests.sh" "$X" "$D/project/ax101-run216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$D/release"
 python3 -B "$X/tests/tl13-illumos.py" "$pkg" "$H/cmd/profiles/profiles.c"
 bash "$X/tests/box217.sh" release
-TMPDIR=/dev/shm python3 -B "$X/tests/transaction217.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer"
+TMPDIR=/dev/shm python3 -B "$X/tests/transaction217.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer" "$D/tl31/AX101-RUN217-Installer"
 echo REPLAY_PACKAGE=PASS

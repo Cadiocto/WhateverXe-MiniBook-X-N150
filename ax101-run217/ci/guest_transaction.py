@@ -5,7 +5,7 @@ from unittest.mock import patch
 src=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(src))
 import package
-from package import update as u
+import importlib.util
 assert os.uname().version=='illumos-c893fd03ad'
 with tempfile.TemporaryDirectory() as d:
     base=Path(d).resolve()
@@ -18,6 +18,9 @@ with tempfile.TemporaryDirectory() as d:
     with zipfile.ZipFile(release/'AX101-RUN217-Installer.zip') as archive:
         archive.extractall(release)
     pkg=release/'AX101-RUN217-Installer'
+    spec=importlib.util.spec_from_file_location('packed_rc4',pkg/'update.py')
+    u=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(u)
     tx=u.Upgrade(root,home,pkg)
     old={}
     for k in u.SCOPE:
