@@ -10,7 +10,7 @@
 set -eu
 sha256sum --strict -c SHA256SUMS.txt
 cd gpu-n150/run004
-python3 -B -m unittest -v test_spec_types test_summary test_abi test_collector test_safety
+python3 -B -m unittest -v test_version test_spec_types test_summary test_abi test_collector test_safety
 python3 -B drain_model.py
 bash local.sh
 python3 -B ../ci/test_ci.py

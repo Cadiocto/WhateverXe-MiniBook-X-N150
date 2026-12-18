@@ -159,6 +159,14 @@ def summarize(data,debug,release=None,vm=None,a0=None):
             check(load(vm/'inspection.json')[k]['sha256']==x['sha256'],'different A0 module')
         result['VM']=compare_sdk(vm,base,records,symbols,release/'boot-ref' if release else None)
         result['VM']['A0_provider_hashes_verified']=True
+        if (vm/'version-proof.json').is_file():
+            verify_run.verify(vm,load(vm/'manifest.json')['SHA'])
+            proof=load(vm/'version-proof.json')
+            selected=records['unix']['sections']['.data']
+            result['VM']['version_probe']={
+                'matches_original':selected==proof['data'][-1]['digest'],
+                'matches_target':selected==proof['target'],
+                'matches_control':selected==proof['control']}
     return result
 
 

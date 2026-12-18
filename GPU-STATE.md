@@ -12,15 +12,17 @@
 
 **HYPOTHESES** — Различия размеров и отсутствие unix:alloc_pages могут быть связаны с non-DEBUG, проверить +d на том же gate. Приоритет прямых зависимостей проверен статически.
 
-**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 40/40. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
+**TEST RESULTS** — Linux GCC -O2 и UBSan 4 608 877 условий, Python 44/44. В scratch LSan не стартовал, ASan/UBSan с проверкой утечек на hosted R4-R01 прошли предыдущую матрицу. Первый CI остановил тайм-аут Rust. На Chuwi только чтение диагностики. [Сравнение с A1](gpu-n150/evidence/run004/owner-summary.json).
 
 **BUILD STATUS** — активен N4-R01 [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657). Последний успех [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Подготовить точечную проверку хеша через замену равнодлинного version только в отдельном буфере с данными VM. Обработать результат N4, затем при необходимости повторить A0 с новыми 8 условиями и этой проверкой.
+**NEXT STEPS** — Проверить gh run view 50244297657 и журналы N4. После него R4-R03 для контроля .data #11 и расширенной матрицы на A0. Не подключать ноутбук.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 12:01 UTC+5** A · Подготовлены version_probe.py, test_version.py, включены в следующий R4 через guest.sh, seal.py. verify_run сверит индексы, размеры и суммы обеих .data, owner_summary приватно сопоставит три прогноза. Только чтение unix в VM, изменяются отдельные bytes в процессе. Четыре новых теста с дублями имён и подменой shndx, всего 44/44 локальных Python, CI 5/5, синтаксис bash проверен. README и offline.log актуальны. N4-R01 0e09c72 запущен на предшествующем снимке.
 
 - **2026-12-18 12:00 UTC+5** A · В 17203805378 unix содержит .data #1 и #11. Reader v1 при повторе имени оставляет только последнюю. Символ utsname относится к #11, OBJECT 1285 байт. Источники c893fd03ad common/os/vers.c:28–35 и common/sys/utsname.h:42–57 подтверждают поле UTS_VERSION. Уточнена граница 20/21 в RUN004-TARGET-ABI. Связь со строкой версии пока гипотеза. N4-R01 активен, сборок параллельно нет.
 

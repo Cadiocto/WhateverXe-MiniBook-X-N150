@@ -216,5 +216,9 @@ if [[ $stage = N4-R* ]]; then
         -S "$Q/call_abi.c" -o "$E/call.s" || supplement=$?
     for sym in specfind makespecvp; do grep -F "$sym" "$E/call.s" || supplement=$?; done
 fi
+if [[ $stage = R4-R* ]]; then
+    step version-tests python3 -B "$Q/test_version.py" -v || supplement=$?
+    step version-proof python3 -B "$Q/version_probe.py" "$E" || supplement=$?
+fi
 if ((supplement)); then phase_start supplemental-failure; exit "$supplement"; fi
 phase_start complete

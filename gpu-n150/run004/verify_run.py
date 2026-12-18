@@ -47,6 +47,15 @@ def verify(path, expected):
     need(vm['ctf']==baseline['layout'],'A1 vs VM')
     sha={Path(k).name:v for k,v in (s.split('\t') for s in (path/'providers.tsv').read_text().splitlines())}
     release=status['stage'].startswith('N4-R')
+    if not release and total==4608877:
+        for name in ('version-tests','version-proof'):
+            need(status['steps'].get(name)=='0',name)
+        version=body('version-proof.json')
+        need(sha['unix']==version['vm_file'],'version input')
+        sections=[dict(index=s['index'],bytes=s['size'],digest=s['sha256'])
+                  for s in body('unix-sections.json') if s['name']=='.data']
+        need(version['data']==sections and len(sections)==2,'data indices')
+        need(len({version['target'],version['control'],sections[-1]['digest']})==3,'distinct controls')
     if release:
         need((path/'gate-mode.txt').read_text().strip()=='non-DEBUG','mode')
         need(status['steps']['sdk-proof']=='0','non-DEBUG collector')
