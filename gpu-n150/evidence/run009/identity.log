@@ -1,0 +1,8 @@
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+OK
