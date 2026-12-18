@@ -4,6 +4,7 @@ import subprocess as sp
 import sys
 import ips
 import objects
+import media_abi
 from patch_audit import inventory, trace
 from replay_ci import verify
 from inspect_stack import load, check, review
@@ -51,6 +52,8 @@ def attempts(data):
         check(audit==load(RECORD/(stage+'-patches.json')),'patch decisions')
         check(result==load(ev/'r8-review.json') and (not result['failed'])==success,'guest review')
         rows=load(ev/'r8-trials.json')
+        if 'media' in rows and rows['media'].get('entries'):
+            media_abi.match_headers(ev)
         if rows.get('gmmlib',{}).get('status')=='PASS':
             check(objects.audit(ev)==load(RECORD/(stage+'-objects.json')),'GMM object ledger')
         compact={k:{i:v[i] for i in v if i!='commands'} for k,v in rows.items()}

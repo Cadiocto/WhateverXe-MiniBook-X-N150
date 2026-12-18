@@ -69,3 +69,17 @@ def audit(media,port,target):
 
 if __name__=='__main__':
     print(json.dumps(audit(*map(Path,sys.argv[1:])),indent=2))
+
+
+def match_headers(ev):
+    """Match the actual before/after hashes from the native job with the source audit."""
+    report=json.loads((HERE.parent/'evidence/run008/media-abi.json').read_text())
+    rows=[line.split() for line in (ev/'media-edits.diff').read_text().splitlines()
+          if line.startswith('UAPI ')]
+    if len(rows)!=5 or {r[1] for r in rows}!={'drm.h','drm_mode.h','drm_fourcc.h','drm_sarea.h','i915_drm.h'}:
+        raise ValueError('media UAPI set')
+    for _,name,old,arrow,new in rows:
+        if name in ('drm.h','drm_mode.h','i915_drm.h'):
+            if (arrow!='->' or old!=report['files']['media/media_softlet/linux/common/os/i915/include/uapi/'+name]
+                or new!=report['files']['port/usr/src/uts/common/drm/'+name]):
+                raise ValueError('media header '+name)
