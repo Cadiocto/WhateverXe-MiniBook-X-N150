@@ -6,7 +6,7 @@
 
 **DONE** — [Приёмка RUN005](gpu-n150/docs/GPU-RUN005-REPORT.md). [A/E](gpu-n150/docs/RUN006-PLATFORM.md), B/C · изолированные стенды, [F · зависимости и матрица](gpu-n150/docs/RUN006-DESKTOP.md).
 
-**IN PROGRESS** — Промежуточный [отчёт](gpu-n150/docs/GPU-RUN006-REPORT.md). Шаг VM завершён. Ожидается результат hosted Linux, проверки ELF и загрузки артефактов R6-R01.
+**IN PROGRESS** — R6-R01 завершена, ожидается независимый повтор по артефактам. Новых запросов CI нет.
 
 **OPEN DEFECTS** — TL-GPU-001 и перекрытие резервов устранены только в модели. Экспериментальный KMOD отклоняет все ID без доверенного снимка. Интеграция D на HOLD. [Открытые вопросы](gpu-n150/GPU-KNOWN-ISSUES.md). TARGET RUNTIME ABI UNVERIFIED. DRIVER LOAD NOT TESTED. HARDWARE ACCELERATION NOT TESTED. INSTALL NOT APPROVED.
 
@@ -14,15 +14,17 @@
 
 **TEST RESULTS** — [Linux](gpu-n150/evidence/run006/final-local.log) · 86/86 с двумя новыми проверками анализа. [C RUN004](gpu-n150/evidence/run006/local.log) 4 608 877 условий в двух режимах. [B](gpu-n150/evidence/run006/properties.log) и [C](gpu-n150/evidence/run006/lifetime.log) совпали при -O2 и ASan+UBSan. По журналу VM обе модели совпали, итог R6-R01 ещё не объявлен.
 
-**BUILD STATUS** — IN PROGRESS [R6-R01 · 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480), [native · 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265), исходный запрос eef6c79dcd756949d3f41005b7d8429d92b1b722, запуск 1. Предыдущий [PASS R5-R02 и FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — PASS [R6-R01 · 50287340480](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480) / 1, [job 155108483265](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/job/155108483265). Запрос eef6c79dcd756949d3f41005b7d8429d92b1b722. Последний [FAIL R5-R01](gpu-n150/GPU-BUILD-HISTORY.md) · 50275677701. Активных запусков нет.
 
-**NEXT STEPS** — Выполнить gh run view 50287340480 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Не запускать вторую сборку. Сопоставить результаты с R5-R02, проверить внутренние ведомости и 39 шагов, сохранить ID и SHA.
+**NEXT STEPS** — Получить оригиналы двух артефактов R6-R01, сверить SHA-256 и ведомости, выполнить run006/review.py. Сохранить результат и сформировать ZIP из синхронизированного дерева.
 
 **RECOVERY INSTRUCTIONS** — Читать [правила](gpu-n150/AGENTS.md), сверить git log -8 --oneline, git log -1 --format=%H -- gpu-n150/ci/request.json и Actions в ветке. Сохранять события и WIP чаще 10 минут. Контрольная поставка RUN005 · SHA-256 cf3b420cc2d1bab759d787d25b6b7ace4e26c15215c3058a1a0fed1e9c1991e0. Никаких операций на ноутбуке.
 
-**Проверенная основа** — 2cc692a31b83d750d540bd53853484762702aa1a. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
+**Проверенная основа** — e03045b9427096343fc6f3a8c79bfc0585505aa9. Последний SHA кода до этой записи 9f21d249508cbd13daf289e1118eda1bd3ce9d4c.
 
 ## Журнал RUN006
+
+- **2026-12-18 17:01 UTC+5** R6-R01 завершилась успешно, 12/12 шагов GitHub Actions. [Evidence 17222829955](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17222829955) 7b7d8e2363e53eed8f37044d694b226c547c69d9b66e77815d0420ade7b9de54, [Outputs 17224056974](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50287340480/artifacts/17224056974) d635b73020c9cf744d3a681948498caceb65efa76d6a33b241f9a7a8b10c2c44. Доступны до 2027-03-18T11:37:43Z по данным GitHub. Требуется независимая сверка журналов и выходов.
 
 - **2026-12-18 16:56 UTC+5** WIP · Сохраняю отчёт до продолжения ожидания R6-R01. Предварительный HTML собран в отдельном каталоге, 25 ссылок, локальные цели доступны. Повторить анализ артефактов через run006/review.py после публикации. Последняя проверка Actions · job 155108483265, шаг 6 в работе. Не дублировать запуск.
 
