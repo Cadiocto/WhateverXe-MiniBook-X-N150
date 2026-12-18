@@ -1,0 +1,31 @@
+{
+  "records": {
+    "consolidation/osnet/osnet-incorporation": {
+      "snapshot": "0.5.11-2026.0.0.23344:20261030T181133Z",
+      "guest": "0.5.11-2026.0.0.23356:20261103T223649Z"
+    },
+    "system/kernel": {
+      "snapshot": null,
+      "guest": "0.5.11-2026.0.0.23356:20261103T224304Z"
+    },
+    "system/kernel/platform": {
+      "snapshot": null,
+      "guest": "0.5.11-2026.0.0.23356:20261103T224317Z"
+    },
+    "system/header": {
+      "snapshot": null,
+      "guest": "0.5.11-2026.0.0.23356:20261103T224252Z"
+    }
+  },
+  "missing": [
+    "system/kernel",
+    "system/kernel/platform",
+    "system/header"
+  ],
+  "kernel": "BLOCKED",
+  "runtime": "UNVERIFIED",
+  "baseline_sha256": "e09818b0094f928f7e85526cf58cd574f5273492d1a6c239e42b4139c94bbb6b",
+  "files": 125,
+  "target_fmris": 0,
+  "guest_sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7"
+}
