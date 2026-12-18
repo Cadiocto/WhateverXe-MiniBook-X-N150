@@ -14,6 +14,16 @@ def need(v, msg):
         raise ValueError(msg)
 
 
+def check_unix_layout(layout, reference, baseline):
+    # Counts alone cannot detect an incorrect member offset or a type swap.
+    need(len(layout)==5 and sum(len(v['bits']) for v in layout.values())==414,'unix layouts')
+    need(set(layout)==set(reference),'unix type set')
+    for name,row in layout.items():
+        need(row==baseline.get(name),'unix vs A1: '+name)
+        need(reference[name]==dict(row['bits'], **{'#size':row['bytes']}),
+             'unix vs ctfdump: '+name)
+
+
 def verify(path, expected):
     def body(p):
         return json.loads((path/p).read_text())
@@ -22,6 +32,8 @@ def verify(path, expected):
     req=body('manifest.json')
     need(req['SHA']==expected and req['REF']=='refs/heads/agent/oi-intel-n150-gpu','revision')
     status=body('status.json')
+    need(req['request']['stage']==status['stage'],'stage')
+    need(status['driver_load']=='NOT TESTED','driver load')
     need(status['execution']=='PASS' and status['runtime_abi']=='UNVERIFIED','status')
     for test in ('platform-source','offline-cc','offline-native','reader-tests','reader','reader-ctf',
                  'offline-sanitizers','check','lint','package','ddi-abi','hosted-drm','hosted-virtio'):
@@ -53,12 +65,17 @@ def verify(path, expected):
         from ctf_padding import PIN
         unix=body('padded-unix.json')
         need(unix['section']==PIN and unix['tail']==108394,'compressed stream')
-        need(len(unix['layout'])==5 and sum(len(v['bits']) for v in unix['layout'].values())==414,'unix layouts')
+        from abi import compare_ctf
+        inventory=body('unix-sections.json')
+        need([s['sha256'] for s in inventory if s['name']=='.SUNW_ctf']==[PIN],
+             'unix CTF inventory')
+        check_unix_layout(unix['layout'],compare_ctf.layout(path/'unix-ctf-reference.txt'),
+                          baseline['layout'])
         version=body('version-proof.json')
         need(sha['unix']==version['vm_file'],'version input')
         sections=[dict(index=s['index'],bytes=s['size'],digest=s['sha256'])
-                  for s in body('unix-sections.json') if s['name']=='.data']
-        need(version['data']==sections and len(sections)==2,'data indices')
+                  for s in inventory if s['name']=='.data']
+        need(version['data']==sections and [s['index'] for s in sections]==[1,11],'data indices')
         need(len({version['target'],version['control'],sections[-1]['digest']})==3,'distinct controls')
     if release:
         need((path/'gate-mode.txt').read_text().strip()=='non-DEBUG','mode')

@@ -45,6 +45,8 @@ for p in paths:
     files[p]=b
     items.append(dict(path=p,sha256=sha(b),blob_id=gs('rev-parse',rev+':'+p),bytes=len(b),url=f'{base}/blob/{rev}/{p}'))
 last=runs[-1]
+assert last['stage']=='R4-R03' and last['id']==50250384606 and last['conclusion']=='success'
+assert {a['id'] for a in last['artifacts']}=={17205613987,17205474411}
 source=gs('log','-1','--format=%H','--',ci,'gpu-n150/ci',':(exclude)gpu-n150/ci/request.json')
 offline=gs("log","-1","--format=%H","--","gpu-n150/tools","gpu-n150/run004",":(exclude)**/*.md")
 manifest=dict(last_offline_source=offline,branch=branch,repository=base,head=rev,tree=gs('rev-parse','HEAD^{tree}'),last_ci_code=source,build_commit=last['sha'],pins=json.loads(files['gpu-n150/ci/pins.json']),changes=changed,files=items,actions=runs)
@@ -55,11 +57,19 @@ for r in runs:
     for a in r['artifacts']:
         key=r['stage']+'-'+str(a['id'])
         z=(prev if r['stage'].startswith('A') else D)/(key+'.zip')
-        assert z.is_file(), z
+        assert z.is_file() and z.stat().st_size==a['size_in_bytes'],z
         assert 'sha256:'+sha(z.read_bytes())==a['digest']
         with zipfile.ZipFile(z) as ar:
             assert ar.testzip() is None and len(set(ar.namelist()))==len(ar.namelist())
+            names=[line.split('  ',1)[1] for line in ar.read('SHA256SUMS.txt').decode().splitlines()]
+            assert len(names)==len(set(names))==a['n']
+            assert set(names)==set(ar.namelist())-{'SHA256SUMS.txt'}
             summ=json.loads(ar.read('manifest.json'))
+            if 'REF' in summ:
+                assert summ['REF']=='refs/heads/'+branch
+                assert summ['request']['stage']==r['stage']
+            else:
+                assert summ['stage']==r['stage']
             assert summ.get('SHA',summ.get('sha'))==r['sha']
             assert str(summ.get('RUN_ID',summ.get('run')))==str(r['id'])
             assert int(summ.get('RUN_ATTEMPT',summ.get('attempt')))==r['attempt']
@@ -134,7 +144,7 @@ TARGET RUNTIME ABI UNVERIFIED. Модули не загружались. Уст�
 
 1. Открыть локальный GPU-RUN004-REPORT.html или gpu-n150/docs/GPU-RUN004-REPORT.md.
 2. Для продолжения читать GPU-STATE.md, gpu-n150/AGENTS.md и указанные в них документы.
-3. Сверить GIT-MANIFEST.json и историю gpu-n150/GPU-BUILD-HISTORY.md с Actions.
+3. Сверить GIT-MANIFEST.json и журнал gpu-n150/docs/RUN004-BUILDS.md с Actions.
 4. После распаковки выполнить в корне sha256sum --strict -c SHA256SUMS.txt.
 5. Ссылки на оригинальные доказательства и сроки находятся в gpu-n150/docs/RUN004-BUILDS.md.
 
@@ -184,8 +194,9 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zname) as z:
     ev=folder.resolve()/'evidence'
     tool=folder.resolve()/'gpu-n150/run004'
     py=[sys.executable,'-B']
-    sp.run(py+['-m','unittest','-q','test_padding','test_version','test_spec_types','test_abi','test_safety','test_summary','test_collector'],cwd=tool,check=True)
+    sp.run(py+['-m','unittest','-q','test_replay','test_padding','test_version','test_spec_types','test_abi','test_safety','test_summary','test_collector'],cwd=tool,check=True)
     sp.run(['bash','local.sh'],cwd=tool,check=True,stdout=sp.DEVNULL)
+    sp.run(py+[tool.parent/'ci/test_ci.py'],cwd=tool,check=True,stdout=sp.DEVNULL)
     report=tool.parent/'evidence/run004'
     def evidence(r):
         a,=[x for x in r['artifacts'] if '-evidence-' in x['name']]
@@ -193,6 +204,21 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zname) as z:
     a0=ev/'A0-R06-17162424737'
     a1=ev/'A1-R02-17171581051'
     assert sp.check_output(py+[tool/'abi.py','baseline',a1])==(report/'baseline.json').read_bytes()
+    assert sp.check_output(py+[tool/'drain_model.py'])==(report/'drain-model.log').read_bytes()
+    for r in runs:
+        d=evidence(r)
+        outs=[x for x in r['artifacts'] if '-outputs-' in x['name']]
+        if r['conclusion']=='success':
+            output,=outs
+            inventory=ev/(r['stage']+'-'+str(output['id']))
+            modules=json.loads((d/'inspection.json').read_text())
+            assert len(modules)==6
+            assert set(p.name for p in inventory.glob('*.json'))=={n+'.json' for n in modules}|{'manifest.json'}
+            for name,details in modules.items():
+                assert json.loads((inventory/(name+'.json')).read_text())==details
+        else:
+            assert r['stage']=='R4-R01' and not outs
+            assert json.loads((d/'status.json').read_text())['execution']=='FAIL'
     for r in index['runs']:
         if r['conclusion']!='success':
             continue
@@ -208,6 +234,15 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zname) as z:
     assert sp.check_output(py+[script,a1,n4])==(report/'compare-A1-N4.json').read_bytes()
     assert sp.check_output(py+[tool/'spec_types.py',vm,n4])==(report/'spec-types.json').read_bytes()
     assert sp.check_output(py+[tool/'release_delta.py',vm,a1,n4])==(report/'release-delta.json').read_bytes()
+    assert vm==evidence(last)
+    for src,dst in [('padded-unix.json','padded-unix.json'),('version-proof.json','version-proof.json'),
+                    ('drain.log','R4-R03-drain.log')]:
+        assert (vm/src).read_bytes()==(report/dst).read_bytes()
+    # This is consistency of the public record only. Private replay stays separate.
+    owner=json.loads((report/'owner-summary.json').read_text())
+    assert owner['runtime']=='TARGET RUNTIME ABI UNVERIFIED' and owner['installation']=='NOT APPROVED'
+    assert owner['VM']['run']==str(last['id']) and owner['VM']['unix_ctf_reference_matches'] is True
+    assert owner['VM']['version_probe']==dict(matches_control=False,matches_original=False,matches_target=True)
     print('Offline validation OK. All artifact checksums OK')
     for p in paths:
         assert (Path(tmp)/p).read_bytes()==git('show','FETCH_HEAD:'+p)

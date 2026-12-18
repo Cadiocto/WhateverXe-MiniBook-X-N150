@@ -10,13 +10,13 @@
 set -eu
 sha256sum --strict -c SHA256SUMS.txt
 cd gpu-n150/run004
-python3 -B -m unittest -v test_padding test_version test_spec_types test_summary test_abi test_collector test_safety
+python3 -B -m unittest -v test_replay test_padding test_version test_spec_types test_summary test_abi test_collector test_safety
 python3 -B drain_model.py
 bash local.sh
 python3 -B ../ci/test_ci.py
 ```
 
-Сверить числа в [журнале](../evidence/run004/offline.log) и [повторной проверке](../evidence/run004/boundary-after.log). Логи с именами boundary-before и boundary-interim сохраняют отказы прежних версий. Они не описывают текущее состояние. В логах R4-R01 и R4-R02 проверяется ранний набор C. Новые восемь условий добавлены после отправки R4-R02.
+Финальные [локальные проверки](../evidence/run004/final-local.log) включают 51 тест Python, 5 проверок CI и два запуска C. Четыре проверки test_replay добавлены после R4-R03. Они контролируют сверку полей CTF при распаковке. Сверить числа в [журнале](../evidence/run004/offline.log) и [повторной проверке](../evidence/run004/boundary-after.log). Логи с именами boundary-before и boundary-interim сохраняют отказы прежних версий. Они не описывают текущее состояние. В логах R4-R01 и R4-R02 проверяется ранний набор C. Новые восемь условий добавлены после отправки R4-R02.
 
 ## Закреплённые внешние деревья
 
@@ -41,6 +41,10 @@ python3 -B published.py "$PORT"
 
 ```sh
 ROOT=$(cd ../.. && pwd)
+VM=$ROOT/evidence/R4-R03-17205613987
+VM_SHA=3e111898bf91b11a50b4f0f804d8e0cd862edf68
+N4=$ROOT/evidence/N4-R01-17205456714
+N4_SHA=0e09c72378a98d72dd8945d07207248ec64cbf4d
 A0=$ROOT/evidence/A0-R06-17162424737
 A1=$ROOT/evidence/A1-R02-17171581051
 for D in "$A0" "$A1" "$VM" "$N4"; do
@@ -49,8 +53,10 @@ done
 T=$(mktemp -d)
 python3 -B abi.py baseline "$A1" > "$T/baseline.json"
 cmp "$T/baseline.json" ../evidence/run004/baseline.json
-python3 -B verify_run.py "$VM" "$VM_SHA" "$A0"
-python3 -B verify_run.py "$N4" "$N4_SHA"
+python3 -B verify_run.py "$VM" "$VM_SHA" "$A0" > "$T/R4-R03.json"
+cmp "$T/R4-R03.json" ../evidence/run004/R4-R03.json
+python3 -B verify_run.py "$N4" "$N4_SHA" > "$T/N4-R01.json"
+cmp "$T/N4-R01.json" ../evidence/run004/N4-R01.json
 python3 -B ../tools/compare_runs.py "$A1" "$N4"
 python3 -B spec_types.py "$VM" "$N4"
 python3 -B release_delta.py "$VM" "$A1" "$N4"
@@ -64,7 +70,8 @@ python3 -B release_delta.py "$VM" "$A1" "$N4"
 
 ```sh
 python3 -B abi.py compare "$PRIVATE_ZIP" || test "$?" -eq 2
-python3 -B owner_summary.py "$PRIVATE_ZIP" "$PRIVATE_SHA256" "$A1" "$N4" --vm "$VM" --a0 "$A0"
+python3 -B owner_summary.py "$PRIVATE_ZIP" "$PRIVATE_SHA256" "$A1" "$N4" --vm "$VM" --a0 "$A0" > "$T/summary.json"
+cmp "$T/summary.json" ../evidence/run004/owner-summary.json
 ```
 
 Код 2 у compare означает расхождения и неполное покрытие A1. Скрипт owner_summary создаёт только агрегаты, без загрузки адресов в модель. Сравнение с другим R4 меняет номер прогона VM. Исходный снимок применяется лишь для перепроверки наблюдений реального ноутбука. Для повторения статических тестов и продолжения исследований он не нужен.
