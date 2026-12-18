@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R02 [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Дождаться R4-R02 (предыдущая матрица), проверить 190 тестов и отдельный эксперимент, затем запустить N4.
+**NEXT STEPS** — Сопоставить результаты R4-R02 и запустить N4 после его завершения. Не связывать тест вызовов с каким-либо загружаемым объектом.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:47 UTC+5** A · В intel/ml/modstubs.S:119–140, 227–228, 280–286 для обоих дублей unix подтверждён NO_UNLOAD_STUB(specfs,…,nomod_zero). Это не вторая реализация specfs. В common/sys/fs/snode.h:153,156 сигнатуры struct vnode *(dev_t,vtype_t). В A1 sys/{types,vnode,fs/snode}.h совпали с gate по SHA. gate_check.py локально проверил 9 исходников, лог в evidence/run004. Для N4 добавлены call_abi.c, получение ассемблера только через -S, сверка деклараций в pinned Rust, ci/{guest.sh,seal.py}, verify_run.py. Пять локальных тестов CI прошли. Код граничных исправлений 2e79d48d97388400e75763d84523cc1c011bc303. Старый R4-R02 ещё идёт.
 
 - **2026-12-18 11:44 UTC+5** C · После ba17efd добавлены неизменяемый снимок всех резервирований, точные типы домена, контекста и fence, выравнивание BAR, требование 68 MiB RMRR, проверка backing против BAR и верхнего порога PA. Промежуточный отказ 11 тестов из-за проверки метки пространства как int сохранён. Исправлена проверка метки на str, а номера домена на int. В safety.py 16/16, candidate.c в GCC и UBSan 4 608 877 условий, Linux 3072/3072 ожидаемых решений. Проверки CI 5/5. В N4 дополнительно включены 16 тестов VM, verify_run.py различает старые результаты. Логи boundary-*.log. Изменения пользовательского пространства лаборатории, рабочий драйвер не затронут.
 

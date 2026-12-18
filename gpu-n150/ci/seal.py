@@ -49,7 +49,7 @@ def main():
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
     if request['stage'].startswith('N4-R'):
         runok=runok and read('gate-mode.txt')=='non-DEBUG' and all(
-            steps.get(k)=='0' for k in ['sdk-proof','gate-bootstrap','gate-setup','gate-uts','facade-sdk','facade-sdk-rust'])
+            steps.get(k)=='0' for k in ['gate-check','call-abi','sdk-proof','gate-bootstrap','gate-setup','gate-uts','facade-sdk','facade-sdk-rust'])
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
             'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}

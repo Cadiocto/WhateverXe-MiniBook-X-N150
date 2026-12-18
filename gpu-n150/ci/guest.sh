@@ -166,6 +166,14 @@ else
     . "$C/target-sdk.sh"
     if [[ $stage = N4-R* ]]; then
         step sdk-proof python3 -B "$Q/sdk_proof.py" "$GPU_PROVIDER_ROOT" "$E"
+        step gate-check python3 -B "$Q/gate_check.py" "$work/gate/usr/src/uts"
+        step call-abi "$CC" -m64 -D_KERNEL -D_SYSCALL32 -D__EXTENSIONS__ -std=gnu11 -O2 \
+            -ffreestanding -mcmodel=kernel -mno-red-zone -fno-pie -fno-pic -mno-80387 \
+            -mno-mmx -mno-sse -mno-sse2 -mno-avx -nostdinc -I"$SYSINC" -MD -MF "$E/call.d" \
+            -S "$Q/call_abi.c" -o "$E/call.s"
+        for sym in specfind makespecvp; do grep -w "$sym" "$E/call.s"; done
+        # Evidence from the pinned vendor checkout. No third-party source is patched.
+        grep -nE 'fn (makespecvp|specfind)' "$work/vendor/illumos-kernel-private-sys-0.0.1/src/specfs.rs" > "$E/specfs-decls.txt"
     fi
 fi
 if [[ ! -f $SYSINC/drm/drm.h ]]; then

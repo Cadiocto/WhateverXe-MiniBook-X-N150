@@ -50,6 +50,17 @@ def verify(path, expected):
     if release:
         need((path/'gate-mode.txt').read_text().strip()=='non-DEBUG','mode')
         need(status['steps']['sdk-proof']=='0','non-DEBUG collector')
+        for name in ('call-abi','gate-check'):
+            need(status['steps'].get(name)=='0',name)
+        need((path/'gate-origin.txt').read_text().strip()=='gate=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67','gate pin')
+        for label in ('gate-setup','gate-uts'):
+            with (path/(label+'.log')).open() as stream:
+                need(stream.readline().strip()=='Build type   is  non-DEBUG',label)
+        for label in ('gate-before.diff','gate-after.diff'):
+            need((path/label).stat().st_size==0,label)
+        for name in ('makespecvp','specfind'):
+            for f in ('call.s','specfs-decls.txt'):
+                need(name in (path/f).read_text(),name)
         proto=body('sdk-proof.json')
         need(set(proto)==set(vm['providers']),'sdk providers')
         for k,r in proto.items():
