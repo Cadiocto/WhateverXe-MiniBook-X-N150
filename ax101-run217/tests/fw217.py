@@ -26,3 +26,5 @@ assert p==len(data) and commands[1,13]==15 and commands[1,14]==1
 assert caps[0] & (1<<2) and channels==67
 print('API 77', sha, 'UMAC=1 SCAN_REQ=15 SCAN_ABORT=1 channel_capacity=67')
 print('fragmented capability',bool(api[0]&256),'extended channel version',bool(api[1]&1<<26))
+assert commands[5,0x17]==3 and commands[1,0x19]==2
+print('SCD_QUEUE_CONFIG=3 REMOVE_STA=2')
