@@ -1,0 +1,33 @@
+f65a9df3079f57a8479cd1d966bcd400e5def710
+d61128979142149765f25ad2f710b9d543907fb51b3e15a727573a5690998957  usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_display_device.c
+197a0567eda8b3b92b482846dde07c5fe632040582f2f1970f82384ae7f9e1bf  usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+e81e9e65c93f43bee12ac514a0791e247af81616bee931580a5dc7582973006e  usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
+7b56603515011916ebdff65bc9dbd4e88812e3e81e9f0d693d993d5c6ad34ff9  usr/src/contrib/linux/drivers/gpu/drm/i915/intel_device_info.c
+67f07f0bab8760e89d0b953bb26a4e8a9113e07ebc5660553829419a0322670d  usr/src/contrib/linux/drivers/gpu/drm/i915/intel_step.c
+8d859f304a087179c39358f2c482cd993c5dc03e7c14208eff0811dad91148ed  usr/src/contrib/linux/include/drm/intel/pciids.h
+7fc9477d357b42cbf813d9238a5dcb907ba663a08356b4c6cbad859dced8c21b  usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+b685adf822649b00de850ccb61a40d52f9a27538edf8e58301867b2549ff335c  usr/src/uts/intel/io/i915n/i915n.aliases
+76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962  usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+ADL-N 12/A0, media 12/A0, display 13/D0, aliases=183, 46D4 absent, Gen12 blocked
+source sequence and disable path anchors 8
+model 65536 command words, 32768 would change, example 0x0007 -> 0x0003
+25 device transition refusals, inventory controls passed, hardware untouched
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+headless checks=152159 denied=71404 events_on_denial=0 legacy_trace_equal=732
+display checks=153623 denied=71404 events_on_denial=0 legacy_trace_equal=732
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+==31==LeakSanitizer has encountered a fatal error.
+==31==HINT: For debugging, try setting environment variable LSAN_OPTIONS=verbosity=1:log_threads=1
+==31==HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)
+Traceback (most recent call last):
+  File "./gpu-n150/run005/isolate.py", line 81, in <module>
+    check(Path(sys.argv[1]), '--sanitize' in sys.argv)
+  File "./gpu-n150/run005/isolate.py", line 77, in check
+    sp.run([out/'check'], check=True)
+  File "subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/tmp/tmpoqr9rg5p/copy/check')]' returned non-zero exit status 1.
+Retry ASAN_OPTIONS=detect_leaks=0 (local LSan unavailable)
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+headless checks=152159 denied=71404 events_on_denial=0 legacy_trace_equal=732
+display checks=153623 denied=71404 events_on_denial=0 legacy_trace_equal=732

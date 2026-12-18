@@ -1,0 +1,20 @@
+--- a/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
++++ b/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+@@ -90,2 +90,4 @@
+-static int
+-i915n_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
++#include "preflight.h"
++static int __attribute__((__used__, __noinline__))
++n150_test_attach(dev_info_t *dip, ddi_attach_cmd_t cmd,
++    const struct n150_snapshot *snapshot)
+@@ -94,0 +97,3 @@
++	if ((cmd != DDI_ATTACH && cmd != DDI_RESUME) ||
++	    n150_decide(snapshot, 0) != N150_LEGACY)
++		return (DDI_FAILURE);
+@@ -114,0 +120,6 @@
++}
++
++static int
++i915n_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
++{
++	return (n150_test_attach(dip, cmd, NULL));
