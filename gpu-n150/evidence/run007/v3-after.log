@@ -1,0 +1,16 @@
+test_all_prefixes_and_bad_checksum (test_vbt.VBT.test_all_prefixes_and_bad_checksum) ... ok
+test_bad_mode (test_vbt.VBT.test_bad_mode) ... ok
+test_element_bounds (test_vbt.VBT.test_element_bounds) ... ok
+test_invalid_link_fields_and_size (test_vbt.VBT.test_invalid_link_fields_and_size) ... ok
+test_inventory_is_not_authorization (test_vbt.VBT.test_inventory_is_not_authorization) ... ok
+test_mipi_layout_against_pinned_header (test_vbt.VBT.test_mipi_layout_against_pinned_header) ... ok
+test_missing_and_duplicate (test_vbt.VBT.test_missing_and_duplicate) ... ok
+test_second_panel_index_and_distinct_rate (test_vbt.VBT.test_second_panel_index_and_distinct_rate) ... ok
+test_sequence_ids_and_extents (test_vbt.VBT.test_sequence_ids_and_extents) ... ok
+test_v3_wire_bytes_and_next_block (test_vbt.VBT.test_v3_wire_bytes_and_next_block) ... ok
+test_version_and_nested_lengths (test_vbt.VBT.test_version_and_nested_lengths) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.155s
+
+OK

@@ -66,7 +66,7 @@ class Inventory:
 
 def sequences(data):
     src = Cursor(data)
-    require(src.number(1)==3 and src.number(4)==len(data),'sequence version/size')
+    require(src.number(1)==3 and src.number(4)==len(data)-5,'sequence version/size')
     panels = {}
     while src.left():
         panel = src.number(1)
@@ -124,7 +124,8 @@ def inventory(blob):
             # In version 3 the embedded u32 overrides the legacy u16 size.
             look = Cursor(src.data[src.pos:])
             require(look.number(1)==3,'only sequence v3 supported')
-            length = look.number(4)
+            # Count panel groups only. Consume version and u32 exactly once.
+            length = 5+look.number(4)
         require(length>0,'empty block')
         blocks[key] = src.take(length)
     require({40,52,53,58} <= set(blocks),'missing required section')

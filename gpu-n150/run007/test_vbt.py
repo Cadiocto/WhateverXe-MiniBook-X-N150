@@ -18,7 +18,7 @@ def seq(panel=0,ops=b'\x02\x04'+bytes(4)+b'\0'):
 
 
 def section(groups):
-    return record(3,groups)[:1]+pack('<I',5+len(groups))+groups
+    return record(3,groups)
 
 
 def mode(clock=130000,width=1200):
@@ -130,3 +130,19 @@ class VBT(unittest.TestCase):
             rows[2] = 53,raw
             with self.assertRaises(ValueError):
                 inventory(fixture(rows))
+
+    def test_v3_wire_bytes_and_next_block(self):
+        # Literal fixture independent of section(), record() and seq().
+        fixed = bytes.fromhex("03 12000000 00 0d000000 03 07000000 0204 00000000 00 00")
+        self.assertEqual(len(fixed),23)
+        self.assertEqual(sequences(fixed),{0:((3,(2,)),)})
+        rows = blocks()
+        rows[2] = 53,fixed
+        for layout in [rows,rows[:2]+[rows[-1],rows[2]]]:
+            self.assertEqual(inventory(fixture(layout)).blocks,(40,52,53,58))
+        for n in [0,1,13,17,19,23,0xffffffff]:
+            bad = fixed[:1]+pack('<I',n)+fixed[5:]
+            with self.assertRaises(ValueError):
+                sequences(bad)
+            with self.assertRaises(ValueError):
+                inventory(fixture(rows[:2]+[(53,bad),rows[-1]]))
