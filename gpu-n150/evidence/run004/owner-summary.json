@@ -1,0 +1,278 @@
+{
+  "A1": {
+    "providers": {
+      "genunix": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 1802,
+        "contract_common": 162,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {
+          "function": 67
+        },
+        "ctf": {
+          "bits_checked": 446,
+          "complete": true,
+          "matched": 12,
+          "parser": "read",
+          "reference": 12
+        },
+        "exports_common": 5862,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 66,
+        "reference_watch": {},
+        "reloc_histogram_equal": null,
+        "sections_equal": {
+          ".SUNW_ctf": false,
+          ".data": false,
+          ".rodata": false,
+          ".symtab": false,
+          ".text": false
+        }
+      },
+      "gfx_private": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 0,
+        "contract_common": 9,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {},
+        "ctf": {
+          "bits_checked": 323,
+          "complete": true,
+          "matched": 4,
+          "parser": "read",
+          "reference": 4
+        },
+        "exports_common": 77,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 1,
+        "reference_watch": {},
+        "reloc_histogram_equal": null,
+        "sections_equal": {
+          ".SUNW_ctf": false,
+          ".data": true,
+          ".rodata": true,
+          ".symtab": false,
+          ".text": false
+        }
+      },
+      "specfs": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 14,
+        "contract_common": 2,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 0,
+        "contract_size_delta": {
+          "function": 1
+        },
+        "ctf": {
+          "bits_checked": 0,
+          "complete": false,
+          "matched": 0,
+          "parser": "read",
+          "reference": 0
+        },
+        "exports_common": 40,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 0,
+        "reference_watch": {
+          "makespecvp": [
+            2,
+            1,
+            0,
+            300
+          ],
+          "specfind": [
+            2,
+            1,
+            0,
+            323
+          ]
+        },
+        "reloc_histogram_equal": null,
+        "sections_equal": {
+          ".SUNW_ctf": false,
+          ".data": true,
+          ".rodata": true,
+          ".symtab": false,
+          ".text": false
+        }
+      },
+      "unix": {
+        "all_kind_binding_visibility_delta": 0,
+        "all_size_delta": 761,
+        "contract_common": 76,
+        "contract_kind_binding_visibility_delta": 0,
+        "contract_owner_only": 0,
+        "contract_reference_only": 1,
+        "contract_size_delta": {
+          "function": 10
+        },
+        "ctf": {
+          "bits_checked": 0,
+          "complete": false,
+          "matched": 0,
+          "parser": "unsupported",
+          "reference": 5
+        },
+        "exports_common": 5200,
+        "file_equal": false,
+        "only_device": 0,
+        "only_reference": 101,
+        "reference_watch": {
+          "alloc_pages": [
+            1,
+            1,
+            0,
+            36
+          ],
+          "makespecvp": [
+            2,
+            1,
+            0,
+            40
+          ],
+          "specfind": [
+            2,
+            1,
+            0,
+            40
+          ]
+        },
+        "reloc_histogram_equal": null,
+        "sections_equal": {
+          ".SUNW_ctf": false,
+          ".data": false,
+          ".dynsym": false,
+          ".rodata": false,
+          ".symtab": false,
+          ".text": false
+        }
+      }
+    },
+    "routes": {
+      "display": {
+        "count": 853,
+        "via": {
+          "drm_core": 58,
+          "drm_helpers": 12,
+          "drm_kms": 371,
+          "genunix": 23,
+          "gfx_private": 9,
+          "linuxkpi": 344,
+          "unix": 36
+        },
+        "watch": {
+          "alloc_pages": "linuxkpi"
+        }
+      },
+      "drm_core": {
+        "count": 96,
+        "via": {
+          "genunix": 79,
+          "specfs": 2,
+          "unix": 15
+        },
+        "watch": {
+          "makespecvp": "specfs",
+          "specfind": "specfs"
+        }
+      },
+      "drm_helpers": {
+        "count": 25,
+        "via": {
+          "genunix": 5,
+          "linuxkpi": 14,
+          "unix": 6
+        },
+        "watch": {}
+      },
+      "drm_kms": {
+        "count": 177,
+        "via": {
+          "drm_core": 24,
+          "genunix": 14,
+          "linuxkpi": 113,
+          "unix": 26
+        },
+        "watch": {}
+      },
+      "headless": {
+        "count": 421,
+        "via": {
+          "drm_core": 57,
+          "drm_helpers": 12,
+          "genunix": 13,
+          "linuxkpi": 309,
+          "unix": 30
+        },
+        "watch": {
+          "alloc_pages": "linuxkpi"
+        }
+      },
+      "linuxkpi": {
+        "count": 197,
+        "via": {
+          "drm_core": 38,
+          "genunix": 107,
+          "unix": 52
+        },
+        "watch": {}
+      }
+    },
+    "run": "50164333482",
+    "total": 1769
+  },
+  "a1_conditions": 2070,
+  "a1_open": 95,
+  "before_boot": 4,
+  "ctf_functions_available": false,
+  "headers_not_found": 12,
+  "installation": "NOT APPROVED",
+  "loaded_names": 4,
+  "one_BE": true,
+  "pkg_return": 3,
+  "release_family": true,
+  "rotfb": true,
+  "runtime": "TARGET RUNTIME ABI UNVERIFIED",
+  "transport": "SHA256, CRC, 2/2 entries and collector hash checked",
+  "watch": {
+    "genunix": {},
+    "gfx_private": {},
+    "specfs": {
+      "makespecvp": [
+        2,
+        1,
+        0,
+        300
+      ],
+      "specfind": [
+        2,
+        1,
+        0,
+        273
+      ]
+    },
+    "unix": {
+      "makespecvp": [
+        2,
+        1,
+        0,
+        40
+      ],
+      "specfind": [
+        2,
+        1,
+        0,
+        40
+      ]
+    }
+  }
+}

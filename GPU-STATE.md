@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — активен R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130). Последний успех [50164333482](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50164333482), отказ [50148979518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50148979518). [Сроки и суммы RUN003](gpu-n150/docs/BUILD_ARTIFACTS_MANIFEST.md).
 
-**NEXT STEPS** — Проверить окончание R4, сверить гостевые и hosted логи, при отказе исправить причину.
+**NEXT STEPS** — Проверить исход hosted R4-R01. Обработать полные журналы, подготовить запуск non-DEBUG N4.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 11:38 UTC+5** A · owner_summary.py, evidence/run004/owner-summary.json. Повторный расчёт по исходным readelf 6 потребителей A1, а не только ранее вычисленным маршрутам. Все 1769 имён по 6 спискам имеют ожидаемых поставщиков с учётом прямых зависимостей. Из 250 эталонных пар 249 общих. Тип, привязка и видимость одинаковы. Все 78 различий размеров — функции, unix 10, genunix 67, specfs 1. Вне этого набора для unix/genunix/gfx_private на 101/66/1 экспорт меньше, чем в DEBUG. В specfs и gfx_private совпадают .data и .rodata. Полных сведений о загруженном ядре нет. Предыдущий код N4 0111c7e4c1c56823b8c8ca556aecaa2fd467f9e8.
 
 - **2026-12-18 11:37 UTC+5** Контроль HEAD 230c25f показал сохранение только состояния, ещё четыре пути были в рабочем каталоге. В этой точке публикуются sdk_proof.py, verify_run.py и ci/{guest.sh,seal.py}. Не запускать по одному описанию, проверять дерево Git.
 
