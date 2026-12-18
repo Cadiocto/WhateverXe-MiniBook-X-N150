@@ -6,7 +6,7 @@
 
 **DONE** — R4-R03 проверен через verify_run.py и owner_summary.py. Связь со снимком владельца проверена приватно. Анализ A–E в разрешённом объёме закончен. Контрольные входы RUN003 сохранены.
 
-**IN PROGRESS** — Пробная упаковка, итоговые отчёты и проверка передачи. Последний автономный код 6f24c892be278e3bc2baea2f9c837fdda39b3e6f, код CI c4ef295fc937246e9e8f12561841eb3825ec4e2b. Драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 не изменён.
+**IN PROGRESS** — Последняя редакция сопоставления ABI и отчёта для TL. Автономный код 6f24c892be278e3bc2baea2f9c837fdda39b3e6f, код CI c4ef295fc937246e9e8f12561841eb3825ec4e2b. Драйвер f65a9df3079f57a8479cd1d966bcd400e5def710 не изменён.
 
 **OPEN DEFECTS** — TARGET RUNTIME ABI UNVERIFIED. Поздний отказ на Gen12 потенциально снимает PCI bus mastering. Нет происхождения dirty и доказательства выбора функций в памяти работающего ядра. Допуск к железу закрыт. [Известные ограничения](gpu-n150/GPU-KNOWN-ISSUES.md).
 
@@ -16,11 +16,13 @@
 
 **BUILD STATUS** — Последний успех R4-R03 [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606) / 1, [job 154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715), SHA 3e111898bf91b11a50b4f0f804d8e0cd862edf68. Активных запросов нет. Последний отказ R4-R01 [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) / 1, тайм-аут hosted. [Индекс попыток, шагов, SHA-256 и сроков](gpu-n150/evidence/run004/actions.json).
 
-**NEXT STEPS** — Из корня `python3 -B gpu-n150/tools/handoff004.py "$CI" "$CI" "$OUT"` с 11 оригинальными STAGE-ID.zip и пустым выходным каталогом. Затем завершить документацию и итоговую проверку. RUN005 закрыта для запуска.
+**NEXT STEPS** — Закрепить результат UTS_VERSION и границы CTF в документах. Выполнить итоговую проверку из корня `python3 -B gpu-n150/tools/handoff004.py "$CI" "$CI" "$OUT"` с 11 оригинальными STAGE-ID.zip и пустым выходным каталогом. RUN005 закрыта для запуска.
 
 **RECOVERY INSTRUCTIONS** — выполнить сверку из [AGENTS.md](gpu-n150/AGENTS.md), изучить журнал ниже и [план](gpu-n150/docs/GPU-RUN004-PLAN.md). Из корня выполнить `git log -5 --oneline`, `git log -1 --format=%H -- gpu-n150/run004 gpu-n150/ci .github/workflows/oi-intel-n150-gpu.yml`, `gh run list -R Cadiocto/WhateverXe-MiniBook-X-N150 --branch agent/oi-intel-n150-gpu --limit 12`. Не дублировать активные запуски. [Протокол WIP](gpu-n150/AGENTS.md) действует, новые результаты сохранять до истечения 10 минут активной разработки. Запрещена публикация исходной диагностики.
 
 ## Журнал RUN004
+
+- **2026-12-18 13:23 UTC+5** RUN004 · Пробная распаковка cc10e12845daedc1c99b61c4a48abcda1187c9f0 прошла. 1 674 файла, 120 файлов Git, 36 документов. Сверены 1 537 записей сумм в 11 архивах, 30 инвентарей и 3 отчёта успешных запусков RUN004. Выполнены 51 + 5 локальных тестов и оба запуска C. Это проверка сборщика до финальных правок отчёта. Обновлены [журнал](gpu-n150/docs/RUN004-BUILDS.md), [история](gpu-n150/GPU-BUILD-HISTORY.md) и [замер Published](gpu-n150/docs/RUN004-WITHDRAW.md). Доступ к устройству исключён.
 
 - **2026-12-18 13:22 UTC+5** RUN004 · Автономные проверки и упаковщик опубликованы на 6f24c892be278e3bc2baea2f9c837fdda39b3e6f. Совпали SHA репозитория и дерево. Новых запусков нет. Команды повтора и перечень архивов закреплены. Переход к проверке содержимого ZIP.
 

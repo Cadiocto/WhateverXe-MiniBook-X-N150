@@ -1,4 +1,17 @@
-# GPU-RUN003 · История GitHub Actions
+# OI-Intel-N150 · История GitHub Actions
+
+## GPU-RUN004
+
+[Журнал, сборочные коммиты и контрольные суммы](docs/RUN004-BUILDS.md) · [Машиночитаемый индекс](evidence/run004/actions.json). Попытка 1 для каждого запроса.
+
+| Этап | Run | Job | Состояние | Результат |
+|---|---|---|---|---|
+| R4-R01 | [50237934130](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130) | [154943285121](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50237934130/job/154943285121) | failure | Гость прошёл. Тайм-аут hosted. Код Cargo отсутствует |
+| R4-R02 | [50242039770](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770) | [154956693305](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50242039770/job/154956693305) | success | Весь набор Rust и отдельный эксперимент прошли |
+| N4-R01 | [50244297657](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657) | [154964114658](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50244297657/job/154964114658) | success | Чистый non-DEBUG SDK. Шесть ELF совпали с A1-R02 |
+| R4-R03 | [50250384606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606) | [154984062715](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50250384606/job/154984062715) | success | Итоговый контроль A0-R06, заполнение CTF и версия unix |
+
+## GPU-RUN003
 
 Сборочный SHA включает запрос `gpu-n150/ci/request.json`. Следующий коммит состояния фиксирует запуск. Ссылки job открывают журналы. Все попытки ниже запускались отдельными push в `agent/oi-intel-n150-gpu`.
 
