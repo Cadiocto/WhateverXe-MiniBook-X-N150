@@ -14,7 +14,7 @@ class Unified(build.Suite):
     def __init__(self,base,ev):
         super().__init__(base,ev)
         self.stage=json.loads((ev/'request.json').read_text())['stage']
-        require(self.stage in ('R9-U01','R9-U02'),'unknown job')
+        require(self.stage in ('R9-U01','R9-U02','R9-U03'),'unknown job')
 
     def inventory(self):
         super().inventory()
