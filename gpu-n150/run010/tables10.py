@@ -130,6 +130,12 @@ def verify(ev):
         first=(ev/'uapi-prepare.json').read_bytes()
         check(first==(ev/'uapi-inspect.json').read_bytes(),'header dependency drift')
         actual=json.loads(first)
+        host={'linux/types.h','asm/ioctl.h'}
+        check(type(actual) is dict and set(actual)==host|{'linux/'+key for key in UAPI},'UAPI set')
+        for name in host:
+            row=actual[name]
+            check(type(row) is dict and set(row)=={'source','sha256'} and row['source']=='host'
+                  and re.fullmatch('[a-f0-9]{64}',row['sha256']),'host UAPI '+name)
         for name,pin in UAPI.items():
             check(actual['linux/'+name]==dict(source='private',sha256=pin),'UAPI origin')
     inventory=json.loads((ev/'isolated/inspection.json').read_bytes())

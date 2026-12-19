@@ -4,17 +4,36 @@ from pathlib import Path
 import tables10 as t
 
 
+STEPS=set("""installed-tools platform-source offline-cc offline-native memory-tests attach-traces
+resource-models typed-snapshots bo-lifetime reader-tests reader reader-ctf setup install
+check lint package packages-list type-contract stack-inventory staged-clients ddi-abi
+uapi-c virtgpu-v1 virtgpu-v2 uapi-rust facade-rust padding-tests padding-proof
+version-tests version-proof isolated-link recheck-tree batch-lifetime packages-unchanged
+offline-sanitizers trace-sanitizers typed-sanitizers lifetime-sanitizers drain-model
+dispatch-controls hosted-drm hosted-virtio""".split())
+
+
 def replay(ev,out):
-    info=lambda folder,name:json.loads((folder/name).read_bytes())
     status=info(ev,'status.json')
     t.check(status['execution']=='PASS' and status['stage']=='R10-K02' and
-            len(status['steps'])==43 and set(status['steps'].values())=={'0'},'status')
+            set(status['steps'])==STEPS and set(status['steps'].values())=={'0'},'status')
+    report=validate(ev,out)
+    print('43 steps, 6 output inventories, IPS unchanged, 4 UAPI dependencies checked')
+    print(*report,sep='\n')
+
+
+def info(folder,name):
+    return json.loads((folder/name).read_bytes())
+
+
+def validate(ev,out):
     t.check((ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','IPS')
     kernel=info(ev,'inspection.json')
-    t.check(len(kernel)==6 and all(info(out,name+'.json')==row and row['result']=='PASS'
+    t.check(set(kernel)=={'drm_core','drm_helpers','drm_kms','linuxkpi','headless','display'}
+            and all(info(out,name+'.json')==row and row['result']=='PASS'
                                   for name,row in kernel.items()),'six output inventories')
     cmd=t.verify(ev)
-    print('43 steps, 6 output inventories, IPS unchanged, 4 UAPI dependencies checked')
+    report=[]
     for key,table in info(ev,'tables10.json').items():
         folder=ev/'isolated'
         sym=(folder/(key+'-readelf-symbols.txt')).read_text()
@@ -37,8 +56,8 @@ def replay(ev,out):
             else:
                 t.check(fn==row['handler'] and add==0,'handler')
             t.check(pairs[off+16][1].startswith('.rodata.str'),'label')
-        print(key,hex(start),'59/59 rows, 118/118 relocations',table['table_sha256'])
-    print(cmd,'dispatch replay identical, 128 cases + 4 lookup rejections, no device')
+        report.append(' '.join((key,hex(start),'59/59 rows, 118/118 relocations',table['table_sha256'])))
+    return report+[str(cmd)+' dispatch replay identical, 128 cases + 4 lookup rejections, no device']
 
 
 if __name__=='__main__':

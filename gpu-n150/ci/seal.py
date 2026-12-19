@@ -81,7 +81,14 @@ def main():
                read('packages-before.txt')==read('packages-after.txt') and bool(read('packages-after.txt')))
         if runok:
             try:
-                verify(E)
+                if request['stage']=='R10-K02':
+                    from replay_k10 import validate,STEPS
+                    validate(E,O)
+                    ledger=(read('steps.tsv')+'\n'+read('hosted.tsv')).splitlines()
+                    runok=(set(steps)==STEPS and len(ledger)==43 and set(steps.values())=={'0'} and
+                           all(r.count('\t')==1 for r in ledger))
+                else:
+                    verify(E)
             except (ValueError,TypeError,KeyError,IndexError,OSError):
                 runok=False
     if request['stage'].startswith('R7-R'):

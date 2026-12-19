@@ -1,0 +1,112 @@
+{
+  "original": [
+    0,
+    "PASS",
+    null
+  ],
+  "no-request": [
+    1,
+    "FAIL",
+    "REQUEST_MISSING"
+  ],
+  "wrong-scope": [
+    1,
+    "FAIL",
+    "REQUEST_INVALID_SCOPE"
+  ],
+  "missing-both": [
+    1,
+    "FAIL",
+    null
+  ],
+  "drift": [
+    1,
+    "FAIL",
+    null
+  ],
+  "wrong-host": [
+    1,
+    "FAIL",
+    null
+  ],
+  "private": [
+    1,
+    "FAIL",
+    null
+  ],
+  "cmd": [
+    1,
+    "FAIL",
+    null
+  ],
+  "handler": [
+    1,
+    "FAIL",
+    null
+  ],
+  "flags": [
+    1,
+    "FAIL",
+    null
+  ],
+  "section": [
+    1,
+    "FAIL",
+    null
+  ],
+  "bytes": [
+    1,
+    "FAIL",
+    null
+  ],
+  "slot": [
+    1,
+    "FAIL",
+    null
+  ],
+  "dispatch": [
+    1,
+    "FAIL",
+    null
+  ],
+  "output": [
+    1,
+    "FAIL",
+    null
+  ],
+  "duplicate": [
+    1,
+    "FAIL",
+    null
+  ],
+  "renamed": [
+    1,
+    "FAIL",
+    null
+  ],
+  "rc": [
+    1,
+    "FAIL",
+    null
+  ],
+  "packages": [
+    1,
+    "FAIL",
+    null
+  ],
+  "missing-profile": [
+    1,
+    "FAIL",
+    null
+  ],
+  "wrong-elf": [
+    1,
+    "FAIL",
+    null
+  ],
+  "relocation": [
+    1,
+    "FAIL",
+    null
+  ]
+}
