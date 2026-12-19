@@ -1,0 +1,12 @@
+test_adjacent_and_overlaps (test_lease10.Boot.test_adjacent_and_overlaps) ... ok
+test_adoption_boundaries (test_lease10.Boot.test_adoption_boundaries) ... ok
+test_last_close_and_busy (test_lease10.Boot.test_last_close_and_busy) ... ok
+test_new_client_between_proofs (test_lease10.Boot.test_new_client_between_proofs) ... ok
+test_release_boundaries (test_lease10.Boot.test_release_boundaries) ... ok
+test_reset_after_detach (test_lease10.Boot.test_reset_after_detach) ... ok
+test_timeout_and_reallocation (test_lease10.Boot.test_timeout_and_reallocation) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.346s
+
+OK
