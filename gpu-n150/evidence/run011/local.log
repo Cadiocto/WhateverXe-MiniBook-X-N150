@@ -1,0 +1,44 @@
+test_channels_flip_and_previous_frame (test_client.Desktop.test_channels_flip_and_previous_frame) ... ok
+test_event_damage (test_client.Desktop.test_event_damage) ... ok
+test_insert (test_client.Desktop.test_insert) ... ok
+test_silent_ldd_failure (test_client.Mate.test_silent_ldd_failure) ... ok
+test_present_controls (test_client.Replay.test_present_controls) ... ok
+test_damage_and_loss (test_clock.Rounding.test_damage_and_loss) ... ok
+test_long_and_short (test_clock.Rounding.test_long_and_short) ... ok
+test_one_tick_does_not_accumulate (test_clock.Rounding.test_one_tick_does_not_accumulate) ... ok
+test_conflict_and_unknown (test_dsi11.DSIAdapter.test_conflict_and_unknown) ... ok
+test_pwm_readback_replay_and_restoration (test_dsi11.DSIAdapter.test_pwm_readback_replay_and_restoration) ... ok
+test_revoke_adoption_or_sequence (test_dsi11.DSIAdapter.test_revoke_adoption_or_sequence) ... ok
+test_revoke_each_node (test_dsi11.DSIAdapter.test_revoke_each_node) ... ok
+test_wire_vs_logical_order (test_dsi11.DSIAdapter.test_wire_vs_logical_order) ... ok
+test_handler_and_last_close (test_gem11.GEM.test_handler_and_last_close) ... ok
+test_exact_vuid (test_input11.Reader.test_exact_vuid) ... ok
+test_hal (test_integration.Integration.test_hal) ... ok
+test_launcher (test_integration.Integration.test_launcher) ... ok
+test_matrix (test_integration.Integration.test_matrix) ... ok
+test_stale (test_integration.Integration.test_stale) ... ok
+test_timeline (test_integration.Integration.test_timeline) ... ok
+test_components (test_package.NativePackage.test_components) ... ok
+test_mapped_paths (test_package.NativePackage.test_mapped_paths) ... ok
+test_source_can_be_proved (test_package.NativePackage.test_source_can_be_proved) ... ok
+test_abi (test_profile.Profiles.test_abi) ... ok
+test_environment (test_profile.Profiles.test_environment) ... ok
+test_isolation (test_profile.Profiles.test_isolation) ... ok
+test_system_escape (test_profile.Profiles.test_system_escape) ... ok
+test_foreign_lease_and_interleaved_client (test_replies.Replies.test_foreign_lease_and_interleaved_client) ... ok
+test_pending_both_signal_orders (test_replies.Replies.test_pending_both_signal_orders) ... ok
+test_retention_and_fresh_retry_all_steps (test_replies.Replies.test_retention_and_fresh_retry_all_steps) ... ok
+test_cycle_member_and_callback (test_sdk11.CTFSnapshot.test_cycle_member_and_callback) ... ok
+test_parent (test_sdk11.CTFSnapshot.test_parent) ... ok
+test_target_or_mode_difference (test_sdk11.CTFSnapshot.test_target_or_mode_difference) ... ok
+test_corruption_and_reuse (test_stream.Series.test_corruption_and_reuse) ... ok
+test_long (test_stream.Series.test_long) ... ok
+test_switch_and_late_release (test_stream.Series.test_switch_and_late_release) ... ok
+test_native_headers (test_witness11.Witness.test_native_headers) ... ok
+test_scopes (test_witness11.Witness.test_scopes) ... ok
+test_symbol_index (test_witness11.Witness.test_symbol_index) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 2.109s
+
+OK
