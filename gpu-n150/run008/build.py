@@ -322,7 +322,7 @@ class Suite(Focus):
             raise ValueError('incomplete desktop')
         server=desktop.server(self.evidence)
         expected=self.lib/'dri'
-        if server['drivers']!=str(expected) or not (expected/'iris_dri.so').is_file():
+        if server['drivers']!=str(getattr(self,'runtime_dri',expected)) or not (expected/'iris_dri.so').is_file():
             raise ValueError('DRI directory mismatch')
         for component in ('gbm','gl','egl'):
             self.run(self.base,'pkg-config','--exact-version=26.2.7',component)

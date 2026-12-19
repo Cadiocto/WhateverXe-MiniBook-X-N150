@@ -90,7 +90,7 @@ def measure(b):
                                stderr=sp.PIPE,text=True,errors='replace',timeout=150)
                 data['bindings']=matches(binding.stderr.splitlines())
                 print('resolver evidence',binding.returncode,data['relocations'],data['bindings'],file=b.log)
-                if b.stage>='R9-U04':
+                if (b.stage.startswith('R10-X') or b.stage>='R9-U04'):
                     import resolve9
                     data['binding_rc']=binding.returncode
                     data['gl_symbols']=b.capture(b.base/'loader9',MOVED/'lib/libGL.so.1',
@@ -99,7 +99,7 @@ def measure(b):
             out=b.base/'moved9.xkm'
             b.run(b.base,MOVED/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',out)
             data['xkm']=sha(out)
-            if b.stage>='R9-U05':
+            if (b.stage.startswith('R10-X') or b.stage>='R9-U05'):
                 import xkm_writer9
                 b.record['xkm']=data['xkm']
                 b.record['xkm_series']=xkm_writer9.measure(b,'relocate')
@@ -109,7 +109,7 @@ def measure(b):
     finally:
         store()
     validate(data,b.rows)
-    if b.stage>='R9-U04':
+    if (b.stage.startswith('R10-X') or b.stage>='R9-U04'):
         resolve9.check(data)
 
 

@@ -11,10 +11,12 @@ import provider,mesa9,source9
 
 
 class Unified(build.Suite):
+    stages=('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05')
+
     def __init__(self,base,ev):
         super().__init__(base,ev)
         self.stage=json.loads((ev/'request.json').read_text())['stage']
-        require(self.stage in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'),'unknown job')
+        require(self.stage in self.stages,'unknown job')
 
     def inventory(self):
         super().inventory()
@@ -56,13 +58,13 @@ class Unified(build.Suite):
         if src.name=='mesa-26.2.7':
             with (self.evidence/'r9-mesa-edits.diff').open('w') as stream:
                 mesa9.apply(src,stream,build.port.edit)
-                if self.stage>='R9-U04':
+                if (self.stage.startswith('R10-X') or self.stage>='R9-U04'):
                     import fini9
                     self.record['finalizer']=fini9.apply(src,stream,build.port.edit)
                     print('Finalizer context.c',self.record['finalizer'],file=self.log)
 
     def xdep(self,key):
-        if self.stage>='R9-U05' and key=='libxkbfile':
+        if (self.stage.startswith('R10-X') or self.stage>='R9-U05') and key=='libxkbfile':
             import xkm_writer9
             with (self.evidence/'r9-xkm.diff').open('w') as stream:
                 self.record['writer']=xkm_writer9.apply(self.src(key),stream,build.port.edit)
@@ -100,7 +102,7 @@ class Unified(build.Suite):
         require(dest.stat().st_size>64,'XKB')
         self.record['xkm']=hashlib.sha256(dest.read_bytes()).hexdigest()
 
-        if self.stage>='R9-U05':
+        if (self.stage.startswith('R10-X') or self.stage>='R9-U05'):
             import xkm_writer9
             self.record['xkm_series']=xkm_writer9.measure(self,'server9')
 
@@ -154,7 +156,7 @@ class Unified(build.Suite):
         self.run(self.base,'elfdump','-d',joint)
         self.run(self.base,'/usr/gnu/bin/nm','-D','--undefined-only',joint)
         self.run(self.base,'gcc','-std=gnu11','-m64','-Wall','-Werror',
-                 *(['-DTRACE_CLOSE'] if self.stage>='R9-U04' else []),HERE/'load9.c',
+                 *(['-DTRACE_CLOSE'] if (self.stage.startswith('R10-X') or self.stage>='R9-U04') else []),HERE/'load9.c',
                  '-ldl','-o',self.base/'loader9')
         with (self.evidence/'r9-links.txt').open('w') as file:
             for d in ['mesa-26.2.7-build','va-x-build']:

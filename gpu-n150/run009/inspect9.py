@@ -27,9 +27,10 @@ def glx(ev,rows):
             require(set(ref['lines'])==set(expected) and all(ref['lines'].values())
                     and len(bytes.fromhex(ref['sha256']))==32,src)
     paths='\n'.join(s for v in row['config'].values() for s in v)
+    root=relocate.MOVED if load(ev/'request.json')['stage'].startswith('R10-X') else ROOT/'prefix'
     for k,path in [('DEFAULT_MODULE_PATH','lib/xorg/modules'),('XKB_BIN_DIRECTORY','bin'),
                    ('XKM_OUTPUT_DIR','var/xkb')]:
-        require('#define '+k+' "'+str(ROOT/'prefix'/path) in paths,k)
+        require('#define '+k+' "'+str(root/path) in paths,k)
     dyn=desktop.dynamic(text)['libglx.so']
     require(dyn['soname']=='libglx.so' and 'libglxdri.la' in x and 'libglxvnd.la' in x
             and 'libglx.so' in x,'GLX link')
@@ -79,18 +80,21 @@ def compatibility(ev,rows):
                 payload_rejections=24,device='NOT TESTED')
 
 
-def audit(ev):
+def audit(ev,*,session=False):
     request=load(ev/'request.json')
-    require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') and request['scope']=='UNIFIED','profile')
+    if session:
+        require(request['stage'] in ('R10-X01',) and request['scope']=='SESSION','X profile')
+    else:
+        require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') and request['scope']=='UNIFIED','profile')
     summary=review(ev,steps=c.STEPS)
     if summary['failed']:
         return summary
     rows=load(ev/'r8-trials.json')
-    c.check_plan(request['scope'],rows)
+    c.check_plan('UNIFIED' if session else request['scope'],rows)
     require(not summary['unavailable'],'unpinned inputs')
-    summary['mesa']=desktop.audit(ev)
+    summary['mesa']=desktop.audit(ev,session)
     summary['warnings']=mesa9.diagnostics(desktop.read(ev,'mesa')[1])
-    summary['desktop']=desktop.joint(ev)
+    summary['desktop']=desktop.joint(ev,session)
     summary['prefix']=desktop.path_audit(ev)
     summary['gmm']=objects.audit(ev)
     summary['media']=media_review.audit(ev)
@@ -140,14 +144,14 @@ def audit(ev):
             require(any(k in s and 'R_AMD64_' in s for s in data['relocations']),'iHD relocation '+k)
         summary['drm_relocations']=data['relocations']
         summary['bindings']=data['bindings']
-    if request['stage']>='R9-U04':
+    if (request['stage'].startswith('R10-X') or request['stage']>='R9-U04'):
         import fini9,resolve9,glx9
         require(data['gl_symbols']['text'].strip() in text and
                 all(s in text for s in data['bindings']),'GLX and iHD loader evidence')
         summary['lookup']=resolve9.check(data)
         summary['glx_partition']=glx9.verify(ev)
         summary['finalizer']=fini9.verify(ev,*desktop.read(ev,'mesa'))
-    if request['stage']>='R9-U05':
+    if (request['stage'].startswith('R10-X') or request['stage']>='R9-U05'):
         import xkm_writer9
         summary['xkm_proof']=xkm_writer9.verify(ev,rows,data,ROOT)
     summary.update(library_loading='PASS VM ONLY',runtime='DEVICE NOT TESTED')

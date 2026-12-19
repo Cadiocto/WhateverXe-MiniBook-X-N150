@@ -14,8 +14,8 @@ def compatible(candidate,server):
     return candidate[0]==server[0] and candidate[1]<=server[1]
 
 
-def record(name,buf):
-    kind,label,v=VERSIONS[name]
+def record(name,buf,spec=None):
+    kind,label,v=VERSIONS[name] if spec is None else spec
     require(buf[:6]==b'\x7fELF\x02\x01' and buf[16:20]==b'\x03\x00\x3e\x00','amd64 ET_DYN')
     require(buf.count(MAGIC)==1 and label.encode()+b'\0' in buf,'binary info '+name)
     off=buf.index(MAGIC)

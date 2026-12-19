@@ -41,13 +41,22 @@ def dynamic(log):
     return elf
 
 
-def mesa(row,log):
-    indices=[int(n) for n in re.findall(r'^\[(\d+)/1580\]',log,re.M)]
-    require(indices==list(range(1,1581)) and row['status']=='PASS' and row['rc']==0,'Ninja ledger')
+def mesa(row,log,dual=False):
+    entries=re.findall(r'^\[(\d+)/(\d+)\]',log,re.M)
+    total=len(entries) if dual else 1580
+    indices=[int(i) for i,n in entries if int(n)==total]
+    require((total>1580 if dual else total==1580) and len(entries)==total
+            and indices==list(range(1,total+1)) and row['status']=='PASS' and row['rc']==0,'Ninja ledger')
+    if dual:
+        require('swrast_dri.so' in log and 'libsoftpipe.a' in log and
+                any('-Dgallium-drivers=iris,softpipe' in cmd for cmd in row['commands']),'software companion')
     for section,key,value in [('Gallium','Drivers','iris'),('OpenGL','OpenGL','YES'),
              ('GLX','Provider','dri'),('EGL','Enabled','YES'),('GBM','Enabled','YES'),
              ('Vulkan','Drivers','NO'),('Video','APIs','NO'),('LLVM','Version','21.1.8')]:
         chunk=log.split('\n  '+section+'\n',1)[1].split('\n\n',1)[0]
+        if dual and section=='Gallium':
+            require(re.search(r'^ +Drivers +: iris(?:,? +| *\n +)softpipe *$',chunk,re.M),section)
+            continue
         require(re.search(r'^ +'+key+r' +: '+re.escape(value)+r' *$',chunk,re.M),section)
     for marker in ('libiris_per_hw_ver120.a','libiris.a','libgallium-26.2.7.so','iris_dri.so',
                    'libdril_dri.so','libgbm.so.1','libEGL.so.1','libGL.so.1'):
@@ -63,21 +72,22 @@ def mesa(row,log):
         require(elf[n]['soname']==('libdril_dri.so' if n=='iris_dri.so' else n)
                 and deps<=set(elf[n]['needed']) and len(bytes.fromhex(row['elf'][n]))==32,n)
         elf[n]['sha256']=row['elf'][n]
-    return dict(ninja=len(indices),elf=elf,drivers=['iris'],runtime='NOT TESTED',
+    return dict(ninja=len(indices),elf=elf,drivers=(['iris','softpipe'] if dual else ['iris']),runtime='NOT TESTED',
                 warnings=dict(Counter(re.findall(r'warning: [^\n]*\[(-W[^\]]+)\]',log))))
 
 
-def audit(ev):
+def audit(ev,dual=False):
     row,log=read(ev,'mesa')
-    result=mesa(row,log)
-    controls=[('incomplete',log.replace('[1580/1580]','')),
+    result=mesa(row,log,dual)
+    end='[{0}/{0}]'.format(result['ninja'])
+    controls=[('incomplete',log.replace(end,'')),
               ('software',log.replace('Drivers         : iris','Drivers         : softpipe')),
               ('missing DRI3',log.replace('libxcb-dri3.so.0','missing')),
               ('wrong loader',log.replace('libdril_dri.so','other.so'))]
     result['rejected']=[]
     for reason,bad in controls:
         try:
-            mesa(row,bad)
+            mesa(row,bad,dual)
         except ValueError:
             result['rejected'].append(reason)
         else:
@@ -113,7 +123,7 @@ def server(ev):
                 glx_dri='#define GLX_DRI 1' in config.splitlines(),runtime='NOT TESTED')
 
 
-def compare(mesa_ev,xorg_ev):
+def compare(mesa_ev,xorg_ev,moved=False):
     dep=server(xorg_ev)
     _,log=read(mesa_ev,'mesa')
     mesa_dir,=re.findall(r'^ +Driver dir +: (\S+)',log,re.M)
@@ -122,12 +132,17 @@ def compare(mesa_ev,xorg_ev):
         return {k:row['pkg'][k] for k in ('libdrm','gl','egl','gbm')}
     dep.update(mesa_directory=mesa_dir,mesa_prefix=versions(mesa_ev),
                xorg_prefix=versions(xorg_ev))
-    dep['consistent']=dep['drivers']==mesa_dir and dep['mesa_prefix']==dep['xorg_prefix']
+    expected=mesa_dir
+    if moved:
+        root=Path('/var/tmp/oi-gpu.native/components')
+        require(mesa_dir==str(root/'prefix/lib/dri'),'Mesa install directory')
+        expected=str(root/'relocated9/lib/dri')
+    dep['consistent']=dep['drivers']==expected and dep['mesa_prefix']==dep['xorg_prefix']
     return dep
 
 
-def joint(ev):
-    result=compare(ev,ev)
+def joint(ev,moved=False):
+    result=compare(ev,ev,moved)
     row,text=read(ev,'desktop')
     require(row['status']=='PASS' and result['consistent'] and result['drivers']==row['dri'],'DRI path')
     require(result['mesa_prefix']==dict(libdrm='2.4.134',egl='26.2.7',gl='26.2.7',gbm='26.2.7'),
