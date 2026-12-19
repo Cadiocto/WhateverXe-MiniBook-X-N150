@@ -1,7 +1,7 @@
 """Build the target DDXs separately. No copy of virtual.conf or VM server."""
 from pathlib import Path
 import json,os,shutil,re,sys,tarfile,traceback
-import profiles11 as p
+import profiles11 as p,hid11
 from profiles11 import c,require,relocate,module9
 from inputs11 import MOUSE,KEYS
 from ips11 import sha
@@ -70,6 +70,7 @@ def server(b,r):
     headers=sdk/TARGET.relative_to('/')/'include/xorg'
     require((headers/'xorg-server.h').is_file(),'server headers')
     # The SDK in DESTDIR supplies the headers, not those from /usr.
+    r['hid_build_input']=hid11.copy(headers)
     pcdir=b.base/'ddx11-pc'
     pcdir.mkdir()
     (pcdir/'xorg-server.pc').write_text(f"""sdkdir={headers}
@@ -96,6 +97,10 @@ Cflags: -I{headers} -I{b.include} -I/usr/include/pixman-1
                 text=(root/'src/sun_mouse.c').read_text()
                 require('VUID' in text and 'sun_mouse' in (root/'src/Makefile').read_text(),'VUID')
                 r['vuid_source']=sha(text.encode())
+            else:
+                depfiles=list((root/'src/.deps').glob('*sun_kbd*'))
+                require(any(hid11.HID in f.read_text(errors='replace') for f in depfiles),'sun_kbd dependency')
+                r['kbd_deps']=[line.strip() for f in depfiles for line in f.read_text(errors='replace').splitlines() if hid11.HID in line]
             result[p.INPUT+name]=raw
         except Exception as exc:
             traceback.print_exc(file=b.log)
