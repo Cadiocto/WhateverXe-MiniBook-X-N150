@@ -392,8 +392,9 @@ def load_guard(path):
         if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True
                 or type(g.get('confirmed')) is not bool or not g.get('move',{}).get('spent')
                 or any(not isinstance(c[k],str) or not re.fullmatch('[a-f0-9]{64}',c[k])
-                       for k in ('address','term') if k in c)
-                or set(c)-{'address','term'}!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
+                       for k in ('address','term','transaction','reboot') if k in c)
+                or 'vacated' in c and c['vacated'] is not True
+                or set(c)-{'address','term','transaction','reboot','vacated'}!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
                 or type(c['lost']) is not bool or c['primary'] is not None and type(c['primary']) is not bool
                 or any(type(c[k]) is not int or not 0<=c[k]<2**32 for k in ('sent','recv','bad'))
                 or not all(isinstance(c[k],str) and re.fullmatch('[a-f0-9]{64}',c[k])
@@ -456,17 +457,25 @@ def client_observation(c,s,confirmed=False):
                  phase!='BOUND' and bound==c['bound'] or
                  bound!=c['bound'] and s.get('ack_match') and s.get('onlink')
                  and all(type(n) is int and n>0 for n in current[:2])))
+        reboot=(confirmed and phase=='INIT_REBOOT' and c.get('transaction')
+                and (not s.get('ip') or mark(salt,s['address'])==c.get('address')))
+        if reboot:
+            v['reboot']=c['transaction']
         if (agent and c['agent']!=mark(salt,agent)
                 or s.get('client_attached') is False
                 or c['primary'] not in (None,bool(s.get('primary')))
-                or any(type(n) is not int or n<0 or n>=2**32 or n<x and not renewed
+                or any(type(n) is not int or n<0 or n>=2**32 or n<x and not (renewed or reboot)
                        for n,x in zip(current,[c['sent'],c['recv'],c['bad']]))):
             v['lost']=True
         elif agent:
             v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
         if phase=='BOUND' and bound:
-            v.update(bound=bound,address=mark(salt,s['address']),term=mark(salt,s.get('lease_id')))
-        if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not renewed:
+            tx=mark(salt,s['ack_id'])
+            if (renewed and c.get('reboot') and c['reboot']!=tx and
+                    s.get('ack_match') and s.get('onlink') and min(current[:2])>0):
+                v.pop('reboot',None)
+            v.update(bound=bound,address=mark(salt,s['address']),term=mark(salt,s.get('lease_id')),transaction=tx)
+        if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not (renewed or reboot):
             v['lost']=True
     return v
 
@@ -501,7 +510,7 @@ def proven(guard,s,boot):
     if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
         return False
     c=guard.get('client')
-    if (c and (s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
+    if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
                s.get('client_attached',True) is not True or client_observation(c,s,guard.get('confirmed'))['lost']) or
             ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):
         return False

@@ -141,6 +141,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     gateways=set()
     gw=''
     paths=set()
+    other_default=False
     for l in routes.splitlines():
         # Use the route prefix, gateway, flags and interface. The use and
         # reference counters change on every lookup and are not identity.
@@ -148,6 +149,8 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         if len(f)>=4 and 'U' in f[2] and (f[0]=='default' or re.match(r'^\d',f[0])):
             paths.add((f[0],f[1],f[2],f[-1] if not f[-1].isdigit() else ''))
         v=l.split()
+        if len(v)>=4 and v[0] in ('default','0.0.0.0') and v[-1]!=LINK and 'U' in v[2]:
+            other_default=True
         if (len(v)>=4 and v[0] in ('default','0.0.0.0') and v[-1]==LINK
                 and 'U' in v[2] and valid_ip(v[1])):
             gw=str(ipaddress.IPv4Interface(v[1]).ip)
@@ -173,7 +176,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
                 client_busy=client_busy,client_unsafe=client_unsafe,dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
                 route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
-                route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
+                route=bool(gw),other_default=other_default,managed=mgr!='disabled',channel=channel,freq=freq)
 
 def snapshot(run=command):
     q=[

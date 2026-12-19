@@ -1,0 +1,57 @@
+COUNTS {"total": 24, "fail": [], "error": [], "skipped": 0}
+TOTAL {"app": "1.4.12 RUN217-RC5-TL55", "total": 144, "fail": [], "errors": []}
+Counter({('TL56-clear', 'PASS'): 32, ('TL56-retained', 'PASS'): 32, ('TL57-broken', 'PASS'): 32, ('TL57-restored', 'PASS'): 32, ('web', 'PASS'): 6, ('no-open', 'PASS'): 4, ('foreign', 'PASS'): 4, ('mobile', 'PASS'): 2})
+return 8
+test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) ... ok
+test_compatible_mobile_then_home (__main__.Paths.test_compatible_mobile_then_home) ... ok
+test_deferred_clear_and_third_party (__main__.Paths.test_deferred_clear_and_third_party) ... ok
+test_detached_restart_and_mobile (__main__.Paths.test_detached_restart_and_mobile) ... ok
+test_foreign_before_mutation (__main__.Paths.test_foreign_before_mutation) ... ok
+test_loss_then_agent_takeover (__main__.Paths.test_loss_then_agent_takeover) ... ok
+test_missing_own_client_after_bound (__main__.Paths.test_missing_own_client_after_bound) ... ok
+test_no_assumption_during_init_reboot (__main__.Paths.test_no_assumption_during_init_reboot) ... ok
+test_partial_disconnect_states (__main__.Paths.test_partial_disconnect_states) ... ok
+test_route_recovers_before_action (__main__.Paths.test_route_recovers_before_action) ... ok
+test_skip_and_failure_distinct (__main__.Paths.test_skip_and_failure_distinct) ... ok
+test_unanswered_drop_recheck (__main__.Paths.test_unanswered_drop_recheck) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.101s
+
+OK
+group test_tl50.py
+Ran 18 tests in 0.774s
+OK
+group test_tl51.py
+Ran 5 tests in 1.019s
+OK
+group test_tl52.py
+Ran 4 tests in 0.428s
+OK
+group test_tl53.py
+Ran 23 tests in 1.778s
+OK
+group test_tl53_paths.py
+Ran 7 tests in 0.454s
+OK
+group test_tl54.py
+Ran 4 tests in 0.302s
+OK
+group test_tl55.py
+Ran 6 tests in 0.401s
+OK
+group test_tl55_edges.py
+Ran 5 tests in 0.270s
+OK
+group test_tl57.py
+Ran 6 tests in 0.198s
+OK
+group test_rc5.py
+Ran 29 tests in 2.028s
+OK
+group test_rc4.py
+Ran 31 tests in 0.337s
+OK
+group test_rc2.py
+Ran 38 tests in 0.204s
+OK

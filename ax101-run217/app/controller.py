@@ -131,12 +131,12 @@ class Controller:
     def op(self,g,name,_receipt=None,**data):
         self.guard(g)
         start=self.clock()
-        if name=='drain' and 'client_proof' in data and self.call is invoke:
+        if name in ('drain','renew') and 'client_proof' in data and self.call is invoke:
             def cancel_drop():
                 return not self.valid(g) or not self.retiring or not self.retiring()
             if cancel_drop():
                 return dict(rc=16,stage='guard')
-            r=scan_helper(cancel_drop,repair=data,action='drain')
+            r=scan_helper(cancel_drop,repair=data,action=name)
         elif name=='fresh' and 'empty_proof' in data and self.call is invoke:
             def cancel_start():
                 if not self.valid(g):
@@ -217,11 +217,18 @@ class Controller:
         # Persist only changes. Once continuity is lost, observing a new
         # plausible SELECTING or BOUND cannot resurrect the right to DROP.
         c=proof.get('client')
-        if not c or c['lost']:
+        if not c or c['lost'] and not c.get('vacated'):
             return
         from storage import client_observation,separated
-        if s.get('net'):
+        from priv import drained
+        if c.get('vacated'):
+            v=c.copy()
+            if not drained(s,s.get('net'),proof['run']):
+                v.pop('vacated')
+        elif s.get('net'):
             v=client_observation(c,s,proof.get("confirmed"))
+            if proof.get('confirmed') and drained(s,s['net'],proof['run']):
+                v['vacated']=True
         else:
             v=separated(c,s,self.source_network(proof))
         if v!=c:
@@ -299,7 +306,9 @@ class Controller:
                 pending=self.pending_lease
             if s['present'] and s.get('net') and not s.get('managed'):
                 same=same_run(pending,s,self.boot)
-                if (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
+                rechecking=(same and pending.get('client',{}).get('reboot')
+                            and not pending['client']['lost'] and s['lease']=='INIT_REBOOT')
+                if not rechecking and (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
                         or (pending.get('confirmed') and s['lease'] in PENDING)):
                     self.record(g,s,move=dict(spent=True) if (pending or {}).get('move') else None)
                     pending=self.pending_lease

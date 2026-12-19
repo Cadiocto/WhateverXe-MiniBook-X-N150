@@ -112,6 +112,7 @@ class Manager(Controller):
         self.watch=Watch(self.clock)
         self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
         self.path_due=self.path_revision=0
+        self.route_issue=None
         self.repair_sample=None
         self.binding=self.start_binding=None
         self.restore_sample=None
@@ -625,7 +626,7 @@ class Manager(Controller):
     def detach_client(self,g,s,chosen):
         """Retire a witnessed old DHCP client before opening a different port."""
         from priv import generation,client_key,detached
-        from storage import mark,save_guard
+        from storage import save_guard
         proof=self.pending_lease or {}
         c=proof.get('client')
         old=self.source_network(proof) if c else None
@@ -835,6 +836,82 @@ class Manager(Controller):
             if self.clock()>=deadline:
                 return self.source_result(g,now,'source_failed')
             self.sleep(g,.3)
+
+    def local_path(self,g,s):
+        """One repair per RUN even across restarts. No WLAN or DNS mutation."""
+        import json
+        from priv import missing_route,drained,client_key,generation
+        from storage import same_run
+        proof=self.pending_lease or {}
+        c=proof.get('client',{})
+        gen=generation(s)
+        rev=self.revision
+        empty=bool(c.get('vacated'))
+        def permitted(a):
+            if (not c.get('origin') or c.get('reboot') or not self.boot or self.boot=='000000000000'
+                    or not self.valid(g) or self.closed or self.pending or self.policy_busy()
+                    or self.profiles.manual() or self.revision!=rev or not self.prefs['enabled']
+                    or not same_run(proof,a,self.boot) or not safe(a) or a.get('published')
+                    or a.get('other_default') or (a.get('survey') or {}).get('phase') in (1,4)):
+                return False
+            if empty:
+                if not drained(a,a['net'],gen):
+                    return False
+            elif c.get('lost') or not missing_route(a):
+                return False
+            return self.owner_stamp(a,c['salt'])==c['origin']
+        if not permitted(s):
+            self.route_issue=None
+            return False
+        key=(client_key(s),rev,empty)
+        now=self.clock()
+        if not self.route_issue or self.route_issue[0]!=key:
+            self.route_issue=(key,now)
+            self.log('repair',state=s,op=g,phase='route_wait')
+            return False
+        if now-self.route_issue[1]<4:
+            return False
+        stamp=self.profiles.new/'local-attempt'
+        try:
+            try:
+                prev=json.loads(read(stamp))
+            except FileNotFoundError:
+                prev=None
+            if prev is not None and prev['boot']==self.boot and prev['run']==gen:
+                return False
+            a=self.sample(g)
+            if (self.pending_lease is not proof or client_key(a)!=key[0] or not permitted(a)):
+                self.route_issue=None
+                return False
+            write(stamp,json.dumps(dict(boot=self.boot,run=gen)))
+            sync_folder(self.profiles.new)
+        except (OSError,ValueError,TypeError,KeyError):
+            self.log('repair',state=s,op=g,phase='refused')
+            return False
+        if not permitted(a):
+            return False
+        self.auto_revision=rev
+        self.log('before_dhcp',state=a,op=g,phase='vacant_start' if empty else 'route_refresh')
+        if empty:
+            self.restore_sample=(a,self.move_ticket(a))
+            try:
+                if not self.restore_sample[1]:
+                    return False
+                r=self.restart(g,a,vacant=True)
+            finally:
+                self.restore_sample=None
+        else:
+            self.retiring=lambda:permitted(a)
+            try:
+                r=self.op(g,'renew',net=a['net'],generation=gen,
+                          client_proof=key[0],client_stamp=c['stamp'])
+            finally:
+                self.retiring=None
+        after=self.sample(g)
+        self.log('repair',op=g,state=after,rc=r['rc'],phase='refused' if r['rc'] else 'issued')
+        self.period=.5
+        self.publish(g,'status',after)
+        return True
 
     def repair_allowed(self,s,rev):
         if (not ready(s) or s['net'][2]!='wpa' or not s.get('ack_id')
@@ -1205,6 +1282,7 @@ class Manager(Controller):
             # extending a probe train with periodic off-channel dwell.
             return self.waiting(g,s)
         if ready(s):
+            self.route_issue=None
             self.healthy(s)
             if self.repair_path(g,s):
                 return
@@ -1221,6 +1299,8 @@ class Manager(Controller):
         self.scan_reason='recovery'
         move=(self.pending_lease or {}).get('move')
         if move and s.get('net') and s.get('unconfirmed'):
+            if self.local_path(g,s):
+                return
             # Recovery is completion of a verified manual transaction. It
             # never grants the normal reconnect loop an additional attempt.
             from priv import drained,generation

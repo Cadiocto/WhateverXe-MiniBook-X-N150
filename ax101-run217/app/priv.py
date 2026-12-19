@@ -262,6 +262,14 @@ def controllable(s):
             and not s.get('address') and not s.get('route') and not s.get('gateways')
             and not s.get('ack_id') and not s.get('tentative'))
 
+def missing_route(s):
+    # A default promised by the active ACK is absent. Never override an
+    # alternate default (VPN, wired) or correct a different gateway here.
+    return (controllable(s) and s['lease']=='BOUND' and s.get('ack_router') is True
+            and s.get('ack_address_match') is True and not s.get('ack_rc')
+            and not s.get('other_default') and not s.get('route') and not s.get('gateway')
+            and not s.get('gateways') and s.get('ack_match') is False)
+
 def detached(s,gen,empty=False):
     """A distinct guard for the last, now closed, port. Never authorizes START."""
     if (not s.get('present') or not s.get('abi') or s.get('managed') or s.get('net')
@@ -532,6 +540,16 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             cmd=[IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
         else:
             cmd=[IP,'refresh-addr','iwx0/v4']
+        if 'client_proof' in data:
+            def owns(a):
+                if (action!='renew' or not missing_route(a) or a['net']!=net
+                        or generation(a)!=data.get('generation') or client_key(a)!=data['client_proof']):
+                    return False
+                agent=a.get('agent_id','' if run is command else 'local')
+                stamp=client_stamp(a,agent)
+                return bool(stamp and stamp==data.get('client_stamp'))
+            if not owns(s) or cancelled() or not owns(snapshot(run)) or cancelled():
+                return dict(rc=17,stage='guard')
         start=time.monotonic()
         detail={}
         rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
@@ -596,7 +614,7 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain') else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain','renew') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -642,14 +660,14 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action in ('scan','repair','fresh','drain') and json.loads(data).get('watch') is True:
+    if action in ('scan','repair','fresh','drain','renew') and json.loads(data).get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
     elif (action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data)
-            or action=='drain' and 'client_proof' in json.loads(data)):
+            or action in ('drain','renew') and 'client_proof' in json.loads(data)):
         return 2
     else:
         print(json.dumps(perform(action,json.loads(data))))

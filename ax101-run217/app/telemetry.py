@@ -76,7 +76,7 @@ COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
 EVENTS.add('handover')
-WORDS.update('detached_stop detached_empty client_unknown client_busy client_stop client_stopped'.split())
+WORDS.update('route_wait route_refresh vacant_start detached_stop detached_empty client_unknown client_busy client_stop client_stopped'.split())
 WORDS.update('source_start source_restored source_failed not_sent uncertain'.split())
 EVENTS.update({'display','repair','probe_drop','join_stage','transfer'})
 TEXT.update('primary_web backup_web gw_path neighbour subsystem lease_dns_error portal_error'.split())
@@ -649,7 +649,13 @@ def path_state(s,result):
         elif external in ('partial','unknown') and result.get('service_ok') and not result.get('web_ok'):
             external='web_unconfirmed'
     info=clean(dict(event='sample',epoch=s.get('epoch'),started_ns=s.get('started_ns')))
-    return dict(local=local,external=external,**{k:v for k,v in info.items() if k!='event'})
+    measurement=('skipped' if result is None or result.get('probe')=='offline' else
+                 'error' if result.get('reason') in ('exception','timeout','stale','no_resolver')
+                 or result.get('probe')=='unknown' else 'completed')
+    counts={k:v for k,v in (result or {}).items() if k in ('attempted','failed','not_run','passed')
+            and type(v) is int and 0<=v<=4}
+    return dict(local=local,external=external,measurement=measurement,**counts,
+                **{k:v for k,v in info.items() if k!='event'})
 
 def report(home,probe=False,system=SYSTEM,run=command):
     boot,epoch=boot_id(run)
