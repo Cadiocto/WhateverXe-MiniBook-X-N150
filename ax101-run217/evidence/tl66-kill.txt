@@ -1,0 +1,12 @@
+KILL66 busy ['wpa'] then ['ACK'] PASS
+KILL66 exchanged ['wpa'] then ['ACK'] PASS
+KILL66 written ['wpa'] then ['ACK'] PASS
+KILL66 reboot ['wpa'] then ['ACK'] PASS
+KILL66 revoked ['wpa'] then ['ACK'] PASS
+KILL66 other ['wpa'] then ['ACK'] PASS
+KILL66 nak_only ['wpa'] then [] PASS
+KILL66 depart ['wpa'] then ['drop', 'wpa', 'cache', 'start', 'ACK'] PASS
+KILL66 depart_tamper ['wpa'] then [] PASS
+KILL66 depart_agent ['wpa'] then [] PASS
+KILL66 depart_expired ['wpa'] then [] PASS
+PROCESS66=PASS 11

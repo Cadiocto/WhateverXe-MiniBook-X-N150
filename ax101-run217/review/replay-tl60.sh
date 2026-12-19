@@ -16,7 +16,7 @@ unzip -q "$kit/AX101-RUN217-RC5-TL57-TEAMLEAD-REVIEW-HOLD.zip" -d tl
 (cd tl;sha256sum --quiet -c SHA256SUMS)
 cmp tl/reference/AX101-RUN217-RC5-TL56-TL57-AGENT.zip "$kit/AX101-RUN217-RC5-TL56-TL57-AGENT.zip"
 unzip -q "$kit/Sources.zip" -d src
-installer="$kit/AX101-RUN217-RC5-TL64-Installer.zip"
+installer="$kit/AX101-RUN217-RC5-TL66-Installer.zip"
 unzip -q "$installer"
 x="$d/src/ax101-run217"
 app="$d/AX101-RUN217-Installer/app"
@@ -25,7 +25,8 @@ for f in tl/0*.md tl/SHA256SUMS tl/check.py tl/verify_original.py tl/tests/*;do
 done
 for f in "$app"/*;do cmp "$f" "$x/app/${f##*/}";done
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+(cd held;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff"
 git apply -R --whitespace=nowarn "$kit/TL62.diff"
  git apply -R --whitespace=nowarn "$kit/TL60.diff")
 p="$d/held/ax101-run217"
@@ -44,7 +45,8 @@ test "$(grep 'client_unknown' "$out/red/source-journey.log"|grep -c '"result": "
 echo TL60_RED=PASS
 python3 -IB tl/check.py --app "$x/app" --installer "$installer" --out "$out/strict"
 cp -a src before
-(cd before;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+(cd before;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff"
 git apply -R --whitespace=nowarn "$kit/TL62.diff"
  git apply -R --whitespace=nowarn "$kit/TL60-review.diff")
 rc=0
@@ -54,7 +56,8 @@ grep -qx 'FAILED (failures=18)' "$out/review-red.log"
 test "$(grep '^FAIL: test_' "$out/review-red.log"|cut -d' ' -f2|sort -u|wc -l)" = 4
 echo TL60_REVIEW_RED=PASS
 cp -a src earlier
-(cd earlier;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+(cd earlier;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff"
 git apply -R --whitespace=nowarn "$kit/TL62.diff"
  git apply -R --whitespace=nowarn "$kit/TL60-options.diff")
 rc=0

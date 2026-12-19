@@ -153,3 +153,41 @@ for tag in copies:
     table('TL64-transfer-'+tag,['index',*cols,'status','localhost_bytes','actions'],[
         [i,*[e[k] for k in cols],e['watch']['result'],e['loopback']['body'],','.join(e['actions'])] for i,e in enumerate(events,1)])
 print('MATRIX64=PASS 20 scored, 10 power observations, 126 boot paths and 36 transfers per copy')
+
+# Compare rows by scenario identity. Initial and returned-network checks
+# have different scopes, so do not sum them as additional test methods.
+def cases66(f):
+    r=[json.loads(line) for line in (d/'tl66'/f).read_text().splitlines() if line.startswith('{')]
+    assert len(r)==88
+    indexed={(o['case'],o['dst'],o['manual'],o.get('return_to','')):o for o in r}
+    assert len(indexed)==88
+    return indexed
+
+before=cases66('source.red')
+assert before==cases66('installer.red')
+final=cases66('source-1.log')
+assert set(before)==set(final)
+for copy in ('source','installer'):
+    for i in range(1,4):
+        assert final==cases66('%s-%d.log'%(copy,i))
+cold=loss=failures=negative=0
+outcomes=[]
+for ident in sorted(final):
+    r=final[ident]
+    b=before[ident]
+    assert r['result']=='PASS'
+    assert r['ready']==r['confirmed']==r['expected']
+    assert r['steps']==['wpa','ACK']
+    assert (r['matching_ACK_and_route'] and r['model_web']=='internet')==r['expected']
+    if 'return_to' in r:
+        loss+=1
+        assert r['recovered'] and r['after_steps']==['drop','wpa','cache','start','ACK']
+    else:
+        cold+=1
+        negative+=int(not r['expected'])
+    failures+=int(b['result']=='FAIL')
+    outcomes.append([*ident,b['result'],r['result'],r['expected'],r['ready'],r['model_web'],
+                     r['counters'],r['bind'],r['model_seconds'],r.get('after_steps',[])])
+assert (cold,loss,failures,negative)==(78,10,36,24)
+table('TL66-independent','case dst manual return_to TL64 TL66 expected ready model_web counters attempts model_seconds after_steps'.split(),outcomes)
+print('MATRIX66=PASS 88 unique rows, 36 old failures, 24 negative controls, six identical runs',file=sys.stderr)

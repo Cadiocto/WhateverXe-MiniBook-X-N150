@@ -15,14 +15,15 @@ unzip -q "$kit/$hold" -d tl
 (cd tl; test "$(wc -l <SHA256SUMS)" -eq 73;sha256sum --quiet -c SHA256SUMS)
 cmp tl/reference/AX101-RUN217-RC5-TEAMLEAD-REVIEW-HOLD.zip "$kit/AX101-RUN217-RC5-TEAMLEAD-REVIEW-HOLD.zip"
 unzip -q "$kit/Sources.zip" -d src
-unzip -q "$kit/AX101-RUN217-RC5-TL64-Installer.zip"
+unzip -q "$kit/AX101-RUN217-RC5-TL66-Installer.zip"
 app=AX101-RUN217-Installer/app
 x=src/ax101-run217
 for f in tl/tests/* tl/0*.md tl/SHA256SUMS tl/run_review.py tl/PROMPT.txt;do
     cmp "$f" "$x/review/TL53-55/${f#tl/}"
 done
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+(cd held;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff"
 git apply -R --whitespace=nowarn "$kit/TL62.diff"
  git apply -R --whitespace=nowarn "$kit/TL60.diff"
  git apply -R --whitespace=nowarn "$kit/TL57.diff"
@@ -52,7 +53,8 @@ function guarded_python() {
 }
 # Confirm all five additional failures against the pre-fix application.
 cp -a src before_edges
-(cd before_edges;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+(cd before_edges;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff"
 git apply -R --whitespace=nowarn "$kit/TL62.diff"
  git apply -R --whitespace=nowarn "$kit/TL60.diff"
  git apply -R --whitespace=nowarn "$kit/TL57.diff"

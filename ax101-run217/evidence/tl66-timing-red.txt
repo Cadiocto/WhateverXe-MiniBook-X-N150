@@ -1,0 +1,7 @@
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='carrier', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='busy', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='dad', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='carrier', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='busy', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='dad', retain=True)
+FAIL: test_slow_and_changed (__main__.Timing.test_slow_and_changed) (fault='disabled')

@@ -49,8 +49,11 @@ suite('tl62',x,'paths62 route62 self62 late62',[5,3,4,2])
 assert len(manifest)==629
 assert results('tl64')==[4]*2
 suite('tl64',x,'boot64',[4])
+assert len(manifest)==633
+assert results('tl66')==[4,6,4]*2
+suite('tl66',x,'boot66 timing66 extra66',[4,6,4])
 ids=[(path,c,m) for tag,path,c,m,ln in manifest]
-assert len(ids)==len(set(ids))==633
+assert len(ids)==len(set(ids))==647
 for target in ['source','installer']:
     body=(d/'tl57'/'strict'/(target+'-independent.log')).read_text()
     assert '"skipped": 0' in body
@@ -58,4 +61,4 @@ for target in ['source','installer']:
         assert '__main__.'+c+'.'+m+')' in body
 print('index\tlog\tpath\tclass\tmethod\tline')
 for i,row in enumerate(manifest,1):print(i,*row,sep='\t')
-print('METHODS=633 PREVIOUS=629 EXTRA=4 DUPLICATE_IDS=0',file=sys.stderr)
+print('METHODS=647 PREVIOUS=633 EXTRA=14 DUPLICATE_IDS=0',file=sys.stderr)

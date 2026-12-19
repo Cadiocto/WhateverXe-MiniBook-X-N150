@@ -15,13 +15,14 @@ cd "$d"
 unzip -q "$kit/AX101-TL63-TL64-AGENT-RU.zip" -d tl
 (cd tl;sha256sum --quiet -c SHA256SUMS)
 unzip -q "$kit/Sources.zip" -d src
-unzip -q "$kit/AX101-RUN217-RC5-TL64-Installer.zip" -d new
+unzip -q "$kit/AX101-RUN217-RC5-TL66-Installer.zip" -d new
 unzip -q "$kit/Recovery/TL62/AX101-RUN217-RC5-TL62-Installer.zip" -d old
 unzip -q "$kit/Recovery/TL42/AX101-RUN217-Installer.zip" -d parent
 x="$d/src/ax101-run217"
 diff -qr tl "$x/review/TL63-64"
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL64.diff")
+(cd held;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64.diff")
 # The installer updates the 12 files of SCOPE. Four existing service
 # wrappers are unchanged and must be compared separately.
 for f in old/AX101-RUN217-Installer/app/*;do
@@ -53,7 +54,8 @@ for pair in source=held/ax101-run217/app installer=old/AX101-RUN217-Installer/ap
     echo "RED64 $name MATCH"
 done
 cp -a src before
-(cd before;git apply -R --whitespace=nowarn "$kit/TL64-audit.diff")
+(cd before;git apply -R --whitespace=nowarn "$kit/TL66.diff"
+git apply -R --whitespace=nowarn "$kit/TL64-audit.diff")
 rc=0
 python3 -IB "$x/tests/races64.py" "$d/before/ax101-run217/app" >"$out/audit.red" || rc=$?
 test "$rc" = 1
