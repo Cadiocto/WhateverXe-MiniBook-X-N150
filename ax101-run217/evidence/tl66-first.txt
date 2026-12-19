@@ -1,0 +1,22 @@
+Linux Python3.13 / first bounded observation / unmodified tests/replay.py / see TL65-66 for inputs.
+COLD 78 PASS 78 FAIL 0
+AP_LOSS 10 PASS 10 FAIL 0
+TOTAL 88 PASS 88 FAIL 0
+boot64
+
+OK
+boot66
+
+OK
+start64
+STATS64 C old_boot 3 median 0.97 max 0.97 failures 0
+BOOT64_PASS 126
+process64
+KILL64 cached ['wpa', 'CACHE_BOUND'] then [] local_before_on False PASS
+PROCESS64=PASS 13
+races64
+CONTRADICTIONS 0 []
+RACES64=PASS 28
+series64
+RETURN64 C B free PASS
+SERIES64=PASS

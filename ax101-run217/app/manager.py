@@ -414,7 +414,8 @@ class Manager(Controller):
                     return
                 self.selection=self.revision
                 return super().submit(kind,*args)
-            if kind in manual_joins and self.active and self.active[0] in manual_joins:
+            if (kind in manual_joins and self.active and
+                    (self.active[0] in manual_joins or self.binding_until is not None)):
                 # New intent supersedes an in-flight manual choice. The
                 # single worker still serializes the helper and its receipt.
                 if (self.pending or self.active==(kind,args) or self.policy_busy()):

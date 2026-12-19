@@ -57,6 +57,11 @@ def reason(rc):
 class Cancelled(Exception):
     pass
 
+# The helper retains a 30 s proof from WPA. Count controller time from
+# before dispatch, so a slow privileged call can only shorten that window.
+BIND_WAIT=16.0
+TICKET_LIFETIME=30.0
+
 class Controller:
     def __init__(self,profiles,notify,log,call=invoke,clock=time.monotonic,pause=None):
         self.profiles,self.notify,self.log=profiles,notify,log
@@ -89,6 +94,7 @@ class Controller:
         self.idle_at=0
         self.blocked=False
         self.joining=False
+        self.binding_until=None
         self.start_target=None
         self.route_extension=None
         self.departure=None
@@ -476,6 +482,7 @@ class Controller:
         try:
             return self._join(g,s,net,password,remember,auto)
         finally:
+            self.binding_until=None
             self.joining=False
             self.departure=None
             self.temporary_entry=self.witnessed_entry=False
@@ -694,6 +701,8 @@ class Controller:
                 if ticket:
                     return self.restore_source(g,self.sample(g))
                 return self.publish(g,'rescan',self.sample(g))
+            radio_at=self.clock()
+            initial_boot=self.boot
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if ticket:
@@ -716,8 +725,10 @@ class Controller:
                     return self.fail(g,'join_failed',self.sample(g),auto)
                 uncertain=True
         vacancy_seen=False
+        floor=[pre_client[2],0,0] if pre_client else None
+        rejected_ack=None
         def consistent(a):
-            nonlocal vacancy_seen
+            nonlocal vacancy_seen,floor,rejected_ack
             if not witness:
                 return True
             if (not pre_client or a.get('managed') or a.get('client_unsafe')
@@ -727,9 +738,19 @@ class Controller:
             if a['rcs']['dhcp']==2:
                 vacancy_seen=True
                 return a.get('client_attached') is False and not a.get('agent_id')
-            agent,primary,sent=pre_client
-            return (not vacancy_seen and a.get('client_attached') is True and a.get('agent_id')==agent
-                    and a.get('primary')==primary and a.get('dhcp_sent',-1)>=sent)
+            agent,primary,_=pre_client
+            current=[a.get('dhcp_'+k) for k in ('sent','recv','bad')]
+            if (vacancy_seen or self.boot!=initial_boot or a.get('client_attached') is not True
+                    or a.get('agent_id')!=agent or a.get('primary')!=primary or a.get('duplicate_flag')
+                    or a.get('other_default') or any(type(n) is not int or not old<=n<2**32
+                            for n,old in zip(current,floor))):
+                return False
+            floor=current
+            if a.get('lease')=='BOUND' and a.get('ack_id') and not response_evidence(a):
+                if rejected_ack and rejected_ack!=a['ack_id']:
+                    return False
+                rejected_ack=a['ack_id']
+            return True
         initial_faults=s.get("fw_faults")
         deadline=self.clock()+16
         replies=ports=0
@@ -829,18 +850,48 @@ class Controller:
                 if ports<2 or observed[0]!=1 or not self.boot or self.boot=='000000000000':
                     return self.publish(g,'client_unknown',s)
                 self.record(g,s,move=dict(spent=True))
-                for attempt in range(6):
-                    if not consistent(s):
+                # No mutation in this loop. In particular a failed observation
+                # is not an instruction to start a second DHCP client.
+                stop=min(end,self.clock()+BIND_WAIT,radio_at+TICKET_LIFETIME)
+                self.binding_until=stop
+                def authorized_now():
+                    return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
+                            and (not self.start_target or self.start_target())
+                            and (not auto or pmk or self.permit_open(net)))
+                while True:
+                    if not consistent(s) or [s.get('epoch'),s.get('started_ns')]!=observed:
                         return self.publish(g,'client_unknown',s)
-                    if (s.get('net')!=net or (self.start_target and not self.start_target())
-                            or auto and not pmk and not self.permit_open(net)):
+                    if self.clock()>stop:
+                        return self.publish(g,'client_busy',s)
+                    if s.get('net')!=net:
+                        return self.fail(g,'lost',s,auto)
+                    if not authorized_now():
                         return self.publish(g,'rescan',s)
+                    if (rejected_ack and s.get('ack_id')==rejected_ack and response_evidence(s)):
+                        return self.publish(g,'client_unknown',s)
+                    accepted=self.client_receipt(s,dict(spent=True))
+                    def commit(reply):
+                        if authorized_now():
+                            accepted(reply)
                     r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
-                              _receipt=self.client_receipt(s,dict(spent=True)),**witness)
+                              _receipt=commit,boot_counts=floor,**witness)
+                    if not authorized_now():
+                        return self.publish(g,'client_busy' if self.clock()>stop else 'rescan',s)
                     if r['rc']!=17 or r.get('stage')!='guard':
                         break
-                    self.sleep(g,.25)
+                    counts=r.get('counts')
+                    if counts is not None:
+                        if (not isinstance(counts,list) or len(counts)!=3 or
+                                any(type(n) is not int or not old<=n<2**32 for n,old in zip(counts,floor))):
+                            return self.publish(g,'client_unknown',s)
+                        floor=counts
+                    remaining=stop-self.clock()
+                    if remaining<=0:
+                        self.log('handover',op=g,state=s,phase='boot_bind',rc=17,reason='timeout')
+                        return self.publish(g,'client_busy',s)
+                    self.sleep(g,min(.25 if self.clock()<grace else .5,remaining))
                     s=self.sample(g)
+                self.binding_until=None
                 self.log('handover',op=g,state=s,phase='boot_bind',rc=r['rc'])
             else:
                 r=self.restart(g,s,vacant=vacant)

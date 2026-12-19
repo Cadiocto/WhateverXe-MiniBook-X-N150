@@ -412,7 +412,8 @@ def drain_source(s,data,net,run):
 
 def boot_waiting(s):
     """No reply, even for a cached BOUND from stop_init_reboot()."""
-    if (s.get('dhcp_recv')!=0 or s.get('dhcp_bad')!=0 or s.get('other_default')
+    if (s.get('carrier') is False or s.get('interface_up') is False or s.get('duplicate_flag')
+            or s.get('dhcp_recv')!=0 or s.get('dhcp_bad')!=0 or s.get('other_default')
             or s.get('tentative') or s.get('published') or s.get('dhcp_sent',0)<=0):
         return False
     if s.get('lease')=='BOUND' and (not s.get('ack_address_match') or s.get('ack_rc')):
@@ -437,11 +438,12 @@ def bind_boot(s,data,net,run,cancelled):
     when=data.get('boot_time')
     sent=data.get('boot_sent')
     stops=data.get('boot_stops')
+    floor=data.get('boot_counts')
     def continuous(a):
         if (type(when) is not int or not 0<=time.monotonic_ns()-when<=30_000_000_000
                 or a.get('epoch')!=1 or a.get('net')!=net or generation(a)!=data.get('generation')
                 or type(stops) is not int or a.get('stops') not in (stops,stops+1)
-                or type(sent) is not int or not 0<=sent<=a.get('dhcp_sent',-1)
+                or type(sent) is not int or sent<0
                 or not a.get('agent_id') or a.get('client_attached') is not True
                 or any(type(a.get(k)) is not int or not 0<=a[k]<2**32
                        for k in ('dhcp_sent','dhcp_recv','dhcp_bad'))
@@ -450,6 +452,10 @@ def bind_boot(s,data,net,run,cancelled):
                 or a.get('client_unsafe') or a.get('managed') or a.get('leaving')
                 or a.get('rcs',{}).get('dhcp')!=0 or a.get('port_valid') is not True
                 or a.get('fw_dead') or a.get('fw_hold') or cancelled()):
+            return False
+        if (not isinstance(floor,list) or len(floor)!=3 or
+                any(type(x) is not int or not 0<=x<=a[k] for x,k in
+                    zip(floor,('dhcp_sent','dhcp_recv','dhcp_bad'))) or floor[0]<sent):
             return False
         key=boot_ticket(dict(a,stops=stops),net,sent,when)
         return bool(key and key==data['boot_ticket'])
@@ -460,10 +466,11 @@ def bind_boot(s,data,net,run,cancelled):
             a=snapshot(run)
         if not continuous(a):
             return dict(rc=16,stage='guard')
-        if (a.get('carrier') is False or client_key(a)!=data.get('binding')
-                or not boot_observable(a)):
-            return dict(rc=17,stage='guard')
-    if cancelled():
+        if (a.get('carrier') is False or a.get('interface_up') is False
+                or client_key(a)!=data.get('binding') or not boot_observable(a)):
+            return dict(rc=17,stage='guard',counts=[a['dhcp_sent'],a['dhcp_recv'],a['dhcp_bad']])
+        floor=[a['dhcp_sent'],a['dhcp_recv'],a['dhcp_bad']]
+    if cancelled() or not 0<=time.monotonic_ns()-when<=30_000_000_000:
         return dict(rc=16,stage='guard')
     stamp=client_stamp(s,s['agent_id'],issue=True)
     if not stamp:
