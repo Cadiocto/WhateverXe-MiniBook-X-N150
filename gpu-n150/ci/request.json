@@ -1,5 +1,5 @@
 {
-  "stage": "R10-X01",
+  "stage": "R10-X02",
   "scope": "SESSION",
-  "reason": "U05 retained no server binaries. Qualify new private Xorg paths, softpipe plus Iris, Mesa fixes, full US/RU XKB and two nonroot dummy/void sessions on a local disposable display. No device or installation."
+  "reason": "Correct forced US XKB and private server paths, isolate X01 client crash without optional DTrace, verify two sessions, Mesa softpipe fixes and iHD inspection"
 }
