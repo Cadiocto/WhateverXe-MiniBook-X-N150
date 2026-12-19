@@ -910,6 +910,8 @@ class Manager(Controller):
 
     def discover(self,g,s):
         if (not safe(s) or not self.prefs['enabled'] or self.guard_error
+                or s.get('fw_hold') or s.get('leaving') or s.get('checking_radio')==1
+                or s.get('net') and (s.get('fw_dead') or s.get('port_valid') is False)
                 or (s.get('survey') or {}).get('disabled')):
             return s,False
         start=self.clock()
@@ -932,6 +934,9 @@ class Manager(Controller):
             r=dict(r,rc=r['rc'] or 95)
         success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
                  and safe(after) and not (after.get('survey') or {}).get('disabled')
+                 and not (after.get('fw_hold') or after.get('checking_radio')==1 or after.get('leaving'))
+                 and not (after['net'] and (after.get('fw_dead') or after.get('port_valid') is False))
+                 and self.radio_key(after)==self.radio_key(s)
                  and s['net']==after['net'] and
                  all(s.get(k)==after.get(k) for k in ('epoch','started_ns')))
         if success and not s.get('net') and 'parked' in after:
@@ -1064,7 +1069,9 @@ class Manager(Controller):
             if (not move.get('spent') and drained(s,s['net'],generation(s))
                     and self.source_authorized(s,move)):
                 return self.restore_source(g,s)
-            return
+            # Spending a DHCP attempt cannot retire the radio observation
+            # schedule. This branch is read-only even with auto disabled.
+            return self.waiting(g,s)
         if self.last_good:
             if not self.losses:
                 self.loss_start=now

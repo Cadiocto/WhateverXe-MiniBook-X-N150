@@ -306,6 +306,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         if 'survey_run' in data:
             pair=data['survey_run']
             if (not s.get('net') or s.get('leaving') or not s.get('survey')
+                    or s.get('fw_dead') or s.get('checking_radio')==1 or s.get('port_valid') is False
                     or not isinstance(pair,list) or len(pair)!=2
                     or any(type(x) is not int or x<0 for x in pair)
                     or not pair[1] or pair!=generation(s)):
