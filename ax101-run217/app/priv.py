@@ -139,7 +139,7 @@ def snapshot(run=command):
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
-                if state['config'] in ('dhcp','disabled') or not state['net'] and state['config']=='missing':
+                if state['config'] in ('dhcp','disabled','missing'):
                     state.update(interface_flags(run))
                     if state.get('duplicate_flag'):
                         state['config']='conflict'
@@ -353,6 +353,7 @@ def vacant_object(a):
     return (a.get('config') in ('disabled','dhcp') and a.get('object_kind')=='dhcp'
             and a.get('object_name')==LINK+'/v4' and a.get('present') and a.get('abi')
             and a.get('object_state') in ('disabled','down','inaccessible','ok')
+            and not (a.get('object_state')=='disabled' and 'U' in (a.get('object_current') or ''))
             and a.get('addr_form') in ('unspecified','zero','zero_prefix','empty')
             and a.get('rcs',{}).get('dhcp')==2 and a.get('lease')=='UNKNOWN'
             and a.get('client_attached') is False and a.get('duplicate_flag') is False
@@ -388,6 +389,19 @@ def after_drop(s,data,run,cancelled):
     a=snapshot(run)
     if a.get('config')!='disabled':
         return a,{}
+    # The flag can trail DHCP status. Wait only for this known flag
+    # transition. A different object, port or manager ends the attempt.
+    end=time.monotonic()+1.5
+    for _ in range(3):
+        if (a.get('client_attached') is not True or cancelled() or time.monotonic()>=end
+                or not vacant_object(dict(a,client_attached=False))
+                or generation(a)!=generation(s) or s.get('net')!=a.get('net')
+                or a.get('object_persistent')!=s.get('object_persistent')):
+            break
+        time.sleep(.10)
+        if cancelled():
+            return a,{}
+        a=snapshot(run)
     # Only reached after a positive, independently checked DROP. The
     # permission is volatile. Losing the response must never replay it.
     if (cancelled() or not s.get('agent_id') or not vacant_object(a)
@@ -807,7 +821,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
                     or client_key(a)!=data['lease_proof']):
                 return False
             if data.get('lease_stamp') is None:
-                return True
+                return _control is None
             agent=a.get('agent_id','' if run is command else 'local')
             stamp=client_stamp(a,agent)
             return bool(stamp and stamp==data['lease_stamp'])
@@ -974,8 +988,12 @@ def main():
     request=json.loads(data)
     if action=='fresh' and not {'empty_proof','boot_ticket'}.intersection(request):
         return 2
-    if action in ('drain','renew') and not {'client_proof','lease_proof'}.intersection(request):
-        return 2
+    if action in ('drain','renew'):
+        # The serialized endpoint accepts only a helper receipt. A digest
+        # of public status fields alone never authenticates a live lease.
+        if not (request.get('client_proof') and request.get('client_stamp')
+                or request.get('lease_proof') and request.get('lease_stamp')):
+            return 2
     if action=='dhcp':
         return 2
     if action in ('radio_off','leave') and not request.get('lease_stamp'):

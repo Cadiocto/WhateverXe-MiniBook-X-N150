@@ -131,3 +131,7 @@ for origin in ('source','installer'):
         require(final,'TL66 %s %d 88/88'%(origin,i))
 print('TL66=PASS 633 prior + 14 methods; independent 78 cold, 10 AP loss x3 per copy')
 print('EXTRA66=PASS 45 boundaries, 12 early losses, 11 SIGKILL per copy')
+require(log('tl70'),'TL70_DIFF_PAYLOAD=PASS','TL70_REPLAY=PASS',
+        'TL70 source A 61/61 B 60/60 candidate PASS cross 22 PASS',
+        'TL70 installer A 61/61 B 60/60 candidate PASS cross 22 PASS')
+print('TL70=PASS previous 647 + A 61 + B 60 + candidate + cross checks on each copy')

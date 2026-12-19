@@ -142,6 +142,10 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         raw=v[3]
         if len(v)==6:
             current,persistent=v[4:]
+            if not (re.fullmatch(r'[U-][u-][p-][t-][d-]',current)
+                    and re.fullmatch(r'[U-][p-][d-]',persistent)):
+                config='conflict'
+
         form='empty'
         # ipadm.c SA_ADDR prints STR_UNKNOWN_VAL for DHCP INADDR_ANY.
         if raw=='?' and kind=='dhcp':
@@ -333,7 +337,8 @@ def snapshot(run=command):
     return state
 
 def usable(s):
-    return bool(s.get('port_valid',True) and not s.get('fw_dead') and not s.get('fw_hold') and s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
+    return bool(not s.get('managed') and not s.get('duplicate_flag') and not s.get('partial_read') and
+                s.get('port_valid',True) and not s.get('fw_dead') and not s.get('fw_hold') and s.get('abi',True) and not s.get('checking_radio') and not s.get('unconfirmed') and s.get('present') and s.get('net') and s['ip'] and
                 s['route'] and ('epoch' not in s or (s.get('onlink') and s.get('ack_match') is True)) and s['config']=='dhcp' and s['lease'] in LEASE)
 
 def access(s,run=command):

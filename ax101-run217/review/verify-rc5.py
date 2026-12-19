@@ -66,7 +66,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
     assert {n for n in src.namelist() if not n.endswith('/')}==set(objs)
     assert src.read('ax101-run217/driver/run217.patch')==file('driver.patch')
     assert src.read('RUN217-STATE.md')==file('RUN217-STATE.md')
-    for f in ('methods.py','matrix.py','replay-tl66.sh','replay-tl64.sh','replay-tl62.sh','replay-tl60.sh','repeat-all.sh','replay-tl57.sh','replay-tl55.sh','process-tl52.py','replay-tl52.sh','validate-rc5.py','paired-rc5.sh','loopback-only.py','guard-rc5.sh','compare-rc5.py','check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
+    for f in ('methods.py','matrix.py','replay-tl70.sh','replay-tl66.sh','replay-tl64.sh','replay-tl62.sh','replay-tl60.sh','repeat-all.sh','replay-tl57.sh','replay-tl55.sh','process-tl52.py','replay-tl52.sh','validate-rc5.py','paired-rc5.sh','loopback-only.py','guard-rc5.sh','compare-rc5.py','check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
         assert src.read('ax101-run217/review/'+f)==file(f),f
     for f in ('rc5-abi.py','rc5-package.py','rc5-negative.py','negative5.sh','guest-check.sh','rc4-loopback.py'):
         assert src.read('ax101-run217/review/Controls/'+f)==file('Controls/'+f)

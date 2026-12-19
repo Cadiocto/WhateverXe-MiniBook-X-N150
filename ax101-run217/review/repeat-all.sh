@@ -61,6 +61,7 @@ cmp "$base/repack/INSTALL-RUN217.txt" "$k/INSTALL.txt"
 echo MANUAL_REPACK=PASS
 )
 all_replays "$kit" "$base"
+bash "$kit/replay-tl70.sh" "$base/tl70" 2>&1 |tee "$base/tl70.log"
 python3 -B "$kit/validate-rc5.py" "$base"|tee "$base/validation.log"
 python3 -B "$kit/process-tl52.py" "$base/source/ax101-run217" |tee "$base/process.log"
 grep -q '^PROCESS52=PASS' "$base/process.log"
@@ -73,4 +74,4 @@ python3 -B "$kit/verify-rc5.py"
 python3 -IB "$kit/methods.py" "$base" >"$base/METHODS.tsv"
 python3 -IB "$kit/matrix.py" "$base" "$base/Matrix"
 if test -f "$kit/METHODS.tsv"; then cmp "$kit/METHODS.tsv" "$base/METHODS.tsv"; diff -qr "$kit/Matrix" "$base/Matrix";fi
-echo ALL_REPLAYS_TL66=PASS
+echo ALL_REPLAYS_TL70=PASS
