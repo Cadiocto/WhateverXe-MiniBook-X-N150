@@ -1,0 +1,3230 @@
+{
+  "admission": "BLOCKED",
+  "control": "K02 23356",
+  "header_files": 1604,
+  "imports": 1769,
+  "module_sites": 35950,
+  "providers": {
+    "genunix": {
+      "file": "ae9a49ee31f91574030896993b0403d28184320e126f3ff0da1d5d3bd4cf5980",
+      "functions": 158,
+      "imports": 162,
+      "layout_difference": [],
+      "no_signature": [],
+      "offsets": 446,
+      "provider_relocations": {
+        "R_AMD64_32S": 8499,
+        "R_AMD64_64": 2399,
+        "R_AMD64_PC32": 49596
+      },
+      "selected_structs": [
+        "_kthread",
+        "cb_ops",
+        "ddi_device_acc_attr",
+        "ddi_dma_attr",
+        "dev_info",
+        "dev_ops",
+        "iovec",
+        "modldrv",
+        "modlinkage",
+        "mutex",
+        "proc",
+        "uio"
+      ],
+      "signatures": {
+        "avl_add": {
+          "ids": [
+            37,
+            [
+              1000,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "avl_tree_t * refers to 495",
+            "void * refers to 37"
+          ]
+        },
+        "avl_create": {
+          "ids": [
+            37,
+            [
+              1000,
+              1433,
+              70,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "avl_tree_t * refers to 495",
+            "int (*)() refers to 1432",
+            "typedef size_t refers to 33",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "avl_destroy": {
+          "ids": [
+            37,
+            [
+              1000
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "avl_tree_t * refers to 495"
+          ]
+        },
+        "avl_destroy_nodes": {
+          "ids": [
+            38,
+            [
+              1000,
+              1048
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "avl_tree_t * refers to 495",
+            "void ** refers to 38"
+          ]
+        },
+        "avl_find": {
+          "ids": [
+            38,
+            [
+              1000,
+              836,
+              7840
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "avl_tree_t * refers to 495",
+            "const void * refers to 835",
+            "avl_index_t * refers to 2163"
+          ]
+        },
+        "avl_first": {
+          "ids": [
+            38,
+            [
+              1000
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "avl_tree_t * refers to 495"
+          ]
+        },
+        "avl_insert": {
+          "ids": [
+            37,
+            [
+              1000,
+              38,
+              2163
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "avl_tree_t * refers to 495",
+            "void * refers to 37",
+            "typedef avl_index_t refers to 21"
+          ]
+        },
+        "avl_nearest": {
+          "ids": [
+            38,
+            [
+              1000,
+              2163,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "avl_tree_t * refers to 495",
+            "typedef avl_index_t refers to 21",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "avl_numnodes": {
+          "ids": [
+            33,
+            [
+              1000
+            ]
+          ],
+          "top_level_types": [
+            "typedef ulong_t refers to 18",
+            "avl_tree_t * refers to 495"
+          ]
+        },
+        "avl_remove": {
+          "ids": [
+            37,
+            [
+              1000,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "avl_tree_t * refers to 495",
+            "void * refers to 37"
+          ]
+        },
+        "avl_walk": {
+          "ids": [
+            38,
+            [
+              1000,
+              38,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "avl_tree_t * refers to 495",
+            "void * refers to 37",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "callb_add": {
+          "ids": [
+            1937,
+            [
+              12874,
+              38,
+              9,
+              34
+            ]
+          ],
+          "top_level_types": [
+            "typedef callb_id_t refers to 38",
+            "boolean_t (*)() refers to 12873",
+            "void * refers to 37",
+            "int encoding=SIGNED offset=0 bits=32",
+            "char * refers to 5"
+          ]
+        },
+        "cmn_err": {
+          "ids": [
+            37,
+            [
+              9,
+              397,
+              "..."
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "int encoding=SIGNED offset=0 bits=32",
+            "const char * refers to 396",
+            "..."
+          ]
+        },
+        "cv_broadcast": {
+          "ids": [
+            37,
+            [
+              5141
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kcondvar_t * refers to 101"
+          ]
+        },
+        "cv_destroy": {
+          "ids": [
+            37,
+            [
+              5141
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kcondvar_t * refers to 101"
+          ]
+        },
+        "cv_init": {
+          "ids": [
+            37,
+            [
+              5141,
+              34,
+              3627,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kcondvar_t * refers to 101",
+            "char * refers to 5",
+            "typedef kcv_type_t refers to 2015",
+            "void * refers to 37"
+          ]
+        },
+        "cv_reltimedwait": {
+          "ids": [
+            73,
+            [
+              5141,
+              986,
+              73,
+              3628
+            ]
+          ],
+          "top_level_types": [
+            "typedef clock_t refers to 11",
+            "kcondvar_t * refers to 101",
+            "kmutex_t * refers to 96",
+            "typedef clock_t refers to 11",
+            "typedef time_res_t refers to 3044"
+          ]
+        },
+        "cv_reltimedwait_sig": {
+          "ids": [
+            73,
+            [
+              5141,
+              986,
+              73,
+              3628
+            ]
+          ],
+          "top_level_types": [
+            "typedef clock_t refers to 11",
+            "kcondvar_t * refers to 101",
+            "kmutex_t * refers to 96",
+            "typedef clock_t refers to 11",
+            "typedef time_res_t refers to 3044"
+          ]
+        },
+        "cv_signal": {
+          "ids": [
+            37,
+            [
+              5141
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kcondvar_t * refers to 101"
+          ]
+        },
+        "cv_wait": {
+          "ids": [
+            37,
+            [
+              5141,
+              986
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kcondvar_t * refers to 101",
+            "kmutex_t * refers to 96"
+          ]
+        },
+        "cv_wait_sig": {
+          "ids": [
+            9,
+            [
+              5141,
+              986
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "kcondvar_t * refers to 101",
+            "kmutex_t * refers to 96"
+          ]
+        },
+        "ddi_copyin": {
+          "ids": [
+            9,
+            [
+              836,
+              38,
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const void * refers to 835",
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_copyout": {
+          "ids": [
+            9,
+            [
+              836,
+              38,
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const void * refers to 835",
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_create_minor_node": {
+          "ids": [
+            9,
+            [
+              2656,
+              397,
+              9,
+              2010,
+              397,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef minor_t refers to 32",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_dev_regsize": {
+          "ids": [
+            9,
+            [
+              2656,
+              32,
+              2723
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "typedef uint_t refers to 16",
+            "off_t * refers to 1725"
+          ]
+        },
+        "ddi_devmap_segmap": {
+          "ids": [
+            9,
+            [
+              67,
+              1725,
+              3896,
+              1208,
+              1725,
+              32,
+              32,
+              32,
+              979
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "typedef off_t refers to 11",
+            "typedef ddi_as_handle_t refers to 770",
+            "caddr_t * refers to 35",
+            "typedef off_t refers to 11",
+            "typedef uint_t refers to 16",
+            "typedef uint_t refers to 16",
+            "typedef uint_t refers to 16",
+            "struct cred * refers to 85"
+          ]
+        },
+        "ddi_dma_addr_bind_handle": {
+          "ids": [
+            9,
+            [
+              2566,
+              770,
+              35,
+              70,
+              32,
+              2713,
+              35,
+              2718,
+              752
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_dma_handle_t refers to 2565",
+            "struct as * refers to 263",
+            "typedef caddr_t refers to 34",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16",
+            "int (*)() refers to 2712",
+            "typedef caddr_t refers to 34",
+            "ddi_dma_cookie_t * refers to 2569",
+            "uint_t * refers to 32"
+          ]
+        },
+        "ddi_dma_alloc_handle": {
+          "ids": [
+            9,
+            [
+              2656,
+              10690,
+              2713,
+              35,
+              2708
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "const ddi_dma_attr_t * refers to 10689",
+            "int (*)() refers to 2712",
+            "typedef caddr_t refers to 34",
+            "ddi_dma_handle_t * refers to 2566"
+          ]
+        },
+        "ddi_dma_cookie_iter": {
+          "ids": [
+            10688,
+            [
+              2566,
+              10688
+            ]
+          ],
+          "top_level_types": [
+            "const ddi_dma_cookie_t * refers to 10687",
+            "typedef ddi_dma_handle_t refers to 2565",
+            "const ddi_dma_cookie_t * refers to 10687"
+          ]
+        },
+        "ddi_dma_cookie_one": {
+          "ids": [
+            10688,
+            [
+              2566
+            ]
+          ],
+          "top_level_types": [
+            "const ddi_dma_cookie_t * refers to 10687",
+            "typedef ddi_dma_handle_t refers to 2565"
+          ]
+        },
+        "ddi_dma_free_handle": {
+          "ids": [
+            37,
+            [
+              2708
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_dma_handle_t * refers to 2566"
+          ]
+        },
+        "ddi_dma_mem_alloc": {
+          "ids": [
+            9,
+            [
+              2566,
+              70,
+              10686,
+              32,
+              2713,
+              35,
+              1208,
+              1077,
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_dma_handle_t refers to 2565",
+            "typedef size_t refers to 33",
+            "const ddi_device_acc_attr_t * refers to 10685",
+            "typedef uint_t refers to 16",
+            "int (*)() refers to 2712",
+            "typedef caddr_t refers to 34",
+            "caddr_t * refers to 35",
+            "size_t * refers to 70",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "ddi_dma_mem_free": {
+          "ids": [
+            37,
+            [
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "ddi_dma_ncookies": {
+          "ids": [
+            9,
+            [
+              2566
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_dma_handle_t refers to 2565"
+          ]
+        },
+        "ddi_dma_sync": {
+          "ids": [
+            9,
+            [
+              2566,
+              1725,
+              70,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_dma_handle_t refers to 2565",
+            "typedef off_t refers to 11",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "ddi_dma_unbind_handle": {
+          "ids": [
+            9,
+            [
+              2566
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_dma_handle_t refers to 2565"
+          ]
+        },
+        "ddi_driver_major": {
+          "ids": [
+            55,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "typedef major_t refers to 32",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_driver_name": {
+          "ids": [
+            397,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "const char * refers to 396",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_get_child": {
+          "ids": [
+            2656,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "dev_info_t * refers to 2581",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_get_cred": {
+          "ids": [
+            321,
+            []
+          ],
+          "top_level_types": [
+            "cred_t * refers to 86"
+          ]
+        },
+        "ddi_get_instance": {
+          "ids": [
+            9,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_get_kt_did": {
+          "ids": [
+            165,
+            []
+          ],
+          "top_level_types": [
+            "typedef kt_did_t refers to 19"
+          ]
+        },
+        "ddi_get_lbolt64": {
+          "ids": [
+            12,
+            []
+          ],
+          "top_level_types": [
+            "typedef int64_t refers to 11"
+          ]
+        },
+        "ddi_get_next_sibling": {
+          "ids": [
+            2656,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "dev_info_t * refers to 2581",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_get_parent": {
+          "ids": [
+            2656,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "dev_info_t * refers to 2581",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_get_pid": {
+          "ids": [
+            69,
+            []
+          ],
+          "top_level_types": [
+            "typedef pid_t refers to 9"
+          ]
+        },
+        "ddi_intr_add_handler": {
+          "ids": [
+            9,
+            [
+              1991,
+              12250,
+              38,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990",
+            "ddi_intr_handler_t * refers to 3919",
+            "void * refers to 37",
+            "void * refers to 37"
+          ]
+        },
+        "ddi_intr_alloc": {
+          "ids": [
+            9,
+            [
+              2656,
+              4461,
+              9,
+              9,
+              9,
+              785,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "ddi_intr_handle_t * refers to 1991",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int * refers to 9",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_intr_block_disable": {
+          "ids": [
+            9,
+            [
+              4461,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "ddi_intr_handle_t * refers to 1991",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_intr_block_enable": {
+          "ids": [
+            9,
+            [
+              4461,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "ddi_intr_handle_t * refers to 1991",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_intr_disable": {
+          "ids": [
+            9,
+            [
+              1991
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990"
+          ]
+        },
+        "ddi_intr_enable": {
+          "ids": [
+            9,
+            [
+              1991
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990"
+          ]
+        },
+        "ddi_intr_free": {
+          "ids": [
+            9,
+            [
+              1991
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990"
+          ]
+        },
+        "ddi_intr_get_cap": {
+          "ids": [
+            9,
+            [
+              1991,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990",
+            "int * refers to 9"
+          ]
+        },
+        "ddi_intr_get_hilevel_pri": {
+          "ids": [
+            32,
+            []
+          ],
+          "top_level_types": [
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "ddi_intr_get_navail": {
+          "ids": [
+            9,
+            [
+              2656,
+              9,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int * refers to 9"
+          ]
+        },
+        "ddi_intr_get_nintrs": {
+          "ids": [
+            9,
+            [
+              2656,
+              9,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int * refers to 9"
+          ]
+        },
+        "ddi_intr_get_pri": {
+          "ids": [
+            9,
+            [
+              1991,
+              752
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990",
+            "uint_t * refers to 32"
+          ]
+        },
+        "ddi_intr_get_supported_types": {
+          "ids": [
+            9,
+            [
+              2656,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "int * refers to 9"
+          ]
+        },
+        "ddi_intr_remove_handler": {
+          "ids": [
+            9,
+            [
+              1991
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef ddi_intr_handle_t refers to 1990"
+          ]
+        },
+        "ddi_log_sysevent": {
+          "ids": [
+            9,
+            [
+              2656,
+              34,
+              34,
+              34,
+              4503,
+              11338,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "char * refers to 5",
+            "char * refers to 5",
+            "char * refers to 5",
+            "nvlist_t * refers to 3996",
+            "sysevent_id_t * refers to 4310",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_model_convert_from": {
+          "ids": [
+            212,
+            [
+              212
+            ]
+          ],
+          "top_level_types": [
+            "typedef model_t refers to 16",
+            "typedef model_t refers to 16"
+          ]
+        },
+        "ddi_pathname": {
+          "ids": [
+            34,
+            [
+              2656,
+              34
+            ]
+          ],
+          "top_level_types": [
+            "char * refers to 5",
+            "dev_info_t * refers to 2581",
+            "char * refers to 5"
+          ]
+        },
+        "ddi_prop_free": {
+          "ids": [
+            37,
+            [
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "void * refers to 37"
+          ]
+        },
+        "ddi_prop_get_int": {
+          "ids": [
+            9,
+            [
+              67,
+              2656,
+              32,
+              34,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "dev_info_t * refers to 2581",
+            "typedef uint_t refers to 16",
+            "char * refers to 5",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_prop_lookup_int_array": {
+          "ids": [
+            9,
+            [
+              67,
+              2656,
+              32,
+              34,
+              5144,
+              752
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "dev_info_t * refers to 2581",
+            "typedef uint_t refers to 16",
+            "char * refers to 5",
+            "int ** refers to 785",
+            "uint_t * refers to 32"
+          ]
+        },
+        "ddi_prop_op": {
+          "ids": [
+            9,
+            [
+              67,
+              2656,
+              2622,
+              9,
+              34,
+              35,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "dev_info_t * refers to 2581",
+            "typedef ddi_prop_op_t refers to 2621",
+            "int encoding=SIGNED offset=0 bits=32",
+            "char * refers to 5",
+            "typedef caddr_t refers to 34",
+            "int * refers to 9"
+          ]
+        },
+        "ddi_quiesce_not_supported": {
+          "ids": [
+            9,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_regs_map_free": {
+          "ids": [
+            37,
+            [
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "ddi_regs_map_setup": {
+          "ids": [
+            9,
+            [
+              2656,
+              32,
+              1208,
+              44,
+              44,
+              10686,
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "typedef uint_t refers to 16",
+            "caddr_t * refers to 35",
+            "typedef offset_t refers to 25",
+            "typedef offset_t refers to 25",
+            "const ddi_device_acc_attr_t * refers to 10685",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "ddi_remove_minor_node": {
+          "ids": [
+            37,
+            [
+              2656,
+              397
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581",
+            "const char * refers to 396"
+          ]
+        },
+        "ddi_report_dev": {
+          "ids": [
+            37,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_root_node": {
+          "ids": [
+            2656,
+            []
+          ],
+          "top_level_types": [
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ddi_set_driver_private": {
+          "ids": [
+            37,
+            [
+              2656,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581",
+            "void * refers to 37"
+          ]
+        },
+        "ddi_taskq_create": {
+          "ids": [
+            10681,
+            [
+              2656,
+              397,
+              9,
+              56,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "ddi_taskq_t * refers to 3064",
+            "dev_info_t * refers to 2581",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef pri_t refers to 7",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "ddi_taskq_destroy": {
+          "ids": [
+            37,
+            [
+              10681
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_taskq_t * refers to 3064"
+          ]
+        },
+        "ddi_taskq_dispatch": {
+          "ids": [
+            9,
+            [
+              10681,
+              1039,
+              38,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "ddi_taskq_t * refers to 3064",
+            "void (*)() refers to 1038",
+            "void * refers to 37",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "ddi_taskq_wait": {
+          "ids": [
+            37,
+            [
+              10681
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_taskq_t * refers to 3064"
+          ]
+        },
+        "ddi_umem_alloc": {
+          "ids": [
+            38,
+            [
+              70,
+              9,
+              4442
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32",
+            "ddi_umem_cookie_t * refers to 3893"
+          ]
+        },
+        "ddi_umem_free": {
+          "ids": [
+            37,
+            [
+              3893
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef ddi_umem_cookie_t refers to 38"
+          ]
+        },
+        "ddi_umem_iosetup": {
+          "ids": [
+            1098,
+            [
+              3893,
+              1725,
+              70,
+              9,
+              67,
+              2562,
+              1100,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "struct buf * refers to 236",
+            "typedef ddi_umem_cookie_t refers to 38",
+            "typedef off_t refers to 11",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "typedef daddr_t refers to 11",
+            "int (*)() refers to 1099",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "ddi_umem_lock": {
+          "ids": [
+            9,
+            [
+              35,
+              70,
+              9,
+              4442
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef caddr_t refers to 34",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32",
+            "ddi_umem_cookie_t * refers to 3893"
+          ]
+        },
+        "ddi_umem_unlock": {
+          "ids": [
+            37,
+            [
+              3893
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef ddi_umem_cookie_t refers to 38"
+          ]
+        },
+        "ddi_walk_devs": {
+          "ids": [
+            37,
+            [
+              2656,
+              10625,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581",
+            "int (*)() refers to 10624",
+            "void * refers to 37"
+          ]
+        },
+        "delay": {
+          "ids": [
+            37,
+            [
+              73
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef clock_t refers to 11"
+          ]
+        },
+        "dev_err": {
+          "ids": [
+            37,
+            [
+              2656,
+              9,
+              34,
+              "..."
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581",
+            "int encoding=SIGNED offset=0 bits=32",
+            "char * refers to 5",
+            "..."
+          ]
+        },
+        "devmap_default_access": {
+          "ids": [
+            9,
+            [
+              2623,
+              38,
+              44,
+              70,
+              32,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef devmap_cookie_t refers to 38",
+            "void * refers to 37",
+            "typedef offset_t refers to 25",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "devmap_load": {
+          "ids": [
+            9,
+            [
+              2623,
+              44,
+              70,
+              32,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef devmap_cookie_t refers to 38",
+            "typedef offset_t refers to 25",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "devmap_umem_setup": {
+          "ids": [
+            9,
+            [
+              2623,
+              2656,
+              10982,
+              3893,
+              44,
+              70,
+              32,
+              32,
+              10686
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef devmap_cookie_t refers to 38",
+            "dev_info_t * refers to 2581",
+            "struct devmap_callback_ctl * refers to 3900",
+            "typedef ddi_umem_cookie_t refers to 38",
+            "typedef offset_t refers to 25",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16",
+            "typedef uint_t refers to 16",
+            "const ddi_device_acc_attr_t * refers to 10685"
+          ]
+        },
+        "devmap_unload": {
+          "ids": [
+            9,
+            [
+              2623,
+              44,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef devmap_cookie_t refers to 38",
+            "typedef offset_t refers to 25",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "drv_hztousec": {
+          "ids": [
+            73,
+            [
+              73
+            ]
+          ],
+          "top_level_types": [
+            "typedef clock_t refers to 11",
+            "typedef clock_t refers to 11"
+          ]
+        },
+        "drv_priv": {
+          "ids": [
+            9,
+            [
+              321
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "cred_t * refers to 86"
+          ]
+        },
+        "drv_usectohz": {
+          "ids": [
+            73,
+            [
+              73
+            ]
+          ],
+          "top_level_types": [
+            "typedef clock_t refers to 11",
+            "typedef clock_t refers to 11"
+          ]
+        },
+        "f_setfd_or": {
+          "ids": [
+            37,
+            [
+              9,
+              7
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "int encoding=SIGNED offset=0 bits=32",
+            "short encoding=SIGNED offset=0 bits=16"
+          ]
+        },
+        "falloc": {
+          "ids": [
+            9,
+            [
+              778,
+              9,
+              11794,
+              785
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "vnode_t * refers to 247",
+            "int encoding=SIGNED offset=0 bits=32",
+            "file_t ** refers to 5202",
+            "int * refers to 9"
+          ]
+        },
+        "firmware_close": {
+          "ids": [
+            9,
+            [
+              11789
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef firmware_handle_t refers to 11788"
+          ]
+        },
+        "firmware_get_size": {
+          "ids": [
+            1725,
+            [
+              11789
+            ]
+          ],
+          "top_level_types": [
+            "typedef off_t refers to 11",
+            "typedef firmware_handle_t refers to 11788"
+          ]
+        },
+        "firmware_open": {
+          "ids": [
+            9,
+            [
+              397,
+              397,
+              11790
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const char * refers to 396",
+            "const char * refers to 396",
+            "firmware_handle_t * refers to 11789"
+          ]
+        },
+        "firmware_read": {
+          "ids": [
+            9,
+            [
+              11789,
+              1725,
+              38,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef firmware_handle_t refers to 11788",
+            "typedef off_t refers to 11",
+            "void * refers to 37",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "fop_close": {
+          "ids": [
+            9,
+            [
+              778,
+              9,
+              9,
+              44,
+              321,
+              1142
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "vnode_t * refers to 247",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef offset_t refers to 25",
+            "cred_t * refers to 86",
+            "caller_context_t * refers to 257"
+          ]
+        },
+        "fop_open": {
+          "ids": [
+            9,
+            [
+              1141,
+              9,
+              321,
+              1142
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "vnode_t ** refers to 778",
+            "int encoding=SIGNED offset=0 bits=32",
+            "cred_t * refers to 86",
+            "caller_context_t * refers to 257"
+          ]
+        },
+        "freerbuf": {
+          "ids": [
+            37,
+            [
+              1098
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "struct buf * refers to 236"
+          ]
+        },
+        "getf": {
+          "ids": [
+            5202,
+            [
+              9
+            ]
+          ],
+          "top_level_types": [
+            "file_t * refers to 4686",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "gethrestime": {
+          "ids": [
+            37,
+            [
+              1458
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "timespec_t * refers to 91"
+          ]
+        },
+        "gethrtime": {
+          "ids": [
+            89,
+            []
+          ],
+          "top_level_types": [
+            "typedef hrtime_t refers to 25"
+          ]
+        },
+        "getmajor": {
+          "ids": [
+            55,
+            [
+              67
+            ]
+          ],
+          "top_level_types": [
+            "typedef major_t refers to 32",
+            "typedef dev_t refers to 33"
+          ]
+        },
+        "getminor": {
+          "ids": [
+            2010,
+            [
+              67
+            ]
+          ],
+          "top_level_types": [
+            "typedef minor_t refers to 32",
+            "typedef dev_t refers to 33"
+          ]
+        },
+        "id_allocff_nosleep": {
+          "ids": [
+            52,
+            [
+              4588
+            ]
+          ],
+          "top_level_types": [
+            "typedef id_t refers to 9",
+            "id_space_t * refers to 4169"
+          ]
+        },
+        "id_free": {
+          "ids": [
+            37,
+            [
+              4588,
+              52
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "id_space_t * refers to 4169",
+            "typedef id_t refers to 9"
+          ]
+        },
+        "id_space_create": {
+          "ids": [
+            4588,
+            [
+              397,
+              52,
+              52
+            ]
+          ],
+          "top_level_types": [
+            "id_space_t * refers to 4169",
+            "const char * refers to 396",
+            "typedef id_t refers to 9",
+            "typedef id_t refers to 9"
+          ]
+        },
+        "id_space_destroy": {
+          "ids": [
+            37,
+            [
+              4588
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "id_space_t * refers to 4169"
+          ]
+        },
+        "kmem_alloc": {
+          "ids": [
+            38,
+            [
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "kmem_cache_alloc": {
+          "ids": [
+            38,
+            [
+              1962,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "kmem_cache_t * refers to 1915",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "kmem_cache_create": {
+          "ids": [
+            1962,
+            [
+              34,
+              70,
+              70,
+              11459,
+              1041,
+              1039,
+              38,
+              1401,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "kmem_cache_t * refers to 1915",
+            "char * refers to 5",
+            "typedef size_t refers to 33",
+            "typedef size_t refers to 33",
+            "int (*)() refers to 11458",
+            "void (*)() refers to 1040",
+            "void (*)() refers to 1038",
+            "void * refers to 37",
+            "vmem_t * refers to 227",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "kmem_cache_destroy": {
+          "ids": [
+            37,
+            [
+              1962
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kmem_cache_t * refers to 1915"
+          ]
+        },
+        "kmem_cache_free": {
+          "ids": [
+            37,
+            [
+              1962,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kmem_cache_t * refers to 1915",
+            "void * refers to 37"
+          ]
+        },
+        "kmem_free": {
+          "ids": [
+            37,
+            [
+              38,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "void * refers to 37",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "kmem_zalloc": {
+          "ids": [
+            38,
+            [
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "makedevice": {
+          "ids": [
+            67,
+            [
+              55,
+              2010
+            ]
+          ],
+          "top_level_types": [
+            "typedef dev_t refers to 33",
+            "typedef major_t refers to 32",
+            "typedef minor_t refers to 32"
+          ]
+        },
+        "mod_getctl": {
+          "ids": [
+            4530,
+            [
+              4532
+            ]
+          ],
+          "top_level_types": [
+            "struct modctl * refers to 4144",
+            "struct modlinkage * refers to 2653"
+          ]
+        },
+        "mod_info": {
+          "ids": [
+            9,
+            [
+              4532,
+              2659
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "struct modlinkage * refers to 2653",
+            "struct modinfo * refers to 2655"
+          ]
+        },
+        "mod_install": {
+          "ids": [
+            9,
+            [
+              4532
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "struct modlinkage * refers to 2653"
+          ]
+        },
+        "mod_remove": {
+          "ids": [
+            9,
+            [
+              4532
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "struct modlinkage * refers to 2653"
+          ]
+        },
+        "ndi_hold_devi": {
+          "ids": [
+            37,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "ndi_rele_devi": {
+          "ids": [
+            37,
+            [
+              2656
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "dev_info_t * refers to 2581"
+          ]
+        },
+        "nodev": {
+          "ids": [
+            9,
+            []
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "nulldev": {
+          "ids": [
+            9,
+            []
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "nvlist_add_string": {
+          "ids": [
+            9,
+            [
+              4503,
+              397,
+              397
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "nvlist_t * refers to 3996",
+            "const char * refers to 396",
+            "const char * refers to 396"
+          ]
+        },
+        "nvlist_add_uint32": {
+          "ids": [
+            9,
+            [
+              4503,
+              397,
+              17
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "nvlist_t * refers to 3996",
+            "const char * refers to 396",
+            "typedef uint32_t refers to 16"
+          ]
+        },
+        "nvlist_add_uint64": {
+          "ids": [
+            9,
+            [
+              4503,
+              397,
+              19
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "nvlist_t * refers to 3996",
+            "const char * refers to 396",
+            "typedef uint64_t refers to 18"
+          ]
+        },
+        "nvlist_alloc": {
+          "ids": [
+            9,
+            [
+              5109,
+              32,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "nvlist_t ** refers to 4503",
+            "typedef uint_t refers to 16",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "nvlist_free": {
+          "ids": [
+            37,
+            [
+              4503
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "nvlist_t * refers to 3996"
+          ]
+        },
+        "pci_config_get16": {
+          "ids": [
+            15,
+            [
+              2592,
+              1725
+            ]
+          ],
+          "top_level_types": [
+            "typedef uint16_t refers to 14",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11"
+          ]
+        },
+        "pci_config_get32": {
+          "ids": [
+            17,
+            [
+              2592,
+              1725
+            ]
+          ],
+          "top_level_types": [
+            "typedef uint32_t refers to 16",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11"
+          ]
+        },
+        "pci_config_get8": {
+          "ids": [
+            13,
+            [
+              2592,
+              1725
+            ]
+          ],
+          "top_level_types": [
+            "typedef uint8_t refers to 3",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11"
+          ]
+        },
+        "pci_config_put16": {
+          "ids": [
+            37,
+            [
+              2592,
+              1725,
+              15
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11",
+            "typedef uint16_t refers to 14"
+          ]
+        },
+        "pci_config_put32": {
+          "ids": [
+            37,
+            [
+              2592,
+              1725,
+              17
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11",
+            "typedef uint32_t refers to 16"
+          ]
+        },
+        "pci_config_put8": {
+          "ids": [
+            37,
+            [
+              2592,
+              1725,
+              13
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef ddi_acc_handle_t refers to 2591",
+            "typedef off_t refers to 11",
+            "typedef uint8_t refers to 3"
+          ]
+        },
+        "pci_config_setup": {
+          "ids": [
+            9,
+            [
+              2656,
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "pci_config_teardown": {
+          "ids": [
+            37,
+            [
+              10561
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "ddi_acc_handle_t * refers to 2592"
+          ]
+        },
+        "pollhead_clean": {
+          "ids": [
+            37,
+            [
+              10399
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "pollhead_t * refers to 3772"
+          ]
+        },
+        "pollwakeup": {
+          "ids": [
+            37,
+            [
+              10399,
+              7
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "pollhead_t * refers to 3772",
+            "short encoding=SIGNED offset=0 bits=16"
+          ]
+        },
+        "ptob": {
+          "ids": [
+            70,
+            [
+              2013
+            ]
+          ],
+          "top_level_types": [
+            "typedef size_t refers to 33",
+            "typedef pgcnt_t refers to 33"
+          ]
+        },
+        "releasef": {
+          "ids": [
+            37,
+            [
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "servicing_interrupt": {
+          "ids": [
+            9,
+            []
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "setf": {
+          "ids": [
+            37,
+            [
+              9,
+              5202
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "int encoding=SIGNED offset=0 bits=32",
+            "file_t * refers to 4686"
+          ]
+        },
+        "tsd_create": {
+          "ids": [
+            37,
+            [
+              752,
+              1039
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "uint_t * refers to 32",
+            "void (*)() refers to 1038"
+          ]
+        },
+        "tsd_destroy": {
+          "ids": [
+            37,
+            [
+              752
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "uint_t * refers to 32"
+          ]
+        },
+        "tsd_get": {
+          "ids": [
+            38,
+            [
+              32
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "tsd_set": {
+          "ids": [
+            9,
+            [
+              32,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef uint_t refers to 16",
+            "void * refers to 37"
+          ]
+        },
+        "uiomove": {
+          "ids": [
+            9,
+            [
+              38,
+              70,
+              209,
+              1103
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "enum uio_rw",
+            "struct uio * refers to 199"
+          ]
+        },
+        "unfalloc": {
+          "ids": [
+            37,
+            [
+              5202
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "file_t * refers to 4686"
+          ]
+        },
+        "vmem_alloc": {
+          "ids": [
+            38,
+            [
+              1401,
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "vmem_t * refers to 227",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "vmem_create": {
+          "ids": [
+            1401,
+            [
+              397,
+              38,
+              70,
+              70,
+              8091,
+              8092,
+              1401,
+              70,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "vmem_t * refers to 227",
+            "const char * refers to 396",
+            "void * refers to 37",
+            "typedef size_t refers to 33",
+            "typedef size_t refers to 33",
+            "vmem_alloc_t * refers to 3559",
+            "vmem_free_t * refers to 3561",
+            "vmem_t * refers to 227",
+            "typedef size_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "vmem_destroy": {
+          "ids": [
+            37,
+            [
+              1401
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "vmem_t * refers to 227"
+          ]
+        },
+        "vmem_free": {
+          "ids": [
+            37,
+            [
+              1401,
+              38,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "vmem_t * refers to 227",
+            "void * refers to 37",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "vn_copypath": {
+          "ids": [
+            37,
+            [
+              996,
+              996
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "struct vnode * refers to 237",
+            "struct vnode * refers to 237"
+          ]
+        },
+        "vn_rele": {
+          "ids": [
+            37,
+            [
+              778
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "vnode_t * refers to 247"
+          ]
+        }
+      },
+      "size_changes": 0,
+      "unknown_ids": []
+    },
+    "gfx_private": {
+      "file": "6b86bc5fb0c7728973934b71c06d6fc221158c4cfa327dd84058a6767b157499",
+      "functions": 9,
+      "imports": 9,
+      "layout_difference": [],
+      "no_signature": [],
+      "offsets": 323,
+      "provider_relocations": {
+        "R_AMD64_32S": 85,
+        "R_AMD64_64": 23,
+        "R_AMD64_PC32": 330
+      },
+      "selected_structs": [
+        "_kthread",
+        "cb_ops",
+        "dev_ops",
+        "proc"
+      ],
+      "signatures": {
+        "gfxp_bm_register_fbops": {
+          "ids": [
+            37,
+            [
+              32776,
+              32801
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef gfxp_fb_softc_ptr_t refers to 34",
+            "struct gfxp_blt_ops * refers to 32779"
+          ]
+        },
+        "gfxp_fb_attach": {
+          "ids": [
+            9,
+            [
+              2656,
+              2643,
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "typedef ddi_attach_cmd_t refers to 2642",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_close": {
+          "ids": [
+            9,
+            [
+              67,
+              9,
+              9,
+              321,
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int encoding=SIGNED offset=0 bits=32",
+            "cred_t * refers to 86",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_detach": {
+          "ids": [
+            9,
+            [
+              2656,
+              2645,
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_info_t * refers to 2581",
+            "typedef ddi_detach_cmd_t refers to 2644",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_devmap": {
+          "ids": [
+            9,
+            [
+              67,
+              2623,
+              44,
+              70,
+              1077,
+              32,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "typedef devmap_cookie_t refers to 38",
+            "typedef offset_t refers to 25",
+            "typedef size_t refers to 33",
+            "size_t * refers to 70",
+            "typedef uint_t refers to 16",
+            "void * refers to 37"
+          ]
+        },
+        "gfxp_fb_ioctl": {
+          "ids": [
+            9,
+            [
+              67,
+              9,
+              20,
+              9,
+              321,
+              785,
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef dev_t refers to 33",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef intptr_t refers to 11",
+            "int encoding=SIGNED offset=0 bits=32",
+            "cred_t * refers to 86",
+            "int * refers to 9",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_open": {
+          "ids": [
+            9,
+            [
+              320,
+              9,
+              9,
+              321,
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "dev_t * refers to 67",
+            "int encoding=SIGNED offset=0 bits=32",
+            "int encoding=SIGNED offset=0 bits=32",
+            "cred_t * refers to 86",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_softc_alloc": {
+          "ids": [
+            32776,
+            []
+          ],
+          "top_level_types": [
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        },
+        "gfxp_fb_softc_free": {
+          "ids": [
+            37,
+            [
+              32776
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef gfxp_fb_softc_ptr_t refers to 34"
+          ]
+        }
+      },
+      "size_changes": 0,
+      "unknown_ids": []
+    },
+    "specfs": {
+      "file": "b332041753c6a814a19ce000c7317c6f362e0235f270526517a4780c90952a43",
+      "functions": 2,
+      "imports": 2,
+      "layout_difference": [],
+      "no_signature": [],
+      "offsets": 0,
+      "provider_relocations": {
+        "R_AMD64_32S": 98,
+        "R_AMD64_64": 60,
+        "R_AMD64_PC32": 499
+      },
+      "selected_structs": [],
+      "signatures": {
+        "makespecvp": {
+          "ids": [
+            996,
+            [
+              67,
+              239
+            ]
+          ],
+          "top_level_types": [
+            "struct vnode * refers to 237",
+            "typedef dev_t refers to 33",
+            "typedef vtype_t refers to 238"
+          ]
+        },
+        "specfind": {
+          "ids": [
+            996,
+            [
+              67,
+              239
+            ]
+          ],
+          "top_level_types": [
+            "struct vnode * refers to 237",
+            "typedef dev_t refers to 33",
+            "typedef vtype_t refers to 238"
+          ]
+        }
+      },
+      "size_changes": 0,
+      "unknown_ids": []
+    },
+    "unix": {
+      "file": "28ee5e19d10e517b921794db0cdbbd589a778fda870ab502b032985663a7ad6d",
+      "functions": 64,
+      "imports": 74,
+      "layout_difference": [],
+      "no_signature": [
+        "__x86_indirect_thunk_r11",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r14",
+        "__x86_indirect_thunk_r15",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "__x86_indirect_thunk_rsi",
+        "atomic_dec_32",
+        "atomic_dec_32_nv",
+        "atomic_inc_32",
+        "atomic_inc_32_nv",
+        "bcopy",
+        "bzero",
+        "membar_producer",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_tryenter",
+        "random_get_pseudo_bytes",
+        "rw_enter",
+        "rw_exit",
+        "strlen"
+      ],
+      "offsets": 414,
+      "provider_relocations": {
+        "R_AMD64_32S": 238,
+        "R_AMD64_64": 1069,
+        "R_AMD64_PC32": 3118
+      },
+      "selected_structs": [
+        "_kthread",
+        "cb_ops",
+        "dev_info",
+        "dev_ops",
+        "proc"
+      ],
+      "signatures": {
+        "__stack_chk_fail": {
+          "ids": [
+            37,
+            []
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0"
+          ]
+        },
+        "bp_mapin": {
+          "ids": [
+            37,
+            [
+              32979
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "struct buf * refers to 32805"
+          ]
+        },
+        "bp_mapout": {
+          "ids": [
+            37,
+            [
+              32979
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "struct buf * refers to 32805"
+          ]
+        },
+        "drv_usecwait": {
+          "ids": [
+            37,
+            [
+              73
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "typedef clock_t refers to 11"
+          ]
+        },
+        "hat_devload": {
+          "ids": [
+            37,
+            [
+              34479,
+              35,
+              70,
+              36,
+              32,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "hat_t * refers to 34477",
+            "typedef caddr_t refers to 34",
+            "typedef size_t refers to 33",
+            "typedef pfn_t refers to 33",
+            "typedef uint_t refers to 16",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "hat_getpfnum": {
+          "ids": [
+            36,
+            [
+              34479,
+              35
+            ]
+          ],
+          "top_level_types": [
+            "typedef pfn_t refers to 33",
+            "hat_t * refers to 34477",
+            "typedef caddr_t refers to 34"
+          ]
+        },
+        "hat_unload": {
+          "ids": [
+            37,
+            [
+              34479,
+              35,
+              70,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "hat_t * refers to 34477",
+            "typedef caddr_t refers to 34",
+            "typedef size_t refers to 33",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "kernel_fpu_begin": {
+          "ids": [
+            37,
+            [
+              33272,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kfpu_state_t * refers to 33250",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "kernel_fpu_end": {
+          "ids": [
+            37,
+            [
+              33272,
+              32
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kfpu_state_t * refers to 33250",
+            "typedef uint_t refers to 16"
+          ]
+        },
+        "kpreempt": {
+          "ids": [
+            37,
+            [
+              9
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "kstat_create": {
+          "ids": [
+            1292,
+            [
+              397,
+              9,
+              397,
+              397,
+              30,
+              32,
+              30
+            ]
+          ],
+          "top_level_types": [
+            "kstat_t * refers to 220",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32",
+            "const char * refers to 396",
+            "const char * refers to 396",
+            "typedef uchar_t refers to 3",
+            "typedef uint_t refers to 16",
+            "typedef uchar_t refers to 3"
+          ]
+        },
+        "kstat_delete": {
+          "ids": [
+            37,
+            [
+              1292
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kstat_t * refers to 220"
+          ]
+        },
+        "kstat_install": {
+          "ids": [
+            37,
+            [
+              1292
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kstat_t * refers to 220"
+          ]
+        },
+        "kstat_named_init": {
+          "ids": [
+            37,
+            [
+              2219,
+              397,
+              30
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kstat_named_t * refers to 225",
+            "const char * refers to 396",
+            "typedef uchar_t refers to 3"
+          ]
+        },
+        "memcmp": {
+          "ids": [
+            9,
+            [
+              836,
+              836,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const void * refers to 835",
+            "const void * refers to 835",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "memcpy": {
+          "ids": [
+            38,
+            [
+              38,
+              836,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "void * refers to 37",
+            "const void * refers to 835",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "memmove": {
+          "ids": [
+            38,
+            [
+              38,
+              836,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "void * refers to 37",
+            "const void * refers to 835",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "memset": {
+          "ids": [
+            38,
+            [
+              38,
+              9,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "void * refers to 37",
+            "void * refers to 37",
+            "int encoding=SIGNED offset=0 bits=32",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "mutex_destroy": {
+          "ids": [
+            37,
+            [
+              986
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kmutex_t * refers to 96"
+          ]
+        },
+        "mutex_init": {
+          "ids": [
+            37,
+            [
+              986,
+              34,
+              3620,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "kmutex_t * refers to 96",
+            "char * refers to 5",
+            "typedef kmutex_type_t refers to 1985",
+            "void * refers to 37"
+          ]
+        },
+        "mutex_owned": {
+          "ids": [
+            9,
+            [
+              35313
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "(unknown pointer) refers to 35312"
+          ]
+        },
+        "panic": {
+          "ids": [
+            37,
+            [
+              397,
+              "..."
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "const char * refers to 396",
+            "..."
+          ]
+        },
+        "rw_destroy": {
+          "ids": [
+            37,
+            [
+              2266
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "krwlock_t * refers to 99"
+          ]
+        },
+        "rw_init": {
+          "ids": [
+            37,
+            [
+              2266,
+              34,
+              3625,
+              38
+            ]
+          ],
+          "top_level_types": [
+            "void encoding=SIGNED offset=0 bits=0",
+            "krwlock_t * refers to 99",
+            "char * refers to 5",
+            "typedef krw_type_t refers to 1711",
+            "void * refers to 37"
+          ]
+        },
+        "smbios_info_bios": {
+          "ids": [
+            52,
+            [
+              12110,
+              33716
+            ]
+          ],
+          "top_level_types": [
+            "typedef id_t refers to 9",
+            "smbios_hdl_t * refers to 12107",
+            "(unknown pointer) refers to 12019"
+          ]
+        },
+        "smbios_info_chassis": {
+          "ids": [
+            9,
+            [
+              12110,
+              52,
+              33713
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "smbios_hdl_t * refers to 12107",
+            "typedef id_t refers to 9",
+            "(unknown pointer) refers to 12025"
+          ]
+        },
+        "smbios_info_common": {
+          "ids": [
+            9,
+            [
+              12110,
+              52,
+              33717
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "smbios_hdl_t * refers to 12107",
+            "typedef id_t refers to 9",
+            "(unknown pointer) refers to 12015"
+          ]
+        },
+        "smbios_info_system": {
+          "ids": [
+            52,
+            [
+              12110,
+              33715
+            ]
+          ],
+          "top_level_types": [
+            "typedef id_t refers to 9",
+            "smbios_hdl_t * refers to 12107",
+            "(unknown pointer) refers to 12021"
+          ]
+        },
+        "smbios_lookup_type": {
+          "ids": [
+            9,
+            [
+              12110,
+              32,
+              33572
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "smbios_hdl_t * refers to 12107",
+            "typedef uint_t refers to 16",
+            "(unknown pointer) refers to 12109"
+          ]
+        },
+        "snprintf": {
+          "ids": [
+            70,
+            [
+              34,
+              70,
+              397,
+              "..."
+            ]
+          ],
+          "top_level_types": [
+            "typedef size_t refers to 33",
+            "char * refers to 5",
+            "typedef size_t refers to 33",
+            "const char * refers to 396",
+            "..."
+          ]
+        },
+        "strchr": {
+          "ids": [
+            34,
+            [
+              397,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "char * refers to 5",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "strcmp": {
+          "ids": [
+            9,
+            [
+              397,
+              397
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const char * refers to 396",
+            "const char * refers to 396"
+          ]
+        },
+        "strlcat": {
+          "ids": [
+            70,
+            [
+              34,
+              397,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "typedef size_t refers to 33",
+            "char * refers to 5",
+            "const char * refers to 396",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "strlcpy": {
+          "ids": [
+            70,
+            [
+              34,
+              397,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "typedef size_t refers to 33",
+            "char * refers to 5",
+            "const char * refers to 396",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "strncmp": {
+          "ids": [
+            9,
+            [
+              397,
+              397,
+              70
+            ]
+          ],
+          "top_level_types": [
+            "int encoding=SIGNED offset=0 bits=32",
+            "const char * refers to 396",
+            "const char * refers to 396",
+            "typedef size_t refers to 33"
+          ]
+        },
+        "strrchr": {
+          "ids": [
+            34,
+            [
+              397,
+              9
+            ]
+          ],
+          "top_level_types": [
+            "char * refers to 5",
+            "const char * refers to 396",
+            "int encoding=SIGNED offset=0 bits=32"
+          ]
+        },
+        "strstr": {
+          "ids": [
+            34,
+            [
+              397,
+              397
+            ]
+          ],
+          "top_level_types": [
+            "char * refers to 5",
+            "const char * refers to 396",
+            "const char * refers to 396"
+          ]
+        },
+        "vsnprintf": {
+          "ids": [
+            70,
+            [
+              34,
+              70,
+              397,
+              2560
+            ]
+          ],
+          "top_level_types": [
+            "typedef size_t refers to 33",
+            "char * refers to 5",
+            "typedef size_t refers to 33",
+            "const char * refers to 396",
+            "struct __va_list_tag * refers to 2164"
+          ]
+        }
+      },
+      "size_changes": 0,
+      "unknown_ids": []
+    }
+  },
+  "runtime": "UNVERIFIED",
+  "target": "23344"
+}
