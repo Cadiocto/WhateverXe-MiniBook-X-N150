@@ -1,0 +1,58 @@
+PIN=4668c6b1e037b1d12049a62f5bc1ddb9b2ab65a0
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy
+EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy
+TL62=PASS 615 prior + 14 new methods, independent 60 per copy
+EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy
+TL64=PASS 629 previous + 4 methods, independent 20 per copy, migration x2
+EXTRA64=PASS boot 126, power 5, open 2, WAN 9, loss 8, transfers 36, SIGKILL 13, races 28 per copy
+GTK64=PASS source and payload, light and dark, explicit ON after OFF refusal
+TL66=PASS 633 prior + 14 methods; independent 78 cold, 10 AP loss x3 per copy
+EXTRA66=PASS 45 boundaries, 12 early losses, 11 SIGKILL per copy
+TL70=PASS previous 647 + A 61 + B 60 + candidate + cross checks on each copy
+TL72=PASS 96 cases per copy with negative control and independent edges
+TL70_RED=PASS 56/96
+TL72_GREEN=PASS 96/96 source installer
+EDGES72=PASS 64
+TL72_REPLAY=PASS
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.19 RUN217-RC5-TL72 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.19 RUN217-RC5-TL72 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+85f56269882d0475f3a8b55a52100f4fae4e1e3846a9a25bb5d3856b0f27cd3f  tl72/edges-installer.jsonl
+85f56269882d0475f3a8b55a52100f4fae4e1e3846a9a25bb5d3856b0f27cd3f  tl72/edges-source.jsonl
+4c24d3bfc85cedd479cc3e5760d89fe3b3c7163dea10b1ad220aed1a90a1bdc1  tl72/green-installer.jsonl
+4c24d3bfc85cedd479cc3e5760d89fe3b3c7163dea10b1ad220aed1a90a1bdc1  tl72/green-source.jsonl
+9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c  tl72/red-payload.jsonl
+9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c  tl72/red-reference.jsonl
+9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c  tl72/red-source.jsonl
+RESTORED=RUN215
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 False
+RESTORED=RUN215
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 True
+MIGRATION72=PASS TL62 -> TL42 -> TL72 -> TL42 D1 False
+MIGRATION72=PASS TL62 -> TL42 -> TL72 -> TL42 D1 True
+MIGRATION72=PASS TL66 -> TL42 -> TL72 -> TL42 D1 False
+MIGRATION72=PASS TL66 -> TL42 -> TL72 -> TL42 D1 True
+a215ba2 power_off unavailable recovered False operations ['drop']
+a215ba2 leave unavailable recovered False operations ['drop']
+4668c6b power_off ready recovered True operations ['drop', 'wpa', 'cache', 'start', 'ACK']
+4668c6b leave ready recovered True operations ['drop', 'wpa', 'cache', 'start', 'ACK']
+ALL_REPLAYS_TL72=PASS
+OI_GUEST=NOT_RUN
+PHYSICAL_AX101=NOT_RUN
+INSTALLATION=HOLD
