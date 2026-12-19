@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,os,shutil,subprocess as sp,sys,tempfile
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED,ZIP_STORED
-import git11,verify_delivery as verify,package11
+import git11,verify_delivery as verify,package11,handoff11
 from git11 import sha,require,read
 HERE=Path(__file__).resolve().parent
 PROJECT=HERE.parents[1]
@@ -29,7 +29,7 @@ def bundle(root,output):
     return len(names)
 
 
-def collect(root,tmp,prior,assignment,inputs):
+def collect(root,tmp,prior,assignment,inputs,resume):
     accepted=tmp/'baseline'
     require(verify.extract(prior,accepted,git11.PRIOR)==698,'RUN010')
     require(verify.extract(assignment,tmp/'tl',git11.ASSIGNMENT)==19,'TL')
@@ -37,6 +37,8 @@ def collect(root,tmp,prior,assignment,inputs):
     git11.replay(root,accepted)
     add(root,git11.HISTORY,prior)
     add(root,git11.TL,assignment)
+    require(sha(resume)==handoff11.DIGEST,'resume ZIP')
+    add(root,handoff11.RESUME,resume)
     for r in m['actions']:
         stage=r['stage']
         for a in r['artifacts']:
@@ -66,20 +68,20 @@ def collect(root,tmp,prior,assignment,inputs):
         'Из нового каталога распаковки в изолированной среде Linux amd64 нужны Python 3.11+, Git, GCC с ASan и UBSan, binutils. Проверка не требует сети, установки, доступа к устройству или запуска ELF для OpenIndiana.\n\n'+
         '    sha256sum --check SHA256SUMS.txt\n    python3 -B gpu-n150/run011/verify_delivery.py\n\n'+
         'В chuwi лежит оригинальный архив Outputs с деревом chuwi11.tar.xz. Инструкция и ограничения в [chuwi/README-RU.md](chuwi/README-RU.md). Профили и матрица файлов в profiles.\n\n'+
-        'Исходный архив RUN010 и поручение находятся в history. Не распаковывайте их в корень этого комплекта. Остальные оригиналы Actions и журналы в evidence, контрольные суммы и фиксации в GIT-MANIFEST.json. Расхождение с SHA-256 внешнего ZIP из сопроводительного сообщения останавливает проверку.\n')
+        'Исходный архив RUN010, поручение и комплект восстановления находятся в history. Не распаковывайте их в корень этого комплекта. Остальные оригиналы Actions и журналы в evidence, контрольные суммы и фиксации в GIT-MANIFEST.json. Расхождение с SHA-256 внешнего ZIP из сопроводительного сообщения останавливает проверку.\n')
     require('OFFLINE ONLY' in lead and 'NOT TESTED' in lead,'missing report limits')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for n in ('prior','assignment','inputs','output'):parser.add_argument(n,type=Path)
+    for n in ('prior','assignment','inputs','resume','output'):parser.add_argument(n,type=Path)
     args=parser.parse_args()
     require(not args.output.exists() and args.output.suffix=='.zip','new ZIP name required')
     with tempfile.TemporaryDirectory() as work:
         tmp=Path(work)
         root=tmp/'package'
         root.mkdir()
-        collect(root,tmp,args.prior,args.assignment,args.inputs)
+        collect(root,tmp,args.prior,args.assignment,args.inputs,args.resume)
         count=bundle(root,args.output)
         print('ZIP',args.output.stat().st_size,sha(args.output),'entries',count+1,flush=True)
         # Bound peak scratch usage. The replay starts solely from the ZIP.

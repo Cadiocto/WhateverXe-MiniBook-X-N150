@@ -3,7 +3,7 @@ import csv,gzip,json,os,re,subprocess as sp,sys,tempfile
 from pathlib import Path
 from zipfile import ZipFile
 from git11 import sha,read,require,replay,PRIOR,HISTORY,ASSIGNMENT,TL,REPO,BRANCH,REQ
-import sources11,ips11
+import sources11,ips11,handoff11
 
 HERE=Path(__file__).resolve().parent
 GPU=HERE.parent
@@ -82,6 +82,8 @@ def job(src,r,tmp):
             inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
                           'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate,'R11-P09':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
+            if stage.startswith('R11-P') and (ev/'desktop11.json').exists():
+                handoff11.sessions(ev,read(out/'inventory.json'))
             if stage=='R11-P08':
                 require(read(out/'inventory.json')==read(REC/'P08-review.json') and all(
                     sha(ev/('desk-%d.log'%i))==sha(REC/('P08-%d.log'%i)) for i in [1,2]),'preserve P08')
@@ -200,6 +202,8 @@ def main():
         tl=tmp/'tl'
         require(extract(ROOT/HISTORY,prior,PRIOR)==698 and extract(ROOT/TL,tl,ASSIGNMENT)==19,'baseline')
         m=replay(ROOT,prior)
+        require(extract(ROOT/handoff11.RESUME,tmp/'resume',handoff11.DIGEST)==7,'recovery')
+        handoff11.recovery(ROOT,tmp/'resume',m)
         actions=m['actions']
         require([r['stage'] for r in actions[:2]]==['R11-P01','R11-P02'] and
                 len(actions)>=3,'job history')

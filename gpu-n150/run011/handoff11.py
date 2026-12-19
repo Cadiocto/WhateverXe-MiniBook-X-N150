@@ -1,0 +1,60 @@
+"""Preserve the interrupted checkout, and check actual Xvfb key and panel evidence."""
+from pathlib import Path
+import re
+from git11 import sha, read, require, ASSIGNMENT,BRANCH
+
+RESUME='history/GPU-RUN011-RESUME-RU.zip'
+DIGEST='f5fb45bf5f6becfc04845452838bc2a17baaab262a42b6703cd234bf5c71059b'
+CHECKPOINT='327d2322fa7dcb9cf05ee1ab2a1c13f984a1b090'
+DRAFTS={'gpu-n150/evidence/run011/front11.log','gpu-n150/run011/front11.c',
+        'gpu-n150/run011/front11.py','gpu-n150/run011/upstream/dri_sw_winsys.c'}
+
+
+def recovery(root,history,m):
+    state=read(history/'RECOVERY.json')
+    require(sha(history/'GPU-RUN011-TEAM-LEAD-FINAL.zip')==ASSIGNMENT,'assignment mismatch')
+    require(state['branch']==BRANCH and state['checkpoint']==CHECKPOINT and
+            set(state['untracked_paths'])==DRAFTS and all(
+                sha(root/p)==sha(history/'wip'/p) for p in DRAFTS),'recovered bytes')
+    successor,=[c for c in m['history']['checkpoints'] if c['parent']==CHECKPOINT]
+    require(DRAFTS<=set(successor['files']),'first recovery commit')
+    index={a['id']:(r['id'],a) for r in m['actions'] for a in r['artifacts']}
+    for row in state['artifacts_metadata_only']:
+        run,a=index[row['id']]
+        require((row['run'],row['bytes'],row['name'],row['sha256'])==
+                (run,a['size_in_bytes'],a['name'],a['digest']),'N02 or P07 changed')
+    print('Resume 7 hashes, assignment, first commit, 4 drafts, N02/P07 metadata OK',flush=True)
+
+
+def controls(text):
+    expected=[('0','0','a'),('1','0','A'),('2','0','A'),('0','0','a'),('2000','1','Cyrillic_ef'),
+              ('0','0','a'),('2000','1','Cyrillic_ef'),('2001','1','Cyrillic_EF'),('0','0','a')]
+    lines=[x for x in text.splitlines() if x.startswith(('KEY ','ALT_SHIFT '))]
+    want=['KEY code=38 state=0x%s group=%s symbol=%s'%r for r in expected]
+    want.insert(6,'ALT_SHIFT group=1 locked=1 mods=0x0')
+    want.insert(9,'ALT_SHIFT group=0 locked=0 mods=0x0')
+    require(lines==want,'keyboard observation')
+    panels=re.findall(r'^\s*([0-9]+)\s+([0-9]+)\s+(?:/\S*/)?mate-panel\s*$',text,re.M)
+    require(len(panels)==1,'panel count')
+    require('Could not find a theme' not in text and 'Cant find the layout file' not in text
+            and 'Unable to load ui file' not in text and "Can't parse Caja" not in text,'desktop data')
+
+
+def sessions(ev,inventory):
+    report=read(ev/'desktop11.json')
+    keys=[]
+    for i,rec in enumerate(report['runs'],1):
+        txt=(ev/('desk-%d.log'%i)).read_text(errors='replace')
+        if rec['evidence']['window'] and rec['evidence']['input']:
+            controls(txt)
+        libs=(ev/('desk-%d-pldd.log'%i)).read_text().splitlines()
+        require(libs[0].startswith(str(rec['server'])+':') and
+                any('/components/prefix/lib/libXfont2.so.' in l for l in libs) and
+                not any(re.search(r'/dri/|libG[LBl]|libEGL|libdrm|libgallium',v) for v in libs),
+                'software display')
+        if inventory['desktop'][i-1]['result']=='PASS':
+            require(not rec['group_before_cleanup'] and not rec['remaining'] and
+                    'org.mate.panel.applet.NotificationAreaAppletFactory' in rec['evidence']['services']
+                    and rec['evidence']['exit']['services']==['org.freedesktop.DBus'],'session lifetime')
+        keys.append(inventory['desktop'][i-1]['result'])
+    print('Xvfb seats:',*keys,flush=True)
