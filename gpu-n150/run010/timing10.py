@@ -10,12 +10,23 @@ def measure(row,summary):
     require(type(samples) is list and all(map(counter,samples)) and
             len(samples)==summary['total']+1 and samples[0]==0 and
             samples[-1]==summary['wall_us'],'one sample per completed frame with origin')
-    dt=sorted(b-a for a,b in zip(samples,samples[1:]))
+    raw=[b-a for a,b in zip(samples,samples[1:])]
+    dt=sorted(raw)
     require(dt[0]>0,'time reset')
     stats={'p'+str(q):dt[(len(dt)*q+99)//100-1] for q in (50,95,99)}
     period=1000000/rate(row['fps'])
     require(abs(period*len(dt)-summary['wall_us'])<period,'window vs source rate')
-    return dict(interval_us=stats,over_period=sum(t>period for t in dt),
+    # Each endpoint is rounded to a microsecond. The difference of
+    # their errors cannot exceed one tick, independent of the window.
+    u,v=period.numerator,period.denominator
+    phase=[sample*v-i*u for i,sample in enumerate(samples)]
+    late=sum(t*v-u>v for t in raw)
+    drift=sum(e>v for e in phase)
+    return dict(raw_interval_us=raw,resolution_us=1,late_intervals=late,
+                late_phase_samples=drift,peak_lag_ticks=max(phase),ticks_per_us=v,
+                end_phase_ticks=phase[-1],cadence_ok=not (late or drift),
+                tail_within_resolution=stats['p99']*v-u<=v,
+                interval_us=stats,over_period=sum(t>period for t in dt),
                 source_period_us=str(period),tail_within_period=stats['p99']<=period)
 
 

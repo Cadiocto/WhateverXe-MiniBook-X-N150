@@ -1,7 +1,7 @@
 """Serialized handoff proof for a synthetic, already protected boot surface."""
 from dataclasses import dataclass
 from dsi10 import Chain,require
-from display9 import Handover
+from display9 import Handover,RESTORE
 from panel import physical
 from safety import Console,Span,FRAME,Device
 
@@ -58,6 +58,8 @@ class Lease:
         self.chain.holder=self.ticket
         self.owner='firmware'
         self.stamp=None
+        self.outstanding=None
+        self.queue=hand.pipe.queue
         self.original=(aperture,reserved)
         self.generation=d.generation
 
@@ -84,29 +86,67 @@ class Lease:
             self.chain.cancel(self.chain.ticket,holder=self.ticket)
         self.owner='retained'
 
+    def _expected(self):
+        h,d=self.hand,self.device
+        q=self.queue
+        if not (self.owner=='retained' and h.state=='retained' and
+                self.ticket is h.ticket is h.journal.ticket is self.chain.holder and
+                h.journal.held and h.journal.state=='retained' and
+                h.pipe.device is q.device is h.journal.device is d and
+                h.pipe.queue is h.journal.session is q and not h.pipe.accepting and
+                (d.aperture,d.reserved)==self.original and
+                self.chain.state==('held' if self.chain.pending else 'released')):
+            return None
+        if (d.quarantined or d.files or d.contexts or d.objects or d.fences or
+                d.vmas or d.maps or d.slots or d.exports or d.rights or d.retired or
+                q.pending or h.pipe.frames):
+            return None
+        i=len(h.journal.steps)
+        if i==2:
+            if h.pending:
+                return h.pending[0]
+            if self.chain.pending:
+                return self.chain.pending[-1]
+        return RESTORE[i]
+
+    def _snapshot(self):
+        h=self.hand
+        return (self.device.generation,self.device.sequence,h.journal.steps,h.pending,
+                tuple(self.chain.pending),self.chain.ticket,h.journal.invalidated_at)
+
+    def cancel_request(self):
+        # A cancelled observation never releases a reservation.
+        self.outstanding=None
+
     def claim(self,stage):
+        # Issuing a replacement revokes the first request. No capability
+        # exists for a future, busy, pre-stop or already completed step.
+        self.cancel_request()
+        if type(stage) is not str or self._expected()!=stage:
+            return None
         d=self.device
-        return Evidence(self.ticket,d.generation,d.sequence,stage)
+        proof=Evidence(self.ticket,d.generation,d.sequence,stage)
+        self.outstanding=(proof,self._snapshot())
+        return proof
 
     def release(self,proof,value):
         h,d=self.hand,self.device
-        require(self.owner=='retained' and type(proof) is Evidence and
-                proof.ticket is self.ticket and type(proof.generation) is int and
-                type(proof.sequence) is int and type(proof.stage) is str and self.claim(proof.stage)==proof,'stale reply')
-        require((d.aperture,d.reserved)==self.original,'reservation changed')
+        request=self.outstanding
+        self.cancel_request()  # consume before testing reply, including failures
+        require(self.owner=='retained','no pending recovery')
         stamp=d.generation,d.sequence
         if self.stamp is not None and stamp!=self.stamp:
-            # Even a client which appeared and closed between two proofs matters.
             h.journal.steps=()
             h.journal.invalidated_at=h.stamp=self.stamp=None
             h.pending=h.required
-            # Re-observe absence of all three nodes in the new generation.
             self.chain.state='held'
             self.chain.pending=list(self.chain.order)
             raise ValueError('repeat stop observations')
-        require(not (d.quarantined or d.files or d.contexts or d.objects or d.fences or
-                     d.vmas or d.maps or d.slots or d.exports or d.rights or d.retired or
-                     h.pipe.queue.pending or h.pipe.frames),'last close and drain required')
+        require(request is not None and proof is request[0] and type(proof) is Evidence and
+                proof.ticket is self.ticket and type(proof.generation) is int and
+                type(proof.sequence) is int and type(proof.stage) is str and
+                (proof.generation,proof.sequence)==stamp and proof.stage==self._expected()
+                and self._snapshot()==request[1],'stale reply or incomplete drain')
         step=proof.stage
         if len(h.journal.steps)==2 and not h.pending and self.chain.pending:
             self.chain.undo(self.chain.ticket,step,value,holder=self.ticket)

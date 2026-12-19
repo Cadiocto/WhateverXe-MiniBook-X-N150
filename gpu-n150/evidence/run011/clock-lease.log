@@ -1,0 +1,11 @@
+test_damage_and_loss (test_clock.Rounding.test_damage_and_loss) ... ok
+test_long_and_short (test_clock.Rounding.test_long_and_short) ... ok
+test_one_tick_does_not_accumulate (test_clock.Rounding.test_one_tick_does_not_accumulate) ... ok
+test_foreign_lease_and_interleaved_client (test_replies.Replies.test_foreign_lease_and_interleaved_client) ... ok
+test_pending_both_signal_orders (test_replies.Replies.test_pending_both_signal_orders) ... ok
+test_retention_and_fresh_retry_all_steps (test_replies.Replies.test_retention_and_fresh_retry_all_steps) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.236s
+
+OK

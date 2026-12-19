@@ -1,0 +1,17 @@
+Fresh, ordered restoration control: two paths checked
+before-stop old responses accepted 0 of 1 state retained
+busy control rejected: stale reply or incomplete drain
+pending old responses accepted 0 of 1 state retained
+before-stop-full old responses accepted 0 of 15 state retained
+24/1: ideal rounded timestamps; over_period=16/24 tail_within_period= False clean= True
+25/1: ideal rounded timestamps; over_period=0/25 tail_within_period= True clean= True
+30/1: ideal rounded timestamps; over_period=10/30 tail_within_period= False clean= True
+50/1: ideal rounded timestamps; over_period=0/50 tail_within_period= True clean= True
+60/1: ideal rounded timestamps; over_period=40/60 tail_within_period= False clean= True
+24000/1001: ideal rounded timestamps; over_period=8/24 tail_within_period= False clean= True
+30000/1001: ideal rounded timestamps; over_period=20/30 tail_within_period= False clean= True
+60000/1001: ideal rounded timestamps; over_period=20/60 tail_within_period= False clean= True
+Controls with +10000 us, loss and corruption checked for eight rates
+plane : 2304000/2304000 pixel pairs and inverse OK
+composition : 2304000/2304000 pixel pairs and inverse OK
+PASS: fixed criteria

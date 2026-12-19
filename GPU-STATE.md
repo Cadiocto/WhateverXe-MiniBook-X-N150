@@ -1,29 +1,30 @@
 # OI-Intel-N150 · GPU-RUN011 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-19T22:41:41+05:00 · agent/oi-intel-n150-gpu · 19.12.2026 владелец передал решение Technical Team Lead в 01-AGENT-RU.md. RUN010 ACCEPT WITH CONDITIONS на f57833f16c2c63b76f9427a2734d5efa35f1dea2. Разрешены только разделы 1–16 RUN011 в изоляции. RUN012 не разрешён. Запрещены установка, загрузка, attach, испытания на Chuwi, изменение PCI aliases, Gen12, probe, ROTFB №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, BE, macOS и остальных веток. Только gpu-n150/ и этот файл. Одна GPU job. [21 обязательная проверка](gpu-n150/docs/RUN011-CHECKS.csv) до GPU, с GPU и после возврата. Любая потеря функций блокирует приёмку.
+2026-12-19T22:43:02+05:00 · agent/oi-intel-n150-gpu · 19.12.2026 владелец передал решение Technical Team Lead в 01-AGENT-RU.md. RUN010 ACCEPT WITH CONDITIONS на f57833f16c2c63b76f9427a2734d5efa35f1dea2. Разрешены только разделы 1–16 RUN011 в изоляции. RUN012 не разрешён. Запрещены установка, загрузка, attach, испытания на Chuwi, изменение PCI aliases, Gen12, probe, ROTFB №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, BE, macOS и остальных веток. Только gpu-n150/ и этот файл. Одна GPU job. [21 обязательная проверка](gpu-n150/docs/RUN011-CHECKS.csv) до GPU, с GPU и после возврата. Любая потеря функций блокирует приёмку.
 
-Предыдущая контрольная точка ba7171156143e33a2571e66c007b83f7f38adfd7. Последняя ревизия исходников до текущих изменений 3248cdad72ce5a41bab2a9244638b30455d23c6c. Точный SHA текущих изменений после публикации — git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Черновики сохранять вместе с состоянием и [skip ci] немедленно, при изменениях не реже раза в 10 минут. Обоснованный запрос CI отдельным коммитом.
+Предыдущая контрольная точка 8daf9a6038b3649d9b37b8ee1061ac798a6d32c6. Последняя ревизия исходников до текущих изменений 3248cdad72ce5a41bab2a9244638b30455d23c6c. Точный SHA текущих изменений после публикации — git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Черновики сохранять вместе с состоянием и [skip ci] немедленно, при изменениях не реже раза в 10 минут. Обоснованный запрос CI отдельным коммитом.
 
 **DONE** — Сверены HEAD, 19/19 сумм поручения, архив RUN010 e820cefab40ab43511dbc82511cfe24d5d742268c708e4872b65d7b940c038d1 и 698/698 сумм. /tmp/r9 отсутствует. Восстановлены 621 файл и полное дерево ff705de23c741f4f39b2029c81f1ffb74412ed2e по проверенным объектам. Изменений до старта нет.
 
-**IN PROGRESS** — R11-P01 в работе. Независимые исправления C и G.
+**IN PROGRESS** — Активная инвентаризация R11-P01. Комплект A и стенд D в подготовке.
 
-**DEFECTS** — TL-GPU-003 старые ответы, TL-GPU-004 округление. RELRO FAIL.
+**DEFECTS** — TL-GPU-003 и 004 исправлены в моделях, ожидают независимой проверки. RELRO FAIL.
 
 **HYPOTHESES** — Причина X01 SIGSEGV не установлена. Выбор DRISWRAST на dummy не доказывает аппаратный путь.
 
-**TEST RESULTS** — RUN010 повтор 299/299, 0 пропусков. Git 50 коммитов и 61 патч, отказы K02 21 и X03 30, 7 архивов. До исправлений 15/15 старых, шесть ложных групп, ожидаемый rc=1. Чтение IPS совпало. Chuwi NOT TESTED.
+**TEST RESULTS** — На базе 299/299. После правок прежние 57 RUN010 и 6 новых PASS. 15 шагов обоих путей и 2 304 000 пар на путь. 8 частот до 36 000 интервалов, 10 мс и накопление обнаружены. Команды `python3 -B gpu-n150/run011/tl_checks.py . --expect-fixed` и `python3 -B -m unittest discover -s gpu-n150/run011`. Числа синтетические. Chuwi NOT TESTED.
 
 **BUILD STATUS** — [R11-P01 · run 50518759131 · job 155879131143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/job/155879131143) · attempt 1 · ba7171156143e33a2571e66c007b83f7f38adfd7 запущен. Предыдущие успех и отказ сохранены в журнале. Повторов и параллельных запусков нет.
 
 **BLOCKED** — ABI 23344 против 23356 и dirty UNVERIFIED. MATE отсутствует в X03. Допуска к устройству нет.
 
-**NEXT STEPS** — Из /tmp/r11 `python3 -B /tmp/w11/tl/proof/tl_checks.py . --expect-fixed`. Проверить `gh run view 50518759131`.
+**NEXT STEPS** — Проверить `gh run view 50518759131`. Из корня `python3 -B gpu-n150/run011/test_clock.py | gzip -n > /tmp/timing.json.gz`. Продолжить A/D.
 
 **RECOVERY** — Прочитать оба AGENTS.md и это состояние. Сверить git status -sb, git log -5, SHA GitHub и gh run list --branch agent/oi-intel-n150-gpu. Локально /tmp/r11, независимое основание /tmp/base10, задание /tmp/w11/tl. Не повторять K02 и X03.
 
 ## Журнал RUN011
 
+- 2026-12-19T22:43:02+05:00 · RUN011 · C/G. lease10 требует одноразовый объект запроса текущего шага и привязку к владельцу, очереди и поколению. timing10 оставляет строгие интервалы, отдельно проверяет погрешность двух концов 1 мкс и накопление фазы в рациональных единицах. Контроли TL пройдены, старые 0/15. Добавлены шесть тестов. База 8daf9a6038b3. Далее Проверить `gh run view 50518759131`. Из корня `python3 -B gpu-n150/run011/test_clock.py | gzip -n > /tmp/timing.json.gz`. Продолжить A/D.
 - 2026-12-19T22:41:41+05:00 · RUN011 · Actions, OI Intel N150 GPU native qualification. [R11-P01 · run 50518759131 · job 155879131143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/job/155879131143) · attempt 1 · ba7171156143e33a2571e66c007b83f7f38adfd7. До завершения проверять `gh run view 50518759131 --repo Cadiocto/WhateverXe-MiniBook-X-N150`. База ba7171156143. Далее Из /tmp/r11 `python3 -B /tmp/w11/tl/proof/tl_checks.py . --expect-fixed`. Проверить `gh run view 50518759131`.
 - 2026-12-19T22:40:54+05:00 · RUN011 · Разделы A/B/D/E. Для привязки SDK и выбора API Present нужен состав образа, источники mouse, keyboard и каталог MATE. Добавлены sources11.py, owner.json и отдельный режим CI. bash -n и 9 проверок ci/test_ci.py PASS. Состояние пакетов VM проверяется до и после. База d593349429a9. Далее Проверить HEAD и отсутствие активных запросов, отправить только ci/request.json с R11-P01 INVENTORY. Проверить `gh run list --branch agent/oi-intel-n150-gpu`.
 - 2026-12-19T22:39:08+05:00 · RUN011 · Перед правками воспроизведены TL-GPU-003 и 004, подтверждены отрицательные контроли. Артефакты X03 содержат описи, требуется адресная сборка пользовательского комплекта. База 96c85b6202b9. Далее Из /tmp/base10 `python3 -B gpu-n150/run010/verify_delivery.py`. Из /tmp/r11 изучить ci/seal.py и run010/build10.py для отдельных профилей.
