@@ -390,7 +390,7 @@ def load_guard(path):
     if 'client' in g:
         c=g['client']
         if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True
-                or g.get('confirmed') is not False or not g.get('move',{}).get('spent')
+                or type(g.get('confirmed')) is not bool or not g.get('move',{}).get('spent')
                 or set(c)!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
                 or type(c['lost']) is not bool or c['primary'] is not None and type(c['primary']) is not bool
                 or any(type(c[k]) is not int or not 0<=c[k]<2**32 for k in ('sent','recv','bad'))
@@ -430,27 +430,41 @@ def same_run(guard,s,boot):
                 and guard.get('run')==[s['epoch'],s['started_ns']]
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
-def client_observation(c,s):
-    """Same read-only continuity checks in the Tray and a standalone report."""
+def client_observation(c,s,confirmed=False):
+    """Client continuity is distinct from the current route and ACK usability."""
     v=c.copy()
     salt=c['salt']
     radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
-    observed=s.get('rcs',{}).get('dhcp')
-    if (c['run_key']!=mark(salt,radio) or s.get('managed') or s.get('client_unsafe')
-            or s.get('config') not in ('dhcp','missing') or observed==2):
+    codes=s.get('rcs',{})
+    observed=codes.get('dhcp')
+    if (c['run_key']!=mark(salt,radio) or s.get('managed') and not codes.get('nwam')
+            or s.get('client_unsafe') or s.get('config') not in ('dhcp','missing','unknown')
+            or observed==2 and s.get('client_attached',False) is False):
         v['lost']=True
     if observed==0:
         current=[s.get('dhcp_'+k,0) for k in ('sent','recv','bad')]
-        if (c['agent']!=mark(salt,s.get('agent_id','local'))
+        agent=s.get('agent_id','local')
+        phase=s['lease']
+        bound=mark(salt,[s.get('address'),s.get('lease_id'),s['ack_id']]) if (
+                s.get('address') and s.get('ack_id')) else ''
+        # A renewal starts a new packet counter interval. Admit a reset
+        # only with independent lease continuity in this exact RUN.
+        renewed=(confirmed and phase in ('BOUND','RENEWING','REBINDING') and bound
+                 and s.get('ack_address_match',True) and (
+                 phase!='BOUND' and bound==c['bound'] or
+                 bound!=c['bound'] and s.get('ack_match') and s.get('onlink')
+                 and all(type(n) is int and n>0 for n in current[:2])))
+        if (agent and c['agent']!=mark(salt,agent)
+                or s.get('client_attached') is False
                 or c['primary'] not in (None,bool(s.get('primary')))
-                or any(type(n) is not int or n<x or n>=2**32
+                or any(type(n) is not int or n<0 or n>=2**32 or n<x and not renewed
                        for n,x in zip(current,[c['sent'],c['recv'],c['bad']]))):
             v['lost']=True
-        else:
+        elif agent:
             v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
-        if s['lease']=='BOUND' and s.get('ack_id') and s.get('address'):
-            v['bound']=mark(salt,[s['address'],s.get('lease_id'),s['ack_id']])
-        if c['bound'] and (s['lease']!='BOUND' or v['bound']!=c['bound']):
+        if phase=='BOUND' and bound:
+            v['bound']=bound
+        if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not renewed:
             v['lost']=True
     return v
 
@@ -458,7 +472,8 @@ def proven(guard,s,boot):
     if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
         return False
     c=guard.get('client')
-    if (c and (s.get('rcs',{}).get('dhcp')!=0 or client_observation(c,s)['lost']) or
+    if (c and (s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
+               s.get('client_attached',True) is not True or client_observation(c,s,guard.get('confirmed'))['lost']) or
             ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):
         return False
     if guard.get('confirmed'):

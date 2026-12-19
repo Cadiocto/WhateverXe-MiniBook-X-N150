@@ -218,7 +218,7 @@ class Controller:
         if not c or c['lost']:
             return
         from storage import client_observation
-        v=client_observation(c,s)
+        v=client_observation(c,s,proof.get("confirmed"))
         if v!=c:
             try:
                 self.pending_lease=save_guard(self.profiles.new,dict(proof,client=v))
@@ -293,7 +293,11 @@ class Controller:
                 if not proven(pending,s,self.boot):
                     s=dict(s,unconfirmed=True)
                 elif not pending.get('confirmed') and usable(s):
-                    self.record(g,s,True,True)
+                    # Never synthesize a receipt on BOUND. Preserve a witnessed
+                    # START across normal address/route changes and restarts.
+                    self.guard(g)
+                    client=pending.get('client')
+                    self.store_lease(s,True,True,dict(spent=True) if client else None,client)
                     self.log('lease_confirmed',op=g,state=s)
                 if s.get('unconfirmed') or self.joining:
                     self.period=1

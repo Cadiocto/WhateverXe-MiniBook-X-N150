@@ -1,0 +1,15 @@
+COUNTS {"total": 24, "fail": ["test_TL56_bound_other_subnet", "test_TL56_bound_same_address", "test_TL56_manual_after_loss_auto_off", "test_TL56_manual_third_after_ack", "test_TL56_manual_third_no_reply", "test_TL56_selecting_then_new_ack", "test_TL56_worker_link_loss"], "error": [], "skipped": 0}
+TOTAL {"app": "1.4.12 RUN217-RC5-TL55", "total": 144, "fail": ["loss.same0.pending0.auto0.panel0.refresh0
+Counter({('TL56-clear', 'PASS'): 32, ('TL56-retained', 'FAIL'): 32, ('TL57-broken', 'PASS'): 32, ('TL57-restored', 'PASS'): 32, ('web', 'PASS'): 6, ('no-open', 'PASS'): 4, ('foreign', 'PASS'): 4, ('mobile', 'PASS'): 2})
+return 4
+test_disagree_or_multiple_routes (__main__.Route.test_disagree_or_multiple_routes) ... ok
+test_other_xid_before_route_restored (__main__.Route.test_other_xid_before_route_restored) ... ok
+test_owner_lost_then_identical (__main__.Route.test_owner_lost_then_identical) ... ok
+test_renewal_then_loss (__main__.Route.test_renewal_then_loss) ... ok
+test_restart_after_confirmation (__main__.Route.test_restart_after_confirmation) ... ok
+test_transient_read (__main__.Route.test_transient_read) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.202s
+
+OK
