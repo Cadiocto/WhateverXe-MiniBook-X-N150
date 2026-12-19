@@ -52,6 +52,14 @@ cp -a src early
 if python3 -IB early/ax101-run217/tests/tl57_paths.py "$d/early/ax101-run217/app" >"$out/edges-red.log" 2>&1;then exit 1;else test $? -eq 1;fi
 grep -qx 'FAILED (failures=5)' "$out/edges-red.log"
 echo TL57_ADDITIONAL_RED=PASS
+cp -a src original
+(cd original;git apply -R --whitespace=nowarn "$kit/TL57-review.diff")
+if python3 -IB "$x/tests/self57.py" "$d/original/ax101-run217/app" >"$out/review-red.log" 2>&1;then exit 1;else test $? -eq 1;fi
+grep -qx 'FAILED (failures=5)' "$out/review-red.log"
+if python3 -IB "$x/tests/process57.py" "$d/early/ax101-run217/app" >"$out/kill-red.log" 2>&1;then exit 1;else test $? -eq 1;fi
+grep -qx 'AssertionError: post_wpa' "$out/kill-red.log"
+echo TL57_SELF_RED=PASS
+python3 -IB "$x/tests/install57.py" "$kit"
 for origin in source installer;do
     if [ "$origin" = source ];then target="$x/app";else target="$app";fi
     for i in {1..5};do
@@ -61,6 +69,8 @@ for origin in source installer;do
         echo TL57_WORKERS=PASS "$origin" "$i"
     done
     timeout 90 python3 -IB "$x/tests/tl57_paths.py" "$target"
+    timeout 60 python3 -IB "$x/tests/self57.py" "$target"
+    timeout 60 python3 -IB "$x/tests/journey57.py" "$target"
     timeout 60 python3 -IB "$x/tests/process57.py" "$target"
 done
 for f in "$app"/*;do cat "$f" >"$x/app/${f##*/}";done

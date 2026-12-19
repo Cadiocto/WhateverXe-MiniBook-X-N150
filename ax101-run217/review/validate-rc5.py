@@ -70,6 +70,8 @@ assert last.count('TL57_WORKERS=PASS ')==10 and last.count('PROCESS57=PASS 20')=
 for origin in ('source','installer'):
     require(last,origin+' independent 24 /24',origin+' 1.4.13 RUN217-RC5-TL57 variants 144 /144',
             origin+' selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8')
-assert counts(last)==[12,12,6] and len(re.findall(r'^OK$',last,re.M))==3
-print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 18 new methods')
+assert counts(last)==[12,7,12,7,6] and len(re.findall(r'^OK$',last,re.M))==5
+assert last.count('JOURNEY57=PASS')==2 and last.count('PREFLIGHT57 ')==6
+require(last,'TL57_SELF_RED=PASS')
+print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods')
 print('EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy')

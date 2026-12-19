@@ -520,6 +520,21 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(stage='guard',rc=16)
     if action=='repair':
         return repair_gateway(s,data,run,cancelled)
+    if action in ('drain','renew') and 'lease_proof' in data:
+        def stable(a):
+            if (not usable(a) or a.get('managed') or a.get('tentative') or a.get('leaving')
+                    or a.get('client_attached',True) is not True or a.get('client_busy')
+                    or a.get('client_unsafe') or a.get('rcs',{}).get('dhcp')!=0
+                    or a.get('net')!=net or generation(a)!=data.get('generation')
+                    or client_key(a)!=data['lease_proof']):
+                return False
+            if data.get('lease_stamp') is None:
+                return True
+            agent=a.get('agent_id','' if run is command else 'local')
+            stamp=client_stamp(a,agent)
+            return bool(stamp and stamp==data['lease_stamp'])
+        if not stable(s) or cancelled() or not stable(snapshot(run)) or cancelled():
+            return dict(rc=17,stage='guard')
     if action=='drain':
         if 'client_proof' in data and data.get('detached') is True:
             return retire_detached(s,data,net,run,cancelled)
@@ -667,7 +682,7 @@ def main():
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
     elif (action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data)
-            or action in ('drain','renew') and 'client_proof' in json.loads(data)):
+            or action in ('drain','renew') and {'client_proof','lease_proof'}.intersection(json.loads(data))):
         return 2
     else:
         print(json.dumps(perform(action,json.loads(data))))

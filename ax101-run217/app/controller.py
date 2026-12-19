@@ -131,7 +131,8 @@ class Controller:
     def op(self,g,name,_receipt=None,**data):
         self.guard(g)
         start=self.clock()
-        if name in ('drain','renew') and 'client_proof' in data and self.call is invoke:
+        if (name in ('drain','renew') and ('client_proof' in data or 'lease_proof' in data)
+                and self.call is invoke):
             def cancel_drop():
                 return not self.valid(g) or not self.retiring or not self.retiring()
             if cancel_drop():
@@ -228,7 +229,7 @@ class Controller:
             if not drained(s,s.get('net'),proof['run']):
                 v.pop('vacated')
         elif s.get('net'):
-            v=client_observation(c,s,proof.get("confirmed"))
+            v=client_observation(c,s,proof.get("confirmed"),proof.get("refresh"))
             if proof.get('confirmed') and drained(s,s['net'],proof['run']):
                 v['vacated']=True
         else:
@@ -469,7 +470,11 @@ class Controller:
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)
                 consent=dict(open_grant=net)
-            if (strict and no_source and s.get('port_valid') is False
+            # A missing receipt never authorizes client retirement. Keep
+            # first-join empty_proof mandatory even following explicit ON.
+            power_choice=(getattr(self,'explicit_on',False)
+                          and not (self.pending_lease or {}).get('client'))
+            if (strict and no_source and not power_choice and s.get('port_valid') is False
                     and s.get('rcs',{}).get('dhcp')!=2):
                 def chosen():
                     if not pmk:
@@ -499,8 +504,13 @@ class Controller:
                     def retired(reply):
                         if reply.get('proof'):
                             self.store_lease(s,move=ticket)
-                    old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
-                                _receipt=retired)
+                    self.retiring=lambda:(self.source_authorized(s,ticket)
+                        and self.move_target(net,owner,pmk,saved))
+                    try:
+                        old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
+                                    _receipt=retired,**self.lease_guard(s))
+                    finally:
+                        self.retiring=None
                     if old['rc'] or not old.get('proof'):
                         actual=self.sample(g)
                         # A timeout can precede the final dhcpagent state
@@ -692,6 +702,15 @@ class Controller:
             self.sleep(g,0.2 if active else (0.25 if self.clock()<grace else 0.75) if strict else 1)
             s=self.sample(g)
 
+    def lease_guard(self,s):
+        from priv import client_key
+        proof=self.pending_lease or {}
+        if (not proof.get('confirmed') or not s.get('ack_id') or not usable(s)
+                or not same_run(proof,s,self.boot)):
+            return {}
+        c=proof.get('client')
+        return dict(lease_proof=client_key(s),lease_stamp=c['stamp'] if c else None)
+
     def renew(self,g,old):
         if not old.get('present'):
             return self.publish(g,'unavailable',old)
@@ -718,8 +737,14 @@ class Controller:
             else:
                 r=self.restart(g,old,vacant=bool(old.get('port_valid')))
         else:
-            r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
-                      if 'epoch' in old else {}))
+            scope=self.lease_guard(old) if strict else {}
+            rev=getattr(self,'revision',0)
+            self.retiring=lambda:(not self.pending and getattr(self,'revision',0)==rev)
+            try:
+                r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
+                          if strict else {}),**scope)
+            finally:
+                self.retiring=None
         if r['rc']:
             self.log('dhcp_error',op=g,rc=r['rc'],state=old)
         else:

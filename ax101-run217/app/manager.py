@@ -951,7 +951,15 @@ class Manager(Controller):
         else:
             self.retiring=lambda:permitted(a)
             try:
-                r=self.op(g,'renew',net=a['net'],generation=gen,
+                def accepted(_):
+                    if not proof.get('confirmed'):
+                        from storage import save_guard
+                        try:
+                            self.pending_lease=save_guard(self.profiles.new,dict(proof,refresh=True))
+                        except (OSError,ValueError):
+                            self.guard_error=True
+                            raise
+                r=self.op(g,'renew',net=a['net'],generation=gen,_receipt=accepted,
                           client_proof=key[0],client_stamp=c['stamp'])
             finally:
                 self.retiring=None
@@ -1544,7 +1552,13 @@ class Manager(Controller):
         self.publish(g,'status',s)
         if ready(s) or self.profiles.manual() or not self.prefs['auto']:
             return self.discover(g,s)
-        return self.idle(g,s)
+        # A requested ON can select an allowed AP without claiming any
+        # retained lease. The privileged empty-port guard still applies.
+        self.explicit_on=True
+        try:
+            return self.idle(g,s)
+        finally:
+            self.explicit_on=False
 
     def off(self,g):
         s=self.sample(g)

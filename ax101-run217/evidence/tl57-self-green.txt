@@ -1,0 +1,42 @@
+test_before_helper_write_error (__main__.Followup.test_before_helper_write_error) ... ok
+test_change_during_healthy_drain (__main__.Followup.test_change_during_healthy_drain) ... ok
+test_change_during_normal_renew (__main__.Followup.test_change_during_normal_renew) ... ok
+test_competing_default_route (__main__.Followup.test_competing_default_route) ... ok
+test_lost_then_lost_foreign (__main__.Followup.test_lost_then_lost_foreign) ... ok
+test_old_ack_after_reboot (__main__.Followup.test_old_ack_after_reboot) ... ok
+test_route_lost_before_first_bound (__main__.Followup.test_route_lost_before_first_bound) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.215s
+
+OK
+COUNTS {"total": 24, "fail": [], "error": [], "skipped": 0}
+TOTAL {"app": "1.4.13 RUN217-RC5-TL57", "total": 144, "fail": [], "errors": []}
+Counter({('TL56-clear', 'PASS'): 32, ('TL56-retained', 'PASS'): 32, ('TL57-broken', 'PASS'): 32, ('TL57-restored', 'PASS'): 32, ('web', 'PASS'): 6, ('no-open', 'PASS'): 4, ('foreign', 'PASS'): 4, ('mobile', 'PASS'): 2})
+return 8
+WATCH57 A False False ok 7 22.35 [] unknown
+WATCH57 A True False ok 4 2.35 [('C', 2), ('A', 3)] internet
+WATCH57 A True False web 4 2.35 [('C', 2), ('A', 3)] partial
+WATCH57 A True True ok 4 2.35 [('C', 2), ('A', 3)] internet
+WATCH57 A True True web 4 2.35 [('C', 2), ('A', 3)] partial
+WATCH57 B False False ok 7 22.35 [] unknown
+WATCH57 B True False ok 4 2.35 [('C', 2), ('B', 3)] internet
+WATCH57 B True False web 4 2.35 [('C', 2), ('B', 3)] partial
+WATCH57 B True True ok 4 2.35 [('C', 2), ('B', 3)] internet
+WATCH57 B True True web 4 2.35 [('C', 2), ('B', 3)] partial
+CONCURRENT57 drain 3 2.15 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'radio_off']
+CONCURRENT57 wpa 3 2.35 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'radio_off']
+CONCURRENT57 fresh 3 2.35 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'radio_off']
+JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+PROCESS57=PASS 20
+1.4.13 RUN217-RC5-TL57 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.13 RUN217-RC5-TL57 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+PREFLIGHT57 old_same_name PASS
+PREFLIGHT57 tampered PASS
+PREFLIGHT57 bad_instruction PASS
+PREFLIGHT57 duplicate PASS
+PREFLIGHT57 other_name PASS
+PREFLIGHT57 matched PASS

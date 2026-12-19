@@ -441,7 +441,7 @@ def same_run(guard,s,boot):
                 and guard.get('run')==[s['epoch'],s['started_ns']]
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
-def client_observation(c,s,confirmed=False):
+def client_observation(c,s,confirmed=False,refresh=False):
     """Client continuity is distinct from the current route and ACK usability."""
     v=c.copy()
     salt=c['salt']
@@ -465,6 +465,13 @@ def client_observation(c,s,confirmed=False):
                  phase!='BOUND' and bound==c['bound'] or
                  bound!=c['bound'] and s.get('ack_match') and s.get('onlink')
                  and all(type(n) is int and n>0 for n in current[:2])))
+        # If the first BOUND lacked its route, a witnessed EXTEND may
+        # complete before this port ever passed its first usable sample.
+        if (refresh is True and phase=='BOUND' and bound and c.get('transaction')
+                and c['transaction']!=mark(salt,s['ack_id']) and c.get('address')==mark(salt,s['address'])
+                and s.get('onlink') and s.get('ack_match') and s.get('ack_address_match') is True
+                and all(type(n) is int and n>0 for n in current[:2])):
+            renewed=True
         reboot=(confirmed and phase=='INIT_REBOOT' and c.get('transaction')
                 and (not s.get('ip') or mark(salt,s['address'])==c.get('address')))
         if reboot:
@@ -519,7 +526,7 @@ def proven(guard,s,boot):
         return False
     c=guard.get('client')
     if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
-               s.get('client_attached',True) is not True or client_observation(c,s,guard.get('confirmed'))['lost']) or
+               s.get('client_attached',True) is not True or client_observation(c,s,guard.get('confirmed'),guard.get('refresh'))['lost']) or
             ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):
         return False
     if guard.get('confirmed'):
