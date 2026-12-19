@@ -6,7 +6,7 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Предварительные проверки X02 завершены. Запросить отдельную квалификацию в OpenIndiana.
+**IN PROGRESS** — R10-X02 в изоляции. Код 6fd4c0058e9764603f0faa2d736e2df175e309e9. Проверка XKB, первой связи и двух виртуальных сеансов, Mesa и LSan. Результат ещё не установлен.
 
 **DEFECTS** — X01 SIGSEGV первого клиента, принудительная подмена раскладки на US, отсутствующий protocol.txt, пустой conf.d. Исправление карты, путей и контроль реквизитов процесса внесены в run010. MATE BLOCKED в образе, RELRO FAIL и ABI владельца BLOCKED.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — X02 локально 113/113, в том числе 47 RUN010. lfp9.c с ASan + UBSan, 1582 усечения и 12656 инверсий. LeakSanitizer оставлен для hosted. Повтор X01 с проверкой US и отказа дал прежний JSON без различий.
 
-**BUILD STATUS** — [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 FAIL. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md. Последний PASS K02 50477305481.
+**BUILD STATUS** — [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Отдельный запрос R10-X02 SESSION. Проверить реальные логи клиента, сервера, два запуска и аудит.
+**NEXT STEPS** — Проверить оригиналы Actions и журналы по окончании. Во время сборки проверить воспроизведение архива и развить контроль отказов.
 
-**RECOVERY** — gh run view 50484943995 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. Воспроизвести аудит X01. Установить причину отказа при подключении, исправить целевой код, добавить контроль и запросить X02 только по результатам.
+**RECOVERY** — gh run view 50491909188 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
 
-**Основа** — f36d33e4855a5b746489015d2c7dd6533de072ac. Последний SHA кода до записи f36d33e4855a5b746489015d2c7dd6533de072ac.
+**Основа** — b818decff1a409990be8cd3b36a10677a8664cdb. Последний SHA кода до записи 6fd4c0058e9764603f0faa2d736e2df175e309e9.
 
 ## Журнал RUN010
+
+- **2026-12-19 18:15 UTC+5** Отдельный запрос [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb. Удалённое дерево и отсутствие другого активного GPU-запуска проверены. Код 6fd4c0058e9764603f0faa2d736e2df175e309e9. Проверка XKB, первой связи и двух виртуальных сеансов, Mesa и LSan. Результат ещё не установлен.
 
 - **2026-12-19 18:15 UTC+5** Перед X02 проверены исходники 21.1.25 с дополнительными отметками, сохранением адреса сбоя при наличии REG_RIP и картой символов. Клиент отдельно запрашивает версию XKB. Тесты PASS, см. TEST RESULTS. В GitHub нет активной предыдущей GPU-сборки.
 
