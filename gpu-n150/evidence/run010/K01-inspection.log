@@ -1,0 +1,9 @@
+2026-12-19T10:15:26.4780397Z inputs/drm/usr/src/contrib/linux/include/uapi/drm/drm_mode.h:13:10: fatal error: linux/bits.h: No such file or directory
+2026-12-19T10:15:26.4781395Z    13 | #include <linux/bits.h>
+2026-12-19T10:15:26.6167957Z Traceback (most recent call last):
+2026-12-19T10:15:26.6169133Z   File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/tables10.py", line 136, in <module>
+2026-12-19T10:15:26.6170996Z   File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/tables10.py", line 125, in collect
+2026-12-19T10:15:26.6173325Z   File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/tables10.py", line 37, in reference
+2026-12-19T10:15:26.6175922Z     raise CalledProcessError(retcode, process.args,
+2026-12-19T10:15:26.6177169Z subprocess.CalledProcessError: Command '['cc', '-m64', '-D__user=', '-I', PosixPath('inputs/drm/usr/src/contrib/linux/include/uapi/drm'), '-x', 'c', '-', '-o', PosixPath('/tmp/tmp5t8mgk6o/header')]' returned non-zero exit status 1.
+2026-12-19T10:15:26.6325861Z inspection FAIL TABLE_CHECK · evidence/request.json

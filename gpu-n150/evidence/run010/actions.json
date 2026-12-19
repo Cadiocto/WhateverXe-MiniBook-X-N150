@@ -1,0 +1,168 @@
+{
+  "runs": [
+    {
+      "stage": "R10-K01",
+      "id": 50473607839,
+      "sha": "ab9aaffb840be88dc456cc3561b7ba9c4ccd6189",
+      "status": "completed",
+      "attempt": 1,
+      "conclusion": "failure",
+      "job": 155740019456,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839",
+      "job_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "gpu-R10-K01-evidence-ab9aaffb840be88dc456cc3561b7ba9c4ccd6189-50473607839-1",
+          "id": 17304980603,
+          "size_in_bytes": 8213720,
+          "digest": "sha256:3929c5f27465f7006605e5b1d16485788de3f72f35a140fc0d7549caa354074d",
+          "expired": false,
+          "expires_at": "2027-03-19T09:59:25Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/artifacts/17304980603",
+          "n": 372
+        }
+      ],
+      "qualification": {
+        "abi_review": "REQUIRED",
+        "collection": "0",
+        "driver_load": "NOT TESTED",
+        "execution": "FAIL",
+        "guest": [
+          "complete",
+          "0",
+          "2026-12-19T10:13:10Z"
+        ],
+        "hardware": "NOT TESTED",
+        "kernel": "ISOLATED STATIC",
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "failure",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "scope": "TABLES",
+        "stage": "R10-K01",
+        "steps": {
+          "attach-traces": "0",
+          "batch-lifetime": "0",
+          "bo-lifetime": "0",
+          "check": "0",
+          "ddi-abi": "0",
+          "dispatch-controls": "0",
+          "drain-model": "0",
+          "facade-rust": "0",
+          "hosted-drm": "0",
+          "hosted-virtio": "0",
+          "install": "0",
+          "installed-tools": "0",
+          "isolated-link": "0",
+          "lifetime-sanitizers": "0",
+          "lint": "0",
+          "memory-tests": "0",
+          "offline-cc": "0",
+          "offline-native": "0",
+          "offline-sanitizers": "0",
+          "package": "0",
+          "packages-list": "0",
+          "packages-unchanged": "0",
+          "padding-proof": "0",
+          "padding-tests": "0",
+          "platform-source": "0",
+          "reader": "0",
+          "reader-ctf": "0",
+          "reader-tests": "0",
+          "recheck-tree": "0",
+          "resource-models": "0",
+          "setup": "0",
+          "stack-inventory": "0",
+          "staged-clients": "0",
+          "trace-sanitizers": "0",
+          "type-contract": "0",
+          "typed-sanitizers": "0",
+          "typed-snapshots": "0",
+          "uapi-c": "0",
+          "uapi-rust": "0",
+          "version-proof": "0",
+          "version-tests": "0",
+          "virtgpu-v1": "0",
+          "virtgpu-v2": "0"
+        }
+      }
+    }
+  ]
+}

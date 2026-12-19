@@ -6,25 +6,27 @@
 
 **DONE** — Приёмка RUN009, повтор 242 и TL, диспетчер и разбор таблиц, полная XKB автономно. Разобраны 14 предупреждений U05, подготовлены исправления восьми файлов.
 
-**IN PROGRESS** — K01 вышел из гостевого этапа. Стенд двух сеансов подготовлен, проверяю все точки входа CI.
+**IN PROGRESS** — RUN010. Разбор архива R10-K01 и независимый повтор проверок.
 
-**DEFECTS** — R8-B03, R8-B04, R8-C12, R9-B03 и [R9-B04](gpu-n150/docs/RUN009-XKB.md) проверены в пределах VM. [Остаются](gpu-n150/GPU-KNOWN-ISSUES.md) R8-C01 на границе ядра, RELRO FAIL на системном ld, R9-B02 о частном окружении Xorg и 14 предупреждений Mesa из исходных 221. DSI в порте — заглушка. Возврат, ускорение и декодирование NOT TESTED.
+**DEFECTS** — R10-K01 — неполный набор заголовков транспорта UAPI на хосте. Сырые модули после уничтожения VM отсутствуют. ABI владельца BLOCKED.
 
 **HYPOTHESES** — GETPARAM в модели возвращает int отдельно, при отказе последнего копирования int уже может измениться. Проверять rc. Предполагаемая команда таблицы 0xc0106446 до измерения. Экспериментальных модулей не загружать.
 
-**TEST RESULTS** — 16/16 RUN010 локально, в том числе запрос SESSION, отказы при пропаже каждого частного файла, посторонней библиотеке, неполных событиях и неверном renderer. bash -n и git diff --check PASS.
+**TEST RESULTS** — 43/43 строк этапов rc=0, 372/372 внутренних сумм. Ошибка до чтения команд. Текст отказа сохранён в evidence/run010/K01-inspection.log.
 
-**BUILD STATUS** — [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R9-U05 PASS в принятой ревизии.
+**BUILD STATUS** — [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) FAIL на ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. VM и hosted PASS. Статическая инспекция FAIL TABLE_CHECK. Ubuntu не нашла linux/bits.h при обработке drm_mode.h. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Принятый PASS R9-U05.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Сохранить оригиналы K01. Проверить перенос профиля и сценарии CI перед запуском X01.
+**NEXT STEPS** — Закрепить UAPI bits.h для Linux, проверить отсутствие внешней зависимости и все 59 команд. Перезапросить только необходимый статический контроль K02.
 
-**RECOVERY** — Из корня синхронизированной ветки выполнить gh run view 50473607839 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1 и gh run download 50473607839 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R10-K01 после завершения. Сверить SHA запроса ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Не создавать повторный запуск. Локально python3 -B -m unittest discover -s gpu-n150/run010 -v.
+**RECOVERY** — Из корня синхронизированной ветки проверить gh run view 50473607839 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run010/actions.json), сверить SHA-256, распаковать в STAGE-ID. Проверить python3 -B -m unittest discover -s gpu-n150/run010 -v. Не повторять принятые профили.
 
-**Основа** — 5006548c0d0b76eb6b5e3c8a94783be2b82eb673. Последний SHA кода до записи 5006548c0d0b76eb6b5e3c8a94783be2b82eb673.
+**Основа** — 4d2bbe6b32b273330790911f4a6ccb1db6b7484e. Последний SHA кода до записи 4d2bbe6b32b273330790911f4a6ccb1db6b7484e.
 
 ## Журнал RUN010
+
+- **2026-12-19 15:16 UTC+5** [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) FAIL на ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. VM и hosted PASS. Статическая инспекция FAIL TABLE_CHECK. Ubuntu не нашла linux/bits.h при обработке drm_mode.h. [17304980603](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/artifacts/17304980603) sha256:3929c5f27465f7006605e5b1d16485788de3f72f35a140fc0d7549caa354074d до 2027-03-19T09:59:25Z. 43/43 строк этапов rc=0, 372/372 внутренних сумм. Ошибка до чтения команд. Текст отказа сохранён в evidence/run010/K01-inspection.log.
 
 - **2026-12-19 15:14 UTC+5** Изолированный Xorg, закрытый TCP, одноразовая авторизация, два старта, XKB/XTEST/GLX и чтение пикселя. Добавлены частные журналы pldd, pfiles и pcred, отказ при потере evdev. Реальный исход ещё не известен.
 
