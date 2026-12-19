@@ -371,7 +371,7 @@ class Controller:
         # Without the Manager's live scan and policy, never drain a lease.
         return False
 
-    def authorized(self,s,owner,pmk):
+    def authorized(self,s,owner,pmk,starting=False):
         # The desktop manager may bind a saved owner to this verified RUN.
         pass
 
@@ -594,6 +594,9 @@ class Controller:
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
+            if (saved and not uncertain and ports>=2 and observed!=prior and owner!=net
+                    and 'drained_from' in consent):
+                self.authorized(s,owner,pmk,starting=True)
             r=self.restart(g,s,vacant='drained_from' in consent)
             sent=True
             if r['rc']:

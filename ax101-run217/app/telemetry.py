@@ -65,6 +65,7 @@ BOOL.add('lease_dns_ok')
 WORDS.update('drop drain cache radio route_context'.split())
 BOOL.update({'port_valid','parked'})
 COUNTS.update('mlme mgt_ticks mgt_expired mgt_resent mgt_rejected passes epoch started_ns rx_age_ms beacon missed probes losses hints uid published leaving rx_crc rx_bad tx_fail tx_code stops tl checking_radio home_ok loss_reason probe_reject dhcp_sent dhcp_recv dhcp_bad module'.split())
+BOOL.update({'ack_address_match','client_attached','client_busy','client_unsafe'})
 BOOL.update({'onlink','radio_lost','primary','ack_match','ack_router','classless','dns_supplied','dns_match'})
 CODES.add('ack')
 METRICS=set('ipackets opackets rbytes obytes ipackets64 opackets64 rbytes64 obytes64 ierrors oerrors norcvbuf noxmtbuf collisions'.split())
@@ -612,6 +613,44 @@ def allow_probe(home):
     except (ValueError,OSError,TypeError,RuntimeError):
         return False
 
+def path_state(s,result):
+    """Explain one observation without exporting addresses or network names."""
+    if not s.get('present') or not s.get('abi',True):
+        local='observation_failed'
+    elif s.get('managed') or s.get('config') not in ('missing','dhcp'):
+        local='managed'
+    elif (not s.get('net') or not s.get('port_valid',True) or s.get('checking_radio')
+          or s.get('fw_dead') or s.get('fw_hold') or s.get('leaving')
+          or (s.get('survey') or {}).get('disabled')):
+        local='radio'
+    elif s.get('tentative'):
+        local='tentative'
+    elif not s.get('ip'):
+        local='no_address'
+    elif s.get('ack_address_match') is False:
+        local='wrong_address'
+    elif not s.get('route'):
+        local='no_route'
+    elif s.get('ack_rc') or not s.get('ack_id'):
+        local='ack_unavailable'
+    elif not s.get('ack_match') or not s.get('onlink'):
+        local='route_ack_mismatch'
+    else:
+        local='ready' if usable(s) else 'unconfirmed'
+    external='not_measured'
+    if result and result.get('reason')=='stale':
+        external='stale'
+    elif result and local=='ready':
+        status=result.get('probe')
+        external=status if status in ('internet','unknown','gateway_down','dns_down','partial',
+                'other_route','tls_error','unreachable','portal','portal_possible') else 'unknown'
+        if external=='dns_down' and result.get('direct_ok') and not result.get('nss_ok'):
+            external='nss_failed'
+        elif external in ('partial','unknown') and result.get('service_ok') and not result.get('web_ok'):
+            external='web_unconfirmed'
+    info=clean(dict(event='sample',epoch=s.get('epoch'),started_ns=s.get('started_ns')))
+    return dict(local=local,external=external,**{k:v for k,v in info.items() if k!='event'})
+
 def report(home,probe=False,system=SYSTEM,run=command):
     boot,epoch=boot_id(run)
     issues=[]
@@ -694,6 +733,13 @@ def report(home,probe=False,system=SYSTEM,run=command):
             after=snapshot()
             if connection_key(after)!=connection_key(s) or not usable(after):
                 result=dict(probe='unknown')
+    lines.append('PATH_STATE '+json.dumps(path_state(s,result if probe else None),sort_keys=True))
+    if s.get('started_ns') and 'epoch' in s:
+        rows=[r for r in valid if r.get('origin')=='tray' and 'op' in r and
+              r.get('started_ns')==s['started_ns'] and r.get('epoch')==s['epoch'] and
+              r['event'] in ('associated','before_dhcp','lease_confirmed','handover','ready',
+                             'failure','renew_result','repair','dhcp_error','scan_end','probe')]
+        lines.extend('CURRENT_ATTEMPT '+json.dumps(r,sort_keys=True) for r in rows[-32:])
     lines.append('PROBES '+(json.dumps(result) if probe else 'not requested (offline safe)'))
     name='AX101-REPORT-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'-'+secrets.token_hex(3)+'.txt'
     path=home/name

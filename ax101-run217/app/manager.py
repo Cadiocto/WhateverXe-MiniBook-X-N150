@@ -113,7 +113,7 @@ class Manager(Controller):
         self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
         self.path_due=self.path_revision=0
         self.repair_sample=None
-        self.binding=None
+        self.binding=self.start_binding=None
         self.restore_sample=None
         self.binding_secret=secrets.token_bytes(32)
         self.failed_assoc={}
@@ -511,7 +511,7 @@ class Manager(Controller):
         # Ephemeral comparison only. Never persist a PMK or a verifier here.
         return hmac.digest(self.binding_secret,pmk.encode('ascii'),'sha256')
 
-    def authorized(self,s,owner,pmk):
+    def authorized(self,s,owner,pmk,starting=False):
         net=s['net']
         if net==owner:
             return
@@ -519,17 +519,25 @@ class Manager(Controller):
                 self.prefs['enabled'] and not self.policy_busy() and
                 self.settings.profile(owner)[0]):
             return
-        self.binding=(self.radio_key(s),tuple(owner),self.key_tag(pmk),
-                      self.clock()+120,self.revision)
-        if not self.bound_owner(s):
-            self.binding=None
+        grant=(self.radio_key(s),tuple(owner),self.key_tag(pmk),
+               self.clock()+120,self.revision)
+        if not self.bound_owner(s,grant):
+            return
+        if starting:
+            # Only permit retirement of our pending request. This is not
+            # an ARP repair grant, and grants no right to re-associate.
+            self.start_binding=grant
+        else:
+            self.binding=grant
+            self.start_binding=None
 
-    def bound_owner(self,s):
+    def bound_owner(self,s,grant=None):
         # resolve() is authoritative. A name match or later observation cannot
         # create a grant. Even equivalent duplicate owners are insufficient.
-        if not self.binding:
+        grant=grant or self.binding
+        if not grant:
             return None
-        radio,profile,tag,until,rev=self.binding
+        radio,profile,tag,until,rev=grant
         net=s.get('net')
         owner=list(profile)
         if (self.radio_key(s)!=radio or self.clock()>=until or not self.fresh(net)
@@ -561,6 +569,8 @@ class Manager(Controller):
         """Short-lived receipt for a verified source, never for a new AP."""
         from storage import mark
         owner=self.permitted_owner(s)
+        if self.start_binding and self.radio_key(s)==self.start_binding[0]:
+            owner=self.bound_owner(s,self.start_binding)
         if not owner:
             return None
         # A replaced profile (even with the same name) revokes this receipt.
@@ -866,10 +876,12 @@ class Manager(Controller):
 
     def sample(self,g):
         s=super().sample(g)
-        if self.binding and (self.radio_key(s)!=self.binding[0] or not safe(s)
-                or not s.get('port_valid') or s.get('leaving') or self.clock()>=self.binding[3]
-                or (s.get('survey') or {}).get('disabled')):
-            self.binding=None
+        for name in ('binding','start_binding'):
+            grant=getattr(self,name)
+            if grant and (self.radio_key(s)!=grant[0] or not safe(s)
+                    or not s.get('port_valid') or s.get('leaving') or self.clock()>=grant[3]
+                    or (s.get('survey') or {}).get('disabled')):
+                setattr(self,name,None)
         if 'epoch' in s and safe(s):
             pair=(s['epoch'],s.get('started_ns'))
             if pair!=self.repair_run:
@@ -920,7 +932,7 @@ class Manager(Controller):
         if name in ('wpa','open','leave','radio_off','radio_on'):
             self.open_request=self.portal_run=None
             if name in ('leave','radio_off','radio_on'):
-                self.binding=None
+                self.binding=self.start_binding=None
         result=super().op(g,name,**data)
         if name=='open' and data.get('auto') is False and not result['rc']:
             self.open_request=(g,data['net'])
