@@ -1,0 +1,16 @@
+Outer SHA-256: 698
+GitHub HEAD f57833f16c2c63b76f9427a2734d5efa35f1dea2 files 621 commits 50 changed paths 133
+macOS branch at snapshot: 7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4
+After X03 build SHA: 6 commits, 30 paths, executable sources: gpu-n150/run010/verify_delivery.py gpu-n150/run010/x02_review.py
+R10-K01 50473607839 failure 17304980603 372 hashes OK
+R10-K02 50477305481 success 17305922164 374 hashes OK
+K02: 43 steps, 2 x 59 rows and 2 x 118 relocation slots, GETPARAM 128+4 and Rust 190 in logs
+R10-K02 50477305481 success 17305662858 7 hashes OK
+R10-X01 50484943995 failure 17310637274 96 hashes OK
+R10-X02 50491909188 failure 17312727606 98 hashes OK
+R10-X03 50496595832 success 17315421139 110 hashes OK
+X03 session 1 server 56279 client 56287 rc 0/0, XKB, GLX 1.4, softpipe GL 3.3, DRI3 0
+X03 session 2 server 56290 client 56298 rc 0/0, XKB, GLX 1.4, softpipe GL 3.3, DRI3 0
+X03: 27 steps, 123 hosted tests, 10 identical full maps, no compiler warnings, Lua configure notice, RELRO fail
+R10-X03 50496595832 success 17314873473 2 hashes OK
+Cross-check PASS. 5 job records, 60 step statuses including failed and skipped, 7 Actions digests, 1059 internal sums.
