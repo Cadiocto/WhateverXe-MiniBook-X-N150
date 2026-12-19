@@ -12,7 +12,7 @@ import re
 import secrets
 import stat
 import time
-from axio import command,snapshot as decoded,access,V,usable
+from axio import ip_issue,command,snapshot as decoded,access,V,usable
 from priv import snapshot
 from storage import private,write,read,load_guard,guarded,new_epoch
 
@@ -95,7 +95,10 @@ TEXT.update({'object_state','object_kind','addr_form','radio_gate'})
 BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound'})
 WORDS.update('down duplicate unspecified zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind boot_retry'.split())
 
-EVENTS.add('policy')
+EVENTS.update({'policy','command'})
+BOOL.update({'sent','allowed','partial_read'})
+TEXT.add('ip_issue')
+WORDS.update('read_gap observed address_conflict observation_failed revoke startup'.split())
 BOOL.update('auto switch pending blocked own_drop interface_up duplicate_flag carrier'.split())
 COUNTS.update({'policy_rev','committed'})
 WORDS.update('policy preflight pending blocked auto_off object_disabled switch notify'.split())
@@ -105,6 +108,7 @@ def flatten(state):
     net=state.get('net')
     row={k:v for k,v in state.items() if k in COUNTS|BOOL|TEXT}
     row['radio_gate']=admission(state)
+    row['ip_issue']=ip_issue(state)
     if state.get('survey'):
         m=state['survey']
         row.update(survey_phase=m.get('phase'),**{k:m[k] for k in
@@ -112,7 +116,8 @@ def flatten(state):
     if 'signal' in state:
         row['level']={'very weak':1,'weak':2,'good':3,'very good':4,'excellent':5}.get(state['signal'],0)
         row['source']='driver' if state.get('freq') else 'unknown'
-    row.update(local_ready=usable(state),associated=bool(net),security=net[2] if net else 'none')
+    if state.get('present') and state.get('abi',True):
+        row.update(local_ready=usable(state),associated=bool(net),security=net[2] if net else 'none')
     for k,v in state.get('rcs',{}).items():
         if k in CODES:
             row[k+'_rc']=v
@@ -121,6 +126,8 @@ def flatten(state):
 def clean(r):
     if not isinstance(r,dict) or not isinstance(r.get('event'),str) or r['event'] not in EVENTS:
         return {}
+    if r['event']=='candidate':
+        r={k:v for k,v in r.items() if k not in ('associated','radio_gate','local_ready','ip_issue')}
     out={'event':r['event']}
     for k,v in r.items():
         if k in BOOL and type(v) is bool:
@@ -184,7 +191,14 @@ class Journal:
 
     def __call__(self,event,**values):
         state=values.pop('state',{})
+        subject=values.pop('subject',None)
+        if event=='candidate' or state and set(state)=={'net'}:
+            subject=subject or state.get('net')
+            state={}
         row=flatten(state) if state else {}
+        if subject:
+            row['security']=subject[2]
+            state=dict(state,net=subject)
         for name,field in (('network','net'),('address_tag','address'),('fw_tag','fw_file'),
                            ('route_tag','route_id'),('resolver_tag','resolver_id'),('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id'),
                            ('ack_tag','ack_id'),('offered_dns_tag','offered_dns_id')):
@@ -630,8 +644,8 @@ def path_state(s,result):
         local='observation_failed'
     elif s.get('managed'):
         local='manager_unknown' if s.get('rcs',{}).get('nwam') else 'managed'
-    elif s.get('config')=='unknown':
-        local='observation_failed'
+    elif ip_issue(s):
+        local=ip_issue(s)
     elif s.get('config') not in ('missing','dhcp'):
         local='address_conflict'
     elif (s.get('survey') or {}).get('disabled'):

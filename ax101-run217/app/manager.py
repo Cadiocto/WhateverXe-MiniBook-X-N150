@@ -72,6 +72,7 @@ class Manager(Controller):
         self.edits={}
         self.writing=None
         self.revision=self.selection=self.auto_revision=0
+        self.command_trace=None
         self.changed={}
         self.overlay={}
         self.ack=0
@@ -280,6 +281,7 @@ class Manager(Controller):
                 rev,kind,args=item=self.edits.pop(key)
                 self.writing=(key,item)
             try:
+                self.log('preference',phase='requested',action=kind,policy_rev=rev)
                 with self.policy_lock:
                     try:
                         arm(self.session)
@@ -288,6 +290,9 @@ class Manager(Controller):
                         self.prefs['auto']=False
                         raise
                     self._store(kind,args)
+                self.log('preference',phase='confirmed',action=args[0] if kind=='preference' else kind,
+                         policy_rev=rev,auto=self.prefs['auto'],switch=self.prefs['switch'],
+                         enabled=self.prefs['enabled'])
                 with self.cv:
                     self.clear_auto_pause |= kind=='preference' and args==('auto',True)
                     self.forgot |= kind=='forget'
@@ -431,6 +436,9 @@ class Manager(Controller):
 
     def publish(self,g,key,s,**extra):
         self.guard(g)
+        if self.command_trace is not None:
+            self.command_trace['outcome']=key
+            self.command_trace['state']=s
         manual=self.profiles.manual()
         if manual and self.joining and key in ('ready','unsaved') and ready(s):
             # Keep a previous explicit disconnect durable across a failed or
@@ -1410,7 +1418,7 @@ class Manager(Controller):
                 self.stale=True
                 self.empty_rounds=0
                 self.penalties[tuple(lost)]=(0,self.clock()+4)
-                self.log('lost',op=g,state=dict(s,net=lost),phase='radio')
+                self.log('lost',op=g,state=s,subject=lost,phase='radio')
                 s=dict(s,radio_lost=True)
         return s
 
@@ -1431,6 +1439,15 @@ class Manager(Controller):
             if name in ('leave','radio_off','radio_on'):
                 self.binding=self.start_binding=None
         result=super().op(g,name,**data)
+        trace=self.command_trace
+        if trace is not None:
+            if name=='status':
+                trace['state']=result.get('state',{})
+            else:
+                sent=result.get('stage') not in ('guard','pfexec')
+                trace['sent'] |= sent
+                self.log('command',op=g,action=name,phase='issued' if sent else 'refused',
+                         stage=result.get('stage','helper'),rc=result['rc'])
         if name=='open' and data.get('auto') is False and not result['rc']:
             self.open_request=(g,data['net'])
         if name=='status' and result.get('state'):
@@ -1473,7 +1490,7 @@ class Manager(Controller):
                 self.penalties[k]=(count,self.clock()+delay)
                 self.next_try=self.clock()+4
                 self.scan_due=self.next_try
-                self.log('cooldown',op=g,state=dict(net=n),delay=delay,attempt=count,phase=key)
+                self.log('cooldown',op=g,subject=n,delay=delay,attempt=count,phase=key)
                 self.retry=count-1
                 # A target exhausted in ASSOC does not invalidate *another*
                 # observed WPA AP. Give that AP one chance on the next poll.
@@ -1603,7 +1620,7 @@ class Manager(Controller):
         self.verifying=self.recent
         # Block additional discretionary switching, not ordinary recovery
         # to a usable source AP after a failed handover.
-        self.log('switch',op=g,state=dict(net=self.recent),phase=self.watch.status,delay=SWITCH_COOLDOWN)
+        self.log('switch',op=g,subject=self.recent,phase=self.watch.status,delay=SWITCH_COOLDOWN)
         try:
             self.connect(g,cur,self.recent,auto=True)
         finally:
@@ -1808,7 +1825,7 @@ class Manager(Controller):
             why=('incompatible' if saved[n[1]]!=n else 'disabled' if not opts[n[1]][0]
                  else 'selected' if choices and choices[0]==n else 'available' if n in choices
                  else 'cooldown' if self.penalties.get(tuple(n),(0,0))[1]>now else 'preserved')
-            self.log('candidate',op=g,state=dict(net=n),phase=why,priority=opts[n[1]][1],
+            self.log('candidate',op=g,subject=n,phase=why,allowed=opts[n[1]][0],priority=opts[n[1]][1],
                      level=level(ap.get('signal')),source='mode' if ap.get('band') else 'unknown')
         if not choices:
             if 'parked' in s and not self.visible:
@@ -1956,6 +1973,28 @@ class Manager(Controller):
             self.binding_until=None
 
     def work(self,g,kind,args):
+        if kind in ('poll','sync','refresh'):
+            return self.dispatch_work(g,kind,args)
+        # Journal on the serial worker, never on the GTK thread. No arguments.
+        trace=self.command_trace=dict(sent=False,outcome='skipped',state={})
+        self.log('intent',op=g,action=kind,phase='requested')
+        try:
+            self.guard(g)
+            self.log('command',op=g,action=kind,phase='preflight',policy_rev=self.revision,
+                     enabled=self.prefs['enabled'],pending=self.policy_busy())
+            return self.dispatch_work(g,kind,args)
+        except Cancelled:
+            trace['outcome']='cancelled'
+            raise
+        except Exception:
+            trace['outcome']='exception'
+            raise
+        finally:
+            self.command_trace=None
+            self.log('command',op=g,action=kind,phase='observed',reason=trace['outcome'],
+                     sent=trace['sent'],state=trace['state'])
+
+    def dispatch_work(self,g,kind,args):
         self.guard(g)
         if kind not in ('poll','scan','refresh','check'):
             self.route_extension=None
@@ -1974,8 +2013,6 @@ class Manager(Controller):
             self.clear_join_pause()
         if kind!='poll':
             self.fallback=None
-        if kind not in ('poll','power_off','power_on'):
-            self.log('intent',op=g,phase=kind)
         if kind in ('power_off','power_on'):
             return self.power(g,kind=='power_on')
         if kind=='check':
@@ -1999,7 +2036,7 @@ class Manager(Controller):
             self.scan_due=0
         elif kind=='profile':
             net,allow,prio=args
-            self.log('preference',op=g,state=dict(net=net),enabled=allow,priority=prio)
+            self.log('preference',op=g,subject=net,enabled=allow,priority=prio)
         elif kind=='forget':
             self.clear_late()
         elif kind=='resume':

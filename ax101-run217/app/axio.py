@@ -8,7 +8,7 @@ import re
 import subprocess
 import time
 
-V = '1.4.17 RUN217-RC5-TL66'
+V = '1.4.18 RUN217-RC5-TL70'
 LINK = 'iwx0'
 HELPER = '/usr/local/libexec/ax101-wifi-priv'
 DL = '/usr/sbin/dladm'
@@ -256,6 +256,19 @@ def read_gap(s):
             or rc.get('dhcp',0) not in (0,2) or 'client_attached' in s and s['client_attached'] is None
             or rc.get('dhcp')==0 and s.get('agent_id')=='')
 
+def ip_issue(s):
+    if s.get('duplicate_flag') or s.get('object_state')=='duplicate':
+        return 'duplicate'
+    if s.get('config')=='static':
+        return 'static'
+    if s.get('config')=='disabled':
+        return 'object_disabled'
+    if s.get('config')=='conflict':
+        return 'address_conflict'
+    if s.get('partial_read') or s.get('config')=='unknown':
+        return 'observation_failed'
+    return None
+
 def radio_allowed(s):
     # A power request is independent of permission to control a client.
     # Keep explicit foreign, duplicate and unobserved configurations closed.
@@ -267,7 +280,7 @@ def radio_allowed(s):
 def admission(s):
     """Radio admission only. Never grants authority to modify DHCP."""
     if s.get('managed'):
-        return 'managed'
+        return 'unavailable' if s.get('rcs',{}).get('nwam') else 'managed'
     if s.get('config')=='disabled':
         return 'object_disabled'
     if s.get('config')=='unknown':

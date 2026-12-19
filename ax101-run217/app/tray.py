@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AX101 Wi-Fi Tray 1.4.17 for MATE/GTK 3."""
+"""AX101 Wi-Fi Tray 1.4.18 for MATE/GTK 3."""
 import sys
 if __name__=='__main__':
     sys.path.insert(0,'/usr/local/lib/ax101')
@@ -58,7 +58,7 @@ def status(s):
     if s.get('managed'):
         return 'Сеть контролируется другой службой или её состояние неизвестно'
     if not s.get('net'):
-        return 'Wi-Fi отключён'
+        return 'Нет подключения к Wi-Fi'
     return s['net'][0]+(' · адрес и маршрут есть' if usable(s) else ' · адрес или маршрут не подтверждён')
 
 class Tray:
@@ -190,7 +190,10 @@ class Tray:
         if key=='checked':
             # Watch owns the only measurement event. This records delivery.
             key=extra['checks']['probe']
-        if key=='scanned':
+        from widgets import issue_text
+        if key in ('conflict','client_unknown','client_busy','unavailable') and issue_text(s,key):
+            self.message=issue_text(s,key)
+        elif key=='scanned':
             self.message=''
         elif key in ('ready','unsaved'):
             self.message=TEXT[key]%s['net'][0]

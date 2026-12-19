@@ -4,7 +4,7 @@ import gi
 import time
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
-from axio import radio_allowed
+from axio import radio_allowed,ip_issue
 from manager import ready,safe,level,PROBE_TEXT,measurement
 from reach import (HOSTS,WEB,BACKUP,MAX_AGE,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
                    SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN)
@@ -190,6 +190,19 @@ def band(freq):
 def signal(s):
     return ['неизвестен','очень слабый','слабый','хороший','очень хороший','отличный'][level(s.get('signal'))]
 
+def issue_text(s,key):
+    issue=ip_issue(s)
+    if issue:
+        return {'duplicate':'Дубликат адреса IPv4','static':'Задан статический адрес IPv4',
+                'object_disabled':'Объект DHCP отключён. Проверьте конфигурацию iwx0/v4',
+                'address_conflict':'Конфликт настроек IP',
+                'observation_failed':'Не удалось прочитать состояние сети'}[issue]
+    if key=='client_busy':
+        return 'Клиент DHCP занят. Дождитесь следующей проверки'
+    if key=='client_unknown' or key=='conflict' and s.get('unconfirmed'):
+        return 'Клиент DHCP не подтверждён. Проверьте состояние и выберите сеть заново'
+    return ''
+
 def describe(s,key,info):
     if not info.get('prefs',{}).get('enabled',True):
         return 'Wi-Fi выключен' if info.get('confirmed') else 'Выключение не подтверждено'
@@ -197,6 +210,8 @@ def describe(s,key,info):
         return 'Пауза после сбоев Wi-Fi'
     if s.get('fw_dead'):
         return 'Восстановление Wi-Fi…'
+    if not s.get('managed') and issue_text(s,key):
+        return issue_text(s,key)
     if key=='joining':
         return 'Подключение…'
     if key=='addressing':
@@ -208,8 +223,6 @@ def describe(s,key,info):
     if not safe(s):
         if s.get('managed'):
             return 'Управление не проверено' if s.get('rcs',{}).get('nwam') else 'Другая служба'
-        if s.get('config') in ('conflict','static'):
-            return 'Конфликт настроек IP'
         return 'Состояние неизвестно'
     if (s.get('survey') or {}).get('disabled'):
         return 'Включение не подтверждено'
