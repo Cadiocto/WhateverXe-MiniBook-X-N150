@@ -88,3 +88,9 @@ def hosted(log):
           and not re.search(r'(?:Address|Leak|UndefinedBehavior)Sanitizer|runtime error:',log),
           'hosted lfp checks')
     return sum(counts)
+
+
+def active_map(raw,reference,calls,log):
+    check(raw==reference and raw,'server vs standalone XKM')
+    check(calls==1 and 'Error compiling keymap' not in log and "Couldn't compile keymap" not in log,
+          'unexpected recompilation')

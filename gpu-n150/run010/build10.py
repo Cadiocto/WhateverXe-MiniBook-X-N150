@@ -36,7 +36,7 @@ def paths(config):
 
 
 class Session(build9.Unified):
-    stages=('R10-X01','R10-X02',)
+    stages=('R10-X01','R10-X02','R10-X03',)
     runtime_dri=MOVED/'lib/dri'
 
     def patches(self,src,*args):

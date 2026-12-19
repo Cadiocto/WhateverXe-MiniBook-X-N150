@@ -56,8 +56,15 @@ static void input(Window root) {
     int opcode, event, error, major=XkbMajorVersion, minor=XkbMinorVersion;
     REQUIRE(XkbQueryExtension(d,&opcode,&event,&error,&major,&minor));
     printf("XKB version=%d.%d\n",major,minor);
-    XkbDescPtr k = XkbGetKeyboard(d, XkbAllComponentsMask, XkbUseCoreKbd);
-    REQUIRE(k && k->map && k->names && k->compat && k->compat->num_si > 0);
+    /* Query the live device. GetKbdByName can invoke xkbcomp on a
+       different, reconstructed description, even if load is false. */
+    XkbDescPtr k = XkbGetMap(d, XkbAllMapComponentsMask, XkbUseCoreKbd);
+    REQUIRE(k && k->map && k->min_key_code<=38 && k->max_key_code>=38);
+    REQUIRE(XkbGetNames(d, XkbKeyNamesMask, k)==Success);
+    REQUIRE(k->names && k->names->keys);
+    REQUIRE(XkbGetCompatMap(d, XkbAllCompatMask, k)==Success);
+    REQUIRE(k->compat && k->compat->num_si>0);
+    puts("XKB live map names compat PASS");
     REQUIRE(!memcmp(k->names->keys[38].name, "AC01", 4));
     REQUIRE(XkbKeyNumGroups(k,38)==2 && XkbKeySymEntry(k,38,0,0)==XK_a);
     REQUIRE(XkbKeySymEntry(k,38,1,1)==XK_Cyrillic_EF);
@@ -71,6 +78,13 @@ static void input(Window root) {
     const char expected[]="evdev\0pc105\0us,ru\0\0grp:alt_shift_toggle";
     REQUIRE(XGetWindowProperty(d,root,XInternAtom(d,"_XKB_RULES_NAMES",False),0,100,False,
              XA_STRING,&type,&format,&n,&left,&s)==Success);
+    printf("RULES bytes=%lu remaining=%lu format=%d\n",n,left,format);
+    if (s && type==XA_STRING && format==8) {
+        fputs("RMLVO ",stdout);
+        for (unsigned long j=0;j<n;j++)
+            putchar(s[j] ? s[j] : '|');
+        putchar('\n');
+    }
     REQUIRE(s && type==XA_STRING && format==8 && !left && n==sizeof(expected)
            && !memcmp(s,expected,sizeof(expected)));
     XFree(s);
@@ -143,8 +157,10 @@ static void render(Window root) {
     XDestroyWindow(d,w); XFreeColormap(d,a.colormap); XFree(v);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     int op,ev,err;
+    int diagnostic=argc==2 && !strcmp(argv[1],"--glx-diagnostic");
+    REQUIRE(argc==1 || diagnostic);
     const char *display=getenv("DISPLAY");
     setbuf(stdout,NULL);
     REQUIRE(getuid()!=0 && getuid()==geteuid() && display && !strcmp(display,":910"));
@@ -162,7 +178,8 @@ int main(void) {
         if (i!=4) REQUIRE(ok);
     }
     Window root=DefaultRootWindow(d);
-    input(root);
+    if (diagnostic) puts("DIAGNOSTIC ONLY after failed input");
+    else input(root);
     render(root);
     XSync(d,False);
     XCloseDisplay(d);

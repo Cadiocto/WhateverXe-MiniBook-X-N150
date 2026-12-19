@@ -10,7 +10,7 @@ class SessionChecks(unittest.TestCase):
     def test_request(self):
         with tempfile.TemporaryDirectory() as d:
             f=Path(d)/'request.json'
-            row=dict(stage='R10-X02',scope='SESSION',reason='Xorg')
+            row=dict(stage='R10-X03',scope='SESSION',reason='Xorg')
             f.write_text(json.dumps(row))
             self.assertEqual(read_request(f),row)
             for updates in [dict(scope='TABLES'),dict(stage='R9-U05'),dict(stage='R10-X99'),
@@ -57,12 +57,12 @@ class SessionChecks(unittest.TestCase):
         raw='\n'.join(lines)+'\n'
         self.assertEqual(a.client(raw,97,legacy=True)['events'],6)
         with self.assertRaises(ValueError):a.client(raw,97)
-        more=['ALT_SHIFT group=1 locked=1 mods=0x0','KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef',
+        more=['XKB live map names compat PASS','ALT_SHIFT group=1 locked=1 mods=0x0','KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef',
               'KEY code=38 state=0x2001 group=1 symbol=Cyrillic_EF','ALT_SHIFT group=0 locked=0 mods=0x0',
               'KEY code=38 state=0x0 group=0 symbol=a']
         raw=raw.replace('GLX version','\n'.join(more)+'\nGLX version')
         self.assertEqual(a.client(raw,97)['events'],9)
-        for word in ('ALT_SHIFT','locked=1','mods=0x0','Cyrillic_EF'):
+        for word in ('live map','ALT_SHIFT','locked=1','mods=0x0','Cyrillic_EF'):
             with self.assertRaises(ValueError):a.client(raw.replace(word,'missing'),97)
         for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','direct=1','XGetImage magenta PASS','CLOSE PASS'):
             with self.assertRaises((ValueError,KeyError)): a.client(raw.replace(before,'missing'),97)
@@ -125,3 +125,21 @@ class SessionChecks(unittest.TestCase):
         for raw in [log.replace('47 tests','46 tests'),log.replace('ok','skipped',1),log[:-11],
                     log+'runtime error:',log+'LeakSanitizer',log.replace('1582','1581')]:
             with self.assertRaises(ValueError): a.server10.hosted(raw)
+
+    def test_x02_recompile(self):
+        verify=a.server10.active_map
+        raw=bytes(13120)
+        verify(raw,raw,1,'XKB: Reusing cached keymap')
+        for n in (0,2,3):
+            with self.assertRaisesRegex(ValueError,'recompilation'):verify(raw,raw,n,'')
+        for msg in ("Couldn't compile keymap","Error compiling keymap"):
+            with self.assertRaisesRegex(ValueError,'recompilation'):verify(raw,raw,1,msg)
+        for pos in (0,32,len(raw)-1):
+            other=raw[:pos]+bytes([1])+raw[pos+1:]
+            with self.assertRaisesRegex(ValueError,'standalone'):verify(other,raw,1,'')
+
+    def test_live_reader(self):
+        src=(a.b.HERE/'client10.c').read_text()
+        self.assertNotIn('XkbGetKeyboard(',src)
+        for call in ('XkbGetMap','XkbGetNames','XkbGetCompatMap','XkbLockGroup','XTestFakeKeyEvent'):
+            self.assertIn(call+'(',src)

@@ -37,6 +37,7 @@ def client(text,uid,legacy=False):
     events=re.findall(r'^KEY code=38 state=0x[0-9a-f]+ group=(\d+) symbol=(\S+)$',text,re.M)
     expected=list(zip('000010',['a','A','A','a','Cyrillic_ef','a']))
     if not legacy:
+        check('XKB live map names compat PASS' in text and 'DIAGNOSTIC' not in text,'live map')
         expected+=list(zip('110',['Cyrillic_ef','Cyrillic_EF','a']))
         check(re.findall(r'^ALT_SHIFT .+$',text,re.M)==[
               'ALT_SHIFT group=1 locked=1 mods=0x0','ALT_SHIFT group=0 locked=0 mods=0x0'],'chord')
@@ -80,7 +81,11 @@ def one(ev,i,r,legacy=False):
     out=[n for n in trace if n.endswith('.xkm')]
     check(out and all(Path(n).parent==M/'var/xkb' for n in out) and
           trace.count(str(M/'bin/xkbcomp.real'))==trace.count('-R'+str(s.KEYS))==len(out),'XKM destination')
-    server10.keyboard((ev/(tag+'generated.xkm')).read_bytes())
+    raw=(ev/(tag+'generated.xkm')).read_bytes()
+    server10.keyboard(raw)
+    if not legacy:
+        server10.active_map(raw,(ev/'r10-full-0.xkm').read_bytes(),len(out),log)
+        check(not (ev/(tag+'glx-only.log')).exists(),'separate diagnostic')
     result=client(read('client.log'),uid,legacy)
     core=['lib/libGL.so.1','lib/libgallium-26.2.7.so','lib/libdrm.so.2','lib/dri/swrast_dri.so']
     result['server']=loaded(read('server.libs'),core+['lib/xorg/modules/'+n for n in

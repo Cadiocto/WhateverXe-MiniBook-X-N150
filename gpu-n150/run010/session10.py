@@ -101,6 +101,18 @@ def one(b,index,creds,env,uid):
                         proc('pcred',client,'client.uid')
                         client.communicate(b'q',timeout=15)
                         require(client.returncode==0,'client shutdown')
+                    except (ValueError,TimeoutError):
+                        stop(client)
+                        # Gather an independent renderer result if the input
+                        # stage fails. Always propagate the primary failure.
+                        if (server.poll() is None and
+                            b'INPUT shift caps groups PASS' not in out('client.log').read_bytes()):
+                            with out('glx-only.log').open('wb') as trace:
+                                result=sp.run([M/'bin/client10','--glx-diagnostic'],input=b'q',
+                                    stdout=trace,stderr=sp.STDOUT,env=dict(env,DISPLAY=':910'),
+                                    cwd=HOME,timeout=50,**creds)
+                                print('diagnostic only rc',result.returncode,file=b.log)
+                        raise
                     finally:
                         stop(client)
                 require(server.poll() is None,'server exited with client')

@@ -6,25 +6,27 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Разобран отказ клиента при XkbGetKeyboard. Подготовить чтение загруженной карты без повторной компиляции.
+**IN PROGRESS** — Исправлен отказ X02. В X03 клиент читает текущую карту с XkbGetMap, XkbGetNames и XkbGetCompatMap. Готов отдельный запрос после проверки ветки.
 
-**DEFECTS** — Контроль cmp отверг вторую карту, отличающуюся с байта 33. Значения второго XKM не сохранены. Версия о заполнении не доказана. MATE BLOCKED, RELRO FAIL, ABI владельца BLOCKED.
+**DEFECTS** — Для X02 XkbGetKeyboard потребовал ещё одну компиляцию другого представления, cmp её отверг. Сохранены строгие проверки. MATE BLOCKED, RELRO FAIL и ABI владельца BLOCKED.
 
 **HYPOTHESES** — По адресу возврата EstablishNewConnections+0x140 проверяется ветвь AllocNewConnection. Для изоляции исключён необязательный DTrace, добавлены маркеры. Точная инструкция отказа X01 неизвестна.
 
-**TEST RESULTS** — 98/98 сумм. 27/27 стадий, 113/113 hosted. Включая ASan + UBSan + LSan для lfp9.c. Предупреждений компилятора Mesa 0. Серверный XKM совпал с полной картой, клиент подключился, получил версии Xorg и XKB, затем rc=1. Сервер завершён штатно. SIGSEGV X01 не повторился.
+**TEST RESULTS** — X02 оригинальный журнал отклонён новым контролем повторной компиляции. 123 локальных теста перед X03, в том числе 57 RUN010, отдельно lfp с ASan и UBSan. Прямой вызов нового клиента в VM ещё не проверен.
 
 **BUILD STATUS** — [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb FAIL. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md. Последний PASS K02 50477305481.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — В X03 читать активную карту, имена и таблицу интерпретаций. Сохранить строгий cmp и проверить единственный ModulePath, Alt+Shift, GLX и повторный запуск.
+**NEXT STEPS** — Запрос R10-X03 для проверки текущей карты, одного частного ModulePath, Alt+Shift, вывода, закрытия и повторного запуска.
 
 **RECOVERY** — gh run view 50491909188 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. В X03 читать активную карту, имена и таблицу интерпретаций. Сохранить строгий cmp и проверить единственный ModulePath, Alt+Shift, GLX и повторный запуск.
 
-**Основа** — 79db8cb1a58dfe591a0431eda44102b9964734e2. Последний SHA кода до записи ef56354a5a742c0764d10d2ef33c209d4b8e62e2.
+**Основа** — 6090694159648a46ef3c78fae840fc3bfa9c2f9b. Последний SHA кода до записи ef56354a5a742c0764d10d2ef33c209d4b8e62e2.
 
 ## Журнал RUN010
+
+- **2026-12-19 19:04 UTC+5** Перед X03 проверен путь ProcXkbGetKbdByName → XkbDDXLoadKeymapByNames → RunXkbComp. Выбран прямой запрос состояния. Для каждого сеанса нужны ровно один вызов компилятора, сравнение всех байтов с полной картой и совпадение между стартами. Независимый сбор сведений GLX при ошибке ввода не заменяет PASS.
 
 - **2026-12-19 19:02 UTC+5** [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb FAIL. [17312727606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/artifacts/17312727606) sha256:2bfce154d9c0b65d827c0eed43c873a058aaea8f88cba8d4026745ab91ab2b9c до 2027-03-19T13:15:46Z. 98/98 сумм. 27/27 стадий, 113/113 hosted. Включая ASan + UBSan + LSan для lfp9.c. Предупреждений компилятора Mesa 0. Серверный XKM совпал с полной картой, клиент подключился, получил версии Xorg и XKB, затем rc=1. Сервер завершён штатно. SIGSEGV X01 не повторился. Контроль cmp отверг вторую карту, отличающуюся с байта 33. Значения второго XKM не сохранены. Версия о заполнении не доказана. MATE BLOCKED, RELRO FAIL, ABI владельца BLOCKED.
 
