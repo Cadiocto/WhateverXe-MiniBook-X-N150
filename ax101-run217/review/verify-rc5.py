@@ -31,6 +31,7 @@ actual={p.relative_to(k).as_posix() for p in k.rglob('*') if p.is_file()}
 assert set(want)==actual-{'SHA256SUMS'},sorted((set(want)^actual)-{'SHA256SUMS'})
 for p,h in want.items():
     assert sha(file(p))==h,p
+assert want['AX101-RUN217-RC5-TEAMLEAD-REVIEW-HOLD.zip']=='829ad2172b46b3792b9057e35490cf13340cfc63da005a595c47a16e401915ab'
 print('FILES=PASS',len(want))
 info=dict(l.split('=',1) for l in file('BUILD.txt').decode().splitlines()[1:])
 assert info['driver']=='e0ea34923388e30d878f81ea5b9d85fd8ee96e3c' and info['run']=='50342435105'
@@ -54,7 +55,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
     assert {n for n in src.namelist() if not n.endswith('/')}==set(objs)
     assert src.read('ax101-run217/driver/run217.patch')==file('driver.patch')
     assert src.read('RUN217-STATE.md')==file('RUN217-STATE.md')
-    for f in ('check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
+    for f in ('replay-tl52.sh','validate-rc5.py','paired-rc5.sh','loopback-only.py','guard-rc5.sh','compare-rc5.py','check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
         assert src.read('ax101-run217/review/'+f)==file(f),f
     for f in ('rc5-abi.py','rc5-package.py','rc5-negative.py','negative5.sh','guest-check.sh','rc4-loopback.py'):
         assert src.read('ax101-run217/review/Controls/'+f)==file('Controls/'+f)

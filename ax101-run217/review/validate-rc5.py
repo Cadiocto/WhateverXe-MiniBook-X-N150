@@ -36,3 +36,15 @@ print('PRIOR=PASS',sum(a),'+ 13 + 33 =',sum(a)+46,'distinct, ten repeats of 13+3
 print('RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls')
 print('ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each')
 print('OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC')
+
+tl=log('tl52')
+assert counts(tl)==[14,9,14,9,10,5,4]+[2]*15,counts(tl)
+require(tl,'TL52_SOURCE_PAIR=PASS','REPRODUCED_RC5_HOLD 13 controls passed, 10 failures reproduced, 4 refresh variants',
+        'CANDIDATE_EXTRA 23 methods passed, 4 refresh variants locally ready before manual renew',
+        'TL51_EMPTY_200_PAIR=PASS','POSTDROP_TLS=PASS 4 verified exchanges',
+        'MIXED52=PASS switches=120 initial=24 actions=24 after_action=12 external_return=12 persistent=60 action_unverified=12',
+        'TL52_REPLAY=PASS')
+assert tl.count('TL50_THREAD_REPEAT=PASS ')==15 and tl.count('matches_expected True')==6
+assert len(re.findall(r'^MOVE ',tl,re.M))==120 and len(re.findall(r'^RESTORED_TLS ',tl,re.M))==4
+assert len(re.findall(r'^OK$',tl,re.M))==20 and len(re.findall(r'^FAIL: ',tl,re.M))==10
+print('TL52=PASS 431 prior + 23 unchanged independent + 19 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats')

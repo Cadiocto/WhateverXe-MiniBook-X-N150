@@ -141,7 +141,7 @@ unzip -q release/AX101-RUN217-Installer.zip -d release
 pkg="$D/release/AX101-RUN217-Installer"
 (cd "$pkg" && sha256sum --quiet -c SHA256SUMS)
 cmp "$pkg/iwx" check/iwx
-for f in "$pkg"/app/*;do cmp "$f" "$X/app/${f##*/}";done
+for f in "$pkg"/app/*;do cmp "$f" "$X/app/${f##*/}";cat "$f" >"$X/app/${f##*/}";done
 echo RC5_BOTH_REPACKS_MATCH=PASS
 (cd "$K"; python3 -B Controls/rc5-package.py)
 bash "$K/Controls/guest-check.sh" "$X" "$D/ax101-run106-artifacts"
