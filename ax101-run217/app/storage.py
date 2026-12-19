@@ -430,10 +430,35 @@ def same_run(guard,s,boot):
                 and guard.get('run')==[s['epoch'],s['started_ns']]
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
+def client_observation(c,s):
+    """Same read-only continuity checks in the Tray and a standalone report."""
+    v=c.copy()
+    salt=c['salt']
+    radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
+    observed=s.get('rcs',{}).get('dhcp')
+    if (c['run_key']!=mark(salt,radio) or s.get('managed') or s.get('client_unsafe')
+            or s.get('config') not in ('dhcp','missing') or observed==2):
+        v['lost']=True
+    if observed==0:
+        current=[s.get('dhcp_'+k,0) for k in ('sent','recv','bad')]
+        if (c['agent']!=mark(salt,s.get('agent_id','local'))
+                or c['primary'] not in (None,bool(s.get('primary')))
+                or any(type(n) is not int or n<x or n>=2**32
+                       for n,x in zip(current,[c['sent'],c['recv'],c['bad']]))):
+            v['lost']=True
+        else:
+            v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
+        if s['lease']=='BOUND' and s.get('ack_id') and s.get('address'):
+            v['bound']=mark(salt,[s['address'],s.get('lease_id'),s['ack_id']])
+        if c['bound'] and (s['lease']!='BOUND' or v['bound']!=c['bound']):
+            v['lost']=True
+    return v
+
 def proven(guard,s,boot):
     if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
         return False
-    if (guard.get('client',{}).get('lost') or
+    c=guard.get('client')
+    if (c and (s.get('rcs',{}).get('dhcp')!=0 or client_observation(c,s)['lost']) or
             ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):
         return False
     if guard.get('confirmed'):

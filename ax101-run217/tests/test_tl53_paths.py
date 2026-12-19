@@ -6,7 +6,7 @@ from fixtures import A,B,C,D,row
 from test_tl52 import M,N
 from test_tl53 import Pending
 from test_rc5 import port,empty
-import priv,manager,telemetry,reach
+import priv,manager,telemetry,reach,storage
 
 class Paths(unittest.TestCase):
     def make(self):
@@ -101,6 +101,15 @@ class Paths(unittest.TestCase):
         lines=[l for l in output.splitlines() if l.startswith('CURRENT_ATTEMPT ')]
         self.assertTrue(any('client_stopped' in l and '"op": 7' in l for l in lines))
         self.assertFalse(any('renewed' in l for l in lines))
+        b.delay=9999
+        b.run('join',B)
+        receipt=b.c.pending_lease
+        self.assertTrue(storage.proven(receipt,port(B,2),b.c.boot))
+        with patch.object(telemetry,'boot_id',return_value=(b.c.boot,100)),patch.object(
+                telemetry,'decoded',return_value=dict(port(B,2),agent_id='restarted')):
+            result=Path(telemetry.report(b.home,False,b.home/'unknown',run)).read_text()
+        self.assertIn('LOCAL_WIFI=unconfirmed',result)
+        self.assertEqual(receipt,storage.load_guard(b.c.guard_path))
         for value in (B[0],B[1],'192.0.2.17','1'*64):self.assertNotIn(value,output)
 
     def test_no_routed_ack_mismatch(self):

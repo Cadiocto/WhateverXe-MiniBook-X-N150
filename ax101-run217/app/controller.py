@@ -217,26 +217,8 @@ class Controller:
         c=proof.get('client')
         if not c or c['lost']:
             return
-        v=c.copy()
-        salt=c['salt']
-        radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
-        observed=s.get('rcs',{}).get('dhcp')
-        if (c['run_key']!=mark(salt,radio) or s.get('managed') or s.get('client_unsafe')
-                or s.get('config') not in ('dhcp','missing') or observed==2):
-            v['lost']=True
-        if observed==0:
-            current=[s.get('dhcp_'+k,0) for k in ('sent','recv','bad')]
-            if (c['agent']!=mark(salt,s.get('agent_id','local'))
-                    or c['primary'] not in (None,bool(s.get('primary')))
-                    or any(type(n) is not int or n<x or n>=2**32
-                           for n,x in zip(current,[c['sent'],c['recv'],c['bad']]))):
-                v['lost']=True
-            else:
-                v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
-            if s['lease']=='BOUND' and s.get('ack_id') and s.get('address'):
-                v['bound']=mark(salt,[s['address'],s.get('lease_id'),s['ack_id']])
-            if c['bound'] and (s['lease']!='BOUND' or v['bound']!=c['bound']):
-                v['lost']=True
+        from storage import client_observation
+        v=client_observation(c,s)
         if v!=c:
             try:
                 self.pending_lease=save_guard(self.profiles.new,dict(proof,client=v))

@@ -48,3 +48,16 @@ assert tl.count('TL50_THREAD_REPEAT=PASS ')==15 and tl.count('matches_expected T
 assert len(re.findall(r'^MOVE ',tl,re.M))==120 and len(re.findall(r'^RESTORED_TLS ',tl,re.M))==4
 assert len(re.findall(r'^OK$',tl,re.M))==20 and len(re.findall(r'^FAIL: ',tl,re.M))==10
 print('TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats')
+
+new=log('tl55')
+assert counts(new)==[23]*6+[23,7,4,6]+[1,1]*12,counts(new)
+require(new,'TL55_SOURCE_PAIR=PASS','BASELINE 1.4.9 21 pass 2 expected failures',
+        'BASELINE 1.4.10 21 pass 2 expected failures','BASELINE 1.4.11 9 pass 14 expected failures',
+        'REPRODUCED HOLD.', 'STRICT_RED=PASS','SOURCE55=PASS','INSTALLER55=PASS',
+        'KILL55=PASS 6 real process deaths','TL55_REPLAY=PASS',
+        'MIXED55=PASS 120 via unfinished DHCP, return=60 third=60 late=60 verified=120')
+assert new.count('TL55_REPEAT=PASS ')==12 and new.count('CANDIDATE=23/23,')==2
+assert len(re.findall(r'^JOURNEY55 ',new,re.M))==120
+assert len(re.findall(r'^OK$',new,re.M))==30 and len(re.findall(r'^FAIL: ',new,re.M))==32
+print('TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 40 new = 544 distinct')
+print('EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats')
