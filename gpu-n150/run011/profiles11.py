@@ -76,6 +76,7 @@ def order(names,result,root):
             require((target,func) not in symbols,'duplicate')
             symbols[target,func]=os.path.normpath(source)
     require(opened==[lib+'/'+n for n in names],'libraries')
+    require([line.split('\t')[1] for line in result['text'].splitlines() if line.startswith('CLOSE\t')]==opened[::-1],'reverse close')
     expected={}
     for name in names:
         for symbol in c.API[name]:
