@@ -1,0 +1,47 @@
+FINAL ZIP / clean Linux replay / no owner hardware
+FILES=PASS 124
+GIT_BLOBS=PASS 414 b3d6a034b41ce1de08b78e28a750dbb2164747aa
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS b761d5b972b2939a91e9bbd1b75a38dd6a41b8f582bedee89d9184f76420b6d6
+GTK=PASS 130
+RC5_VERIFY=PASS
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.10 RUN217-RC5 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.10 RUN217-RC5 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+MODEL transitions=120 initial_web=36 unconfirmed=84 arp_actions=24 returned=120 end_fail=0
+ASSOC exhausted at 15.000, B dispatched at 15.150, no extra scan
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+GUARDED_PARENT_PROCESSES=PASS
+RC5_BOTH_REPACKS_MATCH=PASS
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+REPLAY_EVIDENCE=PASS
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 False
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 True
+REPLAY_PACKAGE=PASS
+REPLAY_LOCAL=PASS
+TL43_ORIGINAL=PASS
+RC5_CONTROL_PAIR=PASS base
+RC5_CONTROL_PAIR=PASS candidate
+RC5_XARP_LAYOUT=PASS target gate declarations, host amd64, 36 blob IDs, 512 bytes, flags, name, two ioctl numbers. No Solaris ioctl executed.
+TL42_NEGATIVE_PAIR=PASS test_forget_immediate_off test_revoke_immediate_off test_toggle_on_then_off test_no_preclick_result_as_manual_success test_power_off test_switch_automatic_failure test_waiting_for_new_manual_result
+TL42_REPEAT=PASS 10
+MODEL transitions=120 initial_web=36 unconfirmed=84 arp_actions=24 returned=120 end_fail=0
+ASSOC exhausted at 15.000, B dispatched at 15.150, no extra scan
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+RC3_REPEAT=PASS 500 OFF/ON, 500 rotating BSSIDs, 500 lost links, 500 busy scans, 1000 WPA, 0 automatic open
+RC5_EXTRA=PASS
+GTK_PNG=130

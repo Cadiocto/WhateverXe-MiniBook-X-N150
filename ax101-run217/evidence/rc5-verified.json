@@ -1,0 +1,135 @@
+{
+  "status": "READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING",
+  "hold": "No owner installation. RC4-TL42 hardware acceptance failed.",
+  "limits": [
+    "No RC5 native Python or live XARP ioctl validation",
+    "No RF, physical throughput or browser acceptance",
+    "No proof of the exact cause of the owner traffic interruption",
+    "Loopback and fixtures. A separate network namespace was unavailable."
+  ],
+  "timezone": "Asia/Yekaterinburg",
+  "verified_at": "2026-12-19T13:58:23+05:00",
+  "branch": "agent/ax101-run217-full-wifi",
+  "before_receipt": "6ebc4c89fa5b330f01613014af2c4ee115818194",
+  "base": "94714c14b972bb1901586081c67cc394b805a0be",
+  "parent_app": "bb4d5345aa027d2e3df2e86754df5f09aec0dbbe",
+  "app": "b3d6a034b41ce1de08b78e28a750dbb2164747aa",
+  "tree": "018da976cda3e2d3aae820b7a7b4c11d09815397",
+  "native": {
+    "run_id": 50342435105,
+    "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105",
+    "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/logs",
+    "source": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155298262936,
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/job/155298262936",
+        "logs": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/jobs/155298262936/logs",
+        "conclusion": "success",
+        "status": "completed"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 17249973592,
+        "name": "AX101-RUN217-Module",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249973592",
+        "sha256": "sha256:d17be7e6a724edf2c67b062cd7322b803b2355ed861870361ba2d984f52704bd",
+        "created_at": "2026-12-18T17:27:48Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      },
+      {
+        "id": 17249852847,
+        "name": "AX101-RUN217-Evidence",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249852847",
+        "sha256": "sha256:917c653f0a778b6f4ff75ff44668ee66b9d0b3da4aa0ce9477536b08566c3e87",
+        "created_at": "2026-12-18T17:27:52Z",
+        "expires_at": "2027-01-17T17:27:51Z"
+      },
+      {
+        "id": 17249779535,
+        "name": "AX101-RUN217-Installer-for-review",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249779535",
+        "sha256": "sha256:23067eaeb229109ed49c2415c1d79fde6f1c65656eaa79910fe004dc947c9dc7",
+        "created_at": "2026-12-18T17:27:51Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      },
+      {
+        "id": 17247123181,
+        "name": "AX101-RUN217-qualification",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17247123181",
+        "sha256": "sha256:36fa7f4ea5b7e26e846b6f6c836304b150019b6f5d64ed85b730705cea84f3b7",
+        "created_at": "2026-12-18T16:51:18Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      }
+    ]
+  },
+  "native_tray": "1.4.8",
+  "tray": "1.4.10",
+  "new_native_run": false,
+  "unchanged_driver_ci_workflow": true,
+  "last_success": 50342435105,
+  "last_failure": null,
+  "checked_build_push_runs": 9,
+  "active_build_runs": 0,
+  "iwx": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+  "firmware_pin": "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8",
+  "handoff": {
+    "name": "AX101-RUN217-RC5-TEAMLEAD-HANDOFF.zip",
+    "sha256": "0aa5c4fcc06f6167208c50a2d6823e4f686574c2102d4081a5eadc210a2de31f",
+    "size": 42356997,
+    "zip_crc": "PASS",
+    "members": 125,
+    "manifest_entries": 124
+  },
+  "installer": {
+    "name": "AX101-RUN217-RC5-Installer.zip",
+    "sha256": "b761d5b972b2939a91e9bbd1b75a38dd6a41b8f582bedee89d9184f76420b6d6",
+    "size": 270876
+  },
+  "parts": {
+    "INSTALL.txt": "d0285de542305a531219429a26c572cb2de35783d646758322a42e43819eadb2",
+    "ROLLBACK.txt": "2341f327a0d15687b99d3513fae60b810189ac832b510fda9b3c99d20089cf9e",
+    "Sources.zip": "206671e74aa27077b72c6db1570d17b5df7e2e4bcef46bb4f6298db0a6808989",
+    "Logs.zip": "3484d81cad299e7e10f0f56135551eccd648f0e9f9371969148d503e16d723b4",
+    "Screenshots.zip": "d51c57aea8b3d592a0bbfe4c9b8b89240de025022d3d78452da2341af679ae3b",
+    "RC5.diff": "c45b2db2ac394930001a0331d718c0e4347646c5cba4e96957e8fdb971a1431d",
+    "SHA256SUMS": "9184c2fef6165518b23e88b925f329935c22093d7d4178f3d72bec2dfa37950c"
+  },
+  "clean_replay": {
+    "result": "PASS",
+    "source_blobs": 414,
+    "prior": [
+      356,
+      13,
+      33
+    ],
+    "prior_methods": 402,
+    "tl42_repeats": 10,
+    "new_methods": 29,
+    "switches": 120,
+    "arp_actions": 24,
+    "network_cases": 16,
+    "paired_per_mode": 120,
+    "gui_png": 130,
+    "d1_variants": 2,
+    "install_prefixes_each": 14,
+    "rollback_prefixes_each": 14,
+    "rollback_to": "RUN215",
+    "transcript": "rc5-closed.txt",
+    "replay_log_sha256": {
+      "verify": "27db709aa3537e545c3d0b06fdcc9c94d302df4819476965d0919ded13c1d17b",
+      "validation": "9ca32d39dc23e64130b3b196bd4d65e645c3143b3961d002864402d0a9f54b62",
+      "patch": "c5fb16d3bdbea5247b6aaaf29ed4732f17a1a6dd29ef938526dfa461fd692955",
+      "pair": "a2575903de93fcf9845ef4fc7766350cba1c9ba84b91ffc83aa25565c8f35204",
+      "guard": "69d3203760ba99dabcfe0619e1b7dc3350ea61c81458822acb5e87cbddd56361",
+      "package": "9874d6a672f7c5fc3a8454635f1119e152086f1b6dd4cf4972785c3dbf08aaa9",
+      "local": "16fa26361e241b4354af691c3ec97302d2fb4e3f5e9f2e08ba4ef0a1192baea6",
+      "extra": "05ebc6cd2c69db07b9226634d45b8d30cd2e3d59dc21686dd84ba8a3176d9100",
+      "gui": "9d9266a2d3198727e504ff7ac6e24c47637e8ad9bc55c8957fc6609f733f2f9f"
+    }
+  }
+}
