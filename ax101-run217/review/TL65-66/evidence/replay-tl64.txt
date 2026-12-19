@@ -1,0 +1,58 @@
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 181
+GIT_BLOBS=PASS 640 761a2fc3d5fbb6c49a66145093c7ae3a1a151bd4
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 044a275cd1c5af5fd56284a765986a3efa3fe9b7da28b60b5c5c86e895af3df8
+GTK=PASS 130
+RC5_VERIFY=PASS
+METHODS=633 PREVIOUS=629 EXTRA=4 DUPLICATE_IDS=0
+MATRIX60=PASS 56 journey, 16 web, 120 directed, 40 same IP
+MATRIX62=PASS 60 independent, 72 exits, 80 transfers, 12 automatic, 6 extra DHCP operations
+MATRIX64=PASS 20 scored, 10 power observations, 126 boot paths and 36 transfers per copy
+ALL_REPLAYS_TL64=PASS
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 False
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 True
+PROFILE64 1.4.15 seed OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.15 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.9 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.16 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.9 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.15 seed OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.15 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.9 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.16 read OFF policy private profile old receipt rejected on new boot PASS
+PROFILE64 1.4.9 read OFF policy private profile old receipt rejected on new boot PASS
+MIGRATION64=PASS TL62 -> TL42 -> TL64 -> TL42 D1 False
+MIGRATION64=PASS TL62 -> TL42 -> TL64 -> TL42 D1 True
+RED64 source MATCH
+RED64 installer MATCH
+RED64 tl42 MATCH
+RACE64_RED=22
+COLD64 source 20/20
+RACES64=PASS 28
+PROCESS64=PASS 13
+SERIES64=PASS
+BOOT64_PASS 126
+COLD64 installer 20/20
+RACES64=PASS 28
+PROCESS64=PASS 13
+SERIES64=PASS
+BOOT64_PASS 126
+TL64_REPLAY=PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-02/04: background autostart, 10 sequential + 10 concurrent launches PASS
+IPC-01: 10 Gio.DesktopAppInfo.launch -> window -> GTK Exit cycles PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK_PNG=130
+GTK64 True cold scan, failed OFF, single notify, ON to BOUND PASS
+GTK64 False cold scan, failed OFF, single notify, ON to BOUND PASS
+GTK64=PASS 2
+GTK64 True cold scan, failed OFF, single notify, ON to BOUND PASS
+GTK64 False cold scan, failed OFF, single notify, ON to BOUND PASS
+GTK64=PASS 2
