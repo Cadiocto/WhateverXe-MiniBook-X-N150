@@ -14,7 +14,10 @@ x="$tmp/src/ax101-run217"
 for copy in source installer; do
     app="$x/app"
     if test "$copy" = installer; then app="$tmp/pkg/AX101-RUN217-Installer/app"; fi
+    python3 -IB "$tools/wire.py" "$app" "$x/tests" >"$out/$copy-wire.log"
+    grep -Fx WIRE70=PASS "$out/$copy-wire.log"
     python3 -IB "$tools/crosscheck.py" "$x/tests" "$app" >"$out/$copy.log"
     grep -Fx 'MIXED66=PASS 24 cold + 8 returns' "$out/$copy.log"
 done
 cmp "$out/source.log" "$out/installer.log"
+cmp "$out/source-wire.log" "$out/installer-wire.log"

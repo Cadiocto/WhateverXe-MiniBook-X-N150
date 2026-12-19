@@ -1,0 +1,5 @@
+WIRE PASS False 0.3 unsigned rejected 8 ['wpa', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'renew', 'ACK']
+WIRE PASS False None unsigned rejected 10 ['wpa', 'drop', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'renew', 'ACK']
+WIRE PASS True 0.3 unsigned rejected 8 ['wpa', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'renew', 'ACK']
+WIRE PASS True None unsigned rejected 10 ['wpa', 'drop', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'renew', 'ACK']
+WIRE70=PASS
