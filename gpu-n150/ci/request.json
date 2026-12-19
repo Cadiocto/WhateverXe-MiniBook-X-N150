@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P04",
+  "stage": "R11-P05",
   "scope": "INVENTORY",
-  "reason": "N02 proved missing Marco themes, panel layout and Caja UI. Measure isolated MATE and XEmbed on a separate Xvfb with private resources and check the remaining N02 DDX names against VM libraries."
+  "reason": "P04 stopped before the VM when Xorg timed out and the mirror returned 404. Fetch only the 11 pinned Xvfb sources and two Git trees, validate SHA-256 on alternate mirrors, then qualify the private MATE sessions and N02 DDX imports."
 }
