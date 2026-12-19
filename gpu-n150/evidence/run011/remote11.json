@@ -1,0 +1,282 @@
+{
+  "catalog0": {
+    "bytes": 19351229,
+    "selected": {
+      "consolidation/osnet/osnet-incorporation": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224044Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181133Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T223649Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074058Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232310Z"
+      ],
+      "desktop/mate/caja": [
+        "1.28.1,5.11-2026.0.0.0:20261205T093622Z"
+      ],
+      "desktop/mate/caja/caja-extensions": [
+        "1.28.0,5.11-2025.0.0.1:20250323T155751Z"
+      ],
+      "desktop/mate/marco": [
+        "1.28.2,5.11-2026.0.0.0:20260418T125131Z"
+      ],
+      "desktop/mate/mate-panel": [
+        "1.28.7,5.11-2026.0.0.0:20260418T133409Z"
+      ],
+      "desktop/mate/mate-session-manager": [
+        "1.28.2,5.11-2026.0.0.0:20261115T181250Z"
+      ],
+      "developer/build/onbld": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224052Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181142Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T223658Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074107Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232320Z"
+      ],
+      "library/desktop/mate/caja": [
+        "1.14.1,5.11-2016.0.0.1:20261211T112926Z"
+      ],
+      "library/desktop/mate/marco": [
+        "1.14.2,5.11-2016.0.0.1:20261211T112927Z"
+      ],
+      "library/desktop/mate/mate-panel": [
+        "1.14.0,5.11-2016.0.0.1:20261211T112932Z"
+      ],
+      "library/desktop/mate/mate-session-manager": [
+        "1.14.0,5.11-2016.0.0.1:20261211T112932Z"
+      ],
+      "system/header": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224645Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181711Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224252Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074650Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232911Z"
+      ],
+      "system/kernel": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224656Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181722Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224304Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074702Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232923Z"
+      ],
+      "system/kernel/platform": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224709Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181734Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224317Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074715Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232936Z"
+      ],
+      "x11/library/libxpresent": [
+        "1.0.2,5.11-2025.0.0.0:20250908T185140Z"
+      ],
+      "x11/server/xorg/driver/xorg-input-mouse": [
+        "1.9.5,5.11-2023.0.0.0:20230505T141132Z"
+      ]
+    },
+    "sha256": "7cb8ae2687706c290621b982113a30a40d1bea860509c2de653150720f8d9596",
+    "url": "https://pkg.openindiana.org/hipster/catalog/1/catalog.base.C"
+  },
+  "catalog1": {
+    "bytes": 19351229,
+    "selected": {
+      "consolidation/osnet/osnet-incorporation": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224044Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181133Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T223649Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074058Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232310Z"
+      ],
+      "desktop/mate/caja": [
+        "1.28.1,5.11-2026.0.0.0:20261205T093622Z"
+      ],
+      "desktop/mate/caja/caja-extensions": [
+        "1.28.0,5.11-2025.0.0.1:20250323T155751Z"
+      ],
+      "desktop/mate/marco": [
+        "1.28.2,5.11-2026.0.0.0:20260418T125131Z"
+      ],
+      "desktop/mate/mate-panel": [
+        "1.28.7,5.11-2026.0.0.0:20260418T133409Z"
+      ],
+      "desktop/mate/mate-session-manager": [
+        "1.28.2,5.11-2026.0.0.0:20261115T181250Z"
+      ],
+      "developer/build/onbld": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224052Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181142Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T223658Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074107Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232320Z"
+      ],
+      "library/desktop/mate/caja": [
+        "1.14.1,5.11-2016.0.0.1:20261211T112926Z"
+      ],
+      "library/desktop/mate/marco": [
+        "1.14.2,5.11-2016.0.0.1:20261211T112927Z"
+      ],
+      "library/desktop/mate/mate-panel": [
+        "1.14.0,5.11-2016.0.0.1:20261211T112932Z"
+      ],
+      "library/desktop/mate/mate-session-manager": [
+        "1.14.0,5.11-2016.0.0.1:20261211T112932Z"
+      ],
+      "system/header": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224645Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181711Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224252Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074650Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232911Z"
+      ],
+      "system/kernel": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224656Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181722Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224304Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074702Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232923Z"
+      ],
+      "system/kernel/platform": [
+        "0.5.11,5.11-2026.0.0.23344:20261029T224709Z",
+        "0.5.11,5.11-2026.0.0.23344:20261030T181734Z",
+        "0.5.11,5.11-2026.0.0.23356:20261103T224317Z",
+        "0.5.11,5.11-2026.0.0.23356:20261107T074715Z",
+        "0.5.11,5.11-2026.0.0.23577:20261218T232936Z"
+      ],
+      "x11/library/libxpresent": [
+        "1.0.2,5.11-2025.0.0.0:20250908T185140Z"
+      ],
+      "x11/server/xorg/driver/xorg-input-mouse": [
+        "1.9.5,5.11-2023.0.0.0:20230505T141132Z"
+      ]
+    },
+    "sha256": "7cb8ae2687706c290621b982113a30a40d1bea860509c2de653150720f8d9596",
+    "url": "https://pkg.openindiana.org/hipster/openindiana.org/catalog/1/catalog.base.C"
+  },
+  "consolidation_osnet_osnet-incorporation-23344-0": {
+    "bytes": 41520,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/consolidation/osnet/osnet-incorporation@0.5.11,5.11-2026.0.0.23344:20261030T181133Z",
+    "sha256": "9c899437f87b62993f17cf5b98fa1cc088c3a4b1b2b43c0cf84b88315e34efa8",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/consolidation%2Fosnet%2Fosnet-incorporation%400.5.11-2026.0.0.23344%3A20261030T181133Z"
+  },
+  "desktop_mate_caja-0-0": {
+    "bytes": 101890,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/desktop/mate/caja@1.28.1,5.11-2026.0.0.0:20261205T093622Z",
+    "sha256": "7d73ec22136f82384c1c457f2e4f6744f15853ee018bf20d65c0cfc260cbefa9",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fcaja%401.28.1%2C5.11-2026.0.0.0%3A20261205T093622Z"
+  },
+  "desktop_mate_caja_caja-extensions-1-0": {
+    "bytes": 73190,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/desktop/mate/caja/caja-extensions@1.28.0,5.11-2025.0.0.1:20250323T155751Z",
+    "sha256": "785e9f612fd0d34b0992f79d94acc712e0cf2955a55abf8b0ad96ab52ea8ecd4",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fcaja%2Fcaja-extensions%401.28.0%2C5.11-2025.0.0.1%3A20250323T155751Z"
+  },
+  "desktop_mate_marco-0-0": {
+    "bytes": 96325,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/desktop/mate/marco@1.28.2,5.11-2026.0.0.0:20260418T125131Z",
+    "sha256": "362ff318456a1958e36696d06469456e89570cc69e4b17cea958370e061aa604",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmarco%401.28.2%2C5.11-2026.0.0.0%3A20260418T125131Z"
+  },
+  "desktop_mate_mate-panel-0-0": {
+    "bytes": 134283,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/desktop/mate/mate-panel@1.28.7,5.11-2026.0.0.0:20260418T133409Z",
+    "sha256": "de7abc7184bc4f034593c807fae54c090c07798d6804d8038dd94a13066013b8",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmate-panel%401.28.7%2C5.11-2026.0.0.0%3A20260418T133409Z"
+  },
+  "desktop_mate_mate-session-manager-0-0": {
+    "bytes": 78509,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/desktop/mate/mate-session-manager@1.28.2,5.11-2026.0.0.0:20261115T181250Z",
+    "sha256": "b7883ac37418ae4925ecf9be420d2c05a094fce5d64132c69ab8b4de550e4ead",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmate-session-manager%401.28.2%2C5.11-2026.0.0.0%3A20261115T181250Z"
+  },
+  "developer_build_onbld-23344-0": {
+    "bytes": 68141,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/developer/build/onbld@0.5.11,5.11-2026.0.0.23344:20261030T181142Z",
+    "sha256": "d2d19292f5838a892d80dab4de730793f5bfe5f165b0c23e5951edf8d2e911f6",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/developer%2Fbuild%2Fonbld%400.5.11%2C5.11-2026.0.0.23344%3A20261030T181142Z"
+  },
+  "library_desktop_mate_caja-1-0": {
+    "bytes": 241,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/library/desktop/mate/caja@1.14.1,5.11-2016.0.0.1:20261211T112926Z",
+    "sha256": "47e3ee0c195e15738fee5e521c94855bfb47f2317ffed00be56244a90a5da1d4",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fcaja%401.14.1%2C5.11-2016.0.0.1%3A20261211T112926Z"
+  },
+  "library_desktop_mate_marco-1-0": {
+    "bytes": 243,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/library/desktop/mate/marco@1.14.2,5.11-2016.0.0.1:20261211T112927Z",
+    "sha256": "d221a85a785bf28934aabb3826a3c4937a69602d05f2b2bef25b5375b63cb9c9",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fmarco%401.14.2%2C5.11-2016.0.0.1%3A20261211T112927Z"
+  },
+  "library_desktop_mate_mate-panel-1-0": {
+    "bytes": 253,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/library/desktop/mate/mate-panel@1.14.0,5.11-2016.0.0.1:20261211T112932Z",
+    "sha256": "eb2f072eb76a8e18bdfedf1c639a6df23cea9bcde6d6958d25faf2a74e7a0781",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fmate-panel%401.14.0%2C5.11-2016.0.0.1%3A20261211T112932Z"
+  },
+  "library_desktop_mate_mate-session-manager-1-0": {
+    "bytes": 273,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/library/desktop/mate/mate-session-manager@1.14.0,5.11-2016.0.0.1:20261211T112932Z",
+    "sha256": "171d13e204036d83f95538a74afc0326f3fe66579f036c93c32758b0c84e80cc",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fmate-session-manager%401.14.0%2C5.11-2016.0.0.1%3A20261211T112932Z"
+  },
+  "system_header-23344-0": {
+    "bytes": 660118,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/system/header@0.5.11,5.11-2026.0.0.23344:20261030T181711Z",
+    "sha256": "7fe7b5b463d055c4878dc605ac8bc356f1a0a89c811d4c89134a21e39bed13a7",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Fheader%400.5.11%2C5.11-2026.0.0.23344%3A20261030T181711Z"
+  },
+  "system_header-23356-0": {
+    "bytes": 660118,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/system/header@0.5.11,5.11-2026.0.0.23356:20261107T074650Z",
+    "sha256": "52b3c1053a3153488892e1e3153dbe861628709d414801856edf78bd09fcaf4c",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Fheader%400.5.11%2C5.11-2026.0.0.23356%3A20261107T074650Z"
+  },
+  "system_header-23577-0": {
+    "bytes": 657620,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/system/header@0.5.11,5.11-2026.0.0.23577:20261218T232911Z",
+    "sha256": "8b5c50560c296a063e80fb62b02def4c2f69b87bfb5fe2294cb5b904aae15607",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Fheader%400.5.11%2C5.11-2026.0.0.23577%3A20261218T232911Z"
+  },
+  "system_kernel-23344-0": {
+    "bytes": 753212,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/system/kernel@0.5.11,5.11-2026.0.0.23344:20261030T181722Z",
+    "sha256": "51f245631ecaa90cd4c45622224fb93dd16f4918bbcb43f9e3c3ebf55f6e7a93",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Fkernel%400.5.11-2026.0.0.23344%3A20261030T181722Z"
+  },
+  "system_kernel_platform-23344-0": {
+    "bytes": 54905,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/system/kernel/platform@0.5.11,5.11-2026.0.0.23344:20261030T181734Z",
+    "sha256": "b6584101fc3eba33142dd436b09bf8d3c3405b8b987d53b6f4cb3c0c2a701378",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Fkernel%2Fplatform%400.5.11-2026.0.0.23344%3A20261030T181734Z"
+  },
+  "x11_library_libxpresent-0-0": {
+    "bytes": 7906,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/x11/library/libxpresent@1.0.2,5.11-2025.0.0.0:20250908T185140Z",
+    "sha256": "347107af1da7c7b9ac8c6a9083563d87479b0d7e320528fcc47446b04e460126",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/x11%2Flibrary%2Flibxpresent%401.0.2%2C5.11-2025.0.0.0%3A20250908T185140Z"
+  },
+  "x11_server_xorg_driver_xorg-input-mouse-0-0": {
+    "bytes": 3622,
+    "identity": "set name=pkg.fmri value=pkg://openindiana.org/x11/server/xorg/driver/xorg-input-mouse@1.9.5,5.11-2023.0.0.0:20230505T141132Z",
+    "sha256": "93f87f58f08c6c43a794bc5c3f53b9fe4892e33b68ba8c85105937b2cd8908f3",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/x11%2Fserver%2Fxorg%2Fdriver%2Fxorg-input-mouse%401.9.5%2C5.11-2023.0.0.0%3A20230505T141132Z"
+  },
+  "xf86-input-keyboard-1.9.0": {
+    "error": "curl rc=22 curl: (22) The requested URL returned error: 404\n",
+    "url": "https://www.x.org/releases/individual/driver/xf86-input-keyboard-1.9.0.tar.xz"
+  },
+  "xf86-input-mouse-1.9.5": {
+    "bytes": 326896,
+    "members": [
+      "xf86-input-mouse-1.9.5/src/hurd_mouse.c",
+      "xf86-input-mouse-1.9.5/src/pnp.c",
+      "xf86-input-mouse-1.9.5/src/Makefile.am",
+      "xf86-input-mouse-1.9.5/src/sun_mouse.c",
+      "xf86-input-mouse-1.9.5/src/Makefile.in",
+      "xf86-input-mouse-1.9.5/src/compat-api.h",
+      "xf86-input-mouse-1.9.5/src/mouse.c",
+      "xf86-input-mouse-1.9.5/src/bsd_mouse.c",
+      "xf86-input-mouse-1.9.5/src/mousePriv.h",
+      "xf86-input-mouse-1.9.5/src/mouse.h",
+      "xf86-input-mouse-1.9.5/src/lnx_mouse.c"
+    ],
+    "sha256": "4fde8ae9b44352e2a208584c36528ee3ed13cf5fe4417208a9785daccefd9968",
+    "url": "https://www.x.org/releases/individual/driver/xf86-input-mouse-1.9.5.tar.xz"
+  }
+}

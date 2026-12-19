@@ -224,3 +224,10 @@
 - **A1-R02** — check=0, ddi-abi=0, facade-rust=0, facade-sdk=0, facade-sdk-rust=0, gate-bootstrap=0, gate-setup=0, gate-uts=0, hosted-drm=0, hosted-virtio=0, install=0, installed-tools=0, lint=0, package=0, packages-list=0, setup=0, uapi-c=0, uapi-rust=0, virtgpu-v1=0, virtgpu-v2=0. Сбор данных 0. Проверки на хосте success.
 
 Команды восстановления — в [GPU-STATE.md](../GPU-STATE.md). См. также [разбор ошибок](docs/BUILD_FAILURES_AND_FIXES.md) и [хеши результатов](docs/BUILD_ARTIFACTS_MANIFEST.md).
+
+## R11-P01 · RUN011 · success
+
+[R11-P01 · 50518759131 · job 155879131143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/job/155879131143) · attempt 1 · ba7171156143e33a2571e66c007b83f7f38adfd7. См. [статус каждого шага и хеши](evidence/run011/actions.json). OFFLINE ONLY. Аппаратные тесты не проводились.
+
+- [17322675095](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/artifacts/17322675095) · sha256:76005aec728059ab1a8644b019a445c5e3315a794ed9c33369713614bca19f74 · 46 сумм · 2027-03-19T17:41:26Z
+- [17322097949](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/artifacts/17322097949) · sha256:617bc059b5e3bbbce054969fef2603c236e5cd343096044c229e1cfc33ad6684 · 2 сумм · 2027-03-19T17:41:26Z
