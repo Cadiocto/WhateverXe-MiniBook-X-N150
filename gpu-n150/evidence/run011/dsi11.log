@@ -1,0 +1,10 @@
+test_conflict_and_unknown (test_dsi11.DSIAdapter.test_conflict_and_unknown) ... ok
+test_pwm_readback_replay_and_restoration (test_dsi11.DSIAdapter.test_pwm_readback_replay_and_restoration) ... ok
+test_revoke_adoption_or_sequence (test_dsi11.DSIAdapter.test_revoke_adoption_or_sequence) ... ok
+test_revoke_each_node (test_dsi11.DSIAdapter.test_revoke_each_node) ... ok
+test_wire_vs_logical_order (test_dsi11.DSIAdapter.test_wire_vs_logical_order) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.145s
+
+OK
