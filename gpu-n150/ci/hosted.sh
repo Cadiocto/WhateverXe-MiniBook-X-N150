@@ -37,9 +37,12 @@ if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stag
     printf 'stack-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi
-if [[ $stage = R11-P0[12] ]]; then
+if [[ $stage = R11-P0[123] ]]; then
     rc=0
     python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
+    if [[ $stage = R11-P03 ]]; then
+        ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 python3 -B gpu-n150/run011/witness11.py host "$E" || rc=$?
+    fi
     printf 'inventory-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi

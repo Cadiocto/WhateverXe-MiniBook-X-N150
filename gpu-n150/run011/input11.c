@@ -6,6 +6,12 @@
 #include <stdio.h>
 #include <string.h>
 #define HAVE_VUID_WHEEL 1
+#ifdef __sun
+#include <sys/vuid_event.h>
+#include <sys/vuid_wheel.h>
+_Static_assert(sizeof(Firm_event)==16 && sizeof(void*)==8, "SunOS LP64 layout");
+_Static_assert(LOC_X_DELTA==32640 && LOC_Y_DELTA==32641 && MS_LEFT==32544 && MS_RIGHT==32546, "codes");
+#else
 #define BUT_FIRST 32544
 #define BUT_LAST 32553
 #define VLOC_FIRST 32640
@@ -15,12 +21,16 @@
 #define LOC_X_ABSOLUTE 32642
 #define LOC_Y_ABSOLUTE 32643
 #define VUID_WHEEL 0x78
-#define W (VUID_WHEEL<<8)
 #define vuid_in_range(id,num) (((num)>>8)==(id))
 #define vuid_id_offset(num) ((num)&255)
 #define VUID_WHEEL_GETDELTA(n) ((signed char)((n)&255))
 #define VUID_WHEEL_STATE_VERS 1
 #define VUID_WHEEL_STATE_ENABLED 1
+typedef struct {int vers,id;uint32_t stateflags;} wheel_state;
+enum {VUIDGWHEELCOUNT=1,VUIDGWHEELSTATE,VUIDSWHEELSTATE};
+typedef struct {unsigned short id;unsigned char pair_type,pair;int value;} Firm_event;
+#endif
+#define W (VUID_WHEEL<<8)
 #define SYSCALL(call) do {call;} while (errno==EINTR && i<0)
 #define xf86Msg(...) ((void)0)
 #define LogMessageVerbSigSafe(...) ((void)0)
@@ -28,9 +38,6 @@
 #define FALSE 0
 #define TRUE 1
 typedef int Bool;
-typedef struct {int vers,id;uint32_t stateflags;} wheel_state;
-enum {VUIDGWHEELCOUNT=1,VUIDGWHEELSTATE,VUIDSWHEELSTATE};
-typedef struct {unsigned short id;unsigned char pair_type,pair;int value;} Firm_event;
 typedef struct {int HDisplay,VDisplay;} Mode;
 typedef struct {Mode *currentMode;} *ScreenPtr,*ScrnInfoPtr;
 #define miPointerGetScreen(x) ((ScreenPtr)0)
@@ -96,8 +103,9 @@ int main(void){
         InputInfoPtr p=nodes+id;
         p->fd=id;p->private=mice+id;p->private->PostEvent=sink;
         p->v.buffer=(unsigned char*)&p->v.event;
-        for(int fail=1;fail<=3;fail++){
-            p->v.fail=fail;
+        const int failures[]={VUIDGWHEELCOUNT,VUIDGWHEELSTATE,VUIDSWHEELSTATE};
+        for(int fail=0;fail<3;fail++){
+            p->v.fail=failures[fail];
             assert(!vuidMouseWheelInit(p) && !p->v.enabled);
         }
         p->v.fail=0;
