@@ -65,3 +65,12 @@ python3 -B gpu-n150/run009/mesa9.py SOURCES/mesa-26.2.7 evidence/R8-S06-17253576
 ```sh
 python3 -B gpu-n150/run009/glx9.py SOURCES/mesa-26.2.7 evidence/R9-U01-17275080143 | cmp - gpu-n150/evidence/run009/glx-source.json
 ```
+
+## Независимая сверка установленного заголовка
+
+Первые два аргумента команды доступны в комплекте. Необязательный третий аргумент — исходный sys/param.h из OpenIndiana/illumos-gate b56614870515295c253babb2b10fffdd3c60fdbe или c893fd03ad8b8be59f62b9f3a1573835ff5b1b67 по [источникам](../docs/RUN009-KERNEL.md). При наличии исходника заменяется ровно одна строка в памяти и сверяется весь полученный файл с хешами VM. Без исходника проверяется исходный ряд хешей и расхождение ровно одной строки.
+
+```sh
+python3 -B gpu-n150/run009/ips9.py evidence/R9-U03-17291701811 evidence | cmp - gpu-n150/evidence/run009/ips-match.json
+python3 -B gpu-n150/run009/ips9.py evidence/R9-U03-17291701811 evidence SOURCES/illumos-gate/usr/src/uts/common/sys/param.h | cmp - gpu-n150/evidence/run009/ips-match.json
+```

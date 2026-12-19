@@ -71,6 +71,9 @@ def attempt(run,data,hunks):
     if rows['server9']['status']==rows['interlock']['status']=='PASS':
         import glx9
         require(glx9.verify(ev)==load(RECORD/(stage+'-glx.json')),'GLX import partition')
+    if stage>='R9-U03' and rows['inventory']['status']=='PASS':
+        import ips9
+        require(ips9.audit(ev,ROOT/'evidence')==load(RECORD/'ips-match.json'),'IPS VM identities')
     if stage=='R9-U01':
         import partial9
         require(partial9.check(ev)==load(RECORD/'R9-U01-partial.json'),'original U01')
