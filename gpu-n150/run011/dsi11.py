@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'run010'))
 from dsi10 import Chain,parse,sections,require
 from lease10 import Lease
-from display9 import CHECKS
+from display9 import CHECKS,UNDO
 from vbt import Cursor,sequences
 
 # Deliberately narrow test profile for video mode. No DCS/GPIO transactions.
@@ -72,9 +72,13 @@ class Adapter:
         self.lease=None
         self.closed=False
         self.trace=[]
+        self.reason=None
+        self.stamp=None
 
     def _issue(self,stage,value,parent):
         require(not self.closed and self.current is None,'cancelled or outstanding')
+        if self.lease is not None:
+            self.stamp=self._stamp()
         self.current=Request(stage,value,self.chain.route.identity,parent)
         return self.current
 
@@ -87,7 +91,25 @@ class Adapter:
         require(not self.closed and self.current is None and self.lease is None and
                 self.chain.state=='matched in memory','graph not negotiated')
         self.lease=Lease(self.chain,hand,console,regions,owner,observed=observed)
+        self.lease.before_stop=self._revoke
         return self.lease
+
+    def _stamp(self):
+        l=self.lease
+        return (l.owner,l.hand.state,l.hand.checked,l.hand.pending,l.device.sequence,
+                tuple(self.trace),self.chain.ticket,tuple(self.chain.pending))
+
+    def _revoke(self,l):
+        self.reason=self.reason or 'lease stopped'
+        self.closed=True
+        q,self.current=self.current,None
+        self.stamp=None
+        if q and q.stage in UNDO and l.hand.state=='checking':
+            # The observation may race a completed effect. Undo it even
+            # when no readback was delivered before the direct stop.
+            undo=UNDO[q.stage]
+            if undo not in l.hand.pending:
+                l.hand.pending=(undo,)+l.hand.pending
 
     def observe(self):
         l=self.lease
@@ -112,7 +134,9 @@ class Adapter:
         return self._issue('delay',row,self.lease.ticket)
 
     def reply(self,request,observed):
-        require(not self.closed and request is self.current and type(request) is Request,'late reply')
+        if self.closed:
+            raise ValueError('late reply: '+(self.reason or 'closed'))
+        require(request is self.current and type(request) is Request,'late reply')
         step=request.stage
         if step=='pwm':
             valid=(type(observed) is tuple and len(observed)==2 and
@@ -121,13 +145,22 @@ class Adapter:
             valid=observed is request.value
         l=self.lease
         if l is not None:
-            valid=(valid and l.hand.ticket is request.parent is l.ticket and
+            active=step in ('delay','pwm')
+            valid=(valid and self._stamp()==self.stamp and
+                   l.owner==('model' if active else 'firmware') and
+                   l.hand.state==('model_active' if active else 'checking') and
+                   l.hand.pipe.accepting==active and l.hand.journal.state=='simulated' and
+                   l.hand.journal.held and l.chain is self.chain and
+                   l.chain.state=='matched in memory' and request.identity==l.chain.route.identity and
+                   l.hand.pipe.queue is l.hand.journal.session is l.queue and
+                   l.hand.ticket is request.parent is l.ticket is l.chain.holder is l.hand.journal.ticket and
                    l.hand.pipe.device is l.device and not l.device.quarantined and
                    l.generation==l.device.generation and (l.device.aperture,l.device.reserved)==l.original)
         if not valid:
+            self.reason='readback conflict'
             self.cancel()
-            raise ValueError('readback conflict')
-        self.current=None
+            raise ValueError(self.reason)
+        self.current=self.stamp=None
         if l is None:
             self.chain.receive(observed)
         elif step=='pwm':
@@ -139,17 +172,15 @@ class Adapter:
 
     def cancel(self):
         require(not self.closed,'already cancelled')
-        self.closed=True
-        pending,self.current=self.current,None
+        self.reason=self.reason or 'adapter cancelled'
         if self.lease is None:
+            self.closed=True
+            self.current=None
             self.chain.cancel(self.chain.ticket)
-            return
-        l=self.lease
-        if pending and pending.stage in CHECKS:
-            # Even a partially completed latch needs a proof of reversal.
-            try:l.adopt(pending.stage,False)
-            except ValueError:pass
-        if l.owner!='retained':l.stop()
+        elif self.lease.owner in ('firmware','model'):
+            self.lease.stop()
+        else:
+            self._revoke(self.lease)
 
     def reverse(self):
         require(self.closed and self.lease is None and self.chain.state=='held' and

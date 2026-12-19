@@ -22,9 +22,13 @@ def measure(row,summary):
     phase=[sample*v-i*u for i,sample in enumerate(samples)]
     late=sum(t*v-u>v for t in raw)
     drift=sum(e>v for e in phase)
-    return dict(raw_interval_us=raw,resolution_us=1,late_intervals=late,
+    early=sum(t*v-u < -v for t in raw)
+    lead=sum(e < -v for e in phase)
+    return dict(raw_interval_us=raw,raw_frame_us=samples[:],resolution_us=1,late_intervals=late,
+                early_intervals=early,early_phase_samples=lead,peak_lead_ticks=-min(phase),
+                max_interval_error_ticks=max(abs(t*v-u) for t in raw),
                 late_phase_samples=drift,peak_lag_ticks=max(phase),ticks_per_us=v,
-                end_phase_ticks=phase[-1],cadence_ok=not (late or drift),
+                end_phase_ticks=phase[-1],cadence_ok=not (late or drift or early or lead),
                 tail_within_resolution=stats['p99']*v-u<=v,
                 interval_us=stats,over_period=sum(t>period for t in dt),
                 source_period_us=str(period),tail_within_period=stats['p99']<=period)

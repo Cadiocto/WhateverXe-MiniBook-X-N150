@@ -1,0 +1,1094 @@
+{
+  "baseline": false,
+  "TL-GPU-005": {
+    "cases": 54,
+    "accepted": {
+      "normal": 18,
+      "adapter_cancel": 0,
+      "direct_stop": 0
+    },
+    "violations": 0,
+    "observations": [
+      {
+        "owner": "plane",
+        "step": 1,
+        "code": 10,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 1,
+        "code": 10,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 1,
+        "code": 10,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 2,
+        "code": 1,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 2,
+        "code": 1,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 2,
+        "code": 1,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 3,
+        "code": 2,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 3,
+        "code": 2,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 3,
+        "code": 2,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 4,
+        "code": 3,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 4,
+        "code": 3,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 4,
+        "code": 3,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 5,
+        "code": 6,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 5,
+        "code": 6,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 5,
+        "code": 6,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 6,
+        "code": 7,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 6,
+        "code": 7,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 6,
+        "code": 7,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 7,
+        "code": 4,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 7,
+        "code": 4,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 7,
+        "code": 4,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 8,
+        "code": 5,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 8,
+        "code": 5,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 8,
+        "code": 5,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 9,
+        "code": 11,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 9,
+        "code": 11,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "plane",
+        "step": 9,
+        "code": 11,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 1,
+        "code": 10,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 1,
+        "code": 10,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 1,
+        "code": 10,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 2,
+        "code": 1,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 2,
+        "code": 1,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 2,
+        "code": 1,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 3,
+        "code": 2,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 3,
+        "code": 2,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 3,
+        "code": 2,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 4,
+        "code": 3,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 4,
+        "code": 3,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 4,
+        "code": 3,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 5,
+        "code": 6,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 5,
+        "code": 6,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 5,
+        "code": 6,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 6,
+        "code": 7,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 6,
+        "code": 7,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 6,
+        "code": 7,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 7,
+        "code": 4,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 7,
+        "code": 4,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 7,
+        "code": 4,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 8,
+        "code": 5,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 8,
+        "code": 5,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 8,
+        "code": 5,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 9,
+        "code": 11,
+        "case": "normal",
+        "accepted": true,
+        "trace_delta": 1,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 9,
+        "code": 11,
+        "case": "adapter_cancel",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      },
+      {
+        "owner": "composition",
+        "step": 9,
+        "code": 11,
+        "case": "direct_stop",
+        "accepted": false,
+        "trace_delta": 0,
+        "restored": true
+      }
+    ]
+  },
+  "TL-GPU-006": {
+    "cases": 49,
+    "violations": 0,
+    "observations": [
+      {
+        "rate": "24/1",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41666,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24/1",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41666,
+        "end_phase_us": 6.0,
+        "late_intervals": 4,
+        "late_phase_samples": 87
+      },
+      {
+        "rate": "24/1",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 41665,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24/1",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41666,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24/1",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41666,
+        "end_phase_us": 1800.0,
+        "late_intervals": 1200,
+        "late_phase_samples": 35967
+      },
+      {
+        "rate": "24/1",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 41665,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "25/1",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 40000,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "25/1",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 40000,
+        "end_phase_us": 6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 81
+      },
+      {
+        "rate": "25/1",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 39999,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "25/1",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 40000,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "25/1",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 40000,
+        "end_phase_us": 1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 35961
+      },
+      {
+        "rate": "25/1",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 39999,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30/1",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33333,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30/1",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33333,
+        "end_phase_us": 6.0,
+        "late_intervals": 2,
+        "late_phase_samples": 88
+      },
+      {
+        "rate": "30/1",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 33332,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30/1",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33333,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30/1",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33333,
+        "end_phase_us": 1800.0,
+        "late_intervals": 600,
+        "late_phase_samples": 35968
+      },
+      {
+        "rate": "30/1",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 33332,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "50/1",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 20000,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "50/1",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 20000,
+        "end_phase_us": 6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 81
+      },
+      {
+        "rate": "50/1",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 19999,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "50/1",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 20000,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "50/1",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.0,
+        "shortest_interval_us": 20000,
+        "end_phase_us": 1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 35961
+      },
+      {
+        "rate": "50/1",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 19999,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60/1",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16666,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60/1",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16666,
+        "end_phase_us": 6.0,
+        "late_intervals": 4,
+        "late_phase_samples": 87
+      },
+      {
+        "rate": "60/1",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 16665,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60/1",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16666,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60/1",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16666,
+        "end_phase_us": 1800.0,
+        "late_intervals": 1200,
+        "late_phase_samples": 35967
+      },
+      {
+        "rate": "60/1",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 16665,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41708,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41708,
+        "end_phase_us": 6.0,
+        "late_intervals": 2,
+        "late_phase_samples": 88
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 41707,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41708,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 41708,
+        "end_phase_us": 1800.0,
+        "late_intervals": 600,
+        "late_phase_samples": 35968
+      },
+      {
+        "rate": "24000/1001",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 41707,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33366,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33366,
+        "end_phase_us": 6.0,
+        "late_intervals": 4,
+        "late_phase_samples": 87
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 33365,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33366,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 33366,
+        "end_phase_us": 1800.0,
+        "late_intervals": 1200,
+        "late_phase_samples": 35967
+      },
+      {
+        "rate": "30000/1001",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 33365,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 120,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16683,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 120,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16683,
+        "end_phase_us": 6.0,
+        "late_intervals": 2,
+        "late_phase_samples": 88
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 120,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 6.0,
+        "shortest_interval_us": 16682,
+        "end_phase_us": -6.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 36000,
+        "case": "ideal",
+        "expected": true,
+        "cadence_ok": true,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16683,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 36000,
+        "case": "slow",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 0.3333333333333333,
+        "shortest_interval_us": 16683,
+        "end_phase_us": 1800.0,
+        "late_intervals": 600,
+        "late_phase_samples": 35968
+      },
+      {
+        "rate": "60000/1001",
+        "frames": 36000,
+        "case": "fast",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 1800.0,
+        "shortest_interval_us": 16682,
+        "end_phase_us": -1800.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      },
+      {
+        "rate": "25/1",
+        "frames": 12000,
+        "case": "first_early_recovered",
+        "expected": false,
+        "cadence_ok": false,
+        "early_peak_us": 10000.0,
+        "shortest_interval_us": 30000,
+        "end_phase_us": 0.0,
+        "late_intervals": 0,
+        "late_phase_samples": 0
+      }
+    ]
+  }
+}

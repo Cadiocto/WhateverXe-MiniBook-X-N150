@@ -57,6 +57,7 @@ class Lease:
         self.ticket,self.snapshot=hand.begin(owner)
         self.chain.holder=self.ticket
         self.owner='firmware'
+        self.before_stop=None
         self.stamp=None
         self.outstanding=None
         self.queue=hand.pipe.queue
@@ -80,6 +81,11 @@ class Lease:
 
     def stop(self):
         require(self.owner in ('firmware','model'),'already stopped')
+        # Revoke the adapter synchronously before taking the recovery snapshot.
+        # The model is serialized. No call to an external transport is made.
+        callback,self.before_stop=self.before_stop,None
+        if callback is not None:
+            callback(self)
         if self.hand.state!='retained':
             self.hand.stop(self.ticket)
         if self.chain.state=='matched in memory':
