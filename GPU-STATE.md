@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — F. Подготовлен R9-U03 без изменения request.json. Для U03 вспомогательная загрузка на хосте ограничена четырьмя попытками по 60 секунд с внешним лимитом 70 секунд. Частичный файл удаляется до повтора.
+**IN PROGRESS** — A/B/C/F. Идёт R9-U03 на 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Единственная VM. Работы D/E/G и проверка поставки независимы от результата.
 
 **DEFECTS** — R9-F02 · После сообщения anyvm о загрузке до VM нет прогресса. Ветка urlretrieve не имеет предельного срока. R9-F01 исправлен в исходниках, нативный повтор не дошёл до гостя. R9-B02 XKB. RELRO не поддержан. R8-C01 обмен с ядром остаётся неподтверждённым.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [U03 до запуска](gpu-n150/evidence/run009/U03-preflight.log) · 172/172 и 49/49. Исправление R9-F02 d75ae9aad7c2fe033a8530bc3fda8233c06028b5. Компиляция обоих launcher без запуска, прежний SHA U02 совпал, обрыв и тайм-аут закрыты тестами. R8-S10 PASS и контролируемый REQUEST_MISSING.
 
-**BUILD STATUS** — [R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) FAIL на 63b23833d33341a229aef6a84af9c18721b57b37. Шаги с отказом · 5 Build in disposable OpenIndiana amd64 guest / 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. Инфраструктура. В 22:51 UTC последняя запись anyvm при получении вспомогательного файла запуска, затем тайм-аут 290 минут. Контрольные суммы VM и launcher совпадают с U01. Нативных этапов нет. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
+**BUILD STATUS** — [R9-U03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257) run 50439502257 attempt 1 [job 155632101234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/job/155632101234) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Запросить одну U03 после сверки SHA и предыдущих запусков. Требуется выполнить квалификацию единого стека, новую проверку ELF и перенос, до которых U02 не дошла.
+**NEXT STEPS** — Дождаться нового результата, продолжая проверку поставки. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
 
-**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
+**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U03` после завершения. Сверить SHA запроса 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
 
-**Основа** — d75ae9aad7c2fe033a8530bc3fda8233c06028b5. Последний SHA кода до записи d75ae9aad7c2fe033a8530bc3fda8233c06028b5.
+**Основа** — 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Последний SHA кода до записи dc31f1870644d6d2f1e97856c9c2064e0e394e0d.
 
 ## Журнал RUN009
+
+- **2026-12-19 08:46 UTC+5** Подтверждён запрос R9-U03 99395ff2c9d39ddb070b3b8b269330b88a089a3f отдельным коммитом. Проверены HEAD, завершённые предыдущие Actions и job 155632101234, run 50439502257, attempt 1. Ожидается результат.
 
 - **2026-12-19 08:46 UTC+5** Повтор по реальным артефактам U01 FAIL 26/27 и U02 FAIL до гостя. Верификатор U02 допускает только исходное сочетание MISSING_TRIALS, отсутствия результатов гостя, SHA запуска, отказа VM и инспектора. Предварительные тесты 221/221.
 
