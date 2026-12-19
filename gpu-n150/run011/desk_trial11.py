@@ -160,7 +160,7 @@ def process_log(text):
                 desktop=bool(ok and wm and stable and keys and tray and ended and not warnings))
 
 
-def session(b,usr,uid,creds,index):
+def session(b,usr,uid,creds,index,backend=None):
     import session10 as s
     ev=b.evidence
     name='desk-'+str(index)
@@ -185,6 +185,7 @@ def session(b,usr,uid,creds,index):
         LIBGL_ALWAYS_SOFTWARE='1',GALLIUM_DRIVER='softpipe')
     import bindings11
     bindings11.environment(base,usr)
+    if backend:backend.environment(b,base)
     result={'uid':uid,'programs':{},'cleanup':'NOT TESTED'}
     def check_socket():
         require(not any(os.path.lexists(f) for f in s.SOCKETS),'display in use')
@@ -201,8 +202,9 @@ def session(b,usr,uid,creds,index):
     with ready.open('xb') as fd,(ev/(name+'-server.log')).open('wb') as err,log.open('wb') as f:
         args=list(map(str,[b.prefix/'bin/Xvfb',':910','-displayfd',fd.fileno(),'-screen','0','1024x768x24',
             '-auth',auth,'-nolisten','tcp','-noreset','-fp','built-ins']))
+        if backend:args=backend.arguments(home,fd.fileno())
         result['args']=args
-        server=sp.Popen(args,cwd=home,env=base,stdout=err,stderr=sp.STDOUT,stdin=sp.DEVNULL,
+        server=sp.Popen(args,cwd=home,env=backend.server_env(base) if backend else base,stdout=err,stderr=sp.STDOUT,stdin=sp.DEVNULL,
                         pass_fds=(fd.fileno(),),start_new_session=True,**creds)
         try:
             s.until(server,ready,b'910\n')
@@ -211,6 +213,7 @@ def session(b,usr,uid,creds,index):
             for tool in ('pcred','pfiles','pldd'):
                 out=sp.check_output(['/usr/bin/'+tool,str(server.pid)],timeout=15,env=base)
                 (ev/(name+'-'+tool+'.log')).write_bytes(out)
+            if backend:backend.observe(b,name,result,base,creds)
             cmd=['dbus-run-session','--','/usr/bin/python3','-Bu',usr/'bin/mate_control11.py']
             with sp.Popen(cmd,env=dict(base,DISPLAY=':910'),cwd=home,stdin=sp.DEVNULL,
                           stdout=f,stderr=sp.STDOUT,start_new_session=True,**creds) as proc:
@@ -233,6 +236,7 @@ def session(b,usr,uid,creds,index):
         finally:
             result['server_rc']=s.stop(server)
             auth.unlink(missing_ok=True)
+            if backend and (home/'Xorg.log').is_file():shutil.copyfile(home/'Xorg.log',ev/(name+'-Xorg.log'))
     check_socket()
     result['evidence']=process_log(log.read_text(errors='replace'))
     return result
@@ -243,7 +247,7 @@ def check_payloads(root,files):
     for key,meta in files.items():require(sha(root/key)==meta['sha256'],key)
 
 
-def guest(ev):
+def guest(ev,backend=None):
     import pwd
     require(sys.platform.startswith('sunos') and os.getuid()==0 and Path.cwd()==ROOT.parent,'wrong VM')
     sys.path[:0]=[str(GPU/k) for k in ('run008','run009','run010')]
@@ -256,12 +260,14 @@ def guest(ev):
     report={'symbols':exports(ev,True),'runs':[]}
     (ev/'ddx11-symbols.json').write_text(json.dumps(report['symbols'],indent=2)+'\n')
     build.inputs.verify_recipes(ROOT,repo='portx')
-    b=build.Suite(ROOT,ev)
-    b.execute('B',steps=['ninja','macros',*build.X_DEPS])
-    require(all(v['status']=='PASS' for v in b.rows.values()),'Xvfb prerequisites')
-    with (ev/'xvfb-build.log').open('w') as b.log:
-        b.record=dict(commands=[])
-        virtual(b)
+    if backend:b=backend.build_server(ev,report)
+    else:
+        b=build.Suite(ROOT,ev)
+        b.execute('B',steps=['ninja','macros',*build.X_DEPS])
+        require(all(v['status']=='PASS' for v in b.rows.values()),'Xvfb prerequisites')
+        with (ev/'xvfb-build.log').open('w') as b.log:
+            b.record=dict(commands=[])
+            virtual(b)
     usr=ROOT/'mate/usr'
     import repair11,bindings11
     bindings11.setup(b)
@@ -273,6 +279,7 @@ def guest(ev):
     (usr/'bin/mate_control11.py').chmod(0o644)
     shutil.copyfile(HERE/'gtk_mock11.py',usr/'bin/gtk_mock11.py')
     (usr/'bin/gtk_mock11.py').chmod(0o644)
+    if backend:backend.controller(usr)
     import session10
     for parent in {p.parent for p in session10.SOCKETS[1:]}|{Path('/tmp/.ICE-unix')}:
         if not os.path.lexists(parent):
@@ -294,17 +301,19 @@ def guest(ev):
             report['menus']=repair11.use_source_ui(ROOT,usr,ev)
         for f in modes:f.chmod(0o711)
         for i in [1,2]:
-            report['runs'].append(session(b,usr,u.pw_uid,dict(user=u.pw_uid,group=u.pw_gid,extra_groups=[]),i))
+            report['runs'].append(session(b,usr,u.pw_uid,dict(user=u.pw_uid,group=u.pw_gid,extra_groups=[]),i,backend))
             (ev/'desktop11.json').write_text(json.dumps(report,indent=2)+'\n')
+        if backend:backend.after(b,u,report)
     finally:
         for f,mode in modes.items():f.chmod(mode)
         shutil.rmtree(private)
 
 
-def validate(ev):
+def validate(ev,backend=None):
     sys.path[:0]=[str(GPU/k) for k in ('run009','run010')]
     import server10,xinputs11
-    xinputs11.verify(ev)
+    if backend:backend.verify_inputs(ev)
+    else:xinputs11.verify(ev)
     import full10
     require(read(ev/'r10-rules.json')==full10.RULES,'N02 keyboard rule bytes')
     r=read(ev/'desktop11.json')
@@ -340,9 +349,12 @@ def validate(ev):
         name='desk-'+str(i)
         def log(k):return (ev/(name+k)).read_text(errors='replace')
         args=rec['args']
-        require(args[:3]==[str(ROOT/'prefix/bin/Xvfb'),':910','-displayfd'] and
-                args[4:]==['-screen','0','1024x768x24','-auth',str(ROOT/name/'.Xauthority'),
-                    '-nolisten','tcp','-noreset','-fp','built-ins'] and log('.ready')=='910\n','server')
+        if backend:
+            require(args==backend.arguments(ROOT/name,int(args[3])) and log('.ready')=='910\n','private Xorg')
+        else:
+            require(args[:3]==[str(ROOT/'prefix/bin/Xvfb'),':910','-displayfd'] and
+                    args[4:]==['-screen','0','1024x768x24','-auth',str(ROOT/name/'.Xauthority'),
+                        '-nolisten','tcp','-noreset','-fp','built-ins'] and log('.ready')=='910\n','server')
         server10.credentials(log('-pcred.log'),rec['server'],rec['uid'])
         server10.local_descriptors(log('-pfiles.log'))
         desktop11.readiness(rec['programs'])
@@ -370,7 +382,7 @@ def validate(ev):
         if paired:
             passed=passed and 'missing action' not in log('.log') and 'menus' in r
         verdict.append(dict(result='PASS' if passed else 'BLOCKED',**parsed))
-    return dict(desktop=verdict,symbols=r['symbols'],hardware='NOT TESTED',display='Xvfb only')
+    return dict(desktop=verdict,symbols=r['symbols'],hardware='NOT TESTED',display='private Xorg' if backend else 'Xvfb only')
 
 
 if __name__=='__main__':
