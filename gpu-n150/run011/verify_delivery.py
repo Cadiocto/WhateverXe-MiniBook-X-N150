@@ -194,13 +194,16 @@ def past(tl,prior):
 
 
 def local():
+    import tray_contract11 as ui
+    require(ui.exercise(ROOT/'evidence/readonly')==read(REC/'tray-contract.json'),'tray interface')
+    print('Tray UI: pinned autostart, activation, popup, diagnostic actions, exit, tooltip, position OK',flush=True)
     raw=run([GPU/'run010/regression10.py'])
     require(raw.rstrip().endswith(b'previous 242 new 57 skipped 0'),'baseline count')
     print('Current tree, 299 original checks, 0 skipped',flush=True)
     suite=run(['-m','unittest','discover','-v','-s',HERE])
     print(suite.decode(),flush=True)
     found=re.search(rb'Ran ([1-9][0-9]+) tests in .*\n\nOK\s*$',suite)
-    require(found and int(found[1])>=73,'new suite or skips')
+    require(found and int(found[1])>=74,'new suite or skips')
     def passed(log):
         return sorted(re.findall(rb'^test_.*[.][.][.] ok$',log,re.M))
     require(len(passed(suite))==int(found[1]) and

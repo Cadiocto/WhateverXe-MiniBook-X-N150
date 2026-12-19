@@ -1,0 +1,47 @@
+{
+  "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6",
+  "scope": "selected UI functions with mock collaborators only",
+  "autostart": [
+    "hidden",
+    "enabled",
+    "conflict rejected"
+  ],
+  "operations": [
+    [
+      "popup"
+    ],
+    [
+      "popup"
+    ],
+    [
+      "request",
+      "renew"
+    ],
+    [
+      "request",
+      "check"
+    ],
+    [
+      "report",
+      false
+    ],
+    [
+      "report",
+      true
+    ],
+    [
+      "folder"
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "tooltips": [
+    "Интернет доступен\nfixture\nСигнал: очень хороший\nЧастота: 2,4 ГГц",
+    "DNS недоступен\nfixture\nСигнал: очень хороший\nЧастота: 2,4 ГГц",
+    "Интернет доступен\nfixture\nСигнал: очень хороший\nЧастота: 5 ГГц",
+    "DNS недоступен\nfixture\nСигнал: очень хороший\nЧастота: 5 ГГц"
+  ],
+  "position_cases": 8,
+  "hardware": "NOT TESTED"
+}

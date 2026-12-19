@@ -54,6 +54,11 @@ def collect(root,tmp,prior,assignment,inputs,resume):
     package11.check(root,tmp,m['actions'])
     for k in ('prior.log','run011.log','current299.log','timing.json.gz'):
         add(root,'evidence/'+k,inputs.parent/k)
+    import tray_contract11 as ui
+    for name in ui.PINS:
+        n=name+'.py.txt'
+        add(root,'evidence/readonly/'+n,inputs.parent/'readonly'/n)
+    require(ui.exercise(root/'evidence/readonly')==read(verify.REC/'tray-contract.json'),'tray interface')
     link='https://github.com/'+git11.REPO
     lead=(root/'gpu-n150/docs/GPU-RUN011-REPORT.md').read_text()
     jobs='\n'.join('- ['+r['stage']+']('+r['url']+'/job/'+str(r['job'])+') · '+r['run'][3]+

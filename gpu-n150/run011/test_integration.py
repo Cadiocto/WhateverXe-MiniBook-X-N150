@@ -57,3 +57,11 @@ class Integration(unittest.TestCase):
             self.assertTrue(row[0].endswith('-%02d'%i))
             self.assertTrue(all(row) and len(row)==8)
             self.assertEqual(row[4:7],['NOT TESTED']*3)
+
+    def test_ui_source_drift(self):
+        import tray_contract11 as ui
+        with tempfile.TemporaryDirectory() as w:
+            d=Path(w)
+            for name in ui.PINS:
+                (d/(name+'.py.txt')).write_text('raise RuntimeError("must not execute")')
+                with self.assertRaises(ValueError):ui.functions(d,name,['dummy'])
