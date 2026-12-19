@@ -40,7 +40,7 @@ def main():
                         import shlex
                         try:
                             flags=b.capture('pkg-config','--cflags','--libs','gtk+-3.0')
-                            b.run(base,'gcc','-m64',HERE/'tray11.c',*shlex.split(flags),'-o',base/'tray11')
+                            b.run(base,'gcc','-m64',HERE/'tray11.c',*shlex.split(flags),'-lX11','-o',base/'tray11')
                         except Exception:
                             traceback.print_exc(file=b.log)
                     run()

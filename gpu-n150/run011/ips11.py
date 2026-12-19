@@ -42,6 +42,9 @@ def payload(tags):
     raise ValueError(err)
 
 def desktop_file(path,extended=False):
+    if extended and path in ('usr/libexec/mate/notification-area-applet',
+            'usr/share/dbus-1/services/org.mate.panel.applet.NotificationAreaAppletFactory.service'):
+        return True
     if extended and re.fullmatch(r'usr/(?:libexec/mate/mate-[-a-z0-9]+|share/(?:mate-session-manager/[^/]+|'
                                  r'applications/marco.desktop|mate-panel/[^/]+/[^/]+|marco/[^/]+/[^/]+))',path):
         return True

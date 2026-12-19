@@ -1,6 +1,6 @@
 """Private, short-lived, software-only MATE trial inside the VM. No owner profile."""
 from pathlib import Path
-import json,os,shutil,signal,subprocess as sp,sys,time,traceback
+import json,os,re,shutil,signal,subprocess as sp,sys,time,traceback
 APPS=('mate-session','marco','mate-panel','caja')
 
 
@@ -58,6 +58,18 @@ def readiness(report):
             raise ValueError('missing dependency '+name)
 
 
+def notification(usr):
+    service=usr/'share/dbus-1/services/org.mate.panel.applet.NotificationAreaAppletFactory.service'
+    binary=usr/'libexec/mate/notification-area-applet'
+    if not service.is_file() or not binary.is_file():return 'missing'
+    source=service.read_text()
+    content,count=re.subn(r'^Exec=[ \t]*/usr/libexec/mate/notification-area-applet(?=\s|$)',
+                          'Exec='+str(binary),source,flags=re.M)
+    if count!=1:return 'unexpected service'
+    service.write_text(content)
+    return 'private Exec'
+
+
 def members(pgid):
     raw=sp.check_output(['/usr/bin/ps','-e','-o','pid,pgid,comm'],text=True)
     return [l for l in raw.splitlines() if len(l.split())>=2 and l.split()[1]==str(pgid)]
@@ -79,6 +91,7 @@ def run(b,index,creds,env,uid):
                 for path in [usr.parent,*usr.parent.rglob('*')]:
                     if path.is_symlink():raise ValueError('package link')
                     path.chmod(0o755 if path.is_dir() or path.parent.name in ('bin','mate') else 0o644)
+                summary['notification']=notification(usr)
                 shutil.copyfile(Path(__file__),usr/'bin/control11.py')
                 (usr/'bin/control11.py').chmod(0o644)
                 schemas=usr/'share/glib-2.0/schemas'
@@ -98,11 +111,21 @@ def run(b,index,creds,env,uid):
                     'GSETTINGS_BACKEND':'memory','GDK_BACKEND':'x11','NO_AT_BRIDGE':'1',
                     'GSETTINGS_SCHEMA_DIR':str(usr/'share/glib-2.0/schemas')})
             e.update(ips11.desktop_env(b.base))
+            e['MATE_PANEL_APPLETS_DIR']=str(usr/'share/mate-panel/applets')
+            e['MATE_PANEL_LAYOUTS_DIR']=str(usr/'share/mate-panel/layouts')
             e['PATH']=str(usr/'libexec/mate')+':'+e['PATH']
             e['LD_LIBRARY_PATH_64']=str(M/'lib')+':'+e['LD_LIBRARY_PATH_64']
             for app in APPS:
                 result=sp.run(['ldd','-r',usr/'bin'/app],env=e,cwd=home,capture_output=True,timeout=30,**creds)
                 summary['programs'][app]=dict(rc=result.returncode,out=(result.stdout+result.stderr).decode(errors='replace'))
+            # Exercise GTK once independently, even if an unrelated MATE
+            # dependency blocks the full private desktop.
+            if (usr/'bin/tray11').is_file():
+                try:
+                    with (ev/(name+'-tray.log')).open('wb') as t:
+                        summary['gtk_rc']=sp.run([usr/'bin/tray11'],env=e,cwd=home,stdout=t,
+                            stdin=sp.DEVNULL,stderr=sp.STDOUT,timeout=10,**creds).returncode
+                except sp.TimeoutExpired:summary['gtk_rc']='TIMEOUT'
             readiness(summary['programs'])
             cmd=['dbus-run-session','--','/usr/bin/python3','-Bu',usr/'bin/control11.py']
             with sp.Popen(cmd,env=e,cwd=home,stdin=sp.DEVNULL,stdout=f,stderr=sp.STDOUT,

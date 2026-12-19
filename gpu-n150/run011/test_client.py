@@ -72,3 +72,21 @@ class Raster(unittest.TestCase):
                              ('ff0000 ff0000','ff0000 0000ff'),('SCISSOR 1','SCISSOR 2'),
                              ('SCISSOR_RESULT 1 0','SCISSOR_RESULT 1 1')]:
             with self.assertRaises(ValueError):raster(t.replace(before,after,1))
+
+class Notification(unittest.TestCase):
+    def test_isolated_service(self):
+        import desktop11 as m,ips11
+        with tempfile.TemporaryDirectory() as d:
+            usr=Path(d)/'usr'
+            binary=usr/'libexec/mate/notification-area-applet'
+            service=usr/'share/dbus-1/services/org.mate.panel.applet.NotificationAreaAppletFactory.service'
+            for f in (binary,service):
+                self.assertTrue(ips11.desktop_file(str(f.relative_to(d)),True))
+                f.parent.mkdir(parents=True,exist_ok=True)
+            self.assertEqual(m.notification(usr),'missing')
+            binary.touch()
+            service.write_text('Exec=/usr/bin/other\n')
+            self.assertEqual(m.notification(usr),'unexpected service')
+            service.write_text('Exec=/usr/libexec/mate/notification-area-applet --test\n')
+            self.assertEqual(m.notification(usr),'private Exec')
+            self.assertEqual(service.read_text(),'Exec='+str(binary)+' --test\n')
