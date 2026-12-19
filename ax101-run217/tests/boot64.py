@@ -55,6 +55,7 @@ def cold(dst=A,phase='INIT_REBOOT',state='inaccessible',addr='0.0.0.0/0',
         def now(*a):
             if b.s['epoch']:
                 r=original(*a)
+                if r['survey'].get('disabled'):r['running']=False
                 if r.get('port_valid'):stamp(b,'port')
                 if r.get('ack_match') and r['dhcp_recv']>0:
                     stamp(b,'ack')

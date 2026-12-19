@@ -376,6 +376,9 @@ def load_guard(path):
     if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
             and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
         raise ValueError('lease guard')
+    if 'cached_ack' in g and (not g.get('boot_bound') or not isinstance(g['cached_ack'],str)
+            or not re.fullmatch('[a-f0-9]{64}',g['cached_ack'])):
+        raise ValueError('cached ack')
     if 'boot_bound' in g and (g['boot_bound'] is not True or not g.get('client')
             or g.get('confirmed') or not isinstance(g.get('run'),list) or g['run'][:1]!=[1]):
         raise ValueError('first port')
@@ -537,6 +540,8 @@ def proven(guard,s,boot):
     if previous and s.get('ack_id') and mark(previous[0],s['ack_id'])==previous[1]:
         return False
     c=guard.get('client')
+    if guard.get('cached_ack') and (not c or mark(c['salt'],s.get('ack_id'))==guard['cached_ack']):
+        return False
     if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
                s.get('client_attached',True) is not True or client_observation(c,s,guard.get('confirmed'),guard.get('refresh'))['lost']) or
             ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):

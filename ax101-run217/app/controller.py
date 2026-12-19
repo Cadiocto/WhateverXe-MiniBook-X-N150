@@ -213,6 +213,8 @@ class Controller:
             proof['client']=client
         if boot_bound:
             proof['boot_bound']=True
+            if s.get('lease')=='BOUND' and s.get('dhcp_recv')==0 and client.get('transaction'):
+                proof['cached_ack']=client['transaction']
         if next_port:
             proof['next_port']=next_port
         try:
@@ -280,7 +282,11 @@ class Controller:
             v=separated(c,s,self.source_network(proof))
         if v!=c:
             try:
-                self.pending_lease=save_guard(self.profiles.new,dict(proof,client=v))
+                updated=dict(proof,client=v)
+                if (proof.get('boot_bound') and s.get('lease')=='BOUND' and s.get('dhcp_recv')==0
+                        and v.get('transaction')):
+                    updated['cached_ack']=v['transaction']
+                self.pending_lease=save_guard(self.profiles.new,updated)
             except (OSError,ValueError):
                 self.guard_error=True
                 raise
@@ -369,6 +375,8 @@ class Controller:
                                      next_port=resume)
                     pending=self.pending_lease
                     self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
+                if pending.get('boot_bound'):
+                    s=dict(s,boot_bound=not pending['client']['lost'])
                 if not proven(pending,s,self.boot):
                     s=dict(s,unconfirmed=True)
                 elif not pending.get('confirmed') and usable(s):
@@ -1028,7 +1036,7 @@ class Controller:
         if kind=='leave':
             self.profiles.manual(True)
             self.blocked=True
-            r=self.op(g,'leave')
+            r=self.op(g,'leave',**self.lease_guard(self.sample(g)))
             s=self.sample(g)
             return self.publish(g,'off' if not r['rc'] and s['present'] and not s['net'] else 'leave_failed',s)
         if kind=='forget':

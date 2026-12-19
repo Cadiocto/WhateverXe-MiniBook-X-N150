@@ -775,6 +775,17 @@ def main():
     signal.alarm(0)
     if len(data)>1024:
         return 2
+    # Current RBAC wire contract. The legacy direct adapter permits
+    # older offline replays, never an unscoped live agent operation.
+    request=json.loads(data)
+    if action=='fresh' and not {'empty_proof','boot_ticket'}.intersection(request):
+        return 2
+    if action in ('drain','renew') and not {'client_proof','lease_proof'}.intersection(request):
+        return 2
+    if action=='dhcp':
+        return 2
+    if action in ('radio_off','leave') and not request.get('lease_stamp'):
+        request.pop('lease_proof',None)
     fd=os.open('/var/run/ax101-control.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         reserve(fd)
@@ -810,7 +821,7 @@ def main():
                     os.dup2(null.fileno(),1)
                     os.dup2(null.fileno(),2)
                 worker_lock(fd)
-                args=json.loads(data)
+                args=request
                 def interrupted():
                     return args.get('watch') is True and bool(select.select([0],[],[],0)[0])
                 reply=perform(action,args,cancelled=interrupted)

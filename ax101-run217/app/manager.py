@@ -117,6 +117,7 @@ class Manager(Controller):
         self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
         self.path_due=self.path_revision=0
         self.route_issue=None
+        self.boot_pending=None
         self.repair_sample=None
         self.binding=self.start_binding=None
         self.restore_sample=None
@@ -172,6 +173,21 @@ class Manager(Controller):
             self.join_pause=None
             self.next_try=self.scan_due=0
 
+    def reserve_intent(self,path):
+        # A SIGKILL can arrive before either worker runs. Make denial
+        # visible at acceptance. No fsync or wait for the other worker
+        # under cv. The writer syncs the directory before any change.
+        import os
+        try:
+            fd=os.open(str(path),os.O_EXCL|os.O_CREAT|os.O_WRONLY,0o600)
+            os.close(fd)
+        except FileExistsError:
+            pass
+        except OSError:
+            self.unsafe=True
+            self.prefs['auto']=False
+            self.log('save_failed')
+
     def _enqueue(self,kind,args):
         # cv protects only in-memory data. Neither fsync nor a network
         # call runs under this lock. Coalesce only edits to the same item.
@@ -185,6 +201,7 @@ class Manager(Controller):
             kind,args='profile',(args[0],False,earlier[2][2])
         # Reinsertion keeps surviving edits in revision order. A newer
         # coalesced choice cannot acknowledge a still pending other key.
+        self.reserve_intent(self.session)
         self.edits.pop(key,None)
         self.revision+=1
         self.changed[key]=self.revision
@@ -264,6 +281,12 @@ class Manager(Controller):
                 self.writing=(key,item)
             try:
                 with self.policy_lock:
+                    try:
+                        arm(self.session)
+                    except (OSError,ValueError):
+                        self.unsafe=True
+                        self.prefs['auto']=False
+                        raise
                     self._store(kind,args)
                 with self.cv:
                     self.clear_auto_pause |= kind=='preference' and args==('auto',True)
@@ -274,7 +297,22 @@ class Manager(Controller):
                 with self.cv:
                     self.ack=max(self.ack,rev)
                     self.writing=None
+                    # A clean idle worker must not resemble a lost revoke
+                    # after a forced MATE shutdown. Remove only when the
+                    # whole batch has its own durable per-key disposition.
+                    if not self.edits and not self.unsafe:
+                        try:
+                            self.session.unlink(missing_ok=True)
+                        except OSError:
+                            self.unsafe=True
+                            self.prefs['auto']=False
                     self.cv.notify_all()
+                try:
+                    sync_folder(self.profiles.new)
+                except OSError:
+                    self.unsafe=True
+                    self.prefs['auto']=False
+                    self.log('save_failed')
                 try:
                     self.on_policy()
                 except Exception:
@@ -295,11 +333,6 @@ class Manager(Controller):
         self.cv.notify_all()
 
     def worker(self):
-        try:
-            arm(self.session)
-        except (ValueError,OSError):
-            self.unsafe=True
-            self.prefs['auto']=False
         writer=threading.Thread(target=self.policy_worker,name='ax101-settings',daemon=False)
         writer.start()
         try:
@@ -307,7 +340,7 @@ class Manager(Controller):
         finally:
             self.close()
             writer.join()
-            if not self.unsafe:
+            if not self.unsafe and held(self.session):
                 try:
                     finish(self.session)
                 except OSError:
@@ -339,6 +372,8 @@ class Manager(Controller):
         with self.cv:
             if self.closed:
                 return
+            if kind=='power_off':
+                self.reserve_intent(self.power_marker)
             if kind in ('power_off','leave') or kind=='preference' and args==('external',False):
                 self.watch.cancel.set()
             if kind in ('preference','profile','forget'):
@@ -1610,6 +1645,20 @@ class Manager(Controller):
         self.scan_reason='recovery'
         move=(self.pending_lease or {}).get('move')
         if move and s.get('net') and s.get('unconfirmed'):
+            # A terminated process can leave a signed boot observation
+            # before the first ACK. Restart the *wait*, not the client.
+            if self.pending_lease.get('boot_bound'):
+                from priv import boot_waiting
+                c=self.pending_lease.get('client') or {}
+                if c.get('origin') and not c['lost'] and boot_waiting(s):
+                    if not self.boot_pending or self.boot_pending[0]!=c['stamp']:
+                        self.boot_pending=(c['stamp'],now)
+                    elif now-self.boot_pending[1]>=12:
+                        self.auto_revision=self.revision
+                        self.repair_boot(g,s)
+                        return self.publish(g,'status',self.sample(g))
+                else:
+                    self.boot_pending=None
             if self.pending_lease.get('next_port'):
                 return self.resume_vacant(g,s,self.pending_lease['next_port'])
             if self.local_path(g,s):

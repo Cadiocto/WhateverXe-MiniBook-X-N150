@@ -1,0 +1,58 @@
+Linux 3.13, model devices, local HTTPS and real SIGKILL. python3 -IB tests/{process64,series64}.py app
+KILL64 revoke [] then [] local_before_on False PASS
+KILL64 off ['radio_off'] then ['radio_on', 'wpa', 'ACK'] local_before_on False PASS
+KILL64 pending [] then ['radio_off', 'radio_on', 'wpa', 'ACK'] local_before_on False PASS
+KILL64 wpa ['wpa'] then ['ACK'] local_before_on False PASS
+KILL64 bind ['wpa'] then ['ACK'] local_before_on False PASS
+KILL64 written ['wpa'] then ['ACK'] local_before_on True PASS
+KILL64 confirmed ['wpa', 'ACK'] then [] local_before_on True PASS
+KILL64 boot ['wpa'] then ['ACK'] local_before_on False PASS
+KILL64 foreign ['wpa'] then ['ACK'] local_before_on False PASS
+KILL64 idle ['wpa', 'ACK'] then ['wpa', 'ACK'] local_before_on True PASS
+KILL64 late ['wpa'] then ['ACK'] local_before_on True PASS
+KILL64 silence ['wpa'] then ['drop', 'cache', 'start', 'ACK'] local_before_on True PASS
+KILL64 cached ['wpa', 'CACHE_BOUND'] then [] local_before_on False PASS
+PROCESS64=PASS 13
+POWER64 during ['radio_off'] PASS
+POWER64 failure ['off_failed', 'wpa', 'ACK'] PASS
+POWER64 success ['radio_off', 'radio_on', 'wpa', 'ACK'] PASS
+POWER64 retained ['wpa', 'ACK', 'drop', 'radio_off'] PASS
+POWER64 conflict [] PASS
+OPEN64 False ['wpa', 'ACK', 'drop', 'open', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] PASS
+OPEN64 True ['wpa', 'ACK', 'drop', 'open', 'cache', 'start', 'ACK', 'wpa', 'cache', 'start', 'ACK'] PASS
+WAN64 wan unreachable PASS
+WAN64 dns dns_down PASS
+WAN64 nss dns_down PASS
+WAN64 both internet PASS
+WAN64 web partial PASS
+WAN64 redirect partial PASS
+WAN64 tls tls_error PASS
+WAN64 rx unreachable PASS
+WAN64 vpn other_route PASS
+AP64 A True True ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 12.622, 'body': 16384}
+AP64 A True False ['wpa', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 14.907, 'body': 16384}
+AP64 A False True ['wpa', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 12.372, 'body': 16384}
+AP64 A False False ['wpa', 'ACK', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 7.575, 'body': 16384}
+AP64 B True True ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 5.176, 'body': 16384}
+AP64 B True False ['wpa', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 6.015, 'body': 16384}
+AP64 B False True ['wpa', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 5.87, 'body': 16384}
+AP64 B False False ['wpa', 'ACK', 'wpa', 'cache', 'start', 'ACK'] {'local_nss': True, 'local_tls_ms': 6.229, 'body': 16384}
+RETURN64 A B click PASS
+RETURN64 A B retain PASS
+RETURN64 A B free PASS
+RETURN64 A C click PASS
+RETURN64 A C retain PASS
+RETURN64 A C free PASS
+RETURN64 B A click PASS
+RETURN64 B A retain PASS
+RETURN64 B A free PASS
+RETURN64 B C click PASS
+RETURN64 B C retain PASS
+RETURN64 B C free PASS
+RETURN64 C A click PASS
+RETURN64 C A retain PASS
+RETURN64 C A free PASS
+RETURN64 C B click PASS
+RETURN64 C B retain PASS
+RETURN64 C B free PASS
+SERIES64=PASS
