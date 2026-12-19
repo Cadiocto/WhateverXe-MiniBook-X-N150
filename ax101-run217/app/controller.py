@@ -241,7 +241,7 @@ class Controller:
                     self.record(g,s)
                     pending=self.pending_lease
                     self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
-                if not proven(pending,s,self.boot) or (pending.get('move') and not s.get('ack_id')):
+                if not proven(pending,s,self.boot) or (('ack_id' in s or pending.get('move')) and not s.get('ack_id')):
                     s=dict(s,unconfirmed=True)
                 elif not pending.get('confirmed') and usable(s):
                     self.record(g,s,True,True)
@@ -579,8 +579,11 @@ class Controller:
             return self.publish(g,'unavailable',old)
         if not old.get('net'):
             return self.publish(g,'lost',old)
+        strict='epoch' in old
+        retained=usable(old) and not old.get('tentative')
+        first=strict and old.get('unconfirmed') and not old.get('ack_id')
         self.log('before_dhcp',op=g,state=old)
-        if 'epoch' in old and old.get('unconfirmed'):
+        if strict and old.get('unconfirmed'):
             r=self.restart(g,old)
         else:
             r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
@@ -605,14 +608,22 @@ class Controller:
                     (s.get('epoch'),s.get('started_ns'))!=(old['epoch'],old['started_ns'])):
                 phase='lost'
                 break
+            if s.get('managed') or s.get('config') not in ('missing','dhcp'):
+                phase='conflict'
+                break
             pre=s['lease']=='PRE_BOUND' or (pre and s['lease']=='BOUND')
-            k='ack_id' if 'epoch' in old else 'lease_id'
-            if (usable(s) and s['lease']=='BOUND' and
-                    (pre or (old.get(k) and s.get(k) and old[k]!=s[k]))):
+            k='ack_id' if strict else 'lease_id'
+            # PRE_BOUND can be missed between two helper polls. In the
+            # generation-aware path require a proven ACK in this RUN.
+            new=(first and not r['rc'] and s.get(k) and proven(self.pending_lease,s,self.boot))
+            changed=old.get(k) and s.get(k) and old[k]!=s[k]
+            if (usable(s) and s['lease']=='BOUND' and not s.get('tentative')
+                    and not s.get('leaving') and (new or changed or (not strict and pre))):
                 phase='renewed'
                 break
             if self.clock()>=end:
-                phase='lease_retained' if usable(s) else 'renew_failed'
+                phase=('lease_retained' if retained and usable(s) and not s.get('tentative')
+                       and not s.get('leaving') and old.get(k)==s.get(k) else 'renew_failed')
                 break
             self.sleep(g,1)
         self.log('renew_result',op=g,phase=phase,rc=r['rc'],state=s)
