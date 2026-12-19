@@ -646,6 +646,21 @@ class Manager(Controller):
             finally:
                 self.retiring=None
             after=self.sample(g)
+            if r.get('settling') and r.get('stage')=='drain':
+                for _ in range(3):
+                    if (not self.source_authorized(after,ticket)
+                            or not drained(dict(after,tentative=False),b['net'],generation(b))):
+                        break
+                    self.sleep(g,.15)
+                    cur=self.sample(g)
+                    if (drained(after,b['net'],generation(b)) and drained(cur,b['net'],generation(b))
+                            and after['config']==cur['config'] and probe_key(after)==probe_key(cur)
+                            and self.source_authorized(cur,ticket)):
+                        self.record(g,b,move=ticket)
+                        r=dict(rc=0,stage='drain',proof=probe_key(cur))
+                        after=cur
+                        break
+                    after=cur
             if r.get('stage')=='guard' and r['rc']==17 and not attempt:
                 if valid(after) and client_key(b)!=client_key(after):
                     a=after

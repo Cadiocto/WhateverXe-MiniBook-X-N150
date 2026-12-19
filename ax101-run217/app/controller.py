@@ -413,6 +413,12 @@ class Controller:
         change=s['net']!=net
         strict='epoch' in s
         prior=[s.get('epoch'),s.get('started_ns')]
+        if (strict and not auto and s.get('net') and s.get('unconfirmed')
+                and s.get('port_valid') and s.get('rcs',{}).get('dhcp')!=2):
+            # Neither a re-click on this row nor a different security
+            # mode can bypass ownership checks on an occupied source.
+            if not (self.pending_lease or {}).get('move') or not pmk or not change:
+                return self.publish(g,'client_unknown',s)
         if not strict and change and (s['ip'] or s.get('lease_id') or self.pending_lease):
             self.guard(g)
             # Never replace an unresolved guard with a newly trusted source.
@@ -422,6 +428,7 @@ class Controller:
             self.log('lease_pending',op=g,state=s)
         uncertain=False
         ticket=None
+        consent={}
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -434,7 +441,6 @@ class Controller:
                     valid=False
                 if not valid:
                     return self.publish(g,'rescan',s)
-            consent={}
             if auto and net[2]=='none':
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)
@@ -588,7 +594,7 @@ class Controller:
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
-            r=self.restart(g,s,vacant=bool(ticket))
+            r=self.restart(g,s,vacant='drained_from' in consent)
             sent=True
             if r['rc']:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
@@ -663,8 +669,11 @@ class Controller:
                         return
                     current,_=result
                 r=self.restart(g,current,vacant=True)
+            elif old.get('port_valid') and old.get('rcs',{}).get('dhcp')!=2:
+                self.log('renew_result',op=g,phase='client_unknown',rc=16,state=old)
+                return self.publish(g,'client_unknown',old)
             else:
-                r=self.restart(g,old)
+                r=self.restart(g,old,vacant=bool(old.get('port_valid')))
         else:
             r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
                       if 'epoch' in old else {}))

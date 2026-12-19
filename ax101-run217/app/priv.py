@@ -90,6 +90,15 @@ def ack_fields(s,run,resolvers):
         out['ack_rc']=125
     return out
 
+def running_flag(run):
+    # ifconfig dhcp status returns 2 on several unrelated failures. Use
+    # the separate IPv4 IFF_DHCPRUNNING observation before a retirement.
+    rc,lines=run(['/usr/sbin/ifconfig',LINK,'inet'],1.5)
+    flags=re.findall(r'(?m)^iwx0:\s+flags=[0-9a-fA-F]+<([^>\n]+)>',lines)
+    if not rc and len(flags)==1:
+        return 'DHCP' in flags[0].split(',')
+    return None
+
 def snapshot(run=command):
     # Revalidate the active driver at each privileged entry, including
     # foreground scans, even when a caller bypasses the GUI status poll.
@@ -117,6 +126,8 @@ def snapshot(run=command):
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
+                if state['net'] and state['config']=='dhcp':
+                    state['client_attached']=running_flag(run)
                 if state['rcs']['dhcp']==0:
                     state['agent_id']=agent_id()
                 if (state['present'] and state['net'] and state['ip']
@@ -174,6 +185,7 @@ def drained(s,net,gen):
             and generation(s)==gen and s.get('started_ns') and not s['ip']
             and not s.get('address') and not s.get('gateways') and not s.get('gateway')
             and not s['tentative'] and not s['route'] and s.get('rcs',{}).get('dhcp')==2
+            and s.get('client_attached',False) is False
             and s['config'] in ('missing','dhcp'))
 
 def agent_id():
@@ -234,6 +246,7 @@ def controllable(s):
             or s.get('config')!='dhcp' or not s.get('started_ns')
             or s.get('port_valid') is not True or s.get('leaving') or s.get('checking_radio')
             or s.get('fw_hold') or s.get('fw_dead') or (s.get('survey') or {}).get('disabled')
+            or s.get('client_attached',True) is not True
             or s.get('client_busy') or s.get('client_unsafe')
             or s.get('rcs',{}).get('dhcp')!=0 or not s.get('net') or s['net'][2]!='wpa'
             or s.get('dhcp_sent',0)<=0 or s.get('dhcp_recv',-1)<0
@@ -266,7 +279,10 @@ def retire_client(s,data,net,run,cancelled):
         return dict(rc=rc,stage='drop')
     a=snapshot(run)
     if not drained(a,net,generation(s)):
-        return dict(rc=16,stage='drain')
+        # DAD teardown may lag an otherwise complete DROP. This is only
+        # a request to observe. It cannot authorize either WPA or START.
+        settling=a.get('tentative') and drained(dict(a,tentative=False),net,generation(s))
+        return dict(rc=16,stage='drain',settling=bool(settling))
     b=snapshot(run)
     if (not drained(b,net,generation(s)) or a['config']!=b['config']
             or probe_key(a)!=probe_key(b) or any(b.get(k)!=s.get(k) for k in ('stops','fw_faults','fw_file'))):
