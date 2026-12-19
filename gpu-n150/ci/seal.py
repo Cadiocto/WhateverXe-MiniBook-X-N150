@@ -94,7 +94,7 @@ def main():
                and steps==dict.fromkeys(keys,'0') and review.get('failed')==[]
                and review.get('kernel')=='NOT REBUILT' and review.get('scope')==request.get('scope')
                and not inspection and not (E/'collect.exit').exists())
-    if request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04'):
+    if request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
         import sys
         sys.path.insert(0,str(CI.parent/'run009'))
         from inspect9 import validated
@@ -111,7 +111,7 @@ def main():
         status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
     if request['stage'] in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10'):
         status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE')
-    if request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04'):
+    if request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
         status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE',
                       library_test='SEE R9 EVIDENCE',hardware='NOT TESTED')
     if error:

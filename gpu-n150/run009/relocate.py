@@ -99,6 +99,10 @@ def measure(b):
             out=b.base/'moved9.xkm'
             b.run(b.base,MOVED/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',out)
             data['xkm']=sha(out)
+            if b.stage>='R9-U05':
+                import xkm_writer9
+                b.record['xkm']=data['xkm']
+                b.record['xkm_series']=xkm_writer9.measure(b,'relocate')
             require(not os.path.lexists(b.prefix),'prefix recreated')
         finally:
             hidden.rename(b.prefix)

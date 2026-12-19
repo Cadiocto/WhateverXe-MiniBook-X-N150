@@ -81,7 +81,7 @@ def compatibility(ev,rows):
 
 def audit(ev):
     request=load(ev/'request.json')
-    require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04') and request['scope']=='UNIFIED','profile')
+    require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') and request['scope']=='UNIFIED','profile')
     summary=review(ev,steps=c.STEPS)
     if summary['failed']:
         return summary
@@ -147,6 +147,9 @@ def audit(ev):
         summary['lookup']=resolve9.check(data)
         summary['glx_partition']=glx9.verify(ev)
         summary['finalizer']=fini9.verify(ev,*desktop.read(ev,'mesa'))
+    if request['stage']>='R9-U05':
+        import xkm_writer9
+        summary['xkm_proof']=xkm_writer9.verify(ev,rows,data,ROOT)
     summary.update(library_loading='PASS VM ONLY',runtime='DEVICE NOT TESTED')
     return summary
 

@@ -14,7 +14,7 @@ class Unified(build.Suite):
     def __init__(self,base,ev):
         super().__init__(base,ev)
         self.stage=json.loads((ev/'request.json').read_text())['stage']
-        require(self.stage in ('R9-U01','R9-U02','R9-U03','R9-U04'),'unknown job')
+        require(self.stage in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'),'unknown job')
 
     def inventory(self):
         super().inventory()
@@ -61,6 +61,14 @@ class Unified(build.Suite):
                     self.record['finalizer']=fini9.apply(src,stream,build.port.edit)
                     print('Finalizer context.c',self.record['finalizer'],file=self.log)
 
+    def xdep(self,key):
+        if self.stage>='R9-U05' and key=='libxkbfile':
+            import xkm_writer9
+            with (self.evidence/'r9-xkm.diff').open('w') as stream:
+                self.record['writer']=xkm_writer9.apply(self.src(key),stream,build.port.edit)
+            print('XKM writer',self.record['writer'],file=self.log)
+        super().xdep(key)
+
     def xorg(self):
         self.pc_check(c.PC)
         super().xorg()
@@ -91,6 +99,10 @@ class Unified(build.Suite):
         self.run(self.base,self.prefix/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',dest)
         require(dest.stat().st_size>64,'XKB')
         self.record['xkm']=hashlib.sha256(dest.read_bytes()).hexdigest()
+
+        if self.stage>='R9-U05':
+            import xkm_writer9
+            self.record['xkm_series']=xkm_writer9.measure(self,'server9')
 
     def va_x11(self):
         self.pc_check(c.PC)
