@@ -270,3 +270,9 @@
 [R11-P05 · 50534683518 · job 155928780162](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/job/155928780162) · attempt 1 · 0d18ba03df8e65fce9b22570ee5ad43c626ceeaa. См. [статус каждого шага и хеши](evidence/run011/actions.json). OFFLINE ONLY. Аппаратные тесты не проводились.
 
 - [17328362211](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/artifacts/17328362211) · sha256:e4625b2fb7670a7535eee818345c5d0c028017cce75a7757cd97e430bb757599 · 9 сумм · 2027-03-19T20:15:58Z
+
+## R11-P06 · RUN011 · failure
+
+[R11-P06 · 50535007885 · job 155929804105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/job/155929804105) · attempt 1 · 19de3a92accdfaffb52dcd0e367ad293a016913a. См. [статус каждого шага и хеши](evidence/run011/actions.json). OFFLINE ONLY. Аппаратные тесты не проводились.
+
+- [17328347851](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/artifacts/17328347851) · sha256:7095a42e15babe06fc9c248d64fb2daae4db0714d6b855cc747d4e8c5dc3cc54 · 41 сумм · 2027-03-19T20:19:11Z
