@@ -1,0 +1,8 @@
+INSTALL=PASS RUN217-RC5-TL62 Tray 1.4.15. Перезагрузите систему вручную.
+module changed later rejected RuntimeError
+ALREADY_RESTORED
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 False
+INSTALL=PASS RUN217-RC5-TL62 Tray 1.4.15. Перезагрузите систему вручную.
+module changed later rejected RuntimeError
+ALREADY_RESTORED
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 True

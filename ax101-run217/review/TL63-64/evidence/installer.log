@@ -1,0 +1,32 @@
+Tray 1.4.15 RUN217-RC5-TL62
+NO_CLIENT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "UNKNOWN", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+NO_CLIENT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "UNKNOWN", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+NO_CLIENT {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "UNKNOWN", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": []}
+WAIT_LINK {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+WAIT_LINK {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+WAIT_LINK {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+WAIT_LEASE {"calls": ["scan"], "config": "dhcp", "end": "client_unknown", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "FAIL", "safe": true, "tools": ["scan"]}
+WAIT_LEASE {"calls": ["scan"], "config": "dhcp", "end": "client_unknown", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "FAIL", "safe": true, "tools": ["scan"]}
+WAIT_LEASE {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+SELECT {"calls": ["scan"], "config": "dhcp", "end": "client_unknown", "lease": "SELECTING", "mode": "auto", "radio": [], "result": "FAIL", "safe": true, "tools": ["scan"]}
+SELECT {"calls": ["scan"], "config": "dhcp", "end": "client_unknown", "lease": "SELECTING", "mode": "manual", "radio": [], "result": "FAIL", "safe": true, "tools": ["scan"]}
+SELECT {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "SELECTING", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+LINK_EMPTY {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+LINK_EMPTY {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+LINK_EMPTY {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+LINK_SELECT {"calls": [], "config": "conflict", "end": "status", "lease": "SELECTING", "mode": "auto", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+LINK_SELECT {"calls": [], "config": "conflict", "end": "unavailable", "lease": "SELECTING", "mode": "manual", "radio": [], "result": "FAIL", "safe": false, "tools": []}
+LINK_SELECT {"calls": [], "config": "conflict", "end": "power_failed", "lease": "SELECTING", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+STATIC {"calls": [], "config": "static", "end": "status", "lease": "UNKNOWN", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+STATIC {"calls": [], "config": "static", "end": "unavailable", "lease": "UNKNOWN", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+STATIC {"calls": [], "config": "static", "end": "power_failed", "lease": "UNKNOWN", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+DUP {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+DUP {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+DUP {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+SECOND {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+SECOND {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+SECOND {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+NWAM {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+NWAM {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+NWAM {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+{"assertions": 20, "failed": ["WAIT_LINK/auto", "WAIT_LINK/manual", "WAIT_LEASE/auto", "WAIT_LEASE/manual", "SELECT/auto", "SELECT/manual", "LINK_EMPTY/auto", "LINK_EMPTY/manual", "LINK_SELECT/auto", "LINK_SELECT/manual"]}

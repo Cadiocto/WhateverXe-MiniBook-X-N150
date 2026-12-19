@@ -1,0 +1,52 @@
+Installed hashes 18 incl. driver + firmware. Copied app payloads 12
+Report header AX101 RUN217 / Tray 1.4.15 RUN217-RC5-TL62
+Boot +seconds based on OS epoch. Source lines refer to the private report, first occurrence in final timeline only.
+L2613 +5.127 system event=boot
+L2614 +5.608 system event=start
+L2620 +5.778 system event=health
+L2621 +6.462 system event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=1 dhcp_recv=0 epoch=0 ip=False route=False
+L2622 +6.499 system event=health
+L2623 +11.503 system event=kernel phase=pci
+L2624 +11.503 system event=kernel phase=alive err=0 attempt=1
+L2625 +11.504 system event=kernel phase=preinit err=0
+L2626 +11.504 system event=kernel phase=alive err=0 attempt=2
+L2627 +11.551 system event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=2 dhcp_recv=0 epoch=0 ip=False route=False
+L2628 +15.164 tray event=launch phase=autostart
+L2629 +15.448 tray event=start
+L2630 +15.670 tray event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=3 dhcp_recv=0 epoch=0 ip=False route=False op=1
+L2631 +16.609 system event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=3 dhcp_recv=0 epoch=0 ip=False route=False
+L2632 +25.432 tray event=intent phase=refresh op=6
+L2633 +25.609 tray event=notify phase=unavailable op=6
+L2634 +31.732 system event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=4 dhcp_recv=0 epoch=0 ip=False route=False
+L2635 +32.123 tray event=sample config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=4 dhcp_recv=0 epoch=0 ip=False route=False op=9
+L2636 +34.721 tray event=power phase=requested enabled=False op=11
+L2637 +34.899 tray event=power phase=failed config=conflict managed=False associated=False lease=INIT_REBOOT dhcp_sent=4 dhcp_recv=0 epoch=0 ip=False route=False enabled=False op=11
+L2638 +34.906 tray event=notify phase=power_failed op=11
+L2639 +37.086 tray event=notify phase=power_failed op=12
+L2640 +39.259 tray event=notify phase=power_failed op=13
+L2641 +41.435 tray event=notify phase=power_failed op=14
+L2642 +43.609 tray event=notify phase=power_failed op=15
+L2643 +45.781 tray event=notify phase=power_failed op=16
+L2644 +47.954 tray event=notify phase=power_failed op=17
+L2645 +50.128 tray event=notify phase=power_failed op=18
+L2646 +52.299 tray event=notify phase=power_failed op=19
+L2647 +54.471 tray event=notify phase=power_failed op=20
+L15 CURRENT abi=True associated=False config=conflict dhcp_recv=0 dhcp_sent=4 epoch=0 event=sample fw_dead=0 fw_faults=0 ip=False lease=INIT_REBOOT managed=False port_valid=False route=False
+L16 HEALTH iwx_ierrors=0 iwx_ipackets=0 iwx_oerrors=0 iwx_opackets=0 service=online
+Earlier archived boot, second login
+L2597 event=launch phase=autostart
+L2598 event=start
+L2599 event=sample config=dhcp managed=False associated=True lease=BOUND dhcp_sent=2 dhcp_recv=1 epoch=1 ip=True route=True op=1 age_ms=257885 rc=0
+L2600 event=probe phase=internet config=dhcp managed=False associated=True lease=BOUND dhcp_sent=2 dhcp_recv=1 epoch=1 ip=True route=True attempt=0 probe=internet age_ms=262292
+L2601 event=display phase=internet op=4
+L2602 event=scan_begin phase=quiet config=dhcp managed=False associated=True lease=BOUND dhcp_sent=2 dhcp_recv=1 epoch=1 ip=True route=True op=4 age_ms=262292
+L2603 event=notify op=4
+L2604 event=sample config=dhcp managed=False associated=True lease=BOUND dhcp_sent=2 dhcp_recv=1 epoch=1 ip=True route=True age_ms=3053
+L2605 event=call op=4 action=scan rc=0
+L2606 event=sample config=dhcp managed=False associated=True lease=BOUND dhcp_sent=2 dhcp_recv=1 epoch=1 ip=True route=True op=4 age_ms=10573 rc=0
+L2607 event=scan_end op=4 age_ms=10435 rc=0
+L2608 event=notify phase=scanned op=4
+Separate owner observation during failure, relative timestamp unavailable
+LC_ALL=C /usr/sbin/ipadm show-addr -p -o ADDROBJ,TYPE,STATE | /usr/bin/grep '^iwx0/'
+iwx0/v4:dhcp:inaccessible
+The photo omits ADDR. No real address is used in the model.

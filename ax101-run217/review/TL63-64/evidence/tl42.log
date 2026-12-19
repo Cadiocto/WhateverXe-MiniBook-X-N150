@@ -1,0 +1,32 @@
+Tray 1.4.9 RUN217-RC4-TL42
+NO_CLIENT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "UNKNOWN", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+NO_CLIENT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "UNKNOWN", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+NO_CLIENT {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "UNKNOWN", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": []}
+WAIT_LINK {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "INIT_REBOOT", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+WAIT_LINK {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "INIT_REBOOT", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+WAIT_LINK {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+WAIT_LEASE {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "INIT_REBOOT", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+WAIT_LEASE {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "INIT_REBOOT", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+WAIT_LEASE {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+SELECT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "SELECTING", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+SELECT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "SELECTING", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+SELECT {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "SELECTING", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+LINK_EMPTY {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "INIT_REBOOT", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+LINK_EMPTY {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "INIT_REBOOT", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+LINK_EMPTY {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+LINK_SELECT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "SELECTING", "mode": "auto", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+LINK_SELECT {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "SELECTING", "mode": "manual", "radio": ["wpa"], "result": "PASS", "safe": true, "tools": ["scan"]}
+LINK_SELECT {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "SELECTING", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+STATIC {"calls": [], "config": "static", "end": "status", "lease": "UNKNOWN", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+STATIC {"calls": [], "config": "static", "end": "unavailable", "lease": "UNKNOWN", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+STATIC {"calls": [], "config": "static", "end": "power_failed", "lease": "UNKNOWN", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+DUP {"calls": ["scan", "wpa"], "config": "dhcp", "end": "backoff", "lease": "INIT_REBOOT", "mode": "auto", "radio": ["wpa"], "result": "FAIL", "safe": true, "tools": ["scan"]}
+DUP {"calls": ["scan", "wpa"], "config": "dhcp", "end": "join_failed", "lease": "INIT_REBOOT", "mode": "manual", "radio": ["wpa"], "result": "FAIL", "safe": true, "tools": ["scan"]}
+DUP {"calls": ["radio_off"], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": ["radio_off"], "result": "OBS", "safe": true, "saved_enabled": false, "tools": ["dhcp-drop"]}
+SECOND {"calls": [], "config": "conflict", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+SECOND {"calls": [], "config": "conflict", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+SECOND {"calls": [], "config": "conflict", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+NWAM {"calls": [], "config": "dhcp", "end": "status", "lease": "INIT_REBOOT", "mode": "auto", "radio": [], "result": "PASS", "safe": false, "tools": []}
+NWAM {"calls": [], "config": "dhcp", "end": "unavailable", "lease": "INIT_REBOOT", "mode": "manual", "radio": [], "result": "PASS", "safe": false, "tools": []}
+NWAM {"calls": [], "config": "dhcp", "end": "power_failed", "lease": "INIT_REBOOT", "mode": "power", "power_failed": 10, "radio": [], "result": "OBS", "safe": false, "saved_enabled": false, "tools": []}
+{"assertions": 20, "failed": ["DUP/auto", "DUP/manual"]}
