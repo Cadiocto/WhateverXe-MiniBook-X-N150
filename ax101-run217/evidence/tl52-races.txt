@@ -1,0 +1,65 @@
+test_abort_before_drop (__main__.Moves.test_abort_before_drop) ... ok
+test_async_intents (__main__.Moves.test_async_intents) ...
+  test_async_intents (__main__.Moves.test_async_intents) (action='second') ... FAIL
+test_delayed_wpa_or_unknown_outcome (__main__.Moves.test_delayed_wpa_or_unknown_outcome) ... ok
+test_dhcp_does_not_prove_web (__main__.Moves.test_dhcp_does_not_prove_web) ... ok
+test_no_ack_no_loop (__main__.Moves.test_no_ack_no_loop) ... ok
+test_no_authority_no_drop (__main__.Moves.test_no_authority_no_drop) ... ok
+test_ownership_race_in_helper (__main__.Moves.test_ownership_race_in_helper) ... ok
+test_restart_after_confirmed_drop (__main__.Moves.test_restart_after_confirmed_drop) ... FAIL
+test_source_permission_or_control_revoked (__main__.Moves.test_source_permission_or_control_revoked) ...
+  test_source_permission_or_control_revoked (__main__.Moves.test_source_permission_or_control_revoked) (case='new_run') ... FAIL
+  test_source_permission_or_control_revoked (__main__.Moves.test_source_permission_or_control_revoked) (case='other_ap') ... FAIL
+test_target_changed_during_drop (__main__.Moves.test_target_changed_during_drop) ... ok
+
+======================================================================
+FAIL: test_async_intents (__main__.Moves.test_async_intents) (action='second')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ax101-run217/tests/test_tl50.py", line 231, in test_async_intents
+    if action=='second': self.assertTrue(m.submit('join',C))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None is not true
+
+======================================================================
+FAIL: test_restart_after_confirmed_drop (__main__.Moves.test_restart_after_confirmed_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ax101-run217/tests/test_tl50.py", line 203, in test_restart_after_confirmed_drop
+    self.assertEqual(b.steps.count('start'),1,stage)
+AssertionError: 0 != 1 : drain
+
+======================================================================
+FAIL: test_source_permission_or_control_revoked (__main__.Moves.test_source_permission_or_control_revoked) (case='new_run')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ax101-run217/tests/test_tl50.py", line 90, in test_source_permission_or_control_revoked
+    self.assertEqual(b.steps,['drop'],case)
+AssertionError: Lists differ: ['drop', 'cache', 'start', 'ACK'] != ['drop']
+
+First list contains 3 additional elements.
+First extra element 1:
+'cache'
+
+- ['drop', 'cache', 'start', 'ACK']
++ ['drop'] : new_run
+
+======================================================================
+FAIL: test_source_permission_or_control_revoked (__main__.Moves.test_source_permission_or_control_revoked) (case='other_ap')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ax101-run217/tests/test_tl50.py", line 90, in test_source_permission_or_control_revoked
+    self.assertEqual(b.steps,['drop'],case)
+AssertionError: Lists differ: ['drop', 'cache', 'start', 'ACK'] != ['drop']
+
+First list contains 3 additional elements.
+First extra element 1:
+'cache'
+
+- ['drop', 'cache', 'start', 'ACK']
++ ['drop'] : other_ap
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.585s
+
+FAILED (failures=4)

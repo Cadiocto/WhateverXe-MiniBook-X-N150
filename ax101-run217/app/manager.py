@@ -367,6 +367,13 @@ class Manager(Controller):
                 self.click_limit=self.clock()+2
             if kind in ('join','join_profile','join_open') and self.pending and self.pending[0]=='sync' and not busy and not self.joining:
                 self.pending=None
+            if kind in ('join','join_profile') and self.joining and self.active and self.active[0] in ('join','join_profile'):
+                # New intent supersedes an in-flight manual choice. The
+                # single worker still serializes the helper and its receipt.
+                if (self.pending or self.active==(kind,args) or self.policy_busy()):
+                    return
+                self.selection=self.revision
+                return super().submit(kind,*args)
             if kind not in ('power_off','leave','power_on') and (self.pending or busy or self.joining):
                 return
             if kind in ('join','join_profile','join_open'):
@@ -596,6 +603,13 @@ class Manager(Controller):
         self.guard(g)
         self.log('handover',op=g,state=s,phase=phase)
         # A failed target never receives a successful join notification.
+        if phase=='source_failed' and safe(s) and s.get('net') and s.get('unconfirmed'):
+            # Never delegate this refusal to the generic auto-repair path.
+            # In particular a different RUN was not acquired by this join.
+            if not (self.pending_lease or {}).get('move'):
+                self.record(g,s,move=dict(spent=True))
+            self.blocked=True
+            self.join_pause='failed'
         if phase=='source_restored':
             self.clear_join_pause()
             self.blocked=False
@@ -628,13 +642,13 @@ class Manager(Controller):
         self.restore_sample=(again,spent)
         try:
             r=self.op(g,'fresh',net=again['net'],generation=generation(again),
-                      empty_proof=probe_key(again))
+                      empty_proof=probe_key(again),
+                      _receipt=lambda _:self.store_lease(again,issued=True,move=spent))
         finally:
             self.restore_sample=None
         if r['rc']:
             self.log('dhcp_error',op=g,rc=r['rc'],state=again,stage=r.get('stage'))
             return self.source_result(g,self.sample(g),'source_failed')
-        self.record(g,again,issued=True,move=spent)
         deadline=self.clock()+24
         while True:
             now=self.sample(g)
@@ -1027,7 +1041,9 @@ class Manager(Controller):
         if move and s.get('net') and s.get('unconfirmed'):
             # Recovery is completion of a verified manual transaction. It
             # never grants the normal reconnect loop an additional attempt.
-            if not move.get('spent') and self.source_authorized(s,move):
+            from priv import drained,generation
+            if (not move.get('spent') and drained(s,s['net'],generation(s))
+                    and self.source_authorized(s,move)):
                 return self.restore_source(g,s)
             return
         if self.last_good:

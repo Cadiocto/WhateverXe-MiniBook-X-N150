@@ -422,7 +422,7 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair') else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -467,13 +467,13 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action in ('scan','repair') and json.loads(data).get('watch') is True:
+    if action in ('scan','repair','fresh') and json.loads(data).get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
-    elif action=='repair':
+    elif action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data):
         return 2
     else:
         print(json.dumps(perform(action,json.loads(data))))

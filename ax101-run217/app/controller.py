@@ -20,10 +20,10 @@ def invoke(action, **data):
     except ValueError:
         return {'rc':125}
 
-def scan_helper(cancelled,survey_run=None,repair=None):
+def scan_helper(cancelled,survey_run=None,repair=None,action='repair'):
     """Closing stdin cancels the UMAC wait inside the RBAC process."""
     try:
-        with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan' if repair is None else 'repair'],stdin=subprocess.PIPE,
+        with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan' if repair is None else action],stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                               cwd='/',env=ENV,close_fds=True) as proc:
             try:
@@ -126,10 +126,16 @@ class Controller:
                 self.cv.wait_for(lambda:not self.valid(g),timeout=d)
         self.guard(g)
 
-    def op(self,g,name,**data):
+    def op(self,g,name,_receipt=None,**data):
         self.guard(g)
         start=self.clock()
-        if name=='repair' and self.call is invoke:
+        if name=='fresh' and 'empty_proof' in data and self.call is invoke:
+            def cancel_start():
+                return not self.valid(g) or not self.source_authorized(*self.restore_sample)
+            if cancel_start():
+                raise Cancelled()
+            r=scan_helper(cancel_start,repair=data,action='fresh')
+        elif name=='repair' and self.call is invoke:
             def cancel_repair():
                 return (not self.valid(g) or self.revision!=self.path_revision or
                         self.pending is not None or not self.prefs['external'] or
@@ -141,6 +147,10 @@ class Controller:
             r=scan_helper(lambda:not self.valid(g),data.get('survey_run'))
         else:
             r=self.call(name,**data)
+        # A caller can cancel while an already dispatched helper runs.
+        # Commit only its lease receipt before discarding the notification.
+        if _receipt is not None and not r['rc']:
+            _receipt(r)
         elapsed=int((self.clock()-start)*1000)
         if r.get('drop_rc') is not None:
             self.log('call',op=g,action='drop',rc=r['drop_rc'])
@@ -153,6 +163,9 @@ class Controller:
 
     def record(self,g,s,issued=False,confirmed=False,move=None):
         self.guard(g)
+        self.store_lease(s,issued,confirmed,move)
+
+    def store_lease(self,s,issued=False,confirmed=False,move=None):
         import secrets
         salt=secrets.token_hex(32)
         net=s['net']
@@ -360,7 +373,11 @@ class Controller:
                     consent.update(held_source=probe_key(s),old_run=prior)
                 else:
                     self.log('before_dhcp',op=g,state=s,phase='drain')
-                    old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s))
+                    def retired(reply):
+                        if reply.get('proof'):
+                            self.store_lease(s,move=ticket)
+                    old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
+                                _receipt=retired)
                     if old['rc'] or not old.get('proof'):
                         actual=self.sample(g)
                         # No authority after a pre-dispatch guard rejection.
@@ -369,12 +386,21 @@ class Controller:
                             self.record(g,s,move=ticket)
                             return self.restore_source(g,actual)
                         return self.publish(g,'rescan',actual)
-                    # Invalidate the old lease proof even if the application
-                    # exits before WPA, or the new target disappears.
-                    self.record(g,s,move=ticket)
                     consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
                     if not self.move_target(net,owner,pmk,saved) or not self.source_authorized(s,ticket):
                         return self.restore_source(g,self.sample(g))
+            elif (change and not auto and strict and pmk and s.get('net')
+                  and (self.pending_lease or {}).get('move')):
+                # A second manual selection may supersede the first DROP.
+                # It must obtain a new proof of the same, still empty port.
+                from priv import probe_key,drained
+                ticket=self.pending_lease['move']
+                if (ticket.get('spent') or not drained(s,s['net'],prior)
+                        or not self.source_authorized(s,ticket)):
+                    return self.publish(g,'conflict',s)
+                if not self.move_target(net,owner,pmk,saved):
+                    return self.restore_source(g,s)
+                consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if ticket:
