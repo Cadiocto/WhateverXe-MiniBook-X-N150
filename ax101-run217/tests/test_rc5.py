@@ -549,5 +549,71 @@ class RC5(unittest.TestCase):
             m.thread.join(4)
         self.assertFalse(m.thread.is_alive())
 
+    def test_scheduled_arp_recovery(self):
+        # No writes to Watch's queue or status. Run the normal production
+        # polling loop with a real worker and an accelerated clock.
+        d=tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        b=Bench(d.name)
+        b.access='arp'
+        m=b.c
+        w=m.watch
+        def transport(s,h,ip):
+            if h in reach.HOSTS:
+                return 'internet' if h==reach.HOSTS[0] else 'unknown'
+            return 'unreachable' if b.access=='arp' else 'internet'
+        def collect():
+            with w.out.not_empty:
+                self.assertTrue(w.out.not_empty.wait_for(lambda:w.out._qsize()>0,3))
+            b.run()
+        with patch.object(reach.sys,'platform','sunos5'),patch.object(reach,'servers',return_value=['192.0.2.9']), \
+             patch.object(reach,'system',return_value='8.8.8.8'),patch.object(reach,'route',return_value='iwx'), \
+             patch.object(reach,'command',b.run_os),patch.object(reach,'packets',return_value={}), \
+             patch.object(reach,'resolve',return_value='8.8.8.8'),patch.object(reach,'secure',transport):
+            b.run()
+            collect()
+            self.assertEqual(w.status,'gateway_down')
+            self.assertEqual(w.due,3)
+            b.tick(2.9)
+            b.run()
+            self.assertFalse(w.busy)
+            b.tick(.2)
+            b.run()
+            collect()
+            self.assertEqual(b.steps,['invalidate'])
+            b.tick(.3)
+            b.run()
+            collect()
+            self.assertEqual(w.status,'internet')
+            self.assertEqual([v['phase'] for k,v in b.logs if k=='repair'],
+                             ['recheck','arp','issued','repaired'])
+            self.assertEqual(len([v for k,v in b.logs if k=='probe']),3)
+        m.close()
+
+    def test_secondary_dns_error_is_not_primary(self):
+        b=self.setup()
+        b.s.update(lease_dns=['192.0.2.254'])
+        with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']), \
+             patch('reach.packets',return_value={}),patch('reach.one',return_value='dns_down'), \
+             patch('reach.system',return_value=None),patch('reach.route',return_value='iwx'), \
+             patch('reach.command',return_value=(0,'')),patch('reach.connect',side_effect=TimeoutError()):
+            r=reach.check(b.s)
+        self.assertEqual(r['probe'],'dns_down')
+        self.assertFalse(r['lease_dns_ok'])
+        self.assertEqual(r['lease_dns_error'],'timeout')
+        self.assertEqual(r['primary_web_error'],'nss')
+
+    def test_new_attempt_replaces_old_success(self):
+        b=self.setup()
+        b.check()
+        w=b.c.watch
+        old=w.ticket
+        w.request(b.s)
+        self.assertEqual(w.details,{})
+        self.assertEqual(w.status,'checking')
+        w.out.put((old,dict(probe='internet'),0,b.t))
+        w.tick(b.s,True,Mock())
+        self.assertIsNone(w.last)
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

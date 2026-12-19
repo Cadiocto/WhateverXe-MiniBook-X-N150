@@ -75,10 +75,10 @@ COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
 EVENTS.update({'display','repair','probe_drop','join_stage','transfer'})
-TEXT.update('primary_web backup_web gw_path neighbour subsystem'.split())
+TEXT.update('primary_web backup_web gw_path neighbour subsystem lease_dns_error portal_error'.split())
 WORDS.update(('iwx incomplete absent ambiguous protected resolved skipped unbound verified '
               'dns_route gateway_route service_route web_route gateway desktop no_resolver '
-              'io nss resolver dns_reply direct_dns https tls certificate dhcpagent iwm arp '
+              'io nss bad_http resolver dns_reply direct_dns https tls certificate dhcpagent iwm arp '
               'issued repair recheck deferred refused exhausted repaired unverified association').split())
 COUNTS.update(('probe_skipped ticket delivery_ms gui_ms measure_start_ms measure_end_ms attempted passed failed not_run '
                'direct_ok path_ok service_ok delta_ipackets delta_opackets delta_ierrors delta_oerrors '

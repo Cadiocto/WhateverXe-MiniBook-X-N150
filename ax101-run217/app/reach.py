@@ -191,9 +191,10 @@ def secure(s,host,ip):
                     break
                 buf+=chunk
             line=buf.partition(b'\n')[0].split()
-            if b'\n' not in buf or len(line)<2 or line[0] not in (b'HTTP/1.1',b'HTTP/1.0'):
-                return 'unknown'
-            if len(line[1])!=3 or not line[1].isdigit():
+            if (b'\n' not in buf or len(line)<2 or line[0] not in (b'HTTP/1.1',b'HTTP/1.0')
+                    or len(line[1])!=3 or not line[1].isdigit()):
+                if '_detail' in s:
+                    s['_detail'][s['_slot']+'_error']='bad_http'
                 return 'unknown'
             if '_detail' in s:
                 s['_detail'][s['_slot']+'_http']=int(line[1])
@@ -514,18 +515,20 @@ def check(s):
                 result='partial' if d['service_ok'] else 'unknown'
         d['neighbour']=neighbour(s['gateway'],command)
         if (result in ('dns_down','unreachable','partial','unknown') and
-                d['neighbour']=='incomplete' and not d['web_ok'] and d['gw_path']=='iwx'):
+                d['neighbour']=='incomplete' and not d['web_ok'] and d['gw_path']=='iwx'
+                and not any(d[k] in ('unbound','cancelled') or d.get(k+'_error')=='web_route'
+                            for k in ('first','last','primary_web','backup_web'))):
             result='gateway_down'
         if result=='dns_down' and offered and not s.get('dns_match'):
             if all(route(addr)=='iwx' for addr in offered):
-                d['lease_dns_ok']=bool(resolve(s,HOSTS[0],offered))
+                d['lease_dns_ok']=bool(resolve(dict(s,_slot='lease_dns'),HOSTS[0],offered))
         if (result not in ('internet','gateway_down','other_route') and
                 s['net'][2]=='none' and s.get('port_valid')):
             points=0
             for host in HOSTS:
                 remaining(s,1)
                 try:
-                    points+=intercept(s,host,offered if d['lease_dns_ok'] else resolvers)
+                    points+=intercept(dict(s,_slot='portal'),host,offered if d['lease_dns_ok'] else resolvers)
                 except (Unbound,OSError,ValueError):
                     continue
                 if points>=2:
@@ -625,11 +628,12 @@ class Watch:
             self.details={}
             self.status='checking'
             def job(snapshot,ticket):
+                started=self.clock()
                 try:
                     r=self.probe(snapshot)
                 except Exception:
                     r=dict(probe='unknown',reason='exception')
-                self.out.put_nowait((ticket,r,now,self.clock()))
+                self.out.put_nowait((ticket,r,started,self.clock()))
             try:
                 threading.Thread(target=job,args=(dict(s,_cancel=self.cancel),self.ticket),daemon=True,name='ax217-reach').start()
             except RuntimeError:

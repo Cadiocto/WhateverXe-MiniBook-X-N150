@@ -1,0 +1,101 @@
+"""Check an extracted RC5 handoff without importing the payload or using a network."""
+import hashlib, json, re, sys, stat, zipfile, os
+from pathlib import Path, PurePosixPath
+if not __debug__ or os.getuid()==0:
+    raise SystemExit('Run unprivileged with assertions')
+k=Path(__file__).resolve().parent
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+def manifest(raw):
+    out={}
+    for line in raw.decode().splitlines():
+        h,p=line.split('  ',1)
+        assert p not in out and re.fullmatch('[a-f0-9]{64}',h)
+        out[p]=h
+    return out
+def checked(path):
+    z=zipfile.ZipFile(path)
+    assert z.testzip() is None
+    names=set()
+    for e in z.infolist():
+        n=e.filename
+        assert (n not in names and not n.startswith('/') and '\\' not in n and
+                '..' not in PurePosixPath(n).parts and not stat.S_ISLNK(e.external_attr>>16)),n
+        names.add(n)
+    return z
+def file(name):
+    return (k/name).read_bytes()
+want=manifest(file('SHA256SUMS'))
+assert not any(p.is_symlink() for p in k.rglob('*'))
+actual={p.relative_to(k).as_posix() for p in k.rglob('*') if p.is_file()}
+assert set(want)==actual-{'SHA256SUMS'},sorted((set(want)^actual)-{'SHA256SUMS'})
+for p,h in want.items():
+    assert sha(file(p))==h,p
+print('FILES=PASS',len(want))
+info=dict(l.split('=',1) for l in file('BUILD.txt').decode().splitlines()[1:])
+assert info['driver']=='e0ea34923388e30d878f81ea5b9d85fd8ee96e3c' and info['run']=='50342435105'
+assert info['tray']=='1.4.10' and info['revision']=='TL43-TL49'
+assert info['parent']=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
+assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5'
+parent='Recovery/TL42/AX101-RUN217-Installer.zip'
+assert want[parent]=='bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5'
+name='AX101-RUN217-RC5-Installer.zip'
+prefix='AX101-RUN217-Installer/'
+with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) as prev:
+    assert src.comment.decode()==info['commit']
+    objs={}
+    for line in file('SOURCE-BLOBS.tsv').decode().splitlines():
+        mode,kind,oid,p=line.split(None,3)
+        assert kind=='blob' and p not in objs and mode in ('100644','100755')
+        objs[p]=oid
+        b=src.read(p)
+        assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==oid,p
+        assert bool(src.getinfo(p).external_attr>>16&0o111)==(mode=='100755'),p
+    assert {n for n in src.namelist() if not n.endswith('/')}==set(objs)
+    assert src.read('ax101-run217/driver/run217.patch')==file('driver.patch')
+    assert src.read('RUN217-STATE.md')==file('RUN217-STATE.md')
+    for f in ('check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
+        assert src.read('ax101-run217/review/'+f)==file(f),f
+    for f in ('rc5-abi.py','rc5-package.py','rc5-negative.py','negative5.sh','guest-check.sh','rc4-loopback.py'):
+        assert src.read('ax101-run217/review/Controls/'+f)==file('Controls/'+f)
+    print('GIT_BLOBS=PASS',len(objs),info['commit'])
+    for z in (pack,prev):
+        sums=manifest(z.read(prefix+'SHA256SUMS'))
+        assert {prefix+p for p in sums}|{prefix+'SHA256SUMS'}==set(z.namelist())
+        for f,h in sums.items():
+            assert sha(z.read(prefix+f))==h,f
+    paths=[n for n in sums if n.startswith('app/')]
+    assert len(paths)==12
+    for path in paths:
+        assert pack.read(prefix+path)==src.read('ax101-run217/'+path)
+    assert pack.read(prefix+'BUILD.txt')==file('BUILD.txt')
+    for f in ('start.py','UPDATE-RU.md','update.py'):
+        data=src.read('ax101-run217/update/'+f)
+        if f=='update.py':
+            data=data.replace(b'APP_COMMIT=None',b'APP_COMMIT='+repr(info['commit']).encode('ascii'))
+        assert data==pack.read(prefix+f)
+    assert file('UPDATE-RU.md')==pack.read(prefix+'UPDATE-RU.md')
+    assert prev.read(prefix+'iwx')==pack.read(prefix+'iwx')
+    assert sha(pack.read(prefix+'iwx'))==info['new-iwx']==info['expected-installed-iwx']=='0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79'
+    assert info['expected-installed-firmware']=='bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8'
+    print('PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin')
+inst=file('INSTALL.txt').decode()
+assert inst.count('\n')==1 and inst.endswith('\n') and name in inst and inst.count(want[name])==1
+assert inst.index('hashlib.sha256(verified_zip)')<inst.index('exec(zipfile.ZipFile')
+assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-Installer/pkg/update.py rollback admin\n'
+print('INSTALL_AND_ROLLBACK=PASS',want[name])
+with checked(k/'Logs.zip') as logs:
+    assert sha(logs.read('native/iwx'))==info['new-iwx']
+    meta=json.loads(file('ACTIONS.json'))
+    assert meta['run_id']==50342435105 and meta['attempt']==1 and meta['jobs'][0]['id']==155298262936
+    assert meta['source']==info['driver'] and meta['conclusion']=='success'
+    for a in json.loads(logs.read('ci/actions.json'))['artifacts']:
+        assert 'sha256:'+sha(logs.read('ci/'+str(a['id'])+'.zip'))==a['digest']
+if (k/'Screenshots.zip').exists():
+    with checked(k/'Screenshots.zip') as z:
+        png=[n for n in z.namelist() if n.endswith('.png')]
+        assert len(png)==130 and sum(n.endswith('rc5-mixed.png') for n in png)==4
+        for n in png:
+            assert z.read(n).startswith(b'\x89PNG\r\n\x1a\n')
+        print('GTK=PASS',len(png))
+print('RC5_VERIFY=PASS')

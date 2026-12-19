@@ -57,6 +57,9 @@ def analyze(text):
         for e in tray[i+1:]:
             if e.get('instance')!=rec['instance']: continue
             if e['event'] in ('start','stop'): break
+            if e.get('event')=='before_dhcp' and e.get('phase')=='drain':
+                row.setdefault('source_drain',round(e['mono']-rec['mono'],3))
+                continue
             if e['event'] in ('before_auto','before_join','associated','before_dhcp','lease_confirmed','ready'):
                 row.setdefault(e['event'],round(e['mono']-rec['mono'],3))
             if e.get('local_ready') is True: row.setdefault('local_ready',round(e['mono']-rec['mono'],3))
@@ -71,7 +74,14 @@ def analyze(text):
     counters=['fw_faults','sta_errors','fw_burst','rx_crc','rx_bad','tx_fail',
               'losses','missed','dma','mgt_expired','mgt_resent','mgt_rejected']
     proofs=[e for e in tray if e['event']=='probe' and type(e.get('count'))==int]
+    def totals(field):
+        return sum(e[field] for e in proofs if type(e.get(field))==int and 0<=e[field]<=4)
     return dict(observed_only=True,
+       endpoint_totals={key:totals(key) for key in ('attempted','passed','failed','probe_skipped')},
+       repairs={phase:sum(e['event']=='repair' and e.get('phase')==phase for e in tray)
+                for phase in ('recheck','arp','refused','issued','repaired','unverified','stale','exhausted')},
+       bad_address={k:sum(e['event']=='kernel' and e.get('phase')=='bad_address' and e.get('subsystem')==k
+                         for e in events) for k in ('iwx','iwm','dhcpagent')},
        counter_max={k:max((e[k] for e in events if type(e.get(k))==int and
                        0<=e[k]<2**32),default=None) for k in counters},
        kernel_messages={k:sum(e['event']=='kernel' and e.get('phase')==k for e in events)

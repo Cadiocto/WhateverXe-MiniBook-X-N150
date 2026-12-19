@@ -18,8 +18,12 @@ with tempfile.TemporaryDirectory() as td:
         assert log('scan_end',state=state,source='umac',seq=n,age_ms=1000,rc=0,fresh=True,cached=False,full=(n==1),ms=(n+1)*20)
     assert log('scan_end',source='cached',rc=0,cached=True)
     assert log('probe',probe='internet',password='NEVER_SHOW')
+    assert log('probe',probe='internet',op=8)
+    assert log('repair',phase='issued')
+    assert log('kernel',phase='bad_address',subsystem='dhcpagent',errno=5)
+    assert other('probe',probe='internet',count=2)
     assert log('probe',probe='portal')
-    assert log('probe',probe='partial',nss_ok=1,web_ok=0,count=2)
+    assert log('probe',probe='partial',nss_ok=1,web_ok=0,count=2,attempted=3,passed=1,failed=2,probe_skipped=1)
     assert log('probe',probe='tls_error')
     assert log('sample',state=dict(state,fw_faults=2,fw_burst=1,sta_errors=1))
     assert log('sample',state=dict(state,fw_faults=2,fw_burst=1,sta_errors=1))
@@ -31,9 +35,11 @@ with tempfile.TemporaryDirectory() as td:
     data=subprocess.check_output([sys.executable,'-IB',src/'diagnostics/analyze217.py',path]).decode()
     assert b[0] not in data and 'NEVER_SHOW' not in data
     v=json.loads(data)
-    assert v['other_or_historic']==1 and v['auth_timeouts']==0 and v['scan_end']==11
+    assert v['other_or_historic']==2 and v['auth_timeouts']==0 and v['scan_end']==11
     assert v['umac_connected_fresh']==10 and v['partial_umac']==1 and v['probes']['internet']==1
     assert v['probes']['portal']==1
+    assert v['repairs']['issued']==v['bad_address']['dhcpagent']==1
+    assert v['endpoint_totals']==dict(attempted=3,passed=1,failed=2,probe_skipped=1)
     assert v['probes']['partial']==v['probes']['tls_error']==1
     assert v['counter_max']['fw_faults']==2 and v['counter_max']['sta_errors']==1
     assert v['counter_max']['tx_fail'] is None
