@@ -39,6 +39,23 @@ def attempt(run,data,hunks):
         require(art['name'].endswith(run['sha']+'-'+str(run['id'])+'-1') and
                 art['name'].startswith('gpu-'+stage+'-') and not art['expired'] and
                 len(bytes.fromhex(art['digest'].removeprefix('sha256:')))==32,'artifact identity')
+    if stage=='R9-U02':
+        first,=[d for d in (ROOT/'evidence').glob('R9-U01-*') if (d/'status.json').is_file()]
+        errors=(RECORD/'R9-U02-errors.log').read_text()
+        require(not success and len(dirs)==1 and status['guest']==[''] and
+                status['steps']=={'stack-controls':'0'} and status['outcome']==dict(
+                  PREPARE='success',HOSTED='success',VM='failure',INSPECT='failure') and
+                'timed out after 290 minutes' in errors and 'MISSING_TRIALS' in errors,
+                'U02 infrastructure status')
+        require(load(ev/'inspection-error.json')==dict(code='MISSING_TRIALS',
+                  input='evidence/request.json',result='FAIL') and
+                'inspection FAIL MISSING_TRIALS' in (ev/'inspection.log').read_text() and
+                all(not (ev/name).exists() for name in ('r8-trials.json','guest.log','guest.exit',
+                    'timeline.tsv','packages-before.txt','packages-after.txt','r9-review.json')) and
+                all((ev/name).read_bytes()==(first/name).read_bytes()
+                    for name in ('launcher.sha256','vm-image.sha256')),'U02 evidence')
+        print(stage,'FAIL before guest, MISSING_TRIALS',flush=True)
+        return req
     if status['outcome']['PREPARE']=='failure':
         require(not success and status['outcome']['VM']=='skipped' and
                 not (ev/'r8-trials.json').exists(),'preparation')

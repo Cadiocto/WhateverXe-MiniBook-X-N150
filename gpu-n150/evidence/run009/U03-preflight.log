@@ -1,0 +1,287 @@
+U02 compile verified.py PASS f55ab812cce4907a4b90e5a145e4aa7da5138846ecf5ef85af24d006c1309bbc
+U03 compile verified.py PASS 78100733d08a199d4b1b13d16e6de1e3e54743ca8a478a355a1c297253c4a393
+Python 3.12.16
+14.2.0
+run004
+test_ambiguous (test_abi.TestTarget.test_ambiguous) ... ok
+test_changed_after_boot (test_abi.TestTarget.test_changed_after_boot) ... ok
+test_equal_is_not_runtime (test_abi.TestTarget.test_equal_is_not_runtime) ... ok
+test_layout (test_abi.TestTarget.test_layout) ... ok
+test_no_lkpi (test_abi.TestTarget.test_no_lkpi) ... ok
+test_symbol_collision (test_abi.TestTarget.test_symbol_collision) ... ok
+test_unknown_be (test_abi.TestTarget.test_unknown_be) ... ok
+test_visibility (test_abi.TestTarget.test_visibility) ... ok
+test_wrong_kind (test_abi.TestTarget.test_wrong_kind) ... ok
+test_ctf (test_collector.TestReader.test_ctf) ... ok
+test_private (test_collector.TestReader.test_private) ... ok
+test_reject (test_collector.TestReader.test_reject) ... ok
+test_allowed (test_padding.Padding.test_allowed) ... ok
+test_tampered (test_padding.Padding.test_tampered) ... ok
+test_unauthorized (test_padding.Padding.test_unauthorized) ... ok
+test_exact (test_replay.Replay.test_exact) ... ok
+test_substituted_type (test_replay.Replay.test_substituted_type) ... ok
+test_wrong_native_size (test_replay.Replay.test_wrong_native_size) ... ok
+test_wrong_offset_same_count (test_replay.Replay.test_wrong_offset_same_count) ... ok
+test_bar_alignment (test_safety.Lifetime.test_bar_alignment) ... ok
+test_context_isolation (test_safety.Lifetime.test_context_isolation) ... ok
+test_domains (test_safety.Lifetime.test_domains) ... ok
+test_double_mapping (test_safety.Lifetime.test_double_mapping) ... ok
+test_failed_fence (test_safety.Lifetime.test_failed_fence) ... ok
+test_fence (test_safety.Lifetime.test_fence) ... ok
+test_iterable_snapshot (test_safety.Lifetime.test_iterable_snapshot) ... ok
+test_prime_userptr (test_safety.Lifetime.test_prime_userptr) ... ok
+test_strict_ids (test_safety.Lifetime.test_strict_ids) ... ok
+test_timeout (test_safety.Lifetime.test_timeout) ... ok
+test_exact (test_safety.Protection.test_exact) ... ok
+test_incomplete (test_safety.Protection.test_incomplete) ... ok
+test_input (test_safety.Protection.test_input) ... ok
+test_no_takeover (test_safety.Protection.test_no_takeover) ... ok
+test_ownership (test_safety.Protection.test_ownership) ... ok
+test_transport (test_safety.Protection.test_transport) ... ok
+test_bad_args (test_spec_types.Prototype.test_bad_args) ... ok
+test_collision (test_spec_types.Prototype.test_collision) ... ok
+test_ref (test_spec_types.Prototype.test_ref) ... ok
+test_wrong_parent (test_spec_types.Prototype.test_wrong_parent) ... ok
+test_digest (test_summary.Summary.test_digest) ... ok
+test_false_manifest (test_summary.Summary.test_false_manifest) ... ok
+test_false_reader (test_summary.Summary.test_false_reader) ... ok
+test_layout_strict (test_summary.Summary.test_layout_strict) ... ok
+test_same_name_different_type (test_summary.Summary.test_same_name_different_type) ... ok
+test_shadow (test_summary.Summary.test_shadow) ... ok
+test_type (test_summary.Summary.test_type) ... ok
+test_visibility (test_summary.Summary.test_visibility) ... ok
+test_bad_arguments (test_version.Version.test_bad_arguments) ... ok
+test_incomplete (test_version.Version.test_incomplete) ... ok
+test_isolated_copy (test_version.Version.test_isolated_copy) ... ok
+test_two_data_sections (test_version.Version.test_two_data_sections) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 0.252s
+
+OK
+run005
+test_context_reuse (test_access.Access.test_context_reuse) ... ok
+test_file_and_process_reuse (test_access.Access.test_file_and_process_reuse) ... ok
+test_id_reuse_and_stale_grants (test_access.Access.test_id_reuse_and_stale_grants) ... ok
+test_import_only_once_and_only_designated_target (test_access.Access.test_import_only_once_and_only_designated_target) ... ok
+test_old_binding_not_authority (test_access.Access.test_old_binding_not_authority) ... ok
+test_owner_exit_in_flight (test_access.Access.test_owner_exit_in_flight) ... ok
+test_share_and_revoke (test_access.Access.test_share_and_revoke) ... ok
+test_tl_gpu_001 (test_access.Access.test_tl_gpu_001) ... ok
+test_changed_name_same_count (test_compare.Review.test_changed_name_same_count) ... ok
+test_control (test_compare.Review.test_control) ... ok
+test_ctf_change (test_compare.Review.test_ctf_change) ... ok
+test_link_drift (test_compare.Review.test_link_drift) ... ok
+test_new_relocation_class (test_compare.Review.test_new_relocation_class) ... ok
+test_provider_change (test_compare.Review.test_provider_change) ... ok
+test_exact_name (test_native.LinkTest.test_exact_name) ... ok
+test_missing_and_invalid_output (test_native.LinkTest.test_missing_and_invalid_output) ... ok
+test_restore_after_partial_link (test_native.LinkTest.test_restore_after_partial_link) ... ok
+test_active_ggtt_and_injected_errors (test_resources.Resources.test_active_ggtt_and_injected_errors) ... ok
+test_both_serial_orders (test_resources.Resources.test_both_serial_orders) ... ok
+test_cookie_order_coverage_and_rollback (test_resources.Resources.test_cookie_order_coverage_and_rollback) ... ok
+test_map_bounds_and_unknown_translation (test_resources.Resources.test_map_bounds_and_unknown_translation) ... ok
+test_map_reservation_is_exclusive_until_retired (test_resources.Resources.test_map_reservation_is_exclusive_until_retired) ... ok
+test_parallel_submit_and_complete (test_resources.Resources.test_parallel_submit_and_complete) ... ok
+test_single_import_concurrent_close_and_reuse (test_resources.Resources.test_single_import_concurrent_close_and_reuse) ... ok
+test_submit_races_with_retirement (test_resources.Resources.test_submit_races_with_retirement) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.170s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+run006
+test_require_link_and_symbol (test_clients.Clients.test_require_link_and_symbol) ... ok
+test_require_unmodified_control (test_clients.Clients.test_require_unmodified_control) ... ok
+test_complete (test_ledger.Ledger.test_complete) ... ok
+test_each_new_group_required (test_ledger.Ledger.test_each_new_group_required) ... ok
+test_new_variant_requires_clients (test_ledger.Ledger.test_new_variant_requires_clients) ... ok
+test_short_inventory (test_ledger.Ledger.test_short_inventory) ... ok
+test_bad_segment (test_metrics.Measurement.test_bad_segment) ... ok
+test_ui_percentiles_and_cpu (test_metrics.Measurement.test_ui_percentiles_and_cpu) ... ok
+test_video_denominator (test_metrics.Measurement.test_video_denominator) ... ok
+test_video_discontinuity (test_metrics.Measurement.test_video_discontinuity) ... ok
+test_inventory (test_review.Review.test_inventory) ... ok
+test_native_markers (test_review.Review.test_native_markers) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.723s
+
+OK
+run007
+test_bad_cardinality (test_batch.Batch.test_bad_cardinality) ... ok
+test_malformed_second_reservation (test_batch.Batch.test_malformed_second_reservation) ... ok
+test_partial_rollback_keeps_neighbour (test_batch.Batch.test_partial_rollback_keeps_neighbour) ... ok
+test_permuted_completions (test_batch.Batch.test_permuted_completions) ... ok
+test_quarantined_group (test_batch.Batch.test_quarantined_group) ... ok
+test_cadence_does_not_invent_drops (test_playback.Playback.test_cadence_does_not_invent_drops) ... ok
+test_fractional_cadence_all_clients (test_playback.Playback.test_fractional_cadence_all_clients) ... ok
+test_mixed_or_discontinuous (test_playback.Playback.test_mixed_or_discontinuous) ... ok
+test_unknown_frequency (test_playback.Playback.test_unknown_frequency) ... ok
+test_exact_conditions (test_port.Port.test_exact_conditions) ... ok
+test_keep_exclusions (test_port.Port.test_keep_exclusions) ... ok
+test_unknown_or_repeat (test_port.Port.test_unknown_or_repeat) ... ok
+test_all_prefixes_and_bad_checksum (test_vbt.VBT.test_all_prefixes_and_bad_checksum) ... ok
+test_bad_mode (test_vbt.VBT.test_bad_mode) ... ok
+test_element_bounds (test_vbt.VBT.test_element_bounds) ... ok
+test_invalid_link_fields_and_size (test_vbt.VBT.test_invalid_link_fields_and_size) ... ok
+test_inventory_is_not_authorization (test_vbt.VBT.test_inventory_is_not_authorization) ... ok
+test_mipi_layout_against_pinned_header (test_vbt.VBT.test_mipi_layout_against_pinned_header) ... ok
+test_missing_and_duplicate (test_vbt.VBT.test_missing_and_duplicate) ... ok
+test_second_panel_index_and_distinct_rate (test_vbt.VBT.test_second_panel_index_and_distinct_rate) ... ok
+test_sequence_ids_and_extents (test_vbt.VBT.test_sequence_ids_and_extents) ... ok
+test_v3_wire_bytes_and_next_block (test_vbt.VBT.test_v3_wire_bytes_and_next_block) ... ok
+test_version_and_nested_lengths (test_vbt.VBT.test_version_and_nested_lengths) ... ok
+test_checksum_is_mandatory_even_if_reference_records_only (test_witness.Witness.test_checksum_is_mandatory_even_if_reference_records_only) ... ok
+test_inconsistent_v3_and_adjacent_dtd (test_witness.Witness.test_inconsistent_v3_and_adjacent_dtd) ... ok
+test_inventory_is_weaker_than_panel_profile (test_witness.Witness.test_inventory_is_weaker_than_panel_profile) ... ok
+test_six_slots_four_mountings (test_witness.Witness.test_six_slots_four_mountings) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.967s
+
+OK
+run008
+test_directions (test_getparam_review.GetparamTest.test_directions) ... ok
+test_layout (test_getparam_review.GetparamTest.test_layout) ... ok
+test_code_and_diagnostics (test_media_abi.Declarations.test_code_and_diagnostics) ... ok
+test_distinct_direction (test_media_abi.Declarations.test_distinct_direction) ... ok
+test_native_constant_record (test_media_abi.Declarations.test_native_constant_record) ... ok
+test_complete_target_set (test_media_review.MediaReview.test_complete_target_set) ... ok
+test_driver_evidence (test_media_review.MediaReview.test_driver_evidence) ... ok
+test_graph_partition (test_media_review.MediaReview.test_graph_partition) ... ok
+test_same_probe_header (test_media_review.MediaReview.test_same_probe_header) ... ok
+test_condition (test_media_s10.CodecSelection.test_condition) ... ok
+test_exact_delta (test_media_s10.CodecSelection.test_exact_delta) ... ok
+test_conflict_after_v3 (test_panel.Panel.test_conflict_after_v3) ... ok
+test_paired_decoding (test_panel.Panel.test_paired_decoding) ... ok
+test_pwm_limits (test_panel.Panel.test_pwm_limits) ... ok
+test_raster_inverse (test_panel.Panel.test_raster_inverse) ... ok
+test_selection_and_bounds (test_panel.Panel.test_selection_and_bounds) ... ok
+test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) ... ok
+test_unique_orientation (test_panel.Panel.test_unique_orientation) ... ok
+test_wait_only_profile (test_panel.Panel.test_wait_only_profile) ... ok
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_followup_scope (test_port8.Anchor.test_followup_scope) ... ok
+test_joint_prefix_order (test_port8.Anchor.test_joint_prefix_order) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+test_s05_absolute_ninja_outputs (test_port8.Anchor.test_s05_absolute_ninja_outputs) ... ok
+test_s07_scope (test_port8.Anchor.test_s07_scope) ... ok
+test_s08_private_header (test_port8.Anchor.test_s08_private_header) ... ok
+test_s08_scope (test_port8.Anchor.test_s08_scope) ... ok
+test_s09_failures (test_port8.Anchor.test_s09_failures) ... ok
+test_s09_platform_guards (test_port8.Anchor.test_s09_platform_guards) ... ok
+test_s09_scope (test_port8.Anchor.test_s09_scope) ... ok
+test_signed_block_abi (test_port8.Anchor.test_signed_block_abi) ... ok
+test_va_indices (test_port8.Anchor.test_va_indices) ... ok
+test_va_targets (test_port8.Anchor.test_va_targets) ... ok
+test_error_or_timeout (test_present.Transfers.test_error_or_timeout) ... ok
+test_nonreusable_completion (test_present.Transfers.test_nonreusable_completion) ... ok
+test_partial_failure_does_not_cancel_other_buffers (test_present.Transfers.test_partial_failure_does_not_cancel_other_buffers) ... ok
+test_partial_transaction (test_present.Transfers.test_partial_transaction) ... ok
+test_present_and_close_permutations (test_present.Transfers.test_present_and_close_permutations) ... ok
+test_three_buffers_after_close (test_present.Transfers.test_three_buffers_after_close) ... ok
+test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) ... ok
+test_incomplete_rollback (test_recovery.Restore.test_incomplete_rollback) ... ok
+test_lost_readback (test_recovery.Restore.test_lost_readback) ... ok
+test_new_buffer_after_invalidation (test_recovery.Restore.test_new_buffer_after_invalidation) ... ok
+test_power_cycle_evidence (test_recovery.Restore.test_power_cycle_evidence) ... ok
+test_retained_until_present_reap (test_recovery.Restore.test_retained_until_present_reap) ... ok
+test_wrong_gop_or_previous_generation (test_recovery.Restore.test_wrong_gop_or_previous_generation) ... ok
+test_components (test_shared_stack.SharedStackTest.test_components) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 6.377s
+
+OK
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.650s
+
+OK
+in: OK
+F03 replay PASS verified original ledger rc 0 no traceback, checksums valid
+F03 replay FAIL REQUEST_MISSING rc 1 no traceback, checksums valid
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+test_drain (test_display9.Display.test_drain) ... ok
+test_generation (test_display9.Display.test_generation) ... ok
+test_identity (test_display9.Display.test_identity) ... ok
+test_lost_release (test_display9.Display.test_lost_release) ... ok
+test_partial (test_display9.Display.test_partial) ... ok
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+test_atomic_retry (test_launcher9.Launcher.test_atomic_retry) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher incomplete transfer 18
+Launcher transfer attempt 3
+Launcher incomplete transfer 0
+Launcher transfer attempt 4
+ok
+test_deadline (test_launcher9.Launcher.test_deadline) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher deadline expired
+Launcher transfer attempt 3
+Launcher deadline expired
+Launcher transfer attempt 4
+Launcher deadline expired
+ok
+test_guard (test_launcher9.Launcher.test_guard) ... ok
+test_missing (test_launcher9.Launcher.test_missing) ... Launcher transfer attempt 1
+ok
+test_select (test_ledger9.Toolchain.test_select) ... ok
+test_audit (test_mesa9.Ranges.test_audit) ... ok
+test_signed_bounds (test_mesa9.Ranges.test_signed_bounds) ... ok
+test_signed_bytes (test_mesa9.Ranges.test_signed_bytes) ... ok
+test_inputs (test_module9.Xorg.test_inputs) ... ok
+test_record (test_module9.Xorg.test_record) ... ok
+test_bounds (test_panel9.Panel9.test_bounds) ... ok
+test_paired (test_panel9.Panel9.test_paired) ... ok
+test_positions (test_panel9.Panel9.test_positions) ... ok
+test_selected (test_panel9.Panel9.test_selected) ... ok
+test_shorter_complete_tables (test_panel9.Panel9.test_shorter_complete_tables) ... ok
+test_v3_and_single_table (test_panel9.Panel9.test_v3_and_single_table) ... ok
+test_require_match (test_readiness9.Definitions.test_require_match) ... ok
+test_bad_owner_and_drain (test_video9.Video.test_bad_owner_and_drain) ... ok
+test_close_at_each_boundary (test_video9.Video.test_close_at_each_boundary) ... ok
+test_partial (test_video9.Video.test_partial) ... ok
+test_quarantine (test_video9.Video.test_quarantine) ... ok
+test_slot_reuse (test_video9.Video.test_slot_reuse) ... ok
+test_surface (test_video9.Video.test_surface) ... ok
+test_triplets (test_video9.Video.test_triplets) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 3.300s
+
+OK
+R8-S10 positive PASS expected, checksums valid
+R8-S10 missing FAIL expected, checksums valid
