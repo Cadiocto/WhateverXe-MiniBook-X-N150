@@ -1,0 +1,54 @@
+BASELINE 1.4.14
+test_abandon_on_change (__main__.DefaultRoute.test_abandon_on_change) ... ok
+test_deferred_reacquisition (__main__.DefaultRoute.test_deferred_reacquisition) ...
+  test_deferred_reacquisition (__main__.DefaultRoute.test_deferred_reacquisition) (mode='persistent') ... FAIL
+test_first_bound_no_default (__main__.DefaultRoute.test_first_bound_no_default) ... FAIL
+
+======================================================================
+FAIL: test_deferred_reacquisition (__main__.DefaultRoute.test_deferred_reacquisition) (mode='persistent')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/route62.py", line 32, in test_deferred_reacquisition
+    self.assertEqual(manager.ready(b.sample()),mode!='stale',b.steps[before:])
+AssertionError: False != True : ['renew', 'ACK']
+
+======================================================================
+FAIL: test_first_bound_no_default (__main__.DefaultRoute.test_first_bound_no_default)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/route62.py", line 52, in test_first_bound_no_default
+    self.assertTrue(manager.ready(b.sample()),b.steps)
+AssertionError: False is not true : ['drop', 'wpa', 'cache', 'start', 'ACK']
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.876s
+
+FAILED (failures=2)
+WIP 1.4.15
+test_abandon_on_change (__main__.DefaultRoute.test_abandon_on_change) ... ok
+test_deferred_reacquisition (__main__.DefaultRoute.test_deferred_reacquisition) ... ok
+test_first_bound_no_default (__main__.DefaultRoute.test_first_bound_no_default) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.845s
+
+OK
+HOLD=VERIFIED 98
+source transitions 60 / 60 failed 0
+FOCUSED_PASS. Independent review still required.
+test_tl50 Ran 18 tests in 1.158s OK
+test_tl52 Ran 4 tests in 0.643s OK
+test_tl53 Ran 23 tests in 2.688s OK
+test_tl53_paths Ran 7 tests in 0.417s OK
+test_tl54 Ran 4 tests in 0.438s OK
+test_tl55 Ran 6 tests in 0.489s OK
+test_tl55_edges Ran 5 tests in 0.445s OK
+test_tl57 Ran 6 tests in 0.330s OK
+test_rc4 Ran 31 tests in 0.400s OK
+test_rc5 Ran 29 tests in 2.025s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20
+PROCESS60=PASS 39
+RACES60=PASS 36

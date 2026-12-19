@@ -349,6 +349,8 @@ def retire_client(s,data,net,run,cancelled):
             or auto!=(dest!=net) or data.get('exit_to') is not None):
         return dict(rc=17,stage='guard')
     def matches(a):
+        if data.get('route_repair') and not missing_route(a):
+            return False
         if dest is not None and not usable(a):
             return False
         if (not controllable(a,allow_open=protected_exit(data)) or a['net']!=net or generation(a)!=data.get('generation')

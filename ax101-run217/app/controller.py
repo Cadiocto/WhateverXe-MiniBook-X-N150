@@ -90,6 +90,7 @@ class Controller:
         self.blocked=False
         self.joining=False
         self.start_target=None
+        self.route_extension=None
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
         self.clear_late()
@@ -239,7 +240,17 @@ class Controller:
             if not drained(s,s.get('net'),proof['run']):
                 v.pop('vacated')
         elif s.get('net'):
-            v=client_observation(c,s,proof.get("confirmed"),proof.get("refresh"))
+            # A local recovery observes at most ONE fresh transaction.
+            # An EXTEND timeout, a later poll after restart, or a stale
+            # ACK cannot supply the evidence to replace a lease.
+            from priv import missing_route
+            ext=self.route_extension
+            local=bool(ext and ext['stamp']==c['stamp'] and
+                       ext['old']==c.get('transaction') and
+                       0<=self.clock()-ext['time']<=30 and missing_route(s))
+            v=client_observation(c,s,proof.get("confirmed"),proof.get("refresh"),local)
+            if ext and (not missing_route(s) or v['lost']):
+                self.route_extension=None
             if proof.get('confirmed') and drained(s,s['net'],proof['run']):
                 v['vacated']=True
         else:
@@ -765,6 +776,17 @@ class Controller:
                     return self.publish(g,'unsaved',s)
                 self.log('ready',op=g,state=s,ms=int((self.clock()-start)*1000))
                 return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and password is not None))
+            if (strict and self.clock()>=grace and s.get('unconfirmed') and
+                    hasattr(self,'local_path') and not self.profiles.manual() and
+                    ((self.pending_lease or {}).get('client') or {}).get('origin')):
+                from priv import missing_route
+                if missing_route(s):
+                    # Keep observing this RUN on ordinary polls. Do not spend
+                    # the DHCP timeout and late-ACK hold waiting for a route.
+                    self.late=(net,save_error,self.clock()+60)
+                    self.late_run=observed
+                    self.local_path(g,s)
+                    return self.publish(g,'addressing',s)
             if self.clock()>=end:
                 self.guard(g)
                 # A manual join can start while manual-off is still durable.
@@ -964,6 +986,11 @@ class Controller:
             if self.finish_late(g,s):
                 return
             if self.late:
+                if (not self.late_from_pause and s.get('unconfirmed') and s.get('net')
+                        and hasattr(self,'local_path') and not self.guard_error):
+                    from priv import missing_route
+                    if missing_route(s) and self.local_path(g,s):
+                        return
                 self.publish(g,'status',s,profiles=self.profiles.all())
                 return self.waiting(g,s)
         if usable(s):

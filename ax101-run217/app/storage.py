@@ -442,7 +442,7 @@ def same_run(guard,s,boot):
                 and guard.get('run')==[s['epoch'],s['started_ns']]
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
-def client_observation(c,s,confirmed=False,refresh=False):
+def client_observation(c,s,confirmed=False,refresh=False,local=False):
     """Client continuity is distinct from the current route and ACK usability."""
     v=c.copy()
     salt=c['salt']
@@ -468,9 +468,9 @@ def client_observation(c,s,confirmed=False,refresh=False):
                  and all(type(n) is int and n>0 for n in current[:2])))
         # If the first BOUND lacked its route, a witnessed EXTEND may
         # complete before this port ever passed its first usable sample.
-        if (refresh is True and phase=='BOUND' and bound and c.get('transaction')
+        if ((refresh is True or local) and phase=='BOUND' and bound and c.get('transaction')
                 and c['transaction']!=mark(salt,s['ack_id']) and c.get('address')==mark(salt,s['address'])
-                and s.get('onlink') and s.get('ack_match') and s.get('ack_address_match') is True
+                and (local or s.get('onlink') and s.get('ack_match')) and s.get('ack_address_match') is True
                 and all(type(n) is int and n>0 for n in current[:2])):
             renewed=True
         reboot=(confirmed and phase=='INIT_REBOOT' and c.get('transaction')

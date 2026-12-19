@@ -794,7 +794,7 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
-    def finish_source(self,g,s,chosen,destination,transfer=None):
+    def finish_source(self,g,s,chosen,destination,transfer=None,route_repair=False):
         """End this START, without an entitlement to restore or rejoin."""
         from storage import save_guard,same_run
         from priv import generation,client_key,controllable,drained,probe_key
@@ -829,6 +829,7 @@ class Manager(Controller):
             self.log('before_dhcp',op=g,state=s,phase='client_stop')
             r=self.op(g,'drain',net=net,generation=gen,client_proof=client_key(s),
                       client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None,
+                      **(dict(route_repair=True) if route_repair else {}),
                       **(dict(transfer=destination,automatic=transfer) if transfer is not None else {}))
         finally:
             self.retiring=None
@@ -1055,8 +1056,46 @@ class Manager(Controller):
                 return self.source_result(g,now,'source_failed')
             self.sleep(g,.3)
 
+    def replace_route_lease(self,g,s,proof,permitted):
+        """One extension, then at most one witnessed same-port replacement."""
+        from priv import client_key,drained,generation,probe_key
+        c=proof['client']
+        ext=self.route_extension
+        if not (ext and ext['stamp']==c['stamp'] and ext['revision']==self.revision
+                and ext['old'] and ext['old']!=c.get('transaction')
+                and 8<=self.clock()-ext['time']<=30 and self.original_client(s,c)):
+            return False
+        a=self.sample(g)
+        ticket=self.move_ticket(a)
+        if (not ticket or self.pending_lease is not proof or not permitted(a)
+                or client_key(s)!=client_key(a) or self.route_extension is not ext):
+            return False
+        # The durable budget was consumed BEFORE issuing EXTEND. Consume
+        # its volatile continuation before any DROP, even on cancellation.
+        self.route_extension=None
+        self.auto_revision=ext['revision']
+        def authorized():
+            return permitted(a) and self.source_authorized(a,ticket)
+        self.log('repair',state=a,op=g,phase='route_replace')
+        closed=self.finish_source(g,a,authorized,a['net'],route_repair=True)
+        b=self.sample(g)
+        if (not closed or not drained(b,a['net'],generation(a)) or probe_key(b)!=closed
+                or not authorized() or not self.source_authorized(b,ticket)):
+            self.publish(g,'client_unknown',b)
+            return True
+        self.restore_sample=(b,ticket)
+        try:
+            r=self.restart(g,b,vacant=True)
+        finally:
+            self.restore_sample=None
+        after=self.sample(g)
+        self.log('repair',op=g,state=after,rc=r['rc'],phase='refused' if r['rc'] else 'issued')
+        self.period=.5
+        self.publish(g,'status',after)
+        return True
+
     def local_path(self,g,s):
-        """One repair per RUN even across restarts. No WLAN or DNS mutation."""
+        """Bounded repair per RUN even across restarts. No WLAN or DNS mutation."""
         import json
         from priv import missing_route,drained,client_key,generation
         from storage import same_run
@@ -1096,7 +1135,7 @@ class Manager(Controller):
             except FileNotFoundError:
                 prev=None
             if prev is not None and prev['boot']==self.boot and prev['run']==gen:
-                return False
+                return False if empty else self.replace_route_lease(g,s,proof,permitted)
             a=self.sample(g)
             if (self.pending_lease is not proof or client_key(a)!=key[0] or not permitted(a)):
                 self.route_issue=None
@@ -1122,6 +1161,9 @@ class Manager(Controller):
             self.retiring=lambda:permitted(a)
             try:
                 def accepted(_):
+                    if self.valid(g) and permitted(a):
+                        self.route_extension=dict(time=self.clock(),revision=rev,stamp=c['stamp'],
+                                                  old=c.get('transaction'))
                     if not proof.get('confirmed'):
                         from storage import save_guard
                         try:
@@ -1760,6 +1802,8 @@ class Manager(Controller):
 
     def work(self,g,kind,args):
         self.guard(g)
+        if kind not in ('poll','scan','refresh','check'):
+            self.route_extension=None
         if kind=='sync':
             with self.cv:
                 forget,resume=self.forgot,self.clear_auto_pause
