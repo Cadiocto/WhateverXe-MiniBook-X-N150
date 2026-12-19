@@ -498,6 +498,142 @@
           "stack-controls": "0"
         }
       }
+    },
+    {
+      "stage": "R9-U05",
+      "id": 50465589366,
+      "sha": "e740edd1233ffdeab5e572fed3eb1be244d6bc2b",
+      "status": "completed",
+      "attempt": 1,
+      "conclusion": "success",
+      "job": 155714901577,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366",
+      "job_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366/job/155714901577",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "gpu-R9-U05-evidence-e740edd1233ffdeab5e572fed3eb1be244d6bc2b-50465589366-1",
+          "id": 17302311923,
+          "size_in_bytes": 394361,
+          "digest": "sha256:7515f2f225f7535237c0e1c16b03b436f3c30ca7e8c37a36c395020be6b2ff94",
+          "expired": false,
+          "expires_at": "2027-03-19T08:30:52Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366/artifacts/17302311923",
+          "n": 71
+        },
+        {
+          "name": "gpu-R9-U05-outputs-e740edd1233ffdeab5e572fed3eb1be244d6bc2b-50465589366-1",
+          "id": 17301609803,
+          "size_in_bytes": 9617,
+          "digest": "sha256:431a1f2bd9ded482259726b9f24b76c93133a73b5e7050850eb579cec9c8facf",
+          "expired": false,
+          "expires_at": "2027-03-19T08:30:52Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366/artifacts/17301609803",
+          "n": 2
+        }
+      ],
+      "qualification": {
+        "abi_review": "REQUIRED",
+        "collection": "NOT APPLICABLE",
+        "driver_load": "NOT TESTED",
+        "execution": "PASS",
+        "guest": [
+          "stack-complete",
+          "0",
+          "2026-12-19T09:17:54Z"
+        ],
+        "hardware": "NOT TESTED",
+        "kernel": "NOT REBUILT",
+        "library_test": "SEE R9 EVIDENCE",
+        "outcome": {
+          "HOSTED": "success",
+          "INSPECT": "success",
+          "PREPARE": "success",
+          "VM": "success"
+        },
+        "runtime_abi": "UNVERIFIED",
+        "scope": "UNIFIED",
+        "stage": "R9-U05",
+        "steps": {
+          "installed-tools": "0",
+          "packages-unchanged": "0",
+          "stack-build": "0",
+          "stack-controls": "0"
+        }
+      }
     }
   ]
 }

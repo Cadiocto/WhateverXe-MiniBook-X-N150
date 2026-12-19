@@ -1,0 +1,2456 @@
+{
+  "dependencies": {
+    "clc": "libclc-21.1.8.src",
+    "font-util": "font-util-1.4.2",
+    "libXfont2": "libXfont2-2.0.9",
+    "libfontenc": "libfontenc-1.1.9",
+    "libxcvt": "libxcvt-0.1.3",
+    "libxkbfile": "libxkbfile-1.2.0",
+    "spirv_headers": "SPIRV-Headers-vulkan-sdk-1.4.363.0",
+    "spirv_tools": "SPIRV-Tools-2026.4",
+    "translator": "SPIRV-LLVM-Translator-21.1.13",
+    "translator_headers": "SPIRV-Headers-cb42dec3830d3ac67fa449ecdc0c0f73d5e74498",
+    "xcb-util-errors": "xcb-util-errors-1.0.1",
+    "xkbcomp": "xkbcomp-1.5.0",
+    "xtrans": "xtrans-1.6.0"
+  },
+  "execution": "PASS",
+  "gpu": "NOT TESTED",
+  "guest": {
+    "failed": [],
+    "kernel": "NOT REBUILT",
+    "runtime": "NOT TESTED",
+    "scope": "UNIFIED",
+    "tests": 27,
+    "unavailable": []
+  },
+  "guest_elf": {
+    "desktop/desktop-link.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "671f5a273007108477ae45c687c71350af9fc13e1bfe97da987a54e67768112a"
+    },
+    "desktop/libgallium-26.2.7.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libLLVM.so.21.1",
+        "libexpat.so.1",
+        "libz.so.1",
+        "libzstd.so.1",
+        "libSPIRV-Tools.so",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-sync.so.1",
+        "libxshmfence.so.1",
+        "libxcb-xfixes.so.0",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "00ed2dae66b5924e8e0caaf8d61bf2fe39bc1f188a3128e18acb31cb4a998ae3",
+      "soname": "libgallium-26.2.7.so"
+    },
+    "gmmlib/libigdgmm.so.12": {
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "sha256": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038",
+      "soname": "libigdgmm.so.12",
+      "symbol": "InitializeGmm"
+    },
+    "interlock/joint9.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libva.so.2",
+        "libva-drm.so.2",
+        "libva-x11.so.2",
+        "libva-glx.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "interlock/libva-drm.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva-drm.so.2"
+    },
+    "interlock/libva.so.2": {
+      "needed": [
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva.so.2"
+    },
+    "libdrm/libdrm.so.2": {
+      "needed": [
+        "libm.so.2",
+        "libdevinfo.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64"
+      ],
+      "sha256": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+      "soname": "libdrm.so.2",
+      "symbol": "drmModeGetResources"
+    },
+    "libva/libva-drm.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "4ff5bbbe94a3b0782616b0531fb8fc76ec402d8eb836d25fe7b072f79e841979",
+      "soname": "libva-drm.so.2",
+      "symbol": "vaGetDisplayDRM"
+    },
+    "libva/libva.so.2": {
+      "needed": [
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "sha256": "740bb5eb2d0edc3c18c9a90dfd40fd93e9d97e81f135cbbbaaff3395f9558090",
+      "soname": "libva.so.2",
+      "symbol": "vaInitialize"
+    },
+    "media/bdf-link.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "media/iHD_drv_video.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libpthread.so.1",
+        "libdl.so.1",
+        "libigdgmm.so.12",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "509bce315da35dec737d1bccbccb807bb92c1b3f580904bc5949ac11e395f528",
+      "soname": "iHD_drv_video.so"
+    },
+    "mesa/iris_dri.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libLLVM.so.21.1",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "aa8c06b12ccf4eed861d680fe6c7a20fe0f8836036f8485baad6f252a3e4ee51",
+      "soname": "libdril_dri.so"
+    },
+    "mesa/libEGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libgbm.so.1",
+        "libexpat.so.1",
+        "libX11-xcb.so.1",
+        "libX11.so.4",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-xfixes.so.0",
+        "libxcb-shm.so.0",
+        "libdrm.so.2",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "91857d7edf1f3ab9dea70313e8e59b25b9fa982e6a7800b8db76ef61c9b9f416",
+      "soname": "libEGL.so.1"
+    },
+    "mesa/libGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libxcb-glx.so.0",
+        "libxcb.so.1",
+        "libX11-xcb.so.1",
+        "libXext.so.0",
+        "libXxf86vm.so.1",
+        "libxcb-shm.so.0",
+        "libexpat.so.1",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-xfixes.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "6042da142f1038ce1ed3efb8a15f11f2e80c608ff47da0c41c90e9c26fa6e281",
+      "soname": "libGL.so.1"
+    },
+    "mesa/libgbm.so.1": {
+      "needed": [
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": "aac93a79da8400e9da19d5087e3081ffd476747026c0b2f9e36739c23124e80b",
+      "soname": "libgbm.so.1"
+    },
+    "relocate/Xorg": {
+      "needed": [
+        "libhal.so.1.0.0",
+        "libdbus-1.so.3",
+        "libmd.so.1",
+        "libxcvt.so.0",
+        "libpciaccess.so.0",
+        "libdrm.so.2",
+        "libpixman-1.so.0",
+        "libXfont2.so.2",
+        "libbz2.so.1",
+        "libfontenc.so.1",
+        "libz.so.1",
+        "libfreetype.so.6",
+        "libXau.so.6",
+        "libxshmfence.so.1",
+        "libXdmcp.so.6",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "relocate/dri_gbm.so": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "dri_gbm.so"
+    },
+    "relocate/iHD_drv_video.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libpthread.so.1",
+        "libdl.so.1",
+        "libigdgmm.so.12",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "iHD_drv_video.so"
+    },
+    "relocate/iris_dri.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libLLVM.so.21.1",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libdril_dri.so"
+    },
+    "relocate/joint9.so": {
+      "needed": [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libgbm.so.1",
+        "libdrm.so.2",
+        "libva.so.2",
+        "libva-drm.so.2",
+        "libva-x11.so.2",
+        "libva-glx.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "relocate/libEGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libgbm.so.1",
+        "libexpat.so.1",
+        "libX11-xcb.so.1",
+        "libX11.so.4",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-xfixes.so.0",
+        "libxcb-shm.so.0",
+        "libdrm.so.2",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libEGL.so.1"
+    },
+    "relocate/libGL.so.1": {
+      "needed": [
+        "libgallium-26.2.7.so",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libxcb-glx.so.0",
+        "libxcb.so.1",
+        "libX11-xcb.so.1",
+        "libXext.so.0",
+        "libXxf86vm.so.1",
+        "libxcb-shm.so.0",
+        "libexpat.so.1",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-xfixes.so.0",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libGL.so.1"
+    },
+    "relocate/libSPIRV-Tools.so": {
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libSPIRV-Tools.so"
+    },
+    "relocate/libXfont2.so.2": {
+      "needed": [
+        "libbz2.so.1",
+        "libm.so.2",
+        "libfontenc.so.1",
+        "libz.so.1",
+        "libfreetype.so.6",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libXfont2.so.2"
+    },
+    "relocate/libdrm.so.2": {
+      "needed": [
+        "libm.so.2",
+        "libdevinfo.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libdrm.so.2"
+    },
+    "relocate/libfontenc.so.1": {
+      "needed": [
+        "libz.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libfontenc.so.1"
+    },
+    "relocate/libgallium-26.2.7.so": {
+      "needed": [
+        "libdrm.so.2",
+        "libLLVM.so.21.1",
+        "libexpat.so.1",
+        "libz.so.1",
+        "libzstd.so.1",
+        "libSPIRV-Tools.so",
+        "libxcb.so.1",
+        "libxcb-randr.so.0",
+        "libxcb-dri3.so.0",
+        "libxcb-present.so.0",
+        "libxcb-sync.so.1",
+        "libxshmfence.so.1",
+        "libxcb-xfixes.so.0",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libgallium-26.2.7.so"
+    },
+    "relocate/libgbm.so.1": {
+      "needed": [
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libgbm.so.1"
+    },
+    "relocate/libglamoregl.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libepoxy.so.0",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libglamoregl.so"
+    },
+    "relocate/libglx.so": {
+      "needed": [
+        "libGL.so.1",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libglx.so"
+    },
+    "relocate/libigdgmm.so.12": {
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libigdgmm.so.12"
+    },
+    "relocate/libva-drm.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva-drm.so.2"
+    },
+    "relocate/libva-glx.so.2": {
+      "needed": [
+        "libva-x11.so.2",
+        "libva.so.2",
+        "libGL.so.1",
+        "libX11.so.4",
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva-glx.so.2"
+    },
+    "relocate/libva-x11.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libXext.so.0",
+        "libXfixes.so.1",
+        "libX11-xcb.so.1",
+        "libxcb.so.1",
+        "libxcb-dri3.so.0",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva-x11.so.2"
+    },
+    "relocate/libva.so.2": {
+      "needed": [
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libva.so.2"
+    },
+    "relocate/libxcb-errors.so.0": {
+      "needed": [
+        "libxcb.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libxcb-errors.so.0"
+    },
+    "relocate/libxcvt.so.0": {
+      "needed": [
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libxcvt.so.0"
+    },
+    "relocate/libxkbfile.so.1": {
+      "needed": [
+        "libX11.so.4",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "libxkbfile.so.1"
+    },
+    "relocate/modesetting_drv.so": {
+      "needed": [
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": null,
+      "soname": "modesetting_drv.so"
+    },
+    "relocate/xkbcomp": {
+      "needed": [
+        "libX11.so.4",
+        "libxkbfile.so.1",
+        "libc.so.1"
+      ],
+      "sha256": null
+    },
+    "server9/libglx.so": {
+      "needed": [
+        "libGL.so.1",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+      "soname": "libglx.so"
+    },
+    "va_x11/libva-glx.so.2": {
+      "needed": [
+        "libva-x11.so.2",
+        "libva.so.2",
+        "libGL.so.1",
+        "libX11.so.4",
+        "libdl.so.1",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "9673096ba3711460fdd8f820a20bdf0ce6ffd7a81df01449721ed305d49b2590",
+      "soname": "libva-glx.so.2",
+      "symbol": "vaGetDisplayGLX"
+    },
+    "va_x11/libva-x11.so.2": {
+      "needed": [
+        "libva.so.2",
+        "libdrm.so.2",
+        "libX11.so.4",
+        "libXext.so.0",
+        "libXfixes.so.1",
+        "libX11-xcb.so.1",
+        "libxcb.so.1",
+        "libxcb-dri3.so.0",
+        "libc.so.1"
+      ],
+      "runpath": [
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib",
+        "$ORIGIN/"
+      ],
+      "sha256": "91e6f58f7f8b4c81d09befb94fd8656726ecd203079a2e3f4678177b09faa04e",
+      "soname": "libva-x11.so.2",
+      "symbol": "vaGetDisplay"
+    },
+    "xorg/Xorg": {
+      "needed": [
+        "libhal.so.1.0.0",
+        "libdbus-1.so.3",
+        "libmd.so.1",
+        "libxcvt.so.0",
+        "libpciaccess.so.0",
+        "libdrm.so.2",
+        "libpixman-1.so.0",
+        "libXfont2.so.2",
+        "libbz2.so.1",
+        "libfontenc.so.1",
+        "libz.so.1",
+        "libfreetype.so.6",
+        "libXau.so.6",
+        "libxshmfence.so.1",
+        "libXdmcp.so.6",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "cc4c21cf840e80741bfaf9fa555792a3f12a3ede54864ede879a0dbc83a2d793"
+    },
+    "xorg/libglamoregl.so": {
+      "needed": [
+        "libgbm.so.1",
+        "libepoxy.so.0",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a",
+      "soname": "libglamoregl.so"
+    },
+    "xorg/modesetting_drv.so": {
+      "needed": [
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "sha256": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "soname": "modesetting_drv.so"
+    }
+  },
+  "installed": {
+    "libEGL.so.1": "91857d7edf1f3ab9dea70313e8e59b25b9fa982e6a7800b8db76ef61c9b9f416",
+    "libGL.so.1": "6042da142f1038ce1ed3efb8a15f11f2e80c608ff47da0c41c90e9c26fa6e281",
+    "libdrm.so.2": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+    "libgbm.so.1": "aac93a79da8400e9da19d5087e3081ffd476747026c0b2f9e36739c23124e80b",
+    "libigdgmm.so.12": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038",
+    "libva-drm.so.2": "ceee5b5f912b6ef3d09a12c3af667b1e72111efdafdbbd688b9d2e1479005de6",
+    "libva-glx.so.2": "a81b6587176b1b7632dc24063c3f33c58670fb8bb22b75abf5c1646dcdd37163",
+    "libva-x11.so.2": "52a981606693ae46bc156d340409c13f6a8434821633ab4ed7afc34a48f0ea05",
+    "libva.so.2": "15c0974a553c82ca92e7b9451cc283b0415ac5d0c65a6559d585fd0c778f05f7"
+  },
+  "loader_rc": {
+    "clients": 0,
+    "driver": 0
+  },
+  "module_abi": {
+    "libglamoregl.so": {
+      "abi": [
+        0,
+        4
+      ],
+      "current": 12101025,
+      "kind": "ANSIC",
+      "marker": 311376,
+      "sha256": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a",
+      "version": [
+        1,
+        0,
+        1
+      ]
+    },
+    "libglx.so": {
+      "abi": [
+        10,
+        0
+      ],
+      "current": 12101025,
+      "kind": "EXTENSION",
+      "marker": 436048,
+      "sha256": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    "modesetting_drv.so": {
+      "abi": [
+        25,
+        2
+      ],
+      "current": 12101025,
+      "kind": "VIDEODRV",
+      "marker": 150416,
+      "sha256": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "version": [
+        1,
+        21,
+        1
+      ]
+    }
+  },
+  "moved": {
+    "bin/Xorg": {
+      "built": "cc4c21cf840e80741bfaf9fa555792a3f12a3ede54864ede879a0dbc83a2d793",
+      "ldd_rc": 0,
+      "paths": {
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXfont2.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libXfont2.so.2",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libbrotlicommon.so.1": "/usr/lib/64/libbrotlicommon.so.1",
+        "libbrotlidec.so.1": "/usr/lib/64/libbrotlidec.so.1",
+        "libbsm.so.1": "/lib/64/libbsm.so.1",
+        "libbz2.so.1": "/usr/lib/64/libbz2.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdbus-1.so.3": "/usr/lib/64/libdbus-1.so.3",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libfontenc.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libfontenc.so.1",
+        "libfreetype.so.6": "/usr/lib/64/libfreetype.so.6",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libglib-2.0.so.0": "/usr/lib/64/libglib-2.0.so.0",
+        "libgraphite2.so.3": "/usr/lib/64/libgraphite2.so.3",
+        "libhal.so.1.0.0": "/usr/lib/64/libhal.so.1.0.0",
+        "libharfbuzz.so.0": "/usr/lib/64/libharfbuzz.so.0",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libinetutil.so.1": "/lib/64/libinetutil.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libofmt.so.1": "/lib/64/libofmt.so.1",
+        "libpciaccess.so.0": "/usr/lib/64/libpciaccess.so.0",
+        "libpcre2-8.so.0": "/usr/lib/64/libpcre2-8.so.0",
+        "libpixman-1.so.0": "/usr/lib/64/libpixman-1.so.0",
+        "libpng16.so.16": "/usr/lib/64/libpng16.so.16",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "libscf.so.1": "/lib/64/libscf.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsecdb.so.1": "/lib/64/libsecdb.so.1",
+        "libsmbios.so.1": "/usr/lib/64/libsmbios.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libtsol.so.2": "/lib/64/libtsol.so.2",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcvt.so.0": "/var/tmp/oi-gpu.native/components/relocated9/lib/libxcvt.so.0",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1"
+      },
+      "relocated": "19c0a3efb4a5faebd78fe25b59f3266ebac0c4b3599bc2568daf6fb1be9d7bd3",
+      "tags": {
+        "NEEDED": [
+          "libhal.so.1.0.0",
+          "libdbus-1.so.3",
+          "libmd.so.1",
+          "libxcvt.so.0",
+          "libpciaccess.so.0",
+          "libdrm.so.2",
+          "libpixman-1.so.0",
+          "libXfont2.so.2",
+          "libbz2.so.1",
+          "libfontenc.so.1",
+          "libz.so.1",
+          "libfreetype.so.6",
+          "libXau.so.6",
+          "libxshmfence.so.1",
+          "libXdmcp.so.6",
+          "libnsl.so.1",
+          "libsocket.so.1",
+          "libm.so.2",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/../lib:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/../lib:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ]
+      }
+    },
+    "bin/xkbcomp": {
+      "built": "f489c79317a0ad4724e4511e0829130335cd8d9b540aeb8dd793df9ecc564326",
+      "ldd_rc": 0,
+      "paths": {
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxkbfile.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libxkbfile.so.1"
+      },
+      "relocated": "9c686663a37be544b13798d65f657fa10b967ec86d74747dcc998b0e339e3438",
+      "tags": {
+        "NEEDED": [
+          "libX11.so.4",
+          "libxkbfile.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/../lib:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/../lib:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ]
+      }
+    },
+    "lib/dri/iHD_drv_video.so": {
+      "built": "509bce315da35dec737d1bccbccb807bb92c1b3f580904bc5949ac11e395f528",
+      "ldd_rc": 0,
+      "paths": {
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libigdgmm.so.12": "/var/tmp/oi-gpu.native/components/relocated9/lib/libigdgmm.so.12",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1"
+      },
+      "relocated": "7dfe5a8e3e9e294320b22fe6aab30d1858a9113c8ec369656cda7e6d86c7bb11",
+      "tags": {
+        "NEEDED": [
+          "libdrm.so.2",
+          "libpthread.so.1",
+          "libdl.so.1",
+          "libigdgmm.so.12",
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "iHD_drv_video.so"
+        ]
+      }
+    },
+    "lib/dri/iris_dri.so": {
+      "built": "aa8c06b12ccf4eed861d680fe6c7a20fe0f8836036f8485baad6f252a3e4ee51",
+      "ldd_rc": 0,
+      "paths": {
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgbm.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgbm.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "ccaeae0d5ab7a76f1c60021a2c58b8dca12317e87e7e10a3101f6fcd31bf3530",
+      "tags": {
+        "NEEDED": [
+          "libgbm.so.1",
+          "libLLVM.so.21.1",
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libdril_dri.so"
+        ]
+      }
+    },
+    "lib/gbm/dri_gbm.so": {
+      "built": "e6747d20dd48978d967254ff9a1f31d94e2b3d65343c037aa9ba0fb181e418a1",
+      "ldd_rc": 0,
+      "paths": {
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "9fb613301639f3433cec5534e82657c29cd13d78a8cfea0e74d9176701dbbf78",
+      "tags": {
+        "NEEDED": [
+          "libgallium-26.2.7.so",
+          "libdrm.so.2",
+          "libexpat.so.1",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "dri_gbm.so"
+        ]
+      }
+    },
+    "lib/joint9.so": {
+      "built": "5a242af65bdcc91afde29593f094efee88bbe576359955a4a68030a3eb982184",
+      "ldd_rc": 0,
+      "paths": {
+        "libEGL.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libEGL.so.1",
+        "libGL.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libGL.so.1",
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXfixes.so.1": "/usr/lib/64/libXfixes.so.1",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libXxf86vm.so.1": "/usr/lib/64/libXxf86vm.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgbm.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgbm.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libva-drm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-drm.so.2",
+        "libva-glx.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-glx.so.2",
+        "libva-x11.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-x11.so.2",
+        "libva.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva.so.2",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-glx.so.0": "/usr/lib/64/libxcb-glx.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-shm.so.0": "/usr/lib/64/libxcb-shm.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "25cb4921d6fdabd81307f5a127f5b8d0dcc034c41e29b962a5de8829d93d000b",
+      "tags": {
+        "NEEDED": [
+          "libGL.so.1",
+          "libEGL.so.1",
+          "libgbm.so.1",
+          "libdrm.so.2",
+          "libva.so.2",
+          "libva-drm.so.2",
+          "libva-x11.so.2",
+          "libva-glx.so.2",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ]
+      }
+    },
+    "lib/libEGL.so.1": {
+      "built": "91857d7edf1f3ab9dea70313e8e59b25b9fa982e6a7800b8db76ef61c9b9f416",
+      "ldd_rc": 0,
+      "paths": {
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgbm.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgbm.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-shm.so.0": "/usr/lib/64/libxcb-shm.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "7e9e362f8010f9fc1572ee29371d0346ed0fd7cdb1b540b29bb2f56a11ec1f42",
+      "tags": {
+        "NEEDED": [
+          "libgallium-26.2.7.so",
+          "libgbm.so.1",
+          "libexpat.so.1",
+          "libX11-xcb.so.1",
+          "libX11.so.4",
+          "libxcb.so.1",
+          "libxcb-randr.so.0",
+          "libxcb-xfixes.so.0",
+          "libxcb-shm.so.0",
+          "libdrm.so.2",
+          "libxcb-dri3.so.0",
+          "libxcb-present.so.0",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libEGL.so.1"
+        ]
+      }
+    },
+    "lib/libGL.so.1": {
+      "built": "6042da142f1038ce1ed3efb8a15f11f2e80c608ff47da0c41c90e9c26fa6e281",
+      "ldd_rc": 0,
+      "paths": {
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libXxf86vm.so.1": "/usr/lib/64/libXxf86vm.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-glx.so.0": "/usr/lib/64/libxcb-glx.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-shm.so.0": "/usr/lib/64/libxcb-shm.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "c8f985d3e40cc7a57a7393fd367cb4afac718306215a4f987357462307a05764",
+      "tags": {
+        "NEEDED": [
+          "libgallium-26.2.7.so",
+          "libdrm.so.2",
+          "libX11.so.4",
+          "libxcb-glx.so.0",
+          "libxcb.so.1",
+          "libX11-xcb.so.1",
+          "libXext.so.0",
+          "libXxf86vm.so.1",
+          "libxcb-shm.so.0",
+          "libexpat.so.1",
+          "libxcb-dri3.so.0",
+          "libxcb-present.so.0",
+          "libxcb-xfixes.so.0",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libGL.so.1"
+        ]
+      }
+    },
+    "lib/libSPIRV-Tools.so": {
+      "built": "076652eb0e9d629a8839cc2c10236520baf0e8322a37c82555a69f7b87fe01d5",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6"
+      },
+      "relocated": "c091fc96b2ca9e6e48eba83f12ba86c0177e0e88c7c8702f86782a2125419646",
+      "tags": {
+        "NEEDED": [
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libSPIRV-Tools.so"
+        ]
+      }
+    },
+    "lib/libXfont2.so.2": {
+      "built": "d3f1af913b5c4219eb32fa397aa03d58cca1954d6e22c608239062e635eb6824",
+      "ldd_rc": 0,
+      "paths": {
+        "libbrotlicommon.so.1": "/usr/lib/64/libbrotlicommon.so.1",
+        "libbrotlidec.so.1": "/usr/lib/64/libbrotlidec.so.1",
+        "libbz2.so.1": "/usr/lib/64/libbz2.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libfontenc.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libfontenc.so.1",
+        "libfreetype.so.6": "/usr/lib/64/libfreetype.so.6",
+        "libglib-2.0.so.0": "/usr/lib/64/libglib-2.0.so.0",
+        "libgraphite2.so.3": "/usr/lib/64/libgraphite2.so.3",
+        "libharfbuzz.so.0": "/usr/lib/64/libharfbuzz.so.0",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libpcre2-8.so.0": "/usr/lib/64/libpcre2-8.so.0",
+        "libpng16.so.16": "/usr/lib/64/libpng16.so.16",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1"
+      },
+      "relocated": "b1e16a65d08e9b54c0fbf0796d4e2c3068ef7527a27823bb3b26b7a38d05d95f",
+      "tags": {
+        "NEEDED": [
+          "libbz2.so.1",
+          "libm.so.2",
+          "libfontenc.so.1",
+          "libz.so.1",
+          "libfreetype.so.6",
+          "libnsl.so.1",
+          "libsocket.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libXfont2.so.2"
+        ]
+      }
+    },
+    "lib/libdrm.so.2": {
+      "built": "76e5309a5138ba946b68f2232617312d48add8866cfdb3fca3c504317df37d1b",
+      "ldd_rc": 0,
+      "paths": {
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libuutil.so.1": "/lib/64/libuutil.so.1"
+      },
+      "relocated": "e834c63cddba4146c165657a0faaca2bb648958572d6c5499fc885649a21adfb",
+      "tags": {
+        "NEEDED": [
+          "libm.so.2",
+          "libdevinfo.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libdrm.so.2"
+        ]
+      }
+    },
+    "lib/libfontenc.so.1": {
+      "built": "a3bece1c735287d7c91eb3b9db8af0a94a29e59487339e54e669870186a3d318",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libz.so.1": "/usr/lib/64/libz.so.1"
+      },
+      "relocated": "b6379732e744cc55b158003373bb68782e33ea2cc18efc1df0e8a81f5e22e176",
+      "tags": {
+        "NEEDED": [
+          "libz.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libfontenc.so.1"
+        ]
+      }
+    },
+    "lib/libgallium-26.2.7.so": {
+      "built": "00ed2dae66b5924e8e0caaf8d61bf2fe39bc1f188a3128e18acb31cb4a998ae3",
+      "ldd_rc": 0,
+      "paths": {
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "01044d6cdb061835988b8da443e3b8e572489dca261fef233daf055d7b380e09",
+      "tags": {
+        "NEEDED": [
+          "libdrm.so.2",
+          "libLLVM.so.21.1",
+          "libexpat.so.1",
+          "libz.so.1",
+          "libzstd.so.1",
+          "libSPIRV-Tools.so",
+          "libxcb.so.1",
+          "libxcb-randr.so.0",
+          "libxcb-dri3.so.0",
+          "libxcb-present.so.0",
+          "libxcb-sync.so.1",
+          "libxshmfence.so.1",
+          "libxcb-xfixes.so.0",
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libgallium-26.2.7.so"
+        ]
+      }
+    },
+    "lib/libgbm.so.1": {
+      "built": "aac93a79da8400e9da19d5087e3081ffd476747026c0b2f9e36739c23124e80b",
+      "ldd_rc": 0,
+      "paths": {
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libuutil.so.1": "/lib/64/libuutil.so.1"
+      },
+      "relocated": "724f8162741b0e56531ab12e4154f84a880416b456bfef2e85b83ac4f3184c9e",
+      "tags": {
+        "NEEDED": [
+          "libdrm.so.2",
+          "libexpat.so.1",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libgbm.so.1"
+        ]
+      }
+    },
+    "lib/libigdgmm.so.12": {
+      "built": "8ffa4d1664db36b6629d35513685daa5f256737f08870103c9183272c3d01038",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6"
+      },
+      "relocated": "275a0e7750191a74bb1aee34e2791cc54265cddda2e2a244abe39b40cb18be53",
+      "tags": {
+        "NEEDED": [
+          "libstdc++.so.6",
+          "libm.so.2",
+          "libgcc_s.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libigdgmm.so.12"
+        ]
+      }
+    },
+    "lib/libva-drm.so.2": {
+      "built": "ceee5b5f912b6ef3d09a12c3af667b1e72111efdafdbbd688b9d2e1479005de6",
+      "ldd_rc": 0,
+      "paths": {
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libva.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva.so.2"
+      },
+      "relocated": "013bc562bcedf5f5c767ca882e599fb32161c332d8f1216c61377156769932a8",
+      "tags": {
+        "NEEDED": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libva-drm.so.2"
+        ]
+      }
+    },
+    "lib/libva-glx.so.2": {
+      "built": "a81b6587176b1b7632dc24063c3f33c58670fb8bb22b75abf5c1646dcdd37163",
+      "ldd_rc": 0,
+      "paths": {
+        "libGL.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libGL.so.1",
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXfixes.so.1": "/usr/lib/64/libXfixes.so.1",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libXxf86vm.so.1": "/usr/lib/64/libXxf86vm.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libva-x11.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-x11.so.2",
+        "libva.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva.so.2",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-glx.so.0": "/usr/lib/64/libxcb-glx.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-shm.so.0": "/usr/lib/64/libxcb-shm.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "93e3da5cfc485536b85285488a7aefa3819eb16edc5975c3c498f7a0a7e92f91",
+      "tags": {
+        "NEEDED": [
+          "libva-x11.so.2",
+          "libva.so.2",
+          "libGL.so.1",
+          "libX11.so.4",
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libva-glx.so.2"
+        ]
+      }
+    },
+    "lib/libva-x11.so.2": {
+      "built": "52a981606693ae46bc156d340409c13f6a8434821633ab4ed7afc34a48f0ea05",
+      "ldd_rc": 0,
+      "paths": {
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXfixes.so.1": "/usr/lib/64/libXfixes.so.1",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libva.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva.so.2",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1"
+      },
+      "relocated": "2b90db79b940acea84a42deeb5a48c8016bf856874dd5e14770616f4f7fcfdb0",
+      "tags": {
+        "NEEDED": [
+          "libva.so.2",
+          "libdrm.so.2",
+          "libX11.so.4",
+          "libXext.so.0",
+          "libXfixes.so.1",
+          "libX11-xcb.so.1",
+          "libxcb.so.1",
+          "libxcb-dri3.so.0",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libva-x11.so.2"
+        ]
+      }
+    },
+    "lib/libva.so.2": {
+      "built": "15c0974a553c82ca92e7b9451cc283b0415ac5d0c65a6559d585fd0c778f05f7",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libm.so.2": "/lib/64/libm.so.2"
+      },
+      "relocated": "b2554ecd7fc261e9749992612ad031e87438862aa31b589565ebe6ee511087b2",
+      "tags": {
+        "NEEDED": [
+          "libdl.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libva.so.2"
+        ]
+      }
+    },
+    "lib/libxcb-errors.so.0": {
+      "built": "881d11794ab2408d36dd888d8c4ea98fd1c5303476bd4d465ff39286da1a2a0d",
+      "ldd_rc": 0,
+      "paths": {
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1"
+      },
+      "relocated": "bd179d232bb1444f802f7c3a066c99fbee754ad06bc7a00de5d4a39d0535fc52",
+      "tags": {
+        "NEEDED": [
+          "libxcb.so.1",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libxcb-errors.so.0"
+        ]
+      }
+    },
+    "lib/libxcvt.so.0": {
+      "built": "80a6261fbfd5facc7fa1797a82d3ee1c31813697a24da4c547b3dc69096c0511",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2"
+      },
+      "relocated": "75b52a4b3ad2153f2d3b711ff0feadaa359e9dff845645e1529147d5933c1a14",
+      "tags": {
+        "NEEDED": [
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libxcvt.so.0"
+        ]
+      }
+    },
+    "lib/libxkbfile.so.1": {
+      "built": "863d38a9fe7739e3cbb6d2429142c9a71fb45cd7cf10195b8e0ebba490120bc6",
+      "ldd_rc": 0,
+      "paths": {
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1"
+      },
+      "relocated": "9fa56f7c6e0b1cf4570b24331986a7a988ebc0d021c1515f91258fc692369e99",
+      "tags": {
+        "NEEDED": [
+          "libX11.so.4",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libxkbfile.so.1"
+        ]
+      }
+    },
+    "lib/xorg/modules/drivers/modesetting_drv.so": {
+      "built": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "ldd_rc": 0,
+      "paths": {
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1"
+      },
+      "relocated": "3b4a40a4b85f265125dd4d5b5beaacb2493fa6119a16aea1ae6807e027dfcff5",
+      "tags": {
+        "NEEDED": [
+          "libnsl.so.1",
+          "libsocket.so.1",
+          "libm.so.2",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "modesetting_drv.so"
+        ]
+      }
+    },
+    "lib/xorg/modules/extensions/libglx.so": {
+      "built": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+      "ldd_rc": 0,
+      "paths": {
+        "libGL.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libGL.so.1",
+        "libLLVM.so.21.1": "/usr/clang/21/lib/libLLVM.so.21.1",
+        "libSPIRV-Tools.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+        "libX11-xcb.so.1": "/usr/lib/64/libX11-xcb.so.1",
+        "libX11.so.4": "/usr/lib/64/libX11.so.4",
+        "libXau.so.6": "/usr/lib/64/libXau.so.6",
+        "libXdmcp.so.6": "/usr/lib/64/libXdmcp.so.6",
+        "libXext.so.0": "/usr/lib/64/libXext.so.0",
+        "libXss.so.1": "/usr/lib/64/libXss.so.1",
+        "libXxf86vm.so.1": "/usr/lib/64/libXxf86vm.so.1",
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libedit.so.0": "/usr/lib/64/libedit.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgallium-26.2.7.so": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libicudata.so.78": "/usr/lib/64/libicudata.so.78",
+        "libicuuc.so.78": "/usr/lib/64/libicuuc.so.78",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libncurses.so.5": "/usr/lib/64/libncurses.so.5",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libpthread.so.1": "/lib/64/libpthread.so.1",
+        "librt.so.1": "/lib/64/librt.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libstdc++.so.6": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+        "libuutil.so.1": "/lib/64/libuutil.so.1",
+        "libxcb-dri3.so.0": "/usr/lib/64/libxcb-dri3.so.0",
+        "libxcb-glx.so.0": "/usr/lib/64/libxcb-glx.so.0",
+        "libxcb-present.so.0": "/usr/lib/64/libxcb-present.so.0",
+        "libxcb-randr.so.0": "/usr/lib/64/libxcb-randr.so.0",
+        "libxcb-shm.so.0": "/usr/lib/64/libxcb-shm.so.0",
+        "libxcb-sync.so.1": "/usr/lib/64/libxcb-sync.so.1",
+        "libxcb-xfixes.so.0": "/usr/lib/64/libxcb-xfixes.so.0",
+        "libxcb.so.1": "/usr/lib/64/libxcb.so.1",
+        "libxml2.so.2": "/usr/lib/64/libxml2.so.2",
+        "libxshmfence.so.1": "/usr/lib/64/libxshmfence.so.1",
+        "libz.so.1": "/usr/lib/64/libz.so.1",
+        "libzstd.so.1": "/usr/lib/64/libzstd.so.1"
+      },
+      "relocated": "7b904819e060123ed2e8d77bf737c658e1079dcce9e2b4709784b174e2cc106f",
+      "tags": {
+        "NEEDED": [
+          "libGL.so.1",
+          "libnsl.so.1",
+          "libsocket.so.1",
+          "libm.so.2",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/../../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libglx.so"
+        ]
+      }
+    },
+    "lib/xorg/modules/libglamoregl.so": {
+      "built": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a",
+      "ldd_rc": 0,
+      "paths": {
+        "libavl.so.1": "/lib/64/libavl.so.1",
+        "libc.so.1": "/lib/64/libc.so.1",
+        "libdevinfo.so.1": "/lib/64/libdevinfo.so.1",
+        "libdl.so.1": "/lib/64/libdl.so.1",
+        "libdrm.so.2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+        "libepoxy.so.0": "/usr/lib/64/libepoxy.so.0",
+        "libexpat.so.1": "/usr/lib/64/libexpat.so.1",
+        "libgbm.so.1": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgbm.so.1",
+        "libgcc_s.so.1": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+        "libgen.so.1": "/lib/64/libgen.so.1",
+        "libidmap.so.1": "/usr/lib/64/libidmap.so.1",
+        "libm.so.2": "/lib/64/libm.so.2",
+        "libmd.so.1": "/lib/64/libmd.so.1",
+        "libmp.so.2": "/lib/64/libmp.so.2",
+        "libnsl.so.1": "/lib/64/libnsl.so.1",
+        "libnvpair.so.1": "/lib/64/libnvpair.so.1",
+        "libsec.so.1": "/lib/64/libsec.so.1",
+        "libsocket.so.1": "/lib/64/libsocket.so.1",
+        "libuutil.so.1": "/lib/64/libuutil.so.1"
+      },
+      "relocated": "3ac372f71b51179e715dc89e3bedc4253d208131cb926effe66d769bf6408c77",
+      "tags": {
+        "NEEDED": [
+          "libgbm.so.1",
+          "libepoxy.so.0",
+          "libnsl.so.1",
+          "libsocket.so.1",
+          "libm.so.2",
+          "libc.so.1"
+        ],
+        "RPATH": [
+          "$ORIGIN/../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "RUNPATH": [
+          "$ORIGIN/../..:/usr/gcc/14/lib/amd64:/usr/clang/21/lib"
+        ],
+        "SONAME": [
+          "libglamoregl.so"
+        ]
+      }
+    }
+  },
+  "packages": {
+    "lines": 990,
+    "sha256": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7"
+  },
+  "selected": {
+    "interlock": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "igdgmm": {
+        "cflags": "-DGMM_LIB_DLL -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc/common -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/util",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -ligdgmm",
+        "version": "12.5.0"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      },
+      "libva": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva",
+        "version": "1.22.0"
+      },
+      "libva-drm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-drm -lva",
+        "version": "1.22.0"
+      },
+      "libva-glx": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-glx -lva",
+        "version": "1.22.0"
+      },
+      "libva-x11": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-x11 -lva",
+        "version": "1.22.0"
+      }
+    },
+    "va_x11": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      }
+    },
+    "xorg": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      }
+    }
+  },
+  "sources": {
+    "drmport": {
+      "revision": "bb26ce690675927f69915c2d7a6bda180f3214b6",
+      "subset": [
+        "usr/src/common/libdrm",
+        "usr/src/lib/libdrm",
+        "usr/src/uts/common/drm"
+      ],
+      "tree": "e319a7eeee41593508efcce2c238eeb6a0695e6c",
+      "url": "https://github.com/isoriano1968/gfx-drm.git"
+    },
+    "gmm": {
+      "revision": "6ea2f1d66b7904ce004d940a5ed157e485066a52",
+      "subset": [],
+      "tree": "5aaac07540a4fd45488f8283e6287fbc0b335013",
+      "url": "https://github.com/intel/gmmlib.git"
+    },
+    "libdrm-2.4.134": {
+      "sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95",
+      "url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz"
+    },
+    "libva": {
+      "revision": "217da1c28336d6a7e9c0c4cb8f1c303968a675f1",
+      "subset": [],
+      "tree": "00a6f7bdb46ebcb8fdeb4add89782bb6faea821d",
+      "url": "https://github.com/intel/libva.git"
+    },
+    "media": {
+      "revision": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+      "subset": [],
+      "tree": "6486b4db18ca8c4270c2122da70c15bf7a8d88ea",
+      "url": "https://github.com/intel/media-driver.git"
+    },
+    "mesa-26.2.7": {
+      "sha256": "04294f75d22e9f61cd1e050206bc48b3d39366e788f1803a3368e3d5a872ce18",
+      "url": "https://archive.mesa3d.org/mesa-26.2.7.tar.xz"
+    },
+    "ninja": {
+      "revision": "2daa09ba270b0a43e1929d29b073348aa985dfaa",
+      "subset": [],
+      "tree": "a2903da7f05959eba7e9d809bf29befba23a6610",
+      "url": "https://github.com/ninja-build/ninja.git"
+    },
+    "portmesa": {
+      "revision": "8d14454d6d44bde1874b726b0b761873507448a8",
+      "subset": [
+        "components/developer/libclc-21",
+        "components/developer/spirv-llvm-translator-21",
+        "components/x11/mesa/patches",
+        "components/x11/spirv-headers",
+        "components/x11/spirv-tools"
+      ],
+      "tree": "574c2e0e2ddfe6a920e0f09430502131f5d471b2",
+      "url": "https://github.com/isoriano1968/oi-userland.git"
+    },
+    "portx": {
+      "revision": "3bdfde4c7b5c0877a4f9f826b95cf602dac2b0c9",
+      "subset": [
+        "components/x11/font-util",
+        "components/x11/libXfont2",
+        "components/x11/libfontenc",
+        "components/x11/libxcvt",
+        "components/x11/libxkbfile",
+        "components/x11/xcb-util-errors",
+        "components/x11/xkbcomp",
+        "components/x11/xorg-server/patches",
+        "components/x11/xtrans"
+      ],
+      "tree": "de610e314ca7fdc9b1cb9e36abd6b808fcf35e84",
+      "url": "https://github.com/isoriano1968/oi-userland.git"
+    },
+    "xorg-server-21.1.25": {
+      "sha256": "6ad4e3c7b59a309b32c92e5c15ce1267110f9e13f1ac78da62361a628da1a0eb",
+      "url": "https://www.x.org/releases/individual/xserver/xorg-server-21.1.25.tar.xz"
+    }
+  },
+  "stage": "R9-U05",
+  "toolchain": {
+    "LLVM": "21.1.8",
+    "LLVMSPIRVLib": "21.1.0.0",
+    "Ninja": "1.12.1",
+    "SPIRV-Tools": "2026.4.1"
+  },
+  "units": {
+    "clc": [
+      "PASS",
+      0,
+      "e47c6b2cdafe5319752269006dbb2e32767043b50e82aff2bac6289d3a7337ba"
+    ],
+    "desktop": [
+      "PASS",
+      0,
+      "50a9a102e2dba53a792c2079f1150db94c7d8029ff3f28b97a6e42294c35f3d0"
+    ],
+    "final": [
+      "PASS",
+      0,
+      "3258da6197956778d5b1d2e41e24e451b1264bbb36f1f86ac4e687964d4020b1"
+    ],
+    "font-util": [
+      "PASS",
+      0,
+      "cca57d7d5ec809a039d9d030494b7111754da338b2144e026bcf6f5db4c3e870"
+    ],
+    "gmmlib": [
+      "PASS",
+      0,
+      "c2a8a83e7be69915a576f77407567134ba48bbef2150afb9375061e0ded18235"
+    ],
+    "interlock": [
+      "PASS",
+      0,
+      "f4c24fff09fa1573f231553d6db307a7d278c5b9f2b5335a0431cd653d24f0d8"
+    ],
+    "inventory": [
+      "PASS",
+      0,
+      "5e7662c94c3046bd8093dbd938df41d8dcf6c5ae2a782390bb04b78ac87750e6"
+    ],
+    "libXfont2": [
+      "PASS",
+      0,
+      "4a436df8b189d246cc6d0cddcc2d4533c70a0583b2238adf373ee32a76e5a36b"
+    ],
+    "libdrm": [
+      "PASS",
+      0,
+      "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65"
+    ],
+    "libfontenc": [
+      "PASS",
+      0,
+      "3a69b00006bff6164faa7b5a0fb7894b0e6c38b8b9c3e01c134fdc851c7baa38"
+    ],
+    "libva": [
+      "PASS",
+      0,
+      "35b7ada03e285d574d4b28518b1f611e4902e6cb329c10099447a37bbd802213"
+    ],
+    "libxcvt": [
+      "PASS",
+      0,
+      "37ebad5a7d64fafe577ceee251a3035af1cb042c547d3c02392c7c38ef3428ba"
+    ],
+    "libxkbfile": [
+      "PASS",
+      0,
+      "6f554163691233b8ec014d1981e2a295a15943140747c569c154183ffbd7caa4"
+    ],
+    "macros": [
+      "PASS",
+      0,
+      "98a1ad6c7e4b87bf25698397b52f273b7eb693407aa1662613fa49db86ace2ee"
+    ],
+    "media": [
+      "PASS",
+      0,
+      "b335accfa10f1e81c86478094d1ea55d4695472542aa47da85d285333b011feb"
+    ],
+    "mesa": [
+      "PASS",
+      0,
+      "8a225c2fc808e42a0c396dd043dbcc79267c11a7b2d383d6e2bc4c4b168520ab"
+    ],
+    "ninja": [
+      "PASS",
+      0,
+      "0089e8fbe7aa862437d76ac4461ca57070fddf721c16c8643af24e95d907dff9"
+    ],
+    "relocate": [
+      "PASS",
+      0,
+      "0c2eccf153151a76f593d1554b1f109704f528f251283fcc7b6b869804f6c03a"
+    ],
+    "server9": [
+      "PASS",
+      0,
+      "955e5431efbbf5de98ccd482615528160320aaa716410b1eb56a06ee09510025"
+    ],
+    "spirv_tools": [
+      "PASS",
+      0,
+      "f87cf9daf1332d500bc8b265775562e9df9ff8e08a9e4b99da2d259044211e65"
+    ],
+    "translator": [
+      "PASS",
+      0,
+      "62a317e427d1b8031db73ed4492fbfa6889788875ce52eda0662532d34b6af7d"
+    ],
+    "uapi": [
+      "PASS",
+      0,
+      "34749029a1f0c4d39bf1260bad9dfc6b04ec2a99ccba23f313d180fd3d26efc9"
+    ],
+    "va_x11": [
+      "PASS",
+      0,
+      "2ffb9c54e62a98b5c7f06a371b51c6e983f7e27976aa0b051e3c2d5869757949"
+    ],
+    "xcb-util-errors": [
+      "PASS",
+      0,
+      "5ee158d0023c9e1850d04e734bc368145d57a21ba322ed3108f80fcd36747180"
+    ],
+    "xkbcomp": [
+      "PASS",
+      0,
+      "8d883f9af79ce83453bf0d553357e0cc13f712aef0fbe971e07bb7af4c31ce27"
+    ],
+    "xorg": [
+      "PASS",
+      0,
+      "c759bebdcfa68138556a6abbb0e045c7c806fedf8dee3fe036563e94f2a485fd"
+    ],
+    "xtrans": [
+      "PASS",
+      0,
+      "7a3b74a6c26e30428c6599d03beb6cc1af45d1614834df1e6c95e486488a72e0"
+    ]
+  },
+  "versions": {
+    "final": {
+      "LLVMSPIRVLib": "21.1.0.0",
+      "SPIRV-Tools": "2026.4.1",
+      "egl": "26.2.7",
+      "epoxy": "1.5.10",
+      "fontenc": "1.1.9",
+      "fontutil": "1.4.2",
+      "gbm": "26.2.7",
+      "gl": "26.2.7",
+      "igdgmm": "12.5.0",
+      "libclc": "0.2.0",
+      "libdrm": "2.4.134",
+      "libva": "1.22.0",
+      "libva-x11": "1.22.0",
+      "libxcvt": "0.1.3",
+      "pciaccess": "0.18.1",
+      "xcb-errors": "1.0.1",
+      "xfont2": "2.0.9",
+      "xkbcomp": "1.5.0",
+      "xkbfile": "1.2.0",
+      "xorg-macros": "1.20.2",
+      "xproto": "7.0.34",
+      "xtrans": "1.6.0"
+    },
+    "inventory": {
+      "LLVMSPIRVLib": null,
+      "SPIRV-Tools": null,
+      "egl": "21.3.9",
+      "epoxy": "1.5.10",
+      "fontenc": null,
+      "fontutil": null,
+      "gbm": "21.3.9",
+      "gl": "21.3.9",
+      "igdgmm": null,
+      "libclc": null,
+      "libdrm": "2.4.109",
+      "libva": null,
+      "libva-x11": null,
+      "libxcvt": null,
+      "pciaccess": "0.18.1",
+      "xcb-errors": null,
+      "xfont2": null,
+      "xkbcomp": null,
+      "xkbfile": null,
+      "xorg-macros": null,
+      "xproto": "7.0.34",
+      "xtrans": null
+    }
+  },
+  "warnings": {
+    "groups": {
+      "-Wchar-subscripts": 8,
+      "-Wdeprecated-declarations": 4,
+      "-Wdiscarded-qualifiers": 2
+    },
+    "sites": [
+      [
+        "compiler/nir/nir_lower_mediump.c",
+        432,
+        33,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "compiler/nir/nir_validate.c",
+        851,
+        54,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "gallium/auxiliary/translate/translate_sse.c",
+        174,
+        38,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "intel/compiler/elk/elk_fs_visitor.cpp",
+        507,
+        54,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        609,
+        4,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        953,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentLineNumber' is deprecated: please use XML_GetCurrentLineNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        954,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentColumnNumber' is deprecated: please use XML_GetCurrentColumnNumber64 instead",
+        1
+      ],
+      [
+        "intel/decoder/intel_decoder.c",
+        955,
+        15,
+        "-Wdeprecated-declarations",
+        "'XML_GetCurrentByteIndex' is deprecated: please use XML_GetCurrentByteIndex64 instead",
+        1
+      ],
+      [
+        "util/build_id.c",
+        150,
+        16,
+        "-Wdiscarded-qualifiers",
+        "passing argument 1 of 'dladdr' discards 'const' qualifier from pointer target type",
+        1
+      ],
+      [
+        "util/format/texcompress_bptc_tmp.h",
+        891,
+        34,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        2
+      ],
+      [
+        "util/format/texcompress_bptc_tmp.h",
+        895,
+        28,
+        "-Wchar-subscripts",
+        "array subscript has type 'char'",
+        2
+      ],
+      [
+        "util/u_dl.c",
+        75,
+        15,
+        "-Wdiscarded-qualifiers",
+        "passing argument 1 of 'dladdr' discards 'const' qualifier from pointer target type",
+        1
+      ]
+    ],
+    "total": 14
+  },
+  "x_session": "NOT TESTED"
+}
