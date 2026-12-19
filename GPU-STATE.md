@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена приёмка RUN008. D и G · сверка LFP/GDTD, ориентация, NV12/P010, частичные отказы и возврат в моделях. E · 16 485 определений функций, 1769 импортов, 35 950 релокаций проверены статически. [Сверка IPS](gpu-n150/docs/RUN009-KERNEL.md) 17/17 файлов U03 с R7-R01, включая точную реконструкцию заголовка.
 
-**IN PROGRESS** — A/B/F. Подготовлена U05. Исправление в частной libxkbfile и проверка восьми результатов компиляции по полному эталону. Оба основных файла XKM синтетической карты сохраняются в evidence. Запрос ещё не отправлен.
+**IN PROGRESS** — A/B/C/F. Идёт R9-U05 на e740edd1233ffdeab5e572fed3eb1be244d6bc2b. Единственная VM. Критерий переноса — восемь XKM с фиксированным полным содержимым плюс все предыдущие критерии.
 
 **DEFECTS** — R9-B04 · Инициализируются девять структур с полями заполнения. Нужны тесты на стенде и в VM. Отдельно остаются R9-B02, RELRO и обмен GETPARAM с ядром.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [U05 до запуска](gpu-n150/evidence/run009/U05-preflight.log) · 172/172 исходных и 64/64 новых, всего 236/236. В том числе отказ на изменении каждой из 2208 позиций, чужой библиотеке, подмене файла и неполной серии. Успешный R8-S10 и REQUEST_MISSING воспроизведены. Отрицательные результаты U01–U04 сохранены.
 
-**BUILD STATUS** — [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Предыдущий PASS R8-S10.
+**BUILD STATUS** — [R9-U05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366) run 50465589366 attempt 1 [job 155714901577](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366/job/155714901577) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — После сверки активных Actions, опубликованной ревизии и истории запросить единственную U05. Необходима нативная проверка изменённого писателя, привязки libxkbfile и переноса при скрытом исходном каталоге.
+**NEXT STEPS** — Дождаться нового результата. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
 
-**RECOVERY** — Из корня синхронизированной ветки проверить gh run view 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
+**RECOVERY** — Из корня синхронизированной ветки выполнить gh run view 50465589366 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1 и gh run download 50465589366 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U05 после завершения. Сверить SHA запроса e740edd1233ffdeab5e572fed3eb1be244d6bc2b. Не создавать повторный запуск. Локально python3 -B -m unittest discover -s gpu-n150/run009 -v.
 
-**Основа** — f1ffc15ba2ceda288c1b98b6aa0df649d31317f1. Последний SHA кода до записи f1ffc15ba2ceda288c1b98b6aa0df649d31317f1.
+**Основа** — e740edd1233ffdeab5e572fed3eb1be244d6bc2b. Последний SHA кода до записи 9b2ff3a122314d49089ab1717b261d446ca85c06.
 
 ## Журнал RUN009
+
+- **2026-12-19 13:31 UTC+5** Подтверждён запрос R9-U05 e740edd1233ffdeab5e572fed3eb1be244d6bc2b отдельным коммитом. Проверены HEAD, завершённые предыдущие Actions и job 155714901577, run 50465589366, attempt 1. Ожидается результат.
 
 - **2026-12-19 13:30 UTC+5** B/F. [Семь новых проверок XKM](gpu-n150/run009/test_xkm9.py) прошли, каждая из двух реконструкций U04 по-прежнему отвергается. Реальные артефакты U01–U04 повторно сверены. Исправление R9-B04 требует одной полной сборки в чистой VM.
 
