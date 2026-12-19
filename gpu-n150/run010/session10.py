@@ -3,7 +3,7 @@ import json, os, pwd, re, shutil, signal, stat, struct, subprocess as sp, time
 from pathlib import Path
 from contract import require, ROOT, RUNTIME
 from relocate import MOVED as M
-import full10
+import full10, server10
 HERE=Path(__file__).resolve().parent
 HOME=M/'home'
 KEYS=M/'share/X11/xkb'
@@ -14,8 +14,11 @@ EXTRA=['bin/client10','bin/xkbcomp.real','lib/dri/swrast_dri.so',
        'share/X11/xkb/rules/evdev','virtual.conf']
 
 
+SESSION_FILES=['lib/xorg/protocol.txt','conf.d/10-isolated.conf']
+
+
 def check_tree(folder):
-    for name in [*RUNTIME,*EXTRA]:
+    for name in [*RUNTIME,*EXTRA,*SESSION_FILES]:
         path=folder/name
         require(path.is_file() and not path.is_symlink() and path.stat().st_size>0,
                 'PRIVATE_MISSING '+name)
@@ -74,6 +77,7 @@ def one(b,index,creds,env,uid):
             try:
                 until(server,ready,b'910\n')
                 require(ready.read_bytes()==b'910\n','private display')
+                server10.keyboard((HOME/'generated.xkm').read_bytes())
                 def proc(tool,p,name):
                     with out(name).open('wb') as stream:
                         sp.run(['/usr/bin/'+tool,str(p.pid)],stdout=stream,stderr=sp.STDOUT,env=env,
@@ -118,6 +122,7 @@ def run(b,modules):
     absent()
     HOME.mkdir(mode=0o700)
     (M/'conf.d').mkdir()
+    (M/SESSION_FILES[1]).write_text('# All virtual devices are defined in virtual.conf.\n')
     (M/'var/xkb').mkdir(mode=0o700,parents=True)
     shutil.copyfile(HERE/'virtual.conf',M/'virtual.conf')
     compiler=M/'bin/xkbcomp'
@@ -138,7 +143,7 @@ def run(b,modules):
     finally:
         off.rename(p)
     check_tree(M)
-    data['files']={k:full10.sha(M/k) for k in [*RUNTIME,*EXTRA]}
+    data['files']={k:full10.sha(M/k) for k in [*RUNTIME,*EXTRA,*SESSION_FILES]}
     for rel in EXTRA[:3]:
         b.run(M,'ldd',M/rel)
     for target in ('lib/xorg/modules/extensions/libglx.so','bin/Xorg'):

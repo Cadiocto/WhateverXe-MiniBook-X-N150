@@ -6,7 +6,7 @@ sys.path.insert(0,str(HERE.parent/'run009'))
 import build9, contract as c, relocate, module9
 from relocate import MOVED
 from contract import require
-import full10, mesa10, inputs10
+import full10, mesa10, inputs10, server10
 
 PATHS={'XKB_BASE_DIRECTORY':'share/X11/xkb','XKB_BIN_DIRECTORY':'bin',
        'XKM_OUTPUT_DIR':'var/xkb','DEFAULT_MODULE_PATH':'lib/xorg/modules',
@@ -36,7 +36,7 @@ def paths(config):
 
 
 class Session(build9.Unified):
-    stages=('R10-X01',)
+    stages=('R10-X01','R10-X02',)
     runtime_dri=MOVED/'lib/dri'
 
     def patches(self,src,*args):
@@ -55,13 +55,16 @@ class Session(build9.Unified):
 
     def run(self,cwd,*args):
         if cwd==self.base/'xorg-server-21.1.25' and args[0]=='./configure':
+            with (self.evidence/'r10-server.diff').open('w') as stream:
+                server10.apply(cwd,stream,c.build.port.edit)
             args=tuple(a for a in args if not a.startswith(('--with-dri-driver-path=',
                        '--with-xkb-output=','--with-xkb-bin-directory=')))
             args+=tuple('--with-'+k+'='+str(MOVED/PATHS[v]) for k,v in zip(
                  ['xkb-path','xkb-bin-directory','xkb-output','module-dir'],PATHS))
             args+=('--with-default-xkb-rules=evdev','--with-default-xkb-layout=us,ru',
                    '--with-default-xkb-model=pc105','--with-default-xkb-options=grp:alt_shift_toggle',
-                   '--disable-config-udev','--disable-config-hal')
+                   '--disable-config-udev','--disable-config-hal','--without-dtrace',
+                   '--with-serverconfig-path='+str(MOVED/'lib/xorg'))
             pc=self.pc/'dri.pc'
             require(pc.is_file() and not pc.is_symlink(),'private dri.pc')
             saved=pc.read_bytes()
@@ -120,6 +123,9 @@ class Session(build9.Unified):
         xkb=runtime/PATHS['XKB_BASE_DIRECTORY']
         shutil.copytree(self.base/inputs10.XKB,xkb)
         modules=self.tools10()
+        protocol=self.base/'xorg-server-21.1.25/dix/protocol.txt'
+        require(full10.sha(protocol)==server10.PROTOCOL,'server protocol')
+        shutil.copyfile(protocol,runtime/'lib/xorg/protocol.txt')
         hidden=self.base/'offline9'
         self.prefix.rename(hidden)
         try:

@@ -83,7 +83,7 @@ def compatibility(ev,rows):
 def audit(ev,*,session=False):
     request=load(ev/'request.json')
     if session:
-        require(request['stage'] in ('R10-X01',) and request['scope']=='SESSION','X profile')
+        require(request['stage'] in ('R10-X01','R10-X02',) and request['scope']=='SESSION','X profile')
     else:
         require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') and request['scope']=='UNIFIED','profile')
     summary=review(ev,steps=c.STEPS)

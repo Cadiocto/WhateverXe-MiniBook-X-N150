@@ -1,7 +1,7 @@
 """Recompute the original controls plus the evidence of two complete private sessions."""
 import json, os, re, sys
 from pathlib import Path
-import build10 as b
+import build10 as b, server10
 import session10 as s
 import full10, inspect9, relocate, contract as c
 from full10 import check, sha
@@ -51,8 +51,10 @@ def one(ev,i,r):
                ('-configdir',str(M/'conf.d'))]),'private server')
     for key in ('server','client'):
         text=read(key+'.uid')
-        check(str(r[key])+':' in text and re.search(r'(?:^|\D)'+str(uid)+r'\b',text),'uid '+key)
+        server10.credentials(text,r[key],uid)
     log=read('Xorg.log')
+    check('Failed to open protocol names file' not in log and
+          'Unable to locate/open config directory' not in log,'server config')
     for word in ('X.Org X Server 1.21.1.25','GLX: Initialized DRISWRAST GL provider',
                  'ABI class: X.Org Video Driver, version 25.2',
                  'ABI class: X.Org XInput driver, version 24.4',
@@ -65,7 +67,7 @@ def one(ev,i,r):
     out=[n for n in trace if n.endswith('.xkm')]
     check(out and all(Path(n).parent==M/'var/xkb' for n in out) and
           trace.count(str(M/'bin/xkbcomp.real'))==trace.count('-R'+str(s.KEYS))==len(out),'XKM destination')
-    check((ev/(tag+'generated.xkm')).stat().st_size>10000,'generated keyboard')
+    server10.keyboard((ev/(tag+'generated.xkm')).read_bytes())
     result=client(read('client.log'),uid)
     core=['lib/libGL.so.1','lib/libgallium-26.2.7.so','lib/libdrm.so.2','lib/dri/swrast_dri.so']
     result['server']=loaded(read('server.libs'),core+['lib/xorg/modules/'+n for n in
@@ -95,7 +97,9 @@ def audit(ev):
     check(data['old_absent'] and not any(k.startswith('LD_') for k in data['env']),'environment')
     check(data['hashes']=={p.name:sha(p) for p in ev.glob('r10-[12]-*')},'raw hashes')
     files=data['files']
-    check(set(files)==set(c.RUNTIME+s.EXTRA) and files['bin/xkbcomp']==sha(b.HERE/'xkm-guard.sh')
+    if not first:
+        check(files[s.SESSION_FILES[0]]==server10.PROTOCOL,'protocol.txt')
+    check(set(files)==set(c.RUNTIME+s.EXTRA+([] if first else s.SESSION_FILES)) and files['bin/xkbcomp']==sha(b.HERE/'xkm-guard.sh')
           and files['virtual.conf']==sha(b.HERE/'virtual.conf')
           and files['lib/dri/iris_dri.so']==files['lib/dri/swrast_dri.so'],'runtime files')
     for name,row in inspect9.load(ev/'r9-runtime.json')['files'].items():

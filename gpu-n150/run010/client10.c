@@ -131,8 +131,9 @@ int main(void) {
             "/var/tmp/oi-gpu.native/components/relocated9/home/.Xauthority"));
     alarm(45);
     d=XOpenDisplay(display);
-    REQUIRE(d && VendorRelease(d)==12101025);
+    REQUIRE(d);
     printf("SERVER %d uid=%lu\n",VendorRelease(d),(unsigned long)getuid());
+    REQUIRE(VendorRelease(d)==12101025);
     const char *extensions[]={"XKEYBOARD","XTEST","GLX","Present","DRI3","Composite","RANDR",NULL};
     for (int i=0;extensions[i];i++) {
         int ok=XQueryExtension(d,extensions[i],&op,&ev,&err);

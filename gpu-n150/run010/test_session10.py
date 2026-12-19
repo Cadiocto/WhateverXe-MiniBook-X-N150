@@ -1,7 +1,7 @@
 from pathlib import Path
 import tempfile,unittest,sys,json
 import inspect10 as a
-from session10 import check_tree, cookie, EXTRA, RUNTIME, M
+from session10 import check_tree, cookie, EXTRA, SESSION_FILES, RUNTIME, M
 sys.path.insert(0,str(a.c.GPU/'ci'))
 from request_input import read_request, RequestError
 
@@ -10,7 +10,7 @@ class SessionChecks(unittest.TestCase):
     def test_request(self):
         with tempfile.TemporaryDirectory() as d:
             f=Path(d)/'request.json'
-            row=dict(stage='R10-X01',scope='SESSION',reason='Xorg')
+            row=dict(stage='R10-X02',scope='SESSION',reason='Xorg')
             f.write_text(json.dumps(row))
             self.assertEqual(read_request(f),row)
             for updates in [dict(scope='TABLES'),dict(stage='R9-U05'),dict(stage='R10-X99'),
@@ -30,13 +30,13 @@ class SessionChecks(unittest.TestCase):
     def test_missing(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            for name in RUNTIME+EXTRA:
+            for name in RUNTIME+EXTRA+SESSION_FILES:
                 f=root/name
                 f.parent.mkdir(exist_ok=True,parents=True)
                 f.write_bytes(b'1')
             (root/'var/xkb').mkdir(parents=True)
             check_tree(root)
-            for name in RUNTIME+EXTRA:
+            for name in RUNTIME+EXTRA+SESSION_FILES:
                 f=root/name
                 f.unlink()
                 with self.assertRaisesRegex(ValueError,'PRIVATE_MISSING '+name): check_tree(root)
@@ -58,3 +58,18 @@ class SessionChecks(unittest.TestCase):
         self.assertEqual(a.client(raw,97)['events'],6)
         for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','direct=1','XGetImage magenta PASS','CLOSE PASS'):
             with self.assertRaises((ValueError,KeyError)): a.client(raw.replace(before,'missing'),97)
+
+    def test_uid(self):
+        sample='56686:\te/r/suid=60001  e/r/sgid=60001\n'
+        a.server10.credentials(sample,56686,60001)
+        for pid,uid in [(56687,60001),(56686,0),(56686,60002)]:
+            with self.assertRaises(ValueError): a.server10.credentials(sample,pid,uid)
+        with self.assertRaises(ValueError):
+            a.server10.credentials(sample.replace('suid=60001','suid=0'),56686,60001)
+
+    def test_forced_us(self):
+        raw=b'evdev pc+us+ru:2+inet(evdev)+group(alt_shift_toggle) English (US) Russian'+bytes(12000)
+        a.server10.keyboard(raw)
+        for word in [b'ru:2',b'evdev',b'English (US)',b'Russian',b'group(alt_shift_toggle)']:
+            with self.assertRaises(ValueError): a.server10.keyboard(raw.replace(word,b''))
+        with self.assertRaises(ValueError): a.server10.keyboard(raw[:100])

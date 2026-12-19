@@ -155,7 +155,7 @@ def inspect_request():
         stage = pair(ci/'request.json',E/'request.json')['stage']
     except RequestError as e:
         return failure('REQUEST_'+str(e))
-    if stage=='R10-X01':
+    if stage in ('R10-X01','R10-X02'):
         if not (E/'r8-trials.json').is_file():
             return failure('MISSING_TRIALS')
         check=ci.parent/'run010/inspect10.py'
