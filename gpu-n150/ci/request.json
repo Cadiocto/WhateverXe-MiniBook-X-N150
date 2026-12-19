@@ -1,5 +1,5 @@
 {
-  "stage": "R9-U02",
+  "stage": "R9-U03",
   "scope": "UNIFIED",
-  "reason": "Fix R9-F01 native elfedit selection, qualify corrected GETPARAM capability checks and ADL-N PAT fallback in iHD, inspect module ABI, final VA objects, LFP and actual loader bindings after relocation"
+  "reason": "R9-F02 bounded bootstrap after U02 pre-guest timeout. Qualify native elfedit relocation, ABI, Intel capability probes, LFP and private runtime in a single clean OI guest."
 }
