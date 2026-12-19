@@ -103,6 +103,21 @@ def materialize(root,tmp,actions):
         mode='VM ONLY, inventories and logs',session=vm,runtime=read(ev/'r9-runtime.json'),
         desktop=desktop(ev),mate=[read(ev/('mate11-%d.json'%i)) for i in (1,2)]))
     yield 'profiles/versions.txt',(ev/'packages-after.txt').read_bytes()
+    # Report the immutable IPS selection separately from the VM-only resource edits.
+    import desktop_sources11
+    trials={}
+    for attempt in actions:
+        name=attempt['stage']
+        trial=tmp/name/'evidence'
+        if name.startswith('R11-P') and (trial/'x11-downloads.json').exists() and (trial/'ips-transfer.json').exists():
+            summary=desktop_sources11.verify(ev,trial)
+            if trials:
+                require(summary['files']==next(iter(trials.values()))['inputs']['files'],'IPS content drift')
+            trials[name]=dict(run=attempt['id'],sha=attempt['sha'],inputs=summary,
+                              outcome=read(trial/'status.json')['outcome'],
+                              session=read(trial/'desktop11.json') if (trial/'desktop11.json').exists() else None)
+    require('R11-P06' in trials,'missing Python failure inputs')
+    yield 'profiles/xvfb.json',encoded(trials)
     target=dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],limit=p.LIMIT,hardware='NOT TESTED',
                 prefix=str(p.TARGET),env=native['env'],defaults=native['defaults'],abi=native['abi'],
                 blocked=native['blocked'],features=native['features'],notices=native['licenses'],

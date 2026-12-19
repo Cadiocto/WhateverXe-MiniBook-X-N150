@@ -59,3 +59,14 @@ class InputIntegrity(unittest.TestCase):
         self.assertEqual(front11.exercise(),(front11.HERE.parent/'evidence/run011/front11.log').read_text())
         raw=(front11.HERE/'upstream/dri_sw_winsys.c').read_bytes()
         with self.assertRaisesRegex(ValueError,'winsys code'):front11.parts(raw+b' ')
+
+    def test_compare_ips_sets(self):
+        import desktop_sources11 as s
+        before=dict(manifests={},links={},files={str(i):{'sha256':str(i)} for i in range(130)})
+        more={'mate/usr/share/caja/ui/'+str(i)+'.xml':{} for i in range(25)}
+        after=dict(before,files={**before['files'],**more})
+        self.assertEqual(len(s.compare(before,after)),25)
+        for data in [dict(after,links={'a':'b'}),dict(after,manifests={'a':'b'}),
+                     dict(after,files={**after['files'],'0':{}}),
+                     dict(after,files={**after['files'],'usr/bin/other':{}})]:
+            with self.assertRaises(ValueError):s.compare(before,data)
