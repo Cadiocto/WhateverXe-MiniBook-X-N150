@@ -641,7 +641,9 @@ class Controller:
                     return self.fail(g,'failed',s,auto)
             else:
                 pmk=derive(net,password)
-        change=s['net']!=net
+        # A refused OFF/leave can leave the old port open after DROP.
+        # Even choosing it again requires fresh WPA and a different RUN.
+        change=s['net']!=net or bool(s.get('resume_key'))
         # A first join has no approved address object to displace. A
         # client appearing during WPA must not be inherited or stopped.
         strict='epoch' in s
@@ -697,9 +699,12 @@ class Controller:
         power_choice=(getattr(self,'explicit_on',False)
                       and not (self.pending_lease or {}).get('client'))
         if s.get('resume_key'):
-            if not no_source or self.boot!=s.get('resume_boot') or self.guard_error:
+            if self.boot!=s.get('resume_boot') or self.guard_error or not self.fresh(net):
                 return self.publish(g,'client_unknown',s)
-            consent.update(resume_key=s['resume_key'],resume_boot=self.boot)
+            # No client to retire. Never reuse the previous profile's
+            # restoration or transfer rights for this new decision.
+            plan.consent=dict(consent,resume_key=s['resume_key'],resume_boot=self.boot)
+            return s
         elif first_port(s):
             if admission(s) not in ('boot_wait','vacant') or self.guard_error:
                 return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)

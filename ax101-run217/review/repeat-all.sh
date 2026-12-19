@@ -35,10 +35,11 @@ run_replay tl60 bash replay-tl60.sh "$base/tl60" & j=$!
 run_replay tl62 bash replay-tl62.sh "$base/tl62" & z=$!
 run_replay tl64 bash replay-tl64.sh "$base/tl64" & y=$!
 run_replay tl66 bash replay-tl66.sh "$base/tl66" & zz=$!
+run_replay tl72 bash replay-tl72.sh "$base/tl72" & tr72=$!
 unzip -q Sources.zip -d "$base/source"
 run_replay gui env AX62_KIT="$d" bash "$base/source/ax101-run217/review/gui-rc5.sh" "$base/shots" & e=$!
 r=0
-for p in "$a" "$b" "$c" "$e" "$f" "$g" "$h" "$j" "$z" "$y" "$zz";do wait "$p" || r=1;done
+for p in "$a" "$b" "$c" "$e" "$f" "$g" "$h" "$j" "$z" "$y" "$zz" "$tr72";do wait "$p" || r=1;done
 exit "$r"
 )
 function repack() (
@@ -62,7 +63,6 @@ echo MANUAL_REPACK=PASS
 )
 all_replays "$kit" "$base"
 bash "$kit/replay-tl70.sh" "$base/tl70" 2>&1 |tee "$base/tl70.log"
-bash "$kit/replay-tl72.sh" "$base/tl72" 2>&1 |tee "$base/tl72.log"
 python3 -B "$kit/validate-rc5.py" "$base"|tee "$base/validation.log"
 python3 -B "$kit/process-tl52.py" "$base/source/ax101-run217" |tee "$base/process.log"
 grep -q '^PROCESS52=PASS' "$base/process.log"

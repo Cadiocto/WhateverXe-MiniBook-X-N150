@@ -67,7 +67,7 @@ for a,b in zip(red,green,strict=True):
 assert sum(not a['ok'] and a['group']=='TL71' for a in red)==22
 assert sum(not a['ok'] and a['group']=='TL72' for a in red)==18
 edges=records('edges')
-assert len({r['case'] for r in edges})==len(edges)==52 and all(r['passed'] for r in edges)
+assert len({r['case'] for r in edges})==len(edges)==64 and all(r['passed'] for r in edges)
 print('TL72_GREEN=PASS 96/96 source installer')
 print('EDGES72=PASS',len(edges))
 PY

@@ -1921,6 +1921,19 @@ class Manager(Controller):
         self.publish(g,'status',s)
         if ready(s) or self.profiles.manual() or not self.prefs['auto']:
             return self.discover(g,s)
+        if s.get('resume_key') and s.get('net'):
+            # Cancelled OFF after an acknowledged DROP and a refused
+            # radio command. Never start on the old association or roam.
+            # Only a new, visible and enabled WPA selection can re-enter.
+            after,ok=self.discover(g,s)
+            net=s['net']
+            if (ok and not self.partial and not self.cached and after.get('resume_key')
+                    and after.get('net')==net and net[2]=='wpa' and self.fresh(net)
+                    and not self.policy_busy() and self.prefs['auto'] and not self.profiles.manual()):
+                saved,opts=self.options()
+                if saved.get(net[1])==net and opts.get(net[1],(False,))[0]:
+                    return self.connect(g,after,net,auto=True)
+            return
         # A requested ON can select an allowed AP without claiming any
         # retained lease. The privileged empty-port guard still applies.
         self.explicit_on=True

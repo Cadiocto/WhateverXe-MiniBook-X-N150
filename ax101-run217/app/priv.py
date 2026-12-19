@@ -349,11 +349,16 @@ def departure_stamp(s,agent,scope):
 def digest(value):
     return hashlib.sha256(json.dumps(value).encode()).hexdigest()[:32]
 
+def observation_gap(a):
+    rc=a.get('rcs',{})
+    return any(rc.get(k) for k in ('wifi','routes','meta','addr','nwam'))
+
 def vacant_object(a):
     # A *single* existing, unaddressed DHCP object. No inference from
     # status exit 2, the absence of an address, or a remembered lease.
     return (a.get('config') in ('disabled','dhcp') and a.get('object_kind')=='dhcp'
             and a.get('object_name')==LINK+'/v4' and a.get('present') and a.get('abi')
+            and not observation_gap(a)
             and a.get('object_state') in ('disabled','down','inaccessible','ok')
             and not (a.get('object_state')=='disabled' and 'U' in (a.get('object_current') or ''))
             and a.get('addr_form') in ('unspecified','zero','zero_prefix','empty')
@@ -378,7 +383,8 @@ def vacancy_conflict(a,flags,current):
     return (a.get('object_persistent') not in (None,flags)
             or a.get('object_current') not in (None,current)
             or a.get('object_name') not in (None,LINK+'/v4')
-            or a.get('object_kind') not in (None,'dhcp')
+            or a.get('object_kind') not in (None,'dhcp') and not (
+                rc.get('addr') and a.get('object_kind')=='missing' and a.get('config')=='unknown')
             or a.get('config') in ('static','conflict','missing')
             or a.get('object_state') in ('duplicate','tentative')
             or a.get('managed') and not rc.get('nwam') or rc.get('dhcp')==0
@@ -409,7 +415,7 @@ def pending_port(a,tag):
         # signature check. Do not mask an invalid signature as latency.
         return (not a.get('port_valid') or not a.get('present') or not a.get('abi')
                 or a.get('client_attached') is None or a.get('checking_radio')
-                or a.get('config')=='unknown' or rc.get('dhcp')!=2)
+                or a.get('config')=='unknown' or observation_gap(a) or rc.get('dhcp')!=2)
     return True
 
 def scoped(a,data):
@@ -457,8 +463,7 @@ def after_drop(s,data,run,cancelled):
             or any(a.get(k)!=s.get(k) for k in ('net','epoch','started_ns','stops',
                        'fw_faults','fw_file','object_name','object_persistent'))
             or a.get('object_persistent') and ('U' in (a.get('object_current') or ''))
-            or run is command and (not a.get('object_persistent')
-                or 'U' in (a.get('object_current') or ''))):
+            or run is command and not (a.get('object_persistent') and a.get('object_current'))):
         return dict(a,config='unknown') if a.get('config') in ('dhcp','missing') else a,{}
     parts=['same',time.monotonic_ns(),data.get('destination'),s.get('stops'),
            digest(s['net']),a.get('object_persistent'),[digest(client_key(s)),*generation(s),a.get('object_current')]]
@@ -511,13 +516,13 @@ def park_drop(a,receipt,data,run):
             and type(a.get('stops')) is int and pause_boot(run,boot)):
         return
     record=[boot,*generation(a),a['stops'],a['object_persistent'],a.get('object_current'),
-            digest([a.get('fw_faults'),a.get('fw_file')]),digest(receipt['stopped'])]
+            digest([a.get('fw_faults'),a.get('fw_file')]),digest(a.get('net'))]
     mac=client_stamp(dict(a,net=None),['pause',record],True)
     if mac:
         pause_record(record+[mac])
 
 def paused(a,run):
-    """Only recognize a disconnected, continuously vacant LIF in this boot."""
+    """Recognize a known empty LIF, including the exact port after a refused disconnect."""
     record=pause_record()
     if not isinstance(record,list) or len(record)!=9:
         return a
@@ -532,16 +537,20 @@ def paused(a,run):
     if foreign:
         pause_record([])
         return a
-    if not a.get('present') or not a.get('abi') or a.get('leaving') or a.get('checking_radio'):
+    if (not a.get('present') or not a.get('abi') or a.get('leaving') or a.get('checking_radio')
+            or observation_gap(a)):
         return a
     if (digest([a.get('fw_faults'),a.get('fw_file')])!=fw
             or a.get('object_persistent')!=flags or a.get('object_current')!=active
             or 'U' in (a.get('object_current') or '')):
         pause_record([])
         return a
-    if a.get('net') or a.get('port_valid') is not False or (a.get('survey') or {}).get('disabled'):
+    if a.get('net') and (a.get('stops')!=stops or digest(a['net'])!=origin):
+        pause_record([])
         return a
-    if (not vacant_object(a) or not mac or mac!=client_stamp(dict(a,stops=stops),['pause',record[:-1]])):
+    if (a.get('survey') or {}).get('disabled'):
+        return a
+    if (not vacant_object(a) or not mac or mac!=client_stamp(dict(a,stops=stops,net=None),['pause',record[:-1]])):
         return a
     return dict(a,config='dhcp',resume_boot=boot,resume_key=digest([mac,probe_key(a)]))
 
@@ -1044,7 +1053,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         if (not data.get('auto') or (action!='wpa' and not granted) or data['switch_from']!=s['net']
                 or not (transferred or usable(s)) or s.get('tentative') or net==s['net']):
             return dict(stage="guard",rc=18)
-    elif data.get('auto') and s['net']:
+    elif data.get('auto') and s['net'] and not (
+            resume and action=='wpa' and net==s['net']):
         return dict(stage="guard",rc=18)
     boot=first_port(s) or 'boot_key' in data
     wait=False
@@ -1068,7 +1078,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             b=paused(snapshot(run),run)
             if b.get('resume_key')!=resume or cancelled():
                 return dict(rc=17,stage='guard')
-            tag=['same',time.monotonic_ns(),digest(net),b['stops'],digest(None),
+            tag=['same',time.monotonic_ns(),digest(net),b['stops'],digest(b.get('net')),
                  b['object_persistent'],[resume,*generation(b),b.get('object_current')],None]
         rc=prop(key,value)
         if tag and not rc:

@@ -32,7 +32,7 @@ def rig(name):
             s=raw(*args)
             if s['survey'].get('disabled'):s['running']=False
             s.update(object_persistent='U--',object_current='U----' if s['ip'] else '-----')
-            if 'drop' not in b.steps72() or 'start' in b.steps72():return s
+            if b.steps72().count('drop')<=b.steps72().count('start'):return s
             if b.pending72:
                 item=b.pending72.pop(0)
                 if item=='gap':return dict(present=False,abi=False,net=None)
@@ -244,4 +244,59 @@ for action in ('radio_off','leave'):
             dispatch(b,'join',B)
         exchange(b)
         assert b.steps72().count(action)==1
+for action in ('radio_off','leave','wpa'):
+    for same in (True,False):
+        with rig('ioctl-refused-'+action+'-'+str(same)) as b:
+            original=priv.perform
+            def reject(n,v,run,prop,*args):
+                return original(n,v,run,(lambda *a:16) if n==action else prop,*args)
+            with patch.object(priv,'perform',reject):
+                if action=='wpa':dispatch(b,'join',B)
+                else:dispatch(b,'power_off' if action=='radio_off' else action)
+            if action=='wpa':
+                assert live(b,A) and b.events[-1][0]=='source_restored'
+                assert b.steps72()==['drop','cache','start','ACK']
+            else:
+                untouched(b)
+                assert b.c.off_failed if action=='radio_off' else b.p.manual()
+            b.tick(4)
+            dst=A if same else B
+            b.aps[:]=[dict(row(dst),psk=True)]
+            if action=='radio_off':
+                dispatch(b,'power_on')
+                if not same:untouched(b)
+            if action!='radio_off' or not same:
+                b.tick(3)
+                dispatch(b,'scan')
+                if action!='wpa' or not same:dispatch(b,'join',dst)
+            count=1+int(action=='wpa' and not same)
+            assert all(b.steps72().count(k)==count for k in ('drop','start','ACK')),b.steps72()
+            assert live(b,dst) and 'radio_on' not in b.steps72(),(b.steps72(),b.events[-1][0])
+            if action!='wpa':
+                assert b.steps72()==['drop','wpa','cache','start','ACK']
+                assert b.s['epoch']==2
+for fault in ('addr','nwam','routes'):
+    for path in ('switch','leave'):
+        with rig('partial-'+path+'-'+fault) as b:
+            missing=dict(rcs={'dhcp':2,fault:124})
+            if fault=='addr':
+                missing.update(config='unknown',object_kind='missing',object_persistent=None,
+                    object_name=None,object_current=None,object_state='missing',client_attached=None)
+            elif fault=='nwam':missing.update(managed=True)
+            if path=='leave':
+                dispatch(b,'leave')
+                b.interfere=missing
+                assert not b.call('status')['state'].get('resume_key')
+                b.interfere={}
+                b.tick(4)
+                dispatch(b,'scan')
+            def interfere(n,v,r):
+                if n=='wpa' and path=='switch':b.interfere=missing
+                elif n=='status' and b.interfere:
+                    assert r['state'].get('drop_wait') and not r['state'].get('own_drop')
+                    b.interfere={}
+                return r
+            b.hook=interfere
+            dispatch(b,'join',B)
+            exchange(b)
 print(json.dumps(dict(passed=len(cases),total=len(cases)),sort_keys=True))
