@@ -22,6 +22,12 @@
 
 Артефакты · [17291701811](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/artifacts/17291701811) sha256:9ce270b14a9cf9888b98602b3faa2c2ecba0b58b27cc71a2b640660cdca527c4 до 2027-03-19T03:46:32Z. Загрузки сверены по размеру, CRC, SHA-256, ссылке на ревизию и внутренним суммам. 51/51 проверок хоста. Пакеты до и после совпали. IPS MATCH в госте. Установлен поставщик drmIoctl через LD_DEBUG, но полный цикл загрузки и выгрузки не прошёл.
 
+### R9-U04 · FAIL
+
+[R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили.
+
+Артефакты · [17294048280](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/artifacts/17294048280) sha256:d6fa16385f2403f39e6dcfe13b40f895917406be4186acefca6a5689305affa8 до 2027-03-19T04:39:13Z. Загрузки сверены по размеру, CRC, SHA-256, ссылке на ревизию и внутренним суммам. Хост 59/59. Проверены 25 ELF, в двух порядках 14 открытий, 18 символов и 14 закрытий. 310/310 адресов GL и три привязки iHD к частному libdrm прошли. Сверены IPS и исправление R9-B03.
+
 ## GPU-RUN008 · Прикладной стек без KMOD
 
 Жизненный цикл проверок сохранён в [индексе](evidence/run008/actions.json) и [матрице](docs/RUN008-STACK.md). На каждой ревизии запрошен один запуск, attempt 1. Каждый SHA запроса отделён от кода и записей о ходе разработки. Имена, размеры, ссылки, контрольные суммы и сроки хранения указаны в индексе. Полные исходные журналы находятся в составе ZIP. Последний успешный запуск до серии S — R7-F03, успешная сборка модулей до неё — R7-R01. Это исторические данные.

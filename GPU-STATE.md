@@ -6,25 +6,27 @@
 
 **DONE** — Сохранена приёмка RUN008. D и G · сверка LFP/GDTD, ориентация, NV12/P010, частичные отказы и возврат в моделях. E · 16 485 определений функций, 1769 импортов, 35 950 релокаций проверены статически. [Сверка IPS](gpu-n150/docs/RUN009-KERNEL.md) 17/17 файлов U03 с R7-R01, включая точную реконструкцию заголовка.
 
-**IN PROGRESS** — A/B/C/F. Идёт R9-U04 на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Единственная VM. Работы D/E/G и проверка поставки независимы от результата.
+**IN PROGRESS** — A/B/C/F. Разбор архива R9-U04 и независимый повтор проверок.
 
-**DEFECTS** — R9-B03 · Безусловный деструктор из OI-патча отдаёт ссылку даже при отсутствии вызова one_time_init. U03 SIGABRT после завершения загрузки в двух порядках. R9-F01 и запуск после R9-F02 пройдены в VM. RELRO не поддержан. R9-B02 XKB. R8-C01 обмен с ядром остаётся неподтверждённым.
+**DEFECTS** — R9-B04 · Разные XKM на одном входе. R9-B02 · Пути XKB для настоящего сеанса не проверены. RELRO не поддержан. R8-C01 обмен с ядром остаётся неподтверждённым.
 
 **HYPOTHESES** — Статическая цепочка GETPARAM допускает 16 байт на входе и отдельный возврат значения в int. Команда в слинкованной таблице и копирование через границу ядра не измерены. Ожидается единственный drmIoctl из частного libdrm.
 
-**TEST RESULTS** — [U03](gpu-n150/evidence/run009/R9-U03-partial.json) · Повтор всех исходных неудач U01–U03 успешен. Сбой воспроизведён по двум кодам процессов −6 и диагностике привязки −6. У ValueError в таблице шагов нет числового rc. Контроль U04 перед запуском 229/229.
+**TEST RESULTS** — Хост 59/59. Проверены 25 ELF, в двух порядках 14 открытий, 18 символов и 14 закрытий. 310/310 адресов GL и три привязки iHD к частному libdrm прошли. Сверены IPS и исправление R9-B03.
 
-**BUILD STATUS** — [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
+**BUILD STATUS** — [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Предыдущий PASS R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Дождаться нового результата, продолжая проверку поставки. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
+**NEXT STEPS** — Локализовать отличия XKM, проверить назначение полей и сохранить строгое побайтное сравнение. Продолжить только в изоляции.
 
-**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U04` после завершения. Сверить SHA запроса b520e0ec09073364f1cce1cd98dca1924dcf3d61. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
+**RECOVERY** — Из корня синхронизированной ветки проверить gh run view 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
 
-**Основа** — f39ecbe1126150393ca2ba4af1be5e669fb99a00. Последний SHA кода до записи f39ecbe1126150393ca2ba4af1be5e669fb99a00.
+**Основа** — ceabd271b179d2a64a3320073a2a75782065df13. Последний SHA кода до записи ceabd271b179d2a64a3320073a2a75782065df13.
 
 ## Журнал RUN009
+
+- **2026-12-19 13:21 UTC+5** [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили. [17294048280](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/artifacts/17294048280) sha256:d6fa16385f2403f39e6dcfe13b40f895917406be4186acefca6a5689305affa8 до 2027-03-19T04:39:13Z. Хост 59/59. Проверены 25 ELF, в двух порядках 14 открытий, 18 символов и 14 закрытий. 310/310 адресов GL и три привязки iHD к частному libdrm прошли. Сверены IPS и исправление R9-B03.
 
 - **2026-12-19 09:41 UTC+5** A/B/C/F. Сохранены [отчёт](gpu-n150/docs/GPU-RUN009-REPORT.md), следы завершения и проверка частных поставщиков для U03 в поставке. U04 находится на шаге одноразовой VM. Ожидается результат.
 

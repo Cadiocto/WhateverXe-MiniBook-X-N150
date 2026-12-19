@@ -1,0 +1,414 @@
+{
+  "inventory": {
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": null,
+      "libclc": null,
+      "SPIRV-Tools": null,
+      "fontutil": null,
+      "xtrans": null,
+      "xkbfile": null,
+      "xfont2": null,
+      "libxcvt": null,
+      "xcb-errors": null,
+      "xorg-macros": null,
+      "pciaccess": "0.18.1",
+      "fontenc": null,
+      "gbm": "21.3.9",
+      "egl": "21.3.9",
+      "gl": "21.3.9",
+      "libdrm": "2.4.109",
+      "libva": null,
+      "igdgmm": null,
+      "libva-x11": null,
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": null
+    },
+    "identity9": "ec567783329650dbe757fa9acd87221987b36793894e5a4a3ace01d164a56b9e",
+    "rc": 0,
+    "log_sha256": "5e7662c94c3046bd8093dbd938df41d8dcf6c5ae2a782390bb04b78ac87750e6"
+  },
+  "libdrm": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "e9c0f87c5a83aec58fca9a9d87de3d14752f1e2470fc5dab32fa75b58b9fbe65"
+  },
+  "ninja": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "b855e6e9eb18ada21b771983a4ebec71fa988fee5d8c5ef483413055c48c16b7"
+  },
+  "translator": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "47e9f55ceea78a1f22cadda53c5d0d03d3a06cc6e00a70fb9439def3b733d066"
+  },
+  "clc": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "dc8ed4806663304912b51eb5d12e26300632378a0ec171ac35e8d72b52ac3ae9"
+  },
+  "spirv_tools": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "65f7b2f917f89afcfeaa5832ca5a6c42d6512b8fe10cfb721d4bd07d5bdcc1a8"
+  },
+  "mesa": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "46125f74a659893093ec76881405d3563adcc3b88dbafd255ebad8d2e9bf7512"
+  },
+  "macros": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "98a1ad6c7e4b87bf25698397b52f273b7eb693407aa1662613fa49db86ace2ee"
+  },
+  "font-util": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "c0d9645eee6d7bd903f657f2ae96d4c9dafe449ed09e1840b0defa60944d836f"
+  },
+  "xtrans": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "7a3b74a6c26e30428c6599d03beb6cc1af45d1614834df1e6c95e486488a72e0"
+  },
+  "libxkbfile": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "7e64415ab402ce1c5b2be7495fc401fdc9215839c5b981ea85874fb55c575c8e"
+  },
+  "libfontenc": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "3a69b00006bff6164faa7b5a0fb7894b0e6c38b8b9c3e01c134fdc851c7baa38"
+  },
+  "libXfont2": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "e655308606161c2eb18d47f11a8675205e5edd09a55e2e16247c574418f8a35a"
+  },
+  "libxcvt": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "37ebad5a7d64fafe577ceee251a3035af1cb042c547d3c02392c7c38ef3428ba"
+  },
+  "xcb-util-errors": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "eb3d7a6c6e9e029c431d951d2cffdb514b19cefbc69b55a94de90eb539887d6e"
+  },
+  "xkbcomp": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "2c0db697fb7340727f48abd102489f357da7ab0c66b9897260c8cf13cf991eda"
+  },
+  "xorg": {
+    "status": "PASS",
+    "private_pc": {
+      "libdrm": {
+        "version": "2.4.134",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm"
+      },
+      "gl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL"
+      },
+      "egl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL"
+      },
+      "gbm": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm"
+      }
+    },
+    "rc": 0,
+    "log_sha256": "6ce9dbeb2768bd723a27a39de5042932d75be33bac0c5f8f0c00272e65ab1dcd"
+  },
+  "desktop": {
+    "status": "PASS",
+    "gallium": "00ed2dae66b5924e8e0caaf8d61bf2fe39bc1f188a3128e18acb31cb4a998ae3",
+    "rc": 0,
+    "log_sha256": "50a9a102e2dba53a792c2079f1150db94c7d8029ff3f28b97a6e42294c35f3d0"
+  },
+  "server9": {
+    "status": "PASS",
+    "glx": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+    "abi": {
+      "ANSIC": [
+        0,
+        4
+      ],
+      "VIDEODRV": [
+        25,
+        2
+      ],
+      "XINPUT": [
+        24,
+        4
+      ],
+      "EXTENSION": [
+        10,
+        0
+      ]
+    },
+    "xkm": "0fbe22933fc45a65da6397362e3568da792eda079b7f0cc86fe055131fb90ced",
+    "rc": 0,
+    "log_sha256": "5bada8f22c85b4d06d19847d5006c385c6c2f1f4e0d59295decedccc1fd83aab"
+  },
+  "libva": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "35b7ada03e285d574d4b28518b1f611e4902e6cb329c10099447a37bbd802213"
+  },
+  "va_x11": {
+    "status": "PASS",
+    "private_pc": {
+      "libdrm": {
+        "version": "2.4.134",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm"
+      },
+      "gl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL"
+      },
+      "egl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL"
+      },
+      "gbm": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm"
+      }
+    },
+    "rc": 0,
+    "log_sha256": "fb0753e21cc1e11892a631b8be66518b0e8d73649268a4d5f4691b7d148a4aae"
+  },
+  "gmmlib": {
+    "status": "PASS",
+    "rc": 0,
+    "log_sha256": "1655fa7243ed1553802b673d9f0815ac08573563d1bc994a6b630451da7ddd61"
+  },
+  "uapi": {
+    "status": "PASS",
+    "private_header": "7e4e2a14e23418639c5677b5945ecaec5c461581a0579f938b36839e12c18c73",
+    "getparam": {
+      "gfx": "0x80106446",
+      "iowr": "0xc0106446",
+      "bytes": 16,
+      "offset": 8,
+      "kernel_table": "UNVERIFIED",
+      "execution": "NOT TESTED"
+    },
+    "lfp": "bounded C parser, truncations rejected 1582, individual bit flips 12656, refusals 1856",
+    "rc": 0,
+    "log_sha256": "34749029a1f0c4d39bf1260bad9dfc6b04ec2a99ccba23f313d180fd3d26efc9"
+  },
+  "media": {
+    "status": "PASS",
+    "private_header": "7e4e2a14e23418639c5677b5945ecaec5c461581a0579f938b36839e12c18c73",
+    "capabilities": {
+      "original": "a59fb9533b4113f3dd19ab9a144fcaeb2b01dfb9aa95a4eafcac5a39d2e5bb3a",
+      "sha256": "65f24e0ad83e6f2a1c17abbc986b287b5cc7b727953b430eeed40cf41d0cc397",
+      "before": [
+        {
+          "rc": -1,
+          "value": 0,
+          "wrong": []
+        },
+        {
+          "rc": -1,
+          "value": 1,
+          "wrong": [
+            "has_llc"
+          ]
+        },
+        {
+          "rc": 0,
+          "value": 0,
+          "wrong": [
+            "has_bsd",
+            "has_blt",
+            "has_relaxed_fencing",
+            "has_wait_timeout"
+          ]
+        },
+        {
+          "rc": 0,
+          "value": 1,
+          "wrong": []
+        }
+      ],
+      "after": [
+        {
+          "rc": -1,
+          "value": 0,
+          "wrong": []
+        },
+        {
+          "rc": -1,
+          "value": 1,
+          "wrong": []
+        },
+        {
+          "rc": 0,
+          "value": 0,
+          "wrong": []
+        },
+        {
+          "rc": 0,
+          "value": 1,
+          "wrong": []
+        }
+      ],
+      "probes": 36,
+      "resets": 15,
+      "pat_46d4": false
+    },
+    "vc1_delta": {
+      "compilations": 1543,
+      "linked_objects": 1446,
+      "excluded": [
+        "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_HPM/codec/hal/codechal_decode_vc1_xe_hpm.cpp.o",
+        "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_HPM/codec/hal/codechal_kernel_olp_mdf_xe_hpm.cpp.o",
+        "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o",
+        "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_kernel_olp_mdf_xe_xpm.cpp.o"
+      ]
+    },
+    "iHD": "509bce315da35dec737d1bccbccb807bb92c1b3f580904bc5949ac11e395f528",
+    "rc": 0,
+    "log_sha256": "8d93f4b4405c5d97e497c93a6211c2a8772adc9e37c2561a7ca83b3f915e1dd1"
+  },
+  "interlock": {
+    "status": "PASS",
+    "private_pc": {
+      "libdrm": {
+        "version": "2.4.134",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm"
+      },
+      "gl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL"
+      },
+      "egl": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL"
+      },
+      "gbm": {
+        "version": "26.2.7",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm"
+      },
+      "libva": {
+        "version": "1.22.0",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva"
+      },
+      "libva-drm": {
+        "version": "1.22.0",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-drm -lva"
+      },
+      "libva-x11": {
+        "version": "1.22.0",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-x11 -lva"
+      },
+      "libva-glx": {
+        "version": "1.22.0",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-glx -lva"
+      },
+      "igdgmm": {
+        "version": "12.5.0",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "cflags": "-DGMM_LIB_DLL -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc/common -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/util",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -ligdgmm"
+      }
+    },
+    "rc": 0,
+    "log_sha256": "f4c24fff09fa1573f231553d6db307a7d278c5b9f2b5335a0431cd653d24f0d8"
+  },
+  "relocate": {
+    "status": "FAIL",
+    "runtime_sha256": "47d923a304675c81aebdb7078f5073cfbcfd9c9ef3aef06074e2b196ac9d6d64",
+    "error": "moved XKB",
+    "rc": null,
+    "log_sha256": "a6f2eae6a7d5c4f3bbaff03fc2632e24f2be2866785705fd41ec00f7c8cfd390"
+  },
+  "final": {
+    "status": "PASS",
+    "pkg": {
+      "LLVMSPIRVLib": "21.1.0.0",
+      "libclc": "0.2.0",
+      "SPIRV-Tools": "2026.4.1",
+      "fontutil": "1.4.2",
+      "xtrans": "1.6.0",
+      "xkbfile": "1.2.0",
+      "xfont2": "2.0.9",
+      "libxcvt": "0.1.3",
+      "xcb-errors": "1.0.1",
+      "xorg-macros": "1.20.2",
+      "pciaccess": "0.18.1",
+      "fontenc": "1.1.9",
+      "gbm": "26.2.7",
+      "egl": "26.2.7",
+      "gl": "26.2.7",
+      "libdrm": "2.4.134",
+      "libva": "1.22.0",
+      "igdgmm": "12.5.0",
+      "libva-x11": "1.22.0",
+      "epoxy": "1.5.10",
+      "xproto": "7.0.34",
+      "xkbcomp": "1.5.0"
+    },
+    "rc": 0,
+    "log_sha256": "3258da6197956778d5b1d2e41e24e451b1264bbb36f1f86ac4e687964d4020b1"
+  }
+}

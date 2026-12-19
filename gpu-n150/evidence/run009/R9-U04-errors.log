@@ -1,0 +1,3 @@
+/var/tmp/oi-gpu.native/components $ ['/var/tmp/oi-gpu.native/components/prefix/bin/xkbcomp', '-w', '0', '-xkm', '/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run009/map9.xkb', '/var/tmp/oi-gpu.native/components/map9.xkm']
+/var/tmp/oi-gpu.native/components $ ['/var/tmp/oi-gpu.native/components/relocated9/bin/xkbcomp', '-w', '0', '-xkm', '/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run009/map9.xkb', '/var/tmp/oi-gpu.native/components/moved9.xkm']
+ValueError: moved XKB
