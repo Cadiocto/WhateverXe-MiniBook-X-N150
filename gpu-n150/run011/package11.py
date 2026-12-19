@@ -1,0 +1,153 @@
+"""Derive the two review manifests directly from a verified CI result, offline."""
+from pathlib import Path
+import csv,hashlib,io,json,re,struct,tarfile
+import profiles11 as p
+from git11 import sha,read,require
+from input11 import SUN
+
+HOLD='К УСТАНОВКЕ НЕ ДОПУЩЕН\nOFFLINE ONLY. Published HOLD. Chuwi NOT TESTED.\n'
+VERSION={'libva':'2.22.0','gmm':'22.5.5','media':'24.4.4'}
+ROLES={'Xorg':'Сервер X11','xkbcomp':'Компилятор XKB','mouse_drv.so':'Ввод VUID и мышь',
+       'kbd_drv.so':'Клавиатура','modesetting_drv.so':'DDX modesetting',
+       'libglamoregl.so':'Glamor EGL','libglx.so':'Серверный GLX','libGL.so.1':'Клиент OpenGL и GLX',
+       'libEGL.so.1':'EGL','libgbm.so.1':'Буферы GBM','libdrm.so.2':'Интерфейс DRM',
+       'libva.so.2':'VA-API','libva-drm.so.2':'VA-API на DRM','libva-x11.so.2':'VA-API для X11',
+       'libva-glx.so.2':'VA-API для GLX','libigdgmm.so.12':'Управление графической памятью',
+       'iHD_drv_video.so':'Драйвер Intel Media','dri_gbm.so':'Модуль GBM',
+       'iris_dri.so':'Модуль Iris','libgallium-26.2.7.so':'Gallium, Iris и программный резерв',
+       'libSPIRV-Tools.so':'Обработка SPIR-V','libfontenc.so.1':'Кодировки шрифтов',
+       'libXfont2.so.2':'Шрифты X11','libxkbfile.so.1':'Файлы XKB','libxcvt.so.0':'Тайминги CVT',
+       'libxcb-errors.so.0':'Сообщения XCB','protocol.txt':'Протокол Xorg'}
+
+
+def encoded(v):
+    return (json.dumps(v,ensure_ascii=False,indent=2,sort_keys=True)+'\n').encode()
+
+
+def sources(ev):
+    raw=read(ev/'component-sources.json')
+    deps=read(ev/'r8-inputs.json')
+    downloads=read(ev/'r8-downloads.json')+read(ev/'r10-downloads.json')+read(ev/'ddx11.json')
+    details={v['url']:v['sha256'] for v in downloads}
+    for v in deps.values():
+        raw[v['root']]=dict(url=v['url'],sha256=details[v['url']])
+    for v in downloads:
+        name=v['url'].split('/')[-1].split('.tar.')[0]
+        if name.startswith(('xkeyboard-config-','xf86-input-','xf86-video-')):raw[name]=v
+    return raw
+
+
+def elf(b):
+    require(b[:6]==b'\x7fELF\x02\x01' and b[18:20]==b'\x3e\x00','amd64')
+    offset,=struct.unpack_from('<Q',b,32)
+    step,count=struct.unpack_from('<HH',b,54)
+    require(0<count<=256 and step==56 and offset+step*count<=len(b),'program headers')
+    tags=[]
+    markers=set()
+    for i in range(count):
+        kind,flags,start,_,_,size=struct.unpack_from('<IIQQQQ',b,offset+i*step)
+        require(start+size<=len(b),'file extent')
+        tags.append(kind)
+        if kind==1:
+            # Search only mapped bytes. Report path literals separately from runtime resolution.
+            for s in re.findall(rb'[ -~]{4,}',b[start:start+size]):
+                if any(k in s for k in (b'/var/tmp/oi-gpu.native',b'/relocated9/',b'virtual.conf')):
+                    markers.add(s[:350].decode())
+    return dict(pt_gnu_relro=0x6474e552 in tags,build_path_literals=sorted(markers))
+
+
+def desktop(ev):
+    index=read(ev/'ips-transfer.json')
+    result={}
+    for k,row in index['manifests'].items():
+        f=ev/'manifests11'/(k+'.p5m')
+        require(sha(f)==row['sha256'],'desktop origin')
+        text=f.read_text()
+        result[k]=dict(**row,license_actions=[l for l in text.splitlines() if l.startswith('license ')],
+                        source=[l for l in text.splitlines() if l.startswith('set name=userland.info.git-')])
+    return dict(packages=result,files=index['files'],errors=index['errors'],links=index['links'])
+
+
+def materialize(root,tmp,actions):
+    rows=[r for r in actions if r['stage'].startswith('R11-N') and r['run'][3]=='success']
+    require(rows,'no qualified tree')
+    r=rows[-1]
+    ev=tmp/r['stage']/'evidence'
+    out=tmp/r['stage']/'outputs'
+    native=read(ev/'native11.json')
+    vm=read(ev/'r10-session.json')
+    require(native['build_hidden'] and native['defaults'] and native['limit']==p.LIMIT,'target')
+    p.validate(native)
+    require(vm['env'].get('GALLIUM_DRIVER')=='softpipe' and vm['env'].get('LIBGL_ALWAYS_SOFTWARE')=='1'
+        and 'virtual.conf' in vm['files'] and all(k in vm['files'] for k in
+            ('lib/xorg/modules/input/void_drv.so','lib/xorg/modules/drivers/dummy_drv.so')),'VM profile')
+    require(native['files']['bin/Xorg']['sha256']!=vm['files']['bin/Xorg'],'same server')
+    if 'vuid_source' in native:require(native['vuid_source']==SUN,'input source')
+    yield 'chuwi/HOLD.txt',HOLD.encode()
+    yield 'profiles/vm.json',encoded(dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],
+        mode='VM ONLY, inventories and logs',session=vm,runtime=read(ev/'r9-runtime.json'),
+        desktop=desktop(ev),mate=[read(ev/('mate11-%d.json'%i)) for i in (1,2)]))
+    yield 'profiles/versions.txt',(ev/'packages-after.txt').read_bytes()
+    target=dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],limit=p.LIMIT,hardware='NOT TESTED',
+                prefix=str(p.TARGET),env=native['env'],defaults=native['defaults'],abi=native['abi'],
+                blocked=native['blocked'],features=native['features'],notices=native['licenses'],
+                archive=native['archive'],source={},files={},system_dependencies={},resolved=native['resolved'])
+    pins=sources(ev)
+    for k,notes in native['licenses'].items():
+        require(notes and k in pins,'unknown package '+k)
+        target['source'][k]=pins[k]
+        for name,digest in notes.items():
+            f=ev/'licenses11'/k/name
+            require(sha(f)==digest and Path(k).name==k and Path(name).name==name,'licence '+k)
+            yield 'licenses/'+k+'/'+name,f.read_bytes()
+    text=io.StringIO()
+    table=csv.writer(text,lineterminator='\n')
+    table.writerow(['Путь назначения','Архитектура','Компонент','Версия','Назначение','DT_NEEDED',
+                    'Источник','Фиксация источника','Уведомления и лицензии','Байт','SHA-256'])
+    with tarfile.open(out/'chuwi11.tar.xz','r:xz') as t:
+        for m in t:
+            n=m.name
+            require(m.isfile() and n not in target['files'] and not m.mode&0o6000,'format')
+            row=native['files'][n].copy()
+            b=t.extractfile(m).read()
+            require(hashlib.sha256(b).hexdigest()==row['sha256'] and len(b)==row['bytes']==m.size,n)
+            k=row['component']
+            pin=pins[k]
+            row['version']=VERSION.get(k,k.split('-')[-1])
+            row['role']='Данные XKB, '+n.split('/')[3] if n.startswith(p.XKB) else ROLES[Path(n).name]
+            row['mode']=oct(m.mode)
+            row['path']=str(p.TARGET/n)
+            if row['arch']=='amd64':
+                row.update(elf(b))
+                for lib,dest in row['dynamic']['resolution'].items():
+                    if dest.startswith(('/usr/','/lib/')):
+                        target['system_dependencies'].setdefault(dest,[]).append(n)
+            else:require(not b.startswith(b'\x7fELF'),'undeclared ELF')
+            target['files'][n]=row
+            table.writerow([row['path'],row['arch'],k,row['version'],row['role'],
+                ' '.join(row.get('dynamic',{}).get('needed',[])) or 'нет',pin['url'],
+                pin.get('sha256') or pin['revision'],'licenses/'+k+'/',m.size,row['sha256']])
+            yield 'chuwi'+row['path'],b
+    require(set(target['files'])==set(native['files']),'tree contents')
+    yield 'profiles/chuwi.json',encoded(target)
+    yield 'profiles/chuwi.csv',text.getvalue().encode()
+
+
+def write(root,tmp,actions):
+    for name,b in materialize(root,tmp,actions):
+        f=root/name
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_bytes(b)
+
+
+def check(root,tmp,actions):
+    seen=set()
+    for name,b in materialize(root,tmp,actions):
+        require((root/name).read_bytes()==b and name not in seen,'file '+name)
+        seen.add(name)
+    actual={str(f.relative_to(root)) for d in ('chuwi','licenses','profiles')
+            for f in (root/d).rglob('*') if f.is_file()}
+    require(seen==actual,'untracked or missing staging files')
+    target=read(root/'profiles/chuwi.json')
+    print('Chuwi files',len(target['files']),'system paths',len(target['system_dependencies']),
+          'VM separate, installation prohibited',flush=True)
