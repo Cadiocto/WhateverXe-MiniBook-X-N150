@@ -25,25 +25,40 @@ def pins():
 def locations(url):
     name=url.rsplit('/',1)[1]
     result=x.inputs.mirrors(url)
+    # First two locations are also used in historical P04 and P06 logs.
+    # Avoid retrying the same X.Org backend via different redirects.
+    if name==x.XKB+'.tar.xz':
+        result.extend(prefix+name for prefix in (
+            'https://mirror.download.it/lfs/pub/blfs/12.3/Xorg/',
+            'https://distro.ibiblio.org/tinycorelinux/16.x/aarch64/tcz/src/xkeyboard-config/',
+            'https://ftp.osuosl.org/pub/blfs/12.3/Xorg/',
+            'https://sources.buildroot.net/xkeyboard-config/',
+            'https://distfiles.macports.org/xkeyboard-config/'))
+    if name==SERVER+'.tar.xz':
+        result.extend(prefix+name for prefix in (
+            'https://cdn.netbsd.org/pub/pkgsrc/distfiles/',
+            'https://ftp.jaist.jp/pub/pkgsrc/distfiles/',
+            'https://fossies.org/linux/misc/legacy/',
+            'https://mirror.aarnet.edu.au/slackware/slackware-current/source/x/x11/src/xserver/',
+            'https://distcache.FreeBSD.org/ports-distfiles/xorg/',
+            'https://mirror.download.it/lfs/pub/blfs/svn/Xorg/'))
+    if name.startswith('xcb-util-errors-'):
+        result.extend(prefix+name for prefix in (
+            'https://sources.buildroot.net/xcb-util-errors/',
+            'https://distfiles.macports.org/xcb-util-errors/'))
     if url.startswith(BASE):
         tail=url[len(BASE):]
         result.extend(prefix+tail for prefix in (
             'https://mirrors.kernel.org/xorg/individual/',
-            'https://ftp.gwdg.de/pub/x11/x.org/pub/individual/',
-            'https://www.x.org/archive/individual/'))
-    if name==SERVER+'.tar.xz':
-        result.extend(prefix+name for prefix in (
-            'https://sources.buildroot.net/xserver_xorg-server/',
-            'https://distfiles.macports.org/xorg-server/',
-            'https://ftp.osuosl.org/pub/blfs/conglomeration/xorg-server/'))
-    return result
+            'https://xorg.freedesktop.org/archive/individual/'))
+    return list(dict.fromkeys(result))
 
 
 def acquire(url,digest,log,fetch=sp.check_output):
     for source in locations(url):
         try:
             raw=fetch(['curl','--proto','=https','--proto-redir','=https','--connect-timeout','9',
-                       '--max-time','110','--retry','1','-fsSL',source])
+                       '--max-filesize','20000000','--max-time','110','--retry','1','-fsSL',source])
         except sp.CalledProcessError as e:
             log.append(dict(url=source,error=e.returncode))
             continue
@@ -69,7 +84,12 @@ def prepare(root,ev):
                 t.extract(m,root,filter='data')
     try:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(stage,pins().items()))
+            pending={name:pool.submit(stage,(name,pin)) for name,pin in pins().items()}
+            failures=[]
+            for name,task in pending.items():
+                try:task.result()
+                except Exception as exc:failures.append(name+': '+str(exc))
+            require(not failures,'X11 inputs: '+', '.join(failures))
     finally:
         (ev/'x11-downloads.json').write_text(json.dumps(logs,indent=2)+'\n')
     (ev/'r10-rules.json').write_text(json.dumps(x.rules(root/x.XKB),indent=2)+'\n')
@@ -84,5 +104,9 @@ def verify(ev):
     require(logs.keys()==pins().keys(),'source inventory')
     for key,(url,digest) in pins().items():
         history=logs[key]
-        require(history and [row['url'] for row in history]==locations(url)[:len(history)] and
-                history[-1].get('sha256')==digest and all(row.get('error') for row in history[:-1]),key)
+        expected=locations(url)
+        require(0<len(history)<=len(expected) and
+                history[-1]==dict(url=expected[len(history)-1],sha256=digest) and
+                all(set(row)=={'url','error'} and row['url']==expected[i] and
+                    type(row['error']) is int and row['error']!=0
+                    for i,row in enumerate(history[:-1])),key)

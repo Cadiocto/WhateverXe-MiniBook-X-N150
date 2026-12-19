@@ -7,11 +7,14 @@ class DesktopInventory(unittest.TestCase):
         before=['org.mate.Panel','org.mate.Caja','org.gnome.SessionManager']
         after=dict(session=0,window=0,tray=0,logout=0,before=None,caja=0,services=[])
         text='\n'.join(['BUS '+json.dumps(before),'EXIT '+json.dumps(after),
+            'PANEL [":1.3", ":1.3"]','INPUT shift caps groups PASS','POINTER pressed=1 released=1',
             'EWMH wm=1 managed=1 focus=1 resized=1 exposed=1 tray=1 errors=0',
             'MOCK XEmbed manager=external requests=0 embedded=1 activation=1 popup=1'])
         self.assertTrue(d.process_log(text)['desktop'])
         for a,b in [('external','test'),('wm=1','wm=0'),('tray=1','tray=0'),('managed=1','managed=0'),
-                    ('org.mate.Caja','other'),('[]','["org.mate.Panel"]'),('EXIT ','missing ')]:
+                    ('org.mate.Caja','other'),('[]','["org.mate.Panel"]'),('EXIT ','missing '),('errors=0','errors=01'),
+                    ('":1.3"]','":1.4"]'),('INPUT ','? '),('released=1','released=0'),
+                    ('"before":','"missing":'),('"session": 0','"session": false')]:
             self.assertFalse(d.process_log(text.replace(a,b))['desktop'])
         for k in ('CRITICAL','Unable to load ui file','Could not find a theme','Cant find the layout file'):
             self.assertFalse(d.process_log(text+'\n'+k)['desktop'])

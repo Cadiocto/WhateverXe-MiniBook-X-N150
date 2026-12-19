@@ -1,5 +1,5 @@
 """Private D-Bus session controller copied into a disposable VM test profile."""
-import json,os,shutil,subprocess as sp,sys,time
+import json,os,subprocess as sp,sys,time
 
 
 def names():
@@ -9,6 +9,15 @@ def names():
     proc.check_returncode()
     return sorted(l.strip().split('"')[1] for l in proc.stdout.splitlines()
                   if 'string "' in l and not l.strip().startswith('string ":'))
+
+
+def owner(name):
+    result=sp.run(['dbus-send','--session','--print-reply','--dest=org.freedesktop.DBus',
+        '/org/freedesktop/DBus','org.freedesktop.DBus.GetNameOwner','string:'+name],
+        text=True,capture_output=True,timeout=4)
+    for line in result.stdout.splitlines():
+        if line.strip().startswith('string ":'):return line.split('"')[1]
+    return None
 
 
 def start():
@@ -28,6 +37,7 @@ def start():
             if session.poll() is not None or ('org.mate.Panel' in live and
                     'org.gnome.SessionManager' in live):break
         print('required components',live,flush=True)
+        initial=owner('org.mate.Panel')
         time.sleep(3)
         if 'org.mate.Caja' not in names():
             caja=sp.Popen(['caja','--no-default-window','--force-desktop'],env=env)
@@ -44,6 +54,7 @@ def start():
         print('BINDINGS',bindings.returncode,flush=True)
         window=sp.run(['window11'],timeout=12)
         tray=sp.run(['tray11'],timeout=10)
+        print('PANEL',json.dumps([initial,owner('org.mate.Panel')]),flush=True)
         before=session.poll()
         logout=sp.run(['mate-session-save','--force-logout'],timeout=8)
         code=session.wait(timeout=12)

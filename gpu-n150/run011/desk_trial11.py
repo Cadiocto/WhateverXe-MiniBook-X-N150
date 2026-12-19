@@ -100,6 +100,9 @@ def resources(usr,private):
         shutil.copytree(usr/'share'/key,private/key)
     # Restrict path rewriting to this VM-only resource directory in .rodata.
     trace={}
+    for rel in ['themes/Raleigh/metacity-1/metacity-theme-1.xml','caja/caja.css','caja/caja-desktop.css',
+                'caja/ui/caja-shell-ui.xml','mate-panel/layouts/offline.layout']:
+        require(sha(private/rel)==sha(usr/'share'/rel),'copied resource '+rel)
     for name in ('caja','mate-panel'):
         path=usr/'bin'/name
         raw=bytearray(path.read_bytes())
@@ -130,19 +133,29 @@ def process_log(text):
         lines=[l[len(label):] for l in text.splitlines() if l.startswith(label)]
         return json.loads(lines[0]) if len(lines)==1 else None
     services=jsonline('BUS ') or []
+    panel=jsonline('PANEL ') or []
+    stable=(isinstance(panel,list) and len(panel)==2 and isinstance(panel[0],str)
+            and panel[0].startswith(':') and panel[0]==panel[1])
     exit_info=jsonline('EXIT ') or {}
     required={'org.mate.Panel','org.mate.Caja','org.gnome.SessionManager'}
     ok=required<=set(services)
-    wm='EWMH wm=1 managed=1 focus=1 resized=1 exposed=1 tray=1 errors=0' in text
-    tray='MOCK XEmbed manager=external requests=0 embedded=1 activation=1 popup=1' in text
+    lines=text.splitlines()
+    def once(value):return lines.count(value)==1
+    wm=once('EWMH wm=1 managed=1 focus=1 resized=1 exposed=1 tray=1 errors=0')
+    keys=once('INPUT shift caps groups PASS') and once('POINTER pressed=1 released=1')
+    tray=once('MOCK XEmbed manager=external requests=0 embedded=1 activation=1 popup=1')
     warnings=[x for x in ('Cant find the layout file','Could not find a theme','Unable to load ui file',
               "Can't parse Caja","already one running",'CRITICAL','Failed to unregister client') if x in text]
-    ended=(exit_info.get('session')==exit_info.get('window')==exit_info.get('tray')==exit_info.get('logout')==0
+    ended=(set(exit_info)=={'session','window','tray','logout','caja','before','services'}
+           and isinstance(exit_info['services'],list)
+           and all(type(exit_info[k]) is int for k in ('session','window','tray','logout'))
+           and exit_info.get('session')==exit_info.get('window')==exit_info.get('tray')==exit_info.get('logout')==0
            and exit_info.get('caja') in (0,'managed') and exit_info.get('before') is None
            and not required.intersection(exit_info.get('services',required)))
     return dict(services=services,window=wm,real_tray=tray,exit=exit_info,
+                same_panel=stable,input=keys,
                 bindings='BINDINGS 0' in text and 'GI GTK 3' in text,problems=warnings,
-                desktop=bool(ok and wm and tray and ended and not warnings))
+                desktop=bool(ok and wm and stable and keys and tray and ended and not warnings))
 
 
 def session(b,usr,uid,creds,index):
@@ -232,6 +245,7 @@ def guest(ev):
     ledger=read(ev/'ips-transfer.json')
     require(ledger['manifests']==PINS and not ledger['errors'],'desktop input set')
     check_payloads(ROOT,ledger['files'])
+    print('IPS verified',len(ledger['files']),'files on',sys.version.split()[0],flush=True)
     report={'symbols':exports(ev,True),'runs':[]}
     (ev/'ddx11-symbols.json').write_text(json.dumps(report['symbols'],indent=2)+'\n')
     build.inputs.verify_recipes(ROOT,repo='portx')
@@ -242,7 +256,8 @@ def guest(ev):
         b.record=dict(commands=[])
         virtual(b)
     usr=ROOT/'mate/usr'
-    for f in [*(usr.parent.rglob('*')),usr.parent,b.prefix,*b.prefix.rglob('*'),ROOT/'xkeyboard-config-2.44']:
+    keys=ROOT/'xkeyboard-config-2.44'
+    for f in [*usr.parent.rglob('*'),usr.parent,b.prefix,*b.prefix.rglob('*'),keys,*keys.rglob('*')]:
         if not f.is_symlink():f.chmod(0o755 if f.is_dir() or f.parent.name in ('bin','mate') else 0o644)
     shutil.copyfile(HERE/'mate_control11.py',usr/'bin/mate_control11.py')
     (usr/'bin/mate_control11.py').chmod(0o644)
@@ -276,11 +291,18 @@ def validate(ev):
     sys.path[:0]=[str(GPU/k) for k in ('run009','run010')]
     import server10,xinputs11
     xinputs11.verify(ev)
+    import full10
+    require(read(ev/'r10-rules.json')==full10.RULES,'N02 keyboard rule bytes')
     r=read(ev/'desktop11.json')
     require((ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','packages')
     ledger=read(ev/'ips-transfer.json')
     require(not ledger['errors'] and ledger['manifests']==PINS and
             all(sha(ev/'manifests11'/(k+'.p5m'))==v['sha256'] for k,v in PINS.items()),'FMRI')
+    require('IPS verified '+str(len(ledger['files']))+' files on ' in (ev/'guest.log').read_text(),'IPS in guest')
+    for key in ('caja','mate-panel'):
+        change=r['assets'][key]
+        require(change['before']==ledger['files']['mate/usr/bin/'+key]['sha256'] and
+                bool(change['positions'])==(change['before']!=change['after']),'resource trace')
     require(exports(ev)==r['symbols'] and not any(v['absent'] for v in r['symbols'].values()),'DDX system')
     require(len(r['runs'])==2 and len({v['server'] for v in r['runs']})==2,'desktop restarts')
     verdict=[]

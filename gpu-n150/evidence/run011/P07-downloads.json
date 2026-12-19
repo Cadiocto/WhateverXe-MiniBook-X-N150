@@ -1,0 +1,148 @@
+{
+  "font-util-1.4.2": [
+    {
+      "url": "https://www.x.org/releases/individual/font/font-util-1.4.2.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/45/font-util-1.4.2.tar.xz",
+      "sha256": "02e4f8afdcf03cc8372ca9c37aa104b1e36b47722dbc79531be08f0a4c622999"
+    }
+  ],
+  "xtrans-1.6.0": [
+    {
+      "url": "https://www.x.org/releases/individual/lib/xtrans-1.6.0.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/07/xtrans-1.6.0.tar.xz",
+      "sha256": "faafea166bf2451a173d9d593352940ec6404145c5d1da5c213423ce4d359e92"
+    }
+  ],
+  "libxkbfile-1.2.0": [
+    {
+      "url": "https://www.x.org/releases/individual/lib/libxkbfile-1.2.0.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/9d/libxkbfile-1.2.0.tar.xz",
+      "sha256": "7f71884e5faf56fb0e823f3848599cf9b5a9afce51c90982baeb64f635233ebf"
+    }
+  ],
+  "libfontenc-1.1.9": [
+    {
+      "url": "https://www.x.org/releases/individual/lib/libfontenc-1.1.9.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/b1/libfontenc-1.1.9.tar.xz",
+      "sha256": "9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2"
+    }
+  ],
+  "libXfont2-2.0.9": [
+    {
+      "url": "https://www.x.org/releases/individual/lib/libXfont2-2.0.9.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/08/libXfont2-2.0.9.tar.xz",
+      "sha256": "f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2"
+    }
+  ],
+  "libxcvt-0.1.3": [
+    {
+      "url": "https://www.x.org/releases/individual/lib/libxcvt-0.1.3.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/6b/libxcvt-0.1.3.tar.xz",
+      "sha256": "a929998a8767de7dfa36d6da4751cdbeef34ed630714f2f4a767b351f2442e01"
+    }
+  ],
+  "xcb-util-errors-1.0.1": [
+    {
+      "url": "https://xcb.freedesktop.org/dist/xcb-util-errors-1.0.1.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/10/xcb-util-errors-1.0.1.tar.xz",
+      "sha256": "5628c87b984259ad927bacd8a42958319c36bdf4b065887803c9d820fb80f357"
+    }
+  ],
+  "xkbcomp-1.5.0": [
+    {
+      "url": "https://www.x.org/releases/individual/app/xkbcomp-1.5.0.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/8a/xkbcomp-1.5.0.tar.xz",
+      "sha256": "2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060"
+    }
+  ],
+  "xkeyboard-config-2.44": [
+    {
+      "url": "https://www.x.org/releases/individual/data/xkeyboard-config/xkeyboard-config-2.44.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/71/xkeyboard-config-2.44.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://mirrors.kernel.org/xorg/individual/data/xkeyboard-config/xkeyboard-config-2.44.tar.xz",
+      "error": 35
+    },
+    {
+      "url": "https://ftp.gwdg.de/pub/x11/x.org/pub/individual/data/xkeyboard-config/xkeyboard-config-2.44.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://www.x.org/archive/individual/data/xkeyboard-config/xkeyboard-config-2.44.tar.xz",
+      "error": 28
+    }
+  ],
+  "util-macros-1.20.2": [
+    {
+      "url": "https://www.x.org/releases/individual/util/util-macros-1.20.2.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/7a/util-macros-1.20.2.tar.xz",
+      "sha256": "9ac269eba24f672d7d7b3574e4be5f333d13f04a7712303b1821b2a51ac82e8e"
+    }
+  ],
+  "xorg-server-21.1.25": [
+    {
+      "url": "https://www.x.org/releases/individual/xserver/xorg-server-21.1.25.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://distfiles.gentoo.org/distfiles/a1/xorg-server-21.1.25.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://mirrors.kernel.org/xorg/individual/xserver/xorg-server-21.1.25.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://ftp.gwdg.de/pub/x11/x.org/pub/individual/xserver/xorg-server-21.1.25.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://www.x.org/archive/individual/xserver/xorg-server-21.1.25.tar.xz",
+      "error": 28
+    },
+    {
+      "url": "https://sources.buildroot.net/xserver_xorg-server/xorg-server-21.1.25.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://distfiles.macports.org/xorg-server/xorg-server-21.1.25.tar.xz",
+      "error": 22
+    },
+    {
+      "url": "https://ftp.osuosl.org/pub/blfs/conglomeration/xorg-server/xorg-server-21.1.25.tar.xz",
+      "error": 22
+    }
+  ]
+}

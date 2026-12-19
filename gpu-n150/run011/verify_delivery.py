@@ -77,10 +77,10 @@ def job(src,r,tmp):
         require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
                 output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
                 (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
-        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07'):
+        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08'):
             import witness11,desk_trial11
             inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
-                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate}[stage]
+                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
         elif stage.startswith('R11-N'):
             import inspect11
@@ -114,6 +114,20 @@ def job(src,r,tmp):
             require(len(ledger['files'])==155 and not ledger['errors'] and
                     "has no attribute 'file_digest'" in (ev/'guest.log').read_text() and
                     status['outcome']['VM']=='failure','P06 Python')
+        if stage=='R11-P07':
+            import xinputs11 as src
+            rows=read(ev/'x11-downloads.json')
+            require(rows==read(REC/'P07-downloads.json') and rows.keys()==src.pins().keys()
+                    and status['outcome']==dict(PREPARE='failure',HOSTED='skipped',VM='skipped',INSPECT='skipped')
+                    and 'no source '+src.pins()[src.x.XKB][0] in (ev/'prepare.log').read_text(),'P07 prepare')
+            for k,(url,pin) in src.pins().items():
+                if k in (src.x.XKB,src.SERVER):
+                    codes=[28,22,35,22,28] if k==src.x.XKB else [28,22,28,22,28,22,22,22]
+                    require([r.get('error') for r in rows[k]]==codes and
+                            all('sha256' not in r for r in rows[k]),'P07 missing '+k)
+                else:
+                    require(rows[k]==[dict(url=url,error=28),dict(url=src.locations(url)[1],sha256=pin)],
+                            'P07 verified '+k)
         if stage=='R11-N01':
             import failed11
             require(failed11.n01(ev)==read(REC/'N01-replay.json'),'N01 evidence')
@@ -164,7 +178,7 @@ def local():
             'historical test logs')
     env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1')
     for path,log in ((GPU/'run009/lfp_checks.py','lfp-local.log'),(HERE/'gem11.py','gem11.log'),
-                     (HERE/'input11.py','input11.log')):
+                     (HERE/'input11.py','input11.log'),(HERE/'front11.py','front11.log')):
         require(run([path],env=env)==(REC/log).read_bytes(),log)
     for name,file in [('recovery11','recovery'),('integration11','integration'),('test_stream','stream')]:
         require(json.loads(run([HERE/(name+'.py')]))==read(REC/(file+'.json')),name)
