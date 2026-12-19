@@ -1,5 +1,5 @@
 """Disposable Xorg seat. No access to input devices, system X servers or HAL."""
-import io,json,os,re,shutil,shlex,sys,tarfile,subprocess as sp
+import io,json,traceback,os,re,shutil,shlex,sys,tarfile,subprocess as sp
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 GPU=HERE.parent
@@ -193,6 +193,15 @@ def build_server(ev,report):
         link_test(b)
         minimal(b)
         drivers(b,report)
+        require(report['patched']=='ab5bbf5afd52c8c0cd7ec413f3464d8ccffa1a7ed87900e6a05fe5a17e0ad39a','candidate')
+        for path in ('mouse_drv.so','kbd_drv.so'):
+            shutil.copyfile(P/XMOD/'input'/path,ev/path)
+        import seat12
+        try:
+            report['fixture']=dict(abi=seat12.build(b))
+        except Exception as exc:
+            traceback.print_exc(file=b.log)
+            report['fixture']=dict(error=str(exc))
         probes(b)
     b.env=env
     require(sha(ROOT/SERVER/'dix/protocol.txt')==server10.PROTOCOL,'protocol')
@@ -253,6 +262,14 @@ def observe(b,name,result,base,creds):
 
 
 def after(b,u,report):
+    import seat12
+    trial=report['fixture']
+    if 'error' not in trial:
+        try:seat12.run(b,u,trial)
+        except Exception as exc:
+            traceback.print_exc()
+            trial['error']=str(exc)
+    (b.evidence/'fixture12.json').write_text(json.dumps(trial,indent=2)+'\n')
     paths=set()
     for i in [1,2]:
         lines=(b.evidence/f'desk-{i}.log').read_text(errors='replace').splitlines()
@@ -277,6 +294,11 @@ def validate(ev):
             handoff11.bindings(txt,trial)
         trial['present']=client11.events(txt) if 'PRESENT_RC 0' in txt.splitlines() else 'FAIL'
     v['ddx']='PASS' if all(all(t['loaded'].values()) for t in v['desktop']) else 'FAIL'
+    if 'fixture' in r:
+        import seat12
+        v['xi2']=seat12.check(ev)
+        for k in ('mouse_drv.so','kbd_drv.so'):
+            require(sha(ev/k)==r['modules'][str(P/XMOD/'input'/k)]['sha256'],'module file')
     v['mesa']='EXCLUDED'
     return v
 
