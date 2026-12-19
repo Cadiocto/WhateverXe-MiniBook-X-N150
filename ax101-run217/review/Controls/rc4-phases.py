@@ -8,7 +8,7 @@ for name in sys.argv[1:]:
     cur=[r for r in rows if r.get('boot')==boot and not r.get('historic')]
     def group(key):
         return [r for r in cur if r.get('event')==key and r.get('origin')=='tray']
-    if not any('Tray '+v in t[:80] for v in ('1.4.7','1.4.8','1.4.9','1.4.10')): continue
+    if not any('Tray '+v in t[:80] for v in ('1.4.7','1.4.8','1.4.9','1.4.10','1.4.11')): continue
     for key in ['launch','start','sample','before_auto','before_join','associated','before_dhcp','lease_confirmed','ready','probe']:
         for origin in ('system','tray'):
             m=[r for r in cur if r['event']==key and r['origin']==origin]

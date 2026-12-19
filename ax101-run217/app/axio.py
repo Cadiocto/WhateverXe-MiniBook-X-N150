@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-V = '1.4.10 RUN217-RC5'
+V = '1.4.11 RUN217-RC5-TL52'
 LINK = 'iwx0'
 HELPER = '/usr/local/libexec/ax101-wifi-priv'
 DL = '/usr/sbin/dladm'

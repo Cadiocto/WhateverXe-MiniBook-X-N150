@@ -34,12 +34,12 @@ for p,h in want.items():
 print('FILES=PASS',len(want))
 info=dict(l.split('=',1) for l in file('BUILD.txt').decode().splitlines()[1:])
 assert info['driver']=='e0ea34923388e30d878f81ea5b9d85fd8ee96e3c' and info['run']=='50342435105'
-assert info['tray']=='1.4.10' and info['revision']=='TL43-TL49'
+assert info['tray']=='1.4.11' and info['revision']=='TL50-TL52'
 assert info['parent']=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
-assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5'
+assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5-TL52'
 parent='Recovery/TL42/AX101-RUN217-Installer.zip'
 assert want[parent]=='bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5'
-name='AX101-RUN217-RC5-Installer.zip'
+name='AX101-RUN217-RC5-TL52-Installer.zip'
 prefix='AX101-RUN217-Installer/'
 with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) as prev:
     assert src.comment.decode()==info['commit']
@@ -82,7 +82,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
 inst=file('INSTALL.txt').decode()
 assert inst.count('\n')==1 and inst.endswith('\n') and name in inst and inst.count(want[name])==1
 assert inst.index('hashlib.sha256(verified_zip)')<inst.index('exec(zipfile.ZipFile')
-assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-Installer/pkg/update.py rollback admin\n'
+assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-TL52-Installer/pkg/update.py rollback admin\n'
 print('INSTALL_AND_ROLLBACK=PASS',want[name])
 with checked(k/'Logs.zip') as logs:
     assert sha(logs.read('native/iwx'))==info['new-iwx']
