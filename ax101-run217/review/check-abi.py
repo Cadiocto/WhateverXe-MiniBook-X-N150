@@ -52,7 +52,7 @@ int main(int argc,char **argv){
 '''
     binary=path/'formatter'
     cc(c,binary,[])
-    name='ax101-pre-217rc4-'+'00'*6
+    name='ax101-pre-217rc5-'+'00'*6
     for flags,seen in [(i,name) for i in range(16)]+[(0,'ax101-pre-217rc3-'+'00'*6)]:
         value=subprocess.check_output([binary,seen,str(flags)])
         with patch.object(update.os,'urandom',return_value=b'\0'*6),patch.object(update.subprocess,'run') as create,patch.object(update.subprocess,'check_output',return_value=value) as listing:

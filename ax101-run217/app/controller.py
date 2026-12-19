@@ -340,6 +340,18 @@ class Controller:
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)
                 consent=dict(open_grant=net)
+            if (change and not auto and pmk and strict and s.get('ack_id') and usable(s)
+                    and not s.get('tentative') and not s.get('leaving')):
+                # Retire an owned, proven address before a manual WPA move.
+                # This closes the old-address window between port and fresh.
+                from priv import probe_key
+                self.log('before_dhcp',op=g,state=s,phase='drain')
+                old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s))
+                if old['rc'] or not old.get('proof'):
+                    return self.publish(g,'rescan',self.sample(g))
+                consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
+                if not self.permit_profile(net,owner,pmk,auto,saved):
+                    return self.publish(g,'rescan',self.sample(g))
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if r['rc']:

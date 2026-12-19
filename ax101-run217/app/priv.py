@@ -157,6 +157,31 @@ def stop_client(s,run):
         return 16
     return run(IFC+['drop','wait','4'],6)[0]
 
+def drained(s,net,gen):
+    return (s.get('present') and s.get('abi') and not s.get('managed')
+            and s.get('net')==net and s.get('port_valid') is True
+            and not (s.get('leaving') or s.get('checking_radio') or s.get('fw_dead')
+                     or s.get('fw_hold') or (s.get('survey') or {}).get('disabled'))
+            and generation(s)==gen and s.get('started_ns') and not s['ip']
+            and not s['tentative'] and not s['route'] and s.get('rcs',{}).get('dhcp')==2
+            and s['config'] in ('missing','dhcp'))
+
+def drain_source(s,data,net,run):
+    # Quiesce only a verified old lease on an explicitly selected handover.
+    # No release on the new ESS, no deletion of ipadm objects or global routes.
+    if (not usable(s) or s.get('port_valid') is not True or s.get('net')!=net
+            or not s.get('ack_id') or not s.get('started_ns') or s.get('tentative')
+            or s.get('leaving') or generation(s)!=data.get('generation')
+            or probe_key(s)!=data.get('proof')):
+        return dict(rc=16,stage='guard')
+    rc=stop_client(s,run)
+    if rc:
+        return dict(rc=rc,stage='drop')
+    a=snapshot(run)
+    if not drained(a,net,generation(s)):
+        return dict(rc=16,stage='drain')
+    return dict(rc=0,stage='drain',proof=probe_key(a))
+
 def fresh(s,data,net,run):
     def matches(a):
         return (a.get('present') and a.get('abi') and not a.get('managed')
@@ -281,7 +306,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED,MODE',LINK]
         rc,out=run(args,18,detail=detail) if run is command else run(args,18)
         return dict(rc=rc,stage='dladm',source='foreground',aps=networks(out) if not rc else [],**detail)
-    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh','repair'):
+    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh','drain','repair'):
         return dict(rc=2)
     net=target(*data['net']) if action not in ('leave','radio_on','radio_off') else None
     s=snapshot(run)
@@ -303,6 +328,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(stage='guard',rc=16)
     if action=='repair':
         return repair_gateway(s,data,run,cancelled)
+    if action=='drain':
+        return drain_source(s,data,net,run)
     if action=='fresh':
         return fresh(s,data,net,run)
     if action in ('dhcp','renew'):
@@ -322,6 +349,10 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
         detail.setdefault('reason',{124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
         return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),**detail)
+    source=data.get('drained_from')
+    if source is not None and (data.get('auto') or source==net or not drained(s,source,data.get('old_run'))
+            or probe_key(s)!=data.get('old_proof')):
+        return dict(stage='guard',rc=16)
     granted=(action=='open' and net[2]=='none' and 'epoch' in s and data.get('auto') is True
              and data.get('open_grant')==net and data.get('pmk') is None)
     if action=='open' and not granted and (data.get('auto') or data.get('pmk') or
@@ -365,7 +396,7 @@ def main():
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     action=sys.argv[1]
-    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','fresh','repair','leave'):
+    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','fresh','drain','repair','leave'):
         return 2
     import signal
     signal.alarm(4)
