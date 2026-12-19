@@ -1,0 +1,386 @@
+PRIVATE UID 60001
+Failed to spawn gnome-keyring-daemon: Failed to execute child process “gnome-keyring-daemon” (No such file or directory)
+Window manager warning: Log level 128: unsetenv() is not thread-safe and should not be used after threads are created
+dbus-daemon[35343]: [session uid=60001 pid=35343] Activating service name='org.mate.panel.applet.NotificationAreaAppletFactory' requested by ':1.7' (uid=60001 pid=35349 comm="")
+dbus-daemon[35343]: [session uid=60001 pid=35343] Successfully activated service 'org.mate.panel.applet.NotificationAreaAppletFactory'
+required components ['org.freedesktop.DBus', 'org.gnome.SessionManager', 'org.kde.StatusNotifierHost-35354-1', 'org.kde.StatusNotifierWatcher', 'org.mate.Panel', 'org.mate.panel.applet.NotificationAreaAppletFactory']
+
+(caja:35358): Gtk-WARNING **: 21:21:51.126: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.128: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.128: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.128: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.128: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.141: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.141: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.141: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.141: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.141: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.183: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.183: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.183: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_shell_insert: assertion 'GTK_IS_MENU_SHELL (menu_shell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_shell_insert: assertion 'GTK_IS_MENU_SHELL (menu_shell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.183: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_menu_shell_insert: assertion 'GTK_IS_MENU_SHELL (menu_shell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.183: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.186: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.186: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.186: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_menu_shell_insert: assertion 'GTK_IS_MENU_SHELL (menu_shell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.186: gtk_menu_shell_insert: assertion 'GTK_IS_MENU_SHELL (menu_shell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.187: Restore: missing action Restore
+
+(caja:35358): Gtk-WARNING **: 21:21:51.213: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.213: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.213: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.214: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.214: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.215: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.215: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.215: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.215: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.215: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.215: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.215: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.215: Restore: missing action Restore
+
+(caja:35358): Gtk-WARNING **: 21:21:51.251: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.251: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.251: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.251: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.252: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.252: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.252: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.252: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.252: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.252: Restore: missing action Restore
+
+(caja:35358): Gtk-WARNING **: 21:21:51.301: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.301: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.301: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.301: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.301: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.302: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.302: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.302: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.302: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.302: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.302: Restore: missing action Restore
+
+(caja:35358): Gtk-WARNING **: 21:21:51.389: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.389: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.389: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.389: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.390: Restore: missing action Restore
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_widget_get_parent: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: find_menu_position: assertion 'GTK_IS_MENU_SHELL (menushell)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.390: Restore to: missing action Restore to
+
+(caja:35358): Gtk-WARNING **: 21:21:51.390: Snapshot now: missing action Snap Now
+
+(caja:35358): Gtk-WARNING **: 21:21:51.390: Scanning....: missing action View Snap
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_menu_item_get_submenu: assertion 'GTK_IS_MENU_ITEM (menu_item)' failed
+
+(caja:35358): Gtk-CRITICAL **: 21:21:51.390: gtk_container_foreach: assertion 'GTK_IS_CONTAINER (container)' failed
+
+(caja:35358): Gtk-WARNING **: 21:21:51.391: Restore: missing action Restore
+BUS ["org.freedesktop.DBus", "org.freedesktop.FileManager1", "org.gnome.SessionManager", "org.kde.StatusNotifierHost-35354-1", "org.kde.StatusNotifierWatcher", "org.mate.Caja", "org.mate.Panel", "org.mate.panel.applet.NotificationAreaAppletFactory"]
+GROUP    PID   PGID COMMAND
+ 35348  35342 marco
+ 35343  35342 dbus-daemon
+ 35358  35342 caja
+ 35361  35342 /usr/bin/ps
+ 35344  35342 /usr/bin/python3
+ 35349  35342 mate-panel
+ 35345  35342 mate-session
+ 35354  35342 /var/tmp/oi-gpu.native/components/mate/usr/libexec/mate/notification-area-apple
+ 35342  35342 dbus-run-session
+PYTHON 3.9.25 ModuleSpec(name='gi', loader=None, submodule_search_locations=_NamespacePath(['/usr/lib/python3.9/vendor-packages/gi']))
+PYTHON 3.14.10 None
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: module 'gi' has no attribute 'require_version'
+BINDINGS 1
+Traceback (most recent call last):
+  File "/var/tmp/oi-gpu.native/components/mate/usr/bin/gtk_mock11.py", line 7, in <module>
+    Path.cwd() not in (ROOT/'desk-1',ROOT/'desk-2') or os.environ.get('HOME')!=str(Path.cwd())):
+  File "/usr/lib/python3.9/pathlib.py", line 1054, in cwd
+    return cls(os.getcwd())
+PermissionError: [Errno 13] Permission denied
+PRIVATE BINDINGS 1
+EWMH wm=1 managed=1 focus=1 resized=1 exposed=1 tray=1 errors=0
+POINTER pressed=1 released=1
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x1 group=0 symbol=A
+KEY code=38 state=0x2 group=0 symbol=A
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x0 group=0 symbol=a
+ALT_SHIFT group=1 locked=1 mods=0x0
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x2001 group=1 symbol=Cyrillic_EF
+ALT_SHIFT group=0 locked=0 mods=0x0
+KEY code=38 state=0x0 group=0 symbol=a
+INPUT shift caps groups PASS
+MOCK XEmbed manager=external requests=0 embedded=1 activation=1 popup=1
+PANEL [":1.7", ":1.7"]
+CAJA quit=0 exited=0 removed=True
+Window manager warning: CurrentTime used to choose focus window; focus window may not be correct.
+Window manager warning: Got a request to focus 0x600003 (Top Panel) with a timestamp of 0.  This shouldn't happen!
+EXIT {"session": 0, "caja": 0, "logout": 0, "before": null, "window": 0, "tray": 0, "services": ["org.freedesktop.DBus"]}

@@ -4,6 +4,15 @@
 
 Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.
 
+### R11-P10 · PASS
+
+[Run 50540440442](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442) · [job 155946844246](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442/job/155946844246) · attempt 1 · 36b40a2c3abd48d040e87b763358e41685c98d42
+
+12/12 шагов. 81 и 2 суммы. Приватная Caja собрана, middle_click устранён, SVG загружен. Обе сессии BLOCKED. XML с командами снимков IPS не совпали с набором действий исходной Caja. В клиенте GI getcwd вернул EACCES в приватном дереве.
+
+- [Outputs 17331590295](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442/artifacts/17331590295) · 1427 байт · SHA-256 9d396b27f5e04decd1025c1372904c7fc216b63671ed224bb41df2e732c58527 · 2 внутренних сумм · до 2027-03-19T21:13:26Z
+- [Evidence 17330663019](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442/artifacts/17330663019) · 657619 байт · SHA-256 1c16017b5b57b494b3ba6bdab645f22d5de2a8cd455819af15c1a2a8867afea0 · 81 внутренних сумм · до 2027-03-19T21:13:26Z
+
 ### R11-P09 · PASS
 
 [Run 50538877956](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956) · [job 155941926125](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956/job/155941926125) · attempt 1 · ea92c9ca14842517116ef79d2da2ff9916cfa05d
