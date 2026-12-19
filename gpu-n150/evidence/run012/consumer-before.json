@@ -1,0 +1,69 @@
+{
+  "hardware": "NOT TESTED",
+  "profiles": {
+    "display": {
+      "distinct": 62,
+      "k02_only": true,
+      "located": 7649,
+      "sites": {
+        "ctf": 1894,
+        "declaration": 1388,
+        "thunk": 4379
+      }
+    },
+    "drm_core": {
+      "distinct": 94,
+      "k02_only": true,
+      "located": 2613,
+      "sites": {
+        "ctf": 1660,
+        "declaration": 968
+      }
+    },
+    "drm_helpers": {
+      "distinct": 9,
+      "k02_only": true,
+      "located": 22,
+      "sites": {
+        "ctf": 17,
+        "thunk": 5
+      }
+    },
+    "drm_kms": {
+      "distinct": 38,
+      "k02_only": true,
+      "located": 1081,
+      "sites": {
+        "ctf": 526,
+        "declaration": 353,
+        "thunk": 202
+      }
+    },
+    "headless": {
+      "distinct": 40,
+      "k02_only": true,
+      "located": 3045,
+      "sites": {
+        "ctf": 884,
+        "declaration": 931,
+        "thunk": 1242
+      }
+    },
+    "linuxkpi": {
+      "distinct": 152,
+      "k02_only": true,
+      "located": 1361,
+      "sites": {
+        "ctf": 752,
+        "declaration": 526,
+        "thunk": 83
+      }
+    }
+  },
+  "runtime_abi": "UNVERIFIED",
+  "totals": {
+    "ctf": 5733,
+    "declaration": 4166,
+    "thunk": 5911
+  }
+}
