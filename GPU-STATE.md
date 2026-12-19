@@ -1,28 +1,32 @@
 # OI-Intel-N150 · Состояние проекта
 
-**GPU-RUN009 · READY FOR INDEPENDENT TEAM LEAD REVIEW — OFFLINE ONLY**
+**GPU-RUN010 · WIP · OFFLINE ONLY**
 
-19.12.2026 · Владелец передал решение Technical Team Lead. [RUN008](gpu-n150/docs/GPU-RUN008-REPORT.md) на cb5a86a83c6feb8666a590aacd9c8377bd9d3fa3 принята OFFLINE ONLY. Разрешена RUN009 A–G в agent/oi-intel-n150-gpu. Одна изолированная сборка OpenIndiana за раз. Аппаратные тесты, установка, изменение PCI aliases и запрета Gen12, ROTFB №12, AX101, тачпада, USB, BE, macOS и остальных веток исключены. Published HOLD. RUN010 не разрешена.
+19.12.2026 · Владелец передал решение Technical Team Lead по [RUN009](gpu-n150/docs/GPU-RUN009-REPORT.md) на b0d15dbafdf46e3ce40be1645e6f97ec3040c09f. ACCEPT — OFFLINE ONLY. Разрешены 16 разделов RUN010 в agent/oi-intel-n150-gpu. Цель — непривилегированный частный Xorg в одноразовой OpenIndiana VM на виртуальном экране, без физического устройства. Статическая проверка i915n, испытания в памяти. Одна GPU-сборка за раз. Аппаратные тесты, установка, изменение PCI aliases, условий probe, запрета Gen12, ROTFB №12, AX101, тачпада, USB, BE, macOS и остальных веток исключены. Published HOLD. RUN011 не разрешена.
 
-**DONE** — [Итог A–G](gpu-n150/docs/GPU-RUN009-REPORT.md). В U05 пройдены единая сборка и линковка, перенос 25 ELF, два порядка загрузки и выгрузки 14 библиотек и компиляция XKM без исходного каталога. Сверены 568 разрешений, 310 адресов GL и три привязки iHD. Реализованы сверка LFP/GDTD, модели оборота видеоповерхностей и возврата. [Матрица готовности](gpu-n150/docs/RUN009-READINESS.md) и [дорожная карта](gpu-n150/GPU-ROADMAP.md) обновлены.
+**DONE** — Сверены HEAD, чистая рабочая копия, 12 файлов архива TL с SHA-256 853d453fad94d4634b1ca30ee7c1f958805a6f958167052bfddc64553bbc0ccf, прежняя поставка cb6f78abbd5f3f0b54c7190dbeff07cd637b063ae0d73632967cab197e43f9c4 и последние шесть запросов Actions. Поручение и условия сохранены в дорожной карте.
 
-**IN PROGRESS** — Разработка RUN009 завершена в пределах OFFLINE ONLY. Ожидается независимое ревью. Работа RUN010 не начата.
+**IN PROGRESS** — Восстановление исходных контрольных результатов и подготовка отдельных профилей VM.
 
 **DEFECTS** — R8-B03, R8-B04, R8-C12, R9-B03 и [R9-B04](gpu-n150/docs/RUN009-XKB.md) проверены в пределах VM. [Остаются](gpu-n150/GPU-KNOWN-ISSUES.md) R8-C01 на границе ядра, RELRO FAIL на системном ld, R9-B02 о частном окружении Xorg и 14 предупреждений Mesa из исходных 221. DSI в порте — заглушка. Возврат, ускорение и декодирование NOT TESTED.
 
 **HYPOTHESES** — Для GETPARAM проверены 4 пары команд и 24 локальных отказа. Фактический cmd в таблице и перенос int по пользовательскому указателю требуют отдельной проверки. Выбор параметров панели по данным другого экземпляра исключён. [Ошибки переноса](gpu-n150/docs/RUN009-CI.md) воспроизведены и классифицированы.
 
-**TEST RESULTS** — [Локальные](gpu-n150/evidence/run009/review-tests.log) 242/242, из них 172 исходных и 70 RUN009. В U05 хост 66/66, VM 27/27, XKM 8/8. [Контроль итогов](gpu-n150/evidence/run009/R9-U05-seal.json) принял исходный отчёт и отклонил 10/10 изменений, включая REQUEST_MISSING. R8-S10 воспроизведён. Геометрия 2 304 000 точек. ASan и UBSan без LSan под ptrace. 190 прежних Rust сохранены, ядро не пересобиралось.
+**TEST RESULTS** — Входной архив TL · CRC 12/12, 11/11 внутренних сумм. По независимому ревью RUN009 — 242/242 тестов, 66 хостовых и 27 этапов U05. Не суммировать. Испытания RUN010 ещё не запускались.
 
 **BUILD STATUS** — [R9-U05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50465589366) e740edd1233ffdeab5e572fed3eb1be244d6bc2b attempt 1 job 155714901577 PASS. Артефакты 17302311923 и 17301609803. Последний [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) с отказом b520e0ec09073364f1cce1cd98dca1924dcf3d61 attempt 1 job 155648113586, 26/27, relocate FAIL moved XKB. Артефакт 17294048280. [SHA-256, ссылки, сроки, шаги](gpu-n150/evidence/run009/actions.json) и [журнал](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. Активных GPU-сборок нет.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Независимая приёмка Technical Team Lead. Передать через TL [минимальный запрос](gpu-n150/docs/RUN009-OWNER-REQUEST.md) только о ядре и BE. [Предложение RUN010](gpu-n150/docs/GPU-RUN010-PROPOSAL.md) требует отдельного решения. Не повторять U05.
+**NEXT STEPS** — Воспроизвести сверку TL, изучить фактические входы Xorg и изолированных профилей ядра. Не повторять U05 ради нового номера. Получить недостающие данные из новой квалификации.
 
-**RECOVERY** — Сверить HEAD ветки с GIT-MANIFEST.json из комплекта. Из распакованного корня выполнить sha256sum --strict --quiet -c SHA256SUMS.txt и python3 -B gpu-n150/run009/verify_delivery.py по [методике](gpu-n150/run009/README.md). В Git из корня ветки выполнить python3 -B -m unittest discover -s gpu-n150/run009 -v. Проверить gh run view 50465589366 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Запрос не менять.
+**RECOVERY** — Из корня сверить git status -sb и git log -8. Прежняя поставка проверяется после распаковки командой python3 -B gpu-n150/run009/verify_delivery.py. См. [историю](gpu-n150/GPU-BUILD-HISTORY.md) и [ограничения](gpu-n150/AGENTS.md). Действует задание RUN010 от 19 декабря.
 
-**Основа** — 847c9599902b99b8dc1cda79466a5a79c7ed686f. Последний SHA кода до записи 847c9599902b99b8dc1cda79466a5a79c7ed686f.
+**Основа** — b0d15dbafdf46e3ce40be1645e6f97ec3040c09f. Последний SHA кода до записи 847c9599902b99b8dc1cda79466a5a79c7ed686f.
+
+## Журнал RUN010
+
+- **2026-12-19 14:50 UTC+5** Принято решение TL от владельца, исходная ветка на b0d15dbafdf46e3ce40be1645e6f97ec3040c09f. Активных GPU-сборок нет. Восстановлены статусы U01–U05. Действуют только офлайн-работы.
 
 ## Журнал RUN009
 
