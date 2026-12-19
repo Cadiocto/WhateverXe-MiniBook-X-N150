@@ -45,3 +45,11 @@ class Mate(unittest.TestCase):
         for text in ('libtdb.so.1 => (file not found)','symbol not found: tdb_open','fatal: dconf'):
             records['mate-session']['out']=text
             with self.assertRaises(ValueError):m.readiness(records)
+
+
+class Replay(unittest.TestCase):
+    def test_present_controls(self):
+        import controls11
+        rejected=controls11.present(transcript())
+        self.assertEqual(len(rejected),8)
+        self.assertEqual(set(rejected.values()),{'ValueError'})
