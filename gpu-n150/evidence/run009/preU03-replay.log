@@ -1,0 +1,14 @@
+Git records 469 dc31f1870644d6d2f1e97856c9c2064e0e394e0d
+Ran 51 tests in 0.224s
+Ran 25 tests in 0.337s
+Ran 9 tests in 3.331s
+Ran 12 tests in 1.199s
+Checksums 3978 inner 3414 artifacts 34
+Ran 27 tests in 1.700s
+Ran 48 tests in 7.732s
+Git tree replay 43 commits 48 patches and reverse aggregate OK
+R9-U01 FAIL 26 / 27 ['relocate']
+R9-U02 FAIL before guest, MISSING_TRIALS
+Ran 49 tests in 3.098s
+RUN009 offline evidence verified. Latest native result failure
+ZIP 3979 73755674 836a696bbe89c3f56d4571fe12112b3dc3d4753f9d1f85f393b78bbe6bd857cc
