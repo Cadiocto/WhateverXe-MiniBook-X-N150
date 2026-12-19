@@ -32,13 +32,13 @@ suffix='''
     readback('1.4.9')
     b.install()
     assert b.status()=='installed' and owner()==frozen
-    readback('1.4.18')
+    readback('1.4.19')
     assert owner()==frozen and assets()[v.MOD]==parent[v.MOD] and assets()[v.FW]==parent[v.FW]
     b.rollback()
     assert owner()==frozen and assets()==parent
     readback('1.4.9')
     assert owner()==frozen
-    print('MIGRATION70=PASS',('TL62' if baseversion=='1.4.15' else 'TL66'),'-> TL42 -> TL70 -> TL42 D1',d1)
+    print('MIGRATION72=PASS',('TL62' if baseversion=='1.4.15' else 'TL66'),'-> TL42 -> TL72 -> TL42 D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:scenario(td,d1)
 """,str(basedir/'migration64.py'),'exec'))

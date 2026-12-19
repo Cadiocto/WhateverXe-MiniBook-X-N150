@@ -20,7 +20,7 @@ for scale in 1 1.25;do
 done
 printf "GTK_PNG=%s\n" "$(find "$out" -name '*.png'|wc -l)"
 if [ -n "${AX62_KIT:-}" ];then
-    unzip -q "$AX62_KIT/AX101-RUN217-RC5-TL70-Installer.zip" -d "$x/installer"
+    unzip -q "$AX62_KIT/AX101-RUN217-RC5-TL72-Installer.zip" -d "$x/installer"
     for payload in ax101-run217/app "$x/installer/AX101-RUN217-Installer/app";do
         timeout 40 python3 -IB ax101-run217/tests/gtk62.py "$payload"
         timeout 40 python3 -IB ax101-run217/tests/gtk64.py "$payload"

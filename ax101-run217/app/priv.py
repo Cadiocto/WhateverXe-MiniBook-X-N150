@@ -372,25 +372,31 @@ def seal_drop(s,parts,issue=False):
         s=dict(s,started_ns=0,stops=parts[3])
     return client_stamp(s,['stopped',parts],issue)
 
+def vacancy_conflict(a,flags,current):
+    """Contradiction ends the transfer. Missing fields never prove vacancy."""
+    rc=a.get('rcs',{})
+    return (a.get('object_persistent') not in (None,flags)
+            or a.get('object_current') not in (None,current)
+            or a.get('object_name') not in (None,LINK+'/v4')
+            or a.get('object_kind') not in (None,'dhcp')
+            or a.get('config') in ('static','conflict','missing')
+            or a.get('object_state') in ('duplicate','tentative')
+            or a.get('managed') and not rc.get('nwam') or rc.get('dhcp')==0
+            or any(a.get(k) for k in ('client_attached','agent_id','client_busy','client_unsafe',
+                'ip','address','gateway','gateways','route','other_default','ack_id',
+                'duplicate_flag','tentative','fw_hold','fw_dead')))
+
 def pending_port(a,tag):
     """Observation only. Never normalize a closed port into permission."""
     mode,when,dest,stops,origin,flags,prior,mac=tag
-    if mode!='next' or not isinstance(prior,list) or len(prior)!=3:
+    if mode!='next' or not isinstance(prior,list) or len(prior)!=4:
         return False
-    _,epoch,started=prior
+    _,epoch,started,active=prior
     current=a.get('epoch')
     rc=a.get('rcs',{})
     if (type(epoch) is not int or type(stops) is not int or
             current not in (None,epoch,epoch+1) or a.get('stops') not in (None,stops,stops+1)
-            or a.get('object_persistent') not in (None,flags)
-            or a.get('object_name') not in (None,LINK+'/v4')
-            or a.get('object_kind') not in (None,'dhcp','missing')
-            or a.get('config') in ('static','conflict') or a.get('object_state')=='duplicate'
-            or a.get('managed') and not rc.get('nwam') or rc.get('dhcp')==0
-            or a.get('client_attached') or (a.get('survey') or {}).get('disabled')
-            or any(a.get(k) for k in ('agent_id','client_busy','client_unsafe','ip','address',
-                 'gateway','gateways','route','other_default','ack_id','duplicate_flag',
-                 'tentative','fw_hold','fw_dead'))):
+            or (a.get('survey') or {}).get('disabled') or vacancy_conflict(a,flags,active)):
         return False
     if current==epoch and a.get('started_ns') not in (None,started):
         return False
@@ -414,6 +420,7 @@ def scoped(a,data):
         mode,when,dest,stops,origin,flags,prior,mac=tag
         if type(when) is int and 0<=time.monotonic_ns()-when<=30_000_000_000:
             if (vacant_object(a) and flags==a.get('object_persistent')
+                    and isinstance(prior,list) and len(prior)==4 and prior[3]==a.get('object_current')
                     and (mode=='same' or mode=='next' and dest==digest(a.get('net'))
                          and a.get('started_ns') and type(stops) is int
                          and a.get('stops') in (stops,stops+1))
@@ -428,8 +435,7 @@ def after_drop(s,data,run,cancelled):
     # A down object may become disabled between samples. Track either
     # state when persistent flags are observable. Four-column historical
     # down samples retain the independently guarded empty-port path.
-    if a.get('config')!='disabled' and not (a.get('object_persistent')
-            and a.get('object_state') in ('down','inaccessible','ok')):
+    if a.get('config')!='disabled' and not (s.get('object_persistent') or a.get('object_persistent')):
         return a,{}
     # The flag can trail DHCP status. Wait only for this known flag
     # transition. A different object, port or manager ends the attempt.
@@ -450,16 +456,17 @@ def after_drop(s,data,run,cancelled):
             or s.get('config')!='dhcp' or s.get('rcs',{}).get('dhcp')!=0
             or any(a.get(k)!=s.get(k) for k in ('net','epoch','started_ns','stops',
                        'fw_faults','fw_file','object_name','object_persistent'))
+            or a.get('object_persistent') and ('U' in (a.get('object_current') or ''))
             or run is command and (not a.get('object_persistent')
                 or 'U' in (a.get('object_current') or ''))):
-        return dict(a,config='unknown') if a.get('config')=='dhcp' else a,{}
+        return dict(a,config='unknown') if a.get('config') in ('dhcp','missing') else a,{}
     parts=['same',time.monotonic_ns(),data.get('destination'),s.get('stops'),
-           digest(s['net']),a.get('object_persistent'),[digest(client_key(s)),*generation(s)]]
+           digest(s['net']),a.get('object_persistent'),[digest(client_key(s)),*generation(s),a.get('object_current')]]
     tag=parts+[seal_drop(a,parts,True)]
     receipt=dict(stopped=tag)
     b=scoped(snapshot(run),receipt)
     if cancelled() or not b.get('own_drop'):
-        return dict(a,config='unknown') if a.get('config')=='dhcp' else a,{}
+        return dict(a,config='unknown') if a.get('config') in ('dhcp','missing') else a,{}
     return b,receipt
 
 # Bytes 0 and 1 are lock ranges, 2..33 hold the volatile helper nonce.
@@ -471,6 +478,9 @@ def pause_record(value=None):
         if value is not None:
             _local_pause=value
         return _local_pause
+    info=os.fstat(_control)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_mode&0o077 or info.st_nlink!=1:
+        return None
     if value is not None:
         os.ftruncate(_control,34)
         raw=json.dumps(value,separators=(',',':')).encode('ascii') if value else b''
@@ -500,7 +510,7 @@ def park_drop(a,receipt,data,run):
     if not (a.get('own_drop') and receipt and a.get('object_persistent')
             and type(a.get('stops')) is int and pause_boot(run,boot)):
         return
-    record=[boot,*generation(a),a['stops'],a['object_persistent'],
+    record=[boot,*generation(a),a['stops'],a['object_persistent'],a.get('object_current'),
             digest([a.get('fw_faults'),a.get('fw_file')]),digest(receipt['stopped'])]
     mac=client_stamp(dict(a,net=None),['pause',record],True)
     if mac:
@@ -509,30 +519,23 @@ def park_drop(a,receipt,data,run):
 def paused(a,run):
     """Only recognize a disconnected, continuously vacant LIF in this boot."""
     record=pause_record()
-    if not isinstance(record,list) or len(record)!=8:
+    if not isinstance(record,list) or len(record)!=9:
         return a
-    boot,epoch,start,stops,flags,fw,origin,mac=record
+    boot,epoch,start,stops,flags,active,fw,origin,mac=record
     if not pause_boot(run,boot):
         return a
     # A missing read cannot authorize a command. An observed contradiction
     # permanently retires the record, even if a later read looks normal.
-    rc=a.get('rcs',{})
-    foreign=(a.get('managed') and not rc.get('nwam') or a.get('config') in ('conflict','static')
-             or a.get('object_persistent') not in (None,flags)
-             or a.get('object_name') not in (None,LINK+'/v4')
-             or a.get('object_kind') not in (None,'dhcp','missing')
+    foreign=(vacancy_conflict(a,flags,active)
              or a.get('epoch') not in (None,epoch) or a.get('started_ns') not in (None,start)
-             or type(stops) is not int or a.get('stops') not in (None,stops,stops+1)
-             or rc.get('dhcp')==0 or any(a.get(k) for k in ('client_attached','client_busy','agent_id',
-                 'client_unsafe','ip','address','route','other_default','gateway','gateways','ack_id',
-                 'tentative','duplicate_flag','fw_hold','fw_dead')))
+             or type(stops) is not int or a.get('stops') not in (None,stops,stops+1))
     if foreign:
         pause_record([])
         return a
     if not a.get('present') or not a.get('abi') or a.get('leaving') or a.get('checking_radio'):
         return a
     if (digest([a.get('fw_faults'),a.get('fw_file')])!=fw
-            or a.get('object_persistent')!=flags or a.get('config')=='missing'
+            or a.get('object_persistent')!=flags or a.get('object_current')!=active
             or 'U' in (a.get('object_current') or '')):
         pause_record([])
         return a
@@ -943,6 +946,11 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if (s.get('survey') or {}).get('disabled'):
         return dict(stage='guard',rc=16)
     if action=='leave':
+        if 'epoch' in s:
+            last=snapshot(run)
+            if (not radio_allowed(last) or generation(last)!=generation(s)
+                    or last.get('net')!=s.get('net') or cancelled()):
+                return dict(stage='guard',rc=16,drop_rc=drop,drop_skipped=skipped)
         return dict(drop_rc=drop,drop_skipped=skipped,rc=prop(b'_ax216_control',b'leave'))
     if s.get('fw_dead') or s.get('fw_hold'):
         return dict(stage='guard',rc=16)
@@ -1061,7 +1069,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             if b.get('resume_key')!=resume or cancelled():
                 return dict(rc=17,stage='guard')
             tag=['same',time.monotonic_ns(),digest(net),b['stops'],digest(None),
-                 b['object_persistent'],[resume,*generation(b)],None]
+                 b['object_persistent'],[resume,*generation(b),b.get('object_current')],None]
         rc=prop(key,value)
         if tag and not rc:
             parts=['next']+tag[1:-1]

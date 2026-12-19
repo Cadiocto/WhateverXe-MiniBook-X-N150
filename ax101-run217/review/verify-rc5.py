@@ -43,15 +43,17 @@ assert want['AX101-TL64-HOLD-TL65-TL66.zip']=='783df3da77d7fb16a19aeb6bb2535c9a1
 assert want['Recovery/TL64/AX101-RUN217-RC5-TL64-Installer.zip']=='044a275cd1c5af5fd56284a765986a3efa3fe9b7da28b60b5c5c86e895af3df8'
 assert want['AX101-TL66-FULL-REVIEW-TL67-TL70.zip']=='b3fff0af4a8dc1e0666f6c88fa950cc5c1b81d56387d5ee3b71c884f5dbd7d85'
 assert want['Recovery/TL66/AX101-RUN217-RC5-TL66-Installer.zip']=='b502be3acdab08b1d7e5158161906195045cd291dd8c8a2526fd35a7542345ba'
+assert want['AX101-TL70-HOLD-TL71-TL72.zip']=='15ae260d6ca9d0d4f3c6972794561b464cdb64ed13164c4b765616eb573f19f2'
+assert want['Recovery/TL70/AX101-RUN217-RC5-TL70-Installer.zip']=='a62bc25130535db7114efb7a0ac0d2053dad2d14a3e0a89e614da3a7ef468fec'
 print('FILES=PASS',len(want))
 info=dict(l.split('=',1) for l in file('BUILD.txt').decode().splitlines()[1:])
 assert info['driver']=='e0ea34923388e30d878f81ea5b9d85fd8ee96e3c' and info['run']=='50342435105'
-assert info['tray']=='1.4.18' and info['revision']=='TL67-TL70'
+assert info['tray']=='1.4.19' and info['revision']=='TL71-TL72'
 assert info['parent']=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
-assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5-TL70'
+assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5-TL72'
 parent='Recovery/TL42/AX101-RUN217-Installer.zip'
 assert want[parent]=='bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5'
-name='AX101-RUN217-RC5-TL70-Installer.zip'
+name='AX101-RUN217-RC5-TL72-Installer.zip'
 prefix='AX101-RUN217-Installer/'
 with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) as prev:
     assert src.comment.decode()==info['commit']
@@ -66,7 +68,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
     assert {n for n in src.namelist() if not n.endswith('/')}==set(objs)
     assert src.read('ax101-run217/driver/run217.patch')==file('driver.patch')
     assert src.read('RUN217-STATE.md')==file('RUN217-STATE.md')
-    for f in ('methods.py','matrix.py','replay-tl70.sh','replay-tl66.sh','replay-tl64.sh','replay-tl62.sh','replay-tl60.sh','repeat-all.sh','replay-tl57.sh','replay-tl55.sh','process-tl52.py','replay-tl52.sh','validate-rc5.py','paired-rc5.sh','loopback-only.py','guard-rc5.sh','compare-rc5.py','check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
+    for f in ('methods.py','matrix.py','replay-tl72.sh','replay-tl70.sh','replay-tl66.sh','replay-tl64.sh','replay-tl62.sh','replay-tl60.sh','repeat-all.sh','replay-tl57.sh','replay-tl55.sh','process-tl52.py','replay-tl52.sh','validate-rc5.py','paired-rc5.sh','loopback-only.py','guard-rc5.sh','compare-rc5.py','check-abi.py','replay-rc5.sh','extra-rc5.sh','gui-tests.sh','package-tests.sh','verify-rc5.py'):
         assert src.read('ax101-run217/review/'+f)==file(f),f
     for f in ('rc5-abi.py','rc5-package.py','rc5-negative.py','negative5.sh','guest-check.sh','rc4-loopback.py'):
         assert src.read('ax101-run217/review/Controls/'+f)==file('Controls/'+f)
@@ -94,7 +96,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
 inst=file('INSTALL.txt').decode()
 assert inst.count('\n')==1 and inst.endswith('\n') and name in inst and inst.count(want[name])==1
 assert inst.index('hashlib.sha256(verified_zip)')<inst.index('exec(zipfile.ZipFile')
-assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-TL70-Installer/pkg/update.py rollback admin\n'
+assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-TL72-Installer/pkg/update.py rollback admin\n'
 print('INSTALL_AND_ROLLBACK=PASS',want[name])
 with checked(k/'Logs.zip') as logs:
     assert sha(logs.read('native/iwx'))==info['new-iwx']

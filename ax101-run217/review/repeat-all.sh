@@ -56,12 +56,13 @@ echo PATCH_BOTH_DIRECTIONS=PASS
 unzip -q "$k/Logs.zip" 'native/*' -d "$base/evidence"
 (cd "$base/evidence/native"; sha256sum --quiet -c SHA256SUMS)
 python3 -B "$root/ax101-run217/package.py" "$base/repack" $(sed -n "s/^commit=//p" "$k/BUILD.txt") "$base/evidence/native/iwx" e0ea34923388e30d878f81ea5b9d85fd8ee96e3c 50342435105
-cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL70-Installer.zip"
+cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL72-Installer.zip"
 cmp "$base/repack/INSTALL-RUN217.txt" "$k/INSTALL.txt"
 echo MANUAL_REPACK=PASS
 )
 all_replays "$kit" "$base"
 bash "$kit/replay-tl70.sh" "$base/tl70" 2>&1 |tee "$base/tl70.log"
+bash "$kit/replay-tl72.sh" "$base/tl72" 2>&1 |tee "$base/tl72.log"
 python3 -B "$kit/validate-rc5.py" "$base"|tee "$base/validation.log"
 python3 -B "$kit/process-tl52.py" "$base/source/ax101-run217" |tee "$base/process.log"
 grep -q '^PROCESS52=PASS' "$base/process.log"
@@ -74,4 +75,4 @@ python3 -B "$kit/verify-rc5.py"
 python3 -IB "$kit/methods.py" "$base" >"$base/METHODS.tsv"
 python3 -IB "$kit/matrix.py" "$base" "$base/Matrix"
 if test -f "$kit/METHODS.tsv"; then cmp "$kit/METHODS.tsv" "$base/METHODS.tsv"; diff -qr "$kit/Matrix" "$base/Matrix";fi
-echo ALL_REPLAYS_TL70=PASS
+echo ALL_REPLAYS_TL72=PASS
