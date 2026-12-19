@@ -1,0 +1,29 @@
+FAIL: test_change_during_healthy_drain (__main__.Followup.test_change_during_healthy_drain) (field='agent')
+AssertionError: Lists differ: ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] != ['drop', 'wpa', 'cache', 'start', 'ACK']
+FAIL: test_change_during_healthy_drain (__main__.Followup.test_change_during_healthy_drain) (field='busy')
+AssertionError: Lists differ: ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] != ['drop', 'wpa', 'cache', 'start', 'ACK']
+FAIL: test_change_during_healthy_drain (__main__.Followup.test_change_during_healthy_drain) (field='flags')
+AssertionError: Lists differ: ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] != ['drop', 'wpa', 'cache', 'start', 'ACK']
+FAIL: test_change_during_normal_renew (__main__.Followup.test_change_during_normal_renew)
+AssertionError: Lists differ: ['drop', 'wpa', 'cache', 'start', 'ACK', 'renew', 'ACK'] != ['drop', 'wpa', 'cache', 'start', 'ACK']
+FAIL: test_route_lost_before_first_bound (__main__.Followup.test_route_lost_before_first_bound)
+AssertionError: False is not true
+Ran 7 tests in 0.411s
+FAILED (failures=5)
+WATCH57 A False False ok 7 22.35 [] unknown
+WATCH57 A True False ok 4 2.35 [('C', 2), ('A', 3)] internet
+WATCH57 A True False web 4 2.35 [('C', 2), ('A', 3)] partial
+WATCH57 A True True ok 4 2.35 [('C', 2), ('A', 3)] internet
+WATCH57 A True True web 4 2.35 [('C', 2), ('A', 3)] partial
+WATCH57 B False False ok 7 22.35 [] unknown
+WATCH57 B True False ok 4 2.35 [('C', 2), ('B', 3)] internet
+WATCH57 B True False web 4 2.35 [('C', 2), ('B', 3)] partial
+WATCH57 B True True ok 4 2.35 [('C', 2), ('B', 3)] internet
+WATCH57 B True True web 4 2.35 [('C', 2), ('B', 3)] partial
+CONCURRENT57 drain 3 2.15 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'radio_off']
+CONCURRENT57 wpa 3 2.35 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'radio_off']
+CONCURRENT57 fresh 3 2.35 ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'radio_off']
+LAYER57 {"fault": "route", "mode": "wait", "mono": 19.15, "operation": 0, "actions": ["renew", "ACK"], "before": "offline", "after": "internet", "after_restore": "internet", "stats": {"nss_ok": 1, "web_ok": 1, "service_ok": 1, "delta_ipackets": 6, "delta_opackets": 9, "delta_ierrors": 0}}
+LAYER57 {"fault": "route", "mode": "renew", "mono": 19.15, "operation": 0, "actions": ["drop", "cache", "start", "ACK"], "before": "offline", "after": "internet", "after_restore": "internet", "stats": {"nss_ok": 1, "web_ok": 1, "service_ok": 1, "delta_ipackets": 6, "delta_opackets": 9, "delta_ierrors": 0}}
+LAYER57 {"fault": "route", "mode": "power", "mono": 19.15, "operation": 0, "actions": ["drop", "radio_off", "radio_on", "wpa", "cache", "start", "ACK"], "before": "offline", "after": "internet", "after_restore": "internet", "stats": {"nss_ok": 1, "web_ok": 1, "service_ok": 1, "delta_ipackets": 6, "delta_opackets": 9, "delta_ierrors": 0}}
+JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
