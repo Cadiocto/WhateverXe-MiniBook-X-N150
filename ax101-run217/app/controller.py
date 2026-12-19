@@ -198,7 +198,7 @@ class Controller:
         self.guard(g)
         self.store_lease(s,issued,confirmed,move)
 
-    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None,next_port=None,boot_bound=False):
+    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None,next_port=None,boot_bound=False,departure=None):
         import secrets
         salt=secrets.token_hex(32)
         net=s['net']
@@ -221,6 +221,8 @@ class Controller:
             proof['boot_bound']=True
             if s.get('lease')=='BOUND' and not response_evidence(s) and client.get('transaction'):
                 proof['cached_ack']=client['transaction']
+        if departure:
+            proof['departure']=departure
         if next_port:
             proof['next_port']=next_port
         try:
@@ -252,10 +254,13 @@ class Controller:
                     client['exit']=exit_mark
             self.previous_port=s['net'] if client else None
             cold=reply.get('boot_bound') is True
-            if cold and client:
+            limited=reply.get('departure')
+            if limited and (not origin or self.owner_stamp(s,salt,previous=True)!=origin):
+                return
+            if (cold or limited) and client:
                 from storage import client_observation
                 client=client_observation(client,s)
-            self.store_lease(s,issued=True,move=move,client=client,boot_bound=cold)
+            self.store_lease(s,issued=True,move=move,client=client,boot_bound=cold,departure=limited)
         return accepted
 
     def observe_client(self,proof,s):
@@ -266,7 +271,9 @@ class Controller:
             return
         from storage import client_observation,separated
         from priv import drained
-        if c.get('vacated'):
+        if proof.get('departure') and s.get('net'):
+            v=dict(c,lost=True)
+        elif c.get('vacated'):
             v=c.copy()
             if not drained(s,s.get('net'),proof['run']):
                 v.pop('vacated')
@@ -858,7 +865,23 @@ class Controller:
                     return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
                             and (not self.start_target or self.start_target())
                             and (not auto or pmk or self.permit_open(net)))
+                waiting_exit=None
                 while True:
+                    if not s.get('net') and s.get('present'):
+                        # The proof covers only retiring the old, still attached
+                        # client after AP loss. No use for BOUND, START or repair.
+                        from priv import unaddressed
+                        if (waiting_exit and self.valid(g) and self.boot==initial_boot and self.clock()<=stop
+                                and self.prefs['enabled'] and self.revision==self.auto_revision
+                                and not self.policy_busy() and not self.pending and not s.get('managed')
+                                and not s.get('client_unsafe') and s.get('port_valid') is False
+                                and s.get('config')=='dhcp' and unaddressed(s)
+                                and s.get('client_attached',True) is True and s.get('rcs',{}).get('dhcp')==0
+                                and [s.get('epoch'),s.get('started_ns')]==observed
+                                and s.get('agent_id')==pre_client[0] and s.get('primary')==pre_client[1]):
+                            receipt,observation=waiting_exit
+                            receipt(observation)
+                        return self.fail(g,'lost',s,auto)
                     if not consistent(s) or [s.get('epoch'),s.get('started_ns')]!=observed:
                         return self.publish(g,'client_unknown',s)
                     if self.clock()>stop:
@@ -879,6 +902,7 @@ class Controller:
                         return self.publish(g,'client_busy' if self.clock()>stop else 'rescan',s)
                     if r['rc']!=17 or r.get('stage')!='guard':
                         break
+                    waiting_exit=((accepted,r) if r.get('departure') and r.get('client_stamp') else None)
                     counts=r.get('counts')
                     if counts is not None:
                         if (not isinstance(counts,list) or len(counts)!=3 or

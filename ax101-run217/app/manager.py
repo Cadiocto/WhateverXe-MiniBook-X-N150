@@ -930,7 +930,8 @@ class Manager(Controller):
         try:
             self.log('before_dhcp',op=g,state=b,phase='detached_stop')
             r=self.op(g,'drain',net=old,generation=gen,detached=True,
-                      client_proof=client_key(b),client_stamp=c['stamp'],exit_to=destination)
+                      client_proof=client_key(b),client_stamp=c['stamp'],exit_to=destination,
+                      **({'departure':proof['departure']} if proof.get('departure') else {}))
         finally:
             self.retiring=None
         last=None
@@ -1620,7 +1621,9 @@ class Manager(Controller):
         if s.get('fw_dead') and s.get('net'):
             return
         if (s.get('survey') or {}).get('disabled'):
-            if now>=self.radio_retry:
+            # A disabled survey and a live port contradict each other.
+            # Wait for a coherent sample before automatic radio control.
+            if not s.get('net') and not s.get('port_valid') and now>=self.radio_retry:
                 self.radio_retry=now+60
                 self.op(g,'radio_on')
             return

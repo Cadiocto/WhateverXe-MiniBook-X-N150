@@ -377,6 +377,13 @@ def load_guard(path):
     if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
             and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
         raise ValueError('lease guard')
+    if 'departure' in g:
+        w=g['departure']
+        if (not isinstance(w,list) or len(w)!=5 or type(w[0]) is not int or type(w[1]) is not bool
+                or any(type(n) is not int or not 0<=n<2**32 for n in w[2:])
+                or not g.get('client') or g.get('confirmed') or g.get('boot_bound')
+                or not isinstance(g.get('run'),list) or g['run'][:1]!=[1]):
+            raise ValueError('departure scope')
     if 'cached_ack' in g and (not g.get('boot_bound') or not isinstance(g['cached_ack'],str)
             or not re.fullmatch('[a-f0-9]{64}',g['cached_ack'])):
         raise ValueError('cached ack')
@@ -541,7 +548,7 @@ def separated(c,s,net):
     return v
 
 def proven(guard,s,boot):
-    if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
+    if not same_run(guard,s,boot) or guard.get('departure') or not guard.get('issued') or s.get('ack_match') is not True:
         return False
     previous=guard.get('prior_ack')
     if previous and s.get('ack_id') and mark(previous[0],s['ack_id'])==previous[1]:

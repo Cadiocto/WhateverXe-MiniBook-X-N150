@@ -326,6 +326,16 @@ def radio_only(s,gen):
 def radio_token(s,dest):
     return client_stamp(s,['after-drop',dest,client_key(s)])
 
+def unaddressed(s):
+    return (s.get('lease') in ('INIT_REBOOT','SELECTING','REQUESTING','PRE_BOUND')
+            and not any(s.get(k) for k in ('ip','address','gateway','gateways','route',
+                    'other_default','ack_id','duplicate_flag','published')))
+
+def departure_stamp(s,agent,scope):
+    # A port seen twice *during* DAD/BUSY/carrier wait can disappear
+    # before the full bind. This tag has no authority on a live port.
+    return client_stamp(s,['boot-departure',agent,scope])
+
 def retire_detached(s,data,old,run,cancelled):
     # The helper recomputes the original START stamp using the last RUN
     # counters still exported by RC4 until the next iwx_run().
@@ -335,10 +345,25 @@ def retire_detached(s,data,old,run,cancelled):
                 or cancelled()):
             return False
         agent=a.get('agent_id','' if run is command else 'local')
-        stamp=client_stamp(dict(a,net=old),agent)
+        scope=data.get('departure')
+        if scope is not None:
+            if (not isinstance(scope,list) or len(scope)!=5 or type(scope[0]) is not int
+                    or not 0<=time.monotonic_ns()-scope[0]<=30_000_000_000
+                    or a.get('epoch')!=1 or old[2]!='wpa' or not unaddressed(a)
+                    or a.get('primary') is not scope[1] or type(scope[1]) is not bool
+                    or any(type(n) is not int or type(a.get(k)) is not int or not 0<=n<=a[k]<2**32
+                           for n,k in zip(scope[2:],('dhcp_sent','dhcp_recv','dhcp_bad')))):
+                return False
+            stamp=departure_stamp(dict(a,net=old),agent,scope)
+        else:
+            stamp=client_stamp(dict(a,net=old),agent)
         return bool(stamp and stamp==data.get('client_stamp'))
     if not matches(s) or not matches(snapshot(run)) or cancelled():
         return dict(rc=17,stage='guard')
+    if 'departure' in data:
+        # Invalidate the provisional tag before the only permitted DROP.
+        if not client_stamp(s,['spent-departure'],issue=True) or cancelled():
+            return dict(rc=17,stage='guard')
     rc=stop_client(s,run)
     if rc:
         return dict(rc=rc,stage='drop')
@@ -461,17 +486,28 @@ def bind_boot(s,data,net,run,cancelled):
         return bool(key and key==data['boot_ticket'])
     # A busy client, DAD or a new answer can be observed again. A
     # contradiction invalidates this ticket even if the next read recovers.
+    wait=False
     for a in (s,None):
         if a is None:
             a=snapshot(run)
         if not continuous(a):
             return dict(rc=16,stage='guard')
-        if (a.get('carrier') is False or a.get('interface_up') is False
-                or client_key(a)!=data.get('binding') or not boot_observable(a)):
-            return dict(rc=17,stage='guard',counts=[a['dhcp_sent'],a['dhcp_recv'],a['dhcp_bad']])
         floor=[a['dhcp_sent'],a['dhcp_recv'],a['dhcp_bad']]
+        if client_key(a)!=data.get('binding'):
+            return dict(rc=17,stage='guard',counts=floor)
+        wait|=(a.get('carrier') is False or a.get('interface_up') is False or not boot_observable(a))
     if cancelled() or not 0<=time.monotonic_ns()-when<=30_000_000_000:
         return dict(rc=16,stage='guard')
+    if wait:
+        result=dict(rc=17,stage='guard',counts=floor)
+        if (net[2]=='wpa' and unaddressed(s) and unaddressed(a)
+                and not (s.get('checking_radio') or a.get('checking_radio'))
+                and all(x.get('client_busy') or x.get('tentative') or x.get('carrier') is False
+                        for x in (s,a))):
+            scope=[when,s['primary'],*floor]
+            result.update(departure=scope,agent_id=s['agent_id'],
+                          client_stamp=departure_stamp(s,s['agent_id'],scope))
+        return result
     stamp=client_stamp(s,s['agent_id'],issue=True)
     if not stamp:
         return dict(rc=16,stage='guard')

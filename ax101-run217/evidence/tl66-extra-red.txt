@@ -1,0 +1,5 @@
+FAIL: test_denial_after_first_receipt (__main__.Durable.test_denial_after_first_receipt) (fault='revoke')
+FAIL: test_denial_after_first_receipt (__main__.Durable.test_denial_after_first_receipt) (fault='key')
+FAIL: test_denial_after_first_receipt (__main__.Durable.test_denial_after_first_receipt) (fault='forget')
+FAIL: test_denial_after_first_receipt (__main__.Durable.test_denial_after_first_receipt) (fault='manual')
+FAIL: test_rejected_bound_after_start (__main__.Durable.test_rejected_bound_after_start) (variant='after')

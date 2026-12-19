@@ -1,0 +1,79 @@
+Self-review before (cfabe6646a3a958506191dec5856a19abc9a8965) and after. Python 3.13 tests/timing66.py APP
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='carrier', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='busy', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='A', condition='dad', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='carrier', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='busy', retain=True)
+FAIL: test_loss_before_binding (__main__.Timing.test_loss_before_binding) (dst='B', condition='dad', retain=True)
+FAIL: test_slow_and_changed (__main__.Timing.test_slow_and_changed) (fault='disabled')
+test_deadlines (__main__.Timing.test_deadlines) ... BOUNDARY66 carrier 1.249 1.25 6 ready
+BOUNDARY66 carrier 1.25 1.25 6 ready
+BOUNDARY66 carrier 1.251 1.5 7 ready
+BOUNDARY66 carrier 1.499 1.5 7 ready
+BOUNDARY66 carrier 1.5 1.5 7 ready
+BOUNDARY66 carrier 1.501 1.75 8 ready
+BOUNDARY66 carrier 2.999 3.0 13 ready
+BOUNDARY66 carrier 3 3.0 13 ready
+BOUNDARY66 carrier 3.001 3.25 14 ready
+BOUNDARY66 carrier 3.999 4.0 17 ready
+BOUNDARY66 carrier 4 4.0 17 ready
+BOUNDARY66 carrier 4.001 4.5 18 ready
+BOUNDARY66 carrier 15.999 16.0 41 ready
+BOUNDARY66 carrier 16 16.0 41 ready
+BOUNDARY66 carrier 16.001 16.0 41 expired
+BOUNDARY66 busy 1.249 1.25 6 ready
+BOUNDARY66 busy 1.25 1.25 6 ready
+BOUNDARY66 busy 1.251 1.5 7 ready
+BOUNDARY66 busy 1.499 1.5 7 ready
+BOUNDARY66 busy 1.5 1.5 7 ready
+BOUNDARY66 busy 1.501 1.75 8 ready
+BOUNDARY66 busy 2.999 3.0 13 ready
+BOUNDARY66 busy 3 3.0 13 ready
+BOUNDARY66 busy 3.001 3.25 14 ready
+BOUNDARY66 busy 3.999 4.0 17 ready
+BOUNDARY66 busy 4 4.0 17 ready
+BOUNDARY66 busy 4.001 4.5 18 ready
+BOUNDARY66 busy 15.999 16.0 41 ready
+BOUNDARY66 busy 16 16.0 41 ready
+BOUNDARY66 busy 16.001 16.0 41 expired
+BOUNDARY66 dad 1.249 1.25 6 ready
+BOUNDARY66 dad 1.25 1.25 6 ready
+BOUNDARY66 dad 1.251 1.5 7 ready
+BOUNDARY66 dad 1.499 1.5 7 ready
+BOUNDARY66 dad 1.5 1.5 7 ready
+BOUNDARY66 dad 1.501 1.75 8 ready
+BOUNDARY66 dad 2.999 3.0 13 ready
+BOUNDARY66 dad 3 3.0 13 ready
+BOUNDARY66 dad 3.001 3.25 14 ready
+BOUNDARY66 dad 3.999 4.0 17 ready
+BOUNDARY66 dad 4 4.0 17 ready
+BOUNDARY66 dad 4.001 4.5 18 ready
+BOUNDARY66 dad 15.999 16.0 41 ready
+BOUNDARY66 dad 16 16.0 41 ready
+BOUNDARY66 dad 16.001 16.0 41 expired
+test_loss_before_binding (__main__.Timing.test_loss_before_binding) ... LOSS66 A carrier 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 A carrier 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 A busy 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 A busy 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 A dad 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 A dad 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B carrier 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B carrier 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B busy 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B busy 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B dad 0 ['wpa', 'wpa', 'cache', 'start', 'ACK']
+LOSS66 B dad 1 ['wpa', 'drop', 'wpa', 'cache', 'start', 'ACK']
+----------------------------------------------------------------------
+Ran 6 tests in 3.520s
+
+OK
+OK
+RACES64=PASS 28
+KILL64 cached ['wpa', 'CACHE_BOUND'] then [] local_before_on False PASS
+PROCESS64=PASS 13
+OK
+RETURN64 C B free PASS
+SERIES64=PASS
+AP_LOSS 10 PASS 10 FAIL 0
+TOTAL 88 PASS 88 FAIL 0
+BOOT64_PASS 126
