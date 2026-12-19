@@ -1,0 +1,63 @@
+{
+  "ref": "c5ac4a4fdcaad1f534aae7b2d48538261dc3d8eb",
+  "sha256": {
+    "desktop": "0f4fd284db285b2036283032185b0a23a66ec79c186b1e4e6e6a121f132fad12",
+    "tray": "9ebb29ed4a5842dcfb65d960b94a86fb9fae5174578abc769a597155ea82cd29",
+    "widgets": "25c56c579dedefa8db0f8ab12df7630c192150fb34f289f57c0f16443f990cef",
+    "storage": "67c2c117614306ca601fadc9c4d95df42a01e51bb0e91f25d59873623fabdca7"
+  },
+  "changed_functions": [
+    "widgets.switch"
+  ],
+  "base": {
+    "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6",
+    "scope": "selected UI functions with mock collaborators only",
+    "autostart": [
+      "hidden",
+      "enabled",
+      "conflict rejected"
+    ],
+    "operations": [
+      [
+        "popup"
+      ],
+      [
+        "popup"
+      ],
+      [
+        "request",
+        "renew"
+      ],
+      [
+        "request",
+        "check"
+      ],
+      [
+        "report",
+        false
+      ],
+      [
+        "report",
+        true
+      ],
+      [
+        "folder"
+      ],
+      [
+        "exit"
+      ]
+    ],
+    "tooltips": [
+      "Интернет доступен\nfixture\nСигнал: очень хороший\nЧастота: 2,4 ГГц",
+      "DNS недоступен\nfixture\nСигнал: очень хороший\nЧастота: 2,4 ГГц",
+      "Интернет доступен\nfixture\nСигнал: очень хороший\nЧастота: 5 ГГц",
+      "DNS недоступен\nfixture\nСигнал: очень хороший\nЧастота: 5 ГГц"
+    ],
+    "position_cases": 8,
+    "hardware": "NOT TESTED"
+  },
+  "settings_roundtrips": 14,
+  "requests": "mock",
+  "storage": "temporary home",
+  "hardware": "NOT TESTED"
+}

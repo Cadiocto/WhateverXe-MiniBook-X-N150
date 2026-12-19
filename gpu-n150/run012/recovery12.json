@@ -1,0 +1,41 @@
+{
+  "baseline": "existing-default",
+  "default": "existing-default",
+  "rollback": "existing-default",
+  "candidate": "separate-disposable",
+  "xorg": "1.19.7",
+  "rotfb": "db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720",
+  "phases": [
+    "inventory",
+    "prove_isolation",
+    "prove_independent_reset",
+    "baseline",
+    "consume_once",
+    "trial",
+    "reset",
+    "default_boot",
+    "verify_all_21"
+  ],
+  "selection": "once-consumed-before-handoff",
+  "return_requires": [
+    "independent-local-reset",
+    "unchanged-default"
+  ],
+  "trial_writes": [
+    "private-clone",
+    "private-test-home"
+  ],
+  "evidence": {
+    "abi": "UNVERIFIED",
+    "panel": "UNVERIFIED",
+    "power_cycle": "UNVERIFIED",
+    "one_shot_consumed_before_trial": "UNVERIFIED",
+    "early_console": "UNVERIFIED",
+    "private_mounts": "UNVERIFIED",
+    "rollback_test": "UNVERIFIED",
+    "input_baseline": "UNVERIFIED",
+    "independent_review": "UNVERIFIED",
+    "owner_approval": "UNVERIFIED"
+  },
+  "real_hardware": "NOT TESTED"
+}

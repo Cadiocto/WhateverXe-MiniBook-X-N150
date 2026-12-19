@@ -1,0 +1,89 @@
+{
+  "decode": {
+    "AV1": {
+      "functions": {
+        "decode::Av1PipelineG12::Execute()": "0000000000ae5800",
+        "decode::Av1PipelineG12::Initialize(void*)": "0000000000ae3fd0"
+      },
+      "link_unit": "decode_av1_pipeline_g12.cpp.o"
+    },
+    "H.264": {
+      "functions": {
+        "decode::AvcPipelineM12::Execute()": "0000000000b2e810",
+        "decode::AvcPipelineM12::Initialize(void*)": "0000000000b2d9e0"
+      },
+      "link_unit": "decode_avc_pipeline_m12.cpp.o"
+    },
+    "HEVC": {
+      "functions": {
+        "decode::HevcPipelineM12::Execute()": "0000000000b1b5f0",
+        "decode::HevcPipelineM12::Initialize(void*)": "0000000000b1a440"
+      },
+      "link_unit": "decode_hevc_pipeline_m12.cpp.o"
+    },
+    "VP9": {
+      "functions": {
+        "decode::Vp9PipelineG12::Execute()": "0000000000b35700",
+        "decode::Vp9PipelineG12::Initialize(void*)": "0000000000b34a80"
+      },
+      "link_unit": "decode_vp9_pipeline_m12.cpp.o"
+    }
+  },
+  "hardware": "NOT TESTED",
+  "load": {
+    "clients": {
+      "InitializeGmm": [
+        "lib/libigdgmm.so.12",
+        "d29f9a007c53ccb0f3c156015dac1e64b8731d08cf32f23e899dcda01616a814"
+      ],
+      "__vaDriverInit_1_22": [
+        "lib/dri/iHD_drv_video.so",
+        "a1c33897da37fc7037145fa7cec1165162cc5573888d61d65cb1c3d48acc5088"
+      ],
+      "drmIoctl": [
+        "lib/libdrm.so.2",
+        "9f69f20450a7265ddff37036154575484c451c0533f465c94d8a9fc4bb0f6a54"
+      ],
+      "mosdrmIoctl": [
+        "lib/dri/iHD_drv_video.so",
+        "a1c33897da37fc7037145fa7cec1165162cc5573888d61d65cb1c3d48acc5088"
+      ],
+      "vaGetDisplay": [
+        "lib/libva-x11.so.2",
+        "f45d9c7885e710c2eb1eaa9094b38d9faf634f5fbcfb470da14a58fa3eec3ba0"
+      ],
+      "vaGetDisplayDRM": [
+        "lib/libva-drm.so.2",
+        "9554cb9b2cf59491755ad74881a874f0e5e5bca0f5a07b62db5e0faea9dab3b6"
+      ],
+      "vaGetDisplayGLX": [
+        "lib/libva-glx.so.2",
+        "ff5b1f9f12307beb46af9f3c0d72a826ec17ce43295cf3b6d10ed2cc051fc277"
+      ],
+      "vaInitialize": [
+        "lib/libva.so.2",
+        "b0bbc8ce8ad1fad0e119b68737b215a2b57edbe488c1928209415aea695090c8"
+      ]
+    },
+    "driver": {
+      "InitializeGmm": [
+        "lib/libigdgmm.so.12",
+        "d29f9a007c53ccb0f3c156015dac1e64b8731d08cf32f23e899dcda01616a814"
+      ],
+      "__vaDriverInit_1_22": [
+        "lib/dri/iHD_drv_video.so",
+        "a1c33897da37fc7037145fa7cec1165162cc5573888d61d65cb1c3d48acc5088"
+      ],
+      "drmIoctl": [
+        "lib/libdrm.so.2",
+        "9f69f20450a7265ddff37036154575484c451c0533f465c94d8a9fc4bb0f6a54"
+      ],
+      "mosdrmIoctl": [
+        "lib/dri/iHD_drv_video.so",
+        "a1c33897da37fc7037145fa7cec1165162cc5573888d61d65cb1c3d48acc5088"
+      ]
+    }
+  },
+  "profiles": "UNQUERIED",
+  "va_1_22": "00000000009047a0"
+}
