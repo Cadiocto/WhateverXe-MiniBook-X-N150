@@ -1,0 +1,72 @@
+READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING
+2026-12-19T18:33:47+05:00
+15d755b02ac23b33dcaae2b9298ee8d19358510d
+a589c6c920e263511fe72bdcc90eef64d532e5c4b94f7d7d445b9a05a3418694 AX101-RUN217-RC5-TL57-TEAMLEAD-HANDOFF.zip
+8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef AX101-RUN217-RC5-TL57-Installer.zip
+OUTER=PASS 148 files
+COMPONENT_ZIPS=PASS 20
+GTK_ARCHIVED_PNG=PASS 130
+RETURN_WEB=PASS source internet=4 partial=4
+PAIRS=PASS source 144
+RETURN_WEB=PASS installer internet=4 partial=4
+PAIRS=PASS installer 144
+LOGS_MATCH=PASS
+SOURCE_AND_RELEASE=PASS
+FINAL_INTEGRITY=PASS
+REPACK_DOCUMENT=PASS
+REVIEW_DOCUMENT=PASS
+MATRIX_AND_RETURN_EQUAL=PASS both copies
+GTK_REPLAY=PASS 130 decoded, same dimensions
+NO_NEW_NATIVE_BUILD=PASS
+finished/AX101-RUN217-RC5-TL57-TEAMLEAD-HANDOFF.zip 148 48311817 a589c6c920e263511fe72bdcc90eef64d532e5c4b94f7d7d445b9a05a3418694
+duplicate.zip 148 48311817 a589c6c920e263511fe72bdcc90eef64d532e5c4b94f7d7d445b9a05a3418694
+finished/AX101-RUN217-RC5-TL57-TEAMLEAD-HANDOFF.zip: OK
+No errors detected in compressed data of finished/AX101-RUN217-RC5-TL57-TEAMLEAD-HANDOFF.zip.
+FILES=PASS 147
+GIT_BLOBS=PASS 517 15d755b02ac23b33dcaae2b9298ee8d19358510d
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef
+GTK=PASS 130
+RC5_VERIFY=PASS
+FILES=PASS 147
+GIT_BLOBS=PASS 517 15d755b02ac23b33dcaae2b9298ee8d19358510d
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef
+GTK=PASS 130
+RC5_VERIFY=PASS
+PASS tl52
+PASS tl55
+PASS extra
+PASS tl57
+PASS local
+PASS package
+PASS gui
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+KILL52 accepted_drop post_restart ['cache', 'start', 'ACK'] PASS
+KILL52 accepted_start post_restart [] PASS
+KILL52 revoked post_restart [] PASS
+KILL52 manual post_restart [] PASS
+KILL52 expired post_restart [] PASS
+KILL52 another_boot post_restart [] PASS
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 147
+GIT_BLOBS=PASS 517 15d755b02ac23b33dcaae2b9298ee8d19358510d
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef
+GTK=PASS 130
+RC5_VERIFY=PASS
+ALL_REPLAYS_TL57=PASS
+METHODS=598 MANDATORY=573 EXTRA=25 DUPLICATE_IDS=0
+finished/AX101-RUN217-RC5-TL57-TEAMLEAD-HANDOFF.zip: OK
+FINAL_TL57_REPLAY=PASS
