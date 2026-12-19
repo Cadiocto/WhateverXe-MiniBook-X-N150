@@ -69,6 +69,7 @@ class Controller:
         self.cv=threading.Condition()
         self.pending=None
         self.retiring=None
+        self.drop_target=self.drop_receipt=None
         self.previous_port=None
         self.active=None
         self.seq=0
@@ -140,6 +141,15 @@ class Controller:
     def op(self,g,name,_receipt=None,**data):
         self.guard(g)
         start=self.clock()
+        scope=(g,self.boot,getattr(self,'revision',None))
+        if self.drop_receipt and self.drop_receipt[0]!=scope:
+            self.drop_receipt=None
+        if name=='drain':
+            from priv import digest
+            self.drop_receipt=None
+            data['destination']=digest(self.drop_target or data.get('net'))
+        elif self.drop_receipt and name in ('status','fresh','wpa','open'):
+            data['stopped']=self.drop_receipt[1]
         if (name in ('drain','renew') and ('client_proof' in data or 'lease_proof' in data)
                 and self.call is invoke):
             def cancel_drop():
@@ -147,7 +157,7 @@ class Controller:
             if cancel_drop():
                 return dict(rc=16,stage='guard')
             r=scan_helper(cancel_drop,repair=data,action=name)
-        elif name in ('wpa','open') and 'boot_key' in data and self.call is invoke:
+        elif name in ('wpa','open') and ('boot_key' in data or 'stopped' in data) and self.call is invoke:
             def cancel_radio():
                 return (not self.valid(g) or not self.prefs['enabled'] or self.pending is not None
                         or self.policy_busy() or self.revision!=self.auto_revision
@@ -162,7 +172,7 @@ class Controller:
                         self.binding_until is not None and
                         (self.clock()>self.binding_until or self.revision!=self.auto_revision
                          or self.policy_busy() or self.pending is not None))
-            r=scan_helper(cancel_status,repair={},action='status')
+            r=scan_helper(cancel_status,repair=data,action='status')
         elif name=='fresh' and ('empty_proof' in data or 'boot_ticket' in data) and self.call is invoke:
             def cancel_start():
                 if (not self.valid(g) or 'boot_ticket' in data and
@@ -188,6 +198,11 @@ class Controller:
             r=scan_helper(lambda:not self.valid(g),data.get('survey_run'))
         else:
             r=self.call(name,**data)
+        if name in ('drain','wpa','open') and not r['rc'] and r.get('stopped'):
+            self.drop_receipt=(scope,r['stopped'])
+        elif name in ('fresh','radio_off','radio_on','leave') or name=='status' and (
+                r.get('state',{}).get('present') and not r['state'].get('own_drop')):
+            self.drop_receipt=None
         # A caller can cancel while an already dispatched helper runs.
         # Commit only its lease receipt before discarding the notification.
         if _receipt is not None and not r['rc']:
@@ -495,6 +510,7 @@ class Controller:
         self.guard(g)
         self.clear_late()
         self.joining=True
+        self.drop_target=net
         self.departure=None
         if 'epoch' in s and s.get('net')!=net:
             previous=(self.pending_lease or {}).get('client') or {}
@@ -510,6 +526,7 @@ class Controller:
         finally:
             self.binding_until=None
             self.joining=False
+            self.drop_target=self.drop_receipt=None
             self.departure=None
             self.temporary_entry=self.witnessed_entry=False
             self.start_target=None

@@ -116,6 +116,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     tentative=False
     obj=kind=form='missing'
     raw=''
+    current=persistent=None
     for line in addr.splitlines():
         v=fields(line)
         if not v and line.startswith(LINK+'/'):
@@ -123,7 +124,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             continue
         if not v or not v[0].startswith(LINK+'/'):
             continue
-        if len(v)!=4:
+        if len(v) not in (4,6):
             config=form='conflict'
             continue
         if v[0]!=LINK+'/v4':
@@ -139,6 +140,8 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         if obj not in ('ok','down','inaccessible','tentative','duplicate','disabled'):
             obj='unknown'
         raw=v[3]
+        if len(v)==6:
+            current,persistent=v[4:]
         form='empty'
         # ipadm.c SA_ADDR prints STR_UNKNOWN_VAL for DHCP INADDR_ANY.
         if raw=='?' and kind=='dhcp':
@@ -154,7 +157,9 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             except ValueError:
                 form='invalid'
         config=kind if config=='missing' else 'conflict'
-        if (obj in ('duplicate','unknown','disabled') or kind=='unknown' or form=='invalid'):
+        if obj=='disabled' and config=='dhcp':
+            config='disabled'
+        if (obj in ('duplicate','unknown') or kind=='unknown' or form=='invalid'):
             config='conflict'
         active=obj=='ok' and valid_ip(raw)
         if active:
@@ -220,6 +225,8 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,
                 object_state=obj,object_kind=kind,addr_form=form,
+                object_name=LINK+'/v4' if kind!='missing' else None,
+                object_current=current,object_persistent=persistent,
                 object_id=hashlib.sha256(raw.encode()).hexdigest(),gateway=gw,
                 client_busy=client_busy,client_unsafe=client_unsafe,dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
                 route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
@@ -240,6 +247,10 @@ def admission(s):
     """Radio admission only. Never grants authority to modify DHCP."""
     if s.get('managed'):
         return 'managed'
+    if s.get('config')=='disabled':
+        return 'object_disabled'
+    if s.get('config')=='unknown':
+        return 'unavailable'
     if s.get('config') not in ('dhcp','missing'):
         return 'conflict'
     if not s.get('present') or not s.get('abi'):
@@ -270,7 +281,7 @@ def boot_key(s):
 def snapshot(run=command):
     q=[
         ('wifi',[DL,'show-wifi','-p','-o','LINK,STATUS,ESSID,BSSID,SEC,STRENGTH,SPEED',LINK]),
-        ('addr',[IP,'show-addr','-p','-o','ADDROBJ,TYPE,STATE,ADDR']),
+        ('addr',[IP,'show-addr','-p','-o','ADDROBJ,TYPE,STATE,ADDR,CURRENT,PERSISTENT']),
         ('dhcp',['/usr/sbin/ifconfig',LINK,'dhcp','status']),
         ('routes',['/usr/bin/netstat','-rn','-f','inet']),
         ('nwam',['/usr/bin/svcs','-H','-o','state','svc:/network/physical:nwam']),

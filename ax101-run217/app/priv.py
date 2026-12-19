@@ -131,7 +131,7 @@ def snapshot(run=command):
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
-                if state['config']=='dhcp' or not state['net'] and state['config']=='missing':
+                if state['config'] in ('dhcp','disabled') or not state['net'] and state['config']=='missing':
                     state.update(interface_flags(run))
                     if state.get('duplicate_flag'):
                         state['config']='conflict'
@@ -336,6 +336,68 @@ def departure_stamp(s,agent,scope):
     # before the full bind. This tag has no authority on a live port.
     return client_stamp(s,['boot-departure',agent,scope])
 
+def digest(value):
+    return hashlib.sha256(json.dumps(value).encode()).hexdigest()[:32]
+
+def vacant_object(a):
+    # A *single* existing, unaddressed DHCP object. No inference from
+    # status exit 2, the absence of an address, or a remembered lease.
+    return (a.get('config') in ('disabled','dhcp') and a.get('object_kind')=='dhcp'
+            and a.get('object_name')==LINK+'/v4' and a.get('present') and a.get('abi')
+            and a.get('object_state') in ('disabled','down','inaccessible','ok')
+            and a.get('addr_form') in ('unspecified','zero','zero_prefix','empty')
+            and a.get('rcs',{}).get('dhcp')==2 and a.get('lease')=='UNKNOWN'
+            and a.get('client_attached') is False and a.get('duplicate_flag') is False
+            and a.get('port_valid') is bool(a.get('net'))
+            and not any(a.get(k) for k in ('managed','client_busy','client_unsafe','agent_id',
+                'other_default','ip','address','gateway','gateways','route','tentative','ack_id',
+                'checking_radio','leaving','fw_dead','fw_hold'))
+            and not (a.get('survey') or {}).get('disabled'))
+
+def seal_drop(s,parts,issue=False):
+    # Root nonce in the volatile lock, replaced at DROP, radio and START.
+    # A radio transfer covers only the next RUN of the exact destination.
+    if parts[0]=='next':
+        s=dict(s,started_ns=0,stops=parts[3])
+    return client_stamp(s,['stopped',parts],issue)
+
+def scoped(a,data):
+    tag=data.get('stopped')
+    if not tag:
+        return a
+    if isinstance(tag,list) and len(tag)==8 and vacant_object(a):
+        mode,when,dest,stops,origin,flags,prior,mac=tag
+        if (mode in ('same','next') and type(when) is int
+                and 0<=time.monotonic_ns()-when<=30_000_000_000
+                and flags==a.get('object_persistent')
+                and (mode=='same' or (dest==digest(a.get('net')) and a.get('started_ns')
+                     and type(stops) is int and a.get('stops') in (stops,stops+1)))
+                and mac and mac==seal_drop(a,tag[:-1])):
+            return dict(a,config='dhcp',own_drop=True)
+    return dict(a,config='unknown') if a.get('config') in ('dhcp','missing') else a
+
+def after_drop(s,data,run,cancelled):
+    a=snapshot(run)
+    if a.get('config')!='disabled':
+        return a,{}
+    # Only reached after a positive, independently checked DROP. The
+    # permission is volatile. Losing the response must never replay it.
+    if (cancelled() or not s.get('agent_id') or not vacant_object(a)
+            or s.get('config')!='dhcp' or s.get('rcs',{}).get('dhcp')!=0
+            or any(a.get(k)!=s.get(k) for k in ('net','epoch','started_ns','stops',
+                       'fw_faults','fw_file','object_name','object_persistent'))
+            or run is command and (not a.get('object_persistent')
+                or 'U' in (a.get('object_current') or ''))):
+        return a,{}
+    parts=['same',time.monotonic_ns(),data.get('destination'),s.get('stops'),
+           digest(s['net']),a.get('object_persistent'),digest(client_key(s))]
+    tag=parts+[seal_drop(a,parts,True)]
+    receipt=dict(stopped=tag)
+    b=scoped(snapshot(run),receipt)
+    if cancelled() or not b.get('own_drop'):
+        return a,{}
+    return b,receipt
+
 def retire_detached(s,data,old,run,cancelled):
     # The helper recomputes the original START stamp using the last RUN
     # counters still exported by RC4 until the next iwx_run().
@@ -367,12 +429,12 @@ def retire_detached(s,data,old,run,cancelled):
     rc=stop_client(s,run)
     if rc:
         return dict(rc=rc,stage='drop')
-    a=snapshot(run)
+    a,receipt=after_drop(s,data,run,cancelled)
     if protected_exit(data) and radio_only(a,gen) and not cancelled():
         # Different domain from the START receipt. Not persisted, and
         # unusable after the next RUN or a change of destination.
         return dict(rc=16,stage='drain',radio_token=radio_token(a,data['exit_to']))
-    return dict(rc=0 if detached(a,gen,True) else 16,stage='drain')
+    return dict(rc=0 if detached(a,gen,True) else 16,stage='drain',**receipt)
 
 def transfer_token(s,dest,automatic):
     return client_stamp(s,['transfer',dest,automatic,client_key(s)])
@@ -404,22 +466,22 @@ def retire_client(s,data,net,run,cancelled):
     rc=stop_client(s,run)
     if rc:
         return dict(rc=rc,stage='drop')
-    a=snapshot(run)
+    a,receipt=after_drop(s,data,run,cancelled)
     if not drained(a,net,generation(s)):
         # DAD teardown may lag an otherwise complete DROP. This is only
         # a request to observe. It cannot authorize either WPA or START.
         settling=a.get('tentative') and drained(dict(a,tentative=False),net,generation(s))
         return dict(rc=16,stage='drain',settling=bool(settling))
-    b=snapshot(run)
+    b=scoped(snapshot(run),receipt)
     if (not drained(b,net,generation(s)) or a['config']!=b['config']
             or probe_key(a)!=probe_key(b) or any(b.get(k)!=s.get(k) for k in ('stops','fw_faults','fw_file'))):
         return dict(rc=16,stage='drain')
-    result=dict(rc=0,stage='drain',proof=probe_key(b))
+    result=dict(rc=0,stage='drain',proof=probe_key(b),**receipt)
     if dest is not None:
         result.update(transfer_token=transfer_token(b,dest,auto))
     return result
 
-def drain_source(s,data,net,run):
+def drain_source(s,data,net,run,cancelled):
     # Quiesce only a verified old lease on an explicitly selected handover.
     # No release on the new ESS, no deletion of ipadm objects or global routes.
     if (not usable(s) or s.get('port_valid') is not True or s.get('net')!=net
@@ -430,10 +492,10 @@ def drain_source(s,data,net,run):
     rc=stop_client(s,run)
     if rc:
         return dict(rc=rc,stage='drop')
-    a=snapshot(run)
+    a,receipt=after_drop(s,data,run,cancelled)
     if not drained(a,net,generation(s)):
         return dict(rc=16,stage='drain')
-    return dict(rc=0,stage='drain',proof=probe_key(a))
+    return dict(rc=0,stage='drain',proof=probe_key(a),**receipt)
 
 def boot_waiting(s):
     """No reply, even for a cached BOUND from stop_init_reboot()."""
@@ -536,7 +598,7 @@ def fresh(s,data,net,run,cancelled=lambda:False):
     rc=0 if 'empty_proof' in data else stop_client(s,run)
     if rc:
         return result(rc,'drop')
-    a=snapshot(run)
+    a=scoped(snapshot(run),data)
     if (not matches(a) or a['ip'] or a['tentative'] or a['route'] or
             a.get('rcs',{}).get('dhcp')!=2):
         return result(16,'drain')
@@ -550,7 +612,10 @@ def fresh(s,data,net,run,cancelled=lambda:False):
     # Never reapply DHCP_PRIMARY. make_primary can demote other v4/v6 PIFs.
     cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
          if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
-    if 'empty_proof' in data and (not matches(snapshot(run)) or cancelled()):
+    if 'empty_proof' in data and (not matches(scoped(snapshot(run),data)) or cancelled()):
+        return result(16,'guard')
+    if data.get('stopped') and (not a.get('own_drop') or
+            not client_stamp(a,['spent-stop'],issue=True) or cancelled()):
         return result(16,'guard')
     reply=result(run(cmd,6)[0],'start')
     if not reply['rc'] and 'empty_proof' in data:
@@ -630,7 +695,7 @@ def repair_gateway(s,data,run,cancelled):
 
 def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='status':
-        return dict(rc=0,state=snapshot(run))
+        return dict(rc=0,state=scoped(snapshot(run),data))
     if action=='scan':
         # The native scan may set IFF_UP. Do not start it under NWAM.
         s=snapshot(run)
@@ -664,7 +729,11 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh','drain','repair'):
         return dict(rc=2)
     net=target(*data['net']) if action not in ('leave','radio_on','radio_off') else None
-    s=snapshot(run)
+    s=scoped(snapshot(run),data)
+    if data.get('stopped') and (not s.get('own_drop') or action not in ('fresh','wpa','open')
+            or action=='fresh' and 'empty_proof' not in data
+            or action!='fresh' and (data['stopped'][0]!='same' or data['stopped'][2]!=digest(net))):
+        return dict(rc=17,stage='guard')
     if not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
     drop=None
@@ -714,7 +783,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return retire_detached(s,data,net,run,cancelled)
         if 'client_proof' in data:
             return retire_client(s,data,net,run,cancelled)
-        return drain_source(s,data,net,run)
+        return drain_source(s,data,net,run,cancelled)
     if action=='fresh':
         return fresh(s,data,net,run,cancelled)
     if action in ('dhcp','renew'):
@@ -757,7 +826,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return (action=='wpa' and data.get('auto') is False and net[2]=='wpa'
                     and radio_only(a,data['detached_run']) and data['radio_token']
                     and radio_token(a,net)==data['radio_token'])
-        if not ready_for_radio(s) or not ready_for_radio(snapshot(run)):
+        if not ready_for_radio(s) or not ready_for_radio(scoped(snapshot(run),data)):
             return dict(stage='guard',rc=16)
     source=data.get('drained_from')
     if source is not None and (data.get('auto') or source==net or not drained(s,source,data.get('old_run'))
@@ -776,7 +845,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return (drained(a,old,data.get('old_run')) and data['transfer_token']
                     and data['transfer_token']==transfer_token(a,net,auto))
         if (type(auto) is not bool or not old or action!='wpa' and not granted
-                or not closed(s) or not closed(snapshot(run))):
+                or not closed(s) or not closed(scoped(snapshot(run),data))):
             return dict(stage='guard',rc=17)
     if data.get('switch_from'):
         if (not data.get('auto') or (action!='wpa' and not granted) or data['switch_from']!=s['net']
@@ -797,7 +866,14 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     def radio(key,value):
         if cancelled():
             return dict(stage='guard',rc=17)
+        tag=data.get('stopped')
+        if tag and (not scoped(snapshot(run),data).get('own_drop') or cancelled()):
+            return dict(rc=17,stage='guard')
         rc=prop(key,value)
+        if tag and not rc:
+            parts=['next']+tag[1:-1]
+            new=dict(s,net=net,epoch=s['epoch']+1)
+            return dict(rc=0,stopped=parts+[seal_drop(new,parts,True)])
         if wait and not rc:
             when=time.monotonic_ns()
             proof=boot_ticket(s,net,data['boot_sent'],when,issue=True)
@@ -892,7 +968,7 @@ def main():
                         pass
                     print('{"rc":124,"stage":"ioctl_wait","reason":"timeout"}')
                 else:
-                    print(os.read(r,256).decode('ascii') or '{"rc":125}')
+                    print(os.read(r,1024).decode('ascii') or '{"rc":125}')
             finally:
                 os.close(r)
                 reap(pid)
