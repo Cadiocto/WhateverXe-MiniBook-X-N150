@@ -549,6 +549,7 @@ class Watch:
             self.cancel=threading.Event()
             self.ticket+=1
             self.last=None
+            self.details={}
             self.due=0
         self.status='checking'
         return key,self.ticket

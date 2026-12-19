@@ -109,6 +109,9 @@ class Manager(Controller):
         self.smf='unknown'
         self.smf_due=0
         self.watch=Watch(self.clock)
+        self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
+        self.path_due=self.path_revision=0
+        self.failed_assoc={}
         self.switch_from=None
         self.verifying=None
         self.switch_due=0
@@ -469,6 +472,95 @@ class Manager(Controller):
             prefs[key]=self.settings.profile(n)
         return allowed,prefs
 
+    def repair_allowed(self,s,rev):
+        if (not ready(s) or s['net'][2]!='wpa' or not s.get('ack_id')
+                or s.get('gateways')!=[s['gateway']] or s.get('lease')!='BOUND'
+                or not s.get('port_valid') or not s.get('started_ns')
+                or not self.prefs['enabled'] or not self.prefs['external']
+                or self.profiles.manual() or self.policy_busy() or self.blocked
+                or self.joining or self.late or self.revision!=rev or self.pending
+                or s.get('published') or (s.get('survey') or {}).get('phase') in (1,4)):
+            return False
+        return (self.profiles.all().get(s['net'][1])==s['net']
+                and self.settings.profile(s['net'])[0])
+
+    def repair_path(self,g,s):
+        # Independent from DHCP readiness and from discretionary roaming.
+        # Only a repeated local neighbour failure can spend this budget.
+        w=self.watch
+        now=self.clock()
+        key=identity(s)
+        if (w.key!=key or not self.prefs['external'] or self.path_suspect and
+                (self.path_suspect[:2]!=(key,self.revision) or now-self.path_suspect[2]>45)):
+            self.path_suspect=None
+        if w.busy or w.last is None or w.key!=key or self.path_seen==(key,w.last):
+            return False
+        self.path_seen=(key,w.last)
+        if self.path_verify is not None:
+            phase=('stale' if self.path_verify!=key else
+                   'repaired' if w.status=='internet' else 'unverified')
+            self.log('repair',state=s,op=g,phase=phase,probe=w.status)
+            self.path_verify=None
+        d=w.details
+        if (w.status!='gateway_down' or d.get('neighbour')!='incomplete'
+                or d.get('gw_path')!='iwx' or d.get('web_ok')!=0
+                or d.get('count')!=2 or now-w.last>8 or
+                not self.repair_allowed(s,self.revision)):
+            self.path_suspect=None
+            return False
+        run=(s['epoch'],s['started_ns'])
+        if self.path_spent==run or now<self.path_due:
+            return False
+        # No sequence of polls can turn one observation into two.
+        if (not self.path_suspect or self.path_suspect[:2]!=(key,self.revision)
+                or not 3<=w.last-self.path_suspect[2]<=45):
+            self.path_suspect=(key,self.revision,w.last)
+            w.due=now+3
+            self.log('repair',state=s,op=g,phase='recheck',reason='gateway')
+            return True
+        _,rev,_=self.path_suspect
+        self.path_suspect=None
+        after=self.sample(g)
+        self.guard(g)
+        if key!=identity(after) or not self.repair_allowed(after,rev):
+            self.log('repair',state=after,op=g,phase='stale')
+            return True
+        # Reserve one attempt before IPC. A restart of Tray or a lost
+        # reply must not grant an immediate second attempt for this RUN.
+        import json
+        stamp=self.profiles.new/'path-attempt'
+        try:
+            try:
+                prev=json.loads(read(stamp))
+            except FileNotFoundError:
+                prev=None
+            if prev and prev['boot']==self.boot and (
+                    prev['run']==list(run) or now-prev['time']<120):
+                self.path_spent=run
+                self.log('repair',state=after,op=g,phase='exhausted')
+                return False
+            write(stamp,json.dumps(dict(boot=self.boot,run=run,time=now)))
+        except (OSError,ValueError,TypeError,KeyError):
+            self.path_spent=run
+            self.log('repair',state=after,op=g,phase='refused')
+            return False
+        self.guard(g)
+        if not self.repair_allowed(after,rev):
+            return False
+        from priv import probe_key
+        self.path_spent=run
+        self.path_due=now+120
+        self.path_revision=rev
+        self.log('repair',state=after,op=g,phase='arp',reason='gateway',attempt=1)
+        r=self.op(g,'repair',net=after['net'],generation=list(run),proof=probe_key(after))
+        self.log('repair',state=after,op=g,phase='refused' if r['rc'] else 'issued',
+                 rc=r['rc'],stage=r.get('stage','arp'),errno=r.get('errno'))
+        self.path_verify=key
+        w.reset(None)
+        self.scan_due=max(self.scan_due,self.clock()+6)
+        self.period=.3
+        return True
+
     def healthy(self,s):
         self.clear_join_pause()
         self.losses=0
@@ -477,6 +569,7 @@ class Manager(Controller):
         self.next_try=0
         self.unusable_since=None
         self.penalties.pop(tuple(s['net']),None)
+        self.failed_assoc.pop(tuple(s['net']),None)
 
     def sample(self,g):
         s=super().sample(g)
@@ -561,6 +654,9 @@ class Manager(Controller):
                 k=tuple(n)
                 count=min(5,self.penalties.get(k,(0,0))[0]+1)
                 delay=((4,12,120,300,900) if 'mlme' in s and key in ('auth_timeout','join_failed') else (12,40,300,600,900))[count-1]
+                if (key=='join_failed' and s.get('parked') and s.get('mlme')==1
+                        and not s.get('published') and s.get('assoc_exhausted')):
+                    self.failed_assoc[k]=self.clock()+300
                 self.penalties[k]=(count,self.clock()+delay)
                 self.next_try=self.clock()+4
                 self.scan_due=self.next_try
@@ -718,7 +814,13 @@ class Manager(Controller):
             return self.waiting(g,s)
         if ready(s):
             self.healthy(s)
+            if self.repair_path(g,s):
+                return
             if self.alternative(g,s):
+                return
+            if self.watch.busy or (self.path_suspect and self.path_suspect[0]==identity(s)):
+                # Do not let an automatic UMAC survey hide the first probe
+                # or lengthen a local fault confirmation.
                 return
             self.scan_reason='visible' if self.visible else 'quiet'
             if (self.visible or s.get('survey')) and self.prefs['refresh'] and now>=self.scan_due:
@@ -815,6 +917,15 @@ class Manager(Controller):
         choices=candidates(self.aps,saved,opts,self.profiles.last(),self.penalties,now,self.open_grants())
         if s['net']:
             choices=[n for n in choices if n==s['net']]
+        # With equal configured priority try a recently responsive WPA AP
+        # before a peer that exhausted its ASSOC exchange. Never promote open.
+        if choices and choices[0][2]=='wpa' and self.failed_assoc.get(tuple(choices[0]),0)>now:
+            preferred=next((n for n in choices[1:] if n[2]=='wpa'
+                and opts[n[1]][1]==opts[choices[0][1]][1]
+                and self.failed_assoc.get(tuple(n),0)<=now),None)
+            if preferred:
+                choices.remove(preferred)
+                choices.insert(0,preferred)
         observed=[ap for ap in self.aps if ap['net'][1] in saved]
         observed.sort(key=lambda ap:not choices or ap['net']!=choices[0])
         for ap in observed[:32]:

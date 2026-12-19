@@ -79,7 +79,7 @@ TEXT.update('primary_web backup_web gw_path neighbour subsystem'.split())
 WORDS.update(('iwx incomplete absent ambiguous protected resolved skipped unbound verified '
               'dns_route gateway_route service_route web_route gateway desktop no_resolver '
               'io nss resolver dns_reply direct_dns https tls certificate dhcpagent iwm arp '
-              'recheck deferred refused exhausted repaired unverified association').split())
+              'issued repair recheck deferred refused exhausted repaired unverified association').split())
 COUNTS.update(('ticket delivery_ms gui_ms measure_start_ms measure_end_ms attempted passed failed not_run '
                'direct_ok path_ok service_ok delta_ipackets delta_opackets delta_ierrors delta_oerrors '
                'delta_rbytes delta_obytes').split())

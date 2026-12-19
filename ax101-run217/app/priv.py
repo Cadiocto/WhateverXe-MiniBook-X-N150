@@ -189,6 +189,68 @@ def fresh(s,data,net,run):
          if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
     return result(run(cmd,6)[0],'start')
 
+def probe_key(s):
+    # Recompute from the privileged snapshot. No target, path or address
+    # supplied by the requester is used to construct the ioctl.
+    from reach import identity
+    return hashlib.sha256(json.dumps(identity(s)).encode('utf-8')).hexdigest()
+
+def xarp_request(gateway):
+    # c893fd03ad amd64 net/if_arp.h + net/if_dl.h + sys/socket_impl.h.
+    # sockaddr_storage(256), sockaddr_dl(252), int. Select by sdl_nlen;
+    # illumos SIOCDXARP with an empty name may select a different interface.
+    import struct
+    buf=bytearray(512)
+    struct.pack_into('=H2x4s',buf,0,2,ipaddress.IPv4Address(gateway).packed)
+    struct.pack_into('=HHBBBB4s',buf,256,25,0,0,4,0,0,b'iwx0')
+    return buf
+
+def invalidate_incomplete(gateway,still_current):
+    import socket,struct
+    if (sys.platform!='sunos5' or os.uname().version!='illumos-c893fd03ad'
+            or sys.byteorder!='little' or struct.calcsize('P')!=8):
+        return 95
+    # SIOCGXARP and SIOCDXARP use sizeof(xarpreq) & IOCPARM_MASK.
+    # Query the specifically named interface. Fail closed on authority,
+    # publication, permanent mappings and any existing hardware address.
+    buf=xarp_request(gateway)
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as fd:
+        fcntl.ioctl(fd,0xc00069a7,buf,True)
+        family,index,_,n,alen,_,name=struct.unpack_from('=HHBBBB4s',buf,256)
+        flags=struct.unpack_from('=I',buf,508)[0]
+        if (family!=25 or not index or index!=socket.if_nametoindex(LINK) or
+                name!=b'iwx0' or n!=4 or alen!=6 or flags not in (1,3)
+                or any(buf[268:274]) or not still_current()):
+            return 16
+        fcntl.ioctl(fd,0x800069a8,xarp_request(gateway),True)
+    return 0
+
+def repair_gateway(s,data,run,cancelled):
+    from reach import neighbour,route
+    def allowed(a):
+        return (usable(a) and not a.get('managed') and not a.get('tentative')
+                and a.get('net')==data.get('net') and a['net'][2]=='wpa'
+                and a.get('lease')=='BOUND' and a.get('port_valid') is True
+                and a.get('started_ns') and generation(a)==data.get('generation')
+                and a.get('ack_id') and probe_key(a)==data.get('proof')
+                and a.get('gateways')==[a['gateway']] and a['address']!=a['gateway']
+                and a.get('survey') and not a['survey'].get('disabled')
+                and a['survey'].get('phase') not in (1,4) and not a.get('published')
+                and not a.get('leaving') and not cancelled())
+    if not allowed(s):
+        return dict(rc=16,stage='guard')
+    gateway=s['gateway']
+    def revalidate():
+        return (allowed(snapshot(run)) and route(gateway)=='iwx'
+                and neighbour(gateway,run)=='incomplete' and not cancelled())
+    if not revalidate():
+        return dict(rc=16,stage='guard')
+    try:
+        rc=invalidate_incomplete(gateway,revalidate)
+        return dict(rc=rc,stage='arp')
+    except OSError as exc:
+        return dict(rc=125,stage='arp',errno=exc.errno)
+
 def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='status':
         return dict(rc=0,state=snapshot(run))
@@ -219,7 +281,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         args=[DL,'scan-wifi','-p','-o','LINK,ESSID,BSSID,SEC,STRENGTH,SPEED,MODE',LINK]
         rc,out=run(args,18,detail=detail) if run is command else run(args,18)
         return dict(rc=rc,stage='dladm',source='foreground',aps=networks(out) if not rc else [],**detail)
-    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh'):
+    if action not in ('wpa','open','radio_off','radio_on','leave','dhcp','renew','fresh','repair'):
         return dict(rc=2)
     net=target(*data['net']) if action not in ('leave','radio_on','radio_off') else None
     s=snapshot(run)
@@ -239,6 +301,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(drop_rc=drop,rc=prop(b'_ax216_control',b'leave'))
     if s.get('fw_dead') or s.get('fw_hold'):
         return dict(stage='guard',rc=16)
+    if action=='repair':
+        return repair_gateway(s,data,run,cancelled)
     if action=='fresh':
         return fresh(s,data,net,run)
     if action in ('dhcp','renew'):
@@ -301,11 +365,11 @@ def main():
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     action=sys.argv[1]
-    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','fresh','leave'):
+    if action not in ('status','scan','radio_on','radio_off','wpa','open','dhcp','renew','fresh','repair','leave'):
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action=='scan' else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -350,12 +414,14 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action=='scan' and json.loads(data).get('watch') is True:
+    if action in ('scan','repair') and json.loads(data).get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
+    elif action=='repair':
+        return 2
     else:
         print(json.dumps(perform(action,json.loads(data))))
     return 0

@@ -20,15 +20,17 @@ def invoke(action, **data):
     except ValueError:
         return {'rc':125}
 
-def scan_helper(cancelled,survey_run=None):
+def scan_helper(cancelled,survey_run=None,repair=None):
     """Closing stdin cancels the UMAC wait inside the RBAC process."""
     try:
-        with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan'],stdin=subprocess.PIPE,
+        with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan' if repair is None else 'repair'],stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                               cwd='/',env=ENV,close_fds=True) as proc:
             try:
                 end=time.monotonic()+32
                 msg={'watch':True}
+                if repair is not None:
+                    msg.update(repair)
                 if survey_run is not None:
                     msg['survey_run']=survey_run
                 proc.stdin.write(json.dumps(msg,separators=(',',':')).encode('ascii')+b'\n')
@@ -127,7 +129,14 @@ class Controller:
     def op(self,g,name,**data):
         self.guard(g)
         start=self.clock()
-        if name=='scan' and self.call is invoke:
+        if name=='repair' and self.call is invoke:
+            def cancel_repair():
+                return (not self.valid(g) or self.revision!=self.path_revision or
+                        self.pending is not None or not self.prefs['external'])
+            if cancel_repair():
+                raise Cancelled()
+            r=scan_helper(cancel_repair,repair=data)
+        elif name=='scan' and self.call is invoke:
             r=scan_helper(lambda:not self.valid(g),data.get('survey_run'))
         else:
             r=self.call(name,**data)
@@ -343,8 +352,14 @@ class Controller:
         deadline=self.clock()+16
         replies=ports=0
         observed=None
+        expired=s.get('mgt_expired')
+        stage=None
         while self.clock()<deadline:
             s=self.sample(g)
+            current=(s.get('mlme'),s.get('mgt_expired'),s.get('mgt_resent'))
+            if strict and current!=stage:
+                self.log('join_stage',state=s,op=g,phase='association',ms=int(1000*(self.clock()-start)))
+                stage=current
             pair=[s.get('epoch'),s.get('started_ns')]
             if strict and (s.get('fw_dead') or s.get('fw_hold') or
                     s.get('fw_faults',initial_faults)!=initial_faults):
@@ -357,6 +372,8 @@ class Controller:
             if (strict and s.get('parked') and s.get('mlme')==1 and
                     s.get('present') and not s.get('published') and not s.get('net')
                     and not uncertain and (change or password is not None)):
+                if expired is not None and (s.get('mgt_expired',expired)-expired)%2**32>=2:
+                    s=dict(s,assoc_exhausted=True)
                 return self.fail(g,'join_failed',s,auto)
             moved=not strict or (not change and password is None) or pair!=prior
             if (moved and s['present'] and s['net']==net and s.get('port_valid',True) is True
