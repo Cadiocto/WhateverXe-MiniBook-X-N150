@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P02",
-  "scope": "INVENTORY",
-  "reason": "Check exact 23344 provider payload hashes and CTF, compare 23356 installed headers, resolve private MATE dependencies and keyboard source"
+  "stage": "R11-N01",
+  "scope": "PROFILES",
+  "reason": "Build missing native Chuwi userland with separate Xorg and real DDX, verify relocated dependencies, two X11 Present sessions and private MATE dependencies"
 }
