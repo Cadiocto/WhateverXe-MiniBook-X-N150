@@ -1,0 +1,460 @@
+{
+  "compiler": {
+    "flags": [
+      "-mindirect-branch=thunk-extern",
+      "-mindirect-branch-register"
+    ],
+    "log_rows": 1094
+  },
+  "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
+  "headers": {
+    "sys/atomic.h": {
+      "blob": "a2cb51c6ad26d46feb4ed7e0914c94272d745f55",
+      "sha256": "b69993bc3edb8732e6c3338302522e42111ea3fe464ceef4e996b55b6c9b09c5",
+      "src": "usr/src/uts/common/sys/atomic.h",
+      "sysinc_in_k02": [
+        "drm_kms/obj64",
+        "i915n/display64",
+        "i915n/headless64"
+      ]
+    },
+    "sys/mutex.h": {
+      "blob": "7f6dc8ae10f9dcf3878aa1f3cfd789a5e8b46c6a",
+      "sha256": "83b7996697ed72216ba779876faa028f37aac58579d131755aaa1127ce191945",
+      "src": "usr/src/uts/common/sys/mutex.h",
+      "sysinc_in_k02": [
+        "drm_kms/obj64",
+        "i915n/display64",
+        "i915n/headless64"
+      ]
+    },
+    "sys/random.h": {
+      "blob": "7bee6dd0b64acb075ecc41b8c196a506b8b9f9ce",
+      "sha256": "0f38093a1acc0414c878483425c222be4d38371cbb0d6e04e0c9298b3cd63cb1",
+      "src": "usr/src/uts/common/sys/random.h",
+      "sysinc_in_k02": []
+    },
+    "sys/rwlock.h": {
+      "blob": "dc2eb93ae33c5da87c0f627ad3a21b4a1842f48d",
+      "sha256": "1de144102606934876d41fb9cb235df4542f6ce4acc9cc75c9108b8778afd8f5",
+      "src": "usr/src/uts/common/sys/rwlock.h",
+      "sysinc_in_k02": [
+        "drm_kms/obj64",
+        "i915n/display64",
+        "i915n/headless64"
+      ]
+    },
+    "sys/systm.h": {
+      "blob": "d6b1013554fac09a197af461cb17d4ebfc596c19",
+      "sha256": "a57f0ca5c563f42d26485077b2b29f1f5e6aaebd2983241fa8a68d7f792d7bba",
+      "src": "usr/src/uts/common/sys/systm.h",
+      "sysinc_in_k02": [
+        "drm_kms/obj64",
+        "i915n/display64",
+        "i915n/headless64"
+      ]
+    }
+  },
+  "names": {
+    "__x86_indirect_thunk_r11": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 2
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r12": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 5
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 5
+        },
+        "headless": {
+          "R_AMD64_PC32": 2
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r13": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 13
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 4
+        },
+        "headless": {
+          "R_AMD64_PC32": 7
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r14": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 3
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 3
+        },
+        "headless": {
+          "R_AMD64_PC32": 2
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r15": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 4
+        },
+        "headless": {
+          "R_AMD64_PC32": 4
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 2
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r8": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 13
+        },
+        "drm_helpers": {
+          "R_AMD64_PC32": 1
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 5
+        },
+        "headless": {
+          "R_AMD64_PC32": 8
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_r9": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 10
+        },
+        "drm_helpers": {
+          "R_AMD64_PC32": 1
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 5
+        },
+        "headless": {
+          "R_AMD64_PC32": 7
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_rax": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 4226
+        },
+        "drm_helpers": {
+          "R_AMD64_PC32": 3
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 162
+        },
+        "headless": {
+          "R_AMD64_PC32": 1128
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 73
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_rbx": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 1
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 3
+        },
+        "headless": {
+          "R_AMD64_PC32": 1
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_rcx": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 36
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 9
+        },
+        "headless": {
+          "R_AMD64_PC32": 32
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_rdx": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 64
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 6
+        },
+        "headless": {
+          "R_AMD64_PC32": 50
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 3
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "__x86_indirect_thunk_rsi": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 2
+        },
+        "headless": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "role": "compiler thunk"
+    },
+    "atomic_dec_32": {
+      "consumers": {
+        "drm_core": {
+          "R_AMD64_PLT32": 1
+        }
+      },
+      "declaration": "extern void atomic_dec_32(volatile uint32_t *);",
+      "file": "sys/atomic.h",
+      "line": 65,
+      "role": "SDK declaration only"
+    },
+    "atomic_dec_32_nv": {
+      "consumers": {
+        "drm_core": {
+          "R_AMD64_PLT32": 1
+        }
+      },
+      "declaration": "extern uint32_t atomic_dec_32_nv(volatile uint32_t *);",
+      "file": "sys/atomic.h",
+      "line": 144,
+      "role": "SDK declaration only"
+    },
+    "atomic_inc_32": {
+      "consumers": {
+        "drm_core": {
+          "R_AMD64_PLT32": 2
+        }
+      },
+      "declaration": "extern void atomic_inc_32(volatile uint32_t *);",
+      "file": "sys/atomic.h",
+      "line": 51,
+      "role": "SDK declaration only"
+    },
+    "atomic_inc_32_nv": {
+      "consumers": {
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "declaration": "extern uint32_t atomic_inc_32_nv(volatile uint32_t *);",
+      "file": "sys/atomic.h",
+      "line": 130,
+      "role": "SDK declaration only"
+    },
+    "bcopy": {
+      "consumers": {
+        "linuxkpi": {
+          "R_AMD64_PC32": 8
+        }
+      },
+      "declaration": "void bcopy(const void *, void *, size_t);",
+      "file": "sys/systm.h",
+      "line": 528,
+      "role": "SDK declaration only"
+    },
+    "bzero": {
+      "consumers": {
+        "linuxkpi": {
+          "R_AMD64_PC32": 16
+        }
+      },
+      "declaration": "void bzero(void *, size_t);",
+      "file": "sys/systm.h",
+      "line": 529,
+      "role": "SDK declaration only"
+    },
+    "membar_producer": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "declaration": "extern void membar_producer(void);",
+      "file": "sys/atomic.h",
+      "line": 256,
+      "role": "SDK declaration only"
+    },
+    "mutex_enter": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 627
+        },
+        "drm_core": {
+          "R_AMD64_PLT32": 407
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 137
+        },
+        "headless": {
+          "R_AMD64_PC32": 415
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 207
+        }
+      },
+      "declaration": "extern void mutex_enter(kmutex_t *);",
+      "file": "sys/mutex.h",
+      "line": 90,
+      "role": "SDK declaration only"
+    },
+    "mutex_exit": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 737
+        },
+        "drm_core": {
+          "R_AMD64_PLT32": 557
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 187
+        },
+        "headless": {
+          "R_AMD64_PC32": 500
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 257
+        }
+      },
+      "declaration": "extern void mutex_exit(kmutex_t *);",
+      "file": "sys/mutex.h",
+      "line": 92,
+      "role": "SDK declaration only"
+    },
+    "mutex_tryenter": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 17
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 10
+        },
+        "headless": {
+          "R_AMD64_PC32": 11
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 1
+        }
+      },
+      "declaration": "extern int mutex_tryenter(kmutex_t *);",
+      "file": "sys/mutex.h",
+      "line": 91,
+      "role": "SDK declaration only"
+    },
+    "random_get_pseudo_bytes": {
+      "consumers": {
+        "linuxkpi": {
+          "R_AMD64_PC32": 2
+        }
+      },
+      "declaration": "extern int random_get_pseudo_bytes(uint8_t *, size_t);",
+      "file": "sys/random.h",
+      "line": 66,
+      "role": "SDK declaration only"
+    },
+    "rw_enter": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 2
+        },
+        "headless": {
+          "R_AMD64_PC32": 2
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 8
+        }
+      },
+      "declaration": "extern void rw_enter(krwlock_t *, krw_t);",
+      "file": "sys/rwlock.h",
+      "line": 69,
+      "role": "SDK declaration only"
+    },
+    "rw_exit": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 3
+        },
+        "headless": {
+          "R_AMD64_PC32": 3
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 12
+        }
+      },
+      "declaration": "extern void rw_exit(krwlock_t *);",
+      "file": "sys/rwlock.h",
+      "line": 71,
+      "role": "SDK declaration only"
+    },
+    "strlen": {
+      "consumers": {
+        "display": {
+          "R_AMD64_PC32": 1
+        },
+        "drm_kms": {
+          "R_AMD64_PC32": 19
+        },
+        "linuxkpi": {
+          "R_AMD64_PC32": 14
+        }
+      },
+      "declaration": "size_t strlen(const char *) __PURE;",
+      "file": "sys/systm.h",
+      "line": 463,
+      "role": "SDK declaration only"
+    }
+  },
+  "provider_ctf": "UNVERIFIED",
+  "relocations": {
+    "SDK declaration only": 4166,
+    "compiler thunk": 5911
+  },
+  "runtime_abi": "UNVERIFIED"
+}
