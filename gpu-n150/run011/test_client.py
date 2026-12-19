@@ -53,3 +53,22 @@ class Replay(unittest.TestCase):
         rejected=controls11.present(transcript())
         self.assertEqual(len(rejected),8)
         self.assertEqual(set(rejected.values()),{'ValueError'})
+
+
+class Raster(unittest.TestCase):
+    def test_strict_final_image(self):
+        from client11 import raster
+        log=[transcript()]
+        for mode in (0,1):
+            for line in pixels():
+                _,n,x,y,gy,c,_=line.split()
+                log.append(f'SCISSOR {mode} {n} {x} {gy} {c} {c} 0')
+            log.append(f'SCISSOR_RESULT {mode} 0')
+            log.append(f'GL_STATUS {mode} draw=0 read=0')
+            log.append(f'FULL_RASTER {mode} pixels=1024 differences=0')
+        t='\n'.join(log)
+        self.assertEqual(raster(t)['raster'],2048)
+        for before,after in [('differences=0','differences=1'),('read=0','read=1280'),
+                             ('ff0000 ff0000','ff0000 0000ff'),('SCISSOR 1','SCISSOR 2'),
+                             ('SCISSOR_RESULT 1 0','SCISSOR_RESULT 1 1')]:
+            with self.assertRaises(ValueError):raster(t.replace(before,after,1))

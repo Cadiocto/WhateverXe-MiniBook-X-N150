@@ -56,3 +56,27 @@ def events(text):
     if len(set(pix.values()))!=2 or any(x>y for a,b in zip(clock,clock[1:]) for x,y in zip(a,b)):
         raise ValueError('pool or event clock')
     return dict(frames=8,pixmaps=2,ust_msc=clock)
+
+
+def raster(text):
+    saved=verify(text)
+    for tag,expected in [('FULL_RASTER',[f'FULL_RASTER {n} pixels=1024 differences=0' for n in range(2)]),
+                         ('GL_STATUS',[f'GL_STATUS {n} draw=0 read=0' for n in range(2)])]:
+        if [s for s in text.splitlines() if s.startswith(tag+' ')]!=expected:
+            raise ValueError('incomplete raster '+tag)
+    raw=[s.split() for s in text.splitlines() if s.startswith('SCISSOR ')]
+    if len(raw)!=20:raise ValueError('missing scissor observations')
+    failures=[]
+    for mode in range(2):
+        bad=0
+        for line,row in zip(pixels(),raw[10*mode:10*mode+10]):
+            _,n,x,y,gy,c,_=line.split()
+            if (row[:6]!=['SCISSOR',str(mode),n,x,gy,c] or len(row)!=8 or
+                    not re.fullmatch('[a-f0-9]{6}',row[6]) or not row[7].isdecimal()):
+                raise ValueError('scissor observation')
+            bad+=row[6]!=c or row[7]!='0'
+        failures.append(bad)
+    if [l for l in text.splitlines() if l.startswith('SCISSOR_RESULT ')]!=[
+            f'SCISSOR_RESULT {i} {v}' for i,v in enumerate(failures)]:
+        raise ValueError('scissor diagnostic')
+    return dict(**saved,raster=2048,scissor_mismatch=failures)
