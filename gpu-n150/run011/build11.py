@@ -9,7 +9,7 @@ from build10 import c
 
 class Profiles(build10.Session):
     desktop11=True
-    stages=('R11-N01',)
+    stages=('R11-N01','R11-N02',)
 
     def run(self,cwd,*args):
         if cwd==self.base/'xorg-server-21.1.25' and args[0]=='./configure':

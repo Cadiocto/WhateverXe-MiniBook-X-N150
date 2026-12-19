@@ -139,7 +139,7 @@ def main():
                and steps==dict.fromkeys(('installed-tools','inventory','packages-unchanged','inventory-controls'),'0')
                and not inspection and not (E/'collect.exit').exists()
                and validate(E)==json.loads((O/'inventory.json').read_text()))
-    if request['stage']=='R11-N01':
+    if request['stage'] in ('R11-N01','R11-N02'):
         import sys
         sys.path.insert(0,str(CI.parent/'run011'))
         from inspect11 import validated
@@ -169,7 +169,7 @@ def main():
         status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
     if request['stage'] in ('R11-P01','R11-P02','R11-P03'):
         status.update(scope='INVENTORY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED')
-    if request['stage']=='R11-N01':
+    if request['stage'] in ('R11-N01','R11-N02'):
         status.update(scope='PROFILES',kernel='NOT REBUILT',hardware='NOT TESTED',collection='PRIVATE USERLAND ONLY')
     if error:
         status['error']=error

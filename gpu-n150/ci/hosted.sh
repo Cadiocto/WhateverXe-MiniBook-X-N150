@@ -3,21 +3,21 @@
 set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
-if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
+if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
     rc=0
     python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
     python3 -B -m unittest discover -s gpu-n150/run007 -p test_port.py -v || rc=$?
     python3 -B -m unittest discover -s gpu-n150/run008 -p test_port8.py -v || rc=$?
-    if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage = R9-U0[12345] ]]; then
+    if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage = R9-U0[12345] ]]; then
         python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_ci9.py' -v || rc=$?
-        if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage > R9-U04 ]]; then
+        if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage > R9-U04 ]]; then
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_xkm9.py' -v || rc=$?
         fi
-        if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage > R9-U03 ]]; then
+        if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage > R9-U03 ]]; then
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_fini9.py' -v || rc=$?
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_resolve9.py' -v || rc=$?
         fi
-        if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage > R9-U02 ]]; then
+        if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage > R9-U02 ]]; then
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_launcher9.py' -v || rc=$?
         fi
         if [[ $stage != R9-U01 ]]; then
@@ -25,13 +25,13 @@ if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stag
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_identity9.py' -v || rc=$?
         fi
     fi
-    if [[ $stage = R11-N01 || $stage = R10-X0[123] ]]; then
+    if [[ $stage = R11-N0[12] || $stage = R10-X0[123] ]]; then
         python3 -B -m unittest discover -s gpu-n150/run010 -v || rc=$?
     fi
-    if [[ $stage = R11-N01 || $stage = R10-X0[23] ]]; then
+    if [[ $stage = R11-N0[12] || $stage = R10-X0[23] ]]; then
         ASAN_OPTIONS=detect_leaks=1 python3 -B gpu-n150/run009/lfp_checks.py || rc=$?
     fi
-    if [[ $stage = R11-N01 ]]; then
+    if [[ $stage = R11-N0[12] ]]; then
         python3 -B -m unittest discover -s gpu-n150/run011 -v >"$E/controls11.log" 2>&1 || rc=$?
     fi
     printf 'stack-controls\t%s\n' "$rc" >> "$E/hosted.tsv"

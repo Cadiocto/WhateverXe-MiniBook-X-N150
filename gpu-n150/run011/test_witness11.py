@@ -8,7 +8,7 @@ from request_input import read_request,RequestError
 class Witness(unittest.TestCase):
     def test_scopes(self):
         for stage,scope in [('R11-P01','INVENTORY'),('R11-P02','INVENTORY'),('R11-P03','INVENTORY'),
-                            ('R11-N01','PROFILES')]:
+                            ('R11-N01','PROFILES'),('R11-N02','PROFILES')]:
             with tempfile.TemporaryDirectory() as d:
                 f=Path(d)/'request.json'
                 data=dict(stage=stage,scope=scope,reason='test')

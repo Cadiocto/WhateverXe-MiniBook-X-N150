@@ -1,0 +1,87 @@
+{
+  "desktop_mate_caja-0-0": {
+    "identity": "pkg://openindiana.org/desktop/mate/caja@1.28.1,5.11-2026.0.0.0:20261205T093622Z",
+    "sha256": "7d73ec22136f82384c1c457f2e4f6744f15853ee018bf20d65c0cfc260cbefa9",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fcaja%401.28.1%2C5.11-2026.0.0.0%3A20261205T093622Z"
+  },
+  "desktop_mate_marco-0-0": {
+    "identity": "pkg://openindiana.org/desktop/mate/marco@1.28.2,5.11-2026.0.0.0:20260418T125131Z",
+    "sha256": "362ff318456a1958e36696d06469456e89570cc69e4b17cea958370e061aa604",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmarco%401.28.2%2C5.11-2026.0.0.0%3A20260418T125131Z"
+  },
+  "desktop_mate_mate-panel-0-0": {
+    "identity": "pkg://openindiana.org/desktop/mate/mate-panel@1.28.7,5.11-2026.0.0.0:20260418T133409Z",
+    "sha256": "de7abc7184bc4f034593c807fae54c090c07798d6804d8038dd94a13066013b8",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmate-panel%401.28.7%2C5.11-2026.0.0.0%3A20260418T133409Z"
+  },
+  "desktop_mate_mate-session-manager-0-0": {
+    "identity": "pkg://openindiana.org/desktop/mate/mate-session-manager@1.28.2,5.11-2026.0.0.0:20261115T181250Z",
+    "sha256": "b7883ac37418ae4925ecf9be420d2c05a094fce5d64132c69ab8b4de550e4ead",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmate-session-manager%401.28.2%2C5.11-2026.0.0.0%3A20261115T181250Z"
+  },
+  "desktop_mate_mate-settings-daemon": {
+    "identity": "pkg://openindiana.org/desktop/mate/mate-settings-daemon@1.28.0,5.11-2024.0.0.0:20240225T212521Z",
+    "sha256": "31e7535d18a8de29e8017cb76e031c6345dfe1588068a021d29394236f71cf0b",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/desktop%2Fmate%2Fmate-settings-daemon%401.28.0%2C5.11-2024.0.0.0%3A20240225T212521Z"
+  },
+  "gnome_config_dconf": {
+    "identity": "pkg://openindiana.org/gnome/config/dconf@0.40.0,5.11-2025.0.0.2:20250319T210918Z",
+    "sha256": "1339033481d695f5d06cdb86de6239610d4a9b15e441af9af383c46f43a16ef0",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/gnome%2Fconfig%2Fdconf%400.40.0%2C5.11-2025.0.0.2%3A20250319T210918Z"
+  },
+  "library_desktop_libwnck": {
+    "identity": "pkg://openindiana.org/library/desktop/libwnck@43.3,5.11-2025.0.0.0:20250829T162637Z",
+    "sha256": "f8474df083368cd252bfb4d3ca0718b38ae4b2bbf2abbf0ee2b07d27438e1332",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Flibwnck%4043.3%2C5.11-2025.0.0.0%3A20250829T162637Z"
+  },
+  "library_desktop_mate_libmateweather": {
+    "identity": "pkg://openindiana.org/library/desktop/mate/libmateweather@1.28.2,5.11-2026.0.0.0:20260418T125320Z",
+    "sha256": "09d5e706cf5ec7e360fafbf5868b2fc3189ad122453881682a48ca7c951eee2d",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Flibmateweather%401.28.2%2C5.11-2026.0.0.0%3A20260418T125320Z"
+  },
+  "library_desktop_mate_mate-desktop": {
+    "identity": "pkg://openindiana.org/library/desktop/mate/mate-desktop@1.28.2,5.11-2025.0.0.1:20250320T062234Z",
+    "sha256": "7b11b158d8dc5aa4fc064895be323541548932e30910e221019f7066dab00ff8",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fmate-desktop%401.28.2%2C5.11-2025.0.0.1%3A20250320T062234Z"
+  },
+  "library_desktop_mate_mate-menus": {
+    "identity": "pkg://openindiana.org/library/desktop/mate/mate-menus@1.28.1,5.11-2026.0.0.0:20260418T133108Z",
+    "sha256": "8ed7284a26902ddafabeeec4cdf5bb2f44ddd69b942952d8d265ed8c8c20f895",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fmate%2Fmate-menus%401.28.1%2C5.11-2026.0.0.0%3A20260418T133108Z"
+  },
+  "library_desktop_startup-notification": {
+    "identity": "pkg://openindiana.org/library/desktop/startup-notification@0.12,5.11-2020.0.1.0:20200330T151423Z",
+    "sha256": "f518260e5cf8007bd438489d28fa9a6fb23e54883dc36de2dfff6209c5c73ae1",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fstartup-notification%400.12%2C5.11-2020.0.1.0%3A20200330T151423Z"
+  },
+  "library_desktop_xdg_libcanberra": {
+    "identity": "pkg://openindiana.org/library/desktop/xdg/libcanberra@0.30,5.11-2025.0.0.2:20250122T175648Z",
+    "sha256": "8108255234218b8b8072563d166097140b7c3df51cfe557e36888414775d70d4",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fxdg%2Flibcanberra%400.30%2C5.11-2025.0.0.2%3A20250122T175648Z"
+  },
+  "library_libgtop": {
+    "identity": "pkg://openindiana.org/library/libgtop@2.41.5,5.11-2026.0.0.0:20261211T093303Z",
+    "sha256": "de1499a9a5b1c356f4df2d5826aedee4b2e3c291493c9c27e0f107e86ddc8c6f",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Flibgtop%402.41.5%2C5.11-2026.0.0.0%3A20261211T093303Z"
+  },
+  "library_libnotify": {
+    "identity": "pkg://openindiana.org/library/libnotify@0.8.9,5.11-2026.0.0.0:20261018T104045Z",
+    "sha256": "caeab05fbb9533d0d629a4d602399625d352651fa7fae6fd276364ba8dfd8bd6",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Flibnotify%400.8.9%2C5.11-2026.0.0.0%3A20261018T104045Z"
+  },
+  "library_tdb": {
+    "identity": "pkg://openindiana.org/library/tdb@1.4.15,5.11-2026.0.0.0:20260226T191310Z",
+    "sha256": "ec180da779e847b5d887bb46b63e88ca020964327c4e2be37e25b1296b5ccbba",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Ftdb%401.4.15%2C5.11-2026.0.0.0%3A20260226T191310Z"
+  },
+  "system_library_dbus_dbus-x11": {
+    "identity": "pkg://openindiana.org/system/library/dbus/dbus-x11@1.16.2,5.11-2026.0.0.2:20261128T151302Z",
+    "sha256": "0c7833a557a32a96e8618e241e4ce1b21249e8419de0eac4243c77d29f691c07",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/system%2Flibrary%2Fdbus%2Fdbus-x11%401.16.2%2C5.11-2026.0.0.2%3A20261128T151302Z"
+  },
+  "x11_library_libxpresent": {
+    "identity": "pkg://openindiana.org/x11/library/libxpresent@1.0.2,5.11-2025.0.0.0:20250908T185140Z",
+    "sha256": "347107af1da7c7b9ac8c6a9083563d87479b0d7e320528fcc47446b04e460126",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/x11%2Flibrary%2Flibxpresent%401.0.2%2C5.11-2025.0.0.0%3A20250908T185140Z"
+  }
+}

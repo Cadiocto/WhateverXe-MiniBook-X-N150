@@ -157,7 +157,7 @@ def inspect_request():
         return failure('REQUEST_'+str(e))
     if stage in ('R11-P01','R11-P02','R11-P03'):
         return sp.run([sys.executable,'-B',ci.parent/('run011/witness11.py' if stage=='R11-P03' else 'run011/ips11.py' if stage=='R11-P02' else 'run011/sources11.py'),'inspect']).returncode
-    if stage=='R11-N01':
+    if stage in ('R11-N01','R11-N02'):
         return sp.run([sys.executable,'-B',ci.parent/'run011/inspect11.py']).returncode
     if stage in ('R10-X01','R10-X02','R10-X03'):
         if not (E/'r8-trials.json').is_file():

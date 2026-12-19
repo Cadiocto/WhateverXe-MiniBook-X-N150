@@ -115,9 +115,10 @@ def one(b,index,creds,env,uid):
                         raise
                     finally:
                         stop(client)
-                if getattr(b,'desktop11',False):
-                    import desktop11
-                    desktop11.run(b,index,creds,env,uid)
+                        # Keep the desktop result even when a client assertion fails.
+                        if getattr(b,'desktop11',False) and server.poll() is None:
+                            import desktop11
+                            desktop11.run(b,index,creds,env,uid)
                 require(server.poll() is None,'server exited with client')
             finally:
                 rc=stop(server)
