@@ -33,8 +33,17 @@ int main(int argc, char **argv)
         }
         fflush(stdout);
     }
-    for (i = (argc-3)/2; i >= 0; --i)
-        if (handles[i] && dlclose(handles[i]) != 0)
+    for (i = (argc-3)/2; i >= 0; --i) {
+        if (!handles[i])
+            continue;
+        if (dlclose(handles[i]) != 0) {
             bad = 1;
+            continue;
+        }
+#ifdef TRACE_CLOSE
+        printf("CLOSE\t%s\n",argv[2*i+1]);
+        fflush(stdout);
+#endif
+    }
     return bad;
 }

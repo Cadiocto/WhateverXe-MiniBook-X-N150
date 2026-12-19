@@ -141,7 +141,11 @@ def audit(ev):
         summary['drm_relocations']=data['relocations']
         summary['bindings']=data['bindings']
     if request['stage']>='R9-U04':
-        import fini9
+        import fini9,resolve9,glx9
+        require(data['gl_symbols']['text'].strip() in text and
+                all(s in text for s in data['bindings']),'GLX and iHD loader evidence')
+        summary['lookup']=resolve9.check(data)
+        summary['glx_partition']=glx9.verify(ev)
         summary['finalizer']=fini9.verify(ev,*desktop.read(ev,'mesa'))
     summary.update(library_loading='PASS VM ONLY',runtime='DEVICE NOT TESTED')
     return summary

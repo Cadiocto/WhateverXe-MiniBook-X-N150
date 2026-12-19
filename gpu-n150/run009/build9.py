@@ -141,7 +141,8 @@ class Unified(build.Suite):
                  *(self.lib/n for n in c.LIBS),'-o',joint)
         self.run(self.base,'elfdump','-d',joint)
         self.run(self.base,'/usr/gnu/bin/nm','-D','--undefined-only',joint)
-        self.run(self.base,'gcc','-std=gnu11','-m64','-Wall','-Werror',HERE/'load9.c',
+        self.run(self.base,'gcc','-std=gnu11','-m64','-Wall','-Werror',
+                 *(['-DTRACE_CLOSE'] if self.stage>='R9-U04' else []),HERE/'load9.c',
                  '-ldl','-o',self.base/'loader9')
         with (self.evidence/'r9-links.txt').open('w') as file:
             for d in ['mesa-26.2.7-build','va-x-build']:

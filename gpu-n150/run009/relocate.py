@@ -90,6 +90,11 @@ def measure(b):
                                stderr=sp.PIPE,text=True,errors='replace',timeout=150)
                 data['bindings']=matches(binding.stderr.splitlines())
                 print('resolver evidence',binding.returncode,data['relocations'],data['bindings'],file=b.log)
+                if b.stage>='R9-U04':
+                    import resolve9
+                    data['binding_rc']=binding.returncode
+                    data['gl_symbols']=b.capture(b.base/'loader9',MOVED/'lib/libGL.so.1',
+                                                  ','.join(resolve9.clients()),allow=True)
                 require(binding.returncode==0,'binding replay')
             out=b.base/'moved9.xkm'
             b.run(b.base,MOVED/'bin/xkbcomp','-w','0','-xkm',HERE/'map9.xkb',out)
@@ -100,6 +105,8 @@ def measure(b):
     finally:
         store()
     validate(data,b.rows)
+    if b.stage>='R9-U04':
+        resolve9.check(data)
 
 
 def library_result(order,result):

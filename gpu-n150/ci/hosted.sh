@@ -12,6 +12,7 @@ if [[ $stage = R9-U0[1234] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; t
         python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_ci9.py' -v || rc=$?
         if [[ $stage > R9-U03 ]]; then
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_fini9.py' -v || rc=$?
+            python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_resolve9.py' -v || rc=$?
         fi
         if [[ $stage > R9-U02 ]]; then
             python3 -B -m unittest discover -s gpu-n150/run009 -p 'test_launcher9.py' -v || rc=$?
