@@ -72,8 +72,8 @@ def sync(p):
 def verify(folder,blob,files):
     for d in (folder,folder/'pkg',folder/'pkg/app'):
         directory(d)
-    require({x.name for x in folder.iterdir()}=={'pkg','AX101-RUN217-RC5-TL55-Installer.zip'},'unexpected staging files')
-    readback(folder/('AX101-RUN217-RC5-TL55-Installer.zip'),blob)
+    require({x.name for x in folder.iterdir()}=={'pkg','AX101-RUN217-RC5-TL57-Installer.zip'},'unexpected staging files')
+    readback(folder/('AX101-RUN217-RC5-TL57-Installer.zip'),blob)
     pkg=folder/'pkg'
     require({x.relative_to(pkg).as_posix() for x in pkg.rglob('*')}==set(files)|{'app'},
             'unexpected payload')
@@ -84,13 +84,13 @@ def verify(folder,blob,files):
 def stage(parent,blob,expected):
     require(len(blob)<=1024**2 and sha(blob)==expected,'ZIP SHA-256')
     directory(parent,False)
-    target=parent/'AX101-RUN217-RC5-TL55-Installer'
+    target=parent/'AX101-RUN217-RC5-TL57-Installer'
     if os.path.lexists(target):
         return verify(target,blob,unpack(blob))
     temp=Path(tempfile.mkdtemp(prefix='.ax101-run217-',dir=str(parent)))
     try:
         directory(temp)
-        archive=temp/('AX101-RUN217-RC5-TL55-Installer.zip')
+        archive=temp/('AX101-RUN217-RC5-TL57-Installer.zip')
         save(archive,blob)
         copy=archive.read_bytes()
         require(sha(copy)==expected,'staged ZIP SHA-256')

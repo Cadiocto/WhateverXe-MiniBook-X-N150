@@ -61,3 +61,15 @@ assert len(re.findall(r'^JOURNEY55 ',new,re.M))==120
 assert len(re.findall(r'^OK$',new,re.M))==31 and len(re.findall(r'^FAIL: ',new,re.M))==37
 print('TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct')
 print('EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats')
+
+last=log('tl57')
+require(last,'TL57_SOURCE_PAIR=PASS','BASELINE_REPRODUCED','HISTORICAL_RETURN_REPRODUCED',
+        'TL57_ADDITIONAL_RED=PASS','FOCUSED_CHECKS=PASS','RETURN_CASES=PASS','HOST_ONLY=PASS',
+        'TX_WATCHDOG ASAN_UBSAN=PASS','RX_DMA ASAN_UBSAN=PASS','TL57_REPLAY=PASS')
+assert last.count('TL57_WORKERS=PASS ')==10 and last.count('PROCESS57=PASS 20')==2
+for origin in ('source','installer'):
+    require(last,origin+' independent 24 /24',origin+' 1.4.13 RUN217-RC5-TL57 variants 144 /144',
+            origin+' selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8')
+assert counts(last)==[12,12,6] and len(re.findall(r'^OK$',last,re.M))==3
+print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 18 new methods')
+print('EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy')

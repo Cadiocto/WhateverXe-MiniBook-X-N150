@@ -14,7 +14,7 @@ x=src/ax101-run217
 tl="$kit/TL39-42-review"
 diff -qr "$x/review/TL39-42" "$tl"
 (cd "$tl";sha256sum --quiet -c SHA256SUMS)
-unzip -q "$kit/AX101-RUN217-RC5-TL55-Installer.zip"
+unzip -q "$kit/AX101-RUN217-RC5-TL57-Installer.zip"
 for f in AX101-RUN217-Installer/app/*;do cmp "$f" "$x/app/${f##*/}";cat "$f" >"$x/app/${f##*/}";done
 cp -a src rc4
 (cd rc4;git apply -R --whitespace=nowarn "$kit/RC5.diff")

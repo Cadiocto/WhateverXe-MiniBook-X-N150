@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AX101 Wi-Fi Tray 1.4.12 for MATE/GTK 3."""
+"""AX101 Wi-Fi Tray 1.4.13 for MATE/GTK 3."""
 import sys
 if __name__=='__main__':
     sys.path.insert(0,'/usr/local/lib/ax101')

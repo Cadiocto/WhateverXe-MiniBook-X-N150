@@ -22,7 +22,7 @@ PIN={MOD:'3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e',
 APP='.local/bin/ax101-wifi-tray.py'
 AUTO='.config/autostart/ax101-wifi-tray.desktop'
 LIB='usr/local/lib/ax101'
-DB='var/opt/ax101-run217-rc5-tl55'
+DB='var/opt/ax101-run217-rc5-tl57'
 RC4DB='var/opt/ax101-run217-rc4-tl42'
 RC3DB='var/opt/ax101-run217-rc3'
 MANIFEST3='a5a4503e0162a41c0a387d590880a0571038234b0a0d93b6d8c4dae249c631b2'
@@ -341,24 +341,24 @@ class Upgrade:
         check(set(expected)==paths,'wrong package file set')
         exact=''.join(expected[k]+'  '+k+'\n' for k in sorted(paths)).encode()
         check(exact==(base/'SHA256SUMS').read_bytes(),'damaged manifest or payload')
-        check(b"V = '1.4.12 RUN217-RC5-TL55'" in (base/'app/axio.py').read_bytes(),'wrong release')
+        check(b"V = '1.4.13 RUN217-RC5-TL57'" in (base/'app/axio.py').read_bytes(),'wrong release')
         info=(base/'BUILD.txt').read_text().splitlines()
         module=(base/'iwx').read_bytes()
         fields=dict(line.split('=',1) for line in info[1:])
         commit=fields.get('commit','')
         check(NATIVE_RC4==(fields.get('driver'),fields.get('run'),sha(module))
-              and info[0]=='AX101 RUN217-RC5-TL55' and len(fields)==len(info)-1
+              and info[0]=='AX101 RUN217-RC5-TL57' and len(fields)==len(info)-1
               and fields.get('parent')=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
               and re.fullmatch('[a-f0-9]{40}',commit) and commit==APP_COMMIT and fields.get('driver')!=commit
               and re.fullmatch('[1-9][0-9]{0,18}',fields.get('run',''))
               and fields.get('target')=='illumos-c893fd03ad'
-              and 'revision=TL53-TL55' in info and sha(module)!=NATIVE_RC3[2],
+              and 'revision=TL56-TL57' in info and sha(module)!=NATIVE_RC3[2],
               'wrong RC5 provenance')
-        check('installer=RUN217-RC5-TL55' in info and 'requires=RUN217-RC4-TL42' in info
+        check('installer=RUN217-RC5-TL57' in info and 'requires=RUN217-RC4-TL42' in info
               and 'expected-installed-iwx='+PIN[MOD] in info
               and 'expected-installed-firmware='+PIN[FW] in info
               and b'_ax219_join' in module and b'_ax218_health' in module and b'_ax220_fault' in module and b'RC4.148 ax216' in module and 'release=AX101-RUN217-Installer' in info and
-              'new-iwx='+sha(module) in info and 'tray=1.4.12' in info and
+              'new-iwx='+sha(module) in info and 'tray=1.4.13' in info and
               module[:6]==b'\x7fELF\x02\x01' and module[16:20]==b'\x01\0\x3e\0'
               and b'_ax217_action' in module and b'_ax217_scan' in module,
               'wrong driver or installer')
@@ -447,7 +447,7 @@ class Upgrade:
             self.rollback()
             raise
         print('BACKUP='+str(self.snapshot))
-        print('INSTALL=PASS RUN217-RC5-TL55 Tray 1.4.12. Перезагрузите систему вручную.')
+        print('INSTALL=PASS RUN217-RC5-TL57 Tray 1.4.13. Перезагрузите систему вручную.')
 
 PROFILE='AX101 Wi-Fi Control'
 ENDPOINT=PROFILE+':suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0'
