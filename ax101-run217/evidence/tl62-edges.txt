@@ -1,0 +1,110 @@
+BASELINE 1.4.14
+test_denials (__main__.Entries.test_denials) ... ok
+test_disk_failure (__main__.Entries.test_disk_failure) ...
+  test_disk_failure (__main__.Entries.test_disk_failure) (kind='edit') ... FAIL
+  test_disk_failure (__main__.Entries.test_disk_failure) (kind='exact-edit') ... FAIL
+  test_disk_failure (__main__.Entries.test_disk_failure) (kind='first-save') ... FAIL
+test_rejected_wpa (__main__.Entries.test_rejected_wpa) ... ok
+test_replaced_during_association (__main__.Entries.test_replaced_during_association) ...
+  test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='edit') ... FAIL
+  test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='exact-edit') ... FAIL
+  test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='first-save') ... FAIL
+test_reselect_never_uses_one_time_key (__main__.Entries.test_reselect_never_uses_one_time_key) ... FAIL
+
+======================================================================
+FAIL: test_disk_failure (__main__.Entries.test_disk_failure) (kind='edit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 108, in test_disk_failure
+    self.assertEqual(save.call_count,1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_disk_failure (__main__.Entries.test_disk_failure) (kind='exact-edit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 108, in test_disk_failure
+    self.assertEqual(save.call_count,1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_disk_failure (__main__.Entries.test_disk_failure) (kind='first-save')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 108, in test_disk_failure
+    self.assertEqual(save.call_count,1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='edit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 129, in test_replaced_during_association
+    self.assertTrue(b.p.get(other)=='6'*64)
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='exact-edit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 129, in test_replaced_during_association
+    self.assertTrue(b.p.get(other)=='6'*64)
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_replaced_during_association (__main__.Entries.test_replaced_during_association) (kind='first-save')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 129, in test_replaced_during_association
+    self.assertTrue(b.p.get(other)=='6'*64)
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_reselect_never_uses_one_time_key (__main__.Entries.test_reselect_never_uses_one_time_key)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/paths62.py", line 147, in test_reselect_never_uses_one_time_key
+    self.assertTrue(live(b,B))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.803s
+
+FAILED (failures=7)
+WIP 1.4.15
+test_denials (__main__.Entries.test_denials) ... ok
+test_disk_failure (__main__.Entries.test_disk_failure) ... ok
+test_rejected_wpa (__main__.Entries.test_rejected_wpa) ... ok
+test_replaced_during_association (__main__.Entries.test_replaced_during_association) ... ok
+test_reselect_never_uses_one_time_key (__main__.Entries.test_reselect_never_uses_one_time_key) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.109s
+
+OK
+GTK62 once cancel commit return PASS
+GTK62 edit cancel commit return PASS
+GTK62 second cancel commit return PASS
+GTK62=PASS 3
+MATRIX62=PASS 72
+PROCESS62=PASS 26
+RACES62=PASS 24
+CONTROL62 simple wait 5.0 ['renew', 'ACK']
+CONTROL62 simple renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 simple power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+CONTROL62 persistent wait 15.0 ['renew', 'ACK', 'drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+NO_DHCP62=PASS ['drop', 'wpa', 'cache', 'start']
+STATIC62 wan unreachable 12
+STATIC62 dns dns_down 12
+STATIC62 nss dns_down 12
+STATIC62 redirect partial 12
+STATIC62 tls tls_error 12
+STATIC62 both internet 12
+STATIC62 web partial 12
+STATIC62 rx unreachable 12
+SEED62 101
+SEED62 217
+SEED62 6201
+TRAFFIC62=PASS 80
