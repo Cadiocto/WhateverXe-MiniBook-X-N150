@@ -156,7 +156,7 @@ def process_log(text):
            and not required.intersection(exit_info.get('services',required)))
     return dict(services=services,window=wm,real_tray=tray,exit=exit_info,
                 same_panel=stable,input=keys,
-                bindings='BINDINGS 0' in text and 'GI GTK 3' in text,problems=warnings,
+                bindings='BINDINGS 0' in lines and any(l.startswith('GI GTK 3 ') for l in lines),problems=warnings,
                 desktop=bool(ok and wm and stable and keys and tray and ended and not warnings))
 
 
@@ -183,6 +183,8 @@ def session(b,usr,uid,creds,index):
         NO_AT_BRIDGE='1',GSETTINGS_SCHEMA_DIR=str(usr/'share/glib-2.0/schemas'),
         MATE_PANEL_APPLETS_DIR=str(usr/'share/mate-panel/applets'),
         LIBGL_ALWAYS_SOFTWARE='1',GALLIUM_DRIVER='softpipe')
+    import bindings11
+    bindings11.environment(base,usr)
     result={'uid':uid,'programs':{},'cleanup':'NOT TESTED'}
     def check_socket():
         require(not any(os.path.lexists(f) for f in s.SOCKETS),'display in use')
@@ -261,13 +263,16 @@ def guest(ev):
         b.record=dict(commands=[])
         virtual(b)
     usr=ROOT/'mate/usr'
-    import repair11
+    import repair11,bindings11
+    bindings11.setup(b)
     report['repair']=repair11.setup(b,usr)
     keys=ROOT/'xkeyboard-config-2.44'
     for f in [*usr.parent.rglob('*'),usr.parent,b.prefix,*b.prefix.rglob('*'),keys,*keys.rglob('*')]:
         if not f.is_symlink():f.chmod(0o755 if f.is_dir() or f.parent.name in ('bin','mate') else 0o644)
     shutil.copyfile(HERE/'mate_control11.py',usr/'bin/mate_control11.py')
     (usr/'bin/mate_control11.py').chmod(0o644)
+    shutil.copyfile(HERE/'gtk_mock11.py',usr/'bin/gtk_mock11.py')
+    (usr/'bin/gtk_mock11.py').chmod(0o644)
     import session10
     for parent in {p.parent for p in session10.SOCKETS[1:]}|{Path('/tmp/.ICE-unix')}:
         if not os.path.lexists(parent):
@@ -318,6 +323,13 @@ def validate(ev):
         repair11.verify(ev)
         require(r['repair']==read(ev/'repair11.json') and
                 r['repair']['source_blob']==repair11.ORIGINAL,'source trial')
+    extra=read(ev/'request.json')['stage'] not in ('R11-P08','R11-P09')
+    if extra:
+        import bindings11
+        bindings11.verify(ev)
+        links=read(ev/'private-links.json')
+        require(links['libnotify']==dict(chain=['libnotify.so','libnotify.so.4','libnotify.so.4.0.0'],
+                sha256=ledger['files']['mate/usr/lib/amd64/libnotify.so.4.0.0']['sha256']),'libnotify alias')
     verdict=[]
     for i,rec in enumerate(r['runs'],1):
         name='desk-'+str(i)
@@ -345,6 +357,11 @@ def validate(ev):
                     passed=False
             passed=passed and all(s not in log('.log') for s in ('assertion \'loop != NULL', 'Failed to load theme'))
             passed=passed and 'CAJA quit=0 exited=0 removed=True' in log('.log').splitlines()
+        if extra:
+            lines=log('.log').splitlines()
+            parsed=dict(parsed,private_gi=('PRIVATE GTK3 XEmbed activation=1 popup=1 PASS' in lines
+                    and 'PRIVATE BINDINGS 0' in lines),svg_loader=bool(links['svg']),
+                    svg_warning='Could not load a pixbuf' in log('.log'))
         verdict.append(dict(result='PASS' if passed else 'BLOCKED',**parsed))
     return dict(desktop=verdict,symbols=r['symbols'],hardware='NOT TESTED',display='Xvfb only')
 

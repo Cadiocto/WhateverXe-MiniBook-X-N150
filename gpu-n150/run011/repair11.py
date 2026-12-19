@@ -30,34 +30,6 @@ def sdk(ev):
     return rows
 
 
-def catalog(ev):
-    # Discovery only. No code or payload from an unpinned package enters the VM.
-    out={}
-    try:
-        raw=sources11.fetch(sources11.ROOT+'catalog/1/catalog.base.C')
-        out['sha256']=hashlib.sha256(raw).hexdigest()
-        out['candidates']={}
-        for k,values in json.loads(raw)['openindiana.org'].items():
-            if re.search(r'(?:pygobject|py-gobject|gobject-introspection|librsvg|pycairo|py-cairo)',k):
-                if '/32' in k:continue
-                out['candidates'][k]=values[-1]['version']
-        out['manifests']={}
-        for k,v in out['candidates'].items():
-            if re.search(r'-(?:3[0-9]+|2[0-9]+)$',k) and not k.endswith(('-39','-314')):continue
-            u=sources11.ROOT+'manifest/0/'+sources11.quote(k+'@'+v,safe='')
-            try:
-                raw=sources11.fetch(u)
-                identity=next(l.split('value=')[1] for l in raw.decode().splitlines() if l.startswith('set name=pkg.fmri '))
-                require(identity=='pkg://openindiana.org/'+k+'@'+v,'catalog')
-                n=k.replace('/','_')
-                require(re.fullmatch('[-a-zA-Z0-9_+.]+',n),'manifest name')
-                (ev/('ref-'+n+'.p5m')).write_bytes(raw)
-                out['manifests'][n]=dict(identity=identity,url=u,sha256=hashlib.sha256(raw).hexdigest())
-            except Exception as exc:out.setdefault('errors',{})[k]=str(exc)
-    except Exception as exc:out['error']=str(exc)
-    (ev/'catalog-gtk.json').write_text(json.dumps(out,indent=2)+'\n')
-
-
 def collect(root,ev):
     tags=sdk(ev)
     def get(row):
@@ -68,7 +40,8 @@ def collect(root,ev):
         dest.write_bytes(b)
         return k,hashlib.sha256(b).hexdigest()
     with cf.ThreadPoolExecutor(4) as pool:
-        future=pool.submit(catalog,ev)
+        import bindings11
+        future=pool.submit(bindings11.collect,root,ev)
         hd=dict(pool.map(get,tags.items()))
         future.result()
     record=dict(headers=hd,attempts=[])

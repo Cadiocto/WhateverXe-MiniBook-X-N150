@@ -57,6 +57,9 @@ def start():
         bindings=sp.run(['/usr/bin/python3','-I','-B','-c',
             'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango, Gio; print("GI GTK",Gtk.get_major_version(),Gtk.get_minor_version())'],timeout=12)
         print('BINDINGS',bindings.returncode,flush=True)
+        probe=os.path.join(os.path.dirname(__file__),'gtk_mock11.py')
+        private=sp.run(['/usr/bin/python3','-I','-B',probe],timeout=12)
+        print('PRIVATE BINDINGS',private.returncode,flush=True)
         window=sp.run(['window11'],timeout=12)
         tray=sp.run(['tray11'],timeout=10)
         print('PANEL',json.dumps([initial,owner('org.mate.Panel')]),flush=True)

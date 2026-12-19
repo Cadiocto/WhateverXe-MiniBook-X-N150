@@ -22,3 +22,30 @@ class SourceChange(unittest.TestCase):
     def test_guest_syntax(self):
         for name in ('repair11.py','mate_control11.py','desk_trial11.py','git11.py'):
             ast.parse((x.HERE/name).read_text(),feature_version=(3,9))
+
+
+class PrivatePackages(unittest.TestCase):
+    def test_soname_chain(self):
+        import bindings11 as b,tempfile
+        links={'libnotify.so':'libnotify.so.4','libnotify.so.4':'libnotify.so.4.0.0'}
+        with tempfile.TemporaryDirectory() as w:
+            d=Path(w)
+            (d/'libnotify.so.4.0.0').write_bytes(b'test')
+            for i in range(2):
+                info=b.link_file(d,'libnotify.so',links)
+                self.assertEqual(len(info['chain']),3)
+                for k in links:self.assertEqual((d/k).read_bytes(),b'test')
+            for bad in ('libnotify.so','libnotify.so.4','libnone.so','../lib.so'):
+                with self.assertRaises(ValueError):b.link_file(d,'libnotify.so',{**links,'libnotify.so.4':bad})
+            (d/'libnotify.so.4').write_bytes(b'wrong')
+            with self.assertRaises(ValueError):b.link_file(d,'libnotify.so',links)
+
+    def test_gi_limits(self):
+        import bindings11 as b,desk_trial11 as d
+        for k in (b.GI+'gi/overrides/Gtk.py',b.GI+'gi/_gi.cpython-39.so',b.LIB+b.SVG):
+            self.assertTrue(b.select(k))
+        for k in (b.GI+'gi/../cairo.py',b.GI+'gi/overrides/Gtk.pyc',b.GI+'bin/other.py',b.LIB+'other.so'):
+            self.assertFalse(b.select(k))
+        self.assertFalse(d.process_log('PRIVATE BINDINGS 0\nPRIVATE GI GTK 3 24')['bindings'])
+        self.assertTrue(d.process_log('BINDINGS 0\nGI GTK 3 24')['bindings'])
+        for n in ('gtk_mock11.py','bindings11.py'):ast.parse((x.HERE/n).read_text(),feature_version=(3,9))

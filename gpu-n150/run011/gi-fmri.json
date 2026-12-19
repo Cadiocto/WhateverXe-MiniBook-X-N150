@@ -1,0 +1,22 @@
+{
+  "library_python_pygobject-39": {
+    "identity": "pkg://openindiana.org/library/python/pygobject-39@3.54.3,5.11-2025.0.0.0:20250929T094632Z",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fpython%2Fpygobject-39%403.54.3%2C5.11-2025.0.0.0%3A20250929T094632Z",
+    "sha256": "d108e957dc31b307504c7c161b31f3bcee4eea4bdfe1e534eed01b6dba94190e"
+  },
+  "library_python_pycairo-39": {
+    "identity": "pkg://openindiana.org/library/python/pycairo-39@1.26.1,5.11-2026.0.0.1:20260718T113657Z",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fpython%2Fpycairo-39%401.26.1%2C5.11-2026.0.0.1%3A20260718T113657Z",
+    "sha256": "7335488523415b711dde34dff0c1fea2450ee2629fcc1aff6b05b1d4ae1dfdd1"
+  },
+  "image_library_librsvg": {
+    "identity": "pkg://openindiana.org/image/library/librsvg@2.61.4,5.11-2026.0.0.0:20260217T172914Z",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/image%2Flibrary%2Flibrsvg%402.61.4%2C5.11-2026.0.0.0%3A20260217T172914Z",
+    "sha256": "0cea21f7d8fd630687ee2717201b678497273977cd2d6136fbc9c9cb7b214184"
+  },
+  "library_desktop_gobject_gobject-introspection": {
+    "identity": "pkg://openindiana.org/library/desktop/gobject/gobject-introspection@1.86.0,5.11-2025.0.0.0:20250913T204601Z",
+    "url": "https://pkg.openindiana.org/hipster/manifest/0/library%2Fdesktop%2Fgobject%2Fgobject-introspection%401.86.0%2C5.11-2025.0.0.0%3A20250913T204601Z",
+    "sha256": "c842fbfbe4faa463f7f817a9dff4ba9029ed53825f1407213f250d842d1acaff"
+  }
+}

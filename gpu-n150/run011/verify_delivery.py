@@ -77,10 +77,10 @@ def job(src,r,tmp):
         require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
                 output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
                 (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
-        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09'):
+        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10'):
             import witness11,desk_trial11
             inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
-                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate,'R11-P09':desk_trial11.validate}[stage]
+                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate,'R11-P09':desk_trial11.validate,'R11-P10':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
             if stage.startswith('R11-P') and (ev/'desktop11.json').exists():
                 handoff11.sessions(ev,read(out/'inventory.json'))
