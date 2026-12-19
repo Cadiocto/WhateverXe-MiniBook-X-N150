@@ -95,6 +95,9 @@ def verify_job(root,r,tmp,prior):
               load(RECORD/'kernel.json'),'static kernel')
     else:
         check(stage.startswith('R10-X') and status['kernel']=='NOT REBUILT','session boundary')
+        if stage=='R10-X01':
+            import x01_review
+            check(not success and x01_review.review(ev)==load(RECORD/'X01-replay.json'),'X01 replay')
         if success:
             import inspect10
             check(inspect10.validated(ev,out),'two complete sessions')

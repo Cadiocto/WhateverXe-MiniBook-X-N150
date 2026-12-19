@@ -23,3 +23,12 @@ class Conversions(unittest.TestCase):
         self.assertIn('%ju col %ju byte %jd',rules['line %ld col %ld byte %ld/%zu'])
         self.assertIn('intmax_t)',rules['XML_GetCurrentByteIndex('])
         self.assertEqual(rules['int line_number;'],'uintmax_t line_number;')
+
+    def test_softpipe(self):
+        name='gallium/drivers/softpipe/sp_setup.c'
+        raw=''.join(('if (setup->softpipe->'+k+' > 0) v[setup->softpipe->'+k+'];\n')*3
+                    for k in ('layer_slot','viewport_index_slot'))
+        result=m.transform(name,raw)
+        self.assertEqual(result.count('[(int)'),6)
+        self.assertEqual(result.count(' > 0)'),6)
+        with self.assertRaises(ValueError):m.transform(name,raw.replace('v[','v[x+',1))

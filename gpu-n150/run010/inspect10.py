@@ -84,7 +84,11 @@ def audit(ev):
     check({d['sha256'] for d in inspect9.load(ev/'r10-downloads.json') if 'sha256' in d}==
           {v[1] for v in b.inputs10.PINS.values()},'additional inputs')
     rows=inspect9.load(ev/'r8-trials.json')
-    check(rows['mesa']['mesa10']==inspect9.load(c.GPU/'evidence/run010/mesa10.json'),'Mesa hashes')
+    first=inspect9.load(ev/'request.json')['stage']=='R10-X01'
+    pin='mesa-X01.json' if first else 'mesa10.json'
+    check(rows['mesa']['mesa10']==inspect9.load(c.GPU/'evidence/run010'/pin),'Mesa hashes')
+    if not first:
+        check(base['warnings']['total']==0,'unexpected compiler warnings in Mesa')
     data=inspect9.load(ev/'r10-session.json')
     check(data['full']==rows['server9']['full10']==full10.pair(ev),'full map')
     check(data['diagnostic']=='PRIVATE_MISSING share/X11/xkb/rules/evdev','missing rule set')

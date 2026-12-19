@@ -2,6 +2,9 @@
 from pathlib import Path
 import hashlib,json,sys
 TARGETS={
+ 'gallium/drivers/softpipe/sp_setup.c':[
+    ('[setup->softpipe->layer_slot]','[(int)setup->softpipe->layer_slot]',3),
+    ('[setup->softpipe->viewport_index_slot]','[(int)setup->softpipe->viewport_index_slot]',3)],
  'compiler/nir/nir_lower_mediump.c':[('tex->src[map[c.match_src]]','tex->src[(int)map[c.match_src]]',1)],
  'compiler/nir/nir_validate.c':[('instr->src[info->bit_size_src]','instr->src[(int)info->bit_size_src]',1)],
  'intel/compiler/elk/elk_fs_visitor.cpp':[('outputs[vue_map->slot_to_varying[last_slot]]',

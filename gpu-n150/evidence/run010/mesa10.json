@@ -11,6 +11,10 @@
     "5f8d7b788de8b9359cc865750c3658cf07f22eff415fdcc866ef481bc2a9e84c",
     "423052af08b2e3f1254a1c153ab40b0ae53e92bb2588f454feaba25e4efcc365"
   ],
+  "gallium/drivers/softpipe/sp_setup.c": [
+    "18224842c074af2dd17da62200eaadc1d918a893a6dff578669a195a0c034f76",
+    "4b4e54397e1559827d9df3a19d5a6bf0aec04758aa41a0b8c409162bf01132ad"
+  ],
   "intel/compiler/elk/elk_fs_visitor.cpp": [
     "9e4b903132b44755a4f062fadc3e92a73183f05db52710b6cb7ba8fcdc24fb22",
     "9e36c2aeb38b52d5ee6e22ed7c7c45a86dcbeccff28214f641fe0829f9e38594"

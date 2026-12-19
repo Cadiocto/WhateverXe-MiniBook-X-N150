@@ -29,7 +29,7 @@ def summary(ev,stage,log,media,rows):
     line=(ev/'media-link.txt').read_text()
     require(len(line.splitlines())==1,'one iHD link')
     args=shlex.split(line)
-    fixed=stage.startswith('R9-') or int(stage[4:])>=10
+    fixed=stage.startswith(('R9-U','R10-X')) or int(stage[4:])>=10
     if fixed:
         import media_s10
         delta=media_s10.verify_plan((ev/'media-ninja-targets.txt').read_text(),line)

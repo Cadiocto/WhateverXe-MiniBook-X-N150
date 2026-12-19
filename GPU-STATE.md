@@ -6,9 +6,9 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Разбор X01. Проверить обе причины и обосновать X02.
+**IN PROGRESS** — Подготовка X02 для первого подключения и двух полных сеансов.
 
-**DEFECTS** — X01 SIGSEGV в EstablishNewConnections при первом клиенте. Отдельно ошибка int('X01') в ninja_review.py. Шесть новых char-subscripts в softpipe. MATE отсутствует, RELRO FAIL и ABI владельца BLOCKED.
+**DEFECTS** — X01 SIGSEGV первого клиента открыт. Обработка профиля исправлена. Для шести новых диагностик softpipe подготовлено исправление. MATE BLOCKED в образе. RELRO FAIL и ABI владельца BLOCKED.
 
 **HYPOTHESES** — Подтверждена команда GETPARAM 0xc0106446. Связь между успехом модели и реальным обменом с ядром пока не установлена.
 
@@ -18,13 +18,15 @@
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Воспроизвести аудит X01. Установить причину отказа при подключении, исправить целевой код, добавить контроль и запросить X02 только по результатам.
+**NEXT STEPS** — Уточнить сбой в AllocNewConnection и диагностический контроль, выполнить автономный preflight перед X02.
 
 **RECOVERY** — gh run view 50484943995 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. Воспроизвести аудит X01. Установить причину отказа при подключении, исправить целевой код, добавить контроль и запросить X02 только по результатам.
 
-**Основа** — 07598b7776ad061a28a3be3535497889348e5705. Последний SHA кода до записи a374153af50eeac3724b5192633feabebb108353.
+**Основа** — 0b1d3009cff1af8557ccc54ccf1ae908ba3f92a6. Последний SHA кода до записи a374153af50eeac3724b5192633feabebb108353.
 
 ## Журнал RUN010
+
+- **2026-12-19 18:08 UTC+5** После 0b1d3009cff1af8557ccc54ccf1ae908ba3f92a6 исправлены два пути контроля iHD. Автономный повтор X01 подтвердил все стадии, обязательные привязки, фактические версии libc, XKM и отказ restart. Исправлены шесть преобразований softpipe, 4 теста PASS. См. X01-replay.json.
 
 - **2026-12-19 18:04 UTC+5** [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 FAIL. [17310637274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/artifacts/17310637274) sha256:c6d515be74cf111dde2a95b3d645df2cd8df72d0b44f7677b6a550f9bb1c1b94 до 2027-03-19T12:02:49Z. 27/27 стадий X01, 84/84 hosted. Частный Xorg, GLX DRISWRAST и XKB стартовали. Клиент rc=1. Перезапуск не выполнен. 96/96 сумм. Журналы X01 в Git без конечных пробелов, оригиналы сохранены в ZIP. X01 SIGSEGV в EstablishNewConnections при первом клиенте. Отдельно ошибка int('X01') в ninja_review.py. Шесть новых char-subscripts в softpipe. MATE отсутствует, RELRO FAIL и ABI владельца BLOCKED.
 
