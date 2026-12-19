@@ -34,6 +34,12 @@ if [[ $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789]
     printf 'stack-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi
+if [[ $stage = R11-P01 ]]; then
+    rc=0
+    python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
+    printf 'inventory-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
+    exit "$rc"
+fi
 if [[ $stage = R7-F0[23] ]]; then
     rc=0
     python3 -B -m unittest discover -s gpu-n150/run007 -p test_port.py -v || rc=$?

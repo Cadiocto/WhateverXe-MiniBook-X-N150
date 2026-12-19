@@ -95,7 +95,7 @@ def machine(stage):
     # A missing verified disk must never select a different network image.
     launcher = action/'verified.py'
     s = launcher.read_text()
-    if (stage.startswith('R9-') and stage >= 'R9-U03') or stage.startswith('R10-'):
+    if (stage.startswith('R9-') and stage >= 'R9-U03') or stage.startswith(('R10-','R11-')):
         from launcher9 import patch
         s = patch(s)
     guard = '        elif not os.path.exists(qcow_name):'
@@ -202,7 +202,7 @@ def main():
     except RequestError as error:
         raise SystemExit('prepare FAIL REQUEST_'+str(error)+' · ci/request.json') from None
     stage = request['stage']
-    require(stage in ('R10-K01','R10-K02','R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
+    require(stage in ('R11-P01','R10-K01','R10-K02','R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)
@@ -218,7 +218,11 @@ def main():
     require(shutil.disk_usage('.').free > 19*1024**3, 'insufficient image and input space')
     with cf.ThreadPoolExecutor(2) as pool:
         vm = pool.submit(machine, stage)
-        if stage in ('R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
+        if stage=='R11-P01':
+            sp.run(['python3','-Bu',CI.parent/'run011/sources11.py','collect',B/'components',E],check=True)
+            sp.run(['tar','-cf','gpu-inputs.tar','-C',str(B),'.'],check=True)
+            (E/'transfer.sha256').write_text(sha('gpu-inputs.tar')+'  gpu-inputs.tar\n')
+        elif stage in ('R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
             job='run008/inputs.py' if stage in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') else 'run007/focus_stage.py'
             if stage in ('R10-X01','R10-X02','R10-X03'): job='run010/inputs10.py'
             sp.run(['python3','-Bu',CI.parent/job,B/'components',E],check=True)

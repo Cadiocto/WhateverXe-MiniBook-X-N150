@@ -1,0 +1,19 @@
+{
+  "active_kernel_binding": "UNVERIFIED",
+  "four_complete": false,
+  "mixed_branches": false,
+  "returns": {
+    "consolidation/osnet/osnet-incorporation": 0,
+    "system/header": 1,
+    "system/kernel": 0,
+    "system/kernel/platform": 0
+  },
+  "runtime_abi": "UNVERIFIED",
+  "same_incorporation": true,
+  "versions": {
+    "consolidation/osnet/osnet-incorporation": "0.5.11-2026.0.0.23344:20261030T181133Z",
+    "system/kernel": "0.5.11-2026.0.0.23344:20261030T181722Z",
+    "system/kernel/platform": "0.5.11-2026.0.0.23344:20261030T181734Z"
+  },
+  "vm_matches": []
+}
