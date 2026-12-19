@@ -1,5 +1,5 @@
 {
-  "stage": "R10-X02",
+  "stage": "R10-X03",
   "scope": "SESSION",
-  "reason": "Correct forced US XKB and private server paths, isolate X01 client crash without optional DTrace, verify two sessions, Mesa softpipe fixes and iHD inspection"
+  "reason": "Read the live XKB map after X02 recompilation failure, enforce one private module path, test Alt Shift in both groups, GLX window pixels and restart"
 }
