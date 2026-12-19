@@ -573,7 +573,11 @@ class Controller:
                 import secrets
                 salt=secrets.token_hex(32)
                 self.departure=(net,[salt,mark(salt,s['ack_id'])])
-            elif previous.get('transaction'):
+            # A previous boot cannot identify the current agent by XID.
+            # Keep same-boot exclusion. A new boot still requires its own
+            # witness, response margin, matching options and usable path.
+            elif (previous.get('transaction') and (not first_port(s) or
+                    (self.pending_lease or {}).get('boot')==self.boot)):
                 self.departure=(net,[previous['salt'],previous['transaction']])
         self.temporary_entry=self.witnessed_entry=False
         try:
@@ -941,7 +945,7 @@ class Controller:
             fast=strict and 'mlme' in s and self.clock()-start<2
             self.sleep(g,0.08 if fast else 0.2 if strict else 0.65)
         if replies<2:
-            if read_gap(s):
+            if strict and not uncertain and read_gap(s):
                 return self.publish(g,'unavailable',s)
             if ticket and s.get('net')==consent['drained_from'] and pair==prior:
                 return self.restore_source(g,s)

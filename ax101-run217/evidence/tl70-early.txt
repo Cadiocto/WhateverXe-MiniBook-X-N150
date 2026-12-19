@@ -1,0 +1,15 @@
+Model and Linux runs only. No owner captures.
+1.4.17 (c3e462b), both trees, frozen input unchanged
+A 38/61, B 28/60, candidate=false, disabled config=conflict flags_queried=false
+d3a5af8 source A 61/61
+45f6b5a source A 61/61, GTK64 2/2, SERIES64=PASS
+Pre-8f7b4df initial integration RC2 test_stop_does_not_depend_on_drop ERROR missing drop_rc, RC4 test_explicit_and_default, test_revoke FAIL. Cause: unconditional port_valid on pre-generation fixture. timing66 test_fresh_age age=30 FAIL. In 8f7b4df all three suites PASS and A 61/61 B 60/60.
+5786c4d4e169e7199184c744a1d912e7e29708f6 interim repeat-all
+FAIL local/package test_failed_status_cannot_certify_link expected join_failed obtained unavailable.
+FAIL extra TL39 switch assumed view.on method. All 8 error.
+PASS tl52 tl55 tl57 tl60 tl62 tl64 tl66 gui.
+After correction regress.sh and TL39-42/run-review.sh PASS.
+Additional paired cross70.py new/second at 5786c4d
+FAIL two boots, same Xid from independent agent and fresh reply. Old Xid hid current ACK.
+AssertionError: (['radio_off', 'radio_on', 'wpa', 'wpa', 'ACK'], 'status', 2)
+PASS same sequence after limiting old transaction exclusion at first_port to the same boot.

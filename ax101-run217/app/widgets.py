@@ -740,7 +740,7 @@ class Views:
             return False
         if not self.power_wait:
             self.power_wait=True
-            self.request('power_on' if value or not self.on() else 'power_off')
+            self.request('power_on' if value else 'power_off')
             self.render()
         return True
 
