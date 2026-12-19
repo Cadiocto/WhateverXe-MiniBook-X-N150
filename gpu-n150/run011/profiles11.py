@@ -6,7 +6,8 @@ sys.path.insert(0,str(HERE.parent/'run009'))
 import contract as c,relocate,module9
 from contract import require
 
-TARGET=Path('/opt/oi-intel-n150/11')
+HISTORICAL=Path('/opt/oi-intel-n150/11')
+TARGET=HISTORICAL/'amd64/graphics-x11'
 NATIVE=tuple(name for name in c.RUNTIME if name!='lib/joint9.so')
 INPUT='lib/xorg/modules/input/'
 DDX={'mouse_drv.so':('XINPUT','X.Org XInput driver',[1,9,5]),
@@ -22,15 +23,15 @@ def environment(root):
                 LIBGL_DRIVERS_PATH=str(root/'lib/dri'),LIBVA_DRIVERS_PATH=str(root/'lib/dri'),
                 GBM_BACKENDS_PATH=str(root/'lib/gbm'))
 
-def policy(names,env,defaults,abi):
+def policy(names,env,defaults,abi,target=TARGET):
     names=set(names)
     require(set(NATIVE)|{DATA,XKB+'rules/evdev',XKB+'symbols/us',XKB+'symbols/ru'}<=names,'native files')
     for n in names:
         require(not Path(n).is_absolute() and '..' not in Path(n).parts and Path(n).as_posix()==n and
                 (n in NATIVE or n==DATA or n in [INPUT+k for k in DDX] or
                  (n.startswith(XKB) and not n.endswith(('.conf','.so','.sh')))),'unexpected file '+n)
-    require(env==environment(TARGET),'native environment')
-    require(defaults=={k:str(TARGET/v) for k,v in CONFIG.items()},'native defaults')
+    require(env==environment(target),'native environment')
+    require(defaults=={k:str(target/v) for k,v in CONFIG.items()},'native defaults')
     require(set(abi)=={Path(n).name for n in names if n.startswith('lib/xorg/modules/')},'modules')
     for name,row in abi.items():
         kind,_,version={**module9.VERSIONS,**DDX}[name]
@@ -87,8 +88,8 @@ def order(names,result,root):
     return len(symbols)
 
 
-def validate(r):
-    policy(r['files'],r['env'],r['defaults'],r['abi'])
+def validate(r,*,target=TARGET):
+    policy(r['files'],r['env'],r['defaults'],r['abi'],target)
     root=c.ROOT/'target11'
     require(r['limit']==LIMIT and r['moved']==str(root) and r['build_hidden'] is True,'staging')
     required=set(NATIVE)|{INPUT+k for k in DDX if INPUT+k in r['files']}

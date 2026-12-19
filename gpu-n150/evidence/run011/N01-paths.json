@@ -1,0 +1,323 @@
+{
+  "bin/Xorg": {
+    "before": "15f804a654b3d1bccc88ce5ce2558bf841a5a415ca22bf3dbac1fc18b3182c21",
+    "changes": [
+      [
+        646391,
+        ".dynstr"
+      ],
+      [
+        646458,
+        ".dynstr"
+      ],
+      [
+        2990328,
+        ".rodata"
+      ],
+      [
+        2990391,
+        ".rodata"
+      ],
+      [
+        2990453,
+        ".rodata"
+      ],
+      [
+        2990515,
+        ".rodata"
+      ],
+      [
+        2990579,
+        ".rodata"
+      ],
+      [
+        2990644,
+        ".rodata"
+      ]
+    ]
+  },
+  "bin/xkbcomp": {
+    "before": "9c686663a37be544b13798d65f657fa10b967ec86d74747dcc998b0e339e3438",
+    "changes": [
+      [
+        35994,
+        ".dynstr"
+      ],
+      [
+        257448,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/dri/iHD_drv_video.so": {
+    "before": "7dfe5a8e3e9e294320b22fe6aab30d1858a9113c8ec369656cda7e6d86c7bb11",
+    "changes": [
+      [
+        5504855,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/dri/iris_dri.so": {
+    "before": "71032d57017719f5c9ae0eb0afad57d3b49cea257537c052085c00812bb688a6",
+    "changes": [
+      [
+        270276,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/gbm/dri_gbm.so": {
+    "before": "9fb613301639f3433cec5534e82657c29cd13d78a8cfea0e74d9176701dbbf78",
+    "changes": [
+      [
+        45868,
+        ".dynstr"
+      ],
+      [
+        242816,
+        ".rodata"
+      ],
+      [
+        242872,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libEGL.so.1": {
+    "before": "199119abfec1ea8f025e85cda9bc2906fc46037cd028fcc8d0735cf4c171718a",
+    "changes": [
+      [
+        275961,
+        ".dynstr"
+      ],
+      [
+        1118320,
+        ".rodata"
+      ],
+      [
+        1118376,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libGL.so.1": {
+    "before": "c8f985d3e40cc7a57a7393fd367cb4afac718306215a4f987357462307a05764",
+    "changes": [
+      [
+        272178,
+        ".dynstr"
+      ],
+      [
+        854352,
+        ".rodata"
+      ],
+      [
+        854408,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libSPIRV-Tools.so": {
+    "before": "f12da6b42309fb31e7cafb325df18a4298789db99d8cb6c64299e0ab92092bc9",
+    "changes": [
+      [
+        425753,
+        ".dynstr"
+      ],
+      [
+        425838,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libXfont2.so.2": {
+    "before": "b1e16a65d08e9b54c0fbf0796d4e2c3068ef7527a27823bb3b26b7a38d05d95f",
+    "changes": [
+      [
+        37551,
+        ".dynstr"
+      ],
+      [
+        37618,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libdrm.so.2": {
+    "before": "e834c63cddba4146c165657a0faaca2bb648958572d6c5499fc885649a21adfb",
+    "changes": [
+      [
+        23577,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libfontenc.so.1": {
+    "before": "b6379732e744cc55b158003373bb68782e33ea2cc18efc1df0e8a81f5e22e176",
+    "changes": [
+      [
+        6792,
+        ".dynstr"
+      ],
+      [
+        24728,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libgallium-26.2.7.so": {
+    "before": "35cf0dcd3a10cad0b24aaad7f9256126452a6427b561f25c21d39af83675089a",
+    "changes": [
+      [
+        3837589,
+        ".dynstr"
+      ],
+      [
+        32500096,
+        ".rodata"
+      ],
+      [
+        32500152,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libgbm.so.1": {
+    "before": "724f8162741b0e56531ab12e4154f84a880416b456bfef2e85b83ac4f3184c9e",
+    "changes": [
+      [
+        46005,
+        ".dynstr"
+      ],
+      [
+        225000,
+        ".rodata"
+      ],
+      [
+        237280,
+        ".rodata"
+      ],
+      [
+        237336,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libigdgmm.so.12": {
+    "before": "275a0e7750191a74bb1aee34e2791cc54265cddda2e2a244abe39b40cb18be53",
+    "changes": [
+      [
+        107979,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libva-drm.so.2": {
+    "before": "013bc562bcedf5f5c767ca882e599fb32161c332d8f1216c61377156769932a8",
+    "changes": [
+      [
+        4291,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libva-glx.so.2": {
+    "before": "93e3da5cfc485536b85285488a7aefa3819eb16edc5975c3c498f7a0a7e92f91",
+    "changes": [
+      [
+        7799,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libva-x11.so.2": {
+    "before": "2b90db79b940acea84a42deeb5a48c8016bf856874dd5e14770616f4f7fcfdb0",
+    "changes": [
+      [
+        9190,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libva.so.2": {
+    "before": "b2554ecd7fc261e9749992612ad031e87438862aa31b589565ebe6ee511087b2",
+    "changes": [
+      [
+        25579,
+        ".dynstr"
+      ],
+      [
+        152320,
+        ".rodata"
+      ],
+      [
+        153024,
+        ".rodata"
+      ]
+    ]
+  },
+  "lib/libxcb-errors.so.0": {
+    "before": "bd179d232bb1444f802f7c3a066c99fbee754ad06bc7a00de5d4a39d0535fc52",
+    "changes": [
+      [
+        3851,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libxcvt.so.0": {
+    "before": "75b52a4b3ad2153f2d3b711ff0feadaa359e9dff845645e1529147d5933c1a14",
+    "changes": [
+      [
+        2494,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/libxkbfile.so.1": {
+    "before": "9fa56f7c6e0b1cf4570b24331986a7a988ebc0d021c1515f91258fc692369e99",
+    "changes": [
+      [
+        27055,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/xorg/modules/drivers/modesetting_drv.so": {
+    "before": "3b4a40a4b85f265125dd4d5b5beaacb2493fa6119a16aea1ae6807e027dfcff5",
+    "changes": [
+      [
+        43333,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/xorg/modules/extensions/libglx.so": {
+    "before": "6bc58c4173cd77f0bfd9473f8b95509e214e7f34c31c3678e257dc908ea73687",
+    "changes": [
+      [
+        143152,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/xorg/modules/input/mouse_drv.so": {
+    "before": "97e60c23d977760a89d39a8a2ec296bba1eb1ed0b556499dd3728f10b108c410",
+    "changes": [
+      [
+        14032,
+        ".dynstr"
+      ]
+    ]
+  },
+  "lib/xorg/modules/libglamoregl.so": {
+    "before": "3ac372f71b51179e715dc89e3bedc4253d208131cb926effe66d769bf6408c77",
+    "changes": [
+      [
+        66237,
+        ".dynstr"
+      ]
+    ]
+  }
+}

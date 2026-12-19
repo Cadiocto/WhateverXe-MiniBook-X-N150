@@ -1,7 +1,7 @@
 """Build the target DDXs separately. No copy of virtual.conf or VM server."""
 from pathlib import Path
 import json,os,shutil,re,sys,tarfile,traceback
-import profiles11 as p,hid11
+import profiles11 as p,hid11,paths11
 from profiles11 import c,require,relocate,module9
 from inputs11 import MOUSE,KEYS
 from ips11 import sha
@@ -144,6 +144,7 @@ def build(b):
     try:
         sources=server(b,r)
         temp=b.base/'stage11'
+        r['path_edits']={}
         for n in list(p.NATIVE)+sorted(set(sources)-set(c.MODULES)):
             dest=temp/n
             dest.parent.mkdir(parents=True,exist_ok=True)
@@ -152,6 +153,7 @@ def build(b):
                 b.run(b.base,'/usr/bin/elfedit','-e','dyn:runpath '+relocate.runpath(n),dest)
             else:
                 shutil.copyfile(relocate.MOVED/n,dest)
+            r['path_edits'][n]=paths11.apply(dest)
             dest.chmod(0o755 if n.startswith('bin/') else 0o644)
         # Runtime data only, no rules generation scripts or test fixtures.
         x=b.base/'xkeyboard-config-2.44'
@@ -199,6 +201,8 @@ def build(b):
                     r['load'][key]=b.capture(b.base/'loader9',*args,allow=True)
                 b.run(b.base,STAGE/'bin/xkbcomp','-w','0','-xkm',c.HERE/'map9.xkb',b.base/'native.xkm')
                 r['xkm']=sha((b.base/'native.xkm').read_bytes())
+                import full10
+                r['full_xkb']=full10.series(STAGE/'bin/xkbcomp',STAGE/p.XKB,ev,'native',b.env)
             finally: hidevm.rename(relocate.MOVED)
         finally: hidden.rename(b.prefix)
         r['resolved']=p.validate(r)
