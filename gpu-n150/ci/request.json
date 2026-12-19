@@ -1,5 +1,5 @@
 {
-  "stage": "R10-K01",
+  "stage": "R10-K02",
   "scope": "TABLES",
-  "reason": "Read actual i915_ioctls in both isolated amd64 profiles missing from R7-R01. Check 59 descriptors, real GETPARAM word, replay memory dispatcher and verify no IPS changes. Static only."
+  "reason": "K01 failed during hosted header expansion. Verify pinned Linux UAPI before VM and at inspection, then read all 59 descriptors in both isolated i915n files. Original evidence has no raw ET_REL. Static only."
 }
