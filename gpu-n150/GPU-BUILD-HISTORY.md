@@ -4,6 +4,15 @@
 
 Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.
 
+### R11-P11 · PASS
+
+[Run 50541692448](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50541692448) · [job 155950770958](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50541692448/job/155950770958) · attempt 1 · c16cf654762be65d93d7e4732825b8ae1c28883a
+
+12/12 шагов. Два независимых MATE на Xvfb PASS. Согласованы 7 XML, нет ошибок меню, один владелец панели, выход без остаточных процессов. XEmbed из C и частного PyGObject 3.54.3 PASS. Штатный gi в VM FAIL. N02 и физическая система не изменены.
+
+- [Outputs 17331308141](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50541692448/artifacts/17331308141) · 1412 байт · SHA-256 976c4d1429697555463a28bb6e825c471577afd3a415e55fcce1f3afbfe6d0ab · 2 внутренних сумм · до 2027-03-19T21:25:45Z
+- [Evidence 17330754440](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50541692448/artifacts/17330754440) · 656730 байт · SHA-256 bfb7d1ae72bcaa87dc26621caf7c13d1dfdd8c7ac86dc52947a1c5ec1c4e8c95 · 81 внутренних сумм · до 2027-03-19T21:25:45Z
+
 ### R11-P10 · PASS
 
 [Run 50540440442](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442) · [job 155946844246](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50540440442/job/155946844246) · attempt 1 · 36b40a2c3abd48d040e87b763358e41685c98d42
