@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — A/B/C/F. Идёт R9-U03 на 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Единственная VM. Работы D/E/G и проверка поставки независимы от результата.
+**IN PROGRESS** — A/B/C/F. Разбор архива R9-U03. 51/51 проверок хоста. Пакеты до и после совпали. IPS MATCH в госте. Установлен поставщик drmIoctl через LD_DEBUG, но полный цикл загрузки и выгрузки не прошёл.
 
 **DEFECTS** — R9-F02 · После сообщения anyvm о загрузке до VM нет прогресса. Ветка urlretrieve не имеет предельного срока. R9-F01 исправлен в исходниках, нативный повтор не дошёл до гостя. R9-B02 XKB. RELRO не поддержан. R8-C01 обмен с ядром остаётся неподтверждённым.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [Пробная упаковка до U03](gpu-n150/evidence/run009/preU03-replay.log) из чистого dc31f1870644d6d2f1e97856c9c2064e0e394e0d. После извлечения 3978 внешних и 3414 внутренних сумм, 34 набора, 469 файлов Git, 48 патчей, 221 тест, исходные отказы воспроизведены. Отдельно восстановлены 45 деревьев включая запрос U03.
 
-**BUILD STATUS** — [R9-U03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257) run 50439502257 attempt 1 [job 155632101234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/job/155632101234) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
+**BUILD STATUS** — [R9-U03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257) run 50439502257 attempt 1 [job 155632101234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/job/155632101234) FAIL на 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. relocate остановлена на binding replay. В обоих процессах после открытия 14 объектов и поиска 18 символов произошёл SIGABRT в glsl_type_singleton_decref, glsl_types.c:496. Нативный редактор отработал для 25 ELF. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Дождаться нового результата, продолжая проверку поставки. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
+**NEXT STEPS** — Воспроизвести проверки по полным журналам R9-U03. Установить причину, подтвердить исправление и проверку до нового запуска.
 
-**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U03` после завершения. Сверить SHA запроса 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
+**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
 
-**Основа** — 2075cf9e1467b8993d7aac6d51ed1e95819b9c08. Последний SHA кода до записи dc31f1870644d6d2f1e97856c9c2064e0e394e0d.
+**Основа** — 0b10eaf072a31bfeb761d430d5ea944806f3fd92. Последний SHA кода до записи dc31f1870644d6d2f1e97856c9c2064e0e394e0d.
 
 ## Журнал RUN009
+
+- **2026-12-19 09:34 UTC+5** [R9-U03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257) run 50439502257 attempt 1 [job 155632101234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/job/155632101234) FAIL на 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. relocate остановлена на binding replay. В обоих процессах после открытия 14 объектов и поиска 18 символов произошёл SIGABRT в glsl_type_singleton_decref, glsl_types.c:496. Нативный редактор отработал для 25 ELF. [17291701811](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/artifacts/17291701811) sha256:9ce270b14a9cf9888b98602b3faa2c2ecba0b58b27cc71a2b640660cdca527c4 до 2027-03-19T03:46:32Z. 51/51 проверок хоста. Пакеты до и после совпали. IPS MATCH в госте. Установлен поставщик drmIoctl через LD_DEBUG, но полный цикл загрузки и выгрузки не прошёл.
 
 - **2026-12-19 08:49 UTC+5** E/F. Git blob 9d6bbf525bac1b4b697c2b76eda961bebe07089b sys/param.h одинаков у c893fd03ad и b566148705. Временный комплект для проверки упаковщика прошёл автономное воспроизведение. R9-U03 перешла к шагу запуска VM. Её результат пока неизвестен.
 

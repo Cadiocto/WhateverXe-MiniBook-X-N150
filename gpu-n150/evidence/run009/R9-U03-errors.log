@@ -1,0 +1,3 @@
+Assertion failed: glsl_type_cache.users > 0, file ../mesa-26.2.7/src/compiler/glsl_types.c, line 496, function glsl_type_singleton_decref
+Assertion failed: glsl_type_cache.users > 0, file ../mesa-26.2.7/src/compiler/glsl_types.c, line 496, function glsl_type_singleton_decref
+ValueError: binding replay
