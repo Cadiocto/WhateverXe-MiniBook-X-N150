@@ -1,0 +1,416 @@
+{
+  "status": "READY FOR INDEPENDENT TEAM LEAD REVIEW / HARDWARE ACCEPTANCE PENDING",
+  "decision": "No installation approval. TL rejected 1.4.14. The installed parent remains RC4-TL42.",
+  "limits": [
+    "No new OpenIndiana execution of Tray 1.4.15, live XARP, MATE or BE creation",
+    "No RF, physical throughput, browser or device acceptance",
+    "No proof of the physical cause of the owner traffic interruption",
+    "A same-agent replacement indistinguishable between snapshots is not excluded",
+    "RC4 TX timer observation awaits separate decision. Driver unchanged."
+  ],
+  "timezone": "Asia/Yekaterinburg",
+  "verified_at": "2026-12-19T20:32:31+05:00",
+  "branch": "agent/ax101-run217-full-wifi",
+  "before_receipt": "55f8c0d4d4b45ec5e694916de6da9c07348b0203",
+  "base": "7fadba0912ab553d47b5b27bc6623cc5cdd03be8",
+  "rejected_app": "db9f68dbaf4638a64b0694c75674f59236d72467",
+  "parent_app": "bb4d5345aa027d2e3df2e86754df5f09aec0dbbe",
+  "app": "415a38c404127c656522ff583101427e339d04d3",
+  "tree": "cf54df451c54bb9bf8b2417101aff791b200be5e",
+  "tray": "1.4.15",
+  "revision": "TL61-TL62",
+  "native": {
+    "run_id": 50342435105,
+    "run_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105",
+    "logs_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/logs",
+    "source": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155298262936,
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/job/155298262936",
+        "logs": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/jobs/155298262936/logs",
+        "conclusion": "success",
+        "status": "completed"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 17249973592,
+        "name": "AX101-RUN217-Module",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249973592",
+        "sha256": "sha256:d17be7e6a724edf2c67b062cd7322b803b2355ed861870361ba2d984f52704bd",
+        "created_at": "2026-12-18T17:27:48Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      },
+      {
+        "id": 17249852847,
+        "name": "AX101-RUN217-Evidence",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249852847",
+        "sha256": "sha256:917c653f0a778b6f4ff75ff44668ee66b9d0b3da4aa0ce9477536b08566c3e87",
+        "created_at": "2026-12-18T17:27:52Z",
+        "expires_at": "2027-01-17T17:27:51Z"
+      },
+      {
+        "id": 17249779535,
+        "name": "AX101-RUN217-Installer-for-review",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17249779535",
+        "sha256": "sha256:23067eaeb229109ed49c2415c1d79fde6f1c65656eaa79910fe004dc947c9dc7",
+        "created_at": "2026-12-18T17:27:51Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      },
+      {
+        "id": 17247123181,
+        "name": "AX101-RUN217-qualification",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105/artifacts/17247123181",
+        "sha256": "sha256:36fa7f4ea5b7e26e846b6f6c836304b150019b6f5d64ed85b730705cea84f3b7",
+        "created_at": "2026-12-18T16:51:18Z",
+        "expires_at": "2027-03-18T16:50:04Z"
+      }
+    ]
+  },
+  "iwx_sha256": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+  "firmware_api": 77,
+  "firmware_pin_sha256": "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8",
+  "latest_success": 50342435105,
+  "latest_failure_in_checked_runs": null,
+  "push_actions": [
+    {
+      "sha": "55f8c0d4d4b45ec5e694916de6da9c07348b0203",
+      "runs": []
+    },
+    {
+      "sha": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+      "runs": [
+        {
+          "id": 50342435105,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "6359f873338ed8f34dec27e2a610e9058fc02c9a",
+      "runs": [
+        {
+          "id": 50302259848,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "49cf4bb3d0e2477ac54a67d825f559409a6dcec9",
+      "runs": [
+        {
+          "id": 50238632072,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "335cd5f308a60bdf6faad13f3a9618c215c7c059",
+      "runs": [
+        {
+          "id": 50180273429,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "04ab1f9c9a6459305ca38238169a30f4ebede4e5",
+      "runs": [
+        {
+          "id": 50173337071,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "5b55fad8f2b2d32cecb30b3398c51d6642333bb1",
+      "runs": [
+        {
+          "id": 50149304881,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "a232c8a2fc85aacf502460339edd00daa92b99c0",
+      "runs": [
+        {
+          "id": 50135381980,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "ab19fd892475592a22d858716fb2ac9fdf9cfa00",
+      "runs": [
+        {
+          "id": 50127684075,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "20b470fe1df0c7bebf1cc444a7213a84975ef793",
+      "runs": [
+        {
+          "id": 50119859257,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "handoff": {
+    "name": "AX101-RUN217-RC5-TL62-TEAMLEAD-HANDOFF.zip",
+    "bytes": 55127090,
+    "sha256": "8840d5379317d572293f124b945972138e9dbe2c73b96117a74c003251a4e258",
+    "members": 167,
+    "manifest_entries": 166,
+    "git_blobs": 593,
+    "nested_zip_crc": 22,
+    "outer_repack_identical": true
+  },
+  "matrix_hashes": {
+    "web.tsv": "bd121c8c545d0e91cd9d51b87b5a5789461eb6c75800237b7b3c4f50ab300ee8",
+    "traffic.tsv": "cfe374537ebb8f26505f13dccb0aca82931c698b6627ee4e41755c78a20a327b",
+    "journey.tsv": "0e7ba7da2729f8d8a1f80336515551aad76b58bf0713135a67b98778a35d05cf",
+    "TL62-traffic.tsv": "f8c583f502712210448f17fad59c3b1661d226ea739820bb99f5996d1caf4537",
+    "TL62-independent.tsv": "531a9bb42b1f7649794f10d08996e9f731c4f5ac9abf005987bc9d348114e749",
+    "TL62-entry.tsv": "23c694b791854ef7cbebb75655e5d269f15a0b3040ab8dce8e8847fe7c87f67a",
+    "TL62-directions.tsv": "6dd1041a987f749a74505f33c45ced82dee0a7f3e4ce81d54e7535c5d4f08a06"
+  },
+  "parts_sha256": {
+    "00-START-HERE-RU.md": "3405d7db3dfb07743e0ba5f6ea366a5ecc8ef57375e6daa58f1b2d1d6cfce179",
+    "ACTIONS.json": "0683152b8eb01d15a45f0f6325ae405c5d67986d8702b7d0064d722f58f4bae7",
+    "AX101-RUN217-RC5-TEAMLEAD-REVIEW-HOLD.zip": "829ad2172b46b3792b9057e35490cf13340cfc63da005a595c47a16e401915ab",
+    "AX101-RUN217-RC5-TL52-TEAMLEAD-REVIEW-HOLD.zip": "69893aa77dbd341817634ce5e1119dfbc4f1300a4e458b339ae6db4d3c7c69cc",
+    "AX101-RUN217-RC5-TL55-TEAMLEAD-REVIEW-HOLD.zip": "24f74ed2c323e2b11dbcac268cf8589e0ebe149af1afe2d03dd5773bfac18a31",
+    "AX101-RUN217-RC5-TL56-TL57-AGENT.zip": "736f0dd6a9df9975a21bbce058d521a53dbe5ec381b344017a79409203ddcf84",
+    "AX101-RUN217-RC5-TL57-TEAMLEAD-REVIEW-HOLD.zip": "992a511d3f1115cf0be7946c3da62fbb76192892d34bd993f01bdb9d7a2cd0cb",
+    "AX101-RUN217-RC5-TL60-TEAMLEAD-REVIEW-HOLD.zip": "d07e30ceca9c3251caac85bacac554bb398538ffd665f3c29873449909a31752",
+    "AX101-RUN217-RC5-TL62-Installer.zip": "43aa3e459da3ba60d3131db1a06bd81af91cd0cd4500cbfeb47a9b9de58ee392",
+    "BUILD.txt": "33bf53162532686c3157751951e5109fd77a9491f6a6e4cc2ae1493a88c37a42",
+    "COMMITS.txt": "a0746faaa4939ed6bb766da4b352ab5b609c14a72be63ff9506fa0bba7e6bb99",
+    "CONTRACT-RU.md": "002e52fcd60f3017a251523079cdb370fb18ccdceb6ee2f16fcf95a38957d21b",
+    "HARDWARE-RU.md": "4f993a1e7f7afe834ef74a6c94625c94e3948757574c0833023169a85ad41303",
+    "INSTALL.txt": "c1c1e0969aa3105679acc0e33fc5cc08d67658b6445c50696defd11f757f0caa",
+    "IWX-RU.md": "0619e74a7d1953357ccab871faa68eeba007ef5acbf422cf04cf41cade2391ee",
+    "Logs.zip": "ab632f64ffbe462ae944eea8bf8eab747ab222287ff6493ab5b7cdd596e9d7f3",
+    "METHODS.tsv": "9f28f33c986c6cc19f4132605cb23d908b89274711f124187d9789ca95e730cb",
+    "RC2.diff": "cd7a95f9a5e605dc16f233f7ca2951ccf51732f106ae96ef89f818d0cd761aa8",
+    "RC3.diff": "971dbe66c6b62b0a70ef5bdae741180f64904d943de26806ef82d4b49ae79c02",
+    "RC4.diff": "da721dca8f4e229ea62b1b623164993c5d84e9ef767b7311dfc93c3bf0a2831d",
+    "RC5-verified.diff": "117a209408fa229f81c44ee26a8201ebf6d46236d46ecb3e690bfad8c9a515c9",
+    "RC5.diff": "5c7613147c7e698b32ffcde8864090f67491a72f53bf84450a26869a32a50bea",
+    "REPLAY-RU.md": "03902292b1cde37719f7dd0732be8317846aad84adfe513628fbc81722fd2080",
+    "REPORT-RU.md": "4bd1890cce1e2afa13acac1a59f1c009ffcbdaa631b8b4ab54b7d423f3e1f781",
+    "ROLLBACK.txt": "fab8fd6554672444664dca03d6a0a69160d64493c70b82503adc135587c7b8e6",
+    "RUN217-STATE.md": "a79c846d24e7eaf32c4b5458abf9d38a3185cb7b3947334763257a830c0ddea8",
+    "SHA256SUMS": "c11e97eda1b0f10662adab9b9746eaf2182c27447e014c656f1d978cff049347",
+    "SOURCE-BLOBS.tsv": "c7b27c809211f030f90e939175bd1ced73105385dba6004aa362a79aa85cc926",
+    "Screenshots.zip": "fa37477e6030211f1a166fb5b01449c8e6410f0fec8e1cb766d1ec6851547f79",
+    "Sources.zip": "0dd00c7733d6724b7fc0cc8fd23174e266465e550a2719260a01508d569c663d",
+    "TEST-MATRIX-RU.md": "5bffde1f6d0abbef276d2942be452f5ef3d90c7ea558eef7769caacd440952af",
+    "TL14.diff": "faa1fa4974bef1a37f5792e615295634dc08c69a01d480cfa0f94116685a6660",
+    "TL22-23.diff": "b04cfc7ae92c41c7d83e6dfca41321d6b834bd600938516dbed1878aab861b85",
+    "TL31.diff": "dda223a8fe5a4f43af2b6fe2fa2d4ad7f4da3d49bb38838ae8fbcfb46b3f8a64",
+    "TL42.diff": "97a319d290159e16686f4ff8a8dae6efd7d33d27a5b0753547b8a019e2527f06",
+    "TL52-verified.diff": "db76eb0519cdc4f718ae467268ecfff8ee54602985f631bab869b1a7452427f4",
+    "TL52.diff": "366649fdd56f7293949b3da197f02b3ecb631898ae47c0f10ef864a806cb020b",
+    "TL55-edges.diff": "9497f26c0cbf498435c6971a8fc95eb61a6a25eda31e3cb2be9d70b92c83cc4c",
+    "TL55.diff": "7916227f50f45d4fc50ea46f7e89bd5f22ab9f43dba27f5dcb4d0da67e57802b",
+    "TL57-edges.diff": "776eb61491967cc6871ab673aff23eb1f0b1fd323f7dfdf3e5231a26ca7ef60f",
+    "TL57-review.diff": "5eaaf5a465ff12be6f4dca27d7bfb8605001427db7c3077b8e660e4781509bf4",
+    "TL57-versus-parent.diff": "04c071918fa61a44d03b2d05ef31aea97278b083053e936601b720a2c1b65d28",
+    "TL57.diff": "f2d25ba82c04ec1671fa8853b231a4bff547df2728c2ff0bca39d1cf1c988ea5",
+    "TL60-options.diff": "89cd397eb95b3cf2375b9307cc8a622a4ed374e09756c1d10b5857b25ab0e3c3",
+    "TL60-review.diff": "2ef612678165541b631c2ada1d3842125f8e96a6e24d843a8730e0b03cdb593d",
+    "TL60-versus-parent.diff": "942c2dc44bb3592ec1d63440d972cbaa090f1783ca4d81f83aa4a8d8c49cce54",
+    "TL60.diff": "7c6cc81b2a1ff0ee8455dfc0dd7009a2fe64790fbbbd56c2625d30ee4aa10bde",
+    "TL62-late.diff": "40868310a931cb1e14daff066ebea861735ee28fc3e49a540b90f878bbc2816d",
+    "TL62-versus-parent.diff": "344440ccc28a1411a7a712c8581ae9ebacf84ebc243398769b8e6cab05502a3e",
+    "TL62.diff": "c79c9a3183b249e765af60d3b31fc79aedcdddb292965610ff4f873378593d74",
+    "UPDATE-RU.md": "ed8c30cd0cf8c543f366720267e32b1e52a552254d961659dfeacdd39e0ce36e",
+    "check-abi.py": "a5d700be25c5a556f21f14a56bda11a8f083a1560177d1215d6d9e25574156f0",
+    "compare-rc5.py": "877145fe65c90dfe30114d1169765f23a2b6996f3bf544abfe7b31829e70ea19",
+    "driver.patch": "dd37a88d205a94208d54f437e3fb7b88f36dd3443a16c6a7b86b8307a7d2eb8d",
+    "extra-rc5.sh": "69f37cffab05390355249f9b93f02b210b13bd9e76efd2147136769f3ef32272",
+    "first.diff": "310281bafee4e6b26d14c058437a89c3b48616e224e6b545bae6d059ae4eaf0d",
+    "full.diff": "936241220aca800c0e1ccf4c17a519faab518606e174bccdddd0435c55df4700",
+    "guard-rc5.sh": "14d434d942dab7d6712929302c24e16353a1c031b2d5cc800bdc8719181d7ce7",
+    "gui-tests.sh": "09a635837cbfc4d6857418bc523a8c711e17f32e5853e9ef3610b1628b9ad211",
+    "hold.diff": "0a6363bd08ce97b431fedc59dfb8c347ab918e708158dac7ce598b5884a6fd03",
+    "illumos-blobs.txt": "306ef7fc1d9d1b6ec9dbc28407c2e5f278b012be3f6f55706f8d60a8257bdb68",
+    "illumos-rc5.tsv": "edeb4ce7d4667f786acb0f963838fd184f794774100eb5abd9b803afe37f6d4b",
+    "illumos-rc5.zip": "161d232c4c5621e1c2dc2f118925cbf2fed08988af3b8d19aa6627447bd8fe1a",
+    "illumos-subset.zip": "8dee193dd3c9a5998cb1536c8583b2424f7917995f91b21da9ee3f02748af5e4",
+    "illumos-tl55.zip": "7c517907c2c0b1e7a3bfb7f3026a26a1f7696a9e221b6241efc2f04290733a2f",
+    "loopback-only.py": "dc448e431cbd9f51c735eb42e57deb291d5d34fd8f21c977186662c460af0410",
+    "matrix.py": "d2c82ddd35b8679d40324b052d7065dc64da7407c541063bbd50b4f975d4f7f0",
+    "methods.py": "fa47867a6f6693d46aa07a9fb3b33cdcb01828e7583f310d475c730e9233ea78",
+    "package-tests.sh": "b8f45da6380c93876338c6dc162cddac082268ec7e467e4d41fc732d7b3fe37c",
+    "paired-rc5.sh": "863ad0f7923d40ceb41db4636938c99ee24115c59a815d43811db74f819a7179",
+    "parent.diff": "aafe8d75e9bad29d9664609086d1f3ca22e6eb1256c0a9984e245cf0c28fdf31",
+    "process-tl52.py": "66387107bb74a2445597a22ede933fd3db15e2c3bed1c7cde8957c7dc2267ba9",
+    "repeat-all.sh": "a1d30c2f63b556ddebe6f7414e2c7437d6fe88e73c098cc285626b39a065a1cc",
+    "replay-rc5.sh": "85e867508e95f4354192faab02fdf95bbc6031830d5569a55e50d043acd270ad",
+    "replay-tl52.sh": "4c4cf7604dff1cdb90bfbd993862c5f81b0cd781665a8fd6f867ef42fde26a03",
+    "replay-tl55.sh": "74e021777218c41bc15f79c2f33fbf1b585906a13c1e99debdc10c1bb3ad8fb1",
+    "replay-tl57.sh": "4d03e180bb127078bce4fb08c5245051d2aa50355427862e20dea631b571b485",
+    "replay-tl60.sh": "616107dcbd9f4f893003cedab6a27aef15d5f1aa0d75c99ab2ea7fdc09a41c99",
+    "replay-tl62.sh": "c4b0843f56fcf619f2df5cfea9b8ca6b0054e5c44cde29611d35b77ba3a10b64",
+    "resume.diff": "3116dd8311265218cd10da3809e60efbee2ee95e515afe938a693ce881f62cb2",
+    "state.diff": "70420bde314d3aaace8b5153fc20d2a028023acec422f1bcd0be8d14d2f0d598",
+    "validate-rc5.py": "120d29fbbb9d2c396aa013e3807b39c770f08ce05cf34dc2f628b05337030ee9",
+    "verify-rc5.py": "5b960f7aebe0549b8a5ef72f5697401d559c2c43c4743afd01a0df4c27758ca7"
+  },
+  "command": "bash repeat-all.sh ../new-results",
+  "final_replay": "PASS",
+  "distinct": {
+    "prior_groups": [
+      356,
+      13,
+      33,
+      29,
+      23,
+      27,
+      23,
+      45,
+      24,
+      12,
+      7,
+      6,
+      9,
+      4,
+      4
+    ],
+    "prior": 615,
+    "new_groups": [
+      5,
+      3,
+      4,
+      2
+    ],
+    "new": 14,
+    "total": 629,
+    "skipped": 0,
+    "duplicate_ids": 0
+  },
+  "extra": {
+    "tl62_independent_per_copy": 60,
+    "tl62_matrix_per_copy": 72,
+    "tl62_kills_per_copy": 26,
+    "tl62_races_per_copy": 24,
+    "tl62_transfers_per_copy": 80,
+    "tl62_auto_per_copy": 12,
+    "tl62_gtk_per_copy": 3,
+    "loopback_body_bytes": 16384,
+    "tl60_transitions_per_copy": 56,
+    "tl60_web_per_copy": 16,
+    "tl60_cold_per_copy": 4,
+    "tl60_directed_per_copy": 120,
+    "tl60_same_ip_per_copy": 40,
+    "tl60_kills_per_copy": 39,
+    "tl60_races_per_copy": 36,
+    "tl60_delayed_per_copy": 4,
+    "variants_per_copy": 144,
+    "return_per_copy": 8,
+    "web_available": 4,
+    "web_unavailable": 4,
+    "worker_pairs": 10,
+    "prior_switches": 360,
+    "prior_kill": 12,
+    "tl57_kill_cases_per_copy": 20,
+    "watch_per_copy": 10,
+    "concurrent_per_copy": 3,
+    "intervention_per_copy": 39,
+    "gtk": 130,
+    "uid_orders": 40320
+  },
+  "final_logs": {
+    "extra.log": "f80c655bcd9770ff2d3417a2ba93b121366b9cc95b688f73f5a80caa94ec7690",
+    "guard.log": "8b319a56f43f4d7e45da421335d985f63ebba243bb009a4df91f0a9ee5516233",
+    "gui.log": "fa5a19f12455505d6f71f060566dd3a7edcc6dd09b7ec92cb4e994fa6fd61fb2",
+    "local.log": "f7bf1b60bbf133bf1b8c4d6959d37d6e69a6fc581df7db5d6e442345bf5412e3",
+    "package.log": "8f5ae3f434b0b3a4062bf16490e6f4978e3be7a00a5001a0db9b8ab290508ef4",
+    "pair.log": "be826783e312824b91f6655d70b6e608df3608f4a6d349818a2cf960a91b4eab",
+    "patch.log": "c5fb16d3bdbea5247b6aaaf29ed4732f17a1a6dd29ef938526dfa461fd692955",
+    "process.log": "916906cd9b1dc16797d5b13102964c8ee6ad71de3e6ca417ffb65099eb2d2a00",
+    "tl52.log": "05a6b9917fafd412b4682c64243e6c30c9f2709211ed7b230b4aee7cda67da64",
+    "tl55.log": "d6024b8230b427163e8fcd1a9a8e74adb426ab28237026313bdfb3aa2f37df06",
+    "tl57/edges-red.log": "3b86791da29af28211d26a643d3048c42cb028b9e02f9b307a151ef5e7a2a8fc",
+    "tl57/history/baseline-independent.log": "9a3c6ce21ce4fbf223ab96ca9b597f3140910ed646898e776225c208cb821c17",
+    "tl57/history/baseline-pairs.log": "83bc6a5f697cb4bdb467315a5370de411e5efc8aa96897ba851865602712b13f",
+    "tl57/history/history.log": "18ebdf6d689c9a30203af81d46dc4dd4d12639a3a1736d958fee3fb286ab4b78",
+    "tl57/kill-red.log": "82bb7c3d11d86a153a08bdeb1bed80677e66744f952a282b657abb7f0f722854",
+    "tl57/red/source-independent.log": "a3c51efd6259f3e7e46b1c9dbdd038272410d0da61322bd9a9d3e8c6068cee17",
+    "tl57/red/source-pairs.log": "83bc6a5f697cb4bdb467315a5370de411e5efc8aa96897ba851865602712b13f",
+    "tl57/red-return/source-return.log": "81e9244dd0c857e97d5eb032663b829ad966fbb92cbd79dcaa85c9c6b992ca5b",
+    "tl57/red-return.log": "e5313385516240d3630890431e7cb7efb113b72960b94f70b7e0325bdf27f83b",
+    "tl57/red.log": "7071c439fbe5601baf1aaa119b528fbcc2a31025a1b4e5c19d0d6bc64b06b512",
+    "tl57/return/installer-return.log": "318946a18e9f3486d8086212f187b6aa81d581d3ea7497f1e578d1eff39fe7a2",
+    "tl57/return/source-return.log": "318946a18e9f3486d8086212f187b6aa81d581d3ea7497f1e578d1eff39fe7a2",
+    "tl57/return-history/1.4.10-return.log": "3986891289964ecdeb4c6cf828e72627cfc2ec70b4f5533d6cb9bced6eee75d2",
+    "tl57/return-history/1.4.11-return.log": "6ed9853d7da0a12382224161169a1f051f6e55f7f6629970e986dd8410b23a95",
+    "tl57/return-history/1.4.12-return.log": "81e9244dd0c857e97d5eb032663b829ad966fbb92cbd79dcaa85c9c6b992ca5b",
+    "tl57/return-history/1.4.9-return.log": "fc399085c8efc761543a51784676d0536166c247614789a528c56ce1f273bc4d",
+    "tl57/review-red.log": "d565f52c43f7d14d75a4092cc88daa1d6ffe76788c5efca918ea61f0f1cada91",
+    "tl57/strict/installer-independent.log": "7c9c904522cd16babf033897508414c2941356beab21e4782d8518c900806c3e",
+    "tl57/strict/installer-pairs.log": "1102cca69d583c6e28b570c8d5bb3ab6710768ef5c899a1440453c67860d6836",
+    "tl57/strict/source-independent.log": "cf6340ddbe1a743f2dd11d48a048420e63c9e8f8c5528186f8ef79b92b4bf9da",
+    "tl57/strict/source-pairs.log": "1102cca69d583c6e28b570c8d5bb3ab6710768ef5c899a1440453c67860d6836",
+    "tl57/worker-installer-1.log": "407c298c5675432b14a714b844a56ffaf3e14af9d02efad13d6be376625b6c47",
+    "tl57/worker-installer-2.log": "642f422d999ed6608fa40b86e395c7585a434b2272aa66a1d321d480da26b71a",
+    "tl57/worker-installer-3.log": "642f422d999ed6608fa40b86e395c7585a434b2272aa66a1d321d480da26b71a",
+    "tl57/worker-installer-4.log": "1275d335291863369deeecb02eb4d5dbe93f5288d338f758b17d06c49009d8c9",
+    "tl57/worker-installer-5.log": "8cc3033421ee4fe2bbd813896ab3fbf49a1e8f5b0be0031317611ab5c45db7d2",
+    "tl57/worker-source-1.log": "2b136fbf954fb75d8dacc93cf50ba4c4dff9f36ed33c4f71081777d2d87427a7",
+    "tl57/worker-source-2.log": "1a64c82bfefba02f0c4be9f8652bfe94a9dc3ea75f5d16d89511d277f64bf0b8",
+    "tl57/worker-source-3.log": "ac4cb95721f646443fd1c91b4b678f3a05c1a204a6374797544b6e5f2441970f",
+    "tl57/worker-source-4.log": "5e65bad78e8cb81d425997ca5e7c77f24e18c726ff2cdf09123aab456ea20618",
+    "tl57/worker-source-5.log": "70a79d92be483080f40e41b9996a602203f9213c8dd7a8ca938a20c6c037edfb",
+    "tl57.log": "9994762ac7a232bc819d52a40f60efde8d0b8b18ee9620880214562d380f686a",
+    "tl60/history/1.4.10-journey.log": "ac8ad0dc9c828cfca945f9a17f711acc81828500f42d4d176fba27b4535ab278",
+    "tl60/history/1.4.11-journey.log": "dfb66232735cda1aadb6be9996fa72c033bc05838bdfe02233b8c7fe4d2ef250",
+    "tl60/history/1.4.12-journey.log": "033fc45c9a07b1b337c5650a0449b71efa1d9bf56c27d5faa30c98cdb6441fa1",
+    "tl60/history/1.4.13-journey.log": "92dc538e5af3b9dc3cd22b5b5f1413063b246c42263d931f56c15341a2767b00",
+    "tl60/history/1.4.13-web.log": "c63df84cc5ae941b2d31f10347ad6207281c1a8c6e22855f0ac945f0def1fb4c",
+    "tl60/history/1.4.9-journey.log": "168a6ea97060e608103b61c942a201158b2c011ddf7ea12bb101d24428dcc16d",
+    "tl60/options-red.log": "68835ce46584a83311ee4a5dd03ab9fa036e03da60b7fc5200cde8648bb545c5",
+    "tl60/red/source-journey.log": "92dc538e5af3b9dc3cd22b5b5f1413063b246c42263d931f56c15341a2767b00",
+    "tl60/red/source-web.log": "c63df84cc5ae941b2d31f10347ad6207281c1a8c6e22855f0ac945f0def1fb4c",
+    "tl60/red.log": "69d33a69c64f50c576376d2785d48e7feab83325a5a9e47ffa3ee4299c33083c",
+    "tl60/review-red.log": "387e9b2cc52abf5165bcc131e6f67784c6ce48bf96ce084fda2a264b8da0543a",
+    "tl60/strict/installer-journey.log": "44408b3413a99172c8729a5104e7301e086a45778153e80b93cb2b943b7be535",
+    "tl60/strict/installer-web.log": "c63df84cc5ae941b2d31f10347ad6207281c1a8c6e22855f0ac945f0def1fb4c",
+    "tl60/strict/source-journey.log": "44408b3413a99172c8729a5104e7301e086a45778153e80b93cb2b943b7be535",
+    "tl60/strict/source-web.log": "c63df84cc5ae941b2d31f10347ad6207281c1a8c6e22855f0ac945f0def1fb4c",
+    "tl60.log": "74aee53b8cd2e2fd6e0ab979c126a99a70284f976f4fb05937385bff75b0ac2c",
+    "tl62/history/1.4.13-transitions.log": "19079cedc3574a0cfde38fca6e3979515d169b0cc8244a26101d96a105d30a0a",
+    "tl62/history/1.4.14-transitions.log": "3b9e96a9a94195b29bab391417a4005a5bbec9862abd972a6082dd2b8e22ea08",
+    "tl62/late62-early.log": "0314b449305eaed60147fc747ae8b6a5b3857599123171e4162fd5cbfa19c72a",
+    "tl62/late62-red.log": "062e443eb94dfdb85d7cb9d14b61d1037876aea11874b19f470bb949681e82a0",
+    "tl62/paths62-red.log": "2f7fae7809fb72c3b93fd084d625e7dd8a8657a39af6195cd16437cd3ba57cfd",
+    "tl62/red/source-transitions.log": "3b9e96a9a94195b29bab391417a4005a5bbec9862abd972a6082dd2b8e22ea08",
+    "tl62/red.log": "414ace2225fb4586159825bac0a0bdd503b04995b0bc02cf6ee93b4a33bcedff",
+    "tl62/route62-red.log": "45b870bbc7175b8037d082089df10119ce3b736941078dce8dd40a936bcedb77",
+    "tl62/self62-red.log": "0534cbf099f88b05344e30d04546c690de4fef6f4697499f17e94f62e7bf3798",
+    "tl62/strict/installer-transitions.log": "7797dc61d17ef30cf79624725574abe85748a1390520fb1f6b55705da77d3350",
+    "tl62/strict/source-transitions.log": "7797dc61d17ef30cf79624725574abe85748a1390520fb1f6b55705da77d3350",
+    "tl62.log": "b90fe1d1c98da73b90d70feda460eb524b7400268870efc5e0690c50bc669bb9",
+    "validation.log": "61bc910af7d906733805a5dcf3268fabae2edc7596965e779afdf7eb0144efc8",
+    "verify.log": "247d8e2cca333f8e772bdaab04380cbbdb87605bbd1a8e8c0d7a5455b5322c4e"
+  }
+}
