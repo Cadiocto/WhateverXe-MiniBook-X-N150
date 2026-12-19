@@ -83,8 +83,8 @@ for origin in ('source','installer'):
 assert counts(cur)==[9,4,4]*2 and len(re.findall(r'^OK$',cur,re.M))==6
 print('TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy')
 
-for name,n in (('TRAFFIC60',120),('DELAYED60',4),('RACE60',36),('KILL60',39)):
+for name,n in (('COLD60',12),('TRAFFIC60',120),('DELAYED60',4),('RACE60',36),('KILL60',39)):
     assert len(re.findall('^'+name+' ',cur,re.M))==2*n,name
-for marker in ('JOURNEY60=PASS 120 directed, 4 delayed','RACES60=PASS 36','PROCESS60=PASS 39'):
+for marker in ('OCCUPIED60=PASS independently refused by helper','JOURNEY60=PASS 120 directed, 4 delayed','RACES60=PASS 36','PROCESS60=PASS 39'):
     assert cur.count(marker)==2,marker
-print('EXTRA60=PASS 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy')
+print('EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy')

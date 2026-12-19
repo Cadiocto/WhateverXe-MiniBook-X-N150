@@ -257,21 +257,14 @@ class Controller:
                 return net
         return None
 
-    def restart(self,g,s,vacant=False,first_join=False):
-        data={}
-        if 'port_valid' in s and not (vacant or first_join):
-            # A change in the radio is never evidence about who owns L3.
+    def restart(self,g,s,vacant=False):
+        # Always constrain START to an independently empty port. The
+        # helper must refuse even a busy port with a plausible BOUND.
+        # Never overwrite pending evidence from an idle observation.
+        from priv import probe_key,drained,generation
+        if not self.joining and vacant and not drained(s,s['net'],generation(s)):
             return dict(rc=17,stage='guard')
-        if vacant or first_join:
-            # An empty-port constraint is mandatory even on the first join.
-            # A restoration receipt additionally needs a witnessed vacancy.
-            from priv import probe_key,drained,generation
-            # An idle observation cannot overwrite another client's proof.
-            # During a join always send the empty-port constraint to the
-            # privileged helper, which owns both final reads and START.
-            if not self.joining and vacant and not drained(s,s['net'],generation(s)):
-                return dict(rc=17,stage='guard')
-            data.update(empty_proof=probe_key(s),empty_config=s['config'])
+        data=dict(empty_proof=probe_key(s),empty_config=s['config'])
         move=dict(spent=True) if vacant else None
         self.record(g,s,move=move)
         self.log('before_dhcp',op=g,state=s,phase='fresh')
@@ -718,12 +711,12 @@ class Controller:
                 return self.publish(g,'client_unknown',s)
             if saved and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
                 self.authorized(s,owner,pmk,starting=True)
-            r=self.restart(g,s,vacant=vacant,first_join=no_source)
+            r=self.restart(g,s,vacant=vacant)
             sent=True
             if r['rc']:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
             s=self.sample(g)
-            if (vacant or no_source) and r['rc'] and r.get('stage') in ('guard','drain'):
+            if r['rc'] and r.get('stage') in ('guard','drain'):
                 return self.fail(g,'conflict',s,auto)
         while True:
             if strict and (s.get('fw_dead') or s.get('fw_hold') or

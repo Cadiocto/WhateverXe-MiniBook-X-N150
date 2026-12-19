@@ -1,0 +1,34 @@
+caceea8 full qualification, TL40
+AssertionError: System DNS not tested for mixed results
+FAIL: test_control_new_manual_failure (__main__.Review.test_control_new_manual_failure)
+AssertionError: True is not false : no result from probe
+FAIL: test_switch_automatic_failure (__main__.Review.test_switch_automatic_failure)
+AssertionError: True is not false : no result from probe
+FAILED (failures=2)
+Repeat after correction
+----------------------------------------------------------------------
+Ran 5 tests in 0.294s
+
+OK
+----------------------------------------------------------------------
+Ran 38 tests in 0.228s
+
+OK
+OCCUPIED60=PASS independently refused by helper
+COLD60 A 0 A BOUND True True 4
+COLD60 A 1 B BOUND True True 8
+COLD60 A 2 A BOUND True True 12
+COLD60 B 0 B BOUND True True 4
+COLD60 B 1 A BOUND True True 8
+COLD60 B 2 B BOUND True True 12
+COLD60 C 0 C BOUND True True 4
+COLD60 C 1 B BOUND True True 8
+COLD60 C 2 A BOUND True True 12
+COLD60 Cprime 0 Cprime BOUND True True 4
+COLD60 Cprime 1 B BOUND True True 8
+COLD60 Cprime 2 A BOUND True True 12
+DELAYED60 A B same IP partial
+DELAYED60 B A same IP partial
+DELAYED60 C Cprime same IP partial
+DELAYED60 Cprime C same IP partial
+JOURNEY60=PASS 120 directed, 4 delayed

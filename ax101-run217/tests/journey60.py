@@ -124,8 +124,69 @@ def stale(src,dst):
         check(b,dst,s,'web')
         print('DELAYED60',label(src),label(dst),'same IP',w.status,flush=True)
 
+def cold(src):
+    # No live port, no previous lease receipt, a stronger untrusted AP.
+    with scene(worker=True) as b:
+        m=b.c
+        m.close()
+        m.guard_path.unlink()
+        b.s=test_rc5.port(None,1)
+        b.aps[:]=[row(D,'excellent'),dict(row(src),psk=True)]
+        b.delay=.2
+        m=b.new()
+        m.boot='d'*12
+        m.visible=False
+        assert m.pending_lease is None
+        m.watch.probe=lambda s:request(b,s,'ok')
+        m.settings.set('external',True)
+        path=[src,B if src!=B else A,A if src!=B else B]
+        for i,dst in enumerate(path):
+            n=len(b.steps)
+            with patch.object(test_rc5,'C',M if dst==M else C):
+                if not i:dispatch(b,'poll')
+                else:away(b,dst)
+            settle(b)
+            s=b.sample()
+            assert manager.ready(s) and s['net']==dst and s['ack_match'] and s['onlink']
+            assert b.steps[n:]==(['drop'] if i else [])+['wpa','cache','start','ACK'],b.steps[n:]
+            assert m.pending_lease['client']['origin'] and not m.prefs['switch']
+            auto=check(b,dst,s,'ok')
+            dispatch(b,'check')
+            settle(b)
+            manual=check(b,dst,s,'ok')
+            assert manual==auto
+            print('COLD60',label(src),i,label(dst),s['lease'],s['route'],s['port_valid'],m.seq,auto,flush=True)
+        assert not any(b.ops(x) for x in ('open','renew','radio_on','radio_off'))
+        assert M[1] not in b.p.all()
+
+def occupied():
+    # A fallback from a source without a START receipt must never
+    # issue an unqualified fresh after the radio has switched.
+    with scene(worker=True) as b:
+        b.aps[:]=[row(A),row(B)]
+        dispatch(b,'scan')
+        b.c.record(b.c.seq,b.now(),True,True)
+        assert not b.c.pending_lease.get('client')
+        old=b.c.call
+        calls=[]
+        def intercept(name,**kw):
+            if name=='wpa':
+                r=old(name,**kw)
+                b.s.update(lease='SELECTING',rcs={'dhcp':0},dhcp_sent=1)
+                b.client='other'
+                return r
+            if name=='fresh':calls.append('empty_proof' in kw)
+            return old(name,**kw)
+        b.c.call=intercept
+        dispatch(b,'join',B)
+        assert b.steps==['drop','wpa'] and calls==[True] and not manager.ready(b.sample()),(b.steps,calls)
+        assert b.events[-1][0]=='conflict'
+        print('OCCUPIED60=PASS independently refused by helper')
+
 if __name__=='__main__':
     assert __debug__
+    occupied()
+    for src in nodes:cold(src)
     journey()
     for src,dst in ((A,B),(B,A),(C,M),(M,C)):stale(src,dst)
     print('JOURNEY60=PASS 120 directed, 4 delayed')
