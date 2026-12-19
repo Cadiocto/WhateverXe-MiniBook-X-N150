@@ -1,3 +1,36 @@
+# AX101 RUN217-RC5 · TL67–70 · Tray 1.4.18
+
+HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — продолжить работу, INSTALLATION HOLD. Только ax101-run217 и этот файл. Исходная точка ae07fb77a49b5f89e09790e2b7df0d023b56046e, версия для сравнения c3e462bb8e320926351c88649270715342a810f4. Задание AX101-TL66-FULL-REVIEW-TL67-TL70.zip SHA-256 b3fff0af4a8dc1e0666f6c88fa950cc5c1b81d56387d5ee3b71c884f5dbd7d85.
+
+## DONE
+
+- Ветка и Git совпали. Сверены 70 сумм задания, карта функций и история. Обе копии TL66 дали исходные результаты Team Lead побайтно.
+
+## IN PROGRESS / REMAINING TASKS / NEXT STEPS
+
+Согласование логики от запуска до отката, TL67–70, 647 методов и все серии на обеих копиях, затем чистый повтор из единого ZIP.
+
+## CONFIRMED DEFECTS / ROOT CAUSES / FAILED APPROACHES
+
+После своего DROP отключённый объект принят за конфликт. Общая проверка IPv4 блокирует OFF, намерение остаётся на диске. Разновременное чтение после WPA разрывает подтверждение клиента. Кандидат ошибочно зарегистрирован как состояние интерфейса. Запрещено считать любой disabled разрешением на START.
+
+## OPEN DEFECTS / KNOWN ISSUES / HYPOTHESES
+
+Точный порядок команд ОС и причина пропуска первых двух сканирований неизвестны. Лабораторная OpenIndiana и ноутбук NOT RUN. Состояние внешней сети не доказывается измерением localhost.
+
+## TEST RESULTS
+
+Из каталога задания sh tests/baseline.sh и python3 -IB tests/replay.py reference/TL66/tests APP, затем rejoin.py с теми же аргументами и candidate.py APP. Исходники и установщик 1.4.17 дают A 38/61, B 28/60, TL70 FAIL. Отказ OFF сохраняет enabled=false, видимый TL42.
+
+## BUILD STATUS
+
+Последняя успешная сборка iwx e0ea34923388e30d878f81ea5b9d85fd8ee96e3c, [Actions 50342435105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105), attempt 1, job 155298262936. SHA-256, ссылки на логи, идентификаторы и сроки хранения в ax101-run217/evidence/run-50342435105.json. Последняя неудачная сборка среди девяти запусков не обнаружена. В проверенных SHA нет активных запусков, см. review/tl70/actions.json. Не менять iwx, Firmware API 77, ABI, SMF и RBAC. Не запускать нативную сборку.
+
+## RECOVERY PROCEDURE / RECOVERY INSTRUCTIONS
+
+Ветка agent/ax101-run217-full-wifi. Получить git log -1 -- RUN217-STATE.md и актуальный HEAD. Прочесть ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–05. Для повторения использовать комплект TL66 с суммой из предыдущего раздела истории ниже. Откат через TL42. Установка на ноутбук запрещена.
+
+---
 # AX101 RUN217-RC5 · TL65–66 · Tray 1.4.17
 
 READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD
