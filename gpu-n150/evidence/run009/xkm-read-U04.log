@@ -1,0 +1,16 @@
+libxkbfile-1.2.0 xkmread.c 4bd6b78183b909c50ba805300b57582a5cae3e597380310140c8f3c1e04c05a1
+zero dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3 decoded f0c2300cdd867d6c0818778a248bf7a54b9e9cbe89796b99e293224c2bcf6e62
+sections 21 codes test types test symbols test
+type ONE_LEVEL levels 1 mods 0/0/0 name Any
+type TWO_LEVEL levels 2 mods 1/1/0 active 1 level 1 mods 1/1/0
+type ALPHABETIC levels 2 mods 3/3/0 active 1 level 1 mods 1/1/0 preserve 0/0/0 active 1 level 1 mods 2/2/0 preserve 2/2/0
+type KEYPAD levels 2 mods 1/1/0 active 1 level 1 mods 1/1/0 active 1 level 1 mods 0/0/0
+key 38 AC01 type ONE_LEVEL explicit 1 symbol 97
+empty 247
+U04-reconstructed-map9 0fbe22933fc45a65da6397362e3568da792eda079b7f0cc86fe055131fb90ced decoded f0c2300cdd867d6c0818778a248bf7a54b9e9cbe89796b99e293224c2bcf6e62
+U04-reconstructed-moved9 b0322cffabd36383f58cadf8d97413a5a7a07904ea5202b8f52eb85a2fc3dfaa decoded f0c2300cdd867d6c0818778a248bf7a54b9e9cbe89796b99e293224c2bcf6e62
+control-176 47ee1ac782efc4f408ae54cffeb5421352e40d44d558c88bca3afcfd8f37864d decoded 3bf8258ee78513f7976f3f77acaa7fb6e8a37c9ce049650ca88b3205c35d9ac0
+control-1132 e1ef453697cf44436fece395aa513b0abd382339ce7c9d2e7854dc44bc788ac1 decoded 4849b039204db2b4660447282d35a4e129597788be271110e47b105d65994f4c
+control-1152 0720f15deef039fb25d55a2325eb75fd624ba244e2d1f108a77506f7d8e8e160 decoded c9926be03fd39da0202e57da4140a6cd4cbf9798d54cdf862e93dd122a1f12fd
+control-1336 a8005bfa3d468062a739dec77dac23cc6fa94ab3622bd9b418b26af345dd7935 decoded 95a3b0b57f30c13a5b7e5521cd5f7c23ad43f131475e146bfcf1b85456b702e7
+XkmReadFile PASS, no X display or physical input

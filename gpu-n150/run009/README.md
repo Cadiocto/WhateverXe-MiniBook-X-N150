@@ -88,3 +88,9 @@ python3 -B gpu-n150/run009/xkm9.py evidence/R9-U04-17294048280 | cmp - gpu-n150/
 ```sh
 python3 -B gpu-n150/run009/xkm_lab9.py SOURCES
 ```
+
+Независимый разбор через XkmReadFile требует только архива libxkbfile-1.2.0.tar.xz в SOURCES, GCC, тех же заголовков и libX11. Необязательный ключ --include задаёт каталог заголовков X11. Исходная библиотека извлекается заново. Для проверки также двух первичных XKM из VM можно добавить --native и каталог с обоими файлами. В таком случае в выводе появятся ещё две строки VM.
+
+```sh
+python3 -B gpu-n150/run009/xkm_read9.py SOURCES evidence/R9-U04-17294048280 | cmp - gpu-n150/evidence/run009/xkm-read-U04.log
+```
