@@ -1,3 +1,36 @@
+# AX101 RUN217-RC5 · TL71–72 · Tray 1.4.19
+
+TL70 1.4.18 отклонён по результатам программной проверки. INSTALLATION HOLD. Исходная точка ec1feed44f308f6c9a7823d70237da3c93812420, приложение cc13df1007f31d425aea7368da446535dcb74d73. Архив задания AX101-TL70-HOLD-TL71-TL72.zip SHA-256 15ae260d6ca9d0d4f3c6972794561b464cdb64ed13164c4b765616eb573f19f2.
+
+## DONE
+
+- Сверены удалённая ветка и рабочая копия, 40 сумм задания, 242 записи TL70, 11 модулей в трёх деревьях. Исходные отказы воспроизведены до правок. Тест Team Lead сохраняется без изменений.
+
+## IN PROGRESS / NEXT STEPS / REMAINING TASKS
+
+Согласовать все пути остановки, подтверждения следующего порта и повторного входа. Пройти 96 переходов, полную регрессию и чистый повтор одного ZIP.
+
+## CONFIRMED DEFECTS / ROOT CAUSES / FAILED APPROACHES
+
+TL71. При первом present без own_drop Controller.op стирает квитанцию, пока observe_port ещё ждёт новый RUN. TL72. radio_off и leave выполняют stop_client вне after_drop. После собственного disabled повторный выбор блокируется. Зачёт по единственному IP или ослабление проверки любого disabled запрещены.
+
+## OPEN DEFECTS / KNOWN ISSUES / HYPOTHESES
+
+На доступном Linux нативная проверка OpenIndiana и физическая AX101 NOT RUN. Точный порядок смены флагов и реальный START после disabled требуют изолированной проверки. Исторический вопрос таймера TX отдельно. Драйвер, Firmware API 77, ABI, SMF, RBAC и чужие ветки не менять.
+
+## TEST RESULTS
+
+Из каталога задания python3 -IB tests/transitions.py reference/TL70 и повтор с app исходников и установщика. На каждом дереве код 1, 56/96, без исключений, полное совпадение с evidence. Потери TL71 22/60 и TL72 18/36. 48/48 down сохранены. Результаты разработчика на Linux.
+
+## BUILD STATUS
+
+Последняя успешная сборка iwx e0ea34923388e30d878f81ea5b9d85fd8ee96e3c, [Actions 50342435105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50342435105), attempt 1, job 155298262936. Логи, артефакты, SHA-256 и expires_at в ax101-run217/evidence/run-50342435105.json. Последняя неудачная сборка среди девяти запусков не обнаружена. Активных запусков по проверенным SHA нет, см. review/tl72/actions.json. Новую сборку драйвера не запускать.
+
+## RECOVERY PROCEDURE / RECOVERY INSTRUCTIONS
+
+Ветка agent/ax101-run217-full-wifi, git log -1 -- RUN217-STATE.md, ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–02 и контракты TL70. Исходный комплект TL70 SHA-256 51af6eea27c790125d4e0eab21c0885e82e2ecf3762ca6e9322c29f81134e846. Откат через 1.4.9. До решения Team Lead установки запрещены.
+
+---
 # AX101 RUN217-RC5 · TL67–70 · Tray 1.4.18
 
 READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD
