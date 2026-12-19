@@ -123,7 +123,7 @@ def audit(ev):
     if media['status']=='PASS':
         require(result['focus']['passed']==len(targets) and 'adln' in result,'input coverage')
         require(re.fullmatch(r'[0-9a-f]{64}',media['iHD']),'iHD digest')
-        result['elf']=dict(sha256=media['iHD'],**driver_elf(log,stage.startswith(('R9-U','R10-X'))))
+        result['elf']=dict(sha256=media['iHD'],**driver_elf(log,stage.startswith(('R9-U','R10-X','R11-N'))))
     return result
 
 

@@ -128,7 +128,8 @@ def audit(ev):
     check(files['share/X11/xkb/rules/evdev']==full10.RULES['evdev'],'evdev bytes')
     if not first:
         check(files[s.SESSION_FILES[0]]==server10.PROTOCOL,'protocol.txt')
-    check(set(files)==set(c.RUNTIME+s.EXTRA+([] if first else s.SESSION_FILES)) and files['bin/xkbcomp']==sha(b.HERE/'xkm-guard.sh')
+    guard=b.HERE.parent/'run011/xkm11.sh' if stage=='R11-N01' else b.HERE/'xkm-guard.sh'
+    check(set(files)==set(c.RUNTIME+s.EXTRA+([] if first else s.SESSION_FILES)) and files['bin/xkbcomp']==sha(guard)
           and files['virtual.conf']==sha(b.HERE/'virtual.conf')
           and files['lib/dri/iris_dri.so']==files['lib/dri/swrast_dri.so'],'runtime files')
     for name,row in inspect9.load(ev/'r9-runtime.json')['files'].items():

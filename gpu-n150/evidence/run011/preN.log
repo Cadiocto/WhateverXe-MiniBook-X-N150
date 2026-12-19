@@ -1,0 +1,19 @@
+test_channels_flip_and_previous_frame (test_client.Desktop.test_channels_flip_and_previous_frame) ... ok
+test_event_damage (test_client.Desktop.test_event_damage) ... ok
+test_insert (test_client.Desktop.test_insert) ... ok
+test_silent_ldd_failure (test_client.Mate.test_silent_ldd_failure) ... ok
+test_damage_and_loss (test_clock.Rounding.test_damage_and_loss) ... ok
+test_long_and_short (test_clock.Rounding.test_long_and_short) ... ok
+test_one_tick_does_not_accumulate (test_clock.Rounding.test_one_tick_does_not_accumulate) ... ok
+test_abi (test_profile.Profiles.test_abi) ... ok
+test_environment (test_profile.Profiles.test_environment) ... ok
+test_isolation (test_profile.Profiles.test_isolation) ... ok
+test_system_escape (test_profile.Profiles.test_system_escape) ... ok
+test_foreign_lease_and_interleaved_client (test_replies.Replies.test_foreign_lease_and_interleaved_client) ... ok
+test_pending_both_signal_orders (test_replies.Replies.test_pending_both_signal_orders) ... ok
+test_retention_and_fresh_retry_all_steps (test_replies.Replies.test_retention_and_fresh_retry_all_steps) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.521s
+
+OK

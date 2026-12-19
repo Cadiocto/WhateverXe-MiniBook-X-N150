@@ -137,6 +137,21 @@ def main():
                and steps==dict.fromkeys(('installed-tools','inventory','packages-unchanged','inventory-controls'),'0')
                and not inspection and not (E/'collect.exit').exists()
                and validate(E)==json.loads((O/'inventory.json').read_text()))
+    if request['stage']=='R11-N01':
+        import sys
+        sys.path.insert(0,str(CI.parent/'run011'))
+        from inspect11 import validated
+        m['artifacts']='OFFLINE ONLY. Private staged userland, notices and evidence. No kernel module or firmware.'
+        runok=(not error and not inspection and not (E/'collect.exit').exists()
+               and all(x=='success' for x in outcome.values())
+               and guest[:2]==['stack-complete','0']
+               and steps==dict.fromkeys(('installed-tools','stack-build',
+                   'packages-unchanged','stack-controls'),'0') and validated(E,O))
+        # Retain the completed, separately inventoried staging tree if the independent
+        # display experiment failed. Never call this a qualified output.
+        if not runok and (O/'chuwi11.tar.xz').is_file() and (O/'HOLD.txt').is_file():
+            for n in ('chuwi11.tar.xz','HOLD.txt'):
+                (O/n).rename(E/n)
     runok=runok and not error and not (E/'inspection-error.json').exists()
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
@@ -152,6 +167,8 @@ def main():
         status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
     if request['stage'] in ('R11-P01','R11-P02'):
         status.update(scope='INVENTORY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED')
+    if request['stage']=='R11-N01':
+        status.update(scope='PROFILES',kernel='NOT REBUILT',hardware='NOT TESTED',collection='PRIVATE USERLAND ONLY')
     if error:
         status['error']=error
     write(E,'status.json',status)

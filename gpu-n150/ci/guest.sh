@@ -79,11 +79,12 @@ if [[ $stage = R11-P0[12] ]]; then
     phase_start inventory-complete
     exit 0
 fi
-if [[ $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
+if [[ $stage = R11-N01 || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
     scope=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["scope"])' "$C/request.json")
     builder=run008/build.py
     if [[ $stage = R9-U0[12345] ]]; then builder=run009/build9.py; fi
     if [[ $stage = R10-X0[123] ]]; then builder=run010/build10.py; fi
+    if [[ $stage = R11-N01 ]]; then builder=run011/build11.py; fi
     step stack-build python3 -Bu "$W/gpu-n150/$builder" "$work/components" "$E" "$scope"
     pkg list -Hv > "$E/packages-after.txt"
     step packages-unchanged cmp "$E/packages-before.txt" "$E/packages-after.txt"
