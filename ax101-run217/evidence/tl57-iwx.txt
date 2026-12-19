@@ -1,0 +1,11 @@
+TX57 case=0 ssn=8 queued=1 retired=1 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=1 ssn=7 queued=2 retired=0 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=2 ssn=9 queued=0 retired=2 timer=0 errorsBeforeTicks=0 resets=0
+fake: device timeout
+TX57 case=3 ssn=10 queued=2 retired=0 timer=15 errorsBeforeTicks=0 resets=1
+TX57 case=4 ssn=8 queued=1 retired=1 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=5 ssn=7 queued=2 retired=0 timer=0 errorsBeforeTicks=1 resets=0
+OBSERVED_RC4_TIMER_CLEARED_WITH_PENDING proposed for TL review, no RF conclusion
+RX57=PASS 8192 calls, 8 buffer ownership paths, inert DMA
+TX_WATCHDOG ASAN_UBSAN=PASS
+RX_DMA ASAN_UBSAN=PASS
