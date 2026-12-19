@@ -81,7 +81,7 @@ def compatibility(ev,rows):
 
 def audit(ev):
     request=load(ev/'request.json')
-    require(request['stage'] in ('R9-U01','R9-U02','R9-U03') and request['scope']=='UNIFIED','profile')
+    require(request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04') and request['scope']=='UNIFIED','profile')
     summary=review(ev,steps=c.STEPS)
     if summary['failed']:
         return summary
@@ -140,6 +140,9 @@ def audit(ev):
             require(any(k in s and 'R_AMD64_' in s for s in data['relocations']),'iHD relocation '+k)
         summary['drm_relocations']=data['relocations']
         summary['bindings']=data['bindings']
+    if request['stage']>='R9-U04':
+        import fini9
+        summary['finalizer']=fini9.verify(ev,*desktop.read(ev,'mesa'))
     summary.update(library_loading='PASS VM ONLY',runtime='DEVICE NOT TESTED')
     return summary
 

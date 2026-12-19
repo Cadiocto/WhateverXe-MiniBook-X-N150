@@ -14,7 +14,7 @@ class Unified(build.Suite):
     def __init__(self,base,ev):
         super().__init__(base,ev)
         self.stage=json.loads((ev/'request.json').read_text())['stage']
-        require(self.stage in ('R9-U01','R9-U02','R9-U03'),'unknown job')
+        require(self.stage in ('R9-U01','R9-U02','R9-U03','R9-U04'),'unknown job')
 
     def inventory(self):
         super().inventory()
@@ -56,6 +56,10 @@ class Unified(build.Suite):
         if src.name=='mesa-26.2.7':
             with (self.evidence/'r9-mesa-edits.diff').open('w') as stream:
                 mesa9.apply(src,stream,build.port.edit)
+                if self.stage>='R9-U04':
+                    import fini9
+                    self.record['finalizer']=fini9.apply(src,stream,build.port.edit)
+                    print('Finalizer context.c',self.record['finalizer'],file=self.log)
 
     def xorg(self):
         self.pc_check(c.PC)
