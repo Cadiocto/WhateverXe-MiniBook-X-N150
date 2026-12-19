@@ -1,7 +1,7 @@
 """No previous connected source, interrupted controller and unsolicited ACK."""
 import tempfile,unittest
 from unittest.mock import patch
-from test_tl53 import Pending,fresh_list
+from test_tl53 import Pending
 from test_rc5 import A,B,C,port,empty,manager,row
 
 class Edges(unittest.TestCase):
@@ -100,5 +100,17 @@ class Edges(unittest.TestCase):
             self.assertFalse(b.steps)
             result=[v for k,v in b.logs if k=='renew_result']
             self.assertEqual([(v['rc'],v['phase']) for v in result],[(rc,'renew_failed')])
+
+        # Contrast a timeout *after* submission on the same proven lease.
+        for change,want in (({},'renewed'),({'epoch':7},'lost'),({'route':False},'renew_failed')):
+            b=self.make()
+            def dispatched(name,**kw):
+                if name=='renew':
+                    b.s.update(ack_id='fresh',**change)
+                    return dict(rc=124,stage='ipadm')
+                return b.call(name,**kw)
+            b.c.call=dispatched
+            b.run('renew')
+            self.assertEqual(b.events[-1][0],want)
 
 if __name__=='__main__':unittest.main(verbosity=2)

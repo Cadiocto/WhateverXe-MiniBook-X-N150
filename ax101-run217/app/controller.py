@@ -232,7 +232,10 @@ class Controller:
             # An empty-port constraint is mandatory even on the first join.
             # A restoration receipt additionally needs a witnessed vacancy.
             from priv import probe_key,drained,generation
-            if vacant and not drained(s,s['net'],generation(s)):
+            # An idle observation cannot overwrite another client's proof.
+            # During a join always send the empty-port constraint to the
+            # privileged helper, which owns both final reads and START.
+            if not self.joining and vacant and not drained(s,s['net'],generation(s)):
                 return dict(rc=17,stage='guard')
             data.update(empty_proof=probe_key(s),empty_config=s['config'])
         move=dict(spent=True) if vacant else None
@@ -697,12 +700,14 @@ class Controller:
             # generation-aware path require a proven ACK in this RUN.
             new=(first and not r['rc'] and s.get(k) and proven(self.pending_lease,s,self.boot))
             changed=old.get(k) and s.get(k) and old[k]!=s[k]
-            # An unrelated ACK may arrive even after the helper refused
-            # this command. Preserve the observed link, not a success notice.
-            if r['rc'] and changed:
+            # A pre-dispatch refusal cannot own a concurrent ACK. A
+            # dispatched EXTEND can time out before the lease changes
+            # (TL03). Reconcile only an already proven lease in this RUN.
+            delayed=(r['rc']==124 and r.get('stage')!='guard' and retained and changed)
+            if r['rc'] and changed and not delayed:
                 phase='renew_failed'
                 break
-            if (not r['rc'] and usable(s) and s['lease']=='BOUND' and not s.get('tentative')
+            if ((not r['rc'] or delayed) and usable(s) and s['lease']=='BOUND' and not s.get('tentative')
                     and not s.get('leaving') and (new or changed or (not strict and pre))):
                 phase='renewed'
                 break

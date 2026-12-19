@@ -1,0 +1,46 @@
+beae444002e3e73bd9c84b34354fc79fd1147f61 (superseded, not for delivery)
+trial/package.log:FAIL: test_TL03_renew_error_but_fresh_bound (__main__.Review.test_TL03_renew_error_but_fresh_bound)
+trial/package.log:AssertionError: 'renew_failed' == 'renew_failed' : helper timed out, but fresh BOUND for same AP is verified
+trial/package.log:FAILED (failures=1)
+trial/extra.log:AssertionError: System DNS not tested for mixed results
+trial/extra.log:AssertionError: ['drain', 'wpa']
+Corrected version
+Ran 53 tests in 0.870s
+OK
+test_TL03_renew_error_but_fresh_bound (__main__.Review.test_TL03_renew_error_but_fresh_bound) ... ok
+Ran 6 tests in 0.116s
+OK
+Ran 25 tests in 0.305s
+OK
+Ran 6 tests in 0.009s
+OK
+Ran 25 tests in 0.144s
+OK
+click_accepted_in_scan pass
+fw_identity pass
+stops_identity pass
+source_drained_before_wpa pass
+guarded_local_action pass
+ordinary_both_services_failed pass
+RC5_CONTROL_PAIR=PASS candidate
+edge3-rc4.log
+Ran 31 tests in 0.520s
+OK
+edge3-rc5.log
+Ran 29 tests in 2.411s
+OK
+edge3-stability.log
+Ran 19 tests in 0.518s
+OK
+edge3-tl50.log
+Ran 18 tests in 1.066s
+OK
+edge3-tl53.log
+Ran 23 tests in 2.358s
+OK
+edge3-tl55.log
+Ran 6 tests in 0.614s
+OK
+edge3-tl55_edges.log
+Ran 5 tests in 0.206s
+OK
