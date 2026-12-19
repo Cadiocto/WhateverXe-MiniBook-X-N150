@@ -30,6 +30,17 @@ MARKS={
 def apply(src,stream,edit):
     edit(src/CONFIG,[('    XkbRMLVOSet set;\n    const char *rules;', '    XkbRMLVOSet set;'),
          (FORCED,'    /* Respect the configured rules on a private void seat. */\n    XkbGetRulesDflts(&set);')],stream)
+    # illumos backtrace can omit the interrupted frame of a static routine.
+    edit(src/'os/osinit.c',[
+        ('#include <signal.h>', '#include <signal.h>\n#include <ucontext.h>'),
+        ('    /* log, cleanup, and abort */', '''#if defined(SA_SIGINFO) && defined(REG_RIP) && defined(__amd64)
+    if (unused && signo == SIGSEGV) {
+        ucontext_t *uctx = (ucontext_t *)unused;
+        ErrorFSigSafe("RUN010 interrupted pc %p\\n",
+                      (void *)uctx->uc_mcontext.gregs[REG_RIP]);
+    }
+#endif
+    /* log, cleanup, and abort */''')],stream)
     for name,anchors in MARKS.items():
         edit(src/name,[(a,'    ErrorF("RUN010 '+tag+'\\n");\n'+a) for a,tag in anchors],stream)
 

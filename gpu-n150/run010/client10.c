@@ -41,6 +41,9 @@ static void letter(KeySym want) {
 }
 
 static void input(Window root) {
+    int opcode, event, error, major=XkbMajorVersion, minor=XkbMinorVersion;
+    REQUIRE(XkbQueryExtension(d,&opcode,&event,&error,&major,&minor));
+    printf("XKB version=%d.%d\n",major,minor);
     XkbDescPtr k = XkbGetKeyboard(d, XkbAllComponentsMask, XkbUseCoreKbd);
     REQUIRE(k && k->map && k->names && k->compat && k->compat->num_si > 0);
     REQUIRE(!memcmp(k->names->keys[38].name, "AC01", 4));

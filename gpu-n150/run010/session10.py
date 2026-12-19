@@ -148,6 +148,10 @@ def run(b,modules):
         b.run(M,'ldd',M/rel)
     for target in ('lib/xorg/modules/extensions/libglx.so','bin/Xorg'):
         b.run(M,'pvs','-r','-s',M/target)
+    # Preserve private server symbol offsets even on a failed connection.
+    with (ev/'r10-symbols.log').open('wb') as stream:
+        sp.run(['/usr/gnu/bin/nm','-an',M/'bin/Xorg'],stdout=stream,
+               stderr=sp.STDOUT,env=env,timeout=30,check=True)
     # Inspect the actual VM libc, not just symbol needs on the imported module.
     raw=b.capture('/usr/gnu/bin/nm','-D','--defined-only','/lib/amd64/libc.so.1')
     data['libc']=[s for s in raw.splitlines() if re.search(r'\b(__assert_c99|reallocarray)@',s)]

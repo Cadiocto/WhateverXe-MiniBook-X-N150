@@ -32,6 +32,10 @@ def review(ev):
           'lib/libdrm.so.2','lib/dri/swrast_dri.so','lib/xorg/modules/input/void_drv.so',
           'lib/xorg/modules/drivers/dummy_drv.so','lib/xorg/modules/extensions/libglx.so',
           'lib/xorg/modules/libglamoregl.so'])
+    raw=(ev/'r10-1-generated.xkm').read_bytes()
+    check(b'pc+us+inet(pc105)' in raw and b'English (US)' in raw and b'Russian' not in raw,
+          'forced initial US')
+    a.server10.keyboard((ev/'r10-full-0.xkm').read_bytes())
     warnings=proof['warnings']
     check(warnings['groups']=={'-Wchar-subscripts':6} and
           [(r[0],r[1]) for r in warnings['sites']]==[('gallium/drivers/softpipe/sp_setup.c',k)
