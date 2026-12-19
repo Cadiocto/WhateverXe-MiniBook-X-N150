@@ -10,6 +10,12 @@
 
 Артефакты · [17275080143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50395637669/artifacts/17275080143) sha256:d70c3db8fbee5e60115806962a840e296d58f32b9dba8cc3fe4c3d61483f0473 до 2027-03-18T21:50:15Z. Загрузки сверены по размеру, CRC, SHA-256, ссылке на ревизию и внутренним суммам. Общий линк завершён. Встроенный ld 5.11-1.1793 отверг -z relro. Сохранены исходный отказ и контрольная проба без этой опции.
 
+### R9-U02 · FAIL
+
+[R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) FAIL на 63b23833d33341a229aef6a84af9c18721b57b37. Шаги с отказом · 5 Build in disposable OpenIndiana amd64 guest / 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. Инфраструктура. В 22:51 UTC последняя запись anyvm при получении вспомогательного файла запуска, затем тайм-аут 290 минут. Контрольные суммы VM и launcher совпадают с U01. Нативных этапов нет.
+
+Артефакты · [17289936423](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/artifacts/17289936423) sha256:2ad653ab2d1df0231320b57d08759a0d567c51fe957a275dbb11b238b9d1bfb0 до 2027-03-18T22:49:54Z. Загрузки сверены по размеру, CRC, SHA-256, ссылке на ревизию и внутренним суммам. 47/47 проверок хоста, отказ инспектора MISSING_TRIALS подтверждён.
+
 ## GPU-RUN008 · Прикладной стек без KMOD
 
 Жизненный цикл проверок сохранён в [индексе](evidence/run008/actions.json) и [матрице](docs/RUN008-STACK.md). На каждой ревизии запрошен один запуск, attempt 1. Каждый SHA запроса отделён от кода и записей о ходе разработки. Имена, размеры, ссылки, контрольные суммы и сроки хранения указаны в индексе. Полные исходные журналы находятся в составе ZIP. Последний успешный запуск до серии S — R7-F03, успешная сборка модулей до неё — R7-R01. Это исторические данные.

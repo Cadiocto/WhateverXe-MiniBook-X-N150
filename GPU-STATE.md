@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — A/B/C/F. Подготовлен [промежуточный отчёт](gpu-n150/docs/GPU-RUN009-REPORT.md). U02 50404989949 остаётся в гостевой VM. Внешний журнал ещё не опубликован. Ветка и единственное задание проверены повторно.
+**IN PROGRESS** — A/B/C/F. Разбор архива R9-U02. 47/47 проверок хоста, отказ инспектора MISSING_TRIALS подтверждён.
 
 **DEFECTS** — R9-F01 исправлен в исходниках. Указан /usr/bin/elfedit. R9-B02 · Для сеанса Xorg потребуются окончательные расположения XKB, XKM и xkbcomp. Отдельно проверить частный импорт libc. RELRO не поддержан ld 5.11-1.1793. R8-C01 обмен с ядром остаётся неподтверждённым.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [U02 до запуска](gpu-n150/evidence/run009/U02-preflight.log) 45/45, ранее 172/172. На 1887f491862f91002171bed267dee77020a15164 совпали пересчитанные U01 partial и stack. shell-сценарии прошли bash -n.
 
-**BUILD STATUS** — [R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) in_progress. Результатов и артефактов пока нет. [U01 FAIL, 26/27 и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
+**BUILD STATUS** — [R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) FAIL на 63b23833d33341a229aef6a84af9c18721b57b37. Шаги с отказом · 5 Build in disposable OpenIndiana amd64 guest / 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. Инфраструктура. В 22:51 UTC последняя запись anyvm при получении вспомогательного файла запуска, затем тайм-аут 290 минут. Контрольные суммы VM и launcher совпадают с U01. Нативных этапов нет. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Получить артефакты U02, сохранить исходные журналы и сверить ведомость. Передать все результаты на независимое ревью. Переход к RUN010 запрещён без нового решения.
+**NEXT STEPS** — Воспроизвести проверки по полным журналам R9-U02. Установить причину, подтвердить исправление и проверку до нового запуска.
 
-**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U02` после завершения. Сверить SHA запроса 63b23833d33341a229aef6a84af9c18721b57b37. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
+**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50404989949 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
 
-**Основа** — 7b64caca5a82f6f901a90d797d68a3eb5c12af71. Последний SHA кода до записи 20c7cc320f151f772e669a174d24fd9ee227b9b6.
+**Основа** — f5c73e54c9b381fefd210af4e20d0bc61262f2e8. Последний SHA кода до записи 20c7cc320f151f772e669a174d24fd9ee227b9b6.
 
 ## Журнал RUN009
+
+- **2026-12-19 08:44 UTC+5** [R9-U02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949) run 50404989949 attempt 1 [job 155516754140](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/job/155516754140) FAIL на 63b23833d33341a229aef6a84af9c18721b57b37. Шаги с отказом · 5 Build in disposable OpenIndiana amd64 guest / 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. Инфраструктура. В 22:51 UTC последняя запись anyvm при получении вспомогательного файла запуска, затем тайм-аут 290 минут. Контрольные суммы VM и launcher совпадают с U01. Нативных этапов нет. [17289936423](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50404989949/artifacts/17289936423) sha256:2ad653ab2d1df0231320b57d08759a0d567c51fe957a275dbb11b238b9d1bfb0 до 2027-03-18T22:49:54Z. 47/47 проверок хоста, отказ инспектора MISSING_TRIALS подтверждён.
 
 - **2026-12-19 05:06 UTC+5** Первая версия отчёта объединяет проверенные U01 и модели. Успешна пробная сборка HTML со сверкой ссылок на файлы комплекта. Следующая операция — получить окончательный результат U02.
 

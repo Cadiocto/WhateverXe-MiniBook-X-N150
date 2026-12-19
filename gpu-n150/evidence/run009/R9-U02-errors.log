@@ -1,0 +1,5 @@
+2026-12-18T22:51:26.0537348Z ##[group]Starting VM with anyvm.org
+2026-12-18T22:51:26.2341770Z [2026-12-18 22:51:26.233] Using release: 202610-build
+2026-12-18T22:51:26.2342891Z [2026-12-18 22:51:26.233] Downloading https://github.com/anyvm-org/openindiana-builder/releases/download/v2.1.6/openindiana-202610-build-host.id_rsa
+2026-12-19T03:41:01.2392162Z ##[error]The action 'Build in disposable OpenIndiana amd64 guest' has timed out after 290 minutes.
+2026-12-19T03:41:05.5362850Z inspection FAIL MISSING_TRIALS · evidence/request.json
