@@ -1,8 +1,8 @@
 # OI-Intel-N150 · GPU-RUN011 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-20T01:19:16+05:00 · agent/oi-intel-n150-gpu · 19.12.2026 владелец передал решение Technical Team Lead в 01-AGENT-RU.md. RUN010 ACCEPT WITH CONDITIONS на f57833f16c2c63b76f9427a2734d5efa35f1dea2. Разрешены только разделы 1–16 RUN011 в изоляции. RUN012 не разрешён. Запрещены установка, загрузка, attach, испытания на Chuwi, изменение PCI aliases, Gen12, probe, ROTFB №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, BE, macOS и остальных веток. Только gpu-n150/ и этот файл. Одна GPU job. [21 обязательная проверка](gpu-n150/docs/RUN011-CHECKS.csv) до GPU, с GPU и после возврата. Любая потеря функций блокирует приёмку.
+2026-12-20T01:21:23+05:00 · agent/oi-intel-n150-gpu · 19.12.2026 владелец передал решение Technical Team Lead в 01-AGENT-RU.md. RUN010 ACCEPT WITH CONDITIONS на f57833f16c2c63b76f9427a2734d5efa35f1dea2. Разрешены только разделы 1–16 RUN011 в изоляции. RUN012 не разрешён. Запрещены установка, загрузка, attach, испытания на Chuwi, изменение PCI aliases, Gen12, probe, ROTFB №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, BE, macOS и остальных веток. Только gpu-n150/ и этот файл. Одна GPU job. [21 обязательная проверка](gpu-n150/docs/RUN011-CHECKS.csv) до GPU, с GPU и после возврата. Любая потеря функций блокирует приёмку.
 
-Предыдущая контрольная точка 19de3a92accdfaffb52dcd0e367ad293a016913a. Последняя ревизия исходников до текущих изменений 881f4363b3c21caea738ffb016ceb9c52efac2e6. Точный SHA текущих изменений после публикации — git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Черновики сохранять вместе с состоянием и [skip ci] немедленно, при изменениях не реже раза в 10 минут. Обоснованный запрос CI отдельным коммитом.
+Предыдущая контрольная точка 117dec8f6990d9d9505e2f1ad73895c974642ffa. Последняя ревизия исходников до текущих изменений 881f4363b3c21caea738ffb016ceb9c52efac2e6. Точный SHA текущих изменений после публикации — git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Черновики сохранять вместе с состоянием и [skip ci] немедленно, при изменениях не реже раза в 10 минут. Обоснованный запрос CI отдельным коммитом.
 
 **DONE** — Сверены HEAD, 19/19 сумм поручения, архив RUN010 e820cefab40ab43511dbc82511cfe24d5d742268c708e4872b65d7b940c038d1 и 698/698 сумм. /tmp/r9 отсутствует. Восстановлены 621 файл и полное дерево ff705de23c741f4f39b2029c81f1ffb74412ed2e по проверенным объектам. Изменений до старта нет.
 
@@ -12,18 +12,19 @@
 
 **HYPOTHESES** — Причина X01 SIGSEGV не установлена. Выбор DRISWRAST на dummy не доказывает аппаратный путь.
 
-**TEST RESULTS** — 299/299 на принятой и до изменения фильтра, 56/56 RUN011. 81 отрицательный контроль N02. Повторить все после упаковки.
+**TEST RESULTS** — 299/299 на принятой и в текущей разработке, 58/58 RUN011, CI 9/9. 81 отрицательный контроль N02. Повторить все после упаковки.
 
 **BUILD STATUS** — [R11-P06 · run 50535007885 · job 155929804105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/job/155929804105) · attempt 1 · 19de3a92accdfaffb52dcd0e367ad293a016913a запущен. Предыдущие успех и отказ сохранены в журнале. Повторов и параллельных запусков нет.
 
 **BLOCKED** — ABI работающего ядра BLOCKED. MATE BLOCKED, отдельно GTK на тестовом менеджере PASS. Chuwi NOT TESTED. Published HOLD.
 
-**NEXT STEPS** — Следить за `gh run view 50535007885 --repo Cadiocto/WhateverXe-MiniBook-X-N150`, сверить job, выходы, SHA-256 и журналы.
+**NEXT STEPS** — Сверять gh run view 50535007885 --repo Cadiocto/WhateverXe-MiniBook-X-N150, проверить SHA и содержание P06, заполнить итоговую матрицу DDX и MATE.
 
 **RECOVERY** — Прочитать оба AGENTS.md и это состояние. Сверить git status -sb, git log -5, SHA GitHub и gh run list --branch agent/oi-intel-n150-gpu. Локально /tmp/r11, независимое основание /tmp/base10, задание /tmp/w11/tl. Не повторять K02 и X03.
 
 ## Журнал RUN011
 
+- 2026-12-20T01:21:23+05:00 · RUN011 · P06 прошла PREPARE и перешла в одноразовую VM. В отчёт внесены границы семи направлений, метод повтора, риск слияния кнопок, отрицательные пробы и статусы санитайзеров. База 117dec8f6990. Далее Сверять gh run view 50535007885 --repo Cadiocto/WhateverXe-MiniBook-X-N150, проверить SHA и содержание P06, заполнить итоговую матрицу DDX и MATE.
 - 2026-12-20T01:19:16+05:00 · RUN011 · Actions, OI Intel N150 GPU native qualification. [R11-P06 · run 50535007885 · job 155929804105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/job/155929804105) · attempt 1 · 19de3a92accdfaffb52dcd0e367ad293a016913a. До завершения проверять `gh run view 50535007885 --repo Cadiocto/WhateverXe-MiniBook-X-N150`. База 19de3a92accd. Далее Следить за `gh run view 50535007885 --repo Cadiocto/WhateverXe-MiniBook-X-N150`, сверить job, выходы, SHA-256 и журналы.
 - 2026-12-20T01:18:47+05:00 · RUN011 · Исправлено создание родителя inputs. Проверены пустой каталог, 11 искусственных архивов, отказ при существующем дереве и подмене SHA. Повтор доказательств P04 и P05 прошёл. 58/58 RUN011, CI 9/9. База ed76282cc910. Далее После проверки удалённого SHA и окончания P05 отправить отдельный запрос R11-P06 и проверить x11-downloads, desktop11, контроль выхода и DDX.
 - 2026-12-20T01:18:02+05:00 · RUN011 · [R11-P05](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/job/155928780162) · 0d18ba03df8e65fce9b22570ee5ad43c626ceeaa · run 50534683518 · job 155928780162 · attempt 1 · failure · [17328362211](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/artifacts/17328362211) sha256:e4625b2fb7670a7535eee818345c5d0c028017cce75a7757cd97e430bb757599 до 2027-03-19T20:15:58Z · PREPARE FAIL, 9/9 сумм. После выделения загрузчика xinputs11 не создан родитель inputs, stage.py завершился на mkdir. VM, hosted и inspect пропущены. Сверка RUN011 57/57, 299/299 на изменённых фильтрах, повтор P04 и проверка исходного дефекта цвета. База 9ec270da0624. Далее cd /tmp/r11 && python3 -B -m unittest discover -s gpu-n150/run011 -v. Проверить создание в новом каталоге и отказ при повторном использовании.
