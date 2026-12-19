@@ -1,0 +1,34 @@
+c16127948c9b1b18cb2efec154c34c4f422101a284ceace0b0b4a15ccbb2dcfc  /tmp/wifi60/finished/AX101-RUN217-RC5-TL60-TEAMLEAD-HANDOFF.zip
+FILES=PASS 157
+GIT_BLOBS=PASS 554 db9f68dbaf4638a64b0694c75674f59236d72467
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS fee57e55d2dd898226e23b1990bea9f6387851fca5e4e10a2edcbd0a37845a2b
+GTK=PASS 130
+RC5_VERIFY=PASS
+TL60_VERIFIED=PASS 158
+HOLD=VERIFIED 98
+1.4.13 transitions 50 / 60 failed 10
+1.4.14 transitions 48 / 60 failed 12
+HISTORY_REPRODUCED. Historical failures confirmed. No approval.
+HOLD=VERIFIED 98
+source transitions 48 / 60 failed 12
+HOLD
+HOLD=VERIFIED 98
+APP_MATCH True
+source transitions 48 / 60 failed 12
+installer transitions 48 / 60 failed 12
+HOLD
+IDENTICAL_TL61_TL62_FAILURES=PASS
+TOTAL {"total": 60, "fail": ["unsaved.live.A", "unsaved.live.B", "unsaved.auto-retain.A", "unsaved.auto-retain.B", "unsaved.manual-retain.A", "unsaved.manual-retain.B", "rotated-edit.live.A", "rotated-edit.live.B", "rotated-edit.auto-retain.A", "rotated-edit.auto-retain.B", "rotated-edit.manual-retain.A", "rotated-edit.manual-retain.B"], "errors": []}
+ZIP identity, CRC and file paths PASS 51629701 158 c16127948c9b1b18cb2efec154c34c4f422101a284ceace0b0b4a15ccbb2dcfc
+GitHub receipt vs parts PASS 78
+GitHub file paths, manifest modes, git blob ids and bytes compared PASS 554 db9f68dbaf4638a64b0694c75674f59236d72467 7fadba0912ab553d47b5b27bc6623cc5cdd03be8
+RC4 run and artifact metadata PASS 50342435105 155298262936 4
+INSTALL pairing PASS AX101-RUN217-RC5-TL60-Installer.zip fee57e55d2dd898226e23b1990bea9f6387851fca5e4e10a2edcbd0a37845a2b
+iwx TL42 == TL60 PASS 0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79
+FW pin TL42 == TL60 PASS bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8
+App payloads match sources PASS 12
+Stable logs match developer final replay, archive and independent replay 4
+prepackage vs postpackage differences (variable paths/timing or other, not required identical) 30 of 60
+independent vs postpackage differences (variable paths/timing or other, not required identical) 29 of 60
+Internal ZIPs checked 21

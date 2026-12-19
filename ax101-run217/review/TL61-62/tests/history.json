@@ -1,0 +1,80 @@
+{
+  "1.4.13": {
+    "unsaved.auto-retain.A": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "unsaved.auto-retain.B": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "unsaved.manual-retain.A": [
+      "destination not ready"
+    ],
+    "unsaved.manual-retain.B": [
+      "destination not ready"
+    ],
+    "unsaved.busy.A": [
+      "unsupported client mutation"
+    ],
+    "rotated-edit.auto-retain.A": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "rotated-edit.auto-retain.B": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "rotated-edit.manual-retain.A": [
+      "destination not ready"
+    ],
+    "rotated-edit.manual-retain.B": [
+      "destination not ready"
+    ],
+    "rotated-edit.busy.A": [
+      "unsupported client mutation"
+    ]
+  },
+  "1.4.14": {
+    "unsaved.live.A": [
+      "destination not ready"
+    ],
+    "unsaved.live.B": [
+      "destination not ready"
+    ],
+    "unsaved.auto-retain.A": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "unsaved.auto-retain.B": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "unsaved.manual-retain.A": [
+      "destination not ready"
+    ],
+    "unsaved.manual-retain.B": [
+      "destination not ready"
+    ],
+    "rotated-edit.live.A": [
+      "destination not ready"
+    ],
+    "rotated-edit.live.B": [
+      "destination not ready"
+    ],
+    "rotated-edit.auto-retain.A": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "rotated-edit.auto-retain.B": [
+      "automatic policy",
+      "destination not ready"
+    ],
+    "rotated-edit.manual-retain.A": [
+      "destination not ready"
+    ],
+    "rotated-edit.manual-retain.B": [
+      "destination not ready"
+    ]
+  }
+}
