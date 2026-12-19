@@ -74,3 +74,17 @@ python3 -B gpu-n150/run009/glx9.py SOURCES/mesa-26.2.7 evidence/R9-U01-172750801
 python3 -B gpu-n150/run009/ips9.py evidence/R9-U03-17291701811 evidence | cmp - gpu-n150/evidence/run009/ips-match.json
 python3 -B gpu-n150/run009/ips9.py evidence/R9-U03-17291701811 evidence SOURCES/illumos-gate/usr/src/uts/common/sys/param.h | cmp - gpu-n150/evidence/run009/ips-match.json
 ```
+
+## XKM и перенос
+
+Для проверки реконструкции U04 достаточно самого комплекта. Следующая команда сравнивает обе независимо сформированные карты со всеми 256 битами каждого из двух сохранённых хешей и проверяет смещения отличий.
+
+```sh
+python3 -B gpu-n150/run009/xkm9.py evidence/R9-U04-17294048280 | cmp - gpu-n150/evidence/run009/R9-U04-xkm.json
+```
+
+[Дополнительный опыт](../docs/RUN009-XKB.md) требует GCC 14 на Linux amd64, Python с tarfile.data_filter, заголовки X11, X11 Protocol и установленную libX11.so.6. В SOURCES нужны исходные архивы libX11-1.8.14.tar.xz, xkbcomp-1.5.0.tar.xz и libxkbfile-1.2.0.tar.xz. Программа проверяет SHA-256 до распаковки во временный каталог. При отдельно извлечённых заголовках указать вторым аргументом каталог include. Никаких обновлений системы, обращения к X-серверу или вводу с клавиатуры нет.
+
+```sh
+python3 -B gpu-n150/run009/xkm_lab9.py SOURCES
+```

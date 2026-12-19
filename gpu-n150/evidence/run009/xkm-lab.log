@@ -1,0 +1,9 @@
+14.2.0 xkbcomp 1.5.0
+original-zero 8/8 2208 dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3
+original-pattern 8/8 2208 c9c175048fdb1bd3b1ed11784a2eee441f0ff5f77da16baeb40cbd2a6af0eb97
+original offsets [1075, 1103, 1127, 1149, 1153, 1163]
+patched source 085c2f2f780f5d1a1161adcc541aab734ad820a3bb9be6d2cca8e99961f19b4b
+fixed-zero 8/8 2208 dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3
+fixed-pattern 8/8 2208 dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3
+fixed-uninitialized 8/8 2208 dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3
+fixed XKM 24/24 exact reference. No display or devices.
