@@ -106,6 +106,9 @@ def attempt(run,data,hunks):
     if rows['media']['status']=='PASS':
         media_review.audit(ev)
     if success:
+        import closure9
+        require(closure9.audit(ev)==load(RECORD/(stage+'-closure.json')),
+                'dependency closure across consumers')
         out,=[d for d in dirs if d!=ev]
         require(status['guest'][:2]==['stack-complete','0'] and not (ev/'collect.exit').exists()
               and all(x=='success' for x in status['outcome'].values())

@@ -1,0 +1,1358 @@
+{
+  "consumers": 25,
+  "direct": 166,
+  "names": 80,
+  "private_direct": 36,
+  "private_names": 15,
+  "private_rows": 49,
+  "providers": {
+    "libEGL.so.1": {
+      "consumers": [
+        "lib/joint9.so"
+      ],
+      "direct": [
+        "lib/joint9.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libEGL.so.1",
+      "private": true
+    },
+    "libGL.so.1": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/joint9.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libGL.so.1",
+      "private": true
+    },
+    "libLLVM.so.21.1": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/dri/iris_dri.so",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/clang/21/lib/libLLVM.so.21.1",
+      "private": false
+    },
+    "libSPIRV-Tools.so": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libSPIRV-Tools.so",
+      "private": true
+    },
+    "libX11-xcb.so.1": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/usr/lib/64/libX11-xcb.so.1",
+      "private": false
+    },
+    "libX11.so.4": {
+      "consumers": [
+        "bin/xkbcomp",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "bin/xkbcomp",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxkbfile.so.1"
+      ],
+      "path": "/usr/lib/64/libX11.so.4",
+      "private": false
+    },
+    "libXau.so.6": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libXau.so.6",
+      "private": false
+    },
+    "libXdmcp.so.6": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libXdmcp.so.6",
+      "private": false
+    },
+    "libXext.so.0": {
+      "consumers": [
+        "bin/xkbcomp",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libGL.so.1",
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/usr/lib/64/libXext.so.0",
+      "private": false
+    },
+    "libXfixes.so.1": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2"
+      ],
+      "direct": [
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/usr/lib/64/libXfixes.so.1",
+      "private": false
+    },
+    "libXfont2.so.2": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libXfont2.so.2",
+      "private": true
+    },
+    "libXss.so.1": {
+      "consumers": [
+        "bin/xkbcomp",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libXss.so.1",
+      "private": false
+    },
+    "libXxf86vm.so.1": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libGL.so.1"
+      ],
+      "path": "/usr/lib/64/libXxf86vm.so.1",
+      "private": false
+    },
+    "libavl.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libavl.so.1",
+      "private": false
+    },
+    "libbrotlicommon.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libbrotlicommon.so.1",
+      "private": false
+    },
+    "libbrotlidec.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libbrotlidec.so.1",
+      "private": false
+    },
+    "libbsm.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libbsm.so.1",
+      "private": false
+    },
+    "libbz2.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "path": "/usr/lib/64/libbz2.so.1",
+      "private": false
+    },
+    "libc.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libfontenc.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libva.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxcvt.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libfontenc.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libva.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxcvt.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/lib/64/libc.so.1",
+      "private": false
+    },
+    "libdbus-1.so.3": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libdbus-1.so.3",
+      "private": false
+    },
+    "libdevinfo.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/libdrm.so.2"
+      ],
+      "path": "/lib/64/libdevinfo.so.1",
+      "private": false
+    },
+    "libdl.so.1": {
+      "consumers": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libva.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva.so.2"
+      ],
+      "path": "/lib/64/libdl.so.1",
+      "private": false
+    },
+    "libdrm.so.2": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+      "private": true
+    },
+    "libedit.so.0": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libedit.so.0",
+      "private": false
+    },
+    "libepoxy.so.0": {
+      "consumers": [
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/usr/lib/64/libepoxy.so.0",
+      "private": false
+    },
+    "libexpat.so.1": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/gbm/dri_gbm.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1"
+      ],
+      "path": "/usr/lib/64/libexpat.so.1",
+      "private": false
+    },
+    "libfontenc.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libfontenc.so.1",
+      "private": true
+    },
+    "libfreetype.so.6": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "path": "/usr/lib/64/libfreetype.so.6",
+      "private": false
+    },
+    "libgallium-26.2.7.so": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/gbm/dri_gbm.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgallium-26.2.7.so",
+      "private": true
+    },
+    "libgbm.so.1": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/dri/iris_dri.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libgbm.so.1",
+      "private": true
+    },
+    "libgcc_s.so.1": {
+      "consumers": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12"
+      ],
+      "path": "/usr/gcc/14/lib/amd64/libgcc_s.so.1",
+      "private": false
+    },
+    "libgen.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libgen.so.1",
+      "private": false
+    },
+    "libglib-2.0.so.0": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libglib-2.0.so.0",
+      "private": false
+    },
+    "libgraphite2.so.3": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libgraphite2.so.3",
+      "private": false
+    },
+    "libhal.so.1.0.0": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libhal.so.1.0.0",
+      "private": false
+    },
+    "libharfbuzz.so.0": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libharfbuzz.so.0",
+      "private": false
+    },
+    "libicudata.so.78": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libicudata.so.78",
+      "private": false
+    },
+    "libicuuc.so.78": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libicuuc.so.78",
+      "private": false
+    },
+    "libidmap.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libidmap.so.1",
+      "private": false
+    },
+    "libigdgmm.so.12": {
+      "consumers": [
+        "lib/dri/iHD_drv_video.so"
+      ],
+      "direct": [
+        "lib/dri/iHD_drv_video.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libigdgmm.so.12",
+      "private": true
+    },
+    "libinetutil.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libinetutil.so.1",
+      "private": false
+    },
+    "libm.so.2": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libfontenc.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libva.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxcvt.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libigdgmm.so.12",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/lib/64/libm.so.2",
+      "private": false
+    },
+    "libmd.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/lib/64/libmd.so.1",
+      "private": false
+    },
+    "libmp.so.2": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libmp.so.2",
+      "private": false
+    },
+    "libncurses.so.5": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libncurses.so.5",
+      "private": false
+    },
+    "libnsl.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/lib/64/libnsl.so.1",
+      "private": false
+    },
+    "libnvpair.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libnvpair.so.1",
+      "private": false
+    },
+    "libofmt.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libofmt.so.1",
+      "private": false
+    },
+    "libpciaccess.so.0": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libpciaccess.so.0",
+      "private": false
+    },
+    "libpcre2-8.so.0": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libpcre2-8.so.0",
+      "private": false
+    },
+    "libpixman-1.so.0": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/usr/lib/64/libpixman-1.so.0",
+      "private": false
+    },
+    "libpng16.so.16": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libpng16.so.16",
+      "private": false
+    },
+    "libpthread.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/dri/iHD_drv_video.so"
+      ],
+      "path": "/lib/64/libpthread.so.1",
+      "private": false
+    },
+    "librt.so.1": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/librt.so.1",
+      "private": false
+    },
+    "libscf.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libscf.so.1",
+      "private": false
+    },
+    "libsec.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libsec.so.1",
+      "private": false
+    },
+    "libsecdb.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libsecdb.so.1",
+      "private": false
+    },
+    "libsmbios.so.1": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libsmbios.so.1",
+      "private": false
+    },
+    "libsocket.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "bin/xkbcomp",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2",
+        "lib/xorg/modules/drivers/modesetting_drv.so",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "path": "/lib/64/libsocket.so.1",
+      "private": false
+    },
+    "libstdc++.so.6": {
+      "consumers": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libSPIRV-Tools.so",
+        "lib/libgallium-26.2.7.so",
+        "lib/libigdgmm.so.12",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/libSPIRV-Tools.so",
+        "lib/libgallium-26.2.7.so",
+        "lib/libigdgmm.so.12"
+      ],
+      "path": "/usr/gcc/14/lib/amd64/libstdc++.so.6",
+      "private": false
+    },
+    "libtsol.so.2": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [],
+      "path": "/lib/64/libtsol.so.2",
+      "private": false
+    },
+    "libuutil.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iHD_drv_video.so",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libdrm.so.2",
+        "lib/libgallium-26.2.7.so",
+        "lib/libgbm.so.1",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so",
+        "lib/xorg/modules/libglamoregl.so"
+      ],
+      "direct": [],
+      "path": "/lib/64/libuutil.so.1",
+      "private": false
+    },
+    "libva-drm.so.2": {
+      "consumers": [
+        "lib/joint9.so"
+      ],
+      "direct": [
+        "lib/joint9.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-drm.so.2",
+      "private": true
+    },
+    "libva-glx.so.2": {
+      "consumers": [
+        "lib/joint9.so"
+      ],
+      "direct": [
+        "lib/joint9.so"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-glx.so.2",
+      "private": true
+    },
+    "libva-x11.so.2": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libva-glx.so.2"
+      ],
+      "direct": [
+        "lib/joint9.so",
+        "lib/libva-glx.so.2"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva-x11.so.2",
+      "private": true
+    },
+    "libva.so.2": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2"
+      ],
+      "direct": [
+        "lib/joint9.so",
+        "lib/libva-drm.so.2",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libva.so.2",
+      "private": true
+    },
+    "libxcb-dri3.so.0": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-x11.so.2"
+      ],
+      "path": "/usr/lib/64/libxcb-dri3.so.0",
+      "private": false
+    },
+    "libxcb-glx.so.0": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libGL.so.1"
+      ],
+      "path": "/usr/lib/64/libxcb-glx.so.0",
+      "private": false
+    },
+    "libxcb-present.so.0": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libxcb-present.so.0",
+      "private": false
+    },
+    "libxcb-randr.so.0": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libxcb-randr.so.0",
+      "private": false
+    },
+    "libxcb-shm.so.0": {
+      "consumers": [
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1"
+      ],
+      "path": "/usr/lib/64/libxcb-shm.so.0",
+      "private": false
+    },
+    "libxcb-sync.so.1": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libxcb-sync.so.1",
+      "private": false
+    },
+    "libxcb-xfixes.so.0": {
+      "consumers": [
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libxcb-xfixes.so.0",
+      "private": false
+    },
+    "libxcb.so.1": {
+      "consumers": [
+        "bin/xkbcomp",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0",
+        "lib/libxkbfile.so.1",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-x11.so.2",
+        "lib/libxcb-errors.so.0"
+      ],
+      "path": "/usr/lib/64/libxcb.so.1",
+      "private": false
+    },
+    "libxcvt.so.0": {
+      "consumers": [
+        "bin/Xorg"
+      ],
+      "direct": [
+        "bin/Xorg"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libxcvt.so.0",
+      "private": true
+    },
+    "libxkbfile.so.1": {
+      "consumers": [
+        "bin/xkbcomp"
+      ],
+      "direct": [
+        "bin/xkbcomp"
+      ],
+      "path": "/var/tmp/oi-gpu.native/components/relocated9/lib/libxkbfile.so.1",
+      "private": true
+    },
+    "libxml2.so.2": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [],
+      "path": "/usr/lib/64/libxml2.so.2",
+      "private": false
+    },
+    "libxshmfence.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libxshmfence.so.1",
+      "private": false
+    },
+    "libz.so.1": {
+      "consumers": [
+        "bin/Xorg",
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libXfont2.so.2",
+        "lib/libfontenc.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "bin/Xorg",
+        "lib/libXfont2.so.2",
+        "lib/libfontenc.so.1",
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libz.so.1",
+      "private": false
+    },
+    "libzstd.so.1": {
+      "consumers": [
+        "lib/dri/iris_dri.so",
+        "lib/gbm/dri_gbm.so",
+        "lib/joint9.so",
+        "lib/libEGL.so.1",
+        "lib/libGL.so.1",
+        "lib/libgallium-26.2.7.so",
+        "lib/libva-glx.so.2",
+        "lib/xorg/modules/extensions/libglx.so"
+      ],
+      "direct": [
+        "lib/libgallium-26.2.7.so"
+      ],
+      "path": "/usr/lib/64/libzstd.so.1",
+      "private": false
+    }
+  },
+  "rows": 568,
+  "stage": "R9-U05"
+}

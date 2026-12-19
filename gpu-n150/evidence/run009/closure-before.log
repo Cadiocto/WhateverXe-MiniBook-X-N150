@@ -1,0 +1,48 @@
+test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers) ... FAIL
+test_direct_and_transitive (test_closure9.Consumers.test_direct_and_transitive) ... ok
+test_duplicate_and_truncated (test_closure9.Consumers.test_duplicate_and_truncated) ... ok
+test_metadata (test_closure9.Consumers.test_metadata) ... ok
+test_missing_nested (test_closure9.Consumers.test_missing_nested) ... ok
+test_system_instead_of_private (test_closure9.Consumers.test_system_instead_of_private) ... ok
+
+======================================================================
+FAIL: test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers)
+----------------------------------------------------------------------
+ValueError: lost dependency of libdrm.so.2 for bin/Xorg
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "gpu-n150/run009/test_closure9.py", line 37, in test_consistent_soname_across_consumers
+    with self.assertRaisesRegex(ValueError, 'mixed providers'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "mixed providers" does not match "lost dependency of libdrm.so.2 for bin/Xorg"
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+FAILED (failures=1)
+test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers) ... FAIL
+test_direct_and_transitive (test_closure9.Consumers.test_direct_and_transitive) ... ok
+test_duplicate_and_truncated (test_closure9.Consumers.test_duplicate_and_truncated) ... ok
+test_metadata (test_closure9.Consumers.test_metadata) ... ok
+test_missing_nested (test_closure9.Consumers.test_missing_nested) ... ok
+test_system_instead_of_private (test_closure9.Consumers.test_system_instead_of_private) ... ok
+
+======================================================================
+FAIL: test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers)
+----------------------------------------------------------------------
+ValueError: path tags bin/xkbcomp
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "gpu-n150/run009/test_closure9.py", line 39, in test_consistent_soname_across_consumers
+    with self.assertRaisesRegex(ValueError, 'mixed providers'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "mixed providers" does not match "path tags bin/xkbcomp"
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.003s
+
+FAILED (failures=1)

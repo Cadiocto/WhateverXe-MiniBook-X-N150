@@ -94,3 +94,12 @@ python3 -B gpu-n150/run009/xkm_lab9.py SOURCES
 ```sh
 python3 -B gpu-n150/run009/xkm_read9.py SOURCES evidence/R9-U04-17294048280 | cmp - gpu-n150/evidence/run009/xkm-read-U04.log
 ```
+
+Для U05 первичный каталог evidence/R9-U05-17302311923 содержит исходные карты VM. В evidence/R9-U05-17301609803 находится вторая копия итогового отчёта. Первый и третий повторы ниже не требуют исходников X11.
+
+```sh
+ev=evidence/R9-U05-17302311923
+cmp "$ev/map9.xkm" "$ev/moved9.xkm"
+python3 -B gpu-n150/run009/xkm_read9.py SOURCES evidence/R9-U04-17294048280 --native "$ev" | cmp - gpu-n150/evidence/run009/xkm-read-U05.log
+python3 -B gpu-n150/run009/closure9.py "$ev" | cmp - gpu-n150/evidence/run009/R9-U05-closure.json
+```

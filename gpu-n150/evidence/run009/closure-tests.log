@@ -1,0 +1,11 @@
+test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers) ... ok
+test_direct_and_transitive (test_closure9.Consumers.test_direct_and_transitive) ... ok
+test_duplicate_and_truncated (test_closure9.Consumers.test_duplicate_and_truncated) ... ok
+test_metadata (test_closure9.Consumers.test_metadata) ... ok
+test_missing_nested (test_closure9.Consumers.test_missing_nested) ... ok
+test_system_instead_of_private (test_closure9.Consumers.test_system_instead_of_private) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
