@@ -122,3 +122,43 @@ class DSI(unittest.TestCase):
                     with self.assertRaises(ValueError):g.undo(g.ticket,stage,1)
                     g.undo(g.ticket,stage,True)
                 self.assertEqual(g.state,'released')
+
+    def test_identity(self):
+        class Alias:
+            def __eq__(self,v):return True
+        r=parse(fixture(entries(),256),None)
+        for key in ('ticket','stage','upstream','port','identity'):
+            g=Chain(r)
+            with self.assertRaises(ValueError):
+                g.receive(replace(g.request(),**{key:Alias()}))
+            self.assertEqual(g.state,'held')
+
+    def test_options(self):
+        for v in (236,239,240,256):
+            length=30 if v<240 else 34
+            for n in range(1,36):
+                a=entries(v=v)
+                a[1]=(40,(b'\0\xff'+bytes(33))[:n])
+                if n in (2,length):self.assertEqual(parse(fixture(a,v),None).slot,0)
+                else:
+                    with self.assertRaises(ValueError):parse(fixture(a,v),None)
+            for i in range(26,length):
+                opt=bytearray(b'\0\xff'+bytes(length-2))
+                opt[i]=1
+                a[1]=(40,opt)
+                with self.assertRaises(ValueError):parse(fixture(a,v),None)
+        a=entries()
+        a[1]=(40,bytes([255,255]))
+        with self.assertRaises(ValueError):parse(fixture(a,256),None)
+        a=entries()
+        a[0][1].extend(a[0][1][5:])
+        a[0][1][45]=128
+        with self.assertRaises(ValueError):parse(fixture(a,256),None)
+        with self.assertRaisesRegex(ValueError,'LFP comparison required'):
+            parse(fixture(entries(paired=True),256),None)
+
+    def test_reserved_config(self):
+        for byte,mask in ((2,2),(4,2),(5,128),(8,2),(9,128),(10,1)):
+            a=entries()
+            a[3][1][byte]|=mask
+            with self.assertRaisesRegex(ValueError,'MIPI reserved'):parse(fixture(a,256),None)

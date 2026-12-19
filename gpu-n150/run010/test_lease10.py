@@ -9,14 +9,17 @@ from test_video9 import scene
 from test_safety import screen,regions,fb,user,PAGE
 
 
-def make():
-    route=parse(fixture(entries(),256),None)
+CORNERS=((1199,0),(1199,1919),(0,0),(0,1919))
+
+
+def make(turn=3,observed=CORNERS,owner=('plane',)):
+    route=parse(fixture(entries(turn=turn),256),None)
     g=Chain(route)
     for stage in g.order:g.receive(g.request())
     p,a,b,rows=scene()
     backup=setup().original
     h=Handover(Journal(route.panel.profile,backup,session=p.queue),p)
-    return Lease(g,h,screen,regions,('plane',)),p,a,b,rows[0]
+    return Lease(g,h,screen,regions,owner,observed=observed),p,a,b,rows[0]
 
 
 def activate(l,fail=None):
@@ -42,6 +45,23 @@ def finish(l,fail=-1):
 
 
 class Boot(unittest.TestCase):
+    def test_orientation_requires_independent_corners(self):
+        for turn in (0,1,2):
+            with self.assertRaisesRegex(ValueError,'mount'):make(turn)
+        for corners in (None,(),CORNERS[:3],CORNERS[::-1],((1199.0,0),)+CORNERS[1:]):
+            with self.assertRaises(ValueError):make(observed=corners)
+        for i in range(4):
+            with self.assertRaises(ValueError):make(observed=CORNERS[:i]+((1200,0),)+CORNERS[i+1:])
+        for owner in ((),('rotfb',),('composition','plane'),('plane','plane')):
+            with self.assertRaises(ValueError):make(owner=owner)
+        for owner in (('composition',),('plane',)):
+            l,p,a,b,row=make(owner=owner)
+            activate(l)
+            l.stop()
+            close(l,a,b)
+            finish(l)
+            self.assertEqual(l.owner,'restored in memory')
+
     def test_adjacent_and_overlaps(self):
         self.assertEqual(len(screen.backing),2250)
         for offset in (-PAGE,FRAME):

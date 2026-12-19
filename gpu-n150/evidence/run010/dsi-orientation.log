@@ -1,0 +1,22 @@
+test_ambiguity (test_dsi10.DSI.test_ambiguity) ... ok
+test_chain (test_dsi10.DSI.test_chain) ... ok
+test_identity (test_dsi10.DSI.test_identity) ... ok
+test_light (test_dsi10.DSI.test_light) ... ok
+test_mismatch_and_cancel (test_dsi10.DSI.test_mismatch_and_cancel) ... ok
+test_options (test_dsi10.DSI.test_options) ... ok
+test_pairing (test_dsi10.DSI.test_pairing) ... ok
+test_reserved_config (test_dsi10.DSI.test_reserved_config) ... ok
+test_version_and_stride (test_dsi10.DSI.test_version_and_stride) ... ok
+test_adjacent_and_overlaps (test_lease10.Boot.test_adjacent_and_overlaps) ... ok
+test_adoption_boundaries (test_lease10.Boot.test_adoption_boundaries) ... ok
+test_last_close_and_busy (test_lease10.Boot.test_last_close_and_busy) ... ok
+test_new_client_between_proofs (test_lease10.Boot.test_new_client_between_proofs) ... ok
+test_orientation_requires_independent_corners (test_lease10.Boot.test_orientation_requires_independent_corners) ... ok
+test_release_boundaries (test_lease10.Boot.test_release_boundaries) ... ok
+test_reset_after_detach (test_lease10.Boot.test_reset_after_detach) ... ok
+test_timeout_and_reallocation (test_lease10.Boot.test_timeout_and_reallocation) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.448s
+
+OK

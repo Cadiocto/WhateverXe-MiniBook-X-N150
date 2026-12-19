@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from dsi10 import Chain,require
 from display9 import Handover
+from panel import physical
 from safety import Console,Span,FRAME,Device
 
 
@@ -28,13 +29,27 @@ def reservations(console,regions):
     return aperture,spans
 
 
+def orientation(route,console,owner,observed):
+    # Four separate observations in logical TL, TR, BL, BR order. The
+    # VBT hint cannot by itself establish the mounting or rotation owner.
+    require(route.panel.profile.mounting==3,'unknown or conflicting mount')
+    require(type(owner) is tuple and len(owner)==1 and type(owner[0]) is str and
+            owner[0] in ('plane','composition'),'single transform')
+    require(type(observed) is tuple and len(observed)==4,'orientation evidence')
+    for point,pixel in zip(((0,0),(1919,0),(0,1199),(1919,1199)),observed):
+        require(type(pixel) is tuple and len(pixel)==2 and all(type(x) is int for x in pixel)
+                and physical(*point,owner)==pixel and
+                console.transform('panel-absolute',*pixel)==point,'corner or inverse')
+
+
 class Lease:
     """An additional proof layer over the RUN009 journal. Once only."""
-    def __init__(self,chain,hand,console,regions,owner):
+    def __init__(self,chain,hand,console,regions,owner,*,observed):
         require(type(chain) is Chain and chain.state=='matched in memory' and
                 type(hand) is Handover and chain.route.panel.profile==hand.journal.profile,
                 'profile or graph')
         aperture,reserved=reservations(console,regions)
+        orientation(chain.route,console,owner,observed)
         d=hand.pipe.device
         require(type(d) is Device and aperture==d.aperture and reserved==d.reserved,
                 'device inventory')
@@ -76,7 +91,7 @@ class Lease:
         h,d=self.hand,self.device
         require(self.owner=='retained' and type(proof) is Evidence and
                 proof.ticket is self.ticket and type(proof.generation) is int and
-                type(proof.sequence) is int and self.claim(proof.stage)==proof,'stale reply')
+                type(proof.sequence) is int and type(proof.stage) is str and self.claim(proof.stage)==proof,'stale reply')
         require((d.aperture,d.reserved)==self.original,'reservation changed')
         stamp=d.generation,d.sequence
         if self.stamp is not None and stamp!=self.stamp:

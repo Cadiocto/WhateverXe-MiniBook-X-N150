@@ -41,7 +41,12 @@ def parse(blob,compare):
             require(not (row[10]&14 or row[24]&7 or row[29] or row[33]&3),'bridge or conflicting link')
             live.append(i)
     require(len(live)==1,'DSI child count')
-    require(len(b[40])>=2 and b[40][1]==255,'ambiguous second LFP selector')
+    # 0xff is PnP, not evidence that there is no second panel. The child
+    # loop above independently rejects LFP2. Only explicit LFP1 is resolved.
+    options=b[40]
+    require(len(options) in (2,30 if v<240 else 34),'LFP selector extent')
+    require(options[1]==255 and not any(options[26:]),'secondary or placement unresolved')
+    require(not {41,42}.intersection(b) or callable(compare),'LFP comparison required')
     slot=b[40][0]
     require(slot<6,'slot')
     lamp=b[43]
@@ -51,6 +56,7 @@ def parse(blob,compare):
     desc=reconcile(blob,compare)
     cfg=b[52][122*slot:122*(slot+1)]
     flags=unpack_from('<I',cfg,2)[0]
+    require(not flags&0xfffe0002 and not u16(cfg,8)&0xfffe and cfg[10]==0,'MIPI reserved bits')
     require(flags&0x200 and not flags&0x100,'SOC PWM only, no CABC')
     require(desc.profile.index==slot and desc.profile.lanes==4,'selected link')
     # Carry every timing byte. Equal frame rate or pixel count is insufficient.
@@ -95,10 +101,12 @@ class Chain:
         target=self.request()
         # Even a timed-out attempt can leave a claim needing explicit undo.
         self.pending.append(target.stage)
-        if not (type(reply) is Reply and reply==target and type(reply.slot) is int
+        if not (type(reply) is Reply and reply.ticket is target.ticket
+                and reply.upstream is target.upstream and type(reply.slot) is int
+                and all(type(v) is str for v in (reply.stage,reply.port,reply.identity))
                 and type(reply.link) is tuple and type(reply.pulse) is tuple
                 and tuple(map(type,reply.link))==tuple(map(type,target.link))
-                and tuple(map(type,reply.pulse))==tuple(map(type,target.pulse))):
+                and tuple(map(type,reply.pulse))==tuple(map(type,target.pulse)) and reply==target):
             self.state='held'
             raise ValueError('conflicting or missing '+target.stage)
         self.parent=object()
