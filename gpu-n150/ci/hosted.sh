@@ -37,7 +37,7 @@ if [[ $stage = R7-F0[23] ]]; then
     printf 'userland-port-tests\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi
-if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K01 || $stage = N4-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K0[12] || $stage = N4-R* ]]; then
     cc --version
     cc -m64 -std=c11 -Wall -Wextra -Werror -O1 -fno-omit-frame-pointer -fsanitize=address,undefined \
        -fno-sanitize-recover=all -no-pie gpu-n150/run004/{candidate,test_candidate}.c -o "$RUNNER_TEMP/model"
@@ -46,13 +46,13 @@ if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K01 || $stage = N4-R*
     printf 'offline-sanitizers\t%s\n' "$rc" >> "$E/hosted.tsv"
     if (( rc )); then exit "$rc"; fi
 fi
-if [[ $stage = R[567]-R* || $stage = R10-K01 ]]; then
+if [[ $stage = R[567]-R* || $stage = R10-K0[12] ]]; then
     rc=0
     ASAN_OPTIONS=detect_leaks=1 python3 -Bu gpu-n150/run005/isolate.py inputs/drm --sanitize || rc=$?
     printf 'trace-sanitizers\t%s\n' "$rc" >> "$E/hosted.tsv"
     if (( rc )); then exit "$rc"; fi
 fi
-if [[ $stage = R[67]-R* || $stage = R10-K01 ]]; then
+if [[ $stage = R[67]-R* || $stage = R10-K0[12] ]]; then
     for item in typed-sanitizers lifetime-sanitizers; do
         rc=0
         args=(gpu-n150/run006/qualify.py inputs/drm)
@@ -71,7 +71,7 @@ rustc +1.97.1 -Vv
 cargo +1.97.1 -Vv
 export CARGO_NET_OFFLINE=true
 result=0
-if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K01 || $stage = N4-R* ]]; then
+if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K0[12] || $stage = N4-R* ]]; then
     # Keep the original eight readers and all 50 rounds. Avoid background
     # contention from independent libtest cases. The temporary copy is separate.
     rc=0
@@ -80,7 +80,7 @@ if [[ $stage = R4-R* || $stage = R[567]-R* || $stage = R10-K01 || $stage = N4-R*
     if (( rc )); then result=$rc; fi
     export RUST_TEST_THREADS=1
 fi
-if [[ $stage = R10-K01 ]]; then
+if [[ $stage = R10-K0[12] ]]; then
     rc=0
     python3 -B gpu-n150/run010/dispatch10.py inputs/drm/usr/src/uts/common/io/drm rustc +1.97.1 > "$E/dispatch10.log" || rc=$?
     cmp "$E/dispatch10.log" gpu-n150/evidence/run010/dispatch.log || rc=$?

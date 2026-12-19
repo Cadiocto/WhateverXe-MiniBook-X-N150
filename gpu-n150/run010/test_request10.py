@@ -19,6 +19,9 @@ class Profile(unittest.TestCase):
             ref=dict(stage='R10-K01',scope='TABLES',reason='read both tables')
             f.write_text(json.dumps(ref))
             self.assertEqual(r.read_request(f),ref)
+            ref['stage']='R10-K02'
+            f.write_text(json.dumps(ref))
+            self.assertEqual(r.read_request(f),ref)
             for change in (dict(stage='R10-K00'),dict(stage='R10-K99'),dict(reason=''),
                            dict(scope='UNIFIED'),dict(extra=True),dict(stage='R9-U05')):
                 f.write_text(json.dumps({**ref,**change}))

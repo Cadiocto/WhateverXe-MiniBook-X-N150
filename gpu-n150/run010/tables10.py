@@ -19,7 +19,20 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def reference(headers,source):
+OVERLAY=HERE/'uapi'
+UAPI={'bits.h':'384a342b436c974782d101b5ba6e43d35c23d93de0f6530b22b513d46ff094e8',
+      'const.h':'806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855'}
+
+
+def overlay(root):
+    for name,pin in UAPI.items():
+        path=root/'linux'/name
+        check(path.is_file() and not path.is_symlink() and sha(path.read_bytes())==pin,name)
+    return root
+
+
+def reference(headers,source,report=None):
+    private=overlay(OVERLAY)
     for name,pin in PINS.items():
         check(sha((source if name.endswith('.c') else headers/name).read_bytes())==pin,name)
     rows=re.findall(r'DRM_IOCTL_DEF_DRV\((\w+), (\w+), ([\w|]+)\)',source.read_text())
@@ -29,13 +42,24 @@ def reference(headers,source):
     code=['#include <stddef.h>','#include <stdio.h>','#include "i915_drm.h"',
           '_Static_assert(sizeof(void*)==8 && sizeof(drm_i915_getparam_t)==16 && '
           'offsetof(drm_i915_getparam_t,value)==8 && I915_PARAM_HAS_BSD==10,"LP64");',
+          '_Static_assert(__GENMASK(15,0)==65535UL && sizeof(__u64)==8,"Linux UAPI");',
           'int main(void) {']
     for name,_,_ in rows:
         code.append('printf("%08x\\n",(unsigned)DRM_IOCTL_'+name+');')
     with tempfile.TemporaryDirectory() as d:
         exe=Path(d)/'header'
-        sp.run(['cc','-m64','-D__user=','-I',headers,'-x','c','-','-o',exe],check=True,
+        deps=Path(d)/'header.d'
+        sp.run(['cc','-m64','-D__user=','-MD','-MF',deps,'-I',private,'-I',headers,'-x','c','-','-o',exe],check=True,
                text=True,input='\n'.join(code+['return 0;}']))
+        files=[Path(n).resolve() for n in deps.read_text().replace(chr(92)+chr(10),' ').split()[1:]]
+        origins={}
+        for name in ['linux/bits.h','linux/const.h','linux/types.h','asm/ioctl.h']:
+            path,=[f for f in files if f.as_posix().endswith('/'+name)]
+            if path.name in UAPI:
+                check(path==(private/name).resolve(),'foreign '+name)
+            origins[name]=dict(source='private' if path.name in UAPI else 'host',sha256=sha(path.read_bytes()))
+        if report is not None:
+            report.write_text(json.dumps(origins,indent=2)+'\n')
         words=sp.check_output([exe],text=True).splitlines()
     result=[]
     for (name,func,flags),word in zip(rows,words,strict=True):
@@ -102,6 +126,12 @@ def decode(raw):
 
 
 def verify(ev):
+    if json.loads((ev/'request.json').read_bytes())['stage']=='R10-K02':
+        first=(ev/'uapi-prepare.json').read_bytes()
+        check(first==(ev/'uapi-inspect.json').read_bytes(),'header dependency drift')
+        actual=json.loads(first)
+        for name,pin in UAPI.items():
+            check(actual['linux/'+name]==dict(source='private',sha256=pin),'UAPI origin')
     inventory=json.loads((ev/'isolated/inspection.json').read_bytes())
     proof=json.loads((ev/'tables10.json').read_bytes())
     ref=json.loads((REFERENCE/'commands.json').read_bytes())
@@ -120,10 +150,14 @@ def verify(ev):
     return proof['display']['rows'][6]
 
 
-def collect():
+def collect(preflight=False):
     root=Path('inputs/drm/usr/src/contrib/linux')
-    ref=reference(root/'include/uapi/drm',root/'drivers/gpu/drm/i915/i915_driver.c')
+    ref=reference(root/'include/uapi/drm',root/'drivers/gpu/drm/i915/i915_driver.c',
+                  Path('evidence')/('uapi-prepare.json' if preflight else 'uapi-inspect.json'))
     check(ref==json.loads((REFERENCE/'commands.json').read_bytes()),'header comparison')
+    if preflight:
+        print('private Linux UAPI verified, 59 commands match')
+        return
     results={n:decode((Path('static-inputs/isolated')/n).read_bytes()) for n in ('headless','display')}
     Path('evidence/tables10.json').write_text(json.dumps(results,indent=2)+'\n')
     print(verify(Path('evidence')))
@@ -133,4 +167,4 @@ if __name__=='__main__':
     if len(sys.argv)==3:
         print(json.dumps(reference(*map(Path,sys.argv[1:])),indent=2))
     else:
-        collect()
+        collect(sys.argv[1:]==['--preflight'])

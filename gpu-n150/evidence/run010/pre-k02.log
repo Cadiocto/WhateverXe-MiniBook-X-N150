@@ -1,0 +1,22 @@
+test_exact (test_mesa10.Conversions.test_exact) ... ok
+test_expat (test_mesa10.Conversions.test_expat) ... ok
+test_signed (test_mesa10.Conversions.test_signed) ... ok
+test_kernel (test_request10.Profile.test_kernel) ... ok
+test_scripts (test_request10.Profile.test_scripts) ... ok
+test_client (test_session10.SessionChecks.test_client) ... ok
+test_foreign (test_session10.SessionChecks.test_foreign) ... ok
+test_missing (test_session10.SessionChecks.test_missing) ... ok
+test_no_shared_auth (test_session10.SessionChecks.test_no_shared_auth) ... ok
+test_request (test_session10.SessionChecks.test_request) ... ok
+test_changed_command (test_tables10.Tables.test_changed_command) ... ok
+test_decode (test_tables10.Tables.test_decode) ... ok
+test_incomplete (test_tables10.Tables.test_incomplete) ... ok
+test_missing_table_name (test_tables10.Tables.test_missing_table_name) ... ok
+test_pinned_uapi (test_tables10.Tables.test_pinned_uapi) ... ok
+test_exact_five (test_tree10.Paths.test_exact_five) ... ok
+test_ledger (test_tree10.Paths.test_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.113s
+
+OK

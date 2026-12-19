@@ -6,25 +6,27 @@
 
 **DONE** — Приёмка RUN009, повтор 242 и TL, диспетчер и разбор таблиц, полная XKB автономно. Разобраны 14 предупреждений U05, подготовлены исправления восьми файлов.
 
-**IN PROGRESS** — RUN010. Разбор архива R10-K01 и независимый повтор проверок.
+**IN PROGRESS** — Восстановление на 4b86794 завершено. Исправление статического контроля и предварительная проверка перед R10-K02.
 
 **DEFECTS** — R10-K01 — неполный набор заголовков транспорта UAPI на хосте. Сырые модули после уничтожения VM отсутствуют. ABI владельца BLOCKED.
 
 **HYPOTHESES** — GETPARAM в модели возвращает int отдельно, при отказе последнего копирования int уже может измениться. Проверять rc. Предполагаемая команда таблицы 0xc0106446 до измерения. Экспериментальных модулей не загружать.
 
-**TEST RESULTS** — 43/43 строк этапов rc=0, 372/372 внутренних сумм. Ошибка до чтения команд. Текст отказа сохранён в evidence/run010/K01-inspection.log.
+**TEST RESULTS** — K01 FAIL сохранён, повтор 372/372 SHA-256. K02 локально 59/59 строк совпали при подменных системных bits.h и const.h через CPATH, 17/17 тестов RUN010. Родные байты i915_ioctls ещё не извлечены.
 
 **BUILD STATUS** — [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) FAIL на ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. VM и hosted PASS. Статическая инспекция FAIL TABLE_CHECK. Ubuntu не нашла linux/bits.h при обработке drm_mode.h. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Принятый PASS R9-U05.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Закрепить UAPI bits.h для Linux, проверить отсутствие внешней зависимости и все 59 команд. Перезапросить только необходимый статический контроль K02.
+**NEXT STEPS** — Проверить публикацию, активность Actions и отдельным коммитом запросить R10-K02 TABLES. Не повторять U05.
 
 **RECOVERY** — Из корня синхронизированной ветки проверить gh run view 50473607839 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run010/actions.json), сверить SHA-256, распаковать в STAGE-ID. Проверить python3 -B -m unittest discover -s gpu-n150/run010 -v. Не повторять принятые профили.
 
-**Основа** — 4d2bbe6b32b273330790911f4a6ccb1db6b7484e. Последний SHA кода до записи 4d2bbe6b32b273330790911f4a6ccb1db6b7484e.
+**Основа** — 4b86794d0c2eedf70ca72672b2717c39fb5f2f8b. Последний SHA кода до записи 4d2bbe6b32b273330790911f4a6ccb1db6b7484e.
 
 ## Журнал RUN010
+
+- **2026-12-19 15:38 UTC+5** Возобновление с 4b86794d0c2eedf70ca72672b2717c39fb5f2f8b. Текущая рабочая копия чистая, 12 коммитов RUN010 и один завершённый push-run K01. Повторно проверены архив задания, исходный RUN009, статус и архив K01. В run010/uapi добавлены два файла Linux UAPI из 8d3ae592, в ci и tables10.py проверка до старта VM и перед чтением таблиц. 17/17 автономно. Журналы pre-k02.log и uapi-local.json. Аппаратных действий нет.
 
 - **2026-12-19 15:16 UTC+5** [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) FAIL на ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. VM и hosted PASS. Статическая инспекция FAIL TABLE_CHECK. Ubuntu не нашла linux/bits.h при обработке drm_mode.h. [17304980603](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/artifacts/17304980603) sha256:3929c5f27465f7006605e5b1d16485788de3f72f35a140fc0d7549caa354074d до 2027-03-19T09:59:25Z. 43/43 строк этапов rc=0, 372/372 внутренних сумм. Ошибка до чтения команд. Текст отказа сохранён в evidence/run010/K01-inspection.log.
 

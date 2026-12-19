@@ -1,0 +1,18 @@
+{
+  "linux/bits.h": {
+    "source": "private",
+    "sha256": "384a342b436c974782d101b5ba6e43d35c23d93de0f6530b22b513d46ff094e8"
+  },
+  "linux/const.h": {
+    "source": "private",
+    "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855"
+  },
+  "linux/types.h": {
+    "source": "host",
+    "sha256": "4152b3c5d095f5cf0adf5cc13ee0670e737eb7c4efef5fa08e9d1eb87e68ed78"
+  },
+  "asm/ioctl.h": {
+    "source": "host",
+    "sha256": "9c6ca9e365296a6b66747cbebdcf76972b8cce7aab91e55bf4ab1f3581df9c2a"
+  }
+}

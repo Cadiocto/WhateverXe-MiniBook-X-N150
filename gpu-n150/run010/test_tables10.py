@@ -44,3 +44,17 @@ class Tables(unittest.TestCase):
         raw=self.raw.replace(b'i915_ioctls\0',b'i915_ioctXX\0')
         with self.assertRaises((ValueError,IndexError)):
             t.decode(raw)
+
+    def test_pinned_uapi(self):
+        self.assertEqual(t.overlay(t.OVERLAY),t.OVERLAY)
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/'linux').mkdir()
+            for name in ('bits.h','const.h'):
+                with self.assertRaisesRegex(ValueError,name):
+                    t.overlay(root)
+                (root/'linux'/name).write_bytes((t.OVERLAY/'linux'/name).read_bytes())
+            self.assertEqual(t.overlay(root),root)
+            (root/'linux/bits.h').write_bytes(b'')
+            with self.assertRaisesRegex(ValueError,'bits.h'):
+                t.overlay(root)

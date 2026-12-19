@@ -72,7 +72,7 @@ def main():
             json.loads(read('stack.json','{}')))==16
         if request['stage']!='R6-R01':
             runok=runok and steps.get('staged-clients')=='0' and bool(read('clients.json'))
-    if request['stage']=='R10-K01':
+    if request['stage'] in ('R10-K01','R10-K02'):
         import sys
         sys.path.insert(0,str(CI.parent/'run010'))
         from tables10 import verify
@@ -130,7 +130,7 @@ def main():
     if request['stage'] in ('R10-X01','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
         status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE',
                       library_test=('SEE R10 SESSION' if request['stage']=='R10-X01' else 'SEE R9 EVIDENCE'),hardware='NOT TESTED')
-    if request['stage']=='R10-K01':
+    if request['stage'] in ('R10-K01','R10-K02'):
         status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
     if error:
         status['error']=error
