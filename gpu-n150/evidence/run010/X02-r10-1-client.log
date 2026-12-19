@@ -1,0 +1,10 @@
+SERVER 12101025 uid=60001
+EXT XKEYBOARD 1
+EXT XTEST 1
+EXT GLX 1
+EXT Present 1
+EXT DRI3 0
+EXT Composite 1
+EXT RANDR 1
+XKB version=1.0
+failed 48 k && k->map && k->names && k->compat && k->compat->num_si > 0

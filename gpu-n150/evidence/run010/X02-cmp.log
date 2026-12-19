@@ -1,0 +1,11 @@
+RUN010 accept
+RUN010 init
+RUN010 id
+RUN010 callbacks
+RUN010 locality
+RUN010 poll
+RUN010 listen
+/var/tmp/oi-gpu.native/components/relocated9/var/xkb/server-910.xkm /var/tmp/oi-gpu.native/components/relocated9/home/generated.xkm differ: char 33, line 1
+(EE) Error compiling keymap (server-910) executing '"/var/tmp/oi-gpu.native/components/relocated9/bin/xkbcomp" -w 1 "-R/var/tmp/oi-gpu.native/components/relocated9/share/X11/xkb" -xkm "-" -em1 "The XKEYBOARD keymap compiler (xkbcomp) reports:" -emp "> " -eml "Errors from xkbcomp are not fatal to the X server" "/var/tmp/oi-gpu.native/components/relocated9/var/xkb/server-910.xkm"'
+(EE) XKB: Couldn't compile keymap
+(II) Server terminated successfully (0). Closing log file.

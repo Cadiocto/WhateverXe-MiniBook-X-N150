@@ -6,25 +6,27 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Ожидание X02. Текущие исходники ef56354a5a742c0764d10d2ef33c209d4b8e62e2 включают ещё не исполненные в VM изменения ModulePath и Alt+Shift.
+**IN PROGRESS** — Разобран отказ клиента при XkbGetKeyboard. Подготовить чтение загруженной карты без повторной компиляции.
 
-**DEFECTS** — X01 SIGSEGV первого клиента, принудительная подмена раскладки на US, отсутствующий protocol.txt, пустой conf.d. Исправление карты, путей и контроль реквизитов процесса внесены в run010. MATE BLOCKED в образе, RELRO FAIL и ABI владельца BLOCKED.
+**DEFECTS** — Контроль cmp отверг вторую карту, отличающуюся с байта 33. Значения второго XKM не сохранены. Версия о заполнении не доказана. MATE BLOCKED, RELRO FAIL, ABI владельца BLOCKED.
 
 **HYPOTHESES** — По адресу возврата EstablishNewConnections+0x140 проверяется ветвь AllocNewConnection. Для изоляции исключён необязательный DTrace, добавлены маркеры. Точная инструкция отказа X01 неизвестна.
 
-**TEST RESULTS** — Автономно повторены исходные 242 теста и 55 RUN010 на ef56354, пропусков 0. Пробная реконструкция Git прошла для 599 файлов, 40 коммитов и 49 патчей с обратным сводным патчем. Это промежуточный снимок до получения X02.
+**TEST RESULTS** — 98/98 сумм. 27/27 стадий, 113/113 hosted. Включая ASan + UBSan + LSan для lfp9.c. Предупреждений компилятора Mesa 0. Серверный XKM совпал с полной картой, клиент подключился, получил версии Xorg и XKB, затем rc=1. Сервер завершён штатно. SIGSEGV X01 не повторился.
 
-**BUILD STATUS** — [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
+**BUILD STATUS** — [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb FAIL. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md. Последний PASS K02 50477305481.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Дождаться окончания X02, скачать и сверить исходные ZIP и журнал job, проверить первопричину при отказе. Не повторять активный запрос. Для закрытия R9-B02 требуется отдельное подтверждение конечного ModulePath и переключения Alt+Shift.
+**NEXT STEPS** — В X03 читать активную карту, имена и таблицу интерпретаций. Сохранить строгий cmp и проверить единственный ModulePath, Alt+Shift, GLX и повторный запуск.
 
-**RECOVERY** — gh run view 50491909188 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
+**RECOVERY** — gh run view 50491909188 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. В X03 читать активную карту, имена и таблицу интерпретаций. Сохранить строгий cmp и проверить единственный ModulePath, Alt+Shift, GLX и повторный запуск.
 
-**Основа** — ef56354a5a742c0764d10d2ef33c209d4b8e62e2. Последний SHA кода до записи ef56354a5a742c0764d10d2ef33c209d4b8e62e2.
+**Основа** — 79db8cb1a58dfe591a0431eda44102b9964734e2. Последний SHA кода до записи ef56354a5a742c0764d10d2ef33c209d4b8e62e2.
 
 ## Журнал RUN010
+
+- **2026-12-19 19:02 UTC+5** [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb FAIL. [17312727606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/artifacts/17312727606) sha256:2bfce154d9c0b65d827c0eed43c873a058aaea8f88cba8d4026745ab91ab2b9c до 2027-03-19T13:15:46Z. 98/98 сумм. 27/27 стадий, 113/113 hosted. Включая ASan + UBSan + LSan для lfp9.c. Предупреждений компилятора Mesa 0. Серверный XKM совпал с полной картой, клиент подключился, получил версии Xorg и XKB, затем rc=1. Сервер завершён штатно. SIGSEGV X01 не повторился. Контроль cmp отверг вторую карту, отличающуюся с байта 33. Значения второго XKM не сохранены. Версия о заполнении не доказана. MATE BLOCKED, RELRO FAIL, ABI владельца BLOCKED.
 
 - **2026-12-19 18:24 UTC+5** Перед ожиданием X02 опубликованы сводки GPU-CHANGELOG.md и GPU-KNOWN-ISSUES.md. Промежуточный git10.replay и regression10.py прошли на ef56354. 242 прежних и 55 новых без пропусков. После последнего изменения состава повторить в архиве.
 

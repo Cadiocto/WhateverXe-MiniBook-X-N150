@@ -2,6 +2,12 @@
 
 ## GPU-RUN010 · Проверка профилей ядра и частного сервера
 
+### R10-X02 · FAIL
+
+[R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 attempt 1 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) · b818decff1a409990be8cd3b36a10677a8664cdb · FAIL. 27/27 стадий, 113/113 hosted, lfp9.c с ASan, UBSan и detect_leaks=1. В Mesa нет предупреждений компилятора, отдельно остаётся сообщение конфигуратора Lua. Первый клиент UID 60001 получил XKB 1.0, GLX, Present, Composite, RANDR и XTEST, DRI3 отсутствует. Сигнал 11 не повторился. Загрузочная карта 13120 байт совпала с эталоном. XkbGetKeyboard вызвал вторую компиляцию. Строгий cmp отверг разницу с байта 33, клиент rc=1, сервер завершён штатно. Инспекция FAIL restart, второй пуск отсутствует.
+
+[17312727606](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/artifacts/17312727606) 586202 байт, sha256:2bfce154d9c0b65d827c0eed43c873a058aaea8f88cba8d4026745ab91ab2b9c, 98 внутренних сумм, до 2027-03-19T13:15:46Z
+
 ### R10-X01 · FAIL
 
 [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 attempt 1 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) · 90ad682293316b179347260b029f7be9f2379c28 · FAIL. OpenIndiana и hosted PASS, 27/27 стадий, 84 теста. Проверка и итоговый статус FAIL. Xorg запущен с UID 60001, GLX DRISWRAST и XKB. При первом подключении SIGSEGV в EstablishNewConnections+0x140. Клиент завершился с кодом 1 до теста событий. Независимая ошибка инспектора при преобразовании X01 в целое в ninja_review.py. Сеанс и перезапуск не пройдены.
