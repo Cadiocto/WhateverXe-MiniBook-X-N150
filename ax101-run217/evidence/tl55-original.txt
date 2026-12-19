@@ -1,0 +1,31 @@
+69893aa77dbd341817634ce5e1119dfbc4f1300a4e458b339ae6db4d3c7c69cc
+method	1.4.9	1.4.10	1.4.11
+test_TL53_fresh_C	PASS	PASS	FAIL
+test_TL53_gateway_mismatch	PASS	PASS	FAIL
+test_TL53_immediate_A	PASS	PASS	FAIL
+test_TL53_ip_without_gateway	PASS	PASS	FAIL
+test_TL53_late_A	PASS	PASS	FAIL
+test_TL53_late_C	PASS	PASS	FAIL
+test_TL53_late_auto_off	PASS	PASS	FAIL
+test_TL53_manual_only	PASS	PASS	FAIL
+test_TL53_worker_submit	PASS	PASS	FAIL
+test_TL54_hidden	PASS	PASS	FAIL
+test_TL54_visible	PASS	PASS	FAIL
+test_TL54_visible_auto_off	PASS	PASS	FAIL
+test_TL55_first_bound	FAIL	FAIL	FAIL
+test_TL55_first_bound_delayed	FAIL	FAIL	FAIL
+test_control_AP_loss	PASS	PASS	PASS
+test_control_healthy_switching	PASS	PASS	PASS
+test_control_late_ack	PASS	PASS	PASS
+test_control_late_gateway	PASS	PASS	PASS
+test_control_managed	PASS	PASS	PASS
+test_control_manual_scan_when_refresh_off	PASS	PASS	PASS
+test_control_missing_ack	PASS	PASS	PASS
+test_control_off	PASS	PASS	PASS
+test_control_ordinary_renew	PASS	PASS	PASS
+BASELINE 1.4.9 21 pass 2 expected failures
+BASELINE 1.4.10 21 pass 2 expected failures
+BASELINE 1.4.11 9 pass 14 expected failures
+REPRODUCED HOLD. These are historical negative controls. No approval.
+RESULT {"errors": [], "failed": ["test_TL53_fresh_C", "test_TL53_gateway_mismatch", "test_TL53_immediate_A", "test_TL53_ip_without_gateway", "test_TL53_late_A", "test_TL53_late_C", "test_TL53_late_auto_off", "test_TL53_manual_only", "test_TL53_worker_submit", "test_TL54_hidden", "test_TL54_visible", "test_TL54_visible_auto_off", "test_TL55_first_bound", "test_TL55_first_bound_delayed"], "skips": 0, "tests": 23}
+CANDIDATE=HOLD
