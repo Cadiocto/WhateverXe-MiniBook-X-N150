@@ -48,7 +48,9 @@ class Paths(unittest.TestCase):
     def test_single_204(self):
         for other in ('dns_down','unknown','unreachable'):
             for pair in ((other,'internet'),('internet',other)):
-                self.assertEqual(self.runprobe(pair)['probe'],'partial')
+                result=self.runprobe(pair)
+                self.assertEqual((result['probe'],result['service_ok'],result['web_ok']),('internet',1,1))
+                self.assertNotEqual(self.runprobe(pair,tls='unreachable')['probe'],'internet')
     def test_nss_required(self):
         self.assertEqual(self.runprobe(dns=None)['probe'],'dns_down')
         self.assertEqual(self.runprobe(dns='')['probe'],'unknown')
@@ -57,7 +59,8 @@ class Paths(unittest.TestCase):
     def test_certificate(self):
         self.assertEqual(self.runprobe(tls='tls_error')['probe'],'tls_error')
     def test_dhcp_servers_may_differ(self):
-        self.assertEqual(self.runprobe(dns_match=False)['web_ok'],3)
+        result=self.runprobe(dns_match=False)
+        self.assertEqual((result['web_ok'],result['service_ok'],result['nss_ok']),(1,2,1))
         self.assertEqual(self.runprobe(dns_match=False)['probe'],'internet')
     def test_vpn(self):
         for path in ('other_route','unknown'):

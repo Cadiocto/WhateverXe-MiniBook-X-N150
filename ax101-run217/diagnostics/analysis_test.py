@@ -39,14 +39,14 @@ with tempfile.TemporaryDirectory() as td:
     assert v['counter_max']['tx_fail'] is None
     assert v['kernel_messages']['fw_fatal']==1
     assert v['paths']['nss_all']==0
-    assert text.startswith('AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42\n')
-    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2','1.4.6 RUN217-RC3','1.4.7 RUN217-RC3-TL31','1.4.8 RUN217-RC4'):
-        assert analyze217.analyze(text.replace('1.4.9 RUN217-RC4-TL42',release,1))==v
+    assert text.startswith('AX101 RUN217 / Tray 1.4.10 RUN217-RC5\n')
+    for release in ('1.4.4 RUN217','1.4.5 RUN217-RC2','1.4.6 RUN217-RC3','1.4.7 RUN217-RC3-TL31','1.4.8 RUN217-RC4','1.4.9 RUN217-RC4-TL42'):
+        assert analyze217.analyze(text.replace('1.4.10 RUN217-RC5',release,1))==v
     assert v['survey_ms']=={'n':10,'median':110,'p95':200}
     assert len(v['tray_start_to_event_seconds'])==1 and 'observed_204' in v['tray_start_to_event_seconds'][0]
     invalid=text.replace('\nTIMELINE\n','\nTIMELINE\n{"event":"FAIL","mono":NaN,"boot":"aaaaaaaaaaaa","origin":"tray"}\n')
     assert analyze217.analyze(invalid)['invalid']==1
-    for sample in ['invalid',text.replace('1.4.9 RUN217-RC4-TL42','9.0 unsupported',1),text.replace('epoch=1000000000','epoch=0'),text.split('\nTHIS BOOT')[0]]:
+    for sample in ['invalid',text.replace('1.4.10 RUN217-RC5','9.0 unsupported',1),text.replace('epoch=1000000000','epoch=0'),text.split('\nTHIS BOOT')[0]]:
         try: analyze217.analyze(sample)
         except ValueError: pass
         else: raise AssertionError()

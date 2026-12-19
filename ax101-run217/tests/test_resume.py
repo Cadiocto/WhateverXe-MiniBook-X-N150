@@ -86,7 +86,7 @@ print(json.dumps(dict(rc=125 if cancel else 0)))
             started.set()
             resume.wait(2)
             return 'unreachable'
-        with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',side_effect=one),patch('reach.command',return_value=(0,'')):
+        with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.route',return_value='iwx'),patch('reach.one',side_effect=one),patch('reach.command',return_value=(0,'')):
             w=reach.Watch(time.monotonic)
             w.tick(state(A,True),True,Mock())
             self.assertTrue(started.wait(2))

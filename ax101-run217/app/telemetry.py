@@ -74,6 +74,19 @@ WORDS.update('fw_fatal sta_remove fw_fault fw_recovery hw_fatal queue_disable'.s
 COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors fw_dead fw_burst fw_hold'.split())
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
+EVENTS.update({'display','repair','probe_drop','join_stage','transfer'})
+TEXT.update('primary_web backup_web gw_path neighbour subsystem'.split())
+WORDS.update(('iwx incomplete absent ambiguous protected resolved skipped unbound verified '
+              'dns_route gateway_route service_route web_route gateway desktop no_resolver '
+              'io nss resolver dns_reply direct_dns https tls certificate dhcpagent iwm arp '
+              'recheck deferred refused exhausted repaired unverified association').split())
+COUNTS.update(('ticket delivery_ms gui_ms measure_start_ms measure_end_ms attempted passed failed not_run '
+               'direct_ok path_ok service_ok delta_ipackets delta_opackets delta_ierrors delta_oerrors '
+               'delta_rbytes delta_obytes').split())
+for slot in ('first','last','primary_web','backup_web'):
+    COUNTS.add(slot+'_http')
+    TEXT.add(slot+'_error')
+
 def flatten(state):
     net=state.get('net')
     row={k:v for k,v in state.items() if k in COUNTS|BOOL|TEXT}
@@ -241,6 +254,13 @@ def parse_kernel(line):
                 data['phase']=code
                 break
     if data:
+        if data.get('phase')=='bad_address':
+            # dhcpagent often mentions iwx0 as the affected interface.
+            data['subsystem']=('dhcpagent' if re.search(r'\bdhcpagent\b',line) else
+                               'iwm' if re.search(r'\biwm\b',line) else 'iwx')
+            code=re.search(r'\b(?:error|errno)[ =]+([0-9]{1,5})\b',line)
+            if code:
+                data['errno']=int(code[1])
         data['stamp']=line[:15]
     return data
 
@@ -549,7 +569,9 @@ def observations(valid,epoch):
         if key:
             first(key)
         if e=='probe' and r.get('probe')=='internet':
-            first('https_204')
+            first('ordinary_https' if 'service_ok' in r else 'https_204')
+            if r.get('service_ok'):
+                first('https_204')
         if r.get('ip') and r.get('ack_match'):
             first('address_matches_ack')
             if r.get('route') and r.get('onlink'):
@@ -631,6 +653,13 @@ def report(home,probe=False,system=SYSTEM,run=command):
             times.setdefault(key,{})[r['event']]=r['mono']
     for (instance,op),vals in list(times.items())[-64:]:
         lines.append('STAGES '+json.dumps(dict(instance=instance,op=op,**vals)))
+    if probe and run is command:
+        try:
+            from desktop import Settings
+            from storage import Profiles
+            probe=Settings(Profiles(home)).values['external']
+        except (ValueError,OSError,TypeError):
+            probe=False
     if probe:
         result=access(s,run)
         if run is command:

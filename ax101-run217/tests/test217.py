@@ -79,7 +79,7 @@ class Probes(unittest.TestCase):
         for results,expect in [(('internet','internet'),'internet'),(('unreachable','internet'),'partial'),
                 (('dns_down','unreachable'),'unknown'),(('dns_down',)*2,'dns_down'),
                 (('unreachable',)*2,'unreachable'),(('portal_possible','unreachable'),'portal_possible')]:
-            with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',side_effect=results),patch('reach.desktop',return_value='internet'),patch('reach.command',return_value=(0,'')):
+            with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.route',return_value='iwx'),patch('reach.one',side_effect=results),patch('reach.system',return_value='8.8.8.8'),patch('reach.resolve',return_value='8.8.8.8'),patch('reach.tls',return_value='internet' if results==('internet','internet') else 'dns_down' if results==('dns_down',)*2 else 'unreachable'),patch('reach.command',return_value=(0,'')):
                 self.assertEqual(reach.check(state(A,True))['probe'],expect)
     def test_tls_and_dns(self):
         with patch('reach.resolve',return_value='8.8.8.8'),patch('reach.secure',side_effect=reach.ssl.SSLCertVerificationError):
@@ -97,7 +97,7 @@ class Probes(unittest.TestCase):
             try:reach.answer(data[:12]+q+rnd.randbytes(rnd.randrange(40)),9,q)
             except ValueError:pass
     def test_gateway(self):
-        with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',return_value='unreachable'),patch('reach.command',return_value=(0,'iwx0 192.0.2.1 (incomplete)')):
+        with patch.object(sys,'platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.route',return_value='iwx'),patch('reach.system',return_value=None),patch('reach.one',return_value='unreachable'),patch('reach.command',return_value=(0,'iwx0 192.0.2.1 (incomplete)')):
             self.assertEqual(reach.check(state(A,True))['probe'],'gateway_down')
     def test_worker_stale(self):
         e=threading.Event()
@@ -201,7 +201,7 @@ class Policy(unittest.TestCase):
         for _ in range(5000): self.assertTrue(j('probe',password='SECRET',probe='internet'))
         with patch.object(telemetry,'boot_id',return_value=('a'*12,7)):
             text=telemetry.report(self.h,system=self.h/'absent',run=lambda *_:(127,'')).read_text()
-        self.assertEqual(text.splitlines()[0],'AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42')
+        self.assertEqual(text.splitlines()[0],'AX101 RUN217 / Tray 1.4.10 RUN217-RC5')
         self.assertIn('TRAY=available',text)
         self.assertIn('metadata_or_errno_',text)
         self.assertNotIn('SECRET',text)

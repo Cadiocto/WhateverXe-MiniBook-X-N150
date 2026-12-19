@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""AX101 Wi-Fi Tray 1.4.9 for MATE/GTK 3."""
+"""AX101 Wi-Fi Tray 1.4.10 for MATE/GTK 3."""
 import sys
 if __name__=='__main__':
     sys.path.insert(0,'/usr/local/lib/ax101')
@@ -179,8 +179,12 @@ class Tray:
             self.aps=extra['aps']
         if 'profiles' in extra:
             self.saved=extra['profiles']
+        if stamp and stamp[-1] is not None and stamp!=getattr(self,'displayed_stamp',None):
+            self.displayed_stamp=stamp
+            self.log('display',op=g,ticket=stamp[1],phase=current,
+                     gui_ms=max(0,int(1000*(self.ctrl.clock()-stamp[-1]))))
         if key=='checked':
-            self.log('probe',op=g,**extra['checks'])
+            # Watch owns the only measurement event. This records delivery.
             key=extra['checks']['probe']
         if key=='scanned':
             self.message=''

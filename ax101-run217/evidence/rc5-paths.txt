@@ -1,0 +1,44 @@
+mixed-web-ok {"attempted": 3, "backup_web": "skipped", "count": 2, "direct_ok": 1, "failed": 1, "first": "internet", "gw_path": "iwx", "last": "unknown", "lease_dns_ok": null, "neighbour": "absent", "not_run": 1, "nss_ok": 1, "passed": 2, "path_ok": 1, "primary_web": "internet", "probe": "internet", "reason": "verified", "service_ok": 1, "web_ok": 1} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,route,HTTPS:www.python.org
+mixed-nss-down {"attempted": 4, "backup_web": "dns_down", "backup_web_error": "nss", "count": 2, "direct_ok": 0, "failed": 3, "first": "internet", "gw_path": "iwx", "last": "unknown", "lease_dns_ok": true, "neighbour": "absent", "not_run": 0, "nss_ok": 0, "passed": 1, "path_ok": 0, "primary_web": "dns_down", "primary_web_error": "nss", "probe": "dns_down", "reason": "desktop", "service_ok": 1, "web_ok": 0} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,NSS:www.debian.org,route
+mixed-web-down {"attempted": 4, "backup_web": "unknown", "count": 2, "direct_ok": 2, "failed": 3, "first": "internet", "gw_path": "iwx", "last": "unknown", "lease_dns_ok": null, "neighbour": "absent", "not_run": 0, "nss_ok": 2, "passed": 1, "path_ok": 2, "primary_web": "unreachable", "primary_web_error": "https", "probe": "unknown", "reason": "desktop", "service_ok": 1, "web_ok": 0} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,route,HTTPS:www.python.org,NSS:www.debian.org,route,HTTPS:www.debian.org
+mixed-other-route {"attempted": 0, "backup_web": "skipped", "count": 0, "direct_ok": 0, "failed": 0, "first": "skipped", "last": "skipped", "lease_dns_ok": null, "not_run": 4, "nss_ok": 0, "passed": 0, "path_ok": 0, "primary_web": "skipped", "probe": "other_route", "reason": "dns_route", "service_ok": 0, "web_ok": 0} route
+positive-control {"attempted": 3, "backup_web": "skipped", "count": 2, "direct_ok": 1, "failed": 0, "first": "internet", "gw_path": "iwx", "last": "internet", "lease_dns_ok": null, "neighbour": "absent", "not_run": 1, "nss_ok": 1, "passed": 3, "path_ok": 1, "primary_web": "internet", "probe": "internet", "reason": "verified", "service_ok": 2, "web_ok": 1} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,route,HTTPS:www.python.org
+negative-nss {"attempted": 4, "backup_web": "dns_down", "backup_web_error": "nss", "count": 2, "direct_ok": 0, "failed": 2, "first": "internet", "gw_path": "iwx", "last": "internet", "lease_dns_ok": true, "neighbour": "absent", "not_run": 0, "nss_ok": 0, "passed": 2, "path_ok": 0, "primary_web": "dns_down", "primary_web_error": "nss", "probe": "dns_down", "reason": "desktop", "service_ok": 2, "web_ok": 0} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,NSS:www.debian.org,route
+negative-web {"attempted": 4, "backup_web": "unknown", "count": 2, "direct_ok": 2, "failed": 2, "first": "internet", "gw_path": "iwx", "last": "internet", "lease_dns_ok": null, "neighbour": "absent", "not_run": 0, "nss_ok": 2, "passed": 2, "path_ok": 2, "primary_web": "unreachable", "primary_web_error": "https", "probe": "unknown", "reason": "desktop", "service_ok": 2, "web_ok": 0} route,route,route,route,HTTPS:connectivitycheck.gstatic.com,route,HTTPS:cp.cloudflare.com,NSS:www.python.org,route,HTTPS:www.python.org,NSS:www.debian.org,route,HTTPS:www.debian.org
+negative-route {"attempted": 0, "backup_web": "skipped", "count": 0, "direct_ok": 0, "failed": 0, "first": "skipped", "last": "skipped", "lease_dns_ok": null, "not_run": 4, "nss_ok": 0, "passed": 0, "path_ok": 0, "primary_web": "skipped", "probe": "other_route", "reason": "dns_route", "service_ok": 0, "web_ok": 0} route
+CONTROLS PASS
+LOCAL_NSS_CHILD=PASS
+PATH ok internet PASS 6
+PATH one internet PASS 6
+PATH web partial PASS 8
+PATH nss dns_down PASS 5
+PATH vpn other_route PASS 1
+PATH trust tls_error PASS 8
+PATH lease dns_down PASS 5
+PATH gateway gateway_down PASS 4
+PATH portal portal PASS 8
+PATH ok internet PASS 6
+RC4_LOOPBACK=PASS (4, 1) (4, 1)
+test217
+Ran 35 tests in 10.709s
+OK
+test_rc2
+Ran 38 tests in 0.216s
+OK
+test_rc4
+Ran 31 tests in 0.433s
+OK
+test_resume
+Ran 11 tests in 0.865s
+OK
+test_stability
+Ran 19 tests in 0.534s
+OK
+tl42
+Ran 33 tests in 0.554s
+OK
+tl39
+Ran 8 tests in 0.181s
+OK
+Ran 5 tests in 0.067s
+OK

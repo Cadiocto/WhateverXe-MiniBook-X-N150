@@ -2,7 +2,7 @@
 """Read one RUN217 text report. Emit fixed keys, counters and elapsed times only."""
 import collections,json,math,os,re,stat,sys
 def analyze(text):
-    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n","AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n","AX101 RUN217 / Tray 1.4.8 RUN217-RC4\n","AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42\n")): raise ValueError()
+    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n","AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n","AX101 RUN217 / Tray 1.4.8 RUN217-RC4\n","AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42\n","AX101 RUN217 / Tray 1.4.10 RUN217-RC5\n")): raise ValueError()
     matches=re.findall(r'^boot=([a-f0-9]{12}) epoch=(\d{1,12})$',text,re.M)
     if len(matches)!=1: raise ValueError()
     boot,epoch=matches[0]
@@ -61,7 +61,7 @@ def analyze(text):
                 row.setdefault(e['event'],round(e['mono']-rec['mono'],3))
             if e.get('local_ready') is True: row.setdefault('local_ready',round(e['mono']-rec['mono'],3))
             if e['event']=='probe' and e.get('probe')=='internet':
-                row.setdefault('observed_204',round(e['mono']-rec['mono'],3))
+                row.setdefault('ordinary_https' if 'service_ok' in e else 'observed_204',round(e['mono']-rec['mono'],3))
         samples.append(row)
     states=['partial','other_route','tls_error','temporary','checking','internet','unreachable','dns_down','gateway_down','unknown','portal_possible','portal','offline']
     # Kernel messages can be duplicated across log sources. Attribute no
@@ -76,7 +76,9 @@ def analyze(text):
                        0<=e[k]<2**32),default=None) for k in counters},
        kernel_messages={k:sum(e['event']=='kernel' and e.get('phase')==k for e in events)
                         for k in messages},
-       paths=dict(detailed=len(proofs),one_204=sum(e.get('probe')=='internet' and e['count']==1 for e in proofs),
+       paths=dict(detailed=len(proofs),
+                  web_verified=sum(e.get('probe')=='internet' and e.get('web_ok') in (1,2) and 'service_ok' in e for e in proofs),
+                  control_degraded=sum(e.get('probe')=='internet' and e.get('service_ok') in (0,1) for e in proofs),one_204=sum(e.get('probe')=='internet' and e['count']==1 for e in proofs),
                   nss_all=sum(e.get('nss_ok')==3 for e in proofs),
                   web_all=sum(e.get('web_ok')==3 for e in proofs),
                   alternate_dns=sum(e.get('lease_dns_ok') is True for e in proofs),
@@ -87,7 +89,7 @@ def analyze(text):
        partial_umac=sum(e.get('full') is True for e in surveys),
        survey_ms=dict(n=len(times),median=round((times[(len(times)-1)//2]+times[len(times)//2])/2,1) if times else None,
                       p95=times[math.ceil(.95*len(times))-1] if times else None),
-       probes={k:sum(e['event']=='probe' and e.get('probe')==k for e in tray) for k in states},
+       probes={k:sum(e['event']=='probe' and e.get('probe')==k and ('op' not in e or 'count' in e) for e in tray) for k in states},
        counts={k:sum(e['event']==k for e in tray) for k in ['failure','before_join','before_auto','before_dhcp','ready','lost','power','switch','gap']},
        auth_timeouts=sum(e['event']=='failure' and e.get('phase')=='auth_timeout' for e in tray),
        seen_log_drops=any(number(e.get('skipped')) and e['skipped']>0 for e in events))

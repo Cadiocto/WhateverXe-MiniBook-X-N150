@@ -313,12 +313,24 @@ class Manager(Controller):
         with self.cv:
             if self.closed:
                 return
+            if kind in ('power_off','leave') or kind=='preference' and args==('external',False):
+                self.watch.cancel.set()
             if kind in ('preference','profile','forget'):
                 return self._enqueue(kind,args)
             if kind=='join_open' and len(args)==2 and args[1] is False and args[0][2]=='none':
                 # The explicit denial stands even if the join itself loses
                 # arbitration to an already queued OFF, leave or scan.
                 self._enqueue('revoke',args[:1])
+            if (kind=='check' and self.scanning and not self.joining and
+                    (not self.pending or self.pending[0]=='sync') and
+                    self.prefs['enabled'] and self.prefs['external']):
+                # Cancel the outstanding helper by closing its watch pipe.
+                # A new status sample must precede the manual measurement.
+                self.seq+=1
+                self.watch.cancel.set()
+                self.pending=('check',())
+                self.cv.notify_all()
+                return True
             busy=self.active and self.active[0] not in ('poll','sync')
             if self.pending and self.pending[0] in ('power_off','leave') and kind!='power_off':
                 return
@@ -398,6 +410,7 @@ class Manager(Controller):
                     self.verifying=None
         if self.watch.key and self.watch.last is not None:
             extra['probe_age']=max(0,int(self.clock()-self.watch.last))
+        extra['probe_details']=self.watch.details.copy()
         if self.watch.status=='internet':
             self.switch_used=False
         extra.update(measurement=self.watch.stamp(),internet=self.watch.status if self.watch.key else None,source=self.source)

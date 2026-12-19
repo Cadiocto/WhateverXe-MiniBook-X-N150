@@ -5,10 +5,10 @@ import time
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
 from manager import ready,safe,level,PROBE_TEXT,measurement
-from reach import (HOSTS,WEB,MAX_AGE,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
+from reach import (HOSTS,WEB,BACKUP,MAX_AGE,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
                    SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN)
 
-PROBE_HINT=('Системный DNS и проверка через iwx0. Адреса — '+', '.join((*HOSTS,WEB))+
+PROBE_HINT=('Системный DNS и проверка через iwx0. Адреса — '+', '.join((*HOSTS,WEB,BACKUP))+
             '. Повтор после успеха через %d с, после обнаружения портала через %d с, '
             'при других результатах через %d с.'%(ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL))
 AUTO_HINT=('Сохранённые сети WPA и только явно разрешённые открытые сети. '
@@ -750,7 +750,7 @@ class Views:
             self.forget.set_sensitive(bool(n and not deleting))
             self.feedback()
             self.renew.set_sensitive(bool(self.can() and self.state.get('net')))
-            self.probe.set_sensitive(bool(self.can() and ready(self.state) and self.prefs.get('external',True)))
+            self.probe.set_sensitive(bool(self.on() and (self.can() or self.key=='searching') and ready(self.state) and self.prefs.get('external',True)))
             self.reports[1].set_sensitive(bool(self.can() and ready(self.state) and not self.owner.reporting))
             self.reports[0].set_sensitive(not self.owner.reporting)
         finally:
@@ -768,7 +768,7 @@ class Views:
                 w.set_sensitive(self.prefs.get(k) is not None and
                     (k!='switch' or self.prefs.get('auto') and self.prefs.get('external')))
                 w.set_active(bool(edits[k][2][1] if k in edits else self.prefs.get(k)))
-            self.probe.set_sensitive(self.on() and self.prefs.get('external',True) and not self.busy)
+            self.probe.set_sensitive(self.on() and self.prefs.get('external',True) and ready(self.state) and (not self.busy or self.key=='searching'))
             self.version.set_text('Tray '+V+'  ·  SMF '+self.info.get('smf','unknown'))
         finally:
             self.updating=False
@@ -796,6 +796,11 @@ class Views:
             note=('Внешняя проверка выключена.' if self.on() and not self.prefs.get('external',True)
                   else PROBE_TEXT['unknown'] if ready(s) and self.on() else describe(s,key,self.info))
         self.probe_note.set_text(note)
+        detail=info.get('probe_details',{}) if status not in (None,'checking') else {}
+        if detail and 'service_ok' in detail:
+            note+='\nОбычные сайты HTTPS — %d из %d. Службы 204 — %d из %d.'%(
+                detail['web_ok'],detail['attempted']-detail['count'],detail['service_ok'],detail['count'])
+            self.probe_note.set_text(note)
         self.probe_note.set_tooltip_text(note)
         toggle(self.probe_note,'positive',status=='internet')
         toggle(self.probe_note,'problem',status not in (None,'internet','unknown','checking'))

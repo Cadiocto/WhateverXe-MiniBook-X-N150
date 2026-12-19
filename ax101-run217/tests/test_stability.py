@@ -240,12 +240,12 @@ class Stability(unittest.TestCase):
     def test_portal_confirm(self):
         for net,points,goal in ((A,[2],'portal_possible'),(D,[2],'portal'),
               (D,[0,1],'portal_possible'),(D,[1,1],'portal'),(D,[0,0],'portal_possible')):
-            with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',return_value='portal_possible'),patch('reach.intercept',side_effect=points):
+            with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.route',return_value='iwx'),patch('reach.command',return_value=(0,'')),patch('reach.system',return_value=None),patch('reach.one',return_value='portal_possible'),patch('reach.intercept',side_effect=points):
                 self.assertEqual(reach.check(live(net,port_valid=True))['probe'],goal)
 
     def test_dns_mismatch_and_fallback(self):
         st=live(lease_dns=['192.0.2.50'],dns_match=False)
-        with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.one',return_value='dns_down'),patch('reach.resolve',return_value='192.0.2.4') as dns,patch('reach.command',return_value=(0,'')):
+        with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']),patch('reach.route',return_value='iwx'),patch('reach.system',return_value=None),patch('reach.one',return_value='dns_down'),patch('reach.resolve',return_value='192.0.2.4') as dns,patch('reach.command',return_value=(0,'')):
             result=reach.check(st)
             self.assertTrue(result['lease_dns_ok'])
             self.assertEqual(result['probe'],'dns_down')
