@@ -69,6 +69,13 @@ def guest(ev):
         sysinc.mkdir(parents=True)
         for part in 'sys vm asm ia32 amd64 netinet inet net rpc'.split():
             if (SDK/part).exists():(sysinc/part).symlink_to(SDK/part)
+    # Match the two vendored headers and two translation units staged by
+    # drm_helpers/Makefile. Nothing leaves the temporary tree.
+    for rel in ('include/drm/drm_mm.h','include/drm/drm_cache.h',
+                'drivers/gpu/drm/drm_mm.c','drivers/gpu/drm/drm_cache.c'):
+        dest=D/'usr/src/uts/intel/drm_helpers/obj64/src/linux'/rel
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(D/'usr/src/contrib/linux'/rel,dest)
     names=c.function_sets()
     out=ev/'consumer12'
     out.mkdir()
@@ -111,6 +118,8 @@ def guest(ev):
                 dest.with_suffix('.macros').write_text(raw)
             entries=declarations(aux.read_text(errors='replace'),names)
             r['decls']=entries
+            dest.with_suffix('.decl').write_text(''.join(line+'\n' for k in sorted(entries) for line in entries[k]))
+            shutil.copyfile(depfile,dest.with_suffix('.deps'))
             logs=[]
             for opt in ('s','r'):
                 data=sp.check_output(['elfdump','-'+opt,str(obj)],text=True,errors='replace',timeout=30)

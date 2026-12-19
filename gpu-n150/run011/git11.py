@@ -8,6 +8,8 @@ ASSIGNMENT='2bc94d8fb7c7b9cc2d9d9b1e2e2937fb91357972de61c8797066177ff5a93ff1'
 BRANCH='agent/oi-intel-n150-gpu'
 REPO='Cadiocto/WhateverXe-MiniBook-X-N150'
 REQ='gpu-n150/ci/request.json'
+REPORT='gpu-n150/evidence/run011/actions.json'
+DELTA='changes/from-RUN010.patch'
 MANIFEST='GIT-MANIFEST.json'
 HISTORY='history/GPU-RUN010-TEAM-LEAD.zip'
 TL='history/GPU-RUN011-TEAM-LEAD-FINAL.zip'
@@ -43,12 +45,14 @@ def snapshot(name,b,mode):
     return dict(blob=oid(b),mode=mode,bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
 
 
-def create(source,prior,out):
+def create(source,prior,out,*,spec=None):
+    if spec is None:spec=sys.modules[__name__]
+    BASE,BASE_TREE,PRIOR,ASSIGNMENT=spec.BASE,spec.BASE_TREE,spec.PRIOR,spec.ASSIGNMENT
     base=read(prior/MANIFEST)
     def git(*args):return sp.check_output(['git',*args],cwd=source)
     require(not git('status','--porcelain') and git('branch','--show-current').decode().strip()==BRANCH,'worktree')
     head=git('rev-parse','HEAD').decode().strip()
-    actions=read(source/'gpu-n150/evidence/run011/actions.json')
+    actions=read(source/spec.REPORT)
     data=dict(repository=REPO,branch=BRANCH,base=BASE,prior_zip_sha256=PRIOR,review_sha256=ASSIGNMENT,
               head=head,files={},actions=actions,history=dict(siblings=base['history']['siblings'],
               base_tree=BASE_TREE,checkpoints=[]))
@@ -82,7 +86,7 @@ def create(source,prior,out):
     data['tree']=data['history']['checkpoints'][-1]['tree']
     data['changes']=delta(BASE,head)
     data['latest_code']=git('log','-1','--format=%H','--','*.py','*.sh','*.c','*.h','*.rs').decode().strip()
-    patch(BASE,head,'changes/from-RUN010.patch')
+    patch(BASE,head,spec.DELTA)
     for r in actions:
         patch(BASE,r['sha'],'changes/'+r['stage']+'-from-base.patch')
         patch(r['sha'],head,'changes/'+r['stage']+'-to-review.patch')
@@ -90,7 +94,9 @@ def create(source,prior,out):
     return data
 
 
-def replay(root,prior):
+def replay(root,prior,*,spec=None):
+    if spec is None:spec=sys.modules[__name__]
+    BASE,BASE_TREE,PRIOR,ASSIGNMENT=spec.BASE,spec.BASE_TREE,spec.PRIOR,spec.ASSIGNMENT
     root=root.resolve()
     data=read(root/MANIFEST)
     accepted=read(prior/MANIFEST)
@@ -105,7 +111,7 @@ def replay(root,prior):
     require(committed=={'GPU-STATE.md'}|{str(p.relative_to(root)) for p in (root/'gpu-n150').rglob('*')
             if p.is_file()},'GPU snapshot')
     for k,row in data['files'].items():require(row==snapshot(k,(root/k).read_bytes(),row['mode']),k)
-    actions=read(root/'gpu-n150/evidence/run011/actions.json')
+    actions=read(root/spec.REPORT)
     require(data['actions']==actions and len(set(a['id'] for a in actions))==len(actions),'Actions')
     with tempfile.TemporaryDirectory() as work:
         env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')}
@@ -163,9 +169,9 @@ def replay(root,prior):
         entries=[l.split() for l in run('ls-files','-s').splitlines()]
         require({row[3]:(row[0],row[1]) for row in entries}==
                 {k:(r['mode'],r['blob']) for k,r in data['files'].items() if inside(k)},'index')
-        apply('changes/from-RUN010.patch',True)
+        apply(spec.DELTA,True)
         check_tree(BASE_TREE)
-        apply('changes/from-RUN010.patch')
+        apply(spec.DELTA)
         check_tree(data['tree'])
         for r in actions:
             run('read-tree',base)

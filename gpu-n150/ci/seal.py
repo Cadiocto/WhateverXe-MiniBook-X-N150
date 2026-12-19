@@ -143,8 +143,15 @@ def main():
             from sources11 import validate
         runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['inventory-complete','0']
                and steps==dict.fromkeys(('installed-tools','inventory','packages-unchanged','inventory-controls'),'0')
-               and not inspection and not (E/'collect.exit').exists()
+               and not inspection
+               and (read('collect.exit')=='0' and (E/'sdk.sha256').stat().st_size>0
+                    and not (E/'proto.sha256').read_bytes() and not (E/'objects.sha256').read_bytes()
+                    if request['stage']=='R12-K01' else not (E/'collect.exit').exists())
                and validate(E)==json.loads((O/'inventory.json').read_text()))
+        if request['stage'].startswith(('R12-D','R12-J')):
+            m['artifacts']='Private userspace DDX when present, notices and VM evidence only. No kernel module or firmware.'
+        if request['stage']=='R12-K01':
+            m['artifacts']='C probes, types and compile metadata only. No KMOD, firmware or guest binaries.'
     if request['stage'] in ('R11-N01','R11-N02'):
         import sys
         sys.path.insert(0,str(CI.parent/'run011'))
