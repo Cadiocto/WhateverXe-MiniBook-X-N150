@@ -91,6 +91,7 @@ class Controller:
         self.joining=False
         self.start_target=None
         self.route_extension=None
+        self.departure=None
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
         self.clear_late()
@@ -190,6 +191,13 @@ class Controller:
             target=mark(salt,net),ess=mark(salt,net[::2]),strict=True,
             run=[s['epoch'],s['started_ns']],boot=self.boot,issued=issued,
             confirmed=confirmed,lease=mark(salt,s.get('lease_id','')))
+        # Negative evidence only. Keep the opaque fingerprint across the
+        # empty port, acceptance, a Tray restart and late observations.
+        old=self.pending_lease or {}
+        if self.departure and net==self.departure[0]:
+            proof['prior_ack']=self.departure[1]
+        elif old.get('prior_ack') and same_run(old,s,self.boot):
+            proof['prior_ack']=old['prior_ack']
         if move is not None:
             proof['move']=move
         if client:
@@ -321,6 +329,13 @@ class Controller:
         self.saw_prebound=False
         if 'epoch' in s:
             self.period=1.25 if s.get('net') else 2
+            previous=(pending or {}).get('prior_ack')
+            if (previous and s.get('ack_id') and same_run(pending,s,self.boot)
+                    and mark(previous[0],s['ack_id'])==previous[1]):
+                # The agent can expose a previous complete snapshot after
+                # dispatch. Never bind its transaction, publish it as ready
+                # or permit a second mutation while that is all we see.
+                s=dict(s,ack_id='',ack_match=False,ack_address_match=False,client_busy=True)
             if s['present'] and pending and pending.get('client'):
                 self.observe_client(pending,s)
                 pending=self.pending_lease
@@ -424,11 +439,21 @@ class Controller:
         self.guard(g)
         self.clear_late()
         self.joining=True
+        self.departure=None
+        if 'epoch' in s and s.get('net')!=net:
+            previous=(self.pending_lease or {}).get('client') or {}
+            if s.get('net') and s.get('ack_id'):
+                import secrets
+                salt=secrets.token_hex(32)
+                self.departure=(net,[salt,mark(salt,s['ack_id'])])
+            elif previous.get('transaction'):
+                self.departure=(net,[previous['salt'],previous['transaction']])
         self.temporary_entry=self.witnessed_entry=False
         try:
             return self._join(g,s,net,password,remember,auto)
         finally:
             self.joining=False
+            self.departure=None
             self.temporary_entry=self.witnessed_entry=False
             self.start_target=None
 

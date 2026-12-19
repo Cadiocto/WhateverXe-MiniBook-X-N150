@@ -44,4 +44,27 @@ class DelayedLease(unittest.TestCase):
                     self.assertGreater(b.t,seen[-1])
                     self.assertEqual(b.steps[i:],['drop','wpa','cache','start','ACK'])
                     self.assertFalse(b.c.pending_lease['client']['lost'])
+    def test_return_of_old_snapshot_after_restart(self):
+        from paths60 import reopen
+        with scene(worker=True) as b:
+            b.delay=.2
+            dispatch(b,'scan')
+            dispatch(b,'join',B)
+            previous=b.sample()
+            dispatch(b,'join',A)
+            self.assertTrue(live(b,A))
+            reopen(b,False)
+            now=b.now
+            i=len(b.steps)
+            def stale(*args):
+                return dict(now(*args),ack_id=previous['ack_id'],lease_id=previous['lease_id'])
+            b.now=stale
+            dispatch(b,'poll')
+            self.assertFalse(live(b,A))
+            self.assertTrue(b.sample()['unconfirmed'])
+            self.assertFalse(b.c.pending_lease['client']['lost'])
+            b.now=now
+            dispatch(b,'poll')
+            self.assertTrue(live(b,A))
+            self.assertEqual(b.steps[i:],[])
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -94,11 +94,11 @@ require(now,'TL62_SOURCE_PAIR=PASS','TL62_REVIEW_RED=PASS','TL62_RED=PASS','HIST
         'APP_MATCH True','FOCUSED_PASS','TL62_REPLAY=PASS')
 for origin in ('source','installer'):
     require(now,origin+' transitions 60 / 60 failed 0')
-assert counts(now)==[5,3,4]*2 and len(re.findall(r'^OK$',now,re.M))==6
+assert counts(now)==[5,3,4,2]*2 and len(re.findall(r'^OK$',now,re.M))==8
 for name,n in (('MATRIX62',72),('TRANSFER62',80),('CONTROL62',6),('STATIC62',8),('RACE62',24),('KILL62',26)):
     assert len(re.findall('^'+name+' ',now,re.M))==2*n,name
 for marker in ('MATRIX62=PASS 72','PROCESS62=PASS 26','RACES62=PASS 24','NO_DHCP62=PASS','TRAFFIC62=PASS 80'):
     assert now.count(marker)==2,marker
 assert log('gui').count('GTK62=PASS 3')==2
-print('TL62=PASS 615 prior + 12 new methods, independent 60 per copy')
+print('TL62=PASS 615 prior + 14 new methods, independent 60 per copy')
 print('EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy')

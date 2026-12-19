@@ -40,19 +40,25 @@ cmp "$out/history/1.4.14-transitions.log" "$out/red/source-transitions.log"
 grep -qx HOLD "$out/red.log"
 test "$(grep 'client_unknown' "$out/red/source-transitions.log"|grep -c '"result": "FAIL"')" = 12
 echo TL62_RED=PASS
-for pair in paths62=7 route62=2 self62=10;do
+for pair in paths62=7 route62=2 self62=10 late62=7;do
     rc=0
     file="$out/${pair%=*}-red.log"
     python3 -IB "$x/tests/${pair%=*}.py" "$p/app" >"$file" 2>&1 || rc=$?
     test "$rc" = 1
     grep -qx "FAILED (failures=${pair#*=})" "$file"
 done
+cp -a src early62
+(cd early62; git apply -R --whitespace=nowarn "$kit/TL62-late.diff")
+rc=0
+python3 -IB "$x/tests/late62.py" "$d/early62/ax101-run217/app" >"$out/late62-early.log" 2>&1 || rc=$?
+test "$rc" = 1
+grep -qx 'FAILED (failures=7)' "$out/late62-early.log"
 echo TL62_REVIEW_RED=PASS
 python3 -IB tl/check.py --app "$x/app" --installer "$installer" --out "$out/strict"
 cmp "$out/strict/source-transitions.log" "$out/strict/installer-transitions.log"
 for origin in source installer;do
     if [ "$origin" = source ];then target="$x/app";else target="$app";fi
-    for suite in paths62 route62 self62 process62 races62 traffic62;do
+    for suite in paths62 route62 self62 late62 process62 races62 traffic62;do
         echo "TL62_RUN $origin $suite"
         timeout 180 python3 -IB "$kit/loopback-only.py" "$x/tests/$suite.py" "$target"
     done

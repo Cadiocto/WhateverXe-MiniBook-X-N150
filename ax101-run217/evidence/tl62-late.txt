@@ -1,0 +1,43 @@
+OLD
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='loss')
+FAIL: test_return_of_old_snapshot_after_restart (__main__.DelayedLease.test_return_of_old_snapshot_after_restart)
+FAILED (failures=7)
+EARLY
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='loss')
+FAIL: test_return_of_old_snapshot_after_restart (__main__.DelayedLease.test_return_of_old_snapshot_after_restart)
+FAILED (failures=7)
+AFTER
+test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) ... ok
+test_return_of_old_snapshot_after_restart (__main__.DelayedLease.test_return_of_old_snapshot_after_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.239s
+
+OK
+test_tl50 Ran 18 tests in 0.997s OK
+test_tl52 Ran 4 tests in 0.548s OK
+test_tl53 Ran 23 tests in 2.385s OK
+test_tl53_paths Ran 7 tests in 0.306s OK
+test_tl54 Ran 4 tests in 0.448s OK
+test_tl55 Ran 6 tests in 0.598s OK
+test_tl55_edges Ran 5 tests in 0.188s OK
+test_tl57 Ran 6 tests in 0.230s OK
+test_rc4 Ran 31 tests in 0.452s OK
+test_rc5 Ran 29 tests in 2.168s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20
+HOLD=VERIFIED 98
+source transitions 60 / 60 failed 0
+FOCUSED_PASS. Independent review still required.

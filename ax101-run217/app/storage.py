@@ -376,6 +376,11 @@ def load_guard(path):
     if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
             and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
         raise ValueError('lease guard')
+    if 'prior_ack' in g:
+        v=g['prior_ack']
+        if (not isinstance(v,list) or len(v)!=2 or
+                not all(isinstance(x,str) and re.fullmatch('[a-f0-9]{64}',x) for x in v)):
+            raise ValueError('prior ack')
     if 'move' in g:
         import math
         m=g['move']
@@ -524,6 +529,9 @@ def separated(c,s,net):
 
 def proven(guard,s,boot):
     if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
+        return False
+    previous=guard.get('prior_ack')
+    if previous and s.get('ack_id') and mark(previous[0],s['ack_id'])==previous[1]:
         return False
     c=guard.get('client')
     if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
