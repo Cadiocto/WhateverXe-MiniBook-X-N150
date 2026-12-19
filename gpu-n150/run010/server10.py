@@ -70,3 +70,21 @@ def local_descriptors(raw):
     check(re.findall(r'sockname: (.*)',raw)==['AF_UNIX /tmp/.X11-unix/X910'],'display socket')
     check(not re.search(r'\bAF_INET6?\b|/dev/(?:dri|vt/|fb\b|console|kbd\b|mouse\b)|/devices/(?!pseudo/)',raw),
           'network or device')
+
+
+def ledger(ev):
+    rows=[line for k in ('steps.tsv','hosted.tsv') for line in (ev/k).read_text().splitlines()]
+    names=['installed-tools','stack-build','packages-unchanged','stack-controls']
+    check(rows==[name+'\t0' for name in names],'stack ledger')
+
+
+def hosted(log):
+    counts=[int(n) for n in re.findall(r'^Ran (\d+) tests in [^\n]+\n\s*OK$',log,re.M)]
+    check(len(counts)==11 and counts[:-1]==[9,3,15,14,7,5,3,4,3,3] and counts[-1]>=47,
+          'hosted suites')
+    check(len(re.findall(r'^(?:test\w* .* \.\.\. )?ok$',log,re.M))==sum(counts) and ' ... skipped' not in log,'hosted count')
+    check('-fsanitize=address,undefined -fno-sanitize-recover=all' in log and
+          'bounded C parser, truncations rejected 1582, individual bit flips 12656, refusals 1856' in log
+          and not re.search(r'(?:Address|Leak|UndefinedBehavior)Sanitizer|runtime error:',log),
+          'hosted lfp checks')
+    return sum(counts)

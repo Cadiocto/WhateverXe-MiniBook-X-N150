@@ -53,15 +53,19 @@ def mutate(ev,out,case):
 
 
 def controls(source,outputs):
+    return exercise(source,outputs,'R10-K02',CASES,mutate,('ci','run010','evidence/run010'))
+
+
+def exercise(source,outputs,stage,cases,change,parts):
     expected=json.loads((source/'status.json').read_bytes())
-    check(expected['execution']=='PASS' and expected['stage']=='R10-K02','baseline')
+    check(expected['execution']=='PASS' and expected['stage']==stage,'baseline')
     env=dict(os.environ,**{k+'_OUTCOME':'success' for k in ('PREPARE','HOSTED','VM','INSPECT')})
     results={}
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)/'gpu-n150'
-        for part in ('ci','run010','evidence/run010'):shutil.copytree(GPU/part,root/part)
+        for part in parts:shutil.copytree(GPU/part,root/part)
         shutil.copyfile(source/'request.json',root/'ci/request.json')
-        for case in CASES:
+        for case in cases:
             with tempfile.TemporaryDirectory(dir=d) as work:
                 ev=Path(work)/'evidence'
                 out=Path(work)/'outputs'
@@ -69,7 +73,7 @@ def controls(source,outputs):
                     shutil.copytree(src,dst)
                     for name in ('manifest.json','SHA256SUMS.txt'):(dst/name).unlink()
                 for name in ('status.json','STATUS.txt'):(ev/name).unlink()
-                mutate(ev,out,case)
+                change(ev,out,case)
                 p=sp.run([sys.executable,'-B',root/'ci/seal.py'],env=env,cwd=work,
                          text=True,capture_output=True,timeout=60)
                 good=case=='original'

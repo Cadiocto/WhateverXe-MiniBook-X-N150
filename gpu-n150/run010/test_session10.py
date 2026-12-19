@@ -95,3 +95,25 @@ class SessionChecks(unittest.TestCase):
         for bad in ('',raw+raw,raw.replace('X910','X0'),raw+'AF_INET6',raw+'/devices/pci@0',
                     raw+'/dev/dri/card0',raw+'/dev/fb'):
             with self.assertRaises(ValueError): a.server10.local_descriptors(bad)
+
+    def test_controls(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            p=root/'steps.tsv'
+            steps='installed-tools\t0\nstack-build\t0\npackages-unchanged\t0\n'
+            (root/'hosted.tsv').write_text('stack-controls\t0\n')
+            p.write_text(steps)
+            a.server10.ledger(root)
+            for raw in [steps+steps,'stack-build\t1\n'+steps,steps+'ignored\n',steps[:-2]]:
+                p.write_text(raw)
+                with self.assertRaises(ValueError): a.server10.ledger(root)
+
+    def test_hosted(self):
+        log=''.join(('test_case (Suite) ... ok\n'*n)+'Ran %d tests in 0.1s\n\nOK\n'%n
+                    for n in (9,3,15,14,7,5,3,4,3,3,47))
+        log+='-fsanitize=address,undefined -fno-sanitize-recover=all\n'
+        log+='bounded C parser, truncations rejected 1582, individual bit flips 12656, refusals 1856\n'
+        self.assertEqual(a.server10.hosted(log),113)
+        for raw in [log.replace('47 tests','46 tests'),log.replace('ok','skipped',1),log[:-11],
+                    log+'runtime error:',log+'LeakSanitizer',log.replace('1582','1581')]:
+            with self.assertRaises(ValueError): a.server10.hosted(raw)

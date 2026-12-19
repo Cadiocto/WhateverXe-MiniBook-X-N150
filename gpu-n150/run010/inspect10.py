@@ -99,7 +99,9 @@ def audit(ev):
     legacy=stage in ('R10-X01','R10-X02')
     pin='mesa-X01.json' if first else 'mesa10.json'
     check(rows['mesa']['mesa10']==inspect9.load(c.GPU/'evidence/run010'/pin),'Mesa hashes')
+    server10.ledger(ev)
     if not first:
+        server10.hosted((ev/'hosted.log').read_text(errors='replace'))
         check(base['warnings']['total']==0,'unexpected compiler warnings in Mesa')
     data=inspect9.load(ev/'r10-session.json')
     check(data['full']==rows['server9']['full10']==full10.pair(ev),'full map')
