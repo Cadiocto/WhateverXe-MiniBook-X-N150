@@ -1,5 +1,5 @@
 """One serial network worker. Only new observations can authorize an auto join."""
-from axio import radio_allowed,usable,target,command
+from axio import read_gap,radio_allowed,usable,target,command
 from controller import Controller,Cancelled
 import time
 import hmac
@@ -1936,6 +1936,25 @@ class Manager(Controller):
         self.off_failed=not ok
         self.publish(g,'disabled' if ok else 'status' if repeated else 'power_failed',s)
 
+    def selection_sample(self,g):
+        # A manual selection may arrive during a failed helper read.
+        # Re-read only, with the original operation and policy generation.
+        rev=self.revision
+        boot=self.boot
+        deadline=self.clock()+3
+        self.auto_revision=rev
+        self.binding_until=deadline
+        try:
+            while True:
+                s=self.sample(g)
+                if self.clock()>deadline or self.revision!=rev or self.boot!=boot:
+                    return dict(s,present=False)
+                if not read_gap(s) or self.clock()>=deadline:
+                    return dict(s,present=False) if read_gap(s) else s
+                self.sleep(g,min(.2,deadline-self.clock()))
+        finally:
+            self.binding_until=None
+
     def work(self,g,kind,args):
         self.guard(g)
         if kind not in ('poll','scan','refresh','check'):
@@ -2040,7 +2059,7 @@ class Manager(Controller):
                 args=(args[0],)+args[2:]
                 if len(args) not in (1,3) or selected[2]!='wpa':
                     raise ValueError('profile choice')
-            s=self.sample(g)
+            s=self.selection_sample(g)
             if not safe(s) or self.guard_error:
                 return self.publish(g,'unavailable',s)
             net=target(*args[0])
@@ -2079,7 +2098,7 @@ class Manager(Controller):
             self.auto_revision=self.revision
             self.watch.reset(None)
             self.clear_late()
-            s=self.sample(g)
+            s=self.selection_sample(g)
             if not safe(s):
                 return self.publish(g,'unavailable',s)
             return self.renew(g,s)

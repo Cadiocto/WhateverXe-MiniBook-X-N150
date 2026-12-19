@@ -14,7 +14,7 @@ import json
 import os
 import re
 import resource
-from axio import radio_allowed, response_evidence, first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+from axio import read_gap, radio_allowed, response_evidence, first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
 
 def setprop(name,value):
     # libdllink.h. Active only. PMK never appears in argv or the environment.
@@ -115,6 +115,14 @@ def snapshot(run=command):
         except (OSError,ValueError,AttributeError):
             before=None
     state=base_snapshot(run)
+    if native and not state.get('abi') and before:
+        # Keep negative evidence even if dladm and linkprop straddled RUN.
+        # This is not a coherent port and cannot authorize any mutation.
+        for key in ('epoch','started_ns','stops','fw_faults','fw_hold','fw_dead'):
+            if key in before:
+                state[key]=before[key]
+        if state['rcs']['dhcp']==0:
+            state['agent_id']=agent_id()
     if state.get('abi'):
         try:
             from survey import meta
@@ -552,6 +560,23 @@ def bind_boot(s,data,net,run,cancelled):
     for a in (s,None):
         if a is None:
             a=snapshot(run)
+        if read_gap(a):
+            # One missing field must not hide an observed contradiction.
+            if (cancelled() or type(when) is not int or
+                    not 0<=time.monotonic_ns()-when<=30_000_000_000 or
+                    any(a.get(k) is not None and a[k]!=v
+                        for k,v in zip(('epoch','started_ns'),data.get('generation',[]))) or
+                    a.get('net') and a['net']!=net or a.get('client_attached') is False):
+                return dict(rc=16,stage='guard')
+            if a.get('rcs',{}).get('dhcp')==0:
+                current=[a.get(k) for k in ('dhcp_sent','dhcp_recv','dhcp_bad')]
+                if (not isinstance(floor,list) or len(floor)!=3 or
+                        any(type(x) is not int or type(y) is not int or not 0<=x<=y<2**32
+                            for x,y in zip(floor,current)) or
+                        a.get('agent_id') and boot_ticket(dict(a,stops=stops),net,sent,when)!=data.get('boot_ticket')):
+                    return dict(rc=16,stage='guard')
+                floor=current
+            return dict(rc=17,stage='guard',counts=floor)
         if not continuous(a):
             return dict(rc=16,stage='guard')
         floor=[a['dhcp_sent'],a['dhcp_recv'],a['dhcp_bad']]
@@ -738,6 +763,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         if (not radio_allowed(s) or cancelled() or action=='radio_on' and
                 (s.get('survey') or {}).get('disabled') and s.get('net')):
             return dict(stage='guard',rc=16)
+    elif action=='fresh' and 'boot_ticket' in data and read_gap(s):
+        return bind_boot(s,data,net,run,cancelled)
     elif not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
     drop=None

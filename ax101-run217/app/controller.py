@@ -3,7 +3,7 @@ import json
 from storage import save_guard, same_run, proven
 import select
 import subprocess
-from axio import ENV, first_port, admission, boot_key, response_evidence
+from axio import read_gap, ENV, first_port, admission, boot_key, response_evidence
 import threading
 import time
 from axio import HELPER, command, target, usable, PENDING, access
@@ -61,6 +61,59 @@ class Cancelled(Exception):
 # before dispatch, so a slow privileged call can only shorten that window.
 BIND_WAIT=16.0
 TICKET_LIFETIME=30.0
+
+
+class JoinPlan:
+    """Worker-local only. Never serialize or log the selected key."""
+    def __init__(self,net,auto,saved,owner,pmk,remember,change,strict,prior,start):
+        self.net,self.auto,self.saved,self.owner,self.pmk=net,auto,saved,owner,pmk
+        self.remember,self.change,self.strict=remember,change,strict
+        self.prior,self.start=prior,start
+        self.ticket=self.witness=self.pre_client=None
+        self.uncertain=False
+        self.consent={}
+        self.ports=0
+        self.observed=None
+        self.committed=self.save_error=False
+        self.rejected_ack=None
+        self.vacancy_seen=False
+        self.floor=[0,0,0]
+
+    def continuous(self,a,boot):
+        if not self.witness:
+            return True
+        if not self.pre_client or boot!=self.boot:
+            return False
+        agent,primary,_=self.pre_client
+        if (a.get('agent_id') and a['agent_id']!=agent or
+                a.get('epoch') not in (None,0,1) or
+                self.observed and any(a.get(k) is not None and a[k]!=v
+                    for k,v in zip(('epoch','started_ns'),self.observed))):
+            return False
+        rc=a.get('rcs',{}).get('dhcp')
+        if rc==0:
+            current=[a.get('dhcp_'+k) for k in ('sent','recv','bad')]
+            if (self.vacancy_seen or a.get('client_attached') is False
+                    or a.get('primary',primary)!=primary or any(type(n) is not int or
+                    not old<=n<2**32 for n,old in zip(current,self.floor))):
+                return False
+            self.floor=current
+        if read_gap(a):
+            return True  # Wait only. Caller must obtain another sample.
+        if (a.get('managed') or a.get('client_unsafe') or a.get('duplicate_flag')
+                or a.get('other_default') or a.get('config') not in ('dhcp','missing')
+                or rc not in (0,2)):
+            return False
+        if rc==2:
+            self.vacancy_seen=True
+            return a.get('client_attached') is False and not a.get('agent_id')
+        if a.get('client_attached') is not True or a.get('agent_id')!=agent:
+            return False
+        if a.get('lease')=='BOUND' and a.get('ack_id') and not response_evidence(a):
+            if self.rejected_ack and self.rejected_ack!=a['ack_id']:
+                return False
+            self.rejected_ack=a['ack_id']
+        return True
 
 class Controller:
     def __init__(self,profiles,notify,log,call=invoke,clock=time.monotonic,pause=None):
@@ -166,7 +219,7 @@ class Controller:
             if cancel_radio():
                 raise Cancelled()
             r=scan_helper(cancel_radio,repair=data,action=name)
-        elif name=='status' and self.joining and self.call is invoke:
+        elif name=='status' and (self.joining or self.binding_until is not None) and self.call is invoke:
             def cancel_status():
                 return (not self.valid(g) or
                         self.binding_until is not None and
@@ -371,6 +424,8 @@ class Controller:
             s={'present':False,'net':None}
         if s.get('abi') is False:
             s=dict(s,present=False)
+        if 'epoch' in s and read_gap(s):
+            s=dict(s,unconfirmed=True,partial_read=True)
         if self.late and self.clock()>=self.late[2]:
             # Expiry ends the mutation hold, never the DHCP proof.
             # A paused interactive request loses its authority at expiry.
@@ -532,6 +587,26 @@ class Controller:
             self.start_target=None
 
     def _join(self,g,s,net,password,remember,auto):
+        plan=self.prepare_join(g,s,net,password,remember,auto)
+        if not isinstance(plan,JoinPlan):
+            return
+        self.guard(g)
+        if plan.change or not plan.saved and plan.pmk:
+            s=self.release_source(g,s,plan)
+            if not s or not self.send_join(g,s,plan):
+                return
+        self.guard(g)
+        s=self.await_port(g,s,plan)
+        if not s or not self.commit_profile(g,s,plan):
+            return
+        self.guard(g)
+        plan.end=self.clock()+24
+        plan.grace=self.clock()+4
+        outcome=self.acquire_address(g,s,plan)
+        if outcome:
+            self.await_address(g,plan,*outcome)
+
+    def prepare_join(self,g,s,net,password,remember,auto):
         net=target(*net)
         if net[2]=='none' and (password is not None or (auto and not self.permit_open(net))):
             return self.publish(g,'conflict',s)
@@ -557,7 +632,6 @@ class Controller:
         change=s['net']!=net
         # A first join has no approved address object to displace. A
         # client appearing during WPA must not be inherited or stopped.
-        no_source=not s['net']
         strict='epoch' in s
         prior=[s.get('epoch'),s.get('started_ns')]
         if (strict and not auto and s.get('net') and s.get('unconfirmed')
@@ -573,239 +647,258 @@ class Controller:
                 self.pending_lease=persist_guard(self.profiles.new,s,net,getattr(self.log,'boot',''))
             self.saw_prebound=False
             self.log('lease_pending',op=g,state=s)
-        uncertain=False
-        ticket=None
+        plan=JoinPlan(net,auto,saved,owner,pmk,remember,change,strict,prior,start)
+        plan.switch_from=switch_from
+        return plan
+
+    def release_source(self,g,s,plan):
+        # Preflight and at most one retirement. No radio command here.
+        net,auto,pmk=plan.net,plan.auto,plan.pmk
+        saved,owner,strict=plan.saved,plan.owner,plan.strict
+        change,switch_from,prior=plan.change,plan.switch_from,plan.prior
+        no_source=not s['net']
+        ticket=pre_client=None
         consent={}
-        witness=pre_client=None
-        if change or password is not None:
-            # Even on the same AP, an explicit key edit must go through the
-            # stop, WPA and port-valid path before replacing a stored key.
-            # Snapshot before callbacks. A change at the joining notification
-            # must leave even the original, still usable lease untouched.
-            if strict and saved:
-                self.start_target=self.start_check(g,net,owner,pmk,auto)
-            elif strict and pmk and hasattr(self,'session_stamp'):
-                self.start_target=self.start_check(g,net,owner,pmk,auto,saved=False)
-            self.log('before_join',op=g,state=s)
-            self.publish(g,'joining',s)
-            if pmk:
-                try:
-                    valid=self.permit_profile(net,owner,pmk,auto,saved)
-                except (OSError,ValueError,TypeError,KeyError,AttributeError):
-                    valid=False
-                if not valid or self.start_target and not self.start_target():
-                    return self.publish(g,'rescan',s)
-            if auto and net[2]=='none':
-                if not strict or not self.permit_open(net):
-                    return self.publish(g,'rescan',s)
-                consent=dict(open_grant=net)
-            # A missing receipt never authorizes client retirement. Keep
-            # first-join empty_proof mandatory even following explicit ON.
-            power_choice=(getattr(self,'explicit_on',False)
-                          and not (self.pending_lease or {}).get('client'))
-            if first_port(s):
-                if admission(s) not in ('boot_wait','vacant') or self.guard_error:
-                    return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
-                consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
-                if admission(s)=='boot_wait':
-                    pre_client=(s['agent_id'],s['primary'],s['dhcp_sent'])
-            elif (strict and no_source and not power_choice and s.get('port_valid') is False
-                    and s.get('rcs',{}).get('dhcp')!=2):
-                def chosen():
-                    if not pmk:
-                        return not auto or self.permit_open(net)
-                    return self.move_target(net,owner,pmk,saved) and (
-                        not auto or self.permit_profile(net,owner,pmk,True,saved))
-                after=self.detach_client(g,s,chosen,net if pmk else None)
-                if after is None:
-                    return
-                consent.update(after)
-                if auto and saved and owner==net:
-                    self.remember_next_port(g,s,net)
-                    if not chosen():
-                        return self.publish(g,'rescan',s)
-            current=(self.pending_lease or {}).get('client')
-            if (strict and current and s.get('net') and (switch_from or not change)):
-                # Optional failover and a key edit must not carry a live
-                # DHCP client across WPA. Neither may use a restore grant.
-                def permitted():
-                    if auto and not (self.prefs['switch'] and self.prefs['external']
-                                     and self.prefs['auto'] and switch_from==s['net']):
-                        return False
-                    if not pmk:
-                        return auto and self.permit_open(net)
-                    return self.move_target(net,owner,pmk,saved) and (
-                        not auto or self.permit_profile(net,owner,pmk,True,saved))
-                if not usable(s) or not permitted():
-                    return self.publish(g,'client_unknown',s)
-                token=self.finish_source(g,s,permitted,net,transfer=auto)
-                if not token:
-                    return self.publish(g,'client_unknown',self.sample(g))
-                consent.update(transfer_token=token,old_run=prior)
-            elif (change and not auto and strict and s.get('ack_id') and usable(s)
-                    and not s.get('tentative') and not s.get('leaving')):
-                from priv import probe_key,drained
-                def chosen():
-                    if pmk:
-                        return self.move_target(net,owner,pmk,saved)
-                    return (self.valid(g) and self.revision==self.auto_revision and self.fresh(net)
-                        and not self.pending and not self.policy_busy() and self.prefs['enabled']
-                        and net[1] not in self.profiles.all()
-                        and self.profiles.displayed().get(net[1],net)==net)
+        # Even on the same AP, an explicit key edit must go through the
+        # stop, WPA and port-valid path before replacing a stored key.
+        # Snapshot before callbacks. A change at the joining notification
+        # must leave even the original, still usable lease untouched.
+        if strict and saved:
+            self.start_target=self.start_check(g,net,owner,pmk,auto)
+        elif strict and pmk and hasattr(self,'session_stamp'):
+            self.start_target=self.start_check(g,net,owner,pmk,auto,saved=False)
+        self.log('before_join',op=g,state=s)
+        self.publish(g,'joining',s)
+        if pmk:
+            try:
+                valid=self.permit_profile(net,owner,pmk,auto,saved)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                valid=False
+            if not valid or self.start_target and not self.start_target():
+                return self.publish(g,'rescan',s)
+        if auto and net[2]=='none':
+            if not strict or not self.permit_open(net):
+                return self.publish(g,'rescan',s)
+            consent=dict(open_grant=net)
+        # A missing receipt never authorizes client retirement. Keep
+        # first-join empty_proof mandatory even following explicit ON.
+        power_choice=(getattr(self,'explicit_on',False)
+                      and not (self.pending_lease or {}).get('client'))
+        if first_port(s):
+            if admission(s) not in ('boot_wait','vacant') or self.guard_error:
+                return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
+            consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
+            if admission(s)=='boot_wait':
+                pre_client=(s['agent_id'],s['primary'],s['dhcp_sent'])
+        elif (strict and no_source and not power_choice and s.get('port_valid') is False
+                and s.get('rcs',{}).get('dhcp')!=2):
+            def chosen():
+                if not pmk:
+                    return not auto or self.permit_open(net)
+                return self.move_target(net,owner,pmk,saved) and (
+                    not auto or self.permit_profile(net,owner,pmk,True,saved))
+            after=self.detach_client(g,s,chosen,net if pmk else None)
+            if after is None:
+                return
+            consent.update(after)
+            if auto and saved and owner==net:
+                self.remember_next_port(g,s,net)
                 if not chosen():
                     return self.publish(g,'rescan',s)
-                ticket=self.move_ticket(s)
-                # A freshly minted restoration ticket cannot supersede a
-                # revocation of the profile that actually issued START.
-                if ticket and current and not self.original_client(s,current):
+        current=(self.pending_lease or {}).get('client')
+        if (strict and current and s.get('net') and (switch_from or not change)):
+            # Optional failover and a key edit must not carry a live
+            # DHCP client across WPA. Neither may use a restore grant.
+            def permitted():
+                if auto and not (self.prefs['switch'] and self.prefs['external']
+                                 and self.prefs['auto'] and switch_from==s['net']):
+                    return False
+                if not pmk:
+                    return auto and self.permit_open(net)
+                return self.move_target(net,owner,pmk,saved) and (
+                    not auto or self.permit_profile(net,owner,pmk,True,saved))
+            if not usable(s) or not permitted():
+                return self.publish(g,'client_unknown',s)
+            token=self.finish_source(g,s,permitted,net,transfer=auto)
+            if not token:
+                return self.publish(g,'client_unknown',self.sample(g))
+            consent.update(transfer_token=token,old_run=prior)
+        elif (change and not auto and strict and s.get('ack_id') and usable(s)
+                and not s.get('tentative') and not s.get('leaving')):
+            from priv import probe_key,drained
+            def chosen():
+                if pmk:
+                    return self.move_target(net,owner,pmk,saved)
+                return (self.valid(g) and self.revision==self.auto_revision and self.fresh(net)
+                    and not self.pending and not self.policy_busy() and self.prefs['enabled']
+                    and net[1] not in self.profiles.all()
+                    and self.profiles.displayed().get(net[1],net)==net)
+            if not chosen():
+                return self.publish(g,'rescan',s)
+            ticket=self.move_ticket(s)
+            # A freshly minted restoration ticket cannot supersede a
+            # revocation of the profile that actually issued START.
+            if ticket and current and not self.original_client(s,current):
+                return self.publish(g,'client_unknown',s)
+            if ticket is None and current:
+                # An expired mobile binding cannot restore the source.
+                # Its own witnessed request can still be ended once.
+                closed=self.finish_source(g,s,chosen,net)
+                if not closed:
+                    return self.publish(g,'client_unknown',self.sample(g))
+                consent.update(drained_from=s['net'],old_run=prior,old_proof=closed)
+            elif ticket is None:
+                if not pmk:
                     return self.publish(g,'client_unknown',s)
-                if ticket is None and current:
-                    # An expired mobile binding cannot restore the source.
-                    # Its own witnessed request can still be ended once.
+                # No restoration right (e.g. explicit-only source).
+                # Preserve its address until a guarded WPA command runs.
+                consent.update(held_source=probe_key(s),old_run=prior)
+            else:
+                self.log('before_dhcp',op=g,state=s,phase='drain')
+                def retired(reply):
+                    if reply.get('proof'):
+                        self.store_lease(s,move=ticket)
+                self.retiring=lambda:(self.source_authorized(s,ticket)
+                    and chosen())
+                try:
+                    old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
+                                _receipt=retired,**self.lease_guard(s))
+                finally:
+                    self.retiring=None
+                if old['rc'] or not old.get('proof'):
+                    actual=self.sample(g)
+                    # A timeout can precede the final dhcpagent state
+                    # change. Only observe the original source for a
+                    # bounded grace period. No replay of DROP or WPA.
+                    possible=(old.get('stage')!='guard' and
+                              (old.get('stage') in ('drop','drain') or old['rc'] in (124,125)))
+                    until=self.clock()+3
+                    while (possible and old['rc'] in (124,125) and self.clock()<until
+                           and self.source_authorized(actual,ticket)
+                           and not drained(actual,s['net'],prior)
+                           and actual.get('config') in ('dhcp','missing')
+                           and not actual.get('managed') and not actual.get('leaving')
+                           and (not actual.get('ack_id') or actual['ack_id']==s.get('ack_id'))):
+                        self.sleep(g,.25)
+                        actual=self.sample(g)
+                    if possible and drained(actual,s['net'],prior):
+                        self.record(g,s,move=ticket)
+                        return self.restore_source(g,actual)
+                    return self.publish(g,'rescan',actual)
+                consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
+                if not chosen() or not self.source_authorized(s,ticket):
+                    return self.restore_source(g,self.sample(g))
+        elif (change and not auto and strict and pmk and s.get('net')
+              and (self.pending_lease or {}).get('move')):
+            # A second manual selection may supersede the first DROP.
+            # It must obtain a new proof of the same, still empty port.
+            from priv import probe_key,drained
+            ticket=self.pending_lease['move']
+            if not drained(s,s['net'],prior):
+                # An in-flight owned request is distinct from a spent
+                # restoration budget. Only a new explicit intent can
+                # retire it, after checking target and client again.
+                chosen=lambda:self.move_target(net,owner,pmk,saved)
+                if current and not self.move_ticket(s):
                     closed=self.finish_source(g,s,chosen,net)
                     if not closed:
                         return self.publish(g,'client_unknown',self.sample(g))
-                    consent.update(drained_from=s['net'],old_run=prior,old_proof=closed)
-                elif ticket is None:
-                    if not pmk:
+                    s=self.sample(g)
+                    if not drained(s,s['net'],prior) or probe_key(s)!=closed:
                         return self.publish(g,'client_unknown',s)
-                    # No restoration right (e.g. explicit-only source).
-                    # Preserve its address until a guarded WPA command runs.
-                    consent.update(held_source=probe_key(s),old_run=prior)
+                    ticket=dict(spent=True)
                 else:
-                    self.log('before_dhcp',op=g,state=s,phase='drain')
-                    def retired(reply):
-                        if reply.get('proof'):
-                            self.store_lease(s,move=ticket)
-                    self.retiring=lambda:(self.source_authorized(s,ticket)
-                        and chosen())
-                    try:
-                        old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
-                                    _receipt=retired,**self.lease_guard(s))
-                    finally:
-                        self.retiring=None
-                    if old['rc'] or not old.get('proof'):
-                        actual=self.sample(g)
-                        # A timeout can precede the final dhcpagent state
-                        # change. Only observe the original source for a
-                        # bounded grace period. No replay of DROP or WPA.
-                        possible=(old.get('stage')!='guard' and
-                                  (old.get('stage') in ('drop','drain') or old['rc'] in (124,125)))
-                        until=self.clock()+3
-                        while (possible and old['rc'] in (124,125) and self.clock()<until
-                               and self.source_authorized(actual,ticket)
-                               and not drained(actual,s['net'],prior)
-                               and actual.get('config') in ('dhcp','missing')
-                               and not actual.get('managed') and not actual.get('leaving')
-                               and (not actual.get('ack_id') or actual['ack_id']==s.get('ack_id'))):
-                            self.sleep(g,.25)
-                            actual=self.sample(g)
-                        if possible and drained(actual,s['net'],prior):
-                            self.record(g,s,move=ticket)
-                            return self.restore_source(g,actual)
-                        return self.publish(g,'rescan',actual)
-                    consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
-                    if not chosen() or not self.source_authorized(s,ticket):
-                        return self.restore_source(g,self.sample(g))
-            elif (change and not auto and strict and pmk and s.get('net')
-                  and (self.pending_lease or {}).get('move')):
-                # A second manual selection may supersede the first DROP.
-                # It must obtain a new proof of the same, still empty port.
-                from priv import probe_key,drained
-                ticket=self.pending_lease['move']
-                if not drained(s,s['net'],prior):
-                    # An in-flight owned request is distinct from a spent
-                    # restoration budget. Only a new explicit intent can
-                    # retire it, after checking target and client again.
-                    chosen=lambda:self.move_target(net,owner,pmk,saved)
-                    if current and not self.move_ticket(s):
-                        closed=self.finish_source(g,s,chosen,net)
-                        if not closed:
-                            return self.publish(g,'client_unknown',self.sample(g))
-                        s=self.sample(g)
-                        if not drained(s,s['net'],prior) or probe_key(s)!=closed:
-                            return self.publish(g,'client_unknown',s)
-                        ticket=dict(spent=True)
-                    else:
-                        result=self.retire(g,s,chosen)
-                        if result is None:
-                            return
-                        s,ticket=result
-                if ticket.get('spent') or not self.source_authorized(s,ticket):
-                    # An earlier DHCP refusal cannot authorize a retry, but
-                    # cannot veto a NEW explicit choice from an empty port.
-                    ticket=None
-                if not self.move_target(net,owner,pmk,saved):
-                    if ticket:
-                        return self.restore_source(g,s)
-                    return self.publish(g,'rescan',s)
-                consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
-            if self.start_target and (not self.start_target() or not self.permit_profile(net,owner,pmk,auto,saved)):
+                    result=self.retire(g,s,chosen)
+                    if result is None:
+                        return
+                    s,ticket=result
+            if ticket.get('spent') or not self.source_authorized(s,ticket):
+                # An earlier DHCP refusal cannot authorize a retry, but
+                # cannot veto a NEW explicit choice from an empty port.
+                ticket=None
+            if not self.move_target(net,owner,pmk,saved):
                 if ticket:
-                    return self.restore_source(g,self.sample(g))
-                return self.publish(g,'rescan',self.sample(g))
-            radio_at=self.clock()
-            initial_boot=self.boot
-            r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
-                      **({'switch_from':switch_from} if auto and switch_from else {}))
+                    return self.restore_source(g,s)
+                return self.publish(g,'rescan',s)
+            consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
+        plan.ticket,plan.consent,plan.pre_client=ticket,consent,pre_client
+        if pre_client:
+            plan.floor[0]=pre_client[2]
+        return s
+
+    def send_join(self,g,s,plan):
+        # Revalidate selection after any asynchronous retirement.
+        net,auto,pmk=plan.net,plan.auto,plan.pmk
+        saved,owner,change=plan.saved,plan.owner,plan.change
+        ticket,consent,switch_from=plan.ticket,plan.consent,plan.switch_from
+        witness=None
+        uncertain=False
+        if self.start_target and (not self.start_target() or not self.permit_profile(net,owner,pmk,auto,saved)):
             if ticket:
-                rejected=r.get('stage')=='guard' or r['rc'] in (2,4,5,16,17,18,126,127)
-                phase=('not_sent' if r.get('stage')=='guard' else 'rejected' if rejected
-                       else 'uncertain' if r['rc'] else 'issued')
-                self.log('handover',op=g,phase=phase,rc=r['rc'])
-                if rejected:
-                    return self.restore_source(g,self.sample(g))
-            if 'boot_key' in consent and not r['rc'] and r.get('boot_ticket'):
-                witness={k:r[k] for k in ('boot_ticket','boot_time','boot_stops')}
-                witness.update(boot_sent=consent['boot_sent'])
-            if 'boot_key' in consent and r.get('stage')=='guard':
-                self.scan_due=self.next_try=0
-                return self.publish(g,'rescan',self.sample(g))
-            if r['rc']:
-                # An existing link cannot validate a key edit. Only a
-                # transition to a different WPA target can be reconciled.
-                if not change or not pmk:
-                    return self.fail(g,'join_failed',self.sample(g),auto)
-                uncertain=True
-        vacancy_seen=False
-        floor=[pre_client[2],0,0] if pre_client else None
-        rejected_ack=None
-        def consistent(a):
-            nonlocal vacancy_seen,floor,rejected_ack
-            if not witness:
-                return True
-            if (not pre_client or a.get('managed') or a.get('client_unsafe')
-                    or a.get('config') not in ('dhcp','missing')
-                    or a.get('rcs',{}).get('dhcp') not in (0,2)):
-                return False
-            if a['rcs']['dhcp']==2:
-                vacancy_seen=True
-                return a.get('client_attached') is False and not a.get('agent_id')
-            agent,primary,_=pre_client
-            current=[a.get('dhcp_'+k) for k in ('sent','recv','bad')]
-            if (vacancy_seen or self.boot!=initial_boot or a.get('client_attached') is not True
-                    or a.get('agent_id')!=agent or a.get('primary')!=primary or a.get('duplicate_flag')
-                    or a.get('other_default') or any(type(n) is not int or not old<=n<2**32
-                            for n,old in zip(current,floor))):
-                return False
-            floor=current
-            if a.get('lease')=='BOUND' and a.get('ack_id') and not response_evidence(a):
-                if rejected_ack and rejected_ack!=a['ack_id']:
-                    return False
-                rejected_ack=a['ack_id']
-            return True
+                return self.restore_source(g,self.sample(g))
+            return self.publish(g,'rescan',self.sample(g))
+        radio_at=self.clock()
+        initial_boot=self.boot
+        r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
+                  **({'switch_from':switch_from} if auto and switch_from else {}))
+        if ticket:
+            rejected=r.get('stage')=='guard' or r['rc'] in (2,4,5,16,17,18,126,127)
+            phase=('not_sent' if r.get('stage')=='guard' else 'rejected' if rejected
+                   else 'uncertain' if r['rc'] else 'issued')
+            self.log('handover',op=g,phase=phase,rc=r['rc'])
+            if rejected:
+                return self.restore_source(g,self.sample(g))
+        if 'boot_key' in consent and not r['rc'] and r.get('boot_ticket'):
+            witness={k:r[k] for k in ('boot_ticket','boot_time','boot_stops')}
+            witness.update(boot_sent=consent['boot_sent'])
+        if 'boot_key' in consent and r.get('stage')=='guard':
+            self.scan_due=self.next_try=0
+            return self.publish(g,'rescan',self.sample(g))
+        if r['rc']:
+            # An existing link cannot validate a key edit. Only a
+            # transition to a different WPA target can be reconciled.
+            if not change or not pmk:
+                return self.fail(g,'join_failed',self.sample(g),auto)
+            uncertain=True
+        plan.boot,plan.radio_at=initial_boot,radio_at
+        plan.witness,plan.uncertain=witness,uncertain
+        return True
+
+    def await_port(self,g,s,plan):
+        try:
+            return self.observe_port(g,s,plan)
+        finally:
+            self.binding_until=None
+
+    def observe_port(self,g,s,plan):
+        net,auto,strict=plan.net,plan.auto,plan.strict
+        ticket,consent,prior=plan.ticket,plan.consent,plan.prior
+        uncertain,change,start=plan.uncertain,plan.change,plan.start
+        supplied=bool(plan.pmk and not plan.saved)
         initial_faults=s.get("fw_faults")
         deadline=self.clock()+16
+        if plan.witness:
+            deadline=min(deadline,plan.radio_at+TICKET_LIFETIME)
+            self.binding_until=deadline
         replies=ports=0
-        observed=None
+        pair=observed=None
         expired=s.get('mgt_expired')
         stage=None
-        while self.clock()<deadline:
+        while self.clock()<=deadline:
             s=self.sample(g)
-            if not consistent(s):
+            if self.clock()>deadline or not plan.continuous(s,self.boot):
                 if s.get('net')==net:
                     self.record(g,s,move=dict(spent=True))
                 return self.publish(g,'client_unknown',s)
+            if strict and read_gap(s):
+                replies=ports=0
+                if self.clock()>=deadline:
+                    break
+                if self.start_target and not self.start_target():
+                    return self.publish(g,'rescan',s)
+                self.log('handover',op=g,phase='read_gap',ms=int(1000*(self.clock()-start)))
+                self.sleep(g,min(.2,max(0,deadline-self.clock())))
+                continue
             current=(s.get('mlme'),s.get('mgt_expired'),s.get('mgt_resent'))
             if strict and current!=stage:
                 self.log('join_stage',state=s,op=g,phase='association',ms=int(1000*(self.clock()-start)))
@@ -821,11 +914,11 @@ class Controller:
             # request. Never infer this from a timer or an empty AP list.
             if (strict and s.get('parked') and s.get('mlme')==1 and
                     s.get('present') and not s.get('published') and not s.get('net')
-                    and not uncertain and (change or password is not None)):
+                    and not uncertain and (change or supplied)):
                 if expired is not None and (s.get('mgt_expired',expired)-expired)%2**32>=2:
                     s=dict(s,assoc_exhausted=True)
                 return self.fail(g,'join_failed',s,auto)
-            moved=not strict or (not change and password is None) or pair!=prior
+            moved=not strict or (not change and not supplied) or pair!=prior
             if (moved and s['present'] and s['net']==net and s.get('port_valid',True) is True
                     and (not uncertain or s.get('abi') is True)):
                 ports=ports+1 if (s.get('port_valid') is True and s.get('abi') is True
@@ -841,15 +934,27 @@ class Controller:
                     # RUN. Wait without a second WPA or a DHCP on stale data.
                     if not ticket or pair!=prior or s['net']!=consent['drained_from']:
                         return self.fail(g,'mismatch',s,auto)
+            if plan.witness and ports:
+                plan.observed=pair
             if strict and ports==1:
                 continue  # re-read the port immediately in a separate helper
             fast=strict and 'mlme' in s and self.clock()-start<2
             self.sleep(g,0.08 if fast else 0.2 if strict else 0.65)
         if replies<2:
+            if read_gap(s):
+                return self.publish(g,'unavailable',s)
             if ticket and s.get('net')==consent['drained_from'] and pair==prior:
                 return self.restore_source(g,s)
             return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
+        plan.ports,plan.observed,plan.initial_faults=ports,observed,initial_faults
+        return s
+
+    def commit_profile(self,g,s,plan):
+        net,auto,pmk=plan.net,plan.auto,plan.pmk
+        saved,owner,remember=plan.saved,plan.owner,plan.remember
+        strict,ports,uncertain=plan.strict,plan.ports,plan.uncertain
+        observed,prior=plan.observed,plan.prior
         # Port authorization and lease confirmation are independent.
         # Only commit a new key after two coherent native WPA samples
         # from a different RUN following an acknowledged command.
@@ -859,7 +964,7 @@ class Controller:
                                   observed!=prior and not auto and pmk)
         self.temporary_entry=bool(pmk and not saved)
         committed=save_error=False
-        if (self.witnessed_entry and remember and password is not None):
+        if (self.witnessed_entry and remember and not saved):
             self.guard(g)
             try:
                 remember=False  # never retry a partial write on a later ACK
@@ -876,83 +981,32 @@ class Controller:
         self.publish(g,'addressing',s)
         if self.start_target and not self.start_target():
             return self.publish(g,'rescan',s)
-        end=self.clock()+24
-        grace=self.clock()+4
+        plan.committed,plan.save_error,plan.remember=committed,save_error,remember
+        return True
+
+    def acquire_address(self,g,s,plan):
+        from priv import drained
+        ticket,uncertain,consent=plan.ticket,plan.uncertain,plan.consent
+        net,owner,pmk,saved=plan.net,plan.owner,plan.pmk,plan.saved
+        ports,observed,prior=plan.ports,plan.observed,plan.prior
+        witness,auto,committed,strict=plan.witness,plan.auto,plan.committed,plan.strict
         sent=False
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
-            from priv import drained
             vacant=('drained_from' in consent or drained(s,net,observed))
             if ('held_source' in consent or 'transfer_token' in consent) and not vacant:
                 return self.publish(g,'client_unknown',s)
             if (saved or committed) and not uncertain and ports>=2 and observed!=prior and owner!=net and (vacant or witness):
                 self.authorized(s,owner,pmk,starting=True)
             if witness and not vacant:
-                from priv import client_key
-                if ports<2 or observed[0]!=1 or not self.boot or self.boot=='000000000000':
-                    return self.publish(g,'client_unknown',s)
-                self.record(g,s,move=dict(spent=True))
-                # No mutation in this loop. In particular a failed observation
-                # is not an instruction to start a second DHCP client.
-                stop=min(end,self.clock()+BIND_WAIT,radio_at+TICKET_LIFETIME)
-                self.binding_until=stop
-                def authorized_now():
-                    return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
-                            and (not self.start_target or self.start_target())
-                            and (not auto or pmk or self.permit_open(net)))
-                waiting_exit=None
-                while True:
-                    if not s.get('net') and s.get('present'):
-                        # The proof covers only retiring the old, still attached
-                        # client after AP loss. No use for BOUND, START or repair.
-                        from priv import unaddressed
-                        if (waiting_exit and self.valid(g) and self.boot==initial_boot and self.clock()<=stop
-                                and self.prefs['enabled'] and self.revision==self.auto_revision
-                                and not self.policy_busy() and not self.pending and not s.get('managed')
-                                and not s.get('client_unsafe') and s.get('port_valid') is False
-                                and s.get('config')=='dhcp' and unaddressed(s)
-                                and s.get('client_attached',True) is True and s.get('rcs',{}).get('dhcp')==0
-                                and [s.get('epoch'),s.get('started_ns')]==observed
-                                and s.get('agent_id')==pre_client[0] and s.get('primary')==pre_client[1]):
-                            receipt,observation=waiting_exit
-                            receipt(observation)
-                        return self.fail(g,'lost',s,auto)
-                    if not consistent(s) or [s.get('epoch'),s.get('started_ns')]!=observed:
-                        return self.publish(g,'client_unknown',s)
-                    if self.clock()>stop:
-                        return self.publish(g,'client_busy',s)
-                    if s.get('net')!=net:
-                        return self.fail(g,'lost',s,auto)
-                    if not authorized_now():
-                        return self.publish(g,'rescan',s)
-                    if (rejected_ack and s.get('ack_id')==rejected_ack and response_evidence(s)):
-                        return self.publish(g,'client_unknown',s)
-                    accepted=self.client_receipt(s,dict(spent=True))
-                    def commit(reply):
-                        if authorized_now():
-                            accepted(reply)
-                    r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
-                              _receipt=commit,boot_counts=floor,**witness)
-                    if not authorized_now():
-                        return self.publish(g,'client_busy' if self.clock()>stop else 'rescan',s)
-                    if r['rc']!=17 or r.get('stage')!='guard':
-                        break
-                    waiting_exit=((accepted,r) if r.get('departure') and r.get('client_stamp') else None)
-                    counts=r.get('counts')
-                    if counts is not None:
-                        if (not isinstance(counts,list) or len(counts)!=3 or
-                                any(type(n) is not int or not old<=n<2**32 for n,old in zip(counts,floor))):
-                            return self.publish(g,'client_unknown',s)
-                        floor=counts
-                    remaining=stop-self.clock()
-                    if remaining<=0:
-                        self.log('handover',op=g,state=s,phase='boot_bind',rc=17,reason='timeout')
-                        return self.publish(g,'client_busy',s)
-                    self.sleep(g,min(.25 if self.clock()<grace else .5,remaining))
-                    s=self.sample(g)
-                self.binding_until=None
-                self.log('handover',op=g,state=s,phase='boot_bind',rc=r['rc'])
+                try:
+                    bound=self.bind_client(g,s,plan)
+                finally:
+                    self.binding_until=None
+                if not bound:
+                    return
+                r,s=bound
             else:
                 r=self.restart(g,s,vacant=vacant)
             sent=True
@@ -960,8 +1014,103 @@ class Controller:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
             s=self.sample(g)
             if r['rc'] and r.get('stage') in ('guard','drain'):
-                return self.fail(g,'conflict',s,auto)
+                return self.fail(g,'client_unknown' if witness else 'conflict',s,auto)
+        return s,sent
+
+    def bind_client(self,g,s,plan):
+        net,auto,pmk=plan.net,plan.auto,plan.pmk
+        witness,pre_client,initial_boot=plan.witness,plan.pre_client,plan.boot
+        ports,observed,radio_at=plan.ports,plan.observed,plan.radio_at
+        end,grace=plan.end,plan.grace
+        from priv import client_key
+        if ports<2 or observed[0]!=1 or not self.boot or self.boot=='000000000000':
+            return self.publish(g,'client_unknown',s)
+        self.record(g,s,move=dict(spent=True))
+        # No mutation in this loop. In particular a failed observation
+        # is not an instruction to start a second DHCP client.
+        stop=min(end,self.clock()+BIND_WAIT,radio_at+TICKET_LIFETIME)
+        self.binding_until=stop
+        def authorized_now():
+            return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
+                    and (not self.start_target or self.start_target())
+                    and (not auto or pmk or self.permit_open(net)))
+        waiting_exit=None
         while True:
+            if not s.get('net') and s.get('present'):
+                # The proof covers only retiring the old, still attached
+                # client after AP loss. No use for BOUND, START or repair.
+                from priv import unaddressed
+                if (waiting_exit and self.valid(g) and self.boot==initial_boot and self.clock()<=stop
+                        and self.prefs['enabled'] and self.revision==self.auto_revision
+                        and not self.policy_busy() and not self.pending and not s.get('managed')
+                        and not s.get('client_unsafe') and s.get('port_valid') is False
+                        and s.get('config')=='dhcp' and unaddressed(s)
+                        and s.get('client_attached',True) is True and s.get('rcs',{}).get('dhcp')==0
+                        and [s.get('epoch'),s.get('started_ns')]==observed
+                        and s.get('agent_id')==pre_client[0] and s.get('primary')==pre_client[1]):
+                    receipt,observation=waiting_exit
+                    receipt(observation)
+                return self.fail(g,'lost',s,auto)
+            if not plan.continuous(s,self.boot):
+                return self.publish(g,'client_unknown',s)
+            if read_gap(s):
+                if not authorized_now() or self.clock()>=stop:
+                    return self.publish(g,'unavailable',s)
+                self.sleep(g,min(.25,stop-self.clock()))
+                s=self.sample(g)
+                continue
+            if [s.get('epoch'),s.get('started_ns')]!=observed:
+                return self.publish(g,'client_unknown',s)
+            if self.clock()>stop:
+                return self.publish(g,'client_busy',s)
+            if s.get('net')!=net:
+                return self.fail(g,'lost',s,auto)
+            if not authorized_now():
+                return self.publish(g,'rescan',s)
+            if (plan.rejected_ack and s.get('ack_id')==plan.rejected_ack and response_evidence(s)):
+                return self.publish(g,'client_unknown',s)
+            accepted=self.client_receipt(s,dict(spent=True))
+            def commit(reply):
+                if authorized_now():
+                    accepted(reply)
+            r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
+                      _receipt=commit,boot_counts=plan.floor,**witness)
+            if not authorized_now():
+                return self.publish(g,'client_busy' if self.clock()>stop else 'rescan',s)
+            if r['rc']!=17 or r.get('stage')!='guard':
+                break
+            waiting_exit=((accepted,r) if r.get('departure') and r.get('client_stamp') else None)
+            counts=r.get('counts')
+            if counts is not None:
+                if (not isinstance(counts,list) or len(counts)!=3 or
+                        any(type(n) is not int or not old<=n<2**32 for n,old in zip(counts,plan.floor))):
+                    return self.publish(g,'client_unknown',s)
+                plan.floor=counts
+            remaining=stop-self.clock()
+            if remaining<=0:
+                self.log('handover',op=g,state=s,phase='boot_bind',rc=17,reason='timeout')
+                return self.publish(g,'client_busy',s)
+            self.sleep(g,min(.25 if self.clock()<grace else .5,remaining))
+            s=self.sample(g)
+        self.binding_until=None
+        self.log('handover',op=g,state=s,phase='boot_bind',rc=r['rc'])
+        return r,s
+
+    def await_address(self,g,plan,s,sent):
+        net,auto,pmk,strict=plan.net,plan.auto,plan.pmk,plan.strict
+        witness=plan.witness
+        initial_boot=plan.boot if witness else None
+        grace,end,start=plan.grace,plan.end,plan.start
+        saved,owner,remember=plan.saved,plan.owner,plan.remember
+        prior,observed,initial_faults=plan.prior,plan.observed,plan.initial_faults
+        uncertain,committed,save_error,ports=plan.uncertain,plan.committed,plan.save_error,plan.ports
+        while True:
+            if strict and read_gap(s):
+                if self.clock()>=end:
+                    return self.publish(g,'unavailable',s)
+                self.sleep(g,min(.25,end-self.clock()))
+                s=self.sample(g)
+                continue
             if (witness and s.get('net')==net and (self.boot!=initial_boot or
                     (self.start_target and not self.start_target()) or
                     auto and not pmk and not self.permit_open(net))):
@@ -999,7 +1148,7 @@ class Controller:
                     self.log('save_failed',op=g)
                     return self.publish(g,'unsaved',s)
                 self.log('ready',op=g,state=s,ms=int((self.clock()-start)*1000))
-                return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and password is not None))
+                return self.publish(g,'ready',s,key_unsaved=bool(uncertain and remember and plan.pmk and not saved))
             if (strict and self.clock()>=grace and s.get('unconfirmed') and
                     hasattr(self,'local_path') and not self.profiles.manual() and
                     ((self.pending_lease or {}).get('client') or {}).get('origin')):
@@ -1017,7 +1166,7 @@ class Controller:
                 # Only its own confirmed result may lift that earlier pause.
                 self.late_from_pause=not auto and self.profiles.manual()
                 self.late_run=observed if strict else None
-                self.late=(net,bool(remember and password is not None),self.clock()+60)
+                self.late=(net,bool(remember and plan.pmk and not saved),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
             # Never repeat a mutation on an ambiguous helper result.
             if not strict and not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
@@ -1044,7 +1193,7 @@ class Controller:
         return dict(lease_proof=client_key(s),lease_stamp=c['stamp'] if c else None)
 
     def renew(self,g,old):
-        if not old.get('present'):
+        if not old.get('present') or read_gap(old):
             return self.publish(g,'unavailable',old)
         if not old.get('net'):
             return self.publish(g,'lost',old)
@@ -1086,7 +1235,7 @@ class Controller:
         while True:
             s=self.sample(g)
             # A failed observation is not a confirmed disassociation.
-            if not s['present']:
+            if read_gap(s):
                 pre=False
                 if self.clock()>=end:
                     phase='renew_failed'

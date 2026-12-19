@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import stat
 import tempfile
-from axio import response_evidence
+from axio import read_gap, response_evidence
 from axio import bssid,target
 
 def private(path):
@@ -548,6 +548,8 @@ def separated(c,s,net):
     return v
 
 def proven(guard,s,boot):
+    if read_gap(s) or s.get('duplicate_flag') or s.get('managed') or s.get('config')!='dhcp':
+        return False
     if not same_run(guard,s,boot) or guard.get('departure') or not guard.get('issued') or s.get('ack_match') is not True:
         return False
     previous=guard.get('prior_ack')
