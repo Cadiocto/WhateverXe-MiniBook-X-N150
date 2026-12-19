@@ -26,9 +26,8 @@ locked=true
 
 
 def collect(root,ev):
-    sys.path.insert(0,str(GPU/'run010'))
-    import inputs10
-    inputs10.prepare(root,ev)
+    import xinputs11
+    xinputs11.prepare(root,ev)
     ips11.package(root,ev,PINS,with_ui=True)
 
 
@@ -228,7 +227,7 @@ def guest(ev):
     require(ledger['manifests']==PINS and not ledger['errors'],'desktop input set')
     for key,meta in ledger['files'].items():require(sha(ROOT/key)==meta['sha256'],key)
     report={'symbols':exports(ev,True),'runs':[]}
-    build.inputs.verify_recipes(ROOT)
+    build.inputs.verify_recipes(ROOT,repo='portx')
     b=build.Suite(ROOT,ev)
     b.execute('B',steps=['ninja','macros',*build.X_DEPS])
     require(all(v['status']=='PASS' for v in b.rows.values()),'Xvfb prerequisites')
@@ -268,7 +267,8 @@ def guest(ev):
 
 def validate(ev):
     sys.path[:0]=[str(GPU/k) for k in ('run009','run010')]
-    import server10
+    import server10,xinputs11
+    xinputs11.verify(ev)
     r=read(ev/'desktop11.json')
     require((ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','packages')
     ledger=read(ev/'ips-transfer.json')

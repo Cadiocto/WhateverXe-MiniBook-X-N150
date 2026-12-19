@@ -34,10 +34,12 @@ DIST = {
 }
 
 
-def stage(directory, evidence, download=None):
+def stage(directory, evidence, download=None, *, only=None):
     directory.mkdir()
     manifest = {}
     for key, tree in TREES.items():
+        if only is not None and key not in only:
+            continue
         pin = PINS[key]
         rev = pin['sha']
         dest = directory/key
@@ -65,6 +67,8 @@ def stage(directory, evidence, download=None):
         manifest[key] = dict(url=url, revision=rev, tree=tree, subset=SUBSETS.get(key,[]))
         print('checked',key,rev,tree,flush=True)
     for name,(base,expected) in DIST.items():
+        if only is not None and name not in only:
+            continue
         dest = directory/(name+'.tar.xz')
         url = base+dest.name
         if download is not None:

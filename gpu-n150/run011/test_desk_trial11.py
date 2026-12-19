@@ -33,3 +33,20 @@ class DesktopInventory(unittest.TestCase):
             self.assertFalse(fail['desktop'] or fail['real_tray'])
             self.assertIn('Could not find a theme',fail['problems'])
             self.assertIn('Cant find the layout file',fail['problems'])
+
+    def test_p04_source_loss_and_wrong_digest(self):
+        import xinputs11 as src
+        url,digest=src.pins()[src.SERVER]
+        self.assertEqual(len(src.pins()),11)
+        self.assertEqual(digest,'6ad4e3c7b59a309b32c92e5c15ce1267110f9e13f1ac78da62361a628da1a0eb')
+        def unavailable(cmd):
+            self.assertTrue(cmd[-1].startswith('https://'))
+            raise src.sp.CalledProcessError(28 if cmd[-1]==url else 22,cmd)
+        def mirror(cmd):
+            if cmd[-1] in src.locations(url)[:2]:return unavailable(cmd)
+            return b'fixture'
+        log=[]
+        self.assertEqual(src.acquire(url,src.hashlib.sha256(b'fixture').hexdigest(),log,mirror),b'fixture')
+        self.assertEqual([r['error'] for r in log[:-1]],[28,22])
+        with self.assertRaises(ValueError):src.acquire(url,digest,[],mirror)
+        with self.assertRaises(ValueError):src.acquire(url,digest,[],unavailable)

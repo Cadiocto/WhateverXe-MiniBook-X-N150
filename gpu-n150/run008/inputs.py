@@ -17,8 +17,10 @@ for key in ('portx','portmesa'):
         str(Path(v['recipe']).parent) for v in DEPS.values() if v['repo']==key]))
 
 
-def verify_recipes(root):
+def verify_recipes(root, *, repo=None):
     for name,pin in DEPS.items():
+        if repo is not None and pin["repo"]!=repo:
+            continue
         data = (root/pin['repo']/pin['recipe']).read_bytes()
         blob = hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
         if pin['blob']!=blob or ('sha256:'+pin['sha256']).encode() not in data:
