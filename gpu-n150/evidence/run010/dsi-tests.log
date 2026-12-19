@@ -1,0 +1,11 @@
+test_ambiguity (test_dsi10.DSI.test_ambiguity) ... ok
+test_chain (test_dsi10.DSI.test_chain) ... ok
+test_light (test_dsi10.DSI.test_light) ... ok
+test_mismatch_and_cancel (test_dsi10.DSI.test_mismatch_and_cancel) ... ok
+test_pairing (test_dsi10.DSI.test_pairing) ... ok
+test_version_and_stride (test_dsi10.DSI.test_version_and_stride) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.160s
+
+OK

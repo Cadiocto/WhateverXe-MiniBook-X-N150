@@ -1,0 +1,117 @@
+"""Conservative one-panel evidence model, no register or bus access."""
+from dataclasses import dataclass, field
+from hashlib import sha256
+from pathlib import Path
+from struct import unpack_from
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'run009'))
+from panel9 import reconcile, sections, require, Description
+from panel import u16
+
+
+@dataclass(frozen=True)
+class Route:
+    version: int
+    stride: int
+    slot: int
+    identity: str
+    panel: Description
+    link: tuple
+    pulse: tuple
+    port: str = field(default='A',init=False)
+    permitted: bool = field(default=False,init=False)
+
+
+def parse(blob,compare):
+    v,b=sections(blob)
+    require(236<=v<=256 and {2,40,43,52,53,58}<=b.keys(),'BDB subset')
+    stride=40 if v==256 else 39
+    head=b[2]
+    require(len(head)>=5+stride and head[4]==stride and (len(head)-5)%stride==0,'child size for BDB')
+    # This profile cannot resolve LFP2, multiple DSI ports or a bridge.
+    live=[]
+    for i in range(5,len(head),stride):
+        row=head[i:i+stride]
+        if not any(row):
+            continue
+        handle,kind=unpack_from('<HH',row)
+        require(handle and kind,'incomplete child')
+        if handle in (8,128) or kind&0x400 or 21<=row[16]<=24:
+            require((handle,kind,row[16])==(8,0x1400,21),'non-unique LFP1 MIPI A')
+            require(not (row[10]&14 or row[24]&7 or row[29] or row[33]&3),'bridge or conflicting link')
+            live.append(i)
+    require(len(live)==1,'DSI child count')
+    require(len(b[40])>=2 and b[40][1]==255,'ambiguous second LFP selector')
+    slot=b[40][0]
+    require(slot<6,'slot')
+    lamp=b[43]
+    require(len(lamp)==(273 if v<239 else 305),'backlight extent')
+    require(lamp[113+slot]==2 and lamp[257+slot]==8,'DDI PWM controller 0, 8 bit only')
+    require(all(u16(lamp,k+4*slot)==0 for k in (131,195)),'brightness reserved')
+    desc=reconcile(blob,compare)
+    cfg=b[52][122*slot:122*(slot+1)]
+    flags=unpack_from('<I',cfg,2)[0]
+    require(flags&0x200 and not flags&0x100,'SOC PWM only, no CABC')
+    require(desc.profile.index==slot and desc.profile.lanes==4,'selected link')
+    # Carry every timing byte. Equal frame rate or pixel count is insufficient.
+    timing=bytes(b[58][2+28*slot:30+28*slot])
+    link=(desc.profile.lanes, 'RGB888', 'sync-events', timing)
+    pwm=desc.profile.pwm
+    pulse=('SOC','DISPLAY_DDI',desc.controller,pwm.frequency,pwm.minimum,pwm.initial,pwm.low)
+    return Route(v,stride,slot,sha256(blob).hexdigest(),desc,link,pulse)
+
+
+@dataclass(frozen=True)
+class Reply:
+    ticket: object
+    stage: str
+    upstream: object
+    port: str
+    slot: int
+    link: tuple
+    pulse: tuple
+    identity: str
+
+
+class Chain:
+    """One graph of matching observations. No device activation or emulated sleeps."""
+    order=('host','encoder','connector')
+
+    def __init__(self,route):
+        require(type(route) is Route and not route.permitted,'inventory')
+        self.route=route
+        self.ticket=object()
+        self.pending=[]
+        self.state='checking'
+        self.parent=self.ticket
+
+    def request(self):
+        require(self.state=='checking','closed graph')
+        r=self.route
+        return Reply(self.ticket,self.order[len(self.pending)],self.parent,r.port,
+                     r.slot,r.link,r.pulse,r.identity)
+
+    def receive(self,reply):
+        target=self.request()
+        # Even a timed-out attempt can leave a claim needing explicit undo.
+        self.pending.append(target.stage)
+        if not (type(reply) is Reply and reply==target and type(reply.slot) is int
+                and type(reply.link) is tuple and type(reply.pulse) is tuple
+                and tuple(map(type,reply.link))==tuple(map(type,target.link))
+                and tuple(map(type,reply.pulse))==tuple(map(type,target.pulse))):
+            self.state='held'
+            raise ValueError('conflicting or missing '+target.stage)
+        self.parent=object()
+        if len(self.pending)==len(self.order):
+            self.state='matched in memory'
+
+    def cancel(self,ticket):
+        require(ticket is self.ticket and self.state in ('checking','matched in memory'),'cancel')
+        self.state='held' if self.pending else 'released'
+
+    def undo(self,ticket,stage,stopped):
+        require(ticket is self.ticket and self.state=='held' and self.pending and
+                self.pending[-1]==stage and stopped is True,'retain chain')
+        self.pending.pop()
+        if not self.pending:
+            self.state='released'
