@@ -1,0 +1,30 @@
+EARLY REPLAY e045751
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy
+EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy
+TL62=PASS 615 prior + 12 new methods, independent 60 per copy
+EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 147
+GIT_BLOBS=PASS 590 e04575136ee6dc5eb28dba42340a57b8db167659
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS cd50f583edb9ce995bfab6654d3148afc2a53fc170f88b46b5423bb7cfc07cfe
+RC5_VERIFY=PASS
+ALL_REPLAYS_TL62=PASS
+AFTER THE REPLAY
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='same-subnet', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='edit', mode='loss')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='live')
+FAIL: test_prior_snapshot_after_start (__main__.DelayedLease.test_prior_snapshot_after_start) (kind='once', mode='loss')
+FAILED (failures=6)
