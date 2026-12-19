@@ -15,7 +15,7 @@ cd "$d"
 unzip -q "$kit/AX101-TL64-HOLD-TL65-TL66.zip" -d tl
 (cd tl;sha256sum --quiet -c SHA256SUMS)
 unzip -q "$kit/Sources.zip" -d src
-unzip -q "$kit/AX101-RUN217-RC5-TL66-Installer.zip" -d new
+unzip -q "$kit/AX101-RUN217-RC5-TL70-Installer.zip" -d new
 unzip -q "$kit/Recovery/TL64/AX101-RUN217-RC5-TL64-Installer.zip" -d old
 unzip -q "$kit/illumos-tl66.zip" -d gate
 x="$d/src/ax101-run217"
@@ -27,7 +27,8 @@ done
     test "$(git hash-object "$file")" = "$oid"
 done)
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL66.diff")
+(cd held;git apply -R --whitespace=nowarn "$kit/TL70.diff"
+git apply -R --whitespace=nowarn "$kit/TL66.diff")
 diff -qr tl/reference/source held/ax101-run217/app
 diff -qr tl/reference/installer old/AX101-RUN217-Installer/app
 for f in $(cd tl/reference/ax101-run217;find . -type f); do
@@ -54,7 +55,8 @@ done
 # New cases must fail on the actual frozen code before its corresponding fix.
 for stage in timing policy;do
     cp -a src "$stage"
-    (cd "$stage";git apply -R --whitespace=nowarn "$kit/TL66-$stage.diff")
+    (cd "$stage";git apply -R --whitespace=nowarn "$kit/TL70.diff"
+git apply -R --whitespace=nowarn "$kit/TL66-$stage.diff")
     if test "$stage" = timing;then
         suite=timing66
         n=7

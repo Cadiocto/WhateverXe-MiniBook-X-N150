@@ -15,7 +15,7 @@ trap 'rm -rf -- "$D"' EXIT
 cd "$D"
 mkdir release
 cp "$K"/{Sources.zip,BUILD.txt,driver.patch} release/
-cp "$K/AX101-RUN217-RC5-TL66-Installer.zip" release/AX101-RUN217-Installer.zip
+cp "$K/AX101-RUN217-RC5-TL70-Installer.zip" release/AX101-RUN217-Installer.zip
 cp "$K/INSTALL.txt" release/INSTALL-RUN217.txt
 echo "bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5  $R/TL42/AX101-RUN217-Installer.zip" |sha256sum -c -
 unzip -q "$R/TL42/AX101-RUN217-Installer.zip" -d tl42
@@ -152,5 +152,7 @@ python3 -B "$X/tests/tl13-illumos.py" "$pkg" "$H/cmd/profiles/profiles.c"
 bash "$X/tests/box217.sh" release
 TMPDIR=/dev/shm python3 -B "$X/tests/transaction217.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer" "$D/tl31/AX101-RUN217-Installer" "$D/tl42/AX101-RUN217-Installer"
 unzip -q "$R/TL62/AX101-RUN217-RC5-TL62-Installer.zip" -d tl62
-TMPDIR=/dev/shm python3 -B "$X/tests/migration64.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer" "$D/tl31/AX101-RUN217-Installer" "$D/tl42/AX101-RUN217-Installer" "$D/tl62/AX101-RUN217-Installer"
+TMPDIR=/dev/shm python3 -B "$X/tests/migration64.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer" "$D/tl31/AX101-RUN217-Installer" "$D/tl42/AX101-RUN217-Installer" 1.4.15 "$D/tl62/AX101-RUN217-Installer"
+unzip -q "$R/TL66/AX101-RUN217-RC5-TL66-Installer.zip" -d tl66
+TMPDIR=/dev/shm python3 -B "$X/tests/migration64.py" "$D/ax101-wifi-tray-pkg" "$D/AX101-Diagnostics-RUN215" "$D/old216" "$D/AX101-RUN216-RC3-Installer" "$D/AX101-TL13" "$pkg" "$D/tl14/AX101-RUN217-Installer" "$D/rc2/AX101-RUN217-Installer" "$D/tl31/AX101-RUN217-Installer" "$D/tl42/AX101-RUN217-Installer" 1.4.17 "$D/tl66/AX101-RUN217-Installer"
 echo REPLAY_PACKAGE=PASS

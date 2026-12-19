@@ -4,6 +4,8 @@ from pathlib import Path
 assert __debug__ and os.getuid()
 basedir=Path(__file__).parent
 tl62=Path(sys.argv.pop()).resolve()
+baseversion=sys.argv.pop()
+assert baseversion in ('1.4.15','1.4.17')
 code=(basedir/'transaction217.py').read_text().split('    tl=image()')[0]
 assert code.endswith("        x.replace(home/u.AUTO,json.loads(a.snapshot.read_text())['disabled'])\n")
 suffix='''
@@ -19,24 +21,24 @@ suffix='''
                        str(home),version,operation],check=True)
     for folder in ('','profiles','run216'):
         (home/'.config/ax101-wifi'/folder).chmod(0o700)
-    readback('1.4.15','seed')
+    readback(baseversion,'seed')
     def owner():
         return {str(p):v.capture(p) for p in home.rglob('*') if p.is_file()}
     frozen=owner()
-    reject('direct TL62 install before rollback',b.install)
-    readback('1.4.15')
+    reject('direct install before rollback',b.install)
+    readback(baseversion)
     previous62.rollback()
     assert owner()==frozen and assets()==parent
     readback('1.4.9')
     b.install()
     assert b.status()=='installed' and owner()==frozen
-    readback('1.4.17')
+    readback('1.4.18')
     assert owner()==frozen and assets()[v.MOD]==parent[v.MOD] and assets()[v.FW]==parent[v.FW]
     b.rollback()
     assert owner()==frozen and assets()==parent
     readback('1.4.9')
     assert owner()==frozen
-    print('MIGRATION66=PASS TL62 -> TL42 -> TL66 -> TL42 D1',d1)
+    print('MIGRATION70=PASS',('TL62' if baseversion=='1.4.15' else 'TL66'),'-> TL42 -> TL70 -> TL42 D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:scenario(td,d1)
 """,str(basedir/'migration64.py'),'exec'))

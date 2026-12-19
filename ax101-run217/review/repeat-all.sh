@@ -56,7 +56,7 @@ echo PATCH_BOTH_DIRECTIONS=PASS
 unzip -q "$k/Logs.zip" 'native/*' -d "$base/evidence"
 (cd "$base/evidence/native"; sha256sum --quiet -c SHA256SUMS)
 python3 -B "$root/ax101-run217/package.py" "$base/repack" $(sed -n "s/^commit=//p" "$k/BUILD.txt") "$base/evidence/native/iwx" e0ea34923388e30d878f81ea5b9d85fd8ee96e3c 50342435105
-cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL66-Installer.zip"
+cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL70-Installer.zip"
 cmp "$base/repack/INSTALL-RUN217.txt" "$k/INSTALL.txt"
 echo MANUAL_REPACK=PASS
 )
