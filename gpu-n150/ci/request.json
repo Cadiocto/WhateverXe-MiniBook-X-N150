@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P06",
+  "stage": "R11-P07",
   "scope": "INVENTORY",
-  "reason": "P05 failed before the VM because the parent of the fresh input directory was missing. Create the parent only and reject existing trees. Test Xvfb, MATE, XEmbed and the remaining N02 DDX imports."
+  "reason": "P06 reached the VM and stopped on hashlib.file_digest in Python 3.9. Recheck all pinned IPS payloads with the portable streaming SHA-256, then run the isolated Xvfb desktop and DDX name verification."
 }
