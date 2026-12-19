@@ -6,7 +6,7 @@
 
 **DONE** — Сохранена принятая точка RUN008. [D и G](gpu-n150/docs/RUN009-DISPLAY.md) · Сверка панельных таблиц и переходов, обмен NV12/P010, частичные отказы и восстановление в модели. [Символы](gpu-n150/evidence/run009/definitions.json) · 16 485 определений функций в шести объектах R7-R01 совпали по имени, значению и размеру в elfdump и readelf.
 
-**IN PROGRESS** — A/B/C. Для U04 проверяются возвраты dlclose всех 14 объектов в обратном порядке в обоих процессах, 310 имён GL по адресам и привязка трёх импортов iHD к частному libdrm.
+**IN PROGRESS** — A/B/C/F. Идёт R9-U04 на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Единственная VM. Работы D/E/G и проверка поставки независимы от результата.
 
 **DEFECTS** — R9-B03 · Безусловный деструктор из OI-патча отдаёт ссылку даже при отсутствии вызова one_time_init. U03 SIGABRT после завершения загрузки в двух порядках. R9-F01 и запуск после R9-F02 пройдены в VM. RELRO не поддержан. R9-B02 XKB. R8-C01 обмен с ядром остаётся неподтверждённым.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — [U04 предварительная проверка](gpu-n150/evidence/run009/U04-preflight.log) · 172/172 прежних и 57/57 новых. Сборка и проба загрузчика Linux на двух библиотеках. Фактические отрицательные исходы U01–U03 воспроизведены. Повтор R8-S10 с запросом и без него пройден.
 
-**BUILD STATUS** — [R9-U03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257) run 50439502257 attempt 1 [job 155632101234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50439502257/job/155632101234) FAIL на 99395ff2c9d39ddb070b3b8b269330b88a089a3f. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. relocate остановлена на binding replay. В обоих процессах после открытия 14 объектов и поиска 18 символов произошёл SIGABRT в glsl_type_singleton_decref, glsl_types.c:496. Нативный редактор отработал для 25 ELF. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Ранее успешно завершён R8-S10.
+**BUILD STATUS** — [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) in_progress. Результатов и артефактов пока нет. [Предыдущие отказы и история](gpu-n150/GPU-BUILD-HISTORY.md) сохранены. R8-S10 PASS в принятой ревизии.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Проверить публикацию, активные Actions и отдельно отправить запрос одной U04. Основание — исправление аварии выгрузки R9-B03 и новые измерения разрешения зависимостей.
+**NEXT STEPS** — Дождаться нового результата, продолжая проверку поставки. Сохранить журналы, сверить манифесты и артефакты. При FAIL исправить причину до следующего запроса.
 
-**RECOVERY** — Из корня синхронизированной ветки проверить `gh run view 50439502257 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1`. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
+**RECOVERY** — Из корня синхронизированной ветки выполнить `gh run view 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1` и `gh run download 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --dir /tmp/R9-U04` после завершения. Сверить SHA запроса b520e0ec09073364f1cce1cd98dca1924dcf3d61. Не создавать повторный запуск. Локально `python3 -B -m unittest discover -s gpu-n150/run009 -v`.
 
-**Основа** — 07b1acb2a96d33ed38e5e00fdd53745cb8ad2b24. Последний SHA кода до записи 07b1acb2a96d33ed38e5e00fdd53745cb8ad2b24.
+**Основа** — b520e0ec09073364f1cce1cd98dca1924dcf3d61. Последний SHA кода до записи cc2e369ac33b8f398da1642c85ae0ee4f022c669.
 
 ## Журнал RUN009
+
+- **2026-12-19 09:39 UTC+5** Подтверждён запрос R9-U04 b520e0ec09073364f1cce1cd98dca1924dcf3d61 отдельным коммитом. Проверены HEAD, завершённые предыдущие Actions и job 155648113586, run 50444441623, attempt 1. Ожидается результат.
 
 - **2026-12-19 09:39 UTC+5** Проверены критерии профиля U04. Добавлено копирование эталонов RUN009 для независимого запуска inspect и seal в отдельном временном каталоге. Ветвь и request.json до запуска не изменены вне контрольных точек.
 
