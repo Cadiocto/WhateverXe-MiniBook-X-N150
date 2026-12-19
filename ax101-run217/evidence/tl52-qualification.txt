@@ -1,0 +1,29 @@
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.11 RUN217-RC5-TL52 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.11 RUN217-RC5-TL52 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+KILL52 accepted_drop post_restart ['cache', 'start', 'ACK'] PASS
+KILL52 accepted_start post_restart [] PASS
+KILL52 revoked post_restart [] PASS
+KILL52 manual post_restart [] PASS
+KILL52 expired post_restart [] PASS
+KILL52 another_boot post_restart [] PASS
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+REPRODUCED_RC5_HOLD 13 controls passed, 10 failures reproduced, 4 refresh variants
+CANDIDATE_EXTRA 23 methods passed, 4 refresh variants locally ready before manual renew
+MIXED52=PASS switches=120 initial=24 actions=24 after_action=12 external_return=12 persistent=60 action_unverified=12
+POSTDROP_TLS=PASS 4 verified exchanges with fresh address after rejection
+TL52_REPLAY=PASS
