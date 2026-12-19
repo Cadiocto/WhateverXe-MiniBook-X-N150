@@ -1,12 +1,12 @@
 # OI-Intel-N150 · GPU-RUN012 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-20T03:24:17+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
+2026-12-20T03:24:55+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
 
-Предыдущая контрольная точка 7875be724f1b3b4589d13f7df0f61ed2e1398f97. Последняя ревизия исходников до текущих изменений 7875be724f1b3b4589d13f7df0f61ed2e1398f97. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
+Предыдущая контрольная точка 6be575364c3bfe0ebfbc09a9d66d45ef2a0f3d69. Последняя ревизия исходников до текущих изменений dc18a20f1b0bd75c75a1fa88e38383558abebcfc. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
 
 **DONE** — Сверены ветка, дерево d75e05be и чистая копия. Поручение 8fb6c0461f489e8863c589f77b66d4715f5d78c89070cde30907d27c9e42fe93, 15/15. Принятая поставка 390537260 байт, хеш совпал. Прочитаны ревью и материалы RUN011.
 
-**IN PROGRESS** — D01 проверит загрузку, два сеанса, Present и ELF. Подготовка обмена синтетическими событиями.
+**IN PROGRESS** — Стенд D01, подготовка отдельного тестового транспорта для DDX и XInput.
 
 **DEFECTS** — 005 и 006 закрыты в последовательных моделях. N02 GL_FRONT 20/20 FAIL и 26 ELF без RELRO. X01 открыт.
 
@@ -14,16 +14,17 @@
 
 **TEST RESULTS** — 374 + 103 + 4 PASS. После подключения к CI отдельно 9/9 ci/test_ci и обе исходные записи P11 PASS.
 
-**BUILD STATUS** — Активных запросов нет. Последние SUCCESS P11 50541692448, FAIL P07 50535532843, профиль N02 50527483578. [История с SHA, заданиями, ссылками и сроками](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — R12-D01 · 6be575364c3bfe0ebfbc09a9d66d45ef2a0f3d69 · [run 50547571566](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566) · [job 155969121015](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/job/155969121015) · attempt 1 · in_progress · Check request, source, SDK inputs and VM image. Артефакты ожидаются.
 
 **BLOCKED** — ABI активного ядра, DSI и возврат не подтверждены. Published HOLD.
 
-**NEXT STEPS** — Проверить очередь и запросить только R12-D01.
+**NEXT STEPS** — Проверить окончание R12-D01, забрать и сверить артефакты. Сохранить первичные журналы.
 
 **RECOVERY** — Прочитать оба AGENTS.md и GPU-STATE.md. Сверить git status -sb, git log -5, удалённый HEAD и gh run list --branch agent/oi-intel-n150-gpu. Локальная копия /tmp/r11, работа /tmp/w12. Не дублировать job.
 
 ## Журнал RUN012
 
+- 2026-12-20T03:24:55+05:00 · R12-D01 · 6be575364c3bfe0ebfbc09a9d66d45ef2a0f3d69 · [run 50547571566](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566) · [job 155969121015](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/job/155969121015) · attempt 1 · in_progress · Check request, source, SDK inputs and VM image. Артефакты ожидаются. База 6be575364c3b. Файлы GPU-STATE.md. Далее Проверить окончание R12-D01, забрать и сверить артефакты. Сохранить первичные журналы.
 - 2026-12-20T03:24:17+05:00 · Для D01 подготовлен Xorg 21.1.25 с настройками XKB и dummy N02, без Mesa, GLX и iHD. Полный mouse 1.9.5 с опцией только для относительного VUID, kbd 1.9.0. Отдельная проба линкера. Потребность вызвана отсутствием исполняемого VM сервера и SDK в архиве. База 7875be724f1b. Файлы gpu-n150/ci/guest.sh, gpu-n150/ci/hosted.sh, gpu-n150/ci/inspect_elf.py, gpu-n150/ci/prepare.py, gpu-n150/ci/request_input.py, gpu-n150/ci/seal.py, gpu-n150/run009/build9.py, gpu-n150/run011/desk_trial11.py, gpu-n150/run012/desktop12.py. Далее Проверить очередь и запросить только R12-D01.
 - 2026-12-20T03:20:07+05:00 · Исправлены TL-GPU-005 и TL-GPU-006. Отзыв при первом stop до снимка журнала, проверка tickets и владения. Точные интервалы и фаза в обе стороны. Исходная проверка TL без изменений. База ff4632e9bdc8. Файлы gpu-n150/evidence/run012/tl-after.json, gpu-n150/run010/lease10.py, gpu-n150/run010/timing10.py, gpu-n150/run011/dsi11.py, gpu-n150/run012/test_fixes.py. Далее Собрать только необходимые компоненты для интеграции под OI. Проверить модуль с патчем и входы VM.
 - 2026-12-20T03:16:01+05:00 · Повторно приложенный архив (2) совпал с (1) побайтно. Проверены 1000 сумм RUN011, 788 файлов. Проверки records11 и tl_005_006 --baseline совпали с proof побайтно. Без --baseline исходный код отклонён с (18, 17). В N02 сохранено дерево для Chuwi, исполняемого VM Xorg с dummy нет. P11 содержит опись и журналы без рабочего дерева. В workflow только contents read, штатного переноса архивов между job нет. База 0e52a36835c7. Файлы gpu-n150/GPU-HARDWARE-TESTS.md, gpu-n150/GPU-KNOWN-ISSUES.md, gpu-n150/GPU-ROADMAP.md, gpu-n150/docs/RUN012-CHECKS.csv, gpu-n150/evidence/run012/inputs.json, gpu-n150/evidence/run012/tl-before.json, gpu-n150/run012/tl_005_006.py. Далее Проверить Lease.stop с незавершёнными наблюдениями и python3 -B gpu-n150/run012/tl_005_006.py .
