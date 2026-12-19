@@ -1,0 +1,7 @@
+4cf740da4aa5102e6374df64b7e3ecd74e6a447a
+bash repeat-all.sh (extra) -> diagnostics/analysis_test.py:38 -> analyze217.py
+Unreadable or unsupported report, or unknown boot.
+Reproduction: python3 -IB ax101-run217/diagnostics/analysis_test.py
+Cause: allowlist of complete report headers ended on 1.4.16 RUN217-RC5-TL64.
+Extended with 1.4.17 RUN217-RC5-TL66. Verify old versions and invalid TL64/1.4.17.
+ANALYSIS=PASS synthetic RUN217 report, isolated boots, cached and partial scans, invalid inputs, no reported identifiers
