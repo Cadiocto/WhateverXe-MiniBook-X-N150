@@ -370,24 +370,64 @@ def seal_drop(s,parts,issue=False):
         s=dict(s,started_ns=0,stops=parts[3])
     return client_stamp(s,['stopped',parts],issue)
 
+def pending_port(a,tag):
+    """Observation only. Never normalize a closed port into permission."""
+    mode,when,dest,stops,origin,flags,prior,mac=tag
+    if mode!='next' or not isinstance(prior,list) or len(prior)!=3:
+        return False
+    _,epoch,started=prior
+    current=a.get('epoch')
+    rc=a.get('rcs',{})
+    if (type(epoch) is not int or type(stops) is not int or
+            current not in (None,epoch,epoch+1) or a.get('stops') not in (None,stops,stops+1)
+            or a.get('object_persistent') not in (None,flags)
+            or a.get('object_name') not in (None,LINK+'/v4')
+            or a.get('object_kind') not in (None,'dhcp','missing')
+            or a.get('config') in ('static','conflict') or a.get('object_state')=='duplicate'
+            or a.get('managed') and not rc.get('nwam') or rc.get('dhcp')==0
+            or a.get('client_attached') or (a.get('survey') or {}).get('disabled')
+            or any(a.get(k) for k in ('agent_id','client_busy','client_unsafe','ip','address',
+                 'gateway','gateways','route','other_default','ack_id','duplicate_flag',
+                 'tentative','fw_hold','fw_dead'))):
+        return False
+    if current==epoch and a.get('started_ns') not in (None,started):
+        return False
+    if a.get('net'):
+        if current==epoch:
+            return digest(a['net'])==origin
+        if digest(a['net'])!=dest:
+            return False
+        # A complete observation of the requested port must pass the
+        # signature check. Do not mask an invalid signature as latency.
+        return (not a.get('port_valid') or not a.get('present') or not a.get('abi')
+                or a.get('client_attached') is None or a.get('checking_radio')
+                or a.get('config')=='unknown' or rc.get('dhcp')!=2)
+    return True
+
 def scoped(a,data):
     tag=data.get('stopped')
     if not tag:
         return a
-    if isinstance(tag,list) and len(tag)==8 and vacant_object(a):
+    if isinstance(tag,list) and len(tag)==8:
         mode,when,dest,stops,origin,flags,prior,mac=tag
-        if (mode in ('same','next') and type(when) is int
-                and 0<=time.monotonic_ns()-when<=30_000_000_000
-                and flags==a.get('object_persistent')
-                and (mode=='same' or (dest==digest(a.get('net')) and a.get('started_ns')
-                     and type(stops) is int and a.get('stops') in (stops,stops+1)))
-                and mac and mac==seal_drop(a,tag[:-1])):
-            return dict(a,config='dhcp',own_drop=True)
+        if type(when) is int and 0<=time.monotonic_ns()-when<=30_000_000_000:
+            if (vacant_object(a) and flags==a.get('object_persistent')
+                    and (mode=='same' or mode=='next' and dest==digest(a.get('net'))
+                         and a.get('started_ns') and type(stops) is int
+                         and a.get('stops') in (stops,stops+1))
+                    and mac and mac==seal_drop(a,tag[:-1])):
+                return dict(a,config='dhcp',own_drop=True)
+            if pending_port(a,tag):
+                return dict(a,drop_wait=True)
     return dict(a,config='unknown') if a.get('config') in ('dhcp','missing') else a
 
 def after_drop(s,data,run,cancelled):
     a=snapshot(run)
-    if a.get('config')!='disabled':
+    # A down object may become disabled between samples. Track either
+    # state when persistent flags are observable. Four-column historical
+    # down samples retain the independently guarded empty-port path.
+    if a.get('config')!='disabled' and not (a.get('object_persistent')
+            and a.get('object_state') in ('down','inaccessible','ok')):
         return a,{}
     # The flag can trail DHCP status. Wait only for this known flag
     # transition. A different object, port or manager ends the attempt.
@@ -410,14 +450,14 @@ def after_drop(s,data,run,cancelled):
                        'fw_faults','fw_file','object_name','object_persistent'))
             or run is command and (not a.get('object_persistent')
                 or 'U' in (a.get('object_current') or ''))):
-        return a,{}
+        return dict(a,config='unknown') if a.get('config')=='dhcp' else a,{}
     parts=['same',time.monotonic_ns(),data.get('destination'),s.get('stops'),
-           digest(s['net']),a.get('object_persistent'),digest(client_key(s))]
+           digest(s['net']),a.get('object_persistent'),[digest(client_key(s)),*generation(s)]]
     tag=parts+[seal_drop(a,parts,True)]
     receipt=dict(stopped=tag)
     b=scoped(snapshot(run),receipt)
     if cancelled() or not b.get('own_drop'):
-        return a,{}
+        return dict(a,config='unknown') if a.get('config')=='dhcp' else a,{}
     return b,receipt
 
 def retire_detached(s,data,old,run,cancelled):
@@ -629,7 +669,7 @@ def fresh(s,data,net,run,cancelled=lambda:False):
                 and data.get('generation')==generation(a)
                 and not (a.get('survey') or {}).get('disabled')
                 and a.get('config') in ('missing','dhcp'))
-    if not matches(s):
+    if not matches(s) or cancelled():
         return dict(rc=17,stage='guard')
     start=time.monotonic()
     def result(rc,stage):
@@ -641,6 +681,8 @@ def fresh(s,data,net,run,cancelled=lambda:False):
     if (not matches(a) or a['ip'] or a['tentative'] or a['route'] or
             a.get('rcs',{}).get('dhcp')!=2):
         return result(16,'drain')
+    if cancelled():
+        return result(16,'guard')
     try:
         discard_cache()
     except OSError:

@@ -70,6 +70,7 @@ class JoinPlan:
         self.remember,self.change,self.strict=remember,change,strict
         self.prior,self.start=prior,start
         self.ticket=self.witness=self.pre_client=None
+        self.stopped=False
         self.uncertain=False
         self.consent={}
         self.ports=0
@@ -253,9 +254,12 @@ class Controller:
             r=self.call(name,**data)
         if name in ('drain','wpa','open') and not r['rc'] and r.get('stopped'):
             self.drop_receipt=(scope,r['stopped'])
-        elif name in ('fresh','radio_off','radio_on','leave') or name=='status' and (
-                r.get('state',{}).get('present') and not r['state'].get('own_drop')):
+        elif name in ('fresh','radio_off','radio_on','leave'):
             self.drop_receipt=None
+        elif name=='status' and self.drop_receipt and not r['rc']:
+            state=r.get('state',{})
+            if state and not state.get('own_drop') and not state.get('drop_wait'):
+                self.drop_receipt=None
         # A caller can cancel while an already dispatched helper runs.
         # Commit only its lease receipt before discarding the notification.
         if _receipt is not None and not r['rc']:
@@ -843,6 +847,7 @@ class Controller:
             return self.publish(g,'rescan',self.sample(g))
         radio_at=self.clock()
         initial_boot=self.boot
+        plan.stopped=bool(self.drop_receipt or consent.get('resume_key'))
         r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                   **({'switch_from':switch_from} if auto and switch_from else {}))
         if ticket:
@@ -881,7 +886,7 @@ class Controller:
         supplied=bool(plan.pmk and not plan.saved)
         initial_faults=s.get("fw_faults")
         deadline=self.clock()+16
-        if plan.witness:
+        if plan.witness or plan.stopped:
             deadline=min(deadline,plan.radio_at+TICKET_LIFETIME)
             self.binding_until=deadline
         replies=ports=0
@@ -894,6 +899,29 @@ class Controller:
                 if s.get('net')==net:
                     self.record(g,s,move=dict(spent=True))
                 return self.publish(g,'client_unknown',s)
+            if plan.stopped:
+                if (not self.drop_receipt or self.boot!=plan.boot
+                        or self.drop_receipt[1][0]!='next' or self.guard_error
+                        or self.start_target and not self.start_target()
+                        or auto and not plan.pmk and not self.permit_open(net)
+                        or s.get('fw_faults',initial_faults)!=initial_faults):
+                    return self.publish(g,'client_unknown',s)
+                if s.get('epoch')==prior[0]+1 and s.get('started_ns'):
+                    generation_pair=[s['epoch'],s['started_ns']]
+                    if plan.observed and plan.observed!=generation_pair:
+                        return self.publish(g,'client_unknown',s)
+                    plan.observed=generation_pair
+                elif plan.observed and s.get('epoch') is not None:
+                    return self.publish(g,'client_unknown',s)
+                if (s.get('drop_wait') and not (s.get('parked') and s.get('mlme')==1)
+                        or not s.get('present')):
+                    replies=ports=0
+                    if self.clock()>=deadline:
+                        break
+                    self.sleep(g,min(.15,deadline-self.clock()))
+                    continue
+                if s.get('net')==net and not s.get('own_drop'):
+                    return self.publish(g,'client_unknown',s)
             if strict and read_gap(s):
                 replies=ports=0
                 if self.clock()>=deadline:
@@ -995,6 +1023,12 @@ class Controller:
         ports,observed,prior=plan.ports,plan.observed,plan.prior
         witness,auto,committed,strict=plan.witness,plan.auto,plan.committed,plan.strict
         sent=False
+        if plan.stopped and (not self.drop_receipt or ports<2 or not s.get('own_drop')
+                or self.boot!=plan.boot or self.clock()>plan.radio_at+TICKET_LIFETIME
+                or self.drop_receipt[0]!=(g,self.boot,getattr(self,'revision',None))
+                or self.start_target and not self.start_target()
+                or auto and not pmk and not self.permit_open(net)):
+            return self.publish(g,'client_unknown',s)
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
