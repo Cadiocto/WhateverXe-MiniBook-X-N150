@@ -1,5 +1,5 @@
 {
-  "stage": "R9-U03",
+  "stage": "R9-U04",
   "scope": "UNIFIED",
-  "reason": "R9-F02 bounded bootstrap after U02 pre-guest timeout. Qualify native elfedit relocation, ABI, Intel capability probes, LFP and private runtime in a single clean OI guest."
+  "reason": "Fix R9-B03 cold Mesa unload abort after U03. Verify all close results, the 310 GL dependency addresses of server GLX and the three private iHD bindings in a clean OI guest."
 }
