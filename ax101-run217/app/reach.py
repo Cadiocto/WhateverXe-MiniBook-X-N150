@@ -28,6 +28,11 @@ class Unbound(Exception):
 def connect(s,ip,port,kind,timeout):
     if sys.platform!='sunos5':
         raise Unbound()
+    # Recheck the effective route at connect, including UDP resolvers.
+    if '_end' in s:
+        remaining(s,1)
+        if route(ip)!='iwx':
+            raise Unbound()
     sock=socket.socket(socket.AF_INET,kind)
     try:
         try:
@@ -52,7 +57,10 @@ def connect(s,ip,port,kind,timeout):
 def servers():
     try:
         with open('/etc/resolv.conf','rb') as f:
-            text=f.read(16384).decode('ascii','ignore')
+            raw=f.read(16385)
+            if len(raw)>16384:
+                return []
+            text=raw.decode('ascii','replace')
     except OSError:
         return []
     out=[]
@@ -61,11 +69,15 @@ def servers():
         if len(p)>=2 and p[0]=='nameserver':
             try:
                 addr=ipaddress.IPv4Address(p[1])
-                if not (addr.is_loopback or addr.is_unspecified or addr.is_multicast) and str(addr) not in out:
+                if addr.is_loopback or addr.is_unspecified or addr.is_multicast or addr.is_reserved:
+                    return []
+                if str(addr) not in out:
                     out.append(str(addr))
             except ValueError:
-                continue
-    return out[:3]
+                # libc could use this IPv6 or unrecognised resolver outside
+                # of the v4 path we can prove. Do not silently skip it.
+                return []
+    return out if len(out)<=3 else []
 
 def question(host):
     return b''.join(bytes([len(label)])+label.encode('ascii') for label in host.split('.'))+b'\0\0\1\0\1'
@@ -277,6 +289,8 @@ def route(ip):
         return 'unknown'
     return 'iwx' if interfaces==[LINK] else 'other_route'
 
+_nss=threading.local()
+
 def system(host):
     # Isolate libc/NSS in a fresh bounded process. A blocked plugin cannot
     # leave resolver threads behind or retain the previous resolver state.
@@ -286,6 +300,7 @@ def system(host):
             's.AF_INET,s.SOCK_STREAM)[0][4][0])')
     rc,value=command([sys.executable,'-ISB','-c',script,host],3)
     if rc:
+        _nss.cause='timeout' if rc==124 else 'nss' if rc==1 else 'resolver'
         return None if rc in (1,124) else ''
     return str(ipaddress.IPv4Address(value.strip()))
 
@@ -335,9 +350,13 @@ def outcome(s,host,fn):
         return 'unknown'
 
 def ordinary(s,host,resolvers,d):
+    _nss.cause=None
+    remaining(s,1)
+    if s.get('resolver_id') and s['resolver_id']!=resolver_id():
+        raise Unbound()
     ip=system(host)
     if not ip:
-        d[s['_slot']+'_error']='nss' if ip is None else 'resolver'
+        d[s['_slot']+'_error']=_nss.cause or ('nss' if ip is None else 'resolver')
         return 'dns_down' if ip is None else 'unknown'
     d['nss_ok']+=1
     remaining(s,1)
@@ -366,8 +385,11 @@ def desktop(s,resolvers,d):
     for slot,host in (('primary_web',WEB),('backup_web',BACKUP)):
         if cancelled(s):
             raise Unbound()
-        s['_slot']=slot
-        value=outcome(s,host,lambda:ordinary(s,host,resolvers,d))
+        sub=dict(s,_slot=slot)
+        if slot=='primary_web':
+            # Leave a separate slice for the second site's NSS, DNS and TLS.
+            sub['_end']=min(s['_end']-5,time.monotonic()+7.5)
+        value=outcome(sub,host,lambda:ordinary(sub,host,resolvers,d))
         d[slot]=value
         web.append(value)
         if value=='internet' and d['service_ok']:
@@ -450,9 +472,12 @@ def check(s):
         if before:
             d.update(deltas(before,packets()))
         tests=[d[k] for k in ('first','last','primary_web','backup_web')]
+        for k in ('first','last','primary_web','backup_web'):
+            if d[k] in ('unknown','timeout','unbound'):
+                d.setdefault(k+'_error',d[k])
         passed=tests.count('internet')
         n=4-tests.count('skipped')
-        d.update(probe=result,reason=reason,attempted=n,passed=passed,failed=n-passed,not_run=4-n)
+        d.update(probe=result,reason=reason,attempted=n,passed=passed,failed=n-passed,not_run=4-n,probe_skipped=4-n)
         return d
     if not resolvers:
         return finish('unknown','no_resolver')
@@ -463,8 +488,8 @@ def check(s):
             if path!='iwx':
                 return finish(path,'dns_route')
         d['gw_path']=route(s['gateway'])
-        if d['gw_path']=='other_route':
-            return finish('other_route','gateway_route')
+        if d['gw_path']!='iwx':
+            return finish(d['gw_path'],'gateway_route')
         for slot,host in zip(('first','last'),HOSTS):
             if cancelled(s):
                 raise Unbound()
@@ -472,14 +497,16 @@ def check(s):
             d[slot]=outcome(sub,host,lambda:one(sub,host,resolvers))
             d['count']+=1
             if d[slot]=='other_route':
-                return finish('other_route','service_route')
+                d[slot+'_error']='service_route'
         pair=(d['first'],d['last'])
         d['service_ok']=pair.count('internet')
         result=desktop(s,resolvers,d)
         if cancelled(s):
             raise Unbound()
         if result!='internet' and result!='other_route':
-            if 'portal_possible' in pair and not d['web_ok']:
+            if 'other_route' in pair:
+                result='other_route'
+            elif 'portal_possible' in pair and not d['web_ok']:
                 result='portal_possible'
             elif 'tls_error' in pair and result not in ('portal_possible','dns_down'):
                 result='tls_error'
@@ -514,7 +541,7 @@ def check(s):
 
 def identity(s):
     return tuple(s.get('net') or []),s.get('address'),s.get('gateway'),s.get('lease_id'),\
-        s.get('epoch'),s.get('started_ns'),s.get('fw_faults'),s.get('route_id'),s.get('port_valid'),s.get('resolver_id'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id'),tuple(s.get('gateways',())),s.get('firmware'),s.get('fw_version'),s.get('stops'),s.get('primary'),s.get('fw_dead'),s.get('fw_hold')
+        s.get('epoch'),s.get('started_ns'),s.get('fw_faults'),s.get('route_id'),s.get('port_valid'),s.get('resolver_id'),s.get('dns_id'),s.get('offered_dns_id'),s.get('ack_id'),tuple(s.get('gateways',())),s.get('firmware'),s.get('fw_version'),s.get('stops'),s.get('primary'),s.get('fw_dead'),s.get('fw_hold'),s.get('fw_burst'),s.get('fault_cmd'),s.get('fw'),s.get('fw_file')
 
 class Watch:
     """One bounded worker, no queued jobs. Consume results in the serial manager."""
@@ -595,12 +622,13 @@ class Watch:
             pass
         if key and not self.busy and now>=self.due:
             self.busy=True
+            self.details={}
             self.status='checking'
             def job(snapshot,ticket):
                 try:
                     r=self.probe(snapshot)
                 except Exception:
-                    r=dict(probe='unknown')
+                    r=dict(probe='unknown',reason='exception')
                 self.out.put_nowait((ticket,r,now,self.clock()))
             try:
                 threading.Thread(target=job,args=(dict(s,_cancel=self.cancel),self.ticket),daemon=True,name='ax217-reach').start()

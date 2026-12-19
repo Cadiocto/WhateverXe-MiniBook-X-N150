@@ -80,7 +80,7 @@ WORDS.update(('iwx incomplete absent ambiguous protected resolved skipped unboun
               'dns_route gateway_route service_route web_route gateway desktop no_resolver '
               'io nss resolver dns_reply direct_dns https tls certificate dhcpagent iwm arp '
               'issued repair recheck deferred refused exhausted repaired unverified association').split())
-COUNTS.update(('ticket delivery_ms gui_ms measure_start_ms measure_end_ms attempted passed failed not_run '
+COUNTS.update(('probe_skipped ticket delivery_ms gui_ms measure_start_ms measure_end_ms attempted passed failed not_run '
                'direct_ok path_ok service_ok delta_ipackets delta_opackets delta_ierrors delta_oerrors '
                'delta_rbytes delta_obytes').split())
 for slot in ('first','last','primary_web','backup_web'):
@@ -114,7 +114,7 @@ def clean(r):
             out[k]=v
         elif k in TEXT and isinstance(v,str) and v in WORDS:
             out[k]=v
-        elif k in ('boot','network','instance','route_tag','resolver_tag','address_tag','gateway_tag','lease_tag','dns_tag','ack_tag','offered_dns_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
+        elif k in ('boot','network','instance','route_tag','resolver_tag','address_tag','gateway_tag','lease_tag','dns_tag','ack_tag','offered_dns_tag','fw_tag') and isinstance(v,str) and re.fullmatch('[a-f0-9]{12}',v):
             out[k]=v
         elif k in ('utc','mono') and type(v) in (float,int) and 0<=v<10**11:
             out[k]=round(v,3)
@@ -170,12 +170,19 @@ class Journal:
     def __call__(self,event,**values):
         state=values.pop('state',{})
         row=flatten(state) if state else {}
-        for name,field in (('network','net'),('address_tag','address'),
+        for name,field in (('network','net'),('address_tag','address'),('fw_tag','fw_file'),
                            ('route_tag','route_id'),('resolver_tag','resolver_id'),('gateway_tag','gateway'),('lease_tag','lease_id'),('dns_tag','dns_id'),
                            ('ack_tag','ack_id'),('offered_dns_tag','offered_dns_id')):
             if state and state.get(field):
                 data=json.dumps([field,state[field]]).encode()
                 row[name]=hmac.new(self.key,data,'sha256').hexdigest()[:12]
+        if (self.source=='tray' and event in ('before_join','associated','ready','lost','power','scan_begin','scan_end')
+                and os.uname().sysname=='SunOS'):
+            from reach import packets
+            try:
+                row.update({name:v for name,(source,v) in packets().items()})
+            except (OSError,ValueError):
+                row['kstat_rc']=125
         row.update(values)
         row.update(event=event,origin=self.source,
                    boot='000000000000' if values.get('historic') else self.boot,instance=self.instance,
@@ -580,6 +587,28 @@ def observations(valid,epoch):
                 first('resolver_overlap')
     return found
 
+def allow_probe(home):
+    # Read-only. Do not create profile directories while generating reports.
+    from storage import held,hold_path
+    folder=home/'.config/ax101-wifi/run216'
+    try:
+        if folder.resolve()!=folder.absolute() or held(hold_path(folder,'external')):
+            return False
+        def prefs(filename):
+            try:
+                v=json.loads(read(folder/filename))
+                if not isinstance(v,dict) or not all(type(x)==bool for x in v.values()):
+                    raise ValueError()
+                return v
+            except FileNotFoundError:
+                return None
+        external=prefs('reach217.prefs')
+        tray=prefs('tray143.prefs')
+        return (external is None or set(external)=={'external','switch'} and external['external']) and (
+                tray is None or tray.get('enabled',True))
+    except (ValueError,OSError,TypeError,RuntimeError):
+        return False
+
 def report(home,probe=False,system=SYSTEM,run=command):
     boot,epoch=boot_id(run)
     issues=[]
@@ -654,12 +683,7 @@ def report(home,probe=False,system=SYSTEM,run=command):
     for (instance,op),vals in list(times.items())[-64:]:
         lines.append('STAGES '+json.dumps(dict(instance=instance,op=op,**vals)))
     if probe and run is command:
-        try:
-            from desktop import Settings
-            from storage import Profiles
-            probe=Settings(Profiles(home)).values['external']
-        except (ValueError,OSError,TypeError):
-            probe=False
+        probe=allow_probe(home)
     if probe:
         result=access(s,run)
         if run is command:

@@ -5,7 +5,7 @@ import time
 import hmac
 import threading
 from reach import Watch,identity,MAX_AGE,SWITCH_COOLDOWN,SWITCH_WINDOW
-from storage import read,write,held,hold_path,arm,finish,sync_folder,open_entry,open_path
+from storage import read,write,profile_id,held,hold_path,arm,finish,sync_folder,open_entry,open_path
 from desktop import Settings
 
 LEVELS={'very weak':1,'weak':2,'good':3,'very good':4,'excellent':5}
@@ -112,6 +112,18 @@ class Manager(Controller):
         self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
         self.path_due=self.path_revision=0
         self.failed_assoc={}
+        self.last_assoc=self.profiles.new/'assoc217'
+        # A recently exhausted target may also be the strongest AP at
+        # next login. This hint can only reorder otherwise eligible WPA.
+        try:
+            token,when=read(self.last_assoc).split()
+            age=time.time()-int(when)
+            if 0<=age<300:
+                for n in self.profiles.all().values():
+                    if n[2]=='wpa' and profile_id(n)==token:
+                        self.failed_assoc[tuple(n)]=self.clock()+300-age
+        except (ValueError,TypeError,OSError,KeyError):
+            pass
         self.switch_from=None
         self.verifying=None
         self.switch_due=0
@@ -564,12 +576,19 @@ class Manager(Controller):
     def healthy(self,s):
         self.clear_join_pause()
         self.losses=0
-        self.repairs=0
+        # A fleeting ready sample must not refill the per-RUN budget.
+        if 'epoch' not in s:
+            self.repairs=0
         self.last_good=s['net']
         self.next_try=0
         self.unusable_since=None
         self.penalties.pop(tuple(s['net']),None)
-        self.failed_assoc.pop(tuple(s['net']),None)
+        if self.failed_assoc.pop(tuple(s['net']),None) is not None:
+            try:
+                if read(self.last_assoc).split()[:1]==[profile_id(s['net'])]:
+                    self.last_assoc.unlink()
+            except (OSError,ValueError):
+                pass
 
     def sample(self,g):
         s=super().sample(g)
@@ -657,6 +676,11 @@ class Manager(Controller):
                 if (key=='join_failed' and s.get('parked') and s.get('mlme')==1
                         and not s.get('published') and s.get('assoc_exhausted')):
                     self.failed_assoc[k]=self.clock()+300
+                    if n[2]=='wpa':
+                        try:
+                            write(self.last_assoc,profile_id(n)+' '+str(int(time.time())))
+                        except (OSError,ValueError):
+                            self.log('save_failed',op=g)
                 self.penalties[k]=(count,self.clock()+delay)
                 self.next_try=self.clock()+4
                 self.scan_due=self.next_try
@@ -844,7 +868,10 @@ class Manager(Controller):
             if (not self.profiles.manual() and self.prefs['auto'] and
                     not self.blocked and self.repairs<2 and now>=self.repair_due):
                 issued=(self.pending_lease or {}).get('issued')
-                if not issued or now-self.unusable_since>=90:
+                drained=(not s.get('ip') and not s.get('route') and not s.get('tentative')
+                         and s.get('rcs',{}).get('dhcp')==2 and s.get('port_valid') is True
+                         and (self.pending_lease or {}).get('confirmed'))
+                if not issued or drained and now-self.unusable_since>=4 or now-self.unusable_since>=90:
                     self.repairs+=1
                     self.repair_due=now+120
                     r=self.restart(g,s)

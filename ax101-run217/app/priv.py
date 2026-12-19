@@ -107,6 +107,13 @@ def snapshot(run=command):
             state['survey']=meta()
             if native:
                 from reach import servers,resolver_id
+                # The driver reports faults and restarts, not its loaded
+                # image digest. Track replacement of the pinned file too.
+                try:
+                    fs=os.stat('/kernel/firmware/iwx/iwx-so-a0-hr-b0-77',follow_symlinks=False)
+                    state['fw_file']='%d-%d-%d-%d'%(fs.st_ino,fs.st_size,fs.st_ctime_ns,fs.st_mtime_ns)
+                except OSError:
+                    state['fw_file']='unknown'
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
@@ -186,6 +193,7 @@ def fresh(s,data,net,run):
     def matches(a):
         return (a.get('present') and a.get('abi') and not a.get('managed')
                 and not a.get('fw_dead') and not a.get('fw_hold')
+                and a.get('port_valid',True) is True and not a.get('checking_radio')
                 and a.get('net')==net and a.get('started_ns') and not a.get('leaving')
                 and data.get('generation')==generation(a)
                 and not (a.get('survey') or {}).get('disabled')
@@ -238,14 +246,18 @@ def invalidate_incomplete(gateway,still_current):
     # SIOCGXARP and SIOCDXARP use sizeof(xarpreq) & IOCPARM_MASK.
     # Query the specifically named interface. Fail closed on authority,
     # publication, permanent mappings and any existing hardware address.
-    buf=xarp_request(gateway)
-    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as fd:
+    def pending(fd):
+        buf=xarp_request(gateway)
         fcntl.ioctl(fd,0xc00069a7,buf,True)
         family,index,_,n,alen,_,name=struct.unpack_from('=HHBBBB4s',buf,256)
         flags=struct.unpack_from('=I',buf,508)[0]
         if (family!=25 or not index or index!=socket.if_nametoindex(LINK) or
                 name!=b'iwx0' or n!=4 or alen!=6 or flags not in (1,3)
-                or any(buf[268:274]) or not still_current()):
+                or any(buf[268:274])):
+            return False
+        return True
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as fd:
+        if not pending(fd) or not still_current() or not pending(fd):
             return 16
         fcntl.ioctl(fd,0x800069a8,xarp_request(gateway),True)
     return 0

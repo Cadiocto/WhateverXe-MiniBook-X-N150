@@ -1,10 +1,9 @@
 """RC5 offline replay. Real decisions, synthetic clock and I/O. Never contact an AP."""
 import errno, json, statistics, struct, tempfile, unittest
-from contextlib import ExitStack
 from unittest.mock import patch, Mock
-from fixtures import Sim, A, B, C, D, row, ap, manager, storage, telemetry
+from fixtures import Sim, A, B, C, D, row, manager, storage, telemetry
 from test_rc2 import live
-import priv, reach, controller
+import priv, reach
 
 def port(n,epoch):
     subnet='198.51.100.' if n==C else '192.0.2.'
@@ -28,13 +27,11 @@ class Bench(Sim):
         self.c.prefs.update(external=True,refresh=False)
         self.c.last_radio=A
         self.steps=[]
-        self.events_at=[]
         self.ack_at=None
         self.delay=0
         self.access='ok'
         self.scan_time=0
         self.refuse=False
-        self.absent=False
         self.stuck=False
         self.failassoc=None
         self.schedule=[]
@@ -245,6 +242,8 @@ class RC5(unittest.TestCase):
         print('ASSOC exhausted at %.3f, B dispatched at %.3f, no extra scan'%(b.t-.4,b.actions[[x[1] for x in b.actions].index('fresh')][0]))
         b.tick(30)
         b.s=port(None,3)
+        b.new()
+        self.assertIn(tuple(A),b.c.failed_assoc)
         b.c.last_radio=None
         b.c.scan_due=0
         b.run()
@@ -281,6 +280,274 @@ class RC5(unittest.TestCase):
         b.run('power_on')
         self.assertEqual(b.steps[2:],['radio_on','wpa','cache','start','ACK'])
         self.assertEqual(b.check()['probe'],'internet')
+
+    def test_change_during_repair(self):
+        for k,v in (('ack_id','new'),('net',B),('route_id','other'),('address','192.0.2.5'),
+                    ('offered_dns_id','new'),('dns_id','new'),('fw_faults',2),('stops',2),
+                    ('port_valid',False),('epoch',2),('started_ns',151),('primary',True),
+                    ('resolver_id','new'),('survey',dict(disabled=True)),('managed',True),
+                    ('published',1),('fw_file','replaced')):
+            with self.subTest(field=k):
+                b=self.setup()
+                b.access='arp'
+                b.check()
+                b.tick()
+                b.hook=lambda:b.s.update({k:v})
+                b.check()
+                self.assertEqual(len(b.ops('repair')),1)
+                self.assertFalse(b.steps)
+                self.assertIn('refused',[v.get('phase') for event,v in b.logs if event=='repair'])
+
+    def test_deny_policy_move_and_freshness(self):
+        for mode in ('auto_profile','external','manual','forgotten','pending','old','changed','disabled','switch'):
+            b=self.setup()
+            b.access='arp'
+            b.check()
+            b.tick()
+            m=b.c
+            if mode=='auto_profile': m.settings.profile(A,(False,0))
+            if mode=='manual': b.p.manual(True)
+            if mode=='forgotten': b.p.forget(A)
+            if mode=='pending': m.pending=('leave',())
+            if mode=='external': m.prefs['external']=False
+            if mode=='disabled': m.prefs['enabled']=False
+            if mode=='changed': m.revision+=1
+            if mode=='switch': m.prefs['switch']=True
+            if mode=='old': b.tick(45)
+            if mode in ('disabled','external'):
+                m.repair_path(m.seq,b.s)
+            else:
+                b.check()
+            self.assertEqual(b.steps,['invalidate'] if mode=='switch' else [],mode)
+
+    def test_cancelled_helper(self):
+        b=self.setup()
+        s=b.s
+        data=dict(net=A,generation=priv.generation(s),proof=priv.probe_key(s))
+        with patch.object(priv,'snapshot',b.now),patch.object(priv,'invalidate_incomplete') as mutate:
+            self.assertEqual(priv.perform('repair',data,b.run_os,cancelled=lambda:True)['rc'],16)
+            mutate.assert_not_called()
+
+    def test_unresolved_only(self):
+        for flags,accepted in [('U',True),('SU',False),('Ud',False),('PU',False),
+                  ('Uo',False),('D',False),('A',False),('00:11:22:33:44:55',False)]:
+            line='iwx0 192.0.2.1 255.255.255.255 '+flags
+            self.assertEqual(reach.neighbour('192.0.2.1',lambda *_:(0,line))=='incomplete',accepted)
+            self.assertEqual(reach.neighbour('192.0.2.1',lambda *_:(0,line+'\n'+line)),'ambiguous')
+            self.assertEqual(reach.neighbour('192.0.2.1',lambda *_:(0,line.replace('iwx0','tun0'))),'absent')
+
+    def test_ioctl_layout_and_reread(self):
+        import socket, types
+        for reason in ('ok','other','index','permanent','static','moved','cancel','mac','publish','form'):
+            calls=[]
+            def ctl(fd,number,buf,mutate):
+                self.assertEqual(len(buf),512)
+                self.assertEqual(buf[:8],bytes.fromhex('02000000c0000201'))
+                self.assertEqual(buf[256:268],bytes.fromhex('190000000004000069777830'))
+                self.assertTrue(mutate)
+                calls.append(number)
+                if number==0xc00069a7:
+                    flags={'permanent':5,'publish':9,'static':33}.get(reason,1)
+                    struct.pack_into('=I',buf,508,flags)
+                    struct.pack_into('=H',buf,258,5 if reason=='index' else 4)
+                    buf[262]=5 if reason=='form' else 6
+                    if reason=='other':buf[264:268]=b'tun0'
+                    if reason=='mac' or (reason=='moved' and len(calls)>1):
+                        buf[268]=2
+                else:
+                    self.assertEqual(number,0x800069a8)
+                    self.assertEqual(reason,'ok')
+            with patch('priv.sys.platform','sunos5'),patch('priv.os.uname',return_value=types.SimpleNamespace(version='illumos-c893fd03ad')), \
+                    patch.object(socket,'if_nametoindex',return_value=4),patch.object(socket,'socket'), \
+                    patch('priv.fcntl.ioctl',ctl):
+                self.assertEqual(priv.invalidate_incomplete('192.0.2.1',lambda:reason!='cancel'),0 if reason=='ok' else 16)
+                self.assertEqual(calls.count(0x800069a8),int(reason=='ok'))
+                if reason=='ok':
+                    self.assertEqual(calls[:2],[0xc00069a7]*2)
+
+    def test_no_late_proof(self):
+        for field in ('net','epoch','started_ns','gateway','gateways','address','route_id',
+                      'lease_id','ack_id','dns_id','resolver_id','offered_dns_id','port_valid',
+                      'firmware','fw_version','fw_faults','stops','primary','fw_hold','fw_file','fw'):
+            b=self.setup()
+            w=b.c.watch
+            w.reset(reach.identity(b.s))
+            w.busy=True
+            w.out.put((w.ticket,dict(probe='internet'),0,1))
+            newer=dict(b.s,**{field:B if field=='net' else 'new'})
+            b.tick(2)
+            w.tick(newer,True,Mock())
+            self.assertEqual(w.status,'checking',field)
+            self.assertIsNone(w.last)
+
+    def test_controller_rechecks_before_wpa(self):
+        b=self.setup()
+        fn=b.c.call
+        def intervening(name,**data):
+            r=fn(name,**data)
+            if name=='drain':
+                b.s=port(C,5)
+            return r
+        b.c.call=intervening
+        b.run('join',B)
+        self.assertEqual(b.steps,['drop'])
+        self.assertEqual(b.s['net'],C)
+        self.assertNotEqual(b.events[-1][0],'ready')
+
+    def test_hung_old_agent(self):
+        b=self.setup()
+        run=b.run_os
+        def timeout(cmd,seconds):
+            if 'drop' in cmd:return 124,''
+            return run(cmd,seconds)
+        b.run_os=timeout
+        b.run('join',B)
+        self.assertFalse(b.steps)
+        self.assertFalse(b.ops('wpa'))
+        self.assertEqual(b.s['net'],A)
+        self.assertEqual(b.events[-1][0],'rescan')
+
+    def test_duplicate_static_dhcp_and_foreign(self):
+        import axio
+        for addr in ('iwx0/v4:dhcp:duplicate:192.0.2.9/24','iwx0/v4:static:ok:192.0.2.9/24',
+                     'iwx0/v4:dhcp:ok:192.0.2.9/24\niwx0/mine:static:ok:192.0.2.10/24'):
+            s=axio.decode('iwx0:disconnected:::::',addr,'','','disabled','0-0-0-0')
+            self.assertFalse(manager.safe(s))
+        b=self.setup()
+        for field,val in [('managed',True),('ack_match',False),('checking_radio',1),('tentative',True),('lease','INIT_REBOOT')]:
+            s=dict(b.s,**{field:val})
+            run=Mock()
+            with patch('priv.snapshot',return_value=s):
+                result=priv.perform('drain',dict(net=A,generation=priv.generation(s),proof=priv.probe_key(s)),run)
+            self.assertNotEqual(result['rc'],0)
+            run.assert_not_called()
+
+    def test_classless_xid_and_primary(self):
+        s=port(A,2)
+        for option,match in (('0.0.0.0/0:192.0.2.1',True),('10.0.0.0/8:192.0.2.1',False),
+                             ('0.0.0.0/0:192.0.2.254',False)):
+            data=dict(Yiaddr=s['address'],Router='192.0.2.254',ClasslessRoute=option,DNSserv='192.0.2.3')
+            for xids in ([7,7],[7,8]):
+                x=iter(xids)
+                def run(cmd,timeout):
+                    self.assertEqual(cmd[:3],['/sbin/dhcpinfo','-i','iwx0'])
+                    return 0,str(next(x)) if cmd[-1]=='Xid' else data[cmd[-1]]
+                r=priv.ack_fields(s,run,['192.0.2.99'])
+                self.assertEqual(r['ack_match'],match and xids[0]==xids[1])
+
+    def test_report_no_private_fields(self):
+        b=self.setup()
+        b.check()
+        j=telemetry.Journal(b.home/'journal',boot=('a'*12,100))
+        for event,kw in b.logs:
+            j(event,password='NEVER-SAVE',payload='NEVER-SAVE',**kw)
+        data=(j.dir/'events').read_text()
+        for raw in ('NEVER-SAVE',A[1],A[0],json.dumps(A[0]),b.s['gateway'],b.s['address'],'1'*64,reach.WEB):
+            self.assertNotIn(raw,data)
+        recorded=[json.loads(line) for line in data.splitlines()]
+        v,=[r for r in recorded if r['event']=='probe']
+        self.assertEqual((v['attempted'],v['passed'],v['failed'],v['probe_skipped']),(3,2,1,1))
+        self.assertEqual(v['delivery_ms'],0)
+        self.assertEqual(v['backup_web'],'skipped')
+
+    def test_report_opt_out(self):
+        b=self.setup()
+        self.assertTrue(telemetry.allow_probe(b.home))
+        b.c.settings.set('external',False)
+        self.assertFalse(telemetry.allow_probe(b.home))
+        b.c.settings.set('external',True)
+        b.c.settings.set('enabled',False)
+        self.assertFalse(telemetry.allow_probe(b.home))
+        b.c.settings.set('enabled',True)
+        storage.arm(storage.hold_path(b.p.new,'external'))
+        self.assertFalse(telemetry.allow_probe(b.home))
+
+    def test_transient_ready_does_not_refill(self):
+        b=self.setup()
+        b.c.sample(0)
+        b.c.repairs=2
+        b.c.healthy(b.s)
+        self.assertEqual(b.c.repairs,2)
+        b.s=port(A,5)
+        b.c.sample(0)
+        self.assertEqual(b.c.repairs,0)
+
+    def test_bad_address_attribution(self):
+        for text,kind in [('iwx0','iwx'),('dhcpagent: iwx0','dhcpagent'),('iwm','iwm')]:
+            data=telemetry.parse_kernel('Dec 18 08:42:00 h '+text+' bad address errno 7')
+            self.assertEqual((data['subsystem'],data['errno']),(kind,7))
+
+    def test_resolver_scope(self):
+        from unittest.mock import mock_open
+        for second in ('::1','2001:db8::1','127.0.0.1','bad'):
+            with patch('builtins.open',mock_open(read_data=('nameserver 192.0.2.1\nnameserver '+second).encode())):
+                self.assertFalse(reach.servers())
+
+    def test_counter_reset(self):
+        first={'ipackets':('a',100),'ierrors':('b',70),'oerrors':('c',1)}
+        after={'ipackets':('a',105),'ierrors':('b',1),'oerrors':('d',2)}
+        self.assertEqual(reach.deltas(first,after),{'delta_ipackets':5})
+
+    def test_expired_budget(self):
+        b=self.setup()
+        with patch('reach.sys.platform','sunos5'),patch('reach.servers',return_value=['192.0.2.1']), \
+             patch('reach.time.monotonic',side_effect=[1,30]),patch('reach.packets',return_value={}), \
+             patch('reach.connect') as send:
+            r=reach.check(b.s)
+            self.assertEqual((r['reason'],r['probe_skipped']),('timeout',4))
+            send.assert_not_called()
+
+    def test_elapsed_queued_and_bad_worker(self):
+        b=self.setup()
+        w=b.c.watch
+        for stop in (91,500):
+            w.reset(reach.identity(b.s))
+            w.busy=True
+            w.out.put((w.ticket,dict(probe='internet'),0,.1))
+            b.t=stop
+            w.tick(b.s,True,Mock())
+            self.assertNotEqual(w.status,'internet')
+            self.assertIsNone(w.last)
+
+    def test_real_thread_during_scan(self):
+        import threading
+        d=tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        b=Bench(d.name)
+        m=b.c
+        m.prefs['refresh']=True
+        m.scan_due=0
+        m.watch.reset(reach.identity(b.s))
+        m.watch.due=1000
+        wait=threading.Event()
+        end=threading.Event()
+        launched=threading.Event()
+        worker=m.call
+        def call(name,**kw):
+            if name=='scan':
+                wait.set()
+                if not end.wait(3):raise AssertionError('scan timeout')
+            return worker(name,**kw)
+        def probe(s):
+            launched.set()
+            return dict(probe='internet')
+        m.call=call
+        m.watch.probe=probe
+        m.pause=None
+        m.thread.start()
+        try:
+            self.assertTrue(wait.wait(3))
+            self.assertTrue(m.submit('check'))
+            self.assertEqual(m.pending,('check',()))
+            m.prefs['refresh']=False
+            end.set()
+            self.assertTrue(launched.wait(3))
+            self.assertTrue(any(event=='cancelled' for event,_ in b.logs))
+        finally:
+            end.set()
+            m.close()
+            m.thread.join(4)
+        self.assertFalse(m.thread.is_alive())
 
 if __name__=='__main__':
     unittest.main(verbosity=2)

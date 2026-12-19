@@ -48,7 +48,7 @@ echo RC2_NEGATIVE_PAIR=PASS
 cp -R base42 "$R/rc2"
 (cd "$R/rc2";git apply -R --whitespace=nowarn "$K/RC3.diff")
 rc2="$R/rc2/ax101-run217"
-cp "$X/tests/test_stability.py" "$rc2/tests/"
+cp "base42/ax101-run217/tests/test_stability.py" "$rc2/tests/"
 red=(Stability.test_on_is_not_loss Stability.test_intentional_switch_is_not_loss
      Stability.test_fast_confirmation Stability.test_no_open_entry Stability.test_profile_after_port_before_lease
      Stability.test_live_tree_not_fresh Stability.test_parked_end)
@@ -71,7 +71,7 @@ cp -R base42 "$R/before"
 if python3 -B project/ax101-tray-143/tests/tl13-illumos.py "$R/before/ax101-tray-143/update" headers/usr/src/cmd/profiles/profiles.c >"$R/tx13" 2>&1;then exit 1;fi
 grep -Fx 'RuntimeError: RBAC' "$R/tx13"
 B="$R/before/ax101-run217"
-cp "$X/tests/test_resume.py" "$B/tests/"
+cp "base42/ax101-run217/tests/test_resume.py" "$B/tests/"
 if python3 -B "$B/tests/test_resume.py" >"$R/apps" 2>&1; then exit 1;fi
 grep -Fx 'FAILED (failures=7, errors=3)' "$R/apps"
 grep -E '^(FAIL|ERROR): test_' "$R/apps"
@@ -92,7 +92,7 @@ if [ "${2-}" != tl14 ];then
  if python3 "$X/tests/rc4_sta.py" "$R/pre4" --baseline >"$R/repro34" 2>&1;then exit 1;fi
  grep -Fx LAST_TXQ_STILL_OWNED "$R/repro34"
  python3 "$K/Controls/rc4-bgqueue.py" "$R/pre4" --baseline
- python3 "$X/tests/rc4_negative.py" "$before" --baseline
+ python3 "base42/ax101-run217/tests/rc4_negative.py" "$before" --baseline
  python3 "$X/tests/rc4_negative.py" "$X"
 fi
 # Restore precisely the audited a232c8a before the TL14 fix.

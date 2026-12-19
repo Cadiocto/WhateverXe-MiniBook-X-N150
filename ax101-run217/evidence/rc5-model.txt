@@ -1,0 +1,45 @@
+test_120_switches (__main__.RC5.test_120_switches) ... ok
+test_bad_address_attribution (__main__.RC5.test_bad_address_attribution) ... ok
+test_bound_and_restart (__main__.RC5.test_bound_and_restart) ... ok
+test_cancelled_helper (__main__.RC5.test_cancelled_helper) ... ok
+test_change_during_repair (__main__.RC5.test_change_during_repair) ... ok
+test_classless_xid_and_primary (__main__.RC5.test_classless_xid_and_primary) ... ok
+test_controller_rechecks_before_wpa (__main__.RC5.test_controller_rechecks_before_wpa) ... ok
+test_counter_reset (__main__.RC5.test_counter_reset) ... ok
+test_deny_policy_move_and_freshness (__main__.RC5.test_deny_policy_move_and_freshness) ... ok
+test_duplicate_static_dhcp_and_foreign (__main__.RC5.test_duplicate_static_dhcp_and_foreign) ... ok
+test_elapsed_queued_and_bad_worker (__main__.RC5.test_elapsed_queued_and_bad_worker) ... ok
+test_expired_budget (__main__.RC5.test_expired_budget) ... ok
+test_hung_old_agent (__main__.RC5.test_hung_old_agent) ... ok
+test_ioctl_layout_and_reread (__main__.RC5.test_ioctl_layout_and_reread) ... ok
+test_loss_with_switch_disabled (__main__.RC5.test_loss_with_switch_disabled) ... ok
+test_no_late_proof (__main__.RC5.test_no_late_proof) ... ok
+test_radio_cycle (__main__.RC5.test_radio_cycle) ... ok
+test_real_thread_during_scan (__main__.RC5.test_real_thread_during_scan) ... ok
+test_renew_does_not_verify_web (__main__.RC5.test_renew_does_not_verify_web) ... ok
+test_report_no_private_fields (__main__.RC5.test_report_no_private_fields) ... ok
+test_report_opt_out (__main__.RC5.test_report_opt_out) ... ok
+test_resolver_scope (__main__.RC5.test_resolver_scope) ... ok
+test_transient_ready_does_not_refill (__main__.RC5.test_transient_ready_does_not_refill) ... ok
+test_two_assoc_waits (__main__.RC5.test_two_assoc_waits) ... ok
+test_unresolved_only (__main__.RC5.test_unresolved_only) ... ok
+test_watch_delivery (__main__.RC5.test_watch_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 2.117s
+
+OK
+MODEL A-B ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL A-B verified n=20 median=1.550 p95=4.250 max=5.250
+MODEL A-C ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL A-C verified n=20 median=1.550 p95=5.250 max=5.250
+MODEL B-A ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL B-A verified n=20 median=1.550 p95=5.250 max=5.250
+MODEL B-C ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL B-C verified n=20 median=1.550 p95=5.250 max=5.250
+MODEL C-A ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL C-A verified n=20 median=2.050 p95=4.250 max=5.250
+MODEL C-B ready n=20 median=0.400 p95=1.400 max=1.400
+MODEL C-B verified n=20 median=2.050 p95=4.250 max=5.250
+MODEL transitions=120 initial_web=36 unconfirmed=84 arp_actions=24 returned=120 end_fail=0
+ASSOC exhausted at 15.000, B dispatched at 15.150, no extra scan

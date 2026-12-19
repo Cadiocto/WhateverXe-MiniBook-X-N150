@@ -65,9 +65,13 @@ def http(server,port):
                 assert case=='portal'
                 line='302 Found\r\nLocation: /login'
             elif host in (w,w2):
-                line='503 Unavailable' if case=='web' else '200 OK'
+                line='503 Unavailable' if case=='web' or (case=='backup' and host==w) or (case=='single' and host==w2) else '200 OK'
+                if case=='malformed':
+                    line='200x Invalid'
+                if case=='web_redirect':
+                    line='302 Found\r\nLocation: https://untrusted.invalid/'
             else:
-                line='503 Unavailable' if case=='one' and host==b else '204 No Content'
+                line='503 Unavailable' if case in ('both','single') or case=='one' and host==b or case=='reverse' and host==a else '204 No Content'
             stream.sendall(f'HTTP/1.1 {line}\r\nContent-Length: 0\r\n\r\n'.encode())
 def transport(s,ip,port,kind,timeout):
     assert (port,ip) in ((53,ns),(53,lease),(80,'192.168.11.1'),(443,public))
@@ -104,6 +108,8 @@ with tempfile.TemporaryDirectory() as td, concurrent.futures.ThreadPoolExecutor(
              patch.object(reach,'servers',return_value=[ns]),patch.object(reach,'command',command),patch.object(reach,'connect',transport):
             for case,expected in [('ok','internet'),('one','internet'),('web','partial'),('nss','dns_down'),
                      ('vpn','other_route'),('trust','tls_error'),('lease','dns_down'),
+                     ('backup','internet'),('both','internet'),('reverse','internet'),
+                     ('single','partial'),('malformed','unknown'),('web_redirect','partial'),
                      ('gateway','gateway_down'),('portal','portal'),('ok','internet')]:
                 seen,jobs=[],[]
                 s=live(D if case=='portal' else A,port_valid=True,dns_match=False,lease_dns=[lease])
@@ -115,6 +121,11 @@ with tempfile.TemporaryDirectory() as td, concurrent.futures.ThreadPoolExecutor(
                 if case=='ok':
                     assert result['web_ok']==result['nss_ok']==1 and result['service_ok']==2
                     assert seen==[(ns,a),(443,a),(ns,b),(443,b),(ns,w),(443,w)],seen
+                if case=='both':
+                    assert result['web_ok']==2 and result['service_ok']==0
+                    assert result['first_http']==result['last_http']==503
+                if case=='backup':
+                    assert result['primary_web_http']==503 and result['backup_web_http']==200
                 if case=='lease':
                     assert result['lease_dns_ok'] is True and (lease,a) in seen
                 if case=='portal':

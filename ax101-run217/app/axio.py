@@ -116,6 +116,8 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 config='conflict'
             continue
         config=v[1] if config=='missing' else 'conflict'
+        if v[2].lower() in ('duplicate','dup','inaccessible'):
+            config='conflict'
         active=v[2]=='ok' and valid_ip(v[3])
         if active:
             subnet=ipaddress.IPv4Interface(v[3])
