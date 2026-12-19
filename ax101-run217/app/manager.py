@@ -569,16 +569,33 @@ class Manager(Controller):
     def owner_stamp(self,s,salt,previous=False):
         """Short-lived receipt for a verified source, never for a new AP."""
         from storage import mark
-        owner=self.permitted_owner(s)
-        if previous and not owner:
-            # A vanished mobile BSSID can only match its original, still
-            # unique saved profile. The original origin stamp must match.
-            net=s['net']
-            matches=[v for v in self.profiles.all().values() if v[::2]==net[::2]]
-            if len(matches)==1 and self.settings.profile(matches[0])[0]:
+        net=s['net']
+        if previous:
+            # No scan or short-lived association grant is recreated here.
+            # The vanished BSSID can identify only its original owner.
+            inventory,complete=self.profiles._inventory()
+            if not complete or net[2]!='wpa':
+                return None
+            owner=inventory.get(net[1])
+            if owner is None:
+                matches=[v for v in inventory.values() if v[::2]==net[::2]]
+                if len(matches)!=1:
+                    return None
                 owner=matches[0]
-        if self.start_binding and self.radio_key(s)==self.start_binding[0]:
-            owner=self.bound_owner(s,self.start_binding)
+                try:
+                    self.profiles._revoked(net).lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    return None
+            elif owner!=net:
+                return None
+            if not self.settings.profile(owner)[0]:
+                return None
+        else:
+            owner=self.permitted_owner(s)
+            if self.start_binding and self.radio_key(s)==self.start_binding[0]:
+                owner=self.bound_owner(s,self.start_binding)
         if not owner:
             return None
         # A replaced profile (even with the same name) revokes this receipt.
@@ -592,6 +609,27 @@ class Manager(Controller):
             except FileNotFoundError:
                 meta.append(None)
         return mark(salt,(self.radio_key(s),owner,meta))
+
+    def recall_port(self,s):
+        # A restarted Tray can recover the *exact* observed on-air
+        # identity without persisting it and without granting re-entry.
+        # An absent port, even with a matching ESS, is insufficient.
+        from storage import mark,same_run
+        from priv import controllable
+        guard=self.pending_lease or {}
+        c=guard.get('client')
+        if (self.previous_port or not c or not guard.get('confirmed') or not guard.get('issued')
+                or c['lost'] or not c['origin'] or c.get('reboot') or self.guard_error
+                or not self.boot or self.boot=='000000000000' or not usable(s)
+                or not same_run(guard,s,self.boot) or not controllable(s)
+                or mark(guard['salt'],s['net'])!=guard['target']
+                or self.profiles.manual() or self.policy_busy() or not self.prefs['enabled']):
+            return
+        try:
+            if self.owner_stamp(s,c['salt'],previous=True)==c['origin']:
+                self.previous_port=s['net']
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return
 
     def move_ticket(self,s):
         if self.profiles.manual() or self.policy_busy() or self.pending or not self.prefs['enabled']:
@@ -1080,6 +1118,7 @@ class Manager(Controller):
 
     def sample(self,g):
         s=super().sample(g)
+        self.recall_port(s)
         for name in ('binding','start_binding'):
             grant=getattr(self,name)
             if grant and (self.radio_key(s)!=grant[0] or not safe(s)

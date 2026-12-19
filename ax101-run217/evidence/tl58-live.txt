@@ -1,0 +1,23 @@
+TOTAL {"total": 56, "fail": ["TL59.rot.s120.restart0.keep1.A.normal", "TL59.rot.s121.restart0.keep1.A.normal", "TL59.rot.s120.restart0.keep1.B.normal", "TL59.rot.s121.restart0.keep1.B.normal", "TL60.open.s0.restart0.keep1.A.normal", "TL60.manual.s0.restart0.keep1.A.normal", "TL60.open.s0.restart0.keep1.B.normal", "TL60.manual.s0.restart0.keep1.B.normal"], "errors": []}
+test_exact_live_radio_only (__main__.Origin.test_exact_live_radio_only) ... ok
+test_pid_reuse (__main__.Origin.test_pid_reuse) ... ok
+test_rotated_never_revives_replaced_owner (__main__.Origin.test_rotated_never_revives_replaced_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.424s
+
+OK
+test_rc4 OK
+test_rc5 ASSOC exhausted at 15.000, B dispatched at 15.150, no extra scan
+test_tl50 OK
+test_tl52 OK
+test_tl53 OK
+test_tl53_paths OK
+test_tl54 OK
+test_tl55 OK
+test_tl55_edges OK
+test_tl57 OK
+self57 OK
+tl57_paths OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20
