@@ -8,6 +8,7 @@ from build10 import c
 
 
 class Profiles(build10.Session):
+    desktop11=True
     stages=('R11-N01',)
 
     def run(self,cwd,*args):
@@ -35,6 +36,13 @@ def main():
             with (ev/(name+'.log')).open('w') as b.log:
                 try:
                     print('begin',name,flush=True)
+                    if name=='r10-session':
+                        import shlex
+                        try:
+                            flags=b.capture('pkg-config','--cflags','--libs','gtk+-3.0')
+                            b.run(base,'gcc','-m64',HERE/'tray11.c',*shlex.split(flags),'-o',base/'tray11')
+                        except Exception:
+                            traceback.print_exc(file=b.log)
                     run()
                 except Exception:
                     traceback.print_exc(file=b.log)

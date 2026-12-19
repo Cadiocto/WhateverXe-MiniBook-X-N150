@@ -115,6 +115,9 @@ def one(b,index,creds,env,uid):
                         raise
                     finally:
                         stop(client)
+                if getattr(b,'desktop11',False):
+                    import desktop11
+                    desktop11.run(b,index,creds,env,uid)
                 require(server.poll() is None,'server exited with client')
             finally:
                 rc=stop(server)
@@ -125,6 +128,11 @@ def one(b,index,creds,env,uid):
                     client_rc=client.returncode,ready=ready.read_text().strip())
     finally:
         AUTH.unlink(missing_ok=True)
+        if getattr(b,'desktop11',False):
+            candidate=HOME/'mismatch.xkm'
+            if candidate.is_file() and not candidate.is_symlink():
+                shutil.copyfile(candidate,out('mismatch.xkm'))
+                candidate.unlink()
         for name in ('Xorg.log','compiler.log','generated.xkm'):
             p=HOME/name
             if p.is_file() and not p.is_symlink():
@@ -149,7 +157,9 @@ def run(b,modules):
     data=dict(env=env,abi=modules,full=full10.pair(ev),runs=[],old_absent=True,
               mate={k:shutil.which(k,path=env['PATH']) for k in ('mate-session','marco','mate-panel','caja')})
     compiler.rename(M/'bin/xkbcomp.real')
-    shutil.copyfile(HERE/'xkm-guard.sh',compiler)
+    guard=HERE/'xkm-guard.sh'
+    if getattr(b,'desktop11',False):guard=HERE.parent/'run011/xkm11.sh'
+    shutil.copyfile(guard,compiler)
     compiler.chmod(0o700)
     check_tree(M)
     p=KEYS/'rules/evdev'

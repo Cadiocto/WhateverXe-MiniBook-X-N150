@@ -35,3 +35,13 @@ class Desktop(unittest.TestCase):
                           ('RELEASE 1','SUBMIT 1'),('108 8','108 2'),('SUBMIT 3 4','SUBMIT 3 5')]:
             self.assertIn(key,t)
             with self.assertRaises(ValueError):verify(t.replace(key,value,1))
+
+
+class Mate(unittest.TestCase):
+    def test_silent_ldd_failure(self):
+        import desktop11 as m
+        records={k:dict(rc=0,out='libX11.so.4 => /usr/lib/64/libX11.so.4') for k in m.APPS}
+        m.readiness(records)
+        for text in ('libtdb.so.1 => (file not found)','symbol not found: tdb_open','fatal: dconf'):
+            records['mate-session']['out']=text
+            with self.assertRaises(ValueError):m.readiness(records)
