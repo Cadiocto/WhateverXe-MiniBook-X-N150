@@ -4,6 +4,15 @@
 
 Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.
 
+### R11-P08 · PASS
+
+[Run 50537711013](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013) · [job 155938251462](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013/job/155938251462) · attempt 1 · 73bcbaba394599a1c493e1007d54f2eb7cf6dca9
+
+12/12 шагов. Все 11 пинов получены, проверены 155 файлов на Python 3.9.25. Два запуска Xvfb прошли оконные и XEmbed проверки. Оба MATE BLOCKED. Ошибка middle_click в Caja, не завершился Marco, неполный gi.
+
+- [Evidence 17330117669](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013/artifacts/17330117669) · 550937 байт · SHA-256 4a3f1676d68b49f554c29afbdb1d65d30e3273470df4c27db2ddb30bc79583f2 · 71 внутренних сумм · до 2027-03-19T20:46:00Z
+- [Outputs 17329423817](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013/artifacts/17329423817) · 1422 байт · SHA-256 9df750ccfdc5d37f832f72f50340a15df6ddbb698fed44bb291fe37d8c316a08 · 2 внутренних сумм · до 2027-03-19T20:46:00Z
+
 ### R11-P07 · FAIL
 
 [Run 50535532843](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535532843) · [job 155931473782](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535532843/job/155931473782) · attempt 1 · e251bed0e4f15c0e7d389d4f3d7a6a38e605fabb

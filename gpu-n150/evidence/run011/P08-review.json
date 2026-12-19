@@ -1,0 +1,231 @@
+{
+  "desktop": [
+    {
+      "result": "BLOCKED",
+      "services": [
+        "org.freedesktop.DBus",
+        "org.freedesktop.FileManager1",
+        "org.gnome.SessionManager",
+        "org.kde.StatusNotifierHost-28917-1",
+        "org.kde.StatusNotifierWatcher",
+        "org.mate.Caja",
+        "org.mate.Panel",
+        "org.mate.panel.applet.NotificationAreaAppletFactory"
+      ],
+      "window": true,
+      "real_tray": true,
+      "exit": {
+        "session": 0,
+        "caja": 0,
+        "logout": 0,
+        "before": null,
+        "window": 0,
+        "tray": 0,
+        "services": [
+          "org.freedesktop.DBus"
+        ]
+      },
+      "same_panel": true,
+      "input": true,
+      "bindings": false,
+      "problems": [
+        "CRITICAL",
+        "Failed to unregister client"
+      ],
+      "desktop": false
+    },
+    {
+      "result": "BLOCKED",
+      "services": [
+        "org.freedesktop.DBus",
+        "org.freedesktop.FileManager1",
+        "org.gnome.SessionManager",
+        "org.kde.StatusNotifierHost-28958-1",
+        "org.kde.StatusNotifierWatcher",
+        "org.mate.Caja",
+        "org.mate.Panel",
+        "org.mate.panel.applet.NotificationAreaAppletFactory"
+      ],
+      "window": true,
+      "real_tray": true,
+      "exit": {
+        "session": 0,
+        "caja": 0,
+        "logout": 0,
+        "before": null,
+        "window": 0,
+        "tray": 0,
+        "services": [
+          "org.freedesktop.DBus"
+        ]
+      },
+      "same_panel": true,
+      "input": true,
+      "bindings": false,
+      "problems": [
+        "CRITICAL",
+        "Failed to unregister client"
+      ],
+      "desktop": false
+    }
+  ],
+  "symbols": {
+    "kbd_drv.so": {
+      "system_symbols": {
+        "___errno": [
+          "libc.so.1"
+        ],
+        "calloc": [
+          "libc.so.1"
+        ],
+        "close": [
+          "libc.so.1"
+        ],
+        "free": [
+          "libc.so.1"
+        ],
+        "ioctl": [
+          "libc.so.1"
+        ],
+        "open": [
+          "libc.so.1"
+        ],
+        "read": [
+          "libc.so.1"
+        ],
+        "strcmp": [
+          "libc.so.1"
+        ],
+        "strerror": [
+          "libc.so.1"
+        ],
+        "strlen": [
+          "libc.so.1"
+        ],
+        "strtok": [
+          "libc.so.1"
+        ],
+        "strtoul": [
+          "libc.so.1"
+        ],
+        "usleep": [
+          "libc.so.1"
+        ]
+      },
+      "absent": [],
+      "xorg": 20,
+      "primary": 33,
+      "weak": [
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize"
+      ],
+      "runtime": "NOT TESTED"
+    },
+    "mouse_drv.so": {
+      "system_symbols": {
+        "___errno": [
+          "libc.so.1"
+        ],
+        "__assert_c99": [
+          "libc.so.1"
+        ],
+        "asprintf": [
+          "libc.so.1"
+        ],
+        "calloc": [
+          "libc.so.1"
+        ],
+        "close": [
+          "libc.so.1"
+        ],
+        "cos": [
+          "libm.so.2"
+        ],
+        "di_devfs_minor_path": [
+          "libdevinfo.so.1"
+        ],
+        "di_devfs_path_free": [
+          "libdevinfo.so.1"
+        ],
+        "di_fini": [
+          "libdevinfo.so.1"
+        ],
+        "di_init": [
+          "libdevinfo.so.1"
+        ],
+        "di_minor_next": [
+          "libdevinfo.so.1"
+        ],
+        "di_prop_lookup_strings": [
+          "libdevinfo.so.1"
+        ],
+        "di_walk_node": [
+          "libdevinfo.so.1"
+        ],
+        "ffs": [
+          "libc.so.1"
+        ],
+        "free": [
+          "libc.so.1"
+        ],
+        "ioctl": [
+          "libc.so.1"
+        ],
+        "lstat": [
+          "libc.so.1"
+        ],
+        "malloc": [
+          "libc.so.1"
+        ],
+        "open": [
+          "libc.so.1"
+        ],
+        "read": [
+          "libc.so.1"
+        ],
+        "readlink": [
+          "libc.so.1"
+        ],
+        "sin": [
+          "libm.so.2"
+        ],
+        "sprintf": [
+          "libc.so.1"
+        ],
+        "sscanf": [
+          "libc.so.1"
+        ],
+        "strcmp": [
+          "libc.so.1"
+        ],
+        "strerror": [
+          "libc.so.1"
+        ],
+        "strlen": [
+          "libc.so.1"
+        ],
+        "strncmp": [
+          "libc.so.1"
+        ],
+        "strtol": [
+          "libc.so.1"
+        ],
+        "usleep": [
+          "libc.so.1"
+        ]
+      },
+      "absent": [],
+      "xorg": 68,
+      "primary": 98,
+      "weak": [
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize"
+      ],
+      "runtime": "NOT TESTED"
+    }
+  },
+  "hardware": "NOT TESTED",
+  "display": "Xvfb only"
+}
