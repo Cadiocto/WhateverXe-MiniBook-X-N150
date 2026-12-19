@@ -1,0 +1,123 @@
+test_kernel (test_request10.Profile.test_kernel) ... ok
+test_scripts (test_request10.Profile.test_scripts) ... ok
+test_changed_command (test_tables10.Tables.test_changed_command) ... ok
+test_decode (test_tables10.Tables.test_decode) ... ok
+test_incomplete (test_tables10.Tables.test_incomplete) ... ok
+test_missing_table_name (test_tables10.Tables.test_missing_table_name) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.070s
+
+OK
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.905s
+
+OK
+in: OK
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers) ... ok
+test_direct_and_transitive (test_closure9.Consumers.test_direct_and_transitive) ... ok
+test_duplicate_and_truncated (test_closure9.Consumers.test_duplicate_and_truncated) ... ok
+test_metadata (test_closure9.Consumers.test_metadata) ... ok
+test_missing_nested (test_closure9.Consumers.test_missing_nested) ... ok
+test_system_instead_of_private (test_closure9.Consumers.test_system_instead_of_private) ... ok
+test_drain (test_display9.Display.test_drain) ... ok
+test_generation (test_display9.Display.test_generation) ... ok
+test_identity (test_display9.Display.test_identity) ... ok
+test_lost_release (test_display9.Display.test_lost_release) ... ok
+test_partial (test_display9.Display.test_partial) ... ok
+test_exact_input (test_fini9.Finalizer.test_exact_input) ... ok
+test_init (test_fini9.Finalizer.test_init) ... ok
+test_no_context (test_fini9.Finalizer.test_no_context) ... ok
+test_repeated_fini (test_fini9.Finalizer.test_repeated_fini) ... ok
+test_unrelated_owner (test_fini9.Finalizer.test_unrelated_owner) ... ok
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+test_atomic_retry (test_launcher9.Launcher.test_atomic_retry) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher incomplete transfer 18
+Launcher transfer attempt 3
+Launcher incomplete transfer 0
+Launcher transfer attempt 4
+ok
+test_deadline (test_launcher9.Launcher.test_deadline) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher deadline expired
+Launcher transfer attempt 3
+Launcher deadline expired
+Launcher transfer attempt 4
+Launcher deadline expired
+ok
+test_guard (test_launcher9.Launcher.test_guard) ... ok
+test_missing (test_launcher9.Launcher.test_missing) ... Launcher transfer attempt 1
+ok
+test_select (test_ledger9.Toolchain.test_select) ... ok
+test_audit (test_mesa9.Ranges.test_audit) ... ok
+test_signed_bounds (test_mesa9.Ranges.test_signed_bounds) ... ok
+test_signed_bytes (test_mesa9.Ranges.test_signed_bytes) ... ok
+test_inputs (test_module9.Xorg.test_inputs) ... ok
+test_record (test_module9.Xorg.test_record) ... ok
+test_bounds (test_panel9.Panel9.test_bounds) ... ok
+test_paired (test_panel9.Panel9.test_paired) ... ok
+test_positions (test_panel9.Panel9.test_positions) ... ok
+test_selected (test_panel9.Panel9.test_selected) ... ok
+test_shorter_complete_tables (test_panel9.Panel9.test_shorter_complete_tables) ... ok
+test_v3_and_single_table (test_panel9.Panel9.test_v3_and_single_table) ... ok
+test_require_match (test_readiness9.Definitions.test_require_match) ... ok
+test_closed (test_resolve9.Lookup.test_closed) ... ok
+test_drm (test_resolve9.Lookup.test_drm) ... ok
+test_glx (test_resolve9.Lookup.test_glx) ... ok
+test_bad_owner_and_drain (test_video9.Video.test_bad_owner_and_drain) ... ok
+test_close_at_each_boundary (test_video9.Video.test_close_at_each_boundary) ... ok
+test_partial (test_video9.Video.test_partial) ... ok
+test_quarantine (test_video9.Video.test_quarantine) ... ok
+test_slot_reuse (test_video9.Video.test_slot_reuse) ... ok
+test_surface (test_video9.Video.test_surface) ... ok
+test_triplets (test_video9.Video.test_triplets) ... ok
+test_both_prefixes (test_xkm9.Series.test_both_prefixes) ... ok
+test_incomplete_or_substituted (test_xkm9.Series.test_incomplete_or_substituted) ... ok
+test_wrong_library (test_xkm9.Series.test_wrong_library) ... ok
+test_every_offset (test_xkm9.Wire.test_every_offset) ... ok
+test_foreign_source (test_xkm9.Wire.test_foreign_source) ... ok
+test_reference (test_xkm9.Wire.test_reference) ... ok
+test_u04_variants_remain_rejected (test_xkm9.Wire.test_u04_variants_remain_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 70 tests in 2.495s
+
+OK
+R9-U01 FAIL 26 / 27 ['relocate']
+R9-U02 FAIL before guest, MISSING_TRIALS
+R9-U03 FAIL 26 / 27 ['relocate']
+R9-U04 FAIL 26 / 27 ['relocate']
+U05 original seal accepted and 10 modified results refused
+R9-U05 PASS 27 / 27 []

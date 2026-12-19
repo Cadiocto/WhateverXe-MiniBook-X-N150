@@ -95,7 +95,7 @@ def machine(stage):
     # A missing verified disk must never select a different network image.
     launcher = action/'verified.py'
     s = launcher.read_text()
-    if stage.startswith('R9-') and stage >= 'R9-U03':
+    if (stage.startswith('R9-') and stage >= 'R9-U03') or stage.startswith('R10-'):
         from launcher9 import patch
         s = patch(s)
     guard = '        elif not os.path.exists(qcow_name):'
@@ -199,7 +199,7 @@ def main():
     except RequestError as error:
         raise SystemExit('prepare FAIL REQUEST_'+str(error)+' · ci/request.json') from None
     stage = request['stage']
-    require(stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
+    require(stage=='R10-K01' or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)

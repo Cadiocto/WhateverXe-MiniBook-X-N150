@@ -168,6 +168,11 @@ def inspect_request():
             return failure('MISSING_COMPONENTS')
         check = ci.parent/'run007/focus_check.py'
     else:
+        if stage=='R10-K01':
+            if main() or sp.run([sys.executable,'-B',ci/'isolated.py']).returncode:
+                return failure('ISOLATED_CHECK')
+            return (0 if sp.run([sys.executable,'-B',ci.parent/'run010/tables10.py']).returncode==0
+                    else failure('TABLE_CHECK'))
         rc=main()
         if rc or not stage.startswith(('R5-R','R6-R','R7-R')):
             return rc

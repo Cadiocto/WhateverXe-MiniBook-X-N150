@@ -52,26 +52,38 @@ def main():
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
-    if request['stage'].startswith(('R4-R','N4-R','R5-R','R6-R','R7-R')):
+    if request['stage'].startswith(('R4-R','N4-R','R5-R','R6-R','R7-R','R10-K')):
         extra=['platform-source','offline-cc','offline-native','memory-tests','reader-tests','reader','reader-ctf','offline-sanitizers','drain-model']
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
-    if request['stage'].startswith(('R4-R','R5-R','R6-R','R7-R')):
+    if request['stage'].startswith(('R4-R','R5-R','R6-R','R7-R','R10-K')):
         runok=runok and bool(read('version-proof.json')) and all(
             steps.get(k)=='0' for k in ['version-tests','version-proof','padding-tests','padding-proof'])
     if request['stage'].startswith('N4-R'):
         runok=runok and read('gate-mode.txt')=='non-DEBUG' and all(
             steps.get(k)=='0' for k in ['gate-check','call-abi','sdk-proof','gate-bootstrap','gate-setup','gate-uts','facade-sdk','facade-sdk-rust'])
-    if request['stage'].startswith(('R5-R','R6-R','R7-R')):
+    if request['stage'].startswith(('R5-R','R6-R','R7-R','R10-K')):
         keys=['attach-traces','resource-models','isolated-link','recheck-tree','trace-sanitizers']
         runok=runok and all(steps.get(k)=='0' for k in keys) and set(
             json.loads(read('isolated/comparison.json','{}'))) == {'headless','display'}
-    if request['stage'].startswith(('R6-R','R7-R')):
+    if request['stage'].startswith(('R6-R','R7-R','R10-K')):
         keys=['typed-snapshots','bo-lifetime','typed-sanitizers','lifetime-sanitizers',
               'type-contract','stack-inventory']
         runok=runok and all(steps.get(k)=='0' for k in keys) and len(
             json.loads(read('stack.json','{}')))==16
         if request['stage']!='R6-R01':
             runok=runok and steps.get('staged-clients')=='0' and bool(read('clients.json'))
+    if request['stage']=='R10-K01':
+        import sys
+        sys.path.insert(0,str(CI.parent/'run010'))
+        from tables10 import verify
+        runok=(runok and not error and all(steps.get(k)=='0' for k in
+               ['dispatch-controls','batch-lifetime','packages-unchanged']) and
+               read('packages-before.txt')==read('packages-after.txt') and bool(read('packages-after.txt')))
+        if runok:
+            try:
+                verify(E)
+            except (ValueError,TypeError,KeyError,IndexError,OSError):
+                runok=False
     if request['stage'].startswith('R7-R'):
         trials=json.loads(read('components.json','{}'))
         runok=runok and steps.get('batch-lifetime')=='0' and steps.get('components')=='0' and (
@@ -114,6 +126,8 @@ def main():
     if request['stage'] in ('R9-U01','R9-U02','R9-U03','R9-U04','R9-U05'):
         status.update(scope=request.get('scope'),kernel='NOT REBUILT',collection='NOT APPLICABLE',
                       library_test='SEE R9 EVIDENCE',hardware='NOT TESTED')
+    if request['stage']=='R10-K01':
+        status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
     if error:
         status['error']=error
     write(E,'status.json',status)
