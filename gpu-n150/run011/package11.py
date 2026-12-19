@@ -171,6 +171,12 @@ def check(root,tmp,actions):
             for f in (root/d).rglob('*') if f.is_file()}
     require(seen==actual,'untracked or missing staging files')
     target=read(root/'profiles/chuwi.json')
+    if target['stage']=='R11-N02':
+        saved=read(p.HERE.parent/'evidence/run011/N02-native.json')
+        compact={k:target[k] for k in saved if k!='files'}
+        compact['files']={k:{i:v[i] for i in ('bytes','sha256','arch','component','version')}
+                          for k,v in target['files'].items()}
+        require(compact==saved,'preserved target inventory')
     with tempfile.TemporaryDirectory(dir=tmp) as d:
         review=unpack11.unpack(root,Path(d))
         require((review/'HOLD.txt').read_bytes()==HOLD.encode(),'HOLD')

@@ -1,0 +1,3190 @@
+{
+  "abi": {
+    "kbd_drv.so": {
+      "abi": [
+        24,
+        4
+      ],
+      "current": 12101025,
+      "kind": "XINPUT",
+      "marker": 23888,
+      "sha256": "2220980cfa4294bc306fe3c3ba669d6fee52ee0b26b3c8ff4781fe7ff62b3091",
+      "version": [
+        1,
+        9,
+        0
+      ]
+    },
+    "libglamoregl.so": {
+      "abi": [
+        0,
+        4
+      ],
+      "current": 12101025,
+      "kind": "ANSIC",
+      "marker": 311376,
+      "sha256": "17ef772f89afd0e20903c37d691a5bcdaad2804f5211360fb9398ec96517ef47",
+      "version": [
+        1,
+        0,
+        1
+      ]
+    },
+    "libglx.so": {
+      "abi": [
+        10,
+        0
+      ],
+      "current": 12101025,
+      "kind": "EXTENSION",
+      "marker": 436048,
+      "sha256": "19ae97f69499b3e2c36f49caf96269b6c4927f28af45df364d5c1fd8f279e5c6",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    "modesetting_drv.so": {
+      "abi": [
+        25,
+        2
+      ],
+      "current": 12101025,
+      "kind": "VIDEODRV",
+      "marker": 150416,
+      "sha256": "1189b20098a0adacd34e0629780bb2ca3471f71e960c7920be16e4eca20248f1",
+      "version": [
+        1,
+        21,
+        1
+      ]
+    },
+    "mouse_drv.so": {
+      "abi": [
+        24,
+        4
+      ],
+      "current": 12101025,
+      "kind": "XINPUT",
+      "marker": 71184,
+      "sha256": "2ccc084af9f127f31703604759eb8f61e6891f525c97549322c6e2d51434b2a7",
+      "version": [
+        1,
+        9,
+        5
+      ]
+    }
+  },
+  "archive": "5a4240f623f0ff9f3096129ccfa4a63d1c4c090f986d1225e419c439666a9c3e",
+  "build_sha": "3941b4a806ce533dfb8306d52200fbbef5acbe27",
+  "ddx_imports": {
+    "kbd_drv.so": {
+      "entry": "kbdModuleData",
+      "other_required": [
+        "___errno",
+        "calloc",
+        "close",
+        "free",
+        "ioctl",
+        "open",
+        "read",
+        "strcmp",
+        "strerror",
+        "strlen",
+        "strtok",
+        "strtoul",
+        "usleep"
+      ],
+      "required": 33,
+      "runtime_load": "NOT TESTED",
+      "weak": [
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize"
+      ],
+      "xorg_exports": [
+        "InitKeyboardDeviceStruct",
+        "LogMessageVerbSigSafe",
+        "MakeAtom",
+        "TimerFree",
+        "TimerSet",
+        "XIChangeDeviceProperty",
+        "xf86AddEnabledDevice",
+        "xf86AddInputDriver",
+        "xf86CheckStrOption",
+        "xf86CollectInputOptions",
+        "xf86DisableDevice",
+        "xf86FlushInput",
+        "xf86Msg",
+        "xf86MsgVerb",
+        "xf86PostKeyboardEvent",
+        "xf86ProcessCommonOptions",
+        "xf86RemoveEnabledDevice",
+        "xf86ReplaceStrOption",
+        "xf86SetBoolOption",
+        "xf86SetStrOption"
+      ]
+    },
+    "mouse_drv.so": {
+      "entry": "mouseModuleData",
+      "other_required": [
+        "___errno",
+        "__assert_c99",
+        "asprintf",
+        "calloc",
+        "close",
+        "cos",
+        "di_devfs_minor_path",
+        "di_devfs_path_free",
+        "di_fini",
+        "di_init",
+        "di_minor_next",
+        "di_prop_lookup_strings",
+        "di_walk_node",
+        "ffs",
+        "free",
+        "ioctl",
+        "lstat",
+        "malloc",
+        "open",
+        "read",
+        "readlink",
+        "sin",
+        "sprintf",
+        "sscanf",
+        "strcmp",
+        "strerror",
+        "strlen",
+        "strncmp",
+        "strtol",
+        "usleep"
+      ],
+      "required": 98,
+      "runtime_load": "NOT TESTED",
+      "weak": [
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize"
+      ],
+      "xorg_exports": [
+        "AdjustWaitForDelay",
+        "GetMotionHistorySize",
+        "GetTimeInMillis",
+        "InitPointerDeviceStruct",
+        "LogMessageVerbSigSafe",
+        "MakeAtom",
+        "RegisterBlockAndWakeupHandlers",
+        "RemoveBlockAndWakeupHandlers",
+        "TimerFree",
+        "TimerSet",
+        "XIChangeDeviceProperty",
+        "XIGetKnownProperty",
+        "XIRegisterPropertyHandler",
+        "XISetDevicePropertyDeletable",
+        "XNFalloc",
+        "XNFrealloc",
+        "XisbBlockDuration",
+        "XisbFree",
+        "XisbNew",
+        "XisbRead",
+        "Xstrdup",
+        "currentTime",
+        "dixRegisterPrivateKey",
+        "input_lock",
+        "input_unlock",
+        "miPointerGetScreen",
+        "screenInfo",
+        "serverGeneration",
+        "xf86AddEnabledDevice",
+        "xf86AddInputDriver",
+        "xf86AddNewOption",
+        "xf86CheckStrOption",
+        "xf86CloseSerial",
+        "xf86CollectInputOptions",
+        "xf86CrtcConfigPrivateIndex",
+        "xf86DisableDevice",
+        "xf86FindOptionValue",
+        "xf86FlushInput",
+        "xf86GetAllowMouseOpenFail",
+        "xf86GetSerialModemState",
+        "xf86InitValuatorAxisStruct",
+        "xf86InitValuatorDefaults",
+        "xf86Msg",
+        "xf86MsgVerb",
+        "xf86NameCmp",
+        "xf86OpenSerial",
+        "xf86OptionListCreate",
+        "xf86OptionListFree",
+        "xf86OptionListMerge",
+        "xf86PostButtonEvent",
+        "xf86PostMotionEvent",
+        "xf86ProcessCommonOptions",
+        "xf86ReadSerial",
+        "xf86RemoveEnabledDevice",
+        "xf86ReplaceIntOption",
+        "xf86ScreenToScrn",
+        "xf86ScrnToScreen",
+        "xf86SerialModemSetBits",
+        "xf86SetBoolOption",
+        "xf86SetIntOption",
+        "xf86SetRealOption",
+        "xf86SetSerial",
+        "xf86SetSerialModemState",
+        "xf86SetSerialSpeed",
+        "xf86SetStrOption",
+        "xf86WaitForInput",
+        "xf86WriteSerial",
+        "xf86_wrap_crtc_notify"
+      ]
+    }
+  },
+  "defaults": {
+    "DEFAULT_MODULE_PATH": "/opt/oi-intel-n150/11/amd64/graphics-x11/lib/xorg/modules",
+    "DRI_DRIVER_PATH": "/opt/oi-intel-n150/11/amd64/graphics-x11/lib/dri",
+    "XKB_BASE_DIRECTORY": "/opt/oi-intel-n150/11/amd64/graphics-x11/share/X11/xkb",
+    "XKB_BIN_DIRECTORY": "/opt/oi-intel-n150/11/amd64/graphics-x11/bin",
+    "XKM_OUTPUT_DIR": "/opt/oi-intel-n150/11/amd64/graphics-x11/var/xkb"
+  },
+  "features": {
+    "CONFIG_HAL": true,
+    "DRI3": true,
+    "GLAMOR": true,
+    "GLAMOR_HAS_GBM": true,
+    "GLXEXT": true,
+    "PRESENT": true
+  },
+  "files": {
+    "bin/Xorg": {
+      "arch": "amd64",
+      "bytes": 3614368,
+      "component": "xorg-server-21.1.25",
+      "sha256": "b4d3e873ea9854823c91c8ad51aa060cd7efb78176e1c41cb0aa2f2c7c51483c",
+      "version": "21.1.25"
+    },
+    "bin/xkbcomp": {
+      "arch": "amd64",
+      "bytes": 292672,
+      "component": "xkbcomp-1.5.0",
+      "sha256": "32e1a8581d002a7c6f44523d8073849af06d2e6f2b5c21150dd9a169f1926074",
+      "version": "1.5.0"
+    },
+    "lib/dri/iHD_drv_video.so": {
+      "arch": "amd64",
+      "bytes": 472665600,
+      "component": "media",
+      "sha256": "a1c33897da37fc7037145fa7cec1165162cc5573888d61d65cb1c3d48acc5088",
+      "version": "24.4.4"
+    },
+    "lib/dri/iris_dri.so": {
+      "arch": "amd64",
+      "bytes": 7734512,
+      "component": "mesa-26.2.7",
+      "sha256": "d14c5421f176c11bb6870f95d27b2305dec3d4f4e092d1a65bb573696cfb8b68",
+      "version": "26.2.7"
+    },
+    "lib/gbm/dri_gbm.so": {
+      "arch": "amd64",
+      "bytes": 1420240,
+      "component": "mesa-26.2.7",
+      "sha256": "aa9c7f672043ecdfc43408947c8a06f80575b08385253bbfb0f55e201fb0f7f9",
+      "version": "26.2.7"
+    },
+    "lib/libEGL.so.1": {
+      "arch": "amd64",
+      "bytes": 6877872,
+      "component": "mesa-26.2.7",
+      "sha256": "cd5cc80c5d3cf9e7cc9805c952d6c063a620725d44a298909e8a855815d7d645",
+      "version": "26.2.7"
+    },
+    "lib/libGL.so.1": {
+      "arch": "amd64",
+      "bytes": 5135656,
+      "component": "mesa-26.2.7",
+      "sha256": "c4813577b6407c54ba0fc0092c62c247f3ed8f0008abbfc1a240781e8b9c3a52",
+      "version": "26.2.7"
+    },
+    "lib/libSPIRV-Tools.so": {
+      "arch": "amd64",
+      "bytes": 2700384,
+      "component": "SPIRV-Tools-2026.4",
+      "sha256": "e781a2a0c2dc7836dab96c7a3b6c06bd63cc586b05e23bd36171a4b97f49a6f5",
+      "version": "2026.4"
+    },
+    "lib/libXfont2.so.2": {
+      "arch": "amd64",
+      "bytes": 279032,
+      "component": "libXfont2-2.0.9",
+      "sha256": "38ae94d855ceca14d400599bec5bfff11c96054bb6e7413e13d1633d82432373",
+      "version": "2.0.9"
+    },
+    "lib/libdrm.so.2": {
+      "arch": "amd64",
+      "bytes": 104800,
+      "component": "libdrm-2.4.134",
+      "sha256": "9f69f20450a7265ddff37036154575484c451c0533f465c94d8a9fc4bb0f6a54",
+      "version": "2.4.134"
+    },
+    "lib/libfontenc.so.1": {
+      "arch": "amd64",
+      "bytes": 40144,
+      "component": "libfontenc-1.1.9",
+      "sha256": "a677500880c6b58ada00f0622756bb90f3269a13ee722405bde2fb8b9f2b0113",
+      "version": "1.1.9"
+    },
+    "lib/libgallium-26.2.7.so": {
+      "arch": "amd64",
+      "bytes": 219776952,
+      "component": "mesa-26.2.7",
+      "sha256": "85b2b06c853800c41b507d1d7cdf6891d68e4cef995a727d30237912c691ca2a",
+      "version": "26.2.7"
+    },
+    "lib/libgbm.so.1": {
+      "arch": "amd64",
+      "bytes": 1190320,
+      "component": "mesa-26.2.7",
+      "sha256": "1b8d91546253a1ee4c028e5e0ece83bb8c7fe8897c4e1ccfa641b32226ba2932",
+      "version": "26.2.7"
+    },
+    "lib/libigdgmm.so.12": {
+      "arch": "amd64",
+      "bytes": 4806856,
+      "component": "gmm",
+      "sha256": "d29f9a007c53ccb0f3c156015dac1e64b8731d08cf32f23e899dcda01616a814",
+      "version": "22.5.5"
+    },
+    "lib/libva-drm.so.2": {
+      "arch": "amd64",
+      "bytes": 59176,
+      "component": "libva",
+      "sha256": "9554cb9b2cf59491755ad74881a874f0e5e5bca0f5a07b62db5e0faea9dab3b6",
+      "version": "2.22.0"
+    },
+    "lib/libva-glx.so.2": {
+      "arch": "amd64",
+      "bytes": 112712,
+      "component": "libva",
+      "sha256": "ff5b1f9f12307beb46af9f3c0d72a826ec17ce43295cf3b6d10ed2cc051fc277",
+      "version": "2.22.0"
+    },
+    "lib/libva-x11.so.2": {
+      "arch": "amd64",
+      "bytes": 203424,
+      "component": "libva",
+      "sha256": "f45d9c7885e710c2eb1eaa9094b38d9faf634f5fbcfb470da14a58fa3eec3ba0",
+      "version": "2.22.0"
+    },
+    "lib/libva.so.2": {
+      "arch": "amd64",
+      "bytes": 1036016,
+      "component": "libva",
+      "sha256": "b0bbc8ce8ad1fad0e119b68737b215a2b57edbe488c1928209415aea695090c8",
+      "version": "2.22.0"
+    },
+    "lib/libxcb-errors.so.0": {
+      "arch": "amd64",
+      "bytes": 44008,
+      "component": "xcb-util-errors-1.0.1",
+      "sha256": "34eac60a450f7a0376c137ee92bb39660d9e2f1fbe148714f7cced1080d23701",
+      "version": "1.0.1"
+    },
+    "lib/libxcvt.so.0": {
+      "arch": "amd64",
+      "bytes": 16008,
+      "component": "libxcvt-0.1.3",
+      "sha256": "2ed5cb426ba9e01584cc7cb158e95c6ddfbbf24d1e4e63976168d3d02876b2bd",
+      "version": "0.1.3"
+    },
+    "lib/libxkbfile.so.1": {
+      "arch": "amd64",
+      "bytes": 408904,
+      "component": "libxkbfile-1.2.0",
+      "sha256": "1fc8463128a54436888ca5356820febcc5843d286685b0fb69e07640d35a7655",
+      "version": "1.2.0"
+    },
+    "lib/xorg/modules/drivers/modesetting_drv.so": {
+      "arch": "amd64",
+      "bytes": 183608,
+      "component": "xorg-server-21.1.25",
+      "sha256": "1189b20098a0adacd34e0629780bb2ca3471f71e960c7920be16e4eca20248f1",
+      "version": "21.1.25"
+    },
+    "lib/xorg/modules/extensions/libglx.so": {
+      "arch": "amd64",
+      "bytes": 537456,
+      "component": "xorg-server-21.1.25",
+      "sha256": "19ae97f69499b3e2c36f49caf96269b6c4927f28af45df364d5c1fd8f279e5c6",
+      "version": "21.1.25"
+    },
+    "lib/xorg/modules/input/kbd_drv.so": {
+      "arch": "amd64",
+      "bytes": 30800,
+      "component": "xf86-input-keyboard-1.9.0",
+      "sha256": "2220980cfa4294bc306fe3c3ba669d6fee52ee0b26b3c8ff4781fe7ff62b3091",
+      "version": "1.9.0"
+    },
+    "lib/xorg/modules/input/mouse_drv.so": {
+      "arch": "amd64",
+      "bytes": 84640,
+      "component": "xf86-input-mouse-1.9.5",
+      "sha256": "2ccc084af9f127f31703604759eb8f61e6891f525c97549322c6e2d51434b2a7",
+      "version": "1.9.5"
+    },
+    "lib/xorg/modules/libglamoregl.so": {
+      "arch": "amd64",
+      "bytes": 363392,
+      "component": "xorg-server-21.1.25",
+      "sha256": "17ef772f89afd0e20903c37d691a5bcdaad2804f5211360fb9398ec96517ef47",
+      "version": "21.1.25"
+    },
+    "lib/xorg/protocol.txt": {
+      "arch": "data",
+      "bytes": 25699,
+      "component": "xorg-server-21.1.25",
+      "sha256": "b8f6921aaf1d88c74b0cd88295bdfe28b84b432200b8d2fb5b40b0d6eef6016d",
+      "version": "21.1.25"
+    },
+    "share/X11/xkb/compat/README": {
+      "arch": "data",
+      "bytes": 1712,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ab88a02b01ce646a5a3965a05f1876b70b97b24e4d6409973126a0baa59126a5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/accessx": {
+      "arch": "data",
+      "bytes": 1121,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e7f0630dbf09f3bb3adf3bb8e8d2464afbd6e616fe0075dbef29b7e82bd2a50d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/basic": {
+      "arch": "data",
+      "bytes": 996,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "381cdef43f910f7f4ddb476b2ff258afe3af6881051f9c71efa5554108c30b4a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/caps": {
+      "arch": "data",
+      "bytes": 585,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "26f9917f6d36d13d23b5d303e8554e3e4d57ec02576ff47b0d34bc1fed90e5c4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/complete": {
+      "arch": "data",
+      "bytes": 228,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "11d1fd1f5364ef778eb0edc36b4f1955ca165c1900703f163c1406aa8ae767cd",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/grab": {
+      "arch": "data",
+      "bytes": 81,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "dd2cb97f79b171685828595ce7460c606450faf6b75739e4a947d013e70a000b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/grp_led": {
+      "arch": "data",
+      "bytes": 220,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "dae5c94cf49d642191f3bc5bc7c16d9f964c48a2f1e36d6d224c636658dd1bfb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/iso9995": {
+      "arch": "data",
+      "bytes": 1492,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bfb9feee868fde37f9f5f4ba43924f2b70f621ebe058e1d4c7cef6f7aa4278ca",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/japan": {
+      "arch": "data",
+      "bytes": 979,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6a3c404ed599ee6d1ac25dcec0f7c924a7ee715e45555f9a851d52cf3d86716b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/ledcaps": {
+      "arch": "data",
+      "bytes": 469,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7d3882ccecb24b1621975fde25fc7e90e5c1c00197cf67820622458f35bb34ae",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/ledcompose": {
+      "arch": "data",
+      "bytes": 287,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "20fa02f9fe45d9a5f81cca79255755ca7836433c455c727b05f0d3e99b21ae61",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/lednum": {
+      "arch": "data",
+      "bytes": 499,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "811b0afbcfe43d891cc53de9d275ba8787363f99c7f601ce2d3e316e58481f78",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/ledscroll": {
+      "arch": "data",
+      "bytes": 521,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "736397f179253795f116607fa5588a4bc88dc620f87af4c38bbd9bdc20a17db5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/level5": {
+      "arch": "data",
+      "bytes": 1273,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e07406a8982fa3fc94c9bbedbd6a3e3a0159d3e7426960e3b60d7f5bcb8bba1a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/misc": {
+      "arch": "data",
+      "bytes": 3053,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d105da789ead1201ae5c8b094efff1bd0ee636f610f3347b175d45b15e12621b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/mod_led": {
+      "arch": "data",
+      "bytes": 72,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3f5e55d28d7cc4f7f92397a40bb601a761ae725d8c541c60f82ca794ac4d9a7f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/mousekeys": {
+      "arch": "data",
+      "bytes": 4578,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b4de6898f10617c8172f9a35aae362def187793e1d995f5bb646e0c220b31255",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/olpc": {
+      "arch": "data",
+      "bytes": 1001,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ca4f6a2a5228e120b0f89af67a0c9c0e0cc605f99912e017134981726993fbec",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/pc": {
+      "arch": "data",
+      "bytes": 341,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6e1fc869ac431eaa287475c434be6bb1d9eaba79f9592e1949aea60e5605dc96",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/pc98": {
+      "arch": "data",
+      "bytes": 1094,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5a38d69bc01936edcb19ac2013af10258c020d45bb3391abd0bea59edb88c9c5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/xfree86": {
+      "arch": "data",
+      "bytes": 1842,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ade96d0e9fa4427c48e50ec708407bbd94c1bf4560fd05581391647e5f9ee9bb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/compat/xtest": {
+      "arch": "data",
+      "bytes": 1399,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "978f3f50180025e7de1bbd3b6cd93fab05e1dfa28d48bcf30b8d10eaddb0363d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/README": {
+      "arch": "data",
+      "bytes": 461,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f0d444a24488ccc5e905ff5fc0e8190a613c3938851cb14641660c466a983297",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/amiga": {
+      "arch": "data",
+      "bytes": 6221,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ea2cdb8acf152877963564965865873ff1d1b7838695fb487b93eaa7c923d0b5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/ataritt": {
+      "arch": "data",
+      "bytes": 5764,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ca9cea12436c8b04fb9bd26b7d324aa8b1ad2c3843d358370f7b4a8bf30998b7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/chicony": {
+      "arch": "data",
+      "bytes": 4531,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2ba104cfa6aa1efaced20e0b4f12df8015b473ccc0832e2898dabf153e15b184",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/dell": {
+      "arch": "data",
+      "bytes": 20201,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "72dc75198eca15320563a47da33b0eec93699df3f740552bc0e64ec070d6a05a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/digital_vndr/lk": {
+      "arch": "data",
+      "bytes": 20585,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bcaf380ea202b768b0b6de1d087685dc972d830550826a20f4c05634ab300aeb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/digital_vndr/pc": {
+      "arch": "data",
+      "bytes": 10833,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "54208cfcc92b209356668aa25fd6791d874a142219b851cf05ff9904b63cafb4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/digital_vndr/unix": {
+      "arch": "data",
+      "bytes": 7147,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a4c55d89a1ccd5741d8b36d24e18c2b5bc64ca26a4eaabe3c2f7e8e3b3039e99",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/everex": {
+      "arch": "data",
+      "bytes": 3821,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "02bba936b15c726757b5eaef267994d31ad3af8090f259f59e3904aa9ba66013",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/fujitsu": {
+      "arch": "data",
+      "bytes": 7737,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fdfdc37ea7e0599d5811ff4be05cc54915dcba6fe521a22bc82d3fc4ddc00110",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/hhk": {
+      "arch": "data",
+      "bytes": 5451,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "90d19f2f14dacc76a75353c7aa20518e6a244bb9cf132e6ad01532f9d969fae8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/hp": {
+      "arch": "data",
+      "bytes": 17323,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8532049b1e4081644d8dff6e4b95aad643072c7acff1f816654b944490fd2076",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/keytronic": {
+      "arch": "data",
+      "bytes": 6479,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bb69ce82e59cd77acf169e299747ade9e79c1f07edbfe62674ede353aec2a57b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/kinesis": {
+      "arch": "data",
+      "bytes": 4045,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f8f6edc9f23f59fb71b5c40a386b920cb9b50cf375f2fa1a6fa799e2d1094c5b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/macintosh": {
+      "arch": "data",
+      "bytes": 29338,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "086eb3a63e382bf3f678e2fc6e005864e3533250b84f4caa65c4a31e9e6e9787",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/microsoft": {
+      "arch": "data",
+      "bytes": 12547,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "867259b20312d6de2ed2ae3f64de8ba50985e7c7ab33696623c5a1abb39449f6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/nec": {
+      "arch": "data",
+      "bytes": 4139,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "053c5be4fa72d2a2729aaf91880780abacac2f130d48bc123d68b9478d312c28",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/northgate": {
+      "arch": "data",
+      "bytes": 4011,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7ceffcafaff8fa7b0cd30c68c9bc08988ddfa01269fa1b03fdd29941d68ba430",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/pc": {
+      "arch": "data",
+      "bytes": 38110,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ee2c414379ebe478d2d69880e64257c1612dc3f13bc523578886ad424d0f15e0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sanwa": {
+      "arch": "data",
+      "bytes": 5878,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e8a2e1347479a910d2da18aa09a53e992802106f415d349f40e691d0d32de7b2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sgi_vndr/O2": {
+      "arch": "data",
+      "bytes": 15273,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "53b0ebfaa77d50df3281854f56aaf838494afdebdbe6dbe0356f93b7ec67a7c2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sgi_vndr/indigo": {
+      "arch": "data",
+      "bytes": 10366,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ad5059622a0b70e9555cb09515f73474abd16035b28742ca3b4b685530ef09ed",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sgi_vndr/indy": {
+      "arch": "data",
+      "bytes": 14928,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e108ef5dc954bd6f4fa8ce1588822b4dfdea3552975b4d6d64a3b58a4bbada49",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sony": {
+      "arch": "data",
+      "bytes": 4949,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2e76a6a112c7606f72a293b41f3b58f733cc444d8160f0c741770c8e058e3d81",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/steelseries": {
+      "arch": "data",
+      "bytes": 8282,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d1b3a84216e73c5279044c72002c9f3ebc7b3b79364e496294272172843f19c4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/sun": {
+      "arch": "data",
+      "bytes": 19791,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "1d44df4f47fb06220495c61b2892274fb78df4879ac4626c737484a8d5006e51",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/teck": {
+      "arch": "data",
+      "bytes": 9728,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "90b60ffb32d3c8465756b7563579ef57542f9c9747b17925f5c05c05122db91a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/thinkpad": {
+      "arch": "data",
+      "bytes": 12112,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "22dcd7964e2074d1562c0431b0ed1cf6c32d16f53e0f487c3aef7be91616b368",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/typematrix": {
+      "arch": "data",
+      "bytes": 21498,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "461881f4189849959faac5e13e005625379a72da478a91cbd66ae232e44f8288",
+      "version": "2.44"
+    },
+    "share/X11/xkb/geometry/winbook": {
+      "arch": "data",
+      "bytes": 2740,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4127b78751d12f032f2bc49e5cbdd45e6882a9708077ed0d39e3c53cdf7fc220",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/README": {
+      "arch": "data",
+      "bytes": 416,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e074717ddf8dbfda1e911efb80cf22ebad64e30c74766c0da24a084b1261056b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/aliases": {
+      "arch": "data",
+      "bytes": 2176,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "85f774170fc1526e8a909a1e2952423dae3891b721abc293a27dc450818dcc6d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/amiga": {
+      "arch": "data",
+      "bytes": 3401,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d8469bc1c9375625b62c93847e6e1505598d825bb29d176a5a5f028f0e6a45d0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/ataritt": {
+      "arch": "data",
+      "bytes": 1839,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8d39211d4948fe77c483d45f953ea983c0e11c120ababe634fdc696300106fa2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/digital_vndr/lk": {
+      "arch": "data",
+      "bytes": 6126,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2edf152ecdba233761f41559374454c53332251d8a98a787b1ec60d12a0987ae",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/digital_vndr/pc": {
+      "arch": "data",
+      "bytes": 6094,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ae823d2f59bfa9df036ac82972c7e2faf51a892fb11d0336b0b8d5ab9b039613",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/empty": {
+      "arch": "data",
+      "bytes": 68,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "69997f35044955d76a14361f4751a5aca361d3edca6ba2007368ee7c7e8c024f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/evdev": {
+      "arch": "data",
+      "bytes": 25868,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b63f2c65206be5471ef76f65b8c7c8da85d29b72c1db6fddd0832da855672ed2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/fujitsu": {
+      "arch": "data",
+      "bytes": 3715,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8526ca756290d468e390f0c3b8b06c56068c1ea71c7d0f44bffd95a2efb66a43",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/hp": {
+      "arch": "data",
+      "bytes": 4971,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2410b73208fdb5addbf85c6f245207c07b1e4f0f0d3771c7a297413205f93161",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/ibm": {
+      "arch": "data",
+      "bytes": 3146,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a49eb0ebdcd564a3050bd0df6158f8586791e1ba9a2fc63ff8109e8b9b6a492f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/jolla": {
+      "arch": "data",
+      "bytes": 283,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7f1a36f508f43c9f5613e0b167f4cebec3e6efba4c24e09eff2473fa7261f1d2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/macintosh": {
+      "arch": "data",
+      "bytes": 1654,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ce481327af62fbf34c9da7a6fcc7efd9e5425eee30b56f914af7375efa77083f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/olpc": {
+      "arch": "data",
+      "bytes": 762,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b0ccc40066ba04bba9afd68a002ace2b1adedde2f16caa044b7b5b1d2c167b26",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/sgi_vndr/indigo": {
+      "arch": "data",
+      "bytes": 2311,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e7567e5fc5892eb1c23b82d3bcfc2a1e2c8eb6e499bac24e641ff300a066cbe3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/sgi_vndr/indy": {
+      "arch": "data",
+      "bytes": 3683,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a8e49f04133afdbbcf18b1039f9b9fdd912729ce5d6dc89eacecde2a8263a82c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/sgi_vndr/iris": {
+      "arch": "data",
+      "bytes": 260,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ce07fdaefbf422068d81ad11db84e97e5293e623815707b1bff37ee5089a38f8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/sony": {
+      "arch": "data",
+      "bytes": 2954,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d139cbf6038f8b03e870727a101aa89a7891bc745e92aaf15ba0bbb6007c084c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/sun": {
+      "arch": "data",
+      "bytes": 5076,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "82a6c5dd6b6a0804efa2fc0f301705d86742198db6773fe5df926c2e53cff3dd",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/xfree86": {
+      "arch": "data",
+      "bytes": 8749,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fe02da14c9216fce5278c4dbb7059a12063649b3bade565a808c1f5bb2f3a602",
+      "version": "2.44"
+    },
+    "share/X11/xkb/keycodes/xfree98": {
+      "arch": "data",
+      "bytes": 3204,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "cd7b8343937d98653b3a2f698fcc5dc3aff3a6b523d2cce5307d6eead5006602",
+      "version": "2.44"
+    },
+    "share/X11/xkb/rules/base": {
+      "arch": "data",
+      "bytes": 26336,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "16337bbd2a094b2a46304f36f9e36c528d1822fb973febdca59b9c90139d40fd",
+      "version": "2.44"
+    },
+    "share/X11/xkb/rules/base.xml": {
+      "arch": "data",
+      "bytes": 254670,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f5563e1f335eca99be65d27b6cb106f5a0d745afb752757c6055332dfc20029d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/rules/evdev": {
+      "arch": "data",
+      "bytes": 21550,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "69d898495807ea535fdcf34f55903e364aebb1279b8c1b9eddbc600a8c82dbd9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/af": {
+      "arch": "data",
+      "bytes": 22346,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5b831de719d172c851b7c91da630e96d6520870a90690226d695d8501850c74d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/al": {
+      "arch": "data",
+      "bytes": 5987,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b2c689f19123dd19d2097fbfe1b260cf1ec90b7caba8f0094089863f7bd99bd0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/altwin": {
+      "arch": "data",
+      "bytes": 3667,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6fffc7baa1d63dea36c1be35c9e41cdeb5a0b260dcf017403f6da67204910a21",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/am": {
+      "arch": "data",
+      "bytes": 9468,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3f3db7a60e794f6d137b0a9a021d266cc254d4c137dbd6df7d70f8f77eab85b3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ancient": {
+      "arch": "data",
+      "bytes": 8468,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "876736500bc7d547713d2ad1740f5a1379d98214fc459b80163e7d24736cdd97",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/apl": {
+      "arch": "data",
+      "bytes": 52250,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6a33ab642e28e629d107a207a177a22b3a2f38208dea4733f9c145a5aecb0e81",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ara": {
+      "arch": "data",
+      "bytes": 35735,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "254c076bd38e97a5ad75ea1d8158fa8093be218da66e30c720b8c76d9070c037",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/at": {
+      "arch": "data",
+      "bytes": 392,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e878e22e81bc7e0dd1f04aabbc7981e6605eee94f64150822f209eb1f31017fc",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/au": {
+      "arch": "data",
+      "bytes": 222,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6d54de90977bd0e50751a9413247b338a237e16bd91ac7d588c9340aae60604e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/az": {
+      "arch": "data",
+      "bytes": 3946,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "244f3748072dd88d1ff2e597b21f7d3e896b551ffcb003432960ee0ca9c29a2d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ba": {
+      "arch": "data",
+      "bytes": 690,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fde993c5a87ca245efd331948d4a1212805107aeebe720b1233c855c045c42d3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/bd": {
+      "arch": "data",
+      "bytes": 3325,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fc21d55bac4ef2fdb96f92f52aa9f3633653ebcadf907f785d0ab3c6d49a7b12",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/be": {
+      "arch": "data",
+      "bytes": 10702,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "c138ceefdb05673add619e1a6072096daa3560acb643b68781f9933edfb3b4e4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/bg": {
+      "arch": "data",
+      "bytes": 18901,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "95f97e580ab1537c4eb4a30e20a4b83f0b5bcb2cee351731864c000290392687",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/bqn": {
+      "arch": "data",
+      "bytes": 5301,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d22cb1cd606d450430f07f4b485aaed40a033782c731c09ff38454300268c76e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/br": {
+      "arch": "data",
+      "bytes": 19218,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "cc6b6d7f18f5da2a3ffc62ef452e52e207624eebad7a4775839e9b9f0f9fa0fb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/brai": {
+      "arch": "data",
+      "bytes": 2532,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "175912eab851524570710884176eb890c778b3204f4eb3e3bbc648a9660a6385",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/bt": {
+      "arch": "data",
+      "bytes": 3681,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a14842315c52340a6f8273a610b255bfe3af765bdf669117c94d4e9f227652d7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/bw": {
+      "arch": "data",
+      "bytes": 950,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d038072be9eee7b2ce64079f9bcc95bbc0b91009e3d1c8ed9049e65e5a35da21",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/by": {
+      "arch": "data",
+      "bytes": 4417,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "20e4241858341092487714aa0ca6aa789647fbc06f7b95a42f4a3f3c3fa810aa",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ca": {
+      "arch": "data",
+      "bytes": 17126,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3c7a55a158984dcb9b24103b8ad9af343532cc55a283c1039f5dbfc7595b714b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/capslock": {
+      "arch": "data",
+      "bytes": 5267,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5b8f8ece420f87fd519f574866a0d4e2f0f48b13a90c0d179ac9ce6e97796fcc",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/cd": {
+      "arch": "data",
+      "bytes": 3977,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "803a5f118daef69c590e9243dfb27051abe8dd40b61b42d9028c629a5cc74e15",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ch": {
+      "arch": "data",
+      "bytes": 6801,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "71b2bab94965f21dd656a149432518bbce8148a969463965604ae2a3dd5f7e80",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/cm": {
+      "arch": "data",
+      "bytes": 27943,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a493106e2be40b589930a9686ca7c87d9bf0e55a5faea9c8861f1ae8c5298e0d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/cn": {
+      "arch": "data",
+      "bytes": 37393,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b296dc2bff116f3d6198536111acca540b766b2ffeb5ae0ff44b20aa9afe0348",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/compose": {
+      "arch": "data",
+      "bytes": 2485,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "10947142db6939e7adf1004b5cde6b190d577706ff4b7c0f0ca0a0ddb57262d9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ctrl": {
+      "arch": "data",
+      "bytes": 4199,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "031f95d785a391be9e550fab917fceeb8f7a0c2e1d3f63a1620edf74a47928f0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/cz": {
+      "arch": "data",
+      "bytes": 23520,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e4fae163e9652d293e749b6be066d5de99823d4793cc1d299d83ce7a50d5cf52",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/de": {
+      "arch": "data",
+      "bytes": 101708,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "151007e7c8a0e7d37854663f623a78f64653a7d833a136f682cc929304e97e27",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/digital_vndr/lk": {
+      "arch": "data",
+      "bytes": 4348,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e7fd8f7c8b3d9662f70854a4ecd7a97e33f1047783226434a919312fe936d0f7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/digital_vndr/pc": {
+      "arch": "data",
+      "bytes": 6189,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "34c3fdc8757f9e13d194731bdc0b36ba88559c79904f53ed5a23a269be18bb18",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/digital_vndr/us": {
+      "arch": "data",
+      "bytes": 7948,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e87eca7d5567ef11c613f5f70430331853ab99dd1fe4b92c02b61ac27a07be61",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/digital_vndr/vt": {
+      "arch": "data",
+      "bytes": 5454,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "82101ddb99e8841013f5b4624a480032ac8efabbea9472d6edb35d2b6331cab0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/dk": {
+      "arch": "data",
+      "bytes": 2578,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fcefecdcbc25406de793791957e035ef57a8ab4988960ccbe6031235ec3f04bb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/dz": {
+      "arch": "data",
+      "bytes": 12460,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e63762e166a560b8f10a58dab233b6fd36d2d2efb171062aefe15a49a075e021",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ee": {
+      "arch": "data",
+      "bytes": 4922,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f7adbb45038afd86df55ddae6ac580c1fe7e4946cdf9175d1283db706bf309d9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/eg": {
+      "arch": "data",
+      "bytes": 2160,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a91c117ff0507c529cb21b52276480316ebd242278c6e4c5c2b00da100f046be",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/empty": {
+      "arch": "data",
+      "bytes": 121,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "887e05c9d27f1269ee87908c81bccef237b34e22f5db7e30ff8c3381691c6ac8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/epo": {
+      "arch": "data",
+      "bytes": 7654,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e8978a60f6f5bf13aace45098f0f0530c0487f10b1ab200b46171e5963d90078",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/es": {
+      "arch": "data",
+      "bytes": 9958,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "20fec559a8027cd34926318da82ceb2c0f45404cea6cb40ec55bd966b852c14e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/et": {
+      "arch": "data",
+      "bytes": 2327,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b38196b423ffaee0c4f1737c559ca848943378a806aee16bdd1660993ecd8e05",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/eu": {
+      "arch": "data",
+      "bytes": 5018,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9080d6de013f2d61e1d34fd64bbc8715c7ee217ebc95e2d681b15bc2b50bb343",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/eurosign": {
+      "arch": "data",
+      "bytes": 835,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8563e64d139d1fe4df789e760822c42d20f5036a0d4b109bf8353db968eca666",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fi": {
+      "arch": "data",
+      "bytes": 24789,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "237792b3659a7a5f800599560c7a884576352aa6eafc7424abf32a0075a2b852",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fkeys": {
+      "arch": "data",
+      "bytes": 393,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5e52e79433881737f067094387913a56f70a589d82262fbd0e788d81b51811f8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fo": {
+      "arch": "data",
+      "bytes": 1832,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3392fcbf4f21b39ced92f4c555361ec38f0e3b5b4e4c1d85fa33d0c5b68527b1",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fr": {
+      "arch": "data",
+      "bytes": 108088,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0f6791f14be75ba667ec458e8bd2bf64b3407a6eb08d4a246dadd701dba0db90",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fujitsu_vndr/jp": {
+      "arch": "data",
+      "bytes": 4109,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "989052df4b33f585ce2a5c6a1fd8b8dd4150f9853e4d636be35076ad6a87030c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/fujitsu_vndr/us": {
+      "arch": "data",
+      "bytes": 4382,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "62f4c9f93395f16ceb95a78b5979c59433472b3a4abe587d3158a45a91dfa694",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/gb": {
+      "arch": "data",
+      "bytes": 9473,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4d0c3e74a0c15e7b85314bf6f174ba4473d2489e8b0aa8d0498bf3c1227fa124",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ge": {
+      "arch": "data",
+      "bytes": 12641,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "c373d734fe34bdea78569ae8dee654cabbcbc84803f57344a10d8e11db473bf0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/gh": {
+      "arch": "data",
+      "bytes": 6530,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "843c5769823dbbc74335ac7cbddf521d92069a9201636df4716d0dcd03a3cad5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/gn": {
+      "arch": "data",
+      "bytes": 2171,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7aed3035f7298571a2ce93029d2fcd7f515be9cf0daca97ccb0e81b0b23893a9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/gr": {
+      "arch": "data",
+      "bytes": 10778,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6494270909d1af5dbf060116acc2fab94f33d86cda5daf905b648d4464db1d2c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/grab": {
+      "arch": "data",
+      "bytes": 77,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0a0697a38cd31952f45a5828a95a97cbaf535076fd464fda79a5f88ac05408c3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/group": {
+      "arch": "data",
+      "bytes": 9891,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d962772859c00eb77223056cf3ec22e12c11b31ae8204760ca94e1c31f220000",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/hp_vndr/us": {
+      "arch": "data",
+      "bytes": 3319,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a45716601c3bc5bff86656e1d5cc3158b5e46a21acafc853699e6d52087ae0e5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/hr": {
+      "arch": "data",
+      "bytes": 2726,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0891f79bed0f754db251fa6a381ac05b96b060e91206c9612c49e3614e49ee11",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/hu": {
+      "arch": "data",
+      "bytes": 30303,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "81875391749e592a599f7d4f6467b9a78807d8a7bc735e708231b7d8bf526831",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/id": {
+      "arch": "data",
+      "bytes": 13937,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e863d4174eed1172524a168b54b90c72849c658d3212b43910cea99042c384ea",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ie": {
+      "arch": "data",
+      "bytes": 17971,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e841894f01c499f3598c3fbb09f930b6b0cca703b65bbc984ea7a8dcbe5408b9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/il": {
+      "arch": "data",
+      "bytes": 16122,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f42072a57f056b3bfe05c781f24d913d9cf18a604f5a7e53008e3416fe270aff",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/in": {
+      "arch": "data",
+      "bytes": 118512,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a2233d12ecafe1d9c7e67c7e23f700132665db23ce9e8e59afb6c02317a717fe",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/inet": {
+      "arch": "data",
+      "bytes": 80859,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a8927dbcf844a8eb3b795ab72c7629ae1fa3557a0818b06659b4557b378cacba",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/iq": {
+      "arch": "data",
+      "bytes": 633,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a1252c14090c5003fa6e60fa9778c29ea00af6e3dcfad86bf64159dee9f64640",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ir": {
+      "arch": "data",
+      "bytes": 11783,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5bcf4a91c0392a969d7ae851b251499ce0ba4d6777186c23291dbdb34fd58d69",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/is": {
+      "arch": "data",
+      "bytes": 11128,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "c7ac379e288142cab096db9a0c93d4e37255c7a9b3cf1ecd5b1cd43646fdb10e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/it": {
+      "arch": "data",
+      "bytes": 16979,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "027a99d3d660d6cff46e6ee9364ace8dc23b3c2af617bc3b58090f1dd097d399",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/jolla_vndr/sbj": {
+      "arch": "data",
+      "bytes": 1958,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3ef5c6a29a7d25956eca1f900f045d861d5bdfe6b85cbf09a28a05cf61a31286",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/jp": {
+      "arch": "data",
+      "bytes": 7407,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d73a3ceec9ec8bf55bc81385ce57efbdc9c96b9599c1fa81fd080303ed353937",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ke": {
+      "arch": "data",
+      "bytes": 4512,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4b771f265338d3629d597b3adff4ba74b2dbb86d99447a25b027d1cf530ac8c8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/keypad": {
+      "arch": "data",
+      "bytes": 23990,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "c4044b7ae212b78f9bfa31dbe0deb2d25123d8e8f40b7f241f2b5508cfcf482f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/kg": {
+      "arch": "data",
+      "bytes": 6364,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2612789b3aeb9cfec78ad7ae330fa15216a1165ca7f1f23cd7cf3af95c0b7e13",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/kh": {
+      "arch": "data",
+      "bytes": 3430,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e49599f6871af00a457f60206621ef2f1916415756a08cabe44750778c13c0a6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/kpdl": {
+      "arch": "data",
+      "bytes": 3398,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b81ef8aa7cfa4b3272986272150fd445b8effeff986c2097cd88fba880fed1bb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/kr": {
+      "arch": "data",
+      "bytes": 1200,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "303d93a6d16950ec7f0d8f8efb11b6ee17dd7c664d0acb5b8dadb1ab9b80acb6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/kz": {
+      "arch": "data",
+      "bytes": 16429,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5bedd1321907880e83f8ab5a1146bf50dfa5e5a45cb2d62189a2a069b8a0ca0b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/la": {
+      "arch": "data",
+      "bytes": 4819,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3f0adb95edd2b8bb03204f6896781820fbd9c3fdba1c50cca389007b136d6de8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/latam": {
+      "arch": "data",
+      "bytes": 10061,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5040c4684ae4a5e0d45acdd58a8c96ce4aa3ebf5888feb7f60d0314934c9a6a9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/latin": {
+      "arch": "data",
+      "bytes": 14743,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fe44b3fb50d309a1d8c7f1497e6d7a0af33e791165d36e8966701b9f5a0262d9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/level2": {
+      "arch": "data",
+      "bytes": 209,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ab1f791d69969eb8444f9661138cf5e28b38420dbd14bcac1adb1cda70742180",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/level3": {
+      "arch": "data",
+      "bytes": 5452,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "cdeddada22f8593f89cb8693d728dc02a24abef92d62cf0ce61c4f947b6d47d0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/level5": {
+      "arch": "data",
+      "bytes": 4232,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8009418071d2bc55d0f5d38522fc9552a910af4e930945b261a7cdfc2ea7e750",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/lk": {
+      "arch": "data",
+      "bytes": 7827,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "881d6d40a3964c766af10874618ca342c610656e7a1bba598f8c1cbefeca98af",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/lt": {
+      "arch": "data",
+      "bytes": 20500,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d78d7fae4fbf70b9061067c8a5cf35c565a398585bb2e4eae6877b888a7c9e7d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/lv": {
+      "arch": "data",
+      "bytes": 20480,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3c4405f48f2db1ae22b07086cf058a1919e7d4756c58c6562b87db2215320449",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ma": {
+      "arch": "data",
+      "bytes": 12757,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3d8e3875fe3881bfdaac645a7d72062d9c8efd0638464ff5c73e0bcf4406732c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/apple": {
+      "arch": "data",
+      "bytes": 5281,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "596c132fcec067473f9a48aa2ec006ffd1fdbbdcd22e45a0c2a6b3db5dc50977",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/ch": {
+      "arch": "data",
+      "bytes": 3787,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3df2aa2b1d1e31e883f3a8c15fa48de0adde3e27b08411fbcd83e37d68487423",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/de": {
+      "arch": "data",
+      "bytes": 4037,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b90eb0c1686d9c52c583e9537f1200bb50d09244586af4901df2d22836e5b8dd",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/dk": {
+      "arch": "data",
+      "bytes": 3505,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9a77a31278f483b0a95bd86d02b3077667a3b4a68730fbdd7c02ab95bcfaaccf",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/fi": {
+      "arch": "data",
+      "bytes": 328,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "703c28088c5394896924efea276124b4a01f0d321674895c6e0cf42fdd62d9e7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/fr": {
+      "arch": "data",
+      "bytes": 5150,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9f0bc9c9c039735fd88b61741e002758743a7dde5d03cfad6dfeed6490419dbf",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/gb": {
+      "arch": "data",
+      "bytes": 552,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a522c43d6d7d75dffdaae93d0e4428611064c58b3b2a30bd2c01bb2368982070",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/is": {
+      "arch": "data",
+      "bytes": 5710,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5a99d4736703e57c6a05af766b247c41a16d5e837c974ad7ae11fa06374353bc",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/it": {
+      "arch": "data",
+      "bytes": 2742,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ed70d1dfc2bc531cdec7965e2033935b0004f1695e0850aa090e737ac491254e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/jp": {
+      "arch": "data",
+      "bytes": 763,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9693f30a3abd68c85d2159bf42401edcf7c01cfc8f6655c138ddb9b132c90a41",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/latam": {
+      "arch": "data",
+      "bytes": 1912,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "33dae9987ef52f5dce1ec12c466e11847a9840c25aba1c5e64dd44b0cb6d3de4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/nl": {
+      "arch": "data",
+      "bytes": 155,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ad29e5013fef2f54435368d68da9395387356bfc57264e305f76c701b58e8216",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/no": {
+      "arch": "data",
+      "bytes": 2116,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d3615167325dbec6caa394d798e056a3331dc75089dba810b2a8abc658c251bb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/pt": {
+      "arch": "data",
+      "bytes": 2555,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "61f29dd95f399aefc611e0b77b66782146af705a07c731c5caf73263498cb30b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/se": {
+      "arch": "data",
+      "bytes": 2083,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0ed0a8812a315ec803d65dd020fd5dc98bae96d80b953cd00dd8ba6be068c91a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/macintosh_vndr/us": {
+      "arch": "data",
+      "bytes": 1983,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "06fa6503e022205d62f97e425d8dad1cd33ba3be9bc3a23f30b7aaac7ccb1920",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/md": {
+      "arch": "data",
+      "bytes": 4950,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "27585ef75113257fc6436a92f90c50c955a2ecc27f8415dbd6fbdf70bc2db8da",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/me": {
+      "arch": "data",
+      "bytes": 1706,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "691b7050e5b415d95d59ff60d7a1ceb173f48cc677f00bbfe6872fe6dcea0907",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/mk": {
+      "arch": "data",
+      "bytes": 3110,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6d3a9e38a8e04fbf7b6054a1408399f75ac17f1612362a1985866279e7a3f88f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ml": {
+      "arch": "data",
+      "bytes": 2083,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f437f0f5dd3c3f5217358b342528cc34d748b2c8cdb8c3574a7091b2949c0a28",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/mm": {
+      "arch": "data",
+      "bytes": 17258,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e6d26776976ddf29e08f7f661302aa78f9c7a98e961967c7989ce2eae9ac8d92",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/mn": {
+      "arch": "data",
+      "bytes": 4309,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e4cd56da6ba817e6ef50ceb431c3d6be07e10a24358011634849452acb353c27",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/mt": {
+      "arch": "data",
+      "bytes": 5670,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7f783ac5138aa04990552b2e82d0cf513c1adf6e986a3c0ef7a3c5e1cb94e9c4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/mv": {
+      "arch": "data",
+      "bytes": 2550,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "812bd0d66f8c88dcaae408eac78a078dabaf2151df53a620b571337c86c4ec1c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/my": {
+      "arch": "data",
+      "bytes": 5537,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4f8971b7a72d64457cfbe075403d3cd33cd255ef55dc282518f426d6ed9a3db9",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/nbsp": {
+      "arch": "data",
+      "bytes": 2680,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fcdebe89f88e385ca2ba178274cd3b04c0e7066afa10395e8c30671997baa441",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/nec_vndr/jp": {
+      "arch": "data",
+      "bytes": 7013,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a58ccea8be39be827031194f77369bf8a7d6c09dc051e7f748b142aa6b403a7f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ng": {
+      "arch": "data",
+      "bytes": 6298,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a44bb469226af83ab9dc344f31e38395c3957d51179c5a1d7b77bfeafb487a8b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/nl": {
+      "arch": "data",
+      "bytes": 6941,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a61e97302f6a73a56553417db6852f5a31bc2bd392de8d0f9060770890ce4211",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/no": {
+      "arch": "data",
+      "bytes": 12435,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ba358021d65f21efcaa80021e8cae64b63c3dad21ce991cca9158e26a8da219e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/np": {
+      "arch": "data",
+      "bytes": 6317,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3bdc658d1739df8a5e8ed0649d02ab73e59b2006c78f4fee2a85992b7f5cd5d6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/nz": {
+      "arch": "data",
+      "bytes": 698,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7874d1ad55d3b80246bba95c85a437310587581e900c7f735e73b5c9590403a6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/olpc": {
+      "arch": "data",
+      "bytes": 930,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5dd585565e873ed7ea2d264e186ab6c90bda7528a9de05180efd8a21ca8f0151",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/parens": {
+      "arch": "data",
+      "bytes": 389,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "67295705ae19cf0bc047a4f1e975dce4535329cf62319b5401534a60e3a2ec33",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/pc": {
+      "arch": "data",
+      "bytes": 2716,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0f1c8d4c1eb34039e51fa56813e514c57f106ec7edc5fd4f4d8b0534502f32fc",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ph": {
+      "arch": "data",
+      "bytes": 76020,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "b49de978a8db4edd9b2cad83570e2587e173ed0161b4650758cf18f3e6629d64",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/pk": {
+      "arch": "data",
+      "bytes": 20325,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9622626141bcd84299507a616a383882f8407e8d69970a2bca733213131e15aa",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/pl": {
+      "arch": "data",
+      "bytes": 27943,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d0265e967143126a0ac25d22a0efbbfa4b7a250bbab2214359d34f5196ef4be5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/pt": {
+      "arch": "data",
+      "bytes": 11775,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e38d648c2dd89093ee881c238d88749459091aa740d93b52bfcd5d9bb002c765",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ro": {
+      "arch": "data",
+      "bytes": 11343,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "166cee49aeadfe304716d35f636aaa4b85f67c0660c910dad45680966e102b88",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/rs": {
+      "arch": "data",
+      "bytes": 15173,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f9cd6947f3eb509a7e3776d7f2b7143cf8e7d92b1cfb165f04552cbe6e6732cb",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ru": {
+      "arch": "data",
+      "bytes": 90832,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "cb834b0c3d35e8ddb309e864abe162fbeb6014bab6d17a3e1d6de04008e83dd3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/rupeesign": {
+      "arch": "data",
+      "bytes": 131,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "24dde1d4fca8228394270b3b2cf71ab029466f8353a0345f8129ad4e56c59c93",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/scrolllock": {
+      "arch": "data",
+      "bytes": 73,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3e729b0a579df9fec1e1cf4d03b1ac1cb0eb2ccc1f25465f82fb77c2a63d908b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/se": {
+      "arch": "data",
+      "bytes": 16113,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "144159344ea3e4d4cec1a0e49738ff7b227308b34dd0af52cb7d43ca38759e51",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sgi_vndr/jp": {
+      "arch": "data",
+      "bytes": 2102,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6e522b6a50470e0de33259e8360bda0524790049b284cbed8e3817f9c08f6889",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sharp_vndr/sl-c3x00": {
+      "arch": "data",
+      "bytes": 2053,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "794b99d7b4aa0fba135d3a48685879673720c62f50192364a128d94de64fac58",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sharp_vndr/ws003sh": {
+      "arch": "data",
+      "bytes": 1924,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "c6bbd8c17341074097e18919fefb61403a1955562d42ef88e7be9c06eca97993",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sharp_vndr/ws007sh": {
+      "arch": "data",
+      "bytes": 1924,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5f11587248f3ad72c9d4db5d7b3397cc493ad73ebb4eb749aa96657200fe4d7b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sharp_vndr/ws011sh": {
+      "arch": "data",
+      "bytes": 2071,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "74edf4e8ce1fd45ddc8615d7e4af3a4ff056e82fd088de9e05c361c9c01b5b62",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sharp_vndr/ws020sh": {
+      "arch": "data",
+      "bytes": 1847,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "df6a2ec02e3b33721a37c4f141997a53ef275d1bd105cf44e1562a2134b6c248",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/shift": {
+      "arch": "data",
+      "bytes": 2115,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8bd3a36b2e5e0c246613cd00af5600b6d2cc5c9a02f490be5c8d8a7790240c6b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/si": {
+      "arch": "data",
+      "bytes": 625,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8ea12df796d51f64e688ef876ca50b0f77eee77daf2eb36d7b6797da7962cdae",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sk": {
+      "arch": "data",
+      "bytes": 6718,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2241508923aeef0c880b049dbecebe8bd8e983237cd4465dba251c52e47b975c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sn": {
+      "arch": "data",
+      "bytes": 2233,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "08e1ad5524f54a9ef776a8dbf60c33228cccb5dced3873f0573ceb6020f236c6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sony_vndr/us": {
+      "arch": "data",
+      "bytes": 2891,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0bad62591381a64e630cbe1f5962fe5971b489bda8d6bf62a40a10b131fdb52c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/srvr_ctrl": {
+      "arch": "data",
+      "bytes": 1803,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "652d16838143dbeb218aff2997cc603f9e9731e1e55e2300dee910d167e25d85",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/srvrkeys": {
+      "arch": "data",
+      "bytes": 78,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "026f03dd024e5bd630ab85cb98e772bdd0a7c431ea17346651c33c74ee0a645f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ara": {
+      "arch": "data",
+      "bytes": 6085,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9730036f3a8c50740e8fdb9d1e512775c2c7e3252c28f0813e8b54f7a1fcaf90",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/be": {
+      "arch": "data",
+      "bytes": 4509,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d39ca886dc7a1e03d14fd4364aa337dc104c560b7a067efaca2cca0c6144fa1a",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/br": {
+      "arch": "data",
+      "bytes": 5242,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9c721caae3a260f18ba27348e73e9062ddcfacac932efc9529061d199af28780",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ca": {
+      "arch": "data",
+      "bytes": 4805,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4f5b27932fff03764aecf130f83e208815aaf8639f50fcf28540f0f8f9fe67d0",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ch": {
+      "arch": "data",
+      "bytes": 6575,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "965c049784e75492c57ecfcce94116d8a612b88c47521a8432662d043ead25ab",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/cz": {
+      "arch": "data",
+      "bytes": 4666,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "28e3de65804f749d835e677ae74ee7e815173e9ca1e976bca1319281208db8b7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/de": {
+      "arch": "data",
+      "bytes": 5256,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "dd44e7b303a9e2db9cafc29b447c0c28597fa1880fdc1ee8bf1f96788fe280c4",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/dk": {
+      "arch": "data",
+      "bytes": 3793,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3d005ca3a9243e75cdf6978fef98a5956a406064693096a21694fcdb24a63cc1",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ee": {
+      "arch": "data",
+      "bytes": 5813,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fa064f289af80f5bd2b1dcf12b77f8b02a8821d418712a9f3bdb103567d9d92e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/es": {
+      "arch": "data",
+      "bytes": 4201,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5aa8bd3a16041abf248cc093d42e1e757d4ce66bf148900238212f593e864b1e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/fi": {
+      "arch": "data",
+      "bytes": 4416,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "a3cbf7ad9cde215e89f6866c8aecfa77d818df61e84e07cac0ef609b01bf4bba",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/fr": {
+      "arch": "data",
+      "bytes": 5376,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e1325139967be5e3e54401904dadff76809312fba557375cb8f6d9414cd26630",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/gb": {
+      "arch": "data",
+      "bytes": 2798,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ab83683e51e26b55df4606af51f470ad6f2b167740b08667cf55d2a1c78e1489",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/gr": {
+      "arch": "data",
+      "bytes": 5122,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "674c2f87a41dbaad0cbd789c2760354d86c903347d1e1aa8ec168262ad77a253",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/it": {
+      "arch": "data",
+      "bytes": 4052,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8d89f6176a2ea0a7883fc526ee7ecc8b6bb7f6f928aa0f38964657785ad1a3a1",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/jp": {
+      "arch": "data",
+      "bytes": 6604,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4e4b1c33fde47f6275aeb75e7fee572f50da982f43ef4cc81ad606f07417c993",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/kr": {
+      "arch": "data",
+      "bytes": 2556,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4cda08f656ac2ad723099d7458b49525b26ef59aa4cce1764c95124c9ae55021",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/lt": {
+      "arch": "data",
+      "bytes": 5733,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "94a6c2f9906311d1614312d2ec79169d96a5b2114e46c6097caea4549170e12e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/lv": {
+      "arch": "data",
+      "bytes": 6725,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e6c05346e6ddac49d6fd6d6c1f2d9ec23ccb7f77c83c711487e6f307f3fc91f3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/nl": {
+      "arch": "data",
+      "bytes": 4209,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "31486df49c4e8bd47371197849bc6ece7ae2ceb43a73f0af49e17ad4eb2ca5d6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/no": {
+      "arch": "data",
+      "bytes": 4035,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f303a877ef01bf7b37e704a381bea9be6254b83a70f4a429b8133f6d55d40369",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/pl": {
+      "arch": "data",
+      "bytes": 4190,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e1087090c3d79885addf001de0acccbe1b5502c087a1fb9d29eba6661bc48652",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/pt": {
+      "arch": "data",
+      "bytes": 4241,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "77d8a8218e685d4bc1bf2e0a4b462d5f0f428e8183a2599dc7b0797f8bc8d656",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ro": {
+      "arch": "data",
+      "bytes": 4533,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ee756aad63da40ea02a952d9441eb8e5e679fe9298fcbf309c57e958d15c603b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ru": {
+      "arch": "data",
+      "bytes": 6528,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "47988c5fc6eacac30f67c9c7d71e932172b8f8a7ea831f37a3640f6124b3a4f5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/se": {
+      "arch": "data",
+      "bytes": 3987,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "f64031683d4f0eb69a8d040a0061e12180cb7adadd6ad80c37e1ff14f875d0a2",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/sk": {
+      "arch": "data",
+      "bytes": 5104,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "21003ec72540577f0ce1defb4c07942b46a9f662214db3ef4406ad488d5c5b7c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/solaris": {
+      "arch": "data",
+      "bytes": 4304,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "364f88f9d81591d0cfb2a7d137cc31a2e27b0b12028ffadc64b6903f9e84dc97",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/tr": {
+      "arch": "data",
+      "bytes": 3967,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "abfa3ce7dee8367b0f2cde52d71f194c2c708afa6358fb9fc0cf365424936add",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/tw": {
+      "arch": "data",
+      "bytes": 2184,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bce31a2f0d2e84fa670231c5f0ce1e69298c4f67ad4563a34595a51a4054c293",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/ua": {
+      "arch": "data",
+      "bytes": 5472,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "175354da978368df204e21678eca0ffce9f3e927f4153a73e94b2782722e8ce8",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sun_vndr/us": {
+      "arch": "data",
+      "bytes": 5383,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "619412c3e3949f584cfd17a6b450f8b26152c9cece8efa16b3cbb3520e9a52f3",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/sy": {
+      "arch": "data",
+      "bytes": 4782,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e7e1843e8b9b28b438a79109ac622f7814860ef8ca744afafe7bcf6d0771aede",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/terminate": {
+      "arch": "data",
+      "bytes": 199,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "0bf67addb6f096da3de29be0c8fd2ca7546e9164a4d0e874202d95c34d745598",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tg": {
+      "arch": "data",
+      "bytes": 3748,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "e5c809d98c545ef1a1c66b462526ce8ed62a97432f13464ed74f96341e505778",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/th": {
+      "arch": "data",
+      "bytes": 7429,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "d79780232cab492ca0ae2c55e6fcd15631051852a1f68aaffb7cdcfa51e47a4d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tj": {
+      "arch": "data",
+      "bytes": 9868,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "86998ddb19288374722a120ae597d25d381f81027fa0a9a4143942f4a5138521",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tm": {
+      "arch": "data",
+      "bytes": 1519,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "6d909052fdb7b4eb19c18ffecf9a78162d7432a2f2cc9011d1efe5dd069d5be5",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tr": {
+      "arch": "data",
+      "bytes": 28100,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "2d0fd93105fcd948fe1df940cf10f6925848690161007de948b0d23893abfe11",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/trans": {
+      "arch": "data",
+      "bytes": 16578,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "471d549573a8a2c4fb720c9134d23dda1e29df2b4164d003d01b41332e65c15c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tw": {
+      "arch": "data",
+      "bytes": 3338,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "9021512e53f36526c57b07481d47dd63711f690e8ffe616efff4921856eb265c",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/typo": {
+      "arch": "data",
+      "bytes": 4493,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "3020278bd1a50e05d6596d770990b50a6186d2228c282a86376831d2a2ba36bd",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/tz": {
+      "arch": "data",
+      "bytes": 3353,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5f8a7b2a0408fc0cd9e6e2e25e181df047b8ac5024ec0f68f10a55d39be94363",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/ua": {
+      "arch": "data",
+      "bytes": 16368,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "98ad25339cdefa9ba93e47551b51cdb517b2c9f136676d550362f3f10a992bbc",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/us": {
+      "arch": "data",
+      "bytes": 113398,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "afb49dc5d2c337184e225e1ca1b02a54dda3e43bff886ec851793748b4495ae7",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/uz": {
+      "arch": "data",
+      "bytes": 3177,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "7fe72abc792fd38e7b17dd0636aab83c603d5d4af093e3fd9c0ac896469f782e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/vn": {
+      "arch": "data",
+      "bytes": 6140,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4ef686847cbde54e030af22e50d37e7d91f0524c1178b2943769061220933907",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/xfree68_vndr/amiga": {
+      "arch": "data",
+      "bytes": 3899,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5076bc17b2083f346a05dd13b3ebf44cbd4526064bd5ec48154343a133dbda8b",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/xfree68_vndr/ataritt": {
+      "arch": "data",
+      "bytes": 4685,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bb4b57d006e1eec048ecb57ee0326d3e2cb47320a8888eeb0962f4fcb9f99f3d",
+      "version": "2.44"
+    },
+    "share/X11/xkb/symbols/za": {
+      "arch": "data",
+      "bytes": 2241,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "1e765c9f7f5391e369cdbe64e4020c292478022f9da24f3ace11ce2d96d46527",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/README": {
+      "arch": "data",
+      "bytes": 246,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "025721133e20380f998c5c6dce07aea624baad997855cba6e389ca3c26fe05b1",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/basic": {
+      "arch": "data",
+      "bytes": 596,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "4c18eb87250a3ba92b9d9881a4f07316bcda47d186c5f4e9c76e6d4fcbfbf948",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/cancel": {
+      "arch": "data",
+      "bytes": 226,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "047acba53c463dc55d40d664210b5ffee85ba061aeb06949c56473ca012c2a68",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/caps": {
+      "arch": "data",
+      "bytes": 4679,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "5ac5228e8b373eeea8095f5877fb18ca1f878629d86798036e5fb97f272beaea",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/complete": {
+      "arch": "data",
+      "bytes": 179,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "038d66c8861dbc797b7d2226bc9135698e62adf3d6d9f99f1be60b768f591aee",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/custom": {
+      "arch": "data",
+      "bytes": 113,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "47da3b83f456570e48e5dbaf478b3ee14eebfaa722c26aa16dcda9ac13bb5b6e",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/default": {
+      "arch": "data",
+      "bytes": 178,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "205a4131e04cf5ecb1c4d831c61594c56db731ef46d0eb5844b1c744666b3677",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/extra": {
+      "arch": "data",
+      "bytes": 5197,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "bd1f1f82f29473836e802a9c525be0113595c52b9216d19d66060eacaf9cf7c6",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/iso9995": {
+      "arch": "data",
+      "bytes": 432,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "37dc0a4905d8eae972fb8e4eb87a2f5b3050a86aa2fcbe217630647163aea975",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/level5": {
+      "arch": "data",
+      "bytes": 7683,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "61850daaae74dd5603c7820a5c99c86f68e312a6d1f1d3cff271b421b6993861",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/mousekeys": {
+      "arch": "data",
+      "bytes": 218,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "8cd68606f38aa725915ea7a0de775f322a27b5b79bcd871569ac72b31b93585f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/numpad": {
+      "arch": "data",
+      "bytes": 1761,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "ecc734b72b703b776acafa326f49e9b7420069ee04c9e6d5defe7afff4ac347f",
+      "version": "2.44"
+    },
+    "share/X11/xkb/types/pc": {
+      "arch": "data",
+      "bytes": 1299,
+      "component": "xkeyboard-config-2.44",
+      "sha256": "fdd7345800b66a4892751631f6bd3ea038b58f0288d19d94421219bb07d5b0cd",
+      "version": "2.44"
+    }
+  },
+  "hardware": "NOT TESTED",
+  "limit": "К УСТАНОВКЕ НЕ ДОПУЩЕН",
+  "notices": {
+    "SPIRV-Tools-2026.4": {
+      "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "gmm": {
+      "LICENSE.md": "8b7446825df3f8b0268307e272aa6aaaf78351c83161d860d02c913c22666c48"
+    },
+    "libXfont2-2.0.9": {
+      "COPYING": "3b1047f0d45584973866a40e3eedc74aea4c6ac636960d650ae05af603e6d1a8"
+    },
+    "libdrm-2.4.134": {
+      "source-notices.txt": "0089ae8489fe79edb2066b4bb86e8d80ae4cbe85f28fbb5529a6f1ee2bfc3b7e"
+    },
+    "libfontenc-1.1.9": {
+      "COPYING": "a4dda7a643b517794bfa23dc9605da030055df38ac8a5b9e1905e690975a59c4"
+    },
+    "libva": {
+      "COPYING": "c86a782ee845b52472dae9b9d79fb915d333628ac0efe49cdce63644814931de"
+    },
+    "libxcvt-0.1.3": {
+      "COPYING": "4849851554bdeda9a2a85ce93946b786605e009685941b8b907a9a36b02ae068"
+    },
+    "libxkbfile-1.2.0": {
+      "COPYING": "e1b3fdad8037ab3f986ef9caaa7c8da47d8d55875e680c7d6011f6c07363ea7c"
+    },
+    "media": {
+      "LICENSE.md": "74979d5aaee78b8da82e3aafd415a216b6131dfff6d95d6930927c8a4e3bded3"
+    },
+    "mesa-26.2.7": {
+      "Apache-2.0": "7e4d3fba250d15e9e0afa380d4b611828fa2560cc8fdebe95bcf2f01a487de12",
+      "BSL-1.0": "9b9fea7520a816107fcac2598b7c0155222f16bc430e989706b22f4367f1df7d",
+      "GPL-1.0-or-later": "8ff76f1528e6e4e9400c0f6b1f2d19d4979aaac3bcc44bb707a55389132825c4",
+      "GPL-2.0-only": "6667ad4063569cd53b13500550d93fcd3dc11bcf82c5514296af013a0b720ba5",
+      "MIT": "323c587d0ccf10e376f8bf9a7f31fb4ca6078105194b42e0b1e0ee2bc9bde71f",
+      "SGI-B-2.0": "686bf035a1fd22076416fd3b90370ac67771e884bf57f55693d51f8ce7c710a7",
+      "license.rst": "0d1a0472ecc81830e75c20d59b0ea02841e3db21255e0ebad97ab682c54d6615"
+    },
+    "xcb-util-errors-1.0.1": {
+      "COPYING": "9ed4cdd83b4dda055621a21d8e90840c1c052559c5e4e2a0956e9ca8daff6489"
+    },
+    "xf86-input-keyboard-1.9.0": {
+      "COPYING": "b91b17c53724c79685e3025a38028b7d48c966fdd239e0efe2d98874d3c139a0"
+    },
+    "xf86-input-mouse-1.9.5": {
+      "COPYING": "5b066654bdb61a1ef41f38cceda752897bbddb6e60e20f5889cab436a9b7b813"
+    },
+    "xkbcomp-1.5.0": {
+      "COPYING": "6b833fdc05906ce57f016dc791db86830d49ee4da2861ce45806c50b3f4dda9e"
+    },
+    "xkeyboard-config-2.44": {
+      "COPYING": "cdba4e9f8b6e034db53274030ee439d0d1eff252290e545f2c5de87197ab6b0a"
+    },
+    "xorg-server-21.1.25": {
+      "COPYING": "c9f90a6669109aad6c9a7c3b46cc2c574221a73b792afa419336816b49da5c11"
+    }
+  },
+  "prefix": "/opt/oi-intel-n150/11/amd64/graphics-x11",
+  "resolved": {
+    "clients": 18,
+    "driver": 18
+  },
+  "source": {
+    "SPIRV-Tools-2026.4": {
+      "sha256": "92df4c377603f086c3d2a1eb2bd9b8f883a73ca890fb939d78a0cecdcc01686c",
+      "url": "https://github.com/KhronosGroup/SPIRV-Tools/archive/refs/tags/v2026.4.tar.gz"
+    },
+    "gmm": {
+      "revision": "6ea2f1d66b7904ce004d940a5ed157e485066a52",
+      "subset": [],
+      "tree": "5aaac07540a4fd45488f8283e6287fbc0b335013",
+      "url": "https://github.com/intel/gmmlib.git"
+    },
+    "libXfont2-2.0.9": {
+      "sha256": "f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2",
+      "url": "https://www.x.org/releases/individual/lib/libXfont2-2.0.9.tar.xz"
+    },
+    "libdrm-2.4.134": {
+      "sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95",
+      "url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz"
+    },
+    "libfontenc-1.1.9": {
+      "sha256": "9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2",
+      "url": "https://www.x.org/releases/individual/lib/libfontenc-1.1.9.tar.xz"
+    },
+    "libva": {
+      "revision": "217da1c28336d6a7e9c0c4cb8f1c303968a675f1",
+      "subset": [],
+      "tree": "00a6f7bdb46ebcb8fdeb4add89782bb6faea821d",
+      "url": "https://github.com/intel/libva.git"
+    },
+    "libxcvt-0.1.3": {
+      "sha256": "a929998a8767de7dfa36d6da4751cdbeef34ed630714f2f4a767b351f2442e01",
+      "url": "https://www.x.org/releases/individual/lib/libxcvt-0.1.3.tar.xz"
+    },
+    "libxkbfile-1.2.0": {
+      "sha256": "7f71884e5faf56fb0e823f3848599cf9b5a9afce51c90982baeb64f635233ebf",
+      "url": "https://www.x.org/releases/individual/lib/libxkbfile-1.2.0.tar.xz"
+    },
+    "media": {
+      "revision": "d3c30f6dddb43bd7b1b0a4d38a0d0ba47dda5726",
+      "subset": [],
+      "tree": "6486b4db18ca8c4270c2122da70c15bf7a8d88ea",
+      "url": "https://github.com/intel/media-driver.git"
+    },
+    "mesa-26.2.7": {
+      "sha256": "04294f75d22e9f61cd1e050206bc48b3d39366e788f1803a3368e3d5a872ce18",
+      "url": "https://archive.mesa3d.org/mesa-26.2.7.tar.xz"
+    },
+    "xcb-util-errors-1.0.1": {
+      "sha256": "5628c87b984259ad927bacd8a42958319c36bdf4b065887803c9d820fb80f357",
+      "url": "https://xcb.freedesktop.org/dist/xcb-util-errors-1.0.1.tar.xz"
+    },
+    "xf86-input-keyboard-1.9.0": {
+      "sha256": "f7c900f21752683402992b288d5a2826de7a6c0c0abac2aadd7e8a409e170388",
+      "url": "https://www.x.org/releases/individual/driver/xf86-input-keyboard-1.9.0.tar.bz2"
+    },
+    "xf86-input-mouse-1.9.5": {
+      "sha256": "4fde8ae9b44352e2a208584c36528ee3ed13cf5fe4417208a9785daccefd9968",
+      "url": "https://www.x.org/releases/individual/driver/xf86-input-mouse-1.9.5.tar.xz"
+    },
+    "xkbcomp-1.5.0": {
+      "sha256": "2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060",
+      "url": "https://www.x.org/releases/individual/app/xkbcomp-1.5.0.tar.xz"
+    },
+    "xkeyboard-config-2.44": {
+      "sha256": "54d2c33eeebb031d48fa590c543e54c9bcbd0f00386ebc6489b2f47a0da4342a",
+      "url": "https://www.x.org/releases/individual/data/xkeyboard-config/xkeyboard-config-2.44.tar.xz"
+    },
+    "xorg-server-21.1.25": {
+      "sha256": "6ad4e3c7b59a309b32c92e5c15ce1267110f9e13f1ac78da62361a628da1a0eb",
+      "url": "https://www.x.org/releases/individual/xserver/xorg-server-21.1.25.tar.xz"
+    }
+  },
+  "stage": "R11-N02",
+  "system_dependencies": {
+    "/lib/64/libavl.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libbsm.so.1": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libc.so.1": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libSPIRV-Tools.so",
+      "lib/libXfont2.so.2",
+      "lib/libdrm.so.2",
+      "lib/libfontenc.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libigdgmm.so.12",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libva.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxcvt.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/input/kbd_drv.so",
+      "lib/xorg/modules/input/mouse_drv.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libdevinfo.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libdl.so.1": [
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libva.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libgen.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libinetutil.so.1": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libm.so.2": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libSPIRV-Tools.so",
+      "lib/libXfont2.so.2",
+      "lib/libdrm.so.2",
+      "lib/libfontenc.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libigdgmm.so.12",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libva.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxcvt.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/input/kbd_drv.so",
+      "lib/xorg/modules/input/mouse_drv.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libmd.so.1": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libmp.so.2": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libnsl.so.1": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libnvpair.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libofmt.so.1": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libpthread.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/lib/64/librt.so.1": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/lib/64/libscf.so.1": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libsec.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libsecdb.so.1": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libsocket.so.1": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/drivers/modesetting_drv.so",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/lib/64/libtsol.so.2": [
+      "bin/Xorg"
+    ],
+    "/lib/64/libuutil.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/usr/clang/21/lib/libLLVM.so.21.1": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/gcc/14/lib/amd64/libgcc_s.so.1": [
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libSPIRV-Tools.so",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libigdgmm.so.12",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/usr/gcc/14/lib/amd64/libstdc++.so.6": [
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libSPIRV-Tools.so",
+      "lib/libgallium-26.2.7.so",
+      "lib/libigdgmm.so.12",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libX11-xcb.so.1": [
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libX11.so.4": [
+      "bin/xkbcomp",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libXau.so.6": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libXdmcp.so.6": [
+      "bin/Xorg",
+      "bin/xkbcomp",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libXext.so.0": [
+      "bin/xkbcomp",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libXfixes.so.1": [
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2"
+    ],
+    "/usr/lib/64/libXss.so.1": [
+      "bin/xkbcomp",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libXxf86vm.so.1": [
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libbrotlicommon.so.1": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libbrotlidec.so.1": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libbz2.so.1": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libdbus-1.so.3": [
+      "bin/Xorg"
+    ],
+    "/usr/lib/64/libedit.so.0": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libepoxy.so.0": [
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/usr/lib/64/libexpat.so.1": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/usr/lib/64/libfreetype.so.6": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libglib-2.0.so.0": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libgraphite2.so.3": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libhal.so.1.0.0": [
+      "bin/Xorg"
+    ],
+    "/usr/lib/64/libharfbuzz.so.0": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libicudata.so.78": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libicuuc.so.78": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libidmap.so.1": [
+      "bin/Xorg",
+      "lib/dri/iHD_drv_video.so",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libdrm.so.2",
+      "lib/libgallium-26.2.7.so",
+      "lib/libgbm.so.1",
+      "lib/libva-drm.so.2",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so",
+      "lib/xorg/modules/libglamoregl.so"
+    ],
+    "/usr/lib/64/libncurses.so.5": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libpciaccess.so.0": [
+      "bin/Xorg"
+    ],
+    "/usr/lib/64/libpcre2-8.so.0": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libpixman-1.so.0": [
+      "bin/Xorg"
+    ],
+    "/usr/lib/64/libpng16.so.16": [
+      "bin/Xorg",
+      "lib/libXfont2.so.2"
+    ],
+    "/usr/lib/64/libsmbios.so.1": [
+      "bin/Xorg"
+    ],
+    "/usr/lib/64/libxcb-dri3.so.0": [
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-glx.so.0": [
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-present.so.0": [
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-randr.so.0": [
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-shm.so.0": [
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-sync.so.1": [
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb-xfixes.so.0": [
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxcb.so.1": [
+      "bin/xkbcomp",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/libva-x11.so.2",
+      "lib/libxcb-errors.so.0",
+      "lib/libxkbfile.so.1",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxml2.so.2": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libxshmfence.so.1": [
+      "bin/Xorg",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libz.so.1": [
+      "bin/Xorg",
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libXfont2.so.2",
+      "lib/libfontenc.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ],
+    "/usr/lib/64/libzstd.so.1": [
+      "lib/dri/iris_dri.so",
+      "lib/gbm/dri_gbm.so",
+      "lib/libEGL.so.1",
+      "lib/libGL.so.1",
+      "lib/libgallium-26.2.7.so",
+      "lib/libva-glx.so.2",
+      "lib/xorg/modules/extensions/libglx.so"
+    ]
+  }
+}

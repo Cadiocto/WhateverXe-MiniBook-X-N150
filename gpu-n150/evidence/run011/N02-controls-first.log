@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/tmp/r11/gpu-n150/run011/controls11.py", line 111, in <module>
+    if __name__=='__main__':print(json.dumps(audit(*map(Path,sys.argv[1:])),indent=2,sort_keys=True))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r11/gpu-n150/run011/controls11.py", line 108, in audit
+    clients={str(i):present((ev/f'r10-{i}-client.log').read_text()) for i in (1,2)})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/r11/gpu-n150/run011/controls11.py", line 89, in present
+    refuse(result,key,client11.verify,text.replace(before,after,1))
+  File "/tmp/r11/gpu-n150/run011/controls11.py", line 16, in refuse
+    raise AssertionError('accepted '+case)
+AssertionError: accepted channel

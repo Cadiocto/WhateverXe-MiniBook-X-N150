@@ -79,14 +79,28 @@ def native(r):
 def present(text):
     client11.verify(text)
     result={}
-    for key,before,after in [('channel','ff0000 ff0000','ff0000 0000ff'),
-                              ('y','0 0 31 ff0000','0 0 0 ff0000'),
-                              ('old','1 0 0 31 00ff00 00ff00','1 0 0 31 ff0000 ff0000'),
+    for key,before,after in [('channel','PIXEL 0 0 0 31 ff0000 ff0000','PIXEL 0 0 0 31 ff0000 0000ff'),
+                              ('y','PIXEL 0 0 0 31 ff0000','PIXEL 0 0 0 0 ff0000'),
+                              ('old','PIXEL 1 0 0 31 00ff00 00ff00','PIXEL 1 0 0 31 ff0000 ff0000'),
                               ('idle','IDLE 1 ','IDLE 2 '),('complete','COMPLETE 8 ','COMPLETE 7 '),
                               ('release','RELEASE 1 ','RELEASE 2 '),
                               ('submit','SUBMIT 4 ','SUBMIT 3 '),('focus','XTEST-POINTER PASS','NO INPUT')]:
         require(before in text,key+' missing fixture')
         refuse(result,key,client11.verify,text.replace(before,after,1))
+    return result
+
+
+def screen(text):
+    result=present(text)
+    actual=client11.raster(text)
+    require(actual['scissor_mismatch'][1]==0,'synchronized scissor')
+    for key,before,after in [
+            ('wrong-read','read=0','read=1282'),
+            ('wrong-count','pixels=1024','pixels=1023'),
+            ('one-different','differences=0','differences=1'),
+            ('scissor','SCISSOR_RESULT 1 0','SCISSOR_RESULT 1 1')]:
+        require(before in text,key+' missing fixture')
+        refuse(result,key,client11.raster,text.replace(before,after,1))
     return result
 
 
@@ -105,7 +119,7 @@ def audit(ev,out):
         base['missing-review']='FileNotFoundError'
     return dict(stage=read(ev/'request.json')['stage'],session=base,
                 native=native(read(ev/'native11.json')),
-                clients={str(i):present((ev/f'r10-{i}-client.log').read_text()) for i in (1,2)})
+                clients={str(i):screen((ev/f'r10-{i}-client.log').read_text()) for i in (1,2)})
 
 
 if __name__=='__main__':print(json.dumps(audit(*map(Path,sys.argv[1:])),indent=2,sort_keys=True))

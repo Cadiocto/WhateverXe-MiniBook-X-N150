@@ -84,6 +84,14 @@ def job(src,r,tmp):
         elif stage.startswith('R11-N'):
             import inspect11
             require(inspect11.validated(ev,out),'native qualification')
+            if stage=='R11-N02':
+                require(read(ev/inspect11.FILE)==read(REC/'N02-review.json'),'review')
+                for i in [1,2]:
+                    for stem,original in [('client',f'r10-{i}-client'),('mate',f'mate11-{i}'),
+                                          ('tray',f'mate11-{i}-tray')]:
+                        require(sha(ev/(original+'.log'))==sha(REC/f'N02-{i}-{stem}.log'),'retained log')
+                require(json.loads(run([HERE/'controls11.py',ev,out]))==read(REC/'N02-controls.json'),
+                        'negative controls')
         else:raise ValueError('unrecognized stage '+stage)
     else:
         if stage=='R11-N01':

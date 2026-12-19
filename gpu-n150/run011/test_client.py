@@ -90,3 +90,14 @@ class Notification(unittest.TestCase):
             service.write_text('Exec=/usr/libexec/mate/notification-area-applet --test\n')
             self.assertEqual(m.notification(usr),'private Exec')
             self.assertEqual(service.read_text(),'Exec='+str(binary)+' --test\n')
+
+class ActualClient(unittest.TestCase):
+    def test_scissor_before_pixels(self):
+        import controls11
+        for i in [1,2]:
+            t=(Path(__file__).resolve().parents[1]/f'evidence/run011/N02-{i}-client.log').read_text()
+            self.assertLess(t.index('SCISSOR 1 0 0 31 ff0000 ff0000'),t.index('PIXEL 0 0 0 31 ff0000 ff0000'))
+            self.assertEqual(len(controls11.screen(t)),12)
+            self.assertEqual(controls11.client11.raster(t)['scissor_mismatch'],[10,0])
+            self.assertEqual(sum(l.startswith('SCISSOR 0 ') and l.endswith(' ff00ff 0')
+                    for l in t.splitlines()),10)
