@@ -77,10 +77,10 @@ def job(src,r,tmp):
         require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
                 output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
                 (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
-        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05'):
+        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06'):
             import witness11,desk_trial11
             inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
-                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate}[stage]
+                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
         elif stage.startswith('R11-N'):
             import inspect11
@@ -103,6 +103,10 @@ def job(src,r,tmp):
                     rows[-2:]==[dict(url=k,error=v) for k,v in zip(xinputs11.locations(url),[28,22])]
                     and status['outcome']==dict(PREPARE='failure',HOSTED='skipped',VM='skipped',INSPECT='skipped')
                     and "no verified source" in (ev/'prepare.log').read_text(),'P04 stage of failure')
+        if stage=='R11-P05':
+            trace=(ev/'prepare.log').read_text()
+            require('FileNotFoundError' in trace and 'inputs/components' in trace and
+                    'directory.mkdir()' in trace and status['outcome']['VM']=='skipped','P05 clean input')
         if stage=='R11-N01':
             import failed11
             require(failed11.n01(ev)==read(REC/'N01-replay.json'),'N01 evidence')

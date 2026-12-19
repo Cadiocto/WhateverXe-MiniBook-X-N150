@@ -50,3 +50,34 @@ class DesktopInventory(unittest.TestCase):
         self.assertEqual([r['error'] for r in log[:-1]],[28,22])
         with self.assertRaises(ValueError):src.acquire(url,digest,[],mirror)
         with self.assertRaises(ValueError):src.acquire(url,digest,[],unavailable)
+
+    def test_p05_clean_runner_and_existing_tree(self):
+        import io,tarfile,tempfile,xinputs11 as src
+        from pathlib import Path
+        from unittest.mock import patch
+        def subtree(root,path,only):
+            self.assertEqual(only,{'ninja','portx'})
+            root.mkdir()
+            path.write_text(json.dumps({k:dict(revision=src.x.inputs.stage.PINS[k]['sha'],
+                tree=src.x.inputs.stage.TREES[k]) for k in only}))
+        def archive(url,digest,log):
+            log.append(dict(url=url,sha256=digest))
+            name=next(k for k,v in src.pins().items() if v==(url,digest))
+            raw=io.BytesIO()
+            with tarfile.open(fileobj=raw,mode='w') as t:
+                t.addfile(tarfile.TarInfo(name+'/fixture'))
+            return raw.getvalue()
+        with tempfile.TemporaryDirectory() as w, patch.object(src.x.inputs.stage,'stage',subtree), \
+                patch.object(src.x.inputs,'verify_recipes') as recipes,patch.object(src,'acquire',archive), \
+                patch.object(src.x,'rules',return_value={}):
+            ev=Path(w)
+            root=ev/'inputs/components'
+            src.prepare(root,ev)
+            recipes.assert_called_once_with(root,repo='portx')
+            self.assertEqual(set(src.pins()),{p.name for p in root.iterdir()})
+            with self.assertRaises(FileExistsError):src.prepare(root,ev)
+            f=ev/'x11-downloads.json'
+            data=src.read(f)
+            data[src.SERVER][0]['sha256']='0'*64
+            f.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):src.verify(ev)

@@ -56,6 +56,7 @@ def acquire(url,digest,log,fetch=sp.check_output):
 
 def prepare(root,ev):
     from concurrent.futures import ThreadPoolExecutor
+    root.parent.mkdir(parents=True,exist_ok=True)
     x.inputs.stage.stage(root,ev/'component-sources.json',only=TREES)
     x.inputs.verify_recipes(root,repo='portx')
     logs={name:[] for name in pins()}

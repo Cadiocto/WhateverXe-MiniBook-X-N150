@@ -36,9 +36,9 @@ def read_request(path):
         raise RequestError('INVALID_JSON') from None
     if not isinstance(data,dict) or not isinstance(data.get('stage'),str):
         raise RequestError('INVALID_SCHEMA')
-    if not re.fullmatch(r'(?:(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}|R7-F0[23]|R8-S(?:0[1-9]|10)|R9-U0[12345]|R10-K0[12]|R10-X0[123]|R11-P0[12345]|R11-N0[12])',data['stage']):
+    if not re.fullmatch(r'(?:(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}|R7-F0[23]|R8-S(?:0[1-9]|10)|R9-U0[12345]|R10-K0[12]|R10-X0[123]|R11-P0[123456]|R11-N0[12])',data['stage']):
         raise RequestError('INVALID_STAGE')
-    if data['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05') and (data.get('scope')!='INVENTORY' or
+    if data['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06') and (data.get('scope')!='INVENTORY' or
             set(data)!={'reason','scope','stage'} or not data['reason']):
         raise RequestError('INVALID_SCOPE')
     if data['stage'] in ('R11-N01','R11-N02') and (data.get('scope')!='PROFILES' or
