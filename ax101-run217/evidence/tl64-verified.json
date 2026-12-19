@@ -1,0 +1,92 @@
+{
+  "filename": "AX101-RUN217-RC5-TL64-TEAMLEAD-HANDOFF.zip",
+  "bytes": 56002482,
+  "sha256": "887ce8a3c3aba35f4d6b40f639e0a90e61350f0c5401b0f7b974e9779521c80e",
+  "revision": "TL63-TL64",
+  "tray": "1.4.16",
+  "source_commit": "761a2fc3d5fbb6c49a66145093c7ae3a1a151bd4",
+  "source_tree": "b17794a5231dc7778e7157447f5da0b569bb6f61",
+  "preseal_checkpoint": "78fc3bc1649368a426c7a257bb1459450f21c38d",
+  "date": "2026-12-19T23:10:08+05:00",
+  "sha256sums_entries": 181,
+  "source_blobs": 640,
+  "installer": {
+    "filename": "AX101-RUN217-RC5-TL64-Installer.zip",
+    "sha256": "044a275cd1c5af5fd56284a765986a3efa3fe9b7da28b60b5c5c86e895af3df8",
+    "bytes": 295805,
+    "instructions": "UPDATE-RU.md, INSTALL.txt, ROLLBACK.txt",
+    "tested_migration": [
+      "1.4.15",
+      "1.4.9",
+      "1.4.16",
+      "1.4.9"
+    ],
+    "both_chains_to_RUN215": "PASS isolated filesystem, two D1 variants"
+  },
+  "driver": {
+    "run_id": 50342435105,
+    "job_id": 155298262936,
+    "attempt": 1,
+    "commit": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+    "sha256": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+    "rebuilt": false,
+    "firmware_api": 77,
+    "required_firmware_sha256": "bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8"
+  },
+  "qualification": {
+    "platform": "Linux amd64, Python 3.13, ordinary user",
+    "command": "bash repeat-all.sh NEW_OUTPUT_DIR",
+    "fresh_zip_replay": "PASS",
+    "installer_rebuild": "identical",
+    "outer_repack": "identical",
+    "prior_methods": 629,
+    "new_methods": 4,
+    "total_unique_methods": 633,
+    "tl62_baseline_admission": "10 FAIL, 10 PASS on each copy (exact log match)",
+    "source_and_installer_each": {
+      "cold_py": "20/20 PASS",
+      "power_observations": 10,
+      "power_tests": 5,
+      "boot_paths_model": 126,
+      "changed_input_guard_then_single_WPA": 18,
+      "local_TLS_bytes_per_path": 16384,
+      "conditional_repairs_only_silent_or_cached": 18,
+      "transfers_model": 36,
+      "manual_dhcp": 0,
+      "radio_resets_during_transfers": 0,
+      "hotspot_loss": 8,
+      "open_policy": 2,
+      "WAN": 9,
+      "SIGKILL": 13,
+      "races": 28,
+      "TL62_independent": 60,
+      "TL62_exits": 72,
+      "TL62_transfers": 80,
+      "TL62_deaths": 26,
+      "TL62_races": 24
+    },
+    "gtk3_xembed_ipc": "PASS",
+    "screenshots": 130,
+    "preseal_log_sha256": "aa9f4e09fd1e1df560e8a6ab6e10280b2c1c84373410d12caa5c1672f5bed302",
+    "closed_summary_sha256": "2a038994d8766371d92ea799072ea6686b9ca80ed6f3dbbb9722668d05be7181",
+    "match_preseal": [
+      "validation.log",
+      "process.log",
+      "pair.log",
+      "patch.log",
+      "METHODS.tsv",
+      "Matrix/*"
+    ]
+  },
+  "native_OpenIndiana": "NOT RUN, isolated OpenIndiana unavailable",
+  "physical_AX101": "NOT RUN, requires separate approval",
+  "network": "iwx0, DHCP, ARP, route and external services simulated. Real Linux loopback TLS and localhost NSS only for new boot/transfer tests.",
+  "limits": [
+    "No takeover of unproven client after SIGKILL before durable receipt.",
+    "Real hardware fourth ADDR field not observed.",
+    "TX timer concern tracked separately in IWX-RU.md."
+  ],
+  "status": "READY FOR INDEPENDENT TEAM LEAD REVIEW",
+  "hardware": "HARDWARE ACCEPTANCE PENDING",
+  "installation": "HOLD"
+}
