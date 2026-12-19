@@ -116,7 +116,9 @@ def materialize(root,tmp,actions):
             trials[name]=dict(run=attempt['id'],sha=attempt['sha'],inputs=summary,
                               outcome=read(trial/'status.json')['outcome'],
                               session=read(trial/'desktop11.json') if (trial/'desktop11.json').exists() else None)
-    require('R11-P06' in trials,'missing Python failure inputs')
+            if (trial/'gi-inputs.json').exists() and (trial/'private-links.json').exists():
+                trials[name]['private']=desktop_sources11.gi_inputs(tmp/'R11-P09/evidence',trial)
+    require({'R11-P06','R11-P08','R11-P09'}<=trials.keys(),'missing desktop attempts')
     yield 'profiles/xvfb.json',encoded(trials)
     target=dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],limit=p.LIMIT,hardware='NOT TESTED',
                 prefix=str(p.TARGET),env=native['env'],defaults=native['defaults'],abi=native['abi'],

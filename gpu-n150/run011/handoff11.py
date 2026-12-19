@@ -58,3 +58,33 @@ def sessions(ev,inventory):
                     and rec['evidence']['exit']['services']==['org.freedesktop.DBus'],'session lifetime')
         keys.append(inventory['desktop'][i-1]['result'])
     print('Xvfb seats:',*keys,flush=True)
+
+
+def bindings(text,verdict):
+    """Distinguish a working private client from a stock system interpreter."""
+    lines=text.splitlines()
+    def exactly(prefix):
+        values=[line for line in lines if line.startswith(prefix)]
+        require(len(values)==1,'ambiguous control '+prefix)
+        return values[0]
+    stock=exactly('BINDINGS ')
+    private=exactly('PRIVATE BINDINGS ')
+    require(re.fullmatch(r'BINDINGS -?\d+',stock) and re.fullmatch(r'PRIVATE BINDINGS -?\d+',private),
+            'binding exit code')
+    ok=private=='PRIVATE BINDINGS 0'
+    require(verdict['bindings']==(stock=='BINDINGS 0') and verdict['private_gi']==ok,'binding scope')
+    if ok:
+        require(exactly('PRIVATE GI ')=='PRIVATE GI 3.54.3 GTK 3 24' and
+                exactly('PRIVATE GTK3 ')=='PRIVATE GTK3 XEmbed activation=1 popup=1 PASS','private client')
+    else:
+        require(not any(line.startswith('PRIVATE GTK3 ') for line in lines),'private failure')
+    if stock=='BINDINGS 1':
+        require("AttributeError: module 'gi' has no attribute 'require_version'" in lines,'stock control')
+
+
+def preservation(rows,reference):
+    require(len(rows)==len(reference)==22 and [row[:2] for row in rows]==[row[:2] for row in reference]
+            and len({row[0] for row in rows})==22,'original 21 checks')
+    for row in rows[1:]:
+        require(len(row)==8 and all(v.strip() for v in row) and row[4:7]==['NOT TESTED']*3,
+                'missing evidence or incorrect hardware claim '+row[0])

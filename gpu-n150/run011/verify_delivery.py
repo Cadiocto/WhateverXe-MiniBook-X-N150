@@ -142,6 +142,33 @@ def job(src,r,tmp):
     return req
 
 
+def retained(tmp,actions):
+    for row in actions:
+        stage=row['stage']
+        ev=tmp/stage/'evidence'
+        if not (ev/'desktop11.json').exists():continue
+        name=stage.removeprefix('R11-')
+        inv=tmp/stage/'outputs/inventory.json'
+        if row['run'][3]=='success':
+            require(sha(inv)==sha(REC/(name+'-review.json')),'retained inventory '+name)
+        for i in [1,2]:
+            source=ev/('desk-%d.log'%i)
+            require(sha(source)==sha(REC/(name+'-%d.log'%i)),'retained desktop '+name)
+            if inv.is_file():
+                verdict=read(inv)['desktop'][i-1]
+                if 'private_gi' in verdict:
+                    handoff11.bindings(source.read_text(errors='replace'),verdict)
+            if name=='P09':
+                text=source.read_text(errors='replace')
+                require("signal 'middle_click' is invalid" in text and 'CAJA quit=0 exited=0 removed=True'
+                        in text and 'Failed to unregister client' not in text,'P09 packaged Caja')
+        if name=='P09':
+            repair=read(ev/'repair11.json')
+            require('ld: fatal: library -lnotify: not found' in (ev/'repair11.log').read_text(errors='replace')
+                    and 'caja_error' in repair and 'caja_binary' not in repair and 'marco_binary' in repair
+                    and all(v['result']=='BLOCKED' for v in read(inv)['desktop']),'P09 linker control')
+
+
 def run(cmd,cwd=ROOT,expected=0,**kw):
     p=sp.run(PY+cmd,cwd=cwd,stdout=sp.PIPE,stderr=sp.STDOUT,**kw)
     if p.returncode!=expected:
@@ -161,8 +188,8 @@ def past(tl,prior):
         require(run([tl/'proof/tl_checks.py',tree,*extra],expected=rc)==(REC/log).read_bytes(),log)
     print('TL: defects reproduced, strict rejection on base, both fixed controls OK',flush=True)
     def table(p):
-        with p.open(encoding='utf-8-sig') as f:return [row[:2] for row in csv.reader(f)]
-    require(table(tl/'03-CHECKS-RU.csv')==table(GPU/'docs/RUN011-CHECKS.csv'),'matrix')
+        with p.open(encoding='utf-8-sig') as f:return list(csv.reader(f))
+    handoff11.preservation(table(GPU/'docs/RUN011-CHECKS.csv'),table(tl/'03-CHECKS-RU.csv'))
     sp.run(PY+[prior/'gpu-n150/run010/verify_delivery.py'],cwd=prior,check=True)
 
 
@@ -173,7 +200,7 @@ def local():
     suite=run(['-m','unittest','discover','-v','-s',HERE])
     print(suite.decode(),flush=True)
     found=re.search(rb'Ran ([1-9][0-9]+) tests in .*\n\nOK\s*$',suite)
-    require(found and int(found[1])>=57,'new suite or skips')
+    require(found and int(found[1])>=72,'new suite or skips')
     def passed(log):
         return sorted(re.findall(rb'^test_.*[.][.][.] ok$',log,re.M))
     require(len(passed(suite))==int(found[1]) and
@@ -209,6 +236,7 @@ def main():
                 len(actions)>=3,'job history')
         for r in actions:
             req=job(ROOT/'evidence',r,tmp/r['stage'])
+        retained(tmp,actions)
         require(req==read(ROOT/REQ),'current request')
         k02=tmp/'k02'
         ref=next(x for x in read(prior/'GIT-MANIFEST.json')['actions'] if x['stage']=='R10-K02')

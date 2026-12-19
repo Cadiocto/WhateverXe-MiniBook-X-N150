@@ -57,3 +57,28 @@ def verify(n02,trial):
                 unchanged_payloads=len(primary['files']),added_ui_files=extra,
                 files=extended['files'],manifests=extended['manifests'],links=extended['links'],
                 hardware='NOT TESTED',scope='Xvfb inputs only, no executables supplied')
+
+
+def gi_origin(catalog):
+    """Match the four selected package records to P09, independent of later runs."""
+    import bindings11 as gi
+    before=read(catalog/'catalog-gtk.json')['manifests']
+    require({k:before.get(k) for k in gi.PINS}==gi.PINS,'GI catalog drift')
+    rows=gi.inventory(catalog)
+    require(len(rows)==42,'unexpected private binding selection')
+    return rows
+
+
+def gi_inputs(catalog,trial):
+    import bindings11 as gi
+    before=gi_origin(catalog)
+    record=gi.verify(trial)
+    require(before==gi.inventory(trial) and not set(before).intersection(
+        path.removeprefix('mate/') for path in read(trial/'ips-transfer.json')['files']),'GI input conflict')
+    packages={}
+    for k,row in gi.PINS.items():
+        lines=(trial/('ref-'+k+'.p5m')).read_text().splitlines()
+        packages[k]=dict(**row,license_actions=[l for l in lines if l.startswith('license ')],
+                         source=[l for l in lines if l.startswith('set name=userland.info.git-')])
+    return dict(reference='R11-P09',packages=packages,files=record['files'],
+                private_names=read(trial/'private-links.json'),scope='isolated VM only')

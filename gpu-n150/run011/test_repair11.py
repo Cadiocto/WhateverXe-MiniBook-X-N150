@@ -49,3 +49,25 @@ class PrivatePackages(unittest.TestCase):
         self.assertFalse(d.process_log('PRIVATE BINDINGS 0\nPRIVATE GI GTK 3 24')['bindings'])
         self.assertTrue(d.process_log('BINDINGS 0\nGI GTK 3 24')['bindings'])
         for n in ('gtk_mock11.py','bindings11.py'):ast.parse((x.HERE/n).read_text(),feature_version=(3,9))
+
+    def test_isolated_gtk_control(self):
+        import handoff11 as h
+        text=("AttributeError: module 'gi' has no attribute 'require_version'\nBINDINGS 1\n"
+              "PRIVATE GI 3.54.3 GTK 3 24\nPRIVATE GTK3 XEmbed activation=1 popup=1 PASS\nPRIVATE BINDINGS 0\n")
+        good=dict(bindings=False,private_gi=True)
+        h.bindings(text,good)
+        h.bindings(text.split('PRIVATE')[0]+'PRIVATE BINDINGS 1\n',dict(bindings=False,private_gi=False))
+        for bad in (text+text,text.replace('popup=1','popup=0'),text.replace('3.54.3','3.46.0'),
+                    text.replace('BINDINGS 1','BINDINGS 0'),text.replace('PRIVATE BINDINGS 0','PRIVATE BINDINGS 4')):
+            with self.assertRaises(ValueError):h.bindings(bad,good)
+
+    def test_hardware_claims(self):
+        import handoff11 as h,csv
+        with (x.HERE.parent/'docs/RUN011-CHECKS.csv').open() as f:data=list(csv.reader(f))
+        h.preservation(data,data)
+        for i in range(1,22):
+            for column in [0,1,4,5,6,7]:
+                candidate=[row[:] for row in data]
+                candidate[i][column]='PASS' if column<7 else ''
+                with self.assertRaises(ValueError):h.preservation(candidate,data)
+        with self.assertRaises(ValueError):h.preservation(data[1:],data)

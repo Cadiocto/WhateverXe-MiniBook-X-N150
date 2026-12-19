@@ -49,6 +49,7 @@ def collect(root,tmp,prior,assignment,inputs,resume):
             n='jobs/'+stage+'.'+suffix
             add(root,'evidence/'+n,inputs/n)
         verify.job(root/'evidence',r,tmp/stage)
+    verify.retained(tmp,m['actions'])
     package11.write(root,tmp,m['actions'])
     package11.check(root,tmp,m['actions'])
     for k in ('prior.log','run011.log','current299.log','timing.json.gz'):
