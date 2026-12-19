@@ -1,0 +1,101 @@
+READY FOR INDEPENDENT TEAM LEAD REVIEW / HARDWARE ACCEPTANCE PENDING
+2026-12-19T17:16:54+05:00
+db893351d525e8da14a696812c03146626fd5efd
+4cb59301e7624f6cb48355452683183067bc8a1b23067df77d8cdf132e7d577e  AX101-RUN217-RC5-TL55-TEAMLEAD-HANDOFF.zip
+ead3e531bd0b82be059cbc14b313b3c036c230b5828e6cb86acec969c8eb57ad  AX101-RUN217-RC5-TL55-Installer.zip
+ZIP55=PASS 137 files, manifest 136/136, 18 direct child ZIPs CRC verified, original HOLD identical
+ILLUMOS55=PASS 6 supplemental blobs including license
+APP_TREE=PASS db893351d525e8da14a696812c03146626fd5efd
+IDENTITY=PASS 1.4.12 RUN217-RC5-TL55
+OUTER_REPACK=PASS
+FILES=PASS 136
+GIT_BLOBS=PASS 472 db893351d525e8da14a696812c03146626fd5efd
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS ead3e531bd0b82be059cbc14b313b3c036c230b5828e6cb86acec969c8eb57ad
+GTK=PASS 130
+RC5_VERIFY=PASS
+PASS tl52
+PASS tl55
+PASS extra
+PASS local
+PASS package
+PASS gui
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+KILL52 accepted_drop post_restart ['cache', 'start', 'ACK'] PASS
+KILL52 accepted_start post_restart [] PASS
+KILL52 revoked post_restart [] PASS
+KILL52 manual post_restart [] PASS
+KILL52 expired post_restart [] PASS
+KILL52 another_boot post_restart [] PASS
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 136
+GIT_BLOBS=PASS 472 db893351d525e8da14a696812c03146626fd5efd
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS ead3e531bd0b82be059cbc14b313b3c036c230b5828e6cb86acec969c8eb57ad
+GTK=PASS 130
+RC5_VERIFY=PASS
+ALL_REPLAYS_TL55=PASS
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.12 RUN217-RC5-TL55 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.12 RUN217-RC5-TL55 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+BASELINE 1.4.9 21 pass 2 expected failures
+BASELINE 1.4.10 21 pass 2 expected failures
+BASELINE 1.4.11 9 pass 14 expected failures
+CANDIDATE=HOLD
+STRICT_RED=PASS
+CANDIDATE=23/23, requires all earlier suites and independent review
+SOURCE55=PASS
+CANDIDATE=23/23, requires all earlier suites and independent review
+INSTALLER55=PASS
+EDGES_RED=PASS
+KILLED55 before_reply []
+KILLED55 after_receipt ['drop', 'wpa', 'cache', 'start', 'ACK']
+KILLED55 lost_nonce []
+KILLED55 other_boot []
+KILLED55 revoke []
+KILLED55 after_stop ['cache', 'start', 'ACK']
+MIXED55=PASS 120 via unfinished DHCP, return=60 third=60 late=60 verified=120
+TL55_REPLAY=PASS
+MIXED52=PASS switches=120 initial=24 actions=24 after_action=12 external_return=12 persistent=60 action_unverified=12
+POSTDROP_TLS=PASS 4 verified exchanges with fresh address after rejection
+TL52_REPLAY=PASS
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 False
+PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each 14 D1 True
+REPLAY_PACKAGE=PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK_PNG=130
+NEGATIVE_CONTROLS=PASS
+REPLAY_LOCAL=PASS
+FINAL_TL55_REPLAY=PASS
+REPLAY_METHOD_SEQUENCE=PASS package 316 including repetitions and negative controls
+REPLAY_METHOD_SEQUENCE=PASS extra 359 including repetitions and negative controls
+REPLAY_METHOD_SEQUENCE=PASS tl52 103 including repetitions and negative controls
+REPLAY_METHOD_SEQUENCE=PASS tl55 212 including repetitions and negative controls
+STRICT_RUNS=PASS 18 independent summaries, no skipped methods or errors
+FROZEN_BASELINE=PASS 1.4.9 12
+FROZEN_BASELINE=PASS 1.4.10 12
+FROZEN_BASELINE=PASS 1.4.11 12
+FROZEN_REFERENCE=PASS
+PNG_CONTENT=PASS 130
+MODEL_LOG_MATCH=PASS extra 13 summary or journey rows
+MODEL_LOG_MATCH=PASS tl52 120 summary or journey rows
+MODEL_LOG_MATCH=PASS tl55 120 summary or journey rows
