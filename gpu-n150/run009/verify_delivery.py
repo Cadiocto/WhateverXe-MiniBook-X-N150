@@ -74,6 +74,9 @@ def attempt(run,data,hunks):
     if stage>='R9-U03' and rows['inventory']['status']=='PASS':
         import ips9
         require(ips9.audit(ev,ROOT/'evidence')==load(RECORD/'ips-match.json'),'IPS VM identities')
+    if stage=='R9-U03':
+        import partial9
+        require(partial9.aborted(ev)==load(RECORD/'R9-U03-partial.json'),'original U03')
     if stage=='R9-U01':
         import partial9
         require(partial9.check(ev)==load(RECORD/'R9-U01-partial.json'),'original U01')

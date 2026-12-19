@@ -1,0 +1,385 @@
+{
+  "before_abort": {
+    "clients": {
+      "opened": 14,
+      "rc": -6,
+      "symbols": 18
+    },
+    "driver": {
+      "opened": 14,
+      "rc": -6,
+      "symbols": 18
+    }
+  },
+  "bindings": {
+    "drmFreeDevice": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+    "drmGetDevice2": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2",
+    "drmIoctl": "/var/tmp/oi-gpu.native/components/relocated9/lib/libdrm.so.2"
+  },
+  "compatibility": {
+    "device": "NOT TESTED",
+    "links": "25ec025836ee625b9c32c8b68938bc65c2445e68f772a26a3555baa9920d4cad",
+    "local_pairs": 4,
+    "payload_rejections": 24,
+    "pkg": {
+      "egl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lEGL",
+        "version": "26.2.7"
+      },
+      "gbm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lgbm",
+        "version": "26.2.7"
+      },
+      "gl": {
+        "cflags": "-D_REENTRANT -D_POSIX_PTHREAD_SEMANTICS -I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lGL",
+        "version": "26.2.7"
+      },
+      "igdgmm": {
+        "cflags": "-DGMM_LIB_DLL -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/GmmLib/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/inc/common -I/var/tmp/oi-gpu.native/components/prefix/include/igdgmm/util",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -ligdgmm",
+        "version": "12.5.0"
+      },
+      "libdrm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include -I/var/tmp/oi-gpu.native/components/prefix/include/drm",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -R/var/tmp/oi-gpu.native/components/prefix/lib -ldrm",
+        "version": "2.4.134"
+      },
+      "libva": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva",
+        "version": "1.22.0"
+      },
+      "libva-drm": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-drm -lva",
+        "version": "1.22.0"
+      },
+      "libva-glx": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-glx -lva",
+        "version": "1.22.0"
+      },
+      "libva-x11": {
+        "cflags": "-I/var/tmp/oi-gpu.native/components/prefix/include",
+        "dir": "/var/tmp/oi-gpu.native/components/prefix/lib/pkgconfig",
+        "lib": "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "libs": "-L/var/tmp/oi-gpu.native/components/prefix/lib -lva-x11 -lva",
+        "version": "1.22.0"
+      }
+    },
+    "relro": {
+      "rc": 1,
+      "text": "ld: fatal: option -z has illegal argument 'relro'\nld: fatal: flags processing errors\ncollect2: error: ld returned 1 exit status\n"
+    }
+  },
+  "elf": 25,
+  "elf_modules": {
+    "libglamoregl.so": {
+      "abi": [
+        0,
+        4
+      ],
+      "current": 12101025,
+      "kind": "ANSIC",
+      "marker": 311376,
+      "sha256": "6caef865f45925d8e497691fc2bd591683b9f529a190cee11ca1bb65b3b8ff4a",
+      "version": [
+        1,
+        0,
+        1
+      ]
+    },
+    "libglx.so": {
+      "abi": [
+        10,
+        0
+      ],
+      "current": 12101025,
+      "kind": "EXTENSION",
+      "marker": 436048,
+      "sha256": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    "modesetting_drv.so": {
+      "abi": [
+        25,
+        2
+      ],
+      "current": 12101025,
+      "kind": "VIDEODRV",
+      "marker": 150416,
+      "sha256": "5b0dd82f5e16f5aec14dd4d8a4dbe1176ffba3fb025b98b1214ad3f035e373e1",
+      "version": [
+        1,
+        21,
+        1
+      ]
+    }
+  },
+  "failed": [
+    "relocate"
+  ],
+  "glx": {
+    "abi": {
+      "ANSIC": [
+        0,
+        4
+      ],
+      "EXTENSION": [
+        10,
+        0
+      ],
+      "VIDEODRV": [
+        25,
+        2
+      ],
+      "XINPUT": [
+        24,
+        4
+      ]
+    },
+    "config": {
+      "dix-config.h": [
+        "#define DRI_DRIVER_PATH \"/var/tmp/oi-gpu.native/components/prefix/lib/dri\""
+      ],
+      "do-not-use-config.h": [
+        "#define DEFAULT_MODULE_PATH \"/var/tmp/oi-gpu.native/components/prefix/lib/xorg/modules\"",
+        "#define DRI_DRIVER_PATH \"/var/tmp/oi-gpu.native/components/prefix/lib/dri\"",
+        "#define XKB_BASE_DIRECTORY \"/var/tmp/oi-gpu.native/components/prefix/share/X11/xkb\"",
+        "#define XKB_BIN_DIRECTORY \"/var/tmp/oi-gpu.native/components/prefix/bin\"",
+        "#define XKB_DFLT_LAYOUT \"us\"",
+        "#define XKB_DFLT_MODEL \"pc105\"",
+        "#define XKB_DFLT_OPTIONS \"\"",
+        "#define XKB_DFLT_RULES \"base\"",
+        "#define XKB_DFLT_VARIANT \"\"",
+        "#define XKM_OUTPUT_DIR \"/var/tmp/oi-gpu.native/components/prefix/var/xkb/\""
+      ],
+      "version-config.h": [],
+      "xkb-config.h": [
+        "#define _XKB_CONFIG_H_",
+        "#define XKB_DFLT_RULES \"base\"",
+        "#define XKB_DFLT_MODEL \"pc105\"",
+        "#define XKB_DFLT_LAYOUT \"us\"",
+        "#define XKB_DFLT_VARIANT \"\"",
+        "#define XKB_DFLT_OPTIONS \"\"",
+        "#define XKB_BASE_DIRECTORY \"/var/tmp/oi-gpu.native/components/prefix/share/X11/xkb\"",
+        "#define XKB_BIN_DIRECTORY \"/var/tmp/oi-gpu.native/components/prefix/bin\"",
+        "#define XKM_OUTPUT_DIR \"/var/tmp/oi-gpu.native/components/prefix/var/xkb/\""
+      ],
+      "xorg-config.h": [
+        "#define DEFAULT_MODULE_PATH \"/var/tmp/oi-gpu.native/components/prefix/lib/xorg/modules\""
+      ],
+      "xwin-config.h": []
+    },
+    "elf": {
+      "needed": [
+        "libGL.so.1",
+        "libnsl.so.1",
+        "libsocket.so.1",
+        "libm.so.2",
+        "libc.so.1"
+      ],
+      "soname": "libglx.so"
+    },
+    "glx": "68775bf10e8bf5de1e873d60f5dab38203c2de465b19bc4abc3f42aca67a6554",
+    "session": "NOT TESTED",
+    "xkb": "0fbe22933fc45a65da6397362e3568da792eda079b7f0cc86fe055131fb90ced",
+    "xorg_provides": [
+      "AddCallback",
+      "AddResource",
+      "AttendClient",
+      "ChangeResourceValue",
+      "ClientStateCallback",
+      "CompositeRegisterAlternateVisuals",
+      "CreateNewResourceType",
+      "DRI2Connect",
+      "DRI2CopyRegion",
+      "DRI2CreateDrawable2",
+      "DRI2GetBuffers",
+      "DRI2GetBuffersWithFormat",
+      "DRI2HasSwapControl",
+      "DRI2SwapBuffers",
+      "DRI2SwapInterval",
+      "DRI2WaitSwap",
+      "FakeClientID",
+      "FindWindowWithOptional",
+      "FreeResource",
+      "FreeResourceByType",
+      "FreeScratchGC",
+      "GetResourceTypeSizeFunc",
+      "GetScratchGC",
+      "HashResourceID",
+      "IgnoreClient",
+      "LegalNewID",
+      "LoaderSymbol",
+      "LogMessage",
+      "LogMessageVerbSigSafe",
+      "NoopDDA",
+      "PrivsElevated",
+      "RegionEmptyBox",
+      "RegionEmptyData",
+      "ResetCurrentRequest",
+      "ResizeVisualArray",
+      "ResourceClientBits",
+      "SetResourceTypeSizeFunc",
+      "ValidateGC",
+      "WriteEventsToClient",
+      "WriteToClient",
+      "XNFalloc",
+      "XNFstrdup",
+      "XaceHook",
+      "clients",
+      "compIsAlternateVisual",
+      "currentMaxClients",
+      "dixLookupDrawable",
+      "dixLookupFontable",
+      "dixLookupResourceByType",
+      "dixLookupWindow",
+      "dixRegisterPrivateKey",
+      "enableIndirectGLX",
+      "glxServer",
+      "lastGLContext",
+      "noCompositeExtension",
+      "present_register_complete_notify",
+      "screenInfo",
+      "serverClient",
+      "serverGeneration",
+      "xf86GetOptValString",
+      "xf86ProcessOptions",
+      "xf86ScreenToScrn",
+      "xf86ScrnToScreen"
+    ]
+  },
+  "media": {
+    "adln": [
+      "decode_av1_pipeline_g12",
+      "decode_avc_pipeline_m12",
+      "decode_hevc_pipeline_m12",
+      "decode_vp9_pipeline_m12",
+      "media_interfaces_g12_adln",
+      "media_libva_caps_g12",
+      "media_sku_wa_g12",
+      "media_sysinfo_g12"
+    ],
+    "elf": {
+      "bind_now": true,
+      "drm_exports": [
+        "mosdrmIoctl"
+      ],
+      "drm_imports": [
+        "drmFreeDevice",
+        "drmGetDevice2",
+        "drmIoctl"
+      ],
+      "entry": "__vaDriverInit_1_22",
+      "format": "ELF64 LSB Solaris amd64 ET_DYN",
+      "needed": [
+        "libdrm.so.2",
+        "libpthread.so.1",
+        "libdl.so.1",
+        "libigdgmm.so.12",
+        "libstdc++.so.6",
+        "libm.so.2",
+        "libgcc_s.so.1",
+        "libc.so.1"
+      ],
+      "provider": "UNVERIFIED",
+      "relro_probe": "FAILED",
+      "runpath": [
+        "/usr/gcc/14/lib/amd64",
+        "/var/tmp/oi-gpu.native/components/prefix/lib",
+        "/usr/gcc/14/lib/amd64",
+        "/usr/clang/21/lib"
+      ],
+      "sha256": "509bce315da35dec737d1bccbccb807bb92c1b3f580904bc5949ac11e395f528",
+      "soname": "iHD_drv_video.so"
+    },
+    "flags": [
+      "-DIGFX_GEN12_ADLN_SUPPORTED",
+      "-D_AV1_DECODE_SUPPORTED",
+      "-D_AVC_DECODE_SUPPORTED",
+      "-D_HEVC_DECODE_SUPPORTED",
+      "-D_VP9_DECODE_SUPPORTED"
+    ],
+    "focus": {
+      "count": 29,
+      "failed": [],
+      "old_failures_compiled": [
+        "codechal_huc_cmd_initializer.cpp",
+        "codechal_huc_cmd_initializer_g11.cpp",
+        "ddi_decode_functions.cpp",
+        "decode_av1_reference_frames_g12.cpp",
+        "encode_av1_segmentation.cpp",
+        "encode_avc_brc.cpp",
+        "media_libva.cpp",
+        "media_libva_decoder.cpp",
+        "media_perf_profiler.cpp",
+        "media_perf_profiler_legacy.cpp"
+      ],
+      "passed": 29
+    },
+    "getparam": {
+      "bytes": 16,
+      "execution": "NOT TESTED",
+      "gfx": "0x80106446",
+      "iowr": "0xc0106446",
+      "kernel_table": "UNVERIFIED",
+      "offset": 8
+    },
+    "graph": {
+      "auxiliary": {
+        "iHD_drv_video_SOFTLET_DDI.dir": 40,
+        "iHD_drv_video_mos_softlet.dir": 57
+      },
+      "bdf": true,
+      "command_sha256": "9cff53486810543d33b2845e292b5fad426997f5256ccfc29efc9842d5d2bd07",
+      "compiled": 1543,
+      "delta_from_S09": {
+        "compilations": 1543,
+        "excluded": [
+          "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_HPM/codec/hal/codechal_decode_vc1_xe_hpm.cpp.o",
+          "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_HPM/codec/hal/codechal_kernel_olp_mdf_xe_hpm.cpp.o",
+          "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_decode_vc1_xe_xpm.cpp.o",
+          "media_driver/CMakeFiles/iHD_drv_video_CODEC.dir/agnostic/Xe_M/Xe_XPM/codec/hal/codechal_kernel_olp_mdf_xe_xpm.cpp.o"
+        ],
+        "linked_objects": 1446
+      },
+      "driver_inputs": 1446,
+      "driver_object_failures": 0,
+      "failed": [],
+      "linked": true,
+      "objects": 1543
+    },
+    "header": "7e4e2a14e23418639c5677b5945ecaec5c461581a0579f938b36839e12c18c73",
+    "media": "PASS",
+    "runtime": "NOT TESTED",
+    "stage": "R9-U03",
+    "uapi": "PASS"
+  },
+  "moved_xkb": "NOT TESTED",
+  "shutdown": "FAIL",
+  "status": "FAIL"
+}
