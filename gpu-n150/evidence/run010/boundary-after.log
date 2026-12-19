@@ -1,0 +1,6 @@
+cancel before reply host held ['host']
+cancel before reply encoder held ['host', 'encoder']
+cancel before reply connector held ['host', 'encoder', 'connector']
+second claim rejected profile or graph
+identity rejected incomplete adoption
+incorrect snapshot identity retained

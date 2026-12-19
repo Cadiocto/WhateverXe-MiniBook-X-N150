@@ -90,17 +90,23 @@ class Chain:
         self.pending=[]
         self.state='checking'
         self.parent=self.ticket
+        self.outstanding=None
+        self.holder=None
 
     def request(self):
-        require(self.state=='checking','closed graph')
+        require(self.state=='checking' and self.outstanding is None,'closed graph or request pending')
         r=self.route
-        return Reply(self.ticket,self.order[len(self.pending)],self.parent,r.port,
-                     r.slot,r.link,r.pulse,r.identity)
+        stage=self.order[len(self.pending)]
+        self.outstanding=Reply(self.ticket,stage,self.parent,r.port,r.slot,r.link,r.pulse,r.identity)
+        # A request already handed out must be accounted for even if cancelled
+        # before the first reply. Do not count it twice on timeout.
+        self.pending.append(stage)
+        return self.outstanding
 
     def receive(self,reply):
-        target=self.request()
-        # Even a timed-out attempt can leave a claim needing explicit undo.
-        self.pending.append(target.stage)
+        require(self.state=='checking' and self.outstanding is not None,'unsolicited reply')
+        target=self.outstanding
+        self.outstanding=None
         if not (type(reply) is Reply and reply.ticket is target.ticket
                 and reply.upstream is target.upstream and type(reply.slot) is int
                 and all(type(v) is str for v in (reply.stage,reply.port,reply.identity))
@@ -113,12 +119,15 @@ class Chain:
         if len(self.pending)==len(self.order):
             self.state='matched in memory'
 
-    def cancel(self,ticket):
-        require(ticket is self.ticket and self.state in ('checking','matched in memory'),'cancel')
+    def cancel(self,ticket,*,holder=None):
+        require(ticket is self.ticket and holder is self.holder and
+                self.state in ('checking','matched in memory'),'cancel')
+        self.outstanding=None
         self.state='held' if self.pending else 'released'
 
-    def undo(self,ticket,stage,stopped):
-        require(ticket is self.ticket and self.state=='held' and self.pending and
+    def undo(self,ticket,stage,stopped,*,holder=None):
+        require(ticket is self.ticket and holder is self.holder and type(stage) is str and
+                self.state=='held' and self.pending and
                 self.pending[-1]==stage and stopped is True,'retain chain')
         self.pending.pop()
         if not self.pending:

@@ -38,7 +38,8 @@ class Handover:
 
     def begin(self,owner):
         need(self.state=='fallback' and not self.done and not self.pipe.device.quarantined,'busy')
-        need(owner in (('plane',),('composition',)),'exactly one future rotation')
+        need(type(owner) is tuple and len(owner)==1 and type(owner[0]) is str and
+             owner in (('plane',),('composition',)),'exactly one future rotation')
         physical(0,0,owner)
         self.ticket=self.journal.begin()
         b=self.journal.original
@@ -54,14 +55,16 @@ class Handover:
 
     def check(self,ticket,step,proof):
         self._active(ticket)
-        need(self.state=='checking' and step==CHECKS[len(self.checked)],'stage')
+        need(self.state=='checking' and type(step) is str and step==CHECKS[len(self.checked)],'stage')
         # A failed readback cannot prove a partially attempted effect was absent.
         if step in UNDO:
             self.pending=(UNDO[step],)+self.pending
         if step in ('surface_latched','first_frame','brightness_readback'):
-            valid=(type(proof) is Snapshot and proof==self.request and
+            valid=(type(proof) is Snapshot and proof.binding is self.request.binding and
                    type(proof.duty) is int and type(proof.period) is int and
-                   all(type(v) is int for v in proof.raster))
+                   type(proof.owner) is tuple and all(type(v) is str for v in proof.owner) and
+                   type(proof.raster) is tuple and all(type(v) is int for v in proof.raster)
+                   and proof==self.request)
         elif step=='firmware_readout':
             valid=proof is self.journal.original
         else:

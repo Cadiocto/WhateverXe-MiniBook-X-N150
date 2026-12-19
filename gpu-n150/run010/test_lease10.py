@@ -165,3 +165,30 @@ class Boot(unittest.TestCase):
         self.assertEqual(l.chain.pending,list(l.chain.order))
         finish(l)
         self.assertEqual(l.owner,'restored in memory')
+
+    def test_shared_chain(self):
+        l,p,a,b,row=make()
+        q,_,_,_=scene()
+        h=Handover(Journal(l.chain.route.panel.profile,setup().original,session=q.queue),q)
+        with self.assertRaises(ValueError):
+            Lease(l.chain,h,screen,regions,('composition',),observed=CORNERS)
+        self.assertFalse(h.journal.held)
+        with self.assertRaises(ValueError):l.chain.cancel(l.chain.ticket)
+        activate(l)
+        l.stop()
+        with self.assertRaises(ValueError):l.chain.undo(l.chain.ticket,'connector',True)
+        close(l,a,b)
+        finish(l)
+        self.assertEqual(l.owner,'restored in memory')
+
+    def test_snapshot_identity(self):
+        class Alias:
+            def __eq__(self,v):return True
+        for change in (dict(binding=Alias()),dict(owner=(Alias(),)),dict(raster=Alias())):
+            l,p,a,b,row=make()
+            l.snapshot=replace(l.snapshot,**change)
+            with self.assertRaises(ValueError):activate(l)
+            self.assertEqual(l.owner,'retained')
+            self.assertFalse(p.accepting)
+            close(l,a,b)
+            finish(l)

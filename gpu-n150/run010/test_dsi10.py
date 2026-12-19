@@ -113,8 +113,9 @@ class DSI(unittest.TestCase):
                            dict(ticket=object()),dict(upstream=object()),dict(identity='other')):
                 g=Chain(r)
                 for _ in range(i):g.receive(g.request())
+                item=g.request()
                 with self.assertRaises(ValueError):
-                    g.receive(None if change is None else replace(g.request(),**change))
+                    g.receive(None if change is None else replace(item,**change))
                 self.assertEqual(g.state,'held')
                 with self.assertRaises(ValueError):g.receive(None)
                 for stage in reversed(g.order[:i+1]):
@@ -162,3 +163,30 @@ class DSI(unittest.TestCase):
             a=entries()
             a[3][1][byte]|=mask
             with self.assertRaisesRegex(ValueError,'MIPI reserved'):parse(fixture(a,256),None)
+
+    def test_inflight_cancel(self):
+        r=parse(fixture(entries(),256),None)
+        for i in range(3):
+            g=Chain(r)
+            for _ in range(i):g.receive(g.request())
+            current=g.request()
+            with self.assertRaises(ValueError):g.request()
+            g.cancel(g.ticket)
+            with self.assertRaises(ValueError):g.receive(current)
+            self.assertEqual(g.pending,list(g.order[:i+1]))
+            self.assertEqual(g.state,'held')
+            with self.assertRaises(ValueError):g.undo(g.ticket,current.stage,False)
+            for stage in reversed(g.order[:i+1]):g.undo(g.ticket,stage,True)
+            self.assertEqual(g.state,'released')
+
+    def test_duplicate_reply(self):
+        g=Chain(parse(fixture(entries(),256),None))
+        with self.assertRaises(ValueError):g.receive(None)
+        x=g.request()
+        g.receive(x)
+        with self.assertRaises(ValueError):g.receive(x)
+        self.assertEqual(g.pending,['host'])
+        g.request()
+        with self.assertRaises(ValueError):g.receive(x)
+        self.assertEqual(g.pending,['host','encoder'])
+        self.assertEqual(g.state,'held')

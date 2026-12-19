@@ -45,7 +45,7 @@ def orientation(route,console,owner,observed):
 class Lease:
     """An additional proof layer over the RUN009 journal. Once only."""
     def __init__(self,chain,hand,console,regions,owner,*,observed):
-        require(type(chain) is Chain and chain.state=='matched in memory' and
+        require(type(chain) is Chain and chain.holder is None and chain.state=='matched in memory' and
                 type(hand) is Handover and chain.route.panel.profile==hand.journal.profile,
                 'profile or graph')
         aperture,reserved=reservations(console,regions)
@@ -55,6 +55,7 @@ class Lease:
                 'device inventory')
         self.chain,self.hand,self.device=chain,hand,d
         self.ticket,self.snapshot=hand.begin(owner)
+        self.chain.holder=self.ticket
         self.owner='firmware'
         self.stamp=None
         self.original=(aperture,reserved)
@@ -80,7 +81,7 @@ class Lease:
         if self.hand.state!='retained':
             self.hand.stop(self.ticket)
         if self.chain.state=='matched in memory':
-            self.chain.cancel(self.chain.ticket)
+            self.chain.cancel(self.chain.ticket,holder=self.ticket)
         self.owner='retained'
 
     def claim(self,stage):
@@ -108,7 +109,7 @@ class Lease:
                      h.pipe.queue.pending or h.pipe.frames),'last close and drain required')
         step=proof.stage
         if len(h.journal.steps)==2 and not h.pending and self.chain.pending:
-            self.chain.undo(self.chain.ticket,step,value)
+            self.chain.undo(self.chain.ticket,step,value,holder=self.ticket)
         else:
             h.release(self.ticket,step,value)
         self.stamp=stamp
