@@ -1,0 +1,1 @@
+sun_kbd.c:63:10: fatal error: sys/usb/clients/hid/hid.h: No such file or directory

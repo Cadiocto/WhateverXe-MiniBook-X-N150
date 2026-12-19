@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run011/inspect11.py", line 68, in <module>
+    summary=audit(ev,out)
+            ^^^^^^^^^^^^^
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run011/inspect11.py", line 15, in audit
+    base=inspect10.audit(ev)
+         ^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/inspect10.py", line 146, in audit
+    check(len(data['runs'])==2 and len({r['server'] for r in data['runs']})==2,'restart')
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/full10.py", line 14, in check
+    if not ok: raise ValueError(msg)
+               ^^^^^^^^^^^^^^^^^^^^^
+ValueError: restart

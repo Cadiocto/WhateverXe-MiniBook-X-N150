@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run011/build11.py", line 46, in main
+    run()
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/build10.py", line 133, in session
+    session10.run(self,modules)
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/session10.py", line 224, in run
+    data['runs'].append(one(b,index,creds,env,uid))
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/session10.py", line 99, in one
+    until(client,out('client.log'),b'RGB 255 0 255 PASS')
+  File "/home/runner/work/WhateverXe-MiniBook-X-N150/WhateverXe-MiniBook-X-N150/gpu-n150/run010/session10.py", line 41, in until
+    if p.poll() is not None: raise ValueError(f'{file.name} premature exit {p.returncode}')
+ValueError: r10-1-client.log premature exit 1
