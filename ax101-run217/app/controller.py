@@ -178,7 +178,7 @@ class Controller:
         self.guard(g)
         self.store_lease(s,issued,confirmed,move)
 
-    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None):
+    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None,next_port=None):
         import secrets
         salt=secrets.token_hex(32)
         net=s['net']
@@ -190,6 +190,8 @@ class Controller:
             proof['move']=move
         if client:
             proof['client']=client
+        if next_port:
+            proof['next_port']=next_port
         try:
             self.pending_lease=save_guard(self.profiles.new,proof)
         except (OSError,ValueError):
@@ -310,7 +312,12 @@ class Controller:
                             and not pending['client']['lost'] and s['lease']=='INIT_REBOOT')
                 if not rechecking and (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
                         or (pending.get('confirmed') and s['lease'] in PENDING)):
-                    self.record(g,s,move=dict(spent=True) if (pending or {}).get('move') else None)
+                    self.guard(g)
+                    resume=(pending or {}).get('next_port')
+                    if resume and not self.next_port_allowed(s,resume):
+                        resume=None
+                    self.store_lease(s,move=dict(spent=True) if (pending or {}).get('move') else None,
+                                     next_port=resume)
                     pending=self.pending_lease
                     self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
                 if not proven(pending,s,self.boot):
@@ -473,6 +480,10 @@ class Controller:
                 if after is None:
                     return
                 consent.update(detached_run=prior,detached_key=after)
+                if auto and saved and owner==net:
+                    self.remember_next_port(g,s,net)
+                    if not chosen():
+                        return self.publish(g,'rescan',s)
             if (change and not auto and pmk and strict and s.get('ack_id') and usable(s)
                     and not s.get('tentative') and not s.get('leaving')):
                 from priv import probe_key,drained

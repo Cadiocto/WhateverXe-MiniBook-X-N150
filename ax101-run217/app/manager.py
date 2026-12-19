@@ -623,6 +623,54 @@ class Manager(Controller):
         except (OSError,ValueError,KeyError,TypeError,AttributeError):
             return False
 
+    def remember_next_port(self,g,s,net):
+        # A crash after WPA but before START must not carry the old spent
+        # budget into a new, empty RUN. This is never permission to DROP.
+        from storage import save_guard
+        self.guard(g)
+        salt=secrets.token_hex(32)
+        stamp=self.owner_stamp(dict(net=net),salt)
+        if not stamp:
+            return
+        t=dict(epoch=(s['epoch']+1)%2**32,salt=salt,stamp=stamp,at=self.clock())
+        try:
+            self.pending_lease=save_guard(self.profiles.new,dict(self.pending_lease,next_port=t))
+        except (OSError,ValueError):
+            self.guard_error=True
+            raise
+
+    def next_port_allowed(self,s,t):
+        from priv import drained,generation
+        return bool(self.boot and self.boot!='000000000000' and self.pending_lease['boot']==self.boot
+                and 0<=self.clock()-t['at']<=60 and s.get('epoch')==t['epoch'] and s.get('net')
+                and s['net'][2]=='wpa' and self.prefs['enabled'] and self.prefs['auto']
+                and not self.profiles.manual() and not self.policy_busy() and not self.pending
+                and drained(s,s['net'],generation(s))
+                and self.owner_stamp(dict(net=s['net']),t['salt'])==t['stamp'])
+
+    def resume_vacant(self,g,s,t):
+        from priv import client_key
+        self.sleep(g,.15)
+        a=self.sample(g)
+        if (not self.next_port_allowed(a,t) or client_key(s)!=client_key(a)
+                or (self.pending_lease or {}).get('next_port')!=t):
+            if (self.pending_lease or {}).get('next_port')==t:
+                self.record(g,s,move=dict(spent=True))
+            return self.waiting(g,s)
+        ticket=self.move_ticket(a)
+        if not ticket:
+            return self.waiting(g,a)
+        self.auto_revision=self.revision
+        self.restore_sample=(a,ticket)
+        try:
+            r=self.restart(g,a,vacant=True)
+        finally:
+            self.restore_sample=None
+        after=self.sample(g)
+        self.log('handover',op=g,state=after,rc=r['rc'],phase='vacant_start')
+        self.period=.5
+        return self.publish(g,'status',after)
+
     def detach_client(self,g,s,chosen):
         """Retire a witnessed old DHCP client before opening a different port."""
         from priv import generation,client_key,detached
@@ -1299,6 +1347,8 @@ class Manager(Controller):
         self.scan_reason='recovery'
         move=(self.pending_lease or {}).get('move')
         if move and s.get('net') and s.get('unconfirmed'):
+            if self.pending_lease.get('next_port'):
+                return self.resume_vacant(g,s,self.pending_lease['next_port'])
             if self.local_path(g,s):
                 return
             # Recovery is completion of a verified manual transaction. It

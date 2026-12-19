@@ -387,6 +387,14 @@ def load_guard(path):
                     or not all(isinstance(m[k],str) and re.fullmatch('[a-f0-9]{64}',m[k])
                                for k in ('salt','stamp'))):
                 raise ValueError('move receipt')
+    if 'next_port' in g:
+        t=g['next_port']
+        if (not isinstance(t,dict) or set(t)!={'epoch','salt','stamp','at'} or
+                type(t['epoch']) is not int or not 0<=t['epoch']<2**32 or
+                type(t['at']) not in (int,float) or not 0<=t['at']<1e12 or
+                not all(isinstance(t[k],str) and re.fullmatch('[a-f0-9]{64}',t[k])
+                        for k in ('salt','stamp'))):
+            raise ValueError('next port')
     if 'client' in g:
         c=g['client']
         if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True

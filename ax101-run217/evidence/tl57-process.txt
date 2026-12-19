@@ -1,0 +1,27 @@
+KILL57 post_wpa ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+AssertionError: post_wpa
+KILL57 prior ['drop', 'wpa', 'cache', 'start', 'ACK'] then ['drop', 'wpa', 'cache', 'start', 'ACK'] local True
+KILL57 intent_write ['drop', 'wpa', 'cache', 'start', 'ACK'] then ['drop', 'wpa', 'cache', 'start', 'ACK'] local True
+KILL57 intent_saved ['drop', 'wpa', 'cache', 'start', 'ACK'] then [] local False
+KILL57 drop_sent ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop'] then ['wpa', 'cache', 'start', 'ACK'] local True
+KILL57 drop_reply ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop'] then ['wpa', 'cache', 'start', 'ACK'] local True
+KILL57 pre_wpa ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop'] then ['wpa', 'cache', 'start', 'ACK'] local True
+KILL57 post_wpa ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then ['cache', 'start', 'ACK'] local True
+KILL57 start_sent ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start'] then ['ACK'] local False
+KILL57 start_reply ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start'] then ['ACK'] local False
+KILL57 start_receipt ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start'] then ['ACK'] local True
+KILL57 bound_seen ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] then [] local True
+KILL57 bound_saved ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] then [] local True
+KILL57 published ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa', 'cache', 'start', 'ACK'] then [] local True
+KILL57 post_revoke ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+KILL57 post_boot ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+KILL57 post_other ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then ['ACK'] local False
+KILL57 post_expiry ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+KILL57 post_policy ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+KILL57 post_substitute ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+KILL57 restart_again ['drop', 'wpa', 'cache', 'start', 'ACK', 'drop', 'wpa'] then [] local False
+PROCESS57=PASS 20
+COUNTS {"total": 24, "fail": [], "error": [], "skipped": 0}
+TOTAL {"app": "1.4.12 RUN217-RC5-TL55", "total": 144, "fail": [], "errors": []}
+Counter({('TL56-clear', 'PASS'): 32, ('TL56-retained', 'PASS'): 32, ('TL57-broken', 'PASS'): 32, ('TL57-restored', 'PASS'): 32, ('web', 'PASS'): 6, ('no-open', 'PASS'): 4, ('foreign', 'PASS'): 4, ('mobile', 'PASS'): 2})
+return 8
