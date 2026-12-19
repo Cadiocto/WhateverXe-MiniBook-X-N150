@@ -1,0 +1,88 @@
+{
+  "pad-rule": {
+    "blob": "3f7e54f4776db1722184ddc7af0d636f12d6fed1",
+    "match": {
+      "info.category": "input",
+      "info.solaris.driver": "tp_iichid",
+      "info.subsystem": "input",
+      "input.device": "/dev/chuwipad",
+      "input.x11_driver": "mouse",
+      "input.x11_options.Buttons": "3",
+      "input.x11_options.Emulate3Buttons": "false",
+      "input.x11_options.Protocol": "VUID",
+      "input.x11_options.RelToAbs": "0",
+      "solaris.devfs_path": "/pci@0,0/pci8086,54eb@15,3/i2cnex@chuwii2c3/i2cnex@0/XXXX0000@0,2c"
+    },
+    "path": "touchpad-production/enhanced/package/chuwipad.fdi",
+    "ref": "20ce7432a91745f7deada9291e81c1f49068ced1",
+    "sha256": "a76d87335e15698af8c077d6bc4f55c3d8b85b7078fa37cc45d4b868c9e10e53"
+  },
+  "padread": {
+    "blob": "c52aef40d86ed4bd85445d3b53445a0476585a49",
+    "path": "touchpad-production/enhanced/package/README.md",
+    "ref": "20ce7432a91745f7deada9291e81c1f49068ced1",
+    "sha256": "0ba9e89d626f963a7bb9950ee24f682d1d04380079bda99ac7980b596dfced43"
+  },
+  "padt": {
+    "blob": "cddcdb13a19983a5be8bfe5e2c30eb2fb19fc875",
+    "path": "touchpad-production/enhanced/tests/taps.c",
+    "ref": "20ce7432a91745f7deada9291e81c1f49068ced1",
+    "sha256": "6db37376f9bb142ace51d665a09efc112985778f58bb4aea7c4e4aa2c60036a2"
+  },
+  "padx": {
+    "blob": "f120892e0b3b39341f50196e97afc3f8538e7839",
+    "path": "touchpad-production/enhanced/tests/xorg.c",
+    "ref": "20ce7432a91745f7deada9291e81c1f49068ced1",
+    "sha256": "80c05d2b51e8748af9cd2a73c3949979f605d0231910fbf7098ab2073c23d519"
+  },
+  "sun2": {
+    "blob": "20ec10dead3a2694f382c1e4c5e168b33d7e2534",
+    "path": "src/sun_mouse.c",
+    "ref": "xf86-input-mouse-1.9.5",
+    "repo": "X11Libre/xf86-input-mouse",
+    "sha256": "52af149d45480f74c252700df68be22708dcdde381227d856b21b2f04dfcc4dc"
+  },
+  "waapp": {
+    "blob": "4a3b52fe6591cd8e4b7da098cd3bbc77d00ef5a5",
+    "path": "ax101-run217/app/desktop.py",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "0f4fd284db285b2036283032185b0a23a66ec79c186b1e4e6e6a121f132fad12"
+  },
+  "watray": {
+    "blob": "7485020642dfc3a232048730d55e8180ceb6d472",
+    "path": "ax101-run217/app/tray",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "48162828211ced6ace5e2b7ac7f376cbc098b56d9de8851240fd9ea966e6b795"
+  },
+  "watray.py": {
+    "blob": "d17e480bd24e1aa14586c30e5ecf9084ad020130",
+    "path": "ax101-run217/app/tray.py",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "e8e4f0cd22d26a23fbb1a610ba791b09c9204640829b84ac51b3bb3590cb4ad5"
+  },
+  "waupdate": {
+    "blob": "f95fcfb402b063256b60ed157fd6808ba5b32f62",
+    "path": "ax101-run217/update/update.py",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "7a03043613695b0241f1308cc528d4698d9af24fb8bdedba5b2aa42e0f8fdf0d"
+  },
+  "wawidgets.py": {
+    "blob": "8720e965dc79002e3340ba47a666852a55a6eed6",
+    "path": "ax101-run217/app/widgets.py",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "731dc1f537a16e7bcb4e387fc747fa1f4067402d1a5344a8895b2ac14f416c08"
+  },
+  "wax2": {
+    "blob": "4ce9126599dac97b6e38956451f06de81428446a",
+    "path": "RUN217-STATE.md",
+    "ref": "089632092cfee773d916dab09d872b80f5bafa8f",
+    "sha256": "2928b9b110ca669e6b5e29a873dd3b94891e73d315f477efe50326204433aa50"
+  },
+  "wheel": {
+    "blob": "d83e19047b26f48b65bc2a7c2de155c182db7381",
+    "path": "usr/src/uts/common/sys/vuid_wheel.h",
+    "ref": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
+    "repo": "illumos/illumos-gate",
+    "sha256": "0458138ffcc475b87b8bdba025b66b7c5a670284166729a1a6fc8bc835b9afe3"
+  }
+}
