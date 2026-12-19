@@ -88,4 +88,65 @@ class Origin(unittest.TestCase):
             v=priv.agent_id()
         self.assertTrue(a and v and a!=v)
 
+class Sequence(unittest.TestCase):
+    def test_long_home_chain(self):
+        for age in (119,120,121,3601):
+            with self.subTest(age=age),scene(worker=True) as b:
+                enter(b)
+                b.tick(age)
+                dispatch(b,'scan')
+                if age>=120:self.assertIsNone(b.c.binding)
+                dispatch(b,'join',B)
+                self.assertEqual(b.s['net'],B)
+                self.assertTrue(manager.ready(b.sample()))
+                self.assertTrue(b.c.pending_lease.get('client',{}).get('origin'))
+                for dst in (A,B,C,A):
+                    before=len(b.steps)
+                    away(b,dst)
+                    self.assertTrue(manager.ready(b.sample()))
+                    self.assertEqual(b.s['net'],dst)
+                    self.assertEqual(b.steps[before:],['drop','wpa','cache','start','ACK'])
+                self.assertFalse(b.ops('open') or b.ops('radio_off') or b.ops('renew'))
+
+    def test_old_grant_cannot_hide_new_agent(self):
+        for failure in ('stale','agent','policy','duplicate','target','changed_boot','run','busy','cache'):
+            with self.subTest(failure=failure),scene(worker=True) as b:
+                enter(b)
+                b.tick(300)
+                dispatch(b,'scan')
+                before=len(b.steps)
+                if failure=='stale':b.tick(50)
+                if failure=='policy':b.c.settings.profile(C,(False,0))
+                if failure=='duplicate':b.p.save(ap(51,C[0]),'2'*64)
+                if failure=='target':b.p.forget(B)
+                if failure=='changed_boot':b.c.boot='b'*12
+                if failure in ('agent','run','busy','cache'):
+                    real=b.c.call
+                    def boundary(name,**kw):
+                        if name=='drain':
+                            if failure=='agent':b.client='other'
+                            if failure=='run':b.s['epoch']+=1
+                            if failure=='busy':b.s['client_busy']=True
+                            if failure=='cache':b.s.update(client_unsafe=True,managed=True)
+                        return real(name,**kw)
+                    b.c.call=boundary
+                dispatch(b,'join',B)
+                self.assertEqual(b.steps[before:],[])
+
+    def test_foreign_before_fresh(self):
+        with scene(worker=True) as b:
+            enter(b)
+            b.tick(202)
+            dispatch(b,'scan')
+            old=b.c.call
+            def race(name,**kw):
+                if name=='fresh':
+                    b.client='other'
+                    b.s.update(lease='SELECTING',rcs={'dhcp':0},dhcp_sent=1)
+                return old(name,**kw)
+            b.c.call=race
+            n=len(b.steps)
+            dispatch(b,'join',B)
+            self.assertEqual(b.steps[n:],['drop','wpa'])
+            self.assertFalse(manager.ready(b.sample()))
 if __name__=='__main__':unittest.main(verbosity=2)

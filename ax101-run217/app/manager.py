@@ -709,6 +709,48 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
+    def finish_source(self,g,s,chosen):
+        """End this START, without an entitlement to restore or rejoin."""
+        from storage import save_guard,same_run
+        from priv import generation,client_key,controllable,drained,probe_key
+        proof=self.pending_lease or {}
+        c=proof.get('client')
+        net=s['net']
+        gen=generation(s)
+        def permitted():
+            try:
+                return bool(c and c['origin'] and not c['lost'] and not c.get('reboot')
+                    and self.boot and self.boot!='000000000000' and same_run(proof,s,self.boot)
+                    and self.valid(g) and not self.profiles.manual() and not self.policy_busy()
+                    and self.prefs['enabled'] and self.auto_revision==self.revision
+                    and not self.pending and chosen()
+                    and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                return False
+        if not (permitted() and controllable(s)):
+            return None
+        # Spend durably before invoking the helper, including when a
+        # reply can be lost. There is deliberately no restore ticket.
+        try:
+            self.pending_lease=save_guard(self.profiles.new,dict(proof,client=dict(c,lost=True)))
+        except (OSError,ValueError):
+            self.guard_error=True
+            raise
+        self.retiring=permitted
+        try:
+            if not permitted():
+                return None
+            self.log('before_dhcp',op=g,state=s,phase='client_stop')
+            r=self.op(g,'drain',net=net,generation=gen,client_proof=client_key(s),
+                      client_stamp=c['stamp'])
+        finally:
+            self.retiring=None
+        a=self.sample(g)
+        if (r['rc'] or not r.get('proof') or not drained(a,net,gen)
+                or probe_key(a)!=r['proof'] or not permitted()):
+            return None
+        return r['proof']
+
     def detach_client(self,g,s,chosen):
         """Retire a witnessed old DHCP client before opening a different port."""
         from priv import generation,client_key,detached

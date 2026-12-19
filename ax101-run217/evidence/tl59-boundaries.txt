@@ -1,0 +1,38 @@
+Before df9d67c
+FAIL: test_foreign_before_fresh (__main__.Sequence.test_foreign_before_fresh)
+FAIL: test_long_home_chain (__main__.Sequence.test_long_home_chain) (age=120)
+FAIL: test_long_home_chain (__main__.Sequence.test_long_home_chain) (age=121)
+FAIL: test_long_home_chain (__main__.Sequence.test_long_home_chain) (age=3601)
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='agent')
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='policy')
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='duplicate')
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='run')
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='busy')
+FAIL: test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) (failure='cache')
+After TL59
+test_exact_live_radio_only (__main__.Origin.test_exact_live_radio_only) ... ok
+test_pid_reuse (__main__.Origin.test_pid_reuse) ... ok
+test_rotated_never_revives_replaced_owner (__main__.Origin.test_rotated_never_revives_replaced_owner) ... ok
+test_foreign_before_fresh (__main__.Sequence.test_foreign_before_fresh) ... ok
+test_long_home_chain (__main__.Sequence.test_long_home_chain) ... ok
+test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.972s
+
+OK
+test_tl50 Ran 18 tests in 0.922s OK
+test_tl52 Ran 4 tests in 0.437s OK
+test_tl53 Ran 23 tests in 1.994s OK
+test_tl53_paths Ran 7 tests in 0.272s OK
+test_tl54 Ran 4 tests in 0.260s OK
+test_tl55 Ran 6 tests in 0.420s OK
+test_tl55_edges Ran 5 tests in 0.177s OK
+test_tl57 Ran 6 tests in 0.190s OK
+test_rc4 Ran 31 tests in 0.473s OK
+test_rc5 Ran 29 tests in 1.793s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20
+TOTAL {"total": 56, "fail": ["TL60.open.s0.restart0.keep1.A.normal", "TL60.manual.s0.restart0.keep1.A.normal", "TL60.open.s0.restart0.keep1.B.normal", "TL60.manual.s0.restart0.keep1.B.normal"], "errors": []}

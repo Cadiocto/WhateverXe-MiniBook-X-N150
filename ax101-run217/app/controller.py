@@ -495,7 +495,14 @@ class Controller:
                 if not self.move_target(net,owner,pmk,saved):
                     return self.publish(g,'rescan',s)
                 ticket=self.move_ticket(s)
-                if ticket is None:
+                if ticket is None and (self.pending_lease or {}).get('client'):
+                    # An expired mobile binding cannot restore the source.
+                    # Its own witnessed request can still be ended once.
+                    closed=self.finish_source(g,s,lambda:self.move_target(net,owner,pmk,saved))
+                    if not closed:
+                        return self.publish(g,'client_unknown',self.sample(g))
+                    consent.update(drained_from=s['net'],old_run=prior,old_proof=closed)
+                elif ticket is None:
                     # No restoration right (e.g. explicit-only source).
                     # Preserve its address until a guarded WPA command runs.
                     consent.update(held_source=probe_key(s),old_run=prior)
@@ -644,7 +651,9 @@ class Controller:
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
             from priv import drained
-            vacant=('drained_from' in consent or no_source and drained(s,net,observed))
+            vacant=('drained_from' in consent or drained(s,net,observed))
+            if 'held_source' in consent and not vacant:
+                return self.publish(g,'client_unknown',s)
             if saved and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
                 self.authorized(s,owner,pmk,starting=True)
             r=self.restart(g,s,vacant=vacant,first_join=no_source)
