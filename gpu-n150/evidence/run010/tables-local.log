@@ -1,0 +1,9 @@
+test_changed_command (test_tables10.Tables.test_changed_command) ... ok
+test_decode (test_tables10.Tables.test_decode) ... ok
+test_incomplete (test_tables10.Tables.test_incomplete) ... ok
+test_missing_table_name (test_tables10.Tables.test_missing_table_name) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.028s
+
+OK
