@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P01",
+  "stage": "R11-P02",
   "scope": "INVENTORY",
-  "reason": "Inventory exact IPS 23344, input sources, MATE, D-Bus and Present development files in 23356 without installing or rebuilding packages"
+  "reason": "Check exact 23344 provider payload hashes and CTF, compare 23356 installed headers, resolve private MATE dependencies and keyboard source"
 }
