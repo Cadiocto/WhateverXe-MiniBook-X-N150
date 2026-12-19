@@ -91,9 +91,15 @@ for slot in ('first','last','primary_web','backup_web'):
     COUNTS.add(slot+'_http')
     TEXT.add(slot+'_error')
 
+TEXT.update({'object_state','object_kind','addr_form','radio_gate'})
+BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound'})
+WORDS.update('down duplicate zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind'.split())
+
 def flatten(state):
+    from axio import admission
     net=state.get('net')
     row={k:v for k,v in state.items() if k in COUNTS|BOOL|TEXT}
+    row['radio_gate']=admission(state)
     if state.get('survey'):
         m=state['survey']
         row.update(survey_phase=m.get('phase'),**{k:m[k] for k in

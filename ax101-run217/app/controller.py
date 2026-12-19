@@ -3,7 +3,7 @@ import json
 from storage import save_guard, same_run, proven
 import select
 import subprocess
-from axio import ENV
+from axio import ENV, first_port, admission, boot_key
 import threading
 import time
 from axio import HELPER, command, target, usable, PENDING, access
@@ -141,7 +141,16 @@ class Controller:
             if cancel_drop():
                 return dict(rc=16,stage='guard')
             r=scan_helper(cancel_drop,repair=data,action=name)
-        elif name=='fresh' and 'empty_proof' in data and self.call is invoke:
+        elif name in ('wpa','open') and 'boot_key' in data and self.call is invoke:
+            def cancel_radio():
+                return (not self.valid(g) or not self.prefs['enabled'] or self.pending is not None
+                        or self.policy_busy() or self.revision!=self.auto_revision
+                        or self.start_target and not self.start_target()
+                        or name=='open' and data['auto'] and not self.permit_open(data['net']))
+            if cancel_radio():
+                raise Cancelled()
+            r=scan_helper(cancel_radio,repair=data,action=name)
+        elif name=='fresh' and ('empty_proof' in data or 'boot_ticket' in data) and self.call is invoke:
             def cancel_start():
                 if not self.valid(g):
                     return True
@@ -528,7 +537,11 @@ class Controller:
             # first-join empty_proof mandatory even following explicit ON.
             power_choice=(getattr(self,'explicit_on',False)
                           and not (self.pending_lease or {}).get('client'))
-            if (strict and no_source and not power_choice and s.get('port_valid') is False
+            if first_port(s):
+                if admission(s) not in ('boot_wait','vacant') or self.guard_error:
+                    return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
+                consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
+            elif (strict and no_source and not power_choice and s.get('port_valid') is False
                     and s.get('rcs',{}).get('dhcp')!=2):
                 def chosen():
                     if not pmk:
@@ -672,6 +685,9 @@ class Controller:
                 self.log('handover',op=g,phase=phase,rc=r['rc'])
                 if rejected:
                     return self.restore_source(g,self.sample(g))
+            if 'boot_key' in consent and r.get('stage')=='guard':
+                self.scan_due=self.next_try=0
+                return self.publish(g,'rescan',self.sample(g))
             if r['rc']:
                 # An existing link cannot validate a key edit. Only a
                 # transition to a different WPA target can be reconciled.

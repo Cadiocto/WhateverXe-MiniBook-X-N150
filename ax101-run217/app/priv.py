@@ -14,7 +14,7 @@ import json
 import os
 import re
 import resource
-from axio import command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+from axio import first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
 
 def setprop(name,value):
     # libdllink.h. Active only. PMK never appears in argv or the environment.
@@ -90,14 +90,19 @@ def ack_fields(s,run,resolvers):
         out['ack_rc']=125
     return out
 
-def running_flag(run):
+def interface_flags(run):
     # ifconfig dhcp status returns 2 on several unrelated failures. Use
     # the separate IPv4 IFF_DHCPRUNNING observation before a retirement.
     rc,lines=run(['/usr/sbin/ifconfig',LINK,'inet'],1.5)
     flags=re.findall(r'(?m)^iwx0:\s+flags=[0-9a-fA-F]+<([^>\n]+)>',lines)
     if not rc and len(flags)==1:
-        return 'DHCP' in flags[0].split(',')
-    return None
+        labels=flags[0].split(',')
+        return dict(client_attached='DHCP' in labels,carrier='RUNNING' in labels,
+                    interface_up='UP' in labels,duplicate_flag='DUPLICATE' in labels)
+    return dict(client_attached=None)
+
+def running_flag(run):
+    return interface_flags(run)['client_attached']
 
 def snapshot(run=command):
     # Revalidate the active driver at each privileged entry, including
@@ -127,7 +132,9 @@ def snapshot(run=command):
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
                 if state['config']=='dhcp' or not state['net'] and state['config']=='missing':
-                    state['client_attached']=running_flag(run)
+                    state.update(interface_flags(run))
+                    if state.get('duplicate_flag'):
+                        state['config']='conflict'
                 if state['rcs']['dhcp']==0:
                     state['agent_id']=agent_id()
                 if (state['present'] and state['net'] and state['ip']
@@ -232,6 +239,12 @@ def client_stamp(s,agent,issue=False):
     import hmac
     fields=[LINK,s['net'],generation(s),s.get('stops'),s.get('fw_faults'),s.get('fw_file'),agent]
     return hmac.digest(nonce,json.dumps(fields).encode(),'sha256').hex()
+
+def boot_ticket(s,net,sent,issue=False):
+    # Distinct from START. This ticket permits one observation after
+    # authorized association. It cannot itself request a DROP or START.
+    agent=['boot',s.get('agent_id'),s.get('primary'),sent]
+    return client_stamp(dict(s,net=net,epoch=0,started_ns=0),agent,issue)
 
 def client_key(s):
     values=[probe_key(s),s['lease'],s['config'],s.get('agent_id'),s.get('dhcp_sent'),
@@ -527,6 +540,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         if (s.get('fw_hold') or not s['present'] or s.get('abi') is False or s['managed'] or cancelled()
                 or (s.get('survey') or {}).get('disabled')):
             return dict(stage="guard",rc=16,aps=[])
+        if not s.get('net') and s.get('config','missing') not in ('missing','dhcp'):
+            return dict(stage='guard',rc=16,aps=[])
         if s.get('net'):
             from survey import scan
             return scan(prop,cancelled=cancelled)
@@ -545,12 +560,21 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     s=snapshot(run)
     if not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
+    drop=None
     if action in ('radio_off','leave') and 'epoch' in s and s.get('config')=='dhcp':
-        # No RELEASE on the wrong network. Loss of DHCP control must never
-        # veto an explicit radio OFF. A subsequent RUN always needs proof.
-        drop=stop_client(s,run)
-    else:
-        drop=None
+        # Power intent never authorizes a DHCP operation. Only a
+        # separately confirmed current RUN can request cleanup.
+        def owned(a):
+            if (not data.get('lease_proof') or a.get('managed') or not usable(a)
+                    or a.get('client_busy') or a.get('client_unsafe') or a.get('leaving')
+                    or a.get('client_attached',True) is not True or a.get('tentative')
+                    or client_key(a)!=data['lease_proof']):
+                return False
+            if data.get('lease_stamp') is not None:
+                stamp=client_stamp(a,a.get('agent_id',''))
+                return bool(stamp and stamp==data.get('lease_stamp'))
+            return True
+        drop=stop_client(s,run) if owned(s) and owned(snapshot(run)) and not cancelled() else 2
     if action in ('radio_on','radio_off'):
         return dict(drop_rc=drop,rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
     if (s.get('survey') or {}).get('disabled'):
@@ -651,14 +675,32 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return dict(stage="guard",rc=18)
     elif data.get('auto') and s['net']:
         return dict(stage="guard",rc=18)
+    boot=first_port(s) or 'boot_key' in data
+    wait=False
+    if boot:
+        def compatible(a):
+            return (admission(a) in ('vacant','boot_wait') and not (a.get('survey') or {}).get('disabled')
+                    and boot_key(a)==data.get('boot_key')
+                    and a.get('dhcp_sent',-1)>=data.get('boot_sent',-1) and not cancelled())
+        if not compatible(s) or not compatible(snapshot(run)) or cancelled():
+            return dict(stage='guard',rc=17)
+        wait=admission(s)=='boot_wait'
+    def radio(key,value):
+        if cancelled():
+            return dict(stage='guard',rc=17)
+        rc=prop(key,value)
+        if wait and not rc:
+            proof=boot_ticket(s,net,data['boot_sent'],issue=True)
+            return dict(rc=0,boot_ticket=proof)
+        return dict(rc=rc)
     ssid,ap,mode=net
     val=(ap+':'+ssid).encode('utf-8')
     if action=='open' and mode=='none':
-        return dict(rc=prop(b'_ax216_control',val))
+        return radio(b'_ax216_control',val)
     pmk=data.get('pmk','')
     if action!='wpa' or mode!='wpa' or not re.fullmatch('[a-f0-9]{64}',pmk):
         return dict(rc=2)
-    return dict(rc=prop(b'_wpa_psk',pmk.encode()+b':'+val))
+    return radio(b'_wpa_psk',pmk.encode()+b':'+val)
 
 def reserve(fd):
     # Byte 0 serializes supervisors. Byte 1 survives a supervisor timeout
@@ -688,7 +730,7 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain','renew') else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain','renew','wpa','open') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -727,7 +769,10 @@ def main():
                     os.dup2(null.fileno(),1)
                     os.dup2(null.fileno(),2)
                 worker_lock(fd)
-                reply=perform(action,json.loads(data))
+                args=json.loads(data)
+                def interrupted():
+                    return args.get('watch') is True and bool(select.select([0],[],[],0)[0])
+                reply=perform(action,args,cancelled=interrupted)
                 reply.setdefault('stage','ioctl')
             except OSError as exc:
                 reply=dict(rc=125,stage='ioctl',errno=exc.errno,reason='exception')

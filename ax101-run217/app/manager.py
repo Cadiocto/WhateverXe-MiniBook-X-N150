@@ -106,6 +106,10 @@ class Manager(Controller):
         self.losses=0
         self.unusable_since=None
         self.power_confirmed=False
+        self.power_marker=self.profiles.new/'radio-off-pending'
+        if held(self.power_marker):
+            self.prefs['enabled']=False
+        self.off_failed=False
         self.off_pending=not self.prefs['enabled']
         self.smf='unknown'
         self.smf_due=0
@@ -1724,8 +1728,19 @@ class Manager(Controller):
         self.open_request=self.portal_run=None
         if enabled:
             self.settings.set('enabled',True)
+            if held(self.power_marker):
+                try:
+                    finish(self.power_marker)
+                except (OSError,ValueError):
+                    self.prefs['enabled']=False
+                    raise
         else:
             self.prefs['enabled']=False
+            try:
+                arm(self.power_marker)
+            except (OSError,ValueError):
+                self.log('save_failed',op=g)
+        self.off_failed=False
         self.clear_join_pause()
         self.log('power',phase='requested',enabled=enabled,op=g)
         self.power_confirmed=False
@@ -1751,6 +1766,8 @@ class Manager(Controller):
             finally:
                 try:
                     self.settings.set('enabled',False)
+                    if held(self.power_marker):
+                        finish(self.power_marker)
                 except (ValueError,OSError):
                     self.unsafe=True
                     self.log('save_failed',op=g)
@@ -1782,12 +1799,12 @@ class Manager(Controller):
             if self.off_pending or self.clock()>=self.radio_retry:
                 self.radio_retry=self.clock()+60
                 self.off_pending=False
-                self.op(g,'radio_off')
+                self.op(g,'radio_off',**self.lease_guard(s))
                 s=self.sample(g)
         elif self.off_pending and safe(s):
             self.off_pending=False
             if s.get('running') is not False or s.get('net'):
-                self.op(g,'leave')
+                self.op(g,'leave',**self.lease_guard(s))
                 for i in range(3):
                     s=self.sample(g)
                     if safe(s) and not s['net'] and s.get('running') is False:
@@ -1797,11 +1814,12 @@ class Manager(Controller):
         ok=bool(safe(s) and not s['net'] and s.get('running') is False)
         if 'survey' in s:
             ok=ok and bool(s['survey'] and s['survey']['disabled'] and not s['survey']['device_running'])
-        if ok!=self.power_confirmed or not ok and self.clock()>=getattr(self,'off_warn',0):
+        if ok!=self.power_confirmed or not ok and not self.off_failed:
             self.log('power',op=g,state=s,phase='confirmed' if ok else 'failed',enabled=False)
-            self.off_warn=self.clock()+60
         self.power_confirmed=ok
-        self.publish(g,'disabled' if ok else 'power_failed',s)
+        repeated=self.off_failed
+        self.off_failed=not ok
+        self.publish(g,'disabled' if ok else 'status' if repeated else 'power_failed',s)
 
     def work(self,g,kind,args):
         self.guard(g)

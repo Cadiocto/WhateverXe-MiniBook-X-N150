@@ -107,22 +107,45 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     active=False
     address=''
     tentative=False
+    obj=kind=form='missing'
+    raw=''
     for line in addr.splitlines():
         v=fields(line)
-        if len(v)!=4 or not v[0].startswith(LINK+'/'):
+        if not v or not v[0].startswith(LINK+'/'):
+            continue
+        if len(v)!=4:
+            config=form='conflict'
             continue
         if v[0]!=LINK+'/v4':
-            if ':' not in v[3] and v[1] in ('dhcp','static'):
+            # Ignore a demonstrably IPv6 address only. A second unnamed
+            # or malformed IPv4 LIF cannot be a vacant DHCP port.
+            try:
+                ipaddress.IPv6Interface(v[3])
+            except ValueError:
                 config='conflict'
             continue
-        config=v[1] if config=='missing' else 'conflict'
-        if v[2].lower() in ('duplicate','dup','inaccessible'):
+        kind=v[1] if v[1] in ('dhcp','static') else 'unknown'
+        obj=v[2].lower()
+        if obj not in ('ok','down','inaccessible','tentative','duplicate','disabled'):
+            obj='unknown'
+        raw=v[3]
+        form='empty'
+        if raw:
+            try:
+                ip=ipaddress.IPv4Interface(raw)
+                if not ip.ip.is_unspecified and not valid_ip(raw):
+                    raise ValueError()
+                form=('zero' if ip.ip.is_unspecified else 'address')+('_prefix' if '/' in raw else '')
+            except ValueError:
+                form='invalid'
+        config=kind if config=='missing' else 'conflict'
+        if (obj in ('duplicate','unknown','disabled') or kind=='unknown' or form=='invalid'):
             config='conflict'
-        active=v[2]=='ok' and valid_ip(v[3])
+        active=obj=='ok' and valid_ip(raw)
         if active:
-            subnet=ipaddress.IPv4Interface(v[3])
+            subnet=ipaddress.IPv4Interface(raw)
             address=str(subnet.ip)
-        tentative=v[2].lower()=='tentative'
+        tentative=obj=='tentative'
     sent=recv=bad=-1
     primary=False
     client_busy=client_unsafe=False
@@ -130,14 +153,21 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     lease='UNKNOWN'
     for l in dhcp.splitlines():
         v=l.split()
-        if len(v)>=2 and v[0]==LINK:
+        if v and v[0]==LINK:
+            if len(v)<2:
+                rows+=1
+                client_unsafe=True
+                continue
             rows+=1
             client_busy='[BUSY]' in v[5:]
-            client_unsafe=rows!=1 or any(x not in ('[PRIMARY]','[BUSY]') for x in v[5:])
+            client_unsafe=rows!=1 or len(v[5:])!=len(set(v[5:])) or any(x not in ('[PRIMARY]','[BUSY]') for x in v[5:])
             lease=v[1] if v[1] in LEASE|PENDING|{'INFORM_SENT','DECLINING','RELEASING','INFORMATION'} else 'UNKNOWN'
             if len(v)>=5 and all(re.fullmatch('[0-9]{1,10}',x) for x in v[2:5]):
                 sent,recv,bad=map(int,v[2:5])
                 primary='[PRIMARY]' in v[5:]
+                client_unsafe|=max(sent,recv,bad)>=2**32
+            else:
+                client_unsafe=True
     gateways=set()
     gw=''
     paths=set()
@@ -173,10 +203,47 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     lease_id=hashlib.sha256(dhcp.partition('=')[2].strip().encode()).hexdigest() if '=' in dhcp else ''
     return dict(present=known,running=bool(running) if abi else None,
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
-                tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
+                tentative=tentative,lease=lease,lease_id=lease_id,
+                object_state=obj,object_kind=kind,addr_form=form,
+                object_id=hashlib.sha256(raw.encode()).hexdigest(),gateway=gw,
                 client_busy=client_busy,client_unsafe=client_unsafe,dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
                 route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
                 route=bool(gw),other_default=other_default,managed=mgr!='disabled',channel=channel,freq=freq)
+
+def first_port(s):
+    return (s.get('epoch')==0 and s.get('started_ns')==0
+            and not s.get('net') and s.get('port_valid') is False)
+
+def admission(s):
+    """Radio admission only. Never grants authority to modify DHCP."""
+    if s.get('managed'):
+        return 'managed'
+    if s.get('config') not in ('dhcp','missing'):
+        return 'conflict'
+    if not s.get('present') or not s.get('abi'):
+        return 'unavailable'
+    if not first_port(s):
+        return 'existing'
+    if any(s.get(k) for k in ('fw_hold','fw_dead','checking_radio','leaving','published',
+            'link_seen','ip','address','gateway','gateways','route','other_default','ack_id',
+            'tentative','client_unsafe','client_busy','duplicate_flag')):
+        return 'client_busy' if s.get('client_busy') else 'client_unknown'
+    rc=s.get('rcs',{}).get('dhcp')
+    if rc==2 and s.get('client_attached',False) is False and s.get('lease')=='UNKNOWN':
+        return 'vacant' if s.get('addr_form') not in ('address','address_prefix') else 'client_unknown'
+    if (rc==0 and s['config']=='dhcp' and s.get('object_state') in ('down','inaccessible')
+            and s.get('client_attached') is True and s.get('agent_id')
+            and s.get('lease') in ('INIT_REBOOT','SELECTING') and 0<=s.get('dhcp_sent',-1)<2**32
+            and s.get('dhcp_recv')==s.get('dhcp_bad')==0):
+        return 'boot_wait'
+    return 'client_unknown'
+
+def boot_key(s):
+    # Compare observations in memory only. Do not send raw LIF or agent
+    # identifiers to the journal. Ordinary DHCP retransmits are harmless.
+    keys=('object_id','object_state','config','client_attached','carrier','agent_id',
+          'lease','primary','route_id','fw_file','fw_faults','stops','epoch','started_ns')
+    return hashlib.sha256(json.dumps([admission(s)]+[s.get(k) for k in keys]).encode()).hexdigest()
 
 def snapshot(run=command):
     q=[
