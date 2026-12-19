@@ -1,0 +1,11 @@
+test_exact_input (test_fini9.Finalizer.test_exact_input) ... ok
+test_init (test_fini9.Finalizer.test_init) ... ok
+test_no_context (test_fini9.Finalizer.test_no_context) ... ok
+test_repeated_fini (test_fini9.Finalizer.test_repeated_fini) ... ok
+test_unrelated_owner (test_fini9.Finalizer.test_unrelated_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.253s
+
+OK
+Exact U03 Mesa hunks and U04 SHA-256 6eac8d904a43538feee444abbeb718bfc9e5c2c1e8a208e08b28d3dc96d1ea80
