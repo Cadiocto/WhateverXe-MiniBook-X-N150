@@ -54,3 +54,19 @@ def keyboard(raw):
 def credentials(raw,pid,uid):
     check(uid>0 and bool(re.fullmatch(str(pid)+r':\s+e/r/suid='+str(uid)+r'\s+e/r/sgid=\d+\s*',raw)),
           'private process credentials')
+
+
+def module_path(log,directory,legacy=False):
+    """Match the effective search list and every load, including unloaded modules."""
+    expected=str(directory)+(',/usr/X11/lib/modules/' if legacy else '')
+    check(re.findall(r'ModulePath set to "([^"]+)"',log)==[expected],'ModulePath')
+    names=['extensions/libglx.so','libglamoregl.so','drivers/dummy_drv.so','input/void_drv.so']
+    loads=re.findall(r'\(II\) Loading (/\S+)',log)
+    check(set(loads)=={str(directory/name) for name in names},'module load origin')
+    check('ABI class: X.Org ANSI C Emulation, version 0.4' in log,'glamoregl ABI')
+
+
+def local_descriptors(raw):
+    check(re.findall(r'sockname: (.*)',raw)==['AF_UNIX /tmp/.X11-unix/X910'],'display socket')
+    check(not re.search(r'\bAF_INET6?\b|/dev/(?:dri|vt/|fb\b|console|kbd\b|mouse\b)|/devices/(?!pseudo/)',raw),
+          'network or device')

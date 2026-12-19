@@ -73,3 +73,25 @@ class SessionChecks(unittest.TestCase):
         for word in [b'ru:2',b'evdev',b'English (US)',b'Russian',b'group(alt_shift_toggle)']:
             with self.assertRaises(ValueError): a.server10.keyboard(raw.replace(word,b''))
         with self.assertRaises(ValueError): a.server10.keyboard(raw[:100])
+
+    def test_module_path(self):
+        import session10
+        folder=M/'lib/xorg/modules'
+        args=session10.arguments(17)
+        self.assertEqual(args[-2:],['-modulepath',str(folder)])
+        names=['extensions/libglx.so','libglamoregl.so','drivers/dummy_drv.so','input/void_drv.so']
+        raw='ModulePath set to "'+str(folder)+'"\nABI class: X.Org ANSI C Emulation, version 0.4\n'
+        raw+=''.join('(II) Loading '+str(folder/n)+'\n' for n in names)
+        a.server10.module_path(raw,folder)
+        old=raw.replace('modules"','modules,/usr/X11/lib/modules/"')
+        a.server10.module_path(old,folder,legacy=True)
+        for bad in (old,raw+raw,raw.replace('drivers/dummy','input/void'),raw.replace('0.4','0.3'),
+                    raw+'(II) Loading /usr/X11/lib/modules/extensions/libglx.so\n'):
+            with self.assertRaises(ValueError): a.server10.module_path(bad,folder)
+
+    def test_local_socket(self):
+        raw='sockname: AF_UNIX /tmp/.X11-unix/X910\n/devices/pseudo/poll@0:poll\n'
+        a.server10.local_descriptors(raw)
+        for bad in ('',raw+raw,raw.replace('X910','X0'),raw+'AF_INET6',raw+'/devices/pci@0',
+                    raw+'/dev/dri/card0',raw+'/dev/fb'):
+            with self.assertRaises(ValueError): a.server10.local_descriptors(bad)

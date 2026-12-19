@@ -32,6 +32,8 @@ def review(ev):
           'lib/libdrm.so.2','lib/dri/swrast_dri.so','lib/xorg/modules/input/void_drv.so',
           'lib/xorg/modules/drivers/dummy_drv.so','lib/xorg/modules/extensions/libglx.so',
           'lib/xorg/modules/libglamoregl.so'])
+    a.server10.module_path(log,a.M/'lib/xorg/modules',legacy=True)
+    a.server10.local_descriptors(read('r10-1-server.files'))
     raw=(ev/'r10-1-generated.xkm').read_bytes()
     check(b'pc+us+inet(pc105)' in raw and b'English (US)' in raw and b'Russian' not in raw,
           'forced initial US')

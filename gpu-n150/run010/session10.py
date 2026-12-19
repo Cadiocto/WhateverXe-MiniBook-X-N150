@@ -53,6 +53,13 @@ def stop(p):
         raise
 
 
+def arguments(descriptor):
+    return list(map(str,[M/'bin/Xorg',':910','-displayfd',descriptor,'-auth',AUTH,
+        '-nolisten','tcp','-seat','run010','-noreset','-config',M/'virtual.conf','-configdir',M/'conf.d',
+        '-logfile',HOME/'Xorg.log','-logverbose','6','-verbose','4','-fp','built-ins',
+        '-modulepath',M/'lib/xorg/modules']))
+
+
 def one(b,index,creds,env,uid):
     absent()
     check_tree(M)
@@ -68,9 +75,7 @@ def one(b,index,creds,env,uid):
     try:
         # Only the process starting the private server gets the ready descriptor.
         with ready.open('xb') as f,out('console.log').open('wb') as log:
-            args=list(map(str,[M/'bin/Xorg',':910','-displayfd',str(f.fileno()),'-auth',AUTH,
-                  '-nolisten','tcp','-seat','run010','-noreset','-config',M/'virtual.conf','-configdir',M/'conf.d',
-                  '-logfile',HOME/'Xorg.log','-logverbose','6','-verbose','4','-fp','built-ins']))
+            args=arguments(f.fileno())
             print(args,file=b.log,flush=True)
             server=sp.Popen(args,stdin=sp.DEVNULL,stdout=log,stderr=sp.STDOUT,env=env,cwd=HOME,
                             start_new_session=True,pass_fds=(f.fileno(),),**creds)
@@ -85,6 +90,8 @@ def one(b,index,creds,env,uid):
                 proc('pldd',server,'server.libs')
                 proc('pfiles',server,'server.files')
                 proc('pcred',server,'server.uid')
+                server10.module_path((HOME/'Xorg.log').read_text(errors='replace'),M/'lib/xorg/modules')
+                server10.local_descriptors(out('server.files').read_text())
                 with out('client.log').open('wb') as cl:
                     client=sp.Popen([M/'bin/client10'],stdin=sp.PIPE,stdout=cl,stderr=sp.STDOUT,
                                     env=dict(env,DISPLAY=':910'),cwd=HOME,**creds)
@@ -142,6 +149,16 @@ def run(b,modules):
         else: raise ValueError('missing rules accepted')
     finally:
         off.rename(p)
+    check_tree(M)
+    # Test the DDX separately with no alternate search directory.
+    driver=M/'lib/xorg/modules/drivers/dummy_drv.so'
+    driver.rename(off)
+    try:
+        try: check_tree(M)
+        except ValueError as exc: data['missing_ddx']=str(exc)
+        else: raise ValueError('missing dummy accepted')
+    finally:
+        off.rename(driver)
     check_tree(M)
     data['files']={k:full10.sha(M/k) for k in [*RUNTIME,*EXTRA,*SESSION_FILES]}
     for rel in EXTRA[:3]:

@@ -14,9 +14,11 @@ def loaded(text,required):
     external=[]
     for p in paths:
         check(p.is_absolute(),'pldd '+str(p))
-        if p.is_relative_to(M): continue
+        if p.is_relative_to(M):
+            check(str(p.relative_to(M)) in c.RUNTIME+s.EXTRA,'unlisted '+str(p))
+            continue
         check(str(p).startswith(('/lib/','/usr/lib/','/usr/gcc/14/lib/','/usr/clang/21/lib/','/platform/'))
-              and not re.match(r'lib(?:drm|gbm|GL(?:X)?|EGL|gallium|va|Xfont2|xkbfile|fontenc|xcvt|xcb-errors)\.',p.name)
+              and not re.match(r'lib(?:drm|gbm|GL(?:X)?|EGL|gallium|va|Xfont2|xkbfile|fontenc|xcvt|xcb-errors|igdgmm|SPIRV-Tools)[.-]',p.name)
               and not p.name.endswith(('_drv.so','_dri.so','_drv_video.so'))
               and '/xorg/modules/' not in str(p),'foreign library '+str(p))
         external.append(str(p))
@@ -40,7 +42,7 @@ def client(text,uid):
     return dict(glx=glx,renderer=renderer,extensions=ext,events=len(events))
 
 
-def one(ev,i,r):
+def one(ev,i,r,legacy=False):
     tag='r10-%d-'%i
     def read(n): return (ev/(tag+n)).read_text(errors='replace')
     uid=r['uid']
@@ -49,9 +51,15 @@ def one(ev,i,r):
           all(r['args'][r['args'].index(k)+1]==v for k,v in
               [('-seat','run010'),('-auth',str(s.AUTH)),('-nolisten','tcp'),('-config',str(M/'virtual.conf')),
                ('-configdir',str(M/'conf.d'))]),'private server')
+    expected=s.arguments(r['args'][3])
+    check(r['args'][3].isdecimal() and int(r['args'][3])>2 and
+          r['args']==(expected[:-2] if legacy else expected),'full server arguments')
     for key in ('server','client'):
         text=read(key+'.uid')
         server10.credentials(text,r[key],uid)
+        first=read(key+'.libs').splitlines()[0].split()
+        exe='bin/Xorg' if key=='server' else 'bin/client10'
+        check(first[:2]==[str(r[key])+':',str(M/exe)],'pldd process')
     log=read('Xorg.log')
     check('Failed to open protocol names file' not in log and
           'Unable to locate/open config directory' not in log,'server config')
@@ -61,8 +69,8 @@ def one(ev,i,r):
                  'ABI class: X.Org Server Extension, version 10.0',
                  'Server terminated successfully'):
         check(word in log,word)
-    check(not re.search(r'\bAF_INET6?\b.*\bport: 6910\b|/dev/(?:dri|vt/|fb\b|console|kbd\b|mouse\b)',read('server.files')),
-          'network or device')
+    server10.local_descriptors(read('server.files'))
+    server10.module_path(log,M/'lib/xorg/modules',legacy)
     trace=read('compiler.log').splitlines()
     out=[n for n in trace if n.endswith('.xkm')]
     check(out and all(Path(n).parent==M/'var/xkb' for n in out) and
@@ -86,7 +94,9 @@ def audit(ev):
     check({d['sha256'] for d in inspect9.load(ev/'r10-downloads.json') if 'sha256' in d}==
           {v[1] for v in b.inputs10.PINS.values()},'additional inputs')
     rows=inspect9.load(ev/'r8-trials.json')
-    first=inspect9.load(ev/'request.json')['stage']=='R10-X01'
+    stage=inspect9.load(ev/'request.json')['stage']
+    first=stage=='R10-X01'
+    legacy=stage in ('R10-X01','R10-X02')
     pin='mesa-X01.json' if first else 'mesa10.json'
     check(rows['mesa']['mesa10']==inspect9.load(c.GPU/'evidence/run010'/pin),'Mesa hashes')
     if not first:
@@ -96,7 +106,14 @@ def audit(ev):
     check(data['diagnostic']=='PRIVATE_MISSING share/X11/xkb/rules/evdev','missing rule set')
     check(data['old_absent'] and not any(k.startswith('LD_') for k in data['env']),'environment')
     check(data['hashes']=={p.name:sha(p) for p in ev.glob('r10-[12]-*')},'raw hashes')
+    check(data['env']==dict(PATH='/usr/bin:/usr/sbin',LC_ALL='C',HOME=str(s.HOME),
+          XAUTHORITY=str(s.AUTH),LIBGL_ALWAYS_SOFTWARE='1',GALLIUM_DRIVER='softpipe',
+          GBM_BACKENDS_PATH=str(M/'lib/gbm'),LIBGL_DRIVERS_PATH=str(M/'lib/dri'),
+          LIBVA_DRIVERS_PATH=str(M/'lib/dri')),'session environment')
+    if not legacy:
+        check(data['missing_ddx']=='PRIVATE_MISSING lib/xorg/modules/drivers/dummy_drv.so','missing DDX')
     files=data['files']
+    check(files['share/X11/xkb/rules/evdev']==full10.RULES['evdev'],'evdev bytes')
     if not first:
         check(files[s.SESSION_FILES[0]]==server10.PROTOCOL,'protocol.txt')
     check(set(files)==set(c.RUNTIME+s.EXTRA+([] if first else s.SESSION_FILES)) and files['bin/xkbcomp']==sha(b.HERE/'xkm-guard.sh')
@@ -114,7 +131,7 @@ def audit(ev):
               any(re.search(r'\b'+k+'@@?'+re.escape(v)+r'$',l) and l in log for l in data['libc']),
               'libc version '+k)
     check(len(data['runs'])==2 and len({r['server'] for r in data['runs']})==2,'restart')
-    sessions=[one(ev,i,r) for i,r in enumerate(data['runs'],1)]
+    sessions=[one(ev,i,r,legacy) for i,r in enumerate(data['runs'],1)]
     check((ev/'r10-1-generated.xkm').read_bytes()==(ev/'r10-2-generated.xkm').read_bytes(),'restart XKM')
     check((ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','packages')
     return dict(scope='SESSION',unified=base,failed=[],paths=priv,abi=data['abi'],full=data['full'],
