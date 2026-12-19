@@ -89,6 +89,7 @@ class Controller:
         self.idle_at=0
         self.blocked=False
         self.joining=False
+        self.start_target=None
         # Only the worker owns this one-shot notification. No key, no
         # persistence and no replay after restart or a different intent.
         self.clear_late()
@@ -144,7 +145,8 @@ class Controller:
                     return True
                 if self.restore_sample:
                     return not self.source_authorized(*self.restore_sample)
-                return (not self.prefs['enabled'] or self.revision!=self.auto_revision
+                return (self.start_target and not self.start_target()
+                        or not self.prefs['enabled'] or self.revision!=self.auto_revision
                         or self.policy_busy() or self.pending is not None)
             if cancel_start():
                 raise Cancelled()
@@ -205,8 +207,9 @@ class Controller:
         import secrets
         salt=secrets.token_hex(32)
         origin=self.owner_stamp(s,salt) if hasattr(self,'owner_stamp') else None
-        exit_mark=(self.exit_stamp(s,salt) if getattr(self,'manual_entry',None)==s['net']
-                   and not origin else None)
+        leaving=(getattr(self,'manual_entry',None)==s['net'] or
+                 s['net'][2]=='none' and self.joining and self.permit_open(s['net']))
+        exit_mark=self.exit_stamp(s,salt) if leaving and not origin else None
         radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
         def accepted(reply):
             client=None
@@ -396,6 +399,9 @@ class Controller:
     def permit_profile(self,net,owner,pmk,auto,saved):
         return owner==net
 
+    def start_check(self,g,net,owner,pmk,auto):
+        return lambda:self.valid(g) and self.permit_profile(net,owner,pmk,auto,True)
+
     def move_target(self,net,owner,pmk,saved):
         # Without the Manager's live scan and policy, never drain a lease.
         return False
@@ -415,6 +421,7 @@ class Controller:
             return self._join(g,s,net,password,remember,auto)
         finally:
             self.joining=False
+            self.start_target=None
 
     def _join(self,g,s,net,password,remember,auto):
         net=target(*net)
@@ -473,6 +480,8 @@ class Controller:
                     valid=False
                 if not valid:
                     return self.publish(g,'rescan',s)
+            if saved and strict:
+                self.start_target=self.start_check(g,net,owner,pmk,auto)
             if auto and net[2]=='none':
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)
@@ -488,7 +497,7 @@ class Controller:
                         return not auto or self.permit_open(net)
                     return self.move_target(net,owner,pmk,saved) and (
                         not auto or self.permit_profile(net,owner,pmk,True,saved))
-                after=self.detach_client(g,s,chosen,net if not auto and pmk else None)
+                after=self.detach_client(g,s,chosen,net if pmk else None)
                 if after is None:
                     return
                 consent.update(after)
@@ -612,6 +621,10 @@ class Controller:
                         return self.restore_source(g,s)
                     return self.publish(g,'rescan',s)
                 consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
+            if self.start_target and (not self.start_target() or not self.permit_profile(net,owner,pmk,auto,True)):
+                if ticket:
+                    return self.restore_source(g,self.sample(g))
+                return self.publish(g,'rescan',self.sample(g))
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
             if ticket:
@@ -691,6 +704,8 @@ class Controller:
             except (OSError,ValueError):
                 self.log('save_failed',op=g)
         self.publish(g,'addressing',s)
+        if self.start_target and not self.start_target():
+            return self.publish(g,'rescan',s)
         end=self.clock()+24
         grace=self.clock()+4
         sent=False

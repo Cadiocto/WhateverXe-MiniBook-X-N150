@@ -76,9 +76,15 @@ require(last,'TL57_SELF_RED=PASS')
 print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods')
 print('EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy')
 cur=log('tl60')
-require(cur,'TL60_SOURCE_PAIR=PASS','TL60_REVIEW_RED=PASS','TL60_RED=PASS','HISTORY_REPRODUCED','APP_MATCH True',
+require(cur,'TL60_SOURCE_PAIR=PASS','TL60_REVIEW_RED=PASS','TL60_OPTIONS_RED=PASS','TL60_RED=PASS','HISTORY_REPRODUCED','APP_MATCH True',
         'FOCUSED_PASS','TL60_REPLAY=PASS')
 for origin in ('source','installer'):
     require(cur,origin+' journey 56 / 56 failed 0',origin+' web 16 / 16 failed 0')
-assert counts(cur)==[9,4]*2 and len(re.findall(r'^OK$',cur,re.M))==4
-print('TL60=PASS 598 prior + 13 additional methods. Independent 56 transitions, 16 web per copy')
+assert counts(cur)==[9,4,4]*2 and len(re.findall(r'^OK$',cur,re.M))==6
+print('TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy')
+
+for name,n in (('TRAFFIC60',120),('DELAYED60',4),('RACE60',36),('KILL60',39)):
+    assert len(re.findall('^'+name+' ',cur,re.M))==2*n,name
+for marker in ('JOURNEY60=PASS 120 directed, 4 delayed','RACES60=PASS 36','PROCESS60=PASS 39'):
+    assert cur.count(marker)==2,marker
+print('EXTRA60=PASS 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy')

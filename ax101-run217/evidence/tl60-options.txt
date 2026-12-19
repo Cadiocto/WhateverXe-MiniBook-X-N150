@@ -1,0 +1,38 @@
+9a9e6b2. python3 -IB tests/options60.py app
+FAIL: test_destination_replaced_in_flight (__main__.Options.test_destination_replaced_in_flight) (phase='wpa')
+FAIL: test_loss_when_global_auto_enabled (__main__.Options.test_loss_when_global_auto_enabled) (src='wpa', mode='disabled')
+FAIL: test_loss_when_global_auto_enabled (__main__.Options.test_loss_when_global_auto_enabled) (src='none', mode='disabled')
+FAIL: test_loss_when_global_auto_enabled (__main__.Options.test_loss_when_global_auto_enabled) (src='none', mode='enabled')
+FAIL: test_persistent_flag_on_rotated_explicit (__main__.Options.test_persistent_flag_on_rotated_explicit) (fault='ok')
+FAIL: test_rotated_disabled_before_entry (__main__.Options.test_rotated_disabled_before_entry) (change='ok')
+FAIL: test_rotated_disabled_before_entry (__main__.Options.test_rotated_disabled_before_entry) (change='reopen')
+FAILED (failures=7)
+Intermediate regression closed, independent suites unchanged
+FAIL: test_second_without_rescan (__main__.Recovery.test_second_without_rescan)
+FAILED (failures=1)
+----------------------------------------------------------------------
+Ran 31 tests in 0.368s
+
+OK
+Current
+test_destination_replaced_in_flight (__main__.Options.test_destination_replaced_in_flight) ... ok
+test_loss_when_global_auto_enabled (__main__.Options.test_loss_when_global_auto_enabled) ... ok
+test_persistent_flag_on_rotated_explicit (__main__.Options.test_persistent_flag_on_rotated_explicit) ... ok
+test_rotated_disabled_before_entry (__main__.Options.test_rotated_disabled_before_entry) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.530s
+
+OK
+----------------------------------------------------------------------
+Ran 9 tests in 1.814s
+
+OK
+HOLD=VERIFIED 98
+source journey 56 / 56 failed 0
+source web 16 / 16 failed 0
+FOCUSED_PASS. Independent review still required.
+OK
+PROCESS60=PASS 39
+JOURNEY60=PASS 120 directed, 4 delayed
+RACES60=PASS 36

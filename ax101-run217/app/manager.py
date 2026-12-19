@@ -472,13 +472,28 @@ class Manager(Controller):
         return bool(not self.policy_busy() and self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
                     and self.fresh(net) and self.open_grants().get(net[1])==net)
 
+    def start_check(self,g,net,owner,pmk,auto):
+        # A scan is mandatory at selection and dispatch. A changed
+        # profile invalidates START even after the port was authorized.
+        original_meta=self.profile_meta(owner)
+        def still_selected():
+            try:
+                return (self.valid(g) and self.revision==self.auto_revision
+                        and not self.policy_busy() and self.prefs['enabled']
+                        and self.profile_meta(owner)==original_meta
+                        and self.same_profile(net,owner,pmk,auto,True))
+            except (OSError,ValueError,TypeError,AttributeError,KeyError):
+                return False
+        return still_selected
+
     def permit_profile(self,net,owner,pmk,auto,saved):
         # Re-read after the joining notification. A revoked, stale or
         # changed binding cannot authorize even the first WPA command.
         if not saved and owner==net and not auto:
             return True
-        if not self.fresh(net):
-            return False
+        return self.fresh(net) and self.same_profile(net,owner,pmk,auto,saved)
+
+    def same_profile(self,net,owner,pmk,auto,saved):
         owners,choices=self.profiles.resolve(self.aps,self.profiles.all())
         if self.selected_profile is not None:
             if auto or owner!=self.selected_profile or owner not in choices.get(tuple(net),()):
@@ -570,76 +585,67 @@ class Manager(Controller):
             return net
         return None
 
-    def owner_stamp(self,s,salt,previous=False):
-        """Short-lived receipt for a verified source, never for a new AP."""
-        from storage import mark
-        net=s['net']
-        if previous:
-            # No scan or short-lived association grant is recreated here.
-            # The vanished BSSID can identify only its original owner.
-            inventory,complete=self.profiles._inventory()
-            if not complete or net[2]!='wpa':
-                return None
-            owner=inventory.get(net[1])
-            if owner is None:
-                matches=[v for v in inventory.values() if v[::2]==net[::2]]
-                if len(matches)!=1:
-                    return None
-                owner=matches[0]
-                try:
-                    self.profiles._revoked(net).lstat()
-                except FileNotFoundError:
-                    pass
-                else:
-                    return None
-            elif owner!=net:
-                return None
-            if not self.settings.profile(owner)[0]:
-                return None
-        else:
-            owner=self.permitted_owner(s)
-            if self.start_binding and self.radio_key(s)==self.start_binding[0]:
-                owner=self.bound_owner(s,self.start_binding)
-        if not owner:
+    def previous_owner(self,net):
+        # No scan or short-lived association grant is recreated here.
+        inventory,complete=self.profiles._inventory()
+        if not complete or net[2]!='wpa':
             return None
-        # A replaced profile (even with the same name) revokes this receipt.
+        owner=inventory.get(net[1])
+        if owner is not None:
+            return owner if owner==net else None
+        matches=[v for v in inventory.values() if v[::2]==net[::2]]
+        if len(matches)==1 and not held(self.profiles._revoked(net)):
+            return matches[0]
+        return None
+
+    def profile_meta(self,owner):
         name=owner[1].replace(':','-')+'.json'
+        return self.file_meta((self.profiles.new/name,self.profiles.old/name,
+                               self.profiles.new/(profile_id(owner)+'.prefs')))
+
+    @staticmethod
+    def file_meta(paths):
         meta=[]
-        for path in (self.profiles.new/name,self.profiles.old/name,
-                     self.profiles.new/(profile_id(owner)+'.prefs')):
+        for path in paths:
             try:
                 st=path.lstat()
                 meta.append((st.st_dev,st.st_ino,st.st_ctime_ns,st.st_mtime_ns))
             except FileNotFoundError:
                 meta.append(None)
-        return mark(salt,(self.radio_key(s),owner,meta))
+        return meta
+
+    def owner_stamp(self,s,salt,previous=False):
+        """Short-lived receipt for a verified source, never for a new AP."""
+        from storage import mark
+        if previous:
+            owner=self.previous_owner(s['net'])
+            if not owner or not self.settings.profile(owner)[0]:
+                return None
+        else:
+            owner=self.permitted_owner(s)
+            if self.start_binding and self.radio_key(s)==self.start_binding[0]:
+                owner=self.bound_owner(s,self.start_binding)
+        if owner:
+            return mark(salt,(self.radio_key(s),owner,self.profile_meta(owner)))
 
     def exit_stamp(self,s,salt):
-        """One explicit-only source. Never a grant to restore or auto-join."""
-        from storage import mark
+        """Proof of origin for exit to WPA only. No restoration or entry rights."""
+        from storage import mark,profile_policy
         net=s['net']
         try:
-            if self.policy_busy() or self.settings.profile(net)[0] or held(hold_path(self.profiles.new,net)):
+            if self.policy_busy() or held(hold_path(self.profiles.new,net)):
                 return None
             if net[2]=='none':
                 path=open_path(self.profiles.new,net)
-                if self.profiles.displayed().get(net[1])!=net or open_entry(path)[1]:
+                if self.profiles.displayed().get(net[1])!=net or open_entry(path)[0]!=net:
                     return None
-                files=[path]
+                meta=self.file_meta([path])
             else:
-                inventory,complete=self.profiles._inventory()
-                if not complete or inventory.get(net[1])!=net:
+                owner=self.previous_owner(net)
+                if (not owner or held(hold_path(self.profiles.new,owner)) or
+                        profile_policy(self.profiles.new,owner)[0]):
                     return None
-                name=net[1].replace(':','-')+'.json'
-                files=[self.profiles.new/(profile_id(net)+'.prefs'),
-                       self.profiles.new/name,self.profiles.old/name]
-            meta=[]
-            for path in files:
-                try:
-                    st=path.lstat()
-                    meta.append((st.st_dev,st.st_ino,st.st_ctime_ns,st.st_mtime_ns))
-                except FileNotFoundError:
-                    meta.append(None)
+                meta=self.profile_meta(owner)
             return mark(salt,('exit',self.radio_key(s),meta))
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return None
@@ -846,7 +852,7 @@ class Manager(Controller):
         try:
             self.log('before_dhcp',op=g,state=b,phase='detached_stop')
             r=self.op(g,'drain',net=old,generation=gen,detached=True,
-                      client_proof=client_key(b),client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None)
+                      client_proof=client_key(b),client_stamp=c['stamp'],exit_to=destination)
         finally:
             self.retiring=None
         last=None
@@ -854,7 +860,7 @@ class Manager(Controller):
             a=self.sample(g)
             if not allowed(a) or not safe(a) or a.get('net') or r.get('stage')=='guard':
                 return refuse(a)
-            limited=bool(destination and r.get('radio_token') and radio_only(a,gen))
+            limited=bool(destination and self.manual_entry==destination and r.get('radio_token') and radio_only(a,gen))
             if detached(a,gen,True) or limited:
                 key=client_key(a)
                 if (key,limited)==last:

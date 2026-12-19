@@ -49,9 +49,19 @@ test "$rc" = 1
 grep -qx 'FAILED (failures=18)' "$out/review-red.log"
 test "$(grep '^FAIL: test_' "$out/review-red.log"|cut -d' ' -f2|sort -u|wc -l)" = 4
 echo TL60_REVIEW_RED=PASS
+cp -a src earlier
+(cd earlier;git apply -R --whitespace=nowarn "$kit/TL60-options.diff")
+rc=0
+python3 -IB "$x/tests/options60.py" "$d/earlier/ax101-run217/app" >"$out/options-red.log" 2>&1 || rc=$?
+test "$rc" = 1
+grep -qx 'FAILED (failures=7)' "$out/options-red.log"
+test "$(grep '^FAIL: test_' "$out/options-red.log"|cut -d' ' -f2|sort -u|wc -l)" = 4
+echo TL60_OPTIONS_RED=PASS
 for origin in source installer;do
     if [ "$origin" = source ];then target="$x/app";else target="$app";fi
-    timeout 90 python3 -IB "$x/tests/paths60.py" "$target"
-    timeout 90 python3 -IB "$x/tests/self60.py" "$target"
+    for suite in paths60 self60 options60 process60 races60 journey60;do
+        echo "TL60_RUN $origin $suite"
+        timeout 110 python3 -IB "$x/tests/$suite.py" "$target"
+    done
 done
 echo TL60_REPLAY=PASS
