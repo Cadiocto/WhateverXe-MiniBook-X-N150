@@ -1,0 +1,50 @@
+Intermediate rejected implementations
+RecursionError: maximum recursion depth exceeded
+{"after_loss": [1, 0, 0], "age": 0, "auto": false, "before_click": [], "deny": "", "event": "status", "group": "TL60", "id": "TL60.open.s0.restart0.keep1.A.normal", "initial_steps": ["drop", "open", "cache", "start", "ACK"], "joins": [], "keep": true, "manual": false, "manual_event": "client_busy", "mobile_proof": [1, 0, 0], "proof": [1, 0, 0], "restart": false, "result": "FAIL", "steps": ["drop"], "target": "A", "time_from_entry": 10.0, "why": "explicit protected target unavailable"}
+test_explicit_while_active_or_after_loss (__main__.Exit.test_explicit_while_active_or_after_loss) ... ok
+test_flag_is_never_permission_for_start (__main__.Exit.test_flag_is_never_permission_for_start) ... ok
+test_revocation_or_unproven (__main__.Exit.test_revocation_or_unproven) ... ok
+test_exact_live_radio_only (__main__.Origin.test_exact_live_radio_only) ... ok
+test_pid_reuse (__main__.Origin.test_pid_reuse) ... ok
+test_rotated_never_revives_replaced_owner (__main__.Origin.test_rotated_never_revives_replaced_owner) ... ok
+test_foreign_before_fresh (__main__.Sequence.test_foreign_before_fresh) ... ok
+test_long_home_chain (__main__.Sequence.test_long_home_chain) ... ok
+test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.678s
+
+OK
+HOLD=VERIFIED 98
+source independent 24 /24
+source 1.4.13 RUN217-RC5-TL57 variants 144 /144
+   TL56-clear 32 / 32
+   TL56-retained 32 / 32
+   TL57-broken 32 / 32
+   TL57-restored 32 / 32
+   foreign 4 / 4
+   mobile 2 / 2
+   no-open 4 / 4
+   web 6 / 6
+FOCUSED_CHECKS=PASS. Full qualification and review remain required.
+HOLD=VERIFIED 98
+source selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8
+RETURN_CASES=PASS
+HOLD=VERIFIED 98
+source journey 56 / 56 failed 0
+source web 16 / 16 failed 0
+FOCUSED_PASS. Independent review still required.
+test_tl50 Ran 18 tests in 0.931s OK
+test_tl52 Ran 4 tests in 0.450s OK
+test_tl53 Ran 23 tests in 2.510s OK
+test_tl53_paths Ran 7 tests in 0.278s OK
+test_tl54 Ran 4 tests in 0.295s OK
+test_tl55 Ran 6 tests in 0.638s OK
+test_tl55_edges Ran 5 tests in 0.198s OK
+test_tl57 Ran 6 tests in 0.234s OK
+test_rc4 Ran 31 tests in 0.712s OK
+test_rc5 Ran 29 tests in 2.163s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20

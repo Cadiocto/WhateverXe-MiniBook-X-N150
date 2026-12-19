@@ -456,7 +456,11 @@ class Manager(Controller):
 
     def connect(self,g,s,net,password=None,remember=False,auto=False):
         self.auto_revision=self.revision
-        return super().connect(g,s,net,password,remember,auto)
+        self.manual_entry=None if auto else net
+        try:
+            return super().connect(g,s,net,password,remember,auto)
+        finally:
+            self.manual_entry=None
 
     def open_grants(self):
         if (self.source not in ('foreground','umac') or self.partial or self.cached or self.stale or self.scan_time is None or
@@ -610,6 +614,42 @@ class Manager(Controller):
                 meta.append(None)
         return mark(salt,(self.radio_key(s),owner,meta))
 
+    def exit_stamp(self,s,salt):
+        """One explicit-only source. Never a grant to restore or auto-join."""
+        from storage import mark
+        net=s['net']
+        try:
+            if self.policy_busy() or self.settings.profile(net)[0] or held(hold_path(self.profiles.new,net)):
+                return None
+            if net[2]=='none':
+                path=open_path(self.profiles.new,net)
+                if self.profiles.displayed().get(net[1])!=net or open_entry(path)[1]:
+                    return None
+                files=[path]
+            else:
+                inventory,complete=self.profiles._inventory()
+                if not complete or inventory.get(net[1])!=net:
+                    return None
+                name=net[1].replace(':','-')+'.json'
+                files=[self.profiles.new/(profile_id(net)+'.prefs'),
+                       self.profiles.new/name,self.profiles.old/name]
+            meta=[]
+            for path in files:
+                try:
+                    st=path.lstat()
+                    meta.append((st.st_dev,st.st_ino,st.st_ctime_ns,st.st_mtime_ns))
+                except FileNotFoundError:
+                    meta.append(None)
+            return mark(salt,('exit',self.radio_key(s),meta))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return None
+
+    def exit_allowed(self,s,c,destination):
+        if c.get('exit'):
+            return bool(destination and destination[2]=='wpa' and destination!=s['net']
+                        and not c['origin'] and self.exit_stamp(s,c['salt'])==c['exit'])
+        return bool(c['origin'] and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
+
     def recall_port(self,s):
         # A restarted Tray can recover the *exact* observed on-air
         # identity without persisting it and without granting re-entry.
@@ -619,14 +659,15 @@ class Manager(Controller):
         guard=self.pending_lease or {}
         c=guard.get('client')
         if (self.previous_port or not c or not guard.get('confirmed') or not guard.get('issued')
-                or c['lost'] or not c['origin'] or c.get('reboot') or self.guard_error
+                or c['lost'] or not (c['origin'] or c.get('exit')) or c.get('reboot') or self.guard_error
                 or not self.boot or self.boot=='000000000000' or not usable(s)
-                or not same_run(guard,s,self.boot) or not controllable(s)
+                or not same_run(guard,s,self.boot) or not controllable(s,allow_open=bool(c.get('exit')))
                 or mark(guard['salt'],s['net'])!=guard['target']
                 or self.profiles.manual() or self.policy_busy() or not self.prefs['enabled']):
             return
         try:
-            if self.owner_stamp(s,c['salt'],previous=True)==c['origin']:
+            if ((c['origin'] and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
+                    or c.get('exit') and self.exit_stamp(s,c['salt'])==c['exit']):
                 self.previous_port=s['net']
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return
@@ -709,7 +750,7 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
-    def finish_source(self,g,s,chosen):
+    def finish_source(self,g,s,chosen,destination):
         """End this START, without an entitlement to restore or rejoin."""
         from storage import save_guard,same_run
         from priv import generation,client_key,controllable,drained,probe_key
@@ -719,15 +760,15 @@ class Manager(Controller):
         gen=generation(s)
         def permitted():
             try:
-                return bool(c and c['origin'] and not c['lost'] and not c.get('reboot')
+                return bool(c and not c['lost'] and not c.get('reboot')
                     and self.boot and self.boot!='000000000000' and same_run(proof,s,self.boot)
                     and self.valid(g) and not self.profiles.manual() and not self.policy_busy()
                     and self.prefs['enabled'] and self.auto_revision==self.revision
                     and not self.pending and chosen()
-                    and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
+                    and self.exit_allowed(s,c,destination))
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 return False
-        if not (permitted() and controllable(s)):
+        if not (permitted() and controllable(s,allow_open=bool(c.get('exit')))):
             return None
         # Spend durably before invoking the helper, including when a
         # reply can be lost. There is deliberately no restore ticket.
@@ -742,7 +783,7 @@ class Manager(Controller):
                 return None
             self.log('before_dhcp',op=g,state=s,phase='client_stop')
             r=self.op(g,'drain',net=net,generation=gen,client_proof=client_key(s),
-                      client_stamp=c['stamp'])
+                      client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None)
         finally:
             self.retiring=None
         a=self.sample(g)
@@ -751,9 +792,9 @@ class Manager(Controller):
             return None
         return r['proof']
 
-    def detach_client(self,g,s,chosen):
+    def detach_client(self,g,s,chosen,destination=None):
         """Retire a witnessed old DHCP client before opening a different port."""
-        from priv import generation,client_key,detached
+        from priv import generation,client_key,detached,radio_only
         from storage import save_guard
         proof=self.pending_lease or {}
         c=proof.get('client')
@@ -764,12 +805,12 @@ class Manager(Controller):
             self.publish(g,why,a)
         def allowed(a):
             try:
-                return bool(c and old and old[2]=='wpa' and c['origin'] and not c['lost']
+                return bool(c and old and not c['lost']
                     and self.boot and self.boot!='000000000000' and proof.get('boot')==self.boot
                     and gen==proof.get('run') and gen==generation(a) and not self.profiles.manual()
                     and self.prefs['enabled'] and self.revision==self.auto_revision and self.valid(g)
                     and not self.pending and not self.policy_busy() and chosen()
-                    and self.owner_stamp(dict(a,net=old),c['salt'],previous=True)==c['origin'])
+                    and self.exit_allowed(dict(a,net=old),c,destination))
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 return False
         if not allowed(s):
@@ -796,7 +837,7 @@ class Manager(Controller):
         try:
             self.log('before_dhcp',op=g,state=b,phase='detached_stop')
             r=self.op(g,'drain',net=old,generation=gen,detached=True,
-                      client_proof=client_key(b),client_stamp=c['stamp'])
+                      client_proof=client_key(b),client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None)
         finally:
             self.retiring=None
         last=None
@@ -804,12 +845,15 @@ class Manager(Controller):
             a=self.sample(g)
             if not allowed(a) or not safe(a) or a.get('net') or r.get('stage')=='guard':
                 return refuse(a)
-            if detached(a,gen,True):
+            limited=bool(destination and r.get('radio_token') and radio_only(a,gen))
+            if detached(a,gen,True) or limited:
                 key=client_key(a)
-                if key==last:
-                    self.log('handover',op=g,state=a,phase='detached_empty',rc=r['rc'])
-                    return key
-                last=key
+                if (key,limited)==last:
+                    phase='radio_only' if limited else 'detached_empty'
+                    self.log('handover',op=g,state=a,phase=phase,rc=r['rc'])
+                    return dict(detached_run=gen,detached_key=key,
+                                **({'radio_token':r['radio_token']} if limited else {}))
+                last=(key,limited)
             else:
                 last=None
             self.sleep(g,.2)

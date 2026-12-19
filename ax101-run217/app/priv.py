@@ -239,7 +239,7 @@ def client_key(s):
             s.get('ack_match'),s.get('ip'),s.get('tentative'),s.get('route')]
     return hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
-def controllable(s):
+def controllable(s,allow_open=False):
     # A missing default route is independent of DHCP ownership. An
     # inconsistent address, ambiguous client, or second manager is not.
     if (not s.get('present') or not s.get('abi') or s.get('managed')
@@ -248,7 +248,8 @@ def controllable(s):
             or s.get('fw_hold') or s.get('fw_dead') or (s.get('survey') or {}).get('disabled')
             or s.get('client_attached',True) is not True
             or s.get('client_busy') or s.get('client_unsafe')
-            or s.get('rcs',{}).get('dhcp')!=0 or not s.get('net') or s['net'][2]!='wpa'
+            or s.get('rcs',{}).get('dhcp')!=0 or not s.get('net')
+            or not (s['net'][2]=='wpa' or allow_open and s['net'][2]=='none')
             or s.get('dhcp_sent',0)<=0 or s.get('dhcp_recv',-1)<0
             or s.get('dhcp_bad',0)<0 or len(s.get('gateways',()))>1):
         return False
@@ -270,7 +271,7 @@ def missing_route(s):
             and not s.get('other_default') and not s.get('route') and not s.get('gateway')
             and not s.get('gateways') and s.get('ack_match') is False)
 
-def detached(s,gen,empty=False):
+def detached(s,gen,empty=False,*,pending_flag=False):
     """A distinct guard for the last, now closed, port. Never authorizes START."""
     if (not s.get('present') or not s.get('abi') or s.get('managed') or s.get('net')
             or s.get('port_valid') is not False or not s.get('started_ns') or generation(s)!=gen
@@ -279,7 +280,7 @@ def detached(s,gen,empty=False):
             or s.get('client_busy') or s.get('config') not in ('dhcp','missing')):
         return False
     if empty:
-        return bool(s.get('rcs',{}).get('dhcp')==2 and s.get('client_attached',False) is False
+        return bool(s.get('rcs',{}).get('dhcp')==2 and s.get('client_attached',False) is pending_flag
                     and not any(s.get(k) for k in ('address','ip','gateway','gateways','route','tentative')))
     if (s.get('config')!='dhcp' or s.get('rcs',{}).get('dhcp')!=0
             or s.get('client_attached',True) is not True or not s.get('agent_id','local')
@@ -292,12 +293,32 @@ def detached(s,gen,empty=False):
             and not s.get('gateways') and (s['lease']=='PRE_BOUND' or
             not (s.get('ip') or s.get('address') or s.get('tentative'))))
 
+def protected_exit(data):
+    # This selector is only a constraint. Both snapshots still require
+    # the original START stamp and the very same agent on this interface.
+    n=data.get('exit_to')
+    try:
+        return bool(isinstance(n,list) and len(n)==3 and n[2]=='wpa' and target(*n)==n)
+    except (ValueError,TypeError,AttributeError):
+        return False
+
+def radio_only(s,gen):
+    # DROP completed, no lease or client reported, but IFF_DHCP is
+    # still set. This is NOT a vacant port. Only the next radio command
+    # can use this observation. START still needs a truly empty new RUN.
+    return (s.get('client_attached') is True and not s.get('agent_id')
+            and s.get('lease')=='UNKNOWN' and not s.get('ack_id')
+            and detached(s,gen,True,pending_flag=True))
+
+def radio_token(s,dest):
+    return client_stamp(s,['after-drop',dest,client_key(s)])
+
 def retire_detached(s,data,old,run,cancelled):
     # The helper recomputes the original START stamp using the last RUN
     # counters still exported by RC4 until the next iwx_run().
     gen=data.get('generation')
     def matches(a):
-        if (old[2]!='wpa' or not detached(a,gen) or client_key(a)!=data.get('client_proof')
+        if (old[2]!='wpa' and not protected_exit(data) or not detached(a,gen) or client_key(a)!=data.get('client_proof')
                 or cancelled()):
             return False
         agent=a.get('agent_id','' if run is command else 'local')
@@ -309,13 +330,17 @@ def retire_detached(s,data,old,run,cancelled):
     if rc:
         return dict(rc=rc,stage='drop')
     a=snapshot(run)
+    if protected_exit(data) and radio_only(a,gen) and not cancelled():
+        # Different domain from the START receipt. Not persisted, and
+        # unusable after the next RUN or a change of destination.
+        return dict(rc=16,stage='drain',radio_token=radio_token(a,data['exit_to']))
     return dict(rc=0 if detached(a,gen,True) else 16,stage='drain')
 
 def retire_client(s,data,net,run,cancelled):
     # A new explicit intent may supersede our own *accepted* START.
     # This is deliberately separate from drain_source() and its BOUND guard.
     def matches(a):
-        if (not controllable(a) or a['net']!=net or generation(a)!=data.get('generation')
+        if (not controllable(a,allow_open=protected_exit(data)) or a['net']!=net or generation(a)!=data.get('generation')
                 or client_key(a)!=data.get('client_proof') or cancelled()):
             return False
         agent=a.get('agent_id','' if run is command else 'local')
@@ -574,9 +599,17 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             or not usable(s) or s.get('tentative') or s.get('leaving')
             or data.get('old_run')!=generation(s) or probe_key(s)!=data['held_source']):
         return dict(stage='guard',rc=16)
-    if 'detached_run' in data and (not detached(s,data['detached_run'],True)
-            or data.get('detached_key')!=client_key(s)):
-        return dict(stage='guard',rc=16)
+    if 'detached_run' in data:
+        def ready_for_radio(a):
+            if data.get('detached_key')!=client_key(a):
+                return False
+            if 'radio_token' not in data:
+                return detached(a,data['detached_run'],True)
+            return (action=='wpa' and data.get('auto') is False and net[2]=='wpa'
+                    and radio_only(a,data['detached_run']) and data['radio_token']
+                    and radio_token(a,net)==data['radio_token'])
+        if not ready_for_radio(s) or not ready_for_radio(snapshot(run)):
+            return dict(stage='guard',rc=16)
     source=data.get('drained_from')
     if source is not None and (data.get('auto') or source==net or not drained(s,source,data.get('old_run'))
             or probe_key(s)!=data.get('old_proof')):

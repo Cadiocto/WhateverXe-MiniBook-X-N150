@@ -205,6 +205,8 @@ class Controller:
         import secrets
         salt=secrets.token_hex(32)
         origin=self.owner_stamp(s,salt) if hasattr(self,'owner_stamp') else None
+        exit_mark=(self.exit_stamp(s,salt) if getattr(self,'manual_entry',None)==s['net']
+                   and not origin else None)
         radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
         def accepted(reply):
             client=None
@@ -212,6 +214,8 @@ class Controller:
                 client=dict(salt=salt,origin=origin or '',run_key=mark(salt,radio),
                             stamp=reply['client_stamp'],agent=mark(salt,reply['agent_id']),
                             sent=0,recv=0,bad=0,bound='',primary=None,lost=False)
+                if exit_mark:
+                    client['exit']=exit_mark
             self.previous_port=s['net'] if client else None
             self.store_lease(s,issued=True,move=move,client=client)
         return accepted
@@ -481,28 +485,37 @@ class Controller:
                         return not auto or self.permit_open(net)
                     return self.move_target(net,owner,pmk,saved) and (
                         not auto or self.permit_profile(net,owner,pmk,True,saved))
-                after=self.detach_client(g,s,chosen)
+                after=self.detach_client(g,s,chosen,net if not auto and pmk else None)
                 if after is None:
                     return
-                consent.update(detached_run=prior,detached_key=after)
+                consent.update(after)
                 if auto and saved and owner==net:
                     self.remember_next_port(g,s,net)
                     if not chosen():
                         return self.publish(g,'rescan',s)
-            if (change and not auto and pmk and strict and s.get('ack_id') and usable(s)
+            if (change and not auto and strict and s.get('ack_id') and usable(s)
                     and not s.get('tentative') and not s.get('leaving')):
                 from priv import probe_key,drained
-                if not self.move_target(net,owner,pmk,saved):
+                def chosen():
+                    if pmk:
+                        return self.move_target(net,owner,pmk,saved)
+                    return (self.valid(g) and self.revision==self.auto_revision and self.fresh(net)
+                        and not self.pending and not self.policy_busy() and self.prefs['enabled']
+                        and net[1] not in self.profiles.all()
+                        and self.profiles.displayed().get(net[1],net)==net)
+                if not chosen():
                     return self.publish(g,'rescan',s)
                 ticket=self.move_ticket(s)
                 if ticket is None and (self.pending_lease or {}).get('client'):
                     # An expired mobile binding cannot restore the source.
                     # Its own witnessed request can still be ended once.
-                    closed=self.finish_source(g,s,lambda:self.move_target(net,owner,pmk,saved))
+                    closed=self.finish_source(g,s,chosen,net)
                     if not closed:
                         return self.publish(g,'client_unknown',self.sample(g))
                     consent.update(drained_from=s['net'],old_run=prior,old_proof=closed)
                 elif ticket is None:
+                    if not pmk:
+                        return self.publish(g,'client_unknown',s)
                     # No restoration right (e.g. explicit-only source).
                     # Preserve its address until a guarded WPA command runs.
                     consent.update(held_source=probe_key(s),old_run=prior)
@@ -512,7 +525,7 @@ class Controller:
                         if reply.get('proof'):
                             self.store_lease(s,move=ticket)
                     self.retiring=lambda:(self.source_authorized(s,ticket)
-                        and self.move_target(net,owner,pmk,saved))
+                        and chosen())
                     try:
                         old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s),
                                     _receipt=retired,**self.lease_guard(s))
@@ -539,7 +552,7 @@ class Controller:
                             return self.restore_source(g,actual)
                         return self.publish(g,'rescan',actual)
                     consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
-                    if not self.move_target(net,owner,pmk,saved) or not self.source_authorized(s,ticket):
+                    if not chosen() or not self.source_authorized(s,ticket):
                         return self.restore_source(g,self.sample(g))
             elif (change and not auto and strict and pmk and s.get('net')
                   and (self.pending_lease or {}).get('move')):

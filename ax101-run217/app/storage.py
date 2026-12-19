@@ -400,9 +400,10 @@ def load_guard(path):
         if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True
                 or type(g.get('confirmed')) is not bool or not g.get('move',{}).get('spent')
                 or any(not isinstance(c[k],str) or not re.fullmatch('[a-f0-9]{64}',c[k])
-                       for k in ('address','term','transaction','reboot') if k in c)
+                       for k in ('address','term','transaction','reboot','exit') if k in c)
                 or 'vacated' in c and c['vacated'] is not True
-                or set(c)-{'address','term','transaction','reboot','vacated'}!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
+                or 'exit' in c and c.get('origin')!=''
+                or set(c)-{'address','term','transaction','reboot','vacated','exit'}!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
                 or type(c['lost']) is not bool or c['primary'] is not None and type(c['primary']) is not bool
                 or any(type(c[k]) is not int or not 0<=c[k]<2**32 for k in ('sent','recv','bad'))
                 or not all(isinstance(c[k],str) and re.fullmatch('[a-f0-9]{64}',c[k])

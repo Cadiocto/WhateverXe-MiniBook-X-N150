@@ -149,4 +149,103 @@ class Sequence(unittest.TestCase):
             dispatch(b,'join',B)
             self.assertEqual(b.steps[n:],['drop','wpa'])
             self.assertFalse(manager.ready(b.sample()))
+class Exit(unittest.TestCase):
+    def begin(self,b,src):
+        if src==C:b.c.settings.profile(C,(False,0))
+        enter(b,src)
+        c=b.c.pending_lease['client']
+        self.assertTrue(c.get('exit') and not c['origin'])
+        self.assertFalse(b.c.settings.profile(src)[0])
+        self.assertIsNone(b.c.move_ticket(b.sample()))
+        self.assertNotIn(src[1],b.c.open_grants())
+        self.assertFalse(b.c.prefs['auto'] or b.c.prefs['switch'])
+
+    def test_explicit_while_active_or_after_loss(self):
+        for src in (C,D):
+            for state in ('live','lost','reopen','flag'):
+                with self.subTest(src=src[2],state=state),scene(worker=True,auto=False) as b:
+                    self.begin(b,src)
+                    if state=='reopen':reopen(b)
+                    n=len(b.steps)
+                    if state=='flag':
+                        lost(b,B)
+                        b.s.update(client_attached=True)
+                    elif state!='live':away(b,B)
+                    for i in range(3):
+                        b.tick(8)
+                        dispatch(b,'poll')
+                    dispatch(b,'scan')
+                    self.assertEqual(b.steps[n:],[])
+                    dispatch(b,'join',B)
+                    self.assertEqual(b.steps[n:],['drop','wpa','cache','start','ACK'])
+                    self.assertEqual(b.s['net'],B)
+                    self.assertTrue(manager.ready(b.sample()))
+                    self.assertFalse(b.c.settings.profile(src)[0] or b.c.prefs['auto'])
+                    self.assertEqual(b.ops('open'),[D] if src==D else [])
+
+    def test_revocation_or_unproven(self):
+        for src in (C,D):
+            for fault in ('revoke','key','old_guard','agent','boot','busy','manual_pause','same_again'):
+                with self.subTest(src=src[2],fault=fault),scene(worker=True,auto=False) as b:
+                    if fault=='revoke':
+                        if src==D:
+                            b.delay=.2
+                            dispatch(b,'scan')
+                            dispatch(b,'join_open',src,True)
+                        else:enter(b,src)
+                        self.assertTrue(b.c.settings.profile(src)[0])
+                        b.c.settings.profile(src,(False,0))
+                    else:self.begin(b,src)
+                    n=len(b.steps)
+                    if fault=='key':
+                        if src==D:b.p.forget(D)
+                        else:b.p.save(C,'2'*64)
+                    if fault=='old_guard':b.c.pending_lease['client'].pop('exit')
+                    if fault=='agent':b.client='other'
+                    if fault=='boot':b.c.boot='0'*12
+                    if fault=='busy':b.s.update(client_busy=True)
+                    if fault=='manual_pause':b.p.manual(True)
+                    if fault=='same_again':
+                        b.c.settings.profile(src,(True,0))
+                        b.c.settings.profile(src,(False,0))
+                    lost(b,B)
+                    if fault=='busy':b.s.update(client_busy=True)
+                    dispatch(b,'scan')
+                    dispatch(b,'join',B)
+                    self.assertEqual(b.steps[n:],[])
+
+    def test_flag_is_never_permission_for_start(self):
+        for failure in ('destination','occupied_before_radio','occupied_before_start','stale_flag','lost_reply','stale_token'):
+            with self.subTest(failure=failure),scene(worker=True,auto=False) as b:
+                self.begin(b,D)
+                n=len(b.steps)
+                lost(b,B)
+                b.s.update(client_attached=True)
+                dispatch(b,'scan')
+                prev=b.c.call
+                def boundary(action,**kw):
+                    if action=='wpa':
+                        assert kw.get('radio_token')
+                        if failure=='destination':kw['net']=A
+                        if failure=='stale_token':kw['radio_token']='0'*64
+                        if failure=='occupied_before_radio':
+                            b.s.update(rcs={'dhcp':0},lease='SELECTING')
+                            b.client='other'
+                    if action=='fresh':
+                        assert kw.get('empty_proof')
+                        if failure=='occupied_before_start':
+                            b.s.update(rcs={'dhcp':0},lease='SELECTING')
+                            b.client='other'
+                        if failure=='stale_flag':
+                            old=b.now
+                            b.now=lambda *a:dict(old(*a),client_attached=True)
+                    result=prev(action,**kw)
+                    if action=='drain' and failure=='lost_reply':
+                        return dict(rc=124,stage='drop')
+                    return result
+                b.c.call=boundary
+                dispatch(b,'join',B)
+                allowed=failure in ('occupied_before_start','stale_flag')
+                self.assertEqual(b.steps[n:],['drop','wpa'] if allowed else ['drop'])
+                self.assertFalse(manager.ready(b.sample()))
 if __name__=='__main__':unittest.main(verbosity=2)
