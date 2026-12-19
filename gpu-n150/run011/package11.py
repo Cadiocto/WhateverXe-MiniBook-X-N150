@@ -1,7 +1,7 @@
 """Derive the two review manifests directly from a verified CI result, offline."""
 from pathlib import Path
 import csv,hashlib,io,json,re,struct,tarfile
-import profiles11 as p
+import profiles11 as p,unpack11,tempfile
 from git11 import sha,read,require
 from input11 import SUN
 
@@ -50,10 +50,20 @@ def elf(b):
         tags.append(kind)
         if kind==1:
             # Search only mapped bytes. Report path literals separately from runtime resolution.
-            for s in re.findall(rb'[ -~]{4,}',b[start:start+size]):
-                if any(k in s for k in (b'/var/tmp/oi-gpu.native',b'/relocated9/',b'virtual.conf')):
-                    markers.add(s[:350].decode())
+            for m in re.compile(rb'/var/tmp/oi-gpu[.]native|/relocated9/|virtual[.]conf').finditer(
+                    b,start,start+size):
+                end=b.find(b'\0',m.end(),min(start+size,m.end()+350))
+                value=b[m.start():end if end!=-1 else m.end()+350].decode(errors='replace')
+                markers.add(value)
     return dict(pt_gnu_relro=0x6474e552 in tags,build_path_literals=sorted(markers))
+
+
+def target_elf(b):
+    meta=elf(b)
+    for value in meta['build_path_literals']:
+        require('/components/prefix' not in value and '/relocated9/' not in value and
+                'virtual.conf' not in value,'runtime search literal')
+    return meta
 
 
 def desktop(ev):
@@ -83,7 +93,12 @@ def materialize(root,tmp,actions):
             ('lib/xorg/modules/input/void_drv.so','lib/xorg/modules/drivers/dummy_drv.so')),'VM profile')
     require(native['files']['bin/Xorg']['sha256']!=vm['files']['bin/Xorg'],'same server')
     if 'vuid_source' in native:require(native['vuid_source']==SUN,'input source')
+    container=unpack11.output_zip(r)[0]
     yield 'chuwi/HOLD.txt',HOLD.encode()
+    yield 'chuwi/README-RU.md',(HOLD+'\nДерево нативных файлов находится в оригинале Actions '+container+
+        ', внутри chuwi11.tar.xz. Комплект предназначен только для распаковки и сравнения.\n\n'+
+        'Из корня поставки в частном каталоге Linux `python3 -B gpu-n150/run011/unpack11.py` создаёт рядом новый каталог Chuwi-OFFLINE-*, проверяет обе оболочки, типы, пути и каждую сумму. Файлы извлекаются без права исполнения. Фактические режимы сборки и назначение приведены в profiles/chuwi.json и profiles/chuwi.csv. Пустой var/xkb предусмотрен только как каталог состояния. Никаких записей в системный /opt. Не запускать содержимое, не включать в сеанс.\n').encode()
+    yield 'chuwi/'+container,None
     yield 'profiles/vm.json',encoded(dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],
         mode='VM ONLY, inventories and logs',session=vm,runtime=read(ev/'r9-runtime.json'),
         desktop=desktop(ev),mate=[read(ev/('mate11-%d.json'%i)) for i in (1,2)]))
@@ -91,7 +106,8 @@ def materialize(root,tmp,actions):
     target=dict(stage=r['stage'],build_sha=r['sha'],run=r['id'],limit=p.LIMIT,hardware='NOT TESTED',
                 prefix=str(p.TARGET),env=native['env'],defaults=native['defaults'],abi=native['abi'],
                 blocked=native['blocked'],features=native['features'],notices=native['licenses'],
-                archive=native['archive'],source={},files={},system_dependencies={},resolved=native['resolved'])
+                container=container,empty_dirs=['var/xkb'],path_edits=native['path_edits'],
+                full_xkb=native['full_xkb'],archive=native['archive'],source={},files={},system_dependencies={},resolved=native['resolved'])
     pins=sources(ev)
     for k,notes in native['licenses'].items():
         require(notes and k in pins,'unknown package '+k)
@@ -118,7 +134,7 @@ def materialize(root,tmp,actions):
             row['mode']=oct(m.mode)
             row['path']=str(p.TARGET/n)
             if row['arch']=='amd64':
-                row.update(elf(b))
+                row.update(target_elf(b))
                 for lib,dest in row['dynamic']['resolution'].items():
                     if dest.startswith(('/usr/','/lib/')):
                         target['system_dependencies'].setdefault(dest,[]).append(n)
@@ -127,7 +143,7 @@ def materialize(root,tmp,actions):
             table.writerow([row['path'],row['arch'],k,row['version'],row['role'],
                 ' '.join(row.get('dynamic',{}).get('needed',[])) or 'нет',pin['url'],
                 pin.get('sha256') or pin['revision'],'licenses/'+k+'/',m.size,row['sha256']])
-            yield 'chuwi'+row['path'],b
+
     require(set(target['files'])==set(native['files']),'tree contents')
     yield 'profiles/chuwi.json',encoded(target)
     yield 'profiles/chuwi.csv',text.getvalue().encode()
@@ -135,6 +151,7 @@ def materialize(root,tmp,actions):
 
 def write(root,tmp,actions):
     for name,b in materialize(root,tmp,actions):
+        if b is None:continue
         f=root/name
         f.parent.mkdir(parents=True,exist_ok=True)
         f.write_bytes(b)
@@ -143,11 +160,14 @@ def write(root,tmp,actions):
 def check(root,tmp,actions):
     seen=set()
     for name,b in materialize(root,tmp,actions):
-        require((root/name).read_bytes()==b and name not in seen,'file '+name)
+        require(name not in seen and (b is None or (root/name).read_bytes()==b),'file '+name)
         seen.add(name)
     actual={str(f.relative_to(root)) for d in ('chuwi','licenses','profiles')
             for f in (root/d).rglob('*') if f.is_file()}
     require(seen==actual,'untracked or missing staging files')
     target=read(root/'profiles/chuwi.json')
+    with tempfile.TemporaryDirectory(dir=tmp) as d:
+        review=unpack11.unpack(root,Path(d))
+        require((review/'HOLD.txt').read_bytes()==HOLD.encode(),'HOLD')
     print('Chuwi files',len(target['files']),'system paths',len(target['system_dependencies']),
           'VM separate, installation prohibited',flush=True)

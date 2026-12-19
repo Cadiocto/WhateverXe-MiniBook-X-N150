@@ -41,10 +41,12 @@ def collect(root,tmp,prior,assignment,inputs):
         stage=r['stage']
         for a in r['artifacts']:
             n=stage+'-'+str(a['id'])+'.zip'
-            add(root,'evidence/'+n,inputs/n)
+            folder='chuwi' if stage.startswith('R11-N') and '-outputs-' in a['name'] else 'evidence'
+            add(root,folder+'/'+n,inputs/n)
         for suffix in ('json','log'):
             n='jobs/'+stage+'.'+suffix
-            add(root,'evidence/'+n,inputs/n)
+            folder='chuwi' if stage.startswith('R11-N') and '-outputs-' in a['name'] else 'evidence'
+            add(root,folder+'/'+n,inputs/n)
         verify.job(root/'evidence',r,tmp/stage)
     package11.write(root,tmp,m['actions'])
     package11.check(root,tmp,m['actions'])
@@ -64,7 +66,8 @@ def collect(root,tmp,prior,assignment,inputs):
         '\n\n[Полный отчёт и ссылки на материалы](gpu-n150/docs/GPU-RUN011-REPORT.md)\n\n'+
         'Из нового каталога распаковки в изолированной среде Linux amd64 нужны Python 3.11+, Git, GCC с ASan и UBSan, binutils. Проверка не требует сети, установки, доступа к устройству или запуска ELF для OpenIndiana.\n\n'+
         '    sha256sum --check SHA256SUMS.txt\n    python3 -B gpu-n150/run011/verify_delivery.py\n\n'+
-        'Исходный архив RUN010 и поручение находятся в history. Не распаковывайте их в корень этого комплекта. Оригиналы Actions и журналы в evidence, контрольные суммы и фиксации в GIT-MANIFEST.json. Расхождение с SHA-256 внешнего ZIP из сопроводительного сообщения останавливает проверку.\n')
+        'В chuwi лежит оригинальный архив Outputs с деревом chuwi11.tar.xz. Инструкция и ограничения в [chuwi/README-RU.md](chuwi/README-RU.md). Профили и матрица файлов в profiles.\n\n'+
+        'Исходный архив RUN010 и поручение находятся в history. Не распаковывайте их в корень этого комплекта. Остальные оригиналы Actions и журналы в evidence, контрольные суммы и фиксации в GIT-MANIFEST.json. Расхождение с SHA-256 внешнего ZIP из сопроводительного сообщения останавливает проверку.\n')
     require('OFFLINE ONLY' in lead and 'NOT TESTED' in lead,'missing report limits')
 
 
@@ -80,6 +83,9 @@ def main():
         collect(root,tmp,args.prior,args.assignment,args.inputs)
         count=bundle(root,args.output)
         print('ZIP',args.output.stat().st_size,sha(args.output),'entries',count+1,flush=True)
+        # Bound peak scratch usage. The replay starts solely from the ZIP.
+        for child in list(tmp.iterdir()):
+            if child.is_dir():shutil.rmtree(child)
         require(verify.extract(args.output,tmp/'fresh',sha(args.output))==count,'clean extraction')
         sp.run([sys.executable,'-B',tmp/'fresh/gpu-n150/run011/verify_delivery.py'],
                cwd=tmp/'fresh',check=True,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))

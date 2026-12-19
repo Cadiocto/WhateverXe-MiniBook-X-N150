@@ -53,7 +53,8 @@ def job(src,r,tmp):
     total=0
     for a in r['artifacts']:
         label='evidence' if '-evidence-' in a['name'] else 'outputs'
-        path=src/(stage+'-'+str(a['id'])+'.zip')
+        location=src.parent/'chuwi' if stage.startswith('R11-N') and label=='outputs' else src
+        path=location/(stage+'-'+str(a['id'])+'.zip')
         require(path.stat().st_size==a['size_in_bytes'] and str(a['id']) in log and
                 a['name']==f"gpu-{stage}-{label}-{r['sha']}-{r['id']}-1" and
                 a['workflow_run']['id']==r['id'] and a['workflow_run']['head_branch']==BRANCH,'artifact')

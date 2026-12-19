@@ -25,6 +25,11 @@ class NativePackage(unittest.TestCase):
         b[205:217]=b'virtual.conf'
         b[245:257]=b'/relocated9/'
         self.assertEqual(k.elf(b),dict(pt_gnu_relro=True,build_path_literals=['virtual.conf']))
+        with self.assertRaises(ValueError):k.target_elf(b)
+        b[205:217]=b'/relocated9/'
+        with self.assertRaises(ValueError):k.target_elf(b)
+        b[205:217]=b'            '
+        self.assertEqual(k.target_elf(b)['build_path_literals'],[])
         struct.pack_into('<I',b,120,0)
         self.assertFalse(k.elf(b)['pt_gnu_relro'])
         for bad in [b[:230],b'X'+b[1:],b[:18]+b'\x03'+b[19:]]:
