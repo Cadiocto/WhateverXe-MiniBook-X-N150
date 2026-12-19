@@ -1,0 +1,25 @@
+{
+  "source_sha256": "719ef835604c9c573c6454499cef71a71b31a9741021b823612d25c55d7610bf",
+  "scope": "IPS 23344 vs RUN004 disk files only",
+  "files": {
+    "kernel/amd64/genunix": {
+      "ips_file_sha256": "ae9a49ee31f91574030896993b0403d28184320e126f3ff0da1d5d3bd4cf5980",
+      "same_on_disk_run004": true
+    },
+    "kernel/fs/amd64/specfs": {
+      "ips_file_sha256": "b332041753c6a814a19ce000c7317c6f362e0235f270526517a4780c90952a43",
+      "same_on_disk_run004": true
+    },
+    "platform/i86pc/kernel/amd64/unix": {
+      "ips_file_sha256": "28ee5e19d10e517b921794db0cdbbd589a778fda870ab502b032985663a7ad6d",
+      "same_on_disk_run004": true
+    },
+    "platform/i86pc/kernel/misc/amd64/gfx_private": {
+      "ips_file_sha256": "6b86bc5fb0c7728973934b71c06d6fc221158c4cfa327dd84058a6767b157499",
+      "same_on_disk_run004": true
+    }
+  },
+  "active_be_continuity": "UNVERIFIED",
+  "loaded_objects": "UNVERIFIED",
+  "runtime_abi": "BLOCKED"
+}
