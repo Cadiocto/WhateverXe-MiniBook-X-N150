@@ -1,0 +1,4 @@
+43 steps, 6 output inventories, IPS unchanged, 4 UAPI dependencies checked
+headless 0xa100 59/59 rows, 118/118 relocations a496092ec2717b21e484eb880b43a553b000dd4af8a34ade01f11aa640abf759
+display 0x276e0 59/59 rows, 118/118 relocations a496092ec2717b21e484eb880b43a553b000dd4af8a34ade01f11aa640abf759
+{'name': 'I915_GETPARAM', 'handler': 'i915_getparam_ioctl', 'cmd': 'c0106446', 'flags': 32} dispatch replay identical, 128 cases + 4 lookup rejections, no device

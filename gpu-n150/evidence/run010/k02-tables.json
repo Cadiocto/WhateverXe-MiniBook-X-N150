@@ -1,0 +1,730 @@
+{
+  "headless": {
+    "sha256": "788911fe146e0578cfffa05ece088fe63b0cd6528f65b900e19a69c4ad831896",
+    "section": 7,
+    "section_sha256": "203441a9467c144556fcaea6793d9038b35ddf6e67843842c015fb208fd69bd1",
+    "start": 41216,
+    "bytes": 1416,
+    "table_sha256": "a496092ec2717b21e484eb880b43a553b000dd4af8a34ade01f11aa640abf759",
+    "rows": [
+      {
+        "name": "I915_INIT",
+        "handler": "drm_noop",
+        "cmd": "80446440",
+        "flags": 7
+      },
+      {
+        "name": "I915_FLUSH",
+        "handler": "drm_noop",
+        "cmd": "20006441",
+        "flags": 1
+      },
+      {
+        "name": "I915_FLIP",
+        "handler": "drm_noop",
+        "cmd": "20006442",
+        "flags": 1
+      },
+      {
+        "name": "I915_BATCHBUFFER",
+        "handler": "drm_noop",
+        "cmd": "80206443",
+        "flags": 1
+      },
+      {
+        "name": "I915_IRQ_EMIT",
+        "handler": "drm_noop",
+        "cmd": "c0086444",
+        "flags": 1
+      },
+      {
+        "name": "I915_IRQ_WAIT",
+        "handler": "drm_noop",
+        "cmd": "80046445",
+        "flags": 1
+      },
+      {
+        "name": "I915_GETPARAM",
+        "handler": "i915_getparam_ioctl",
+        "cmd": "c0106446",
+        "flags": 32
+      },
+      {
+        "name": "I915_SETPARAM",
+        "handler": "drm_noop",
+        "cmd": "80086447",
+        "flags": 7
+      },
+      {
+        "name": "I915_ALLOC",
+        "handler": "drm_noop",
+        "cmd": "c0186448",
+        "flags": 1
+      },
+      {
+        "name": "I915_FREE",
+        "handler": "drm_noop",
+        "cmd": "80086449",
+        "flags": 1
+      },
+      {
+        "name": "I915_INIT_HEAP",
+        "handler": "drm_noop",
+        "cmd": "800c644a",
+        "flags": 7
+      },
+      {
+        "name": "I915_CMDBUFFER",
+        "handler": "drm_noop",
+        "cmd": "8020644b",
+        "flags": 1
+      },
+      {
+        "name": "I915_DESTROY_HEAP",
+        "handler": "drm_noop",
+        "cmd": "8004644c",
+        "flags": 7
+      },
+      {
+        "name": "I915_SET_VBLANK_PIPE",
+        "handler": "drm_noop",
+        "cmd": "8004644d",
+        "flags": 7
+      },
+      {
+        "name": "I915_GET_VBLANK_PIPE",
+        "handler": "drm_noop",
+        "cmd": "4004644e",
+        "flags": 1
+      },
+      {
+        "name": "I915_VBLANK_SWAP",
+        "handler": "drm_noop",
+        "cmd": "c00c644f",
+        "flags": 1
+      },
+      {
+        "name": "I915_HWS_ADDR",
+        "handler": "drm_noop",
+        "cmd": "80106451",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_INIT",
+        "handler": "drm_noop",
+        "cmd": "80106453",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_EXECBUFFER",
+        "handler": "drm_invalid_op",
+        "cmd": "80286454",
+        "flags": 1
+      },
+      {
+        "name": "I915_GEM_EXECBUFFER2_WR",
+        "handler": "i915_gem_execbuffer2_ioctl",
+        "cmd": "c0406469",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PIN",
+        "handler": "i915_gem_reject_pin_ioctl",
+        "cmd": "c0186455",
+        "flags": 5
+      },
+      {
+        "name": "I915_GEM_UNPIN",
+        "handler": "i915_gem_reject_pin_ioctl",
+        "cmd": "80086456",
+        "flags": 5
+      },
+      {
+        "name": "I915_GEM_BUSY",
+        "handler": "i915_gem_busy_ioctl",
+        "cmd": "c0086457",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_CACHING",
+        "handler": "i915_gem_set_caching_ioctl",
+        "cmd": "8008646f",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_CACHING",
+        "handler": "i915_gem_get_caching_ioctl",
+        "cmd": "c0086470",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_THROTTLE",
+        "handler": "i915_gem_throttle_ioctl",
+        "cmd": "20006458",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_ENTERVT",
+        "handler": "drm_noop",
+        "cmd": "20006459",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_LEAVEVT",
+        "handler": "drm_noop",
+        "cmd": "2000645a",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_CREATE",
+        "handler": "i915_gem_create_ioctl",
+        "cmd": "c010645b",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CREATE_EXT",
+        "handler": "i915_gem_create_ext_ioctl",
+        "cmd": "c018647c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PREAD",
+        "handler": "i915_gem_pread_ioctl",
+        "cmd": "8020645c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PWRITE",
+        "handler": "i915_gem_pwrite_ioctl",
+        "cmd": "8020645d",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_MMAP",
+        "handler": "i915_gem_mmap_ioctl",
+        "cmd": "c028645e",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_MMAP_OFFSET",
+        "handler": "i915_gem_mmap_offset_ioctl",
+        "cmd": "c0206464",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_DOMAIN",
+        "handler": "i915_gem_set_domain_ioctl",
+        "cmd": "800c645f",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SW_FINISH",
+        "handler": "i915_gem_sw_finish_ioctl",
+        "cmd": "80046460",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_TILING",
+        "handler": "i915_gem_set_tiling_ioctl",
+        "cmd": "c0106461",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_TILING",
+        "handler": "i915_gem_get_tiling_ioctl",
+        "cmd": "c0106462",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_APERTURE",
+        "handler": "i915_gem_get_aperture_ioctl",
+        "cmd": "40106463",
+        "flags": 32
+      },
+      {
+        "name": "I915_GET_PIPE_FROM_CRTC_ID",
+        "handler": "intel_crtc_get_pipe_from_crtc_id_ioctl",
+        "cmd": "c0086465",
+        "flags": 0
+      },
+      {
+        "name": "I915_GEM_MADVISE",
+        "handler": "i915_gem_madvise_ioctl",
+        "cmd": "c00c6466",
+        "flags": 32
+      },
+      {
+        "name": "I915_OVERLAY_PUT_IMAGE",
+        "handler": "intel_overlay_put_image_ioctl",
+        "cmd": "802c6467",
+        "flags": 2
+      },
+      {
+        "name": "I915_OVERLAY_ATTRS",
+        "handler": "intel_overlay_attrs_ioctl",
+        "cmd": "c02c6468",
+        "flags": 2
+      },
+      {
+        "name": "I915_SET_SPRITE_COLORKEY",
+        "handler": "intel_sprite_set_colorkey_ioctl",
+        "cmd": "c014646b",
+        "flags": 2
+      },
+      {
+        "name": "I915_GET_SPRITE_COLORKEY",
+        "handler": "drm_noop",
+        "cmd": "c014646a",
+        "flags": 2
+      },
+      {
+        "name": "I915_GEM_WAIT",
+        "handler": "i915_gem_wait_ioctl",
+        "cmd": "c010646c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_CREATE_EXT",
+        "handler": "i915_gem_context_create_ioctl",
+        "cmd": "c010646d",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_DESTROY",
+        "handler": "i915_gem_context_destroy_ioctl",
+        "cmd": "8008646e",
+        "flags": 32
+      },
+      {
+        "name": "I915_REG_READ",
+        "handler": "i915_reg_read_ioctl",
+        "cmd": "c0106471",
+        "flags": 32
+      },
+      {
+        "name": "I915_GET_RESET_STATS",
+        "handler": "i915_gem_context_reset_stats_ioctl",
+        "cmd": "c0186472",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_USERPTR",
+        "handler": "i915_gem_userptr_ioctl",
+        "cmd": "c0186473",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_GETPARAM",
+        "handler": "i915_gem_context_getparam_ioctl",
+        "cmd": "c0186474",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_SETPARAM",
+        "handler": "i915_gem_context_setparam_ioctl",
+        "cmd": "c0186475",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_OPEN",
+        "handler": "i915_perf_open_ioctl",
+        "cmd": "80106476",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_ADD_CONFIG",
+        "handler": "i915_perf_add_config_ioctl",
+        "cmd": "80486477",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_REMOVE_CONFIG",
+        "handler": "i915_perf_remove_config_ioctl",
+        "cmd": "80086478",
+        "flags": 32
+      },
+      {
+        "name": "I915_QUERY",
+        "handler": "i915_query_ioctl",
+        "cmd": "c0106479",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_VM_CREATE",
+        "handler": "i915_gem_vm_create_ioctl",
+        "cmd": "c010647a",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_VM_DESTROY",
+        "handler": "i915_gem_vm_destroy_ioctl",
+        "cmd": "8010647b",
+        "flags": 32
+      }
+    ]
+  },
+  "display": {
+    "sha256": "76193d18dc319c8812c452bc034ea4185784d4fc1e150a1aa1465bd033dd4f14",
+    "section": 7,
+    "section_sha256": "a3c64095327cce187ec78c7c1c76a0f32c6e1d402bf86200a9330b32e4d1b1a2",
+    "start": 161504,
+    "bytes": 1416,
+    "table_sha256": "a496092ec2717b21e484eb880b43a553b000dd4af8a34ade01f11aa640abf759",
+    "rows": [
+      {
+        "name": "I915_INIT",
+        "handler": "drm_noop",
+        "cmd": "80446440",
+        "flags": 7
+      },
+      {
+        "name": "I915_FLUSH",
+        "handler": "drm_noop",
+        "cmd": "20006441",
+        "flags": 1
+      },
+      {
+        "name": "I915_FLIP",
+        "handler": "drm_noop",
+        "cmd": "20006442",
+        "flags": 1
+      },
+      {
+        "name": "I915_BATCHBUFFER",
+        "handler": "drm_noop",
+        "cmd": "80206443",
+        "flags": 1
+      },
+      {
+        "name": "I915_IRQ_EMIT",
+        "handler": "drm_noop",
+        "cmd": "c0086444",
+        "flags": 1
+      },
+      {
+        "name": "I915_IRQ_WAIT",
+        "handler": "drm_noop",
+        "cmd": "80046445",
+        "flags": 1
+      },
+      {
+        "name": "I915_GETPARAM",
+        "handler": "i915_getparam_ioctl",
+        "cmd": "c0106446",
+        "flags": 32
+      },
+      {
+        "name": "I915_SETPARAM",
+        "handler": "drm_noop",
+        "cmd": "80086447",
+        "flags": 7
+      },
+      {
+        "name": "I915_ALLOC",
+        "handler": "drm_noop",
+        "cmd": "c0186448",
+        "flags": 1
+      },
+      {
+        "name": "I915_FREE",
+        "handler": "drm_noop",
+        "cmd": "80086449",
+        "flags": 1
+      },
+      {
+        "name": "I915_INIT_HEAP",
+        "handler": "drm_noop",
+        "cmd": "800c644a",
+        "flags": 7
+      },
+      {
+        "name": "I915_CMDBUFFER",
+        "handler": "drm_noop",
+        "cmd": "8020644b",
+        "flags": 1
+      },
+      {
+        "name": "I915_DESTROY_HEAP",
+        "handler": "drm_noop",
+        "cmd": "8004644c",
+        "flags": 7
+      },
+      {
+        "name": "I915_SET_VBLANK_PIPE",
+        "handler": "drm_noop",
+        "cmd": "8004644d",
+        "flags": 7
+      },
+      {
+        "name": "I915_GET_VBLANK_PIPE",
+        "handler": "drm_noop",
+        "cmd": "4004644e",
+        "flags": 1
+      },
+      {
+        "name": "I915_VBLANK_SWAP",
+        "handler": "drm_noop",
+        "cmd": "c00c644f",
+        "flags": 1
+      },
+      {
+        "name": "I915_HWS_ADDR",
+        "handler": "drm_noop",
+        "cmd": "80106451",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_INIT",
+        "handler": "drm_noop",
+        "cmd": "80106453",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_EXECBUFFER",
+        "handler": "drm_invalid_op",
+        "cmd": "80286454",
+        "flags": 1
+      },
+      {
+        "name": "I915_GEM_EXECBUFFER2_WR",
+        "handler": "i915_gem_execbuffer2_ioctl",
+        "cmd": "c0406469",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PIN",
+        "handler": "i915_gem_reject_pin_ioctl",
+        "cmd": "c0186455",
+        "flags": 5
+      },
+      {
+        "name": "I915_GEM_UNPIN",
+        "handler": "i915_gem_reject_pin_ioctl",
+        "cmd": "80086456",
+        "flags": 5
+      },
+      {
+        "name": "I915_GEM_BUSY",
+        "handler": "i915_gem_busy_ioctl",
+        "cmd": "c0086457",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_CACHING",
+        "handler": "i915_gem_set_caching_ioctl",
+        "cmd": "8008646f",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_CACHING",
+        "handler": "i915_gem_get_caching_ioctl",
+        "cmd": "c0086470",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_THROTTLE",
+        "handler": "i915_gem_throttle_ioctl",
+        "cmd": "20006458",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_ENTERVT",
+        "handler": "drm_noop",
+        "cmd": "20006459",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_LEAVEVT",
+        "handler": "drm_noop",
+        "cmd": "2000645a",
+        "flags": 7
+      },
+      {
+        "name": "I915_GEM_CREATE",
+        "handler": "i915_gem_create_ioctl",
+        "cmd": "c010645b",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CREATE_EXT",
+        "handler": "i915_gem_create_ext_ioctl",
+        "cmd": "c018647c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PREAD",
+        "handler": "i915_gem_pread_ioctl",
+        "cmd": "8020645c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_PWRITE",
+        "handler": "i915_gem_pwrite_ioctl",
+        "cmd": "8020645d",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_MMAP",
+        "handler": "i915_gem_mmap_ioctl",
+        "cmd": "c028645e",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_MMAP_OFFSET",
+        "handler": "i915_gem_mmap_offset_ioctl",
+        "cmd": "c0206464",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_DOMAIN",
+        "handler": "i915_gem_set_domain_ioctl",
+        "cmd": "800c645f",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SW_FINISH",
+        "handler": "i915_gem_sw_finish_ioctl",
+        "cmd": "80046460",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_SET_TILING",
+        "handler": "i915_gem_set_tiling_ioctl",
+        "cmd": "c0106461",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_TILING",
+        "handler": "i915_gem_get_tiling_ioctl",
+        "cmd": "c0106462",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_GET_APERTURE",
+        "handler": "i915_gem_get_aperture_ioctl",
+        "cmd": "40106463",
+        "flags": 32
+      },
+      {
+        "name": "I915_GET_PIPE_FROM_CRTC_ID",
+        "handler": "intel_crtc_get_pipe_from_crtc_id_ioctl",
+        "cmd": "c0086465",
+        "flags": 0
+      },
+      {
+        "name": "I915_GEM_MADVISE",
+        "handler": "i915_gem_madvise_ioctl",
+        "cmd": "c00c6466",
+        "flags": 32
+      },
+      {
+        "name": "I915_OVERLAY_PUT_IMAGE",
+        "handler": "intel_overlay_put_image_ioctl",
+        "cmd": "802c6467",
+        "flags": 2
+      },
+      {
+        "name": "I915_OVERLAY_ATTRS",
+        "handler": "intel_overlay_attrs_ioctl",
+        "cmd": "c02c6468",
+        "flags": 2
+      },
+      {
+        "name": "I915_SET_SPRITE_COLORKEY",
+        "handler": "intel_sprite_set_colorkey_ioctl",
+        "cmd": "c014646b",
+        "flags": 2
+      },
+      {
+        "name": "I915_GET_SPRITE_COLORKEY",
+        "handler": "drm_noop",
+        "cmd": "c014646a",
+        "flags": 2
+      },
+      {
+        "name": "I915_GEM_WAIT",
+        "handler": "i915_gem_wait_ioctl",
+        "cmd": "c010646c",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_CREATE_EXT",
+        "handler": "i915_gem_context_create_ioctl",
+        "cmd": "c010646d",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_DESTROY",
+        "handler": "i915_gem_context_destroy_ioctl",
+        "cmd": "8008646e",
+        "flags": 32
+      },
+      {
+        "name": "I915_REG_READ",
+        "handler": "i915_reg_read_ioctl",
+        "cmd": "c0106471",
+        "flags": 32
+      },
+      {
+        "name": "I915_GET_RESET_STATS",
+        "handler": "i915_gem_context_reset_stats_ioctl",
+        "cmd": "c0186472",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_USERPTR",
+        "handler": "i915_gem_userptr_ioctl",
+        "cmd": "c0186473",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_GETPARAM",
+        "handler": "i915_gem_context_getparam_ioctl",
+        "cmd": "c0186474",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_CONTEXT_SETPARAM",
+        "handler": "i915_gem_context_setparam_ioctl",
+        "cmd": "c0186475",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_OPEN",
+        "handler": "i915_perf_open_ioctl",
+        "cmd": "80106476",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_ADD_CONFIG",
+        "handler": "i915_perf_add_config_ioctl",
+        "cmd": "80486477",
+        "flags": 32
+      },
+      {
+        "name": "I915_PERF_REMOVE_CONFIG",
+        "handler": "i915_perf_remove_config_ioctl",
+        "cmd": "80086478",
+        "flags": 32
+      },
+      {
+        "name": "I915_QUERY",
+        "handler": "i915_query_ioctl",
+        "cmd": "c0106479",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_VM_CREATE",
+        "handler": "i915_gem_vm_create_ioctl",
+        "cmd": "c010647a",
+        "flags": 32
+      },
+      {
+        "name": "I915_GEM_VM_DESTROY",
+        "handler": "i915_gem_vm_destroy_ioctl",
+        "cmd": "8010647b",
+        "flags": 32
+      }
+    ]
+  }
+}

@@ -2,6 +2,12 @@
 
 ## GPU-RUN010 · Проверка профилей ядра и частного сервера
 
+### R10-K02 · PASS
+
+[R10-K02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481) run 50477305481 attempt 1 [job 155751484526](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481/job/155751484526) · 62979af4781ef7416d59694345f3d2d27968e8ae · PASS. 12 шагов Actions, 43 этапа с rc=0. Заголовки до VM и при инспекции совпали. По 59 строк и 118 релокаций на каждый из двух статических профилей. Вызова реального драйвера нет.
+
+[17305922164](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481/artifacts/17305922164) 8215693 байт, sha256:cd3d78c1e28e93c18b1a0bfea2d2d5993e6e170f35f9bdff66e9e8ace4af8500, 374 внутренних сумм, до 2027-03-19T10:39:19Z · [17305662858](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481/artifacts/17305662858) 3249 байт, sha256:373157ee99bc9701615ff1037bab8438b357bd35706c7d4b7fc4501fd0b64f8a, 7 внутренних сумм, до 2027-03-19T10:39:19Z
+
 ### R10-K01 · FAIL
 
 [R10-K01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839) run 50473607839 attempt 1 [job 155740019456](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50473607839/job/155740019456) FAIL на ab9aaffb840be88dc456cc3561b7ba9c4ccd6189. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. VM и hosted PASS. Статическая инспекция FAIL TABLE_CHECK. Ubuntu не нашла linux/bits.h при обработке drm_mode.h.
