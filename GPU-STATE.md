@@ -6,7 +6,7 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Проверен профиль X01 до запуска VM. Встроенный путь DRI теперь задаётся в частном dri.pc на время configure.
+**IN PROGRESS** — R10-X01 в изоляции. Код X01 на 8a9e2fbb0a124ea3c1bc3f0004735678a80f4914. Результат сеанса ещё не установлен.
 
 **DEFECTS** — K01 FAIL устранён в K02. R9-B02 открыт до двух запусков Xorg. RELRO FAIL и ABI владельца BLOCKED.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — K02 PASS. Перед X01 пройден локальный hosted.sh SESSION · 84/84, в том числе 18 RUN010. Снимки реального сеанса ожидаются.
 
-**BUILD STATUS** — [K02 PASS](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481) 50477305481, job 155751484526, attempt 1, SHA 62979af4781ef7416d59694345f3d2d27968e8ae. ZIP 17305922164 и 17305662858. Последний FAIL K01 50473607839. Активных GPU-заданий нет. [Суммы и сроки](gpu-n150/GPU-BUILD-HISTORY.md).
+**BUILD STATUS** — [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Сверить HEAD, завершение K02 и отсутствие активных запросов. Отдельным коммитом запросить R10-X01 SESSION.
+**NEXT STEPS** — Проверить VBT и состояния DSI, память и видеоповерхности. Не запускать вторую сборку.
 
-**RECOVERY** — Из корня python3 -B gpu-n150/run010/replay_k10.py /path/to/R10-K02-17305922164 /path/to/R10-K02-17305662858. Проверить python3 -B -m unittest discover -s gpu-n150/run010 -v. См. evidence/run010/actions.json.
+**RECOVERY** — gh run view 50484943995 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
 
-**Основа** — 74f4dc4cc43b915aca8cd23e12d3ca5b36c3ffb0. Последний SHA кода до записи 74f4dc4cc43b915aca8cd23e12d3ca5b36c3ffb0.
+**Основа** — 90ad682293316b179347260b029f7be9f2379c28. Последний SHA кода до записи 8a9e2fbb0a124ea3c1bc3f0004735678a80f4914.
 
 ## Журнал RUN010
+
+- **2026-12-19 17:02 UTC+5** Отдельный запрос [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28. Удалённое дерево и отсутствие другого активного GPU-запуска проверены. Код X01 на 8a9e2fbb0a124ea3c1bc3f0004735678a80f4914. Результат сеанса ещё не установлен.
 
 - **2026-12-19 17:02 UTC+5** Исправлен выбор каталога DRI по Xorg 21.1.25 configure.ac:1445. Серверный DRISWRAST отделён от клиентского прямого Mesa GLX. Добавлены XGetImage, проверка direct и изоляция seat без управления питанием. До VM 84/84, см. pre-x01.log. Бинарные файлы U05 в артефактах отсутствуют. Необходимо проверить новый совместный профиль в госте.
 
