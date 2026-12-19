@@ -81,3 +81,20 @@ class DesktopInventory(unittest.TestCase):
             data[src.SERVER][0]['sha256']='0'*64
             f.write_text(json.dumps(data))
             with self.assertRaises(ValueError):src.verify(ev)
+
+    def test_guest_39_ips_integrity(self):
+        import hashlib,tempfile
+        from unittest.mock import patch
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as w,patch.object(hashlib,'file_digest',None,create=True):
+            root=Path(w)
+            items={}
+            for i in range(155):
+                b=b'a'*(1024*1024+15 if i==3 else i)
+                name=str(i)
+                (root/name).write_bytes(b)
+                items[name]=dict(sha256=hashlib.sha256(b).hexdigest())
+            d.check_payloads(root,items)
+            (root/'154').write_bytes(b'changed')
+            with self.assertRaises(ValueError):d.check_payloads(root,items)
+            with self.assertRaises(ValueError):d.check_payloads(root,{})

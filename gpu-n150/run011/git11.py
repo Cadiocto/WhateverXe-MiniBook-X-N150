@@ -22,7 +22,12 @@ def inside(name):
 
 
 def sha(path):
-    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    # Also used inside the Hipster guest by its default Python 3.9.
+    digest=hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda:f.read(1024*1024),b''):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def read(path):return json.loads(path.read_bytes())

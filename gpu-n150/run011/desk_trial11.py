@@ -94,6 +94,7 @@ def resources(usr,private):
     override.write_text("[org.mate.panel]\ndefault-layout='"+str(layout)+
         "'\n[org.mate.Marco.general]\ntheme='Raleigh'\ncompositing-manager=false\n")
     sp.run(['glib-compile-schemas',schemas],check=True)
+    for f in (schemas/'gschemas.compiled',layout,override):f.chmod(0o644)
     require(desktop11.notification(usr)=='private Exec','notification service')
     for key in ['caja','mate-panel','themes']:
         shutil.copytree(usr/'share'/key,private/key)
@@ -217,6 +218,11 @@ def session(b,usr,uid,creds,index):
     return result
 
 
+def check_payloads(root,files):
+    require(files,'empty IPS input')
+    for key,meta in files.items():require(sha(root/key)==meta['sha256'],key)
+
+
 def guest(ev):
     import pwd
     require(sys.platform.startswith('sunos') and os.getuid()==0 and Path.cwd()==ROOT.parent,'wrong VM')
@@ -225,8 +231,9 @@ def guest(ev):
     os.environ.setdefault('LD_LIBRARY_PATH_64','/usr/gcc/14/lib/amd64')
     ledger=read(ev/'ips-transfer.json')
     require(ledger['manifests']==PINS and not ledger['errors'],'desktop input set')
-    for key,meta in ledger['files'].items():require(sha(ROOT/key)==meta['sha256'],key)
+    check_payloads(ROOT,ledger['files'])
     report={'symbols':exports(ev,True),'runs':[]}
+    (ev/'ddx11-symbols.json').write_text(json.dumps(report['symbols'],indent=2)+'\n')
     build.inputs.verify_recipes(ROOT,repo='portx')
     b=build.Suite(ROOT,ev)
     b.execute('B',steps=['ninja','macros',*build.X_DEPS])
