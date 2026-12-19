@@ -2,7 +2,7 @@
 """Read one RUN217 text report. Emit fixed keys, counters and elapsed times only."""
 import collections,json,math,os,re,stat,sys
 def analyze(text):
-    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n","AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n","AX101 RUN217 / Tray 1.4.8 RUN217-RC4\n","AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42\n","AX101 RUN217 / Tray 1.4.10 RUN217-RC5\n","AX101 RUN217 / Tray 1.4.11 RUN217-RC5-TL52\n","AX101 RUN217 / Tray 1.4.12 RUN217-RC5-TL55\n","AX101 RUN217 / Tray 1.4.13 RUN217-RC5-TL57\n","AX101 RUN217 / Tray 1.4.14 RUN217-RC5-TL60\n","AX101 RUN217 / Tray 1.4.15 RUN217-RC5-TL62\n")): raise ValueError()
+    if not text.startswith(("AX101 RUN217 / Tray 1.4.4 RUN217\n","AX101 RUN217 / Tray 1.4.5 RUN217-RC2\n","AX101 RUN217 / Tray 1.4.6 RUN217-RC3\n","AX101 RUN217 / Tray 1.4.7 RUN217-RC3-TL31\n","AX101 RUN217 / Tray 1.4.8 RUN217-RC4\n","AX101 RUN217 / Tray 1.4.9 RUN217-RC4-TL42\n","AX101 RUN217 / Tray 1.4.10 RUN217-RC5\n","AX101 RUN217 / Tray 1.4.11 RUN217-RC5-TL52\n","AX101 RUN217 / Tray 1.4.12 RUN217-RC5-TL55\n","AX101 RUN217 / Tray 1.4.13 RUN217-RC5-TL57\n","AX101 RUN217 / Tray 1.4.14 RUN217-RC5-TL60\n","AX101 RUN217 / Tray 1.4.15 RUN217-RC5-TL62\n","AX101 RUN217 / Tray 1.4.16 RUN217-RC5-TL64\n")): raise ValueError()
     matches=re.findall(r'^boot=([a-f0-9]{12}) epoch=(\d{1,12})$',text,re.M)
     if len(matches)!=1: raise ValueError()
     boot,epoch=matches[0]

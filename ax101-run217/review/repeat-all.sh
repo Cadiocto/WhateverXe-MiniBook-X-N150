@@ -33,10 +33,11 @@ run_replay tl55 bash replay-tl55.sh & g=$!
 run_replay tl57 bash replay-tl57.sh "$base/tl57" & h=$!
 run_replay tl60 bash replay-tl60.sh "$base/tl60" & j=$!
 run_replay tl62 bash replay-tl62.sh "$base/tl62" & z=$!
+run_replay tl64 bash replay-tl64.sh "$base/tl64" & y=$!
 unzip -q Sources.zip -d "$base/source"
 run_replay gui env AX62_KIT="$d" bash "$base/source/ax101-run217/review/gui-rc5.sh" "$base/shots" & e=$!
 r=0
-for p in "$a" "$b" "$c" "$e" "$f" "$g" "$h" "$j" "$z";do wait "$p" || r=1;done
+for p in "$a" "$b" "$c" "$e" "$f" "$g" "$h" "$j" "$z" "$y";do wait "$p" || r=1;done
 exit "$r"
 )
 function repack() (
@@ -54,7 +55,7 @@ echo PATCH_BOTH_DIRECTIONS=PASS
 unzip -q "$k/Logs.zip" 'native/*' -d "$base/evidence"
 (cd "$base/evidence/native"; sha256sum --quiet -c SHA256SUMS)
 python3 -B "$root/ax101-run217/package.py" "$base/repack" $(sed -n "s/^commit=//p" "$k/BUILD.txt") "$base/evidence/native/iwx" e0ea34923388e30d878f81ea5b9d85fd8ee96e3c 50342435105
-cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL62-Installer.zip"
+cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL64-Installer.zip"
 cmp "$base/repack/INSTALL-RUN217.txt" "$k/INSTALL.txt"
 echo MANUAL_REPACK=PASS
 )
@@ -68,4 +69,4 @@ test "$(grep -c ^PAIRED_TIMING=PASS "$base/pair.log")" = 2
 bash "$kit/guard-rc5.sh" "$kit" "$base/source" >"$base/guard.log" 2>&1
 grep ^GUARDED_PARENT_PROCESSES=PASS "$base/guard.log"
 python3 -B "$kit/verify-rc5.py"
-echo ALL_REPLAYS_TL62=PASS
+echo ALL_REPLAYS_TL64=PASS

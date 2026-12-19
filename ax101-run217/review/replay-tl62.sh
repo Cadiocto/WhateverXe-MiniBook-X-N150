@@ -16,7 +16,7 @@ unzip -q "$kit/AX101-RUN217-RC5-TL60-TEAMLEAD-REVIEW-HOLD.zip" -d tl
 (cd tl;sha256sum --quiet -c SHA256SUMS)
 cmp tl/reference/AX101-RUN217-RC5-TL57-TEAMLEAD-REVIEW-HOLD.zip "$kit/AX101-RUN217-RC5-TL57-TEAMLEAD-REVIEW-HOLD.zip"
 unzip -q "$kit/Sources.zip" -d src
-installer="$kit/AX101-RUN217-RC5-TL62-Installer.zip"
+installer="$kit/AX101-RUN217-RC5-TL64-Installer.zip"
 unzip -q "$installer"
 x="$d/src/ax101-run217"
 app="$d/AX101-RUN217-Installer/app"
@@ -25,7 +25,8 @@ for f in tl/0*.md tl/SHA256SUMS tl/PROMPT.txt tl/check.py tl/tests/*;do
 done
 for f in "$app"/*;do cmp "$f" "$x/app/${f##*/}";done
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL62.diff")
+(cd held;git apply -R --whitespace=nowarn "$kit/TL64.diff"
+git apply -R --whitespace=nowarn "$kit/TL62.diff")
 p="$d/held/ax101-run217"
 for f in tl/baseline-1.4.14/*;do cmp "$f" "$p/app/${f##*/}";done
 diff -qr "$p/driver" "$x/driver"
@@ -48,7 +49,8 @@ for pair in paths62=7 route62=2 self62=10 late62=7;do
     grep -qx "FAILED (failures=${pair#*=})" "$file"
 done
 cp -a src early62
-(cd early62; git apply -R --whitespace=nowarn "$kit/TL62-late.diff")
+(cd early62; git apply -R --whitespace=nowarn "$kit/TL64.diff"
+git apply -R --whitespace=nowarn "$kit/TL62-late.diff")
 rc=0
 python3 -IB "$x/tests/late62.py" "$d/early62/ax101-run217/app" >"$out/late62-early.log" 2>&1 || rc=$?
 test "$rc" = 1
