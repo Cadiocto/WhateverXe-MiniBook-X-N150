@@ -1,0 +1,43 @@
+{
+  "xf86-input-keyboard-1.9.0.tar.bz2": {
+    "sha256": "f7c900f21752683402992b288d5a2826de7a6c0c0abac2aadd7e8a409e170388",
+    "members": [
+      "xf86-input-keyboard-1.9.0/src/atKeynames.h",
+      "xf86-input-keyboard-1.9.0/src/hurd_kbd.c",
+      "xf86-input-keyboard-1.9.0/src/sun_kbdMap.c",
+      "xf86-input-keyboard-1.9.0/src/Makefile.in",
+      "xf86-input-keyboard-1.9.0/src/lnx_kbd.h",
+      "xf86-input-keyboard-1.9.0/src/at_scancode.c",
+      "xf86-input-keyboard-1.9.0/src/lnx_kbd.c",
+      "xf86-input-keyboard-1.9.0/src/bsd_kbd.h",
+      "xf86-input-keyboard-1.9.0/src/sun_kbd.c",
+      "xf86-input-keyboard-1.9.0/src/bsd_kbd.c",
+      "xf86-input-keyboard-1.9.0/src/xf86Keymap.h",
+      "xf86-input-keyboard-1.9.0/src/kbd.c",
+      "xf86-input-keyboard-1.9.0/src/bsd_KbdMap.c",
+      "xf86-input-keyboard-1.9.0/src/lnx_KbdMap.c",
+      "xf86-input-keyboard-1.9.0/src/xf86OSKbd.h",
+      "xf86-input-keyboard-1.9.0/src/Makefile.am",
+      "xf86-input-keyboard-1.9.0/src/sun_kbd.h"
+    ]
+  },
+  "xf86-input-keyboard-2.0.0.tar.xz": {
+    "sha256": "3266fdf1a2175fd4fe999527ae8527cc59f3f01a1d6271ad474bff0b9451feb9",
+    "members": [
+      "xf86-input-keyboard-2.0.0/src/sun_kbd.c",
+      "xf86-input-keyboard-2.0.0/src/hurd_kbd.c",
+      "xf86-input-keyboard-2.0.0/src/sun_kbdMap.c",
+      "xf86-input-keyboard-2.0.0/src/at_scancode.c",
+      "xf86-input-keyboard-2.0.0/src/bsd_KbdMap.c",
+      "xf86-input-keyboard-2.0.0/src/bsd_kbd.h",
+      "xf86-input-keyboard-2.0.0/src/xf86Keymap.h",
+      "xf86-input-keyboard-2.0.0/src/xf86OSKbd.h",
+      "xf86-input-keyboard-2.0.0/src/sun_kbd.h",
+      "xf86-input-keyboard-2.0.0/src/kbd.c",
+      "xf86-input-keyboard-2.0.0/src/Makefile.in",
+      "xf86-input-keyboard-2.0.0/src/atKeynames.h",
+      "xf86-input-keyboard-2.0.0/src/bsd_kbd.c",
+      "xf86-input-keyboard-2.0.0/src/Makefile.am"
+    ]
+  }
+}
