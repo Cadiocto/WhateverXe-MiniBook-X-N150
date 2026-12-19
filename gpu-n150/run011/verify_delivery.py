@@ -143,6 +143,7 @@ def job(src,r,tmp):
 
 
 def retained(tmp,actions):
+    handoff11.desktop_pair(tmp)
     for row in actions:
         stage=row['stage']
         ev=tmp/stage/'evidence'

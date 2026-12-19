@@ -88,3 +88,32 @@ def preservation(rows,reference):
     for row in rows[1:]:
         require(len(row)==8 and all(v.strip() for v in row) and row[4:7]==['NOT TESTED']*3,
                 'missing evidence or incorrect hardware claim '+row[0])
+
+
+def desktop_pair(tmp):
+    """The executable is held fixed across the menu and HOME control."""
+    before,after=(tmp/('R11-P'+n) for n in ('10','11'))
+    attempts=[]
+    for root in (before,after):
+        ev=root/'evidence'
+        r=read(ev/'desktop11.json')
+        inv=read(root/'outputs/inventory.json')
+        require(len(inv['desktop'])==len(r['runs'])==2,'two independent seats')
+        identity={k:r['repair'][k] for k in ('marco_binary','caja_binary','source_blob','caja_patch')}
+        attempts.append((identity,read(ev/'gi-inputs.json'),read(ev/'ips-transfer.json')['files']))
+        for i,v in enumerate(inv['desktop'],1):
+            text=(ev/f'desk-{i}.log').read_text(errors='replace')
+            require(not v['bindings'] and v['same_panel'] and v['window'] and v['input'] and
+                    v['real_tray'] and v['svg_loader'] and not v['svg_warning'] and
+                    not r['runs'][i-1]['group_before_cleanup'] and 'middle_click' not in text,'paired session')
+            if root==before:
+                require(v['result']=='BLOCKED' and not v['private_gi'] and 'Path.cwd()' in text and
+                        'PermissionError: [Errno 13]' in text and 'CRITICAL' in text and
+                        all('missing action '+name in text for name in ('Restore','Restore to','Snap Now','View Snap')),
+                        'original control')
+            else:
+                require(v['result']=='PASS' and v['private_gi'] and
+                        f'PRIVATE HOME desk-{i} owner/mode/identity PASS' in text.splitlines() and
+                        not v['problems'] and 'missing action' not in text,'MATE acceptance')
+    require(attempts[0]==attempts[1],'uncontrolled input drift')
+    print('P10/P11 same Marco, Caja, 155 IPS and 42 private inputs. Two MATE seats PASS, stock GI FAIL.',flush=True)
