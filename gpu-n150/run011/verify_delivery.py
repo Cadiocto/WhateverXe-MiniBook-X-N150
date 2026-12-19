@@ -1,0 +1,163 @@
+"""Offline verifier. Run with Python 3.11+ from a new extraction. No VM or GPU needed."""
+import csv,gzip,json,os,re,subprocess as sp,sys,tempfile
+from pathlib import Path
+from zipfile import ZipFile
+from git11 import sha,read,require,replay,PRIOR,HISTORY,ASSIGNMENT,TL,REPO,BRANCH,REQ
+import sources11,ips11
+
+HERE=Path(__file__).resolve().parent
+GPU=HERE.parent
+ROOT=GPU.parent
+REC=GPU/'evidence/run011'
+PY=[sys.executable,'-B']
+
+
+def inventory(d):
+    lines=(d/'SHA256SUMS.txt').read_text().splitlines()
+    table={n:h for h,n in (s.split('  ',1) for s in lines)}
+    names=set()
+    for f in d.rglob('*'):
+        require(not f.is_symlink(),'symlink '+str(f))
+        if f.is_file():names.add(str(f.relative_to(d)))
+    require(len(lines)==len(table) and names==set(table)|{'SHA256SUMS.txt'},'inventory '+str(d))
+    for k,v in table.items():require(sha(d/k)==v,k)
+    return len(table)
+
+
+def extract(path,dest,digest):
+    require(sha(path)==digest,'ZIP digest '+path.name)
+    with ZipFile(path) as a:
+        names=a.namelist()
+        require(len(names)==len(set(names)) and all(not n.startswith('/') and '\\' not in n and
+                '..' not in Path(n).parts and str(Path(n))==n.rstrip('/') for n in names),'archive names')
+        require(a.testzip() is None,'ZIP CRC '+path.name)
+        a.extractall(dest)
+    return inventory(dest)
+
+
+def job(src,r,tmp):
+    stage=r['stage']
+    jt=r['jobInfo']
+    require(r==read(src/'jobs'/(stage+'.json')) and jt['id']==r['job'] and jt['run_id']==r['id'] and
+            r['attempt']==1 and r['run'][1:]==[r['id'],'completed',jt['conclusion']] and
+            jt['status']=='completed' and jt['conclusion'] in ('success','failure'),'job identity')
+    log=(src/'jobs'/(stage+'.log')).read_text(errors='replace')
+    steps=jt['steps']
+    ok=jt['conclusion']=='success'
+    require(r['sha'] in log and len(steps)==12 and all(s['status']=='completed' for s in steps)
+            and any(s['conclusion']=='failure' for s in steps)!=ok and
+            (not ok or all(s['conclusion']=='success' for s in steps)),'job steps')
+    ev=tmp/'evidence'
+    out=tmp/'outputs'
+    require(len(r['artifacts'])==1+ok,'artifact count')
+    total=0
+    for a in r['artifacts']:
+        label='evidence' if '-evidence-' in a['name'] else 'outputs'
+        path=src/(stage+'-'+str(a['id'])+'.zip')
+        require(path.stat().st_size==a['size_in_bytes'] and str(a['id']) in log and
+                a['name']==f"gpu-{stage}-{label}-{r['sha']}-{r['id']}-1" and
+                a['workflow_run']['id']==r['id'] and a['workflow_run']['head_branch']==BRANCH,'artifact')
+        n=extract(path,tmp/label,a['digest'].removeprefix('sha256:'))
+        require(a['internal']==n,'internal checks')
+        total+=n
+    m=read(ev/'manifest.json')
+    req=read(ev/'request.json')
+    status=read(ev/'status.json')
+    require(m['SHA']==r['sha'] and m['RUN_ID']==str(r['id']) and m['RUN_ATTEMPT']=='1' and
+            m['REPOSITORY']==REPO and m['REF']=='refs/heads/'+BRANCH and
+            m['request']==req and req['stage']==stage and m['pins']==read(GPU/'ci/pins.json'),'manifest')
+    require(m['files']=={str(f.relative_to(ev)):f.stat().st_size for f in ev.rglob('*')
+            if f.is_file() and f not in (ev/'SHA256SUMS.txt',ev/'manifest.json')},'evidence list')
+    require(status['stage']==stage and status['execution']==('PASS' if ok else 'FAIL') and
+            status['hardware']==status['driver_load']=='NOT TESTED' and
+            status['runtime_abi']=='UNVERIFIED','status')
+    if ok:
+        output=read(out/'manifest.json')
+        require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
+                output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
+                (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
+        if stage in ('R11-P01','R11-P02'):
+            inventory_fn=sources11.validate if stage=='R11-P01' else ips11.validate
+            require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
+        elif stage.startswith('R11-N'):
+            import inspect11
+            require(inspect11.validated(ev,out),'native qualification')
+        else:raise ValueError('unrecognized stage '+stage)
+    else:
+        require('failure' in status['outcome'].values() or any(
+                s['conclusion']=='failure' and 'Seal' in s['name'] for s in steps),'failure not recorded')
+    print(stage,r['id'],jt['conclusion'],'steps',len(steps),'sums',total,flush=True)
+    return req
+
+
+def run(cmd,cwd=ROOT,expected=0,**kw):
+    p=sp.run(PY+cmd,cwd=cwd,stdout=sp.PIPE,stderr=sp.STDOUT,**kw)
+    if p.returncode!=expected:
+        print(p.stdout.decode(errors='replace')[-3500:])
+        raise ValueError('unexpected return '+str(cmd))
+    return p.stdout
+
+
+def past(tl,prior):
+    require((tl/'proof/tl_checks.py').read_bytes()==(HERE/'tl_checks.py').read_bytes(),'TL script')
+    require((tl/'02-IDENTITY9.json').read_bytes()==(REC/'owner.json').read_bytes()==
+            run([prior/'gpu-n150/run009/identity9.py','answer'],input=(tl/'proof/ips-example.txt').read_bytes()),
+            'owner answer')
+    print(run([tl/'proof/verify_tl.py',prior]).decode().strip(),flush=True)
+    for tree,extra,rc,log in [(prior,[],0,'before.log'),(prior,['--expect-fixed'],1,'before-fixed.log'),
+                              (ROOT,['--expect-fixed'],0,'after.log')]:
+        require(run([tl/'proof/tl_checks.py',tree,*extra],expected=rc)==(REC/log).read_bytes(),log)
+    print('TL: defects reproduced, strict rejection on base, both fixed controls OK',flush=True)
+    def table(p):
+        with p.open(encoding='utf-8-sig') as f:return [row[:2] for row in csv.reader(f)]
+    require(table(tl/'03-CHECKS-RU.csv')==table(GPU/'docs/RUN011-CHECKS.csv'),'matrix')
+    sp.run(PY+[prior/'gpu-n150/run010/verify_delivery.py'],cwd=prior,check=True)
+
+
+def local():
+    raw=run([GPU/'run010/regression10.py'])
+    require(raw.rstrip().endswith(b'previous 242 new 57 skipped 0'),'baseline count')
+    print('Current tree, 299 original checks, 0 skipped',flush=True)
+    suite=run(['-m','unittest','discover','-v','-s',HERE])
+    print(suite.decode(),flush=True)
+    require(re.search(rb'Ran [1-9][0-9]+ tests in .*\n\nOK\s*$',suite),'new suite or skips')
+    env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1')
+    for path,log in ((GPU/'run009/lfp_checks.py','lfp-local.log'),(HERE/'gem11.py','gem11.log'),
+                     (HERE/'input11.py','input11.log')):
+        require(run([path],env=env)==(REC/log).read_bytes(),log)
+    for name,file in [('recovery11','recovery'),('integration11','integration'),('test_stream','stream')]:
+        require(json.loads(run([HERE/(name+'.py')]))==read(REC/(file+'.json')),name)
+    require(run([HERE/'test_clock.py'])==gzip.decompress((ROOT/'evidence/timing.json.gz').read_bytes()),
+            'raw timing')
+    print('ASan/UBSan C probes, model reports and raw time series OK. Local LSan excluded.',flush=True)
+
+
+def main():
+    require(__debug__ and sys.version_info>=(3,11),'Python 3.11+ without -O')
+    os.environ['PYTHONDONTWRITEBYTECODE']='1'
+    print('RUN011 outer SHA-256',inventory(ROOT),flush=True)
+    with tempfile.TemporaryDirectory() as w:
+        tmp=Path(w)
+        prior=tmp/'prior'
+        tl=tmp/'tl'
+        require(extract(ROOT/HISTORY,prior,PRIOR)==698 and extract(ROOT/TL,tl,ASSIGNMENT)==19,'baseline')
+        m=replay(ROOT,prior)
+        actions=m['actions']
+        require([r['stage'] for r in actions[:2]]==['R11-P01','R11-P02'] and
+                len(actions)>=3,'job history')
+        for r in actions:
+            req=job(ROOT/'evidence',r,tmp/r['stage'])
+        require(req==read(ROOT/REQ),'current request')
+        k02=tmp/'k02'
+        ref=next(x for x in read(prior/'GIT-MANIFEST.json')['actions'] if x['stage']=='R10-K02')
+        art=next(a for a in ref['artifacts'] if a['id']==17305922164)
+        extract(prior/'evidence/R10-K02-17305922164.zip',k02,art['digest'].removeprefix('sha256:'))
+        require(json.loads(run([HERE/'abi11.py',tmp/'R11-P02/evidence',k02]))==read(REC/'abi11.json'),'ABI')
+        import package11
+        package11.check(ROOT,tmp,actions)
+        local()
+        past(tl,prior)
+    print('RUN011 offline evidence verified. Chuwi NOT TESTED. Published HOLD.')
+
+
+if __name__=='__main__':main()
