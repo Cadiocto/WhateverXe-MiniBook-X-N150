@@ -4,6 +4,7 @@ import gi
 import time
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,GLib,GdkPixbuf,Pango
+from axio import radio_allowed
 from manager import ready,safe,level,PROBE_TEXT,measurement
 from reach import (HOSTS,WEB,BACKUP,MAX_AGE,ONLINE_INTERVAL,PORTAL_INTERVAL,RETRY_INTERVAL,
                    SWITCH_FAILURES,SWITCH_WINDOW,SWITCH_COOLDOWN)
@@ -349,7 +350,7 @@ class Networks:
         u=self.ui
         s=u.state
         current=s.get('net') if ready(s) and u.on() else None
-        aps={tuple(a['net']):a for a in u.info.get('aps',[]) if u.on()}
+        aps={tuple(a['net']):a for a in u.info.get('aps',[]) if u.on() or not u.info.get('confirmed')}
         if current:
             aps[tuple(current)]=dict(net=current,signal=s.get('signal'),frequency=band(s.get('freq',0)))
         arr=[dict(aps.get(tuple(self.available(n)),{}),net=n) for n in u.saved.values()] if self.saved else list(aps.values())
@@ -428,11 +429,11 @@ class Page:
         s=u.state
         confirmed=u.info.get('confirmed')
         active=ready(s) and on
-        self.switch.set_active(not confirmed if not on else True)
-        self.switch.set_state(not confirmed if not on else True)
+        self.switch.set_active(on)
+        self.switch.set_state(on)
         self.switch.set_sensitive(not u.power_wait)
-        self.flag.set_text(('ВКЛ' if on and safe(s) and not (s.get('survey') or {}).get('disabled') else 'ВЫКЛ' if confirmed else '?') if not u.power_wait else '…')
-        toggle(self.flag,'positive',on and safe(s))
+        self.flag.set_text(('ВКЛ' if on and radio_allowed(s) and not (s.get('survey') or {}).get('disabled') else 'ВЫКЛ' if confirmed else '?') if not u.power_wait else '…')
+        toggle(self.flag,'positive',on and radio_allowed(s))
         self.card[0][1].set_text(describe(s,u.key,u.info))
         toggle(self.card[0][1],'positive',measurement(s,u.key,u.info)=='internet')
         for r,w in self.card[1:]:
@@ -443,7 +444,10 @@ class Page:
             self.card[2][1].set_from_pixbuf(graphic(n=level(s.get('signal')),size=40,bars=True))
             self.card[2][1].set_tooltip_text(signal(s))
             self.card[3][1].set_text(s.get('address','') if active else '—')
-        self.source.set_text('' if not on else 'Идёт поиск…' if u.key=='searching' else 'Устаревшие данные' if u.info.get('stale') and u.info.get('age') is not None
+        paused='Поиск приостановлен'
+        if u.info.get('age') is not None:
+            paused+=' · %d с' % u.info['age']
+        self.source.set_text(('' if confirmed else paused) if not on else 'Идёт поиск…' if u.key=='searching' else 'Устаревшие данные' if u.info.get('stale') and u.info.get('age') is not None
                              else 'Эфир · %d с' % (u.info.get('age') or 0) if u.info.get('source')=='umac' else 'Кэш драйвера' if u.info.get('cached') else '↻ Автообновление' if u.prefs.get('refresh') else '')
         origin=u.info.get('source')
         hint={'umac':'Пассивное сканирование при действующем подключении',
@@ -723,7 +727,7 @@ class Views:
             return False
         if not self.power_wait:
             self.power_wait=True
-            self.request('power_on' if value else 'power_off')
+            self.request('power_on' if value or not self.on() else 'power_off')
             self.render()
         return True
 
@@ -736,7 +740,7 @@ class Views:
                 p.join.set_sensitive(bool(p.networks.allowed(p.networks.chosen)))
                 p.leave.set_sensitive(bool(self.on() and safe(self.state) and
                     (self.state.get('net') or self.key in ('joining','addressing'))))
-                p.refresh.set_sensitive(bool(self.can()))
+                p.refresh.set_sensitive(bool(self.can() or self.on() and not self.busy and self.state.get('net') and radio_allowed(self.state)))
                 p.resume.set_sensitive(bool(self.can() or (not self.on() and not self.power_wait)))
             n=self.known.chosen
             allow,prio=self.info.get('options',{}).get(n[1],(n[2]=='wpa',0)) if n else (False,0)

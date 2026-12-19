@@ -14,7 +14,7 @@ import json
 import os
 import re
 import resource
-from axio import response_evidence, first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+from axio import radio_allowed, response_evidence, first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
 
 def setprop(name,value):
     # libdllink.h. Active only. PMK never appears in argv or the environment.
@@ -734,7 +734,11 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             or action=='fresh' and 'empty_proof' not in data
             or action!='fresh' and (data['stopped'][0]!='same' or data['stopped'][2]!=digest(net))):
         return dict(rc=17,stage='guard')
-    if not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
+    if action in ('radio_off','radio_on'):
+        if (not radio_allowed(s) or cancelled() or action=='radio_on' and
+                (s.get('survey') or {}).get('disabled') and s.get('net')):
+            return dict(stage='guard',rc=16)
+    elif not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
     drop=None
     skipped=False
@@ -754,6 +758,10 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         skipped=not (owned(s) and owned(snapshot(run)) and not cancelled())
         drop=2 if skipped else stop_client(s,run)
     if action in ('radio_on','radio_off'):
+        if 'epoch' in s:
+            last=snapshot(run)
+            if not radio_allowed(last) or generation(last)!=generation(s) or cancelled():
+                return dict(stage='guard',rc=16,drop_rc=drop,drop_skipped=skipped)
         return dict(drop_rc=drop,drop_skipped=skipped,rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
     if (s.get('survey') or {}).get('disabled'):
         return dict(stage='guard',rc=16)

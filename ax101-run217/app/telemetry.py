@@ -95,6 +95,11 @@ TEXT.update({'object_state','object_kind','addr_form','radio_gate'})
 BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound'})
 WORDS.update('down duplicate unspecified zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind boot_retry'.split())
 
+EVENTS.add('policy')
+BOOL.update('auto switch pending blocked own_drop interface_up duplicate_flag carrier'.split())
+COUNTS.update({'policy_rev','committed'})
+WORDS.update('policy preflight pending blocked auto_off object_disabled switch notify'.split())
+
 def flatten(state):
     from axio import admission
     net=state.get('net')

@@ -1,5 +1,5 @@
 """One serial network worker. Only new observations can authorize an auto join."""
-from axio import usable,target,command
+from axio import radio_allowed,usable,target,command
 from controller import Controller,Cancelled
 import time
 import hmac
@@ -1492,8 +1492,21 @@ class Manager(Controller):
             self.scan_reason='visible' if self.visible else 'quiet'
             self.discover(g,s)
 
+    def log_policy(self,g):
+        manual=self.profiles.manual()
+        pending=self.policy_busy()
+        delay=max(0,int(1000*(self.next_try-self.clock())))
+        phase=('disabled' if not self.prefs['enabled'] else 'pending' if pending else
+               'manual' if manual else 'auto_off' if not self.prefs['auto'] else
+               'blocked' if self.blocked or self.join_pause else 'cooldown' if delay else 'allowed')
+        self.log('policy',op=g,phase=phase,manual=manual,enabled=self.prefs['enabled'],
+                 auto=self.prefs['auto'],switch=self.prefs['switch'],pending=pending,
+                 blocked=bool(self.blocked or self.join_pause),delay=delay,policy_rev=self.revision,
+                 committed=self.ack)
+
     def discover(self,g,s):
-        if (not safe(s) or not self.prefs['enabled'] or self.guard_error
+        self.log_policy(g)
+        if (not (safe(s) or s.get('net') and radio_allowed(s)) or not self.prefs['enabled'] or self.guard_error
                 or s.get('fw_hold') or s.get('leaving') or s.get('checking_radio')==1
                 or s.get('net') and (s.get('fw_dead') or s.get('port_valid') is False)
                 or (s.get('survey') or {}).get('disabled')):
@@ -1517,7 +1530,7 @@ class Manager(Controller):
         if s.get('survey') and s.get('net') and self.source!='umac':
             r=dict(r,rc=r['rc'] or 95)
         success=(r['rc']==0 and isinstance(r.get('aps'),list) and elapsed<=36
-                 and safe(after) and not (after.get('survey') or {}).get('disabled')
+                 and (safe(after) or after.get('net') and radio_allowed(after)) and not (after.get('survey') or {}).get('disabled')
                  and not (after.get('fw_hold') or after.get('checking_radio')==1 or after.get('leaving'))
                  and not (after['net'] and (after.get('fw_dead') or after.get('port_valid') is False))
                  and self.radio_key(after)==self.radio_key(s)
@@ -1612,6 +1625,9 @@ class Manager(Controller):
     def idle(self,g,s):
         now=self.clock()
         if not safe(s) or self.guard_error:
+            if (not self.guard_error and s.get('net') and radio_allowed(s)
+                    and self.prefs['refresh'] and now>=self.scan_due):
+                self.discover(g,s)
             self.losses=0
             self.unusable_since=None
             return
@@ -1836,10 +1852,12 @@ class Manager(Controller):
         self.verifying=None
         self.watch.reset(None)
         self.off_pending=not enabled
-        self.aps=[]
-        self.scan_time=None
-        self.source='unknown'
-        self.partial=self.cached=False
+        # Keep the age of the last real survey during a pending OFF.
+        if enabled:
+            self.aps=[]
+            self.scan_time=None
+            self.source='unknown'
+            self.partial=self.cached=False
         self.scan_due=self.next_try=0
         self.stale=True
         self.last_good=self.last_radio=None
@@ -1862,13 +1880,14 @@ class Manager(Controller):
                     self.log('save_failed',op=g)
                     self.on_policy()
         s=self.sample(g)
-        if not safe(s):
+        self.log('power',phase='preflight',op=g,state=s,enabled=True)
+        if not radio_allowed(s):
             return self.publish(g,'unavailable',s)
         if (s.get('survey') or {}).get('disabled'):
             if self.op(g,'radio_on')['rc']:
                 return self.publish(g,'unavailable',s)
             s=self.sample(g)
-            if not safe(s) or (s.get('survey') or {}).get('disabled',True):
+            if not radio_allowed(s) or (s.get('survey') or {}).get('disabled',True):
                 return self.publish(g,'unavailable',s)
         self.log('power',phase='confirmed',op=g,enabled=True,state=s)
         self.publish(g,'status',s)
@@ -1884,27 +1903,34 @@ class Manager(Controller):
 
     def off(self,g):
         s=self.sample(g)
-        if s.get('survey') and safe(s) and (not s['survey']['disabled'] or s.get('running')):
+        if self.off_pending:
+            self.log('power',phase='preflight' if radio_allowed(s) else 'guard',op=g,state=s,enabled=False)
+        if s.get('survey') and radio_allowed(s) and (not s['survey']['disabled'] or s.get('running')):
             if self.off_pending or self.clock()>=self.radio_retry:
                 self.radio_retry=self.clock()+60
                 self.off_pending=False
                 self.op(g,'radio_off',**self.lease_guard(s))
                 s=self.sample(g)
-        elif self.off_pending and safe(s):
+        elif self.off_pending and radio_allowed(s):
             self.off_pending=False
             if s.get('running') is not False or s.get('net'):
                 self.op(g,'leave',**self.lease_guard(s))
                 for i in range(3):
                     s=self.sample(g)
-                    if safe(s) and not s['net'] and s.get('running') is False:
+                    if radio_allowed(s) and not s['net'] and s.get('running') is False:
                         break
                     if i<2:
                         self.sleep(g,.45)
-        ok=bool(safe(s) and not s['net'] and s.get('running') is False)
+        ok=bool(radio_allowed(s) and not s['net'] and s.get('running') is False)
         if 'survey' in s:
             ok=ok and bool(s['survey'] and s['survey']['disabled'] and not s['survey']['device_running'])
         if ok!=self.power_confirmed or not ok and not self.off_failed:
             self.log('power',op=g,state=s,phase='confirmed' if ok else 'failed',enabled=False)
+        if ok:
+            self.aps=[]
+            self.scan_time=None
+            self.source='unknown'
+            self.partial=self.cached=False
         self.power_confirmed=ok
         repeated=self.off_failed
         self.off_failed=not ok
@@ -1923,6 +1949,7 @@ class Manager(Controller):
             if resume and self.prefs['auto'] and not self.profiles.manual():
                 self.clear_join_pause()
             self.scan_due=0
+            self.log_policy(g)
             return self.publish(g,'status',self.sample(g))
         if self.join_pause=='retry' and self.clock()>=self.next_try:
             self.clear_join_pause()
@@ -1948,7 +1975,8 @@ class Manager(Controller):
             k,v=args
             if k=='auto' and v and not self.profiles.manual():
                 self.clear_join_pause()
-            self.log('preference',op=g,enabled=v)
+            self.log('preference',op=g,phase=k,enabled=v)
+            self.log_policy(g)
             self.scan_due=0
         elif kind=='profile':
             net,allow,prio=args
@@ -1973,7 +2001,7 @@ class Manager(Controller):
         self.scan_reason='manual' if kind=='scan' else 'visible' if self.visible else 'auto'
         if kind in ('scan','refresh'):
             s=self.sample(g)
-            if not safe(s):
+            if not safe(s) and not (s.get('net') and radio_allowed(s)):
                 return self.publish(g,'unavailable',s)
             if s.get('net') and s.get('survey'):
                 self.finish_late(g,s)

@@ -243,6 +243,14 @@ def first_port(s):
     return (s.get('epoch')==0 and s.get('started_ns')==0
             and not s.get('net') and s.get('port_valid') is False)
 
+def radio_allowed(s):
+    # A power request is independent of permission to control a client.
+    # Keep explicit foreign, duplicate and unobserved configurations closed.
+    return bool(s.get('present') and s.get('abi',True) and not s.get('managed')
+                and not s.get('duplicate_flag') and s.get('config') in ('dhcp','missing','disabled')
+                and ('epoch' not in s or s.get('survey') and not s.get('leaving')
+                     and s.get('port_valid') is bool(s.get('net'))))
+
 def admission(s):
     """Radio admission only. Never grants authority to modify DHCP."""
     if s.get('managed'):
