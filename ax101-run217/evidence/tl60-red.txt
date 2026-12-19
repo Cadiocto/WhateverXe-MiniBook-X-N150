@@ -1,0 +1,33 @@
+ORIGINAL=PASS 48311817 a589c6c920e263511fe72bdcc90eef64d532e5c4b94f7d7d445b9a05a3418694 147 FILES 71 PARTS
+GIT_BLOB_CONTENT=PASS 517 15d755b02ac23b33dcaae2b9298ee8d19358510d 120bab19369392049b93ded1df2f5e439f55be84
+INSTALLER=PASS 8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef APP 12 IWX_SAME 0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79 FW_PIN bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8
+HOLD=VERIFIED 98
+1.4.9 journey 50 / 56 failed 6
+1.4.10 journey 50 / 56 failed 6
+1.4.11 journey 50 / 56 failed 6
+1.4.12 journey 26 / 56 failed 30
+1.4.13 journey 46 / 56 failed 10
+1.4.13 web 16 / 16 failed 0
+HISTORY_REPRODUCED. Historical failures confirmed. No approval.
+HOLD=VERIFIED 98
+source journey 46 / 56 failed 10
+source web 16 / 16 failed 0
+HOLD
+HOLD=VERIFIED 98
+APP_MATCH True
+source journey 46 / 56 failed 10
+source web 16 / 16 failed 0
+installer journey 46 / 56 failed 10
+installer web 16 / 16 failed 0
+HOLD
+TL58.rot.s0.restart1.keep1.A.normal client_unknown []
+TL58.rot.s0.restart1.keep1.B.normal client_unknown []
+TL59.rot.s120.restart0.keep1.A.normal client_unknown []
+TL59.rot.s121.restart0.keep1.A.normal client_unknown []
+TL59.rot.s120.restart0.keep1.B.normal client_unknown []
+TL59.rot.s121.restart0.keep1.B.normal client_unknown []
+TL60.open.s0.restart0.keep1.A.normal client_unknown []
+TL60.manual.s0.restart0.keep1.A.normal client_unknown []
+TL60.open.s0.restart0.keep1.B.normal client_unknown []
+TL60.manual.s0.restart0.keep1.B.normal client_unknown []
+NEGATIVE_CONTROLS=PASS

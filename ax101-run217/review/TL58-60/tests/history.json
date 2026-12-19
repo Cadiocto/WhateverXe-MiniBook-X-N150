@@ -1,0 +1,70 @@
+{
+  "1.4.10": {
+    "GUARD.orig.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.new-boot": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.new-boot": "unverified client changed"
+  },
+  "1.4.11": {
+    "GUARD.orig.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.new-boot": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.new-boot": "unverified client changed"
+  },
+  "1.4.12": {
+    "GUARD.orig.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.new-boot": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.new-boot": "unverified client changed",
+    "TL58.orig.s0.restart0.keep1.A.normal": "no automatic return",
+    "TL58.orig.s0.restart0.keep1.B.normal": "no automatic return",
+    "TL58.orig.s0.restart1.keep1.A.normal": "no automatic return",
+    "TL58.orig.s0.restart1.keep1.B.normal": "no automatic return",
+    "TL58.rot.s0.restart0.keep1.A.normal": "no automatic return",
+    "TL58.rot.s0.restart0.keep1.B.normal": "no automatic return",
+    "TL58.rot.s0.restart1.keep1.A.normal": "no automatic return",
+    "TL58.rot.s0.restart1.keep1.B.normal": "no automatic return",
+    "TL59.orig.s119.restart0.keep1.A.normal": "no automatic return",
+    "TL59.orig.s119.restart0.keep1.B.normal": "no automatic return",
+    "TL59.orig.s120.restart0.keep1.A.normal": "no automatic return",
+    "TL59.orig.s120.restart0.keep1.B.normal": "no automatic return",
+    "TL59.orig.s121.restart0.keep1.A.normal": "no automatic return",
+    "TL59.orig.s121.restart0.keep1.B.normal": "no automatic return",
+    "TL59.rot.s119.restart0.keep1.A.normal": "no automatic return",
+    "TL59.rot.s119.restart0.keep1.B.normal": "no automatic return",
+    "TL59.rot.s120.restart0.keep1.A.normal": "no automatic return",
+    "TL59.rot.s120.restart0.keep1.B.normal": "no automatic return",
+    "TL59.rot.s121.restart0.keep1.A.normal": "no automatic return",
+    "TL59.rot.s121.restart0.keep1.B.normal": "no automatic return",
+    "TL60.manual.s0.restart0.keep1.A.normal": "explicit protected target unavailable",
+    "TL60.manual.s0.restart0.keep1.B.normal": "explicit protected target unavailable",
+    "TL60.open.s0.restart0.keep1.A.normal": "explicit protected target unavailable",
+    "TL60.open.s0.restart0.keep1.B.normal": "explicit protected target unavailable"
+  },
+  "1.4.13": {
+    "TL58.rot.s0.restart1.keep1.A.normal": "no automatic return",
+    "TL58.rot.s0.restart1.keep1.B.normal": "no automatic return",
+    "TL59.rot.s120.restart0.keep1.A.normal": "no automatic return",
+    "TL59.rot.s120.restart0.keep1.B.normal": "no automatic return",
+    "TL59.rot.s121.restart0.keep1.A.normal": "no automatic return",
+    "TL59.rot.s121.restart0.keep1.B.normal": "no automatic return",
+    "TL60.manual.s0.restart0.keep1.A.normal": "explicit protected target unavailable",
+    "TL60.manual.s0.restart0.keep1.B.normal": "explicit protected target unavailable",
+    "TL60.open.s0.restart0.keep1.A.normal": "explicit protected target unavailable",
+    "TL60.open.s0.restart0.keep1.B.normal": "explicit protected target unavailable"
+  },
+  "1.4.9": {
+    "GUARD.orig.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.orig.s0.restart0.keep1.A.new-boot": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.busy": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.changed-agent": "unverified client changed",
+    "GUARD.rot.s0.restart0.keep1.A.new-boot": "unverified client changed"
+  }
+}
