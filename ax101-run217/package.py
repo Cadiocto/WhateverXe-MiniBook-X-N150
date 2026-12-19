@@ -29,7 +29,7 @@ def build(out,commit,module,driver,run):
     if data['update.py'].count(marker)!=1:
         raise ValueError('bad updater template')
     data['update.py']=data['update.py'].replace(marker,b'APP_COMMIT='+repr(commit).encode('ascii'))
-    data['BUILD.txt']=('AX101 RUN217-RC5-TL57\nrevision=TL56-TL57\ntray=1.4.13\ninstaller=RUN217-RC5-TL57\nrelease=AX101-RUN217-Installer\n'
+    data['BUILD.txt']=('AX101 RUN217-RC5-TL60\nrevision=TL58-TL60\ntray=1.4.14\ninstaller=RUN217-RC5-TL60\nrelease=AX101-RUN217-Installer\n'
         'parent=bb4d5345aa027d2e3df2e86754df5f09aec0dbbe\ncommit='+commit+
         '\ndriver='+driver+'\nrun='+run+'\ntarget=illumos-c893fd03ad\n'
         'requires=RUN217-RC4-TL42\nnew-iwx='+update.sha(data['iwx'])+
@@ -45,8 +45,8 @@ def command(digest):
     code=('import os,stat,sys,pwd,hashlib,zipfile,io;'
           'os.getuid()==os.geteuid()==0 or sys.exit("STOP root");'
           'h=pwd.getpwnam("admin").pw_dir;'
-          'p=[d+"/AX101-RUN217-RC5-TL57-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-RC5-TL57-Installer.zip")];'
-          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-RC5-TL57-Installer.zip in Downloads, home or /var/tmp");'
+          'p=[d+"/AX101-RUN217-RC5-TL60-Installer.zip" for d in ("/var/tmp",h+"/Downloads",h+"/Загрузки",h) if os.path.lexists(d+"/AX101-RUN217-RC5-TL60-Installer.zip")];'
+          'len(p)==1 or sys.exit("STOP: expected one AX101-RUN217-RC5-TL60-Installer.zip in Downloads, home or /var/tmp");'
           'f=os.open(p[0],os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK);'
           's=os.fstat(f);'
           'stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=1048576 or sys.exit("STOP ZIP");'

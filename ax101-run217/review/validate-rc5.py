@@ -75,3 +75,10 @@ assert last.count('JOURNEY57=PASS')==2 and last.count('PREFLIGHT57 ')==6
 require(last,'TL57_SELF_RED=PASS')
 print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods')
 print('EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy')
+cur=log('tl60')
+require(cur,'TL60_SOURCE_PAIR=PASS','TL60_RED=PASS','HISTORY_REPRODUCED','APP_MATCH True',
+        'FOCUSED_PASS','TL60_REPLAY=PASS')
+for origin in ('source','installer'):
+    require(cur,origin+' journey 56 / 56 failed 0',origin+' web 16 / 16 failed 0')
+assert counts(cur)==[9,9] and len(re.findall(r'^OK$',cur,re.M))==2
+print('TL60=PASS 598 prior + 9 additional methods. Independent 56 transitions, 16 web per copy')

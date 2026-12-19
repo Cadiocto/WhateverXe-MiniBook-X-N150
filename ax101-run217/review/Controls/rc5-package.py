@@ -13,7 +13,7 @@ from zipfile import ZipFile
 if os.getuid()==0 or not __debug__:
     raise SystemExit('non-root, no -O')
 base='AX101-RUN217-Installer'
-payload=Path('AX101-RUN217-RC5-TL57-Installer.zip').read_bytes()
+payload=Path('AX101-RUN217-RC5-TL60-Installer.zip').read_bytes()
 meta=Path('BUILD.txt').read_text()
 files=dict(line.split('=',1) for line in meta.splitlines() if '=' in line)
 command=Path('INSTALL.txt').read_bytes()
