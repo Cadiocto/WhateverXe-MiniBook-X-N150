@@ -16,6 +16,14 @@ VIRTUAL={
  'input/void_drv.so':('xf86-input-void-1.4.2','XINPUT','X.Org XInput driver',[1,4,2])}
 
 
+def runtime_pc(text):
+    # Xorg 21.1.25 configure.ac asks pkg-config, not --with-dri-driver-path.
+    import re
+    lines=re.findall(r'^dridriverdir=.+$',text,re.M)
+    require(len(lines)==1,'dri.pc variable')
+    return text.replace(lines[0],'dridriverdir='+str(MOVED/PATHS['DRI_DRIVER_PATH']))
+
+
 def paths(config):
     import re
     result={}
@@ -50,10 +58,22 @@ class Session(build9.Unified):
             args=tuple(a for a in args if not a.startswith(('--with-dri-driver-path=',
                        '--with-xkb-output=','--with-xkb-bin-directory=')))
             args+=tuple('--with-'+k+'='+str(MOVED/PATHS[v]) for k,v in zip(
-                 ['xkb-path','xkb-bin-directory','xkb-output','module-dir','dri-driver-path'],PATHS))
+                 ['xkb-path','xkb-bin-directory','xkb-output','module-dir'],PATHS))
             args+=('--with-default-xkb-rules=evdev','--with-default-xkb-layout=us,ru',
                    '--with-default-xkb-model=pc105','--with-default-xkb-options=grp:alt_shift_toggle',
                    '--disable-config-udev','--disable-config-hal')
+            pc=self.pc/'dri.pc'
+            require(pc.is_file() and not pc.is_symlink(),'private dri.pc')
+            saved=pc.read_bytes()
+            require(self.capture('pkg-config','--variable=dridriverdir','dri').strip()==str(self.lib/'dri'),
+                    'build DRI')
+            try:
+                pc.write_text(runtime_pc(saved.decode()))
+                require(self.capture('pkg-config','--variable=dridriverdir','dri').strip()==str(self.runtime_dri),
+                        'runtime DRI')
+                return super().run(cwd,*args)
+            finally:
+                pc.write_bytes(saved)
         return super().run(cwd,*args)
 
     def server9(self):
@@ -78,6 +98,8 @@ class Session(build9.Unified):
             tree=self.base/folder/'src'
             files=sorted(tree.glob('*.c'))
             require(len(files)==(1 if kind=='XINPUT' else 2),'driver inputs')
+            for f in files:
+                print('DDX source',f,full10.sha(f),file=self.log)
             self.run(tree,*common,'-include','xorg-server.h','-shared','-fPIC',
                      *['-DPACKAGE_VERSION_'+k+'='+str(n) for k,n in zip(('MAJOR','MINOR','PATCHLEVEL'),v)],
                      *files,'-Wl,-h,'+dest.name,'-o',dest)

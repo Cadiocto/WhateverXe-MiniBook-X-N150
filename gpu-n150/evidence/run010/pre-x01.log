@@ -1,0 +1,157 @@
+test_instruction_control (__main__.TestCI.test_instruction_control) ... ok
+test_layout_reader (__main__.TestCI.test_layout_reader) ... ok
+test_malformed_requests (__main__.TestCI.test_malformed_requests) ... ok
+test_missing_and_failed_vm (__main__.TestCI.test_missing_and_failed_vm) ... ok
+test_missing_userland_components (__main__.TestCI.test_missing_userland_components) ... ok
+test_nonfinite_or_invalid_scope (__main__.TestCI.test_nonfinite_or_invalid_scope) ... ok
+test_nonregular (__main__.TestCI.test_nonregular) ... ok
+test_rust_layout_names (__main__.TestCI.test_rust_layout_names) ... ok
+test_transfer (__main__.TestCI.test_transfer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.738s
+
+OK
+in: OK
+test_exact_conditions (test_port.Port.test_exact_conditions) ... ok
+test_keep_exclusions (test_port.Port.test_keep_exclusions) ... ok
+test_unknown_or_repeat (test_port.Port.test_unknown_or_repeat) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_followup_scope (test_port8.Anchor.test_followup_scope) ... ok
+test_joint_prefix_order (test_port8.Anchor.test_joint_prefix_order) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+test_s05_absolute_ninja_outputs (test_port8.Anchor.test_s05_absolute_ninja_outputs) ... ok
+test_s07_scope (test_port8.Anchor.test_s07_scope) ... ok
+test_s08_private_header (test_port8.Anchor.test_s08_private_header) ... ok
+test_s08_scope (test_port8.Anchor.test_s08_scope) ... ok
+test_s09_failures (test_port8.Anchor.test_s09_failures) ... ok
+test_s09_platform_guards (test_port8.Anchor.test_s09_platform_guards) ... ok
+test_s09_scope (test_port8.Anchor.test_s09_scope) ... ok
+test_signed_block_abi (test_port8.Anchor.test_signed_block_abi) ... ok
+test_va_indices (test_port8.Anchor.test_va_indices) ... ok
+test_va_targets (test_port8.Anchor.test_va_targets) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.122s
+
+OK
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.905s
+
+OK
+test_both_prefixes (test_xkm9.Series.test_both_prefixes) ... ok
+test_incomplete_or_substituted (test_xkm9.Series.test_incomplete_or_substituted) ... ok
+test_wrong_library (test_xkm9.Series.test_wrong_library) ... ok
+test_every_offset (test_xkm9.Wire.test_every_offset) ... ok
+test_foreign_source (test_xkm9.Wire.test_foreign_source) ... ok
+test_reference (test_xkm9.Wire.test_reference) ... ok
+test_u04_variants_remain_rejected (test_xkm9.Wire.test_u04_variants_remain_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.347s
+
+OK
+test_exact_input (test_fini9.Finalizer.test_exact_input) ... ok
+test_init (test_fini9.Finalizer.test_init) ... ok
+test_no_context (test_fini9.Finalizer.test_no_context) ... ok
+test_repeated_fini (test_fini9.Finalizer.test_repeated_fini) ... ok
+test_unrelated_owner (test_fini9.Finalizer.test_unrelated_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.238s
+
+OK
+test_closed (test_resolve9.Lookup.test_closed) ... ok
+test_drm (test_resolve9.Lookup.test_drm) ... ok
+test_glx (test_resolve9.Lookup.test_glx) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+test_atomic_retry (test_launcher9.Launcher.test_atomic_retry) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher incomplete transfer 18
+Launcher transfer attempt 3
+Launcher incomplete transfer 0
+Launcher transfer attempt 4
+ok
+test_deadline (test_launcher9.Launcher.test_deadline) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher deadline expired
+Launcher transfer attempt 3
+Launcher deadline expired
+Launcher transfer attempt 4
+Launcher deadline expired
+ok
+test_guard (test_launcher9.Launcher.test_guard) ... ok
+test_missing (test_launcher9.Launcher.test_missing) ... Launcher transfer attempt 1
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.017s
+
+OK
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.218s
+
+OK
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+test_exact (test_mesa10.Conversions.test_exact) ... ok
+test_expat (test_mesa10.Conversions.test_expat) ... ok
+test_signed (test_mesa10.Conversions.test_signed) ... ok
+test_kernel (test_request10.Profile.test_kernel) ... ok
+test_scripts (test_request10.Profile.test_scripts) ... ok
+test_client (test_session10.SessionChecks.test_client) ... ok
+test_foreign (test_session10.SessionChecks.test_foreign) ... ok
+test_missing (test_session10.SessionChecks.test_missing) ... ok
+test_no_shared_auth (test_session10.SessionChecks.test_no_shared_auth) ... ok
+test_request (test_session10.SessionChecks.test_request) ... ok
+test_changed_command (test_tables10.Tables.test_changed_command) ... ok
+test_decode (test_tables10.Tables.test_decode) ... ok
+test_incomplete (test_tables10.Tables.test_incomplete) ... ok
+test_missing_table_name (test_tables10.Tables.test_missing_table_name) ... ok
+test_pinned_uapi (test_tables10.Tables.test_pinned_uapi) ... ok
+test_exact_five (test_tree10.Paths.test_exact_five) ... ok
+test_ledger (test_tree10.Paths.test_ledger) ... ok
+test_runtime_dri_pc (test_tree10.Paths.test_runtime_dri_pc) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.083s
+
+OK
+stack-controls	0

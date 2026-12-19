@@ -36,7 +36,7 @@ def client(text,uid):
     check(events==list(zip('000010',['a','A','A','a','Cyrillic_ef','a'])),'events')
     glx,=re.findall(r'^GLX version=(1\.[34] server=.+ vendor=.+)$',text,re.M)
     renderer,=re.findall(r'^RENDERER=(softpipe.*)$',text,re.M)
-    check(text.endswith('RGB 255 0 255 PASS\nCLOSE PASS\n'),'draw and close')
+    check('direct=1' in renderer and text.endswith('XGetImage magenta PASS\nRGB 255 0 255 PASS\nCLOSE PASS\n'),'draw and close')
     return dict(glx=glx,renderer=renderer,extensions=ext,events=len(events))
 
 
@@ -47,7 +47,7 @@ def one(ev,i,r):
     check(r['ready']=='910' and read('ready')=='910\n' and r['client_rc']==r['server_rc']==0 and
           r['args'][:2]==[str(M/'bin/Xorg'),':910'] and '-ac' not in r['args'] and
           all(r['args'][r['args'].index(k)+1]==v for k,v in
-              [('-auth',str(s.AUTH)),('-nolisten','tcp'),('-config',str(M/'virtual.conf')),
+              [('-seat','run010'),('-auth',str(s.AUTH)),('-nolisten','tcp'),('-config',str(M/'virtual.conf')),
                ('-configdir',str(M/'conf.d'))]),'private server')
     for key in ('server','client'):
         text=read(key+'.uid')
@@ -70,7 +70,9 @@ def one(ev,i,r):
     core=['lib/libGL.so.1','lib/libgallium-26.2.7.so','lib/libdrm.so.2','lib/dri/swrast_dri.so']
     result['server']=loaded(read('server.libs'),core+['lib/xorg/modules/'+n for n in
                        [*b.VIRTUAL,'extensions/libglx.so','libglamoregl.so']])
-    result['client']=loaded(read('client.libs'),core)
+    # Mesa 26.2.7 dri_common.c calls driCreateNewScreen3 directly. The
+    # Xorg DRISWRAST provider, not the direct GLX client, loads the shim.
+    result['client']=loaded(read('client.libs'),core[:-1])
     return result
 
 

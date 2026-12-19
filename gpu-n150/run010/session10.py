@@ -66,7 +66,7 @@ def one(b,index,creds,env,uid):
         # Only the process starting the private server gets the ready descriptor.
         with ready.open('xb') as f,out('console.log').open('wb') as log:
             args=list(map(str,[M/'bin/Xorg',':910','-displayfd',str(f.fileno()),'-auth',AUTH,
-                  '-nolisten','tcp','-noreset','-config',M/'virtual.conf','-configdir',M/'conf.d',
+                  '-nolisten','tcp','-seat','run010','-noreset','-config',M/'virtual.conf','-configdir',M/'conf.d',
                   '-logfile',HOME/'Xorg.log','-logverbose','6','-verbose','4','-fp','built-ins']))
             print(args,file=b.log,flush=True)
             server=sp.Popen(args,stdin=sp.DEVNULL,stdout=log,stderr=sp.STDOUT,env=env,cwd=HOME,
@@ -149,7 +149,16 @@ def run(b,modules):
     creds={}
     uid=os.getuid()
     mode=stat.S_IMODE(ROOT.parent.stat().st_mode)
+    original=stat.S_IMODE(ROOT.stat().st_mode)
     if uid==0:
+        # Standard socket directories on a fresh VM can be absent. Create only
+        # missing parents. Never unlink or chmod another display's files.
+        for parent in {p.parent for p in SOCKETS[1:]}:
+            if not os.path.lexists(parent):
+                parent.mkdir(mode=0o700)
+                parent.chmod(0o1777)
+            require(parent.is_dir() and not parent.is_symlink() and parent.stat().st_uid==0,
+                    'socket directory '+str(parent))
         u=pwd.getpwnam('nobody')
         uid=u.pw_uid
         creds=dict(user=uid,group=u.pw_gid,extra_groups=[])
@@ -166,6 +175,7 @@ def run(b,modules):
         for index in (1,2):
             data['runs'].append(one(b,index,creds,env,uid))
     finally:
+        ROOT.chmod(original)
         ROOT.parent.chmod(mode)
         data['hashes']={p.name:full10.sha(p) for p in ev.glob('r10-[12]-*')}
         (ev/'r10-session.json').write_text(json.dumps(data,indent=2)+'\n')

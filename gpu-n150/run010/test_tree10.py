@@ -20,3 +20,11 @@ class Paths(unittest.TestCase):
             desktop.mesa({},'[1/1]',True)
         with self.assertRaisesRegex(ValueError,'Ninja ledger'):
             desktop.mesa({},'\n'.join('[%s/1581]'%n for n in range(1,1582)))
+
+    def test_runtime_dri_pc(self):
+        from build10 import runtime_pc
+        sample='prefix=/build\ndridriverdir=/build/lib/dri\nName: dri\n'
+        self.assertEqual(runtime_pc(sample),sample.replace('/build/lib/dri',str(MOVED/'lib/dri')))
+        for text in (sample*2,'prefix=/build\n','dridriverdir=\n'):
+            with self.assertRaises(ValueError):
+                runtime_pc(text)

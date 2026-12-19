@@ -53,8 +53,8 @@ class SessionChecks(unittest.TestCase):
                'EXT DRI3 0',
                *['KEY code=38 state=0x0 group='+g+' symbol='+k for g,k in
                  zip('000010','a A A a Cyrillic_ef a'.split())],
-               'GLX version=1.4 server=1.4 vendor=SGI','RENDERER=softpipe','RGB 255 0 255 PASS','CLOSE PASS']
+               'GLX version=1.4 server=1.4 vendor=SGI','RENDERER=softpipe direct=1','XGetImage magenta PASS','RGB 255 0 255 PASS','CLOSE PASS']
         raw='\n'.join(lines)+'\n'
         self.assertEqual(a.client(raw,97)['events'],6)
-        for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','CLOSE PASS'):
+        for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','direct=1','XGetImage magenta PASS','CLOSE PASS'):
             with self.assertRaises((ValueError,KeyError)): a.client(raw.replace(before,'missing'),97)

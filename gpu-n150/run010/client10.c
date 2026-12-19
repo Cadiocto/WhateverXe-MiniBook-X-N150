@@ -101,6 +101,19 @@ static void render(Window root) {
     glFinish();
     glReadPixels(2,2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);
     REQUIRE(glGetError()==GL_NO_ERROR && pixel[0]==255 && pixel[1]==0 && pixel[2]==255);
+    GLboolean dbl=GL_FALSE;
+    glGetBooleanv(GL_DOUBLEBUFFER,&dbl);
+    if (dbl) glXSwapBuffers(d,w);
+    glXWaitGL();
+    XSync(d,False);
+    XImage *frame=XGetImage(d,w,2,2,1,1,AllPlanes,ZPixmap);
+    REQUIRE(frame && frame->red_mask && frame->blue_mask && frame->green_mask);
+    unsigned long color=XGetPixel(frame,0,0);
+    REQUIRE((color & frame->red_mask)==frame->red_mask && !(color & frame->green_mask)
+           && (color & frame->blue_mask)==frame->blue_mask);
+    XDestroyImage(frame);
+    REQUIRE(glXIsDirect(d,ctx));
+    puts("XGetImage magenta PASS");
     puts("RGB 255 0 255 PASS");
     /* Wait for the parent to record pldd while the GLX context is current. */
     REQUIRE(getchar()=='q');
