@@ -37,9 +37,13 @@ if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage = R9-U0[12345] || $s
     printf 'stack-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi
-if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J01 ]]; then
+if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J01 || $stage = R12-K01 ]]; then
     rc=0
     python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
+    if [[ $stage = R12-K01 ]]; then
+        ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 python3 -B gpu-n150/run012/portable12.py > "$E/host-c12.json" || rc=$?
+        cmp gpu-n150/evidence/run012/portable12.json "$E/host-c12.json" || rc=$?
+    fi
     if [[ $stage = R11-P03 ]]; then
         ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 python3 -B gpu-n150/run011/witness11.py host "$E" || rc=$?
     fi

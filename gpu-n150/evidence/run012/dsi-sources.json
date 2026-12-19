@@ -1,0 +1,65 @@
+[
+  {
+    "repo": "Cadiocto/WhateverXe-MiniBook-X-N150",
+    "sha": "7d4c5d2e1b0588ace7018ed4cdc55ad550af56f4",
+    "path": "docs/hardware-testing/chuwi-minibook-x-n150-dsi-rotation.md",
+    "blob": "68aca66a8275203a9700cd3a0d58dce7b50e1fbe",
+    "sha256": "ac93202ed139ba41c5a229dca0c81ac9cac96891e177ee40be4de911a5ad5aed"
+  },
+  {
+    "repo": "isoriano1968/illumos-drm",
+    "sha": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "path": "usr/src/uts/intel/io/i915n/illumos/i915_excluded.c",
+    "blob": "714caa93b8975fd166ec8a7fd16452ebc024999c",
+    "sha256": "a50a50101e5cf2a76b937d5c72b702ab5df0d2ce5aa1decda1afbd7b67e15549"
+  },
+  {
+    "repo": "torvalds/linux",
+    "sha": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+    "path": "drivers/gpu/drm/i915/display/icl_dsi.c",
+    "blob": "a549f1fac81036f39d6cd6b28e7e7e7769d73f37",
+    "sha256": "e3218ed14a5f5f395f55febb15b1bd2bec62014667598291653d95012c2ac3c2"
+  },
+  {
+    "repo": "torvalds/linux",
+    "sha": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+    "path": "drivers/gpu/drm/i915/display/intel_dsi_vbt.c",
+    "blob": "fe12041e913cd45e20fb536508c57fc27b66cb20",
+    "sha256": "544105707a4f0aa168c1483e0e7611a3ed346779b48f6f649f50000e17853ab0"
+  },
+  {
+    "repo": "torvalds/linux",
+    "sha": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+    "path": "drivers/gpu/drm/i915/display/intel_dsi_vbt_defs.h",
+    "blob": "edc7331dcca213947c611f90ac5cc516673f2b98",
+    "sha256": "7fbcf6a94dd0ded194f8cb8b2faa3ffa4edb08b3ba0c6da5622d2d23ba1aa14a"
+  },
+  {
+    "repo": "isoriano1968/illumos-drm",
+    "sha": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c",
+    "blob": "b2afe0ce2e272ff52f1bd9aab1c78b9eba820478",
+    "sha256": "9602acf6f3b5023ca0769552f7ed334d2330f8f5fc883bc75caa1466952ca563"
+  },
+  {
+    "repo": "isoriano1968/illumos-drm",
+    "sha": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_ddi.c",
+    "blob": "95008e0c0eb8759dd56a15c9fc33e301474ef6cb",
+    "sha256": "8ca02eea120eb65a0d8193da3bf8515a538dd0916876d6c262d6dea38563e39a"
+  },
+  {
+    "repo": "isoriano1968/illumos-drm",
+    "sha": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vbt_defs.h",
+    "blob": "0dc13d080e8aa92c9b083ec67ae2dbb350b4db47",
+    "sha256": "75f0d7e96dd8aa00564b69fcfef6fe2781c84def6fe1705ad40e37db34bcb1fe"
+  },
+  {
+    "repo": "isoriano1968/illumos-drm",
+    "sha": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "path": "usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_dsi_vbt_defs.h",
+    "blob": "edc7331dcca213947c611f90ac5cc516673f2b98",
+    "sha256": "7fbcf6a94dd0ded194f8cb8b2faa3ffa4edb08b3ba0c6da5622d2d23ba1aa14a"
+  }
+]

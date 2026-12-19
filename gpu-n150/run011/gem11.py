@@ -5,7 +5,7 @@ HERE=Path(__file__).resolve().parent
 DIGEST='517983ad186a27c582e820481ff0e569b22da19a93a5761028ec8628b1261e8c'
 
 
-def exercise(sanitize=False):
+def exercise(sanitize=False,source=None):
     data=(HERE/'upstream/i915_gem_create.c').read_bytes()
     if hashlib.sha256(data).hexdigest()!=DIGEST:raise ValueError('source drift')
     tables=json.loads((HERE.parent/'evidence/run010/k02-tables.json').read_text())
@@ -20,7 +20,7 @@ def exercise(sanitize=False):
         cmd=['gcc','-std=c11','-Wall','-Werror','-O1','-g','-fno-omit-frame-pointer']
         if sys.platform.startswith('sunos'):cmd+=['-m64','-D__EXTENSIONS__','-D_POSIX_PTHREAD_SEMANTICS']
         if sanitize:cmd+=['-fsanitize=address,undefined','-fno-sanitize-recover=all','-no-pie']
-        sp.run([*cmd,'-I',d,HERE/'gem11.c','-o',d/'probe'],check=True)
+        sp.run([*cmd,'-I',d,'-I',HERE,source or HERE/'gem11.c','-o',d/'probe'],check=True)
         return sp.check_output([d/'probe'],text=True,timeout=30)
 
 

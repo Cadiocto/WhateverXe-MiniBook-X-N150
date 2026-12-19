@@ -1,29 +1,30 @@
 # OI-Intel-N150 · GPU-RUN012 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-20T03:41:39+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
+2026-12-20T03:48:21+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
 
-Предыдущая контрольная точка 7b5e1baa90f65098a161e7aff8907858f101f777. Последняя ревизия исходников до текущих изменений 68cc80353708ebed0f2abeef3fbd80e08464234e. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
+Предыдущая контрольная точка 6df009ca2a2fcf61a1ae2125cc3bb18ce26c6c51. Последняя ревизия исходников до текущих изменений 6df009ca2a2fcf61a1ae2125cc3bb18ce26c6c51. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
 
 **DONE** — Сверены ветка, дерево d75e05be и чистая копия. Поручение 8fb6c0461f489e8863c589f77b66d4715f5d78c89070cde30907d27c9e42fe93, 15/15. Принятая поставка 390537260 байт, хеш совпал. Прочитаны ревью и материалы RUN011.
 
-**IN PROGRESS** — Подготовка раздельной компиляции потребителей без связывания KMOD. Новый C-стенд GEM и VBT.
+**IN PROGRESS** — Очереди видео и контроль архива libva/iHD. J01 в обработке.
 
 **DEFECTS** — 005 и 006 закрыты в последовательных моделях. N02 GL_FRONT 20/20 FAIL и 26 ELF без RELRO. X01 открыт.
 
 **HYPOTHESES** — Отдельный прогон реального пути покажет, затирает ли повторный get_image изменения вложенного отображения при glReadPixels.
 
-**TEST RESULTS** — 374 + 103 + 11 PASS. В K02 повторно сверены 1769 импортов, из 35950 записей выделены 5733+4166+5911. J01 в работе.
+**TEST RESULTS** — 374 + 103 + 11 PASS. Отдельно локальные C GEM, DSI и полнокадровая проверка PASS. D01 PASS. J01 in_progress.
 
 **BUILD STATUS** — R12-J01 · 4a76024ad8edf85d83374a07414df6e7b6147aec · [run 50548824258](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258) · [job 155973023614](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/job/155973023614) · attempt 1 · in_progress · Build in disposable OpenIndiana amd64 guest. Артефакты ожидаются.
 
 **BLOCKED** — ABI активного ядра, DSI и возврат не подтверждены. Published HOLD.
 
-**NEXT STEPS** — Сопоставить вызовы по размерами функций и смещениям, не считать повторы объектами K02. Дождаться J01 до нового запроса.
+**NEXT STEPS** — После J01 сверить результаты GLX, MATE, XI2 и запускать K01 только при пустой очереди.
 
 **RECOVERY** — Прочитать оба AGENTS.md и GPU-STATE.md. Сверить git status -sb, git log -5, удалённый HEAD и gh run list --branch agent/oi-intel-n150-gpu. Локальная копия /tmp/r11, работа /tmp/w12. Не дублировать job.
 
 ## Журнал RUN012
 
+- 2026-12-20T03:48:21+05:00 · Проверены 9 закреплённых источников для DSI, включая WhateverXe, порт и Linux. На C с ASan/UBSan прошли 16 порядков завершения GEM, 64/64 освобождения, 132 графа с двумя вариантами поворота, 9306 префиксов, 35 повреждений и 2 × 2304000 пикселей с обратной парой координат. Первая сборка обнаружила отсутствие return после переименования main в тесте, исправлено. Подготовлен короткий K01 без сборки и линковки модулей. База 6df009ca2a2f. Файлы gpu-n150/ci/guest.sh, gpu-n150/ci/hosted.sh, gpu-n150/ci/inspect_elf.py, gpu-n150/ci/prepare.py, gpu-n150/ci/request_input.py, gpu-n150/ci/seal.py, gpu-n150/evidence/run012/dsi-sources.json, gpu-n150/evidence/run012/gem12.log, gpu-n150/evidence/run012/portable12.json, gpu-n150/run011/gem11.c, gpu-n150/run011/gem11.py, gpu-n150/run012/gem12.c, gpu-n150/run012/panel12.c, gpu-n150/run012/panel12.h, gpu-n150/run012/portable12.py, gpu-n150/run012/probe12.py. Далее После J01 сверить результаты GLX, MATE, XI2 и запускать K01 только при пустой очереди.
 - 2026-12-20T03:41:39+05:00 · Копия K02 проверена по elfdump, .symtab, зависимостям и реальному журналу. 207 функций по CTF, 12 thunk, 14 объявлений. Проверка сначала отвергла две двойные записи в resolution.tsv для drm_core. Восстановлен расчёт зависимости specfs для обеих, проверены все шесть профилей. Для нового опыта отобрана 101 единица. Оригинальные объектные файлы в K02 не сохранены. База 7b5e1baa90f6. Файлы gpu-n150/evidence/run012/consumer-before.json, gpu-n150/run012/consumer12.py, gpu-n150/run012/units12.json. Далее Сопоставить вызовы по размерами функций и смещениям, не считать повторы объектами K02. Дождаться J01 до нового запроса.
 - 2026-12-20T03:37:17+05:00 · R12-J01 · 4a76024ad8edf85d83374a07414df6e7b6147aec · [run 50548824258](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258) · [job 155973023614](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/job/155973023614) · attempt 1 · in_progress · Check request, source, SDK inputs and VM image. Артефакты ожидаются. База 4a76024ad8ed. Файлы GPU-STATE.md. Далее Проверить окончание R12-J01, забрать и сверить артефакты. Сохранить первичные журналы.
 - 2026-12-20T03:36:53+05:00 · Готов J01. Исправление проверяется с исходным контролем в одной инструментированной библиотеке. Обнаружен патч shmat в принятой сборке, оба патча проверены последовательно с --fuzz=0. Точные отказы на неверном буфере, отсутствии пробы, ошибке GL, raster и Present. N02 оба исходных журнала дают [10,0]. База 4a88136add24. Файлы gpu-n150/ci/guest.sh, gpu-n150/ci/hosted.sh, gpu-n150/ci/inspect_elf.py, gpu-n150/ci/prepare.py, gpu-n150/ci/request_input.py, gpu-n150/ci/seal.py, gpu-n150/run012/desktop12.py, gpu-n150/run012/joint12.py, gpu-n150/run012/seat12.py, gpu-n150/run012/test_front.py. Далее Сверить очередь и запросить R12-J01.

@@ -1,0 +1,4 @@
+{
+  "gem": "GEM_CREATE 0xc010645b calls=643 reads=128 alloc=515 free=515 put=641 copyout-held-until-close=128 PASS\nRUN012 GEM alias-copyout=16 fault-and-retirement-orders=16 alloc=64 free=64 stale-epoch=refused PASS\n",
+  "panel": "RUN012 BDB256 synthetic=6 rejected=35 prefixes=9306 sites=9 graphs=132 pixels=2304000x2 XRGB8888 pitch=4800 NO-IO PASS\n"
+}

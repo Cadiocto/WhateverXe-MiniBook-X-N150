@@ -131,4 +131,5 @@ int main(void){
     assert(reads==128 && calls==643 && flushes==646 && allocs==515 && puts_count==641);
     printf("GEM_CREATE 0xc010645b calls=%u reads=%u alloc=%u free=%u put=%u copyout-held-until-close=128 PASS\n",
            calls,reads,allocs,freed,puts_count);
+    return 0;
 }
