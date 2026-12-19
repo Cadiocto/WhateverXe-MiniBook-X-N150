@@ -1,8 +1,12 @@
 # AX101 RUN217-RC5 · TL67–70 · Tray 1.4.18
 
+READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD
+
 HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — продолжить работу, INSTALLATION HOLD. Только ax101-run217 и этот файл. Исходная точка ae07fb77a49b5f89e09790e2b7df0d023b56046e, версия для сравнения c3e462bb8e320926351c88649270715342a810f4. Задание AX101-TL66-FULL-REVIEW-TL67-TL70.zip SHA-256 b3fff0af4a8dc1e0666f6c88fa950cc5c1b81d56387d5ee3b71c884f5dbd7d85.
 
 ## DONE
+
+- Единая поставка AX101-RUN217-RC5-TL70-TEAMLEAD-HANDOFF.zip (59631994 байт), SHA-256 `51af6eea27c790125d4e0eab21c0885e82e2ecf3762ca6e9322c29f81134e846`. Внешняя квитанция ax101-run217/evidence/tl70-verified.json и журнал tl70-clean.txt. Полный повтор после новой распаковки окончен, FINAL_TL70=PASS. Сверены все 242 записи манифеста и 708 файлов с Git, побайтная переупаковка, результаты tl70, матрицы, парность команд и контроль возврата. Ни код установщика, ни приложение после cc13df1 не менялись. Перечисленные далее промежуточные записи отражают историю подготовки.
 
 - Ветка и Git совпали. Сверены 70 сумм задания, карта функций и история. Обе копии TL66 дали исходные результаты Team Lead побайтно.
 
@@ -28,11 +32,11 @@ HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — �
 
 ## IN PROGRESS / REMAINING TASKS / NEXT STEPS
 
-Завершить проверку единого ZIP через review/tl70/verify-final.sh, сохранить отдельную квитанцию SHA-256, передать Technical Team Lead. Аппаратный допуск не выдан.
+Ожидается независимое ревью Technical Team Lead. Изолированная OpenIndiana и фактическая AX101 не проверены. Установку не начинать. Протокол с контролируемым DHCP в review/TL70-HARDWARE-RU.md.
 
 ## CONFIRMED DEFECTS / ROOT CAUSES / FAILED APPROACHES
 
-После своего DROP отключённый объект принят за конфликт. Общая проверка IPv4 блокирует OFF, намерение остаётся на диске. Разновременное чтение после WPA разрывает подтверждение клиента. Кандидат ошибочно зарегистрирован как состояние интерфейса. Запрещено считать любой disabled разрешением на START.
+В TL66 после своего DROP отключённый объект принят за конфликт. Общая проверка IPv4 блокирует OFF, намерение остаётся на диске. Разновременное чтение после WPA разрывает подтверждение клиента. Кандидат ошибочно зарегистрирован как состояние интерфейса. Запрещено считать любой disabled разрешением на START.
 
 ## OPEN DEFECTS / KNOWN ISSUES / HYPOTHESES
 
@@ -50,7 +54,7 @@ HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — �
 
 ## RECOVERY PROCEDURE / RECOVERY INSTRUCTIONS
 
-Ветка agent/ax101-run217-full-wifi. Получить git log -1 -- RUN217-STATE.md и актуальный HEAD. Прочесть ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–05. Для сборки из Git выполнить review/tl70/README.md. Для повторения использовать комплект TL66 с суммой из предыдущего раздела истории ниже. Откат через TL42. Установка на ноутбук запрещена.
+Ветка agent/ax101-run217-full-wifi. Получить git log -1 -- RUN217-STATE.md и актуальный HEAD. Прочесть ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–05. Для сборки из Git выполнить review/tl70/README.md. Для проверки распаковать TL70 после сверки внешнего SHA, следовать REPLAY-RU.md из его корня. Входной TL66 нужен только для повторной подготовки по Git. Если после отдельного решения понадобится переход с 1.4.17, сначала только штатный возврат TL66 на TL42. Точка прямого отката TL70 — TL42. Установка на ноутбук запрещена.
 
 ---
 # AX101 RUN217-RC5 · TL65–66 · Tray 1.4.17

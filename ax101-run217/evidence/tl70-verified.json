@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-20",
+  "branch": "agent/ax101-run217-full-wifi",
+  "application": "1.4.18 RUN217-RC5-TL70",
+  "candidate_sha": "cc13df1007f31d425aea7368da446535dcb74d73",
+  "candidate_tree": "55ff8b023e0746a68d4b7e158e0f7170078a0a49",
+  "reference": "c3e462bb8e320926351c88649270715342a810f4",
+  "starting_point": "ae07fb77a49b5f89e09790e2b7df0d023b56046e",
+  "review_docs": "bf2810ae0d255f6ece2ba218348ef29586ff926d",
+  "verified_by": "Coding Agent, Linux amd64",
+  "command": "bash Rebuild/verify-final.sh \"$ZIP\" \"$SHA256\" \"$NEW_DIRECTORY\"",
+  "status": "READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD",
+  "final": "FINAL_TL70=PASS",
+  "qualification": "ALL_REPLAYS_TL70=PASS",
+  "manifest": {
+    "AX101-RUN217-RC5-TL70-TEAMLEAD-HANDOFF.zip": {
+      "sha256": "51af6eea27c790125d4e0eab21c0885e82e2ecf3762ca6e9322c29f81134e846",
+      "bytes": 59631994
+    },
+    "AX101-RUN217-RC5-TL70-Installer.zip": {
+      "sha256": "a62bc25130535db7114efb7a0ac0d2053dad2d14a3e0a89e614da3a7ef468fec",
+      "bytes": 304278
+    },
+    "INSTALL.txt": {
+      "sha256": "7f76aa41291175c62c2396113944e918717e1ef71b178abb88354a48ef46596f",
+      "bytes": 916
+    },
+    "ROLLBACK.txt": {
+      "sha256": "129bcf1199d86cb0393024c696a8d7719a6476919f23bbdaf6e7d8bd0506ae8b",
+      "bytes": 96
+    },
+    "Sources.zip": {
+      "sha256": "6db868d6f23abcc2646555450eff578da93c84c64087582c544e9e263e14fd97",
+      "bytes": 18359646
+    },
+    "Logs.zip": {
+      "sha256": "0fa950570f5c579f74468c384c8d4fd4e7ab7caaa07e771be4124c9a84b1224a",
+      "bytes": 2611995
+    },
+    "Screenshots.zip": {
+      "sha256": "9326ef95925c11e91e4851d1714f4241498f1137feaf8b945bf765d6dacef45a",
+      "bytes": 4733706
+    },
+    "BUILD.txt": {
+      "sha256": "2b5675da7bf87cb3df8bf906c3d1ee64162bfbc34a240f5aeb5bd9361670ef5f",
+      "bytes": 575
+    },
+    "TL70.diff": {
+      "sha256": "4233be1fe5d9a90e2ae9d5082d066202c3cf949f85901d1317aa72083e1fc2f4",
+      "bytes": 365249
+    },
+    "SHA256SUMS": {
+      "sha256": "561baad6f18ddd024e56e4208313a921fb6b8f8fc99deb98e4b27ebaaad596b9",
+      "bytes": 21710
+    },
+    "METHODS.tsv": {
+      "sha256": "6b0bf5278345229c27d52ade9f77c4e52d897f6dbeccb0d42eeb91bc27bfac04",
+      "bytes": 53086
+    },
+    "TL01-TL70.tsv": {
+      "sha256": "9ee585c2e6fa72100654dd7d4eb7b53f3f4c6507ca37d244257338382cd8a3ef",
+      "bytes": 23180
+    }
+  },
+  "raw_iwx_sha256": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+  "driver_run": 50342435105,
+  "attempt": 1,
+  "job": 155298262936,
+  "driver_evidence": "evidence/run-50342435105.json",
+  "firmware_api": 77,
+  "firmware_changed": false,
+  "driver_changed": false,
+  "new_driver_build": false,
+  "checks": {
+    "manifest": 242,
+    "source_blobs": 708,
+    "unchanged_method_ids": 647,
+    "additional_tests": "see validation and report, no combined total",
+    "TL66": "88/88 x3 on each tree",
+    "A": "38/61 to 61/61",
+    "B": "28/60 to 60/60",
+    "candidate": "negative to positive",
+    "wire": "4 journeys on each tree",
+    "cross_records_per_copy": 22,
+    "boundary_controls_per_copy": 29,
+    "mixed": "24 cold and 8 returns per copy",
+    "gtk_screens": 130,
+    "TL70_complete_replay_matches_stored": true,
+    "prefixes_each_D1": "14 install and 14 rollback",
+    "migrations": "TL62 or TL66 via TL42, D1 present and absent",
+    "rollback": "TL70 to TL42 to RUN215, both chains",
+    "repacked_archive_identical": true,
+    "unverified": [
+      "OpenIndiana ipadm / dhcpagent after DROP",
+      "real boot and MATE",
+      "physical AX101, web via iwx0",
+      "actual BE recovery"
+    ]
+  },
+  "push_actions_checked_before_receipt": [
+    [
+      "57eaf06e89c1a86ebdad13821cc34abf9845c217",
+      []
+    ],
+    [
+      "d3a5af83d136ffd047c436f12989427d74bcf777",
+      []
+    ],
+    [
+      "45f6b5a729c3d2edc0ff2a123fafe1840522a599",
+      []
+    ],
+    [
+      "8f7b4df1f113af783f0db162dab561d2eea23007",
+      []
+    ],
+    [
+      "38aeda6928ec507c22b89551a8ca01209f21bc88",
+      []
+    ],
+    [
+      "5786c4d4e169e7199184c744a1d912e7e29708f6",
+      []
+    ],
+    [
+      "8c60578a298ec4cc60255331a9e62b688628837c",
+      []
+    ],
+    [
+      "b5f382d83cbc6d60466cee9f9e672aa046c839d8",
+      []
+    ],
+    [
+      "cc13df1007f31d425aea7368da446535dcb74d73",
+      []
+    ],
+    [
+      "336d9371909e5e02389afbd6125773b2496473d3",
+      []
+    ],
+    [
+      "03bdbacb94e943c2719110231f365d51954e2c2f",
+      []
+    ],
+    [
+      "bf2810ae0d255f6ece2ba218348ef29586ff926d",
+      []
+    ]
+  ]
+}
