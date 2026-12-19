@@ -28,7 +28,7 @@ HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — �
 
 ## IN PROGRESS / REMAINING TASKS / NEXT STEPS
 
-Согласование логики от запуска до отката, TL67–70, 647 методов и все серии на обеих копиях, затем чистый повтор из единого ZIP.
+Завершить проверку единого ZIP через review/tl70/verify-final.sh, сохранить отдельную квитанцию SHA-256, передать Technical Team Lead. Аппаратный допуск не выдан.
 
 ## CONFIRMED DEFECTS / ROOT CAUSES / FAILED APPROACHES
 
@@ -40,6 +40,8 @@ HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — �
 
 ## TEST RESULTS
 
+Для cc13df1007f31d425aea7368da446535dcb74d73 проверены установка и откат на модели Linux, 647 методов, 88/88 × 3 для каждой копии, A 61/61, B 60/60, TL70 PASS, обе темы и панели GTK. См. review/TL70-TEST-MATRIX-RU.md. Показатели ноутбука для 1.4.18 отсутствуют.
+
 Из каталога задания sh tests/baseline.sh и python3 -IB tests/replay.py reference/TL66/tests APP, затем rejoin.py с теми же аргументами и candidate.py APP. Исходники и установщик 1.4.17 дают A 38/61, B 28/60, TL70 FAIL. Отказ OFF сохраняет enabled=false, видимый TL42.
 
 ## BUILD STATUS
@@ -48,7 +50,7 @@ HARDWARE ACCEPTANCE FAILED для TL66. Решение Technical Team Lead — �
 
 ## RECOVERY PROCEDURE / RECOVERY INSTRUCTIONS
 
-Ветка agent/ax101-run217-full-wifi. Получить git log -1 -- RUN217-STATE.md и актуальный HEAD. Прочесть ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–05. Для повторения использовать комплект TL66 с суммой из предыдущего раздела истории ниже. Откат через TL42. Установка на ноутбук запрещена.
+Ветка agent/ax101-run217-full-wifi. Получить git log -1 -- RUN217-STATE.md и актуальный HEAD. Прочесть ax101-run217/AGENTS.md, REPLAY-RU.md, задание 00–05. Для сборки из Git выполнить review/tl70/README.md. Для повторения использовать комплект TL66 с суммой из предыдущего раздела истории ниже. Откат через TL42. Установка на ноутбук запрещена.
 
 ---
 # AX101 RUN217-RC5 · TL65–66 · Tray 1.4.17
