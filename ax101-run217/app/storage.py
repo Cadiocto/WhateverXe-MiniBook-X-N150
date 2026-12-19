@@ -376,6 +376,9 @@ def load_guard(path):
     if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
             and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
         raise ValueError('lease guard')
+    if 'boot_bound' in g and (g['boot_bound'] is not True or not g.get('client')
+            or g.get('confirmed') or not isinstance(g.get('run'),list) or g['run'][:1]!=[1]):
+        raise ValueError('first port')
     if 'prior_ack' in g:
         v=g['prior_ack']
         if (not isinstance(v,list) or len(v)!=2 or
@@ -439,7 +442,7 @@ def new_epoch(g,s):
     return bool(s.get('lease_id') and g['lease']!=mark(g['salt'],'')
                 and g['lease']!=mark(g['salt'],s['lease_id']))
 
-# Only an association-specific START can originate proof. Counter resets
+# Only a witnessed START or a verified first-port exchange. Counter resets
 # at renew are normal after a confirmed BOUND (dhcpagent/renew.c).
 def same_run(guard,s,boot):
     return bool(guard and guard.get('strict') and s.get('started_ns') and s.get('net')

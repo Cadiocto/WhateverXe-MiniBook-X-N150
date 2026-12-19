@@ -1,0 +1,53 @@
+Development checkpoint: model only. python3.13 -IB tests/boot64.py app [tests]
+STATS64 A cold 3 median 0.97 max 0.97 failures 0
+STATS64 A manual 3 median 0.97 max 0.97 failures 0
+STATS64 A empty 3 median 0.97 max 0.97 failures 0
+STATS64 A cache_prefix 3 median 0.97 max 0.97 failures 0
+STATS64 A select 3 median 0.97 max 0.97 failures 0
+STATS64 A later 3 median 4.34 max 4.34 failures 0
+STATS64 A carrier 3 median 4.34 max 4.34 failures 0
+STATS64 A delayed 3 median 2.97 max 2.97 failures 0
+STATS64 A vacant 3 median 0.77 max 0.77 failures 0
+STATS64 A late_ack 3 median 9.17 max 9.17 failures 0
+STATS64 A early_ack 3 median 0.37 max 0.37 failures 0
+STATS64 A silent 3 median 13.92 max 13.92 failures 0
+STATS64 A cached 3 median 5.22 max 5.22 failures 0
+STATS64 A old_boot 3 median 0.97 max 0.97 failures 0
+STATS64 B cold 3 median 0.97 max 0.97 failures 0
+STATS64 B manual 3 median 0.97 max 0.97 failures 0
+STATS64 B empty 3 median 0.97 max 0.97 failures 0
+STATS64 B cache_prefix 3 median 0.97 max 0.97 failures 0
+STATS64 B select 3 median 0.97 max 0.97 failures 0
+STATS64 B later 3 median 4.34 max 4.34 failures 0
+STATS64 B carrier 3 median 4.34 max 4.34 failures 0
+STATS64 B delayed 3 median 2.97 max 2.97 failures 0
+STATS64 B vacant 3 median 0.77 max 0.77 failures 0
+STATS64 B late_ack 3 median 9.17 max 9.17 failures 0
+STATS64 B early_ack 3 median 0.37 max 0.37 failures 0
+STATS64 B silent 3 median 13.92 max 13.92 failures 0
+STATS64 B cached 3 median 5.22 max 5.22 failures 0
+STATS64 B old_boot 3 median 0.97 max 0.97 failures 0
+STATS64 C cold 3 median 0.97 max 0.97 failures 0
+STATS64 C manual 3 median 0.97 max 0.97 failures 0
+STATS64 C empty 3 median 0.97 max 0.97 failures 0
+STATS64 C cache_prefix 3 median 0.97 max 0.97 failures 0
+STATS64 C select 3 median 0.97 max 0.97 failures 0
+STATS64 C later 3 median 4.34 max 4.34 failures 0
+STATS64 C carrier 3 median 4.34 max 4.34 failures 0
+STATS64 C delayed 3 median 2.97 max 2.97 failures 0
+STATS64 C vacant 3 median 0.77 max 0.77 failures 0
+STATS64 C late_ack 3 median 9.17 max 9.17 failures 0
+STATS64 C early_ack 3 median 0.37 max 0.37 failures 0
+STATS64 C silent 3 median 13.92 max 13.92 failures 0
+STATS64 C cached 3 median 5.22 max 5.22 failures 0
+STATS64 C old_boot 3 median 0.97 max 0.97 failures 0
+BOOT64_PASS 126
+test_denials (__main__.Startup.test_denials) ... ok
+test_diagnostics (__main__.Startup.test_diagnostics) ... ok
+test_no_claim (__main__.Startup.test_no_claim) ... ok
+test_relogin (__main__.Startup.test_relogin) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.290s
+
+OK

@@ -240,10 +240,10 @@ def client_stamp(s,agent,issue=False):
     fields=[LINK,s['net'],generation(s),s.get('stops'),s.get('fw_faults'),s.get('fw_file'),agent]
     return hmac.digest(nonce,json.dumps(fields).encode(),'sha256').hex()
 
-def boot_ticket(s,net,sent,issue=False):
+def boot_ticket(s,net,sent,when,issue=False):
     # Distinct from START. This ticket permits one observation after
     # authorized association. It cannot itself request a DROP or START.
-    agent=['boot',s.get('agent_id'),s.get('primary'),sent]
+    agent=['boot',s.get('agent_id'),s.get('primary'),sent,when]
     return client_stamp(dict(s,net=net,epoch=0,started_ns=0),agent,issue)
 
 def client_key(s):
@@ -252,7 +252,7 @@ def client_key(s):
             s.get('ack_match'),s.get('ip'),s.get('tentative'),s.get('route')]
     return hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
-def controllable(s,allow_open=False):
+def controllable(s,allow_open=False,*,boot_silent=False):
     # A missing default route is independent of DHCP ownership. An
     # inconsistent address, ambiguous client, or second manager is not.
     if (not s.get('present') or not s.get('abi') or s.get('managed')
@@ -269,10 +269,10 @@ def controllable(s,allow_open=False):
     if s['lease']=='BOUND':
         return bool(s.get('ip') and s.get('address') and s.get('ack_id') and
                     s.get('ack_address_match',True) and not s.get('tentative')
-                    and s.get('dhcp_recv',0)>0)
+                    and (s.get('dhcp_recv',0)>0 or boot_silent))
     if s['lease']=='PRE_BOUND':
         return not s.get('route') and not s.get('gateways')
-    return (s['lease'] in ('SELECTING','REQUESTING') and not s.get('ip')
+    return ((s['lease'] in ('SELECTING','REQUESTING') or boot_silent and s['lease']=='INIT_REBOOT') and not s.get('ip')
             and not s.get('address') and not s.get('route') and not s.get('gateways')
             and not s.get('ack_id') and not s.get('tentative'))
 
@@ -366,7 +366,9 @@ def retire_client(s,data,net,run,cancelled):
             return False
         if dest is not None and not usable(a):
             return False
-        if (not controllable(a,allow_open=protected_exit(data)) or a['net']!=net or generation(a)!=data.get('generation')
+        permitted=(boot_waiting(a) if data.get('boot_repair') else
+                   controllable(a,allow_open=protected_exit(data)))
+        if (not permitted or a['net']!=net or generation(a)!=data.get('generation')
                 or client_key(a)!=data.get('client_proof') or cancelled()):
             return False
         agent=a.get('agent_id','' if run is command else 'local')
@@ -408,7 +410,45 @@ def drain_source(s,data,net,run):
         return dict(rc=16,stage='drain')
     return dict(rc=0,stage='drain',proof=probe_key(a))
 
+def boot_waiting(s):
+    """No reply, even for a cached BOUND from stop_init_reboot()."""
+    if (s.get('dhcp_recv')!=0 or s.get('dhcp_bad')!=0 or s.get('other_default')
+            or s.get('tentative') or s.get('published') or s.get('dhcp_sent',0)<=0):
+        return False
+    if s.get('lease')=='BOUND' and (not s.get('ack_address_match') or s.get('ack_rc')):
+        return False
+    return (s.get('lease') in ('INIT_REBOOT','SELECTING','BOUND')
+            and controllable(s,allow_open=True,boot_silent=True))
+
+def bind_boot(s,data,net,run,cancelled):
+    # Exchange the short-lived pre-carrier witness for a current RUN
+    # stamp. Observation only. No dhcpagent command or cache operation.
+    when=data.get('boot_time')
+    sent=data.get('boot_sent')
+    stops=data.get('boot_stops')
+    def matches(a):
+        if (type(when) is not int or not 0<=time.monotonic_ns()-when<=30_000_000_000
+                or a.get('epoch')!=1 or a.get('net')!=net or generation(a)!=data.get('generation')
+                or type(stops) is not int or a.get('stops') not in (stops,stops+1)
+                or type(sent) is not int or not 0<=sent<=a.get('dhcp_sent',-1)
+                or not a.get('agent_id') or a.get('client_attached') is not True
+                or a.get('dhcp_bad')!=0 or a.get('other_default') or a.get('published')
+                or a.get('carrier') is False or client_key(a)!=data.get('binding')
+                or not (boot_waiting(a) or controllable(a,allow_open=True))
+                or cancelled()):
+            return False
+        key=boot_ticket(dict(a,stops=stops),net,sent,when)
+        return bool(key and key==data['boot_ticket'])
+    if not matches(s) or not matches(snapshot(run)) or cancelled():
+        return dict(rc=17,stage='guard')
+    stamp=client_stamp(s,s['agent_id'],issue=True)
+    if not stamp:
+        return dict(rc=16,stage='guard')
+    return dict(rc=0,stage='boot_bind',agent_id=s['agent_id'],client_stamp=stamp,boot_bound=True)
+
 def fresh(s,data,net,run,cancelled=lambda:False):
+    if 'boot_ticket' in data:
+        return bind_boot(s,data,net,run,cancelled)
     def matches(a):
         if 'empty_proof' in data and (not drained(a,net,data.get('generation'))
                 or a.get('config')!=s.get('config') or a.get('config')!=data.get('empty_config',s.get('config'))
@@ -690,8 +730,9 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return dict(stage='guard',rc=17)
         rc=prop(key,value)
         if wait and not rc:
-            proof=boot_ticket(s,net,data['boot_sent'],issue=True)
-            return dict(rc=0,boot_ticket=proof)
+            when=time.monotonic_ns()
+            proof=boot_ticket(s,net,data['boot_sent'],when,issue=True)
+            return dict(rc=0,boot_ticket=proof,boot_time=when,boot_stops=s.get('stops'))
         return dict(rc=rc)
     ssid,ap,mode=net
     val=(ap+':'+ssid).encode('utf-8')
@@ -785,7 +826,7 @@ def main():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
-    elif (action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data)
+    elif (action=='repair' or action=='fresh' and {'empty_proof','boot_ticket'}.intersection(json.loads(data))
             or action in ('drain','renew') and {'client_proof','lease_proof'}.intersection(json.loads(data))):
         return 2
     else:

@@ -1,0 +1,7 @@
+illumos-gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+e43995b25e557f89ebcb186383e116161fb1e7c04b41f22744c442f955cd50a4 c987e3ff4f966cccccedb41ae8ddcca06b7a81bf usr/src/cmd/cmd-inet/sbin/dhcpagent/init_reboot.c
+a0c9d94ce2ba3119af7ceabf8be2026eec2b1b82c3968d659ba6cd26e18bdc2b 17481bc4b7fb188085dd9b3abf9a1302e9f93336 usr/src/cmd/cmd-inet/usr.sbin/ipadm/ipadm.c
+3ef69c64c7cbeb71cacaec4cada2f347cbf084ec21c7f91cd0071281c99fbb06 4db2bbddc974f6ff00856adc764b5e2b63c61cc0 usr/src/lib/libipadm/common/ipadm_addr.c
+libipadm ipadm_addr.c 508-535. IFF_UP without IFF_RUNNING => IFA_INACCESSIBLE, DUPLICATE evaluated separately.
+ipadm.c 61, 1906-1962. SA_ADDR DHCP INADDR_ANY => STR_UNKNOWN_VAL (?). Unknown in owner photo.
+dhcpagent init_reboot.c stop_init_reboot() may use cached ACK without receiving ACK/NAK.

@@ -192,7 +192,7 @@ class Controller:
         self.guard(g)
         self.store_lease(s,issued,confirmed,move)
 
-    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None,next_port=None):
+    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None,next_port=None,boot_bound=False):
         import secrets
         salt=secrets.token_hex(32)
         net=s['net']
@@ -211,6 +211,8 @@ class Controller:
             proof['move']=move
         if client:
             proof['client']=client
+        if boot_bound:
+            proof['boot_bound']=True
         if next_port:
             proof['next_port']=next_port
         try:
@@ -241,7 +243,11 @@ class Controller:
                 if exit_mark:
                     client['exit']=exit_mark
             self.previous_port=s['net'] if client else None
-            self.store_lease(s,issued=True,move=move,client=client)
+            cold=reply.get('boot_bound') is True
+            if cold and client:
+                from storage import client_observation
+                client=client_observation(client,s)
+            self.store_lease(s,issued=True,move=move,client=client,boot_bound=cold)
         return accepted
 
     def observe_client(self,proof,s):
@@ -350,7 +356,8 @@ class Controller:
                 pending=self.pending_lease
             if s['present'] and s.get('net') and not s.get('managed'):
                 same=same_run(pending,s,self.boot)
-                rechecking=(same and pending.get('client',{}).get('reboot')
+                rechecking=(same and (pending.get('client',{}).get('reboot') or
+                            pending.get('boot_bound') and pending.get('client') and not pending.get('confirmed'))
                             and not pending['client']['lost'] and s['lease']=='INIT_REBOOT')
                 if not rechecking and (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
                         or (pending.get('confirmed') and s['lease'] in PENDING)):
@@ -511,6 +518,7 @@ class Controller:
         uncertain=False
         ticket=None
         consent={}
+        witness=None
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -685,6 +693,9 @@ class Controller:
                 self.log('handover',op=g,phase=phase,rc=r['rc'])
                 if rejected:
                     return self.restore_source(g,self.sample(g))
+            if 'boot_key' in consent and not r['rc'] and r.get('boot_ticket'):
+                witness={k:r[k] for k in ('boot_ticket','boot_time','boot_stops')}
+                witness.update(boot_sent=consent['boot_sent'])
             if 'boot_key' in consent and r.get('stage')=='guard':
                 self.scan_due=self.next_try=0
                 return self.publish(g,'rescan',self.sample(g))
@@ -782,9 +793,26 @@ class Controller:
             vacant=('drained_from' in consent or drained(s,net,observed))
             if ('held_source' in consent or 'transfer_token' in consent) and not vacant:
                 return self.publish(g,'client_unknown',s)
-            if (saved or committed) and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
+            if (saved or committed) and not uncertain and ports>=2 and observed!=prior and owner!=net and (vacant or witness):
                 self.authorized(s,owner,pmk,starting=True)
-            r=self.restart(g,s,vacant=vacant)
+            if witness and not vacant:
+                from priv import client_key
+                if ports<2 or observed[0]!=1 or not self.boot or self.boot=='000000000000':
+                    return self.publish(g,'client_unknown',s)
+                self.record(g,s,move=dict(spent=True))
+                for attempt in range(6):
+                    if (s.get('net')!=net or (self.start_target and not self.start_target())
+                            or auto and not pmk and not self.permit_open(net)):
+                        return self.publish(g,'rescan',s)
+                    r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
+                              _receipt=self.client_receipt(s,dict(spent=True)),**witness)
+                    if r['rc']!=17 or r.get('stage')!='guard':
+                        break
+                    self.sleep(g,.25)
+                    s=self.sample(g)
+                self.log('handover',op=g,state=s,phase='boot_bind',rc=r['rc'])
+            else:
+                r=self.restart(g,s,vacant=vacant)
             sent=True
             if r['rc']:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
@@ -792,6 +820,13 @@ class Controller:
             if r['rc'] and r.get('stage') in ('guard','drain'):
                 return self.fail(g,'conflict',s,auto)
         while True:
+            if (witness and self.clock()>=grace and s.get('unconfirmed') and
+                    (self.pending_lease or {}).get('boot_bound') and hasattr(self,'repair_boot')):
+                from priv import boot_waiting
+                if boot_waiting(s) and (s['lease']=='BOUND' or self.clock()>=grace+8):
+                    witness=None
+                    self.repair_boot(g,s)
+                    s=self.sample(g)
             if strict and (s.get('fw_dead') or s.get('fw_hold') or
                     s.get('fw_faults',initial_faults)!=initial_faults or [s.get('epoch'),s.get('started_ns')]!=observed):
                 return self.fail(g,'lost',s,auto)

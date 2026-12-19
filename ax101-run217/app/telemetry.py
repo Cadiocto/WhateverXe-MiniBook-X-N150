@@ -93,7 +93,7 @@ for slot in ('first','last','primary_web','backup_web'):
 
 TEXT.update({'object_state','object_kind','addr_form','radio_gate'})
 BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound'})
-WORDS.update('down duplicate zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind'.split())
+WORDS.update('down duplicate unspecified zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind boot_retry'.split())
 
 def flatten(state):
     from axio import admission

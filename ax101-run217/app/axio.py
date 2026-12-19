@@ -111,6 +111,9 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     raw=''
     for line in addr.splitlines():
         v=fields(line)
+        if not v and line.startswith(LINK+'/'):
+            config=form='conflict'
+            continue
         if not v or not v[0].startswith(LINK+'/'):
             continue
         if len(v)!=4:
@@ -130,8 +133,13 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
             obj='unknown'
         raw=v[3]
         form='empty'
-        if raw:
+        # ipadm.c SA_ADDR prints STR_UNKNOWN_VAL for DHCP INADDR_ANY.
+        if raw=='?' and kind=='dhcp':
+            form='unspecified'
+        elif raw:
             try:
+                if not re.fullmatch(r'[0-9.]+(?:/[0-9]{1,2})?',raw):
+                    raise ValueError()
                 ip=ipaddress.IPv4Interface(raw)
                 if not ip.ip.is_unspecified and not valid_ip(raw):
                     raise ValueError()

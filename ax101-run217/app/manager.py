@@ -801,7 +801,7 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
-    def finish_source(self,g,s,chosen,destination,transfer=None,route_repair=False):
+    def finish_source(self,g,s,chosen,destination,transfer=None,route_repair=False,boot_repair=False):
         """End this START, without an entitlement to restore or rejoin."""
         from storage import save_guard,same_run
         from priv import generation,client_key,controllable,drained,probe_key
@@ -820,7 +820,9 @@ class Manager(Controller):
                     and (transfer is None or self.original_client(s,c)))
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 return False
-        if not (permitted() and controllable(s,allow_open=bool(c.get('exit')))):
+        from priv import boot_waiting
+        client_ok=boot_waiting(s) if boot_repair else controllable(s,allow_open=bool(c and c.get('exit')))
+        if not (permitted() and client_ok):
             return None
         # Spend durably before invoking the helper, including when a
         # reply can be lost. There is deliberately no restore ticket.
@@ -837,6 +839,7 @@ class Manager(Controller):
             r=self.op(g,'drain',net=net,generation=gen,client_proof=client_key(s),
                       client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None,
                       **(dict(route_repair=True) if route_repair else {}),
+                      **(dict(boot_repair=True) if boot_repair else {}),
                       **(dict(transfer=destination,automatic=transfer) if transfer is not None else {}))
         finally:
             self.retiring=None
@@ -1100,6 +1103,38 @@ class Manager(Controller):
         self.period=.5
         self.publish(g,'status',after)
         return True
+
+    def repair_boot(self,g,s):
+        """One first-RUN fallback. Consume continuity before DROP. No radio cycle."""
+        from priv import boot_waiting,client_key,drained,generation,probe_key
+        proof=self.pending_lease or {}
+        c=proof.get('client') or {}
+        ticket=self.move_ticket(s)
+        if (not proof.get('boot_bound') or proof.get('confirmed') or not ticket
+                or not boot_waiting(s) or not self.original_client(s,c)):
+            return
+        def permitted():
+            return (self.source_authorized(s,ticket) and self.original_client(s,c)
+                    and (not self.start_target or self.start_target()))
+        self.sleep(g,.25)
+        a=self.sample(g)
+        if (not permitted() or client_key(s)!=client_key(a) or self.pending_lease is not proof
+                or not boot_waiting(a)):
+            return
+        if a.get('ack_id'):
+            # Reject the cached transaction even after a fresh START.
+            self.departure=(a['net'],[c['salt'],c['transaction']])
+        self.log('repair',op=g,state=a,phase='boot_retry')
+        closed=self.finish_source(g,a,permitted,a['net'],boot_repair=True)
+        b=self.sample(g)
+        if (not closed or not drained(b,a['net'],generation(a)) or probe_key(b)!=closed
+                or not permitted() or not self.source_authorized(b,ticket)):
+            return
+        self.restore_sample=(b,ticket)
+        try:
+            self.restart(g,b,vacant=True)
+        finally:
+            self.restore_sample=None
 
     def local_path(self,g,s):
         """Bounded repair per RUN even across restarts. No WLAN or DNS mutation."""
