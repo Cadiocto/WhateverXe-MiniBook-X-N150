@@ -114,6 +114,7 @@ class Manager(Controller):
         self.path_due=self.path_revision=0
         self.repair_sample=None
         self.binding=None
+        self.restore_sample=None
         self.binding_secret=secrets.token_bytes(32)
         self.failed_assoc={}
         self.last_assoc=self.profiles.new/'assoc217'
@@ -543,6 +544,109 @@ class Manager(Controller):
             return net
         return None
 
+    def owner_stamp(self,s,salt):
+        """Short-lived receipt for a verified source, never for a new AP."""
+        from storage import mark
+        owner=self.permitted_owner(s)
+        if not owner:
+            return None
+        # A replaced profile (even with the same name) revokes this receipt.
+        name=owner[1].replace(':','-')+'.json'
+        meta=[]
+        for path in (self.profiles.new/name,self.profiles.old/name,
+                     self.profiles.new/(profile_id(owner)+'.prefs')):
+            try:
+                st=path.lstat()
+                meta.append((st.st_dev,st.st_ino,st.st_ctime_ns,st.st_mtime_ns))
+            except FileNotFoundError:
+                meta.append(None)
+        return mark(salt,(self.radio_key(s),owner,meta))
+
+    def move_ticket(self,s):
+        if self.profiles.manual() or self.policy_busy() or self.pending or not self.prefs['enabled']:
+            return None
+        salt=secrets.token_hex(32)
+        stamp=self.owner_stamp(s,salt)
+        if stamp:
+            return dict(salt=salt,stamp=stamp,at=self.clock(),spent=False)
+        return None
+
+    def move_target(self,net,owner,pmk,saved):
+        if (self.pending or self.policy_busy() or self.revision!=self.auto_revision
+                or not self.prefs['enabled'] or not self.fresh(net)):
+            return False
+        if any(a['net'][1]==net[1] and (a['net']!=net or a.get('psk',True) is not True)
+               for a in self.aps):
+            return False
+        try:
+            return self.permit_profile(net,owner,pmk,False,saved)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return False
+
+    def source_authorized(self,s,ticket):
+        try:
+            return bool(self.prefs['enabled'] and not self.profiles.manual()
+                        and not self.policy_busy() and not self.pending and not self.closed
+                        and 0<=self.clock()-ticket['at']<=90 and ticket['stamp']
+                        and self.owner_stamp(s,ticket['salt'])==ticket['stamp'])
+        except (OSError,ValueError,KeyError,TypeError,AttributeError):
+            return False
+
+    def source_result(self,g,s,phase):
+        self.guard(g)
+        self.log('handover',op=g,state=s,phase=phase)
+        # A failed target never receives a successful join notification.
+        if phase=='source_restored':
+            self.clear_join_pause()
+            self.blocked=False
+        self.period=.5
+        return self.publish(g,phase,s)
+
+    def restore_source(self,g,s):
+        """Consume this operation's DROP once. Never re-associate or renew."""
+        from priv import drained,generation,probe_key
+        from storage import same_run
+        proof=self.pending_lease or {}
+        move=proof.get('move')
+        def allowed(a):
+            return (move and not move.get('spent') and same_run(proof,a,self.boot)
+                    and drained(a,a['net'],proof['run']) and self.source_authorized(a,move))
+        if not allowed(s):
+            return self.source_result(g,s,'source_failed')
+        # A transient snapshot cannot authorize a DHCP start.
+        self.sleep(g,.2)
+        again=self.sample(g)
+        if (not allowed(again) or probe_key(s)!=probe_key(again)
+                or self.pending_lease is not proof):
+            return self.source_result(g,again,'source_failed')
+        spent=dict(move,spent=True)
+        self.record(g,again,move=spent)
+        if not self.source_authorized(again,spent):
+            return self.source_result(g,again,'source_failed')
+        self.watch.reset(None)
+        self.log('before_dhcp',op=g,state=again,phase='source_start')
+        self.restore_sample=(again,spent)
+        try:
+            r=self.op(g,'fresh',net=again['net'],generation=generation(again),
+                      empty_proof=probe_key(again))
+        finally:
+            self.restore_sample=None
+        if r['rc']:
+            self.log('dhcp_error',op=g,rc=r['rc'],state=again,stage=r.get('stage'))
+            return self.source_result(g,self.sample(g),'source_failed')
+        self.record(g,again,issued=True,move=spent)
+        deadline=self.clock()+24
+        while True:
+            now=self.sample(g)
+            if (not self.source_authorized(now,spent) or not safe(now)
+                    or not now.get('port_valid') or now.get('leaving')):
+                return self.source_result(g,now,'source_failed')
+            if ready(now) and now.get('ack_id') and now.get('lease')=='BOUND':
+                return self.source_result(g,now,'source_restored')
+            if self.clock()>=deadline:
+                return self.source_result(g,now,'source_failed')
+            self.sleep(g,.3)
+
     def repair_allowed(self,s,rev):
         if (not ready(s) or s['net'][2]!='wpa' or not s.get('ack_id')
                 or s.get('gateways')!=[s['gateway']] or s.get('lease')!='BOUND'
@@ -707,7 +811,8 @@ class Manager(Controller):
             self.losses=0
         if name in ('wpa','open','leave','radio_off','radio_on'):
             self.open_request=self.portal_run=None
-            self.binding=None
+            if name in ('leave','radio_off','radio_on'):
+                self.binding=None
         result=super().op(g,name,**data)
         if name=='open' and data.get('auto') is False and not result['rc']:
             self.open_request=(g,data['net'])
@@ -918,6 +1023,13 @@ class Manager(Controller):
                 self.discover(g,s)
             return
         self.scan_reason='recovery'
+        move=(self.pending_lease or {}).get('move')
+        if move and s.get('net') and s.get('unconfirmed'):
+            # Recovery is completion of a verified manual transaction. It
+            # never grants the normal reconnect loop an additional attempt.
+            if not move.get('spent') and self.source_authorized(s,move):
+                return self.restore_source(g,s)
+            return
         if self.last_good:
             if not self.losses:
                 self.loss_start=now

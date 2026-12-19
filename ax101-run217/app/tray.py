@@ -27,6 +27,8 @@ TEXT={
     'join_failed':'Не удалось подтвердить подключение. Проверьте ax101-report.',
     'auth_timeout':'Нет подтверждения от сети. Если пароль изменился, обновите его в сохранённых сетях.',
     'dhcp_timeout':'Ассоциация есть. Адрес или маршрут не подтверждён.',
+    'source_restored':'Переход не удался. Прежняя сеть снова получила адрес и маршрут.',
+    'source_failed':'Переход не подтверждён. Проверьте состояние прежней сети.',
     'mismatch':'Выбрана другая сеть. Попытка прекращена.',
     'backoff':'Подключение пока не подтверждено. Повтор через несколько секунд.',
     'preserved':'Текущее подключение сохранено.',
@@ -211,7 +213,7 @@ class Tray:
                 return False
             setattr(self,'repeat_'+key,now+60)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
-                   'failed','mismatch','scan_failed','internet','unknown','other_route','offline',
+                   'failed','mismatch','source_restored','source_failed','scan_failed','internet','unknown','other_route','offline',
                    'portal','portal_possible','tls_error','partial','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
             try:
                 gi.require_version('Notify','0.7')

@@ -74,6 +74,8 @@ WORDS.update('fw_fatal sta_remove fw_fault fw_recovery hw_fatal queue_disable'.s
 COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors fw_dead fw_burst fw_hold'.split())
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
+EVENTS.add('handover')
+WORDS.update('source_start source_restored source_failed not_sent uncertain'.split())
 EVENTS.update({'display','repair','probe_drop','join_stage','transfer'})
 TEXT.update('primary_web backup_web gw_path neighbour subsystem lease_dns_error portal_error'.split())
 WORDS.update(('iwx incomplete absent ambiguous protected resolved skipped unbound verified '

@@ -151,7 +151,7 @@ class Controller:
         self.guard(g)
         return r
 
-    def record(self,g,s,issued=False,confirmed=False):
+    def record(self,g,s,issued=False,confirmed=False,move=None):
         self.guard(g)
         import secrets
         salt=secrets.token_hex(32)
@@ -160,6 +160,8 @@ class Controller:
             target=mark(salt,net),ess=mark(salt,net[::2]),strict=True,
             run=[s['epoch'],s['started_ns']],boot=self.boot,issued=issued,
             confirmed=confirmed,lease=mark(salt,s.get('lease_id','')))
+        if move is not None:
+            proof['move']=move
         try:
             self.pending_lease=save_guard(self.profiles.new,proof)
         except (OSError,ValueError):
@@ -328,6 +330,7 @@ class Controller:
             self.saw_prebound=False
             self.log('lease_pending',op=g,state=s)
         uncertain=False
+        ticket=None
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -347,18 +350,40 @@ class Controller:
                 consent=dict(open_grant=net)
             if (change and not auto and pmk and strict and s.get('ack_id') and usable(s)
                     and not s.get('tentative') and not s.get('leaving')):
-                # Retire an owned, proven address before a manual WPA move.
-                # This closes the old-address window between port and fresh.
-                from priv import probe_key
-                self.log('before_dhcp',op=g,state=s,phase='drain')
-                old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s))
-                if old['rc'] or not old.get('proof'):
-                    return self.publish(g,'rescan',self.sample(g))
-                consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
-                if not self.permit_profile(net,owner,pmk,auto,saved):
-                    return self.publish(g,'rescan',self.sample(g))
+                from priv import probe_key,drained
+                if not self.move_target(net,owner,pmk,saved):
+                    return self.publish(g,'rescan',s)
+                ticket=self.move_ticket(s)
+                if ticket is None:
+                    # No restoration right (e.g. explicit-only source).
+                    # Preserve its address until a guarded WPA command runs.
+                    consent.update(held_source=probe_key(s),old_run=prior)
+                else:
+                    self.log('before_dhcp',op=g,state=s,phase='drain')
+                    old=self.op(g,'drain',net=s['net'],generation=prior,proof=probe_key(s))
+                    if old['rc'] or not old.get('proof'):
+                        actual=self.sample(g)
+                        # No authority after a pre-dispatch guard rejection.
+                        if (old.get('stage')!='guard' and drained(actual,s['net'],prior)
+                                and (old.get('stage') in ('drop','drain') or old['rc'] in (124,125))):
+                            self.record(g,s,move=ticket)
+                            return self.restore_source(g,actual)
+                        return self.publish(g,'rescan',actual)
+                    # Invalidate the old lease proof even if the application
+                    # exits before WPA, or the new target disappears.
+                    self.record(g,s,move=ticket)
+                    consent.update(drained_from=s['net'],old_run=prior,old_proof=old['proof'])
+                    if not self.move_target(net,owner,pmk,saved) or not self.source_authorized(s,ticket):
+                        return self.restore_source(g,self.sample(g))
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
+            if ticket:
+                rejected=r.get('stage')=='guard' or r['rc'] in (2,4,5,16,17,18,126,127)
+                phase=('not_sent' if r.get('stage')=='guard' else 'rejected' if rejected
+                       else 'uncertain' if r['rc'] else 'issued')
+                self.log('handover',op=g,phase=phase,rc=r['rc'])
+                if rejected:
+                    return self.restore_source(g,self.sample(g))
             if r['rc']:
                 # An existing link cannot validate a key edit. Only a
                 # transition to a different WPA target can be reconciled.
@@ -404,12 +429,17 @@ class Controller:
             else:
                 replies=ports=0
                 if s['present'] and s['net'] and s['net']!=net:
-                    return self.fail(g,'mismatch',s,auto)
+                    # A submitted command may still produce the requested
+                    # RUN. Wait without a second WPA or a DHCP on stale data.
+                    if not ticket or pair!=prior or s['net']!=consent['drained_from']:
+                        return self.fail(g,'mismatch',s,auto)
             if strict and ports==1:
                 continue  # re-read the port immediately in a separate helper
             fast=strict and 'mlme' in s and self.clock()-start<2
             self.sleep(g,0.08 if fast else 0.2 if strict else 0.65)
         if replies<2:
+            if ticket and s.get('net')==consent['drained_from'] and pair==prior:
+                return self.restore_source(g,s)
             return self.fail(g,'join_failed' if uncertain else 'auth_timeout',s,auto)
         self.log('associated',op=g,state=s,ms=int((self.clock()-start)*1000))
         # Port authorization and lease confirmation are independent.
@@ -427,7 +457,9 @@ class Controller:
         end=self.clock()+24
         grace=self.clock()+4
         sent=False
-        if strict and s.get('unconfirmed') and not uncertain and not s.get('managed'):
+        reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
+                        self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
+        if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
             r=self.restart(g,s)
             sent=True
             if r['rc']:

@@ -170,6 +170,7 @@ def drained(s,net,gen):
             and not (s.get('leaving') or s.get('checking_radio') or s.get('fw_dead')
                      or s.get('fw_hold') or (s.get('survey') or {}).get('disabled'))
             and generation(s)==gen and s.get('started_ns') and not s['ip']
+            and not s.get('address') and not s.get('gateways') and not s.get('gateway')
             and not s['tentative'] and not s['route'] and s.get('rcs',{}).get('dhcp')==2
             and s['config'] in ('missing','dhcp'))
 
@@ -189,8 +190,11 @@ def drain_source(s,data,net,run):
         return dict(rc=16,stage='drain')
     return dict(rc=0,stage='drain',proof=probe_key(a))
 
-def fresh(s,data,net,run):
+def fresh(s,data,net,run,cancelled=lambda:False):
     def matches(a):
+        if 'empty_proof' in data and (not drained(a,net,data.get('generation'))
+                or data['empty_proof']!=probe_key(a) or cancelled()):
+            return False
         return (a.get('present') and a.get('abi') and not a.get('managed')
                 and not a.get('fw_dead') and not a.get('fw_hold')
                 and a.get('port_valid',True) is True and not a.get('checking_radio')
@@ -203,7 +207,7 @@ def fresh(s,data,net,run):
     start=time.monotonic()
     def result(rc,stage):
         return dict(rc=rc,stage=stage,ipc_ms=int((time.monotonic()-start)*1000))
-    rc=stop_client(s,run)
+    rc=0 if 'empty_proof' in data else stop_client(s,run)
     if rc:
         return result(rc,'drop')
     a=snapshot(run)
@@ -220,6 +224,8 @@ def fresh(s,data,net,run):
     # Never reapply DHCP_PRIMARY. make_primary can demote other v4/v6 PIFs.
     cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
          if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
+    if 'empty_proof' in data and (not matches(snapshot(run)) or cancelled()):
+        return result(16,'guard')
     return result(run(cmd,6)[0],'start')
 
 def probe_key(s):
@@ -343,7 +349,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='drain':
         return drain_source(s,data,net,run)
     if action=='fresh':
-        return fresh(s,data,net,run)
+        return fresh(s,data,net,run,cancelled)
     if action in ('dhcp','renew'):
         if 'epoch' in s and (s['lease'] in PENDING or s['tentative']
                              or data.get('generation')!=generation(s)):
@@ -361,6 +367,10 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         rc=(run(cmd,9,detail=detail) if run is command else run(cmd,9))[0]
         detail.setdefault('reason',{124:'timeout',126:'permission',127:'missing',0:'ok'}.get(rc,'exit'))
         return dict(rc=rc,stage='ipadm',ipc_ms=int((time.monotonic()-start)*1000),**detail)
+    if 'held_source' in data and (action!='wpa' or data.get('auto') is not False
+            or not usable(s) or s.get('tentative') or s.get('leaving')
+            or data.get('old_run')!=generation(s) or probe_key(s)!=data['held_source']):
+        return dict(stage='guard',rc=16)
     source=data.get('drained_from')
     if source is not None and (data.get('auto') or source==net or not drained(s,source,data.get('old_run'))
             or probe_key(s)!=data.get('old_proof')):
