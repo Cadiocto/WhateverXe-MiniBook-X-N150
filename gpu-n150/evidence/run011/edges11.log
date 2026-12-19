@@ -1,0 +1,2 @@
+PASS mouse 1.9.5 VUID wheel-init failures=6 coalesced-edges=0 split-edges=8 drag=800 parallel=800 USB removal isolated dz=1,-3
+PASS opt-in relative VUID cases=82944 mixed=5 drag=800 parallel=800 defaults unchanged

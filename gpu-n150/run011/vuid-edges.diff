@@ -1,0 +1,53 @@
+--- a/sun_mouse.c
++++ b/sun_mouse.c
+@@ -115,4 +115,5 @@
+     OsTimerPtr          remove_timer;   /* Callback for removal on ENODEV */
+     int                 relToAbs;
++    Bool                preserveButtonEdges;
+     int                 absX;
+     int                 absY;
+@@ -238,4 +239,6 @@
+     if (pVuidMse->relToAbs == -1)
+         pVuidMse->relToAbs = CheckRelToAbs(pInfo);
++    pVuidMse->preserveButtonEdges = !pVuidMse->relToAbs &&
++        xf86SetIntOption(pInfo->options, "PreserveButtonEdges", 0) == 1;
+     pVuidMse->absX = 0;
+     pVuidMse->absY = 0;
+@@ -416,4 +419,5 @@
+     ssize_t n;
+     unsigned char *pBuf;
++    Bool postedEdge = FALSE;
+     int absX = 0, absY = 0;
+     int hdisplay = 0, vdisplay = 0;
+@@ -486,4 +490,5 @@
+         if (pVuidMse->event.id >= BUT_FIRST && pVuidMse->event.id <= BUT_LAST) {
+             /* button */
++            int previous = buttons;
+             int butnum = pVuidMse->event.id - BUT_FIRST;
+
+@@ -494,4 +499,17 @@
+             else
+                 buttons |= (1 << butnum);
++
++            /* A relative packet can contain an entire click. Motion before
++             * the edge belongs to the old state. Never defer the press past
++             * a subsequent drag or coalesce it with its release. */
++            if (pVuidMse->preserveButtonEdges && !relToAbs &&
++                !absXset && !absYset && previous != buttons) {
++                if (dx || dy || dz || dw) {
++                    pMse->PostEvent(pInfo, previous, dx, dy, dz, dw);
++                    dx = dy = dz = dw = 0;
++                }
++                pMse->PostEvent(pInfo, buttons, 0, 0, 0, 0);
++                postedEdge = TRUE;
++            }
+         } else if (pVuidMse->event.id >= VLOC_FIRST &&
+                    pVuidMse->event.id <= VLOC_LAST) {
+@@ -570,5 +588,6 @@
+     }
+
+-    pMse->PostEvent(pInfo, buttons, dx, dy, dz, dw);
++    if (!postedEdge || dx || dy || dz || dw || absXset || absYset)
++        pMse->PostEvent(pInfo, buttons, dx, dy, dz, dw);
+     return;
+ }

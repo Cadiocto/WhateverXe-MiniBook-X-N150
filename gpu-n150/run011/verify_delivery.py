@@ -200,7 +200,7 @@ def local():
     suite=run(['-m','unittest','discover','-v','-s',HERE])
     print(suite.decode(),flush=True)
     found=re.search(rb'Ran ([1-9][0-9]+) tests in .*\n\nOK\s*$',suite)
-    require(found and int(found[1])>=72,'new suite or skips')
+    require(found and int(found[1])>=73,'new suite or skips')
     def passed(log):
         return sorted(re.findall(rb'^test_.*[.][.][.] ok$',log,re.M))
     require(len(passed(suite))==int(found[1]) and
@@ -210,7 +210,7 @@ def local():
             'historical test logs')
     env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1')
     for path,log in ((GPU/'run009/lfp_checks.py','lfp-local.log'),(HERE/'gem11.py','gem11.log'),
-                     (HERE/'input11.py','input11.log'),(HERE/'front11.py','front11.log')):
+                     (HERE/'input11.py','input11.log'),(HERE/'front11.py','front11.log'),(HERE/'edges11.py','edges11.log')):
         require(run([path],env=env)==(REC/log).read_bytes(),log)
     for name,file in [('recovery11','recovery'),('integration11','integration'),('test_stream','stream')]:
         require(json.loads(run([HERE/(name+'.py')]))==read(REC/(file+'.json')),name)

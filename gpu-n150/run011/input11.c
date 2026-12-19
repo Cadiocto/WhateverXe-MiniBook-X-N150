@@ -49,6 +49,9 @@ typedef struct {
     Firm_event event,queue[8];
     unsigned char *buffer;
     int absX,absY,relToAbs,remove_timer;
+#ifdef EDGE_TRIAL
+    Bool preserveButtonEdges;
+#endif
     int fail,enabled,head,tail,removed,interrupt,dx,dy,z,w,edges,posts;
 } Vuid,*VuidMsePtr;
 struct device {int fd;Mouse *private;Vuid v;};
@@ -138,4 +141,5 @@ int main(void){
     put(0,W,3);check(0,0,0,0,-3);
     check(0,0,0,0,0);assert(pad->edges==10);
     puts("PASS mouse 1.9.5 VUID wheel-init failures=6 coalesced-edges=0 split-edges=8 drag=800 parallel=800 USB removal isolated dz=1,-3");
+    return 0;
 }
