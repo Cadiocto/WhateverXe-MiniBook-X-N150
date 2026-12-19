@@ -1,0 +1,9 @@
+{
+  "src/file-manager/caja-desktop-icon-view-ui.xml": "d437801de67f32fa2e3c53e4e51b72b27c252a0d",
+  "src/file-manager/caja-directory-view-ui.xml": "4eba3e63d2e9c85e57cf0dc5c92a10c4d6ae8355",
+  "src/file-manager/caja-icon-view-ui.xml": "8ac19e3361e383e3d1a0d429c7b6765ef670aec7",
+  "src/file-manager/caja-list-view-ui.xml": "ad9e6255e891d65a305e51add98820c5518a7493",
+  "src/caja-navigation-window-ui.xml": "e9da1a56eb2673537e7e6e10598d0c41b5ddce02",
+  "src/caja-shell-ui.xml": "ce9268a2b51b305fa450192bd4823e5335a5b5fc",
+  "src/caja-spatial-window-ui.xml": "101888f4bb2a5a613e99e8aadbd65b23c3ca0248"
+}

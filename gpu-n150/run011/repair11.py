@@ -145,3 +145,45 @@ def setup(b,usr):
             if (path/'config.log').exists():shutil.copyfile(path/'config.log',ev/'caja-config.log')
     (ev/'repair11.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+
+def menu_actions(data):
+    from xml.etree import ElementTree
+    return {element.get('action') for element in ElementTree.fromstring(data).iter() if element.get('action')}
+
+
+def menu_pair(source,installed,pin,digest):
+    require(not source.is_symlink() and not installed.is_symlink(),'UI paths')
+    current=installed.read_bytes()
+    target=source.read_bytes()
+    require(oid(target)==pin and hashlib.sha256(current).hexdigest()==digest,'UI identities')
+    a=menu_actions(current)
+    b=menu_actions(target)
+    return dict(ips=digest,source=pin,selected=sha(source),ips_only=sorted(a-b),source_only=sorted(b-a))
+
+
+def use_source_ui(root,usr,ev):
+    # The unmodified IPS resources have already been copied for the IPS executable.
+    # Only the locally compiled program uses its private prefix here.
+    ledger=read(ev/'ips-transfer.json')['files']
+    rows={}
+    for rel,pin in read(HERE/'caja-ui.json').items():
+        name=Path(rel).name
+        source=root/CAJA/rel
+        dest=usr/'share/caja/ui'/name
+        info=menu_pair(source,dest,pin,ledger['mate/usr/share/caja/ui/'+name]['sha256'])
+        rows[rel]=info
+        shutil.copyfile(source,dest)
+        require(sha(dest)==info['selected'],'Caja UI transfer')
+        dest.chmod(0o644)
+    return rows
+
+
+def verify_ui(rows,ledger):
+    pins=read(HERE/'caja-ui.json')
+    require(len(pins)==7 and rows.keys()==pins.keys(),'UI set')
+    for rel,row in rows.items():
+        name=Path(rel).name
+        require(row['source']==pins[rel] and row['ips']==ledger['files']['mate/usr/share/caja/ui/'+name]['sha256']
+                and re.fullmatch('[a-f0-9]{64}',row['selected']),'UI provenance')
+    return {'Restore','Restore to','Snap Now','View Snap'} <= set().union(*(row['ips_only'] for row in rows.values()))

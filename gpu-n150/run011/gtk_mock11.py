@@ -1,11 +1,15 @@
 """Private GI status icon probe. No network client, user bus or saved profile."""
 from pathlib import Path
-import os,sys
+import os,sys,stat
 ROOT=Path('/var/tmp/oi-gpu.native/components')
+home=Path(os.environ.get('HOME',''))
 if (not sys.platform.startswith('sunos') or not os.getuid() or not sys.flags.isolated or
         os.environ.get('DISPLAY')!=':910' or not os.environ.get('DBUS_SESSION_BUS_ADDRESS') or
-        Path.cwd() not in (ROOT/'desk-1',ROOT/'desk-2') or os.environ.get('HOME')!=str(Path.cwd())):
+        home not in (ROOT/'desk-1',ROOT/'desk-2') or home.is_symlink() or
+        home.stat().st_uid!=os.getuid() or stat.S_IMODE(home.stat().st_mode)!=0o700 or
+        not os.path.samestat(home.stat(),os.stat('.'))):
     raise SystemExit(2)
+print('PRIVATE HOME',home.name,'owner/mode/identity PASS',flush=True)
 vendor=ROOT/'mate/usr/lib/python3.9/vendor-packages'
 sys.path.insert(0,str(vendor))
 import gi

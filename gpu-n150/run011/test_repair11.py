@@ -20,7 +20,7 @@ class SourceChange(unittest.TestCase):
             self.assertFalse(re.fullmatch(x.RULE,k))
 
     def test_guest_syntax(self):
-        for name in ('repair11.py','mate_control11.py','desk_trial11.py','git11.py'):
+        for name in ('repair11.py','gtk_mock11.py','bindings11.py','mate_control11.py','desk_trial11.py','git11.py'):
             ast.parse((x.HERE/name).read_text(),feature_version=(3,9))
 
 
@@ -71,3 +71,17 @@ class PrivatePackages(unittest.TestCase):
                 candidate[i][column]='PASS' if column<7 else ''
                 with self.assertRaises(ValueError):h.preservation(candidate,data)
         with self.assertRaises(ValueError):h.preservation(data[1:],data)
+
+    def test_ui_provenance(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as w:
+            a,b=[Path(w)/k for k in ('src','ips')]
+            a.write_text('<ui><menu action="Restore From Trash"/></ui>')
+            b.write_text('<ui><menu action="Restore From Trash"/><item action="Snap Now"/></ui>')
+            source=x.oid(a.read_bytes())
+            digest=x.sha(b)
+            c=x.menu_pair(a,b,source,digest)
+            self.assertEqual((c['ips_only'],c['source_only']),(['Snap Now'],[]))
+            for bad in [(source,'bad'),('bad',digest)]:
+                with self.assertRaises(ValueError):x.menu_pair(a,b,*bad)
+            self.assertEqual(7,len(x.read(x.HERE/'caja-ui.json')))

@@ -290,6 +290,8 @@ def guest(ev):
     try:
         private.chmod(0o755)
         report['assets']=resources(usr,private)
+        if 'caja_binary' in report['repair']:
+            report['menus']=repair11.use_source_ui(ROOT,usr,ev)
         for f in modes:f.chmod(0o711)
         for i in [1,2]:
             report['runs'].append(session(b,usr,u.pw_uid,dict(user=u.pw_uid,group=u.pw_gid,extra_groups=[]),i))
@@ -330,6 +332,9 @@ def validate(ev):
         links=read(ev/'private-links.json')
         require(links['libnotify']==dict(chain=['libnotify.so','libnotify.so.4','libnotify.so.4.0.0'],
                 sha256=ledger['files']['mate/usr/lib/amd64/libnotify.so.4.0.0']['sha256']),'libnotify alias')
+    paired=read(ev/'request.json')['stage'] not in ('R11-P08','R11-P09','R11-P10')
+    if paired and 'caja_binary' in r['repair']:
+        require(repair11.verify_ui(r['menus'],ledger),'Caja menu actions')
     verdict=[]
     for i,rec in enumerate(r['runs'],1):
         name='desk-'+str(i)
@@ -362,6 +367,8 @@ def validate(ev):
             parsed=dict(parsed,private_gi=('PRIVATE GTK3 XEmbed activation=1 popup=1 PASS' in lines
                     and 'PRIVATE BINDINGS 0' in lines),svg_loader=bool(links['svg']),
                     svg_warning='Could not load a pixbuf' in log('.log'))
+        if paired:
+            passed=passed and 'missing action' not in log('.log') and 'menus' in r
         verdict.append(dict(result='PASS' if passed else 'BLOCKED',**parsed))
     return dict(desktop=verdict,symbols=r['symbols'],hardware='NOT TESTED',display='Xvfb only')
 
