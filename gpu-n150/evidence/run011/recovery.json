@@ -1,0 +1,276 @@
+{
+  "plane": [
+    {
+      "step": 1,
+      "ack": "writers_drained",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 2,
+      "ack": "scanout_stopped",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 3,
+      "ack": "light_control_released",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 4,
+      "ack": "frame_retired",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 5,
+      "ack": "firmware_surface_confirmed",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 6,
+      "ack": "sync_detached",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 7,
+      "ack": "buffer_detached",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 8,
+      "ack": "connector",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 9,
+      "ack": "encoder",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 10,
+      "ack": "host",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 11,
+      "ack": "tlb_invalidated",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 12,
+      "ack": "gop_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 13,
+      "ack": "orientation_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 14,
+      "ack": "brightness_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 15,
+      "ack": "frame_verified",
+      "owner": "restored in memory",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": false
+    }
+  ],
+  "composition": [
+    {
+      "step": 1,
+      "ack": "writers_drained",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 2,
+      "ack": "scanout_stopped",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 3,
+      "ack": "light_control_released",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 4,
+      "ack": "frame_retired",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 5,
+      "ack": "firmware_surface_confirmed",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 6,
+      "ack": "sync_detached",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 7,
+      "ack": "buffer_detached",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 8,
+      "ack": "connector",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 9,
+      "ack": "encoder",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 10,
+      "ack": "host",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 11,
+      "ack": "tlb_invalidated",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 12,
+      "ack": "gop_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 13,
+      "ack": "orientation_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 14,
+      "ack": "brightness_verified",
+      "owner": "retained",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": true
+    },
+    {
+      "step": 15,
+      "ack": "frame_verified",
+      "owner": "restored in memory",
+      "generation": 1,
+      "sequence": 8,
+      "cancelled_rejected": true,
+      "held": false
+    }
+  ]
+}
