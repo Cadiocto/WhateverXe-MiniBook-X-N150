@@ -6,7 +6,7 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — Исправлен отказ X02. В X03 клиент читает текущую карту с XkbGetMap, XkbGetNames и XkbGetCompatMap. Готов отдельный запрос после проверки ветки.
+**IN PROGRESS** — R10-X03 в изоляции. Код 9a79cc6898ce08b740d7f01b110ac02dfa21a7e2. В X02 сервер принял клиента, XkbGetKeyboard вызвал перекомпиляцию. Новая проверка карты проводится без изменения XKM и без запасного ModulePath.
 
 **DEFECTS** — Для X02 XkbGetKeyboard потребовал ещё одну компиляцию другого представления, cmp её отверг. Сохранены строгие проверки. MATE BLOCKED, RELRO FAIL и ABI владельца BLOCKED.
 
@@ -14,17 +14,19 @@
 
 **TEST RESULTS** — X02 оригинальный журнал отклонён новым контролем повторной компиляции. 123 локальных теста перед X03, в том числе 57 RUN010, отдельно lfp с ASan и UBSan. Прямой вызов нового клиента в VM ещё не проверен.
 
-**BUILD STATUS** — [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) attempt 1, SHA b818decff1a409990be8cd3b36a10677a8664cdb FAIL. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md. Последний PASS K02 50477305481.
+**BUILD STATUS** — [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Запрос R10-X03 для проверки текущей карты, одного частного ModulePath, Alt+Shift, вывода, закрытия и повторного запуска.
+**NEXT STEPS** — Проверить оригиналы обоих типов артефактов при успехе и все журналы независимо от результата. В ходе работы подготовить автономный повтор X02.
 
-**RECOVERY** — gh run view 50491909188 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. В X03 читать активную карту, имена и таблицу интерпретаций. Сохранить строгий cmp и проверить единственный ModulePath, Alt+Shift, GLX и повторный запуск.
+**RECOVERY** — gh run view 50496595832 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
 
-**Основа** — 6090694159648a46ef3c78fae840fc3bfa9c2f9b. Последний SHA кода до записи ef56354a5a742c0764d10d2ef33c209d4b8e62e2.
+**Основа** — a346bc9f420ed2911c6734275716d9424892d4e9. Последний SHA кода до записи 9a79cc6898ce08b740d7f01b110ac02dfa21a7e2.
 
 ## Журнал RUN010
+
+- **2026-12-19 19:04 UTC+5** Отдельный запрос [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9. Удалённое дерево и отсутствие другого активного GPU-запуска проверены. Код 9a79cc6898ce08b740d7f01b110ac02dfa21a7e2. В X02 сервер принял клиента, XkbGetKeyboard вызвал перекомпиляцию. Новая проверка карты проводится без изменения XKM и без запасного ModulePath.
 
 - **2026-12-19 19:04 UTC+5** Перед X03 проверен путь ProcXkbGetKbdByName → XkbDDXLoadKeymapByNames → RunXkbComp. Выбран прямой запрос состояния. Для каждого сеанса нужны ровно один вызов компилятора, сравнение всех байтов с полной картой и совпадение между стартами. Независимый сбор сведений GLX при ошибке ввода не заменяет PASS.
 
