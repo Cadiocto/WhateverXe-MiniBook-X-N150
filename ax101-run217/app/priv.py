@@ -821,7 +821,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
                     or client_key(a)!=data['lease_proof']):
                 return False
             if data.get('lease_stamp') is None:
-                return _control is None
+                return run is not command  # legacy direct adapter, never live IPC
             agent=a.get('agent_id','' if run is command else 'local')
             stamp=client_stamp(a,agent)
             return bool(stamp and stamp==data['lease_stamp'])

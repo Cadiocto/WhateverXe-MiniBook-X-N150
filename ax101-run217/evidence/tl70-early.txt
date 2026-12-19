@@ -13,3 +13,7 @@ Additional paired cross70.py new/second at 5786c4d
 FAIL two boots, same Xid from independent agent and fresh reply. Old Xid hid current ACK.
 AssertionError: (['radio_off', 'radio_on', 'wpa', 'wpa', 'ACK'], 'status', 2)
 PASS same sequence after limiting old transaction exclusion at first_port to the same boot.
+b5f382d83cbc6d60466cee9f9e672aa046c839d8 interim repeat-all
+FAIL tl55/tl57/tl60/tl62 process testing. A file descriptor of the simulated lock was mistaken for a live helper request. Synthetic setup could not reach the interruption.
+After separating the direct adapter from the real command executor the four process scripts pass 6/20/39/26 cases. The native entry still requires the separate helper stamp. No change to legacy tests.
+PASS local, package including both D1 cases, extra, tl52, tl64. Separate replay-tl70 PASS both trees.

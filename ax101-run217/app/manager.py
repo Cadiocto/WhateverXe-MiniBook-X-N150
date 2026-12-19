@@ -1583,7 +1583,18 @@ class Manager(Controller):
             self.scan_due=self.clock()+(3,6,12,24)[self.empty_rounds-1]
         if after.get('radio_lost'):
             self.scan_due=0
-        self.log('scan_end',op=g,source=self.source,seq=r.get('seq'),full=r.get('full'),age_ms=r.get('age_ms'),count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
+        if success and not after.get('net') and (self.blocked or self.join_pause
+                or self.profiles.manual() or not self.prefs['auto'] or self.policy_busy()):
+            # A survey can succeed while automatic selection is inhibited.
+            # Report eligibility without reading any credential into a log.
+            saved,opts=self.options()
+            for ap in self.aps[:32]:
+                net=ap['net']
+                if saved.get(net[1])==net:
+                    allowed,priority=opts[net[1]]
+                    self.log('candidate',op=g,subject=net,phase='paused',allowed=allowed,
+                             priority=priority,policy_rev=self.revision)
+        self.log('scan_end',op=g,state=after,source=self.source,seq=r.get('seq'),full=r.get('full'),age_ms=r.get('age_ms'),count=len(self.aps),rc=r['rc'],ms=int(elapsed*1000),
                  fresh=success and not self.cached,cached=self.cached)
         self.publish(g,'scanned' if success else 'scan_failed',after)
         self.finish_late(g,after)
