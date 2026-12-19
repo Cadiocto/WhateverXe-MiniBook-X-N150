@@ -1,5 +1,5 @@
 {
-  "stage": "R12-J01",
+  "stage": "R12-K01",
   "scope": "INVENTORY",
-  "reason": "D01 established MATE with a GL-free Xorg seat. Compare Mesa 26.2.7 front transfers before and after the patch in one private build, verify GLX and Present on two MATE displays and exercise the full VUID DDX on an isolated FIFO seat. Excludes media, HAL server and kernel."
+  "reason": "Reproduce selected K02 consumer TUs with exact flags and GCC declarations. No KMOD link. Verify GEM and DSI in memory with native types and hosted sanitizers. Rebind N02 external paths against the same disposable image."
 }
