@@ -1,0 +1,38 @@
+"""Count independent suites from completed runs. Only readable fixture logs."""
+import re,sys
+from pathlib import Path
+assert __debug__
+d=Path(sys.argv[1])
+def log(name):return (d/(name+'.log')).read_text(errors='replace')
+def counts(text):return list(map(int,re.findall(r'^Ran (\d+) tests?',text,re.M)))
+def require(text,*markers):
+    for marker in markers:
+        assert marker in text,marker
+p=log('package')
+a=counts(p)
+assert a==[53,6,25,6,25,23,3,17,12,13,35,11,38,18,19,21,31],a
+assert len(re.findall(r'^OK$',p,re.M))==17
+require(p,'REPLAY_PACKAGE=PASS','REPLAY_EVIDENCE=PASS','RC5_BOTH_REPACKS_MATCH=PASS',
+        'LEGACY_BGSCAN orders=40320 wrong_queue=0','RC5_INSTALLER_PROVENANCE=PASS',
+        'PASS isolated UID 0','RC3_MUTATIONS=PASS 7','RC4_STA=PASS 256 queue subsets')
+for mode in ('True','False'):
+    require(p,'interrupted install and rollback prefixes each 14 D1 '+mode)
+e=log('extra')
+assert counts(e)==[8,5,33]*10+[29],counts(e)
+assert e.count('TL42_REPEAT=PASS ')==10
+require(e,'TL43_ORIGINAL=PASS','TL42_NEGATIVE_PAIR=PASS','RC5_CONTROL_PAIR=PASS base',
+        'RC5_CONTROL_PAIR=PASS candidate','RC5_EXTRA=PASS','RC5_XARP_LAYOUT=PASS',
+        'MODEL transitions=120 initial_web=36 unconfirmed=84 arp_actions=24 returned=120 end_fail=0',
+        'RC4_LOOPBACK=PASS','LOOPBACK=PASS')
+assert e.count('RC3_REPEAT=PASS')==2 and len(re.findall('^PATH .* PASS ',e,re.M))==16
+l=log('local')
+require(l,'REPLAY_LOCAL=PASS','TL14_MUTATIONS=PASS 14','TL14_FIXED_POSITIVE=PASS',
+        'RC3_JOIN=PASS 20000','NEGATIVE_CONTROLS=PASS','BE_FORMAT=PASS','CTYPES_MARSHAL=PASS')
+g=log('gui')
+for marker,n in (('GTK_TL42 rc5-mixed',4),('XEmbed bottom XTEST',2),('IPC-03:',2),('GTK_PNG=130',1)):
+    assert g.count(marker)==n,(marker,g.count(marker))
+assert 'Traceback' not in g
+print('PRIOR=PASS',sum(a),'+ 13 + 33 =',sum(a)+46,'distinct, ten repeats of 13+33')
+print('RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls')
+print('ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each')
+print('OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC')
