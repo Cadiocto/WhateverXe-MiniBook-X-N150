@@ -1,0 +1,637 @@
+{
+  "observations": [
+    {
+      "session": 1,
+      "boot": 1,
+      "event": "icon",
+      "profile": null,
+      "connected": false,
+      "epoch": 1
+    },
+    {
+      "session": 1,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": false,
+      "epoch": 2
+    },
+    {
+      "session": 1,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": true,
+      "epoch": 2
+    },
+    {
+      "session": 1,
+      "boot": 1,
+      "event": "menu",
+      "profile": "five",
+      "connected": true,
+      "epoch": 2
+    },
+    {
+      "session": 1,
+      "boot": 1,
+      "event": "diagnostics",
+      "profile": "five",
+      "connected": true,
+      "epoch": 2
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": true,
+      "epoch": 2
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": false,
+      "epoch": 3
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": true,
+      "epoch": 3
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": false,
+      "epoch": 4
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": true,
+      "epoch": 4
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": false,
+      "epoch": 5
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": true,
+      "epoch": 5
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": false,
+      "epoch": 6
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": true,
+      "epoch": 6
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": false,
+      "epoch": 7
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": true,
+      "epoch": 7
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": false,
+      "epoch": 8
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "five",
+      "connected": true,
+      "epoch": 8
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": null,
+      "connected": false,
+      "epoch": 9
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": false,
+      "epoch": 10
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "two",
+      "connected": true,
+      "epoch": 10
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": null,
+      "connected": false,
+      "epoch": 12
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": false,
+      "epoch": 14
+    },
+    {
+      "session": 2,
+      "boot": 1,
+      "event": "icon",
+      "profile": "mobile",
+      "connected": true,
+      "epoch": 14
+    },
+    {
+      "session": 3,
+      "boot": 2,
+      "event": "icon",
+      "profile": null,
+      "connected": false,
+      "epoch": 15
+    },
+    {
+      "session": 3,
+      "boot": 2,
+      "event": "icon",
+      "profile": "five",
+      "connected": false,
+      "epoch": 16
+    },
+    {
+      "session": 3,
+      "boot": 2,
+      "event": "icon",
+      "profile": "five",
+      "connected": true,
+      "epoch": 16
+    },
+    {
+      "session": 3,
+      "boot": 2,
+      "event": "diagnostics",
+      "profile": "five",
+      "connected": true,
+      "epoch": 16
+    }
+  ],
+  "diagnostics": 2,
+  "boots": 2,
+  "logins": 3,
+  "scope": "synthetic only",
+  "input": [
+    [
+      "boot",
+      null
+    ],
+    [
+      "login",
+      null
+    ],
+    [
+      "icon",
+      1
+    ],
+    [
+      "join",
+      "five"
+    ],
+    [
+      "icon",
+      1
+    ],
+    [
+      "association",
+      2
+    ],
+    [
+      "lease",
+      2
+    ],
+    [
+      "route",
+      2
+    ],
+    [
+      "dns",
+      2
+    ],
+    [
+      "traffic",
+      2
+    ],
+    [
+      "icon",
+      1
+    ],
+    [
+      "scan",
+      [
+        "five",
+        "two",
+        "mobile",
+        "public"
+      ]
+    ],
+    [
+      "menu",
+      1
+    ],
+    [
+      "diagnostics",
+      1
+    ],
+    [
+      "logout",
+      null
+    ],
+    [
+      "login",
+      null
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "two"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      3
+    ],
+    [
+      "lease",
+      3
+    ],
+    [
+      "route",
+      3
+    ],
+    [
+      "dns",
+      3
+    ],
+    [
+      "traffic",
+      3
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "mobile"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      4
+    ],
+    [
+      "lease",
+      4
+    ],
+    [
+      "route",
+      4
+    ],
+    [
+      "dns",
+      4
+    ],
+    [
+      "traffic",
+      4
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "five"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      5
+    ],
+    [
+      "lease",
+      5
+    ],
+    [
+      "route",
+      5
+    ],
+    [
+      "dns",
+      5
+    ],
+    [
+      "traffic",
+      5
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "mobile"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      6
+    ],
+    [
+      "lease",
+      6
+    ],
+    [
+      "route",
+      6
+    ],
+    [
+      "dns",
+      6
+    ],
+    [
+      "traffic",
+      6
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "two"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      7
+    ],
+    [
+      "lease",
+      7
+    ],
+    [
+      "route",
+      7
+    ],
+    [
+      "dns",
+      7
+    ],
+    [
+      "traffic",
+      7
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "five"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      8
+    ],
+    [
+      "lease",
+      8
+    ],
+    [
+      "route",
+      8
+    ],
+    [
+      "dns",
+      8
+    ],
+    [
+      "traffic",
+      8
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "loss",
+      null
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "join",
+      "two"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      10
+    ],
+    [
+      "lease",
+      10
+    ],
+    [
+      "route",
+      10
+    ],
+    [
+      "dns",
+      10
+    ],
+    [
+      "traffic",
+      10
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "disconnect",
+      null
+    ],
+    [
+      "off",
+      null
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "on",
+      null
+    ],
+    [
+      "join",
+      "mobile"
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "association",
+      14
+    ],
+    [
+      "lease",
+      14
+    ],
+    [
+      "route",
+      14
+    ],
+    [
+      "dns",
+      14
+    ],
+    [
+      "traffic",
+      14
+    ],
+    [
+      "icon",
+      2
+    ],
+    [
+      "boot",
+      null
+    ],
+    [
+      "login",
+      null
+    ],
+    [
+      "icon",
+      3
+    ],
+    [
+      "join",
+      "five"
+    ],
+    [
+      "icon",
+      3
+    ],
+    [
+      "association",
+      16
+    ],
+    [
+      "lease",
+      16
+    ],
+    [
+      "route",
+      16
+    ],
+    [
+      "dns",
+      16
+    ],
+    [
+      "traffic",
+      16
+    ],
+    [
+      "icon",
+      3
+    ],
+    [
+      "diagnostics",
+      3
+    ]
+  ],
+  "profile_sha256": "8cc148bfbf3e1164260ffbd0d0ef1dd0afbe7eec9167c2ecc82116d066f50023",
+  "autostart_sha256": "b3a789fc83c37a04223dd9264ba1bc387f8e01a075177f8b24a27f4f12fb7de8"
+}

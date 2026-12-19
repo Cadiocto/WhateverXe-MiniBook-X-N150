@@ -1,0 +1,11 @@
+test_hal (test_integration.Integration.test_hal) ... ok
+test_launcher (test_integration.Integration.test_launcher) ... ok
+test_matrix (test_integration.Integration.test_matrix) ... ok
+test_stale (test_integration.Integration.test_stale) ... ok
+test_timeline (test_integration.Integration.test_timeline) ... ok
+test_exact_vuid (test_input11.Reader.test_exact_vuid) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.141s
+
+OK
