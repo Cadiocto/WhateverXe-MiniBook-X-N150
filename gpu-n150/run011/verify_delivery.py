@@ -153,6 +153,7 @@ def main():
         art=next(a for a in ref['artifacts'] if a['id']==17305922164)
         extract(prior/'evidence/R10-K02-17305922164.zip',k02,art['digest'].removeprefix('sha256:'))
         require(json.loads(run([HERE/'abi11.py',tmp/'R11-P02/evidence',k02]))==read(REC/'abi11.json'),'ABI')
+        require(json.loads(run([HERE/'sdk11.py',tmp/'R11-P02/evidence',k02]))==read(REC/'sdk.json'),'SDK')
         import package11
         package11.check(ROOT,tmp,actions)
         local()

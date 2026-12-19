@@ -1,0 +1,58 @@
+{
+  "providers": {
+    "genunix": {
+      "canonical_sha256": "68e0a9b3f407547384bdca0b9fe4ba141b69d4aeb192549da2a3f47fc2ab5d47",
+      "reachable_from_parent": 0,
+      "reachable_ids": 2965,
+      "signatures": 158,
+      "types": 13452
+    },
+    "gfx_private": {
+      "canonical_sha256": "0e05107a59a271b31c5abc557f7d4ca3c2ab690c7dfc15a6c4da6f1f1f68c163",
+      "reachable_from_parent": 2842,
+      "reachable_ids": 2845,
+      "signatures": 9,
+      "types": 436
+    },
+    "specfs": {
+      "canonical_sha256": "b169e6af585ed0ebb9deba446e850ef7bf43143574ead79acebc894ecec56839",
+      "reachable_from_parent": 2831,
+      "reachable_ids": 2831,
+      "signatures": 2,
+      "types": 6
+    },
+    "unix": {
+      "canonical_sha256": "929844f504c914e96fd393696968a4b864a4ddf4cbd9f72f30f353ec6d89a4b0",
+      "reachable_from_parent": 2884,
+      "reachable_ids": 3643,
+      "signatures": 38,
+      "types": 2769
+    }
+  },
+  "runtime_abi": "UNVERIFIED",
+  "sdk": {
+    "actions": {
+      "dir": 105,
+      "file": 1604,
+      "link": 200
+    },
+    "k02_input_rows": 1343,
+    "match": "file names under sysinc, not a reconstruction of all preprocessed bytes",
+    "non_header_package": [
+      "usr/include/sys/sdt.h"
+    ],
+    "public_match": 1445,
+    "sdt_sha256": "434797210f56c322f1d6b0d9974c0eb0d0ee62e9011b3f4e0270887a742e1f55",
+    "shared_sysinc": 179,
+    "suffixes": {
+      ".3head": 94,
+      ".4i": 18,
+      ".5": 1,
+      ".7": 1,
+      ".h": 1468,
+      ".x": 22
+    },
+    "sysinc_rows": 534,
+    "sysinc_unique": 180
+  }
+}
