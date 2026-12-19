@@ -74,7 +74,7 @@ def pack(root,archives,received):
             save(archives/name,'evidence/'+name,a['digest'].removeprefix('sha256:'))
         file='jobs/'+run['stage']+'-'+str(run['job'])+'.log'
         save(archives/file,'evidence/'+file,sha(archives/file))
-    start=(root/'gpu-n150/run010/README.md').read_text()
+    start=(root/'gpu-n150/run010/README.md').read_text().replace('(../../','(').replace('(../','(gpu-n150/')
     write(root,'START-HERE.txt',(REPO+'/commit/'+meta['head']+'\n'+start).encode())
     files=sorted(p for p in root.rglob('*') if p.is_file())
     write(root,'SHA256SUMS.txt',''.join(sha(p)+'  '+p.relative_to(root).as_posix()+'\n'
