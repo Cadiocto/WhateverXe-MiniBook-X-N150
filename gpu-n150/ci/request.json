@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P11",
+  "stage": "R12-D01",
   "scope": "INVENTORY",
-  "reason": "P10 rebuilt Caja but loaded snapshot menus from IPS and getcwd failed on a search-only ancestor. Match all seven menus to the build and compare private HOME by inode. Two isolated Xvfb seats, unchanged N02."
+  "reason": "N02 lacks the executable dummy server and SDK. P11 lacks the private desktop tree. Build the short GL-free Xorg seat, new mouse with optional VUID fix and keyboard, then check two unprivileged MATE sessions and Present."
 }
