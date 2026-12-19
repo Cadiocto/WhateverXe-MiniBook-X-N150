@@ -114,6 +114,11 @@ def attempt(run,data,hunks):
               and all(x=='success' for x in status['outcome'].values())
               and status['steps']==dict.fromkeys(('installed-tools','stack-build',
                     'packages-unchanged','stack-controls'),'0') and inspect9.validated(ev,out),'seal')
+        if stage == 'R9-U05':
+            import seal_controls9
+            require(seal_controls9.controls(ev)==load(RECORD/'R9-U05-seal.json'),
+                    'U05 post-inspection controls')
+            print('U05 original seal accepted and 10 modified results refused', flush=True)
         for change in (None,'missing','tamper'):
             replay9.replay(ev,change)
     else:

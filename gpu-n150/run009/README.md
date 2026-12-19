@@ -103,3 +103,9 @@ cmp "$ev/map9.xkm" "$ev/moved9.xkm"
 python3 -B gpu-n150/run009/xkm_read9.py SOURCES evidence/R9-U04-17294048280 --native "$ev" | cmp - gpu-n150/evidence/run009/xkm-read-U05.log
 python3 -B gpu-n150/run009/closure9.py "$ev" | cmp - gpu-n150/evidence/run009/R9-U05-closure.json
 ```
+
+Проверка десяти намеренных искажений уже входит в verify_delivery.py. Для отдельного повтора используется исходный каталог U05. Скрипт изменяет только временные копии.
+
+```sh
+python3 -B gpu-n150/run009/seal_controls9.py evidence/R9-U05-17302311923 | cmp - gpu-n150/evidence/run009/R9-U05-seal.json
+```

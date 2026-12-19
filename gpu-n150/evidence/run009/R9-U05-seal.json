@@ -1,0 +1,57 @@
+{
+  "original": [
+    0,
+    "PASS",
+    null
+  ],
+  "no-request": [
+    1,
+    "FAIL",
+    "REQUEST_MISSING"
+  ],
+  "wrong-scope": [
+    1,
+    "FAIL",
+    "REQUEST_INVALID_SCOPE"
+  ],
+  "wrong-gl": [
+    1,
+    "FAIL",
+    null
+  ],
+  "wrong-libdir": [
+    1,
+    "FAIL",
+    null
+  ],
+  "no-media": [
+    1,
+    "FAIL",
+    null
+  ],
+  "missing-log": [
+    1,
+    "FAIL",
+    null
+  ],
+  "false-pass": [
+    1,
+    "FAIL",
+    null
+  ],
+  "changed-packages": [
+    1,
+    "FAIL",
+    null
+  ],
+  "pad": [
+    1,
+    "FAIL",
+    null
+  ],
+  "keysym": [
+    1,
+    "FAIL",
+    null
+  ]
+}
