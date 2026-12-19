@@ -77,9 +77,10 @@ def job(src,r,tmp):
         require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
                 output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
                 (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
-        if stage in ('R11-P01','R11-P02','R11-P03'):
-            import witness11
-            inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate}[stage]
+        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04'):
+            import witness11,desk_trial11
+            inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
+                          'R11-P04':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
         elif stage.startswith('R11-N'):
             import inspect11

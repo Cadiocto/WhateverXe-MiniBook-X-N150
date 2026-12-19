@@ -53,7 +53,12 @@ def desktop_file(path,extended=False):
             re.fullmatch(r'usr/share/(?:glib-2.0/schemas/[^/]+\.xml|mate-panel/(?:layouts|applets)/[^/]+|'
                          r'mate-session/[^/]+|applications/(?:mate|caja|marco)[^/]*\.desktop)',path))
 
-def package(root,ev,records,*,sdk=False):
+def resources(path):
+    return bool(re.fullmatch(r'usr/share/(?:themes/Raleigh/metacity-1/[\w.-]+|'
+         r'caja/(?:ui/[\w.-]+[.]xml|[\w.-]+[.]css))',path))
+
+
+def package(root,ev,records,*,sdk=False,with_ui=False):
     root.mkdir(exist_ok=True,parents=True)
     data=ev/'manifests11'
     data.mkdir()
@@ -83,7 +88,7 @@ def package(root,ev,records,*,sdk=False):
                 (root/(name+'.json')).write_text(json.dumps(dict(files(text)),indent=2))
             continue
         for path,tags in files(text):
-            if desktop_file(path,not sdk):
+            if desktop_file(path,not sdk) or (with_ui and resources(path)):
                 key='mate/'+path
                 if key in todo and tags!=todo[key]:raise ValueError('ambiguous '+path)
                 todo[key]=tags
