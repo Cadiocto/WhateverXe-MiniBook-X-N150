@@ -15,7 +15,7 @@ trap 'rm -rf -- "$D"' EXIT
 cd "$D"
 mkdir release
 cp "$K"/{Sources.zip,BUILD.txt,driver.patch} release/
-cp "$K/AX101-RUN217-RC5-TL60-Installer.zip" release/AX101-RUN217-Installer.zip
+cp "$K/AX101-RUN217-RC5-TL62-Installer.zip" release/AX101-RUN217-Installer.zip
 cp "$K/INSTALL.txt" release/INSTALL-RUN217.txt
 echo "bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5  $R/TL42/AX101-RUN217-Installer.zip" |sha256sum -c -
 unzip -q "$R/TL42/AX101-RUN217-Installer.zip" -d tl42

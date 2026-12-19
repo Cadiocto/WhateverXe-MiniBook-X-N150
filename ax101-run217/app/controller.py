@@ -480,7 +480,11 @@ class Controller:
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
-            if strict and pmk and not saved and hasattr(self,'session_stamp'):
+            # Snapshot before callbacks. A change at the joining notification
+            # must leave even the original, still usable lease untouched.
+            if strict and saved:
+                self.start_target=self.start_check(g,net,owner,pmk,auto)
+            elif strict and pmk and hasattr(self,'session_stamp'):
                 self.start_target=self.start_check(g,net,owner,pmk,auto,saved=False)
             self.log('before_join',op=g,state=s)
             self.publish(g,'joining',s)
@@ -489,10 +493,8 @@ class Controller:
                     valid=self.permit_profile(net,owner,pmk,auto,saved)
                 except (OSError,ValueError,TypeError,KeyError,AttributeError):
                     valid=False
-                if not valid:
+                if not valid or self.start_target and not self.start_target():
                     return self.publish(g,'rescan',s)
-            if saved and strict:
-                self.start_target=self.start_check(g,net,owner,pmk,auto)
             if auto and net[2]=='none':
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)

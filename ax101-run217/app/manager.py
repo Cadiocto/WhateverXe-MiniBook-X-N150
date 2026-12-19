@@ -476,14 +476,16 @@ class Manager(Controller):
     def start_check(self,g,net,owner,pmk,auto,saved=True):
         # A scan is mandatory at selection and dispatch. A changed
         # profile invalidates START even after the port was authorized.
-        original_meta=self.profile_meta(owner)
-        target_meta=self.profile_meta(net)
+        def metadata():
+            return (self.profile_meta(owner),self.profile_meta(net),
+                    self.file_meta([self.profiles._revoked(n) for n in (owner,net)]))
+        original_meta=metadata()
         def still_selected():
             try:
                 return (self.valid(g) and self.revision==self.auto_revision
                         and not self.policy_busy() and self.prefs['enabled']
-                        and self.profile_meta(owner)==original_meta
-                        and self.profile_meta(net)==target_meta
+                        and metadata()==original_meta
+                        and not any(held(hold_path(self.profiles.new,n)) for n in (owner,net))
                         and (not saved and net==owner and not auto and self.selected_profile is None
                              or self.same_profile(net,owner,pmk,auto,saved)))
             except (OSError,ValueError,TypeError,AttributeError,KeyError):
@@ -727,6 +729,7 @@ class Manager(Controller):
 
     def move_target(self,net,owner,pmk,saved):
         if (self.pending or self.policy_busy() or self.revision!=self.auto_revision
+                or self.start_target and not self.start_target()
                 or not self.prefs['enabled'] or not self.fresh(net)):
             return False
         if any(a['net'][1]==net[1] and (a['net']!=net or a.get('psk',True) is not True)

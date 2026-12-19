@@ -68,7 +68,7 @@ require(last,'TL57_SOURCE_PAIR=PASS','BASELINE_REPRODUCED','HISTORICAL_RETURN_RE
         'TX_WATCHDOG ASAN_UBSAN=PASS','RX_DMA ASAN_UBSAN=PASS','TL57_REPLAY=PASS')
 assert last.count('TL57_WORKERS=PASS ')==10 and last.count('PROCESS57=PASS 20')==2
 for origin in ('source','installer'):
-    require(last,origin+' independent 24 /24',origin+' 1.4.14 RUN217-RC5-TL60 variants 144 /144',
+    require(last,origin+' independent 24 /24',origin+' 1.4.15 RUN217-RC5-TL62 variants 144 /144',
             origin+' selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8')
 assert counts(last)==[12,7,12,7,6] and len(re.findall(r'^OK$',last,re.M))==5
 assert last.count('JOURNEY57=PASS')==2 and last.count('PREFLIGHT57 ')==6
@@ -88,3 +88,17 @@ for name,n in (('COLD60',12),('TRAFFIC60',120),('DELAYED60',4),('RACE60',36),('K
 for marker in ('OCCUPIED60=PASS independently refused by helper','JOURNEY60=PASS 120 directed, 4 delayed','RACES60=PASS 36','PROCESS60=PASS 39'):
     assert cur.count(marker)==2,marker
 print('EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy')
+now=log('tl62')
+require(now,'TL62_SOURCE_PAIR=PASS','TL62_REVIEW_RED=PASS','TL62_RED=PASS','HISTORY_REPRODUCED',
+        '1.4.13 transitions 50 / 60 failed 10','1.4.14 transitions 48 / 60 failed 12',
+        'APP_MATCH True','FOCUSED_PASS','TL62_REPLAY=PASS')
+for origin in ('source','installer'):
+    require(now,origin+' transitions 60 / 60 failed 0')
+assert counts(now)==[5,3,4]*2 and len(re.findall(r'^OK$',now,re.M))==6
+for name,n in (('MATRIX62',72),('TRANSFER62',80),('CONTROL62',6),('STATIC62',8),('RACE62',24),('KILL62',26)):
+    assert len(re.findall('^'+name+' ',now,re.M))==2*n,name
+for marker in ('MATRIX62=PASS 72','PROCESS62=PASS 26','RACES62=PASS 24','NO_DHCP62=PASS','TRAFFIC62=PASS 80'):
+    assert now.count(marker)==2,marker
+assert log('gui').count('GTK62=PASS 3')==2
+print('TL62=PASS 615 prior + 12 new methods, independent 60 per copy')
+print('EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy')

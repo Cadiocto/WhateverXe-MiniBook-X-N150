@@ -1,0 +1,46 @@
+BASELINE 1.4.14
+FAIL: test_cancelled_recovery (__main__.Interlock.test_cancelled_recovery) (fault='click')
+FAIL: test_queued_revoke (__main__.Interlock.test_queued_revoke) (kind='once', stage='associated')
+FAIL: test_queued_revoke (__main__.Interlock.test_queued_revoke) (kind='once', stage='addressing')
+FAIL: test_queued_revoke (__main__.Interlock.test_queued_revoke) (kind='edit', stage='associated')
+FAIL: test_queued_revoke (__main__.Interlock.test_queued_revoke) (kind='edit', stage='addressing')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='edit')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='once')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='exact-edit')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='first-save')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='second')
+FAILED (failures=10)
+WIP afc39e4
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='edit')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='once')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='exact-edit')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='first-save')
+FAIL: test_selection_snapshot (__main__.Interlock.test_selection_snapshot) (kind='second')
+FAILED (failures=5)
+AFTER
+test_cancelled_recovery (__main__.Interlock.test_cancelled_recovery) ... ok
+test_detached_restart_unseen (__main__.Interlock.test_detached_restart_unseen) ... ok
+test_queued_revoke (__main__.Interlock.test_queued_revoke) ... ok
+test_selection_snapshot (__main__.Interlock.test_selection_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.532s
+
+OK
+HOLD=VERIFIED 98
+source transitions 60 / 60 failed 0
+FOCUSED_PASS. Independent review still required.
+test_tl50 Ran 18 tests in 1.214s OK
+test_tl52 Ran 4 tests in 0.514s OK
+test_tl53 Ran 23 tests in 2.265s OK
+test_tl53_paths Ran 7 tests in 0.294s OK
+test_tl54 Ran 4 tests in 0.329s OK
+test_tl55 Ran 6 tests in 0.506s OK
+test_tl55_edges Ran 5 tests in 0.203s OK
+test_tl57 Ran 6 tests in 0.251s OK
+test_rc4 Ran 31 tests in 0.409s OK
+test_rc5 Ran 29 tests in 2.925s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20

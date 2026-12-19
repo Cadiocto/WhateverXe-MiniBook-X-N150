@@ -19,7 +19,7 @@ cmp "tl/reference/$hold" "$kit/$hold"
 unzip -q "$kit/$hold" -d hold
 (cd hold;sha256sum --quiet -c SHA256SUMS)
 unzip -q "$kit/Sources.zip" -d src
-installer="$kit/AX101-RUN217-RC5-TL60-Installer.zip"
+installer="$kit/AX101-RUN217-RC5-TL62-Installer.zip"
 unzip -q "$installer"
 x="$d/src/ax101-run217"
 app="$d/AX101-RUN217-Installer/app"
@@ -29,7 +29,8 @@ done
 for f in hold/tests/* hold/run_review.py;do cmp "$f" "$x/review/TL56-57/${f#hold/}";done
 for f in "$app"/*;do cmp "$f" "$x/app/${f##*/}";done
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL60.diff"
+(cd held;git apply -R --whitespace=nowarn "$kit/TL62.diff"
+ git apply -R --whitespace=nowarn "$kit/TL60.diff"
  git apply -R --whitespace=nowarn "$kit/TL57.diff")
 p="$d/held/ax101-run217"
 for f in hold/baseline-1.4.12/*;do cmp "$f" "$p/app/${f##*/}";done
@@ -49,13 +50,15 @@ python3 -IB tl/check_return.py --app "$x/app" --installer "$installer" --out "$o
 python3 -IB tl/check_layout.py --app "$x/app"
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 python3 -IB "$x/tests/driver57.py" tl/reference/iwx "$kit/Controls/if_iwxreg.h"
 cp -a src early
-(cd early;git apply -R --whitespace=nowarn "$kit/TL60.diff"
+(cd early;git apply -R --whitespace=nowarn "$kit/TL62.diff"
+ git apply -R --whitespace=nowarn "$kit/TL60.diff"
  git apply -R --whitespace=nowarn "$kit/TL57-edges.diff")
 if python3 -IB early/ax101-run217/tests/tl57_paths.py "$d/early/ax101-run217/app" >"$out/edges-red.log" 2>&1;then exit 1;else test $? -eq 1;fi
 grep -qx 'FAILED (failures=5)' "$out/edges-red.log"
 echo TL57_ADDITIONAL_RED=PASS
 cp -a src original
-(cd original;git apply -R --whitespace=nowarn "$kit/TL60.diff"
+(cd original;git apply -R --whitespace=nowarn "$kit/TL62.diff"
+ git apply -R --whitespace=nowarn "$kit/TL60.diff"
  git apply -R --whitespace=nowarn "$kit/TL57-review.diff")
 if python3 -IB "$x/tests/self57.py" "$d/original/ax101-run217/app" >"$out/review-red.log" 2>&1;then exit 1;else test $? -eq 1;fi
 grep -qx 'FAILED (failures=5)' "$out/review-red.log"

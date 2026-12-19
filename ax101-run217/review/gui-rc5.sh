@@ -19,3 +19,9 @@ for scale in 1 1.25;do
     OUT="$out/$scale" GDK_DPI_SCALE=$scale bash ax101-run217/review/gui-tests.sh
 done
 printf "GTK_PNG=%s\n" "$(find "$out" -name '*.png'|wc -l)"
+if [ -n "${AX62_KIT:-}" ];then
+    unzip -q "$AX62_KIT/AX101-RUN217-RC5-TL62-Installer.zip" -d "$x/installer"
+    for payload in ax101-run217/app "$x/installer/AX101-RUN217-Installer/app";do
+        timeout 40 python3 -IB ax101-run217/tests/gtk62.py "$payload"
+    done
+fi
