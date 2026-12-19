@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+from axio import response_evidence
 from axio import bssid,target
 
 def private(path):
@@ -453,7 +454,7 @@ def same_run(guard,s,boot):
                 and guard.get('run')==[s['epoch'],s['started_ns']]
                 and guard.get('ess')==mark(guard['salt'],s['net'][::2]))
 
-def client_observation(c,s,confirmed=False,refresh=False,local=False):
+def client_observation(c,s,confirmed=False,refresh=False,local=False,cached=None):
     """Client continuity is distinct from the current route and ACK usability."""
     v=c.copy()
     salt=c['salt']
@@ -502,7 +503,13 @@ def client_observation(c,s,confirmed=False,refresh=False,local=False):
                     s.get('ack_match') and s.get('onlink') and min(current[:2])>0):
                 v.pop('reboot',None)
             v.update(bound=bound,address=mark(salt,s['address']),term=mark(salt,s.get('lease_id')),transaction=tx)
-        if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not (renewed or reboot):
+        # An observed rejected/cached BOUND was never an accepted lease.
+        # Let this same unconfirmed client continue to a different transaction.
+        replacing=bool(not confirmed and cached and cached==c.get('transaction')
+                       and (phase in ('INIT_REBOOT','SELECTING','REQUESTING','PRE_BOUND')
+                            or phase=='BOUND' and bound and response_evidence(s)
+                            and v.get('transaction')!=cached))
+        if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not (renewed or reboot or replacing):
             v['lost']=True
     return v
 
@@ -540,9 +547,15 @@ def proven(guard,s,boot):
     if previous and s.get('ack_id') and mark(previous[0],s['ack_id'])==previous[1]:
         return False
     c=guard.get('client')
-    if guard.get('boot_bound') and (s.get('client_busy') or s.get('other_default')
-            or s.get('carrier') is False or s.get('dhcp_bad')!=0):
-        return False
+    if guard.get('boot_bound'):
+        if (not c or s.get('client_busy') or s.get('other_default') or s.get('duplicate_flag')
+                or s.get('carrier') is False or s.get('interface_up') is False
+                or s.get('port_valid') is not True or s.get('leaving') or s.get('checking_radio')
+                or s.get('client_attached') is not True or not s.get('agent_id')
+                or s.get('ack_rc') or s.get('ack_address_match') is not True or not s.get('address')
+                or not s.get('ip') or not s.get('route') or not s.get('gateway')
+                or s.get('gateways')!=[s['gateway']] or not response_evidence(s)):
+            return False
     if guard.get('cached_ack') and (not c or mark(c['salt'],s.get('ack_id'))==guard['cached_ack']):
         return False
     if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
@@ -551,6 +564,6 @@ def proven(guard,s,boot):
         return False
     if guard.get('confirmed'):
         return s.get('lease') in ('BOUND','RENEWING','REBINDING')
-    return bool(s.get('lease')=='BOUND' and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv',0)>0
+    return bool(s.get('lease')=='BOUND' and response_evidence(s)
                 and s.get('onlink') and not s.get('tentative')
                 and guard['target']==mark(guard['salt'],s['net']))

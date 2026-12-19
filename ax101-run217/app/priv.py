@@ -14,7 +14,7 @@ import json
 import os
 import re
 import resource
-from axio import first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
+from axio import response_evidence, first_port, admission, boot_key, command, snapshot as base_snapshot, networks, target, usable, DL, IP, LINK, ENV, PENDING
 
 def setprop(name,value):
     # libdllink.h. Active only. PMK never appears in argv or the environment.
@@ -269,7 +269,7 @@ def controllable(s,allow_open=False,*,boot_silent=False):
     if s['lease']=='BOUND':
         return bool(s.get('ip') and s.get('address') and s.get('ack_id') and
                     s.get('ack_address_match',True) and not s.get('tentative')
-                    and (s.get('dhcp_recv',0)>0 or boot_silent))
+                    and (response_evidence(s) or boot_silent))
     if s['lease']=='PRE_BOUND':
         return not s.get('route') and not s.get('gateways')
     return ((s['lease'] in ('SELECTING','REQUESTING') or boot_silent and s['lease']=='INIT_REBOOT') and not s.get('ip')
@@ -420,6 +420,17 @@ def boot_waiting(s):
     return (s.get('lease') in ('INIT_REBOOT','SELECTING','BOUND')
             and controllable(s,allow_open=True,boot_silent=True))
 
+def boot_observable(s):
+    # A rejected offer is evidence of neither a live lease nor silence.
+    # Keep observing the very same client. Do not repair it on that basis.
+    if s.get('client_busy') or s.get('tentative') or s.get('checking_radio'):
+        return False
+    if boot_waiting(s) or controllable(s,allow_open=True):
+        return True
+    return (s.get('lease')=='INIT_REBOOT' and not s.get('ip') and not s.get('address')
+            and not s.get('route') and not s.get('gateways') and not s.get('ack_id')
+            and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv')==s.get('dhcp_bad'))
+
 def bind_boot(s,data,net,run,cancelled):
     # Exchange the short-lived pre-carrier witness for a current RUN
     # stamp. Observation only. No dhcpagent command or cache operation.
@@ -432,7 +443,9 @@ def bind_boot(s,data,net,run,cancelled):
                 or type(stops) is not int or a.get('stops') not in (stops,stops+1)
                 or type(sent) is not int or not 0<=sent<=a.get('dhcp_sent',-1)
                 or not a.get('agent_id') or a.get('client_attached') is not True
-                or a.get('dhcp_bad')!=0 or a.get('other_default') or a.get('published')
+                or any(type(a.get(k)) is not int or not 0<=a[k]<2**32
+                       for k in ('dhcp_sent','dhcp_recv','dhcp_bad'))
+                or a.get('duplicate_flag') or a.get('other_default') or a.get('published')
                 or a.get('config')!='dhcp' or not a.get('present') or not a.get('abi')
                 or a.get('client_unsafe') or a.get('managed') or a.get('leaving')
                 or a.get('rcs',{}).get('dhcp')!=0 or a.get('port_valid') is not True
@@ -448,7 +461,7 @@ def bind_boot(s,data,net,run,cancelled):
         if not continuous(a):
             return dict(rc=16,stage='guard')
         if (a.get('carrier') is False or client_key(a)!=data.get('binding')
-                or not (boot_waiting(a) or controllable(a,allow_open=True))):
+                or not boot_observable(a)):
             return dict(rc=17,stage='guard')
     if cancelled():
         return dict(rc=16,stage='guard')

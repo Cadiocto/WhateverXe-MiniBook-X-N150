@@ -218,6 +218,13 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
                 route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
                 route=bool(gw),other_default=other_default,managed=mgr!='disabled',channel=channel,freq=freq)
 
+def response_evidence(s):
+    # illumos request.c accept_v4_acknak counts rejected replies in RECV.
+    # A positive margin is necessary but never proves the current ACK.
+    sent,recv,bad=(s.get('dhcp_sent'),s.get('dhcp_recv'),s.get('dhcp_bad',0))
+    return (all(type(v) is int and 0<=v<2**32 for v in (sent,recv,bad))
+            and sent>0 and recv>bad)
+
 def first_port(s):
     return (s.get('epoch')==0 and s.get('started_ns')==0
             and not s.get('net') and s.get('port_valid') is False)

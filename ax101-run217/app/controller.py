@@ -3,7 +3,7 @@ import json
 from storage import save_guard, same_run, proven
 import select
 import subprocess
-from axio import ENV, first_port, admission, boot_key
+from axio import ENV, first_port, admission, boot_key, response_evidence
 import threading
 import time
 from axio import HELPER, command, target, usable, PENDING, access
@@ -213,7 +213,7 @@ class Controller:
             proof['client']=client
         if boot_bound:
             proof['boot_bound']=True
-            if s.get('lease')=='BOUND' and s.get('dhcp_recv')==0 and client.get('transaction'):
+            if s.get('lease')=='BOUND' and not response_evidence(s) and client.get('transaction'):
                 proof['cached_ack']=client['transaction']
         if next_port:
             proof['next_port']=next_port
@@ -273,7 +273,7 @@ class Controller:
             local=bool(ext and ext['stamp']==c['stamp'] and
                        ext['old']==c.get('transaction') and
                        0<=self.clock()-ext['time']<=30 and missing_route(s))
-            v=client_observation(c,s,proof.get("confirmed"),proof.get("refresh"),local)
+            v=client_observation(c,s,proof.get("confirmed"),proof.get("refresh"),local,proof.get('cached_ack'))
             if ext and (not missing_route(s) or v['lost']):
                 self.route_extension=None
             if proof.get('confirmed') and drained(s,s['net'],proof['run']):
@@ -283,7 +283,7 @@ class Controller:
         if v!=c:
             try:
                 updated=dict(proof,client=v)
-                if (proof.get('boot_bound') and s.get('lease')=='BOUND' and s.get('dhcp_recv')==0
+                if (proof.get('boot_bound') and s.get('lease')=='BOUND' and not response_evidence(s)
                         and v.get('transaction')):
                     updated['cached_ack']=v['transaction']
                 self.pending_lease=save_guard(self.profiles.new,updated)

@@ -1,0 +1,11 @@
+illumos-gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+6166e1a6ae51f10055dcd58a65b7eeb4d42dec9935a5b78c4be5ab785840c64c d8263baef1e16a148ad09701133a3ea0790360df usr/src/cmd/cmd-inet/sbin/dhcpagent/agent.c
+98f5640decfc566976c47afdedde5c84e9e0198dbe59034e5eb2694c97b53584 126e9826a780b37af56ef9181876d85990f97df7 usr/src/cmd/cmd-inet/sbin/dhcpagent/renew.c
+053591db8e397415a812366d715e3c48ecaea5f88d2f8a3766191c95c73d164b 96164e6c66a4f460b55307f3add4f3f172952901 usr/src/cmd/cmd-inet/sbin/dhcpagent/request.c
+9239641d123f8d86fc1409b1de3ec0cca74594db3afc9fa92a639a71830ff30c 6e57eea56b7a260c8f32786e2774c49ded42f461 usr/src/cmd/cmd-inet/sbin/dhcpagent/select.c
+8335dff84d600dcf99020e45ecb8ad433ffb3d499ab1029bd1d5047d21d2a657 0aeb10171458557c03505fb3e2028e35d3fcf304 usr/src/cmd/cmd-inet/sbin/dhcpagent/states.c
+e250a119be669fe1fbbb350b736e0175b7f2411579842626d5f2a6d4d790bdeb 1c381fa08f5c6f7aa6b3ec95fcc8c5765fb23c42 usr/src/lib/libdhcpagent/common/dhcpagent_util.c
+request.c 611–675 accept_v4_acknak counts rejects in both RECV and BAD. Restart after NAK removes the stale cache.
+request.c 1171–1198, select.c 62–132 and states.c 1321–1362 do not imply a reset of BAD on this restart.
+agent.c 1051–1053 and dhcpagent_util.c 232–259 export totals. agent.c 1621 can also count a lost lease after DAD.
+renew.c 289–291 and 417–419 reset all counters in another interval. Thus RECV>BAD is only a conservative lower bound before first accepted BOUND. It cannot certify an ACK alone.

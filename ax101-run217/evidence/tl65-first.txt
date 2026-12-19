@@ -1,0 +1,16 @@
+python3 -IB tests/boot66.py APP and TL65-66/tests/replay.py APP (Linux). Four added methods, then unchanged TL replay.
+FAIL: test_multiple_rejections (__main__.Answers.test_multiple_rejections) (plan=(0,))
+FAIL: test_multiple_rejections (__main__.Answers.test_multiple_rejections) (plan=(0.5,))
+FAIL: test_multiple_rejections (__main__.Answers.test_multiple_rejections) (plan=(0, 1.2, 2.4))
+FAIL: test_multiple_rejections (__main__.Answers.test_multiple_rejections) (plan=(0, 0.5, 1.25, 4))
+FAIL: test_old_transaction (__main__.Answers.test_old_transaction) (same=False)
+----------------------------------------------------------------------
+Ran 4 tests in 1.143s
+
+OK
+COLD 78 PASS 60 FAIL 18
+AP_LOSS 10 PASS 6 FAIL 4
+TOTAL 88 PASS 66 FAIL 22
+CONTRADICTIONS 0 []
+RACES64=PASS 28
+Remaining: carrier 1.5, 4 and busy 3 only.
