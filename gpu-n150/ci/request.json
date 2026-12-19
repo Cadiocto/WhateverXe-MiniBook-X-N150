@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P08",
+  "stage": "R11-P09",
   "scope": "INVENTORY",
-  "reason": "P07 lost both pinned XKB and server sources. Exercise independent mirrors, verify all IPS files on Python 3.9 and run two private Xvfb desktop sessions with DDX symbol checks. Keep the N02 build unchanged."
+  "reason": "P08 showed Caja middle_click on the wrong receiver, a shutdown race and a remaining Marco process. Test one private source correction and one shared Marco main loop on Xvfb, inventory Python GI, compare both exits. Do not rebuild N02."
 }
