@@ -1,0 +1,52 @@
+{
+  "archive": "5675d114d775717dd4237a90156d9133b0334f2081f0806197e6c654b431885d",
+  "complete_sessions": 0,
+  "keyboard": "missing hid.h",
+  "loader": {
+    "clients": 18,
+    "driver": 18
+  },
+  "mate": "NOT TESTED",
+  "mouse_source": "52af149d45480f74c252700df68be22708dcdde381227d856b21b2f04dfcc4dc",
+  "native_files": 311,
+  "present": {
+    "frames": 8,
+    "pixmaps": 2,
+    "ust_msc": [
+      [
+        2818853546,
+        169138
+      ],
+      [
+        2818869877,
+        169139
+      ],
+      [
+        2818887155,
+        169140
+      ],
+      [
+        2818903435,
+        169141
+      ],
+      [
+        2818919727,
+        169142
+      ],
+      [
+        2818936903,
+        169143
+      ],
+      [
+        2818953207,
+        169144
+      ],
+      [
+        2818970485,
+        169145
+      ]
+    ]
+  },
+  "qualification": "FAIL",
+  "server": "first only"
+}

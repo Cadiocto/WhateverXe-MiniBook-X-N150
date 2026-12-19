@@ -85,6 +85,9 @@ def job(src,r,tmp):
             require(inspect11.validated(ev,out),'native qualification')
         else:raise ValueError('unrecognized stage '+stage)
     else:
+        if stage=='R11-N01':
+            import failed11
+            require(failed11.n01(ev)==read(REC/'N01-replay.json'),'N01 evidence')
         require('failure' in status['outcome'].values() or any(
                 s['conclusion']=='failure' and 'Seal' in s['name'] for s in steps),'failure not recorded')
     print(stage,r['id'],jt['conclusion'],'steps',len(steps),'sums',total,flush=True)

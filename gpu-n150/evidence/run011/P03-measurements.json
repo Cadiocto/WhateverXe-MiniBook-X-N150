@@ -1,0 +1,39 @@
+{
+  "exercises": {
+    "gem11": "GEM_CREATE 0xc010645b calls=643 reads=128 alloc=515 free=515 put=641 copyout-held-until-close=128 PASS\n",
+    "input11": "PASS mouse 1.9.5 VUID wheel-init failures=6 coalesced-edges=0 split-edges=8 drag=800 parallel=800 USB removal isolated dz=1,-3\n"
+  },
+  "files": {
+    "genunix": {
+      "functions": "5f5a72868a4edb8dac8d103dff57f24f299a703784217861a3ad662c5c8d362d",
+      "sha256": "dd1f6b133375e87cc308543e7b2bc08c3dd76ec957807b6b789089dfbfa19f17",
+      "symbols": "7ca944875f991f1c01dc297987cdd9b9d67385019d6387bed6d3551c8dc5968d",
+      "types": "68e0a9b3f407547384bdca0b9fe4ba141b69d4aeb192549da2a3f47fc2ab5d47"
+    },
+    "gfx_private": {
+      "functions": "7a90f2ea3219781e6ddeb95e93efcd46e547ff9148115a66cbf494c4a36d1eff",
+      "sha256": "45d2e5ce5794cad478350bf74f61457bcbdad32bc75cc31576b3e98f6e2e165f",
+      "symbols": "dbd5bff7877d074d29259d194ad80cdae45aa6d988bc9cd30ed8a0b2f5c46b2d",
+      "types": "0e05107a59a271b31c5abc557f7d4ca3c2ab690c7dfc15a6c4da6f1f1f68c163"
+    },
+    "specfs": {
+      "functions": "6ca615a88c414dfe104b9df74c819fb47ad1a46d8fa47fe024fb30999ea91dc6",
+      "sha256": "b60de4107e20cd3270a37d4fa941c2eafdd2d7e8a74ca79d3b29acb05a88042a",
+      "symbols": "7233c973bc98c1c38757ae04965727a37e1b41381bb8476e94887fee299a5709",
+      "types": "b169e6af585ed0ebb9deba446e850ef7bf43143574ead79acebc894ecec56839"
+    },
+    "unix": {
+      "functions": "315bce1adea112c2aa7cad9b8ff01f022421ba9b637fd8c1fd03e7a881795838",
+      "sha256": "afce96c85d190d1c5056746d6301b2f8f9baa2cb8e90ff95cf2c96f256e7c04b",
+      "symbols": "a572289e16c89d92b0aa90c0a8c437dc6cc47c0bc1edb2e33e324fbb55907780",
+      "types": "929844f504c914e96fd393696968a4b864a4ddf4cbd9f72f30f353ec6d89a4b0"
+    }
+  },
+  "gcc": "gcc (OpenIndiana 14.3.0-oi-4) 14.3.0",
+  "gi_import_spec": true,
+  "headers": {
+    "sys/sdt.h": "434797210f56c322f1d6b0d9974c0eb0d0ee62e9011b3f4e0270887a742e1f55",
+    "sys/vuid_event.h": "1538046a072acd26a156c44e15d2716391e098d06594b400db2b33fd1fc125b8",
+    "sys/vuid_wheel.h": "0458138ffcc475b87b8bdba025b66b7c5a670284166729a1a6fc8bc835b9afe3"
+  }
+}

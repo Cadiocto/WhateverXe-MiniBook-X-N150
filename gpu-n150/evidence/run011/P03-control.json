@@ -1,0 +1,73 @@
+{
+  "comparison": {
+    "genunix": {
+      "absent_both": [],
+      "count": 158,
+      "dictionary_equal": true,
+      "different": [],
+      "disk_equal": false,
+      "same": 158
+    },
+    "gfx_private": {
+      "absent_both": [],
+      "count": 9,
+      "dictionary_equal": true,
+      "different": [],
+      "disk_equal": false,
+      "same": 9
+    },
+    "specfs": {
+      "absent_both": [],
+      "count": 2,
+      "dictionary_equal": true,
+      "different": [],
+      "disk_equal": false,
+      "same": 2
+    },
+    "unix": {
+      "absent_both": [
+        "__x86_indirect_thunk_r11",
+        "__x86_indirect_thunk_r12",
+        "__x86_indirect_thunk_r13",
+        "__x86_indirect_thunk_r14",
+        "__x86_indirect_thunk_r15",
+        "__x86_indirect_thunk_r8",
+        "__x86_indirect_thunk_r9",
+        "__x86_indirect_thunk_rax",
+        "__x86_indirect_thunk_rbx",
+        "__x86_indirect_thunk_rcx",
+        "__x86_indirect_thunk_rdx",
+        "__x86_indirect_thunk_rsi",
+        "atomic_dec_32",
+        "atomic_dec_32_nv",
+        "atomic_inc_32",
+        "atomic_inc_32_nv",
+        "bcopy",
+        "bzero",
+        "membar_producer",
+        "mutex_enter",
+        "mutex_exit",
+        "mutex_tryenter",
+        "random_get_pseudo_bytes",
+        "rw_enter",
+        "rw_exit",
+        "strlen"
+      ],
+      "count": 38,
+      "dictionary_equal": true,
+      "different": [],
+      "disk_equal": false,
+      "same": 38
+    }
+  },
+  "control": "23356",
+  "gi_import_spec": true,
+  "hardware": "NOT TESTED",
+  "headers": {
+    "sys/sdt.h": "434797210f56c322f1d6b0d9974c0eb0d0ee62e9011b3f4e0270887a742e1f55",
+    "sys/vuid_event.h": "1538046a072acd26a156c44e15d2716391e098d06594b400db2b33fd1fc125b8",
+    "sys/vuid_wheel.h": "0458138ffcc475b87b8bdba025b66b7c5a670284166729a1a6fc8bc835b9afe3"
+  },
+  "runtime_abi": "UNVERIFIED",
+  "target": "23344"
+}

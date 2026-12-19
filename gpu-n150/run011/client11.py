@@ -29,6 +29,12 @@ def verify(text):
         raise ValueError('interaction')
     if list(pixels())!=[l for l in text.splitlines() if l.startswith('PIXEL ')]:
         raise ValueError('GL or X11 corners, centre or frame')
+    return dict(**events(text),pixels=10)
+
+
+def events(text):
+    if not re.search(r'^PRESENT version=1\.\d+$',text,re.M):
+        raise ValueError('Present missing')
     events=[l.split() for l in text.splitlines() if l.partition(' ')[0] in
             ('SUBMIT','COMPLETE','IDLE','RELEASE')]
     if len(events)!=32:raise ValueError('event count')
@@ -49,4 +55,4 @@ def verify(text):
         clock.append(list(map(int,a[3:])))
     if len(set(pix.values()))!=2 or any(x>y for a,b in zip(clock,clock[1:]) for x,y in zip(a,b)):
         raise ValueError('pool or event clock')
-    return dict(frames=8,pixmaps=2,ust_msc=clock,pixels=10)
+    return dict(frames=8,pixmaps=2,ust_msc=clock)
