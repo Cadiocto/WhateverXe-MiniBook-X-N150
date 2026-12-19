@@ -239,6 +239,12 @@ class Startup(unittest.TestCase):
                 b.client='sentinel-agent-64'
                 s=b.now()
                 d=telemetry.clean(dict(event='sample',**telemetry.flatten(s)))
+                for delta,reason in (({},'no_carrier'),({'managed':True},'managed'),
+                                     ({'config':'conflict'},'address_conflict'),
+                                     ({'managed':True,'rcs':{'nwam':2}},'manager_unknown'),
+                                     ({'object_state':'down'},'waiting_link')):
+                    why=telemetry.path_state(dict(s,**delta),None)
+                    assert why['local']==reason and why['external']=='not_measured',why
                 assert d['radio_gate']=='boot_wait' and d['object_state']=='inaccessible'
                 assert d['addr_form']==form and d['object_kind']=='dhcp'
                 assert d['client_attached'] and d['interface_up'] and not d['carrier']

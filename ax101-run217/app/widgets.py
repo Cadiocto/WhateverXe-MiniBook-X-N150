@@ -205,7 +205,11 @@ def describe(s,key,info):
     if not s.get('present'):
         return 'Драйвер недоступен' if s else 'Проверка состояния…'
     if not safe(s):
-        return 'Другая служба' if s.get('managed') else 'Состояние неизвестно'
+        if s.get('managed'):
+            return 'Управление не проверено' if s.get('rcs',{}).get('nwam') else 'Другая служба'
+        if s.get('config') in ('conflict','static'):
+            return 'Конфликт настроек IP'
+        return 'Состояние неизвестно'
     if (s.get('survey') or {}).get('disabled'):
         return 'Включение не подтверждено'
     if s.get('checking_radio') and s.get('net'):

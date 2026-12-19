@@ -623,8 +623,18 @@ def path_state(s,result):
     """Explain one observation without exporting addresses or network names."""
     if not s.get('present') or not s.get('abi',True):
         local='observation_failed'
-    elif s.get('managed') or s.get('config') not in ('missing','dhcp'):
-        local='managed'
+    elif s.get('managed'):
+        local='manager_unknown' if s.get('rcs',{}).get('nwam') else 'managed'
+    elif s.get('config')=='unknown':
+        local='observation_failed'
+    elif s.get('config') not in ('missing','dhcp'):
+        local='address_conflict'
+    elif (s.get('survey') or {}).get('disabled'):
+        local='radio'
+    elif not s.get('net') and s.get('object_state')=='inaccessible':
+        local='no_carrier'
+    elif not s.get('net') and s.get('object_state')=='down' and s.get('lease') in ('INIT_REBOOT','SELECTING'):
+        local='waiting_link'
     elif (not s.get('net') or not s.get('port_valid',True) or s.get('checking_radio')
           or s.get('fw_dead') or s.get('fw_hold') or s.get('leaving')
           or (s.get('survey') or {}).get('disabled')):

@@ -115,3 +115,5 @@ for mode in ('True','False'):
     require(p,'MIGRATION64=PASS TL62 -> TL42 -> TL64 -> TL42 D1 '+mode)
 print('TL64=PASS 629 previous + 4 methods, independent 20 per copy, migration x2')
 print('EXTRA64=PASS boot 126, power 5, open 2, WAN 9, loss 8, transfers 36, SIGKILL 13, races 28 per copy')
+assert log('gui').count('GTK64=PASS 2')==2
+print('GTK64=PASS source and payload, light and dark, explicit ON after OFF refusal')
