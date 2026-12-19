@@ -650,6 +650,13 @@ class Manager(Controller):
                         and not c['origin'] and self.exit_stamp(s,c['salt'])==c['exit'])
         return bool(c['origin'] and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
 
+    def original_client(self,s,c):
+        try:
+            return bool(not c['lost'] and not c.get('reboot') and c['origin']
+                        and self.exit_allowed(s,c,None))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return False
+
     def recall_port(self,s):
         # A restarted Tray can recover the *exact* observed on-air
         # identity without persisting it and without granting re-entry.
@@ -750,7 +757,7 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
-    def finish_source(self,g,s,chosen,destination):
+    def finish_source(self,g,s,chosen,destination,transfer=None):
         """End this START, without an entitlement to restore or rejoin."""
         from storage import save_guard,same_run
         from priv import generation,client_key,controllable,drained,probe_key
@@ -765,7 +772,8 @@ class Manager(Controller):
                     and self.valid(g) and not self.profiles.manual() and not self.policy_busy()
                     and self.prefs['enabled'] and self.auto_revision==self.revision
                     and not self.pending and chosen()
-                    and self.exit_allowed(s,c,destination))
+                    and self.exit_allowed(s,c,destination)
+                    and (transfer is None or self.original_client(s,c)))
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 return False
         if not (permitted() and controllable(s,allow_open=bool(c.get('exit')))):
@@ -783,14 +791,15 @@ class Manager(Controller):
                 return None
             self.log('before_dhcp',op=g,state=s,phase='client_stop')
             r=self.op(g,'drain',net=net,generation=gen,client_proof=client_key(s),
-                      client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None)
+                      client_stamp=c['stamp'],exit_to=destination if c.get('exit') else None,
+                      **(dict(transfer=destination,automatic=transfer) if transfer is not None else {}))
         finally:
             self.retiring=None
         a=self.sample(g)
         if (r['rc'] or not r.get('proof') or not drained(a,net,gen)
                 or probe_key(a)!=r['proof'] or not permitted()):
             return None
-        return r['proof']
+        return r.get('transfer_token') if transfer is not None else r['proof']
 
     def detach_client(self,g,s,chosen,destination=None):
         """Retire a witnessed old DHCP client before opening a different port."""

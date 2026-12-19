@@ -256,6 +256,9 @@ class Controller:
 
     def restart(self,g,s,vacant=False,first_join=False):
         data={}
+        if 'port_valid' in s and not (vacant or first_join):
+            # A change in the radio is never evidence about who owns L3.
+            return dict(rc=17,stage='guard')
         if vacant or first_join:
             # An empty-port constraint is mandatory even on the first join.
             # A restoration receipt additionally needs a witnessed vacancy.
@@ -493,7 +496,25 @@ class Controller:
                     self.remember_next_port(g,s,net)
                     if not chosen():
                         return self.publish(g,'rescan',s)
-            if (change and not auto and strict and s.get('ack_id') and usable(s)
+            current=(self.pending_lease or {}).get('client')
+            if (strict and current and s.get('net') and (switch_from or not change)):
+                # Optional failover and a key edit must not carry a live
+                # DHCP client across WPA. Neither may use a restore grant.
+                def permitted():
+                    if auto and not (self.prefs['switch'] and self.prefs['external']
+                                     and self.prefs['auto'] and switch_from==s['net']):
+                        return False
+                    if not pmk:
+                        return auto and self.permit_open(net)
+                    return self.move_target(net,owner,pmk,saved) and (
+                        not auto or self.permit_profile(net,owner,pmk,True,saved))
+                if not usable(s) or not permitted():
+                    return self.publish(g,'client_unknown',s)
+                token=self.finish_source(g,s,permitted,net,transfer=auto)
+                if not token:
+                    return self.publish(g,'client_unknown',self.sample(g))
+                consent.update(transfer_token=token,old_run=prior)
+            elif (change and not auto and strict and s.get('ack_id') and usable(s)
                     and not s.get('tentative') and not s.get('leaving')):
                 from priv import probe_key,drained
                 def chosen():
@@ -506,7 +527,11 @@ class Controller:
                 if not chosen():
                     return self.publish(g,'rescan',s)
                 ticket=self.move_ticket(s)
-                if ticket is None and (self.pending_lease or {}).get('client'):
+                # A freshly minted restoration ticket cannot supersede a
+                # revocation of the profile that actually issued START.
+                if ticket and current and not self.original_client(s,current):
+                    return self.publish(g,'client_unknown',s)
+                if ticket is None and current:
                     # An expired mobile binding cannot restore the source.
                     # Its own witnessed request can still be ended once.
                     closed=self.finish_source(g,s,chosen,net)
@@ -565,10 +590,19 @@ class Controller:
                     # restoration budget. Only a new explicit intent can
                     # retire it, after checking target and client again.
                     chosen=lambda:self.move_target(net,owner,pmk,saved)
-                    result=self.retire(g,s,chosen)
-                    if result is None:
-                        return
-                    s,ticket=result
+                    if current and not self.move_ticket(s):
+                        closed=self.finish_source(g,s,chosen,net)
+                        if not closed:
+                            return self.publish(g,'client_unknown',self.sample(g))
+                        s=self.sample(g)
+                        if not drained(s,s['net'],prior) or probe_key(s)!=closed:
+                            return self.publish(g,'client_unknown',s)
+                        ticket=dict(spent=True)
+                    else:
+                        result=self.retire(g,s,chosen)
+                        if result is None:
+                            return
+                        s,ticket=result
                 if ticket.get('spent') or not self.source_authorized(s,ticket):
                     # An earlier DHCP refusal cannot authorize a retry, but
                     # cannot veto a NEW explicit choice from an empty port.
@@ -665,7 +699,7 @@ class Controller:
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
             from priv import drained
             vacant=('drained_from' in consent or drained(s,net,observed))
-            if 'held_source' in consent and not vacant:
+            if ('held_source' in consent or 'transfer_token' in consent) and not vacant:
                 return self.publish(g,'client_unknown',s)
             if saved and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
                 self.authorized(s,owner,pmk,starting=True)

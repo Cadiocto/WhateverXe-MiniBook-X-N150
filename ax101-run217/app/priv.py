@@ -336,10 +336,21 @@ def retire_detached(s,data,old,run,cancelled):
         return dict(rc=16,stage='drain',radio_token=radio_token(a,data['exit_to']))
     return dict(rc=0 if detached(a,gen,True) else 16,stage='drain')
 
+def transfer_token(s,dest,automatic):
+    return client_stamp(s,['transfer',dest,automatic,client_key(s)])
+
 def retire_client(s,data,net,run,cancelled):
     # A new explicit intent may supersede our own *accepted* START.
     # This is deliberately separate from drain_source() and its BOUND guard.
+    dest=data.get('transfer')
+    auto=data.get('automatic')
+    if dest is not None and (type(auto) is not bool or not isinstance(dest,list)
+            or len(dest)!=3 or target(*dest)!=dest or net[2]!='wpa'
+            or auto!=(dest!=net) or data.get('exit_to') is not None):
+        return dict(rc=17,stage='guard')
     def matches(a):
+        if dest is not None and not usable(a):
+            return False
         if (not controllable(a,allow_open=protected_exit(data)) or a['net']!=net or generation(a)!=data.get('generation')
                 or client_key(a)!=data.get('client_proof') or cancelled()):
             return False
@@ -361,7 +372,10 @@ def retire_client(s,data,net,run,cancelled):
     if (not drained(b,net,generation(s)) or a['config']!=b['config']
             or probe_key(a)!=probe_key(b) or any(b.get(k)!=s.get(k) for k in ('stops','fw_faults','fw_file'))):
         return dict(rc=16,stage='drain')
-    return dict(rc=0,stage='drain',proof=probe_key(b))
+    result=dict(rc=0,stage='drain',proof=probe_key(b))
+    if dest is not None:
+        result.update(transfer_token=transfer_token(b,dest,auto))
+    return result
 
 def drain_source(s,data,net,run):
     # Quiesce only a verified old lease on an explicitly selected handover.
@@ -619,9 +633,19 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='open' and not granted and (data.get('auto') or data.get('pmk') or
             ('epoch' in s and data.get('auto') is not False)):
         return dict(stage='guard',rc=18)
+    transferred='transfer_token' in data
+    if transferred:
+        auto=data.get('auto')
+        old=data.get('switch_from') if auto else net
+        def closed(a):
+            return (drained(a,old,data.get('old_run')) and data['transfer_token']
+                    and data['transfer_token']==transfer_token(a,net,auto))
+        if (type(auto) is not bool or not old or action!='wpa' and not granted
+                or not closed(s) or not closed(snapshot(run))):
+            return dict(stage='guard',rc=17)
     if data.get('switch_from'):
         if (not data.get('auto') or (action!='wpa' and not granted) or data['switch_from']!=s['net']
-                or not usable(s) or s.get('tentative') or net==s['net']):
+                or not (transferred or usable(s)) or s.get('tentative') or net==s['net']):
             return dict(stage="guard",rc=18)
     elif data.get('auto') and s['net']:
         return dict(stage="guard",rc=18)

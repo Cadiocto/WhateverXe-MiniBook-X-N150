@@ -68,7 +68,7 @@ require(last,'TL57_SOURCE_PAIR=PASS','BASELINE_REPRODUCED','HISTORICAL_RETURN_RE
         'TX_WATCHDOG ASAN_UBSAN=PASS','RX_DMA ASAN_UBSAN=PASS','TL57_REPLAY=PASS')
 assert last.count('TL57_WORKERS=PASS ')==10 and last.count('PROCESS57=PASS 20')==2
 for origin in ('source','installer'):
-    require(last,origin+' independent 24 /24',origin+' 1.4.13 RUN217-RC5-TL57 variants 144 /144',
+    require(last,origin+' independent 24 /24',origin+' 1.4.14 RUN217-RC5-TL60 variants 144 /144',
             origin+' selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8')
 assert counts(last)==[12,7,12,7,6] and len(re.findall(r'^OK$',last,re.M))==5
 assert last.count('JOURNEY57=PASS')==2 and last.count('PREFLIGHT57 ')==6
@@ -76,9 +76,9 @@ require(last,'TL57_SELF_RED=PASS')
 print('TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods')
 print('EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy')
 cur=log('tl60')
-require(cur,'TL60_SOURCE_PAIR=PASS','TL60_RED=PASS','HISTORY_REPRODUCED','APP_MATCH True',
+require(cur,'TL60_SOURCE_PAIR=PASS','TL60_REVIEW_RED=PASS','TL60_RED=PASS','HISTORY_REPRODUCED','APP_MATCH True',
         'FOCUSED_PASS','TL60_REPLAY=PASS')
 for origin in ('source','installer'):
     require(cur,origin+' journey 56 / 56 failed 0',origin+' web 16 / 16 failed 0')
-assert counts(cur)==[9,9] and len(re.findall(r'^OK$',cur,re.M))==2
-print('TL60=PASS 598 prior + 9 additional methods. Independent 56 transitions, 16 web per copy')
+assert counts(cur)==[9,4]*2 and len(re.findall(r'^OK$',cur,re.M))==4
+print('TL60=PASS 598 prior + 13 additional methods. Independent 56 transitions, 16 web per copy')

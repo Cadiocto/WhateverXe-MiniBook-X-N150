@@ -41,8 +41,17 @@ grep -qx HOLD "$out/red.log"
 test "$(grep 'client_unknown' "$out/red/source-journey.log"|grep -c '"result": "FAIL"')" = 10
 echo TL60_RED=PASS
 python3 -IB tl/check.py --app "$x/app" --installer "$installer" --out "$out/strict"
+cp -a src before
+(cd before;git apply -R --whitespace=nowarn "$kit/TL60-review.diff")
+rc=0
+python3 -IB "$x/tests/self60.py" "$d/before/ax101-run217/app" >"$out/review-red.log" 2>&1 || rc=$?
+test "$rc" = 1
+grep -qx 'FAILED (failures=18)' "$out/review-red.log"
+test "$(grep '^FAIL: test_' "$out/review-red.log"|cut -d' ' -f2|sort -u|wc -l)" = 4
+echo TL60_REVIEW_RED=PASS
 for origin in source installer;do
     if [ "$origin" = source ];then target="$x/app";else target="$app";fi
     timeout 90 python3 -IB "$x/tests/paths60.py" "$target"
+    timeout 90 python3 -IB "$x/tests/self60.py" "$target"
 done
 echo TL60_REPLAY=PASS
