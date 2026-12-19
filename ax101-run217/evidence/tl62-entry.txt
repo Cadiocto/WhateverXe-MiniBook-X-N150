@@ -1,0 +1,49 @@
+HOLD=VERIFIED 98
+source transitions 60 / 60 failed 0
+FOCUSED_PASS. Independent review still required.
+test_tl50 Ran 18 tests in 0.912s OK
+test_tl52 Ran 4 tests in 0.566s OK
+test_tl53 Ran 23 tests in 2.610s OK
+test_tl53_paths Ran 7 tests in 0.268s OK
+test_tl54 Ran 4 tests in 0.289s OK
+test_tl55 Ran 6 tests in 0.386s OK
+test_tl55_edges Ran 5 tests in 0.173s OK
+test_tl57 Ran 6 tests in 0.203s OK
+test_rc4 Ran 31 tests in 0.385s OK
+test_rc5 Ran 29 tests in 2.187s OK
+tl57_paths OK
+self57 OK
+journey57 JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+process57 PROCESS57=PASS 20
+test_explicit_while_active_or_after_loss (__main__.Exit.test_explicit_while_active_or_after_loss) ... ok
+test_flag_is_never_permission_for_start (__main__.Exit.test_flag_is_never_permission_for_start) ... ok
+test_revocation_or_unproven (__main__.Exit.test_revocation_or_unproven) ... ok
+test_exact_live_radio_only (__main__.Origin.test_exact_live_radio_only) ... ok
+test_pid_reuse (__main__.Origin.test_pid_reuse) ... ok
+test_rotated_never_revives_replaced_owner (__main__.Origin.test_rotated_never_revives_replaced_owner) ... ok
+test_foreign_before_fresh (__main__.Sequence.test_foreign_before_fresh) ... ok
+test_long_home_chain (__main__.Sequence.test_long_home_chain) ... ok
+test_old_grant_cannot_hide_new_agent (__main__.Sequence.test_old_grant_cannot_hide_new_agent) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.948s
+
+OK
+test_change_key (__main__.Continuity.test_change_key) ... ok
+test_healthy_source_changed (__main__.Continuity.test_healthy_source_changed) ... ok
+test_no_default_route_explicit (__main__.Continuity.test_no_default_route_explicit) ... ok
+test_opt_in_failover (__main__.Continuity.test_opt_in_failover) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.841s
+
+OK
+test_destination_replaced_in_flight (__main__.Options.test_destination_replaced_in_flight) ... ok
+test_loss_when_global_auto_enabled (__main__.Options.test_loss_when_global_auto_enabled) ... ok
+test_persistent_flag_on_rotated_explicit (__main__.Options.test_persistent_flag_on_rotated_explicit) ... ok
+test_rotated_disabled_before_entry (__main__.Options.test_rotated_disabled_before_entry) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.442s
+
+OK

@@ -316,7 +316,8 @@ class Manager(Controller):
     def save_key(self,g,owner,pmk):
         with self.policy_lock:
             self.guard(g)
-            if self.changed.get(tuple(owner),0)>self.selection:
+            if (self.changed.get(tuple(owner),0)>self.selection or
+                    self.start_target and not self.start_target()):
                 raise ValueError('superseded')
             super().save_key(g,owner,pmk)
 
@@ -472,16 +473,19 @@ class Manager(Controller):
         return bool(not self.policy_busy() and self.prefs['enabled'] and self.prefs['auto'] and not self.profiles.manual()
                     and self.fresh(net) and self.open_grants().get(net[1])==net)
 
-    def start_check(self,g,net,owner,pmk,auto):
+    def start_check(self,g,net,owner,pmk,auto,saved=True):
         # A scan is mandatory at selection and dispatch. A changed
         # profile invalidates START even after the port was authorized.
         original_meta=self.profile_meta(owner)
+        target_meta=self.profile_meta(net)
         def still_selected():
             try:
                 return (self.valid(g) and self.revision==self.auto_revision
                         and not self.policy_busy() and self.prefs['enabled']
                         and self.profile_meta(owner)==original_meta
-                        and self.same_profile(net,owner,pmk,auto,True))
+                        and self.profile_meta(net)==target_meta
+                        and (not saved and net==owner and not auto and self.selected_profile is None
+                             or self.same_profile(net,owner,pmk,auto,saved)))
             except (OSError,ValueError,TypeError,AttributeError,KeyError):
                 return False
         return still_selected
@@ -650,10 +654,35 @@ class Manager(Controller):
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return None
 
+    def session_stamp(self,s,salt):
+        """Bind an explicit port to the exact policy at START, never a secret."""
+        from storage import mark
+        net=s['net']
+        try:
+            if net[2]!='wpa' or self.policy_busy():
+                return None
+            inventory,complete=self.profiles._inventory()
+            if not complete or inventory.get(net[1],net)!=net:
+                return None
+            group=[inventory[k] for k in sorted(inventory)
+                   if inventory[k][::2]==net[::2] and k!=net[1]]
+            scope=[]
+            for member in [net]+group:
+                if held(self.profiles._revoked(member)) or held(hold_path(self.profiles.new,member)):
+                    return None
+                scope.append((member,self.profile_meta(member)))
+            return mark(salt,('session-exit',self.radio_key(s),scope))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return None
+
+    def matches_exit(self,s,c):
+        return bool(c.get('exit') and (self.exit_stamp(s,c['salt'])==c['exit'] or
+                    self.session_stamp(s,c['salt'])==c['exit']))
+
     def exit_allowed(self,s,c,destination):
         if c.get('exit'):
             return bool(destination and destination[2]=='wpa' and destination!=s['net']
-                        and not c['origin'] and self.exit_stamp(s,c['salt'])==c['exit'])
+                        and not c['origin'] and self.matches_exit(s,c))
         return bool(c['origin'] and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
 
     def original_client(self,s,c):
@@ -680,12 +709,14 @@ class Manager(Controller):
             return
         try:
             if ((c['origin'] and self.owner_stamp(s,c['salt'],previous=True)==c['origin'])
-                    or c.get('exit') and self.exit_stamp(s,c['salt'])==c['exit']):
+                    or self.matches_exit(s,c)):
                 self.previous_port=s['net']
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return
 
     def move_ticket(self,s):
+        if ((self.pending_lease or {}).get('client') or {}).get('exit'):
+            return None
         if self.profiles.manual() or self.policy_busy() or self.pending or not self.prefs['enabled']:
             return None
         salt=secrets.token_hex(32)

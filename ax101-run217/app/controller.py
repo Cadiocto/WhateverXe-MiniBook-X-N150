@@ -206,10 +206,13 @@ class Controller:
         # appearance of a saved profile into authority for this START.
         import secrets
         salt=secrets.token_hex(32)
-        origin=self.owner_stamp(s,salt) if hasattr(self,'owner_stamp') else None
+        origin=(self.owner_stamp(s,salt) if hasattr(self,'owner_stamp')
+                and not getattr(self,'temporary_entry',False) else None)
         leaving=(getattr(self,'manual_entry',None)==s['net'] or
                  s['net'][2]=='none' and self.joining and self.permit_open(s['net']))
         exit_mark=self.exit_stamp(s,salt) if leaving and not origin else None
+        if not origin and not exit_mark and leaving and getattr(self,'witnessed_entry',False):
+            exit_mark=self.session_stamp(s,salt)
         radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
         def accepted(reply):
             client=None
@@ -410,10 +413,12 @@ class Controller:
         self.guard(g)
         self.clear_late()
         self.joining=True
+        self.temporary_entry=self.witnessed_entry=False
         try:
             return self._join(g,s,net,password,remember,auto)
         finally:
             self.joining=False
+            self.temporary_entry=self.witnessed_entry=False
             self.start_target=None
 
     def _join(self,g,s,net,password,remember,auto):
@@ -464,6 +469,8 @@ class Controller:
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
+            if strict and pmk and not saved and hasattr(self,'session_stamp'):
+                self.start_target=self.start_check(g,net,owner,pmk,auto,saved=False)
             self.log('before_join',op=g,state=s)
             self.publish(g,'joining',s)
             if pmk:
@@ -614,7 +621,7 @@ class Controller:
                         return self.restore_source(g,s)
                     return self.publish(g,'rescan',s)
                 consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
-            if self.start_target and (not self.start_target() or not self.permit_profile(net,owner,pmk,auto,True)):
+            if self.start_target and (not self.start_target() or not self.permit_profile(net,owner,pmk,auto,saved)):
                 if ticket:
                     return self.restore_source(g,self.sample(g))
                 return self.publish(g,'rescan',self.sample(g))
@@ -688,13 +695,25 @@ class Controller:
         # Port authorization and lease confirmation are independent.
         # Only commit a new key after two coherent native WPA samples
         # from a different RUN following an acknowledged command.
-        if (strict and ports>=2 and not uncertain and observed!=prior and
-                remember and password is not None and pmk):
+        # A password supplied now is not proof of any stored credential.
+        # Promote it only after committing and reading back the selected owner.
+        self.witnessed_entry=bool(strict and ports>=2 and not uncertain and
+                                  observed!=prior and not auto and pmk)
+        self.temporary_entry=bool(pmk and not saved)
+        committed=save_error=False
+        if (self.witnessed_entry and remember and password is not None):
             self.guard(g)
             try:
+                remember=False  # never retry a partial write on a later ACK
                 self.save_key(g,owner,pmk)
-                remember=False
+                if hasattr(self,'session_stamp'):
+                    self.start_target=self.start_check(g,net,owner,pmk,False)
+                    if not self.start_target():
+                        return self.publish(g,'rescan',s)
+                self.temporary_entry=False
+                committed=True
             except (OSError,ValueError):
+                save_error=True
                 self.log('save_failed',op=g)
         self.publish(g,'addressing',s)
         if self.start_target and not self.start_target():
@@ -709,7 +728,7 @@ class Controller:
             vacant=('drained_from' in consent or drained(s,net,observed))
             if ('held_source' in consent or 'transfer_token' in consent) and not vacant:
                 return self.publish(g,'client_unknown',s)
-            if saved and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
+            if (saved or committed) and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
                 self.authorized(s,owner,pmk,starting=True)
             r=self.restart(g,s,vacant=vacant)
             sent=True
@@ -732,10 +751,13 @@ class Controller:
                 self.blocked=False
                 self.next_auto=0
                 try:
+                    if save_error:
+                        return self.publish(g,'unsaved',s)
                     if remember and pmk and not uncertain and ('port_valid' not in s or ports>=2):
                         self.save_key(g,owner,pmk)
-                    elif saved and not uncertain:
-                        self.profiles.select(owner)
+                    elif (saved or committed) and not uncertain:
+                        if saved:
+                            self.profiles.select(owner)
                         if strict and ports>=2 and observed!=prior and s.get('ack_id'):
                             self.authorized(s,owner,pmk)
                 except (OSError,ValueError):
