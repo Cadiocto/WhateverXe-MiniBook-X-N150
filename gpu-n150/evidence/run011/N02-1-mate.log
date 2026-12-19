@@ -1,0 +1,122 @@
+private bus started uid 60001
+_IceTransmkdir: ERROR: euid != 0,directory /tmp/.ICE-unix will not be created.
+Failed to spawn gnome-keyring-daemon: Failed to execute child process “gnome-keyring-daemon” (No such file or directory)
+Window manager warning: Failed to load theme "nimbus": Failed to find a valid file for theme nimbus
+
+Window manager warning: Failed to load theme "Simple": Failed to find a valid file for theme Simple
+
+Window manager warning: Failed to load theme "Default": Failed to find a valid file for theme Default
+
+Window manager warning: Failed to load theme "Emacs": Failed to find a valid file for theme Emacs
+
+Window manager warning: Failed to load theme "Raleigh": Failed to find a valid file for theme Raleigh
+
+Window manager error: Could not find a theme! Be sure /usr/share/themes exists and contains the usual themes.
+
+** (mate-panel:84992): WARNING **: 19:58:49.541: Cant find the layout file!
+session {'mate-session': None}
+Window manager warning: Failed to load theme "nimbus": Failed to find a valid file for theme nimbus
+
+Window manager warning: Failed to load theme "Simple": Failed to find a valid file for theme Simple
+
+Window manager warning: Failed to load theme "Default": Failed to find a valid file for theme Default
+
+Window manager warning: Failed to load theme "Emacs": Failed to find a valid file for theme Emacs
+
+Window manager warning: Failed to load theme "Raleigh": Failed to find a valid file for theme Raleigh
+
+Window manager error: Could not find a theme! Be sure /usr/share/themes exists and contains the usual themes.
+after marco {'mate-session': None, 'marco': 1}
+Panel leaving: a new panel shell is starting.
+
+(mate-panel:84992): EggSMClient-CRITICAL **: 19:58:55.431: egg_sm_client_set_mode: assertion 'global_client == NULL || global_client_mode == EGG_SM_CLIENT_MODE_DISABLED' failed
+
+** (mate-panel:84995): WARNING **: 19:58:55.436: Cant find the layout file!
+Cannot register the panel shell: there is already one running.
+after mate-panel {'mate-session': None, 'marco': 1, 'mate-panel': None}
+
+** (caja:84997): WARNING **: 19:58:57.480: Can't parse Caja' CSS custom description 'caja.css': <broken file>:1:0Failed to import: Error opening file /usr/share/caja/caja.css: No such file or directory
+
+
+** (caja:84997): WARNING **: 19:58:57.480: Can't parse Caja' CSS custom description 'caja-desktop.css': <broken file>:1:0Failed to import: Error opening file /usr/share/caja/caja-desktop.css: No such file or directory
+
+
+** (caja:84997): WARNING **: 19:58:57.610: Unable to load ui file caja-shell-ui.xml
+
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.611: gtk_ui_manager_add_ui_from_string: assertion 'buffer != NULL' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.611: gtk_widget_set_hexpand: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.611: gtk_widget_show: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.611: gtk_grid_attach: assertion 'GTK_IS_WIDGET (child)' failed
+
+** (caja:84997): WARNING **: 19:58:57.612: Unable to load ui file caja-spatial-window-ui.xml
+
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.612: gtk_ui_manager_add_ui_from_string: assertion 'buffer != NULL' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.612: gtk_widget_hide: assertion 'GTK_IS_WIDGET (widget)' failed
+
+(caja:84997): GLib-GObject-CRITICAL **: 19:58:57.620: ../../glib-2.86.5/gobject/gsignal.c:2437: signal 'middle_click' is invalid for instance '71b880' of type 'FMDesktopIconView'
+
+** (caja:84997): WARNING **: 19:58:57.621: Unable to load ui file caja-directory-view-ui.xml
+
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.621: gtk_ui_manager_add_ui_from_string: assertion 'buffer != NULL' failed
+
+** (caja:84997): WARNING **: 19:58:57.622: Unable to load ui file caja-icon-view-ui.xml
+
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.622: gtk_ui_manager_add_ui_from_string: assertion 'buffer != NULL' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.622: gtk_ui_manager_add_ui: assertion 'merge_id > 0' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.622: gtk_ui_manager_add_ui: assertion 'merge_id > 0' failed
+
+** (caja:84997): WARNING **: 19:58:57.622: Unable to load ui file caja-desktop-icon-view-ui.xml
+
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.622: gtk_ui_manager_add_ui_from_string: assertion 'buffer != NULL' failed
+
+** (caja:84997): WARNING **: 19:58:57.629: Can not calculate _NET_NUMBER_OF_DESKTOPS
+
+** (caja:84997): WARNING **: 19:58:57.629: Can not calculate _NET_NUMBER_OF_DESKTOPS
+
+** (caja:84997): WARNING **: 19:58:57.629: Can not get _NET_WORKAREA
+
+** (caja:84997): WARNING **: 19:58:57.629: Can not determine workarea, guessing at layout
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.722: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.722: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.751: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.751: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.844: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+
+(caja:84997): Gtk-CRITICAL **: 19:58:57.844: gtk_image_menu_item_set_always_show_image: assertion 'GTK_IS_IMAGE_MENU_ITEM (image_menu_item)' failed
+after caja {'mate-session': None, 'marco': 1, 'mate-panel': None, 'caja': None}
+stable {'mate-session': None, 'marco': 1, 'mate-panel': None, 'caja': None}
+method return time=1797710342.422103 sender=org.freedesktop.DBus -> destination=:1.11 serial=3 reply_serial=2
+   array [
+      string "org.freedesktop.DBus"
+      string "org.freedesktop.FileManager1"
+      string "org.mate.Caja"
+      string ":1.8"
+      string "org.mate.Panel"
+      string ":1.4"
+      string ":1.10"
+      string ":1.11"
+      string ":1.6"
+      string "org.gnome.SessionManager"
+   ]
+
+MOCK XEmbed manager=test requests=1 embedded=1 activation=1 popup=1
+mock icon rc 0
+
+(caja:84997): Gtk-WARNING **: 19:59:05.049: Failed to unregister client: GDBus.Error:org.freedesktop.DBus.Error.NoReply: Message recipient disconnected from message bus without replying
+after logout {'mate-session': 0, 'marco': 1, 'mate-panel': None, 'caja': 0}
