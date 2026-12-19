@@ -6,25 +6,27 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — X01 в одноразовой VM. Окончательный статус Xorg и отчёт зависят от результатов сеанса.
+**IN PROGRESS** — Разбор X01. Проверить обе причины и обосновать X02.
 
-**DEFECTS** — K01 FAIL устранён в K02. Устранены пропуск одноимённой зависимости при повторе seal.py и приём некорректного описателя кадра. R9-B02 открыт. RELRO FAIL и ABI владельца BLOCKED.
+**DEFECTS** — X01 SIGSEGV в EstablishNewConnections при первом клиенте. Отдельно ошибка int('X01') в ninja_review.py. Шесть новых char-subscripts в softpipe. MATE отсутствует, RELRO FAIL и ABI владельца BLOCKED.
 
 **HYPOTHESES** — Подтверждена команда GETPARAM 0xc0106446. Связь между успехом модели и реальным обменом с ядром пока не установлена.
 
-**TEST RESULTS** — Статический K02 PASS с 21 отрицательным контролем. 242 исходных теста повторены. После уточнения DSI и возврата 17/17, включая проверку четырёх углов и PnP. Активного дисплея Chuwi нет в испытании.
+**TEST RESULTS** — 27/27 стадий X01, 84/84 hosted. Частный Xorg, GLX DRISWRAST и XKB стартовали. Клиент rc=1. Перезапуск не выполнен. 96/96 сумм. Журналы X01 в Git без конечных пробелов, оригиналы сохранены в ZIP.
 
-**BUILD STATUS** — [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
+**BUILD STATUS** — [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 FAIL. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md. Последний PASS K02 50477305481.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Получить исходные результаты X01, проверить 8+4+2 предупреждения Mesa и пять каталогов Xorg. При отказе локализовать причину без повтора успешного K02.
+**NEXT STEPS** — Воспроизвести аудит X01. Установить причину отказа при подключении, исправить целевой код, добавить контроль и запросить X02 только по результатам.
 
-**RECOVERY** — gh run view 50484943995 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
+**RECOVERY** — gh run view 50484943995 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. Воспроизвести аудит X01. Установить причину отказа при подключении, исправить целевой код, добавить контроль и запросить X02 только по результатам.
 
-**Основа** — a374153af50eeac3724b5192633feabebb108353. Последний SHA кода до записи a374153af50eeac3724b5192633feabebb108353.
+**Основа** — 07598b7776ad061a28a3be3535497889348e5705. Последний SHA кода до записи a374153af50eeac3724b5192633feabebb108353.
 
 ## Журнал RUN010
+
+- **2026-12-19 18:04 UTC+5** [R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) attempt 1, SHA 90ad682293316b179347260b029f7be9f2379c28 FAIL. [17310637274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/artifacts/17310637274) sha256:c6d515be74cf111dde2a95b3d645df2cd8df72d0b44f7677b6a550f9bb1c1b94 до 2027-03-19T12:02:49Z. 27/27 стадий X01, 84/84 hosted. Частный Xorg, GLX DRISWRAST и XKB стартовали. Клиент rc=1. Перезапуск не выполнен. 96/96 сумм. Журналы X01 в Git без конечных пробелов, оригиналы сохранены в ZIP. X01 SIGSEGV в EstablishNewConnections при первом клиенте. Отдельно ошибка int('X01') в ninja_review.py. Шесть новых char-subscripts в softpipe. MATE отсутствует, RELRO FAIL и ABI владельца BLOCKED.
 
 - **2026-12-19 17:25 UTC+5** После a374153af50eeac3724b5192633feabebb108353 в RUN010-READINESS.md сведены вопросы RUN009 и границы доказательств, обновлены GPU-ROADMAP.md и GPU-HARDWARE-TESTS.md. X01 активен в OpenIndiana, аппаратных изменений нет.
 

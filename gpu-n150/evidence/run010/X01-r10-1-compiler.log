@@ -1,0 +1,13 @@
+/var/tmp/oi-gpu.native/components/relocated9/bin/xkbcomp.real
+-w
+1
+-R/var/tmp/oi-gpu.native/components/relocated9/share/X11/xkb
+-xkm
+-
+-em1
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+-emp
+>
+-eml
+Errors from xkbcomp are not fatal to the X server
+/var/tmp/oi-gpu.native/components/relocated9/var/xkb/server-910.xkm

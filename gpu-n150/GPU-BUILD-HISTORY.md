@@ -2,6 +2,12 @@
 
 ## GPU-RUN010 · Проверка профилей ядра и частного сервера
 
+### R10-X01 · FAIL
+
+[R10-X01](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995) run 50484943995 attempt 1 [job 155774834230](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/job/155774834230) · 90ad682293316b179347260b029f7be9f2379c28 · FAIL. OpenIndiana и hosted PASS, 27/27 стадий, 84 теста. Проверка и итоговый статус FAIL. Xorg запущен с UID 60001, GLX DRISWRAST и XKB. При первом подключении SIGSEGV в EstablishNewConnections+0x140. Клиент завершился с кодом 1 до теста событий. Независимая ошибка инспектора при преобразовании X01 в целое в ninja_review.py. Сеанс и перезапуск не пройдены.
+
+[17310637274](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50484943995/artifacts/17310637274) 501954 байт, sha256:c6d515be74cf111dde2a95b3d645df2cd8df72d0b44f7677b6a550f9bb1c1b94, 96 внутренних сумм, до 2027-03-19T12:02:49Z
+
 ### R10-K02 · PASS
 
 [R10-K02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481) run 50477305481 attempt 1 [job 155751484526](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50477305481/job/155751484526) · 62979af4781ef7416d59694345f3d2d27968e8ae · PASS. 12 шагов Actions, 43 этапа с rc=0. Заголовки до VM и при инспекции совпали. По 59 строк и 118 релокаций на каждый из двух статических профилей. Вызова реального драйвера нет.

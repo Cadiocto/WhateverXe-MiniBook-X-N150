@@ -1,0 +1,108 @@
+{
+  "env": {
+    "PATH": "/usr/bin:/usr/sbin",
+    "LC_ALL": "C",
+    "HOME": "/var/tmp/oi-gpu.native/components/relocated9/home",
+    "XAUTHORITY": "/var/tmp/oi-gpu.native/components/relocated9/home/.Xauthority",
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "GALLIUM_DRIVER": "softpipe",
+    "GBM_BACKENDS_PATH": "/var/tmp/oi-gpu.native/components/relocated9/lib/gbm",
+    "LIBGL_DRIVERS_PATH": "/var/tmp/oi-gpu.native/components/relocated9/lib/dri",
+    "LIBVA_DRIVERS_PATH": "/var/tmp/oi-gpu.native/components/relocated9/lib/dri"
+  },
+  "abi": {
+    "drivers/dummy_drv.so": {
+      "marker": 24304,
+      "current": 12101025,
+      "version": [
+        0,
+        4,
+        1
+      ],
+      "kind": "VIDEODRV",
+      "abi": [
+        25,
+        2
+      ],
+      "sha256": "440a22d3bf77b1d126cb7db91e6b9a65385d89d9a853c817f7dacaa9f355c7c5"
+    },
+    "input/void_drv.so": {
+      "marker": 6832,
+      "current": 12101025,
+      "version": [
+        1,
+        4,
+        2
+      ],
+      "kind": "XINPUT",
+      "abi": [
+        24,
+        4
+      ],
+      "sha256": "eceb5bd6c80d680da77f79a8fe9f8eb78421ba00ac9d816006fe1f166cf5e255"
+    }
+  },
+  "full": {
+    "bytes": 13120,
+    "sha256": "27128c95b60b1ff19e9c52342fa24addbf0b396cd8c330113c256f99ec301aff",
+    "map": "053f637a13babe2f7c2579c24df59df21f7a8dba36caef92037d86abbae94e62"
+  },
+  "runs": [],
+  "old_absent": true,
+  "mate": {
+    "mate-session": null,
+    "marco": null,
+    "mate-panel": null,
+    "caja": null
+  },
+  "diagnostic": "PRIVATE_MISSING share/X11/xkb/rules/evdev",
+  "files": {
+    "lib/xorg/modules/drivers/modesetting_drv.so": "3b4a40a4b85f265125dd4d5b5beaacb2493fa6119a16aea1ae6807e027dfcff5",
+    "lib/xorg/modules/extensions/libglx.so": "36cf60905f18182b5d71cb27eee91dab3a3d44ff7c842863d7d532eb73b7775f",
+    "lib/xorg/modules/libglamoregl.so": "3ac372f71b51179e715dc89e3bedc4253d208131cb926effe66d769bf6408c77",
+    "bin/Xorg": "203eaf5ed66575f4acf4c1fbf49691846e1ac437869a0e99f80a8ccd9d59e645",
+    "lib/libdrm.so.2": "e834c63cddba4146c165657a0faaca2bb648958572d6c5499fc885649a21adfb",
+    "lib/libGL.so.1": "c8f985d3e40cc7a57a7393fd367cb4afac718306215a4f987357462307a05764",
+    "lib/libEGL.so.1": "199119abfec1ea8f025e85cda9bc2906fc46037cd028fcc8d0735cf4c171718a",
+    "lib/libgbm.so.1": "724f8162741b0e56531ab12e4154f84a880416b456bfef2e85b83ac4f3184c9e",
+    "lib/libva.so.2": "b2554ecd7fc261e9749992612ad031e87438862aa31b589565ebe6ee511087b2",
+    "lib/libva-drm.so.2": "013bc562bcedf5f5c767ca882e599fb32161c332d8f1216c61377156769932a8",
+    "lib/libva-x11.so.2": "2b90db79b940acea84a42deeb5a48c8016bf856874dd5e14770616f4f7fcfdb0",
+    "lib/libva-glx.so.2": "93e3da5cfc485536b85285488a7aefa3819eb16edc5975c3c498f7a0a7e92f91",
+    "lib/libigdgmm.so.12": "275a0e7750191a74bb1aee34e2791cc54265cddda2e2a244abe39b40cb18be53",
+    "lib/dri/iHD_drv_video.so": "7dfe5a8e3e9e294320b22fe6aab30d1858a9113c8ec369656cda7e6d86c7bb11",
+    "lib/gbm/dri_gbm.so": "9fb613301639f3433cec5534e82657c29cd13d78a8cfea0e74d9176701dbbf78",
+    "lib/dri/iris_dri.so": "71032d57017719f5c9ae0eb0afad57d3b49cea257537c052085c00812bb688a6",
+    "lib/libgallium-26.2.7.so": "35cf0dcd3a10cad0b24aaad7f9256126452a6427b561f25c21d39af83675089a",
+    "lib/libSPIRV-Tools.so": "24f4fa8d70417efa8918bb0b9a48568b0a5d6758494883bed9f2eaca7f180035",
+    "lib/libfontenc.so.1": "b6379732e744cc55b158003373bb68782e33ea2cc18efc1df0e8a81f5e22e176",
+    "lib/libXfont2.so.2": "b1e16a65d08e9b54c0fbf0796d4e2c3068ef7527a27823bb3b26b7a38d05d95f",
+    "lib/libxkbfile.so.1": "9fa56f7c6e0b1cf4570b24331986a7a988ebc0d021c1515f91258fc692369e99",
+    "lib/libxcvt.so.0": "75b52a4b3ad2153f2d3b711ff0feadaa359e9dff845645e1529147d5933c1a14",
+    "lib/libxcb-errors.so.0": "bd179d232bb1444f802f7c3a066c99fbee754ad06bc7a00de5d4a39d0535fc52",
+    "bin/xkbcomp": "632ab4298a79217950d7ec5f9d3229e05327f2cbd2a35dbab6afd79f4da60ae4",
+    "lib/joint9.so": "25cb4921d6fdabd81307f5a127f5b8d0dcc034c41e29b962a5de8829d93d000b",
+    "bin/client10": "ab1154c3fc1fdefa863e560fb4e0b7b573d0b4656c361e41a2daad3bc0fae109",
+    "bin/xkbcomp.real": "9c686663a37be544b13798d65f657fa10b967ec86d74747dcc998b0e339e3438",
+    "lib/dri/swrast_dri.so": "71032d57017719f5c9ae0eb0afad57d3b49cea257537c052085c00812bb688a6",
+    "lib/xorg/modules/input/void_drv.so": "eceb5bd6c80d680da77f79a8fe9f8eb78421ba00ac9d816006fe1f166cf5e255",
+    "lib/xorg/modules/drivers/dummy_drv.so": "440a22d3bf77b1d126cb7db91e6b9a65385d89d9a853c817f7dacaa9f355c7c5",
+    "share/X11/xkb/rules/evdev": "69d898495807ea535fdcf34f55903e364aebb1279b8c1b9eddbc600a8c82dbd9",
+    "virtual.conf": "a2f4ce9a6d996d67e5cf0e81f30c2fee021d427aa17ea5ca40c31e4fd91a627f"
+  },
+  "libc": [
+    "0000000000089630 W __assert_c99@@SUNWprivate_1.1",
+    "00000000000b0940 T reallocarray@@ILLUMOS_0.23"
+  ],
+  "hashes": {
+    "r10-1-ready": "5316da5272c7e30d2abdb6a3f937bbc03d4117ce51c5c1fdd807b1b1b3b53b06",
+    "r10-1-server.files": "04d0e28a61923a6e3dbf0cabbb2aaaaada819fefec36115d3266ce3cdf9df253",
+    "r10-1-server.uid": "fae35a8eddfa5eccfd9b4df6703982266074cb563cbf1208337cbc12b4e906f5",
+    "r10-1-compiler.log": "60a35ccc70b320941b80b10f779d3432429aed79b0a73098319f5d863f621762",
+    "r10-1-console.log": "e9000cba2f511027c36bd099d7106b56884118dd25018a655b7455a90018110e",
+    "r10-1-Xorg.log": "b604effcbbe79dd08f34a3966feb66836ddd8144318e6186edf8ad551741fe32",
+    "r10-1-server.libs": "59541c566b1d7d5c68bdba844748f4125846787abbcb25d79f9ef4436eee8ef5",
+    "r10-1-client.log": "6a69bc6e99848134e35d5e2d056a625ba65523c2bfdc17918a91667930f7057c",
+    "r10-1-generated.xkm": "2b4329b0c9a6ec85dc2fa7d7564b089a6046d38a46b3d8f297dc5ce09f0262dc"
+  }
+}

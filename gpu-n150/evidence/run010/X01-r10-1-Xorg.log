@@ -1,0 +1,513 @@
+[  3423.951] (WW) Failed to open protocol names file /var/tmp/oi-gpu.native/components/prefix/lib/xorg/protocol.txt
+[  3423.951]
+X.Org X Server 1.21.1.25
+X Protocol Version 11, Revision 0
+[  3423.951] Current Operating System: SunOS openindiana 5.11 illumos-b566148705 i86pc
+[  3423.951]
+[  3423.951] Current version of pixman: 0.46.4
+[  3423.951] 	Before reporting problems, check http://wiki.x.org
+	to make sure that you have the latest version.
+[  3423.951] Markers: (--) probed, (**) from config file, (==) default setting,
+	(++) from command line, (!!) notice, (II) informational,
+	(WW) warning, (EE) error, (NI) not implemented, (??) unknown.
+[  3423.957] (++) Log file: "/var/tmp/oi-gpu.native/components/relocated9/home/Xorg.log", Time: Sat Dec 19 13:02:18 2026
+[  3423.957] (++) Using config file: "/var/tmp/oi-gpu.native/components/relocated9/virtual.conf"
+[  3423.957] (EE) Unable to locate/open config directory: "/var/tmp/oi-gpu.native/components/relocated9/conf.d"
+[  3423.957] (==) ServerLayout "VirtualLayout"
+[  3423.957] (**) |-->Screen "VirtualScreen" (0)
+[  3423.957] (**) |   |-->Monitor "VirtualMonitor"
+[  3423.957] (**) |   |-->Device "VirtualVideo"
+[  3423.957] (**) |-->Input Device "VirtualKeys"
+[  3423.957] (**) |-->Input Device "VirtualPointer"
+[  3423.957] (**) Option "DontVTSwitch" "true"
+[  3423.957] (**) Option "AllowMouseOpenFail" "false"
+[  3423.957] (**) Option "NoPM" "true"
+[  3423.957] (**) Option "AutoAddDevices" "false"
+[  3423.957] (**) Option "AutoEnableDevices" "false"
+[  3423.957] (**) Option "AutoAddGPU" "false"
+[  3423.957] (**) Option "AutoBindGPU" "false"
+[  3423.957] (**) Allowing byte-swapped clients
+[  3423.957] (**) Not automatically adding devices
+[  3423.957] (**) Not automatically enabling devices
+[  3423.957] (**) Not automatically adding GPU devices
+[  3423.957] (**) Not automatically binding GPU devices
+[  3423.957] (==) Max clients allowed: 256, resource mask: 0x1fffff
+[  3423.957] (++) FontPath set to:
+	built-ins
+[  3423.957] (==) ModulePath set to "/var/tmp/oi-gpu.native/components/relocated9/lib/xorg/modules,/usr/X11/lib/modules/"
+[  3423.958] (II) Loader magic: 71afe0
+[  3423.958] (II) Module ABI versions:
+[  3423.958] 	X.Org ANSI C Emulation: 0.4
+[  3423.958] 	X.Org Video Driver: 25.2
+[  3423.958] 	X.Org XInput driver : 24.4
+[  3423.958] 	X.Org Server Extension : 10.0
+[  3423.959] (II) "glx" will be loaded. This was enabled by default and also specified in the config file.
+[  3423.959] (II) LoadModule: "glx"
+[  3423.960] (II) Loading /var/tmp/oi-gpu.native/components/relocated9/lib/xorg/modules/extensions/libglx.so
+[  3423.991] (II) Module glx: vendor="X.Org Foundation"
+[  3423.991] 	compiled for 1.21.1.25, module version = 1.0.0
+[  3423.991] 	ABI class: X.Org Server Extension, version 10.0
+[  3423.991] (II) LoadModule: "glamoregl"
+[  3423.991] (II) Loading /var/tmp/oi-gpu.native/components/relocated9/lib/xorg/modules/libglamoregl.so
+[  3423.998] (II) Module glamoregl: vendor="X.Org Foundation"
+[  3423.998] 	compiled for 1.21.1.25, module version = 1.0.1
+[  3423.998] 	ABI class: X.Org ANSI C Emulation, version 0.4
+[  3423.998] (II) LoadModule: "dummy"
+[  3423.998] (II) Loading /var/tmp/oi-gpu.native/components/relocated9/lib/xorg/modules/drivers/dummy_drv.so
+[  3423.999] (II) Module dummy: vendor="X.Org Foundation"
+[  3423.999] 	compiled for 1.21.1.25, module version = 0.4.1
+[  3423.999] 	Module class: X.Org Video Driver
+[  3423.999] 	ABI class: X.Org Video Driver, version 25.2
+[  3423.999] (II) LoadModule: "void"
+[  3423.999] (II) Loading /var/tmp/oi-gpu.native/components/relocated9/lib/xorg/modules/input/void_drv.so
+[  3423.999] (II) Module void: vendor="X.Org Foundation"
+[  3423.999] 	compiled for 1.21.1.25, module version = 1.4.2
+[  3423.999] 	Module class: X.Org XInput Driver
+[  3423.999] 	ABI class: X.Org XInput driver, version 24.4
+[  3423.999] (II) DUMMY: Driver for Dummy chipsets: dummy
+[  3423.999] (WW) Falling back to old probe method for dummy
+[  3423.999] (WW) VGA arbiter: cannot open kernel arbiter, no multi-card support
+[  3423.999] (II) DUMMY(0): Chipset is a DUMMY
+[  3423.999] (**) DUMMY(0): Depth 24, (--) framebuffer bpp 32
+[  3423.999] (==) DUMMY(0): RGB weight 888
+[  3423.999] (==) DUMMY(0): Default visual is TrueColor
+[  3423.999] (==) DUMMY(0): Using gamma correction (1.0, 1.0, 1.0)
+[  3423.999] (**) DUMMY(0): Option "SWcursor" "true"
+[  3423.999] (**) DUMMY(0): VideoRAM: 16384 kByte
+[  3423.999] (--) DUMMY(0): Max Clock: 300000 kHz
+[  3423.999] (II) DUMMY(0): VirtualMonitor: Using hsync range of 30.00-80.00 kHz
+[  3423.999] (II) DUMMY(0): VirtualMonitor: Using vrefresh range of 50.00-75.00 Hz
+[  3423.999] (II) DUMMY(0): Clock range:  11.00 to 300.00 MHz
+[  3423.999] (II) DUMMY(0): Not using default mode "640x350" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "320x175" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "640x400" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "320x200" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "720x400" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "360x200" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "640x480" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "320x240" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "800x600" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "400x300" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "1024x768i" (vrefresh out of range)
+[  3423.999] (II) DUMMY(0): Not using default mode "512x384i" (vrefresh out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1024x768" (vrefresh out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "512x384" (vrefresh out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1280x960" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "640x480" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1280x1024" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "640x512" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1600x1200" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "800x600" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1600x1200" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "800x600" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1600x1200" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "800x600" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1600x1200" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "800x600" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1792x1344" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "896x672" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1792x1344" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "896x672" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1856x1392" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "928x696" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1856x1392" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "928x696" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1920x1440" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "960x720" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1920x1440" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "960x720" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1400x1050" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "700x525" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1920x1440" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "960x720" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "2048x1536" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "1024x768" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "2048x1536" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "1024x768" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "2048x1536" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "1024x768" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "640x360" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "320x180" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "640x360" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "320x180" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "720x405" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "360x202" (bad mode clock/interlace/doublescan)
+[  3424.000] (II) DUMMY(0): Not using default mode "720x405" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "360x202" (hsync out of range)
+[  3424.000] (II) DUMMY(0): Not using default mode "864x486" (monitor doesn't support reduced blanking)
+[  3424.000] (II) DUMMY(0): Not using default mode "960x540" (monitor doesn't support reduced blanking)
+[  3424.000] (II) DUMMY(0): Not using default mode "1024x576" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "1280x720" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "1368x768" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "1600x900" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "1920x1080" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "2048x1152" (monitor doesn't support reduced blanking)
+[  3424.001] (II) DUMMY(0): Not using default mode "2560x1440" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "1280x720" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "2560x1440" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "1280x720" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "2880x1620" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1440x810" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "2880x1620" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1440x810" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "3200x1800" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1600x900" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "3200x1800" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1600x900" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "3840x2160" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1920x1080" (hsync out of range)
+[  3424.001] (II) DUMMY(0): Not using default mode "3840x2160" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "1920x1080" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "4096x2304" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "2048x1152" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "4096x2304" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "2048x1152" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "5120x2880" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "2560x1440" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "5120x2880" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "2560x1440" (bad mode clock/interlace/doublescan)
+[  3424.001] (II) DUMMY(0): Not using default mode "7680x4320" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "3840x2160" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "7680x4320" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "3840x2160" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "15360x8640" (insufficient memory for mode)
+[  3424.001] (II) DUMMY(0): Not using default mode "7680x4320" (insufficient memory for mode)
+[  3424.002] (II) DUMMY(0): Not using default mode "15360x8640" (insufficient memory for mode)
+[  3424.002] (II) DUMMY(0): Not using default mode "7680x4320" (insufficient memory for mode)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x800" (monitor doesn't support reduced blanking)
+[  3424.002] (II) DUMMY(0): Not using default mode "1400x900" (monitor doesn't support reduced blanking)
+[  3424.002] (II) DUMMY(0): Not using default mode "1680x1050" (monitor doesn't support reduced blanking)
+[  3424.002] (II) DUMMY(0): Not using default mode "1920x1200" (monitor doesn't support reduced blanking)
+[  3424.002] (II) DUMMY(0): Not using default mode "2560x1600" (hsync out of range)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x800" (hsync out of range)
+[  3424.002] (II) DUMMY(0): Not using default mode "2560x1600" (bad mode clock/interlace/doublescan)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x800" (hsync out of range)
+[  3424.002] (II) DUMMY(0): Not using default mode "2048x1152" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1920x1200" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1920x1080" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1600x1200" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1680x1050" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1400x1050" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1600x900" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x1024" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x1024" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1400x900" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x960" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1368x768" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x800" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1152x864" (width too large for virtual size)
+[  3424.002] (II) DUMMY(0): Not using default mode "1280x720" (width too large for virtual size)
+[  3424.003] (II) DUMMY(0): Virtual size is 1024x768 (pitch 1024)
+[  3424.003] (**) DUMMY(0): *Default mode "1024x768": 78.8 MHz, 60.0 kHz, 75.0 Hz
+[  3424.003] (II) DUMMY(0): Modeline "1024x768"x75.0   78.75  1024 1040 1136 1312  768 769 772 800 +hsync +vsync (60.0 kHz zd)
+[  3424.003] (**) DUMMY(0):  Default mode "1024x768": 75.0 MHz, 56.5 kHz, 70.1 Hz
+[  3424.003] (II) DUMMY(0): Modeline "1024x768"x70.1   75.00  1024 1048 1184 1328  768 771 777 806 -hsync -vsync (56.5 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "1024x768": 65.0 MHz, 48.4 kHz, 60.0 Hz
+[  3424.003] (II) DUMMY(0): Modeline "1024x768"x60.0   65.00  1024 1048 1184 1344  768 771 777 806 -hsync -vsync (48.4 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "1024x576": 78.4 MHz, 71.0 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "1024x576"x60.0   78.38  1024 1048 1064 1104  576 577 580 592 doublescan +hsync -vsync (71.0 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "1024x576": 98.5 MHz, 71.6 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "1024x576"x60.0   98.50  1024 1092 1200 1376  576 577 580 597 doublescan -hsync +vsync (71.6 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "1024x576": 46.5 MHz, 35.9 kHz, 59.9 Hz
+[  3424.003] (II) DUMMY(0): Modeline "1024x576"x59.9   46.50  1024 1064 1160 1296  576 579 584 599 -hsync +vsync (35.9 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "960x600": 77.0 MHz, 74.0 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "960x600"x60.0   77.00  960 984 1000 1040  600 601 604 617 doublescan +hsync -vsync (74.0 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "960x600": 96.6 MHz, 74.6 kHz, 59.9 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "960x600"x59.9   96.62  960 1028 1128 1296  600 601 604 622 doublescan -hsync +vsync (74.6 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "832x624": 57.3 MHz, 49.7 kHz, 74.6 Hz
+[  3424.003] (II) DUMMY(0): Modeline "832x624"x74.6   57.28  832 864 928 1152  624 625 628 667 -hsync -vsync (49.7 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "960x540": 69.2 MHz, 66.6 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "960x540"x60.0   69.25  960 984 1000 1040  540 541 544 555 doublescan +hsync -vsync (66.6 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "960x540": 86.5 MHz, 67.2 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "960x540"x60.0   86.50  960 1024 1124 1288  540 541 544 560 doublescan -hsync +vsync (67.2 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "960x540": 40.8 MHz, 33.5 kHz, 59.6 Hz
+[  3424.003] (II) DUMMY(0): Modeline "960x540"x59.6   40.75  960 992 1088 1216  540 543 548 562 -hsync +vsync (33.5 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x600": 49.5 MHz, 46.9 kHz, 75.0 Hz
+[  3424.003] (II) DUMMY(0): Modeline "800x600"x75.0   49.50  800 816 896 1056  600 601 604 625 +hsync +vsync (46.9 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x600": 50.0 MHz, 48.1 kHz, 72.2 Hz
+[  3424.003] (II) DUMMY(0): Modeline "800x600"x72.2   50.00  800 856 976 1040  600 637 643 666 +hsync +vsync (48.1 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x600": 40.0 MHz, 37.9 kHz, 60.3 Hz
+[  3424.003] (II) DUMMY(0): Modeline "800x600"x60.3   40.00  800 840 968 1056  600 601 605 628 +hsync +vsync (37.9 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x600": 81.0 MHz, 75.0 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "800x600"x60.0   81.00  800 832 928 1080  600 600 602 625 doublescan +hsync +vsync (75.0 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x600": 36.0 MHz, 35.2 kHz, 56.2 Hz
+[  3424.003] (II) DUMMY(0): Modeline "800x600"x56.2   36.00  800 824 896 1024  600 601 603 625 +hsync +vsync (35.2 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "840x525": 73.1 MHz, 65.3 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "840x525"x60.0   73.12  840 892 980 1120  525 526 529 544 doublescan -hsync +vsync (65.3 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "864x486": 32.5 MHz, 30.3 kHz, 59.9 Hz
+[  3424.003] (II) DUMMY(0): Modeline "864x486"x59.9   32.50  864 888 968 1072  486 489 494 506 -hsync +vsync (30.3 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "700x525": 61.0 MHz, 64.9 kHz, 60.0 Hz (D)
+[  3424.003] (II) DUMMY(0): Modeline "700x525"x60.0   61.00  700 744 820 940  525 526 532 541 doublescan +hsync +vsync (64.9 kHz d)
+[  3424.003] (**) DUMMY(0):  Default mode "800x450": 59.1 MHz, 56.0 kHz, 59.9 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "800x450"x59.9   59.12  800 848 928 1056  450 451 454 467 doublescan -hsync +vsync (56.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x512": 67.5 MHz, 80.0 kHz, 75.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x512"x75.0   67.50  640 648 720 844  512 512 514 533 doublescan +hsync +vsync (80.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x512": 54.0 MHz, 64.0 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x512"x60.0   54.00  640 664 720 844  512 512 514 533 doublescan +hsync +vsync (64.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "700x450": 51.8 MHz, 56.0 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "700x450"x60.0   51.75  700 740 812 924  450 451 456 467 doublescan -hsync +vsync (56.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x480": 31.5 MHz, 37.5 kHz, 75.0 Hz
+[  3424.004] (II) DUMMY(0): Modeline "640x480"x75.0   31.50  640 656 720 840  480 481 484 500 -hsync -vsync (37.5 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x480": 31.5 MHz, 37.9 kHz, 72.8 Hz
+[  3424.004] (II) DUMMY(0): Modeline "640x480"x72.8   31.50  640 664 704 832  480 489 492 520 -hsync -vsync (37.9 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x480": 54.0 MHz, 60.0 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x480"x60.0   54.00  640 688 744 900  480 480 482 500 doublescan +hsync +vsync (60.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x480": 25.2 MHz, 31.5 kHz, 59.9 Hz
+[  3424.004] (II) DUMMY(0): Modeline "640x480"x59.9   25.18  640 656 752 800  480 490 492 525 -hsync -vsync (31.5 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "684x384": 42.6 MHz, 47.8 kHz, 59.9 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "684x384"x59.9   42.62  684 720 788 892  384 385 390 399 doublescan -hsync +vsync (47.8 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x400": 35.5 MHz, 49.3 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x400"x60.0   35.50  640 664 680 720  400 401 404 411 doublescan +hsync -vsync (49.3 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x400": 41.8 MHz, 49.7 kHz, 59.9 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x400"x59.9   41.75  640 676 740 840  400 401 404 415 doublescan -hsync +vsync (49.7 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "576x432": 54.0 MHz, 67.5 kHz, 75.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "576x432"x75.0   54.00  576 608 672 800  432 432 434 450 doublescan +hsync +vsync (67.5 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "640x360": 37.2 MHz, 44.8 kHz, 59.9 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "640x360"x59.9   37.25  640 672 736 832  360 361 364 374 doublescan -hsync +vsync (44.8 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "512x384": 39.4 MHz, 60.0 kHz, 75.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "512x384"x75.0   39.38  512 520 568 656  384 384 386 400 doublescan +hsync +vsync (60.0 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "512x384": 37.5 MHz, 56.5 kHz, 70.1 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "512x384"x70.1   37.50  512 524 592 664  384 385 388 403 doublescan -hsync -vsync (56.5 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "512x384": 32.5 MHz, 48.4 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "512x384"x60.0   32.50  512 524 592 672  384 385 388 403 doublescan -hsync -vsync (48.4 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "512x288": 23.2 MHz, 35.9 kHz, 60.0 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "512x288"x60.0   23.25  512 532 580 648  288 289 292 299 doublescan -hsync +vsync (35.9 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "512x288": 21.0 MHz, 35.5 kHz, 59.9 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "512x288"x59.9   21.00  512 536 552 592  288 289 292 296 doublescan +hsync -vsync (35.5 kHz d)
+[  3424.004] (**) DUMMY(0):  Default mode "416x312": 28.6 MHz, 49.7 kHz, 74.7 Hz (D)
+[  3424.004] (II) DUMMY(0): Modeline "416x312"x74.7   28.64  416 432 464 576  312 312 314 333 doublescan -hsync -vsync (49.7 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "480x270": 18.6 MHz, 33.3 kHz, 59.8 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "480x270"x59.8   18.62  480 504 520 560  270 271 274 278 doublescan +hsync -vsync (33.3 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "480x270": 20.4 MHz, 33.5 kHz, 59.6 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "480x270"x59.6   20.38  480 496 544 608  270 271 274 281 doublescan -hsync +vsync (33.5 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "400x300": 24.8 MHz, 46.9 kHz, 75.1 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "400x300"x75.1   24.75  400 408 448 528  300 300 302 312 doublescan +hsync +vsync (46.9 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "400x300": 25.0 MHz, 48.1 kHz, 72.2 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "400x300"x72.2   25.00  400 428 488 520  300 318 321 333 doublescan +hsync +vsync (48.1 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "400x300": 20.0 MHz, 37.9 kHz, 60.3 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "400x300"x60.3   20.00  400 420 484 528  300 300 302 314 doublescan +hsync +vsync (37.9 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "400x300": 18.0 MHz, 35.2 kHz, 56.3 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "400x300"x56.3   18.00  400 412 448 512  300 300 301 312 doublescan +hsync +vsync (35.2 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "432x243": 16.2 MHz, 30.3 kHz, 59.9 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "432x243"x59.9   16.25  432 444 484 536  243 244 247 253 doublescan -hsync +vsync (30.3 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "432x243": 15.2 MHz, 29.8 kHz, 59.6 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "432x243"x59.6   15.25  432 456 472 512  243 244 247 250 doublescan +hsync -vsync (29.8 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "320x240": 15.8 MHz, 37.5 kHz, 75.0 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "320x240"x75.0   15.75  320 328 360 420  240 240 242 250 doublescan -hsync -vsync (37.5 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "320x240": 15.8 MHz, 37.9 kHz, 72.8 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "320x240"x72.8   15.75  320 332 352 416  240 244 246 260 doublescan -hsync -vsync (37.9 kHz d)
+[  3424.005] (**) DUMMY(0):  Default mode "320x240": 12.6 MHz, 31.5 kHz, 60.1 Hz (D)
+[  3424.005] (II) DUMMY(0): Modeline "320x240"x60.1   12.59  320 328 376 400  240 245 246 262 doublescan -hsync -vsync (31.5 kHz d)
+[  3424.005] (==) DUMMY(0): DPI set to (96, 96)
+[  3424.005] (II) Loading sub module "fb"
+[  3424.005] (II) LoadModule: "fb"
+[  3424.005] (II) Module "fb" already built-in
+[  3424.006] (II) DUMMY(0): Output DUMMY0 using monitor section VirtualMonitor
+[  3424.006] (II) DUMMY(0): Output DUMMY0 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18bc7c0) and output DUMMY0 (7ea920)
+[  3424.006] (II) DUMMY(0): Output DUMMY1 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18bd5e0) and output DUMMY1 (7ee3a0)
+[  3424.006] (II) DUMMY(0): Output DUMMY2 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18be400) and output DUMMY2 (81cc20)
+[  3424.006] (II) DUMMY(0): Output DUMMY3 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18bf220) and output DUMMY3 (839d20)
+[  3424.006] (II) DUMMY(0): Output DUMMY4 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c0040) and output DUMMY4 (18c0b20)
+[  3424.006] (II) DUMMY(0): Output DUMMY5 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c0f40) and output DUMMY5 (18c1a20)
+[  3424.006] (II) DUMMY(0): Output DUMMY6 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c1e40) and output DUMMY6 (18c2920)
+[  3424.006] (II) DUMMY(0): Output DUMMY7 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c2d40) and output DUMMY7 (18c3820)
+[  3424.006] (II) DUMMY(0): Output DUMMY8 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c3c40) and output DUMMY8 (18c4720)
+[  3424.006] (II) DUMMY(0): Output DUMMY9 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c4b40) and output DUMMY9 (18c5620)
+[  3424.006] (II) DUMMY(0): Output DUMMY10 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c5a40) and output DUMMY10 (18c6520)
+[  3424.006] (II) DUMMY(0): Output DUMMY11 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c6940) and output DUMMY11 (18c7420)
+[  3424.006] (II) DUMMY(0): Output DUMMY12 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c7840) and output DUMMY12 (18c8320)
+[  3424.006] (II) DUMMY(0): Output DUMMY13 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c8740) and output DUMMY13 (18c9220)
+[  3424.006] (II) DUMMY(0): Output DUMMY14 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18c9640) and output DUMMY14 (18ca120)
+[  3424.006] (II) DUMMY(0): Output DUMMY15 has no monitor section
+[  3424.006] (II) DUMMY(0): Created crtc (18ca580) and output DUMMY15 (18cb060)
+[  3424.006] (II) DUMMY(0): Not using default mode "1024x576" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "1024x576" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "960x600" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "960x600" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "960x540" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "960x540" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "800x600" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "840x525" (doublescan mode not supported)
+[  3424.006] (II) DUMMY(0): Not using default mode "700x525" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "800x450" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x512" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x512" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "700x450" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x480" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "684x384" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x400" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x400" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "576x432" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "640x360" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "512x384" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "512x384" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "512x384" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "512x288" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "512x288" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "416x312" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "480x270" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "480x270" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "400x300" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "400x300" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "400x300" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "400x300" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "432x243" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "432x243" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "320x240" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "320x240" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Not using default mode "320x240" (doublescan mode not supported)
+[  3424.007] (II) DUMMY(0): Printing probed modes for output DUMMY0
+[  3424.007] (II) DUMMY(0): Modeline "1024x768"x75.0   78.75  1024 1040 1136 1312  768 769 772 800 +hsync +vsync (60.0 kHz UzdP)
+[  3424.007] (II) DUMMY(0): Modeline "1024x768"x70.1   75.00  1024 1048 1184 1328  768 771 777 806 -hsync -vsync (56.5 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "1024x768"x60.0   65.00  1024 1048 1184 1344  768 771 777 806 -hsync -vsync (48.4 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "1024x576"x59.9   46.50  1024 1064 1160 1296  576 579 584 599 -hsync +vsync (35.9 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "832x624"x74.6   57.28  832 864 928 1152  624 625 628 667 -hsync -vsync (49.7 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "960x540"x59.6   40.75  960 992 1088 1216  540 543 548 562 -hsync +vsync (33.5 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "800x600"x72.2   50.00  800 856 976 1040  600 637 643 666 +hsync +vsync (48.1 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "800x600"x75.0   49.50  800 816 896 1056  600 601 604 625 +hsync +vsync (46.9 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "800x600"x60.3   40.00  800 840 968 1056  600 601 605 628 +hsync +vsync (37.9 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "800x600"x56.2   36.00  800 824 896 1024  600 601 603 625 +hsync +vsync (35.2 kHz d)
+[  3424.007] (II) DUMMY(0): Modeline "864x486"x59.9   32.50  864 888 968 1072  486 489 494 506 -hsync +vsync (30.3 kHz d)
+[  3424.008] (II) DUMMY(0): Modeline "640x480"x75.0   31.50  640 656 720 840  480 481 484 500 -hsync -vsync (37.5 kHz d)
+[  3424.008] (II) DUMMY(0): Modeline "640x480"x72.8   31.50  640 664 704 832  480 489 492 520 -hsync -vsync (37.9 kHz d)
+[  3424.008] (II) DUMMY(0): Modeline "640x480"x59.9   25.18  640 656 752 800  480 490 492 525 -hsync -vsync (31.5 kHz d)
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY1
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY2
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY3
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY4
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY5
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY6
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY7
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY8
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY9
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY10
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY11
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY12
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY13
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY14
+[  3424.008] (II) DUMMY(0): EDID for output DUMMY15
+[  3424.008] (II) DUMMY(0): Output DUMMY0 connected
+[  3424.008] (II) DUMMY(0): Output DUMMY1 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY2 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY3 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY4 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY5 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY6 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY7 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY8 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY9 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY10 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY11 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY12 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY13 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY14 disconnected
+[  3424.008] (II) DUMMY(0): Output DUMMY15 disconnected
+[  3424.008] (II) DUMMY(0): Using user preference for initial modes
+[  3424.008] (II) DUMMY(0): Output DUMMY0 using initial mode 1024x768 +0+0
+[  3424.009] (**) DUMMY(0): Using Software Cursor.
+[  3424.009] (II) DUMMY(0): Using 3328 scanlines of offscreen memory
+[  3424.009] (==) DUMMY(0): Backing store enabled
+[  3424.009] (==) DUMMY(0): Silken mouse enabled
+[  3424.009] (II) Initializing extension Generic Event Extension
+[  3424.009] (II) Initializing extension SHAPE
+[  3424.009] (II) Initializing extension MIT-SHM
+[  3424.009] (II) Initializing extension XInputExtension
+[  3424.009] (II) Initializing extension XTEST
+[  3424.009] (II) Initializing extension BIG-REQUESTS
+[  3424.009] (II) Initializing extension SYNC
+[  3424.010] (II) Initializing extension XKEYBOARD
+[  3424.010] (II) Initializing extension XC-MISC
+[  3424.010] (II) Initializing extension XFIXES
+[  3424.010] (II) Initializing extension RENDER
+[  3424.010] (II) Initializing extension RANDR
+[  3424.010] (II) Initializing extension COMPOSITE
+[  3424.010] (II) Initializing extension DAMAGE
+[  3424.010] (II) Initializing extension MIT-SCREEN-SAVER
+[  3424.010] (II) Initializing extension DOUBLE-BUFFER
+[  3424.010] (II) Initializing extension RECORD
+[  3424.010] (II) Initializing extension DPMS
+[  3424.010] (II) Initializing extension Present
+[  3424.010] (II) Initializing extension DRI3
+[  3424.010] (II) Initializing extension X-Resource
+[  3424.010] (II) Initializing extension XVideo
+[  3424.010] (II) Initializing extension XVideo-MotionCompensation
+[  3424.010] (II) Initializing extension GLX
+[  3424.010] (II) AIGLX: Screen 0 is not DRI2 capable
+[  3424.016] (II) IGLX: Loaded and initialized swrast
+[  3424.016] (II) GLX: Initialized DRISWRAST GL provider for screen 0
+[  3424.016] (II) Initializing extension XFree86-VidModeExtension
+[  3424.016] (II) Initializing extension XFree86-DGA
+[  3424.016] (II) Initializing extension XFree86-DRI
+[  3424.016] (II) Initializing extension DRI2
+[  3424.016] (II) DUMMY(0): Setting screen physical size to 270 x 203
+[  3424.108] (II) XKB: Reusing cached keymap
+[  3424.110] (II) Using input driver 'void' for 'VirtualKeys'
+[  3424.110] 	Option "CoreKeyboard"
+[  3424.110] 	Option "driver" "void"
+[  3424.110] 	Option "identifier" "VirtualKeys"
+[  3424.110] (**) Option "CoreKeyboard"
+[  3424.110] (**) VirtualKeys: always reports core events
+[  3424.110] (II) XINPUT: Adding extended input device "VirtualKeys" (type: Void, id 6)
+[  3424.111] (II) XKB: Reusing cached keymap
+[  3424.111] (**) VirtualKeys: (accel) keeping acceleration scheme 1
+[  3424.111] (**) VirtualKeys: (accel) acceleration profile 0
+[  3424.111] (**) VirtualKeys: (accel) acceleration factor: 2.000
+[  3424.111] (**) VirtualKeys: (accel) acceleration threshold: 4
+[  3424.111] (II) Using input driver 'void' for 'VirtualPointer'
+[  3424.111] 	Option "CorePointer"
+[  3424.111] 	Option "driver" "void"
+[  3424.111] 	Option "identifier" "VirtualPointer"
+[  3424.111] (**) Option "CorePointer"
+[  3424.111] (**) VirtualPointer: always reports core events
+[  3424.111] (II) XINPUT: Adding extended input device "VirtualPointer" (type: Void, id 7)
+[  3424.111] (II) XKB: Reusing cached keymap
+[  3424.111] (**) VirtualPointer: (accel) keeping acceleration scheme 1
+[  3424.111] (**) VirtualPointer: (accel) acceleration profile 0
+[  3424.111] (**) VirtualPointer: (accel) acceleration factor: 2.000
+[  3424.111] (**) VirtualPointer: (accel) acceleration threshold: 4
+[  3424.113] (WW) xf86EnableIOPorts: Failed to set IOPL for I/O
+[  3424.498] (EE)
+[  3424.498] (EE) Backtrace:
+[  3424.498] (EE) 0: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (xorg_backtrace+0x9c) [0x510221]
+[  3424.498] (EE) 1: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (OsSigHandler+0x76) [0x518206]
+[  3424.499] (EE) 2: /lib/amd64/libc.so.1 (__sighndlr+0x6) [0x7fffaf3a97f6]
+[  3424.499] (EE) 3: /lib/amd64/libc.so.1 (call_user_handler+0x1d1) [0x7fffaf39c341]
+[  3424.499] (EE) 4: /lib/amd64/libc.so.1 (sigacthandler+0xee) [0x7fffaf39c63e]
+[  3424.499] (EE) 5: ?? [0xffffffffffffffff]
+[  3424.499] (EE) 6: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (EstablishNewConnections+0x140) [0x511f03]
+[  3424.499] (EE) 7: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (HandleNotifyFd+0x37) [0x51223d]
+[  3424.499] (EE) 8: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (ospoll_wait+0xdf) [0x519041]
+[  3424.499] (EE) 9: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (WaitForSomething+0xbc) [0x50c827]
+[  3424.499] (EE) 10: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (Dispatch+0x5a) [0x4bab2a]
+[  3424.499] (EE) 11: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (dix_main+0x5f0) [0x4c9149]
+[  3424.499] (EE) 12: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (main+0x28) [0x527081]
+[  3424.499] (EE) 13: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (_start_crt+0x87) [0x4aa6e7]
+[  3424.499] (EE) 14: /var/tmp/oi-gpu.native/components/relocated9/bin/Xorg (_start+0x18) [0x4aa648]
+[  3424.499] (EE)
+[  3424.499] (EE) Segmentation Fault at address 0x44
+[  3424.499] (EE)
+Fatal server error:
+[  3424.499] (EE) Caught signal 11 (Segmentation Fault). Server aborting
+[  3424.499] (EE)
+[  3424.499] (EE)
+Please consult the The X.Org Foundation support
+	 at http://wiki.x.org
+ for help.
+[  3424.499] (EE) Please also check the log file at "/var/tmp/oi-gpu.native/components/relocated9/home/Xorg.log" for additional information.
+[  3424.499] (EE)
+[  3424.509] (EE) Server terminated with error (1). Closing log file.
