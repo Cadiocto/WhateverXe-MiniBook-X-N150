@@ -103,15 +103,15 @@ assert log('gui').count('GTK62=PASS 3')==2
 print('TL62=PASS 615 prior + 14 new methods, independent 60 per copy')
 print('EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy')
 cold=log('tl64')
-require(cold,'RED64 source MATCH','RED64 installer MATCH','RED64 tl42 MATCH',
+require(cold,'RACE64_RED=22','RED64 source MATCH','RED64 installer MATCH','RED64 tl42 MATCH',
         'COLD64 source 20/20','COLD64 installer 20/20','TL64_REPLAY=PASS')
 assert counts(cold)==[4,4] and len(re.findall(r'^OK$',cold,re.M))==2
 for name,n in (('BOOT64',126),('STATS64',42),('POWER64',5),('OPEN64',2),('WAN64',9),
-               ('AP64',8),('TRANSFER62',36),('RETURN64',18),('KILL64',13)):
+               ('AP64',8),('TRANSFER62',36),('RETURN64',18),('KILL64',13),('RACE64',28)):
     assert len(re.findall('^'+name+' ',cold,re.M))==2*n,name
-for marker in ('BOOT64_PASS 126','PROCESS64=PASS 13','SERIES64=PASS'):
+for marker in ('RACES64=PASS 28','BOOT64_PASS 126','PROCESS64=PASS 13','SERIES64=PASS'):
     assert cold.count(marker)==2,marker
 for mode in ('True','False'):
     require(p,'MIGRATION64=PASS TL62 -> TL42 -> TL64 -> TL42 D1 '+mode)
 print('TL64=PASS 629 previous + 4 methods, independent 20 per copy, migration x2')
-print('EXTRA64=PASS boot 126, power 5, open 2, WAN 9, loss 8, transfers 36, SIGKILL 13 per copy')
+print('EXTRA64=PASS boot 126, power 5, open 2, WAN 9, loss 8, transfers 36, SIGKILL 13, races 28 per copy')

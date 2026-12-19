@@ -179,7 +179,7 @@ class Controller:
         if _receipt is not None and not r['rc']:
             _receipt(r)
         elapsed=int((self.clock()-start)*1000)
-        if r.get('drop_rc') is not None:
+        if r.get('drop_rc') is not None and not r.get('drop_skipped'):
             self.log('call',op=g,action='drop',rc=r['drop_rc'])
         if name!='status' or self.joining or r['rc'] or elapsed>=1000:
             self.log('call',op=g,action=name,rc=r['rc'],ms=elapsed,
@@ -526,7 +526,7 @@ class Controller:
         uncertain=False
         ticket=None
         consent={}
-        witness=None
+        witness=pre_client=None
         if change or password is not None:
             # Even on the same AP, an explicit key edit must go through the
             # stop, WPA and port-valid path before replacing a stored key.
@@ -557,6 +557,8 @@ class Controller:
                 if admission(s) not in ('boot_wait','vacant') or self.guard_error:
                     return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
                 consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
+                if admission(s)=='boot_wait':
+                    pre_client=(s['agent_id'],s['primary'],s['dhcp_sent'])
             elif (strict and no_source and not power_choice and s.get('port_valid') is False
                     and s.get('rcs',{}).get('dhcp')!=2):
                 def chosen():
@@ -713,6 +715,21 @@ class Controller:
                 if not change or not pmk:
                     return self.fail(g,'join_failed',self.sample(g),auto)
                 uncertain=True
+        vacancy_seen=False
+        def consistent(a):
+            nonlocal vacancy_seen
+            if not witness:
+                return True
+            if (not pre_client or a.get('managed') or a.get('client_unsafe')
+                    or a.get('config') not in ('dhcp','missing')
+                    or a.get('rcs',{}).get('dhcp') not in (0,2)):
+                return False
+            if a['rcs']['dhcp']==2:
+                vacancy_seen=True
+                return a.get('client_attached') is False and not a.get('agent_id')
+            agent,primary,sent=pre_client
+            return (not vacancy_seen and a.get('client_attached') is True and a.get('agent_id')==agent
+                    and a.get('primary')==primary and a.get('dhcp_sent',-1)>=sent)
         initial_faults=s.get("fw_faults")
         deadline=self.clock()+16
         replies=ports=0
@@ -721,6 +738,10 @@ class Controller:
         stage=None
         while self.clock()<deadline:
             s=self.sample(g)
+            if not consistent(s):
+                if s.get('net')==net:
+                    self.record(g,s,move=dict(spent=True))
+                return self.publish(g,'client_unknown',s)
             current=(s.get('mlme'),s.get('mgt_expired'),s.get('mgt_resent'))
             if strict and current!=stage:
                 self.log('join_stage',state=s,op=g,phase='association',ms=int(1000*(self.clock()-start)))
@@ -809,6 +830,8 @@ class Controller:
                     return self.publish(g,'client_unknown',s)
                 self.record(g,s,move=dict(spent=True))
                 for attempt in range(6):
+                    if not consistent(s):
+                        return self.publish(g,'client_unknown',s)
                     if (s.get('net')!=net or (self.start_target and not self.start_target())
                             or auto and not pmk and not self.permit_open(net)):
                         return self.publish(g,'rescan',s)

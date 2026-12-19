@@ -69,4 +69,7 @@ test "$(grep -c ^PAIRED_TIMING=PASS "$base/pair.log")" = 2
 bash "$kit/guard-rc5.sh" "$kit" "$base/source" >"$base/guard.log" 2>&1
 grep ^GUARDED_PARENT_PROCESSES=PASS "$base/guard.log"
 python3 -B "$kit/verify-rc5.py"
+python3 -IB "$kit/methods.py" "$base" >"$base/METHODS.tsv"
+python3 -IB "$kit/matrix.py" "$base" "$base/Matrix"
+if test -f "$kit/METHODS.tsv"; then cmp "$kit/METHODS.tsv" "$base/METHODS.tsv"; diff -qr "$kit/Matrix" "$base/Matrix";fi
 echo ALL_REPLAYS_TL64=PASS

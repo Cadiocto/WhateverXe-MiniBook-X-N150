@@ -426,21 +426,32 @@ def bind_boot(s,data,net,run,cancelled):
     when=data.get('boot_time')
     sent=data.get('boot_sent')
     stops=data.get('boot_stops')
-    def matches(a):
+    def continuous(a):
         if (type(when) is not int or not 0<=time.monotonic_ns()-when<=30_000_000_000
                 or a.get('epoch')!=1 or a.get('net')!=net or generation(a)!=data.get('generation')
                 or type(stops) is not int or a.get('stops') not in (stops,stops+1)
                 or type(sent) is not int or not 0<=sent<=a.get('dhcp_sent',-1)
                 or not a.get('agent_id') or a.get('client_attached') is not True
                 or a.get('dhcp_bad')!=0 or a.get('other_default') or a.get('published')
-                or a.get('carrier') is False or client_key(a)!=data.get('binding')
-                or not (boot_waiting(a) or controllable(a,allow_open=True))
-                or cancelled()):
+                or a.get('config')!='dhcp' or not a.get('present') or not a.get('abi')
+                or a.get('client_unsafe') or a.get('managed') or a.get('leaving')
+                or a.get('rcs',{}).get('dhcp')!=0 or a.get('port_valid') is not True
+                or a.get('fw_dead') or a.get('fw_hold') or cancelled()):
             return False
         key=boot_ticket(dict(a,stops=stops),net,sent,when)
         return bool(key and key==data['boot_ticket'])
-    if not matches(s) or not matches(snapshot(run)) or cancelled():
-        return dict(rc=17,stage='guard')
+    # A busy client, DAD or a new answer can be observed again. A
+    # contradiction invalidates this ticket even if the next read recovers.
+    for a in (s,None):
+        if a is None:
+            a=snapshot(run)
+        if not continuous(a):
+            return dict(rc=16,stage='guard')
+        if (a.get('carrier') is False or client_key(a)!=data.get('binding')
+                or not (boot_waiting(a) or controllable(a,allow_open=True))):
+            return dict(rc=17,stage='guard')
+    if cancelled():
+        return dict(rc=16,stage='guard')
     stamp=client_stamp(s,s['agent_id'],issue=True)
     if not stamp:
         return dict(rc=16,stage='guard')
@@ -601,6 +612,7 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if not s['present'] or s.get('abi') is False or s['managed'] or s['config'] not in ('missing','dhcp'):
         return dict(stage="guard",rc=16)
     drop=None
+    skipped=False
     if action in ('radio_off','leave') and 'epoch' in s and s.get('config')=='dhcp':
         # Power intent never authorizes a DHCP operation. Only a
         # separately confirmed current RUN can request cleanup.
@@ -614,13 +626,14 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
                 stamp=client_stamp(a,a.get('agent_id',''))
                 return bool(stamp and stamp==data.get('lease_stamp'))
             return True
-        drop=stop_client(s,run) if owned(s) and owned(snapshot(run)) and not cancelled() else 2
+        skipped=not (owned(s) and owned(snapshot(run)) and not cancelled())
+        drop=2 if skipped else stop_client(s,run)
     if action in ('radio_on','radio_off'):
-        return dict(drop_rc=drop,rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
+        return dict(drop_rc=drop,drop_skipped=skipped,rc=prop(b'_ax217_action',b'v1-off' if action=='radio_off' else b'v1-on'))
     if (s.get('survey') or {}).get('disabled'):
         return dict(stage='guard',rc=16)
     if action=='leave':
-        return dict(drop_rc=drop,rc=prop(b'_ax216_control',b'leave'))
+        return dict(drop_rc=drop,drop_skipped=skipped,rc=prop(b'_ax216_control',b'leave'))
     if s.get('fw_dead') or s.get('fw_hold'):
         return dict(stage='guard',rc=16)
     if action=='repair':

@@ -540,6 +540,9 @@ def proven(guard,s,boot):
     if previous and s.get('ack_id') and mark(previous[0],s['ack_id'])==previous[1]:
         return False
     c=guard.get('client')
+    if guard.get('boot_bound') and (s.get('client_busy') or s.get('other_default')
+            or s.get('carrier') is False or s.get('dhcp_bad')!=0):
+        return False
     if guard.get('cached_ack') and (not c or mark(c['salt'],s.get('ack_id'))==guard['cached_ack']):
         return False
     if (c and (c.get('reboot') or s.get('rcs',{}).get('dhcp')!=0 or not s.get('agent_id','local') or
