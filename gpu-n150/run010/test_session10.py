@@ -1,0 +1,60 @@
+from pathlib import Path
+import tempfile,unittest,sys,json
+import inspect10 as a
+from session10 import check_tree, cookie, EXTRA, RUNTIME, M
+sys.path.insert(0,str(a.c.GPU/'ci'))
+from request_input import read_request, RequestError
+
+
+class SessionChecks(unittest.TestCase):
+    def test_request(self):
+        with tempfile.TemporaryDirectory() as d:
+            f=Path(d)/'request.json'
+            row=dict(stage='R10-X01',scope='SESSION',reason='Xorg')
+            f.write_text(json.dumps(row))
+            self.assertEqual(read_request(f),row)
+            for updates in [dict(scope='TABLES'),dict(stage='R9-U05'),dict(stage='R10-X99'),
+                            dict(reason=''),dict(scope='UNIFIED'),dict(optional=1)]:
+                f.write_text(json.dumps({**row,**updates}))
+                with self.assertRaises(RequestError): read_request(f)
+
+    def test_foreign(self):
+        base=['lib/libGL.so.1','lib/dri/swrast_dri.so']
+        raw='10: client\n'+'\n'.join(str(M/n) for n in base)+'\n/lib/64/libc.so.1\n'
+        self.assertEqual(len(a.loaded(raw,base)['private']),2)
+        for name in ('/usr/lib/64/libGL.so.1','/usr/lib/xorg/modules/input/foo.so',
+                     '/tmp/libX11.so.4','/lib/64/iris_dri.so','/usr/lib/64/libdrm.so.2'):
+            with self.assertRaises(ValueError): a.loaded(raw+name,base)
+        with self.assertRaises(ValueError): a.loaded(raw,base+['lib/libEGL.so.1'])
+
+    def test_missing(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for name in RUNTIME+EXTRA:
+                f=root/name
+                f.parent.mkdir(exist_ok=True,parents=True)
+                f.write_bytes(b'1')
+            (root/'var/xkb').mkdir(parents=True)
+            check_tree(root)
+            for name in RUNTIME+EXTRA:
+                f=root/name
+                f.unlink()
+                with self.assertRaisesRegex(ValueError,'PRIVATE_MISSING '+name): check_tree(root)
+                f.write_bytes(b'1')
+
+    def test_no_shared_auth(self):
+        self.assertNotEqual(cookie(),cookie())
+        self.assertTrue(cookie().startswith(b'\xff\xff\x00\x00\x00\x03910'))
+
+    def test_client(self):
+        lines=['SERVER 12101025 uid=97','XKB AC01 groups=2 types=42 interpretations=122',
+               'INPUT shift caps groups PASS','RULES evdev pc105 us,ru grp:alt_shift_toggle',
+               *['EXT '+n+' 1' for n in 'GLX Present Composite RANDR XKEYBOARD XTEST'.split()],
+               'EXT DRI3 0',
+               *['KEY code=38 state=0x0 group='+g+' symbol='+k for g,k in
+                 zip('000010','a A A a Cyrillic_ef a'.split())],
+               'GLX version=1.4 server=1.4 vendor=SGI','RENDERER=softpipe','RGB 255 0 255 PASS','CLOSE PASS']
+        raw='\n'.join(lines)+'\n'
+        self.assertEqual(a.client(raw,97)['events'],6)
+        for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','CLOSE PASS'):
+            with self.assertRaises((ValueError,KeyError)): a.client(raw.replace(before,'missing'),97)
