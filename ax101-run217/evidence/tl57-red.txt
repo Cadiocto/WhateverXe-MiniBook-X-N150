@@ -1,0 +1,190 @@
+HOLD=VERIFIED 98
+baseline independent 11 /24
+baseline 1.4.12 RUN217-RC5-TL55 variants 80 /144
+   TL56-clear 32 / 32
+   TL56-retained 0 / 32
+   TL57-broken 0 / 32
+   TL57-restored 32 / 32
+   foreign 4 / 4
+   mobile 2 / 2
+   no-open 4 / 4
+   web 6 / 6
+BASELINE_REPRODUCED. Historical HOLD only.
+HOLD=VERIFIED 98
+1.4.9 selected 8 local 8 ordinary HTTPS attempted 0 passed 0 /8
+1.4.10 selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8
+1.4.11 selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8
+1.4.12 selected 8 local 4 ordinary HTTPS attempted 4 passed 4 /8
+HISTORICAL_RETURN_REPRODUCED
+IDENTICAL run106-generated-iwx-source.c 48eddec87c02eb614e73ea7dca7cdb81dde1f9bad907d102109fae403da93145
+IDENTICAL run106-generated-iwxvar.h 8854a49500cda3e005b3b840bf692c54deff0dc026387f3443703e6a9aafa3a8
+HOLD=VERIFIED 98
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+RC4_BGQUEUE=PASS mapping, invalid TID/QID, disabled, failed disable, shutdown
+RC5_XARP_LAYOUT=PASS target gate declarations, host amd64, 36 blob IDs, 512 bytes, flags, name, two ioctl numbers. No Solaris ioctl executed.
+HOST_ONLY=PASS
+HOLD=VERIFIED 98
+APP_PYTHON_AND_LAUNCHER_MATCH
+source independent 11 /24
+source 1.4.12 RUN217-RC5-TL55 variants 80 /144
+   TL56-clear 32 / 32
+   TL56-retained 0 / 32
+   TL57-broken 0 / 32
+   TL57-restored 32 / 32
+   foreign 4 / 4
+   mobile 2 / 2
+   no-open 4 / 4
+   web 6 / 6
+installer independent 11 /24
+installer 1.4.12 RUN217-RC5-TL55 variants 80 /144
+   TL56-clear 32 / 32
+   TL56-retained 0 / 32
+   TL57-broken 0 / 32
+   TL57-restored 32 / 32
+   foreign 4 / 4
+   mobile 2 / 2
+   no-open 4 / 4
+   web 6 / 6
+CANDIDATE=HOLD
+HOLD=VERIFIED 98
+source selected 8 local 4 ordinary HTTPS attempted 4 passed 4 /8
+installer selected 8 local 4 ordinary HTTPS attempted 4 passed 4 /8
+RETURN_CASES=HOLD
+COUNTS {"total": 24, "fail": ["test_TL56_bound_other_subnet", "test_TL56_bound_same_address", "test_TL56_manual_after_loss_auto_off", "test_TL56_manual_third_after_ack", "test_TL56_manual_third_no_reply", "test_TL56_selecting_then_new_ack", "test_TL56_worker_link_loss", "test_TL57_explicit_renew_mismatch", "test_TL57_explicit_renew_missing", "test_TL57_mismatch_after_confirmed", "test_TL57_missing_after_confirmed", "test_TL57_missing_after_confirmed_manual_only", "test_TL57_worker_manual"], "error": [], "skipped": 0}
+{
+  "a": [
+    {
+      "sha": "46067fecc52015e819de8044cdbb0ef202e80c3c",
+      "runs": []
+    },
+    {
+      "sha": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+      "runs": [
+        {
+          "id": 50342435105,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "6359f873338ed8f34dec27e2a610e9058fc02c9a",
+      "runs": [
+        {
+          "id": 50302259848,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "49cf4bb3d0e2477ac54a67d825f559409a6dcec9",
+      "runs": [
+        {
+          "id": 50238632072,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "335cd5f308a60bdf6faad13f3a9618c215c7c059",
+      "runs": [
+        {
+          "id": 50180273429,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "04ab1f9c9a6459305ca38238169a30f4ebede4e5",
+      "runs": [
+        {
+          "id": 50173337071,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "5b55fad8f2b2d32cecb30b3398c51d6642333bb1",
+      "runs": [
+        {
+          "id": 50149304881,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "a232c8a2fc85aacf502460339edd00daa92b99c0",
+      "runs": [
+        {
+          "id": 50135381980,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "ab19fd892475592a22d858716fb2ac9fdf9cfa00",
+      "runs": [
+        {
+          "id": 50127684075,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "sha": "20b470fe1df0c7bebf1cc444a7213a84975ef793",
+      "runs": [
+        {
+          "id": 50119859257,
+          "name": "AX101 RUN217 native iwx / isolated scan",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17249973592,
+      "name": "AX101-RUN217-Module",
+      "digest": "sha256:d17be7e6a724edf2c67b062cd7322b803b2355ed861870361ba2d984f52704bd",
+      "expired": false,
+      "expires_at": "2027-03-18T16:50:04Z"
+    },
+    {
+      "id": 17249852847,
+      "name": "AX101-RUN217-Evidence",
+      "digest": "sha256:917c653f0a778b6f4ff75ff44668ee66b9d0b3da4aa0ce9477536b08566c3e87",
+      "expired": false,
+      "expires_at": "2027-01-17T17:27:51Z"
+    },
+    {
+      "id": 17249779535,
+      "name": "AX101-RUN217-Installer-for-review",
+      "digest": "sha256:23067eaeb229109ed49c2415c1d79fde6f1c65656eaa79910fe004dc947c9dc7",
+      "expired": false,
+      "expires_at": "2027-03-18T16:50:04Z"
+    },
+    {
+      "id": 17247123181,
+      "name": "AX101-RUN217-qualification",
+      "digest": "sha256:36fa7f4ea5b7e26e846b6f6c836304b150019b6f5d64ed85b730705cea84f3b7",
+      "expired": false,
+      "expires_at": "2027-03-18T16:50:04Z"
+    }
+  ]
+}
