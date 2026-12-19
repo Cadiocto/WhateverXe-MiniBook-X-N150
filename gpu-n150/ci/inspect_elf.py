@@ -155,8 +155,8 @@ def inspect_request():
         stage = pair(ci/'request.json',E/'request.json')['stage']
     except RequestError as e:
         return failure('REQUEST_'+str(e))
-    if stage=='R11-P01':
-        return sp.run([sys.executable,'-B',ci.parent/'run011/sources11.py','inspect']).returncode
+    if stage in ('R11-P01','R11-P02'):
+        return sp.run([sys.executable,'-B',ci.parent/('run011/ips11.py' if stage=='R11-P02' else 'run011/sources11.py'),'inspect']).returncode
     if stage in ('R10-X01','R10-X02','R10-X03'):
         if not (E/'r8-trials.json').is_file():
             return failure('MISSING_TRIALS')

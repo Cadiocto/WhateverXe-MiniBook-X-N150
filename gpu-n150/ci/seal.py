@@ -126,10 +126,13 @@ def main():
                and guest[:2]==['stack-complete','0']
                and steps==dict.fromkeys(('installed-tools','stack-build',
                    'packages-unchanged','stack-controls'),'0') and validated(E,O))
-    if request['stage']=='R11-P01':
+    if request['stage'] in ('R11-P01','R11-P02'):
         import sys
         sys.path.insert(0,str(CI.parent/'run011'))
-        from sources11 import validate
+        if request['stage']=='R11-P02':
+            from ips11 import validate
+        else:
+            from sources11 import validate
         runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['inventory-complete','0']
                and steps==dict.fromkeys(('installed-tools','inventory','packages-unchanged','inventory-controls'),'0')
                and not inspection and not (E/'collect.exit').exists()
@@ -147,7 +150,7 @@ def main():
                       library_test=('SEE R10 SESSION' if request['stage'] in ('R10-X01','R10-X02','R10-X03') else 'SEE R9 EVIDENCE'),hardware='NOT TESTED')
     if request['stage'] in ('R10-K01','R10-K02'):
         status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
-    if request['stage']=='R11-P01':
+    if request['stage'] in ('R11-P01','R11-P02'):
         status.update(scope='INVENTORY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED')
     if error:
         status['error']=error

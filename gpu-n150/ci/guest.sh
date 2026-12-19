@@ -68,8 +68,12 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
-if [[ $stage = R11-P01 ]]; then
-    step inventory python3 -Bu "$W/gpu-n150/run011/sources11.py" guest "$E"
+if [[ $stage = R11-P0[12] ]]; then
+    if [[ $stage = R11-P01 ]]; then
+        step inventory python3 -Bu "$W/gpu-n150/run011/sources11.py" guest "$E"
+    else
+        step inventory python3 -Bu "$W/gpu-n150/run011/ips11.py" guest "$work/components" "$E"
+    fi
     pkg list -Hv > "$E/packages-after.txt"
     step packages-unchanged cmp "$E/packages-before.txt" "$E/packages-after.txt"
     phase_start inventory-complete
