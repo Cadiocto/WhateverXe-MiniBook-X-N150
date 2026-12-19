@@ -1,0 +1,104 @@
+AX101 RUN217-RC5-TL57
+revision=TL56-TL57
+tray=1.4.13
+installer=RUN217-RC5-TL57
+release=AX101-RUN217-Installer
+parent=bb4d5345aa027d2e3df2e86754df5f09aec0dbbe
+commit=15d755b02ac23b33dcaae2b9298ee8d19358510d
+driver=e0ea34923388e30d878f81ea5b9d85fd8ee96e3c
+run=50342435105
+target=illumos-c893fd03ad
+requires=RUN217-RC4-TL42
+new-iwx=0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79
+expected-installed-iwx=0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79
+expected-installed-firmware=bed4958236366c3c451b3ec994a56b2ad83c08d70e0a1eae42fb00f2eaabbcc8
+8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef  kit2/AX101-RUN217-RC5-TL57-Installer.zip
+86ea0d31a02ebceba7577c486abcf77e2efdab97038a0abd955d3e9d270b1bfc  kit2/Sources.zip
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+KILL52 accepted_drop post_restart ['cache', 'start', 'ACK'] PASS
+KILL52 accepted_start post_restart [] PASS
+KILL52 revoked post_restart [] PASS
+KILL52 manual post_restart [] PASS
+KILL52 expired post_restart [] PASS
+KILL52 another_boot post_restart [] PASS
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.13 RUN217-RC5-TL57 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.13 RUN217-RC5-TL57 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+TL57_SOURCE_PAIR=PASS
+RETURN_CASES=HOLD
+source independent 24 /24
+source 1.4.13 RUN217-RC5-TL57 variants 144 /144
+installer independent 24 /24
+installer 1.4.13 RUN217-RC5-TL57 variants 144 /144
+FOCUSED_CHECKS=PASS. Full qualification and review remain required.
+source selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8
+installer selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8
+RETURN_CASES=PASS
+LEGACY_BGSCAN orders=40320 wrong_queue=0
+HOST_ONLY=PASS
+TX57 case=0 ssn=8 queued=1 retired=1 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=1 ssn=7 queued=2 retired=0 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=2 ssn=9 queued=0 retired=2 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=3 ssn=10 queued=2 retired=0 timer=15 errorsBeforeTicks=0 resets=1
+TX57 case=4 ssn=8 queued=1 retired=1 timer=0 errorsBeforeTicks=0 resets=0
+TX57 case=5 ssn=7 queued=2 retired=0 timer=0 errorsBeforeTicks=1 resets=0
+RX57=PASS 8192 calls, 8 buffer ownership paths, inert DMA
+TL57_ADDITIONAL_RED=PASS
+TL57_SELF_RED=PASS
+PREFLIGHT57 old_same_name PASS
+PREFLIGHT57 tampered PASS
+PREFLIGHT57 bad_instruction PASS
+PREFLIGHT57 duplicate PASS
+PREFLIGHT57 other_name PASS
+PREFLIGHT57 matched PASS
+TL57_WORKERS=PASS source 1
+TL57_WORKERS=PASS source 2
+TL57_WORKERS=PASS source 3
+TL57_WORKERS=PASS source 4
+TL57_WORKERS=PASS source 5
+JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+PROCESS57=PASS 20
+TL57_WORKERS=PASS installer 1
+TL57_WORKERS=PASS installer 2
+TL57_WORKERS=PASS installer 3
+TL57_WORKERS=PASS installer 4
+TL57_WORKERS=PASS installer 5
+JOURNEY57=PASS 10 scheduler 3 concurrent 39 intervention controls
+PROCESS57=PASS 20
+TL57_REPLAY=PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 59956] [7, 5, 59956]
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 60112] [7, 5, 60112]
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 60336] [7, 5, 60336]
+GTK 300 show/hide, 150 scan, 150 poll, FD/threads/peak KiB [7, 5, 60384] [7, 5, 60384]
+XEmbed bottom XTEST click 620 996 258 300 PASS
+IPC-03: SIGKILL recovery, 200 interprocess requests, wrong owner rejected (mock UID), no disconnect PASS
+GTK_PNG=130
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 137
+GIT_BLOBS=PASS 517 15d755b02ac23b33dcaae2b9298ee8d19358510d
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 8abbba54ce649ff55579bdb57eb5d79c67383abe9cb524febd2fda2441ffd0ef
+RC5_VERIFY=PASS
+ALL_REPLAYS_TL57=PASS
+REVIEW_PARENT_AND_ROUNDTRIP=PASS bb4d534 complete tree, parent payload 12/12
+PNG_DECODE=PASS 130
