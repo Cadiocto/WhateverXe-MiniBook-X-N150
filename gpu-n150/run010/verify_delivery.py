@@ -98,6 +98,9 @@ def verify_job(root,r,tmp,prior):
         if stage=='R10-X01':
             import x01_review
             check(not success and x01_review.review(ev)==load(RECORD/'X01-replay.json'),'X01 replay')
+        if stage=='R10-X02':
+            import x02_review
+            check(not success and x02_review.review(ev)==load(RECORD/'X02-replay.json'),'X02 replay')
         if success:
             import inspect10
             check(inspect10.validated(ev,out),'two complete sessions')
