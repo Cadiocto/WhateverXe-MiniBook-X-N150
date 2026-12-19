@@ -1,0 +1,34 @@
+{
+  "compiler/nir/nir_lower_mediump.c": [
+    "11691062cfaf63ab40eedf0ca45486008efd23daf111b1f3a344b89285e94e9b",
+    "3b22228a499ca7ef9cdcd5f71275f558e10b33986cbb3c3ca1c5093afdce433b"
+  ],
+  "compiler/nir/nir_validate.c": [
+    "f2641b58fc0fa7a8e41f870b8d96569518b588b6b5ebec4845ab1646f07d8650",
+    "ef4520400052bfc7e37ff9813b22171570f0ae0e04bed4feacb2855d1b28a36e"
+  ],
+  "gallium/auxiliary/translate/translate_sse.c": [
+    "5f8d7b788de8b9359cc865750c3658cf07f22eff415fdcc866ef481bc2a9e84c",
+    "423052af08b2e3f1254a1c153ab40b0ae53e92bb2588f454feaba25e4efcc365"
+  ],
+  "intel/compiler/elk/elk_fs_visitor.cpp": [
+    "9e4b903132b44755a4f062fadc3e92a73183f05db52710b6cb7ba8fcdc24fb22",
+    "9e36c2aeb38b52d5ee6e22ed7c7c45a86dcbeccff28214f641fe0829f9e38594"
+  ],
+  "intel/decoder/intel_decoder.c": [
+    "f4c2b882996605997cf01fa769858490acf09797e9e7cc2a51018ffa34f8f455",
+    "2dbbb589079c79a469c392dae849fbdd624d0dccb75eaa296f19c6f3780868ae"
+  ],
+  "util/build_id.c": [
+    "49f3d06d3cde24bc443eb78f0fdcce747ed39952db896a67f4c6519e91402b76",
+    "e545620d957e46cac6b89dea2c9aee6d653177f8957f0dca3ac4bf42d2ac1ccf"
+  ],
+  "util/format/texcompress_bptc_tmp.h": [
+    "64180433c24c42842d9936a0042fd97e982f5da92e3eade2767a7b82513f4965",
+    "9a30727bd83b1db6f26ed21e6645d03c7c3f437299f2e4d64c21e242e72ef407"
+  ],
+  "util/u_dl.c": [
+    "a1571a99a4973a444a3357b980aca8aff28333fbb61612b2f87e51f8cea20f5d",
+    "1c4cce71d0625ac8e814c11984870b8d5fdd89898cf1cb5d312c84800b8036cf"
+  ]
+}
