@@ -1,0 +1,7 @@
+Local Linux amd64. ASAN_OPTIONS=detect_leaks=1 python3 -B gpu-n150/run009/lfp_checks.py. Exit 1.
+==31==LeakSanitizer has encountered a fatal error.
+==31==HINT: For debugging, try setting environment variable LSAN_OPTIONS=verbosity=1:log_threads=1
+==31==HINT: LeakSanitizer does not work under ptrace (strace, gdb, etc)
+ASAN_OPTIONS=detect_leaks=0 python3 -B gpu-n150/run009/lfp_checks.py. Exit 0.
+gcc -std=c11 -Werror -Wall -Wextra -Wconversion -pedantic -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie
+bounded C parser, truncations rejected 1582, individual bit flips 12656, refusals 1856
