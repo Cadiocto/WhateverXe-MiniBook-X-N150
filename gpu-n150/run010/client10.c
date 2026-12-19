@@ -40,6 +40,18 @@ static void letter(KeySym want) {
     REQUIRE(count == 1 && got == want);
 }
 
+static void toggle(unsigned group) {
+    XkbStateRec state;
+    key(XK_Alt_L,True);
+    key(XK_Shift_L,True);
+    key(XK_Shift_L,False);
+    key(XK_Alt_L,False);
+    REQUIRE(XkbGetState(d,XkbUseCoreKbd,&state)==Success);
+    printf("ALT_SHIFT group=%u locked=%u mods=0x%x\n",
+           (unsigned)state.group,(unsigned)state.locked_group,(unsigned)state.mods);
+    REQUIRE(state.group==group && state.locked_group==group && !state.mods);
+}
+
 static void input(Window root) {
     int opcode, event, error, major=XkbMajorVersion, minor=XkbMinorVersion;
     REQUIRE(XkbQueryExtension(d,&opcode,&event,&error,&major,&minor));
@@ -74,6 +86,12 @@ static void input(Window root) {
     key(XK_Caps_Lock,True); key(XK_Caps_Lock,False); letter(XK_a);
     REQUIRE(XkbLockGroup(d,XkbUseCoreKbd,1)); XSync(d,False); letter(XK_Cyrillic_ef);
     REQUIRE(XkbLockGroup(d,XkbUseCoreKbd,0)); XSync(d,False); letter(XK_a);
+    /* Check the configured modifier chord through XTEST as well as XkbLockGroup. */
+    toggle(1);
+    letter(XK_Cyrillic_ef);
+    key(XK_Shift_L,True); letter(XK_Cyrillic_EF); key(XK_Shift_L,False);
+    toggle(0);
+    letter(XK_a);
     XDestroyWindow(d,w);
     puts("INPUT shift caps groups PASS");
 }

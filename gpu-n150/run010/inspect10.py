@@ -26,7 +26,7 @@ def loaded(text,required):
     return dict(system=sorted(external),private=sorted(str(p.relative_to(M)) for p in paths if p.is_relative_to(M)))
 
 
-def client(text,uid):
+def client(text,uid,legacy=False):
     check('SERVER 12101025 uid='+str(uid)+'\n' in text and uid>0,'nonroot client')
     ext={k:int(v) for k,v in re.findall(r'^EXT (\S+) ([01])$',text,re.M)}
     check(all(ext.get(n)==1 for n in ('GLX','Present','Composite','RANDR','XKEYBOARD','XTEST'))
@@ -35,7 +35,12 @@ def client(text,uid):
           re.search(r'XKB AC01 groups=2 types=[1-9]\d* interpretations=[1-9]\d*',text) and
           'RULES evdev pc105 us,ru grp:alt_shift_toggle' in text,'XKB')
     events=re.findall(r'^KEY code=38 state=0x[0-9a-f]+ group=(\d+) symbol=(\S+)$',text,re.M)
-    check(events==list(zip('000010',['a','A','A','a','Cyrillic_ef','a'])),'events')
+    expected=list(zip('000010',['a','A','A','a','Cyrillic_ef','a']))
+    if not legacy:
+        expected+=list(zip('110',['Cyrillic_ef','Cyrillic_EF','a']))
+        check(re.findall(r'^ALT_SHIFT .+$',text,re.M)==[
+              'ALT_SHIFT group=1 locked=1 mods=0x0','ALT_SHIFT group=0 locked=0 mods=0x0'],'chord')
+    check(events==expected,'events')
     glx,=re.findall(r'^GLX version=(1\.[34] server=.+ vendor=.+)$',text,re.M)
     renderer,=re.findall(r'^RENDERER=(softpipe.*)$',text,re.M)
     check('direct=1' in renderer and text.endswith('XGetImage magenta PASS\nRGB 255 0 255 PASS\nCLOSE PASS\n'),'draw and close')
@@ -76,7 +81,7 @@ def one(ev,i,r,legacy=False):
     check(out and all(Path(n).parent==M/'var/xkb' for n in out) and
           trace.count(str(M/'bin/xkbcomp.real'))==trace.count('-R'+str(s.KEYS))==len(out),'XKM destination')
     server10.keyboard((ev/(tag+'generated.xkm')).read_bytes())
-    result=client(read('client.log'),uid)
+    result=client(read('client.log'),uid,legacy)
     core=['lib/libGL.so.1','lib/libgallium-26.2.7.so','lib/libdrm.so.2','lib/dri/swrast_dri.so']
     result['server']=loaded(read('server.libs'),core+['lib/xorg/modules/'+n for n in
                        [*b.VIRTUAL,'extensions/libglx.so','libglamoregl.so']])

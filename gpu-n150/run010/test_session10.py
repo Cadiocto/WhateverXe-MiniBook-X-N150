@@ -55,7 +55,15 @@ class SessionChecks(unittest.TestCase):
                  zip('000010','a A A a Cyrillic_ef a'.split())],
                'GLX version=1.4 server=1.4 vendor=SGI','RENDERER=softpipe direct=1','XGetImage magenta PASS','RGB 255 0 255 PASS','CLOSE PASS']
         raw='\n'.join(lines)+'\n'
-        self.assertEqual(a.client(raw,97)['events'],6)
+        self.assertEqual(a.client(raw,97,legacy=True)['events'],6)
+        with self.assertRaises(ValueError):a.client(raw,97)
+        more=['ALT_SHIFT group=1 locked=1 mods=0x0','KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef',
+              'KEY code=38 state=0x2001 group=1 symbol=Cyrillic_EF','ALT_SHIFT group=0 locked=0 mods=0x0',
+              'KEY code=38 state=0x0 group=0 symbol=a']
+        raw=raw.replace('GLX version','\n'.join(more)+'\nGLX version')
+        self.assertEqual(a.client(raw,97)['events'],9)
+        for word in ('ALT_SHIFT','locked=1','mods=0x0','Cyrillic_EF'):
+            with self.assertRaises(ValueError):a.client(raw.replace(word,'missing'),97)
         for before in ('Cyrillic_ef','groups PASS','symbol=A','uid=97','EXT GLX 1','softpipe','direct=1','XGetImage magenta PASS','CLOSE PASS'):
             with self.assertRaises((ValueError,KeyError)): a.client(raw.replace(before,'missing'),97)
 
