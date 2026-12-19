@@ -51,6 +51,7 @@ def declarations(raw,watch):
 
 def guest(ev):
     import isolate
+    import providers12
     require(sys.platform.startswith('sunos') and os.uname().version=='illumos-b566148705' and
             Path.cwd()==BASE and os.getuid()==0,'wrong VM')
     query=read(ev/'checkout12.json')
@@ -138,6 +139,7 @@ def guest(ev):
     print('K02 C consumers',len(info['compiled']),'failed',len(info['failed']),flush=True)
     import portable12
     portable12.guest(ev,D,p)
+    providers12.record(ev)
 
 
 def validate(ev):

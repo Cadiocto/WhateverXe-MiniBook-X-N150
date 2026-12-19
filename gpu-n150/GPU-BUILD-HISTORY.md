@@ -4,6 +4,15 @@
 
 Ветка agent/oi-intel-n150-gpu. [Идентификаторы и шаги](evidence/run012/actions.json). В архиве сохранены оригиналы и журналы jobs. Время истечения по UTC. Зелёный статус задания относится к выполнению протокола. Результаты компонентов приведены отдельно.
 
+### R12-J01 · PASS
+
+[Run 50548824258](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258) · [job 155973023614](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/job/155973023614) · attempt 1 · 4a76024ad8edf85d83374a07414df6e7b6147aec
+
+12/12 шагов. Сохранены два MATE PASS и Present 16/16. Оба исходных контроля GL_FRONT дали 20/20 неверных чтений. Исправление дало 20/20 немедленных, 20/20 с синхронизацией и два полных растра в каждом сеансе, но оба закрытия FAIL 1, MIT-SHM BadShmSeg X_ShmDetach после нового put. DDX в Xorg 82944/82944 в порядке, XI2 FAIL 2 при отпускании правой кнопки второго источника. Эти результаты требуют отдельных исправлений. В архиве J01 два пользовательских DDX и лицензии, общее описание manifest не учитывало их, исправлено для последующих заданий.
+
+- [Outputs 17334678434](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/artifacts/17334678434) · 2108 байт · SHA-256 80546274a1f7f21ff4154c375b1a7d4095b99266f313c511cae141b6818e2c84 · 2 сумм · до 2027-03-19T22:37:10Z
+- [Evidence 17334464441](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/artifacts/17334464441) · 934632 байт · SHA-256 0ab8bca0873a52097be2df416c78d010f1124c9adb82aa5496e7b5fa166c5f48 · 142 сумм · до 2027-03-19T22:37:10Z
+
 ### R12-D01 · PASS
 
 [Run 50547571566](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566) · [job 155969121015](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/job/155969121015) · attempt 1 · 6be575364c3bfe0ebfbc09a9d66d45ef2a0f3d69
