@@ -6,25 +6,27 @@
 
 **DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
 
-**IN PROGRESS** — X03 выполняется. Доказательства X02 проверены и включены в автономный повтор.
+**IN PROGRESS** — Повтор контроля сеанса на копиях. Подготовка передачи RUN010. Сборка X03 завершена.
 
-**DEFECTS** — Для X02 XkbGetKeyboard потребовал ещё одну компиляцию другого представления, cmp её отверг. Сохранены строгие проверки. MATE BLOCKED, RELRO FAIL и ABI владельца BLOCKED.
+**DEFECTS** — MATE BLOCKED в VM, DRI3 не объявлен, RELRO FAIL. ABI владельца и аппаратный путь не подтверждены. Published HOLD.
 
 **HYPOTHESES** — По адресу возврата EstablishNewConnections+0x140 проверяется ветвь AllocNewConnection. Для изоляции исключён необязательный DTrace, добавлены маркеры. Точная инструкция отказа X01 неизвестна.
 
-**TEST RESULTS** — Пройдена автономная сверка K01, K02, X01, X02. В X02 оба вызова xkbcomp подтверждены журналом, первый XKM побайтно совпал с автономной картой. 113/113 hosted. Проверка отклонила отсутствие пары сеансов.
+**TEST RESULTS** — X03 PASS, 12/12 шагов, 110+2 суммы, 27/27 стадий, 123/123 hosted. Две пары сервер и клиент с UID 60001, по девять событий XTEST, XKB 26 типов и 124 интерпретации. Alt+Shift, GLX 1.4, softpipe OpenGL 3.3, RGB и XGetImage PASS. Все четыре rc=0. R9-B02 закрыт в стенде.
 
-**BUILD STATUS** — [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 IN PROGRESS. Последний PASS R10-K02 50477305481. История отказов и ID в GPU-BUILD-HISTORY.md.
+**BUILD STATUS** — [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 PASS. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Дождаться завершения X03, сверить ZIP и журнал job, проверить картограмму, GLX и перезапуск, при наличии положительной пары выполнить 30 проверок на копиях.
+**NEXT STEPS** — Проверить seal.py на оригинале и 30 подменах, повторить регрессию, оформить отчёт по 16 разделам и один проверенный ZIP.
 
-**RECOVERY** — gh run view 50496595832 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. После окончания сверить ZIP и SHA-256 по GitHub Actions, сохранить job и результат в evidence/run010/actions.json. Не повторять активный запрос.
+**RECOVERY** — gh run view 50496595832 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. Проверить seal.py на оригинале и 30 подменах, повторить регрессию, оформить отчёт по 16 разделам и один проверенный ZIP.
 
-**Основа** — 9d5f52faf9fbe649d7a1de255baf72d24efe7db2. Последний SHA кода до записи 9a79cc6898ce08b740d7f01b110ac02dfa21a7e2.
+**Основа** — 81382ab0bb67ea2b0f29f8b83cc48f35502c3d73. Последний SHA кода до записи 81382ab0bb67ea2b0f29f8b83cc48f35502c3d73.
 
 ## Журнал RUN010
+
+- **2026-12-19 20:01 UTC+5** [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 PASS. [17315421139](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17315421139) sha256:5752c9d84851917ea1808bc7567e17aacd7f92cb45489a9cdebef36b9c9c674d до 2027-03-19T14:04:47Z. [17314873473](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17314873473) sha256:d8eb328c720b736b279283278b8913a90922502eb0590ea0e4571f0f461a2382 до 2027-03-19T14:04:47Z. X03 PASS, 12/12 шагов, 110+2 суммы, 27/27 стадий, 123/123 hosted. Две пары сервер и клиент с UID 60001, по девять событий XTEST, XKB 26 типов и 124 интерпретации. Alt+Shift, GLX 1.4, softpipe OpenGL 3.3, RGB и XGetImage PASS. Все четыре rc=0. R9-B02 закрыт в стенде. MATE BLOCKED в VM, DRI3 не объявлен, RELRO FAIL. ABI владельца и аппаратный путь не подтверждены. Published HOLD.
 
 - **2026-12-19 19:06 UTC+5** Перед ожиданием X03 сохранён повтор X02 по исходным данным 17312727606, включая cmp, XKB, цепь подключения и отсутствие сигнала 11. Состояние предупреждений Mesa и линкера проверено по отдельным журналам.
 

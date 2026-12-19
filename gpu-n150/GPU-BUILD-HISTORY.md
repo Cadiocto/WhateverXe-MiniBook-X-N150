@@ -2,6 +2,12 @@
 
 ## GPU-RUN010 · Проверка профилей ядра и частного сервера
 
+### R10-X03 · PASS
+
+[R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 attempt 1 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) · a346bc9f420ed2911c6734275716d9424892d4e9 · PASS. 12/12 шагов. 27/27 стадий, 123/123 hosted, ASan, UBSan и LSan для lfp9.c. Два запуска частного Xorg 21.1.25 с UID 60001, dummy, void, одним ModulePath и одним вызовом xkbcomp на сеанс. Обе карты совпали со всеми 13 120 байтами эталона US/RU. События XTEST, Shift, Caps Lock, Alt+Shift, GLX 1.4, softpipe OpenGL 3.3, RGB и XGetImage пройдены, оба клиента и сервера закрыты с rc=0. R9-B02 закрыт в стенде. DRI3 отсутствует, MATE BLOCKED. На GPU ничего не исполнялось.
+
+[17315421139](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17315421139) 616417 байт, sha256:5752c9d84851917ea1808bc7567e17aacd7f92cb45489a9cdebef36b9c9c674d, 110 внутренних сумм, до 2027-03-19T14:04:47Z · [17314873473](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17314873473) 10307 байт, sha256:d8eb328c720b736b279283278b8913a90922502eb0590ea0e4571f0f461a2382, 2 внутренних сумм, до 2027-03-19T14:04:47Z
+
 ### R10-X02 · FAIL
 
 [R10-X02](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188) run 50491909188 attempt 1 [job 155796164325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50491909188/job/155796164325) · b818decff1a409990be8cd3b36a10677a8664cdb · FAIL. 27/27 стадий, 113/113 hosted, lfp9.c с ASan, UBSan и detect_leaks=1. В Mesa нет предупреждений компилятора, отдельно остаётся сообщение конфигуратора Lua. Первый клиент UID 60001 получил XKB 1.0, GLX, Present, Composite, RANDR и XTEST, DRI3 отсутствует. Сигнал 11 не повторился. Загрузочная карта 13120 байт совпала с эталоном. XkbGetKeyboard вызвал вторую компиляцию. Строгий cmp отверг разницу с байта 33, клиент rc=1, сервер завершён штатно. Инспекция FAIL restart, второй пуск отсутствует.

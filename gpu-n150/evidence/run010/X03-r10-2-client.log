@@ -1,0 +1,31 @@
+SERVER 12101025 uid=60001
+EXT XKEYBOARD 1
+EXT XTEST 1
+EXT GLX 1
+EXT Present 1
+EXT DRI3 0
+EXT Composite 1
+EXT RANDR 1
+XKB version=1.0
+XKB live map names compat PASS
+XKB AC01 groups=2 types=26 interpretations=124
+RULES bytes=40 remaining=0 format=8
+RMLVO evdev|pc105|us,ru||grp:alt_shift_toggle|
+RULES evdev pc105 us,ru grp:alt_shift_toggle
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x1 group=0 symbol=A
+KEY code=38 state=0x2 group=0 symbol=A
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x0 group=0 symbol=a
+ALT_SHIFT group=1 locked=1 mods=0x0
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x2001 group=1 symbol=Cyrillic_EF
+ALT_SHIFT group=0 locked=0 mods=0x0
+KEY code=38 state=0x0 group=0 symbol=a
+INPUT shift caps groups PASS
+GLX version=1.4 server=1.4 vendor=SGI
+RENDERER=softpipe version=3.3 (Compatibility Profile) Mesa 26.2.7 direct=1
+XGetImage magenta PASS
+RGB 255 0 255 PASS
+CLOSE PASS
