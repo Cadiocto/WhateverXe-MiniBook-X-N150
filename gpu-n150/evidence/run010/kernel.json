@@ -1,0 +1,206 @@
+{
+  "ddi_rows": 81,
+  "functions": 16485,
+  "identical_inputs": {
+    "ddi-abi-0.tsv": "4ee86df4f8fee0a79415d818503213e9f41e325e530fa83bf94ec60fa98f5c9c",
+    "effective-ddi.mapfile": "e54803cdfbe4f9e2877594489971e24201cff4f8ba05085f7f55bb3bec8af080",
+    "genunix-ctf.txt": "68e0a9b3f407547384bdca0b9fe4ba141b69d4aeb192549da2a3f47fc2ab5d47",
+    "gfx_private-ctf.txt": "2ce3b3fbea2e1da91b9b8e703e795d798ca3348126296afacd4964e1c54f1e97",
+    "packages-before.txt": "3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7",
+    "providers.tsv": "d571d1404766b10267601bf3a5f102a945b21c204bf62d528f261bfc0846ec41",
+    "sdk.sha256": "641f859e49248e444506fe1e03ef9643f619bf2e261ddbfa49a23888351bd4b8",
+    "specfs-ctf.txt": "a4b3f597ccc20f54dd5d617567b48515240ea3a5a067430b75a087a2c34a28d3",
+    "unix-ctf.txt": "b56be700978731f9f1aa538af10ebbb5c67f2cbd426ab50f20c53d9d11388f7e",
+    "vm-proof.json": "2780342a75183e86fddccbfa5ee029f5f518df1e364e006f76e52e9401115935"
+  },
+  "imports": 1769,
+  "ips_files": 17,
+  "job": "R10-K02",
+  "modules": {
+    "display": {
+      "definitions": 9186,
+      "imports": 853,
+      "isolated": true,
+      "same_elf_as_r7": true,
+      "sha256": "76193d18dc319c8812c452bc034ea4185784d4fc1e150a1aa1465bd033dd4f14",
+      "sites": {
+        "R_AMD64_32S": 66,
+        "R_AMD64_64": 133,
+        "R_AMD64_PC32": 19732
+      },
+      "via": {
+        "drm_core": 58,
+        "drm_helpers": 12,
+        "drm_kms": 371,
+        "genunix": 23,
+        "gfx_private": 9,
+        "linuxkpi": 344,
+        "unix": 36
+      },
+      "watch": {
+        "alloc_pages": [
+          [
+            "linuxkpi",
+            "R_AMD64_PC32",
+            ".rela.text",
+            "0x142899"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "drm_core": {
+      "definitions": 1172,
+      "imports": 96,
+      "isolated": false,
+      "same_elf_as_r7": true,
+      "sha256": "0b5cfb8ac01231ca16ec9aa9ce9060b0f0563c7a74cc82f545956b613bb6d6d2",
+      "sites": {
+        "R_AMD64_32S": 10,
+        "R_AMD64_64": 1,
+        "R_AMD64_PLT32": 2625
+      },
+      "via": {
+        "genunix": 79,
+        "specfs": 2,
+        "unix": 15
+      },
+      "watch": {
+        "makespecvp": [
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x223a"
+          ]
+        ],
+        "specfind": [
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x2219"
+          ],
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x2d5c"
+          ],
+          [
+            "specfs",
+            "R_AMD64_PLT32",
+            ".rela.text",
+            "0x575b3"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "drm_helpers": {
+      "definitions": 48,
+      "imports": 25,
+      "isolated": false,
+      "same_elf_as_r7": true,
+      "sha256": "c98283fbd6f9de24a5e2d0803993f68827dc12c2f3a54a8f64a8a13e004c28dd",
+      "sites": {
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 69
+      },
+      "via": {
+        "genunix": 5,
+        "linuxkpi": 14,
+        "unix": 6
+      },
+      "watch": {},
+      "weak": 0
+    },
+    "drm_kms": {
+      "definitions": 1495,
+      "imports": 177,
+      "isolated": false,
+      "same_elf_as_r7": true,
+      "sha256": "6a40fd56155620131f46a7249a83c9b4a5cf917522fb96e53819c0944ed42135",
+      "sites": {
+        "R_AMD64_32S": 13,
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 3674
+      },
+      "via": {
+        "drm_core": 24,
+        "genunix": 14,
+        "linuxkpi": 113,
+        "unix": 26
+      },
+      "watch": {},
+      "weak": 0
+    },
+    "headless": {
+      "definitions": 3619,
+      "imports": 421,
+      "isolated": true,
+      "same_elf_as_r7": true,
+      "sha256": "788911fe146e0578cfffa05ece088fe63b0cd6528f65b900e19a69c4ad831896",
+      "sites": {
+        "R_AMD64_32S": 49,
+        "R_AMD64_64": 91,
+        "R_AMD64_PC32": 7747
+      },
+      "via": {
+        "drm_core": 57,
+        "drm_helpers": 12,
+        "genunix": 13,
+        "linuxkpi": 309,
+        "unix": 30
+      },
+      "watch": {
+        "alloc_pages": [
+          [
+            "linuxkpi",
+            "R_AMD64_PC32",
+            ".rela.text",
+            "0xd259"
+          ]
+        ]
+      },
+      "weak": 0
+    },
+    "linuxkpi": {
+      "definitions": 965,
+      "imports": 197,
+      "isolated": false,
+      "same_elf_as_r7": true,
+      "sha256": "6630989ff4693b684a3377bfe60f8657bdc548a3ffba8f860fb6f4a9c029ddee",
+      "sites": {
+        "R_AMD64_32S": 3,
+        "R_AMD64_64": 1,
+        "R_AMD64_PC32": 1734
+      },
+      "via": {
+        "drm_core": 38,
+        "genunix": 107,
+        "unix": 52
+      },
+      "watch": {},
+      "weak": 0
+    }
+  },
+  "owner_runtime": "BLOCKED",
+  "reference": "R7-R01",
+  "sites": 35950,
+  "sys_param": {
+    "changed": [
+      120
+    ],
+    "clean": "3984aaa66a640cd10d630410d360744c87a888ef37d170e266f2dda2e2070823",
+    "lines": 514,
+    "new": "#define\tDEFAULT_MAXPID\t999999",
+    "old": "#define\tDEFAULT_MAXPID\t30000",
+    "vm": "688cec9afb81140512aa951b94e6ecc688ec66b01b6918d1da23dc2b2e31f2b2"
+  },
+  "type_checks": [
+    "DDI type checks=9 cookie checks=3 wrong_type=refused runtime=NOT_TESTED",
+    "uapi-check: 111 sizes, 497 offsets, 121 ioctl numbers identical; 729 lines compared, 0 differences",
+    "facade-check: 41 sizes, 277 offsets, 0 ioctl numbers identical; 318 lines compared, 0 differences"
+  ]
+}
