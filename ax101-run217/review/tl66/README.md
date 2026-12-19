@@ -10,8 +10,27 @@ export PATH=/usr/bin:/bin
 T="$PWD/ax101-run217/review/tl66"
 WORK=$(realpath -m "$WORK")
 bash "$T/prepare.sh" "$PWD" "$INPUT" "$GATE" "$WORK" | tee "$WORK.prepare.log"
-(cd "$WORK/kit" && bash repeat-all.sh "$WORK/result") 2>&1 | tee "$WORK.complete.log"
+bash "$T/qualify.sh" "$WORK/kit" "$WORK/result" 2>&1 | tee "$WORK.complete.log"
 grep -Fx ALL_REPLAYS_TL66=PASS "$WORK.complete.log"
 ```
 
 prepare.sh формирует исходники через git archive, извлекает iwx из предыдущего проверенного комплекта, запускает проверку анализатора и создаёт установщик штатным package.py. Текущий рабочий каталог исходников не упаковывается. Не заменять RC5.diff файлом TL64. В первой фазе Logs.zip включает только проверенные ci и native для воспроизведения. Историю и результаты нового запуска добавлять отдельно перед финальной проверкой. Не выполнять INSTALL.txt или ROLLBACK.txt.
+
+## Сборка и повтор из окончательного ZIP
+
+При наличии распакованного комплекта TL66 обозначьте его корень как DOCS. HISTORY — новый каталог с распакованным Logs.zip. seal.sh возьмёт из него только историю early, ci.json, checkpoints.txt, state-after-qualification.md и tl66-qualification.txt. Историю не заменять результатами текущего прогона. Для новой поставки обновить дату и подтверждённые результаты в этих материалах до запечатывания. Прямые логи квалификации и снимки интерфейса всегда берутся из WORK/result.
+
+```bash
+set -euo pipefail
+export PATH=/usr/bin:/bin
+unzip -q "$DOCS/Logs.zip" -d "$HISTORY"
+bash "$T/seal.sh" "$WORK" "$DOCS" "$HISTORY" "$WORK.sealed"
+read -r digest file < "$WORK.sealed/before.sha256"
+bash "$T/verify-final.sh" "$WORK.sealed/$file" "$digest" "$WORK.clean"
+```
+
+Новая квалификация создаст другие времена, пути и снимки. Для восстановления байтов уже переданного ZIP достаточно распаковать контейнер с сохранением прав, запустить pack-handoff.py из REPLAY-RU.md и сверить исходный SHA-256. Воспроизведение окончательного ZIP не требует GitHub и предыдущего рабочего каталога. Для независимого повтора в verify-final.sh передать хеш из внешней квитанции. Признак завершения — FINAL_TL66=PASS. Контроль приложения, модели сети и localhost не заменяет нативную и аппаратную приёмку.
+
+## Очередь полных прогонов
+
+qualify.sh использует flock из util-linux. Два запуска через эту обёртку в одной Linux под одним UID и с общим /tmp выполняются последовательно. Рабочие группы в самом repeat-all.sh по-прежнему идут параллельно. При одновременных полных циклах задержка localhost может превысить интервал опроса 1,25 с. Номер операции seq при дополнительном опросе увеличивается. В этом случае сравнение в matrix.py по-прежнему должно завершиться ошибкой. Для отдельного опыта с дополнительным опросом используйте poll-control.py с путями к распакованным tests и app. Результат опыта не заменяет штатную проверку.

@@ -1,0 +1,5 @@
+DURING_LOCAL_CLIENT False period 1.25 events []
+DURING_LOCAL_CLIENT True period 1.25 events [[5, 'poll', 4.4]]
+DELAYED False seq 4 work [[1, 'scan', 4], [2, 'join', 4], [3, 'poll', 4.4], [4, 'poll', 4.4]]
+DELAYED True seq 5 work [[1, 'scan', 4], [2, 'join', 4], [3, 'poll', 4.4], [4, 'poll', 4.4], [5, 'poll', 4.4]]
+POLL_CONTROL66=REPRODUCED one additional poll with unchanged model time and actions
