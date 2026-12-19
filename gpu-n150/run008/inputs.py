@@ -56,17 +56,18 @@ def acquire(url,expected,log,fetch=sp.check_output):
     raise sp.CalledProcessError(1,['no verified source',url])
 
 
-def prepare(root,evidence):
+def prepare(root,evidence,*,only=None):
     log=[]
     def download(url,target,digest):
         try:
             target.write_bytes(acquire(url,digest,log))
         finally:
             (evidence/'r8-downloads.json').write_text(json.dumps(log,indent=2)+'\n')
-    focus_stage.prepare(root,evidence,download)
-    verify_recipes(root)
+    focus_stage.prepare(root,evidence,download,only=only)
+    verify_recipes(root,repo='portmesa' if only is not None else None)
     records = {}
     for key,pin in DEPS.items():
+        if only is not None and key not in only:continue
         try:
             raw = acquire(pin['url'],pin['sha256'],log)
         except sp.CalledProcessError as e:

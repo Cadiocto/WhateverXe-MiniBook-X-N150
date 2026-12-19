@@ -1,0 +1,42 @@
+--- a/src/gallium/winsys/sw/dri/dri_sw_winsys.c
++++ b/src/gallium/winsys/sw/dri/dri_sw_winsys.c
+@@ -60,6 +60,7 @@
+    unsigned stride;
+ 
+    unsigned map_flags;
++   unsigned front_maps;
+    int shmid;
+    void *data;
+    void *mapped;
+@@ -245,6 +246,22 @@
+                          unsigned flags)
+ {
+    struct dri_sw_displaytarget *dri_sw_dt = dri_sw_displaytarget(dt);
++   /* softpipe retains its read/write surface transfer while resolving a
++    * synchronous read. The pending tiles have already been flushed to this
++    * allocation. Pulling the window again would overwrite those pixels and
++    * lose the outer write intent. Keep the loader transaction balanced.
++    * Never borrow a dma-buf mapping or an externally supplied pointer. */
++   if (dri_sw_dt->front_maps) {
++      if (dri_sw_dt->front_maps == ~0u || !dri_sw_dt->mapped)
++         return NULL;
++      ++dri_sw_dt->front_maps;
++      return dri_sw_dt->mapped;
++   }
++   if (dri_sw_dt->front_private && !dri_sw_dt->unbacked &&
++       dri_sw_dt->fd == -1 && dri_sw_dt->data &&
++       (flags & PIPE_MAP_READ_WRITE) == PIPE_MAP_READ_WRITE &&
++       (flags & PIPE_MAP_UNSYNCHRONIZED))
++      dri_sw_dt->front_maps = 1;
+    dri_sw_dt->map_flags = flags;
+    if (dri_sw_dt->unbacked)
+       return dri_sw_dt->mapped;
+@@ -293,6 +310,8 @@
+ {
+    struct dri_sw_displaytarget *dri_sw_dt = dri_sw_displaytarget(dt);
+ 
++   if (dri_sw_dt->front_maps && --dri_sw_dt->front_maps)
++      return;
+    if (dri_sw_dt->unbacked) {
+       dri_sw_dt->map_flags = 0;
+       return;

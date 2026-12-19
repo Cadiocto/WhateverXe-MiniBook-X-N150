@@ -22,11 +22,12 @@ def fetch(url):
                             '-fsSL',url])
 
 
-def prepare(base, evidence, download=None):
+def prepare(base, evidence, download=None, *, only=None):
     base.parent.mkdir(parents=True,exist_ok=True)
-    stage.stage(base,evidence/'component-sources.json',download)
+    stage.stage(base,evidence/'component-sources.json',download,only=only)
     extras = {}
     for key,digest in EXTRA.items():
+        if only is not None and key not in only:continue
         name,version = key.rsplit('-',1)
         if name=='util-macros':
             url = 'https://www.x.org/releases/individual/util/'+key+'.tar.xz'

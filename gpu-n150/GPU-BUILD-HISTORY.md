@@ -1,5 +1,18 @@
 # OI-Intel-N150 · История GitHub Actions
 
+## GPU-RUN012 · OpenIndiana amd64 в изолированной VM
+
+Ветка agent/oi-intel-n150-gpu. [Идентификаторы и шаги](evidence/run012/actions.json). В архиве сохранены оригиналы и журналы jobs. Время истечения по UTC. Зелёный статус задания относится к выполнению протокола. Результаты компонентов приведены отдельно.
+
+### R12-D01 · PASS
+
+[Run 50547571566](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566) · [job 155969121015](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/job/155969121015) · attempt 1 · 6be575364c3bfe0ebfbc09a9d66d45ef2a0f3d69
+
+12/12 шагов. Восстановлен отсутствующий VM-профиль без Mesa и iHD. UID 60001, два запуска MATE с новым Xorg. Present 16 кадров. Динамически загружены все четыре модуля в обоих процессах, mouse и kbd XInput 24.4. Системный GI FAIL, частный 3.54.3 PASS. На малом объекте системный ld отвергает relro, один now не создаёт сегмент. Отдельно локальная сборка оригинальных функций с патчем дала lost 10 → 0, gets 11 → 1, puts 0 → 1. LSan на стенде несовместим с ptrace, ASan/UBSan включены.
+
+- [Evidence 17333813318](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/artifacts/17333813318) · 782928 байт · SHA-256 88a07a120a75b26cae15ac8c177ff89610fa996ac40d008ab107543556a9aa21 · 105 сумм · до 2027-03-19T22:24:41Z
+- [Outputs 17333394030](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50547571566/artifacts/17333394030) · 1750 байт · SHA-256 100854fd6ec7ebc1e162abbe4b511c6ca14ebd7322ac205b9f918c8181089ebd · 2 сумм · до 2027-03-19T22:24:41Z
+
 ## GPU-RUN011 · Изолированные проверки OpenIndiana amd64
 
 Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.

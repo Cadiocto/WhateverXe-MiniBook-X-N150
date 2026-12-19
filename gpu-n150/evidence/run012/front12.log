@@ -1,0 +1,2 @@
+borrow=0 flushed=10 rejected=10 lost=10/10 gets=11 puts=0 next_external=PASS
+borrow=1 flushed=10 rejected=10 lost=0/10 gets=1 puts=1 next_external=PASS
