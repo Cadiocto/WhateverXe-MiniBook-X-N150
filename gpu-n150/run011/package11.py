@@ -1,7 +1,7 @@
 """Derive the two review manifests directly from a verified CI result, offline."""
 from pathlib import Path
 import csv,hashlib,io,json,re,struct,tarfile
-import profiles11 as p,unpack11,tempfile
+import profiles11 as p,unpack11,tempfile,ddx11
 from git11 import sha,read,require
 from input11 import SUN
 
@@ -120,6 +120,7 @@ def materialize(root,tmp,actions):
     table=csv.writer(text,lineterminator='\n')
     table.writerow(['Путь назначения','Архитектура','Компонент','Версия','Назначение','DT_NEEDED',
                     'Источник','Фиксация источника','Уведомления и лицензии','Байт','SHA-256'])
+    symbols={}
     with tarfile.open(out/'chuwi11.tar.xz','r:xz') as t:
         for m in t:
             n=m.name
@@ -135,6 +136,7 @@ def materialize(root,tmp,actions):
             row['path']=str(p.TARGET/n)
             if row['arch']=='amd64':
                 row.update(target_elf(b))
+                if n=='bin/Xorg' or n.startswith(p.INPUT):symbols[n]=ddx11.symbols(b)
                 for lib,dest in row['dynamic']['resolution'].items():
                     if dest.startswith(('/usr/','/lib/')):
                         target['system_dependencies'].setdefault(dest,[]).append(n)
@@ -145,6 +147,9 @@ def materialize(root,tmp,actions):
                 pin.get('sha256') or pin['revision'],'licenses/'+k+'/',m.size,row['sha256']])
 
     require(set(target['files'])==set(native['files']),'tree contents')
+    libs=target['files']['bin/Xorg']['dynamic']['resolution']
+    target['ddx_imports']={n:ddx11.compare(n,symbols[p.INPUT+n],symbols['bin/Xorg'],libs)
+                           for n in p.DDX}
     yield 'profiles/chuwi.json',encoded(target)
     yield 'profiles/chuwi.csv',text.getvalue().encode()
 
