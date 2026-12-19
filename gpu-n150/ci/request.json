@@ -1,5 +1,5 @@
 {
-  "stage": "R10-K02",
-  "scope": "TABLES",
-  "reason": "K01 failed during hosted header expansion. Verify pinned Linux UAPI before VM and at inspection, then read all 59 descriptors in both isolated i915n files. Original evidence has no raw ET_REL. Static only."
+  "stage": "R10-X01",
+  "scope": "SESSION",
+  "reason": "U05 retained no server binaries. Qualify new private Xorg paths, softpipe plus Iris, Mesa fixes, full US/RU XKB and two nonroot dummy/void sessions on a local disposable display. No device or installation."
 }
