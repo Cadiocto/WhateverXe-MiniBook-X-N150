@@ -41,7 +41,10 @@ def payload(tags):
             err=str(e)
     raise ValueError(err)
 
-def desktop_file(path):
+def desktop_file(path,extended=False):
+    if extended and re.fullmatch(r'usr/(?:libexec/mate/mate-[-a-z0-9]+|share/(?:mate-session-manager/[^/]+|'
+                                 r'applications/marco.desktop|mate-panel/[^/]+/[^/]+|marco/[^/]+/[^/]+))',path):
+        return True
     return (re.fullmatch(r'usr/bin/(?:mate-[-a-z0-9]+|marco|caja|dbus-launch)',path) or
             re.fullmatch(r'usr/lib/(?:amd64/)?(?:lib[^/]+\.so\.[0-9.]+|mate-[-a-z0-9]+)',path) or
             re.fullmatch(r'usr/share/(?:glib-2.0/schemas/[^/]+\.xml|mate-panel/(?:layouts|applets)/[^/]+|'
@@ -77,7 +80,7 @@ def package(root,ev,records,*,sdk=False):
                 (root/(name+'.json')).write_text(json.dumps(dict(files(text)),indent=2))
             continue
         for path,tags in files(text):
-            if desktop_file(path):
+            if desktop_file(path,not sdk):
                 key='mate/'+path
                 if key in todo and tags!=todo[key]:raise ValueError('ambiguous '+path)
                 todo[key]=tags
@@ -91,7 +94,7 @@ def package(root,ev,records,*,sdk=False):
             p=root/path
             p.parent.mkdir(parents=True,exist_ok=True)
             p.write_bytes(blob)
-            p.chmod(0o755 if '/bin/' in path else 0o644)
+            p.chmod(0o755 if '/bin/' in path or '/libexec/' in path else 0o644)
             ledger['files'][path]=dict(**tags,sha256=sha(blob))
         except Exception as e:
             ledger['errors'][path]=str(e)
