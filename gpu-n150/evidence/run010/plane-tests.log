@@ -1,0 +1,14 @@
+test_equal_but_invalid (test_planes10.Consumer.test_equal_but_invalid) ... ok
+test_descriptors (test_planes10.Planes.test_descriptors) ... ok
+test_exact (test_planes10.Planes.test_exact) ... ok
+test_interlock (test_planes10.Planes.test_interlock) ... ok
+test_spare_bits (test_planes10.Planes.test_spare_bits) ... ok
+test_clients (test_timing10.Timing.test_clients) ... ok
+test_excess_rate (test_timing10.Timing.test_excess_rate) ... ok
+test_loss_and_lateness (test_timing10.Timing.test_loss_and_lateness) ... ok
+test_reject (test_timing10.Timing.test_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.023s
+
+OK
