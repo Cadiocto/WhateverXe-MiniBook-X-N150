@@ -74,6 +74,22 @@ def attempt(run,data,hunks):
     if stage>='R9-U03' and rows['inventory']['status']=='PASS':
         import ips9
         require(ips9.audit(ev,ROOT/'evidence')==load(RECORD/'ips-match.json'),'IPS VM identities')
+    if stage=='R9-U04':
+        import xkm9,resolve9,fini9,relocate
+        require(not success and result['failed']==['relocate'] and
+                xkm9.historical(ev)==load(RECORD/'R9-U04-xkm.json'),'U04 original XKM')
+        runtime=load(ev/'r9-runtime.json')
+        require(set(runtime['files'])==set(c.RUNTIME) and
+                len([relocate.elf_record(k,v) for k,v in runtime['files'].items()])==25,
+                'U04 relocated files')
+        relocate.editor_trace(rows['relocate']['commands'])
+        require(all(relocate.library_result(names,runtime['startup'][k])==18
+                    for k,names in relocate.ORDERS.items()),'U04 library lookup')
+        resolve9.check(runtime)
+        fini9.verify(ev,*desktop.read(ev,'mesa'))
+        logs=desktop.read(ev,'server9')[1]+desktop.read(ev,'relocate')[1]
+        errors=(RECORD/'R9-U04-errors.log').read_text().splitlines()
+        require(len(errors)==3 and all(line in logs for line in errors),'U04 raw diagnostics')
     if stage=='R9-U03':
         import partial9
         require(partial9.aborted(ev)==load(RECORD/'R9-U03-partial.json'),'original U03')
