@@ -45,8 +45,7 @@ def collect(root,tmp,prior,assignment,inputs):
             add(root,folder+'/'+n,inputs/n)
         for suffix in ('json','log'):
             n='jobs/'+stage+'.'+suffix
-            folder='chuwi' if stage.startswith('R11-N') and '-outputs-' in a['name'] else 'evidence'
-            add(root,folder+'/'+n,inputs/n)
+            add(root,'evidence/'+n,inputs/n)
         verify.job(root/'evidence',r,tmp/stage)
     package11.write(root,tmp,m['actions'])
     package11.check(root,tmp,m['actions'])

@@ -101,3 +101,15 @@ class ActualClient(unittest.TestCase):
             self.assertEqual(controls11.client11.raster(t)['scissor_mismatch'],[10,0])
             self.assertEqual(sum(l.startswith('SCISSOR 0 ') and l.endswith(' ff00ff 0')
                     for l in t.splitlines()),10)
+
+
+class Diagnostic(unittest.TestCase):
+    def test_n02_is_still_immediate_read_failure(self):
+        from client11 import raster
+        for i in (1,2):
+            text=(Path(__file__).resolve().parents[1]/f'evidence/run011/N02-{i}-client.log').read_text()
+            self.assertEqual(raster(text)['scissor_mismatch'],[10,0])
+            self.assertIn('BUFFERS double=0 draw=1028 read=1028 error=0',text)
+            rows=[s.split() for s in text.splitlines() if s.startswith('SCISSOR ')]
+            self.assertTrue(all(r[-2:]==['ff00ff','0'] for r in rows[:10]))
+            self.assertTrue(all(r[-2:]==[r[5],'0'] for r in rows[10:]))

@@ -95,6 +95,14 @@ def job(src,r,tmp):
                         'negative controls')
         else:raise ValueError('unrecognized stage '+stage)
     else:
+        if stage=='R11-P04':
+            import xinputs11
+            rows=read(ev/'r8-downloads.json')
+            url=xinputs11.pins()[xinputs11.SERVER][0]
+            require(rows==read(REC/'P04-downloads.json') and
+                    rows[-2:]==[dict(url=k,error=v) for k,v in zip(xinputs11.locations(url),[28,22])]
+                    and status['outcome']==dict(PREPARE='failure',HOSTED='skipped',VM='skipped',INSPECT='skipped')
+                    and "no verified source" in (ev/'prepare.log').read_text(),'P04 stage of failure')
         if stage=='R11-N01':
             import failed11
             require(failed11.n01(ev)==read(REC/'N01-replay.json'),'N01 evidence')
@@ -134,7 +142,15 @@ def local():
     print('Current tree, 299 original checks, 0 skipped',flush=True)
     suite=run(['-m','unittest','discover','-v','-s',HERE])
     print(suite.decode(),flush=True)
-    require(re.search(rb'Ran [1-9][0-9]+ tests in .*\n\nOK\s*$',suite),'new suite or skips')
+    found=re.search(rb'Ran ([1-9][0-9]+) tests in .*\n\nOK\s*$',suite)
+    require(found and int(found[1])>=57,'new suite or skips')
+    def passed(log):
+        return sorted(re.findall(rb'^test_.*[.][.][.] ok$',log,re.M))
+    require(len(passed(suite))==int(found[1]) and
+            passed(suite)==passed((ROOT/'evidence/run011.log').read_bytes()),'test log mismatch')
+    require((ROOT/'evidence/current299.log').read_bytes().rstrip().endswith(b'previous 242 new 57 skipped 0')
+            and b'RUN010 offline evidence verified' in (ROOT/'evidence/prior.log').read_bytes(),
+            'historical test logs')
     env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0:halt_on_error=1',UBSAN_OPTIONS='halt_on_error=1')
     for path,log in ((GPU/'run009/lfp_checks.py','lfp-local.log'),(HERE/'gem11.py','gem11.log'),
                      (HERE/'input11.py','input11.log')):
