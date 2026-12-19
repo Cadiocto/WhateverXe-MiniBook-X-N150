@@ -1,0 +1,20 @@
+Recovery from b3af739982b083201656b76664a65a2acbb517cc tree ce7941c88add07e051173f32638897afcbd5c5f4
+python3 -IB run_review.py (original HOLD)
+BASELINE 1.4.9 21 pass 2 expected failures
+BASELINE 1.4.10 21 pass 2 expected failures
+BASELINE 1.4.11 9 pass 14 expected failures
+REPRODUCED HOLD. These are historical negative controls. No approval.
+python3 -IB run_review.py --app baseline-1.4.11 (exit 1)
+RESULT {"errors": [], "failed": ["test_TL53_fresh_C", "test_TL53_gateway_mismatch", "test_TL53_immediate_A", "test_TL53_ip_without_gateway", "test_TL53_late_A", "test_TL53_late_C", "test_TL53_late_auto_off", "test_TL53_manual_only", "test_TL53_worker_submit", "test_TL54_hidden", "test_TL54_visible", "test_TL54_visible_auto_off", "test_TL55_first_bound", "test_TL55_first_bound_delayed"], "skips": 0, "tests": 23}
+python3 -IB run_review.py --app ax101-run217/app (exit 0)
+RESULT {"errors": [], "failed": [], "skips": 0, "tests": 23}
+python3 -B tests/process55.py
+KILLED55 before_reply []
+KILLED55 after_receipt ['drop', 'wpa', 'cache', 'start', 'ACK']
+KILLED55 lost_nonce []
+KILLED55 other_boot []
+KILLED55 revoke []
+KILLED55 after_stop ['cache', 'start', 'ACK']
+KILL55=PASS 6 real process deaths, synthetic network and file owner
+python3 -B tests/mixed55.py
+MIXED55=PASS 120 via unfinished DHCP, return=60 third=60 late=60 verified=120
