@@ -22,7 +22,8 @@ PIN={MOD:'3a210f04859e86986dbdbf70e7d283d513313d8a62ea1a188e1d34619b7da35e',
 APP='.local/bin/ax101-wifi-tray.py'
 AUTO='.config/autostart/ax101-wifi-tray.desktop'
 LIB='usr/local/lib/ax101'
-DB='var/opt/ax101-run217-rc4-tl42'
+DB='var/opt/ax101-run217-rc5'
+RC4DB='var/opt/ax101-run217-rc4-tl42'
 RC3DB='var/opt/ax101-run217-rc3'
 MANIFEST3='a5a4503e0162a41c0a387d590880a0571038234b0a0d93b6d8c4dae249c631b2'
 PINS3={LIB+'/'+k:v for k,v in {
@@ -79,7 +80,23 @@ APP_COMMIT=None
 NATIVE_RC3=('6359f873338ed8f34dec27e2a610e9058fc02c9a','50302259848',
             '4f22cfd3b1f278b6b7847084ba46e7420720c93956088e280e0f411748cbbc3e')
 PINS3[MOD]=NATIVE_RC3[2]
-PIN[MOD]=PINS3[MOD]
+MANIFEST4='6a4a04c55412a8400aedc1f576d5510180ec7839e4a16af41ed58a48b72a005a'
+PINS4={LIB+'/'+k:v for k,v in {
+    "axio.py": "6151c4f212f56ba55ec4130909e103c5e11a1b60c335f38a3541b307f4a3be70",
+    "controller.py": "c4f25e1413d6d29c9c34a052d45709291ea201b342e5a5c6696fbaa2da330503",
+    "desktop.py": "0f4fd284db285b2036283032185b0a23a66ec79c186b1e4e6e6a121f132fad12",
+    "manager.py": "820499f09d54af1502665f26885b5cf4d3f1788bd521ba41caab34ab260c23eb",
+    "priv.py": "e8b99ddf9b0cd232d07808178bfb98afe56864994055084bc12cfcb6663e6045",
+    "reach.py": "708a12a4b5ed6a9c61b53f5399c297a73541f1d126fc4e8ea40121f7b0de3f50",
+    "storage.py": "4a744b312446779752abecde7aad29c7fb6e3521c7c86acf621d780e909119a4",
+    "survey.py": "2f168ee041b71b24993290efe47987d141f8d7667ac27a0983ac104e14aee6bf",
+    "telemetry.py": "f98736a2184812f659eadbffa361c3f2ccfc53db13722d2ebc13d3406b198fb6",
+    "tray": "48162828211ced6ace5e2b7ac7f376cbc098b56d9de8851240fd9ea966e6b795",
+    "tray.py": "23b44a62cd891c2c38661a03aea02ec0a0b5088c63c4dc8e507e48b671542433",
+    "widgets.py": "991eaa145cc22ac69b1d806403c7daf418dfc6bb6c031702c5f1c0544d3ba633"
+}.items()}
+PINS4[MOD]=NATIVE_RC4[2]
+PIN[MOD]=PINS4[MOD]
 RC3='var/opt/ax101-run216'
 PARENT='cf759961bb20cb722f2f0336d360e7cb7593be1748687487400e5e82f1cecaea'
 FILES='desktop.py manager.py widgets.py axio.py controller.py priv.py telemetry.py tray.py tray survey.py reach.py storage.py'.split()
@@ -199,7 +216,8 @@ class Upgrade:
             before=capture(p)
             if entry is not False:
                 check(before==expected,'subsequent change '+key)
-                replace(p,entry)
+                if before!=entry:
+                    replace(p,entry)
                 check(capture(p)==entry,'write verification '+key)
             return before
         return as_user(self.user,access) if key.startswith('@') else access()
@@ -279,12 +297,29 @@ class Upgrade:
                   entry[1:4]==after[k][1:4] and entry[2]==self.uid and
                   not entry[1]&0o022,'unexpected RC3-TL31 '+k)
         after.update(rc3['after'])
+        db4=self.root/RC4DB
+        if self.live:
+            secure(db4)
+        status4=capture(db4/'status')
+        check(status4 and status4[2]==self.uid and raw(status4)==b'installed','RC4-TL42 not active')
+        tr4=capture(db4/'transaction.json')
+        check(tr4 and tr4[2]==self.uid and tr4[1]==0o600,'unsafe RC4-TL42 transaction')
+        rc4=json.loads(raw(tr4))
+        check(rc4['home']==str(self.home) and rc4['package']==MANIFEST4 and
+              rc4['parent']==sha(data+raw(tr)+raw(saved)+raw(tr2)+raw(tr3)),'wrong RC4-TL42 transaction')
+        check(set(rc4['after'])==set(rc4['before'])==set(PINS4)==set(SCOPE),'wrong RC4-TL42 scope')
+        for k,h in PINS4.items():
+            entry=rc4['after'][k]
+            check(rc4['before'][k]==after.get(k) and sha(raw(entry))==h and
+                  entry[1:4]==after[k][1:4] and entry[2]==self.uid and
+                  not entry[1]&0o022,'unexpected RC4-TL42 '+k)
+        after.update(rc4['after'])
         for k,entry in after.items():
             check('..' not in Path(k.lstrip('@')).parts and not k.lstrip('@').startswith('/'),'bad path')
             if k.startswith('@') or (not install and k in SCOPE):
                 continue
             check(self.file(k)==entry,'baseline drift '+k)
-        return sha(data+raw(tr)+raw(saved)+raw(tr2)+raw(tr3)),after
+        return sha(data+raw(tr)+raw(saved)+raw(tr2)+raw(tr3)+raw(tr4)),after
 
     def check_package(self):
         base=self.base
@@ -306,24 +341,24 @@ class Upgrade:
         check(set(expected)==paths,'wrong package file set')
         exact=''.join(expected[k]+'  '+k+'\n' for k in sorted(paths)).encode()
         check(exact==(base/'SHA256SUMS').read_bytes(),'damaged manifest or payload')
-        check(b"V = '1.4.9 RUN217-RC4-TL42'" in (base/'app/axio.py').read_bytes(),'wrong release')
+        check(b"V = '1.4.10 RUN217-RC5'" in (base/'app/axio.py').read_bytes(),'wrong release')
         info=(base/'BUILD.txt').read_text().splitlines()
         module=(base/'iwx').read_bytes()
         fields=dict(line.split('=',1) for line in info[1:])
         commit=fields.get('commit','')
         check(NATIVE_RC4==(fields.get('driver'),fields.get('run'),sha(module))
-              and info[0]=='AX101 RUN217-RC4-TL42' and len(fields)==len(info)-1
-              and fields.get('parent')=='b27ccf28252da47834a0bb10434ce411d12c20ac'
+              and info[0]=='AX101 RUN217-RC5' and len(fields)==len(info)-1
+              and fields.get('parent')=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
               and re.fullmatch('[a-f0-9]{40}',commit) and commit==APP_COMMIT and fields.get('driver')!=commit
               and re.fullmatch('[1-9][0-9]{0,18}',fields.get('run',''))
               and fields.get('target')=='illumos-c893fd03ad'
-              and 'revision=TL39-TL42' in info and sha(module)!=NATIVE_RC3[2],
-              'wrong RC4 provenance')
-        check('installer=RUN217-RC4-TL42' in info and 'requires=RUN217-RC3+TL31' in info
+              and 'revision=TL43-TL49' in info and sha(module)!=NATIVE_RC3[2],
+              'wrong RC5 provenance')
+        check('installer=RUN217-RC5' in info and 'requires=RUN217-RC4-TL42' in info
               and 'expected-installed-iwx='+PIN[MOD] in info
               and 'expected-installed-firmware='+PIN[FW] in info
               and b'_ax219_join' in module and b'_ax218_health' in module and b'_ax220_fault' in module and b'RC4.148 ax216' in module and 'release=AX101-RUN217-Installer' in info and
-              'new-iwx='+sha(module) in info and 'tray=1.4.9' in info and
+              'new-iwx='+sha(module) in info and 'tray=1.4.10' in info and
               module[:6]==b'\x7fELF\x02\x01' and module[16:20]==b'\x01\0\x3e\0'
               and b'_ax217_action' in module and b'_ax217_scan' in module,
               'wrong driver or installer')
@@ -368,7 +403,7 @@ class Upgrade:
             check(self.file(k)==tx['before'][k],'restore check '+k)
         self.parent(True)
         self.mark('restored')
-        print('ROLLBACK=PASS RUN217-RC3 + TL31 / Tray 1.4.7. Перезагрузите систему вручную.')
+        print('ROLLBACK=PASS RUN217-RC4 + TL42 / Tray 1.4.9. Перезагрузите систему вручную.')
 
     def install(self):
         package=self.check_package()
@@ -412,7 +447,7 @@ class Upgrade:
             self.rollback()
             raise
         print('BACKUP='+str(self.snapshot))
-        print('INSTALL=PASS RUN217-RC4-TL42 Tray 1.4.9. Перезагрузите систему вручную.')
+        print('INSTALL=PASS RUN217-RC5 Tray 1.4.10. Перезагрузите систему вручную.')
 
 PROFILE='AX101 Wi-Fi Control'
 ENDPOINT=PROFILE+':suser:cmd:::/usr/local/libexec/ax101-wifi-priv:uid=0'
@@ -458,7 +493,7 @@ def platform(user):
 
 def backup_be():
     # Keep the existing BE, never activate, destroy or overwrite one.
-    name='ax101-pre-217rc4-'+os.urandom(6).hex()
+    name='ax101-pre-217rc5-'+os.urandom(6).hex()
     print('BE_REQUEST='+name,flush=True)
     subprocess.run(['/usr/sbin/beadm','create',name],cwd='/',env=ENV,check=True)
     listing=subprocess.check_output(['/usr/sbin/beadm','list','-H',name],

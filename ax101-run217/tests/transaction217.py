@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,runpy,stat,json
 basedir=Path(__file__).parent
+rc4pkg=Path(sys.argv.pop()).resolve()
 rc3pkg=Path(sys.argv.pop()).resolve()
 rc2pkg=Path(sys.argv.pop()).resolve()
 previous=Path(sys.argv.pop()).resolve()
@@ -35,6 +36,9 @@ exec(compile(prefix+"""
     u3=load(rc3pkg/'update.py','updateTL31')
     q3=u3.Upgrade(root,home,rc3pkg)
     q3.install()
+    u4=load(rc4pkg/'update.py','updateTL42')
+    q4=u4.Upgrade(root,home,rc4pkg)
+    q4.install()
     v=load(candidate/'update.py','update217')
     b=v.Upgrade(root,home,candidate)
     def image():
@@ -56,6 +60,10 @@ exec(compile(prefix+"""
     q3.mark('restored')
     reject('inactive TL31',b.install)
     q3.mark('installed')
+    assert image()==tl
+    q4.mark('restored')
+    reject('inactive TL42',b.install)
+    q4.mark('installed')
     assert image()==tl
     bad=root/v.FW
     orig=v.capture(bad)
@@ -85,23 +93,27 @@ exec(compile(prefix+"""
             reject('BE '+fail,b.install)
             assert image()==tl and not b.snapshot.exists()
         fail=None
+        inode=(root/v.MOD).stat().st_ino
         b.install()
+        assert (root/v.MOD).stat().st_ino==inode
         assert len(records)==3
         assert json.loads(b.snapshot.read_text())['backup_be']==records[-1]
+        inode=(root/v.MOD).stat().st_ino
         b.install()
+        assert (root/v.MOD).stat().st_ino==inode
         assert len(records)==3
         final=image()
-        assert final[v.MOD][0]==v.sha((candidate/'iwx').read_bytes())!=tl[v.MOD][0]
+        assert final[v.MOD][0]==v.sha((candidate/'iwx').read_bytes())==tl[v.MOD][0]
         assert final[v.FW]==tl[v.FW]
         assert not {k for k in set(final)|set(tl) if tl.get(k)!=final.get(k)}-set(v.SCOPE)
-        v.replace(root/v.MOD,tl[v.MOD])
+        v.replace(root/v.MOD,json.loads(q3.snapshot.read_text())['after'][v.MOD])
         reject('module changed later',b.rollback)
         v.replace(root/v.MOD,final[v.MOD])
         import io,contextlib
         output=io.StringIO()
         with contextlib.redirect_stdout(output):
             b.rollback()
-        assert output.getvalue().startswith("ROLLBACK=PASS RUN217-RC3 + TL31 / Tray 1.4.7."),output.getvalue()
+        assert output.getvalue().startswith("ROLLBACK=PASS RUN217-RC4 + TL42 / Tray 1.4.9."),output.getvalue()
         print(output.getvalue(),end="")
         b.rollback()
         assert image()==tl
@@ -125,15 +137,22 @@ exec(compile(prefix+"""
         b.mark('installing')
         v.Upgrade(root,home,candidate).rollback()
         assert image()==tl
+    for i in range(len(v.SCOPE)+1):
+        for k in v.SCOPE[:len(v.SCOPE)-i]:
+            v.replace(root/k,final[k])
+        b.mark('rolling_back')
+        v.Upgrade(root,home,candidate).rollback()
+        assert image()==tl
+    q4.rollback()
     q3.rollback()
     q2.rollback()
     z.rollback()
     same_parent()
     a.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents and q3.db not in Path(k).parents}==baseline
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents and q3.db not in Path(k).parents and q4.db not in Path(k).parents}==baseline
     tx.rollback()
-    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents and q3.db not in Path(k).parents}==initial
-    print('PASS 217 RC4 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted prefixes',len(v.SCOPE)+1,'D1',d1)
+    assert {k:q for k,q in snap().items() if b.db not in Path(k).parents and z.db not in Path(k).parents and q2.db not in Path(k).parents and q3.db not in Path(k).parents and q4.db not in Path(k).parents}==initial
+    print('PASS 217 RC5 -> 217 RC4 TL42 -> 217 RC3 TL31 -> 217 RC2 -> 217 TL14 -> TL13 -> 216 RC3 -> 215, uid/gid/modes, home, FW, late edits, BE, interrupted install and rollback prefixes each',len(v.SCOPE)+1,'D1',d1)
 for d1 in (False,True):
     with tempfile.TemporaryDirectory() as td:
         scenario(td,d1)
