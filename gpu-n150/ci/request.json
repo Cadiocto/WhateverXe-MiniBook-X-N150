@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P07",
+  "stage": "R11-P08",
   "scope": "INVENTORY",
-  "reason": "P06 reached the VM and stopped on hashlib.file_digest in Python 3.9. Recheck all pinned IPS payloads with the portable streaming SHA-256, then run the isolated Xvfb desktop and DDX name verification."
+  "reason": "P07 lost both pinned XKB and server sources. Exercise independent mirrors, verify all IPS files on Python 3.9 and run two private Xvfb desktop sessions with DDX symbol checks. Keep the N02 build unchanged."
 }
