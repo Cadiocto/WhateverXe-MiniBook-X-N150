@@ -59,6 +59,12 @@ def collect(root,tmp,prior,assignment,inputs,resume):
         n=name+'.py.txt'
         add(root,'evidence/readonly/'+n,inputs.parent/'readonly'/n)
     require(ui.exercise(root/'evidence/readonly')==read(verify.REC/'tray-contract.json'),'tray interface')
+    import nested11
+    for name,pin in nested11.PINS.items():
+        n=name+'.txt'
+        f=inputs.parent/'readonly'/n
+        require(git11.oid(f.read_bytes())==pin,'Mesa identity '+name)
+        add(root,'evidence/readonly/'+n,f)
     link='https://github.com/'+git11.REPO
     lead=(root/'gpu-n150/docs/GPU-RUN011-REPORT.md').read_text()
     jobs='\n'.join('- ['+r['stage']+']('+r['url']+'/job/'+str(r['job'])+') · '+r['run'][3]+

@@ -215,6 +215,8 @@ def local():
     for path,log in ((GPU/'run009/lfp_checks.py','lfp-local.log'),(HERE/'gem11.py','gem11.log'),
                      (HERE/'input11.py','input11.log'),(HERE/'front11.py','front11.log'),(HERE/'edges11.py','edges11.log')):
         require(run([path],env=env)==(REC/log).read_bytes(),log)
+    require(run([HERE/'nested11.py',ROOT/'evidence/readonly'],env=env)==(REC/'nested11.log').read_bytes(),
+            'softpipe nested transfers')
     for name,file in [('recovery11','recovery'),('integration11','integration'),('test_stream','stream')]:
         require(json.loads(run([HERE/(name+'.py')]))==read(REC/(file+'.json')),name)
     require(run([HERE/'test_clock.py'])==gzip.decompress((ROOT/'evidence/timing.json.gz').read_bytes()),
