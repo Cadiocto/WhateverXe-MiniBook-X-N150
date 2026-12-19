@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-20",
+  "branch": "agent/ax101-run217-full-wifi",
+  "application": "1.4.19 RUN217-RC5-TL72",
+  "candidate_sha": "4668c6b1e037b1d12049a62f5bc1ddb9b2ab65a0",
+  "candidate_tree": "1f70b9e67b0a496b3b1bce2a8fd0a72102713e7e",
+  "reference": "cc13df1007f31d425aea7368da446535dcb74d73",
+  "starting_point": "ec1feed44f308f6c9a7823d70237da3c93812420",
+  "review_docs": "97727c4617bc06e044090de14599fe5433c65f0f",
+  "verified_by": "Coding Agent, Linux amd64",
+  "command": "bash Rebuild/verify-final.sh \"$ZIP\" \"$SHA256\" \"$NEW_DIRECTORY\"",
+  "status": "READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD",
+  "final": "FINAL_TL72=PASS",
+  "qualification": "ALL_REPLAYS_TL72=PASS",
+  "manifest": {
+    "AX101-RUN217-RC5-TL72-TEAMLEAD-HANDOFF.zip": {
+      "sha256": "ea44c5d2a37511c5f4af57419b92e32b0e4cdfac4df41c889de815e03b5b46ce",
+      "bytes": 61211327
+    },
+    "AX101-RUN217-RC5-TL72-Installer.zip": {
+      "sha256": "d7f2ac273b94b4c2915e96e6513678ac6410985f1ecb0a76826e60a654e4a855",
+      "bytes": 306796
+    },
+    "INSTALL.txt": {
+      "sha256": "2da7ff46950a17b00616f6bb1ba90aacd4e400bb936126bf1755d8fbeb223d08",
+      "bytes": 916
+    },
+    "ROLLBACK.txt": {
+      "sha256": "00d57b31943767974207ae05b7cf54cf1432a95b98526cf7e73c6bb5f18a0b93",
+      "bytes": 96
+    },
+    "Sources.zip": {
+      "sha256": "fa1b5996a7d81362feaf5a59ab916adf444d7e8d5dc96d5c681df57cf8276314",
+      "bytes": 18440705
+    },
+    "SOURCE-BLOBS.tsv": {
+      "sha256": "d2aa1d32898dd19a52a82adb735532edb2c801064928f565cf8da86a6b5f8271",
+      "bytes": 68111
+    },
+    "SHA256SUMS": {
+      "sha256": "13dd150391678c535a6238d76789a7cf1602ddfab6bd7213b65a2600972fce44",
+      "bytes": 24020
+    },
+    "Screenshots.zip": {
+      "sha256": "829841e57018c03036cf7d65cec56ea5d3ed00ecef252bc41c6bf1e9e982d51a",
+      "bytes": 4712856
+    },
+    "Logs.zip": {
+      "sha256": "ba666de61bb2a3464b4db95fe691ffaa85b0edbae0aa3032d14e5a44c440213e",
+      "bytes": 2559694
+    },
+    "TL72.diff": {
+      "sha256": "93239bba783dad28f303b8f1d12b2482288581233d73de7338868fb0cf32f7b8",
+      "bytes": 281051
+    },
+    "METHODS.tsv": {
+      "sha256": "6b0bf5278345229c27d52ade9f77c4e52d897f6dbeccb0d42eeb91bc27bfac04",
+      "bytes": 53086
+    },
+    "AX101-TL70-HOLD-TL71-TL72.zip": {
+      "sha256": "15ae260d6ca9d0d4f3c6972794561b464cdb64ed13164c4b765616eb573f19f2",
+      "bytes": 202160
+    }
+  },
+  "records": 268,
+  "git_blobs": 745,
+  "png": 130,
+  "historical_methods": 647,
+  "paired_results": {
+    "edges-installer.jsonl": {
+      "passed": 64,
+      "total": 64,
+      "sha256": "85f56269882d0475f3a8b55a52100f4fae4e1e3846a9a25bb5d3856b0f27cd3f"
+    },
+    "edges-source.jsonl": {
+      "passed": 64,
+      "total": 64,
+      "sha256": "85f56269882d0475f3a8b55a52100f4fae4e1e3846a9a25bb5d3856b0f27cd3f"
+    },
+    "green-installer.jsonl": {
+      "failed": 0,
+      "passed": 96,
+      "total": 96,
+      "sha256": "4c24d3bfc85cedd479cc3e5760d89fe3b3c7163dea10b1ad220aed1a90a1bdc1"
+    },
+    "green-source.jsonl": {
+      "failed": 0,
+      "passed": 96,
+      "total": 96,
+      "sha256": "4c24d3bfc85cedd479cc3e5760d89fe3b3c7163dea10b1ad220aed1a90a1bdc1"
+    },
+    "red-payload.jsonl": {
+      "failed": 40,
+      "passed": 56,
+      "total": 96,
+      "sha256": "9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c"
+    },
+    "red-reference.jsonl": {
+      "failed": 40,
+      "passed": 56,
+      "total": 96,
+      "sha256": "9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c"
+    },
+    "red-source.jsonl": {
+      "failed": 40,
+      "passed": 56,
+      "total": 96,
+      "sha256": "9cd9ca80c9b17a012960cc7946f9d31e249f9c198db6a87e755995d0b85ef41c"
+    }
+  },
+  "previous_checks": [
+    "88/88 x3 per copy",
+    "A 61/61",
+    "B 60/60",
+    "candidate",
+    "22 cross checks",
+    "29 boundaries",
+    "GTK3",
+    "IPC",
+    "XEmbed",
+    "loopback web",
+    "migration TL62 + TL66 via TL42",
+    "RUN215 D1 false/true"
+  ],
+  "self_review": {
+    "a215ba2": "OFF/leave ioctl rejection after successful DROP, two unavailable",
+    "4668c6b": "both recovered with a new selection, new RUN, one START and ACK",
+    "application_functions": {
+      "unchanged_ast": 402,
+      "changed_ast": 16,
+      "added": 7,
+      "deleted": 0,
+      "observed_in_supplemental_sample": 362
+    }
+  },
+  "driver": {
+    "commit": "e0ea34923388e30d878f81ea5b9d85fd8ee96e3c",
+    "run": 50342435105,
+    "attempt": 1,
+    "job": 155298262936,
+    "sha256": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+    "rebuilt": false
+  },
+  "firmware_api": 77,
+  "firmware_changed": false,
+  "native_openindiana": "NOT RUN",
+  "physical_ax101": "NOT RUN",
+  "installation": "HOLD",
+  "owner_device_actions": 0,
+  "github_blob_verification": [
+    [
+      "ax101-run217/app/axio.py",
+      "9ec53c621daa1e03ebaa889870599091a9769133"
+    ],
+    [
+      "ax101-run217/app/controller.py",
+      "c17e2807204780336a14986ccb824291396176c3"
+    ],
+    [
+      "ax101-run217/app/desktop.py",
+      "4a3b52fe6591cd8e4b7da098cd3bbc77d00ef5a5"
+    ],
+    [
+      "ax101-run217/app/manager.py",
+      "2fb7ec87714d93bf524c7d0e491e296a95b37ed8"
+    ],
+    [
+      "ax101-run217/app/priv.py",
+      "65fafdb1978a5877b400ea099666163cf5b4f7c4"
+    ],
+    [
+      "ax101-run217/app/reach.py",
+      "10acced4e857831035eec0cd494a7c65ee43a8fc"
+    ],
+    [
+      "ax101-run217/app/storage.py",
+      "e345abbc3f30a64113355b7f8f41e57876dd8153"
+    ],
+    [
+      "ax101-run217/app/survey.py",
+      "b7b5733bd6dddbd415d697a6dc90df2c45823fd5"
+    ],
+    [
+      "ax101-run217/app/telemetry.py",
+      "54b93b9c98cfbb1a6d36ed1c3524d5929e07e03e"
+    ],
+    [
+      "ax101-run217/app/tray.py",
+      "65876bead19fc246e20d8930cb492cb2e1d52428"
+    ],
+    [
+      "ax101-run217/app/widgets.py",
+      "a0bf733f3a00ca5ef03d6928856a3885fc51c8ee"
+    ],
+    [
+      "ax101-run217/package.py",
+      "ec3995fde62ce3872fc36e9980a9b1cbf7feb04b"
+    ],
+    [
+      "ax101-run217/review/replay-tl72.sh",
+      "e5af364d69cd3b40f4d4df2f03bfe032879933b6"
+    ],
+    [
+      "ax101-run217/tests/edges72.py",
+      "bfa38e884f965e7af253e6447d4fbb4eaac1f32a"
+    ],
+    [
+      "ax101-run217/update/start.py",
+      "a894009c8c3c8ed628f434d065d880521aaf0ae3"
+    ],
+    [
+      "ax101-run217/update/update.py",
+      "ed4a8b6754f1a114e2bb1cfc2746088936e27cd0"
+    ]
+  ],
+  "push_runs_before_receipt": [
+    [
+      "97727c4617bc06e044090de14599fe5433c65f0f",
+      []
+    ],
+    [
+      "4668c6b1e037b1d12049a62f5bc1ddb9b2ab65a0",
+      []
+    ],
+    [
+      "a215ba264cdeb712a224b01c9a13102766294c6d",
+      []
+    ],
+    [
+      "c8e26200450a9c39de52411dff2e4f291f88a514",
+      []
+    ],
+    [
+      "c436c94243d11039d9abef80e7430c4964d1cd4b",
+      []
+    ],
+    [
+      "8b7d754524371ec36fb3008e5c1cf0a648603937",
+      []
+    ]
+  ]
+}
