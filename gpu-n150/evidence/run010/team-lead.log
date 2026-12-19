@@ -1,0 +1,19 @@
+U05: 27 steps PASS, VM package inventory unchanged, libva-glx GL package 26.2.7
+Mesa warnings, S06 and U05: [221, 14]
+Media: 1543 unique compilations, 1446 Intel inputs + oi_bdf.o linked, 97 auxiliary.
+ADL-N and AVC, HEVC, VP9, AV1 inputs present. No video decoded by this test.
+ldd: 25 ELF, 568 resolved rows, 80 distinct names (15 private and 65 system)
+2 load orders, each 14 opens, 18 symbol queries, 14 closes. iHD -> 3 private libdrm bindings.
+GLX: 63 + 310 + 31 imports, 310 GL lookups. Server module load NOT TESTED.
+Xorg (compiled default): #define XKB_BASE_DIRECTORY "/var/tmp/oi-gpu.native/components/prefix/share/X11/xkb"
+Xorg (compiled default): #define XKB_BIN_DIRECTORY "/var/tmp/oi-gpu.native/components/prefix/bin"
+Xorg (compiled default): #define XKM_OUTPUT_DIR "/var/tmp/oi-gpu.native/components/prefix/var/xkb/"
+Xorg (compiled default): #define DRI_DRIVER_PATH "/var/tmp/oi-gpu.native/components/prefix/lib/dri"
+Xorg (compiled default): #define DEFAULT_MODULE_PATH "/var/tmp/oi-gpu.native/components/prefix/lib/xorg/modules"
+Xorg Video ABI 25.2. No Xorg session started.
+U04 reconstruction matches: 0fbe22933fc45a65da6397362e3568da792eda079b7f0cc86fe055131fb90ced
+U04 reconstruction matches: b0322cffabd36383f58cadf8d97413a5a7a07904ea5202b8f52eb85a2fc3dfaa
+XKM: 2 reconstructed U04, 2 original U05, 8/8 U05 digests, 4 semantic controls.
+One defined key, AC01 = 38, symbol 97. No compatibility section or live keyboard.
+Recorded seal: original PASS, 10 expected negative results.
+PASS (archive evidence only)

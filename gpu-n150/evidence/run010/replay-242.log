@@ -1,0 +1,259 @@
+Git records 511 b0d15dbafdf46e3ce40be1645e6f97ec3040c09f
+R5-R02 verified
+----------------------------------------------------------------------
+Ran 51 tests in 0.165s
+
+OK
+----------------------------------------------------------------------
+Ran 25 tests in 0.118s
+
+OK
+TL-GPU-001: foreign bind and submit refused; owner completed
+----------------------------------------------------------------------
+Ran 9 tests in 1.976s
+
+OK
+gcc (Debian 14.2.0-19) 14.2.0
+-O2
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
+gcc (Debian 14.2.0-19) 14.2.0
+-O1 -fsanitize=undefined -fno-sanitize-recover=all
+classification checks=279
+stolen checks=570 GMS=256
+binding checks=23
+rotation inverse checked on 2304000 coordinates
+PASS assertions=4608877, hardware=NOT_TESTED
+upstream starvation possible 57
+candidate drains under fairness 86
+missing_recheck unsafe (2, 'held', 'start')
+checked {'states': 437, 'transitions': 1022, 'cross_epoch': 16, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {}}
+epoch_bound {'states': 437, 'transitions': 1022, 'cross_epoch': 16, 'old_request_refused': 16, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {}}
+lost_recheck {'states': 432, 'transitions': 770, 'cross_epoch': 0, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (74, 74), 'failures': {'retired_guard': ('r0.pre', 'clear1', 'finish1', 'r0.counted', 'r0.held')}}
+wrap {'states': 461, 'transitions': 1072, 'cross_epoch': 16, 'old_request_refused': 0, 'overflow_refused': 0, 'busy': (100, 100), 'failures': {'retired_guard': ('r0.pre', 'r0.counted', 'r0.held', 'r1.pre', 'clear1', 'r1.counted', 'finish1')}}
+saturate {'states': 341, 'transitions': 782, 'cross_epoch': 8, 'old_request_refused': 0, 'overflow_refused': 96, 'busy': (75, 75), 'failures': {}}
+competing writers {'busy': 2, 'guarded': 6, 'stale': 4, 'stale_removal_without_epoch': 2}
+writer policy: 1 admitted, 26 refused, offline contract only
+headless checks=152159 denied=71404 events_on_denial=0 legacy_trace_equal=732
+display checks=153623 denied=71404 events_on_denial=0 legacy_trace_equal=732
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+All checks completed. Two expected model failures reproduced. No hardware tested.
+R6-R01 verified
+R6-R02 verified
+----------------------------------------------------------------------
+Ran 12 tests in 0.775s
+
+OK
+headless properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
+display properties invalid=36064 denied=146464 events=0 control_equal=1464 raw_null=1464
+pinned source 76794cb5e41b8d37c74761ee2bbf71b9aaa4bee449f2299944fe8fa1b1670962 legacy IDs 183 candidate d36e9fbfd613365317ec5ee2c2d8019c1e9ffe9b8ace7b83757866bef60a447a
+lifetime traces=606 steps=20797 accepted=7158 denied=13639 undo_orders=9 sha256=3731ce31f7d9784946d0629a2d9997ed81468465a88584e957d34070cc275198
+
+Checksums 4267 inner 3625 artifacts 38
+RUN006 offline replay complete. No GPU runtime claims.
+R7-R01 {'libdrm': 'PASS', 'ninja': 'PASS', 'libva': 'PASS', 'gmmlib': 'FAIL', 'media': 'FAIL', 'mesa': 'FAIL', 'xorg': 'FAIL'}
+R7-F03 {'libdrm': 'PASS', 'ninja': 'PASS', 'libva': 'PASS', 'gmmlib': 'PASS', 'media': 'FAIL', 'mesa': 'FAIL', 'xorg': 'FAIL', 'va_x11': 'PASS'}
+test_bad_cardinality (test_batch.Batch.test_bad_cardinality) ... ok
+test_malformed_second_reservation (test_batch.Batch.test_malformed_second_reservation) ... ok
+test_partial_rollback_keeps_neighbour (test_batch.Batch.test_partial_rollback_keeps_neighbour) ... ok
+test_permuted_completions (test_batch.Batch.test_permuted_completions) ... ok
+test_quarantined_group (test_batch.Batch.test_quarantined_group) ... ok
+test_cadence_does_not_invent_drops (test_playback.Playback.test_cadence_does_not_invent_drops) ... ok
+test_fractional_cadence_all_clients (test_playback.Playback.test_fractional_cadence_all_clients) ... ok
+test_mixed_or_discontinuous (test_playback.Playback.test_mixed_or_discontinuous) ... ok
+test_unknown_frequency (test_playback.Playback.test_unknown_frequency) ... ok
+test_exact_conditions (test_port.Port.test_exact_conditions) ... ok
+test_keep_exclusions (test_port.Port.test_keep_exclusions) ... ok
+test_unknown_or_repeat (test_port.Port.test_unknown_or_repeat) ... ok
+test_all_prefixes_and_bad_checksum (test_vbt.VBT.test_all_prefixes_and_bad_checksum) ... ok
+test_bad_mode (test_vbt.VBT.test_bad_mode) ... ok
+test_element_bounds (test_vbt.VBT.test_element_bounds) ... ok
+test_invalid_link_fields_and_size (test_vbt.VBT.test_invalid_link_fields_and_size) ... ok
+test_inventory_is_not_authorization (test_vbt.VBT.test_inventory_is_not_authorization) ... ok
+test_mipi_layout_against_pinned_header (test_vbt.VBT.test_mipi_layout_against_pinned_header) ... ok
+test_missing_and_duplicate (test_vbt.VBT.test_missing_and_duplicate) ... ok
+test_second_panel_index_and_distinct_rate (test_vbt.VBT.test_second_panel_index_and_distinct_rate) ... ok
+test_sequence_ids_and_extents (test_vbt.VBT.test_sequence_ids_and_extents) ... ok
+test_v3_wire_bytes_and_next_block (test_vbt.VBT.test_v3_wire_bytes_and_next_block) ... ok
+test_version_and_nested_lengths (test_vbt.VBT.test_version_and_nested_lengths) ... ok
+test_checksum_is_mandatory_even_if_reference_records_only (test_witness.Witness.test_checksum_is_mandatory_even_if_reference_records_only) ... ok
+test_inconsistent_v3_and_adjacent_dtd (test_witness.Witness.test_inconsistent_v3_and_adjacent_dtd) ... ok
+test_inventory_is_weaker_than_panel_profile (test_witness.Witness.test_inventory_is_weaker_than_panel_profile) ... ok
+test_six_slots_four_mountings (test_witness.Witness.test_six_slots_four_mountings) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.167s
+
+OK
+F02 failure, F03 diagnostics and three common ELF digests verified
+RUN007 evidence verified. Component failures remain failures. No device execution.
+F03 replay PASS verified original ledger rc 0 no traceback, checksums valid
+F03 replay FAIL REQUEST_MISSING rc 1 no traceback, checksums valid
+R8-S01 FAIL before VM
+R8-S02 FAIL {'scope': 'ABC', 'failed': ['media', 'libxkbfile', 'xkbcomp', 'xorg', 'mesa'], 'tests': 23, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S03 FAIL {'scope': 'ABC', 'failed': ['media', 'xorg'], 'tests': 23, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S04 FAIL {'scope': 'BC', 'failed': ['media'], 'tests': 19, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S05 FAIL {'scope': 'C', 'failed': ['media'], 'tests': 9, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S06 PASS {'scope': 'AB', 'failed': [], 'tests': 19, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S07 FAIL {'scope': 'C', 'failed': ['uapi', 'media'], 'tests': 9, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S08 FAIL {'scope': 'C', 'failed': ['media'], 'tests': 9, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S09 FAIL {'scope': 'C', 'failed': ['media'], 'tests': 9, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+R8-S10 PASS {'scope': 'C', 'failed': [], 'tests': 9, 'unavailable': [], 'kernel': 'NOT REBUILT', 'runtime': 'NOT TESTED'}
+test_directions (test_getparam_review.GetparamTest.test_directions) ... ok
+test_layout (test_getparam_review.GetparamTest.test_layout) ... ok
+test_code_and_diagnostics (test_media_abi.Declarations.test_code_and_diagnostics) ... ok
+test_distinct_direction (test_media_abi.Declarations.test_distinct_direction) ... ok
+test_native_constant_record (test_media_abi.Declarations.test_native_constant_record) ... ok
+test_complete_target_set (test_media_review.MediaReview.test_complete_target_set) ... ok
+test_driver_evidence (test_media_review.MediaReview.test_driver_evidence) ... ok
+test_graph_partition (test_media_review.MediaReview.test_graph_partition) ... ok
+test_same_probe_header (test_media_review.MediaReview.test_same_probe_header) ... ok
+test_condition (test_media_s10.CodecSelection.test_condition) ... ok
+test_exact_delta (test_media_s10.CodecSelection.test_exact_delta) ... ok
+test_conflict_after_v3 (test_panel.Panel.test_conflict_after_v3) ... ok
+test_paired_decoding (test_panel.Panel.test_paired_decoding) ... ok
+test_pwm_limits (test_panel.Panel.test_pwm_limits) ... ok
+test_raster_inverse (test_panel.Panel.test_raster_inverse) ... ok
+test_selection_and_bounds (test_panel.Panel.test_selection_and_bounds) ... ok
+test_total_extent_against_reference (test_panel.Panel.test_total_extent_against_reference) ... ok
+test_unique_orientation (test_panel.Panel.test_unique_orientation) ... ok
+test_wait_only_profile (test_panel.Panel.test_wait_only_profile) ... ok
+test_exact_or_reject (test_port8.Anchor.test_exact_or_reject) ... ok
+test_followup_scope (test_port8.Anchor.test_followup_scope) ... ok
+test_joint_prefix_order (test_port8.Anchor.test_joint_prefix_order) ... ok
+test_only_identical_fallback (test_port8.Anchor.test_only_identical_fallback) ... ok
+test_patch_audit (test_port8.Anchor.test_patch_audit) ... ok
+test_s05_absolute_ninja_outputs (test_port8.Anchor.test_s05_absolute_ninja_outputs) ... ok
+test_s07_scope (test_port8.Anchor.test_s07_scope) ... ok
+test_s08_private_header (test_port8.Anchor.test_s08_private_header) ... ok
+test_s08_scope (test_port8.Anchor.test_s08_scope) ... ok
+test_s09_failures (test_port8.Anchor.test_s09_failures) ... ok
+test_s09_platform_guards (test_port8.Anchor.test_s09_platform_guards) ... ok
+test_s09_scope (test_port8.Anchor.test_s09_scope) ... ok
+test_signed_block_abi (test_port8.Anchor.test_signed_block_abi) ... ok
+test_va_indices (test_port8.Anchor.test_va_indices) ... ok
+test_va_targets (test_port8.Anchor.test_va_targets) ... ok
+test_error_or_timeout (test_present.Transfers.test_error_or_timeout) ... ok
+test_nonreusable_completion (test_present.Transfers.test_nonreusable_completion) ... ok
+test_partial_failure_does_not_cancel_other_buffers (test_present.Transfers.test_partial_failure_does_not_cancel_other_buffers) ... ok
+test_partial_transaction (test_present.Transfers.test_partial_transaction) ... ok
+test_present_and_close_permutations (test_present.Transfers.test_present_and_close_permutations) ... ok
+test_three_buffers_after_close (test_present.Transfers.test_three_buffers_after_close) ... ok
+test_activity_between_proofs (test_recovery.Restore.test_activity_between_proofs) ... ok
+test_incomplete_rollback (test_recovery.Restore.test_incomplete_rollback) ... ok
+test_lost_readback (test_recovery.Restore.test_lost_readback) ... ok
+test_new_buffer_after_invalidation (test_recovery.Restore.test_new_buffer_after_invalidation) ... ok
+test_power_cycle_evidence (test_recovery.Restore.test_power_cycle_evidence) ... ok
+test_retained_until_present_reap (test_recovery.Restore.test_retained_until_present_reap) ... ok
+test_wrong_gop_or_previous_generation (test_recovery.Restore.test_wrong_gop_or_previous_generation) ... ok
+test_components (test_shared_stack.SharedStackTest.test_components) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 5.205s
+
+OK
+RUN008 records verified. Offline replay only. No driver execution.
+Git tree replay 69 commits 80 patches and reverse aggregate OK
+R8-S10 positive PASS expected, checksums valid
+R8-S10 missing FAIL expected, checksums valid
+R9-U01 FAIL 26 / 27 ['relocate']
+R9-U02 FAIL before guest, MISSING_TRIALS
+R9-U03 FAIL 26 / 27 ['relocate']
+R9-U04 FAIL 26 / 27 ['relocate']
+U05 original seal accepted and 10 modified results refused
+R9-U05 PASS 27 / 27 []
+test_drift (test_cap9.Capabilities.test_drift) ... ok
+test_exact_results (test_cap9.Capabilities.test_exact_results) ... ok
+test_pat (test_cap9.Capabilities.test_pat) ... ok
+test_fabricated_pass (test_ci9.NegativeCI.test_fabricated_pass) ... ok
+test_no_trials (test_ci9.NegativeCI.test_no_trials) ... ok
+test_request_missing (test_ci9.NegativeCI.test_request_missing) ... ok
+test_false_success (test_ci9.Qualification.test_false_success) ... ok
+test_missing (test_ci9.Qualification.test_missing) ... ok
+test_orders (test_ci9.Qualification.test_orders) ... ok
+test_path (test_ci9.Qualification.test_path) ... ok
+test_profile (test_ci9.Qualification.test_profile) ... ok
+test_version (test_ci9.Qualification.test_version) ... ok
+test_abi (test_ci9.Relocation.test_abi) ... ok
+test_move (test_ci9.Relocation.test_move) ... ok
+test_native_editor (test_ci9.Relocation.test_native_editor) ... ok
+test_not_resolved (test_ci9.Relocation.test_not_resolved) ... ok
+test_provider (test_ci9.Relocation.test_provider) ... ok
+test_consistent_soname_across_consumers (test_closure9.Consumers.test_consistent_soname_across_consumers) ... ok
+test_direct_and_transitive (test_closure9.Consumers.test_direct_and_transitive) ... ok
+test_duplicate_and_truncated (test_closure9.Consumers.test_duplicate_and_truncated) ... ok
+test_metadata (test_closure9.Consumers.test_metadata) ... ok
+test_missing_nested (test_closure9.Consumers.test_missing_nested) ... ok
+test_system_instead_of_private (test_closure9.Consumers.test_system_instead_of_private) ... ok
+test_drain (test_display9.Display.test_drain) ... ok
+test_generation (test_display9.Display.test_generation) ... ok
+test_identity (test_display9.Display.test_identity) ... ok
+test_lost_release (test_display9.Display.test_lost_release) ... ok
+test_partial (test_display9.Display.test_partial) ... ok
+test_exact_input (test_fini9.Finalizer.test_exact_input) ... ok
+test_init (test_fini9.Finalizer.test_init) ... ok
+test_no_context (test_fini9.Finalizer.test_no_context) ... ok
+test_repeated_fini (test_fini9.Finalizer.test_repeated_fini) ... ok
+test_unrelated_owner (test_fini9.Finalizer.test_unrelated_owner) ... ok
+test_manifest (test_identity9.Identity.test_manifest) ... ok
+test_missing_and_duplicate (test_identity9.Identity.test_missing_and_duplicate) ... ok
+test_partial (test_identity9.Identity.test_partial) ... ok
+test_atomic_retry (test_launcher9.Launcher.test_atomic_retry) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher incomplete transfer 18
+Launcher transfer attempt 3
+Launcher incomplete transfer 0
+Launcher transfer attempt 4
+ok
+test_deadline (test_launcher9.Launcher.test_deadline) ... Launcher transfer attempt 1
+Launcher deadline expired
+Launcher transfer attempt 2
+Launcher deadline expired
+Launcher transfer attempt 3
+Launcher deadline expired
+Launcher transfer attempt 4
+Launcher deadline expired
+ok
+test_guard (test_launcher9.Launcher.test_guard) ... ok
+test_missing (test_launcher9.Launcher.test_missing) ... Launcher transfer attempt 1
+ok
+test_select (test_ledger9.Toolchain.test_select) ... ok
+test_audit (test_mesa9.Ranges.test_audit) ... ok
+test_signed_bounds (test_mesa9.Ranges.test_signed_bounds) ... ok
+test_signed_bytes (test_mesa9.Ranges.test_signed_bytes) ... ok
+test_inputs (test_module9.Xorg.test_inputs) ... ok
+test_record (test_module9.Xorg.test_record) ... ok
+test_bounds (test_panel9.Panel9.test_bounds) ... ok
+test_paired (test_panel9.Panel9.test_paired) ... ok
+test_positions (test_panel9.Panel9.test_positions) ... ok
+test_selected (test_panel9.Panel9.test_selected) ... ok
+test_shorter_complete_tables (test_panel9.Panel9.test_shorter_complete_tables) ... ok
+test_v3_and_single_table (test_panel9.Panel9.test_v3_and_single_table) ... ok
+test_require_match (test_readiness9.Definitions.test_require_match) ... ok
+test_closed (test_resolve9.Lookup.test_closed) ... ok
+test_drm (test_resolve9.Lookup.test_drm) ... ok
+test_glx (test_resolve9.Lookup.test_glx) ... ok
+test_bad_owner_and_drain (test_video9.Video.test_bad_owner_and_drain) ... ok
+test_close_at_each_boundary (test_video9.Video.test_close_at_each_boundary) ... ok
+test_partial (test_video9.Video.test_partial) ... ok
+test_quarantine (test_video9.Video.test_quarantine) ... ok
+test_slot_reuse (test_video9.Video.test_slot_reuse) ... ok
+test_surface (test_video9.Video.test_surface) ... ok
+test_triplets (test_video9.Video.test_triplets) ... ok
+test_both_prefixes (test_xkm9.Series.test_both_prefixes) ... ok
+test_incomplete_or_substituted (test_xkm9.Series.test_incomplete_or_substituted) ... ok
+test_wrong_library (test_xkm9.Series.test_wrong_library) ... ok
+test_every_offset (test_xkm9.Wire.test_every_offset) ... ok
+test_foreign_source (test_xkm9.Wire.test_foreign_source) ... ok
+test_reference (test_xkm9.Wire.test_reference) ... ok
+test_u04_variants_remain_rejected (test_xkm9.Wire.test_u04_variants_remain_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 70 tests in 2.641s
+
+OK
+RUN009 offline evidence verified. Latest native result success
