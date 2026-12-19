@@ -1,0 +1,52 @@
+AX101 RUN217 RC5 TL60 1.4.14 // app db9f68dbaf4638a64b0694c75674f59236d72467
+Linux offline, synthetic peers. No target system or owner configuration touched.
+bash repeat-all.sh PATH_TO_NEW_RESULT
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy
+EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.14 RUN217-RC5-TL60 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.14 RUN217-RC5-TL60 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+ALL_REPLAYS_TL60=PASS
+kit2/Logs.zip 652 2808488 aeeae65eca2c5a96749ef3b532241d910939dee258d2fd8cbb67b0eaeb4dd397
+kit2/Screenshots.zip 130 4729256 88fc677ddd4f4191b368d4ac620fc8ed7dfaba8528004dafc54d3a5712896e31
+FILES=PASS 157
+GIT_BLOBS=PASS 554 db9f68dbaf4638a64b0694c75674f59236d72467
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS fee57e55d2dd898226e23b1990bea9f6387851fca5e4e10a2edcbd0a37845a2b
+GTK=PASS 130
+RC5_VERIFY=PASS
+COMPLETE_KIT=PASS
+HASHES
+fee57e55d2dd898226e23b1990bea9f6387851fca5e4e10a2edcbd0a37845a2b  AX101-RUN217-RC5-TL60-Installer.zip
+9e2f85cf21af86cdddaa43351dfbdec7e281f1b20a3d98061f71abd1388f8d46  INSTALL.txt
+285af4f99fc62361c72915399b858ccac1cf93f8ba4d45dc49d3f38656f85cff  ROLLBACK.txt
+3739a208f87bc034f6d4cd183d77b762e452d083faa1de731bfc789d723c2575  Sources.zip
+c61f86b2e8c57604ba5220fc1c28d5a55608a6f179834861e2d48348ba2d3683  SOURCE-BLOBS.tsv
+89cd397eb95b3cf2375b9307cc8a622a4ed374e09756c1d10b5857b25ab0e3c3  TL60-options.diff
+2ef612678165541b631c2ada1d3842125f8e96a6e24d843a8730e0b03cdb593d  TL60-review.diff
+942c2dc44bb3592ec1d63440d972cbaa090f1783ca4d81f83aa4a8d8c49cce54  TL60-versus-parent.diff
+7c6cc81b2a1ff0ee8455dfc0dd7009a2fe64790fbbbd56c2625d30ee4aa10bde  TL60.diff
+82bb6a46cac8446699823d25bb88c7982161147d6c5129ceb326050acb06a76f  METHODS.tsv
+0e7ba7da2729f8d8a1f80336515551aad76b58bf0713135a67b98778a35d05cf  Matrix/journey.tsv
+cfe374537ebb8f26505f13dccb0aca82931c698b6627ee4e41755c78a20a327b  Matrix/traffic.tsv
+bd121c8c545d0e91cd9d51b87b5a5789461eb6c75800237b7b3c4f50ab300ee8  Matrix/web.tsv
