@@ -21,7 +21,8 @@ class Surface:
         # to storage. Imported tiling or compression needs a different proof.
         need(all(type(n) is int and 0<n<=0xffffffff for n in
              (self.width,self.height,self.stride,self.uv,length)),'surface size')
-        need(self.format in ('NV12','P010') and self.modifier=='LINEAR','unsupported format')
+        need(type(self.format) is str and type(self.modifier) is str and
+             self.format in ('NV12','P010') and self.modifier=='LINEAR','unsupported format')
         sample=2 if self.format=='P010' else 1
         need(not (self.width%2 or self.height%2 or self.stride%(2*sample) or
                   self.uv%(2*sample)) and self.stride>=sample*self.width,'subsampling')
@@ -76,6 +77,8 @@ class Pipeline:
     def present(self,token,consumer,domain,layout,*,fault=None):
         f=self._frame(token,'ready')
         need(self.accepting and type(layout) is Surface and layout==f.surface,'consumer layout')
+        # Equality alone admits e.g. a float width equal to an int width.
+        layout.checked(f.span.length)
         try:
             f.display=self.queue.queue(f.owner,f.bo,consumer,f.span,domain,fault=fault)
         except Refused:
