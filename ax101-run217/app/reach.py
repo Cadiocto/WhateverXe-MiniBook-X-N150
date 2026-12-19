@@ -1,5 +1,8 @@
 """IPv4 reachability on iwx0. Explicit NSS and interface checks, no redirects or proxies."""
 import errno
+import io
+import http.client
+import re
 import hashlib
 import json
 import ipaddress
@@ -170,38 +173,98 @@ def resolve(s,host,addresses):
             continue
     return None
 
+def response(s,sock,page):
+    """Bound the entire exchange. Only a payload octet counts, never framing."""
+    end=time.monotonic()+2.4
+    buf=bytearray()
+
+    def more(limit):
+        while True:
+            left=end-time.monotonic()
+            if left<=0:
+                raise TimeoutError()
+            sock.settimeout(remaining(s,min(.25,left)))
+            try:
+                block=sock.recv(min(limit,2048))
+            except socket.timeout:
+                continue
+            remaining(s,1)
+            if time.monotonic()>=end:
+                raise TimeoutError()
+            if not block:
+                raise ValueError('short HTTP response')
+            buf.extend(block)
+            return
+
+    def take(sep,limit):
+        while True:
+            pos=buf.find(sep)
+            if pos>=0:
+                if pos+len(sep)>limit:
+                    raise ValueError('HTTP limit')
+                data=bytes(buf[:pos])
+                del buf[:pos+len(sep)]
+                return data
+            if len(buf)>=limit:
+                raise ValueError('HTTP limit')
+            more(limit-len(buf))
+
+    # parse_headers alone accepts EOF, continuation lines and bare LF.
+    # Require the actual wire terminator before handing it to the stdlib.
+    lines=take(b'\r\n\r\n',16384).split(b'\r\n')
+    status=re.fullmatch(rb'HTTP/1\.[01] ([1-5][0-9]{2}) [^\x00-\x08\x0a-\x1f\x7f]*',lines[0])
+    if not status or any(not re.fullmatch(
+            rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[^\x00-\x08\x0a-\x1f\x7f]*",f) for f in lines[1:]):
+        raise ValueError('invalid HTTP field')
+    fields=http.client.parse_headers(io.BytesIO(b'\r\n'.join(lines[1:])+b'\r\n\r\n'))
+    code=int(status.group(1))
+    if '_detail' in s:
+        s['_detail'][s['_slot']+'_http']=code
+    sizes=fields.get_all('Content-Length',[])
+    enc=fields.get_all('Transfer-Encoding',[])
+    if (fields.defects or len(sizes)>1 or len(enc)>1 or (sizes and enc)
+            or sizes and not re.fullmatch(r'[0-9]{1,19}',sizes[0].strip())
+            or enc and (enc[0].strip().lower()!='chunked' or not lines[0].startswith(b'HTTP/1.1 '))):
+        raise ValueError('invalid HTTP framing')
+    size=int(sizes[0]) if sizes else None
+    if code==204 and (enc or size or buf):
+        raise ValueError('nonempty 204')
+    if page and code==200:
+        if enc:
+            chunk=take(b'\r\n',1024)
+            # The first chunk must contain data. Extensions are metadata.
+            token=rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+            ext=rb'(?:[ \t]*;[ \t]*'+token+rb'(?:[ \t]*=[ \t]*(?:'+token+rb'|"(?:[^"\\\x00-\x1f\x7f]|\\[ -~])*"))?)*'
+            match=re.fullmatch(rb'([0-9A-Fa-f]{1,16})'+ext,chunk)
+            if not match or int(match.group(1),16)==0:
+                raise ValueError('empty or invalid chunk')
+        if size==0:
+            raise ValueError('empty page')
+        if not buf:
+            more(1)
+    remaining(s,1)
+    return code
+
 def secure(s,host,ip):
     ctx=ssl.create_default_context()
     with connect(s,ip,443,socket.SOCK_STREAM,2.4) as raw:
         raw.settimeout(remaining(s,2.4))
         with ctx.wrap_socket(raw,server_hostname=host) as sock:
-            path='/' if host in (WEB,BACKUP) else '/generate_204'
+            page=host in (WEB,BACKUP)
+            path='/' if page else '/generate_204'
             sock.settimeout(remaining(s,2.4))
             sock.sendall(('GET '+path+' HTTP/1.1\r\nHost: '+host+
                           '\r\nConnection: close\r\n\r\n').encode('ascii'))
-            buf=b''
-            end=time.monotonic()+2.4
-            while len(buf)<512 and b'\n' not in buf:
-                left=end-time.monotonic()
-                if left<=0:
-                    raise TimeoutError()
-                sock.settimeout(remaining(s,left))
-                chunk=sock.recv(512-len(buf))
-                if not chunk:
-                    break
-                buf+=chunk
-            line=buf.partition(b'\n')[0].split()
-            if (b'\n' not in buf or len(line)<2 or line[0] not in (b'HTTP/1.1',b'HTTP/1.0')
-                    or len(line[1])!=3 or not line[1].isdigit()):
+            try:
+                code=response(s,sock,page)
+            except (ValueError,http.client.HTTPException):
                 if '_detail' in s:
                     s['_detail'][s['_slot']+'_error']='bad_http'
                 return 'unknown'
-            if '_detail' in s:
-                s['_detail'][s['_slot']+'_http']=int(line[1])
-            if host in (WEB,BACKUP):
-                return 'internet' if line[1]==b'200' else 'partial'
-            return ('internet' if line[1]==b'204' else 'portal_possible' if line[1]
-                    in (b'200',b'301',b'302',b'303',b'307',b'308',b'511') else 'unknown')
+            if page:
+                return 'internet' if code==200 else 'partial'
+            return ('internet' if code==204 else 'portal_possible' if code
+                    in (200,301,302,303,307,308,511) else 'unknown')
 
 def one(s,host,resolvers):
     ip=resolve(s,host,resolvers)

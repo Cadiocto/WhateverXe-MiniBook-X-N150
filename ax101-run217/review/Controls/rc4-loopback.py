@@ -72,7 +72,8 @@ def http(server,port):
                     line='302 Found\r\nLocation: https://untrusted.invalid/'
             else:
                 line='503 Unavailable' if case in ('both','single') or case=='one' and host==b or case=='reverse' and host==a else '204 No Content'
-            stream.sendall(f'HTTP/1.1 {line}\r\nContent-Length: 0\r\n\r\n'.encode())
+            body=b'page' if line=='200 OK' else b''
+            stream.sendall(f'HTTP/1.1 {line}\r\nContent-Length: {len(body)}\r\n\r\n'.encode()+body)
 def transport(s,ip,port,kind,timeout):
     assert (port,ip) in ((53,ns),(53,lease),(80,'192.168.11.1'),(443,public))
     assert kind==(socket.SOCK_DGRAM if port==53 else socket.SOCK_STREAM)
