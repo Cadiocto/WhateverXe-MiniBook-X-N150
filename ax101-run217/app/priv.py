@@ -223,14 +223,16 @@ def agent_id():
 # Direct, unprivileged executions of perform() have process-local scope.
 _control=None
 _local_nonce=None
+_local_pause=None
 
 def client_stamp(s,agent,issue=False):
-    global _local_nonce
+    global _local_nonce,_local_pause
     if not agent:
         return ''
     if _control is None:
         if issue:
             _local_nonce=os.urandom(32)
+            _local_pause=None
         nonce=_local_nonce
     else:
         info=os.fstat(_control)
@@ -459,6 +461,86 @@ def after_drop(s,data,run,cancelled):
     if cancelled() or not b.get('own_drop'):
         return dict(a,config='unknown') if a.get('config')=='dhcp' else a,{}
     return b,receipt
+
+# Bytes 0 and 1 are lock ranges, 2..33 hold the volatile helper nonce.
+# The optional tail records a *fact* about one empty object, not a prior
+# target, profile, password, lease or permission to start a client.
+def pause_record(value=None):
+    global _local_pause
+    if _control is None:
+        if value is not None:
+            _local_pause=value
+        return _local_pause
+    if value is not None:
+        os.ftruncate(_control,34)
+        raw=json.dumps(value,separators=(',',':')).encode('ascii') if value else b''
+        if raw and os.pwrite(_control,raw,34)!=len(raw):
+            raise OSError('pause record')
+        os.fsync(_control)
+    raw=os.pread(_control,512,34)
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (ValueError,UnicodeError):
+        return None  # torn record, never infer authority
+
+def pause_boot(run,expected):
+    if not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{12}',expected) or expected=='0'*12:
+        return False
+    if run is command:
+        from telemetry import boot_id
+        return boot_id()[0]==expected
+    return True
+
+def park_drop(a,receipt,data,run):
+    # Move the observation outside the operation only for a controlled
+    # disconnect. Replace the old per-lease nonce, including for a long OFF.
+    boot=data.get('stop_boot')
+    if not (a.get('own_drop') and receipt and a.get('object_persistent')
+            and type(a.get('stops')) is int and pause_boot(run,boot)):
+        return
+    record=[boot,*generation(a),a['stops'],a['object_persistent'],
+            digest([a.get('fw_faults'),a.get('fw_file')]),digest(receipt['stopped'])]
+    mac=client_stamp(dict(a,net=None),['pause',record],True)
+    if mac:
+        pause_record(record+[mac])
+
+def paused(a,run):
+    """Only recognize a disconnected, continuously vacant LIF in this boot."""
+    record=pause_record()
+    if not isinstance(record,list) or len(record)!=8:
+        return a
+    boot,epoch,start,stops,flags,fw,origin,mac=record
+    if not pause_boot(run,boot):
+        return a
+    # A missing read cannot authorize a command. An observed contradiction
+    # permanently retires the record, even if a later read looks normal.
+    rc=a.get('rcs',{})
+    foreign=(a.get('managed') and not rc.get('nwam') or a.get('config') in ('conflict','static')
+             or a.get('object_persistent') not in (None,flags)
+             or a.get('object_name') not in (None,LINK+'/v4')
+             or a.get('object_kind') not in (None,'dhcp','missing')
+             or a.get('epoch') not in (None,epoch) or a.get('started_ns') not in (None,start)
+             or type(stops) is not int or a.get('stops') not in (None,stops,stops+1)
+             or rc.get('dhcp')==0 or any(a.get(k) for k in ('client_attached','client_busy','agent_id',
+                 'client_unsafe','ip','address','route','other_default','gateway','gateways','ack_id',
+                 'tentative','duplicate_flag','fw_hold','fw_dead')))
+    if foreign:
+        pause_record([])
+        return a
+    if not a.get('present') or not a.get('abi') or a.get('leaving') or a.get('checking_radio'):
+        return a
+    if (digest([a.get('fw_faults'),a.get('fw_file')])!=fw
+            or a.get('object_persistent')!=flags or a.get('config')=='missing'
+            or 'U' in (a.get('object_current') or '')):
+        pause_record([])
+        return a
+    if a.get('net') or a.get('port_valid') is not False or (a.get('survey') or {}).get('disabled'):
+        return a
+    if (not vacant_object(a) or not mac or mac!=client_stamp(dict(a,stops=stops),['pause',record[:-1]])):
+        return a
+    return dict(a,config='dhcp',resume_boot=boot,resume_key=digest([mac,probe_key(a)]))
 
 def retire_detached(s,data,old,run,cancelled):
     # The helper recomputes the original START stamp using the last RUN
@@ -776,10 +858,11 @@ def repair_gateway(s,data,run,cancelled):
 
 def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='status':
-        return dict(rc=0,state=scoped(snapshot(run),data))
+        a=snapshot(run)
+        return dict(rc=0,state=scoped(a,data) if data.get('stopped') else paused(a,run))
     if action=='scan':
         # The native scan may set IFF_UP. Do not start it under NWAM.
-        s=snapshot(run)
+        s=paused(snapshot(run),run)
         # An attached survey is never permission to start foreground
         # discovery after a disconnect or a different RUN.
         if 'survey_run' in data:
@@ -811,6 +894,13 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         return dict(rc=2)
     net=target(*data['net']) if action not in ('leave','radio_on','radio_off') else None
     s=scoped(snapshot(run),data)
+    resume=data.get('resume_key')
+    if resume:
+        if (action not in ('wpa','open') or data.get('stopped') or cancelled()):
+            return dict(rc=17,stage='guard')
+        s=paused(s,run)
+        if s.get('resume_key')!=resume or s.get('resume_boot')!=data.get('resume_boot'):
+            return dict(rc=17,stage='guard')
     if data.get('stopped') and (not s.get('own_drop') or action not in ('fresh','wpa','open')
             or action=='fresh' and 'empty_proof' not in data
             or action!='fresh' and (data['stopped'][0]!='same' or data['stopped'][2]!=digest(net))):
@@ -840,6 +930,10 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
             return True
         skipped=not (owned(s) and owned(snapshot(run)) and not cancelled())
         drop=2 if skipped else stop_client(s,run)
+        if not drop and data.get('lease_stamp'):
+            a,receipt=after_drop(s,data,run,cancelled)
+            if receipt and not cancelled():
+                park_drop(a,receipt,data,run)
     if action in ('radio_on','radio_off'):
         if 'epoch' in s:
             last=snapshot(run)
@@ -960,6 +1054,14 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         tag=data.get('stopped')
         if tag and (not scoped(snapshot(run),data).get('own_drop') or cancelled()):
             return dict(rc=17,stage='guard')
+        if resume:
+            # A new selection can only request association, not START.
+            # Bind a fresh ticket to this target after the ioctl succeeds.
+            b=paused(snapshot(run),run)
+            if b.get('resume_key')!=resume or cancelled():
+                return dict(rc=17,stage='guard')
+            tag=['same',time.monotonic_ns(),digest(net),b['stops'],digest(None),
+                 b['object_persistent'],[resume,*generation(b)],None]
         rc=prop(key,value)
         if tag and not rc:
             parts=['next']+tag[1:-1]

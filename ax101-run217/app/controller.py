@@ -198,6 +198,8 @@ class Controller:
         scope=(g,self.boot,getattr(self,'revision',None))
         if self.drop_receipt and self.drop_receipt[0]!=scope:
             self.drop_receipt=None
+        if name in ('radio_off','leave') and data.get('lease_stamp'):
+            data['stop_boot']=self.boot
         if name=='drain':
             from priv import digest
             self.drop_receipt=None
@@ -211,7 +213,7 @@ class Controller:
             if cancel_drop():
                 return dict(rc=16,stage='guard')
             r=scan_helper(cancel_drop,repair=data,action=name)
-        elif name in ('wpa','open') and ('boot_key' in data or 'stopped' in data) and self.call is invoke:
+        elif name in ('wpa','open') and ('boot_key' in data or 'stopped' in data or 'resume_key' in data) and self.call is invoke:
             def cancel_radio():
                 return (not self.valid(g) or not self.prefs['enabled'] or self.pending is not None
                         or self.policy_busy() or self.revision!=self.auto_revision
@@ -428,6 +430,8 @@ class Controller:
             s={'present':False,'net':None}
         if s.get('abi') is False:
             s=dict(s,present=False)
+        if s.get('resume_key') and s.get('resume_boot')!=self.boot:
+            s=dict(s,config='unknown',resume_key=None,present=False)
         if 'epoch' in s and read_gap(s):
             s=dict(s,unconfirmed=True,partial_read=True)
         if self.late and self.clock()>=self.late[2]:
@@ -692,7 +696,11 @@ class Controller:
         # first-join empty_proof mandatory even following explicit ON.
         power_choice=(getattr(self,'explicit_on',False)
                       and not (self.pending_lease or {}).get('client'))
-        if first_port(s):
+        if s.get('resume_key'):
+            if not no_source or self.boot!=s.get('resume_boot') or self.guard_error:
+                return self.publish(g,'client_unknown',s)
+            consent.update(resume_key=s['resume_key'],resume_boot=self.boot)
+        elif first_port(s):
             if admission(s) not in ('boot_wait','vacant') or self.guard_error:
                 return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
             consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
