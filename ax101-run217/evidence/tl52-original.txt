@@ -1,0 +1,170 @@
+under_test 1.4.10 RUN217-RC5
+test_TL50_driver_busy_after_drop (__main__.Handover.test_TL50_driver_busy_after_drop) ... property busy switch False auto True time 180 steps ['drop'] source True port True ip False pause failed blocked True ready False
+FAIL
+test_TL50_new_target_after_drop (__main__.Handover.test_TL50_new_target_after_drop) ... context route_id new True WPA reply [('guard', 16)] event mismatch
+route_id switch False auto True time 180 steps ['drop'] source True port True ip False pause failed blocked True ready False
+FAIL
+test_TL50_resolver_after_drop (__main__.Handover.test_TL50_resolver_after_drop) ... context resolver_id new False WPA reply [('guard', 16)] event mismatch
+resolver_id switch False auto True time 180 steps ['drop'] source True port True ip False pause failed blocked True ready False
+FAIL
+test_TL50_route_after_drop (__main__.Handover.test_TL50_route_after_drop) ... context route_id new False WPA reply [('guard', 16)] event mismatch
+route_id switch False auto True time 180 steps ['drop'] source True port True ip False pause failed blocked True ready False
+FAIL
+test_TL50_target_expires_auto_disabled (__main__.Handover.test_TL50_target_expires_auto_disabled) ... scan expired switch False auto False time 225.2 steps ['drop'] source True port True ip False pause None blocked False ready False
+FAIL
+test_TL52_mobile_rotated (__main__.Handover.test_TL52_mobile_rotated) ... mobile rotated True deny None probes ['gateway_down', 'gateway_down', 'gateway_down', 'gateway_down'] actions ['drop', 'wpa', 'cache', 'start', 'ACK']
+FAIL
+test_control_healthy_switch_all_directions (__main__.Handover.test_control_healthy_switch_all_directions) ... ok
+test_control_mobile_exact (__main__.Handover.test_control_mobile_exact) ... mobile rotated False deny None probes ['gateway_down', 'gateway_down', 'internet', 'internet'] actions ['drop', 'wpa', 'cache', 'start', 'ACK', 'invalidate']
+ok
+test_control_mobile_forgotten (__main__.Handover.test_control_mobile_forgotten) ... mobile rotated True deny forget probes ['gateway_down', 'gateway_down', 'gateway_down', 'gateway_down'] actions ['drop', 'wpa', 'cache', 'start', 'ACK']
+ok
+test_control_mobile_replaced (__main__.Handover.test_control_mobile_replaced) ... mobile rotated True deny new_run probes ['gateway_down', 'offline'] actions ['drop', 'wpa', 'cache', 'start', 'ACK']
+ok
+test_control_mobile_revoked (__main__.Handover.test_control_mobile_revoked) ... mobile rotated True deny revoke probes ['gateway_down', 'gateway_down', 'gateway_down', 'gateway_down'] actions ['drop', 'wpa', 'cache', 'start', 'ACK']
+ok
+test_control_no_automatic_open (__main__.Handover.test_control_no_automatic_open) ... ok
+test_control_no_roam_on_wan (__main__.Handover.test_control_no_roam_on_wan) ... ok
+test_control_off_after_failed_transition (__main__.Handover.test_control_off_after_failed_transition) ... ok
+
+======================================================================
+FAIL: test_TL50_driver_busy_after_drop (__main__.Handover.test_TL50_driver_busy_after_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 93, in test_TL50_driver_busy_after_drop
+    self.expect_restored(b)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 48, in expect_restored
+    self.assertTrue(manager.ready(b.c.sample(b.c.seq)), 'confirmed source RUN left without working DHCP')
+AssertionError: False is not true : confirmed source RUN left without working DHCP
+
+======================================================================
+FAIL: test_TL50_new_target_after_drop (__main__.Handover.test_TL50_new_target_after_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 81, in test_TL50_new_target_after_drop
+    self.guarded('route_id','unrelated-route-updated',True)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 75, in guarded
+    self.expect_restored(b)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 48, in expect_restored
+    self.assertTrue(manager.ready(b.c.sample(b.c.seq)), 'confirmed source RUN left without working DHCP')
+AssertionError: False is not true : confirmed source RUN left without working DHCP
+
+======================================================================
+FAIL: test_TL50_resolver_after_drop (__main__.Handover.test_TL50_resolver_after_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 79, in test_TL50_resolver_after_drop
+    self.guarded('resolver_id','new-resolver-config')
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 75, in guarded
+    self.expect_restored(b)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 48, in expect_restored
+    self.assertTrue(manager.ready(b.c.sample(b.c.seq)), 'confirmed source RUN left without working DHCP')
+AssertionError: False is not true : confirmed source RUN left without working DHCP
+
+======================================================================
+FAIL: test_TL50_route_after_drop (__main__.Handover.test_TL50_route_after_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 77, in test_TL50_route_after_drop
+    self.guarded('route_id','unrelated-route-updated')
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 75, in guarded
+    self.expect_restored(b)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 48, in expect_restored
+    self.assertTrue(manager.ready(b.c.sample(b.c.seq)), 'confirmed source RUN left without working DHCP')
+AssertionError: False is not true : confirmed source RUN left without working DHCP
+
+======================================================================
+FAIL: test_TL50_target_expires_auto_disabled (__main__.Handover.test_TL50_target_expires_auto_disabled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 108, in test_TL50_target_expires_auto_disabled
+    self.expect_restored(b)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 48, in expect_restored
+    self.assertTrue(manager.ready(b.c.sample(b.c.seq)), 'confirmed source RUN left without working DHCP')
+AssertionError: False is not true : confirmed source RUN left without working DHCP
+
+======================================================================
+FAIL: test_TL52_mobile_rotated (__main__.Handover.test_TL52_mobile_rotated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 186, in test_TL52_mobile_rotated
+    self.mobile(True)
+  File "/tmp/wifi52/task/tests/replay_handover.py", line 181, in mobile
+    self.assertEqual(b.steps.count('invalidate'),1, 'eligible authorized connection not repaired')
+AssertionError: 0 != 1 : eligible authorized connection not repaired
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.067s
+
+FAILED (failures=6)
+
+SUITE handover matches_expected True
+under_test 1.4.10 RUN217-RC5
+test_TL51_control_line_only (__main__.LocalWeb.test_TL51_control_line_only) ... requests [0, 1, 2] probe internet service_ok 1 web_ok 1 primary internet backup skipped
+FAIL
+test_TL51_ordinary_line_only (__main__.LocalWeb.test_TL51_ordinary_line_only) ... requests [0, 1, 2] probe internet service_ok 1 web_ok 1 primary internet backup skipped
+FAIL
+test_TL51_promised_payload_never_starts (__main__.LocalWeb.test_TL51_promised_payload_never_starts) ... requests [0, 1, 2] probe internet service_ok 2 web_ok 1 primary internet backup skipped
+FAIL
+test_TL51_two_empty_web_responses (__main__.LocalWeb.test_TL51_two_empty_web_responses) ... requests [0, 1, 2, 3] probe internet service_ok 0 web_ok 2 primary internet backup internet
+FAIL
+test_control_204_alone (__main__.LocalWeb.test_control_204_alone) ... requests [0, 1, 2, 3] probe partial service_ok 2 web_ok 0 primary partial backup partial
+ok
+test_control_both_services_down (__main__.LocalWeb.test_control_both_services_down) ... requests [0, 1, 2, 3] probe internet service_ok 0 web_ok 2 primary internet backup internet
+ok
+test_control_complete_in_pieces (__main__.LocalWeb.test_control_complete_in_pieces) ... requests [0, 1, 2] probe internet service_ok 1 web_ok 1 primary internet backup skipped
+ok
+test_control_mixed_with_page (__main__.LocalWeb.test_control_mixed_with_page) ... requests [0, 1, 2] probe internet service_ok 1 web_ok 1 primary internet backup skipped
+ok
+test_control_secondary_valid (__main__.LocalWeb.test_control_secondary_valid) ... requests [0, 1, 2, 3] probe internet service_ok 1 web_ok 1 primary partial backup internet
+ok
+
+======================================================================
+FAIL: test_TL51_control_line_only (__main__.LocalWeb.test_TL51_control_line_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_tls.py", line 102, in test_TL51_control_line_only
+    self.assertNotEqual(self.measure((b'HTTP/1.1 204 No Content\r\n',no,ok200,no)),'internet')
+AssertionError: 'internet' == 'internet'
+
+======================================================================
+FAIL: test_TL51_ordinary_line_only (__main__.LocalWeb.test_TL51_ordinary_line_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_tls.py", line 96, in test_TL51_ordinary_line_only
+    self.assertNotEqual(self.measure((ok204,no,line,line)),'internet')
+AssertionError: 'internet' == 'internet'
+
+======================================================================
+FAIL: test_TL51_promised_payload_never_starts (__main__.LocalWeb.test_TL51_promised_payload_never_starts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_tls.py", line 100, in test_TL51_promised_payload_never_starts
+    self.assertNotEqual(self.measure((ok204,ok204,incomplete,incomplete)),'internet')
+AssertionError: 'internet' == 'internet'
+
+======================================================================
+FAIL: test_TL51_two_empty_web_responses (__main__.LocalWeb.test_TL51_two_empty_web_responses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wifi52/task/tests/replay_tls.py", line 98, in test_TL51_two_empty_web_responses
+    self.assertNotEqual(self.measure((no,no,line,line)),'internet')
+AssertionError: 'internet' == 'internet'
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.172s
+
+FAILED (failures=4)
+
+SUITE tls matches_expected True
+visible False target same-subnet wpa [('guard', 16)] steps ['drop'] source True port True ip False pause failed blocked True scans 2 time 180 ready False
+manual_renew steps ['drop', 'cache', 'start', 'ACK'] ready True
+visible False target other-subnet wpa [('guard', 16)] steps ['drop'] source True port True ip False pause failed blocked True scans 2 time 180 ready False
+manual_renew steps ['drop', 'cache', 'start', 'ACK'] ready True
+visible True target same-subnet wpa [('guard', 16)] steps ['drop'] source True port True ip False pause failed blocked True scans 6 time 180 ready False
+manual_renew steps ['drop', 'cache', 'start', 'ACK'] ready True
+visible True target other-subnet wpa [('guard', 16)] steps ['drop'] source True port True ip False pause failed blocked True scans 6 time 180 ready False
+manual_renew steps ['drop', 'cache', 'start', 'ACK'] ready True
+
+SUITE refresh matches_expected True
+REPRODUCED_RC5_HOLD 13 controls passed, 10 failures reproduced, 4 refresh variants
