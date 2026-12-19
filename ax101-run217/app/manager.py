@@ -565,10 +565,17 @@ class Manager(Controller):
             return net
         return None
 
-    def owner_stamp(self,s,salt):
+    def owner_stamp(self,s,salt,previous=False):
         """Short-lived receipt for a verified source, never for a new AP."""
         from storage import mark
         owner=self.permitted_owner(s)
+        if previous and not owner:
+            # A vanished mobile BSSID can only match its original, still
+            # unique saved profile. The original origin stamp must match.
+            net=s['net']
+            matches=[v for v in self.profiles.all().values() if v[::2]==net[::2]]
+            if len(matches)==1 and self.settings.profile(matches[0])[0]:
+                owner=matches[0]
         if self.start_binding and self.radio_key(s)==self.start_binding[0]:
             owner=self.bound_owner(s,self.start_binding)
         if not owner:
@@ -614,6 +621,70 @@ class Manager(Controller):
                         and self.owner_stamp(s,ticket['salt'])==ticket['stamp'])
         except (OSError,ValueError,KeyError,TypeError,AttributeError):
             return False
+
+    def detach_client(self,g,s,chosen):
+        """Retire a witnessed old DHCP client before opening a different port."""
+        from priv import generation,client_key,detached
+        from storage import mark,save_guard
+        proof=self.pending_lease or {}
+        c=proof.get('client')
+        old=self.source_network(proof) if c else None
+        gen=generation(s)
+        def refuse(a,why='client_unknown'):
+            self.log('handover',op=g,state=a,phase=why)
+            self.publish(g,why,a)
+        def allowed(a):
+            try:
+                return bool(c and old and old[2]=='wpa' and c['origin'] and not c['lost']
+                    and self.boot and self.boot!='000000000000' and proof.get('boot')==self.boot
+                    and gen==proof.get('run') and gen==generation(a) and not self.profiles.manual()
+                    and self.prefs['enabled'] and self.revision==self.auto_revision and self.valid(g)
+                    and not self.pending and not self.policy_busy() and chosen()
+                    and self.owner_stamp(dict(a,net=old),c['salt'],previous=True)==c['origin'])
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                return False
+        if not allowed(s):
+            return refuse(s)
+        for _ in range(3):
+            self.sleep(g,.15)
+            b=self.sample(g)
+            if (not allowed(b) or (self.pending_lease or {}).get('client',{}).get('lost',True)):
+                return refuse(b)
+            if detached(b,gen) and client_key(b)==client_key(s):
+                break
+            s=b
+        else:
+            return refuse(s,'client_busy')
+        # Consume BEFORE dispatch. A crash or lost response can never
+        # replay DROP. A later free port still permits a fresh selection.
+        current=self.pending_lease
+        try:
+            self.pending_lease=save_guard(self.profiles.new,dict(current,client=dict(current['client'],lost=True)))
+        except (OSError,ValueError):
+            self.guard_error=True
+            raise
+        self.retiring=lambda:allowed(b)
+        try:
+            self.log('before_dhcp',op=g,state=b,phase='detached_stop')
+            r=self.op(g,'drain',net=old,generation=gen,detached=True,
+                      client_proof=client_key(b),client_stamp=c['stamp'])
+        finally:
+            self.retiring=None
+        last=None
+        for _ in range(6):
+            a=self.sample(g)
+            if not allowed(a) or not safe(a) or a.get('net') or r.get('stage')=='guard':
+                return refuse(a)
+            if detached(a,gen,True):
+                key=client_key(a)
+                if key==last:
+                    self.log('handover',op=g,state=a,phase='detached_empty',rc=r['rc'])
+                    return key
+                last=key
+            else:
+                last=None
+            self.sleep(g,.2)
+        return refuse(a,'client_busy')
 
     def retire(self,g,source,chosen):
         """One new manual command. At most one DROP of a witnessed client."""

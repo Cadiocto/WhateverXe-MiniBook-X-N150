@@ -126,7 +126,7 @@ def snapshot(run=command):
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
-                if state['net'] and state['config']=='dhcp':
+                if state['config']=='dhcp' or not state['net'] and state['config']=='missing':
                     state['client_attached']=running_flag(run)
                 if state['rcs']['dhcp']==0:
                     state['agent_id']=agent_id()
@@ -261,6 +261,47 @@ def controllable(s):
     return (s['lease'] in ('SELECTING','REQUESTING') and not s.get('ip')
             and not s.get('address') and not s.get('route') and not s.get('gateways')
             and not s.get('ack_id') and not s.get('tentative'))
+
+def detached(s,gen,empty=False):
+    """A distinct guard for the last, now closed, port. Never authorizes START."""
+    if (not s.get('present') or not s.get('abi') or s.get('managed') or s.get('net')
+            or s.get('port_valid') is not False or not s.get('started_ns') or generation(s)!=gen
+            or s.get('leaving') or s.get('checking_radio') or s.get('fw_hold') or s.get('fw_dead')
+            or (s.get('survey') or {}).get('disabled') or s.get('client_unsafe')
+            or s.get('client_busy') or s.get('config') not in ('dhcp','missing')):
+        return False
+    if empty:
+        return bool(s.get('rcs',{}).get('dhcp')==2 and s.get('client_attached',False) is False
+                    and not any(s.get(k) for k in ('address','ip','gateway','gateways','route','tentative')))
+    if (s.get('config')!='dhcp' or s.get('rcs',{}).get('dhcp')!=0
+            or s.get('client_attached',True) is not True or not s.get('agent_id','local')
+            or s.get('dhcp_sent',0)<=0 or min(s.get('dhcp_recv',-1),s.get('dhcp_bad',0))<0
+            or len(s.get('gateways',()))>1):
+        return False
+    if s['lease'] in ('BOUND','RENEWING','REBINDING','INIT_REBOOT'):
+        return not s.get('tentative') and bool(s.get('ip'))==bool(s.get('address'))
+    return (s['lease'] in ('SELECTING','REQUESTING','PRE_BOUND') and not s.get('route')
+            and not s.get('gateways') and (s['lease']=='PRE_BOUND' or
+            not (s.get('ip') or s.get('address') or s.get('tentative'))))
+
+def retire_detached(s,data,old,run,cancelled):
+    # The helper recomputes the original START stamp using the last RUN
+    # counters still exported by RC4 until the next iwx_run().
+    gen=data.get('generation')
+    def matches(a):
+        if (old[2]!='wpa' or not detached(a,gen) or client_key(a)!=data.get('client_proof')
+                or cancelled()):
+            return False
+        agent=a.get('agent_id','' if run is command else 'local')
+        stamp=client_stamp(dict(a,net=old),agent)
+        return bool(stamp and stamp==data.get('client_stamp'))
+    if not matches(s) or not matches(snapshot(run)) or cancelled():
+        return dict(rc=17,stage='guard')
+    rc=stop_client(s,run)
+    if rc:
+        return dict(rc=rc,stage='drop')
+    a=snapshot(run)
+    return dict(rc=0 if detached(a,gen,True) else 16,stage='drain')
 
 def retire_client(s,data,net,run,cancelled):
     # A new explicit intent may supersede our own *accepted* START.
@@ -472,6 +513,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='repair':
         return repair_gateway(s,data,run,cancelled)
     if action=='drain':
+        if 'client_proof' in data and data.get('detached') is True:
+            return retire_detached(s,data,net,run,cancelled)
         if 'client_proof' in data:
             return retire_client(s,data,net,run,cancelled)
         return drain_source(s,data,net,run)
@@ -497,6 +540,9 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if 'held_source' in data and (action!='wpa' or data.get('auto') is not False
             or not usable(s) or s.get('tentative') or s.get('leaving')
             or data.get('old_run')!=generation(s) or probe_key(s)!=data['held_source']):
+        return dict(stage='guard',rc=16)
+    if 'detached_run' in data and (not detached(s,data['detached_run'],True)
+            or data.get('detached_key')!=client_key(s)):
         return dict(stage='guard',rc=16)
     source=data.get('drained_from')
     if source is not None and (data.get('auto') or source==net or not drained(s,source,data.get('old_run'))

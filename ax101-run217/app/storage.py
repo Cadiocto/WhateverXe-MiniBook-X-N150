@@ -391,7 +391,9 @@ def load_guard(path):
         c=g['client']
         if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True
                 or type(g.get('confirmed')) is not bool or not g.get('move',{}).get('spent')
-                or set(c)!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
+                or any(not isinstance(c[k],str) or not re.fullmatch('[a-f0-9]{64}',c[k])
+                       for k in ('address','term') if k in c)
+                or set(c)-{'address','term'}!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
                 or type(c['lost']) is not bool or c['primary'] is not None and type(c['primary']) is not bool
                 or any(type(c[k]) is not int or not 0<=c[k]<2**32 for k in ('sent','recv','bad'))
                 or not all(isinstance(c[k],str) and re.fullmatch('[a-f0-9]{64}',c[k])
@@ -463,8 +465,35 @@ def client_observation(c,s,confirmed=False):
         elif agent:
             v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
         if phase=='BOUND' and bound:
-            v['bound']=bound
+            v.update(bound=bound,address=mark(salt,s['address']),term=mark(salt,s.get('lease_id')))
         if c['bound'] and (phase!='BOUND' or v['bound']!=c['bound']) and not renewed:
+            v['lost']=True
+    return v
+
+def separated(c,s,net):
+    """Lost carrier is neither a fresh RUN nor a release of the LIF."""
+    v=c.copy()
+    codes=s.get('rcs',{})
+    salt=c['salt']
+    radio=[net]+[s.get(k) for k in ('epoch','started_ns','stops','fw_faults','fw_file')]
+    if (not net or c['run_key']!=mark(salt,radio) or s.get('client_unsafe')
+            or s.get('managed') and not codes.get('nwam')
+            or s.get('config') not in ('dhcp','missing','unknown')
+            or codes.get('dhcp')==2 and s.get('client_attached',False) is False):
+        v['lost']=True
+    if codes.get('dhcp')==0:
+        agent=s.get('agent_id','local')
+        if (agent and mark(salt,agent)!=c['agent'] or s.get('client_attached') is False
+                or c['primary'] not in (None,bool(s.get('primary')))):
+            v['lost']=True
+        for key in ('sent','recv','bad'):
+            n=s.get('dhcp_'+key,0)
+            if type(n) is not int or not c[key]<=n<2**32:
+                v['lost']=True
+            else:
+                v[key]=n
+        if c['bound'] and (s.get('ip') and mark(salt,s.get('address'))!=c.get('address')
+                or s.get('lease_id') and mark(salt,s['lease_id'])!=c.get('term')):
             v['lost']=True
     return v
 

@@ -64,6 +64,7 @@ class Controller:
         self.cv=threading.Condition()
         self.pending=None
         self.retiring=None
+        self.previous_port=None
         self.active=None
         self.seq=0
         self.closed=False
@@ -208,6 +209,7 @@ class Controller:
                 client=dict(salt=salt,origin=origin or '',run_key=mark(salt,radio),
                             stamp=reply['client_stamp'],agent=mark(salt,reply['agent_id']),
                             sent=0,recv=0,bad=0,bound='',primary=None,lost=False)
+            self.previous_port=s['net'] if client else None
             self.store_lease(s,issued=True,move=move,client=client)
         return accepted
 
@@ -217,14 +219,26 @@ class Controller:
         c=proof.get('client')
         if not c or c['lost']:
             return
-        from storage import client_observation
-        v=client_observation(c,s,proof.get("confirmed"))
+        from storage import client_observation,separated
+        if s.get('net'):
+            v=client_observation(c,s,proof.get("confirmed"))
+        else:
+            v=separated(c,s,self.source_network(proof))
         if v!=c:
             try:
                 self.pending_lease=save_guard(self.profiles.new,dict(proof,client=v))
             except (OSError,ValueError):
                 self.guard_error=True
                 raise
+
+    def source_network(self,proof):
+        # Match the original target without persisting an SSID or BSSID.
+        if self.previous_port and mark(proof['salt'],self.previous_port)==proof['target']:
+            return self.previous_port
+        for net in self.profiles.all().values():
+            if mark(proof['salt'],net)==proof['target']:
+                return net
+        return None
 
     def restart(self,g,s,vacant=False,first_join=False):
         data={}
@@ -280,7 +294,7 @@ class Controller:
         self.saw_prebound=False
         if 'epoch' in s:
             self.period=1.25 if s.get('net') else 2
-            if s['present'] and s.get('net') and pending and pending.get('client'):
+            if s['present'] and pending and pending.get('client'):
                 self.observe_client(pending,s)
                 pending=self.pending_lease
             if s['present'] and s.get('net') and not s.get('managed'):
@@ -439,6 +453,17 @@ class Controller:
                 if not strict or not self.permit_open(net):
                     return self.publish(g,'rescan',s)
                 consent=dict(open_grant=net)
+            if (strict and no_source and s.get('port_valid') is False
+                    and s.get('rcs',{}).get('dhcp')!=2):
+                def chosen():
+                    if not pmk:
+                        return not auto or self.permit_open(net)
+                    return self.move_target(net,owner,pmk,saved) and (
+                        not auto or self.permit_profile(net,owner,pmk,True,saved))
+                after=self.detach_client(g,s,chosen)
+                if after is None:
+                    return
+                consent.update(detached_run=prior,detached_key=after)
             if (change and not auto and pmk and strict and s.get('ack_id') and usable(s)
                     and not s.get('tentative') and not s.get('leaving')):
                 from priv import probe_key,drained

@@ -1,0 +1,48 @@
+COUNTS {"total": 24, "fail": [], "error": [], "skipped": 0}
+TOTAL {"app": "1.4.12 RUN217-RC5-TL55", "total": 144, "fail": [], "errors": []}
+Counter({('TL56-clear', 'PASS'): 32, ('TL56-retained', 'PASS'): 32, ('TL57-broken', 'PASS'): 32, ('TL57-restored', 'PASS'): 32, ('web', 'PASS'): 6, ('no-open', 'PASS'): 4, ('foreign', 'PASS'): 4, ('mobile', 'PASS'): 2})
+return 8
+{"errors": [], "first": "internet", "id": "C-A-UNKNOWN-accessible", "last": "unknown", "local": true, "nss": 1, "passed": true, "policy": true, "probe": "internet", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "wpa", "cache", "start", "ACK"], "target_mhz": 2412, "version": "1.4.12 RUN217-RC5-TL55", "web": 1}
+{"errors": [], "first": "internet", "id": "C-A-UNKNOWN-unreachable", "last": "unknown", "local": true, "nss": 2, "passed": true, "policy": true, "probe": "partial", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "wpa", "cache", "start", "ACK"], "target_mhz": 2412, "version": "1.4.12 RUN217-RC5-TL55", "web": 2}
+{"errors": [], "first": "internet", "id": "C-A-BOUND-accessible", "last": "unknown", "local": true, "nss": 1, "passed": true, "policy": true, "probe": "internet", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "drop", "wpa", "cache", "start", "ACK"], "target_mhz": 2412, "version": "1.4.12 RUN217-RC5-TL55", "web": 1}
+{"errors": [], "first": "internet", "id": "C-A-BOUND-unreachable", "last": "unknown", "local": true, "nss": 2, "passed": true, "policy": true, "probe": "partial", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "drop", "wpa", "cache", "start", "ACK"], "target_mhz": 2412, "version": "1.4.12 RUN217-RC5-TL55", "web": 2}
+{"errors": [], "first": "internet", "id": "C-B-UNKNOWN-accessible", "last": "unknown", "local": true, "nss": 1, "passed": true, "policy": true, "probe": "internet", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "wpa", "cache", "start", "ACK"], "target_mhz": 5180, "version": "1.4.12 RUN217-RC5-TL55", "web": 1}
+{"errors": [], "first": "internet", "id": "C-B-UNKNOWN-unreachable", "last": "unknown", "local": true, "nss": 2, "passed": true, "policy": true, "probe": "partial", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "wpa", "cache", "start", "ACK"], "target_mhz": 5180, "version": "1.4.12 RUN217-RC5-TL55", "web": 2}
+{"errors": [], "first": "internet", "id": "C-B-BOUND-accessible", "last": "unknown", "local": true, "nss": 1, "passed": true, "policy": true, "probe": "internet", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "drop", "wpa", "cache", "start", "ACK"], "target_mhz": 5180, "version": "1.4.12 RUN217-RC5-TL55", "web": 1}
+{"errors": [], "first": "internet", "id": "C-B-BOUND-unreachable", "last": "unknown", "local": true, "nss": 2, "passed": true, "policy": true, "probe": "partial", "selected": true, "services": 2, "source_mhz": 2437, "steps": ["drop", "wpa", "cache", "start", "ACK", "drop", "wpa", "cache", "start", "ACK"], "target_mhz": 5180, "version": "1.4.12 RUN217-RC5-TL55", "web": 2}
+group test_tl50.py
+Ran 18 tests in 0.775s
+OK
+group test_tl51.py
+Ran 5 tests in 0.999s
+OK
+group test_tl52.py
+Ran 4 tests in 0.400s
+OK
+group test_tl53.py
+Ran 23 tests in 2.182s
+OK
+group test_tl53_paths.py
+Ran 7 tests in 0.281s
+OK
+group test_tl54.py
+Ran 4 tests in 0.302s
+OK
+group test_tl55.py
+Ran 6 tests in 0.411s
+OK
+group test_tl55_edges.py
+Ran 5 tests in 0.170s
+OK
+group test_tl57.py
+Ran 6 tests in 0.247s
+OK
+group test_rc5.py
+Ran 29 tests in 1.888s
+OK
+group test_rc4.py
+Ran 31 tests in 0.349s
+OK
+group test_rc2.py
+Ran 38 tests in 0.183s
+OK
