@@ -1,0 +1,18 @@
+mixed-web-ok {"count": 2, "first": "internet", "last": "unknown", "lease_dns_ok": null, "nss_ok": 0, "probe": "partial", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com
+mixed-nss-down {"count": 2, "first": "internet", "last": "unknown", "lease_dns_ok": null, "nss_ok": 0, "probe": "partial", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com
+mixed-web-down {"count": 2, "first": "internet", "last": "unknown", "lease_dns_ok": null, "nss_ok": 0, "probe": "partial", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com
+mixed-other-route {"count": 2, "first": "internet", "last": "unknown", "lease_dns_ok": null, "nss_ok": 0, "probe": "partial", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com
+REPRODUCED: positive, failed NSS, failed web and other route collapse to exactly one result, no desktop measurement
+positive-control {"count": 2, "first": "internet", "last": "internet", "lease_dns_ok": null, "nss_ok": 3, "probe": "internet", "web_ok": 3} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com,route,route,NSS:example.com,route,HTTPS:example.com,NSS:connectivitycheck.gstatic.com,route,NSS:cp.cloudflare.com,route
+negative-nss {"count": 2, "first": "internet", "last": "internet", "lease_dns_ok": true, "nss_ok": 0, "probe": "dns_down", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com,route,route,NSS:example.com
+negative-web {"count": 2, "first": "internet", "last": "internet", "lease_dns_ok": null, "nss_ok": 1, "probe": "partial", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com,route,route,NSS:example.com,route,HTTPS:example.com
+negative-route {"count": 2, "first": "internet", "last": "internet", "lease_dns_ok": null, "nss_ok": 0, "probe": "other_route", "web_ok": 0} HTTPS:connectivitycheck.gstatic.com,HTTPS:cp.cloudflare.com,route
+CONTROLS PASS
+input partial seconds 186 local True watch partial failures 0 prolonged False mutations []
+input gateway_down seconds 186 local True watch gateway_down failures 0 prolonged False mutations []
+input dns_down seconds 186 local True watch dns_down failures 7 prolonged True mutations []
+input unreachable seconds 186 local True watch unreachable failures 7 prolonged True mutations []
+input internet seconds 186 local True watch internet failures 0 prolonged False mutations []
+synthetic completed at 2 s, consumed at 12.8 s: logged ms 12800 status timestamp 12.8
+positive control: late old-epoch success discarded
+AssertionError: System DNS not tested for mixed results
