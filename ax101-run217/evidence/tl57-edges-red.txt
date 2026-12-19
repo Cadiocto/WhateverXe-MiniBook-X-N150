@@ -1,0 +1,26 @@
+test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) ...
+  test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) (case='success') ... FAIL
+  test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) (case='silent') ... FAIL
+test_compatible_mobile_then_home (__main__.Paths.test_compatible_mobile_then_home) ... ok
+test_deferred_clear_and_third_party (__main__.Paths.test_deferred_clear_and_third_party) ... ok
+test_detached_restart_and_mobile (__main__.Paths.test_detached_restart_and_mobile) ... ok
+test_foreign_before_mutation (__main__.Paths.test_foreign_before_mutation) ... ok
+test_loss_then_agent_takeover (__main__.Paths.test_loss_then_agent_takeover) ... ok
+test_missing_own_client_after_bound (__main__.Paths.test_missing_own_client_after_bound) ... FAIL
+test_no_assumption_during_init_reboot (__main__.Paths.test_no_assumption_during_init_reboot) ... FAIL
+test_partial_disconnect_states (__main__.Paths.test_partial_disconnect_states) ... ok
+test_route_recovers_before_action (__main__.Paths.test_route_recovers_before_action) ... ok
+test_skip_and_failure_distinct (__main__.Paths.test_skip_and_failure_distinct) ... FAIL
+test_unanswered_drop_recheck (__main__.Paths.test_unanswered_drop_recheck) ... ok
+FAIL: test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) (case='success')
+AssertionError: False != True
+FAIL: test_auto_route_only_once (__main__.Paths.test_auto_route_only_once) (case='silent')
+AssertionError: 0 != 1
+FAIL: test_missing_own_client_after_bound (__main__.Paths.test_missing_own_client_after_bound)
+AssertionError: False is not true
+FAIL: test_no_assumption_during_init_reboot (__main__.Paths.test_no_assumption_during_init_reboot)
+AssertionError: False is not true
+FAIL: test_skip_and_failure_distinct (__main__.Paths.test_skip_and_failure_distinct)
+AssertionError: Lists differ: [None, None, None] != ['skipped', 'error', 'completed']
+Ran 12 tests in 1.001s
+FAILED (failures=5)
