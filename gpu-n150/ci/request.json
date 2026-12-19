@@ -1,5 +1,5 @@
 {
-  "stage": "R11-N01",
-  "scope": "PROFILES",
-  "reason": "Build missing native Chuwi userland with separate Xorg and real DDX, verify relocated dependencies, two X11 Present sessions and private MATE dependencies"
+  "stage": "R11-P03",
+  "scope": "INVENTORY",
+  "reason": "Measure missing ctfdump -f indices for all four 23356 providers against IPS 23344, test real SunOS Firm_event and GEM_CREATE memory fixtures, and run independent Linux ASan UBSan LSan"
 }
