@@ -3,6 +3,7 @@ from axio import usable,target,command
 from controller import Controller,Cancelled
 import time
 import hmac
+import secrets
 import threading
 from reach import Watch,identity,MAX_AGE,SWITCH_COOLDOWN,SWITCH_WINDOW
 from storage import read,write,profile_id,held,hold_path,arm,finish,sync_folder,open_entry,open_path
@@ -111,6 +112,9 @@ class Manager(Controller):
         self.watch=Watch(self.clock)
         self.path_spent=self.path_suspect=self.path_verify=self.path_seen=None
         self.path_due=self.path_revision=0
+        self.repair_sample=None
+        self.binding=None
+        self.binding_secret=secrets.token_bytes(32)
         self.failed_assoc={}
         self.last_assoc=self.profiles.new/'assoc217'
         # A recently exhausted target may also be the strongest AP at
@@ -484,6 +488,61 @@ class Manager(Controller):
             prefs[key]=self.settings.profile(n)
         return allowed,prefs
 
+    @staticmethod
+    def radio_key(s):
+        return (tuple(s.get('net') or ()),s.get('epoch'),s.get('started_ns'),
+                s.get('stops'),s.get('fw_faults'),s.get('fw_file'))
+
+    def key_tag(self,pmk):
+        # Ephemeral comparison only. Never persist a PMK or a verifier here.
+        return hmac.digest(self.binding_secret,pmk.encode('ascii'),'sha256')
+
+    def authorized(self,s,owner,pmk):
+        net=s['net']
+        if net==owner:
+            return
+        if not (self.fresh(net) and self.revision==self.auto_revision and
+                self.prefs['enabled'] and not self.policy_busy() and
+                self.settings.profile(owner)[0]):
+            return
+        self.binding=(self.radio_key(s),tuple(owner),self.key_tag(pmk),
+                      self.clock()+120,self.revision)
+        if not self.bound_owner(s):
+            self.binding=None
+
+    def bound_owner(self,s):
+        # resolve() is authoritative. A name match or later observation cannot
+        # create a grant. Even equivalent duplicate owners are insufficient.
+        if not self.binding:
+            return None
+        radio,profile,tag,until,rev=self.binding
+        net=s.get('net')
+        owner=list(profile)
+        if (self.radio_key(s)!=radio or self.clock()>=until or not self.fresh(net)
+                or self.source not in ('foreground','umac') or self.cached or self.partial
+                or self.changed.get(profile,0)>rev or self.changed.get(tuple(net),0)>rev
+                or self.policy_busy() or self.profiles.manual() or not self.prefs['enabled']):
+            return None
+        try:
+            owners,choices=self.profiles.resolve(self.aps,self.profiles.all())
+            if (owners.get(tuple(net))==owner and choices.get(tuple(net))==(owner,)
+                    and self.settings.profile(owner)[0]
+                    and hmac.compare_digest(self.key_tag(self.profiles.get(owner)),tag)):
+                return owner
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            pass
+        return None
+
+    def permitted_owner(self,s):
+        net=s.get('net')
+        if not net or net[2]!='wpa':
+            return None
+        if self.binding and self.radio_key(s)==self.binding[0]:
+            return self.bound_owner(s)
+        if self.profiles.all().get(net[1])==net and self.settings.profile(net)[0]:
+            return net
+        return None
+
     def repair_allowed(self,s,rev):
         if (not ready(s) or s['net'][2]!='wpa' or not s.get('ack_id')
                 or s.get('gateways')!=[s['gateway']] or s.get('lease')!='BOUND'
@@ -493,8 +552,7 @@ class Manager(Controller):
                 or self.joining or self.late or self.revision!=rev or self.pending
                 or s.get('published') or (s.get('survey') or {}).get('phase') in (1,4)):
             return False
-        return (self.profiles.all().get(s['net'][1])==s['net']
-                and self.settings.profile(s['net'])[0])
+        return self.permitted_owner(s) is not None
 
     def repair_path(self,g,s):
         # Independent from DHCP readiness and from discretionary roaming.
@@ -516,7 +574,7 @@ class Manager(Controller):
         d=w.details
         if (w.status!='gateway_down' or d.get('neighbour')!='incomplete'
                 or d.get('gw_path')!='iwx' or d.get('web_ok')!=0
-                or d.get('count')!=2 or now-w.last>8 or
+                or d.get('count')!=2 or not 0<=now-w.last<=8 or
                 not self.repair_allowed(s,self.revision)):
             self.path_suspect=None
             return False
@@ -564,7 +622,11 @@ class Manager(Controller):
         self.path_due=now+120
         self.path_revision=rev
         self.log('repair',state=after,op=g,phase='arp',reason='gateway',attempt=1)
-        r=self.op(g,'repair',net=after['net'],generation=list(run),proof=probe_key(after))
+        self.repair_sample=after
+        try:
+            r=self.op(g,'repair',net=after['net'],generation=list(run),proof=probe_key(after))
+        finally:
+            self.repair_sample=None
         self.log('repair',state=after,op=g,phase='refused' if r['rc'] else 'issued',
                  rc=r['rc'],stage=r.get('stage','arp'),errno=r.get('errno'))
         self.path_verify=key
@@ -592,6 +654,10 @@ class Manager(Controller):
 
     def sample(self,g):
         s=super().sample(g)
+        if self.binding and (self.radio_key(s)!=self.binding[0] or not safe(s)
+                or not s.get('port_valid') or s.get('leaving') or self.clock()>=self.binding[3]
+                or (s.get('survey') or {}).get('disabled')):
+            self.binding=None
         if 'epoch' in s and safe(s):
             pair=(s['epoch'],s.get('started_ns'))
             if pair!=self.repair_run:
@@ -641,6 +707,7 @@ class Manager(Controller):
             self.losses=0
         if name in ('wpa','open','leave','radio_off','radio_on'):
             self.open_request=self.portal_run=None
+            self.binding=None
         result=super().op(g,name,**data)
         if name=='open' and data.get('auto') is False and not result['rc']:
             self.open_request=(g,data['net'])

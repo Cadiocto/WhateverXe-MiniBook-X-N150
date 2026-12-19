@@ -132,7 +132,8 @@ class Controller:
         if name=='repair' and self.call is invoke:
             def cancel_repair():
                 return (not self.valid(g) or self.revision!=self.path_revision or
-                        self.pending is not None or not self.prefs['external'])
+                        self.pending is not None or not self.prefs['external'] or
+                        not self.repair_allowed(self.repair_sample,self.path_revision))
             if cancel_repair():
                 raise Cancelled()
             r=scan_helper(cancel_repair,repair=data)
@@ -276,6 +277,10 @@ class Controller:
 
     def permit_profile(self,net,owner,pmk,auto,saved):
         return owner==net
+
+    def authorized(self,s,owner,pmk):
+        # The desktop manager may bind a saved owner to this verified RUN.
+        pass
 
     def profile_for(self,net):
         return net
@@ -446,6 +451,8 @@ class Controller:
                         self.save_key(g,owner,pmk)
                     elif saved and not uncertain:
                         self.profiles.select(owner)
+                        if strict and ports>=2 and observed!=prior and s.get('ack_id'):
+                            self.authorized(s,owner,pmk)
                 except (OSError,ValueError):
                     self.log('save_failed',op=g)
                     return self.publish(g,'unsaved',s)
