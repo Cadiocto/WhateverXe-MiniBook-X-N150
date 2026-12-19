@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P09",
+  "stage": "R11-P10",
   "scope": "INVENTORY",
-  "reason": "P08 showed Caja middle_click on the wrong receiver, a shutdown race and a remaining Marco process. Test one private source correction and one shared Marco main loop on Xvfb, inventory Python GI, compare both exits. Do not rebuild N02."
+  "reason": "P09 missed the two-hop libnotify development name. Verify isolated GTK and SVG payloads and corrected Caja on two clean MATE Xvfb seats, retaining the stock binding control and N02."
 }
