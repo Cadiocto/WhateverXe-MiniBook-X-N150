@@ -63,6 +63,7 @@ class Controller:
         self.call,self.clock,self.pause=call,clock,pause
         self.cv=threading.Condition()
         self.pending=None
+        self.retiring=None
         self.active=None
         self.seq=0
         self.closed=False
@@ -129,7 +130,13 @@ class Controller:
     def op(self,g,name,_receipt=None,**data):
         self.guard(g)
         start=self.clock()
-        if name=='fresh' and 'empty_proof' in data and self.call is invoke:
+        if name=='drain' and 'client_proof' in data and self.call is invoke:
+            def cancel_drop():
+                return not self.valid(g) or not self.retiring or not self.retiring()
+            if cancel_drop():
+                return dict(rc=16,stage='guard')
+            r=scan_helper(cancel_drop,repair=data,action='drain')
+        elif name=='fresh' and 'empty_proof' in data and self.call is invoke:
             def cancel_start():
                 if not self.valid(g):
                     return True
@@ -170,7 +177,7 @@ class Controller:
         self.guard(g)
         self.store_lease(s,issued,confirmed,move)
 
-    def store_lease(self,s,issued=False,confirmed=False,move=None):
+    def store_lease(self,s,issued=False,confirmed=False,move=None,client=None):
         import secrets
         salt=secrets.token_hex(32)
         net=s['net']
@@ -180,11 +187,62 @@ class Controller:
             confirmed=confirmed,lease=mark(salt,s.get('lease_id','')))
         if move is not None:
             proof['move']=move
+        if client:
+            proof['client']=client
         try:
             self.pending_lease=save_guard(self.profiles.new,proof)
         except (OSError,ValueError):
             self.guard_error=True
             raise
+
+    def client_receipt(self,s,move):
+        # Capture the source profile BEFORE dispatch. Never turn a later
+        # appearance of a saved profile into authority for this START.
+        import secrets
+        salt=secrets.token_hex(32)
+        origin=self.owner_stamp(s,salt) if hasattr(self,'owner_stamp') else None
+        radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
+        def accepted(reply):
+            client=None
+            if reply.get('client_stamp') and reply.get('agent_id'):
+                client=dict(salt=salt,origin=origin or '',run_key=mark(salt,radio),
+                            stamp=reply['client_stamp'],agent=mark(salt,reply['agent_id']),
+                            sent=0,recv=0,bad=0,bound='',primary=None,lost=False)
+            self.store_lease(s,issued=True,move=move,client=client)
+        return accepted
+
+    def observe_client(self,proof,s):
+        # Persist only changes. Once continuity is lost, observing a new
+        # plausible SELECTING or BOUND cannot resurrect the right to DROP.
+        c=proof.get('client')
+        if not c or c['lost']:
+            return
+        v=c.copy()
+        salt=c['salt']
+        radio=[s.get(k) for k in ('net','epoch','started_ns','stops','fw_faults','fw_file')]
+        observed=s.get('rcs',{}).get('dhcp')
+        if (c['run_key']!=mark(salt,radio) or s.get('managed') or s.get('client_unsafe')
+                or s.get('config') not in ('dhcp','missing') or observed==2):
+            v['lost']=True
+        if observed==0:
+            current=[s.get('dhcp_'+k,0) for k in ('sent','recv','bad')]
+            if (c['agent']!=mark(salt,s.get('agent_id','local'))
+                    or c['primary'] not in (None,bool(s.get('primary')))
+                    or any(type(n) is not int or n<x or n>=2**32
+                           for n,x in zip(current,[c['sent'],c['recv'],c['bad']]))):
+                v['lost']=True
+            else:
+                v.update(sent=current[0],recv=current[1],bad=current[2],primary=bool(s.get('primary')))
+            if s['lease']=='BOUND' and s.get('ack_id') and s.get('address'):
+                v['bound']=mark(salt,[s['address'],s.get('lease_id'),s['ack_id']])
+            if c['bound'] and (s['lease']!='BOUND' or v['bound']!=c['bound']):
+                v['lost']=True
+        if v!=c:
+            try:
+                self.pending_lease=save_guard(self.profiles.new,dict(proof,client=v))
+            except (OSError,ValueError):
+                self.guard_error=True
+                raise
 
     def restart(self,g,s,vacant=False):
         data={}
@@ -196,9 +254,10 @@ class Controller:
         move=dict(spent=True) if vacant else None
         self.record(g,s,move=move)
         self.log('before_dhcp',op=g,state=s,phase='fresh')
-        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']],**data)
-        if not r['rc']:
-            self.record(g,s,issued=True,move=move)
+        accepted=(self.client_receipt(s,move) if vacant else
+                  lambda _:self.record(g,s,issued=True))
+        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']],
+                  _receipt=accepted,**data)
         return r
 
     def sample(self,g):
@@ -234,14 +293,17 @@ class Controller:
         self.saw_prebound=False
         if 'epoch' in s:
             self.period=1.25 if s.get('net') else 2
+            if s['present'] and s.get('net') and pending and pending.get('client'):
+                self.observe_client(pending,s)
+                pending=self.pending_lease
             if s['present'] and s.get('net') and not s.get('managed'):
                 same=same_run(pending,s,self.boot)
                 if (not same or (pending.get('issued') and s['lease']=='INIT_REBOOT')
                         or (pending.get('confirmed') and s['lease'] in PENDING)):
-                    self.record(g,s)
+                    self.record(g,s,move=dict(spent=True) if (pending or {}).get('move') else None)
                     pending=self.pending_lease
                     self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
-                if not proven(pending,s,self.boot) or (('ack_id' in s or pending.get('move')) and not s.get('ack_id')):
+                if not proven(pending,s,self.boot):
                     s=dict(s,unconfirmed=True)
                 elif not pending.get('confirmed') and usable(s):
                     self.record(g,s,True,True)
@@ -424,7 +486,14 @@ class Controller:
                 from priv import probe_key,drained
                 ticket=self.pending_lease['move']
                 if not drained(s,s['net'],prior):
-                    return self.publish(g,'conflict',s)
+                    # An in-flight owned request is distinct from a spent
+                    # restoration budget. Only a new explicit intent can
+                    # retire it, after checking target and client again.
+                    chosen=lambda:self.move_target(net,owner,pmk,saved)
+                    result=self.retire(g,s,chosen)
+                    if result is None:
+                        return
+                    s,ticket=result
                 if ticket.get('spent') or not self.source_authorized(s,ticket):
                     # An earlier DHCP refusal cannot authorize a retry, but
                     # cannot veto a NEW explicit choice from an empty port.
@@ -584,7 +653,18 @@ class Controller:
         first=strict and old.get('unconfirmed') and not old.get('ack_id')
         self.log('before_dhcp',op=g,state=old)
         if strict and old.get('unconfirmed'):
-            r=self.restart(g,old)
+            if (self.pending_lease or {}).get('move'):
+                from priv import drained,generation
+                current=old
+                if not drained(old,old['net'],generation(old)):
+                    result=self.retire(g,old,lambda:True)
+                    if result is None:
+                        self.log('renew_result',op=g,phase='renew_failed',rc=16,state=old)
+                        return
+                    current,_=result
+                r=self.restart(g,current,vacant=True)
+            else:
+                r=self.restart(g,old)
         else:
             r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
                       if 'epoch' in old else {}))

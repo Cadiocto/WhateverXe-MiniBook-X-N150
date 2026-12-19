@@ -125,10 +125,15 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
         tentative=v[2].lower()=='tentative'
     sent=recv=bad=-1
     primary=False
+    client_busy=client_unsafe=False
+    rows=0
     lease='UNKNOWN'
     for l in dhcp.splitlines():
         v=l.split()
         if len(v)>=2 and v[0]==LINK:
+            rows+=1
+            client_busy='[BUSY]' in v[5:]
+            client_unsafe=rows!=1 or any(x not in ('[PRIMARY]','[BUSY]') for x in v[5:])
             lease=v[1] if v[1] in LEASE|PENDING|{'INFORM_SENT','DECLINING','RELEASING','INFORMATION'} else 'UNKNOWN'
             if len(v)>=5 and all(re.fullmatch('[0-9]{1,10}',x) for x in v[2:5]):
                 sent,recv,bad=map(int,v[2:5])
@@ -166,7 +171,7 @@ def decode(wifi,addr,dhcp,routes,nwam,meta=''):
     return dict(present=known,running=bool(running) if abi else None,
                 signal=r[5] if known and net else '',wifi_seen=wifi_seen,abi=abi,link_seen=bool(net),net=net if known else None,ip=active,address=address,config=config,
                 tentative=tentative,lease=lease,lease_id=lease_id,gateway=gw,
-                dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
+                client_busy=client_busy,client_unsafe=client_unsafe,dhcp_sent=sent,dhcp_recv=recv,dhcp_bad=bad,primary=primary,onlink=onlink,gateways=sorted(gateways),
                 route_id=hashlib.sha256(json.dumps(sorted(paths)).encode()).hexdigest(),
                 route=bool(gw),managed=mgr!='disabled',channel=channel,freq=freq)
 

@@ -44,6 +44,8 @@ TEXT={
     'off':'Ручное отключение. Автоподключение приостановлено.',
     'leave_failed':'Автоподключение остановлено. Отключение не подтверждено.',
     'scan_failed':'Сканирование не удалось.',
+    'client_unknown':'Не удалось подтвердить, кто управляет запросом DHCP. Подключение сохранено.',
+    'client_busy':'Состояние DHCP изменилось или клиент занят. Переход не выполнен.',
     'conflict':'Адресом управляет другая конфигурация.',
     'failed':'Операция не выполнена. Проверьте ax101-report.',
     **PROBE_TEXT}
@@ -214,7 +216,7 @@ class Tray:
             setattr(self,'repeat_'+key,now+60)
         if key in ('ready','unsaved','auth_timeout','join_failed','dhcp_timeout','leave_failed',
                    'failed','mismatch','source_restored','source_failed','scan_failed','internet','unknown','other_route','offline',
-                   'portal','portal_possible','tls_error','partial','unavailable','lost','renew_failed','lease_retained','renewed','conflict'):
+                   'portal','portal_possible','tls_error','partial','unavailable','lost','renew_failed','lease_retained','renewed','conflict','client_unknown','client_busy'):
             try:
                 gi.require_version('Notify','0.7')
                 from gi.repository import Notify

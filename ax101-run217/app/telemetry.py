@@ -75,6 +75,7 @@ COUNTS.update('total burst cmd queues held sta fw fw_faults fault_cmd sta_errors
 COUNTS.update(METRICS|{p+'_'+m for p in ('link','iwx') for m in METRICS})
 
 EVENTS.add('handover')
+WORDS.update('client_unknown client_busy client_stop client_stopped'.split())
 WORDS.update('source_start source_restored source_failed not_sent uncertain'.split())
 EVENTS.update({'display','repair','probe_drop','join_stage','transfer'})
 TEXT.update('primary_web backup_web gw_path neighbour subsystem lease_dns_error portal_error'.split())

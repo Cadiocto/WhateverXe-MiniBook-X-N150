@@ -605,6 +605,66 @@ class Manager(Controller):
         except (OSError,ValueError,KeyError,TypeError,AttributeError):
             return False
 
+    def retire(self,g,source,chosen):
+        """One new manual command. At most one DROP of a witnessed client."""
+        from priv import controllable,client_key,generation,drained,probe_key
+        from storage import same_run
+        proof=self.pending_lease or {}
+        c=proof.get('client')
+        ticket=self.move_ticket(source)
+        def refuse(state,phase='client_unknown'):
+            self.guard(g)
+            self.log('handover',op=g,state=state,phase=phase)
+            self.publish(g,phase,state)
+        def valid(a):
+            current=self.pending_lease or {}
+            return (ticket and c and c['origin'] and not c['lost'] and proof.get('issued')
+                    and not current.get('client',{}).get('lost') and self.boot!='000000000000'
+                    and same_run(proof,a,self.boot) and self.source_authorized(a,ticket)
+                    and self.owner_stamp(a,c['salt'])==c['origin'] and chosen())
+        if not valid(source):
+            return refuse(source)
+        a=source
+        for attempt in range(2):
+            self.sleep(g,.15)
+            b=self.sample(g)
+            if not valid(b):
+                return refuse(b)
+            if not controllable(b) or client_key(b)!=client_key(a):
+                # A BOUND or a changed route can arrive during the check.
+                # Take a fresh pair, never reuse the SELECTING snapshot.
+                a=b
+                continue
+            def accepted(reply):
+                if reply.get('proof'):
+                    self.store_lease(b,move=ticket)
+            self.retiring=lambda:valid(b)
+            try:
+                self.log('before_dhcp',op=g,state=b,phase='client_stop')
+                r=self.op(g,'drain',net=b['net'],generation=generation(b),
+                          client_proof=client_key(b),client_stamp=c['stamp'],_receipt=accepted)
+            finally:
+                self.retiring=None
+            after=self.sample(g)
+            if r.get('stage')=='guard' and r['rc']==17 and not attempt:
+                if valid(after) and client_key(b)!=client_key(after):
+                    a=after
+                    continue
+            if (r['rc'] or not r.get('proof') or not drained(after,b['net'],generation(b))
+                    or probe_key(after)!=r.get('proof')):
+                if (r.get('stage') in ('drain','drop') or r['rc'] in (124,125)) and (
+                        drained(after,b['net'],generation(b)) and self.source_authorized(after,ticket)):
+                    self.record(g,b,move=ticket)
+                    self.restore_source(g,after)
+                    return None
+                return refuse(after,'client_busy' if r.get('stage')!='guard' else 'client_unknown')
+            if not self.source_authorized(after,ticket) or not chosen():
+                self.restore_source(g,after)
+                return None
+            self.log('handover',op=g,state=after,phase='client_stopped')
+            return after,ticket
+        return refuse(a,'client_busy')
+
     def source_result(self,g,s,phase):
         self.guard(g)
         self.log('handover',op=g,state=s,phase=phase)
@@ -650,7 +710,7 @@ class Manager(Controller):
             try:
                 r=self.op(g,'fresh',net=again['net'],generation=generation(again),
                           empty_proof=probe_key(again),empty_config=again['config'],
-                          _receipt=lambda _:self.store_lease(again,issued=True,move=spent))
+                          _receipt=self.client_receipt(again,spent))
             finally:
                 self.restore_sample=None
             # Only rc=17/guard proves the initial precondition failed before
@@ -1415,6 +1475,7 @@ class Manager(Controller):
                 self.selected_profile=None
                 self.saved_attempt=False
         if kind=='renew':
+            self.auto_revision=self.revision
             self.watch.reset(None)
             self.clear_late()
             s=self.sample(g)

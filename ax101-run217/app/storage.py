@@ -387,6 +387,18 @@ def load_guard(path):
                     or not all(isinstance(m[k],str) and re.fullmatch('[a-f0-9]{64}',m[k])
                                for k in ('salt','stamp'))):
                 raise ValueError('move receipt')
+    if 'client' in g:
+        c=g['client']
+        if (not isinstance(c,dict) or g.get('strict') is not True or g.get('issued') is not True
+                or g.get('confirmed') is not False or not g.get('move',{}).get('spent')
+                or set(c)!={'stamp','agent','origin','salt','run_key','sent','recv','bad','bound','lost','primary'}
+                or type(c['lost']) is not bool or c['primary'] is not None and type(c['primary']) is not bool
+                or any(type(c[k]) is not int or not 0<=c[k]<2**32 for k in ('sent','recv','bad'))
+                or not all(isinstance(c[k],str) and re.fullmatch('[a-f0-9]{64}',c[k])
+                           for k in ('salt','stamp','agent','run_key'))
+                or not all(isinstance(c[k],str) and (not c[k] or re.fullmatch('[a-f0-9]{64}',c[k]))
+                           for k in ('origin','bound'))):
+            raise ValueError('client receipt')
     return g
 
 def persist_guard(folder,old,net,boot):
@@ -420,6 +432,9 @@ def same_run(guard,s,boot):
 
 def proven(guard,s,boot):
     if not same_run(guard,s,boot) or not guard.get('issued') or s.get('ack_match') is not True:
+        return False
+    if (guard.get('client',{}).get('lost') or
+            ('ack_id' in s or guard.get('move')) and not s.get('ack_id')):
         return False
     if guard.get('confirmed'):
         return s.get('lease') in ('BOUND','RENEWING','REBINDING')

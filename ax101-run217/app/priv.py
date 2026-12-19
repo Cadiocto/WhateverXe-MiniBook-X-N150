@@ -72,7 +72,7 @@ def ack_fields(s,run,resolvers):
         if not start or len(start)!=1 or not re.fullmatch('[0-9]{1,10}',start[0]) or start!=get('Xid'):
             raise ValueError()
         current=set(s.get('gateways') or [s['gateway']])
-        out.update(ack_match=addr==[s['address']] and bool(current) and
+        out.update(ack_address_match=addr==[s['address']],ack_match=addr==[s['address']] and bool(current) and
                    current.issubset(routers),classless=bool(routes),
                    ack_router=bool(routers),dns_supplied=bool(dns),
                    ack_id=hashlib.sha256(start[0].encode()).hexdigest(),
@@ -117,7 +117,9 @@ def snapshot(run=command):
                 state['resolver_id']=resolver_id()
                 resolvers=servers()
                 state['dns_id']=hashlib.sha256(json.dumps(resolvers).encode()).hexdigest()
-                if (state['present'] and state['net'] and state['ip'] and state['route']
+                if state['rcs']['dhcp']==0:
+                    state['agent_id']=agent_id()
+                if (state['present'] and state['net'] and state['ip']
                         and state['lease'] in ('BOUND','RENEWING','REBINDING')):
                     state.update(ack_fields(state,run,resolvers))
                 state.update(health(io=True))
@@ -174,6 +176,103 @@ def drained(s,net,gen):
             and not s['tentative'] and not s['route'] and s.get('rcs',{}).get('dhcp')==2
             and s['config'] in ('missing','dhcp'))
 
+def agent_id():
+    # The PID alone is reusable. On illumos the process directory's ctime
+    # is u_start, including nanoseconds (prvnops.c, prgetattr).
+    rc,value=command(['/usr/bin/pgrep','-x','dhcpagent'],1)
+    if rc or not re.fullmatch('[1-9][0-9]{0,9}',value.strip()):
+        return ''
+    try:
+        p=value.strip()
+        info=os.stat('/proc/'+p,follow_symlinks=False)
+        if stat.S_ISDIR(info.st_mode):
+            return hashlib.sha256(('%s:%d:%d'%(p,info.st_ino,info.st_ctime_ns)).encode()).hexdigest()
+    except OSError:
+        pass
+    return ''
+
+# Keep a single random nonce in the root-only helper lock after its two
+# reserved bytes. The nonce never enters IPC. A later START supersedes it.
+# Direct, unprivileged executions of perform() have process-local scope.
+_control=None
+_local_nonce=None
+
+def client_stamp(s,agent,issue=False):
+    global _local_nonce
+    if not agent:
+        return ''
+    if _control is None:
+        if issue:
+            _local_nonce=os.urandom(32)
+        nonce=_local_nonce
+    else:
+        info=os.fstat(_control)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_mode&0o077 or info.st_nlink!=1:
+            return ''
+        if issue:
+            os.ftruncate(_control,2)
+            if os.pwrite(_control,os.urandom(32),2)!=32:
+                return ''
+            os.fsync(_control)
+        nonce=os.pread(_control,32,2)
+    if not nonce or len(nonce)!=32:
+        return ''
+    import hmac
+    fields=[LINK,s['net'],generation(s),s.get('stops'),s.get('fw_faults'),s.get('fw_file'),agent]
+    return hmac.digest(nonce,json.dumps(fields).encode(),'sha256').hex()
+
+def client_key(s):
+    values=[probe_key(s),s['lease'],s['config'],s.get('agent_id'),s.get('dhcp_sent'),
+            s.get('dhcp_recv'),s.get('dhcp_bad'),s.get('ack_address_match'),
+            s.get('ack_match'),s.get('ip'),s.get('tentative'),s.get('route')]
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+def controllable(s):
+    # A missing default route is independent of DHCP ownership. An
+    # inconsistent address, ambiguous client, or second manager is not.
+    if (not s.get('present') or not s.get('abi') or s.get('managed')
+            or s.get('config')!='dhcp' or not s.get('started_ns')
+            or s.get('port_valid') is not True or s.get('leaving') or s.get('checking_radio')
+            or s.get('fw_hold') or s.get('fw_dead') or (s.get('survey') or {}).get('disabled')
+            or s.get('client_busy') or s.get('client_unsafe')
+            or s.get('rcs',{}).get('dhcp')!=0 or not s.get('net') or s['net'][2]!='wpa'
+            or s.get('dhcp_sent',0)<=0 or s.get('dhcp_recv',-1)<0
+            or s.get('dhcp_bad',0)<0 or len(s.get('gateways',()))>1):
+        return False
+    if s['lease']=='BOUND':
+        return bool(s.get('ip') and s.get('address') and s.get('ack_id') and
+                    s.get('ack_address_match',True) and not s.get('tentative')
+                    and s.get('dhcp_recv',0)>0)
+    if s['lease']=='PRE_BOUND':
+        return not s.get('route') and not s.get('gateways')
+    return (s['lease'] in ('SELECTING','REQUESTING') and not s.get('ip')
+            and not s.get('address') and not s.get('route') and not s.get('gateways')
+            and not s.get('ack_id') and not s.get('tentative'))
+
+def retire_client(s,data,net,run,cancelled):
+    # A new explicit intent may supersede our own *accepted* START.
+    # This is deliberately separate from drain_source() and its BOUND guard.
+    def matches(a):
+        if (not controllable(a) or a['net']!=net or generation(a)!=data.get('generation')
+                or client_key(a)!=data.get('client_proof') or cancelled()):
+            return False
+        agent=a.get('agent_id','' if run is command else 'local')
+        expected=client_stamp(a,agent)
+        return bool(expected and expected==data.get('client_stamp'))
+    if not matches(s) or not matches(snapshot(run)) or cancelled():
+        return dict(rc=17,stage='guard')
+    rc=stop_client(s,run)
+    if rc:
+        return dict(rc=rc,stage='drop')
+    a=snapshot(run)
+    if not drained(a,net,generation(s)):
+        return dict(rc=16,stage='drain')
+    b=snapshot(run)
+    if (not drained(b,net,generation(s)) or a['config']!=b['config']
+            or probe_key(a)!=probe_key(b) or any(b.get(k)!=s.get(k) for k in ('stops','fw_faults','fw_file'))):
+        return dict(rc=16,stage='drain')
+    return dict(rc=0,stage='drain',proof=probe_key(b))
+
 def drain_source(s,data,net,run):
     # Quiesce only a verified old lease on an explicitly selected handover.
     # No release on the new ESS, no deletion of ipadm objects or global routes.
@@ -227,7 +326,15 @@ def fresh(s,data,net,run,cancelled=lambda:False):
          if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
     if 'empty_proof' in data and (not matches(snapshot(run)) or cancelled()):
         return result(16,'guard')
-    return result(run(cmd,6)[0],'start')
+    reply=result(run(cmd,6)[0],'start')
+    if not reply['rc'] and 'empty_proof' in data:
+        agent=agent_id() if run is command else s.get('agent_id','local')
+        try:
+            reply.update(client_stamp=client_stamp(a,agent,True),agent_id=agent)
+        except OSError:
+            # START may have succeeded. Do not retry or grant a future DROP.
+            reply.update(client_stamp='',agent_id='')
+    return reply
 
 def probe_key(s):
     # Recompute from the privileged snapshot. No target, path or address
@@ -349,6 +456,8 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
     if action=='repair':
         return repair_gateway(s,data,run,cancelled)
     if action=='drain':
+        if 'client_proof' in data:
+            return retire_client(s,data,net,run,cancelled)
         return drain_source(s,data,net,run)
     if action=='fresh':
         return fresh(s,data,net,run,cancelled)
@@ -414,6 +523,7 @@ def reap(pid):
     return False
 
 def main():
+    global _control
     if os.getuid()!=0 or os.geteuid()!=0 or len(sys.argv)!=2:
         return 126
     os.chdir('/')
@@ -424,13 +534,14 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh') else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
     fd=os.open('/var/run/ax101-control.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
         reserve(fd)
+        _control=fd
     except OSError as exc:
         print(json.dumps(dict(rc=16,stage='guard',reason='busy',errno=exc.errno)))
         return 0
@@ -469,13 +580,14 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action in ('scan','repair','fresh') and json.loads(data).get('watch') is True:
+    if action in ('scan','repair','fresh','drain') and json.loads(data).get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
         print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
-    elif action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data):
+    elif (action=='repair' or action=='fresh' and 'empty_proof' in json.loads(data)
+            or action=='drain' and 'client_proof' in json.loads(data)):
         return 2
     else:
         print(json.dumps(perform(action,json.loads(data))))
