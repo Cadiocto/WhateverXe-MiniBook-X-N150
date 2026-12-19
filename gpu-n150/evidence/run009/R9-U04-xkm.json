@@ -1,0 +1,21 @@
+{
+  "byte_offsets": [
+    1149,
+    1153
+  ],
+  "evidence": "reconstruction matched both recorded SHA-256 digests",
+  "field": "ALPHABETIC preserve xkmModsDesc.pad",
+  "length": 2208,
+  "map9": "0fbe22933fc45a65da6397362e3568da792eda079b7f0cc86fe055131fb90ced",
+  "moved9": "b0322cffabd36383f58cadf8d97413a5a7a07904ea5202b8f52eb85a2fc3dfaa",
+  "non_padding_differences": 0,
+  "original_files_archived": false,
+  "result": "FAIL",
+  "source": "fff9ee2e56b26e5b334dbd9087957b74e901e3ac638032527cc99571668ef848",
+  "stage": "R9-U04",
+  "values": [
+    246,
+    250
+  ],
+  "zero_padded": "dd14c89b0afbd0ee2e95f255f4c23188a4662590ed9c6bca9930cbe443680eb3"
+}

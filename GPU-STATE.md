@@ -6,25 +6,27 @@
 
 **DONE** — Сохранена приёмка RUN008. D и G · сверка LFP/GDTD, ориентация, NV12/P010, частичные отказы и возврат в моделях. E · 16 485 определений функций, 1769 импортов, 35 950 релокаций проверены статически. [Сверка IPS](gpu-n150/docs/RUN009-KERNEL.md) 17/17 файлов U03 с R7-R01, включая точную реконструкцию заголовка.
 
-**IN PROGRESS** — A/B/C/F. Разбор архива R9-U04 и независимый повтор проверок.
+**IN PROGRESS** — B/F. [Реконструкция R9-B04](gpu-n150/docs/RUN009-XKB.md) воспроизвела оба SHA-256 U04 и локальный эталон с libX11 1.8.14. Исходная проверка была оправданна.
 
-**DEFECTS** — R9-B04 · Разные XKM на одном входе. R9-B02 · Пути XKB для настоящего сеанса не проверены. RELRO не поддержан. R8-C01 обмен с ядром остаётся неподтверждённым.
+**DEFECTS** — R9-B04 · В WriteXKMKeyTypes не инициализированы поля pad. В U04 различаются только два байта xkmModsDesc.pad. Сеанс R9-B02, RELRO и обмен GETPARAM с ядром остаются открыты.
 
 **HYPOTHESES** — Статическая цепочка GETPARAM допускает 16 байт на входе и отдельный возврат значения в int. Команда в слинкованной таблице и копирование через границу ядра не измерены. Ожидается единственный drmIoctl из частного libdrm.
 
-**TEST RESULTS** — Хост 59/59. Проверены 25 ELF, в двух порядках 14 открытий, 18 символов и 14 закрытий. 310/310 адресов GL и три привязки iHD к частному libdrm прошли. Сверены IPS и исправление R9-B03.
+**TEST RESULTS** — Хеши U04 совпадают с полной независимой сериализацией карты при 0xf6 и 0xfa в полях 1149 и 1153. Выявлено и отделено отличие таблиц стандартных типов libX11 1.8.12 и 1.8.14 на стенде.
 
 **BUILD STATUS** — [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили. [Артефакты и история](gpu-n150/GPU-BUILD-HISTORY.md). Активных GPU-сборок нет. Предыдущий PASS R8-S10.
 
 **BLOCKED** — E · три FMRI отсутствуют в архиве. Снимок 23344, VM 23356. Все четыре дисковых поставщика отличаются SHA-256 от VM. Изменённый sys/param.h участвует в drm_kms, headless и display. Происхождение загруженного ядра и ABI не подтверждены. Аппаратные тесты запрещены.
 
-**NEXT STEPS** — Локализовать отличия XKM, проверить назначение полей и сохранить строгое побайтное сравнение. Продолжить только в изоляции.
+**NEXT STEPS** — Обнулить заполнители при записи в частной libxkbfile, проверить все байты до и после переноса и отказы на порче реальных полей.
 
 **RECOVERY** — Из корня синхронизированной ветки проверить gh run view 50444441623 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Скачать оригиналы по ID из [индекса](gpu-n150/evidence/run009/actions.json), сверить SHA-256, распаковать в STAGE-ID. При наличии r8-trials.json вызвать python3 -B gpu-n150/run009/ledger9.py для каталога испытаний. Иначе сверить inspection-error.json и журнал job. Не повторять принятые профили.
 
-**Основа** — ceabd271b179d2a64a3320073a2a75782065df13. Последний SHA кода до записи ceabd271b179d2a64a3320073a2a75782065df13.
+**Основа** — dd9a0da47c761eb56d656f8e10464044e923be60. Последний SHA кода до записи ceabd271b179d2a64a3320073a2a75782065df13.
 
 ## Журнал RUN009
+
+- **2026-12-19 13:25 UTC+5** U04 · [Доказательство](gpu-n150/evidence/run009/R9-U04-xkm.json) 2208 байт, два отличия в заполнителях, ни одного отличия в полезных полях. Исходных XKM в Actions нет. Следующий шаг — исправление в писателе формата.
 
 - **2026-12-19 13:21 UTC+5** [R9-U04](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623) run 50444441623 attempt 1 [job 155648113586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/job/155648113586) FAIL на b520e0ec09073364f1cce1cd98dca1924dcf3d61. Шаги с отказом · 7 Inspect static outputs even after partial failure / 8 Seal evidence and retain original status. 26/27. Оба xkbcomp завершились успешно, но SHA-256 map9.xkm и moved9.xkm различаются. Оригиналы XKM в артефакт не входили. [17294048280](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50444441623/artifacts/17294048280) sha256:d6fa16385f2403f39e6dcfe13b40f895917406be4186acefca6a5689305affa8 до 2027-03-19T04:39:13Z. Хост 59/59. Проверены 25 ELF, в двух порядках 14 открытий, 18 символов и 14 закрытий. 310/310 адресов GL и три привязки iHD к частному libdrm прошли. Сверены IPS и исправление R9-B03.
 
