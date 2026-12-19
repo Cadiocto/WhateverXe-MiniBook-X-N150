@@ -4,27 +4,29 @@
 
 19.12.2026 · Владелец передал решение Technical Team Lead по [RUN009](gpu-n150/docs/GPU-RUN009-REPORT.md) на b0d15dbafdf46e3ce40be1645e6f97ec3040c09f. ACCEPT — OFFLINE ONLY. Разрешены 16 разделов RUN010 в agent/oi-intel-n150-gpu. Цель — непривилегированный частный Xorg в одноразовой OpenIndiana VM на виртуальном экране, без физического устройства. Статическая проверка i915n, испытания в памяти. Одна GPU-сборка за раз. Аппаратные тесты, установка, изменение PCI aliases, условий probe, запрета Gen12, ROTFB №12, AX101, тачпада, USB, BE, macOS и остальных веток исключены. Published HOLD. RUN011 не разрешена.
 
-**DONE** — Восстановлены точные SHA всех 15 коммитов RUN010 на основе RUN009, сохранены XKB и стенд Xorg. K02 статический PASS. Повторены 242 теста и контроль TL на принятой поставке.
+**DONE** — K02 статический PASS. X03 два сеанса Xorg, ввод US/RU, GLX и цвет PASS на softpipe. R9-B02 закрыт в стенде. 5 job и 7 исходных ZIP проверены. Дополнены DSI, возврат, видео и контроль свидетельств.
 
-**IN PROGRESS** — Повтор контроля сеанса на копиях. Подготовка передачи RUN010. Сборка X03 завершена.
+**IN PROGRESS** — Итоговый отчёт по 16 разделам, предложение RUN011 без начала работ, полный автономный прогон и проверка ZIP.
 
 **DEFECTS** — MATE BLOCKED в VM, DRI3 не объявлен, RELRO FAIL. ABI владельца и аппаратный путь не подтверждены. Published HOLD.
 
-**HYPOTHESES** — По адресу возврата EstablishNewConnections+0x140 проверяется ветвь AllocNewConnection. Для изоляции исключён необязательный DTrace, добавлены маркеры. Точная инструкция отказа X01 неизвестна.
+**HYPOTHESES** — Связь сбоя X01 с DTrace отдельно не установлена. После изменения частного сервера в X02 и X03 SIGSEGV не повторился. Подтверждена программная графика без измерения Iris.
 
-**TEST RESULTS** — X03 PASS, 12/12 шагов, 110+2 суммы, 27/27 стадий, 123/123 hosted. Две пары сервер и клиент с UID 60001, по девять событий XTEST, XKB 26 типов и 124 интерпретации. Alt+Shift, GLX 1.4, softpipe OpenGL 3.3, RGB и XGetImage PASS. Все четыре rc=0. R9-B02 закрыт в стенде.
+**TEST RESULTS** — На оригиналах RUN010 сверены 1059 внутренних сумм. K02 один положительный и 21 отрицательный опыт, X03 один положительный и 30 отрицательных. У каждого отказ без выходной ведомости. Матрица и история обновлены.
 
 **BUILD STATUS** — [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 PASS. Активных GPU-заданий нет. История отказов и ID в GPU-BUILD-HISTORY.md.
 
 **BLOCKED** — Ядро illumos-c893fd03ad-dirty владельца, osnet-incorporation 23344, VM 23356. Различаются хеши четырёх поставщиков, недостаёт трёх FMRI, происхождения ядра, сведений об активной BE и полного ABI. Сопоставлены 16 485 определений функций, 1769 импортов, 35 950 релокаций, 17/17 файлов U03–U05 с R7-R01. Подключение устройства и аппаратные проверки запрещены. Published HOLD.
 
-**NEXT STEPS** — Проверить seal.py на оригинале и 30 подменах, повторить регрессию, оформить отчёт по 16 разделам и один проверенный ZIP.
+**NEXT STEPS** — Финальный повтор 242 + 57, полный отчёт, контроль Git и проверка распакованной поставки.
 
 **RECOVERY** — gh run view 50496595832 --repo Cadiocto/WhateverXe-MiniBook-X-N150 --attempt 1. Восстановление по run010/README.md, исходные ID в evidence/run010/actions.json. Проверить seal.py на оригинале и 30 подменах, повторить регрессию, оформить отчёт по 16 разделам и один проверенный ZIP.
 
-**Основа** — 81382ab0bb67ea2b0f29f8b83cc48f35502c3d73. Последний SHA кода до записи 81382ab0bb67ea2b0f29f8b83cc48f35502c3d73.
+**Основа** — b2f8e98d4ce0eccecf6e9ce82dfbd92e286eba1e. Последний SHA кода до записи 81382ab0bb67ea2b0f29f8b83cc48f35502c3d73.
 
 ## Журнал RUN010
+
+- **2026-12-19 20:04 UTC+5** После X03 воспроизведены пять заданий и 1059 внутренних сумм. Для X03 проведены 30/30 ожидаемых отказов и успешный исходный контроль. Доказательства в X03-seal.json и actions-replay.log, состояние R9-B02, MATE, DRI3 и RELRO внесено в матрицу.
 
 - **2026-12-19 20:01 UTC+5** [R10-X03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832) run 50496595832 [job 155810574785](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/job/155810574785) attempt 1, SHA a346bc9f420ed2911c6734275716d9424892d4e9 PASS. [17315421139](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17315421139) sha256:5752c9d84851917ea1808bc7567e17aacd7f92cb45489a9cdebef36b9c9c674d до 2027-03-19T14:04:47Z. [17314873473](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50496595832/artifacts/17314873473) sha256:d8eb328c720b736b279283278b8913a90922502eb0590ea0e4571f0f461a2382 до 2027-03-19T14:04:47Z. X03 PASS, 12/12 шагов, 110+2 суммы, 27/27 стадий, 123/123 hosted. Две пары сервер и клиент с UID 60001, по девять событий XTEST, XKB 26 типов и 124 интерпретации. Alt+Shift, GLX 1.4, softpipe OpenGL 3.3, RGB и XGetImage PASS. Все четыре rc=0. R9-B02 закрыт в стенде. MATE BLOCKED в VM, DRI3 не объявлен, RELRO FAIL. ABI владельца и аппаратный путь не подтверждены. Published HOLD.
 

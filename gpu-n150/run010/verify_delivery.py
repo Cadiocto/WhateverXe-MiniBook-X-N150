@@ -102,8 +102,35 @@ def verify_job(root,r,tmp,prior):
             import x02_review
             check(not success and x02_review.review(ev)==load(RECORD/'X02-replay.json'),'X02 replay')
         if success:
-            import inspect10
+            import inspect10,seal_session10
             check(inspect10.validated(ev,out),'two complete sessions')
+            result=load(ev/'r10-review.json')
+            sessions=load(ev/'r10-session.json')
+            code=stage.split('-')[1]
+            check(result==load(RECORD/(code+'-review.json')) and
+                  sessions==load(RECORD/(code+'-session.json')),'archived session records')
+            if stage=='R10-X03':
+                check(len(r['steps'])==12 and all(row['conclusion']=='success' for row in r['steps'])
+                      and inspect10.server10.hosted((ev/'hosted.log').read_text())==123,'X03 suites')
+                check(result['sessions'][0]==result['sessions'][1] and
+                      len(result['sessions'])==2 and len(result['sessions'][0]['server']['private'])==13
+                      and len(result['sessions'][0]['client']['private'])==4 and
+                      result['sessions'][0]['extensions']['DRI3']==0 and
+                      result['sessions'][0]['events']==9 and
+                      (ev/'r10-1-client.log').read_bytes()==(ev/'r10-2-client.log').read_bytes()
+                      and all(x['uid']==60001 for x in sessions['runs']),'X03 repeated measurement')
+                check(sessions['mate']==dict.fromkeys(('mate-session','marco','mate-panel','caja'))
+                      and 'OI_LINKER_RELRO - Failed' in (ev/'r8-media.log').read_text(errors='replace'),
+                      'recorded X03 limitations')
+                for i in ('1','2'):
+                    for name in ('Xorg.log','client.log','compiler.log','server.libs','client.libs'):
+                        k='r10-'+i+'-'+name
+                        raw=(ev/k).read_text().splitlines()
+                        check([line.rstrip() for line in raw]==(RECORD/('X03-'+k)).read_text().splitlines(),
+                              'transcript '+k)
+            cases=seal_session10.controls(ev,out)
+            check(cases==load(RECORD/(code+'-seal.json')) and len(cases)==31,'session gate controls')
+            print(stage,'one original and',len(cases)-1,'expected rejections',flush=True)
         else:
             check(status['outcome']['INSPECT']=='failure' or status['outcome']['VM']=='failure'
                   or status['outcome']['PREPARE']=='failure' or status['outcome']['HOSTED']=='failure',
