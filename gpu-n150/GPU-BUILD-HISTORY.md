@@ -1,5 +1,85 @@
 # OI-Intel-N150 · История GitHub Actions
 
+## GPU-RUN011 · Изолированные проверки OpenIndiana amd64
+
+Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.
+
+### R11-P07 · FAIL
+
+[Run 50535532843](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535532843) · [job 155931473782](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535532843/job/155931473782) · attempt 1 · e251bed0e4f15c0e7d389d4f3d7a6a38e605fabb
+
+Отказ на шагах 4, 8. PREPARE. Сервер и XKB недоступны на всех исходных адресах. Остальные девять архивов проверены. Переработка загрузок и отчётности в 402bc535.
+
+- [Evidence 17328408353](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535532843/artifacts/17328408353) · 9795 байт · SHA-256 2f4a81e52fc007e71cbe5bd97fbffccc367fa0a7670ce8479823d4ca2391b4e7 · 11 внутренних сумм · до 2027-03-19T20:24:19Z
+
+### R11-P06 · FAIL
+
+[Run 50535007885](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885) · [job 155929804105](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/job/155929804105) · attempt 1 · 19de3a92accdfaffb52dcd0e367ad293a016913a
+
+Отказ на шагах 5, 7, 8. VM. 155 файлов получены, Python 3.9 не имеет hashlib.file_digest. В 5213ead добавлена потоковая проверка SHA-256.
+
+- [Evidence 17328347851](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50535007885/artifacts/17328347851) · 442196 байт · SHA-256 7095a42e15babe06fc9c248d64fb2daae4db0714d6b855cc747d4e8c5dc3cc54 · 41 внутренних сумм · до 2027-03-19T20:19:11Z
+
+### R11-P05 · FAIL
+
+[Run 50534683518](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518) · [job 155928780162](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/job/155928780162) · attempt 1 · 0d18ba03df8e65fce9b22570ee5ad43c626ceeaa
+
+Отказ на шагах 4, 8. PREPARE. На чистом runner отсутствует родитель inputs/components. Исправлено в 881f436.
+
+- [Evidence 17328362211](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534683518/artifacts/17328362211) · 7530 байт · SHA-256 e4625b2fb7670a7535eee818345c5d0c028017cce75a7757cd97e430bb757599 · 9 внутренних сумм · до 2027-03-19T20:15:58Z
+
+### R11-P04 · FAIL
+
+[Run 50534047973](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534047973) · [job 155926809982](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534047973/job/155926809982) · attempt 1 · 9a1696bd217754e24445772e95b99c6ad6cfb5a4
+
+Отказ на шагах 4, 8. PREPARE. Xorg недоступен при общей загрузке. Выделен профиль Xvfb с двумя деревьями и 11 архивами.
+
+- [Evidence 17328506404](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50534047973/artifacts/17328506404) · 8713 байт · SHA-256 7990f4fa1d6a8fa69ca0cb41497bbd9a9cd26290af03d586b9ec1ff60d7817c6 · 10 внутренних сумм · до 2027-03-19T20:09:54Z
+
+### R11-N02 · PASS
+
+[Run 50527483578](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50527483578) · [job 155906274022](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50527483578/job/155906274022) · attempt 1 · 3941b4a806ce533dfb8306d52200fbbef5acbe27
+
+12/12 шагов. Два сеанса Xorg, основная проверка Present и явно синхронизированного GLX. Немедленное чтение FAIL, MATE BLOCKED. Единственный профиль Chuwi для ревью, установка запрещена.
+
+- [Outputs 17328195734](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50527483578/artifacts/17328195734) · 137032585 байт · SHA-256 db1ac42a15f11d1dcb644b66ced6d1ce1a487cad757df78e228c5305b2cacb3c · 4 внутренних сумм · до 2027-03-19T19:05:08Z
+- [Evidence 17327089589](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50527483578/artifacts/17327089589) · 1237096 байт · SHA-256 5419461e1cde8ee5e40f70ca8c5f6a754c36eaf21e05bdd4284a28c26b780904 · 166 внутренних сумм · до 2027-03-19T19:05:08Z
+
+### R11-P03 · PASS
+
+[Run 50526004176](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50526004176) · [job 155901674848](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50526004176/job/155901674848) · attempt 1 · f2aaa181bd7dc61fa5c225b7cd6082afc19879a4
+
+12/12 шагов. Сопоставление поставщиков CTF, проверка GEM и VUID на C. Аппаратурой не проверялось.
+
+- [Evidence 17325196271](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50526004176/artifacts/17325196271) · 1124869 байт · SHA-256 ecb461415c22f6fad95a7f64736d190aa5fb149737c656f0e37dc2a53edb81f1 · 35 внутренних сумм · до 2027-03-19T18:50:37Z
+- [Outputs 17324822301](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50526004176/artifacts/17324822301) · 1239 байт · SHA-256 3a97688e4a75f26f6d61545e8691a91c0ce2e8ba130a74c3cd5e6a2035c5bff5 · 2 внутренних сумм · до 2027-03-19T18:50:37Z
+
+### R11-N01 · FAIL
+
+[Run 50520566842](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50520566842) · [job 155884797703](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50520566842/job/155884797703) · attempt 1 · 4d1da5050cc39ae8f250f402773af3469a792b42
+
+Отказ на шагах 7, 8. Отказ сеанса при первом сравнении scissor и отсутствие sys/hid.h. Промежуточный набор сохранён только для разбора.
+
+- [Evidence 17325165658](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50520566842/artifacts/17325165658) · 138175971 байт · SHA-256 7c8b6b77927fd2679f6250b2a149371b2cfee9f9145c86cae4898c381bd5c307 · 142 внутренних сумм · до 2027-03-19T17:59:20Z
+
+### R11-P02 · PASS
+
+[Run 50519405587](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50519405587) · [job 155881150739](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50519405587/job/155881150739) · attempt 1 · 39b07572a59d8e4fc4269ed917a8d93bf8882a78
+
+12/12 шагов. Выделены версии 23344 и 23356. Не хватает libtdb.so.1 и libdconf.so.1 в первом профиле рабочего стола.
+
+- [Evidence 17322870203](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50519405587/artifacts/17322870203) · 2635144 байт · SHA-256 2269280677552aa4d326e8ab010176465e2c4ea337bafe3d05502e6e9a620ad4 · 70 внутренних сумм · до 2027-03-19T17:47:44Z
+- [Outputs 17321759596](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50519405587/artifacts/17321759596) · 918 байт · SHA-256 47e3f51b19bb32a1d68ba68a53d5a1a58739a0bff6af7fff9d649621dab50692 · 2 внутренних сумм · до 2027-03-19T17:47:44Z
+
+### R11-P01 · PASS
+
+[Run 50518759131](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131) · [job 155879131143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/job/155879131143) · attempt 1 · ba7171156143e33a2571e66c007b83f7f38adfd7
+
+12/12 шагов. Инвентаризация издателей IPS и источников ввода.
+
+- [Evidence 17322675095](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/artifacts/17322675095) · 1164246 байт · SHA-256 76005aec728059ab1a8644b019a445c5e3315a794ed9c33369713614bca19f74 · 46 внутренних сумм · до 2027-03-19T17:41:26Z
+- [Outputs 17322097949](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50518759131/artifacts/17322097949) · 802 байт · SHA-256 617bc059b5e3bbbce054969fef2603c236e5cd343096044c229e1cfc33ad6684 · 2 внутренних сумм · до 2027-03-19T17:41:26Z
+
 ## GPU-RUN010 · Проверка профилей ядра и частного сервера
 
 ### R10-X03 · PASS

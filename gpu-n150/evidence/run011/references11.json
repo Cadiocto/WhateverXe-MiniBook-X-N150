@@ -1,0 +1,46 @@
+{
+  "pad_ref": "20ce7432a91745f7deada9291e81c1f49068ced1",
+  "wifi": {
+    "waapp": {
+      "path": "ax101-run217/app/desktop.py",
+      "previous": "4a3b52fe6591cd8e4b7da098cd3bbc77d00ef5a5",
+      "blob": "4a3b52fe6591cd8e4b7da098cd3bbc77d00ef5a5",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    },
+    "watray": {
+      "path": "ax101-run217/app/tray",
+      "previous": "7485020642dfc3a232048730d55e8180ceb6d472",
+      "blob": "7485020642dfc3a232048730d55e8180ceb6d472",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    },
+    "watray.py": {
+      "path": "ax101-run217/app/tray.py",
+      "previous": "d17e480bd24e1aa14586c30e5ecf9084ad020130",
+      "blob": "9f160f9715598247a9af838d5222388e3fdc6123",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    },
+    "waupdate": {
+      "path": "ax101-run217/update/update.py",
+      "previous": "f95fcfb402b063256b60ed157fd6808ba5b32f62",
+      "blob": "b7a0fd69762d32db8e2874ab0a00de260151e22e",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    },
+    "wawidgets.py": {
+      "path": "ax101-run217/app/widgets.py",
+      "previous": "8720e965dc79002e3340ba47a666852a55a6eed6",
+      "blob": "686f04d6a0e301c9836e3bd809472495fedd6f38",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    },
+    "wax2": {
+      "path": "RUN217-STATE.md",
+      "previous": "4ce9126599dac97b6e38956451f06de81428446a",
+      "blob": "1886d312391712d6cbc1f14ba7dc7762c430ffe1",
+      "ref": "5786c4d4e169e7199184c744a1d912e7e29708f6"
+    }
+  },
+  "mesa": {
+    "repo": "chaotic-cx/mesa-mirror",
+    "sha": "ceef0ce62183f72870ee2c1c6cdbde6c2a40ad2e",
+    "url": "https://github.com/chaotic-cx/mesa-mirror/blob/mesa-26.2.7/src/gallium/winsys/sw/dri/dri_sw_winsys.c"
+  }
+}
