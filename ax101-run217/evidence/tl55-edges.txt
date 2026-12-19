@@ -1,0 +1,92 @@
+5121c20acb7978337010afb7c1dc8e1ee0cd9c9c (superseded, not for delivery)
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 40 new = 544 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+KILL52 accepted_drop post_restart ['cache', 'start', 'ACK'] PASS
+KILL52 accepted_start post_restart [] PASS
+KILL52 revoked post_restart [] PASS
+KILL52 manual post_restart [] PASS
+KILL52 expired post_restart [] PASS
+KILL52 another_boot post_restart [] PASS
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+1.4.9 RUN217-RC4-TL42 manual_local_ready_s 120 median=4.950 p95=5.650 max=5.650
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+1.4.9 RUN217-RC4-TL42 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=60/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+1.4.12 RUN217-RC5-TL55 manual_local_ready_s 120 median=5.130 p95=5.830 max=5.830
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+1.4.12 RUN217-RC5-TL55 off_on_local_ready_s 120 median=9.340 p95=10.040 max=10.040
+local_fail=0 web_false_positive=0 web_false_negative=0/120
+PAIRED_TIMING=PASS synthetic fixed costs. No RF, no measured speedup.
+tests/test_tl55_edges.py against 5121c20
+test_auto_first_timeout_manual_next (__main__.Edges.test_auto_first_timeout_manual_next) ... FAIL
+test_cold_foreign_before_start (__main__.Edges.test_cold_foreign_before_start) ... FAIL
+test_idle_without_owner_or_on_unknown_port (__main__.Edges.test_idle_without_owner_or_on_unknown_port) ... FAIL
+test_no_idle_drop_after_guard_loss (__main__.Edges.test_no_idle_drop_after_guard_loss) ... FAIL
+test_no_success_for_refused_renew_with_unsolicited_ack (__main__.Edges.test_no_success_for_refused_renew_with_unsolicited_ack) ... FAIL
+FAIL: test_auto_first_timeout_manual_next (__main__.Edges.test_auto_first_timeout_manual_next)
+FAIL: test_cold_foreign_before_start (__main__.Edges.test_cold_foreign_before_start)
+FAIL: test_idle_without_owner_or_on_unknown_port (__main__.Edges.test_idle_without_owner_or_on_unknown_port)
+FAIL: test_no_idle_drop_after_guard_loss (__main__.Edges.test_no_idle_drop_after_guard_loss)
+FAIL: test_no_success_for_refused_renew_with_unsolicited_ack (__main__.Edges.test_no_success_for_refused_renew_with_unsolicited_ack)
+Ran 5 tests in 0.130s
+FAILED (failures=5)
+First attempt, RC4 regressions
+FAIL: test_explicit_and_default (__main__.Consent.test_explicit_and_default)
+FAIL: test_failed_join_not_consent (__main__.Consent.test_failed_join_not_consent)
+FAIL: test_lost_ap_and_crash (__main__.Consent.test_lost_ap_and_crash)
+FAIL: test_malformed (__main__.Consent.test_malformed)
+FAIL: test_restart (__main__.Consent.test_restart)
+FAIL: test_revoke (__main__.Consent.test_revoke)
+FAIL: test_revoke_before_command (__main__.Consent.test_revoke_before_command)
+FAIL: test_security_and_identity (__main__.Consent.test_security_and_identity)
+FAIL: test_switch (__main__.Consent.test_switch)
+FAIL: test_user_paused (__main__.Consent.test_user_paused)
+FAIL: test_second_without_rescan (__main__.Recovery.test_second_without_rescan)
+FAILED (failures=11)
+Corrected version
+edge2-rc2.log
+Ran 38 tests in 0.245s
+OK
+edge2-rc4.log
+Ran 31 tests in 0.449s
+OK
+edge2-rc5.log
+Ran 29 tests in 2.248s
+OK
+edge2-review.log
+Ran 23 tests in 2.130s
+OK
+CANDIDATE=23/23, requires all earlier suites and independent review
+edge2-stability.log
+Ran 19 tests in 0.559s
+OK
+edge2-tl22.log
+Ran 18 tests in 0.613s
+OK
+edge2-tl50.log
+Ran 18 tests in 0.991s
+OK
+edge2-tl52.log
+Ran 4 tests in 0.530s
+OK
+edge2-tl53.log
+Ran 23 tests in 2.239s
+OK
+edge2-tl53_paths.log
+Ran 7 tests in 0.329s
+OK
+edge2-tl54.log
+Ran 4 tests in 0.410s
+OK
+edge2-tl55.log
+Ran 6 tests in 0.548s
+OK
+edge2-tl55_edges.log
+Ran 5 tests in 0.194s
+OK

@@ -1182,7 +1182,10 @@ class Manager(Controller):
                 if not issued or drained and now-self.unusable_since>=4 or now-self.unusable_since>=90:
                     self.repairs+=1
                     self.repair_due=now+120
-                    r=self.restart(g,s)
+                    # Polling never authorizes retiring an occupied client,
+                    # even when the previous proof is missing or expired.
+                    self.auto_revision=self.revision
+                    r=self.restart(g,s,vacant=True)
                     if r['rc']:
                         self.repair_due=now+30
                         self.log('dhcp_error',op=g,state=s,rc=r['rc'],stage=r.get('stage'))
@@ -1213,7 +1216,10 @@ class Manager(Controller):
                     if pending:
                         return
                     self.repairs+=1
-                    r=self.restart(g,s)
+                    # Polling never authorizes retiring an occupied client,
+                    # even when the previous proof is missing or expired.
+                    self.auto_revision=self.revision
+                    r=self.restart(g,s,vacant=True)
                 else:
                     r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
                 if r['rc']:

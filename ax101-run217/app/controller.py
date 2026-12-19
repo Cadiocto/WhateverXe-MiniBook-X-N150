@@ -226,12 +226,14 @@ class Controller:
                 self.guard_error=True
                 raise
 
-    def restart(self,g,s,vacant=False):
+    def restart(self,g,s,vacant=False,first_join=False):
         data={}
-        if vacant:
-            # After our own DROP, a new bound client is not ours to stop.
-            # Keep even a failed guard out of the automatic retry path.
-            from priv import probe_key
+        if vacant or first_join:
+            # An empty-port constraint is mandatory even on the first join.
+            # A restoration receipt additionally needs a witnessed vacancy.
+            from priv import probe_key,drained,generation
+            if vacant and not drained(s,s['net'],generation(s)):
+                return dict(rc=17,stage='guard')
             data.update(empty_proof=probe_key(s),empty_config=s['config'])
         move=dict(spent=True) if vacant else None
         self.record(g,s,move=move)
@@ -393,6 +395,9 @@ class Controller:
             else:
                 pmk=derive(net,password)
         change=s['net']!=net
+        # A first join has no approved address object to displace. A
+        # client appearing during WPA must not be inherited or stopped.
+        no_source=not s['net']
         strict='epoch' in s
         prior=[s.get('epoch'),s.get('started_ns')]
         if (strict and not auto and s.get('net') and s.get('unconfirmed')
@@ -576,15 +581,16 @@ class Controller:
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
-            if (saved and not uncertain and ports>=2 and observed!=prior and owner!=net
-                    and 'drained_from' in consent):
+            from priv import drained
+            vacant=('drained_from' in consent or no_source and drained(s,net,observed))
+            if saved and not uncertain and ports>=2 and observed!=prior and owner!=net and vacant:
                 self.authorized(s,owner,pmk,starting=True)
-            r=self.restart(g,s,vacant='drained_from' in consent)
+            r=self.restart(g,s,vacant=vacant,first_join=no_source)
             sent=True
             if r['rc']:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
             s=self.sample(g)
-            if ticket and r['rc'] and r.get('stage') in ('guard','drain'):
+            if (vacant or no_source) and r['rc'] and r.get('stage') in ('guard','drain'):
                 return self.fail(g,'conflict',s,auto)
         while True:
             if strict and (s.get('fw_dead') or s.get('fw_hold') or
@@ -691,7 +697,12 @@ class Controller:
             # generation-aware path require a proven ACK in this RUN.
             new=(first and not r['rc'] and s.get(k) and proven(self.pending_lease,s,self.boot))
             changed=old.get(k) and s.get(k) and old[k]!=s[k]
-            if (usable(s) and s['lease']=='BOUND' and not s.get('tentative')
+            # An unrelated ACK may arrive even after the helper refused
+            # this command. Preserve the observed link, not a success notice.
+            if r['rc'] and changed:
+                phase='renew_failed'
+                break
+            if (not r['rc'] and usable(s) and s['lease']=='BOUND' and not s.get('tentative')
                     and not s.get('leaving') and (new or changed or (not strict and pre))):
                 phase='renewed'
                 break

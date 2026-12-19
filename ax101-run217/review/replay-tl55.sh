@@ -46,7 +46,15 @@ for f in "$app"/*;do cat "$f" >"$x/app/${f##*/}";done
 function guarded_python() {
     /usr/bin/python3 -B "$kit/loopback-only.py" "$@"
 }
-for test in test_tl53 test_tl53_paths test_tl54 test_tl55 process55 mixed55;do
+# Confirm all five additional failures against the pre-fix application.
+cp -a src before_edges
+(cd before_edges;git apply -R --whitespace=nowarn "$kit/TL55-edges.diff")
+cp "$x/tests/test_tl55_edges.py" before_edges/ax101-run217/tests/
+if guarded_python before_edges/ax101-run217/tests/test_tl55_edges.py >edges.log 2>&1;then exit 1;else test $? -eq 1;fi
+cat edges.log
+grep -qx 'FAILED (failures=5)' edges.log
+echo EDGES_RED=PASS
+for test in test_tl53 test_tl53_paths test_tl54 test_tl55 test_tl55_edges process55 mixed55;do
     guarded_python "$x/tests/$test.py"
 done
 for i in {1..12}; do
