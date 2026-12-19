@@ -1,5 +1,5 @@
 {
-  "stage": "R12-D01",
+  "stage": "R12-J01",
   "scope": "INVENTORY",
-  "reason": "N02 lacks the executable dummy server and SDK. P11 lacks the private desktop tree. Build the short GL-free Xorg seat, new mouse with optional VUID fix and keyboard, then check two unprivileged MATE sessions and Present."
+  "reason": "D01 established MATE with a GL-free Xorg seat. Compare Mesa 26.2.7 front transfers before and after the patch in one private build, verify GLX and Present on two MATE displays and exercise the full VUID DDX on an isolated FIFO seat. Excludes media, HAL server and kernel."
 }
