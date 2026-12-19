@@ -8,7 +8,7 @@ def replay(ev=None,broken=None):
     with tempfile.TemporaryDirectory() as d:
         base=Path(d)
         ci=base/'gpu-n150/ci'
-        for folder in ('ci','run006','run007','run008','run009','evidence/run007','evidence/run008'):
+        for folder in ('ci','run006','run007','run008','run009','evidence/run007','evidence/run008','evidence/run009'):
             shutil.copytree(GPU/folder,base/'gpu-n150'/folder)
         e,out=base/'evidence',base/'outputs'
         if ev:
