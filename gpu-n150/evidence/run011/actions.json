@@ -1278,5 +1278,143 @@
         "internal": 2
       }
     ]
+  },
+  {
+    "stage": "R11-P09",
+    "sha": "ea92c9ca14842517116ef79d2da2ff9916cfa05d",
+    "id": 50538877956,
+    "job": 155941926125,
+    "attempt": 1,
+    "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956",
+    "run": [
+      "OI N150 · GPU-RUN011 · R11-P09 isolated OpenIndiana qualification",
+      50538877956,
+      "completed",
+      "success"
+    ],
+    "jobInfo": {
+      "id": 155941926125,
+      "name": "native",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50538877956,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Initialise evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check request, source, SDK inputs and VM image",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build in disposable OpenIndiana amd64 guest",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Test hosted Rust logic on the Linux host",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Inspect static outputs even after partial failure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Seal evidence and retain original status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Archive evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Archive qualified output inventories separately",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "id": 17331160056,
+        "name": "gpu-R11-P09-outputs-ea92c9ca14842517116ef79d2da2ff9916cfa05d-50538877956-1",
+        "size_in_bytes": 1406,
+        "url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/17331160056",
+        "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/17331160056/zip",
+        "expired": false,
+        "created_at": "2026-12-19T21:08:06Z",
+        "expires_at": "2027-03-19T20:58:06Z",
+        "updated_at": "2026-12-19T21:08:06Z",
+        "digest": "sha256:89f62afa1e358181e5734cf39becc64099726bc7bc5497f7199e678152333274",
+        "workflow_run": {
+          "id": 50538877956,
+          "repository_id": 1455406919,
+          "head_repository_id": 1455406919,
+          "head_branch": "agent/oi-intel-n150-gpu",
+          "head_sha": "ea92c9ca14842517116ef79d2da2ff9916cfa05d"
+        },
+        "internal": 2
+      },
+      {
+        "id": 17330716458,
+        "name": "gpu-R11-P09-evidence-ea92c9ca14842517116ef79d2da2ff9916cfa05d-50538877956-1",
+        "size_in_bytes": 673741,
+        "url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/17330716458",
+        "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/17330716458/zip",
+        "expired": false,
+        "created_at": "2026-12-19T21:08:05Z",
+        "expires_at": "2027-03-19T20:58:06Z",
+        "updated_at": "2026-12-19T21:08:05Z",
+        "digest": "sha256:2100c6e4d6ea5572cd7fcad6ca8a285906b503ba60ed8038b5a0fa8ed147a9b2",
+        "workflow_run": {
+          "id": 50538877956,
+          "repository_id": 1455406919,
+          "head_repository_id": 1455406919,
+          "head_branch": "agent/oi-intel-n150-gpu",
+          "head_sha": "ea92c9ca14842517116ef79d2da2ff9916cfa05d"
+        },
+        "internal": 87
+      }
+    ]
   }
 ]

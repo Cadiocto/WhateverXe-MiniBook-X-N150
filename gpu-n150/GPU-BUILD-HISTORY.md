@@ -4,6 +4,15 @@
 
 Ветка agent/oi-intel-n150-gpu. Единственная попытка каждого запроса зафиксирована по имени и манифесту артефакта. [Идентификаторы, шаги и адреса](evidence/run011/actions.json). В архиве для TL сохранены оригиналы, включая журналы jobs. Время истечения указано по UTC. Доступность проверена при получении. Каждый FAIL остаётся в истории.
 
+### R11-P09 · PASS
+
+[Run 50538877956](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956) · [job 155941926125](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956/job/155941926125) · attempt 1 · ea92c9ca14842517116ef79d2da2ff9916cfa05d
+
+12/12 шагов. Marco завершился, Caja снялась с регистрации до выхода, оба раза без принудительной очистки. У сборки частной Caja не найден -lnotify. Стандартная Caja сохранила middle_click, оба MATE BLOCKED.
+
+- [Outputs 17331160056](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956/artifacts/17331160056) · 1406 байт · SHA-256 89f62afa1e358181e5734cf39becc64099726bc7bc5497f7199e678152333274 · 2 внутренних сумм · до 2027-03-19T20:58:06Z
+- [Evidence 17330716458](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50538877956/artifacts/17330716458) · 673741 байт · SHA-256 2100c6e4d6ea5572cd7fcad6ca8a285906b503ba60ed8038b5a0fa8ed147a9b2 · 87 внутренних сумм · до 2027-03-19T20:58:06Z
+
 ### R11-P08 · PASS
 
 [Run 50537711013](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013) · [job 155938251462](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50537711013/job/155938251462) · attempt 1 · 73bcbaba394599a1c493e1007d54f2eb7cf6dca9

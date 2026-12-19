@@ -1,0 +1,48 @@
+PRIVATE UID 60001
+Failed to spawn gnome-keyring-daemon: Failed to execute child process “gnome-keyring-daemon” (No such file or directory)
+Window manager warning: Log level 128: unsetenv() is not thread-safe and should not be used after threads are created
+dbus-daemon[35249]: [session uid=60001 pid=35249] Activating service name='org.mate.panel.applet.NotificationAreaAppletFactory' requested by ':1.7' (uid=60001 pid=35255 comm="")
+dbus-daemon[35249]: [session uid=60001 pid=35249] Successfully activated service 'org.mate.panel.applet.NotificationAreaAppletFactory'
+
+(mate-panel:35255): Gtk-WARNING **: 21:07:46.120: Could not load a pixbuf from /org/mate/panel/theme/panel-grid-symbolic.svg.
+This may indicate that pixbuf loaders or the mime database could not be found.
+required components ['org.freedesktop.DBus', 'org.gnome.SessionManager', 'org.kde.StatusNotifierHost-35258-1', 'org.kde.StatusNotifierWatcher', 'org.mate.Panel', 'org.mate.panel.applet.NotificationAreaAppletFactory']
+
+(caja:35262): GLib-GObject-CRITICAL **: 21:07:49.862: ../../glib-2.86.5/gobject/gsignal.c:2437: signal 'middle_click' is invalid for instance 'a57730' of type 'FMDesktopIconView'
+BUS ["org.freedesktop.DBus", "org.freedesktop.FileManager1", "org.gnome.SessionManager", "org.kde.StatusNotifierHost-35258-1", "org.kde.StatusNotifierWatcher", "org.mate.Caja", "org.mate.Panel", "org.mate.panel.applet.NotificationAreaAppletFactory"]
+GROUP    PID   PGID COMMAND
+ 35262  35248 caja
+ 35248  35248 dbus-run-session
+ 35255  35248 mate-panel
+ 35265  35248 /usr/bin/ps
+ 35249  35248 dbus-daemon
+ 35250  35248 /usr/bin/python3
+ 35254  35248 marco
+ 35251  35248 mate-session
+ 35258  35248 /var/tmp/oi-gpu.native/components/mate/usr/libexec/mate/notification-area-apple
+PYTHON 3.9.25 ModuleSpec(name='gi', loader=None, submodule_search_locations=_NamespacePath(['/usr/lib/python3.9/vendor-packages/gi']))
+PYTHON 3.14.10 None
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: module 'gi' has no attribute 'require_version'
+BINDINGS 1
+EWMH wm=1 managed=1 focus=1 resized=1 exposed=1 tray=1 errors=0
+POINTER pressed=1 released=1
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x1 group=0 symbol=A
+KEY code=38 state=0x2 group=0 symbol=A
+KEY code=38 state=0x0 group=0 symbol=a
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x0 group=0 symbol=a
+ALT_SHIFT group=1 locked=1 mods=0x0
+KEY code=38 state=0x2000 group=1 symbol=Cyrillic_ef
+KEY code=38 state=0x2001 group=1 symbol=Cyrillic_EF
+ALT_SHIFT group=0 locked=0 mods=0x0
+KEY code=38 state=0x0 group=0 symbol=a
+INPUT shift caps groups PASS
+MOCK XEmbed manager=external requests=0 embedded=1 activation=1 popup=1
+PANEL [":1.7", ":1.7"]
+CAJA quit=0 exited=0 removed=True
+Window manager warning: CurrentTime used to choose focus window; focus window may not be correct.
+Window manager warning: Got a request to focus 0x600003 (Top Panel) with a timestamp of 0.  This shouldn't happen!
+EXIT {"session": 0, "caja": 0, "logout": 0, "before": null, "window": 0, "tray": 0, "services": ["org.freedesktop.DBus"]}
