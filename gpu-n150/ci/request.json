@@ -1,5 +1,5 @@
 {
-  "stage": "R11-P05",
+  "stage": "R11-P06",
   "scope": "INVENTORY",
-  "reason": "P04 stopped before the VM when Xorg timed out and the mirror returned 404. Fetch only the 11 pinned Xvfb sources and two Git trees, validate SHA-256 on alternate mirrors, then qualify the private MATE sessions and N02 DDX imports."
+  "reason": "P05 failed before the VM because the parent of the fresh input directory was missing. Create the parent only and reject existing trees. Test Xvfb, MATE, XEmbed and the remaining N02 DDX imports."
 }
