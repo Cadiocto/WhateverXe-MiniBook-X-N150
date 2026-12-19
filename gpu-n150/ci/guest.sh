@@ -68,8 +68,8 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
-if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 ]]; then
-    if [[ $stage = R12-D01 ]]; then
+if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J01 ]]; then
+    if [[ $stage = R12-D01 || $stage = R12-J01 ]]; then
         step inventory python3 -Bu "$W/gpu-n150/run012/desktop12.py" guest "$E"
     elif [[ $stage = R11-P0[456789] || $stage = R11-P10 || $stage = R11-P11 ]]; then
         step inventory python3 -Bu "$W/gpu-n150/run011/desk_trial11.py" guest "$E"

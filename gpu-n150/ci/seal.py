@@ -126,13 +126,13 @@ def main():
                and guest[:2]==['stack-complete','0']
                and steps==dict.fromkeys(('installed-tools','stack-build',
                    'packages-unchanged','stack-controls'),'0') and validated(E,O))
-    if request['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01'):
+    if request['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01','R12-J01'):
         import sys
         sys.path.insert(0,str(CI.parent/'run011'))
-        if request['stage']=='R12-D01':
+        if request['stage'].startswith('R12-'):
             sys.path.insert(0,str(CI.parent/'run012'))
             from desktop12 import validate
-        elif request['stage'] in ('R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01'):
+        elif request['stage'] in ('R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01','R12-J01'):
             from desk_trial11 import validate
         elif request['stage']=='R11-P03':
             from witness11 import validate
@@ -172,7 +172,7 @@ def main():
                       library_test=('SEE R10 SESSION' if request['stage'] in ('R10-X01','R10-X02','R10-X03') else 'SEE R9 EVIDENCE'),hardware='NOT TESTED')
     if request['stage'] in ('R10-K01','R10-K02'):
         status.update(scope='TABLES',kernel='ISOLATED STATIC',hardware='NOT TESTED')
-    if request['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01'):
+    if request['stage'] in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01','R12-J01'):
         status.update(scope='INVENTORY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED')
     if request['stage'] in ('R11-N01','R11-N02'):
         status.update(scope='PROFILES',kernel='NOT REBUILT',hardware='NOT TESTED',collection='PRIVATE USERLAND ONLY')

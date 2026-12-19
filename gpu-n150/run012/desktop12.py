@@ -18,6 +18,9 @@ DDX.update({name:(inputs10.URL+sub+name+'.tar.xz',digest) for name,(sub,digest)
 
 def collect(root,ev):
     d.collect(root,ev)
+    if read(ev/'request.json')['stage'].startswith('R12-J'):
+        import joint12
+        joint12.collect(root,ev)
     logs={}
     try:
         for name,(url,digest) in DDX.items():
@@ -184,14 +187,20 @@ def build_server(ev,report):
     import build,build9,server10
     class Trial(build9.Unified):
         stages=('R12-D01',)
-    b=Trial(ROOT,ev)
-    b.execute('B',steps=['ninja','macros',*build.X_DEPS])
+    gl=read(ev/'request.json')['stage'].startswith('R12-J')
+    if gl:
+        import joint12
+        b=joint12.stack(ev)
+    else:
+        b=Trial(ROOT,ev)
+        b.execute('B',steps=['ninja','macros',*build.X_DEPS])
     require(all(v['status']=='PASS' for v in b.rows.values()),'Xorg prerequisites')
     env=b.env.copy()
     with (ev/'xorg12-build.log').open('w') as b.log:
         b.record=dict(commands=[])
         link_test(b)
-        minimal(b)
+        if gl:joint12.tools(b,report)
+        else:minimal(b)
         drivers(b,report)
         require(report['patched']=='ab5bbf5afd52c8c0cd7ec413f3464d8ccffa1a7ed87900e6a05fe5a17e0ad39a','candidate')
         for path in ('mouse_drv.so','kbd_drv.so'):
@@ -210,9 +219,12 @@ def build_server(ev,report):
     (P/'conf.d').mkdir()
     (P/'conf.d/10-private.conf').write_text('# VM only\n')
     conf=(GPU/'run010/virtual.conf').read_text()
-    conf=conf.replace('    Load "glx"\n    Load "glamoregl"','    Load "mouse"\n    Load "kbd"\n    Disable "glx"')
+    if gl:conf=conf.replace('    Load "glx"','    Load "mouse"\n    Load "kbd"\n    Load "glx"')
+    else:conf=conf.replace('    Load "glx"\n    Load "glamoregl"','    Load "mouse"\n    Load "kbd"\n    Disable "glx"')
     (P/'virtual.conf').write_text(conf)
     (ev/'virtual12.conf').write_text(conf)
+    (P/'fixture.conf').write_text(seat12.configure(conf))
+    shutil.copyfile(P/'fixture.conf',ev/'fixture12.conf')
     compiler=P/'bin/xkbcomp'
     compiler.rename(P/'bin/xkbcomp.real')
     compiler.write_text((OLD/'xkm11.sh').read_text().replace('relocated9','prefix').replace('$root/home','$HOME'))
@@ -243,6 +255,8 @@ def controller(usr):
 
 
 def environment(b,env):
+    if 'mesa' in b.rows:
+        env.update(LIBGL_DRIVERS_PATH=str(b.lib/'dri'),GBM_BACKENDS_PATH=str(b.lib/'gbm'))
     env['LD_LIBRARY_PATH_64']=str(b.lib)+':'+env['LD_LIBRARY_PATH_64']
 
 
@@ -259,6 +273,9 @@ def observe(b,name,result,base,creds):
     pldd=(b.evidence/(name+'-pldd.log')).read_text().splitlines()
     result['bindings']={str(p):sha(p) for p in map(Path,[P/'bin/Xorg',*pldd[1:]]) if p.is_absolute() and p.is_file()}
     result['bind_now']=True
+    if 'mesa' in b.rows:
+        import joint12
+        joint12.glx(b,name,result,base,creds)
 
 
 def after(b,u,report):
@@ -286,7 +303,7 @@ def validate(ev):
         pl=(ev/f'desk-{i}-pldd.log').read_text().splitlines()
         require(pl[0].startswith(str(rec['server'])+':') and str(P/'bin/Xorg') in pl[0] and
                 rec['bindings'][str(P/'bin/Xorg')]==r['server'] and rec['bind_now'],'Xorg PID or hash')
-        require(not any(re.search(r'/dri/|libG[LBl]|libEGL|libgallium',v) for v in pl),'unexpected GL')
+        if 'gl' not in r:require(not any(re.search(r'/dri/|libG[LBl]|libEGL|libgallium',v) for v in pl),'unexpected GL')
         server10.keyboard((ev/f'desk-{i}-generated.xkm').read_bytes())
         trial['loaded']={k:rec['bindings'].get(k)==record['sha256'] for k,record in r['modules'].items()}
         if trial['result']=='PASS':
@@ -299,7 +316,10 @@ def validate(ev):
         v['xi2']=seat12.check(ev)
         for k in ('mouse_drv.so','kbd_drv.so'):
             require(sha(ev/k)==r['modules'][str(P/XMOD/'input'/k)]['sha256'],'module file')
-    v['mesa']='EXCLUDED'
+    if 'gl' in r:
+        import joint12
+        v['mesa']=joint12.validate(ev,r)
+    else:v['mesa']='EXCLUDED'
     return v
 
 

@@ -92,9 +92,6 @@ def build(b):
     shutil.copyfile(folder/'.libs/mouse_drv.so',target)
     require(b'RUN012 edges=' in target.read_bytes() and
             b'RUN012 edges=' not in (P/MOD/'input/mouse_drv.so').read_bytes(),'fixture identity')
-    config=configure((P/'virtual.conf').read_text())
-    (P/'fixture.conf').write_text(config)
-    (b.evidence/'fixture12.conf').write_text(config)
     return module9.record(target.name,target.read_bytes(),profiles11.DDX[target.name])
 
 

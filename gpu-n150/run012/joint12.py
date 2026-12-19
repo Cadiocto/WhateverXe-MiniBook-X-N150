@@ -44,9 +44,10 @@ class Joint(build10.Session):
     runtime_dri=P/'lib/dri'
 
     def patches(self,src,*args):
-        super().patches(src,*args)
         if src.name=='mesa-26.2.7':
+            # Verify upstream before the pinned OpenIndiana shmat patch.
             front12.apply(src,self.evidence,c.build.port.edit)
+        super().patches(src,*args)
 
     def run(self,cwd,*args):
         if cwd==SERVER and args[0]=='./configure':
