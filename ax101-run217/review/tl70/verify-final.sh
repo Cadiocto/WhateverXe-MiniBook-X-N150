@@ -21,7 +21,12 @@ grep -Fx ALL_REPLAYS_TL70=PASS "$out/console.log"
 bash Rebuild/mixed.sh . "$out/mixed"
 unzip -q Logs.zip -d "$out/stored"
 diff -qr "$out/mixed" "$out/stored/mixed"
+diff -qr "$out/result/tl70" "$out/stored/tl70"
 cmp "$out/result/METHODS.tsv" METHODS.tsv
+cmp <(cut -f1-5 METHODS.tsv) <(cut -f1-5 "$out/stored/METHODS66.tsv")
+unzip -q AX101-TL66-FULL-REVIEW-TL67-TL70.zip -d "$out/task"
+python3 -IB Rebuild/audit.py "$out/result/source" "$out/task/evidence" "$out/result/tl70/map" "$out/stored/sample" "$out/audit"
+for tsv in "$out"/audit/*.tsv;do cmp "$tsv" "Audit/${tsv##*/}";done
 diff -qr "$out/result/Matrix" Matrix
 for f in validation.log process.log patch.log pair.log tl66/{installer,source}-{1,2,3}.log; do
     cmp "$out/result/$f" "$out/stored/$f"
