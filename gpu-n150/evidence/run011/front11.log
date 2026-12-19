@@ -1,0 +1,4 @@
+case=0 gets=11 puts=0 overwritten=10/10
+case=1 gets=11 puts=10 overwritten=0/10
+case=2 gets=0 puts=0 overwritten=0/10
+case=3 gets=20 puts=10 overwritten=0/10
