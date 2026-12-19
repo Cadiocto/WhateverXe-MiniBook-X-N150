@@ -29,6 +29,8 @@ def collect(root,ev):
     import xinputs11
     xinputs11.prepare(root,ev)
     ips11.package(root,ev,PINS,with_ui=True)
+    import repair11
+    repair11.collect(root,ev)
 
 
 def virtual(b):
@@ -186,7 +188,10 @@ def session(b,usr,uid,creds,index):
         require(not any(os.path.lexists(f) for f in s.SOCKETS),'display in use')
     check_socket()
     for app in desktop11.APPS:
-        r=sp.run(['ldd','-r',usr/'bin'/app],env=base,cwd=home,capture_output=True,timeout=30,**creds)
+        actual=Path(shutil.which(app,path=base['PATH']))
+        require(actual in (usr/'bin'/app,b.prefix/'bin'/app),'desktop path')
+        result.setdefault('executed',{})[app]=dict(path=str(actual),sha256=sha(actual))
+        r=sp.run(['ldd','-r',actual],env=base,cwd=home,capture_output=True,timeout=30,**creds)
         result['programs'][app]=dict(rc=r.returncode,out=(r.stdout+r.stderr).decode(errors='replace'))
     desktop11.readiness(result['programs'])
     log=ev/(name+'.log')
@@ -256,6 +261,8 @@ def guest(ev):
         b.record=dict(commands=[])
         virtual(b)
     usr=ROOT/'mate/usr'
+    import repair11
+    report['repair']=repair11.setup(b,usr)
     keys=ROOT/'xkeyboard-config-2.44'
     for f in [*usr.parent.rglob('*'),usr.parent,b.prefix,*b.prefix.rglob('*'),keys,*keys.rglob('*')]:
         if not f.is_symlink():f.chmod(0o755 if f.is_dir() or f.parent.name in ('bin','mate') else 0o644)
@@ -305,6 +312,12 @@ def validate(ev):
                 bool(change['positions'])==(change['before']!=change['after']),'resource trace')
     require(exports(ev)==r['symbols'] and not any(v['absent'] for v in r['symbols'].values()),'DDX system')
     require(len(r['runs'])==2 and len({v['server'] for v in r['runs']})==2,'desktop restarts')
+    repair=read(ev/'request.json')['stage']!='R11-P08'
+    if repair:
+        import repair11
+        repair11.verify(ev)
+        require(r['repair']==read(ev/'repair11.json') and
+                r['repair']['source_blob']==repair11.ORIGINAL,'source trial')
     verdict=[]
     for i,rec in enumerate(r['runs'],1):
         name='desk-'+str(i)
@@ -321,6 +334,17 @@ def validate(ev):
         parsed=process_log(log('.log'))
         require(parsed==rec['evidence'],'observation')
         passed=parsed['desktop'] and rec['rc']==0 and not rec['group_before_cleanup']
+        if repair:
+            for app in ('caja','marco'):
+                key=app+'_binary'
+                actual=rec['executed'][app]
+                if key in r['repair']:
+                    require(actual==dict(path=str(ROOT/'prefix/bin'/app),sha256=r['repair'][key]),'trial path')
+                else:
+                    require(actual['path']==str(ROOT/'mate/usr/bin'/app) and app+'_error' in r['repair'],'fallback')
+                    passed=False
+            passed=passed and all(s not in log('.log') for s in ('assertion \'loop != NULL', 'Failed to load theme'))
+            passed=passed and 'CAJA quit=0 exited=0 removed=True' in log('.log').splitlines()
         verdict.append(dict(result='PASS' if passed else 'BLOCKED',**parsed))
     return dict(desktop=verdict,symbols=r['symbols'],hardware='NOT TESTED',display='Xvfb only')
 

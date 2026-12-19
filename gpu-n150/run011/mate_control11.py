@@ -49,12 +49,24 @@ def start():
         for l in sp.check_output(['/usr/bin/ps','-e','-o','pid,pgid,comm'],text=True).splitlines():
             if len(l.split())>=3 and l.split()[1]==str(os.getpgrp()):print(l,flush=True)
         # Import bindings without the wireless client or access to a service.
+        for interpreter in ['/usr/bin/python3','/usr/bin/python3.14']:
+            if os.path.isfile(interpreter):
+                sp.run([interpreter,'-I','-B','-c',
+                     'import sys,importlib.util; print("PYTHON",sys.version.split()[0],importlib.util.find_spec("gi"))'],
+                     timeout=8)
         bindings=sp.run(['/usr/bin/python3','-I','-B','-c',
             'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk, Gdk, GLib, GdkPixbuf, Pango, Gio; print("GI GTK",Gtk.get_major_version(),Gtk.get_minor_version())'],timeout=12)
         print('BINDINGS',bindings.returncode,flush=True)
         window=sp.run(['window11'],timeout=12)
         tray=sp.run(['tray11'],timeout=10)
         print('PANEL',json.dumps([initial,owner('org.mate.Panel')]),flush=True)
+        if caja is not None and caja.poll() is None:
+            # Release the session registration while the manager can still reply.
+            quit_app=sp.run(['caja','--quit'],timeout=8)
+            try:caja.wait(timeout=6)
+            except sp.TimeoutExpired:pass
+            print('CAJA quit=%s exited=%s removed=%s'%(quit_app.returncode,caja.poll(),
+                  'org.mate.Caja' not in names()),flush=True)
         before=session.poll()
         logout=sp.run(['mate-session-save','--force-logout'],timeout=8)
         code=session.wait(timeout=12)

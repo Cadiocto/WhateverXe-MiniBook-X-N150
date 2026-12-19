@@ -77,11 +77,14 @@ def job(src,r,tmp):
         require(output['sha']==r['sha'] and output['run']==str(r['id']) and output['stage']==stage and
                 output['attempt']=='1' and all(s=='success' for s in status['outcome'].values()) and
                 (ev/'packages-before.txt').read_bytes()==(ev/'packages-after.txt').read_bytes()!=b'','outputs')
-        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08'):
+        if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09'):
             import witness11,desk_trial11
             inventory_fn={'R11-P01':sources11.validate,'R11-P02':ips11.validate,'R11-P03':witness11.validate,
-                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate}[stage]
+                          'R11-P04':desk_trial11.validate,'R11-P05':desk_trial11.validate,'R11-P06':desk_trial11.validate,'R11-P07':desk_trial11.validate,'R11-P08':desk_trial11.validate,'R11-P09':desk_trial11.validate}[stage]
             require(inventory_fn(ev)==read(out/'inventory.json'),'inventory replay')
+            if stage=='R11-P08':
+                require(read(out/'inventory.json')==read(REC/'P08-review.json') and all(
+                    sha(ev/('desk-%d.log'%i))==sha(REC/('P08-%d.log'%i)) for i in [1,2]),'preserve P08')
         elif stage.startswith('R11-N'):
             import inspect11
             require(inspect11.validated(ev,out),'native qualification')
