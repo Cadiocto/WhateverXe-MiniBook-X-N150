@@ -1,0 +1,32 @@
+{
+  "NV12": {
+    "model": {
+      "missing": 6,
+      "submitted": 96,
+      "decoded": 96,
+      "imported": 96,
+      "idle": 96,
+      "render": 96,
+      "released": 96
+    },
+    "pending": 0,
+    "scanout": "NOT TESTED",
+    "vcs": "NOT TESTED",
+    "decoder": "SYNTHETIC"
+  },
+  "P010": {
+    "model": {
+      "missing": 6,
+      "submitted": 96,
+      "decoded": 96,
+      "imported": 96,
+      "idle": 96,
+      "render": 96,
+      "released": 96
+    },
+    "pending": 0,
+    "scanout": "NOT TESTED",
+    "vcs": "NOT TESTED",
+    "decoder": "SYNTHETIC"
+  }
+}
