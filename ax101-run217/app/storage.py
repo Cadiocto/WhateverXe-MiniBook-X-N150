@@ -376,6 +376,17 @@ def load_guard(path):
     if not isinstance(g,dict) or not all(isinstance(g.get(k),str)
             and re.fullmatch('[a-f0-9]{64}',g[k]) for k in ('salt','target','lease','source')):
         raise ValueError('lease guard')
+    if 'move' in g:
+        import math
+        m=g['move']
+        if not isinstance(m,dict) or type(m.get('spent')) is not bool:
+            raise ValueError('move guard')
+        if set(m)!={'spent'} or not m['spent']:
+            if (set(m)!={'salt','stamp','at','spent'} or type(m['at']) not in (int,float)
+                    or not 0<=m['at']<1e12 or not math.isfinite(m['at'])
+                    or not all(isinstance(m[k],str) and re.fullmatch('[a-f0-9]{64}',m[k])
+                               for k in ('salt','stamp'))):
+                raise ValueError('move receipt')
     return g
 
 def persist_guard(folder,old,net,boot):

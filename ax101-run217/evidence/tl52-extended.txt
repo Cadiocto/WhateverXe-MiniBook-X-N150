@@ -1,0 +1,22 @@
+Series edges-red
+FAIL: test_drop_completion_after_timeout (__main__.Moves.test_drop_completion_after_timeout)
+FAIL: test_new_choice_after_spent_start (__main__.Moves.test_new_choice_after_spent_start)
+FAIL: test_recovery_requires_ack_identity (__main__.Moves.test_recovery_requires_ack_identity)
+FAIL: test_replace_queued_choice (__main__.Moves.test_replace_queued_choice)
+Ran 14 tests in 0.718s
+FAILED (failures=4)
+Series race2-red
+FAIL: test_change_during_recovery_guard (__main__.Moves.test_change_during_recovery_guard) (case='one_route_change')
+FAIL: test_change_during_recovery_guard (__main__.Moves.test_change_during_recovery_guard) (case='constant_change')
+FAIL: test_corrupt_move_fails_closed (__main__.Moves.test_corrupt_move_fails_closed)
+FAIL: test_final_privileged_guard (__main__.Moves.test_final_privileged_guard) (case='config')
+Ran 17 tests in 0.643s
+FAILED (failures=4)
+Series takeover-red
+FAIL: test_foreign_agent_before_target_start (__main__.Moves.test_foreign_agent_before_target_start)
+Ran 1 test in 0.014s
+FAILED (failures=1)
+First package trial
+Controls/if_iwxreg.h: FAILED open or read
+Ran 18 tests in 0.863s
+OK

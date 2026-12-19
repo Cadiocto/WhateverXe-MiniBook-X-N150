@@ -367,7 +367,13 @@ class Manager(Controller):
                 self.click_limit=self.clock()+2
             if kind in ('join','join_profile','join_open') and self.pending and self.pending[0]=='sync' and not busy and not self.joining:
                 self.pending=None
-            if kind in ('join','join_profile') and self.joining and self.active and self.active[0] in ('join','join_profile'):
+            manual_joins=('join','join_profile')
+            if kind in manual_joins and self.pending and self.pending[0] in manual_joins:
+                if self.policy_busy():
+                    return
+                self.selection=self.revision
+                return super().submit(kind,*args)
+            if kind in manual_joins and self.active and self.active[0] in manual_joins:
                 # New intent supersedes an in-flight manual choice. The
                 # single worker still serializes the helper and its receipt.
                 if (self.pending or self.active==(kind,args) or self.policy_busy()):
@@ -639,13 +645,26 @@ class Manager(Controller):
             return self.source_result(g,again,'source_failed')
         self.watch.reset(None)
         self.log('before_dhcp',op=g,state=again,phase='source_start')
-        self.restore_sample=(again,spent)
-        try:
-            r=self.op(g,'fresh',net=again['net'],generation=generation(again),
-                      empty_proof=probe_key(again),
-                      _receipt=lambda _:self.store_lease(again,issued=True,move=spent))
-        finally:
-            self.restore_sample=None
+        for attempt in range(2):
+            self.restore_sample=(again,spent)
+            try:
+                r=self.op(g,'fresh',net=again['net'],generation=generation(again),
+                          empty_proof=probe_key(again),empty_config=again['config'],
+                          _receipt=lambda _:self.store_lease(again,issued=True,move=spent))
+            finally:
+                self.restore_sample=None
+            # Only rc=17/guard proves the initial precondition failed before
+            # cache or START. An absent, late or ambiguous reply never retries.
+            if attempt or r['rc']!=17 or r.get('stage')!='guard':
+                break
+            next_sample=self.sample(g)
+            if (not drained(next_sample,again['net'],generation(again))
+                    or not self.source_authorized(next_sample,spent)
+                    or next_sample['config']!=again['config']
+                    or probe_key(next_sample)==probe_key(again)):
+                break
+            self.log('handover',op=g,state=next_sample,phase='recheck')
+            again=next_sample
         if r['rc']:
             self.log('dhcp_error',op=g,rc=r['rc'],state=again,stage=r.get('stage'))
             return self.source_result(g,self.sample(g),'source_failed')

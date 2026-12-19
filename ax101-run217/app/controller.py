@@ -21,7 +21,7 @@ def invoke(action, **data):
         return {'rc':125}
 
 def scan_helper(cancelled,survey_run=None,repair=None,action='repair'):
-    """Closing stdin cancels the UMAC wait inside the RBAC process."""
+    """Closing stdin cancels a scan or a pending guarded repair."""
     try:
         with subprocess.Popen(['/usr/bin/pfexec',HELPER,'scan' if repair is None else action],stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
@@ -131,7 +131,12 @@ class Controller:
         start=self.clock()
         if name=='fresh' and 'empty_proof' in data and self.call is invoke:
             def cancel_start():
-                return not self.valid(g) or not self.source_authorized(*self.restore_sample)
+                if not self.valid(g):
+                    return True
+                if self.restore_sample:
+                    return not self.source_authorized(*self.restore_sample)
+                return (not self.prefs['enabled'] or self.revision!=self.auto_revision
+                        or self.policy_busy() or self.pending is not None)
             if cancel_start():
                 raise Cancelled()
             r=scan_helper(cancel_start,repair=data,action='fresh')
@@ -181,12 +186,19 @@ class Controller:
             self.guard_error=True
             raise
 
-    def restart(self,g,s):
-        self.record(g,s)
+    def restart(self,g,s,vacant=False):
+        data={}
+        if vacant:
+            # After our own DROP, a new bound client is not ours to stop.
+            # Keep even a failed guard out of the automatic retry path.
+            from priv import probe_key
+            data.update(empty_proof=probe_key(s),empty_config=s['config'])
+        move=dict(spent=True) if vacant else None
+        self.record(g,s,move=move)
         self.log('before_dhcp',op=g,state=s,phase='fresh')
-        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']])
+        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']],**data)
         if not r['rc']:
-            self.record(g,s,issued=True)
+            self.record(g,s,issued=True,move=move)
         return r
 
     def sample(self,g):
@@ -229,7 +241,7 @@ class Controller:
                     self.record(g,s)
                     pending=self.pending_lease
                     self.log('lease_pending',op=g,state=dict(s,unconfirmed=True))
-                if not proven(pending,s,self.boot):
+                if not proven(pending,s,self.boot) or (pending.get('move') and not s.get('ack_id')):
                     s=dict(s,unconfirmed=True)
                 elif not pending.get('confirmed') and usable(s):
                     self.record(g,s,True,True)
@@ -292,6 +304,10 @@ class Controller:
 
     def permit_profile(self,net,owner,pmk,auto,saved):
         return owner==net
+
+    def move_target(self,net,owner,pmk,saved):
+        # Without the Manager's live scan and policy, never drain a lease.
+        return False
 
     def authorized(self,s,owner,pmk):
         # The desktop manager may bind a saved owner to this verified RUN.
@@ -380,9 +396,21 @@ class Controller:
                                 _receipt=retired)
                     if old['rc'] or not old.get('proof'):
                         actual=self.sample(g)
-                        # No authority after a pre-dispatch guard rejection.
-                        if (old.get('stage')!='guard' and drained(actual,s['net'],prior)
-                                and (old.get('stage') in ('drop','drain') or old['rc'] in (124,125))):
+                        # A timeout can precede the final dhcpagent state
+                        # change. Only observe the original source for a
+                        # bounded grace period. No replay of DROP or WPA.
+                        possible=(old.get('stage')!='guard' and
+                                  (old.get('stage') in ('drop','drain') or old['rc'] in (124,125)))
+                        until=self.clock()+3
+                        while (possible and old['rc'] in (124,125) and self.clock()<until
+                               and self.source_authorized(actual,ticket)
+                               and not drained(actual,s['net'],prior)
+                               and actual.get('config') in ('dhcp','missing')
+                               and not actual.get('managed') and not actual.get('leaving')
+                               and (not actual.get('ack_id') or actual['ack_id']==s.get('ack_id'))):
+                            self.sleep(g,.25)
+                            actual=self.sample(g)
+                        if possible and drained(actual,s['net'],prior):
                             self.record(g,s,move=ticket)
                             return self.restore_source(g,actual)
                         return self.publish(g,'rescan',actual)
@@ -395,11 +423,16 @@ class Controller:
                 # It must obtain a new proof of the same, still empty port.
                 from priv import probe_key,drained
                 ticket=self.pending_lease['move']
-                if (ticket.get('spent') or not drained(s,s['net'],prior)
-                        or not self.source_authorized(s,ticket)):
+                if not drained(s,s['net'],prior):
                     return self.publish(g,'conflict',s)
+                if ticket.get('spent') or not self.source_authorized(s,ticket):
+                    # An earlier DHCP refusal cannot authorize a retry, but
+                    # cannot veto a NEW explicit choice from an empty port.
+                    ticket=None
                 if not self.move_target(net,owner,pmk,saved):
-                    return self.restore_source(g,s)
+                    if ticket:
+                        return self.restore_source(g,s)
+                    return self.publish(g,'rescan',s)
                 consent.update(drained_from=s['net'],old_run=prior,old_proof=probe_key(s))
             r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                       **({'switch_from':switch_from} if auto and switch_from else {}))
@@ -486,11 +519,13 @@ class Controller:
         reconciled=bool(ticket and uncertain and ports>=2 and observed!=prior and
                         self.move_target(net,owner,pmk,saved) and drained(s,net,observed))
         if strict and s.get('unconfirmed') and (not uncertain or reconciled) and not s.get('managed'):
-            r=self.restart(g,s)
+            r=self.restart(g,s,vacant=bool(ticket))
             sent=True
             if r['rc']:
                 self.log('dhcp_error',op=g,rc=r['rc'],state=s,stage=r.get('stage'))
             s=self.sample(g)
+            if ticket and r['rc'] and r.get('stage') in ('guard','drain'):
+                return self.fail(g,'conflict',s,auto)
         while True:
             if strict and (s.get('fw_dead') or s.get('fw_hold') or
                     s.get('fw_faults',initial_faults)!=initial_faults or [s.get('epoch'),s.get('started_ns')]!=observed):

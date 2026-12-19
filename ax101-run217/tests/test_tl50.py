@@ -205,6 +205,134 @@ class Moves(unittest.TestCase):
             if stage!='fresh':self.assertTrue(manager.ready(b.c.sample(0)))
             b.c.close()
 
+    def test_new_choice_after_spent_start(self):
+        b=self.bench()
+        def backend(name,**kw):
+            if name=='wpa':return dict(rc=16,stage='guard')
+            if name=='fresh':return dict(rc=125,stage='start')
+            return b.call(name,**kw)
+        b.c.call=backend
+        b.run('join',B)
+        self.assertEqual(b.steps,['drop'])
+        self.assertEqual(b.events[-1][0],'source_failed')
+        b.c.call=b.call
+        b.tick(8)
+        b.run()
+        self.assertEqual(b.steps,['drop'])
+        b.run('join',C)
+        self.assertEqual(b.s['net'],C)
+        self.assertEqual(b.steps,['drop','wpa','cache','start','ACK'])
+        self.assertEqual(b.check()['probe'],'internet')
+
+    def test_replace_queued_choice(self):
+        b=self.bench()
+        self.assertTrue(b.c.submit('join',B))
+        self.assertTrue(b.c.submit('join',C))
+        self.assertEqual(b.c.pending,('join',(C,)))
+        b.c.submit('leave')
+        b.c.submit('join',A)
+        self.assertEqual(b.c.pending,('leave',()))
+
+    def test_drop_completion_after_timeout(self):
+        b=self.bench()
+        b.c.prefs['auto']=False
+        def call(name,**kw):
+            if name=='drain':
+                b.steps.append('drop')
+                b.schedule=[(1.0,empty(b.s))]
+                return dict(rc=124,stage='drop')
+            return b.call(name,**kw)
+        b.c.call=call
+        b.run('join',B)
+        self.assertEqual(b.steps,['drop','cache','start','ACK'])
+        self.assertEqual(b.events[-1][0],'source_restored')
+        self.assertEqual(b.check()['probe'],'internet')
+
+    def test_recovery_requires_ack_identity(self):
+        b=self.bench()
+        def call(name,**kw):
+            if name=='wpa': return dict(rc=16,stage='guard')
+            r=b.call(name,**kw)
+            if name=='status' and 'start' in b.steps:r['state']['ack_id']=''
+            return r
+        b.c.call=call
+        b.run('join',B)
+        self.assertFalse(manager.ready(b.c.sample(0)))
+        self.assertNotEqual(b.c.watch.status,'internet')
+        self.idle(b)
+        self.assertEqual(b.steps.count('start'),1)
+        b.c.call=b.call
+        self.assertTrue(manager.ready(b.c.sample(0)))
+
+    def test_change_during_recovery_guard(self):
+        for case in ('one_route_change','constant_change','lost_reply','queued_off','new_privilege'):
+            with self.subTest(case=case):
+                b=self.bench()
+                calls=[]
+                def call(name,**kw):
+                    if name=='wpa':return dict(rc=16,stage='guard')
+                    if name=='fresh':
+                        calls.append(kw)
+                        if case=='lost_reply':
+                            b.call(name,**kw)
+                            return dict(rc=124,stage='pfexec')
+                        if len(calls)==1 or case=='constant_change':
+                            b.s['route_id']='changed-'+str(len(calls))
+                            if case=='queued_off':b.c.pending=('power_off',())
+                            if case=='new_privilege':b.p.save(A,'3'*64)
+                    return b.call(name,**kw)
+                b.c.call=call
+                b.run('join',B)
+                self.assertEqual(len(calls),2 if case in ('one_route_change','constant_change') else 1)
+                self.assertEqual(b.steps.count('start'),int(case in ('one_route_change','lost_reply')))
+                self.assertEqual(manager.ready(b.c.sample(0)),case=='one_route_change')
+                self.assertFalse(b.ops('wpa') or b.ops('renew'))
+
+    def test_final_privileged_guard(self):
+        for case in ('cancel','config','route','port'):
+            with self.subTest(case=case):
+                s=empty(port(A,1))
+                changed=dict(s)
+                if case=='config': changed.update(config='missing')
+                if case=='route': changed.update(route_id='other')
+                if case=='port': changed.update(port_valid=False)
+                data=dict(net=A,generation=priv.generation(s),empty_proof=priv.probe_key(s))
+                with patch.object(priv,'snapshot',side_effect=[s,s,changed]),patch.object(priv,'discard_cache') as cache:
+                    result=priv.perform('fresh',data,lambda *a:self.fail(case),
+                                        cancelled=lambda:case=='cancel' and cache.called)
+                    self.assertNotEqual(result['rc'],0)
+
+    def test_corrupt_move_fails_closed(self):
+        b=self.bench()
+        path=b.p.new/'lease-pending'
+        for move in ('wrong-type',dict(spent=False),dict(spent=1)):
+            data=json.loads(path.read_text())
+            data['move']=move
+            path.write_text(json.dumps(data))
+            b.c.close()
+            b.new()
+            self.assertTrue(b.c.guard_error)
+            b.run('join',B)
+            self.assertFalse(b.steps)
+
+    def test_foreign_agent_before_target_start(self):
+        for result in ('lost','submitted'):
+            b=self.bench()
+            def call(name,**kw):
+                if name=='fresh':
+                    # Port verified, then a different dhcpagent has claimed
+                    # the address before the privileged helper snapshots it.
+                    b.s=port(B,2)
+                    b.s['ack_id']='unexpected'
+                r=b.call(name,**kw)
+                if name=='wpa' and result=='lost':return dict(rc=124,stage='ioctl_wait')
+                return r
+            b.c.call=call
+            b.run('join',B)
+            self.idle(b)
+            self.assertEqual(b.steps,['drop','wpa'])
+            self.assertNotEqual(b.c.watch.status,'internet')
+
     def test_async_intents(self):
         for action in ('power_off','leave','second','forget','exit'):
             with self.subTest(action=action):

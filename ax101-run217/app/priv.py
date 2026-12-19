@@ -193,6 +193,7 @@ def drain_source(s,data,net,run):
 def fresh(s,data,net,run,cancelled=lambda:False):
     def matches(a):
         if 'empty_proof' in data and (not drained(a,net,data.get('generation'))
+                or a.get('config')!=s.get('config') or a.get('config')!=data.get('empty_config',s.get('config'))
                 or data['empty_proof']!=probe_key(a) or cancelled()):
             return False
         return (a.get('present') and a.get('abi') and not a.get('managed')
