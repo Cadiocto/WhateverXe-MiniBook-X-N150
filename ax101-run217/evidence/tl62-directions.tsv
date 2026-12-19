@@ -1,0 +1,16 @@
+src	dst	attempts	delivered	auto	interventions	radio_resets	extra_dhcp	false_status	min_s	max_s
+A	B	2	2	0	0	0	0	0	0.4	0.4
+A	C	13	13	0	0	0	0	0	0.4	0.4
+A	Cprime	6	6	0	0	0	0	0	0.4	0.4
+A	once	5	5	0	0	0	0	0	0.4	0.4
+B	A	2	2	0	0	0	0	0	0.4	0.4
+B	C	5	5	0	0	0	0	0	0.4	0.4
+B	Cprime	5	5	0	0	0	0	0	0.4	0.4
+C	A	8	8	2	0	0	3	0	0.4	17.2
+C	B	10	10	2	0	0	3	0	0.4	17.2
+C	Cprime	4	4	0	0	0	0	0	0.4	0.4
+Cprime	A	5	5	2	0	0	0	0	0.4	2.75
+Cprime	B	6	6	2	0	0	0	0	0.4	2.75
+Cprime	C	4	4	0	0	0	0	0	0.4	0.4
+once	A	2	2	2	0	0	0	0	2.4	2.75
+once	B	3	3	2	0	0	0	0	0.4	2.75

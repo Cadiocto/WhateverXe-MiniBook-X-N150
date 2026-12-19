@@ -1,0 +1,59 @@
+CANDIDATE 415a38c404127c656522ff583101427e339d04d3
+PRIOR=PASS 356 + 13 + 33 = 402 distinct, ten repeats of 13+33
+RC5=PASS 29 additional unittest methods, 120 model handovers, 16 local network cases, 6 red-green controls
+ROLLBACK=PASS two D1 variants, 14 install + 14 rollback prefixes each
+OTHER=PASS C controls, 4 artifacts, ABI layouts, GTK 130, XEmbed, IPC
+TL52=PASS 431 prior + 23 unchanged independent + 27 new methods. 4 refresh variants, 4 post-DROP TLS cases, 120 additional transitions, 15 repeats
+TL55=PASS 481 prior + 23 unchanged independent (sources and installer) + 45 new = 549 distinct
+EXTRA55=PASS 6 SIGKILL cases, 120 unfinished DHCP journeys, 12 paired worker repeats
+TL57=PASS 549 prior + 24 unchanged independent = 573 mandatory; 25 new methods
+EXTRA57=PASS 144 variants + 8 mobile returns per copy, 10 worker pairs, 20 kill cases per copy
+TL60=PASS 598 prior + 17 additional methods. Independent 56 transitions, 16 web per copy
+EXTRA60=PASS 4 cold starts with two losses, 120 directed, 4 delayed, 36 worker races, 39 process deaths per copy
+TL62=PASS 615 prior + 14 new methods, independent 60 per copy
+EXTRA62=PASS 72 exits, 80 transfers, 26 process deaths, 24 races, 3 GTK paths per copy
+PROCESS52=PASS 6 SIGKILL boundaries and controls
+PATCH_BOTH_DIRECTIONS=PASS
+MANUAL_REPACK=PASS
+GUARDED_PARENT_PROCESSES=PASS
+FILES=PASS 148
+GIT_BLOBS=PASS 593 415a38c404127c656522ff583101427e339d04d3
+PAYLOAD=PASS 12 app files, bootstrap, updater, iwx, parent, FW pin
+INSTALL_AND_ROLLBACK=PASS 43aa3e459da3ba60d3131db1a06bd81af91cd0cd4500cbfeb47a9b9de58ee392
+RC5_VERIFY=PASS
+ALL_REPLAYS_TL62=PASS
+CONTROL62 simple wait 5.0 ['renew', 'ACK']
+CONTROL62 simple renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 simple power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+CONTROL62 persistent wait 15.0 ['renew', 'ACK', 'drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+NO_DHCP62=PASS ['drop', 'wpa', 'cache', 'start']
+TRAFFIC62=PASS 80
+CONTROL62 simple wait 5.0 ['renew', 'ACK']
+CONTROL62 simple renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 simple power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+CONTROL62 persistent wait 15.0 ['renew', 'ACK', 'drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent renew 1.15 ['drop', 'cache', 'start', 'ACK']
+CONTROL62 persistent power 0.4 ['drop', 'radio_off', 'radio_on', 'wpa', 'cache', 'start', 'ACK']
+NO_DHCP62=PASS ['drop', 'wpa', 'cache', 'start']
+TRAFFIC62=PASS 80
+TL62_REPLAY=PASS
+GTK62 once cancel commit return PASS
+GTK62 edit cancel commit return PASS
+GTK62 second cancel commit return PASS
+GTK62=PASS 3
+GTK62 once cancel commit return PASS
+GTK62 edit cancel commit return PASS
+GTK62 second cancel commit return PASS
+GTK62=PASS 3
+Independent command section
+TL62_REPLAY=PASS
+9f28f33c986c6cc19f4132605cb23d908b89274711f124187d9789ca95e730cb  docs/METHODS.tsv
+6dd1041a987f749a74505f33c45ced82dee0a7f3e4ce81d54e7535c5d4f08a06  docs/Matrix/TL62-directions.tsv
+23c694b791854ef7cbebb75655e5d269f15a0b3040ab8dce8e8847fe7c87f67a  docs/Matrix/TL62-entry.tsv
+531a9bb42b1f7649794f10d08996e9f731c4f5ac9abf005987bc9d348114e749  docs/Matrix/TL62-independent.tsv
+f8c583f502712210448f17fad59c3b1661d226ea739820bb99f5996d1caf4537  docs/Matrix/TL62-traffic.tsv
+0e7ba7da2729f8d8a1f80336515551aad76b58bf0713135a67b98778a35d05cf  docs/Matrix/journey.tsv
+cfe374537ebb8f26505f13dccb0aca82931c698b6627ee4e41755c78a20a327b  docs/Matrix/traffic.tsv
+bd121c8c545d0e91cd9d51b87b5a5789461eb6c75800237b7b3c4f50ab300ee8  docs/Matrix/web.tsv
