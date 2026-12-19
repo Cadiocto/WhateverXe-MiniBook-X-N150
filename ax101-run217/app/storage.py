@@ -484,13 +484,13 @@ def client_observation(c,s,confirmed=False,refresh=False,local=False,cached=None
                  and s.get('ack_address_match',True) and (
                  phase!='BOUND' and bound==c['bound'] or
                  bound!=c['bound'] and s.get('ack_match') and s.get('onlink')
-                 and all(type(n) is int and n>0 for n in current[:2])))
+                 and response_evidence(s)))
         # If the first BOUND lacked its route, a witnessed EXTEND may
         # complete before this port ever passed its first usable sample.
         if ((refresh is True or local) and phase=='BOUND' and bound and c.get('transaction')
                 and c['transaction']!=mark(salt,s['ack_id']) and c.get('address')==mark(salt,s['address'])
                 and (local or s.get('onlink') and s.get('ack_match')) and s.get('ack_address_match') is True
-                and all(type(n) is int and n>0 for n in current[:2])):
+                and response_evidence(s)):
             renewed=True
         reboot=(confirmed and phase=='INIT_REBOOT' and c.get('transaction')
                 and (not s.get('ip') or mark(salt,s['address'])==c.get('address')))
@@ -507,7 +507,7 @@ def client_observation(c,s,confirmed=False,refresh=False,local=False,cached=None
         if phase=='BOUND' and bound:
             tx=mark(salt,s['ack_id'])
             if (renewed and c.get('reboot') and c['reboot']!=tx and
-                    s.get('ack_match') and s.get('onlink') and min(current[:2])>0):
+                    s.get('ack_match') and s.get('onlink') and response_evidence(s)):
                 v.pop('reboot',None)
             v.update(bound=bound,address=mark(salt,s['address']),term=mark(salt,s.get('lease_id')),transaction=tx)
         # An observed rejected/cached BOUND was never an accepted lease.

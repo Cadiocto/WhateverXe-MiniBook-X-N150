@@ -156,9 +156,17 @@ class Controller:
             if cancel_radio():
                 raise Cancelled()
             r=scan_helper(cancel_radio,repair=data,action=name)
+        elif name=='status' and self.joining and self.call is invoke:
+            def cancel_status():
+                return (not self.valid(g) or
+                        self.binding_until is not None and
+                        (self.clock()>self.binding_until or self.revision!=self.auto_revision
+                         or self.policy_busy() or self.pending is not None))
+            r=scan_helper(cancel_status,repair={},action='status')
         elif name=='fresh' and ('empty_proof' in data or 'boot_ticket' in data) and self.call is invoke:
             def cancel_start():
-                if not self.valid(g):
+                if (not self.valid(g) or 'boot_ticket' in data and
+                        (self.binding_until is None or self.clock()>self.binding_until)):
                     return True
                 if self.restore_sample:
                     return not self.source_authorized(*self.restore_sample)
@@ -271,7 +279,18 @@ class Controller:
             return
         from storage import client_observation,separated
         from priv import drained
-        if proof.get('departure') and s.get('net'):
+        # A first ACK can arrive after a profile edit, pause or revocation,
+        # even if no more radio commands are pending. Do not promote the
+        # stale selection or let a subsequent restart resurrect its rights.
+        stale=False
+        if proof.get('boot_bound') and s.get('net') and c.get('origin'):
+            try:
+                stale=(self.owner_stamp(s,c['salt'],previous=True)!=c['origin'] or
+                       not self.prefs['enabled'] or
+                       self.profiles.manual() and getattr(self,'manual_entry',None)!=s['net'])
+            except (OSError,ValueError,TypeError,KeyError):
+                stale=True
+        if stale or proof.get('departure') and s.get('net'):
             v=dict(c,lost=True)
         elif c.get('vacated'):
             v=c.copy()
@@ -926,6 +945,10 @@ class Controller:
             if r['rc'] and r.get('stage') in ('guard','drain'):
                 return self.fail(g,'conflict',s,auto)
         while True:
+            if (witness and s.get('net')==net and (self.boot!=initial_boot or
+                    (self.start_target and not self.start_target()) or
+                    auto and not pmk and not self.permit_open(net))):
+                return self.publish(g,'rescan',dict(s,unconfirmed=True))
             if (witness and self.clock()>=grace and s.get('unconfirmed') and
                     (self.pending_lease or {}).get('boot_bound') and hasattr(self,'repair_boot')):
                 from priv import boot_waiting

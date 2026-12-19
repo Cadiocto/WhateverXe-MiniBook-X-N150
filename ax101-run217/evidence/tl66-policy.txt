@@ -1,0 +1,20 @@
+Linux / Python3.13 tests/extra66.py APP, timing66.py APP, replay.py APP, cd tests && python3 -B test_resume.py
+test_denial_after_first_receipt (__main__.Durable.test_denial_after_first_receipt) ... ok
+test_rejected_bound_after_start (__main__.Durable.test_rejected_bound_after_start) ... ok
+test_still_claimed_after_restart (__main__.Durable.test_still_claimed_after_restart) ... ok
+test_watch_pipe_and_no_next_query (__main__.Durable.test_watch_pipe_and_no_next_query) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.624s
+
+OK
+----------------------------------------------------------------------
+Ran 6 tests in 4.658s
+
+OK
+Ran 11 tests in 0.892s
+
+OK
+COLD 78 PASS 78 FAIL 0
+AP_LOSS 10 PASS 10 FAIL 0
+TOTAL 88 PASS 88 FAIL 0

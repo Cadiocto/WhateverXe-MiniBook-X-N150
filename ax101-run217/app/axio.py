@@ -1,4 +1,5 @@
 """AX101 RUN216. Absolute tools, fixed targets, no unfiltered command output in logs."""
+import contextvars
 import hashlib
 import ipaddress
 import json
@@ -16,7 +17,13 @@ ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/'}
 LEASE = {'BOUND','RENEWING','REBINDING'}
 PENDING = {'INIT','INIT_REBOOT','PRE_BOUND','SELECTING','REQUESTING','ADOPTING'}
 
+# Only read-only helper operations set this, scoped to one request.
+observation_cancel=contextvars.ContextVar('observation_cancel',default=None)
+
 def command(args, seconds=3, stdin=None, *, detail=None):
+    cancelled=observation_cancel.get()
+    if cancelled and cancelled():
+        raise InterruptedError('observation cancelled')
     if detail is None:
         detail={}
     try:

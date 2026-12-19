@@ -828,6 +828,20 @@ def reap(pid):
         time.sleep(0.02)
     return False
 
+def watched(action,request,cancelled):
+    # The existing watch pipe carries EOF only. Abort subsequent OS
+    # queries after OFF/close; never interrupt a state-changing command.
+    if action!='status' and not (action=='fresh' and 'boot_ticket' in request):
+        return perform(action,request,cancelled=cancelled)
+    from axio import observation_cancel
+    token=observation_cancel.set(cancelled)
+    try:
+        return perform(action,request,cancelled=cancelled)
+    except InterruptedError:
+        return dict(rc=16,stage='guard')
+    finally:
+        observation_cancel.reset(token)
+
 def main():
     global _control
     if os.getuid()!=0 or os.geteuid()!=0 or len(sys.argv)!=2:
@@ -840,7 +854,7 @@ def main():
         return 2
     import signal
     signal.alarm(4)
-    data=(sys.stdin.buffer.readline(1025) if action in ('scan','repair','fresh','drain','renew','wpa','open') else sys.stdin.buffer.read(1025))
+    data=(sys.stdin.buffer.readline(1025) if action in ('status','scan','repair','fresh','drain','renew','wpa','open') else sys.stdin.buffer.read(1025))
     signal.alarm(0)
     if len(data)>1024:
         return 2
@@ -900,12 +914,12 @@ def main():
             os.write(w,json.dumps(reply).encode('ascii'))
         finally:
             os._exit(0)
-    if action in ('scan','repair','fresh','drain','renew') and json.loads(data).get('watch') is True:
+    if action in ('status','scan','repair','fresh','drain','renew') and request.get('watch') is True:
         import select
         def cancelled():
             # Only the lifetime of the pipe is used. No commands from it.
             return bool(select.select([0],[],[],0)[0])
-        print(json.dumps(perform(action,json.loads(data),cancelled=cancelled)))
+        print(json.dumps(watched(action,request,cancelled)))
     elif (action=='repair' or action=='fresh' and {'empty_proof','boot_ticket'}.intersection(json.loads(data))
             or action in ('drain','renew') and {'client_proof','lease_proof'}.intersection(json.loads(data))):
         return 2

@@ -1,5 +1,5 @@
 """Audit controls on the unchanged worker facade. No actual network traffic."""
-import sys, pathlib, os, unittest
+import sys, pathlib, os, unittest, subprocess
 sys.path.insert(0,str(pathlib.Path(__file__).parent.resolve()))
 from boot66 import flow, A, B, C, dispatch, live, priv, poll, reopen, patch
 class Durable(unittest.TestCase):
@@ -55,6 +55,28 @@ class Durable(unittest.TestCase):
             poll(b,10)
             self.assertTrue(live(b,A))
             self.assertEqual(b.steps,['wpa','ACK'])
+    def test_watch_pipe_and_no_next_query(self):
+        from boot66 import controller,axio
+        real=subprocess.Popen
+        code="""import json,sys,select
+assert json.loads(sys.stdin.readline())['watch']
+closed=bool(select.select([0],[],[],1.0)[0])
+print(json.dumps(dict(rc=16 if closed else 0)))
+"""
+        def launch(argv,**kw):
+            self.assertEqual(argv,['/usr/bin/pfexec',axio.HELPER,'status'])
+            return real([sys.executable,'-I','-c',code],**kw)
+        with patch.object(subprocess,'Popen',side_effect=launch):
+            self.assertEqual(controller.scan_helper(lambda:True,repair={},action='status')['rc'],16)
+        for action,data in (('status',{}),('fresh',{'boot_ticket':'pending'})):
+            def read(*a,**kw):
+                axio.command(['unused'])
+                self.fail('unexpected second query')
+            with patch.object(priv,'perform',side_effect=read),patch.object(subprocess,'run') as command:
+                self.assertEqual(priv.watched(action,data,lambda:True)['rc'],16)
+                command.assert_not_called()
+            self.assertIsNone(axio.observation_cancel.get())
+
 if __name__=='__main__':
     assert __debug__ and sys.platform=='linux' and os.geteuid()
     unittest.main(argv=[sys.argv[0]],verbosity=2)
