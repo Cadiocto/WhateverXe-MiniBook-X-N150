@@ -214,3 +214,8 @@ Corrective WIP commit f186055ac3de0dc220ae15a7b515b2187003ef58: test_ci.py now e
 ## Portability patch local smoke · 21.12.2026
 
 On the local Linux host, the exact GCC-driver invocation assembled the .gpu_abi fixture and all four instruction controls; objdump produced expected prohibited-instruction counts 0/1/1/1. The streaming digest helper returned SHA-256 `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad` for `abc`, matching hashlib.sha256. This is a local command smoke only; it is not OpenIndiana validation. Attempt 3 must confirm on the target VM.
+
+
+## Attempt 3 · portability-fixed replay · IN PROGRESS
+
+Run `50682177638`, job `156390046120`, attempt 1, source/request commit `f952e1b5ec69b28c603661c79ce354c754c902e1`. Checkout and evidence initialization SUCCESS; host preflight in progress; guest VM pending. This run contains the Python 3.9-compatible seal SHA helper and GCC14 assembler test fix from commit `f186055ac3de0dc220ae15a7b515b2187003ef58`. TCG remains forced only for R12-REPLAY; no driver/kernel component build, module load or hardware testing.

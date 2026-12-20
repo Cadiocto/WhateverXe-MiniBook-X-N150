@@ -471,3 +471,10 @@ Implementation correction commit f186055ac3de0dc220ae15a7b515b2187003ef58:
 - Existing test_transfer now checks digest_file without adding/changing historical test-method count.
 - prepare.py preflight compiles test_ci.py before VM startup.
 - Next: a single third R12-REPLAY request after verifying no active GPU Actions job.
+
+
+## R12-REPLAY · attempt 3 · portability fix validation · in progress
+Run 50682177638 · job 156390046120 · attempt 1 · source/request f952e1b5ec69b28c603661c79ce354c754c902e1.
+- Request: replay legacy 299 + RUN011 75 + RUN012 26 and TL-005/006 baseline/fixed scenarios in one disposable OpenIndiana guest, with no component build.
+- Implementation includes portable Python 3.9 SHA and GCC14 assembler tests (commit f186055ac3de0dc220ae15a7b515b2187003ef58).
+- Checkout/evidence initialization succeeded; host preflight in progress at last check; guest pending. TCG-only, no KVM, no hardware passthrough.
