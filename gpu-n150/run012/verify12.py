@@ -2,6 +2,7 @@
 import shutil,csv,json,os,re,sys,subprocess as sp,tempfile
 from pathlib import Path
 import git12 as g
+from actions12 import validate as validate_actions
 from git12 import read,require,sha
 import verify_delivery as old
 HERE=Path(__file__).resolve().parent
@@ -61,6 +62,7 @@ def checks(tl,prior):
 def native(tmp,manifest):
     import desktop12,probe12
     stages=manifest['actions']
+    validate_actions(stages)
     for r in stages:
         stage=r['stage']
         v=probe12.validate if stage.startswith('R12-K') else desktop12.validate
@@ -119,6 +121,33 @@ def native(tmp,manifest):
 
 
 def local():
+    action_tests=run(GPU/'ci/test_actions12.py')
+    require(re.search(rb'Ran 10 tests in [^\n]*\n\nOK\s*    require(run(HERE/'front12.py',SRC/'readonly')==(REC/'front12.log').read_bytes(),'nested')
+    require(json.loads(run(HERE/'portable12.py'))==read(REC/'portable12.json'),'C probes')
+    require(run(HERE/'param12.py')==(REC/'param12.log').read_bytes(),'GETPARAM and PAT')
+    require(run(HERE/'scanout12.py')==(REC/'scanout12.log').read_bytes(),'GEM scanout')
+    require(json.loads(run(HERE/'tray12.py',SRC/'readonly',SRC/'tray19'))==read(REC/'tray.json'),'Tray')
+    require(json.loads(run(HERE/'media12.py',ROOT))==read(REC/'media.json'),'N02 VA')
+    require(json.loads(run(HERE/'recovery12.py'))['plan_errors']==[],'BE')
+    print('ASan/UBSan C, VA symbols, Tray callbacks and storage, BE plan verified',flush=True)
+
+
+NEW=26
+if __name__=='__main__':
+    require(__debug__ and sys.version_info>=(3,11),'Python 3.11+ without -O')
+    print('SHA256SUMS',old.inventory(ROOT),flush=True)
+    with tempfile.TemporaryDirectory(dir=os.getenv('OI_VERIFY_TMP')) as work:
+        tmp=Path(work)
+        prior=tmp/'baseline'
+        tl=tmp/'review'
+        require(old.extract(ROOT/g.TL,tl,g.ASSIGNMENT)==15,'assignment')
+        data=g.replay(ROOT,prior)
+        checks(tl,prior)
+        suites()
+        native(tmp,data)
+        local()
+    print('RUN012 offline evidence verified. Published HOLD. Chuwi NOT TESTED.')
+,action_tests),'Actions evidence contract')
     require(run(HERE/'front12.py',SRC/'readonly')==(REC/'front12.log').read_bytes(),'nested')
     require(json.loads(run(HERE/'portable12.py'))==read(REC/'portable12.json'),'C probes')
     require(run(HERE/'param12.py')==(REC/'param12.log').read_bytes(),'GETPARAM and PAT')

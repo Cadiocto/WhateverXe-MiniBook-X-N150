@@ -1,0 +1,115 @@
+{
+  "ddx": {
+    "kbd_drv.so": {
+      "errno": [
+        "___errno@SUNW_0.7"
+      ],
+      "providers": {
+        "ddx-libc.so.1.txt": 13,
+        "server-exports": 20
+      },
+      "relro": false,
+      "required": 33
+    },
+    "mouse_drv.so": {
+      "errno": [
+        "___errno@SUNW_0.7"
+      ],
+      "providers": {
+        "ddx-libc.so.1.txt": 21,
+        "ddx-libdevinfo.so.1.txt": 7,
+        "ddx-libm.so.2.txt": 2,
+        "server-exports": 68
+      },
+      "relro": false,
+      "required": 98
+    }
+  },
+  "font_files": {
+    "library/qt6": 1,
+    "print/filter/ghostscript": 1,
+    "runtime/ruby-32": 12
+  },
+  "hardware": "NOT TESTED",
+  "link": [
+    {
+      "args": [],
+      "rc": 0,
+      "relro": false
+    },
+    {
+      "args": [
+        "-Wl,-z,now"
+      ],
+      "rc": 0,
+      "relro": false
+    },
+    {
+      "args": [
+        "-Wl,-z,now,-z,relro"
+      ],
+      "rc": 1,
+      "relro": null
+    }
+  ],
+  "owners": {
+    "compress/bzip2": "pkg://openindiana.org/compress/bzip2@1.0.8-2022.1.0.1:20221219T175256Z",
+    "compress/zstd": "pkg://openindiana.org/compress/zstd@1.5.7-2025.0.0.0:20250221T164129Z",
+    "diagnostic/scanpci": "pkg://openindiana.org/diagnostic/scanpci@0.18.1-2024.0.0.0:20240324T191123Z",
+    "image/library/libpng16": "pkg://openindiana.org/image/library/libpng16@1.6.59-2026.0.0.0:20260930T140536Z",
+    "library/brotli": "pkg://openindiana.org/library/brotli@1.2.1-2026.0.0.0:20261022T084810Z",
+    "library/c++/graphite2": "pkg://openindiana.org/library/c++/graphite2@1.3.15-2026.0.0.0:20260628T082435Z",
+    "library/c++/harfbuzz": "pkg://openindiana.org/library/c++/harfbuzz@15.0.0-2026.0.0.0:20261024T111359Z",
+    "library/expat": "pkg://openindiana.org/library/expat@2.10.0-2026.0.0.0:20261102T202720Z",
+    "library/glib2": "pkg://openindiana.org/library/glib2@2.86.5-2026.0.0.0:20260406T071718Z",
+    "library/graphics/pixman": "pkg://openindiana.org/library/graphics/pixman@0.46.4-2025.0.0.0:20250721T172841Z",
+    "library/icu-78": "pkg://openindiana.org/library/icu-78@78.3-2026.0.0.1:20261030T202716Z",
+    "library/libedit": "pkg://openindiana.org/library/libedit@3.1.20260512-2026.0.0.0:20260701T222120Z",
+    "library/libxml2": "pkg://openindiana.org/library/libxml2@2.15.4-2026.0.0.0:20260912T131628Z",
+    "library/ncurses": "pkg://openindiana.org/library/ncurses@6.5-2025.0.0.1:20250518T183755Z",
+    "library/pcre2": "pkg://openindiana.org/library/pcre2@10.47-2025.0.0.2:20251030T091028Z",
+    "library/zlib": "pkg://openindiana.org/library/zlib@1.3.2-2026.0.0.0:20260219T154210Z",
+    "runtime/clang-21": "pkg://openindiana.org/runtime/clang-21@21.1.8-2025.0.0.0:20251220T001828Z",
+    "service/hal": "pkg://openindiana.org/service/hal@0.5.11-2026.0.0.23356:20261103T224139Z",
+    "system/library": "pkg://openindiana.org/system/library@0.5.11-2026.0.0.23356:20261103T224325Z",
+    "system/library/freetype-2": "pkg://openindiana.org/system/library/freetype-2@2.15.0-2026.0.0.0:20261017T212822Z",
+    "system/library/g++-14-runtime": "pkg://openindiana.org/system/library/g++-14-runtime@14.3.0-2026.0.0.4:20261003T205123Z",
+    "system/library/gcc-14-runtime": "pkg://openindiana.org/system/library/gcc-14-runtime@14.3.0-2026.0.0.4:20261003T205125Z",
+    "system/library/libdbus": "pkg://openindiana.org/system/library/libdbus@1.16.2-2025.0.0.1:20251002T061708Z",
+    "system/library/math": "pkg://openindiana.org/system/library/math@0.5.11-2026.0.0.23356:20261103T224425Z",
+    "x11/library/libepoxy": "pkg://openindiana.org/x11/library/libepoxy@1.5.10-2022.0.0.0:20220721T211442Z",
+    "x11/library/libx11": "pkg://openindiana.org/x11/library/libx11@1.8.14-2026.0.0.0:20261019T192352Z",
+    "x11/library/libxau": "pkg://openindiana.org/x11/library/libxau@1.0.12-2024.0.0.0:20241214T233241Z",
+    "x11/library/libxcb": "pkg://openindiana.org/x11/library/libxcb@1.17.0-2024.0.0.0:20240420T130003Z",
+    "x11/library/libxdmcp": "pkg://openindiana.org/x11/library/libxdmcp@1.1.5-2024.0.0.0:20240304T215204Z",
+    "x11/library/libxext": "pkg://openindiana.org/x11/library/libxext@1.3.7-2026.0.0.0:20260131T172724Z",
+    "x11/library/libxfixes": "pkg://openindiana.org/x11/library/libxfixes@6.0.2-2025.0.0.0:20250902T183658Z",
+    "x11/library/libxscrnsaver": "pkg://openindiana.org/x11/library/libxscrnsaver@1.2.5-2025.0.0.0:20250908T185140Z",
+    "x11/library/libxshmfence": "pkg://openindiana.org/x11/library/libxshmfence@1.3.3-2024.0.0.0:20241218T074740Z",
+    "x11/library/libxxf86vm": "pkg://openindiana.org/x11/library/libxxf86vm@1.1.7-2026.0.0.0:20260324T225230Z"
+  },
+  "paths": 65,
+  "sessions": [
+    {
+      "matched": {
+        "candidate": 30,
+        "desktop": 59,
+        "reference": 30,
+        "server": 51
+      },
+      "pid": 57748,
+      "uid": 60001
+    },
+    {
+      "matched": {
+        "candidate": 30,
+        "desktop": 59,
+        "reference": 30,
+        "server": 51
+      },
+      "pid": 57809,
+      "uid": 60001
+    }
+  ],
+  "stage": "R12-J02"
+}
