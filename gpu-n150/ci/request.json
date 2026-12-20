@@ -1,5 +1,5 @@
 {
   "stage": "R12-REPLAY",
   "scope": "REPLAY",
-  "reason": "Attempt 2 after RUN 50674426561 KVM boot failure: force pinned AnyVM v0.7.5 TCG with 1800s boot timeout; replay 374 legacy tests, 26 RUN012 tests and 103 TL-GPU-005/006 baseline/fixed cases in one disposable OpenIndiana VM; no GPU component build."
+  "reason": "Attempt 3 after attempt 2 exposed OpenIndiana Python 3.9 SHA and Sun assembler test harness incompatibilities. Use committed portable streaming SHA-256 and pinned GCC14 assembler changes; force AnyVM v0.7.5 TCG with 1800s timeout; replay all 374 legacy tests, 26 RUN012 tests, 21 preflight contracts and TL-GPU-005/006 baseline/fixed 103 scenarios in one disposable OpenIndiana VM. No kernel/DRM/Mesa/iHD build, no driver load, no hardware access."
 }
