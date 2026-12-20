@@ -28,7 +28,7 @@ def fixture():
             url="https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/"+str(aid),
             workflow_run=dict(id=50594757269,head_branch="agent/oi-intel-n150-gpu",
                 head_sha="a8405bffd32b9dc6795789de669037b898dff148")))
-    j02 = dict(actions12.EXPECTED, jobInfo=dict(id=156116211818,run_id=50594757269,
+    j02 = dict(copy.deepcopy(actions12.EXPECTED), jobInfo=dict(id=156116211818,run_id=50594757269,
         name="native",status="completed",conclusion="success",
         steps=[dict(number=n,name=nm,status="completed",conclusion="success")
                for n,nm in zip(nums,step_names)]), artifacts=artifacts)

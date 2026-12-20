@@ -1,5 +1,4 @@
 """Strict identity contract for the mandatory R12-J02 evidence record."""
-from collections import Counter
 
 EXPECTED = {
     "stage": "R12-J02",
@@ -75,7 +74,8 @@ def validate(actions):
     artifacts = row.get("artifacts")
     _need(isinstance(artifacts, list), "artifact list missing")
     _need(len(artifacts) == 2, "expected exactly evidence and outputs archives")
-    _need(Counter(a.get("id") for a in artifacts) == Counter(ARTIFACTS),
+    artifact_ids = [a.get("id") for a in artifacts]
+    _need(len(artifact_ids) == len(set(artifact_ids)) and set(artifact_ids) == set(ARTIFACTS),
           "artifact IDs")
     for artifact in artifacts:
         expected = ARTIFACTS[artifact["id"]]
