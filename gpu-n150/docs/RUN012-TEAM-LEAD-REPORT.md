@@ -195,3 +195,10 @@ All four supplied inputs were freshly extracted into empty directories and reche
 ## Build history / known issues / roadmap synchronized
 
 Added the two R12-REPLAY attempts to GPU-BUILD-HISTORY.md, documented the nested Azure KVM failure, scoped TCG fallback and HTTP 401 optional evidence limitation in GPU-KNOWN-ISSUES.md, and recorded the remaining RUN012 execution sequence in GPU-ROADMAP.md. Published HOLD and hardware NOT TESTED remain.
+
+
+## Attempt 2 · TCG guest run · 21.12.2026 · FAILURE with actionable harness findings
+
+Run 50679625274, job 156381993836, source SHA 7cf6e114fc0032e1cf1cb8bf0935e6baf519f685, evidence artifact 17388486673 (55,922 bytes, SHA-256 643c65b9d2253b7a1ded92450c6fc951e394cd82ba72df8e9cea1cf7523a0eb5, CRC PASS, internal manifest 35/35). TCG OpenIndiana Hipster 2026.10 amd64 booted successfully; KVM=false, no GPU passthrough. RUN011 source baseline exact commit/tree PASS (448 files / 2,641,920 bytes, SHA b8948864...). RUN011 75/75, RUN012 26/26, Actions 10/10, request 7/7, TL003/004 PASS. TL005+006 baseline 103 cases reproduces 18+17 deviations; fixed 103 cases 0 deviations in two identical runs (hash 130099c3...).
+
+Only legacy-299 failed. It reached run004 51/51 and run005 25/25, then ci/ 9 tests encountered two assembler errors because test_ci.py called system Sun as --64, and 14 failures because seal.py used hashlib.file_digest, absent in guest Python 3.9. The suite aborted before run006–run010. This is a real test-harness portability defect; 299 is not accepted. The next patch makes test assembler calls use pinned /usr/gcc/14/bin/gcc -m64 -x assembler, changes seal hashing to streaming SHA-256 compatible with Python 3.9, and embeds a SHA compatibility assertion into the existing transfer test (no test-count change). Full verifier and link12 CLI remain BLOCKED.

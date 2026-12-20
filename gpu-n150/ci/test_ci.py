@@ -10,6 +10,14 @@ import unittest
 import inspect_elf
 import verify
 import abi_layout
+import seal
+
+GCC14 = os.environ.get('GPU_GCC14', '/usr/gcc/14/bin/gcc')
+
+
+def assemble(source, output):
+    sp.run([GCC14, '-m64', '-x', 'assembler', '-c', '-o', str(output), '-'],
+           input=source, check=True)
 
 
 class TestCI(unittest.TestCase):
@@ -19,6 +27,7 @@ class TestCI(unittest.TestCase):
             try:
                 os.chdir(d)
                 Path('in').write_text('abc')
+                self.assertEqual(seal.digest_file(Path('in')),hashlib.sha256(b'abc').hexdigest())
                 Path('hash').write_bytes(sp.check_output(['sha256sum','in']))
                 verify.verify('hash')
                 Path('in').write_text('def')
@@ -30,7 +39,7 @@ class TestCI(unittest.TestCase):
     def test_layout_reader(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'control.o'
-            sp.run(['as','--64','-o',str(p)],input=b'.section .gpu_abi,"a"\n.quad 8,16\n',check=True)
+            assemble(b'.section .gpu_abi,"a"\n.quad 8,16\n',p)
             self.assertEqual(abi_layout.values(p,2),(8,16))
             match=[row for row in inspect_elf.section_inventory(p) if row['name']=='.gpu_abi']
             self.assertEqual(len(match),1)
@@ -49,7 +58,7 @@ class TestCI(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for op, count in [('nop',0),('movaps %xmm0,%xmm1',1),('fldz',1),('vzeroupper',1)]:
                 p=Path(d)/'control.o'
-                sp.run(['as','--64','-o',str(p)],input=('.text\n'+op+'\n').encode(),check=True)
+                assemble(('.text\n'+op+'\n').encode(),p)
                 self.assertEqual(len(inspect_elf.disassemble(p)),count)
 
     def exercise(self,raw,code,canonical=b'{"stage":"A0-R00"}'):

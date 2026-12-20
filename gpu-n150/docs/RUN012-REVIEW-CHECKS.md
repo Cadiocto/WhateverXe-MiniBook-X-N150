@@ -12,9 +12,9 @@
 | C06 | GPU-STATE accounting | PASS AFTER CORRECTION | В этой ревизии исправлена сводка: repository HEAD, last implementation SHA и request/source SHA второй попытки разделены. |
 | C07 | Full RUN011 baseline | BLOCKED | Full archive 390,537,260 bytes / SHA 6ff8f8bd… не найден. Доступен только compact 49,538-byte review ZIP. Exact source-only TAR recovered from commit/tree; не заменяет full package. |
 | C08 | Full verify12.py | BLOCKED | Отсутствуют оригинальные root history/RUN011-manifest.json, changes/from-RUN011.patch, compact review at required path, root evidence/ and related profiles/chuwi/archive inputs. Не запускать с фиктивными файлами. |
-| C09 | 374 legacy regressions | IN PROGRESS | Attempt 2 guest step ещё не завершён. 299 + 75 остаются historical PASS, не fresh replay. |
-| C10 | TL-GPU-005 | PROVISIONAL / IN PROGRESS | Сохранённое fixed evidence 54/54, 0 violations; fresh baseline/fixed replay ожидает завершения attempt 2. |
-| C11 | TL-GPU-006 | PROVISIONAL / IN PROGRESS | Сохранённое fixed evidence 49/49, 0 violations; fresh baseline/fixed replay ожидает завершения attempt 2. |
+| C09 | 374 legacy regressions | FAIL / FIX IN PROGRESS | TCG VM completed; RUN011 75/75 PASS, RUN012 26/26 PASS. Legacy 299 aborts in old CI sub-suite due Sun as --64 and Python 3.9 hashlib.file_digest incompatibility; run006–run010 not reached. Harness patch queued for next single replay. |
+| C10 | TL-GPU-005 | PASS · MODEL REPLAY | Fresh VM replay: 54 baseline cases / 18 deviations; fixed 54 / 0. Fixed output identical in both repeated runs. Not hardware. |
+| C11 | TL-GPU-006 | PASS · MODEL REPLAY | Fresh VM replay: 49 baseline cases / 17 deviations; fixed 49 / 0. Fixed output identical in both repeated runs. Not hardware. |
 | C12 | link12.py full CLI | PARTIAL / BLOCKED | Exact source module replay с узким harness побайтно совпал с link-J02.json. Полный checkout CLI и original artifact CLI replay ещё не завершены; GHA artifact fetch вернул HTTP 401. |
 | C13 | RELRO | FAIL | DDX without PT_GNU_RELRO; -z now did not add segment; -z now,-z relro link rc=1. Не скрывать. |
 | C14 | J02 VM graphics | ACCEPT — SOFTWARE ONLY | Run 50594757269, 12/12; renderer softpipe, DRI3 unavailable. Hardware GPU NOT TESTED. |

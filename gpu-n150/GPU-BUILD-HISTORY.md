@@ -453,3 +453,12 @@ R12-K02 success · 8777fcc210f03aeb3ed15469bc691db8b717960c · [run 50587984869]
 - Host preflight SUCCESS: pinned AnyVM v0.7.5 has --tcg and --boot-timeout-sec; forced TCG + 1800 seconds, node --check; all Python compile checks; bash -n guest/hosted; 10 Actions + 7 request + 4 TCG override tests = 21/21.
 - KVM requirement and local action /dev/kvm access/chmod bypass are conditional only for R12-REPLAY. Other workflow stages retain KVM requirement.
 - Guest VM step still in_progress at last check. No regression/TL result yet. No GPU component build, KMOD, driver load or hardware pass-through.
+
+
+## R12-REPLAY · attempt 2 · failure with test-harness causes
+Run 50679625274 · job 156381993836 · attempt 1 · source/request SHA 7cf6e114fc0032e1cf1cb8bf0935e6baf519f685.
+- OpenIndiana Hipster 2026.10 amd64 guest booted successfully under TCG. Host preflight 21/21; exact RUN011 source snapshot 448 files, 2,641,920 bytes, SHA-256 b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95.
+- run011 75/75 PASS; run012 26/26 PASS; test_actions12 10/10 PASS; replay_request 7/7 PASS; historical TL003/004 PASS.
+- TL005/006 baseline: 103 cases, 18 +17 preserved deviations. Fixed replay: 54+49, 0 deviations twice; identical log SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4.
+- legacy-299 failed only after run004 51/51 and run005 25/25 had passed. ci/ suite: two assembler errors (test_ci.py uses Sun as --64, not GNU gas) and 14 failed assertions due hashlib.file_digest not available in OpenIndiana Python 3.9. Remaining run006–run010 suites were not reached. This is an identified existing test-harness portability defect; 299 remains FAIL until replayed green.
+- Attempt2 evidence artifact 17388486673, 55,922 bytes, SHA-256 643c65b9d2253b7a1ded92450c6fc951e394cd82ba72df8e9cea1cf7523a0eb5; CRC PASS; internal 35/35.

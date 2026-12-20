@@ -175,7 +175,7 @@ def vendor_std(pkg):
 def inputs(stage):
     if stage == 'R12-REPLAY':
         syntax_files=('request_input.py','stage_replay12.py','qualify_run012.py',
-                      'inspect_elf.py','seal.py','test_replay_request.py','test_actions12.py',
+                      'inspect_elf.py','seal.py','test_replay_request.py','test_actions12.py','test_ci.py',
                       'test_tcg_override.py')
         for name in syntax_files:
             path=CI/name

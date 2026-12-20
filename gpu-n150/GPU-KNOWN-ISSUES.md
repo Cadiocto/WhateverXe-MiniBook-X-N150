@@ -111,3 +111,10 @@ TL-GPU-005/006 исправлены в модели: сохранённая base
 **Optional evidence downloads:** K02/J02 Actions artifact API downloads from the guest runner returned HTTP 401; no actions:read permission was requested and no credentials were forwarded into the guest. The stage must record them BLOCKED and not substitute evidence. Their exact original ZIPs are retained separately in the owner handoff / prior input packages.
 
 **Do not generalize:** TCG is CPU software emulation, no Intel GPU pass-through, no hardware acceleration and no physical Chuwi testing. The workaround is not a GPU driver success.
+
+
+## R12-REPLAY attempt 2 · existing regression harness portability defects
+OpenIndiana 2026.10 guest booted under TCG. The 374 wrapper stops in legacy-299 after run004 51/51 and run005 25/25 passed:
+- two test_ci.py assembler smoke tests execute as --64, which resolves to the native Sun assembler rather than GNU gas and rejects the GNU option;
+- seal-negative tests reach seal.py, which calls Python 3.11+ hashlib.file_digest, but the pinned OpenIndiana guest runs Python 3.9. This causes a traceback before assertions can inspect the intended structured failure.
+Corrective patch: use the pinned GCC 14 compiler driver (/usr/gcc/14/bin/gcc -m64 -x assembler) to assemble the fixtures, and implement streaming SHA-256 in seal.py using hashlib.sha256() and chunked reads. No driver build/load or kernel change is involved. Keep 299 FAIL until a fresh replay passes all original expected counts.

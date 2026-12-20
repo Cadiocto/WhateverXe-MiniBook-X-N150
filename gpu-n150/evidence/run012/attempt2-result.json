@@ -1,0 +1,102 @@
+{
+  "schema": "OI-INTEL-N150-RUN012-REPLAY-RESULT-1",
+  "run_id": 50679625274,
+  "job_id": 156381993836,
+  "attempt": 1,
+  "source_sha": "7cf6e114fc0032e1cf1cb8bf0935e6baf519f685",
+  "evidence_artifact_id": 17388486673,
+  "evidence_bytes": 55922,
+  "evidence_sha256": "643c65b9d2253b7a1ded92450c6fc951e394cd82ba72df8e9cea1cf7523a0eb5",
+  "evidence_crc": "PASS",
+  "inner_manifest": "35/35 PASS",
+  "vm": {
+    "boot": "PASS",
+    "os": "OpenIndiana Hipster 2026.10",
+    "arch": "amd64",
+    "kernel": "illumos-b566148705",
+    "acceleration": "TCG",
+    "kvm_access": false,
+    "hardware_gpu_passthrough": false,
+    "driver_load": "NOT TESTED"
+  },
+  "baseline_source": {
+    "status": "PASS",
+    "commit": "a40a4ea9d5807eb0521639d48c67463cc0d875b2",
+    "tree": "d75e05beb88b828e806740dee1b4a3fdd888075b",
+    "files": 448,
+    "bytes": 2641920,
+    "sha256": "b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95"
+  },
+  "results": {
+    "legacy_299": {
+      "status": "FAIL",
+      "reason": "OpenIndiana regression harness portability. 51 run004 and 25 run005 tests PASS; ci suite has 9 tests with 2 assembler errors and 14 failures. The 2 assembler errors invoke system Sun as with GNU --64; 12+ seal negative tests traceback on hashlib.file_digest missing in Python 3.9. Regression suite aborts before remaining run006-run010."
+    },
+    "run011_75": {
+      "status": "PASS",
+      "tests": 75,
+      "log_sha256": "9c020a786580afe93ff09fcf6b0180779fd16d079a652f3e217bcb5ac507e74b"
+    },
+    "run012_26": {
+      "status": "PASS",
+      "tests": 26,
+      "log_sha256": "fce060d2b0ce2c6e9e8f259b43f14830ca8e6b541a5e5fd15dea08e9fc0a760f"
+    },
+    "actions12_10": {
+      "status": "PASS",
+      "tests": 10,
+      "log_sha256": "663da0e003237d0b2a003509ae18c815cdd6df3f5d5417b90d29a31d6ab82dd7"
+    },
+    "replay_request_7": {
+      "status": "PASS",
+      "tests": 7,
+      "log_sha256": "e178a1aa498030140b2d3ebcbf778092970fe715cad3793227222b77dc0101a5"
+    },
+    "tl003004_baseline": {
+      "status": "PASS",
+      "log_sha256": "a97833587e5cd3cba0f1c98e269293469027e581bb67e2c0d620eb895e7ef638"
+    },
+    "tl005006_baseline": {
+      "status": "PASS",
+      "cases": 103,
+      "tl005_violations": 18,
+      "tl006_violations": 17,
+      "log_sha256": "de05a9a381a4bc4893e74c59b41e2fe0934c9913e1a9b68acad79c1cee6fcbc2"
+    },
+    "tl005006_fixed_1": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0,
+      "log_sha256": "130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f"
+    },
+    "tl005006_fixed_2": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0,
+      "log_sha256": "130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f"
+    },
+    "tl005006_repeatability": {
+      "status": "PASS",
+      "identical": true
+    },
+    "verify12_full": {
+      "status": "BLOCKED",
+      "missing": [
+        "SHA256SUMS.txt",
+        "history/GPU-RUN011-REVIEW-RUN012-RU.zip",
+        "history/RUN011-manifest.json",
+        "changes/from-RUN011.patch",
+        "root evidence/profile/chuwi inputs"
+      ]
+    },
+    "link12_full_cli": {
+      "status": "BLOCKED",
+      "missing": [
+        "R12-K02-evidence.zip",
+        "R12-J02-evidence.zip"
+      ],
+      "reason": "GitHub artifact API returned HTTP 401 in runner; no token forwarded to VM"
+    }
+  },
+  "overall": "FAIL — legacy-299 only; other replay suites passed; full verifier/link CLI remain blocked"
+}

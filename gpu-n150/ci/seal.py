@@ -19,14 +19,22 @@ def write(folder,name,obj):
     (folder/name).write_text(json.dumps(obj,sort_keys=True,indent=2)+'\n')
 
 
+def digest_file(path):
+    """Streaming SHA-256 compatible with the guest's Python 3.9 runtime."""
+    digest=hashlib.sha256()
+    with Path(path).open('rb') as source:
+        for chunk in iter(lambda:source.read(1024*1024),b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def seal(folder):
     files={}
     for p in sorted(folder.rglob('*')):
         if p.is_symlink():
             raise ValueError(str(p))
         if p.is_file() and p!=folder/'SHA256SUMS.txt':
-            with p.open('rb') as f:
-                files[p.relative_to(folder).as_posix()]=hashlib.file_digest(f,'sha256').hexdigest()
+            files[p.relative_to(folder).as_posix()]=digest_file(p)
     (folder/'SHA256SUMS.txt').write_text(''.join(f'{v}  {k}\n' for k,v in files.items()))
 
 
