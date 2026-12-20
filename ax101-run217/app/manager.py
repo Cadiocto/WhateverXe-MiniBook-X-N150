@@ -558,7 +558,9 @@ class Manager(Controller):
             self.command_trace['outcome']=key
             self.command_trace['state']=s
         manual=self.profiles.manual()
-        if manual and self.joining and key in ('ready','unsaved') and ready(s):
+        if (manual and self.joining and key in ('ready','unsaved') and ready(s)
+                and getattr(self,'manual_entry',None)==s.get('net')
+                and self.manual_revision==self.pause_revision()):
             # Keep a previous explicit disconnect durable across a failed or
             # cancelled join, including process exit during authentication.
             self.profiles.manual(False)
@@ -622,19 +624,23 @@ class Manager(Controller):
                      age=age,cached=self.cached,partial=self.partial,confirmed=self.power_confirmed,smf=self.smf)
         super().publish(g,key,s,**extra)
 
+    def pause_revision(self):
+        return self.file_meta([self.profiles.new/'manual-off'])
+
     def connect(self,g,s,net,password=None,remember=False,auto=False):
         self.auto_revision=self.revision
         self.manual_entry=None if auto else net
-        self.direct_scope=None
+        self.manual_revision=self.pause_revision()
+        self.direct_scope=self.direct_client=None
         try:
-            # Snapshot an already paused explicit request before dispatch.
+            # Snapshot the explicit choice, including the current pause state.
             # Do not persist, clear pause or grant background work on its behalf.
-            if (not auto and net and net[2]=='wpa' and self.profiles.manual()):
-                self.direct_scope=(g,self.boot,self.revision,tuple(net),
-                                   self.file_meta([self.profiles.new/'manual-off']))
+            if not auto and net and net[2]=='wpa':
+                self.direct_scope=(g,self.boot,self.revision,tuple(net),self.profiles.manual(),
+                                   self.manual_revision)
             return super().connect(g,s,net,password,remember,auto)
         finally:
-            self.direct_scope=self.manual_entry=None
+            self.direct_scope=self.manual_entry=self.direct_client=None
 
     def choice_active(self,s,entry=None):
         # A manual pause suppresses automatic work. An explicitly selected,
@@ -643,13 +649,13 @@ class Manager(Controller):
             return not self.profiles.manual()
         if entry is not getattr(self,'direct_scope',None):
             return False
-        g,boot,rev,net,version=entry
-        return bool(self.joining and self.witnessed_entry and not self.temporary_entry
+        g,boot,rev,net,paused,version=entry
+        return bool(self.joining and self.witnessed_entry
             and self.valid(g) and self.boot==boot and self.revision==rev==self.auto_revision
             and self.manual_entry==s.get('net') and tuple(s.get('net') or ())==net
             and s.get('epoch')==1 and s.get('port_valid') is True
-            and self.start_target and self.start_target() and self.profiles.manual()
-            and version==self.file_meta([self.profiles.new/'manual-off']))
+            and self.start_target and self.start_target() and self.profiles.manual()==paused
+            and version==self.pause_revision())
 
     def open_grants(self):
         if (self.source not in ('foreground','umac') or self.partial or self.cached or self.stale or self.scan_time is None or
@@ -665,7 +671,7 @@ class Manager(Controller):
         # A scan is mandatory at selection and dispatch. A changed
         # profile invalidates START even after the port was authorized.
         def metadata():
-            return (self.profile_meta(owner),self.profile_meta(net),
+            return (self.profile_meta(owner),self.profile_meta(net),self.pause_revision(),
                     self.file_meta([self.profiles._revoked(n) for n in (owner,net)]))
         original_meta=metadata()
         def still_selected():
@@ -905,11 +911,16 @@ class Manager(Controller):
             return
 
     def move_ticket(self,s,*,entry=None):
-        if ((self.pending_lease or {}).get('client') or {}).get('exit'):
-            return None
         if not self.choice_active(s,entry) or self.policy_busy() or self.pending or not self.prefs['enabled']:
             return None
         salt=secrets.token_hex(32)
+        client=(self.pending_lease or {}).get('client') or {}
+        if entry is not None and not client.get('origin') and self.direct_bound(s,client,entry):
+            # In memory only, even when the profile was never saved. Never
+            # serialize this ticket, restore a source or authorize a later join.
+            return dict(direct_scope=entry,direct_client=self.direct_client,at=self.clock())
+        if client.get('exit'):
+            return None
         stamp=self.owner_stamp(s,salt)
         if stamp:
             result=dict(salt=salt,stamp=stamp,at=self.clock(),spent=False)
@@ -931,8 +942,20 @@ class Manager(Controller):
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return False
 
+    def direct_bound(self,s,c,entry):
+        return bool(entry is not None and not c.get('lost') and not c.get('reboot')
+                and c.get('stamp') and self.choice_active(s,entry)
+                and self.direct_client==(self.radio_key(s),c['stamp']))
+
     def source_authorized(self,s,ticket):
         try:
+            if 'direct_client' in ticket:
+                return bool(ticket.get('direct_scope') is not None
+                        and self.choice_active(s,ticket['direct_scope'])
+                        and ticket['direct_client'] is self.direct_client and self.direct_client
+                        and self.radio_key(s)==self.direct_client[0] and self.prefs['enabled']
+                        and not self.policy_busy() and not self.pending and not self.closed
+                        and 0<=self.clock()-ticket['at']<=30)
             return bool(self.prefs['enabled'] and self.choice_active(s,ticket.get('direct_scope'))
                         and not self.policy_busy() and not self.pending and not self.closed
                         and 0<=self.clock()-ticket['at']<=90 and ticket['stamp']
@@ -1005,7 +1028,8 @@ class Manager(Controller):
                     and self.choice_active(s,entry)
                     and self.prefs['enabled'] and self.auto_revision==self.revision
                     and not self.pending and chosen()
-                    and self.exit_allowed(s,c,destination)
+                    and (self.exit_allowed(s,c,destination) or
+                         boot_repair and not c.get('origin') and self.direct_bound(s,c,entry))
                     and (transfer is None or self.original_client(s,c)))
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 return False
@@ -1292,11 +1316,14 @@ class Manager(Controller):
         c=proof.get('client') or {}
         entry=getattr(self,'direct_scope',None)
         ticket=self.move_ticket(s,entry=entry)
+        def bound():
+            return (self.original_client(s,c) or
+                    not c.get('origin') and self.direct_bound(s,c,entry))
         if (not proof.get('boot_bound') or proof.get('confirmed') or not ticket
-                or not boot_waiting(s) or not self.original_client(s,c)):
+                or not boot_waiting(s) or not bound()):
             return
         def permitted():
-            return (self.source_authorized(s,ticket) and self.original_client(s,c)
+            return (self.source_authorized(s,ticket) and bound()
                     and (not self.start_target or self.start_target()))
         self.sleep(g,.25)
         a=self.sample(g)

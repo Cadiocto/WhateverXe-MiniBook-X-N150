@@ -1153,6 +1153,9 @@ class Controller:
             def commit(reply):
                 if authorized_now():
                     accepted(reply)
+                    if (getattr(self,'direct_scope',None) and reply.get('boot_bound')
+                            and reply.get('client_stamp') and self.witnessed_entry):
+                        self.direct_client=(self.radio_key(s),reply['client_stamp'])
                     if hasattr(self,'forget_first') and (self.pending_lease or {}).get('client'):
                         self.forget_first()
             r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
@@ -1247,6 +1250,7 @@ class Controller:
                 # A manual join can start while manual-off is still durable.
                 # Only its own confirmed result may lift that earlier pause.
                 self.late_from_pause=not auto and self.profiles.manual()
+                self.late_pause_revision=getattr(self,'manual_revision',None)
                 self.late_run=observed if strict else None
                 self.late=(net,bool(remember and plan.pmk and not saved),self.clock()+60)
                 return self.fail(g,'dhcp_timeout',s,auto)
@@ -1355,6 +1359,7 @@ class Controller:
         self.late_notice=None
         self.late_run=None
         self.late_from_pause=False
+        self.late_pause_revision=None
 
     def finish_late(self,g,s):
         # Only use a fresh sample, which has already checked RUN, boot,
@@ -1362,7 +1367,9 @@ class Controller:
         notice=self.late or self.late_notice
         if not notice:
             return False
-        if ((self.late_from_pause and self.clock()>=self.late[2])
+        if ((self.late_from_pause and (not self.late or self.clock()>=self.late[2] or
+                self.late_pause_revision is not None and
+                self.late_pause_revision!=self.pause_revision()))
                 or (not self.late_from_pause and self.profiles.manual())):
             self.clear_late()
             return False

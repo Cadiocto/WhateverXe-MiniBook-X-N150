@@ -25,5 +25,6 @@ if [ -n "${AX62_KIT:-}" ];then
         timeout 40 python3 -IB ax101-run217/tests/gtk62.py "$payload"
         timeout 40 python3 -IB ax101-run217/tests/gtk64.py "$payload"
         timeout 40 python3 -IB ax101-run217/tests/gtk70.py "$payload"
+        timeout 40 python3 -IB ax101-run217/tests/gtk74.py "$payload"
     done
 fi

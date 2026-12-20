@@ -770,15 +770,16 @@ class Views:
             n=self.known.chosen
             allow,prio=self.info.get('options',{}).get(n[1],(n[2]=='wpa',0)) if n else (False,0)
             edits,_,_=self.policy()
-            policy=edits.get('auto')
-            auto=policy[2][1] if policy else self.prefs.get('auto',True)
-            state=dict(self.info,prefs=dict(self.prefs,auto=auto))
-            self.auto_status.set_text('Wi-Fi выключен' if not self.on() else
-                pause_text(state) or 'Автоподключение разрешено')
-            paused=bool(self.info.get('manual') or auto and self.info.get('join_pause'))
-            self.auto_resume.set_label('Возобновить автоподключение' if auto else 'Снять ручную паузу')
-            visible(self.auto_resume,bool(self.on() and paused))
-            self.auto_resume.set_sensitive(bool(self.can() and not policy))
+            if 'auto' in self.settings:
+                policy=edits.get('auto')
+                auto=policy[2][1] if policy else self.prefs.get('auto',True)
+                state=dict(self.info,prefs=dict(self.prefs,auto=auto))
+                self.auto_status.set_text('Wi-Fi выключен' if not self.on() else
+                    pause_text(state) or 'Автоподключение разрешено')
+                paused=bool(self.info.get('manual') or auto and self.info.get('join_pause'))
+                self.auto_resume.set_label('Возобновить автоподключение' if auto else 'Снять ручную паузу')
+                visible(self.auto_resume,bool(self.on() and paused))
+                self.auto_resume.set_sensitive(bool(self.can() and not policy))
             item=edits.get(tuple(n)) if n else None
             if item and item[1]=='profile':
                 allow,prio=item[2][1:]

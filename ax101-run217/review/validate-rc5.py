@@ -133,6 +133,8 @@ for origin in ('source','installer'):
 print('TL66=PASS 633 prior + 14 methods; independent 78 cold, 10 AP loss x3 per copy')
 print('EXTRA66=PASS 45 boundaries, 12 early losses, 11 SIGKILL per copy')
 assert log('gui').count('GTK70=PASS 4')==2
+assert log('gui').count('GTK74=PASS 4')==2
+assert log('tl64').count('RESUME74 ')==4 and log('tl66').count('RESUME74 ')==4
 require(log('tl70'),'TL70_DIFF_PAYLOAD=PASS','TL70_REPLAY=PASS',
         'TL70 source A 61/61 B 60/60 candidate PASS cross 22 PASS',
         'TL70 installer A 61/61 B 60/60 candidate PASS cross 22 PASS')
