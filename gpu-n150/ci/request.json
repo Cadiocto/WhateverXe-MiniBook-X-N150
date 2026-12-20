@@ -1,5 +1,5 @@
 {
-  "stage": "R12-K02",
+  "stage": "R12-J02",
   "scope": "INVENTORY",
-  "reason": "K01 failed after inspection. Verify strict zero-product inventory against the exact upstream proto file and preserve independent inspection equality with the 101 translation units. No driver link or load."
+  "reason": "J01 lost a VUID release and both candidates failed at MIT-SHM detach. Verify private Mesa unbind, image lifetime, re-entry and threaded mouse DDX in the two-session MATE trial. Require separate GLX, Present and XI2 verdicts. J01 retained no runnable prefix. No kernel or media rebuild."
 }
