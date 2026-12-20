@@ -1,0 +1,10 @@
+{
+  "candidate_objects": {
+    "display/i915_illumos": true,
+    "headless/i915_illumos": true
+  },
+  "commit": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+  "private_or_generated": 648,
+  "tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
+  "units_and_flags": 101
+}
