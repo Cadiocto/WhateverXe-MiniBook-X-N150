@@ -129,6 +129,10 @@ J02 подтверждает исправление предыдущих пол�
 
 Подготовлен изолированный `R12-REPLAY` stage в пределах `gpu-n150/ci`: он восстанавливает RUN011 source snapshot по точным commit/tree, запускает 374 прежних regressions, 26 RUN012 regressions, 10 Actions-contract и 7 replay-request tests, повторяет 103 TL-005/006 baseline cases и 103 fixed cases дважды для проверки воспроизводимости. Stage не собирает kernel, Mesa, iHD, DRM/KMOD и не загружает драйвер. Полный `verify12.py` запускается только при наличии полного исторического evidence; иначе статус явно остаётся BLOCKED. Перед VM в prepare выполняются Python compile preflight, `bash -n` и два request/Actions contract test suites. В sealed step ledger предусмотрена отдельная запись `replay-hosted\t0`; без неё seal должен отказать. До отдельного изменения `request.json` job не отправляется.
 
+## Дополнение source audit 21.12.2026
+
+Добавлен `gpu-n150/docs/RUN012-MODEL-BOUNDARIES.md`, который построчно разделяет модельные проверки GEM/scanout/GETPARAM/PAT/VBT/DSI/rotation/VA и фактические runtime требования. В частности, GEM adapter — single-threaded с mock callbacks; scanout — без регистров, ioctl и worker threads; DSI — только marked synthetic BDB256 parser, а native projection compile-only; media12 не загружает iHD и не запрашивает VA profiles. Поэтому эти PASS не переводятся в runtime ABI или HARDWARE PASS.
+
 ## Коммиты RUN012
 
 - `82a505a389564141a2c6c62156b5a69eded49411` — добавить J02 и link evidence, обязательный verifier gate.
