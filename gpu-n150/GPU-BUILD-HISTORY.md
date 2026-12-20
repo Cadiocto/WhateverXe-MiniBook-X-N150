@@ -4,6 +4,12 @@
 
 Ветка agent/oi-intel-n150-gpu. [Идентификаторы и шаги](evidence/run012/actions.json). В архиве сохранены оригиналы и журналы jobs. Время истечения по UTC. Зелёный статус задания относится к выполнению протокола. Результаты компонентов приведены отдельно.
 
+### R12-K01 · FAILURE
+
+R12-K01 failure · 134add808f5dcbdfc2da13647ae9d1ae43f850e2 · [run 50551245819](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819) · [job 155980622320](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819/job/155980622320) · attempt 1 · 8 Seal evidence and retain original status · [17334389832](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819/artifacts/17334389832) sha256:36e16b5236385fdccf8deede01046cf50483c33189dccad73ebb66e463d16eee до 2027-03-19T23:02:14Z (547 сумм)
+
+Шаг 8, rc=1. Из 101 TU собрана 101, 219 объявлений. В proto.sha256 одна запись штатного proto/.gitignore, objects.sha256 пуст. Итогового архива outputs нет.
+
 ### R12-J01 · PASS
 
 [Run 50548824258](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258) · [job 155973023614](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50548824258/job/155973023614) · attempt 1 · 4a76024ad8edf85d83374a07414df6e7b6147aec
