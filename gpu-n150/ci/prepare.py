@@ -51,7 +51,16 @@ def checkout(url, path, rev, tree):
     print(rev, tree, path.name)
 
 
-def configure_launcher(path):
+def force_tcg_args(source):
+    marker = '    args.push("-d"); // Background/daemon'
+    require(source.count(marker) == 1, 'AnyVM launcher daemon argument marker')
+    injected = ('    args.push("--tcg"); // RUN012-only nested-runner fallback\n'
+                '    args.push("--boot-timeout-sec", "1800"); // TCG needs a longer boot window\n'
+                + marker)
+    return source.replace(marker, injected)
+
+
+def configure_launcher(path, force_tcg=False):
     verify(path/'index.js', '24b08cfb022c500d810c7a778061cac9ab5831961a406deb264ee3276a5bdf63')
     def substitute(file, before, after):
         s = file.read_text()
@@ -60,8 +69,28 @@ def configure_launcher(path):
     substitute(path/'conf/202610-build.conf', 'BUILDER_VERSION=2.1.5', 'BUILDER_VERSION='+P['release'])
     substitute(path/'index.js', 'await downloadFile(anyvmUrl, anyvmPath);',
                "fs.copyFileSync(path.join(__dirname, 'verified.py'), anyvmPath);")
+    kvm_setup = ('core.info("RUN012 uses TCG; /dev/kvm is not required.");'
+                 if force_tcg else
+                 'fs.accessSync("/dev/kvm", fs.constants.R_OK | fs.constants.W_OK);')
     substitute(path/'index.js', 'await exec.exec("sudo", ["chmod", "666", "/dev/kvm"]);',
-               'fs.accessSync("/dev/kvm", fs.constants.R_OK | fs.constants.W_OK);')
+               kvm_setup)
+    if force_tcg:
+        index = path/'index.js'
+        source = index.read_text()
+        index.write_text(force_tcg_args(source))
+        require('--tcg' in index.read_text() and '"1800"' in index.read_text(),
+                'RUN012 TCG launcher injection')
+        (E/'vm-acceleration.json').write_text(json.dumps({
+            'stage':'R12-REPLAY',
+            'mode':'tcg',
+            'reason':'Nested Azure Actions runner has no usable KVM; force AnyVM TCG explicitly.',
+            'anyvm_version':'v0.7.5',
+            'anyvm_sha256':'c192b299b9bf1b9f07b1d5e5b3977b518f8f24a9af9c20da259cdca22271d9f5',
+            'qemu_accel':'tcg',
+            'boot_timeout_seconds':1800,
+            'hardware_gpu':'NOT PASSTHROUGH',
+            'device_hardware':'NOT TESTED'
+        },sort_keys=True,indent=2)+'\n')
     sp.run(['node', '--check', str(path/'index.js')], check=True)
 
 
@@ -71,7 +100,13 @@ def machine(stage):
              'fd20ee27ea38554edb81ac6433f2a19e4900595f')
     get('https://github.com/anyvm-org/anyvm/releases/download/v0.7.5/anyvm.py',
         action/'verified.py','c192b299b9bf1b9f07b1d5e5b3977b518f8f24a9af9c20da259cdca22271d9f5')
-    configure_launcher(action)
+    force_tcg = (stage == 'R12-REPLAY')
+    if force_tcg:
+        anyvm_source = (action/'verified.py').read_text()
+        require('elif arg == "--tcg":' in anyvm_source and
+                'elif arg == "--boot-timeout-sec":' in anyvm_source,
+                'pinned AnyVM lacks TCG or boot-timeout support')
+    configure_launcher(action, force_tcg=force_tcg)
     version = 'v'+P['release']
     base = 'https://github.com/anyvm-org/openindiana-builder/releases/download/'+version+'/'
     folder = Path(os.environ['RUNNER_TEMP'])/'oi-image/openindiana'/version
@@ -140,13 +175,14 @@ def vendor_std(pkg):
 def inputs(stage):
     if stage == 'R12-REPLAY':
         syntax_files=('request_input.py','stage_replay12.py','qualify_run012.py',
-                      'inspect_elf.py','seal.py','test_replay_request.py','test_actions12.py')
+                      'inspect_elf.py','seal.py','test_replay_request.py','test_actions12.py',
+                      'test_tcg_override.py')
         for name in syntax_files:
             path=CI/name
             compile(path.read_text(),str(path),'exec')
         sp.run(['bash','-n',CI/'guest.sh'],check=True)
         sp.run(['bash','-n',CI/'hosted.sh'],check=True)
-        for pattern in ('test_actions12.py','test_replay_request.py'):
+        for pattern in ('test_actions12.py','test_replay_request.py','test_tcg_override.py'):
             sp.run(['python3','-B','-m','unittest','discover','-v','-s',str(CI),
                     '-p',pattern],check=True)
         sp.run(['python3','-Bu',CI/'stage_replay12.py'],check=True)
@@ -225,9 +261,16 @@ def main():
         for command in (['uname','-srmo'],['nproc'],['free','-h'],['df','-h','.'],['lscpu']):
             sp.run(command,stdout=f,check=True)
         print('KVM',os.access('/dev/kvm',os.R_OK|os.W_OK),'runner image',os.getenv('ImageVersion'),file=f)
-    if Path('/dev/kvm').exists() and not os.access('/dev/kvm',os.R_OK|os.W_OK):
-        sp.run(['sudo','setfacl','-m',f'u:{os.getuid()}:rw','/dev/kvm'],check=True)
-    require(os.access('/dev/kvm',os.R_OK|os.W_OK),'KVM unavailable')
+    kvm_access = os.access('/dev/kvm',os.R_OK|os.W_OK)
+    if stage == 'R12-REPLAY':
+        (E/'host-acceleration.json').write_text(json.dumps({
+            'stage':'R12-REPLAY','kvm_access':bool(kvm_access),
+            'required':False,'selected':'tcg'
+        },sort_keys=True,indent=2)+'\n')
+    else:
+        if Path('/dev/kvm').exists() and not kvm_access:
+            sp.run(['sudo','setfacl','-m',f'u:{os.getuid()}:rw','/dev/kvm'],check=True)
+        require(os.access('/dev/kvm',os.R_OK|os.W_OK),'KVM unavailable')
     require(shutil.disk_usage('.').free > 19*1024**3, 'insufficient image and input space')
     with cf.ThreadPoolExecutor(2) as pool:
         vm = pool.submit(machine, stage)

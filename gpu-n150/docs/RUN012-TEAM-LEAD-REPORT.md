@@ -152,3 +152,8 @@ python3 -B gpu-n150/run012/verify12.py
 Первые три команды относятся к предоставленному resume evidence kit; последняя требует полного baseline package, указанного выше.
 
 **Вердикт Coding Agent:** handoff на independent Technical Team Lead review. RUN012 не объявляется полностью принятой; Published HOLD; physical Chuwi NOT TESTED; RUN013 не начат.
+
+
+## Attempt 2 · исправление QEMU/KVM · WIP
+
+Attempt 1 доказал: RUN011 baseline archive 448 files / 2,641,920 bytes, SHA-256 `b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95`, host request tests 17/17 PASS. Guest не запускался из-за недоступного nested KVM. Переход на TCG закрепляется только для `R12-REPLAY`: AnyVM v0.7.5 получает `--tcg` и `--boot-timeout-sec 1800`; `prepare.py` не требует `/dev/kvm` для этого stage; локальный action index.js пропускает KVM access/chmod только в этой ветке. Остальные workflow stages остаются KVM-only. Добавлены четыре unit tests к существующим 17 (всего 21) и включены в preflight. Никаких изменений .github/workflows или GPU component source.
