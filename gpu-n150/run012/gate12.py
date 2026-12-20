@@ -47,6 +47,9 @@ def gate(stage,ev,out,validate):
                         json.loads((ev/'portable12.json').read_bytes()))
         else:
             report['no_collection'] = not (ev/'collect.exit').exists()
+            if stage.startswith('R12-J'):
+                from jointgate12 import verdict
+                report.update(verdict(json.loads((ev/'inspected12.json').read_bytes())))
     except Exception as exc:
         report['error'] = str(exc)
     (ev/'gate12.json').write_text(json.dumps(report,indent=2)+'\n')

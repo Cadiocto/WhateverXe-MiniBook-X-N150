@@ -146,4 +146,8 @@ def check(ev):
         'RUN012 fixture=pad edges=1','RUN012 fixture=usb edges=0','RUN012 edges=82944 ordered=1'))
     ok=(replay and r['client']==r['server']==0 and 'VUID XI2 double right drag wheel peer ENODEV PASS' in text
         and 'Device no longer present - removing' in raw)
+    if read(ev/'request.json')['stage']!='R12-J01':
+        from jointgate12 import sequence, thread_errno
+        ok = (ok and 'Read error:' not in raw and sequence(text) and
+              thread_errno((ev/'mouse_drv.so-imports').read_text()))
     return dict(result='PASS' if ok else 'FAIL',replay=replay,loaded=loaded,client=r['client'])

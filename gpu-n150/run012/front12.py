@@ -73,7 +73,7 @@ def apply(root,ev,edit):
     with (ev/'front-instrumented.diff').open('w') as stream:
         new=transform(old,True).replace('#include "pipe/p_state.h"','#include <stdio.h>\n#include <stdlib.h>\n#include "pipe/p_state.h"')
         edit(path,[(old,new)],stream)
-    # Only two source locations. No change to the API or application ordering.
+    # Instrument the two transfer boundaries.
     path=root/'src/gallium/drivers/softpipe/sp_texture.c'
     require(oid(path.read_bytes())==nested11.PINS[path.name],'softpipe identity')
     with (ev/'front-instrumented.diff').open('a') as stream:
@@ -84,6 +84,29 @@ def apply(root,ev,edit):
                 '      fprintf(stderr, "SP12 '+tag+' %p %u %d %d %d %d\\n", (void *)spr->dt, '
                 '(unsigned)usage, box->x, box->y, box->width, box->height);\n'+key))
         edit(path,changes,stream)
+
+
+def release(root,ev,edit):
+    ctx=root/'src/gallium/frontends/dri/dri_context.c'
+    glx=root/'src/glx/drisw_glx.c'
+    require(oid(ctx.read_bytes())=='cfeb490ecea6c5b5e219ecd737f3c0ab800bddd5' and
+            oid(glx.read_bytes())=='98c71078032de365b2d49c7d92b89e2de14300c9','Mesa loader revision')
+    sp.run(['git','apply','--no-index',HERE/'mesa-release.diff'],cwd=root,check=True)
+    # Diagnostic build only. Trace the boundary and the X resource ID,
+    # including the valid SysV shmid 0. No extra X request or wait.
+    with (ev/'release-instrumented.diff').open('w') as stream:
+        mark='         cso_set_framebuffer(st->cso_context, &empty);'
+        edit(ctx,[('#include "pipe/p_screen.h"','#include "pipe/p_screen.h"\n#include <stdio.h>\n#include <stdlib.h>'),
+                  (mark,'         if (getenv("OI12_TRACE")) fprintf(stderr, "L12 unbind\\n");\n'+mark+
+                  '\n         if (getenv("OI12_TRACE")) fprintf(stderr, "L12 returned\\n");')],stream)
+        changes=[('#include <assert.h>','#include <assert.h>\n#include <stdio.h>\n#include <stdlib.h>')]
+        for tag,key in [('attach','         Bool attached = XShmAttach(dpy, &pdp->shminfo);'),
+                        ('detach','      XShmDetach(dpy, &pdp->shminfo);')]:
+            t='if (getenv("OI12_TRACE")) fprintf(stderr, "L12 '+tag+' %d %lu\\n", pdp->shminfo.shmid, (unsigned long)pdp->shminfo.shmseg);'
+            changes.append((key,key+'\n         '+t if tag=='attach' else '      '+t+'\n'+key))
+        key='   driDestroyDrawable(pdp->base.dri_drawable);'
+        changes.append((key,'   if (getenv("OI12_TRACE")) fprintf(stderr, "L12 destroy\\n");\n'+key))
+        edit(glx,changes,stream)
 
 
 def exercise(folder):

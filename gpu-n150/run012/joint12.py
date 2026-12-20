@@ -40,13 +40,14 @@ def verify(ev):
 
 
 class Joint(build10.Session):
-    stages=('R12-J01',)
+    stages=('R12-J01','R12-J02',)
     runtime_dri=P/'lib/dri'
 
     def patches(self,src,*args):
         if src.name=='mesa-26.2.7':
             # Verify upstream before the pinned OpenIndiana shmat patch.
             front12.apply(src,self.evidence,c.build.port.edit)
+            front12.release(src,self.evidence,c.build.port.edit)
         super().patches(src,*args)
 
     def run(self,cwd,*args):
@@ -85,6 +86,20 @@ def generate(folder):
     auth='''(getenv("HOME") && !strcmp(getenv("HOME"),"/var/tmp/oi-gpu.native/components/desk-1") ?
             "/var/tmp/oi-gpu.native/components/desk-1/.Xauthority" :
             "/var/tmp/oi-gpu.native/components/desk-2/.Xauthority")'''
+    anchor='    glXDestroyContext(d,ctx);'
+    require(data.count(anchor)==1,'GLX re-entry')
+    data=data.replace(anchor,'''    {
+        REQUIRE(glXMakeCurrent(d,w,ctx));
+        glClearColor(0,1,1,1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        REQUIRE(glGetError()==GL_NO_ERROR);
+        REQUIRE(glXMakeCurrent(d,None,NULL));
+        XImage *last=XGetImage(d,w,2,2,1,1,AllPlanes,ZPixmap);
+        REQUIRE(last && (XGetPixel(last,0,0)&0xffffffUL)==0xffff);
+        XDestroyImage(last);
+        puts("REBIND cyan PASS");
+    }
+'''+anchor)
     src.write_text(data.replace(name,auth))
     probe=(OLD/'probe11.h').read_text()
     for key,tag in [('            glClear(GL_COLOR_BUFFER_BIT);','clear'),
@@ -139,6 +154,7 @@ def check(text,mode,trace=True):
     lines=text.splitlines()
     def exact(prefix,want):
         require([v for v in lines if v.startswith(prefix)]==[want],prefix)
+    require(not any(k in text for k in ('X Error','BadShmSeg','XIO:','failed request','FIRST_DIFF')),'X11 or raster error')
     exact('BUFFERS ','BUFFERS double=0 draw=1028 read=1028 error=0')
     exact('RENDERER=','RENDERER=softpipe version=3.3 (Compatibility Profile) Mesa 26.2.7 direct=1')
     exact('EXT DRI3 ','EXT DRI3 0')
@@ -178,6 +194,9 @@ def validate(ev,r):
                         require(len(entries)==1 and entries[0].startswith(str(P/'lib')+'/') and
                                 files[entries[0]] in r['gl'].values(),'private '+n)
                 row.update(check((ev/(name+'.log')).read_text(errors='replace'),key))
+                if key=='candidate' and read(ev/'request.json')['stage']!='R12-J01':
+                    from jointgate12 import lifetime
+                    require(lifetime((ev/(name+'.log')).read_text()),'swrast lifetime')
                 row['result']='PASS'
             except (ValueError,KeyError,OSError) as exc:row['error']=str(exc)
             prior.append(row)

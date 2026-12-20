@@ -115,6 +115,9 @@ Cflags: -I{include} -I{b.include} -I/usr/include/pixman-1
     require(sha(source)==input11.SUN,'mouse source')
     b.run(source.parent,'git','apply','--no-index',OLD/'vuid-edges.diff')
     report['patched']=sha(source)
+    # Both the DDX and FIFO variant must look up errno on Xorg's
+    # input thread. A process-global errno drops the pending VUID batch.
+    b.env['CFLAGS']+=' -D_REENTRANT'
     for name,key in n.DDX.items():
         root=ROOT/key
         b.run(root,'./configure','--prefix='+str(P),'--libdir='+str(b.lib),

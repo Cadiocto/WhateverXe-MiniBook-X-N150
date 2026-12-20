@@ -1,0 +1,100 @@
+--- a/src/gallium/frontends/dri/dri_context.c
++++ b/src/gallium/frontends/dri/dri_context.c
+@@ -35,6 +35,8 @@
+ #include "frontend/drm_driver.h"
+ 
+ #include "pipe/p_context.h"
++#include "pipe/p_screen.h"
++#include <string.h>
+ #include "pipe-loader/pipe_loader.h"
+ #include "state_tracker/st_context.h"
+ 
+@@ -283,6 +285,17 @@
+          hud_record_only(ctx->hud, st->pipe);
+ 
+       st_api_make_current(NULL, NULL, NULL);
++
++      /* Softpipe retains writable tile transfers after the last flush.
++       * Return them while the DRI drawable and its loader are still live,
++       * before either context destruction or a bind to a different window.
++       * Invalidate the CSO and the state tracker together for re-entry. */
++      if (ctx->draw && ctx->screen->swrast_loader &&
++          !strcmp(st->pipe->screen->get_name(st->pipe->screen), "softpipe")) {
++         const struct pipe_framebuffer_state empty = {0};
++         cso_set_framebuffer(st->cso_context, &empty);
++         ST_SET_STATE(st->ctx->NewDriverState, ST_NEW_FB_STATE);
++      }
+    }
+ 
+    if (ctx->draw || ctx->read) {
+--- a/src/glx/drisw_glx.c
++++ b/src/glx/drisw_glx.c
+@@ -67,15 +67,27 @@
+    return 0;
+ }
+ 
++/* Only a live image can own an attachment. Its data is borrowed.
++ * SysV id zero is valid. Retire the image and the attachment once. */
++static void
++release_image(struct drisw_drawable *pdp, Display *dpy)
++{
++   XImage *image = pdp->ximage;
++   if (!image)
++      return;
++   pdp->ximage = NULL;
++   if (pdp->shminfo.shmid >= 0) {
++      XShmDetach(dpy, &pdp->shminfo);
++      pdp->shminfo.shmid = -1;
++   }
++   image->data = NULL;
++   XDestroyImage(image);
++}
++
+ static Bool
+ XCreateDrawable(struct drisw_drawable * pdp, int shmid, Display * dpy)
+ {
+-   if (pdp->ximage) {
+-      XDestroyImage(pdp->ximage);
+-      pdp->ximage = NULL;
+-      if ((pdp->shminfo.shmid > 0) && (shmid != pdp->shminfo.shmid))
+-         XShmDetach(dpy, &pdp->shminfo);
+-   }
++   release_image(pdp, dpy);
+ 
+    if (!xshm_error && shmid >= 0) {
+       pdp->shminfo.shmid = shmid;
+@@ -94,10 +106,10 @@
+ 
+          old_handler = XSetErrorHandler(handle_xerror);
+          /* This may trigger the X protocol error we're ready to catch: */
+-         XShmAttach(dpy, &pdp->shminfo);
++         Bool attached = XShmAttach(dpy, &pdp->shminfo);
+          XSync(dpy, False);
+ 
+-         if (xshm_error) {
++         if (!attached || xshm_error) {
+          /* we are on a remote display, this error is normal, don't print it */
+             XDestroyImage(pdp->ximage);
+             pdp->ximage = NULL;
+@@ -123,6 +135,8 @@
+    * swrast does not handle 24-bit depth with 24 bpp, so let X do the
+    * the conversion for us.
+    */
++  if (!pdp->ximage)
++     return False;
+   if (pdp->ximage->bits_per_pixel == 24)
+      pdp->ximage->bits_per_pixel = 32;
+ 
+@@ -132,11 +146,7 @@
+ static void
+ XDestroyDrawable(struct drisw_drawable * pdp, Display * dpy, XID drawable)
+ {
+-   if (pdp->ximage)
+-      XDestroyImage(pdp->ximage);
+-
+-   if (pdp->shminfo.shmid > 0)
+-      XShmDetach(dpy, &pdp->shminfo);
++   release_image(pdp, dpy);
+ 
+    XFreeGC(dpy, pdp->gc);
+ }

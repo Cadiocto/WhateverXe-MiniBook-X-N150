@@ -37,7 +37,7 @@ if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage = R9-U0[12345] || $s
     printf 'stack-controls\t%s\n' "$rc" >> "$E/hosted.tsv"
     exit "$rc"
 fi
-if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J01 || $stage = R12-K0[12] ]]; then
+if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J0[12] || $stage = R12-K0[12] ]]; then
     rc=0
     python3 -B gpu-n150/ci/test_ci.py -v || rc=$?
     if [[ $stage = R12-K0[12] ]]; then
