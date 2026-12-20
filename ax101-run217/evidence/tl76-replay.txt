@@ -1,0 +1,9 @@
+baseline {"controls": 33, "first": 24, "late": 8, "stalled_bind": 24, "stalled_route": 4} model only
+PREVIOUS_DAD=REPRODUCED 2
+candidate {"controls": 33, "first": 60} model only
+candidate {"controls": 33, "first": 60} model only
+BOUNDARY76=PASS 73
+EXPORTED76=PASS four records, unknown vs mismatch, route event and no raw identifiers
+BOUNDARY76=PASS 73
+EXPORTED76=PASS four records, unknown vs mismatch, route event and no raw identifiers
+TL76_REPLAY=PASS

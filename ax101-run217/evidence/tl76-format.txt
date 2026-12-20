@@ -1,0 +1,1 @@
+FORMAT76=PASS Linux fixture only. 256 mask pairs x 32 flag sets. 2 observation-only admissions. No native DHCP.
