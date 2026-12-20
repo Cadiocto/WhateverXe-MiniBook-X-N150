@@ -154,6 +154,16 @@ python3 -B gpu-n150/run012/verify12.py
 **Вердикт Coding Agent:** handoff на independent Technical Team Lead review. RUN012 не объявляется полностью принятой; Published HOLD; physical Chuwi NOT TESTED; RUN013 не начат.
 
 
+## Attempt 1 · инфраструктурный failure · 21.12.2026
+
+- Run: `50674426561`, job `156365616133`, source commit `2b30babdd315c80a928c1c8cc9dbcc603333adf7`.
+- Failure evidence: artifact `17384809840`, 10,226 bytes, SHA-256 `f1ddbc35d118ec5362669383ad0571fd9cc9c982e27c8aedd63d5960acf5d758`; ZIP CRC PASS; internal manifest 16/16 PASS.
+- RUN011 baseline: exact Git commit `a40a4ea9d5807eb0521639d48c67463cc0d875b2`, tree `d75e05beb88b828e806740dee1b4a3fdd888075b`; source tar 448 regular files, 2,641,920 bytes, SHA-256 `b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95`. This is a source snapshot, not the missing full 390,537,260-byte RUN011 Team Lead package.
+- Host preflight contract suites: Actions 10/10 PASS; replay request 7/7 PASS.
+- VM boot failure: Azure nested runner, `KVM False`; AnyVM attempted the KVM path and QEMU returned `Could not access KVM kernel module: Permission denied`. The OpenIndiana guest did not boot; 374 legacy tests, RUN012 26 tests and TL-005/006 103 scenarios were NOT RUN.
+- Optional original Actions evidence downloads (K02 artifact 17350637484, J02 artifact 17354691728) returned HTTP 401 because the workflow token has no actions:read and credentials are intentionally not passed into the guest. Both were recorded BLOCKED, not substituted.
+- Hosted placeholder completed; inspector/seal failed because no guest replay results existed. Attempt 1 remains FAILURE.
+
 ## Attempt 2 · исправление QEMU/KVM · WIP
 
 Attempt 1 доказал: RUN011 baseline archive 448 files / 2,641,920 bytes, SHA-256 `b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95`, host request tests 17/17 PASS. Guest не запускался из-за недоступного nested KVM. Переход на TCG закрепляется только для `R12-REPLAY`: AnyVM v0.7.5 получает `--tcg` и `--boot-timeout-sec 1800`; `prepare.py` не требует `/dev/kvm` для этого stage; локальный action index.js пропускает KVM access/chmod только в этой ветке. Остальные workflow stages остаются KVM-only. Добавлены четыре unit tests к существующим 17 (всего 21) и включены в preflight. Никаких изменений .github/workflows или GPU component source.
