@@ -488,17 +488,21 @@ def pause_record(value=None):
     if not stat.S_ISREG(info.st_mode) or info.st_uid or info.st_mode&0o077 or info.st_nlink!=1:
         return None
     if value is not None:
-        os.ftruncate(_control,34)
         raw=json.dumps(value,separators=(',',':')).encode('ascii') if value else b''
+        if len(raw)>512:
+            raise OSError('oversize observation')
+        # Byte locks serialize the *same inode* across helper processes.
+        # Never rename the lock. A short write is invalid, never a partial grant.
+        os.ftruncate(_control,34)
         if raw and os.pwrite(_control,raw,34)!=len(raw):
-            raise OSError('pause record')
+            raise OSError('short observation')
         os.fsync(_control)
-    raw=os.pread(_control,512,34)
-    if not raw:
+    raw=os.pread(_control,513,34)
+    if not raw or len(raw)>512:
         return None
     try:
         return json.loads(raw)
-    except (ValueError,UnicodeError):
+    except (ValueError,UnicodeError,RecursionError):
         return None  # torn record, never infer authority
 
 def pause_boot(run,expected):
@@ -693,7 +697,9 @@ def bind_boot(s,data,net,run,cancelled):
     except OSError:
         slot=None
     if (not isinstance(slot,dict) or set(slot)!={'id','key','at','stops','sent','counts','port','done'}
-            or not isinstance(slot.get('key'),str) or not slot.get('key')):
+            or not isinstance(slot.get('key'),str) or not re.fullmatch('[a-f0-9]{64}',slot['key'])
+            or type(slot.get('at')) is not int or type(slot.get('sent')) is not int
+            or type(slot.get('stops')) is not int):
         slot=None
     if tag is not None:
         if (not slot or not isinstance(tag,str) or not re.fullmatch('[a-f0-9]{32}',tag)
@@ -715,11 +721,12 @@ def bind_boot(s,data,net,run,cancelled):
     if slot:
         if result.get('rc')==17:
             hold_observation(dict(slot,port=data['generation'],counts=result['counts']))
-        elif not result['rc'] and tag is None:
-            # The normal bind rotated the helper nonce. Retain the
-            # committed result for this exact client and generation only.
+        elif not result['rc']:
+            # A returning worker can also die before committing the receipt.
+            # Keep the SAME seal, nonce and absolute deadline on every read.
+            # No renewed permission and no second client command.
             seal=[digest([result['client_stamp'],s.get('primary')]),client_key(s),
-                  s['lease']=='INIT_REBOOT' and not s.get('ack_id') and s.get('dhcp_recv')==0]
+                  unaddressed(s) and s['dhcp_recv']==s['dhcp_bad']]
             hold_observation(dict(slot,port=generation(s),done=seal,
                 counts=[s['dhcp_sent'],s['dhcp_recv'],s['dhcp_bad']]))
         else:
@@ -727,7 +734,6 @@ def bind_boot(s,data,net,run,cancelled):
     return result
 
 def observe_boot(s,data,net,run,cancelled,slot):
-    from axio import response_evidence
     # Exchange the short-lived pre-carrier witness for a current RUN
     # stamp. Observation only. No dhcpagent command or cache operation.
     when=data.get('boot_time')
@@ -758,11 +764,12 @@ def observe_boot(s,data,net,run,cancelled,slot):
             if (not stamp or not isinstance(done,list) or len(done)!=3
                     or done[0]!=digest([stamp,a.get('primary')])):
                 return False
-            # A silent INIT_REBOOT can progress into a confirmed ACK while
+            # An unaddressed client (possibly after a NAK) can progress while
             # the manager is closed. Reject a cached address on this edge.
-            return done[1]==client_key(a) or (done[2] is True and a['lease']=='BOUND'
+            return done[1]==client_key(a) or (done[2] is True and (
+                    unaddressed(a) and a['dhcp_recv']==a['dhcp_bad'] or a['lease']=='BOUND'
                     and a.get('ack_id') and a.get('ack_match') and a.get('onlink')
-                    and response_evidence(a))
+                    and response_evidence(a)))
         key=boot_ticket(dict(a,stops=stops),net,sent,when)
         return bool(key and key==data['boot_ticket'])
     # A busy client, DAD or a new answer can be observed again. A

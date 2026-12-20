@@ -4,7 +4,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).parent.resolve()))
 from boot66 import flow,dispatch,poll,A,B,C,D,row,priv,controller,storage,live
 
-def trial(variant):
+def trial(variant,receipt=False):
     departed=variant.startswith('depart')
     with flow(C,ack=None,carrier=4 if departed else 0,busy=1,rejected=(0,)) as b:
         m=b.c
@@ -40,6 +40,12 @@ def trial(variant):
         assert os.WIFSIGNALED(status) and os.WTERMSIG(status)==signal.SIGKILL,variant
         b.s,b.t,b.revision,actions,b.zero=json.loads(path.read_text())
         assert actions==['wpa'],actions
+        # TL66 lost replies remain non-authoritative without the TL74 record.
+        if variant in ('busy','exchanged'):
+            assert isinstance(priv.pause_record(),dict)
+            if not receipt:
+                priv.pause_record([])
+                assert not priv.pause_record()
         m.close()
         if departed:b.aps[:]=[row(D,'excellent'),row(B)]
         b.p=storage.Profiles(b.home)
@@ -59,19 +65,20 @@ def trial(variant):
         if variant=='depart':
             assert live(b,B) and b.steps==['drop','wpa','cache','start','ACK'],(variant,b.steps)
         else:
-            assert live(b,C)==(variant=='written'),(variant,b.steps)
+            assert live(b,C)==(receipt or variant=='written'),(variant,b.steps)
             assert not set(b.steps)&{'drop','renew','cache','start','wpa'},(variant,b.steps)
-        print('KILL66',variant,actions,'then',b.steps,'PASS',flush=True)
+        print('RESUME74' if receipt else 'KILL66',variant,actions,'then',b.steps,'PASS',flush=True)
 
 if __name__=='__main__':
     assert __debug__ and sys.platform=='linux' and os.geteuid()
-    for variant in ('busy','exchanged','written','reboot','revoked','other','nak_only',
-                    'depart','depart_tamper','depart_agent','depart_expired'):
+    cases=('busy','exchanged','written','reboot','revoked','other','nak_only',
+                    'depart','depart_tamper','depart_agent','depart_expired')
+    for variant,receipt in [(s,False) for s in cases]+[('busy',True),('exchanged',True)]:
         with tempfile.TemporaryFile() as lock:
             fd=lock.fileno()
             real=os.fstat
             def fixture(n):
                 info=real(n)
                 return types.SimpleNamespace(st_mode=info.st_mode,st_uid=0,st_nlink=1) if n==fd else info
-            with patch.object(priv,'_control',fd),patch.object(os,'fstat',fixture):trial(variant)
+            with patch.object(priv,'_control',fd),patch.object(os,'fstat',fixture):trial(variant,receipt)
     print('PROCESS66=PASS 11')

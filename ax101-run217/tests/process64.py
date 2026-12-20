@@ -4,7 +4,7 @@ from types import SimpleNamespace
 sys.path.insert(0,str(pathlib.Path(__file__).parent.resolve()))
 from boot64 import *
 import threading
-def run(stage):
+def run(stage,receipt=False):
     with cold(delay=1,cache=stage=='cached') as b:
         m=b.c
         target=b.home/'device.fixture'
@@ -48,6 +48,13 @@ def run(stage):
         status=os.waitpid(pid,0)[1]
         assert os.WIFSIGNALED(status) and os.WTERMSIG(status)==signal.SIGKILL,stage
         b.s,b.t,b.revision,actions=json.loads(target.read_text())
+        # TL64 tested a lost reply *without* a recoverable helper record.
+        # Keep that denial, then separately verify TL74 with the record.
+        if stage in ('wpa','bind'):
+            assert isinstance(priv.pause_record(),dict)
+            if not receipt:
+                priv.pause_record([])
+                assert not priv.pause_record()
         m.close()
         b.p=storage.Profiles(b.home)
         m=b.new()
@@ -73,7 +80,7 @@ def run(stage):
             b.tick(2)
             dispatch(b,'poll')
         good=live(b,A)
-        assert bool(good)==(stage in ('written','confirmed','idle','late','silence')),(stage,good,b.steps)
+        assert bool(good)==(receipt or stage in ('written','confirmed','idle','late','silence')),(stage,good,b.steps)
         if stage=='silence':assert b.steps==['drop','cache','start','ACK']
         elif stage=='idle':assert b.steps==['wpa','ACK']
         else:assert not set(b.steps)&{'drop','cache','start','wpa','open','renew'}
@@ -81,16 +88,16 @@ def run(stage):
             assert not m.prefs['enabled']
             dispatch(b,'power_on')
             ready(b,A)
-        print('KILL64',stage,actions,'then',b.steps,'local_before_on',bool(good),'PASS',flush=True)
+        print('RESUME74' if receipt else 'KILL64',stage,actions,'then',b.steps,'local_before_on',bool(good),'PASS',flush=True)
 if __name__=='__main__':
     assert __debug__ and sys.platform=='linux' and not os.geteuid()==0
     cases=('revoke','off','pending','wpa','bind','written','confirmed','boot','foreign','idle','late','silence','cached')
-    for stage in cases:
+    for stage,receipt in [(s,False) for s in cases]+[('wpa',True),('bind',True)]:
         with tempfile.TemporaryFile() as lock:
             fd=lock.fileno()
             real=os.fstat
             def fixture(n):
                 info=real(n)
                 return SimpleNamespace(st_mode=info.st_mode,st_uid=0,st_nlink=1) if n==fd else info
-            with patch.object(priv,'_control',fd),patch.object(os,'fstat',fixture):run(stage)
+            with patch.object(priv,'_control',fd),patch.object(os,'fstat',fixture):run(stage,receipt)
     print('PROCESS64=PASS',len(cases))

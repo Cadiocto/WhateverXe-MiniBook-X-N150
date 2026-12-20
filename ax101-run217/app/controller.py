@@ -410,7 +410,7 @@ class Controller:
         # Always constrain START to an independently empty port. The
         # helper must refuse even a busy port with a plausible BOUND.
         # Never overwrite pending evidence from an idle observation.
-        from priv import probe_key,drained,generation
+        from priv import drained,generation
         if not self.joining and vacant and not drained(s,s['net'],generation(s)):
             return dict(rc=17,stage='guard')
         move=dict(spent=True) if vacant else None
@@ -419,12 +419,10 @@ class Controller:
         return self.start_empty(g,s,move)
 
     def start_empty(self,g,s,move):
-        # One START boundary, including restoration. Recheck even for a
-        # manager-selected port. Never infer vacancy from DHCP status alone.
-        from priv import probe_key,generation,drained
+        # A request is not a START. The privileged helper must independently
+        # reproduce vacancy *and* this exact probe before changing the LIF.
+        from priv import probe_key,generation
         gen=generation(s)
-        if not drained(s,s['net'],gen):
-            return dict(rc=17,stage='guard')
         accepted=(self.client_receipt(s,move) if move else
                   lambda _:self.record(g,s,issued=True))
         return self.op(g,'fresh',net=s['net'],generation=gen,

@@ -1877,11 +1877,17 @@ class Manager(Controller):
             # The normal move/route owner above handles a vacated known RUN.
             from priv import drained,generation
             proof=self.pending_lease or {}
+            vacant=drained(s,s['net'],generation(s))
+            retry=now-self.unusable_since>=90 and not vacant
+            # At most two eligibility checks on a stalled observation. The
+            # occupied case returns at restart's guard, before IPC. A real
+            # START persists a spent move and bypasses this fallback forever.
             if (not self.profiles.manual() and self.prefs['auto'] and not self.blocked
-                    and not self.repairs and now>=self.repair_due
-                    and (not proof.get('issued') or proof.get('confirmed') and now-self.unusable_since>=4)
-                    and drained(s,s['net'],generation(s))):
-                self.repairs=1
+                    and self.repairs<2 and now>=self.repair_due
+                    and (retry or vacant and (not proof.get('issued') or
+                         proof.get('confirmed') and now-self.unusable_since>=4))):
+                self.repairs+=1
+                self.repair_due=now+120
                 self.auto_revision=self.revision
                 r=self.restart(g,s,vacant=True)
                 if r['rc']:
@@ -2296,9 +2302,11 @@ class Manager(Controller):
             s=self.selection_sample(g)
             if not safe(s):
                 return self.publish(g,'unavailable',s)
-            if (self.joining or self.binding_until is not None or self.late and
-                    s.get('net')==self.late[0] and s.get('unconfirmed')):
+            if self.joining or self.binding_until is not None:
                 return self.publish(g,'addressing',s)
+            # A late notification after timeout is not an active command.
+            # Only a new explicit request can supersede it.
+            self.clear_late()
             return self.renew(g,s)
         return super().work(g,'poll' if kind=='resume' else kind,args)
 
