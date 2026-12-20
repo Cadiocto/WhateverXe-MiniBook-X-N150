@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-20T11:30:38+05:00",
+  "branch": "agent/ax101-run217-full-wifi",
+  "application": "1.4.20 RUN217-RC5-TL74",
+  "candidate_sha": "1e126f11cb8990b6d0e6dd8c622d7c4f58f3f6d3",
+  "candidate_tree": "358caf963a12109d12a9c58a5b23b043929a21f0",
+  "reference": "4668c6b1e037b1d12049a62f5bc1ddb9b2ab65a0",
+  "starting_point": "c5ac4a4fdcaad1f534aae7b2d48538261dc3d8eb",
+  "review_docs": "97f54959917e2440816e333c90ae3d65720702a8",
+  "audit_docs": "75f8f56b9356c423561326f93d3e24279d7b98cc",
+  "audit_python": "3.13.5",
+  "superseded": "efe8e459fb12a948ab7ff59ff0782f654644ccbb8280f33c0d21142e6d98e04b rejected after 3.12 versus 3.13 AST comparison, never issued",
+  "command": "bash review/Rebuild/clean.sh \"$ZIP\" \"$SHA256\" clean",
+  "additional": "Run suite.py and systems.py from original input with no arguments. Verify saved JSONL. bash review/tl74/verify-marker.sh \"$KIT\" from receipt revision.",
+  "status": "CLEAN_FINAL_TL74=PASS Linux model and packaging only. Independent review pending. HOLD.",
+  "final": {
+    "name": "AX101-RUN217-RC5-TL74-TEAMLEAD-HANDOFF.zip",
+    "size": 62106654,
+    "sha256": "064dc929ece36022bc78350867ff76098fb2fbd594000a579c2d8f22c43a8586"
+  },
+  "qualification": {
+    "name": "tl74-qualification.txt",
+    "size": 6039,
+    "sha256": "33432484d78b1708fb5fffcc5fba325b9683f403dfcf58af269c61c1d1948a20"
+  },
+  "manifest": {
+    "name": "SHA256SUMS",
+    "size": 21985,
+    "sha256": "140cc43784f689587080af4704fbe91d41117819da6ae8a5b55f088f8a00b19a"
+  },
+  "records": 246,
+  "git_blobs": 769,
+  "png": 130,
+  "historical_methods": 647,
+  "components": [
+    {
+      "name": "Sources.zip",
+      "size": 18522545,
+      "sha256": "6c46fd588187d8a4620093443bd3c3988fb45e78ab2b616284dbf4a58d243f9e"
+    },
+    {
+      "name": "AX101-RUN217-RC5-TL74-Installer.zip",
+      "size": 311449,
+      "sha256": "1719f49e57b55c7255dcbb23dff55fbb86115bb4805e642bc2d901c4bd17400a"
+    },
+    {
+      "name": "Logs.zip",
+      "size": 2854132,
+      "sha256": "73b44f5b5ca3ace9e8d3ab4a7980b6ed6b5ffd51d164c1fe4441e03b764135d2"
+    },
+    {
+      "name": "Screenshots.zip",
+      "size": 4762286,
+      "sha256": "8af62819b9fd2e9d1437a1dfbc9b94c57c005c5b853922c4084828f06b81dfbb"
+    },
+    {
+      "name": "AX101-TL72-DHCP-SYSTEMS.zip",
+      "size": 270987,
+      "sha256": "70664312c84d96cce8e4578ee37979166b07ebf6ce0de69996506ba616218497"
+    },
+    {
+      "name": "TL74.diff",
+      "size": 325131,
+      "sha256": "1fbc6140e1b669426215594913b02b4e69d5127b2dcae587e1559c328ada626d"
+    },
+    {
+      "name": "METHODS.tsv",
+      "size": 53086,
+      "sha256": "6b0bf5278345229c27d52ade9f77c4e52d897f6dbeccb0d42eeb91bc27bfac04"
+    },
+    {
+      "name": "SOURCE-BLOBS.tsv",
+      "size": 70275,
+      "sha256": "cc617dd92530cef20904f234601ff14a075fa2f2f790fbefcc575931c1b1cb76"
+    }
+  ],
+  "paired_results": {
+    "client_unknown": 0,
+    "commands": 30,
+    "owner": 16,
+    "paths": 20,
+    "receipt": 10,
+    "replay": 38,
+    "restart_hit": 8,
+    "restart_stalled": 0,
+    "sequence": 72,
+    "transitions": 96,
+    "trace": 13,
+    "manager_exit": 8,
+    "first_poll": 8,
+    "inhibit": 48,
+    "extra": 54,
+    "button": 12,
+    "edges": 5,
+    "gtk74": 4
+  },
+  "baseline_exact": {
+    "suite": 36,
+    "systems": 16
+  },
+  "previous_checks": [
+    "88/88 x3 per copy",
+    "61/61",
+    "60/60",
+    "22/22",
+    "96/96",
+    "edges 64",
+    "wire",
+    "mixed 24+8",
+    "GTK3/XEmbed/IPC",
+    "install rollback D1 both"
+  ],
+  "self_review": {
+    "historical_expectations_split": [
+      "64/wpa",
+      "64/bind",
+      "66/busy",
+      "66/exchanged"
+    ],
+    "positive_and_missing_records": true,
+    "extra_reviewer": "3 overlap + 7 gaps each copy",
+    "marker_preserved_across_update_and_rollback_both_d1": true,
+    "supplementary_application_functions_observed": 375,
+    "application_functions": 442
+  },
+  "driver": {
+    "action": 50342435105,
+    "sha256": "0e1b2377b6f879d9b167319c8378ce6592ece95c999a1285cc2b88946be11c79",
+    "changed": false,
+    "new_build": false
+  },
+  "firmware_api": 77,
+  "firmware_changed": false,
+  "native_openindiana": "NOT RUN",
+  "physical_ax101": "NOT RUN",
+  "installation": "HOLD",
+  "owner_device_actions": []
+}
