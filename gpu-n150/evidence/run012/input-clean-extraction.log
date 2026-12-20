@@ -1,0 +1,51 @@
+GPU-RUN012 INPUTS CLEAN-EXTRACTION CHECK
+Date (UTC): 2026-12-20T21:15:42Z
+
+Review ZIP
+  file: GPU-RUN012-TEAM-LEAD-REVIEW-RU(1).zip
+  bytes: 27956
+  sha256: d4215463955481eb450c20894e8fcf71211c934cd8f2d94821c196815f7fb113
+  ZIP CRC: PASS
+  root SHA256SUMS: 9/9 PASS
+
+Previous Agent handoff
+  file: GPU-RUN012-TEAM-LEAD.zip
+  bytes: 8993571
+  sha256: f3cb6b15ad3fa8edc2911f2fdfbce7c9d17fb25796948d67f8d2136197d1b8a7
+  ZIP CRC: PASS
+  internal SHA256SUMS: 28/28 PASS
+
+Resume handoff
+  file: GPU-RUN012-RESUME-8178587-RU.zip
+  bytes: 8004324
+  sha256: 429b6b3c38adee73b934e34386b280d3eedbaf22084c97ca0df5464828136462
+  ZIP CRC: PASS
+  root SHA256SUMS (from resume root): 40/40 PASS
+  Task/SHA256SUMS.txt (from Task root): 15/15 PASS
+
+Original Actions evidence archives:
+  K02 17350637484: 3129012 bytes, sha256 3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c, CRC PASS, 549/549 PASS
+  J02 17354691728: 937967 bytes, sha256 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce, CRC PASS, 145/145 PASS
+  J02 outputs 17354477559: 2290 bytes, sha256 54bbd23d289eb2c246d3c8150532e1f6750564bdcfd59b52694cd128cabf96c2, CRC PASS, 2/2 PASS
+  Attempt-1 failure artifact 17384809840: 10226 bytes, sha256 f1ddbc35d118ec5362669383ad0571fd9cc9c982e27c8aedd63d5960acf5d758, CRC PASS, 16/16 PASS
+
+Commands executed from clean extraction roots:
+  Resume root: sha256sum -c SHA256SUMS.txt                         PASS 40/40
+  Resume Task/: sha256sum -c SHA256SUMS.txt                        PASS 15/15
+  Review root: sha256sum -c SHA256SUMS.txt                         PASS 9/9
+  Agent handoff root: sha256sum -c SHA256SUMS.txt                  PASS 28/28
+  Resume root: python3 -B Checks/check_j02.py                      PASS
+  Resume root: python3 -B Checks/check_k02.py                      PASS
+  Resume root: python3 -B Checks/replay12.py                       PASS
+  Agent root: unittest discover test_actions12.py                 PASS 10/10
+
+J02/K02 checks:
+  Nine original Actions archives; 1,496 inner checksum entries verified.
+  J02 VM: own Xorg + MATE 2/2; Present 16/16; GL_FRONT immediate and synchronized reads 20/20 each; clean session exits; softpipe; DRI3 unavailable.
+  K02: 101/101 compiled units; 219 distinct declarations; runtime ABI UNVERIFIED.
+  Historical K01 failure and J01 component/evidence failures reproduced/preserved.
+  No physical hardware test or driver load.
+
+Scope:
+  The full 390,537,260-byte GPU-RUN011-TEAM-LEAD.zip was not present in the clean extraction and is still BLOCKED. The compact nested RUN011 review ZIP is not a substitute.
+  374 inherited regression tests and 103 TL-005/006 scenarios are not covered by this input-clean-extraction log; their fresh replay is handled separately by R12-REPLAY.

@@ -185,3 +185,8 @@ The preserved `abi12.json` confirms 20,108 declaration-unit records, 219 distinc
 ## Team Lead review crosswalk (C01–C25)
 
 See gpu-n150/docs/RUN012-REVIEW-CHECKS.md for the current 25-point ACCEPT/FAIL/BLOCKED/IN PROGRESS matrix. The full verifier blocker and exact missing inputs are in gpu-n150/docs/RUN012-VERIFY12-BLOCKER.md.
+
+
+## Clean extraction and input provenance · 21.12.2026
+
+All four supplied inputs were freshly extracted into empty directories and rechecked. Review ZIP 9/9; previous Agent handoff 28/28; resume root 40/40; Task 15/15. Re-ran check_j02.py, check_k02.py, replay12.py from the clean resume root and test_actions12.py from the clean Agent root (10/10). Nine Actions evidence archives / 1,496 internal hashes pass. Full stdout and exact outer/inner hashes are committed in gpu-n150/evidence/run012/input-clean-extraction.log. These checks do not claim a fresh run of the 374 inherited regressions or the TL 103 replay.
