@@ -1,0 +1,84 @@
+{
+  "schema": "OI-INTEL-N150-LINK12-REPLAY-1",
+  "stage": "R12-J02",
+  "script": {
+    "path": "gpu-n150/run012/link12.py",
+    "git_blob": "0c284d8643ad312fa038fdbb1b1b7f1e93a9c350",
+    "execution": "exact source in isolated sandbox harness"
+  },
+  "inputs": {
+    "k02_run": 50587984869,
+    "k02_artifact_id": 17350637484,
+    "k02_sha256": "3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c",
+    "k02_checksums": 549,
+    "j02_run": 50594757269,
+    "j02_artifact_id": 17354691728,
+    "j02_sha256": "4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce",
+    "j02_checksums": 145,
+    "n02_native_blob": "379015a7499f8b0608376129ebc1df7c5df044da",
+    "dependency_keys": 65
+  },
+  "harness": {
+    "desktop12": "pure path constants only",
+    "git11": "pure read/sha/require helpers only",
+    "mutation": false
+  },
+  "result": {
+    "status": "PASS",
+    "paths": 65,
+    "sessions": 2,
+    "uids": [
+      60001,
+      60001
+    ],
+    "ddx": {
+      "kbd_drv.so": {
+        "required": 33,
+        "resolved": 33,
+        "relro": false,
+        "errno": [
+          "___errno@SUNW_0.7"
+        ]
+      },
+      "mouse_drv.so": {
+        "required": 98,
+        "resolved": 98,
+        "relro": false,
+        "errno": [
+          "___errno@SUNW_0.7"
+        ]
+      }
+    },
+    "link": [
+      {
+        "args": [],
+        "rc": 0,
+        "relro": false
+      },
+      {
+        "args": [
+          "-Wl,-z,now"
+        ],
+        "rc": 0,
+        "relro": false
+      },
+      {
+        "args": [
+          "-Wl,-z,now,-z,relro"
+        ],
+        "rc": 1,
+        "relro": null
+      }
+    ],
+    "hardware": "NOT TESTED"
+  },
+  "output": {
+    "path": "gpu-n150/evidence/run012/link-J02.json",
+    "bytes": 4958,
+    "sha256": "2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5",
+    "git_blob": "fa5b0869ed932e6325f58fc5b9cda357a22aed42",
+    "byte_for_byte_match": true
+  },
+  "remaining_limit": "No complete repository checkout was available in the sandbox; this was a module replay with a narrow harness, not a full project CLI invocation.",
+  "relro": "FAIL"
+}

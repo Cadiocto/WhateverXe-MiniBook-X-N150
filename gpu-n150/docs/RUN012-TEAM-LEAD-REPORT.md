@@ -43,7 +43,7 @@ J02 подтверждает исправление предыдущих пол�
 
 `gpu-n150/evidence/run012/actions.json` теперь содержит ровно одну запись J02 и сохраняет D01, J01, K01, K02. `actions12.py` проверяет branch source SHA, run/job/attempt, результат каждого шага и два точных artifact ID, digest, размер, expiry и head SHA. Исторические J01/K01 имеют отдельные неизменяемые проверки.
 
-`gpu-n150/evidence/run012/link-J02.json` подготовлен из сохранённых K02/J02 evidence и статической инвентаризации, однако повторное исполнение точного `link12.py` в этой среде не завершено. Поэтому считать JSON предварительным результатом до запуска исходного скрипта в полном checkout, сравнения байтового JSON и повторной проверки. В evidence inventory заявлены 65 библиотечных путей и 131 обязательный DDX import (kbd 33/33, mouse 98/98). В предварительном ELF-header обзоре оба DDX не имеют PT_GNU_RELRO; `-z now` сегмента не создаёт, `-z now,-z relro` отмечен с rc=1. RELRO остаётся FAIL; link audit — NOT REPLAYED.
+Точный исходник `gpu-n150/run012/link12.py` (blob `0c284d8643ad312fa038fdbb1b1b7f1e93a9c350`) исполнен в sandbox против оригинальных K02/J02 evidence. Использован минимальный harness только для чистых helpers `desktop12` (path constants) и `git11` (read/sha/require); 65 dependency keys получены из текущего GitHub N02-native.json blob `379015a7499f8b0608376129ebc1df7c5df044da`. Выход 4,958 bytes / SHA-256 `2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5`, Git blob `fa5b0869ed932e6325f58fc5b9cda357a22aed42`, байтово совпал с текущим `link-J02.json`. 65 путей, kbd 33/33, mouse 98/98, два UID 60001 сеанса. Это точный module replay с узким harness, не полный checkout CLI replay. Оба DDX без PT_GNU_RELRO; `-z now` сегмента не создаёт, `-z now,-z relro` rc=1. RELRO остаётся FAIL.
 
 ## TL-GPU-005 и TL-GPU-006
 
@@ -113,6 +113,15 @@ J02 подтверждает исправление предыдущих пол�
 7. VA-API VLD на 46D4 для H.264/HEVC/VP9/AV1, профили, VCS и предъявление кадров.
 8. Сон, reset, power, стабильность, повторный вход/холодный запуск.
 9. Независимый recovery без сети и проверка сохранности всех 21 функций до/с GPU/после возврата.
+
+
+
+## Дополнение продолжения 21.12.2026
+
+- Review/handoff/resume manifests перепроверены: review 9/9, handoff 28/28, resume root 40/40, Task 15/15, nested compact review 15/15.
+- R12-K02 Evidence artifact 17350637484 получен напрямую из GitHub: SHA-256 `3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c`; 549 внутренних контрольных сумм PASS.
+- Точный исходник link12.py исполнен в sandbox с узкими helper stubs на оригинальных J02/K02 evidence. Результат byte-for-byte совпал с удалённым link-J02.json (Git blob `fa5b0869...`, 4,958 bytes, SHA-256 `2ab7c405...`). DDX imports 33/33 и 98/98; 65 dependency paths. RELRO остаётся FAIL.
+- 374 регрессионных теста и 103 TL сценария пока не повторены; следующая разрешённая Actions job предназначена только для replay, без сборки kernel/Mesa/iHD. Full verify12.py остаётся BLOCKED до восстановления exact 390,537,260-byte RUN011 archive и полных исторических evidence.
 
 ## Коммиты RUN012
 
