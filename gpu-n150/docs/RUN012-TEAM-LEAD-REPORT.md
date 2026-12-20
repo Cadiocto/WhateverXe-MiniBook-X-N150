@@ -233,3 +233,8 @@ Corrective patch: wrap the fallback #define __packed __attribute__((packed)) in 
 ## Attempt 3 corrective patch · synthetic packed macro · 21.12.2026
 
 Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards the fallback __packed macro in run007/layout.c with #ifndef __packed. The native OpenIndiana macro is therefore preserved when declared by system headers; other compilers retain GNU packed attribute fallback. Local GCC smoke with -Werror passed both when a platform macro exists and when fallback must be defined (sizeof=5, offsetof(v)=1). This is Linux-only command smoke; OpenIndiana validation remains attempt 4.
+
+
+## Attempt 4 · guarded layout macro replay · IN PROGRESS
+
+Run 50684356686, attempt 1, source/request commit 2b256466b66e37f69be001904166984eefab8b92. This attempt tests the published `#ifndef __packed` fix in OpenIndiana, retaining `-Werror`, pinned header hash and all layout assertions, together with previous Python 3.9 SHA/GCC14 assembler fixes. OFFLINE TCG only; one GPU Actions job; no driver/kernel component build, no module load, no hardware test. Final test statuses not yet available.

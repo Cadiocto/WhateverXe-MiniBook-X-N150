@@ -488,3 +488,8 @@ Run 50682177638 / job 156390046120 / source/request f952e1b5ec69b28c603661c79ce3
 ## R12-REPLAY attempt 3 corrective WIP
 
 Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards the synthetic layout witness fallback __packed macro. Two local GCC -Werror smoke paths pass (platform macro already defined / fallback definition). Attempt3 itself remains FAILURE and is preserved; attempt4 is required.
+
+
+## R12-REPLAY attempt 4 · in progress
+
+Run 50684356686 · attempt 1 · source/request SHA 2b256466b66e37f69be001904166984eefab8b92. Tests the guarded fallback __packed macro fix from commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc alongside Python3.9 seal and GCC14 assembler portability changes. Only one active R12-REPLAY TCG VM. Host preflight/guest results pending.
