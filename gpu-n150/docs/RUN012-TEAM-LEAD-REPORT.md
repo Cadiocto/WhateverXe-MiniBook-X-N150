@@ -175,3 +175,8 @@ Run `50679625274`, attempt 1, source/request commit `7cf6e114fc0032e1cf1cb8bf093
 
 
 Attempt 2 checkpoint: host preflight SUCCESS. Pinned AnyVM v0.7.5 `--tcg` path and 1800s boot timeout passed capability and launcher validation; `node --check`, Python compile, both shell syntax checks and 21 contract tests passed. VM image preparation completed and the workflow is now in the OpenIndiana guest step. This does not yet prove that QEMU started, the guest booted, or any of the requested guest test suites passed.
+
+
+## Deep ABI source audit · 21.12.2026
+
+The preserved `abi12.json` confirms 20,108 declaration-unit records, 219 distinct consumer declarations across 207 signatures (191 EXACT, 12 typedef ALIAS, 14 NO_CTF, 2 UNSPECIFIED). Localized caller-site replay is 3,459/3,459 across linuxkpi, display, headless, drm_kms and drm_helpers. `drm_core` remains a material coverage gap: 94 distinct names, 2,613 CTF/declaration sites but no mapped/replayed caller sites in this evidence. 14 CTF/header matches; SDK paths 1,046 IPS + 646 DRM/private + 6 DTrace + 2 generated. The comparator explicitly audits source prototypes, not loaded kernel bytes. Runtime ABI and private type layout remain UNVERIFIED. Details recorded in `gpu-n150/docs/RUN012-ABI.md`.
