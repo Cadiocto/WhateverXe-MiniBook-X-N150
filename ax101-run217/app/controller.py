@@ -1120,6 +1120,7 @@ class Controller:
             return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
                     and (not self.start_target or self.start_target())
                     and (not auto or pmk or self.permit_open(net)))
+        log_bind(17,s)
         waiting_exit=None
         while True:
             if not s.get('net') and s.get('present'):
@@ -1167,6 +1168,7 @@ class Controller:
             r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
                       _receipt=commit,boot_counts=plan.floor,**witness)
             if not authorized_now():
+                log_bind(r['rc'],s,reason='timeout' if self.clock()>stop else 'revoke')
                 return self.publish(g,'client_busy' if self.clock()>stop else 'rescan',s)
             if r['rc']!=17 or r.get('stage')!='guard':
                 break
@@ -1181,7 +1183,9 @@ class Controller:
             # the original ticket. A slow call, missing read or untrusted
             # carrier alone cannot extend the observation. No new WPA.
             if (stop<expires and r.get('dad_pending') is True and net[2]=='wpa'
-                    and waiting_for_dad(s) and plan.floor[1:]==[0,0]):
+                    and waiting_for_dad(s) and plan.floor[1:]==[s['dhcp_recv'],0]):
+                # The agent may count a reply before its tentative address
+                # is usable. Waiting neither proves ACK nor permits DROP.
                 stop=self.binding_until=expires
                 log_bind(17,s,dad_pending=True)
             remaining=stop-self.clock()

@@ -672,7 +672,8 @@ def waiting_for_dad(s):
     return bool(s.get('lease')=='PRE_BOUND' and s.get('tentative')
                 and s.get('carrier') is True and s.get('interface_up') is True
                 and s.get('port_valid') is True and s.get('client_attached') is True
-                and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv')==s.get('dhcp_bad')==0
+                and s.get('dhcp_sent',0)>0 and s.get('dhcp_bad')==0
+                and type(s.get('dhcp_recv')) is int and 0<=s['dhcp_recv']<2**32
                 and not any(s.get(k) for k in ('client_busy','checking_radio','route',
                     'gateways','published','other_default','duplicate_flag','ack_id'))
                 and not read_gap(s))

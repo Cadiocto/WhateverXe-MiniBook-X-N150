@@ -39,7 +39,7 @@ def exported():
                 assert r[key+'_present']==(expected is not None)
                 assert r.get(key+'_up_only') is expected
         print('EXPORTED76=PASS four records, unknown vs mismatch, route event and no raw identifiers')
-def trial(source,delay,interrupt='',at=0,step=1.0,latency=False):
+def trial(source,delay,interrupt='',at=0,step=1.0,latency=False,inflight=False):
     with field(A,'INIT_REBOOT') as b:
         b.c.close()
         b.c.thread.start()
@@ -54,6 +54,10 @@ def trial(source,delay,interrupt='',at=0,step=1.0,latency=False):
             if t0 is None:t0=b.t
             code=prop(k,v)
             host.deadline=b.t+delay
+            if inflight:
+                # The reply counter may advance before DAD concludes.
+                # No active IP or ACK fields are available yet.
+                host.counter=[5,1,0]
             return code
         def do(args,*a,**kw):
             if latency and args[:2]==[axio.IP,'show-addr']:
@@ -91,7 +95,7 @@ def trial(source,delay,interrupt='',at=0,step=1.0,latency=False):
             steps=list(host.ops)
             elapsed=round(b.t-t0,3) if t0 is not None else -1
             r=dict(kind=source,at=at,interrupt=interrupt,delay=delay,fired=fired,elapsed=elapsed,
-                    step=step,latency=latency,ops=steps,last=last)
+                    step=step,latency=latency,inflight=inflight,ops=steps,last=last)
             print(json.dumps(r,sort_keys=True),flush=True)
             assert t0 is not None and steps.count('wpa')==1 and steps.count('drop')<=1 and steps.count('start')<=1,r
             if interrupt:
@@ -104,6 +108,16 @@ def trial(source,delay,interrupt='',at=0,step=1.0,latency=False):
                 assert steps==(['wpa','ack'] if source=='new' else ['wpa','cached','drop','cache','start','ack']),r
             return r
 if __name__=='__main__':
+    if axio.V=='1.4.20 RUN217-RC5-TL74':
+        for delay in (16.3,25.):
+            try:trial('new',delay,inflight=True)
+            except AssertionError as e:
+                r=e.args[0]
+                assert r['last']=='client_busy' and r['elapsed']==16 and r['ops']==['wpa']
+            else:raise AssertionError('missing negative control')
+        print('PREVIOUS_DAD=REPRODUCED 2')
+        raise SystemExit(0)
+    assert axio.V=='1.4.21 RUN217-RC5-TL76'
     exported()
     count=0
     for how in ('new','old'):
@@ -119,4 +133,8 @@ if __name__=='__main__':
         trial('old',.7,reason,4.3);count+=1
     for reason in ('close','user','revoke','pause'):
         trial('old',.7,reason,-1);count+=1
+    for delay in (15.,16.3,25.,29.,30.05,10000.):
+        trial('new',delay,inflight=True);count+=1
+    for reason in ('close','user','revoke','pause','identity','boot'):
+        trial('new',26.,reason,19.,inflight=True);count+=1
     print('BOUNDARY76=PASS',count)

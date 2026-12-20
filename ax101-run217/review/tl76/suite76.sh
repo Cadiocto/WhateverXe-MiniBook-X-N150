@@ -16,7 +16,9 @@ unzip -q "$kit/Recovery/TL74/AX101-RUN217-RC5-TL74-Installer.zip" -d origin
 unzip -q "$kit/AX101-RUN217-RC5-TL76-Installer.zip" -d new
 cp -a src before
 (cd before && git apply -R --whitespace=nowarn "$kit/TL76-from-TL74.diff")
-diff -qr before/ax101-run217/app origin/AX101-RUN217-Installer/app
+for f in ax101-report ax101-wifi-priv ax101.xml monitor; do cmp "before/ax101-run217/app/$f" "src/ax101-run217/app/$f"; done
+test "$(find origin/AX101-RUN217-Installer/app -type f |wc -l)" = 12
+for f in origin/AX101-RUN217-Installer/app/*; do cmp "$f" "before/ax101-run217/app/${f##*/}"; done
 diff -qr before/ax101-run217/driver src/ax101-run217/driver
 diff -qr before/ax101-run217/ci src/ax101-run217/ci
 (cd before && git apply --whitespace=nowarn "$kit/TL76-from-TL74.diff")
@@ -31,10 +33,12 @@ run_set() (
     expect=$3
     python3 -IB "$v/scenarios.py" "$app" "$tmp/task" >"$out/$label.jsonl"
     python3 -IB "$v/score.py" "$expect" "$out/$label.jsonl" | tee "$out/$label-score.log"
+    python3 -IB "$x/tests/observe76.py" "$app" "$tmp/task" >"$out/$label-boundary.log"
     if test "$expect" = candidate; then
-        python3 -IB "$x/tests/observe76.py" "$app" "$tmp/task" >"$out/$label-boundary.log"
-        grep -Fx 'BOUNDARY76=PASS 61' "$out/$label-boundary.log"
+        grep -Fx 'BOUNDARY76=PASS 73' "$out/$label-boundary.log"
         grep '^EXPORTED76=PASS' "$out/$label-boundary.log"
+    else
+        grep -Fx 'PREVIOUS_DAD=REPRODUCED 2' "$out/$label-boundary.log"
     fi
 )
 run_set old origin/AX101-RUN217-Installer/app baseline & a=$!

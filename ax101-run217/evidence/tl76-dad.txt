@@ -1,0 +1,9 @@
+SIMULATED EXTERNAL COMMANDS ONLY. NOT AN OPENINDIANA RESULT.
+PRE_BOUND, tentative, one received DHCP reply before DAD completes.
+No endpoint, address or report from the owner.
+TL74 / baseline
+{"at": 0, "delay": 16.3, "elapsed": 16.0, "fired": [], "inflight": true, "interrupt": "", "kind": "new", "last": "client_busy", "latency": false, "ops": ["wpa"], "step": 1.0}
+{"at": 0, "delay": 25.0, "elapsed": 16.0, "fired": [], "inflight": true, "interrupt": "", "kind": "new", "last": "client_busy", "latency": false, "ops": ["wpa"], "step": 1.0}
+TL76 / candidate
+{"at": 0, "delay": 16.3, "elapsed": 16.5, "fired": [], "inflight": true, "interrupt": "", "kind": "new", "last": "ready", "latency": false, "ops": ["wpa", "ack"], "step": 1.0}
+{"at": 0, "delay": 25.0, "elapsed": 25.0, "fired": [], "inflight": true, "interrupt": "", "kind": "new", "last": "ready", "latency": false, "ops": ["wpa", "ack"], "step": 1.0}
