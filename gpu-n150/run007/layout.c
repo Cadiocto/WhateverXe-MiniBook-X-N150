@@ -6,7 +6,9 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+#ifndef __packed
 #define __packed __attribute__((packed))
+#endif
 #include "upstream/intel_dsi_vbt_defs.h"
 
 int main(void)

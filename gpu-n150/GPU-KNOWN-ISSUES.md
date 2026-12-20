@@ -125,3 +125,8 @@ OpenIndiana 2026.10 guest booted under TCG. The 374 wrapper stops in legacy-299 
 - two test_ci.py assembler smoke tests execute as --64, which resolves to the native Sun assembler rather than GNU gas and rejects the GNU option;
 - seal-negative tests reach seal.py, which calls Python 3.11+ hashlib.file_digest, but the pinned OpenIndiana guest runs Python 3.9. This causes a traceback before assertions can inspect the intended structured failure.
 Corrective patch: use the pinned GCC 14 compiler driver (/usr/gcc/14/bin/gcc -m64 -x assembler) to assemble the fixtures, and implement streaming SHA-256 in seal.py using hashlib.sha256() and chunked reads. No driver build/load or kernel change is involved. Keep 299 FAIL until a fresh replay passes all original expected counts.
+
+
+## R12-REPLAY attempt 3 · layout witness macro collision
+
+OpenIndiana <stdint.h> includes <sys/ccompile.h>, which already defines __packed; synthetic gpu-n150/run007/layout.c defines it again. The build therefore fails on macro redefinition under -Werror. Fix by guarding only the synthetic fallback macro with #ifndef __packed / #endif, preserving the platform native macro and fallback attribute on other platforms. Keep -Werror, upstream header SHA, output size, offsetof and wire-layout assertions unchanged. Do not mark the 374 inherited suite PASS until a fresh replay reaches run008–run010 and passes all expected counts.

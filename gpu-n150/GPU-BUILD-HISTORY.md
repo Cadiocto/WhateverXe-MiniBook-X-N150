@@ -478,3 +478,8 @@ Run 50682177638 · job 156390046120 · attempt 1 · source/request f952e1b5ec69b
 - Request: replay legacy 299 + RUN011 75 + RUN012 26 and TL-005/006 baseline/fixed scenarios in one disposable OpenIndiana guest, with no component build.
 - Implementation includes portable Python 3.9 SHA and GCC14 assembler tests (commit f186055ac3de0dc220ae15a7b515b2187003ef58).
 - Checkout/evidence initialization succeeded; host preflight in progress at last check; guest pending. TCG-only, no KVM, no hardware passthrough.
+
+
+## R12-REPLAY attempt 3 · OpenIndiana test-harness compatibility
+
+Run 50682177638 / job 156390046120 / source/request f952e1b5ec69b28c603661c79ce354c754c902e1. TCG guest boot and preflight PASS. RUN004 51/51, RUN005 25/25, CI 9/9, RUN006 12/12 PASS. RUN007 26/27 PASS; one ERROR in test_mipi_layout_against_pinned_header: system sys/ccompile.h already defines __packed; layout.c redefines it and -Werror stops compile. RUN008–RUN010 were not reached; legacy 299/374 remains FAIL. RUN011 75/75 and RUN012 26/26 pass; TL005/006 baseline/fixed replay passes 103 cases. Attempt3 evidence 17389126901, 56,154 bytes, SHA-256 d7455d540a529f8e38c8d0551549eaee064c614a03d25f77aa055d841f184590; CRC PASS; internal 35/35. Next one-line source fix: guard only the synthetic fallback __packed macro with #ifndef; do not suppress Werror or remove layout assertions.

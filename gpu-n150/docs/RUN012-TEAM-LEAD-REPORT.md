@@ -219,3 +219,12 @@ On the local Linux host, the exact GCC-driver invocation assembled the .gpu_abi 
 ## Attempt 3 · portability-fixed replay · IN PROGRESS
 
 Run `50682177638`, job `156390046120`, attempt 1, source/request commit `f952e1b5ec69b28c603661c79ce354c754c902e1`. Checkout and evidence initialization SUCCESS; host preflight in progress; guest VM pending. This run contains the Python 3.9-compatible seal SHA helper and GCC14 assembler test fix from commit `f186055ac3de0dc220ae15a7b515b2187003ef58`. TCG remains forced only for R12-REPLAY; no driver/kernel component build, module load or hardware testing.
+
+
+## Attempt 3 · OpenIndiana layout fixture macro collision · 21.12.2026
+
+Run 50682177638 / job 156390046120 / source f952e1b5ec69b28c603661c79ce354c754c902e1. Evidence artifact 17389126901: 56,154 bytes; SHA-256 d7455d540a529f8e38c8d0551549eaee064c614a03d25f77aa055d841f184590; CRC PASS; internal manifest 35/35.
+
+Guest booted OpenIndiana Hipster 2026.10 amd64 under TCG. Host preflight passed. RUN004 51/51, RUN005 25/25, CI 9/9, RUN006 12/12 passed. RUN007 executed 27 tests: 26 passed and one error at test_mipi_layout_against_pinned_header. Its layout.c unconditionally defines __packed; OpenIndiana system <sys/ccompile.h> already provides the macro, and -Werror makes redefinition fatal. This is a second, independent portability problem in a synthetic VBT fixture, not a driver defect. The legacy wrapper stops before RUN008–RUN010, so legacy-299 remains FAIL. RUN011 75/75 and RUN012 26/26 pass; Actions 10/10, request 7/7, TL003/004 pass; fresh TL005/006 baseline 103 cases reproduces 18+17 deviations, fixed 103 cases 0 deviations twice with identical output hashes. Full verify12 and link12 CLI remain BLOCKED.
+
+Corrective patch: wrap the fallback #define __packed __attribute__((packed)) in #ifndef __packed / #endif in gpu-n150/run007/layout.c. This uses the native OpenIndiana compiler macro when already defined, keeps the fallback for other platforms, preserves -Werror, packed structure semantics and existing layout size/offset assertions. A fourth single replay is required to prove all 299/374.

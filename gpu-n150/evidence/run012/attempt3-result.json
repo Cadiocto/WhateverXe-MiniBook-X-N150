@@ -1,0 +1,141 @@
+{
+  "schema": "OI-INTEL-N150-RUN012-REPLAY-RESULT-1",
+  "run_id": 50682177638,
+  "job_id": 156390046120,
+  "attempt": 1,
+  "source_sha": "f952e1b5ec69b28c603661c79ce354c754c902e1",
+  "evidence_artifact_id": 17389126901,
+  "evidence_bytes": 56154,
+  "evidence_sha256": "d7455d540a529f8e38c8d0551549eaee064c614a03d25f77aa055d841f184590",
+  "evidence_crc": "PASS",
+  "inner_manifest": "35/35 PASS",
+  "vm": {
+    "boot": "PASS",
+    "os": "OpenIndiana Hipster 2026.10",
+    "arch": "amd64",
+    "kernel": "illumos-b566148705",
+    "acceleration": "TCG",
+    "kvm_access": false,
+    "hardware_gpu_passthrough": false,
+    "driver_load": "NOT TESTED"
+  },
+  "baseline_source": {
+    "status": "PASS",
+    "commit": "a40a4ea9d5807eb0521639d48c67463cc0d875b2",
+    "tree": "d75e05beb88b828e806740dee1b4a3fdd888075b",
+    "files": 448,
+    "bytes": 2641920,
+    "sha256": "b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95"
+  },
+  "results": {
+    "run004": {
+      "status": "PASS",
+      "tests": 51
+    },
+    "run005": {
+      "status": "PASS",
+      "tests": 25
+    },
+    "ci": {
+      "status": "PASS",
+      "tests": 9
+    },
+    "run006": {
+      "status": "PASS",
+      "tests": 12
+    },
+    "run007": {
+      "status": "FAIL",
+      "tests": 27,
+      "passed": 26,
+      "errors": 1,
+      "failed_test": "test_mipi_layout_against_pinned_header",
+      "cause": "layout.c unconditionally defines __packed after OpenIndiana <sys/ccompile.h> already defines it; -Werror treats macro redefinition as fatal."
+    },
+    "run008": {
+      "status": "NOT RUN",
+      "reason": "regression10.py stopped on run007 failure"
+    },
+    "run009": {
+      "status": "NOT RUN",
+      "reason": "regression10.py stopped on run007 failure"
+    },
+    "run010": {
+      "status": "NOT RUN",
+      "reason": "regression10.py stopped on run007 failure"
+    },
+    "legacy_299": {
+      "status": "FAIL",
+      "completed_test_methods": 124,
+      "passed_before_error": 123,
+      "errors": 1,
+      "log_sha256": "d0ecf2bd3f967f32a74f401bdbee83c7079fe1d6d9b1984e8928165656d41db4"
+    },
+    "run011_75": {
+      "status": "PASS",
+      "tests": 75,
+      "log_sha256": "f6edd4a55eea451c84e97806291378a22220448cab2e071fc53f018f1520e67b"
+    },
+    "run012_26": {
+      "status": "PASS",
+      "tests": 26,
+      "log_sha256": "c6d97728cde956904b969a6ccaadcc296247a225335574197870dfffe02ca5e3"
+    },
+    "actions12_10": {
+      "status": "PASS",
+      "tests": 10,
+      "log_sha256": "ff78ef3cb2a825fcb226d00ff67ffe2e5a9c59caf4a559bc82af50f59bdc638d"
+    },
+    "replay_request_7": {
+      "status": "PASS",
+      "tests": 7,
+      "log_sha256": "3561e659589fb697392625abe651e597f143759e52877dd32ae59038b084c4e8"
+    },
+    "tl003004_baseline": {
+      "status": "PASS",
+      "log_sha256": "a97833587e5cd3cba0f1c98e269293469027e581bb67e2c0d620eb895e7ef638"
+    },
+    "tl005006_baseline": {
+      "status": "PASS",
+      "cases": 103,
+      "tl005_violations": 18,
+      "tl006_violations": 17,
+      "log_sha256": "de05a9a381a4bc4893e74c59b41e2fe0934c9913e1a9b68acad79c1cee6fcbc2"
+    },
+    "tl005006_fixed_1": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0,
+      "log_sha256": "130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f"
+    },
+    "tl005006_fixed_2": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0,
+      "log_sha256": "130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f"
+    },
+    "tl005006_repeatability": {
+      "status": "PASS",
+      "identical": true
+    },
+    "verify12_full": {
+      "status": "BLOCKED",
+      "missing": [
+        "SHA256SUMS.txt",
+        "history/GPU-RUN011-REVIEW-RUN012-RU.zip",
+        "history/RUN011-manifest.json",
+        "changes/from-RUN011.patch",
+        "root evidence/profile/chuwi inputs"
+      ]
+    },
+    "link12_full_cli": {
+      "status": "BLOCKED",
+      "missing": [
+        "R12-K02-evidence.zip",
+        "R12-J02-evidence.zip"
+      ],
+      "reason": "GitHub artifact API returned HTTP 401 inside Actions runner"
+    }
+  },
+  "overall": "FAIL — run007 fixture macro collision only in legacy-299; all other listed replay suites passed; verify12/link12 CLI blocked"
+}
