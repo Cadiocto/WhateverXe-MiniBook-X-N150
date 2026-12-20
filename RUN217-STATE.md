@@ -1,3 +1,25 @@
+# AX101 RUN217-RC5 · TL73–74 · Tray 1.4.20 · INSTALLATION HOLD
+
+TL72 HARDWARE ACCEPTANCE FAILED. Ветка agent/ax101-run217-full-wifi, база c5ac4a4fdcaad1f534aae7b2d48538261dc3d8eb, приложение 4668c6b1e037b1d12049a62f5bc1ddb9b2ab65a0. Задание AX101-TL72-DHCP-SYSTEMS SHA-256 70664312c84d96cce8e4578ee37979166b07ebf6ce0de69996506ba616218497. Только приложение, проверки и упаковка. Технический допуск остаётся за TL.
+
+## DONE / TEST RESULTS / IN PROGRESS / NEXT STEPS
+
+- 2026-12-20T10:41:06+05:00 · Восстановлены предыдущая поставка 268/268, задание 126/126 и 14 изменений Git после 4668c6b. Сверены 11 Python-модулей. Контрольные серии TL72, ONE, REFERENCE, SYSTEMS воспроизведены. PRE_BOUND до первого RUN не входит в допуск TL72, ещё до команды WPA все 13 решений client_unknown. Результаты TL72 19/38, 8/20, 5/30, 0/16, 6/10, прежние 72/72 и 96/96. REFERENCE на SIGKILL зависает в 8/8. Далее общий допуск радио и сохранение намерения отдельно от полномочий.
+
+## OPEN DEFECTS / HYPOTHESES
+
+Подтверждена остановка до WPA. Потеря трафика после смены сети требует отдельного измерения. Причина в кэше на физической системе не доказана. Новая выдача не разрешена до независимого ревью.
+
+## BUILD STATUS
+
+Без изменений драйвера, ABI, прошивки, SMF, RBAC и workflow. Сохранить RC4 e0ea34923388e30d878f81ea5b9d85fd8ee96e3c, Actions 50342435105 attempt 1 job 155298262936. История и ссылки ниже. OpenIndiana и физическая AX101 NOT RUN. Ноутбук не использовать.
+
+## RECOVERY INSTRUCTIONS
+
+Сверить HEAD ветки, git log -5, RUN217-STATE.md, ax101-run217/AGENTS.md, архив задания и матрицу review/TL01-TL72.tsv. Предыдущий архив TL72 ea44c5d2a37511c5f4af57419b92e32b0e4cdfac4df41c889de815e03b5b46ce. В изоляции из задания выполнить /usr/bin/python3 -IB tests/suite.py и tests/systems.py отдельно без аргументов и с абсолютным путём к app. Не менять ci/BUILD. Установка и публикация релиза закрыты.
+
+---
+
 # AX101 RUN217-RC5 · TL71–72 · Tray 1.4.19
 
 **READY FOR INDEPENDENT REVIEW / HARDWARE ACCEPTANCE PENDING / INSTALLATION HOLD**

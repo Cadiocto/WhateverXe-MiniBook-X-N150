@@ -1,0 +1,10 @@
+base {"client_unknown": 13, "commands": 5, "owner": 0, "paths": 8, "receipt": 6, "replay": 19, "restart_hit": 2, "restart_stalled": 2, "sequence": 72, "transitions": 96}
+one {"client_unknown": 0, "commands": 24, "owner": 12, "paths": 16, "receipt": 6, "replay": 38, "restart_hit": 8, "restart_stalled": 8, "sequence": 72, "transitions": 96}
+lab {"client_unknown": 0, "commands": 30, "owner": 16, "paths": 20, "receipt": 10, "replay": 38, "restart_hit": 8, "restart_stalled": 8, "sequence": 72, "transitions": 96}
+Control experiments reproduced. Lab status: HOLD, see interrupted.jsonl.
+previous (expected stalls) manager_exit 8
+current interrupted 8
+current first_poll 56
+current manager_exit 8
+candidate {"client_unknown": 0, "commands": 30, "owner": 16, "paths": 20, "receipt": 10, "replay": 38, "restart_hit": 8, "restart_stalled": 0, "sequence": 72, "transitions": 96}
+PASS for these model cases only. Native OpenIndiana and physical Wi-Fi remain unverified.
