@@ -209,3 +209,8 @@ Only legacy-299 failed. It reached run004 51/51 and run005 25/25, then ci/ 9 tes
 TCG successfully booted the disposable OpenIndiana guest. The full replay ran: RUN011 75/75 PASS; RUN012 26/26 PASS; Actions 10/10 PASS; request 7/7 PASS; TL003/004 PASS; TL005/006 baseline 103 cases reproduce 18+17 baseline deviations, fixed 103 cases 0 deviations twice with identical output hashes. Only the inherited legacy-299 wrapper failed: 51 run004 and 25 run005 tests passed, then the CI sub-suite failed because test_ci.py invoked system Sun assembler as --64, and seal.py called hashlib.file_digest unavailable in Python 3.9. The suite therefore aborted before run006–run010. Attempt2 is recorded as FAILURE, not PASS.
 
 Corrective WIP commit f186055ac3de0dc220ae15a7b515b2187003ef58: test_ci.py now emits its assembler fixture using pinned /usr/gcc/14/bin/gcc -m64 -x assembler; seal.py adds portable chunked SHA-256; existing test_transfer verifies it without changing the historical test count; preflight compiles test_ci.py. One third isolated replay is required to establish 299/299 and 374/374.
+
+
+## Portability patch local smoke · 21.12.2026
+
+On the local Linux host, the exact GCC-driver invocation assembled the .gpu_abi fixture and all four instruction controls; objdump produced expected prohibited-instruction counts 0/1/1/1. The streaming digest helper returned SHA-256 `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad` for `abc`, matching hashlib.sha256. This is a local command smoke only; it is not OpenIndiana validation. Attempt 3 must confirm on the target VM.

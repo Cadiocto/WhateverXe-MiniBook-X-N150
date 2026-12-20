@@ -1,0 +1,19 @@
+Local portability smoke test (Linux host; NOT OpenIndiana qualification)
+
+GCC: /usr/bin/gcc
+objdump: /usr/bin/objdump
+
+Assembler command: gcc -m64 -x assembler -c -o <object> -
+- .gpu_abi fixture (.quad 8,16): object generated, PASS
+- nop: expected prohibited count 0, observed 0, PASS
+- movaps %xmm0,%xmm1: expected 1, observed 1, PASS
+- fldz: expected 1, observed 1, PASS
+- vzeroupper: expected 1, observed 1, PASS
+
+Streaming digest_file(b'abc'):
+SHA256 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+Expected hashlib.sha256(b'abc'):
+SHA256 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+Comparison: PASS
+
+Scope: validates host GCC command syntax and digest helper output only. Must still pass the OpenIndiana guest CI suite before accepting legacy 299 / aggregate 374.
