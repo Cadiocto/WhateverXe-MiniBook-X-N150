@@ -1,5 +1,5 @@
 {
   "stage": "R12-REPLAY",
   "scope": "REPLAY",
-  "reason": "Replay the 374 prior regressions, RUN012 tests and 103 TL-GPU-005/006 baseline/fixed scenarios in one disposable OpenIndiana VM; no GPU component build."
+  "reason": "Attempt 2 after RUN 50674426561 KVM boot failure: force pinned AnyVM v0.7.5 TCG with 1800s boot timeout; replay 374 legacy tests, 26 RUN012 tests and 103 TL-GPU-005/006 baseline/fixed cases in one disposable OpenIndiana VM; no GPU component build."
 }
