@@ -413,15 +413,35 @@ class Controller:
         from priv import probe_key,drained,generation
         if not self.joining and vacant and not drained(s,s['net'],generation(s)):
             return dict(rc=17,stage='guard')
-        data=dict(empty_proof=probe_key(s),empty_config=s['config'])
         move=dict(spent=True) if vacant else None
         self.record(g,s,move=move)
         self.log('before_dhcp',op=g,state=s,phase='fresh')
-        accepted=(self.client_receipt(s,move) if vacant else
+        return self.start_empty(g,s,move)
+
+    def start_empty(self,g,s,move):
+        # One START boundary, including restoration. Recheck even for a
+        # manager-selected port. Never infer vacancy from DHCP status alone.
+        from priv import probe_key,generation,drained
+        gen=generation(s)
+        if not drained(s,s['net'],gen):
+            return dict(rc=17,stage='guard')
+        accepted=(self.client_receipt(s,move) if move else
                   lambda _:self.record(g,s,issued=True))
-        r=self.op(g,'fresh',net=s['net'],generation=[s['epoch'],s['started_ns']],
-                  _receipt=accepted,**data)
-        return r
+        return self.op(g,'fresh',net=s['net'],generation=gen,
+                       empty_config=s['config'],empty_proof=probe_key(s),_receipt=accepted)
+
+    def extend_address(self,g,s,accepted=None,**scope):
+        return self.op(g,'renew',net=s['net'],_receipt=accepted,
+                       **({'generation':[s['epoch'],s['started_ns']]} if 'epoch' in s else {}),**scope)
+
+    def legacy_address(self,g,s):
+        # Compatibility for the non-native injection interface only.
+        if self.call is invoke or 'epoch' in s:
+            return
+        self.log('before_dhcp',op=g,state=s)
+        r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=s['net'])
+        if r['rc']:
+            self.log('dhcp_error',op=g,rc=r['rc'],state=s)
 
     def sample(self,g):
         r=self.op(g,'status')
@@ -607,12 +627,19 @@ class Controller:
             s=self.release_source(g,s,plan)
             if not s or not self.send_join(g,s,plan):
                 return
+        return self.complete_join(g,s,plan)
+
+    def complete_join(self,g,s,plan):
+        # Both a new selection and a recovered observation must pass the same
+        # two port samples, policy check, lease decision and readiness tests.
         self.guard(g)
         s=self.await_port(g,s,plan)
         if not s or not self.commit_profile(g,s,plan):
             return
         self.guard(g)
         plan.end=self.clock()+24
+        if plan.witness:
+            plan.end=min(plan.end,plan.radio_at+TICKET_LIFETIME)
         plan.grace=self.clock()+4
         outcome=self.acquire_address(g,s,plan)
         if outcome:
@@ -706,10 +733,11 @@ class Controller:
             plan.consent=dict(consent,resume_key=s['resume_key'],resume_boot=self.boot)
             return s
         elif first_port(s):
-            if admission(s) not in ('boot_wait','vacant') or self.guard_error:
+            gate=admission(s)
+            if gate not in ('boot_wait','vacant') or self.guard_error:
                 return self.publish(g,'client_busy' if s.get('client_busy') else 'client_unknown',s)
             consent.update(boot_key=boot_key(s),boot_sent=s.get('dhcp_sent',-1))
-            if admission(s)=='boot_wait':
+            if gate=='boot_wait':
                 pre_client=(s['agent_id'],s['primary'],s['dhcp_sent'])
         elif (strict and no_source and not power_choice and s.get('port_valid') is False
                 and s.get('rcs',{}).get('dhcp')!=2):
@@ -861,6 +889,9 @@ class Controller:
         radio_at=self.clock()
         initial_boot=self.boot
         plan.stopped=bool(self.drop_receipt or consent.get('resume_key'))
+        if (auto and saved and pmk and owner==net and plan.pre_client
+                and 'boot_key' in consent and hasattr(self,'note_first')):
+            self.note_first(s,net,consent,radio_at)
         r=self.op(g,'wpa' if pmk else 'open',net=net,pmk=pmk,auto=auto,**consent,
                   **({'switch_from':switch_from} if auto and switch_from else {}))
         if ticket:
@@ -1124,6 +1155,8 @@ class Controller:
             def commit(reply):
                 if authorized_now():
                     accepted(reply)
+                    if hasattr(self,'forget_first') and (self.pending_lease or {}).get('client'):
+                        self.forget_first()
             r=self.op(g,'fresh',net=net,generation=observed,binding=client_key(s),
                       _receipt=commit,boot_counts=plan.floor,**witness)
             if not authorized_now():
@@ -1166,7 +1199,7 @@ class Controller:
                     (self.start_target and not self.start_target()) or
                     auto and not pmk and not self.permit_open(net))):
                 return self.publish(g,'rescan',dict(s,unconfirmed=True))
-            if (witness and self.clock()>=grace and s.get('unconfirmed') and
+            if (witness and self.clock()>=grace and self.clock()<end and s.get('unconfirmed') and
                     (self.pending_lease or {}).get('boot_bound') and hasattr(self,'repair_boot')):
                 from priv import boot_waiting
                 if boot_waiting(s) and (s['lease']=='BOUND' or self.clock()>=grace+8):
@@ -1221,13 +1254,8 @@ class Controller:
                 return self.fail(g,'dhcp_timeout',s,auto)
             # Never repeat a mutation on an ambiguous helper result.
             if not strict and not uncertain and not sent and not s['tentative'] and (self.clock()>=grace or s['lease'] not in PENDING):
-                self.log('before_dhcp',op=g,state=s)
-                r=self.op(g,'renew' if s.get('unconfirmed') or s['lease'] in PENDING else 'dhcp',net=net)
+                self.legacy_address(g,s)
                 sent=True
-                # DHCP_EXTEND with zero wait can acknowledge the request
-                # before the lease changes. Only sample() can confirm it.
-                if r['rc']:
-                    self.log('dhcp_error',op=g,rc=r['rc'],state=s)
             # Keep responsive through the offer window and DAD. No extra
             # DHCP commands and no short deadline on a slow server.
             active=strict and 'mlme' in s and self.clock()-start<9
@@ -1273,8 +1301,7 @@ class Controller:
             rev=getattr(self,'revision',0)
             self.retiring=lambda:(not self.pending and getattr(self,'revision',0)==rev)
             try:
-                r=self.op(g,'renew',net=old['net'],**({'generation':[old['epoch'],old['started_ns']]}
-                          if strict else {}),**scope)
+                r=self.extend_address(g,old,**scope)
             finally:
                 self.retiring=None
         if r['rc']:
@@ -1365,7 +1392,7 @@ class Controller:
 
     def work(self,g,kind,args):
         self.guard(g)
-        if kind in ('join','leave','forget','renew'):
+        if kind in ('join','leave','forget'):
             self.clear_late()
         if self.guard_error and kind not in ('poll','check'):
             if kind=='leave':
@@ -1388,7 +1415,6 @@ class Controller:
         if kind=='check':
             return self.publish(g,'checked',s,checks=access(s))
         if kind=='join':
-            self.profiles.manual(False)
             self.retry=0
             self.blocked=False
             return self.connect(g,s,*args)

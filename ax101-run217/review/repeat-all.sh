@@ -57,7 +57,7 @@ echo PATCH_BOTH_DIRECTIONS=PASS
 unzip -q "$k/Logs.zip" 'native/*' -d "$base/evidence"
 (cd "$base/evidence/native"; sha256sum --quiet -c SHA256SUMS)
 python3 -B "$root/ax101-run217/package.py" "$base/repack" $(sed -n "s/^commit=//p" "$k/BUILD.txt") "$base/evidence/native/iwx" e0ea34923388e30d878f81ea5b9d85fd8ee96e3c 50342435105
-cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL72-Installer.zip"
+cmp "$base/repack/AX101-RUN217-Installer.zip" "$k/AX101-RUN217-RC5-TL74-Installer.zip"
 cmp "$base/repack/INSTALL-RUN217.txt" "$k/INSTALL.txt"
 echo MANUAL_REPACK=PASS
 )
@@ -75,4 +75,4 @@ python3 -B "$kit/verify-rc5.py"
 python3 -IB "$kit/methods.py" "$base" >"$base/METHODS.tsv"
 python3 -IB "$kit/matrix.py" "$base" "$base/Matrix"
 if test -f "$kit/METHODS.tsv"; then cmp "$kit/METHODS.tsv" "$base/METHODS.tsv"; diff -qr "$kit/Matrix" "$base/Matrix";fi
-echo ALL_REPLAYS_TL72=PASS
+echo ALL_REPLAYS_TL74=PASS

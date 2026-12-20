@@ -8,7 +8,7 @@ import re
 import subprocess
 import time
 
-V = '1.4.19 RUN217-RC5-TL72'
+V = '1.4.20 RUN217-RC5-TL74'
 LINK = 'iwx0'
 HELPER = '/usr/local/libexec/ax101-wifi-priv'
 DL = '/usr/sbin/dladm'
@@ -302,17 +302,31 @@ def admission(s):
     rc=s.get('rcs',{}).get('dhcp')
     if rc==2 and s.get('client_attached',False) is False and s.get('lease')=='UNKNOWN':
         return 'vacant' if s.get('addr_form') not in ('address','address_prefix') else 'client_unknown'
-    if (rc==0 and s['config']=='dhcp' and s.get('object_state') in ('down','inaccessible')
-            and s.get('client_attached') is True and s.get('agent_id')
-            and s.get('lease') in ('INIT_REBOOT','SELECTING') and 0<=s.get('dhcp_sent',-1)<2**32
-            and s.get('dhcp_recv')==s.get('dhcp_bad')==0):
+    if (rc!=0 or s['config']!='dhcp' or s.get('object_state') not in ('down','inaccessible')
+            or s.get('client_attached') is not True or not s.get('agent_id')
+            or type(s.get('dhcp_sent')) is not int or not 0<=s['dhcp_sent']<2**32
+            or type(s.get('dhcp_recv')) is not int or type(s.get('dhcp_bad')) is not int
+            or not s['dhcp_recv']==s['dhcp_bad']==0 or read_gap(s)):
+        return 'client_unknown'
+    if s.get('lease') in ('INIT_REBOOT','SELECTING'):
         return 'boot_wait'
-    return 'client_unknown'
+    # Cold cached address awaiting carrier. Only the radio and observation
+    # handoff are eligible. No current-lease or mutation right at this point.
+    cached=(s.get('lease')=='PRE_BOUND' and s['object_state']=='inaccessible'
+            and s.get('object_kind')=='dhcp' and s.get('object_name')==LINK+'/v4'
+            and s.get('addr_form') in ('address','address_prefix')
+            and s.get('dhcp_sent')>0 and s.get('carrier') is False
+            and s.get('interface_up') is True and s.get('duplicate_flag') is False
+            and s.get('object_current')=='U----' and s.get('object_persistent')=='U--'
+            and s.get('survey') and not s['survey'].get('disabled')
+            and not s.get('partial_read') and not s.get('associated'))
+    return 'boot_wait' if cached else 'client_unknown'
 
 def boot_key(s):
     # Compare observations in memory only. Do not send raw LIF or agent
     # identifiers to the journal. Ordinary DHCP retransmits are harmless.
-    keys=('object_id','object_state','config','client_attached','carrier','agent_id',
+    keys=('object_id','object_state','object_current','object_persistent','object_name',
+          'config','client_attached','carrier','agent_id',
           'lease','primary','route_id','fw_file','fw_faults','stops','epoch','started_ns')
     return hashlib.sha256(json.dumps([admission(s)]+[s.get(k) for k in keys]).encode()).hexdigest()
 

@@ -15,13 +15,13 @@ cd "$d"
 unzip -q "$kit/AX101-TL63-TL64-AGENT-RU.zip" -d tl
 (cd tl;sha256sum --quiet -c SHA256SUMS)
 unzip -q "$kit/Sources.zip" -d src
-unzip -q "$kit/AX101-RUN217-RC5-TL72-Installer.zip" -d new
+unzip -q "$kit/AX101-RUN217-RC5-TL74-Installer.zip" -d new
 unzip -q "$kit/Recovery/TL62/AX101-RUN217-RC5-TL62-Installer.zip" -d old
 unzip -q "$kit/Recovery/TL42/AX101-RUN217-Installer.zip" -d parent
 x="$d/src/ax101-run217"
 diff -qr tl "$x/review/TL63-64"
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL72.diff"
+(cd held;git apply -R --whitespace=nowarn "$kit/TL74-from-TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL66.diff"
 git apply -R --whitespace=nowarn "$kit/TL64.diff")
@@ -56,7 +56,7 @@ for pair in source=held/ax101-run217/app installer=old/AX101-RUN217-Installer/ap
     echo "RED64 $name MATCH"
 done
 cp -a src before
-(cd before;git apply -R --whitespace=nowarn "$kit/TL72.diff"
+(cd before;git apply -R --whitespace=nowarn "$kit/TL74-from-TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL66.diff"
 git apply -R --whitespace=nowarn "$kit/TL64-audit.diff")

@@ -15,13 +15,13 @@ cd "$d"
 unzip -q "$k/AX101-TL70-HOLD-TL71-TL72.zip" -d tl
 (cd tl; sha256sum --quiet -c SHA256SUMS)
 unzip -q "$k/Sources.zip" -d src
-unzip -q "$k/AX101-RUN217-RC5-TL72-Installer.zip" -d pkg
+unzip -q "$k/AX101-RUN217-RC5-TL74-Installer.zip" -d pkg
 unzip -q "$k"/Recovery/TL70/*Installer.zip -d prior
 x="$d/src/ax101-run217"
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$k/TL72.diff")
+(cd held;git apply -R --whitespace=nowarn "$k/TL74-from-TL70.diff")
 cp -a held again
-(cd again;git apply --whitespace=nowarn "$k/TL72.diff")
+(cd again;git apply --whitespace=nowarn "$k/TL74-from-TL70.diff")
 diff -qr src again
 for dir in .github ax101-run217/driver ax101-run217/ci;do diff -qr "src/$dir" "held/$dir";done
 for f in ax101-report ax101-wifi-priv monitor ax101.xml tray;do cmp "$x/app/$f" "held/ax101-run217/app/$f";done

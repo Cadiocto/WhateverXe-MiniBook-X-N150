@@ -200,7 +200,9 @@ def issue_text(s,key):
     if key=='client_busy':
         return 'Клиент DHCP занят. Дождитесь следующей проверки'
     if key=='client_unknown' or key=='conflict' and s.get('unconfirmed'):
-        return 'Клиент DHCP не подтверждён. Проверьте состояние и выберите сеть заново'
+        if not s.get('net'):
+            return 'Подключение не начато. Клиент DHCP не подтверждён. Ждём согласованных данных'
+        return 'Клиент DHCP не подтверждён. Ждём данные текущего подключения'
     return ''
 
 def describe(s,key,info):
@@ -214,8 +216,13 @@ def describe(s,key,info):
         return issue_text(s,key)
     if key=='joining':
         return 'Подключение…'
-    if key=='addressing':
-        return 'Получение IP…'
+    if key in ('addressing','dhcp_timeout') and s.get('net'):
+        if s.get('tentative'):
+            return 'Ожидание проверки уникальности IP'
+        if s.get('lease')=='BOUND' and s.get('unconfirmed'):
+            return ('Нет подтверждения новой аренды' if not s.get('dhcp_recv')
+                    else 'Проверка адреса и маршрута')
+        return 'DHCP не ответил вовремя' if key=='dhcp_timeout' else 'Получение IP…'
     if s.get('wifi_seen') and not s.get('abi'):
         return 'Состояние неизвестно'
     if not s.get('present'):
@@ -245,7 +252,8 @@ def pause_text(info):
     if not info.get('prefs',{}).get('enabled',True):
         return ''
     if info.get('manual'):
-        return 'Ручная пауза автоподключения'
+        return ('Ручная пауза · автоподключение включено' if info.get('prefs',{}).get('auto',True)
+                else 'Ручная пауза · автоподключение выключено')
     if not info.get('prefs',{}).get('auto',True):
         return 'Автоподключение выключено в настройках'
     if info.get('join_pause')=='retry':
@@ -599,6 +607,10 @@ class Views:
                 w.set_tooltip_text(hint)
             w.get_accessible().set_name(t)
             w.connect('notify::active',lambda w,p,n=k:self.preference(n,w.get_active()))
+            if k=='auto':
+                self.auto_status=put(page,label('','muted'))
+                self.auto_status.set_line_wrap(True)
+                self.auto_resume=put(page,button('Возобновить автоподключение',lambda:self.request('resume')))
         put(page,Gtk.Separator())
         note=put(page,label('Приоритет 9 — наивысший. При равном приоритете выбирается более сильный сигнал. Исправное соединение сохраняется.','muted'))
         note.set_line_wrap(True)
@@ -758,6 +770,15 @@ class Views:
             n=self.known.chosen
             allow,prio=self.info.get('options',{}).get(n[1],(n[2]=='wpa',0)) if n else (False,0)
             edits,_,_=self.policy()
+            policy=edits.get('auto')
+            auto=policy[2][1] if policy else self.prefs.get('auto',True)
+            state=dict(self.info,prefs=dict(self.prefs,auto=auto))
+            self.auto_status.set_text('Wi-Fi выключен' if not self.on() else
+                pause_text(state) or 'Автоподключение разрешено')
+            paused=bool(self.info.get('manual') or auto and self.info.get('join_pause'))
+            self.auto_resume.set_label('Возобновить автоподключение' if auto else 'Снять ручную паузу')
+            visible(self.auto_resume,bool(self.on() and paused))
+            self.auto_resume.set_sensitive(bool(self.can() and not policy))
             item=edits.get(tuple(n)) if n else None
             if item and item[1]=='profile':
                 allow,prio=item[2][1:]

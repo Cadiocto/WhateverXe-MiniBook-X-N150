@@ -14,7 +14,7 @@ echo "829ad2172b46b3792b9057e35490cf13340cfc63da005a595c47a16e401915ab  $kit/$ho
 unzip -q "$kit/$hold" -d tl
 (cd tl; sha256sum --quiet -c SHA256SUMS)
 unzip -q "$kit/Sources.zip" -d src
-unzip -q "$kit/AX101-RUN217-RC5-TL72-Installer.zip"
+unzip -q "$kit/AX101-RUN217-RC5-TL74-Installer.zip"
 app=AX101-RUN217-Installer/app
 x=src/ax101-run217
 for f in "$app"/*;do
@@ -23,7 +23,7 @@ for f in "$app"/*;do
 done
 for f in tl/tests/* tl/0*.md tl/SHA256SUMS tl/run_review.py;do cmp "$f" "$x/review/TL50-52/${f#tl/}";done
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$kit/TL72.diff"
+(cd held;git apply -R --whitespace=nowarn "$kit/TL74-from-TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL70.diff"
 git apply -R --whitespace=nowarn "$kit/TL66.diff"
 git apply -R --whitespace=nowarn "$kit/TL64.diff"

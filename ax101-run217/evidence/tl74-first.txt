@@ -1,0 +1,5 @@
+current interrupted 8
+current first_poll 56
+current manager_exit 8
+candidate {"client_unknown": 0, "commands": 30, "owner": 16, "paths": 20, "receipt": 10, "replay": 38, "restart_hit": 8, "restart_stalled": 0, "sequence": 72, "transitions": 96}
+PASS for these model cases only. Native OpenIndiana and physical Wi-Fi remain unverified.

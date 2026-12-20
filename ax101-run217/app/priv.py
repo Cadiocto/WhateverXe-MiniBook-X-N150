@@ -475,8 +475,9 @@ def after_drop(s,data,run,cancelled):
     return b,receipt
 
 # Bytes 0 and 1 are lock ranges, 2..33 hold the volatile helper nonce.
-# The optional tail records a *fact* about one empty object, not a prior
-# target, profile, password, lease or permission to start a client.
+# The optional tail is one of two mutually exclusive records. A list is
+# a paused empty object. A dict is a bounded first-radio observation.
+# Neither carries a profile, password, network name or right to START.
 def pause_record(value=None):
     global _local_pause
     if _control is None:
@@ -675,7 +676,58 @@ def boot_observable(s):
             and not s.get('route') and not s.get('gateways') and not s.get('ack_id')
             and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv')==s.get('dhcp_bad'))
 
+def hold_observation(value):
+    # Helper-side only. Losing this optional record cannot undo a prior
+    # radio operation. Never turn a write failure into a radio retry.
+    try:
+        pause_record(value)
+    except OSError:
+        pass
+
 def bind_boot(s,data,net,run,cancelled):
+    # Resume ONLY a helper-witnessed association. The caller side file
+    # holds no lease authority. Never extend the original observation.
+    tag=data.get('observation')
+    try:
+        slot=pause_record()
+    except OSError:
+        slot=None
+    if (not isinstance(slot,dict) or set(slot)!={'id','key','at','stops','sent','counts','port','done'}
+            or not isinstance(slot.get('key'),str) or not slot.get('key')):
+        slot=None
+    if tag is not None:
+        if (not slot or not isinstance(tag,str) or not re.fullmatch('[a-f0-9]{32}',tag)
+                or slot.get('id')!=tag or data.get('boot_ticket')!='resume'
+                or net[2]!='wpa' or slot.get('port') not in (None,generation(s))
+                or data.get('generation')!=generation(s) or read_gap(s)):
+            return dict(rc=16,stage='guard')
+        seen=slot.get('counts')
+        now=data.get('boot_counts')
+        if (not isinstance(now,list) or len(now)!=3 or not isinstance(seen,list) or len(seen)!=3
+                or any(type(a) is not int or type(b) is not int or a<b for a,b in zip(now,seen))):
+            hold_observation([])
+            return dict(rc=16,stage='guard')
+        data=dict(data,boot_ticket=slot['key'],boot_time=slot['at'],
+                  boot_stops=slot['stops'],boot_sent=slot['sent'])
+    elif slot and (slot.get('key')!=data.get('boot_ticket') or slot.get('done')):
+        slot=None
+    result=observe_boot(s,data,net,run,cancelled,slot)
+    if slot:
+        if result.get('rc')==17:
+            hold_observation(dict(slot,port=data['generation'],counts=result['counts']))
+        elif not result['rc'] and tag is None:
+            # The normal bind rotated the helper nonce. Retain the
+            # committed result for this exact client and generation only.
+            seal=[digest([result['client_stamp'],s.get('primary')]),client_key(s),
+                  s['lease']=='INIT_REBOOT' and not s.get('ack_id') and s.get('dhcp_recv')==0]
+            hold_observation(dict(slot,port=generation(s),done=seal,
+                counts=[s['dhcp_sent'],s['dhcp_recv'],s['dhcp_bad']]))
+        else:
+            hold_observation([])
+    return result
+
+def observe_boot(s,data,net,run,cancelled,slot):
+    from axio import response_evidence
     # Exchange the short-lived pre-carrier witness for a current RUN
     # stamp. Observation only. No dhcpagent command or cache operation.
     when=data.get('boot_time')
@@ -700,6 +752,17 @@ def bind_boot(s,data,net,run,cancelled):
                 any(type(x) is not int or not 0<=x<=a[k] for x,k in
                     zip(floor,('dhcp_sent','dhcp_recv','dhcp_bad'))) or floor[0]<sent):
             return False
+        if slot and slot.get('done'):
+            stamp=client_stamp(a,a['agent_id'])
+            done=slot['done']
+            if (not stamp or not isinstance(done,list) or len(done)!=3
+                    or done[0]!=digest([stamp,a.get('primary')])):
+                return False
+            # A silent INIT_REBOOT can progress into a confirmed ACK while
+            # the manager is closed. Reject a cached address on this edge.
+            return done[1]==client_key(a) or (done[2] is True and a['lease']=='BOUND'
+                    and a.get('ack_id') and a.get('ack_match') and a.get('onlink')
+                    and response_evidence(a))
         key=boot_ticket(dict(a,stops=stops),net,sent,when)
         return bool(key and key==data['boot_ticket'])
     # A busy client, DAD or a new answer can be observed again. A
@@ -743,7 +806,7 @@ def bind_boot(s,data,net,run,cancelled):
             result.update(departure=scope,agent_id=s['agent_id'],
                           client_stamp=departure_stamp(s,s['agent_id'],scope))
         return result
-    stamp=client_stamp(s,s['agent_id'],issue=True)
+    stamp=client_stamp(s,s['agent_id'],issue=not (slot and slot.get('done')))
     if not stamp:
         return dict(rc=16,stage='guard')
     return dict(rc=0,stage='boot_bind',agent_id=s['agent_id'],client_stamp=stamp,boot_bound=True)
@@ -787,6 +850,8 @@ def fresh(s,data,net,run,cancelled=lambda:False):
     # Never reapply DHCP_PRIMARY. make_primary can demote other v4/v6 PIFs.
     cmd=([IP,'create-addr','-T','dhcp','-w','0','iwx0/v4']
          if a['config']==s['config']=='missing' else IFC+['start','wait','0'])
+    # Observe before the final existing guard, never instead of that guard.
+    before_id=agent_id() if run is command and 'empty_proof' in data else ''
     if 'empty_proof' in data and (not matches(scoped(snapshot(run),data)) or cancelled()):
         return result(16,'guard')
     if data.get('stopped') and (not a.get('own_drop') or
@@ -795,6 +860,21 @@ def fresh(s,data,net,run,cancelled=lambda:False):
     reply=result(run(cmd,6)[0],'start')
     if not reply['rc'] and 'empty_proof' in data:
         agent=agent_id() if run is command else s.get('agent_id','local')
+        # A failed identity observation is not permission to START again.
+        # Only retry the read within this same successful invocation. Never
+        # reconstruct a receipt in a later poll or from BOUND alone.
+        if before_id and not agent and not cancelled():
+            after=snapshot(run)
+            if (not cancelled() and not read_gap(after) and controllable(after)
+                    and after.get('agent_id')==before_id and after.get('client_attached') is True
+                    and after.get('duplicate_flag') is False and not after.get('other_default')
+                    and not after.get('published') and after.get('object_name')==LINK+'/v4'
+                    and all(a.get(k)==after.get(k) for k in
+                            ('net','epoch','started_ns','stops','fw_faults','fw_file'))
+                    and agent_id()==before_id and not cancelled()):
+                agent=before_id
+        if before_id and agent!=before_id or cancelled():
+            agent=''
         try:
             reply.update(client_stamp=client_stamp(a,agent,True),agent_id=agent)
         except OSError:
@@ -1088,6 +1168,12 @@ def perform(action,data,run=command,prop=setprop,cancelled=lambda:False):
         if wait and not rc:
             when=time.monotonic_ns()
             proof=boot_ticket(s,net,data['boot_sent'],when,issue=True)
+            tag=data.get('observation')
+            if (proof and action=='wpa' and data.get('auto') is True
+                    and isinstance(tag,str) and re.fullmatch('[a-f0-9]{32}',tag)):
+                hold_observation(dict(id=tag,key=proof,at=when,stops=s['stops'],
+                    sent=data['boot_sent'],counts=[s['dhcp_sent'],s['dhcp_recv'],s['dhcp_bad']],
+                    port=None,done=None))
             return dict(rc=0,boot_ticket=proof,boot_time=when,boot_stops=s.get('stops'))
         return dict(rc=rc)
     ssid,ap,mode=net

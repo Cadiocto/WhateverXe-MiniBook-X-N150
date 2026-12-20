@@ -68,7 +68,7 @@ require(last,'TL57_SOURCE_PAIR=PASS','BASELINE_REPRODUCED','HISTORICAL_RETURN_RE
         'TX_WATCHDOG ASAN_UBSAN=PASS','RX_DMA ASAN_UBSAN=PASS','TL57_REPLAY=PASS')
 assert last.count('TL57_WORKERS=PASS ')==10 and last.count('PROCESS57=PASS 20')==2
 for origin in ('source','installer'):
-    require(last,origin+' independent 24 /24',origin+' 1.4.19 RUN217-RC5-TL72 variants 144 /144',
+    require(last,origin+' independent 24 /24',origin+' 1.4.20 RUN217-RC5-TL74 variants 144 /144',
             origin+' selected 8 local 8 ordinary HTTPS attempted 8 passed 8 /8')
 assert counts(last)==[12,7,12,7,6] and len(re.findall(r'^OK$',last,re.M))==5
 assert last.count('JOURNEY57=PASS')==2 and last.count('PREFLIGHT57 ')==6
@@ -112,8 +112,9 @@ for name,n in (('BOOT64',126),('STATS64',42),('POWER64',5),('OPEN64',2),('WAN64'
 for marker in ('RACES64=PASS 28','BOOT64_PASS 126','PROCESS64=PASS 13','SERIES64=PASS'):
     assert cold.count(marker)==2,marker
 for mode in ('True','False'):
-    require(p,'MIGRATION72=PASS TL62 -> TL42 -> TL72 -> TL42 D1 '+mode)
-    require(p,'MIGRATION72=PASS TL66 -> TL42 -> TL72 -> TL42 D1 '+mode)
+    require(p,'MIGRATION74=PASS TL62 -> TL42 -> TL74 -> TL42 D1 '+mode)
+    require(p,'MIGRATION74=PASS TL66 -> TL42 -> TL74 -> TL42 D1 '+mode)
+    require(p,'MIGRATION74=PASS TL72 -> TL42 -> TL74 -> TL42 D1 '+mode)
 print('TL64=PASS 629 previous + 4 methods, independent 20 per copy, migration x2')
 print('EXTRA64=PASS boot 126, power 5, open 2, WAN 9, loss 8, transfers 36, SIGKILL 13, races 28 per copy')
 assert log('gui').count('GTK64=PASS 2')==2

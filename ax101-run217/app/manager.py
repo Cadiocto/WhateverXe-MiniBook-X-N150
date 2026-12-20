@@ -167,6 +167,119 @@ class Manager(Controller):
         self.open_choice=None
         self.saved_attempt=False
 
+        self.first_path=self.profiles.new/'.initial-wpa'
+        self.at_start=self.first_path.exists()
+        self.direct_scope=None
+
+    def forget_first(self):
+        self.at_start=False
+        try:
+            self.first_path.unlink()
+            sync_folder(self.profiles.new)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            self.log('save_failed',phase='boot_bind')
+
+    def first_id(self,s,net,tag):
+        from storage import mark
+        policy=self.file_meta([self.profiles.new/'manual-off',self.settings.path,
+                               self.profiles._revoked(net)])
+        return mark(tag,[self.boot,'iwx0',net,self.profile_meta(net),policy,
+                         s.get('agent_id'),s.get('primary'),s.get('fw_faults'),s.get('fw_file')])
+
+    def note_first(self,s,net,consent,started):
+        """Write intent before WPA. Never store a PMK, an address or a DHCP capability."""
+        import json
+        tag=secrets.token_hex(16)
+        try:
+            write(self.first_path,json.dumps([tag,started,self.first_id(s,net,tag)]))
+            sync_folder(self.profiles.new)
+        except OSError:
+            self.log('save_failed',phase='boot_bind')
+            self.forget_first()
+            return
+        consent['observation']=tag
+
+    def pick_first(self,g):
+        """Reconcile a lost radio/bind reply, without issuing any radio command.
+        Return True while the normal automatic selector must remain idle.
+        """
+        import json,math,re
+        from controller import JoinPlan,TICKET_LIFETIME
+        from priv import generation
+        def retire():
+            self.forget_first()
+            return False
+        try:
+            tag,started,origin=json.loads(read(self.first_path))
+            if (not isinstance(tag,str) or not re.fullmatch('[a-f0-9]{32}',tag)
+                    or not isinstance(origin,str) or not re.fullmatch('[a-f0-9]{64}',origin)
+                    or type(started) not in (int,float) or not math.isfinite(started)
+                    or not 0<=self.clock()-started<TICKET_LIFETIME
+                    or self.guard_error or not self.boot or self.boot=='0'*12
+                    or not self.prefs['enabled'] or not self.prefs['auto']
+                    or self.profiles.manual() or self.policy_busy() or self.blocked
+                    or self.revision!=self.auto_revision or self.pending is not None
+                    or (self.pending_lease or {}).get('client')):
+                return retire()
+            s=self.sample(g)
+            net=s.get('net')
+            if (s.get('epoch') not in (None,0,1) or s.get('duplicate_flag')
+                    or s.get('client_unsafe') or s.get('other_default')
+                    or s.get('config') in ('conflict','disabled','static')
+                    or (s.get('survey') or {}).get('disabled') or s.get('leaving')
+                    or s.get('managed') and not s.get('rcs',{}).get('nwam')):
+                return retire()
+            if read_gap(s) or not net and s.get('epoch')==0:
+                # A missing read or a port still authenticating cannot spend
+                # the receipt, cause an immediate second WPA, or reset TTL.
+                self.period=1
+                self.publish(g,'unavailable' if read_gap(s) else 'joining',s)
+                return True
+            if (not net or net[2]!='wpa' or not safe(s) or generation(s)[0]!=1
+                    or not s.get('started_ns') or not s.get('agent_id')
+                    or s.get('port_valid') is not True or not s.get('unconfirmed')
+                    or (self.pending_lease or {}).get('client') or s.get('config')!='dhcp'
+                    or self.first_id(s,net,tag)!=origin or self.permitted_owner(s)!=net):
+                return retire()
+            pmk=self.profiles.get(net)
+            if not pmk:
+                return retire()
+        except (OSError,ValueError,TypeError,KeyError,OverflowError):
+            return retire()
+        def permitted():
+            try:
+                return (self.valid(g) and self.revision==self.auto_revision and not self.policy_busy()
+                    and self.pending is None and self.prefs['enabled'] and self.prefs['auto']
+                    and not self.profiles.manual() and not self.blocked
+                    and 0<=self.clock()-started<TICKET_LIFETIME
+                    and not held(hold_path(self.profiles.new,net))
+                    and self.first_id(s,net,tag)==origin and self.permitted_owner(s)==net
+                    and hmac.compare_digest(self.profiles.get(net),pmk))
+            except (OSError,ValueError,TypeError,KeyError):
+                return False
+        if not permitted():
+            return retire()
+        plan=JoinPlan(net,True,True,net,pmk,False,True,True,[0,0],started)
+        plan.witness=dict(boot_ticket='resume',observation=tag)
+        plan.pre_client=(s['agent_id'],s['primary'],s['dhcp_sent'])
+        plan.observed=generation(s)
+        plan.radio_at,plan.boot=started,self.boot
+        if not plan.continuous(s,self.boot):
+            return retire()
+        self.start_target=permitted
+        self.joining=True
+        try:
+            self.complete_join(g,s,plan)
+            if self.valid(g):
+                self.forget_first()
+            return True
+        finally:
+            self.binding_until=self.start_target=self.departure=None
+            self.joining=False
+            self.temporary_entry=self.witnessed_entry=False
+
     def clear_join_pause(self):
         # This scope owns only a failed interactive join. Never clear manual-off.
         if self.join_pause:
@@ -377,6 +490,11 @@ class Manager(Controller):
         with self.cv:
             if self.closed:
                 return
+            if kind=='renew' and (self.joining or self.binding_until is not None or
+                    self.pending and self.pending[0] in ('join','join_profile','join_open','renew')):
+                # The worker already owns one acquisition. Do not increment
+                # seq, cancel the watched helper or schedule another exchange.
+                return
             if kind=='power_off':
                 self.reserve_intent(self.power_marker)
             if kind in ('power_off','leave') or kind=='preference' and args==('external',False):
@@ -507,10 +625,31 @@ class Manager(Controller):
     def connect(self,g,s,net,password=None,remember=False,auto=False):
         self.auto_revision=self.revision
         self.manual_entry=None if auto else net
+        self.direct_scope=None
         try:
+            # Snapshot an already paused explicit request before dispatch.
+            # Do not persist, clear pause or grant background work on its behalf.
+            if (not auto and net and net[2]=='wpa' and self.profiles.manual()):
+                self.direct_scope=(g,self.boot,self.revision,tuple(net),
+                                   self.file_meta([self.profiles.new/'manual-off']))
             return super().connect(g,s,net,password,remember,auto)
         finally:
-            self.manual_entry=None
+            self.direct_scope=self.manual_entry=None
+
+    def choice_active(self,s,entry=None):
+        # A manual pause suppresses automatic work. An explicitly selected,
+        # witnessed first WPA port can finish only its own current acquisition.
+        if entry is None:
+            return not self.profiles.manual()
+        if entry is not getattr(self,'direct_scope',None):
+            return False
+        g,boot,rev,net,version=entry
+        return bool(self.joining and self.witnessed_entry and not self.temporary_entry
+            and self.valid(g) and self.boot==boot and self.revision==rev==self.auto_revision
+            and self.manual_entry==s.get('net') and tuple(s.get('net') or ())==net
+            and s.get('epoch')==1 and s.get('port_valid') is True
+            and self.start_target and self.start_target() and self.profiles.manual()
+            and version==self.file_meta([self.profiles.new/'manual-off']))
 
     def open_grants(self):
         if (self.source not in ('foreground','umac') or self.partial or self.cached or self.stale or self.scan_time is None or
@@ -765,15 +904,18 @@ class Manager(Controller):
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             return
 
-    def move_ticket(self,s):
+    def move_ticket(self,s,*,entry=None):
         if ((self.pending_lease or {}).get('client') or {}).get('exit'):
             return None
-        if self.profiles.manual() or self.policy_busy() or self.pending or not self.prefs['enabled']:
+        if not self.choice_active(s,entry) or self.policy_busy() or self.pending or not self.prefs['enabled']:
             return None
         salt=secrets.token_hex(32)
         stamp=self.owner_stamp(s,salt)
         if stamp:
-            return dict(salt=salt,stamp=stamp,at=self.clock(),spent=False)
+            result=dict(salt=salt,stamp=stamp,at=self.clock(),spent=False)
+            if entry is not None:
+                result['direct_scope']=entry
+            return result
         return None
 
     def move_target(self,net,owner,pmk,saved):
@@ -791,7 +933,7 @@ class Manager(Controller):
 
     def source_authorized(self,s,ticket):
         try:
-            return bool(self.prefs['enabled'] and not self.profiles.manual()
+            return bool(self.prefs['enabled'] and self.choice_active(s,ticket.get('direct_scope'))
                         and not self.policy_busy() and not self.pending and not self.closed
                         and 0<=self.clock()-ticket['at']<=90 and ticket['stamp']
                         and self.owner_stamp(s,ticket['salt'])==ticket['stamp'])
@@ -846,7 +988,7 @@ class Manager(Controller):
         self.period=.5
         return self.publish(g,'status',after)
 
-    def finish_source(self,g,s,chosen,destination,transfer=None,route_repair=False,boot_repair=False):
+    def finish_source(self,g,s,chosen,destination,transfer=None,route_repair=False,boot_repair=False,entry=None):
         """End this START, without an entitlement to restore or rejoin."""
         from storage import save_guard,same_run
         from priv import generation,client_key,controllable,drained,probe_key
@@ -858,7 +1000,9 @@ class Manager(Controller):
             try:
                 return bool(c and not c['lost'] and not c.get('reboot')
                     and self.boot and self.boot!='000000000000' and same_run(proof,s,self.boot)
-                    and self.valid(g) and not self.profiles.manual() and not self.policy_busy()
+                    and self.valid(g) and not self.policy_busy()
+                    and (entry is None or boot_repair and destination==net and transfer is None)
+                    and self.choice_active(s,entry)
                     and self.prefs['enabled'] and self.auto_revision==self.revision
                     and not self.pending and chosen()
                     and self.exit_allowed(s,c,destination)
@@ -1080,9 +1224,7 @@ class Manager(Controller):
         for attempt in range(2):
             self.restore_sample=(again,spent)
             try:
-                r=self.op(g,'fresh',net=again['net'],generation=generation(again),
-                          empty_proof=probe_key(again),empty_config=again['config'],
-                          _receipt=self.client_receipt(again,spent))
+                r=self.start_empty(g,again,spent)
             finally:
                 self.restore_sample=None
             # Only rc=17/guard proves the initial precondition failed before
@@ -1114,7 +1256,7 @@ class Manager(Controller):
 
     def replace_route_lease(self,g,s,proof,permitted):
         """One extension, then at most one witnessed same-port replacement."""
-        from priv import client_key,drained,generation,probe_key
+        from priv import client_key
         c=proof['client']
         ext=self.route_extension
         if not (ext and ext['stamp']==c['stamp'] and ext['revision']==self.revision
@@ -1133,17 +1275,10 @@ class Manager(Controller):
         def authorized():
             return permitted(a) and self.source_authorized(a,ticket)
         self.log('repair',state=a,op=g,phase='route_replace')
-        closed=self.finish_source(g,a,authorized,a['net'],route_repair=True)
-        b=self.sample(g)
-        if (not closed or not drained(b,a['net'],generation(a)) or probe_key(b)!=closed
-                or not authorized() or not self.source_authorized(b,ticket)):
-            self.publish(g,'client_unknown',b)
+        r=self.replace_client(g,a,ticket,authorized,route_repair=True)
+        if r is None:
+            self.publish(g,'client_unknown',self.sample(g))
             return True
-        self.restore_sample=(b,ticket)
-        try:
-            r=self.restart(g,b,vacant=True)
-        finally:
-            self.restore_sample=None
         after=self.sample(g)
         self.log('repair',op=g,state=after,rc=r['rc'],phase='refused' if r['rc'] else 'issued')
         self.period=.5
@@ -1152,10 +1287,11 @@ class Manager(Controller):
 
     def repair_boot(self,g,s):
         """One first-RUN fallback. Consume continuity before DROP. No radio cycle."""
-        from priv import boot_waiting,client_key,drained,generation,probe_key
+        from priv import boot_waiting,client_key
         proof=self.pending_lease or {}
         c=proof.get('client') or {}
-        ticket=self.move_ticket(s)
+        entry=getattr(self,'direct_scope',None)
+        ticket=self.move_ticket(s,entry=entry)
         if (not proof.get('boot_bound') or proof.get('confirmed') or not ticket
                 or not boot_waiting(s) or not self.original_client(s,c)):
             return
@@ -1171,14 +1307,20 @@ class Manager(Controller):
             # Reject the cached transaction even after a fresh START.
             self.departure=(a['net'],[c['salt'],c['transaction']])
         self.log('repair',op=g,state=a,phase='boot_retry')
-        closed=self.finish_source(g,a,permitted,a['net'],boot_repair=True)
+        self.replace_client(g,a,ticket,permitted,boot_repair=True,entry=entry)
+
+    def replace_client(self,g,a,ticket,permitted,**reason):
+        # The controller owns the only same-port DROP -> empty proof -> START
+        # transition, both for a silent boot client and a missing route.
+        from priv import drained,generation,probe_key
+        closed=self.finish_source(g,a,permitted,a['net'],**reason)
         b=self.sample(g)
         if (not closed or not drained(b,a['net'],generation(a)) or probe_key(b)!=closed
                 or not permitted() or not self.source_authorized(b,ticket)):
-            return
+            return None
         self.restore_sample=(b,ticket)
         try:
-            self.restart(g,b,vacant=True)
+            return self.restart(g,b,vacant=True)
         finally:
             self.restore_sample=None
 
@@ -1259,8 +1401,7 @@ class Manager(Controller):
                         except (OSError,ValueError):
                             self.guard_error=True
                             raise
-                r=self.op(g,'renew',net=a['net'],generation=gen,_receipt=accepted,
-                          client_proof=key[0],client_stamp=c['stamp'])
+                r=self.extend_address(g,a,accepted,client_proof=key[0],client_stamp=c['stamp'])
             finally:
                 self.retiring=None
         after=self.sample(g)
@@ -1732,27 +1873,20 @@ class Manager(Controller):
         if s['net'] and 'epoch' in s and s.get('unconfirmed'):
             if self.unusable_since is None:
                 self.unusable_since=now
-            # No renew during INIT_REBOOT. Allow the issued client to
-            # complete. Reconcile a cancelled helper or busy dhcpagent
-            # only after a bounded backoff.
-            if (not self.profiles.manual() and self.prefs['auto'] and
-                    not self.blocked and self.repairs<2 and now>=self.repair_due):
-                issued=(self.pending_lease or {}).get('issued')
-                drained=(not s.get('ip') and not s.get('route') and not s.get('tentative')
-                         and s.get('rcs',{}).get('dhcp')==2 and s.get('port_valid') is True
-                         and (self.pending_lease or {}).get('confirmed'))
-                if not issued or drained and now-self.unusable_since>=4 or now-self.unusable_since>=90:
-                    self.repairs+=1
-                    self.repair_due=now+120
-                    # Polling never authorizes retiring an occupied client,
-                    # even when the previous proof is missing or expired.
-                    self.auto_revision=self.revision
-                    r=self.restart(g,s,vacant=True)
-                    if r['rc']:
-                        self.repair_due=now+30
-                        self.log('dhcp_error',op=g,state=s,rc=r['rc'],stage=r.get('stage'))
-                    # Do not start a survey with the pre-restart sample.
-                    return
+            # Never initiate a request on an occupied client from a poll.
+            # The normal move/route owner above handles a vacated known RUN.
+            from priv import drained,generation
+            proof=self.pending_lease or {}
+            if (not self.profiles.manual() and self.prefs['auto'] and not self.blocked
+                    and not self.repairs and now>=self.repair_due
+                    and (not proof.get('issued') or proof.get('confirmed') and now-self.unusable_since>=4)
+                    and drained(s,s['net'],generation(s))):
+                self.repairs=1
+                self.auto_revision=self.revision
+                r=self.restart(g,s,vacant=True)
+                if r['rc']:
+                    self.log('dhcp_error',op=g,state=s,rc=r['rc'],stage=r.get('stage'))
+                return
             return self.waiting(g,s)
         if s['net']:
             if self.unusable_since is None:
@@ -1765,27 +1899,13 @@ class Manager(Controller):
             self.unusable_since=None
         blocked=self.blocked or self.join_pause or self.profiles.manual() or not self.prefs['auto']
         if s.get('survey') and s.get('net'):
-            # L2 remains up. A missing default route alone does not invalidate
-            # a good lease. Repair only a missing lease or a pending move.
-            pending=s['lease'] in ('SELECTING','PRE_BOUND','INIT_REBOOT','INIT','REQUESTING','ADOPTING')
-            lease_live=s.get('ip') and s['lease'] in ('BOUND','RENEWING','REBINDING')
-            if (not blocked and self.repairs<2 and now>=self.repair_due and not s.get('tentative')
-                    and not s.get('rcs',{}).get('dhcp') and
-                    (not lease_live or s.get('unconfirmed'))):
+            # Pre-RUN216 injected transcripts have no epoch. They cannot
+            # reach the real IPC endpoint or authorize a native mutation.
+            if ('epoch' not in s and not blocked and self.repairs<2 and now>=self.repair_due
+                    and not s.get('tentative') and not s.get('rcs',{}).get('dhcp')
+                    and not (s.get('ip') and s['lease'] in ('BOUND','RENEWING','REBINDING'))):
                 self.repair_due=now+120
-                self.log('before_dhcp',op=g,state=s,phase='recovery')
-                if 'epoch' in s:
-                    if pending:
-                        return
-                    self.repairs+=1
-                    # Polling never authorizes retiring an occupied client,
-                    # even when the previous proof is missing or expired.
-                    self.auto_revision=self.revision
-                    r=self.restart(g,s,vacant=True)
-                else:
-                    r=self.op(g,'renew' if pending or s.get('unconfirmed') else 'dhcp',net=s['net'])
-                if r['rc']:
-                    self.log('dhcp_error',op=g,rc=r['rc'],state=s)
+                self.legacy_address(g,s)
             if self.prefs['refresh'] and now>=self.scan_due:
                 self.discover(g,s)
             return
@@ -2020,6 +2140,19 @@ class Manager(Controller):
 
     def dispatch_work(self,g,kind,args):
         self.guard(g)
+        if self.at_start:
+            if kind in ('poll','scan','refresh'):
+                if self.pick_first(g):
+                    return
+            elif kind in ('join','join_profile') and len(args)==(1 if kind=='join' else 2):
+                # Same explicit choice after process loss may finish the
+                # pending observation. Never redirect a new choice.
+                current=self.sample(g)
+                if current.get('net')==args[0] and self.pick_first(g):
+                    return
+                self.forget_first()
+            elif kind not in ('sync','check'):
+                self.forget_first()
         if kind not in ('poll','scan','refresh','check'):
             self.route_extension=None
         if kind=='sync':
@@ -2070,6 +2203,9 @@ class Manager(Controller):
             self.next_try=self.scan_due=0
             self.penalties.clear()
             self.log('pause',manual=False,op=g)
+            if not self.prefs['auto']:
+                # Only release the explicit pause. Do not select or enable.
+                return self.publish(g,'status',self.sample(g))
         if kind=='poll' and self.clock()>=self.smf_due:
             rc,val=command(['/usr/bin/svcs','-H','-o','state','svc:/site/ax101:default'],2)
             self.smf=val.strip() if not rc and val.strip() in ('online','offline','disabled','maintenance') else 'unknown'
@@ -2157,11 +2293,12 @@ class Manager(Controller):
                 self.saved_attempt=False
         if kind=='renew':
             self.auto_revision=self.revision
-            self.watch.reset(None)
-            self.clear_late()
             s=self.selection_sample(g)
             if not safe(s):
                 return self.publish(g,'unavailable',s)
+            if (self.joining or self.binding_until is not None or self.late and
+                    s.get('net')==self.late[0] and s.get('unconfirmed')):
+                return self.publish(g,'addressing',s)
             return self.renew(g,s)
         return super().work(g,'poll' if kind=='resume' else kind,args)
 
