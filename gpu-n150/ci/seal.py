@@ -52,6 +52,27 @@ def main():
     runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
            and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
            and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
+    if request['stage']=='R12-REPLAY':
+        try:
+            replay=json.loads(read('RUN012-REPLAY-RESULT.json','{}'))
+            baseline=json.loads(read('run011-baseline-source.json','{}'))
+            package_before=read('packages-before.txt')
+            package_after=read('packages-after.txt')
+        except (ValueError,TypeError):
+            replay={}
+            baseline={}
+            package_before=package_after=''
+        expected_steps={'installed-tools','run012-regressions','packages-unchanged','replay-hosted'}
+        runok=(not error
+               and all(x=='success' for x in outcome.values())
+               and guest[:2]==['replay-complete','0']
+               and set(steps)==expected_steps and all(steps.get(k)=='0' for k in expected_steps)
+               and baseline.get('commit')=='a40a4ea9d5807eb0521639d48c67463cc0d875b2'
+               and baseline.get('tree')=='d75e05beb88b828e806740dee1b4a3fdd888075b'
+               and replay.get('schema')=='OI-INTEL-N150-RUN012-REPLAY-1'
+               and replay.get('stage')=='R12-REPLAY' and replay.get('overall')=='PASS'
+               and replay.get('failures')==[] and package_before==package_after and bool(package_before))
+        m['artifacts']='Regression evidence, model replay logs and source-only historical baseline. No GPU driver binaries, KMOD, firmware or user data.'
     if request['stage'].startswith(('R4-R','N4-R','R5-R','R6-R','R7-R','R10-K')):
         extra=['platform-source','offline-cc','offline-native','memory-tests','reader-tests','reader','reader-ctf','offline-sanitizers','drain-model']
         runok=runok and all(steps.get(k)=='0' for k in extra) and bool(read('vm-proof.json'))
@@ -187,6 +208,11 @@ def main():
         status.update(scope='INVENTORY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED')
     if request['stage'] in ('R11-N01','R11-N02'):
         status.update(scope='PROFILES',kernel='NOT REBUILT',hardware='NOT TESTED',collection='PRIVATE USERLAND ONLY')
+    if request['stage']=='R12-REPLAY':
+        full=json.loads(read('RUN012-REPLAY-RESULT.json','{}'))
+        status.update(scope='REGRESSION REPLAY ONLY',kernel='NOT REBUILT',hardware='NOT TESTED',collection='NOT APPLICABLE',
+                      verify12_full=full.get('results',{}).get('verify12-full',{}).get('status','NOT RUN'),
+                      link12_full_cli=full.get('results',{}).get('link12-full-cli',{}).get('status','NOT RUN'))
     if error:
         status['error']=error
     write(E,'status.json',status)

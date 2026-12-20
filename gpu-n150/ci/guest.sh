@@ -68,6 +68,13 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf gpu-inputs.tar
 rm gpu-inputs.tar
 stage=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["stage"])' "$C/request.json")
+if [[ $stage = R12-REPLAY ]]; then
+    step run012-regressions python3 -Bu "$C/qualify_run012.py" "$W" "$work" "$E"
+    pkg list -Hv > "$E/packages-after.txt"
+    step packages-unchanged cmp "$E/packages-before.txt" "$E/packages-after.txt"
+    phase_start replay-complete
+    exit 0
+fi
 if [[ $stage = R11-P0[123456789] || $stage = R11-P10 || $stage = R11-P11 || $stage = R12-D01 || $stage = R12-J0[12] || $stage = R12-K0[12] ]]; then
     if [[ $stage = R12-K0[12] ]]; then
         step inventory python3 -Bu "$W/gpu-n150/run012/probe12.py" guest "$E"

@@ -155,6 +155,29 @@ def inspect_request():
         stage = pair(ci/'request.json',E/'request.json')['stage']
     except RequestError as e:
         return failure('REQUEST_'+str(e))
+    if stage == 'R12-REPLAY':
+        result_path=E/'RUN012-REPLAY-RESULT.json'
+        try:
+            result=json.loads(result_path.read_text())
+        except (OSError,ValueError):
+            return failure('MISSING_REPLAY_RESULT')
+        if result.get('schema')!='OI-INTEL-N150-RUN012-REPLAY-1' or result.get('stage')!='R12-REPLAY':
+            return failure('REPLAY_SCHEMA')
+        if result.get('overall')!='PASS' or result.get('failures'):
+            return failure('REPLAY_TEST_FAILURE')
+        O.mkdir(exist_ok=True)
+        inventory={
+            'stage':'R12-REPLAY',
+            'baseline_commit':result.get('baseline_commit'),
+            'baseline_tree':result.get('baseline_tree'),
+            'counts':result.get('counts'),
+            'overall':'PASS',
+            'verify12_full':result.get('results',{}).get('verify12-full',{}).get('status','NOT RUN'),
+            'link12_full_cli':result.get('results',{}).get('link12-full-cli',{}).get('status','NOT RUN'),
+            'hardware':'NOT TESTED'
+        }
+        (O/'replay-inventory.json').write_text(json.dumps(inventory,sort_keys=True,indent=2)+'\n')
+        return 0
     if stage in ('R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01','R12-K01','R12-K02','R12-J01','R12-J02'):
         return sp.run([sys.executable,'-B',ci.parent/('run012/probe12.py' if stage in ('R12-K01','R12-K02') else 'run012/desktop12.py' if stage.startswith('R12-') else 'run011/desk_trial11.py' if stage in ('R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R12-D01','R12-K01','R12-K02','R12-J01','R12-J02') else 'run011/witness11.py' if stage=='R11-P03' else 'run011/ips11.py' if stage=='R11-P02' else 'run011/sources11.py'),'inspect']).returncode
     if stage in ('R11-N01','R11-N02'):

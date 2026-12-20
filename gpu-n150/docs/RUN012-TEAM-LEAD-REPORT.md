@@ -123,6 +123,12 @@ J02 подтверждает исправление предыдущих пол�
 - Точный исходник link12.py исполнен в sandbox с узкими helper stubs на оригинальных J02/K02 evidence. Результат byte-for-byte совпал с удалённым link-J02.json (Git blob `fa5b0869...`, 4,958 bytes, SHA-256 `2ab7c405...`). DDX imports 33/33 и 98/98; 65 dependency paths. RELRO остаётся FAIL.
 - 374 регрессионных теста и 103 TL сценария пока не повторены; следующая разрешённая Actions job предназначена только для replay, без сборки kernel/Mesa/iHD. Full verify12.py остаётся BLOCKED до восстановления exact 390,537,260-byte RUN011 archive и полных исторических evidence.
 
+
+
+## WIP продолжения 21.12.2026
+
+Подготовлен изолированный `R12-REPLAY` stage в пределах `gpu-n150/ci`: он восстанавливает RUN011 source snapshot по точным commit/tree, запускает 374 прежних regressions, 26 RUN012 regressions, 10 Actions-contract и 7 replay-request tests, повторяет 103 TL-005/006 baseline cases и 103 fixed cases дважды для проверки воспроизводимости. Stage не собирает kernel, Mesa, iHD, DRM/KMOD и не загружает драйвер. Полный `verify12.py` запускается только при наличии полного исторического evidence; иначе статус явно остаётся BLOCKED. До отдельного изменения `request.json` job не отправляется.
+
 ## Коммиты RUN012
 
 - `82a505a389564141a2c6c62156b5a69eded49411` — добавить J02 и link evidence, обязательный verifier gate.

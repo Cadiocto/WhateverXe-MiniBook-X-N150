@@ -138,6 +138,81 @@ def vendor_std(pkg):
 
 
 def inputs(stage):
+    if stage == 'R12-REPLAY':
+        sp.run(['python3','-Bu',CI/'stage_replay12.py'],check=True)
+        return
+    if stage == 'R12-REPLAY':
+        root = Path(os.environ['GITHUB_WORKSPACE']).resolve()
+        baseline_commit = 'a40a4ea9d5807eb0521639d48c67463cc0d875b2'
+        baseline_tree = 'd75e05beb88b828e806740dee1b4a3fdd888075b'
+        B.mkdir(parents=True, exist_ok=True)
+        E.mkdir(parents=True, exist_ok=True)
+        # Reconstruct the source-only RUN011 baseline from its exact approved Git commit.
+        sp.run(['git','-C',str(root),'fetch','--no-tags','--depth=1','origin',baseline_commit],check=True)
+        got_commit = sp.check_output(['git','-C',str(root),'rev-parse','FETCH_HEAD'],text=True).strip()
+        got_tree = sp.check_output(['git','-C',str(root),'rev-parse','FETCH_HEAD^{tree}'],text=True).strip()
+        require(got_commit == baseline_commit and got_tree == baseline_tree,'RUN011 baseline identity')
+        archive = B/'run011-baseline.tar'
+        source_paths = [
+            'gpu-n150/run004','gpu-n150/run005','gpu-n150/run006',
+            'gpu-n150/run007','gpu-n150/run008','gpu-n150/run009',
+            'gpu-n150/run010','gpu-n150/run011',
+            'gpu-n150/evidence/run010','gpu-n150/evidence/run011'
+        ]
+        with archive.open('wb') as output:
+            sp.run(['git','-C',str(root),'archive','--format=tar',
+                    '--prefix=run011-baseline/',baseline_commit,*source_paths],
+                   stdout=output,check=True)
+        with tarfile.open(archive,'r:') as baseline_tar:
+            names = {m.name for m in baseline_tar.getmembers() if m.isfile()}
+            required = {
+                'run011-baseline/gpu-n150/run011/dsi11.py',
+                'run011-baseline/gpu-n150/run011/tl_checks.py',
+                'run011-baseline/gpu-n150/run010/timing10.py',
+                'run011-baseline/gpu-n150/run010/test_lease10.py',
+                'run011-baseline/gpu-n150/run007/test_vbt.py'
+            }
+            require(required <= names,'RUN011 baseline source members')
+            require(not any('..' in Path(n).parts or Path(n).is_absolute() for n in names),
+                    'unsafe baseline archive')
+        baseline_record = {
+            'status':'PASS','commit':baseline_commit,'tree':baseline_tree,
+            'archive':'run011-baseline.tar','size':archive.stat().st_size,
+            'sha256':sha(archive),'regular_files':len(names),
+            'source_paths':source_paths
+        }
+        (E/'run011-baseline-source.json').write_text(json.dumps(baseline_record,sort_keys=True,indent=2)+'\n')
+
+        # Public Actions artifacts are optional inputs for the exact link12 replay.
+        # Their absence must not prevent the independent model/regression suites.
+        artifacts = [
+            (17350637484,'R12-K02-evidence.zip','3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c'),
+            (17354691728,'R12-J02-evidence.zip','4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce')
+        ]
+        downloaded = []
+        for artifact_id,name,digest in artifacts:
+            target = B/name
+            try:
+                url = f'https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/{artifact_id}/zip'
+                sp.run(['curl','--proto','=https','--proto-redir','=https','-fsSL','--retry','2',
+                        '--connect-timeout','20','--max-time','300','-H',
+                        'Accept: application/vnd.github+json','-o',str(target),url],check=True)
+                verify(target,digest)
+                downloaded.append({'id':artifact_id,'name':name,'sha256':digest,'status':'AVAILABLE'})
+            except Exception as error:
+                target.unlink(missing_ok=True)
+                downloaded.append({'id':artifact_id,'name':name,'status':'BLOCKED',
+                                    'reason':str(error)[:500]})
+        manifest = {
+            'stage':'R12-REPLAY','baseline':baseline_record,
+            'actions_artifacts':downloaded,
+            'scope':'source baseline + frozen evidence only; no component build'
+        }
+        (E/'replay-inputs.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+        members = ['run011-baseline.tar']+[x['name'] for x in downloaded if x['status']=='AVAILABLE']
+        sp.run(['tar','-cf','gpu-inputs.tar','-C',str(B),*members],check=True)
+        (E/'transfer.sha256').write_text(sha('gpu-inputs.tar')+'  gpu-inputs.tar\n')
+        return
     for v,digest in [('v1','d80818cfe1ee862dfa9fb23d46f37a10ae80a2901037421742c40cff3a889772'),
                      ('v2','e34c2b7d2beba0e7b50b4b8c227fadaf6816a550b0ac1d3aaadccf75fbec68b3')]:
         verify(Path(__file__).parent/v/'virtgpu_drm.h',digest)
@@ -202,7 +277,7 @@ def main():
     except RequestError as error:
         raise SystemExit('prepare FAIL REQUEST_'+str(error)+' · ci/request.json') from None
     stage = request['stage']
-    require(stage in ('R12-D01','R12-K01','R12-K02','R12-J01','R12-J02','R11-N01','R11-N02','R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R10-K01','R10-K02','R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
+    require(stage in ('R12-D01','R12-K01','R12-K02','R12-J01','R12-J02','R12-REPLAY','R11-N01','R11-N02','R11-P01','R11-P02','R11-P03','R11-P04','R11-P05','R11-P06','R11-P07','R11-P08','R11-P09','R11-P10','R11-P11','R10-K01','R10-K02','R10-X01','R10-X02','R10-X03') or stage in ('R7-F02','R7-F03','R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10','R9-U01','R9-U02','R9-U03','R9-U04','R9-U05') or re.fullmatch('(?:A[01]|R4|N4|R5|R6|R7)-R[0-9]{2,3}',stage), 'invalid stage')
     require(os.environ['GITHUB_REF']=='refs/heads/agent/oi-intel-n150-gpu','branch')
     for file in ('pins.json','request.json'):
         shutil.copy(CI/file,E/file)
