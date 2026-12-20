@@ -167,3 +167,8 @@ python3 -B gpu-n150/run012/verify12.py
 ## Attempt 2 · исправление QEMU/KVM · WIP
 
 Attempt 1 доказал: RUN011 baseline archive 448 files / 2,641,920 bytes, SHA-256 `b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95`, host request tests 17/17 PASS. Guest не запускался из-за недоступного nested KVM. Переход на TCG закрепляется только для `R12-REPLAY`: AnyVM v0.7.5 получает `--tcg` и `--boot-timeout-sec 1800`; `prepare.py` не требует `/dev/kvm` для этого stage; локальный action index.js пропускает KVM access/chmod только в этой ветке. Остальные workflow stages остаются KVM-only. Добавлены четыре unit tests к существующим 17 (всего 21) и включены в preflight. Никаких изменений .github/workflows или GPU component source.
+
+
+## Attempt 2 · запуск TCG replay · IN PROGRESS
+
+Run `50679625274`, attempt 1, source/request commit `7cf6e114fc0032e1cf1cb8bf0935e6baf519f685`, job `156381993836`. Checkout and evidence initialization SUCCESS; host preflight is currently in progress; guest VM is pending. This run uses the isolated AnyVM `--tcg` fallback with 1800-second boot timeout. No GPU component build, no KMOD, no driver load, no hardware pass-through. Results are not yet available.
