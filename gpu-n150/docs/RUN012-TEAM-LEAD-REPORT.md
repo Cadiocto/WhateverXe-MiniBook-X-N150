@@ -172,3 +172,6 @@ Attempt 1 доказал: RUN011 baseline archive 448 files / 2,641,920 bytes, S
 ## Attempt 2 · запуск TCG replay · IN PROGRESS
 
 Run `50679625274`, attempt 1, source/request commit `7cf6e114fc0032e1cf1cb8bf0935e6baf519f685`, job `156381993836`. Checkout and evidence initialization SUCCESS; host preflight is currently in progress; guest VM is pending. This run uses the isolated AnyVM `--tcg` fallback with 1800-second boot timeout. No GPU component build, no KMOD, no driver load, no hardware pass-through. Results are not yet available.
+
+
+Attempt 2 checkpoint: host preflight SUCCESS. Pinned AnyVM v0.7.5 `--tcg` path and 1800s boot timeout passed capability and launcher validation; `node --check`, Python compile, both shell syntax checks and 21 contract tests passed. VM image preparation completed and the workflow is now in the OpenIndiana guest step. This does not yet prove that QEMU started, the guest booted, or any of the requested guest test suites passed.
