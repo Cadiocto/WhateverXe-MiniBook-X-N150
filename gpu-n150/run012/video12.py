@@ -20,10 +20,10 @@ class Screen:
     def decoded(self,t,us,planes,data,reference):
         need(not self.closed and type(us) is int and us>=0,'completion clock')
         self.s.decoded(t)
-        self.ready[t.serial]=us
         if not self.s.handoff(t,planes,data,reference):
             self.s.count['superseded']+=1
             return False
+        self.ready[t.serial]=us
         self.waiting[t]='submitted'
         return True
 
@@ -68,6 +68,7 @@ class Screen:
         need(self.waiting.get(t)=='idle' and invalidated is True,'pending or invalidation missing')
         self.s.release(t,True)
         del self.waiting[t]
+        del self.ready[t.serial]
 
     def stop(self,scanout_stopped):
         need(not self.closed and scanout_stopped is True and

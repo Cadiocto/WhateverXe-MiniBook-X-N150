@@ -40,6 +40,7 @@ class Playback(unittest.TestCase):
             d.idle(u)
             d.release(u,True)
             self.assertEqual([s.count[k] for k in ('missing','rejected','repeat','shown','decoded','released')],[1,1,1,2,3,2])
+            self.assertEqual(d.ready,{})
             shutdown(s,a,b)
             empty(self,s.pipe)
 
@@ -67,5 +68,6 @@ class Playback(unittest.TestCase):
                 d.idle(x)
                 d.release(x,True)
             self.assertEqual([s.count[k] for k in ('superseded','cancelled','released','shown')],[1,2,2,0])
+            self.assertEqual(d.ready,{})
             shutdown(s,a,b)
             empty(self,s.pipe)

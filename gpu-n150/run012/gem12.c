@@ -17,6 +17,7 @@ struct view {
     struct ticket ticket;
     object *bo;
     unsigned revoked;
+    u64 start,length;
 };
 struct batch {
     struct ticket ticket;
@@ -76,7 +77,7 @@ static int map12(struct fd12 fd,u32 handle,u64 start,u64 length,struct view *v,i
         start>bo->base.size || length>bo->base.size-start || v->bo)return -EINVAL;
     ++bo->refs;
     if (failed){i915_gem_object_put(bo);return -ENOMEM;}
-    *v=(struct view){{fd.owner,fd.generation,++serial},bo,0};
+    *v=(struct view){{fd.owner,fd.generation,++serial},bo,0,start,length};
     return 0;
 }
 static int access12(struct fd12 fd,const struct view *v) {
@@ -86,7 +87,7 @@ static int access12(struct fd12 fd,const struct view *v) {
 static int invalidate(struct view *v,struct ticket token,int ack) {
     if (!v->bo || !same(v->ticket,token))return -EINVAL;
     v->revoked=1;
-    if (!ack)return -EBUSY; /* Retain storage until the invalidation completes. */
+    if (ack!=1)return -EBUSY; /* Retain storage until the invalidation completes. */
     i915_gem_object_put(v->bo);
     *v=(struct view){0};
     return 0;
@@ -121,6 +122,7 @@ static int signal12(struct batch *q,struct ticket t,enum event e) {
     *q=(struct batch){0};
     return 0;
 }
+#ifndef OI_SCANOUT12
 static void qualify(int order) {
     struct channel a={0},b={0};
     struct fd12 first=open12(&a),alias=duplicate(first),peer=open12(&b);
@@ -190,3 +192,4 @@ int main(void) {
            allocs-start,freed-start);
     return 0;
 }
+#endif
