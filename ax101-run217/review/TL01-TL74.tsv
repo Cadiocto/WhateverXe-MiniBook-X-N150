@@ -1,0 +1,110 @@
+ID	Первоначальный отказ или риск	Владелец решения	Связанные TL	Решение в 1.4.20	Регрессия (индекс METHODS либо имя)	Уровень
+TL01	Долгая потеря точки исчерпывала повторы	Manager.idle, discover, fail	12,16,56	Сохранить возврат после паузы и нового эфира	54,158,253	M
+TL02	При входе MATE старая аренда казалась своей	storage.proven, Controller.sample	15,58,65	Проверять boot, порт, свидетельство и актуальный ACK	55,405,591,629	M
+TL03	Ошибка renew при уже полученном BOUND	Controller.renew, storage.proven	11,55,57	Сверить фактический ответ с текущей операцией, разделить команду и пригодность	56,504,549	M
+TL04	Нет уведомления о пропаже устройства	Controller.work, Tray.apply	06,70	Отложенный единичный сигнал и наблюдение возврата	57,204	M
+TL05	Вытеснение записи ядра дублирует старые события	Cursor.read_batch, Journal	37,70	Сохранить привязку к загрузке, позиции и ротации	58,202,analysis_test	M
+TL06	Отсутствие meta проходило как совместимость	axio.decode, priv.snapshot	04,63,69	Явная ABI и согласованность порта, без изменения по неполному снимку	59,159,204,boundaries70	M
+TL07	Границы RX, часть общего пакета 07–09	iwx_rx_addbuf, survey.health	18,21	Сохранить эталон, проверить длины и ошибочный буфер	driver57,scan217,regress.sh	C
+TL08	Границы BA и TX, часть общего пакета 07–09	iwx_txq_advance, iwx_rx_tx_cmd	18,34	Индексы и сдвиги в допустимых пределах. Таймер остаётся отдельным вопросом	tx217,driver57	C
+TL09	Некорректный TLV образа	fw217, driver/source.json	06,36	Сохранить отказ разбора и пин API 77	fw217,verify-rc5	C
+TL10a	Последняя автопопытка вернула ошибку при готовой цели	send_join, observe_port	11,35,69	Решение по подтверждённому порту другой цели	85,137,290	M
+TL10b	Ручной таймаут при готовой сети	send_join, commit_profile	12,61	Не сохранять новый ключ по старой ассоциации	86,88,90,156	M
+TL11	Поздняя аренда без однократного уведомления	Controller.finish_late, Manager.publish	10,55,66	Проверить операцию, не повторять успех	87,89,138,248	M
+TL12	Пауза, уход и питание конфликтовали с retry	Manager.submit, fail, clear_join_pause	25,39,68	Сохранить паузу до успешного явного выбора, ограничить повтор	142–158,gtk-tl12	M
+TL13	Ложная готовность платформы и прав	platform, backup_be, start.py, Instance	49,68	Проверка точного пользователя, профиля, служб, путей и BE	159–183,tl13-transaction	F
+TL14	UID UMAC использовался до final	survey.scan, завершение UMAC в iwx	22,54	Итерация и ACK не освобождают слот	test_tl14_scan_slot,tl14,umac217	C
+TL15	Чужой адрес после смены сети	Controller.restart, storage.proven	20,50,67	Порт и свежая аренда обязательны даже при том же IP	240–243,403,wire	M
+TL16	AP исчезает при старом признаке связи	Manager.idle, survey.health	17,29,56	Учитывать потерю радио и активный поиск раздельно	249–253,280,417,rc2_radio	M+C
+TL17	Сбой WAN вызывает смену сети	Watch.prolonged, Manager.alternative	30,43,56	По умолчанию switch=false, локальный ремонт отдельно	199,237,417,444	M
+TL18	Неясный источник RX/TX ошибок	survey.health, reach.deltas	34,47	Считать разности на одном порту, отдельно reset	264,410,tx217	M+C
+TL19	Общее время скрывает задержку этапа	Controller.op, Journal, analyze217	27,46,66	Разделить интервалы, без гарантии скорости	230,413,pair.log	M
+TL20	Старая аренда и другой шлюз	priv.ack_fields, axio.usable	15,55,65	Учитывать Xid, option 121, привязку нескольких маршрутов	233,254,260,263,408	M
+TL21	Раннее освобождение DMA	RC4 stop/detach, driver/run217.patch	07,18,34	Проверять остановку и последовательность освобождения на фиксированном коде	rc2_teardown	C
+TL22	После таймаута DHCP пропадал поиск	Manager.discover, Controller.finish_late	14,54,69	Разрешить безопасный опрос, старый ACK не разрешает соединение	268–285,repro_scan_after_dhcp	M
+TL23	Неограниченное ожидание радио	survey.health, watchdog RC4	14,29,36	Различать паузу, занятый слот и реальную потерю	tl23_negative,tl23_radio	C
+TL24	Преждевременный вход и пропуск ответа на управление	survey.scan, Manager.discover, fast_choices	14,22,35	Ждать final, проверить видимость и готовность радио	293,294,354,355,rc3_join	M+C
+TL25	OFF/ON смешан с разрывом	Manager.power, off, idle	12,39,68	Разделить намерение и наблюдение, не считать OFF потерей	185,198,266,299,420	M
+TL26	Мобильная точка с новым BSSID	Profiles.resolve, Manager.profile_for	31,52,62	Только совместимая защищённая сеть, запрет наследуется	291,295,296,441	M
+TL27	Задержка подтверждения сети	observe_port, await_address	19,46,66	Факты вместо фиксированного сна, окно не продлевать чтением	290,414,639,pair.log	M
+TL28	DNS не совпадал с действующим путём	reach.resolve, resolver_id	32,43	Проверять DNS и NSS отдельно, не менять resolver	235,236,288,425	M+L
+TL29	Позднее событие и передача при поиске, PARKED	Manager.fail, survey.admission	23,35,46	Уход и исчерпание ожидания различаются	301,429,rc3_join,tx217,umac217	M+C
+TL30	Автовход в open, ложное подтверждение портала	reach.intercept, Tray.apply	33,38,51	Раздельные подтверждения, браузер однократно, исключение TL38 для авто	286,287,297,298,302,342	M+L
+TL31	Дубли сохранённых профилей после миграции	Profiles._inventory, owners, resolve	26,38,62	Сохранить точное владение и выбор при неоднозначности	305–325,profile-check	M+F
+TL32	Отказ системного разрешения имён потерян	reach.system, desktop, resolve	28,43	Учитывать NSS, лимит времени и маршрут	345–348,425	M+L
+TL33-A	Один 204 считался достаточным	reach.check, ordinary	30,51	Проверить независимую страницу	349,450,453	M+L
+TL33-B	Старый успех после изменения пути	reach.identity, Watch.tick	40,41,57	Сопоставить поколение, маршрут, DNS и время	343,348,356,373	M
+TL33-C	TLS или серверная ошибка принята за портал	reach.secure, outcome	30,51	Выделить ошибку проверки и неполный доступ	340,342,447–454,tls217	M+L
+TL34-A	Не освобождалась последняя TXQ	RC4 STA, очередь 9	18,21	Оставить включённую верхнюю границу RC4	rc4_sta,rc4_negative	C
+TL34-B	Номер очереди принят за TID	RC4 STA, BA	08,18	Сохранить соответствие очереди и TID	rc4_sta,tx217	C
+TL34-C	Команды после SW_ERR	survey.fault, priv.perform	36,37	Остановить новые попытки на аварийном RUN	353,rc4_sta	M+C
+TL35	Второй кандидат без свежего основания	Manager.fast_choices, alternative	24,29,69	Только допустимая видимая альтернатива	354,355,429,boot-B	M
+TL36-A	Прошлое подтверждение после сбоя Firmware	priv.snapshot, storage.same_run	06,34,40	Сброс доверия при смене поколения или счётчиков	339,353,356	M
+TL36-B	Повтор запросов при длительном отказе	Manager.fail, idle	12,23	Ограничить попытки и повторять по фактам	144,191,351,428	M
+TL37-A	Консольные события терялись при фильтрации	telemetry.parse_kernel, Cursor	05,48	Сохранить разбор с привязкой к загрузке	337,338	M
+TL37-B	Анализатор терял partial	diagnostics/analyze217, observations	30,70	Неполный доступ и пропуск данных отдельно	analysis_test,531	M
+TL38	Ручной open наследовал авто или действовал полный запрет	Profiles.granted, permit_open, priv.perform	26,31,39	Индивидуальный opt-in заменяет запрет всех open. Ручной вход и портал согласия не дают	326–336,534,567	M
+TL39	Отзыв терялся при закрытии или OFF	reserve_intent, policy_worker, storage.arm	12,38,68	Ограничение до фоновой записи, переживает перезапуск	357–364,381–402	M+F
+TL40	Запоздалый положительный результат	Watch.request, tick, Manager.publish	33,41,70	Проверять поколение наблюдения и политику	365–375,418,419	M
+TL41	Ручная проверка показывала старый результат	dispatch_work, Watch.request	40,51	Запрос новой проверки с собственной меткой	376–379,431	M
+TL42	Устаревшие подсказки о сайтах, периодичности и WPA	widgets.describe, tooltip, Tray.apply	40,70	Общий статус и актуальность	380,gtk-tl42,gtk70	G
+TL43	Смешанные DNS и HTTPS, ложная оценка рабочего пути	reach.outcome, system	28,32,51	Сайт и независимый 204 либо два сайта. Отделить частичный отказ	425,427,loopback	M+L
+TL44	Смешение ручного восстановления и OFF/ON	Controller.renew, Manager.power	17,45,68	Сравнивать локальную готовность и веб отдельно	420,422,pair.log	M
+TL45	DHCP, ARP и DNS смешаны в одном ремонте	repair_path, repair_gateway, local_path	17,44,57	Только свой неполный сосед или клиент, без глобальной правки	407,416,426,430	M
+TL46	Задержка попыток ассоциации	Controller.op, Manager.fail	19,27,35	Время в очереди и исполнение, ограничение повторов	413,414,429	M
+TL47	Сброс счётчика выглядел как трафик	reach.deltas, survey.health	18,48	Не суммировать через reset	410,531	M
+TL48	Не хватало состояния до вмешательства	telemetry.report, Journal, observations	37,70	Сохранить наблюдение и уважать opt-out	423,424,analysis_test	M
+TL49	Риск выхода за границы обновления	update.parent, check_package, rollback	13,67	Сохранить родителя TL42 и модуль, отдельный каталог	package.log,verify-rc5	F
+TL50	После своего DROP не завершался переход	release_source, restore_source, after_drop	53,67	Сверить пустой порт, одно восстановление, без слепого повтора	432–445,459,462,471,wire	M
+TL51	HTTPS не доказывал получение страницы	reach.response, ordinary, check	30,33,43	Проверить частичную передачу и изолированные отказы	446–454,473–477,loopback	M+L
+TL52	Законный владелец мобильной сети не распознавался	bound_owner, Profiles.resolve	26,58,62	Подтверждённый профиль и непрерывность порта	437,441,478–481,process52	M
+TL53	Следующий выбор зависел от незавершённого DHCP	retire, retire_client, restart	50,56,59,67	Сменить только своего клиента, новый выбор приоритетен	482–490,505–534	M
+TL54	UMAC переставал обновлять эфир при ожидании	Manager.idle, discover, survey.scan	14,22,68	Фоновый и явный поиск при допустимом радио	492,501,535–538	M
+TL55	Первый BOUND терялся или принимался слишком рано	await_address, storage.proven	11,20,65	Проверять первый ответ и идентичность аренды	495,498,539–549	M
+TL56	После ухода AP оставался клиент	detach_client, retire_detached	16,53,60,67	Проверять старый RUN без присвоения нового	552,555,564,579	M
+TL57	Исчезновение маршрута лишало управления	local_path, replace_route_lease, missing_route	20,45,59	Сначала проверить возврат, затем ограниченный ремонт	558,561,570,594,623	M
+TL58	Повторный вход MATE с новым BSSID	recall_port, session_stamp	26,52,62	Не восстанавливать право из одного имени профиля	603,615,paths60,Matrix TL62	M+F
+TL59	Второй START терял контекст	remember_next_port, next_port_allowed, restart	50,53,57	Ограниченный следующий порт, сохранить отказ при чужом процессе	600,606,609,paths60	M
+TL60	Ручной уход и разовый open	exit_stamp, exit_allowed, finish_source	38,56,61	Разрешение покинуть своего клиента независимо от будущего авто	612,paths60,journey60	M
+TL61	Разовая WPA без сохранения блокировала выход	commit_profile, finish_source, protected_exit	38,60	Временное право на выход без записи пароля	616–622,paths62,TL62-entry	M
+TL62	Замена ключа на совместимом мобильном профиле	Profiles.select, resolve, save_key	26,31,58	Переоценить владельца, поздний отказ не стирает пароль	618,626–629,TL62-independent	M
+TL63	Первый поиск без carrier ошибочно запрещался	axio.admission, discover, survey.foreground	14,22,64	Разделить чтение эфира и изменения клиента	630–633,TL64-boot	M
+TL64	При холодном старте DHCP уже ждёт порт	boot_key, boot_ticket, bind_boot	63,65,69	Одна наблюдаемая привязка без переноса между загрузками	630–633,TL64-independent,boot66	M
+TL65	NAK и кэш выдавались за свежую аренду	response_evidence, storage.proven, Controller.sample	20,55,64	RECV больше BAD необходимо, требуются текущие признаки ACK и пути	634–638,645,TL66 ×3	M
+TL66	Медленная передача лишала права завершить вход	JoinPlan.continuous, bind_client, bind_boot	55,64,69	Считать время команды, отмена без выдачи новых прав	639–644,646–647,TL66 ×3	M
+TL67	Свой disabled принят за конфликт	after_drop, scoped, fresh, Controller.op	50,53,56,68	Разрешить только подтверждённый переход с повторной проверкой, потеря квитанции останавливает	A,boundaries70,wire	M
+TL68	IPv4 блокировал OFF, состояние переносилось на следующую загрузку	radio_allowed, power, off, Views.sensitivity	25,39,54,67	Желание на диске и подтверждение раздельно, явная отмена из двух окон	observe_off,boot-A/B,gtk70	M+G
+TL69	Один неполный снимок после WPA обрывал привязку	read_gap, observe_port, continuous, bind_client	02,35,64,66	Повтор наблюдения в прежнем окне, противоречие завершает операцию	B,boundaries70,boot-B	M
+TL70	Кандидат в журнале выглядел как ассоциация и конфликт	Journal, observations, Manager.work, widgets.issue_text	37,40,48,68	Отдельно цель, команда, видимый результат и фактический конфликт	candidate,cross70,analysis_test,gtk70	M+G
+TL71	Ранний опрос после WPA стирал разрешение на завершение собственного DROP	Controller.op, observe_port, priv.scoped	55,63,65,66,67,69	Отдельное ожидание без изменения интерфейса, проверка следующего RUN и двух наблюдений	transitions 60, edges72, wire	M+F
+TL72	После OFF и leave собственный пустой disabled блокировал возврат	priv.park_drop, paused, Manager.power, release_source	39,41,56,61,67,68,71	Временная отметка объекта, новая проверка цели, новая ассоциация и свежий обмен	transitions 36, edges72, gtk70, wire	M+F+G
+RC5-REFUSAL	После успешного DROP радио отклонило OFF или уход	Manager.power, Controller.prepare_join, priv.perform	68,71,72	Уход оставляет ручную паузу. При отмене OFF разрешён повторный вход только по текущему разрешению. Старый RUN не получает START	edges72 ioctl-refused, Audit/recheck.py	M
+RC2-01	После ручной ошибки блокировался автомат	Manager.fail, clear_join_pause	12,25	Пауза только по намерению и бюджету	148,158,250	M
+RC2-02	Монитор обходил подставляемое наблюдение	telemetry.monitor, axio.snapshot	04,48	Общий разбор статуса	test_resume,analysis_test	M
+RC2-03	Терялся scan_end без ассоциации	analyze217, Journal	37,70	Сохранить связку начала и конца поиска	analysis_test	M
+RC2-04	primary затрагивал соседа	priv.fresh	20,67	Не задавать primary	259,408	M
+RC2-05	Другой шлюз на том же префиксе	priv.ack_fields	20,57	Сверка шлюза и интерфейса	263	M
+RC2-06	Позднее событие на том же BSSID	same_run, generation	15,40	Сверять started_ns	241,248	M
+RC2-07	Выход RUN в AUTH обходил дренирование	iwx UMAC, survey.scan	14,29	Сохранить отмену при смене состояния	umac217,rc3_join	C
+RC2-08	Option 121 и несколько шлюзов	priv.ack_fields	20,28	Сохранить приоритет classless	233,254	M
+RC2-09	Гонка подтверждения IPC	Instance.start, requested	13,68	Проверить inode и потребление маркера	234,desktop-test	F
+RC2-10	Неверный этап восстановления	Manager.publish, Controller.op	19,70	Разделить ступени восстановления	230,272	M
+RC2-11	Пропущен in.routed	parse_kernel	37,48	Сохранить нейтральное событие	244	M
+RC3-01	Несовместимый групповой шифр	UMAC, Profiles.resolve	14,26	Сохранить проверку совместимости	rc3_mutations,291	C+M
+RC3-02	Повторный SCAN наследовал старую границу	UMAC pass_start	14,24	Учитывать начало прохода	rc3_join,rc3_mutations	C
+RC3-03	Прерванный foreground наследовал долгую паузу	Manager.discover	22,24	Отдельная задержка	293	M
+RC3-04	Новый заголовок и портал не распознавались	analyze217	30,37	Разбор исторических записей	analysis_test	M
+RC4-PKG	Архив с тем же именем мог иметь другое происхождение	package.command, check_package	13,49	Новый путь, пин и пересборка из Git	verify-rc5,package.log	F
+RC4-REV-01	Неверный префикс BE и пересечение деревьев GUI	check-abi, gui-rc5	13,49	Проверить префикс и распаковывать отдельно	package.log,gui.log	F+G
+RC5-ARP	Устаревший результат ремонта затрагивает новый путь	invalidate_incomplete, probe_key	45,57	Повторно сверять интерфейс и идентичность	407,416,430	M
+RC5-DAD	Запаздывал отказ DAD	retire_client, retire	53,67	До завершения допустимо наблюдение	528,585,boundaries70	M
+RC5-LEASE	Чужой процесс с тем же PID	priv.agent_id, session_stamp	56,58,66	Проверять время старта и непрерывность	579,603,643	M
+RC5-TX	Таймер исчезает при непустой TXQ	iwx_watchdog	18,23,34	Наблюдение оставлено для отдельного решения, модуль неизменен	driver57,IWX-RU.md	C
+RC5-XID	После перезагрузки совпадение Xid блокировало новый ответ	Controller.sample, storage.proven	02,55,65,69	Сверять в границах загрузки, требовать новое доказательство	591,637,boot-A/B	M
+RC5-ABI	Ранее фикстура без port_valid ошибочно считалась отказом	axio.radio_allowed	25,63,68	Совместимость старой модели без отмены текущего ABI	266,326,332	M
+RC5-AGE	Выбор ровно на границе 30 с	Manager.selection_sample, fresh	41,66	Не продлевать срок, учитывать время чтения	640	M
+RC5-STATUS	Ошибка чтения после WPA маскировала исход запроса	observe_port	10,69	Разделить неизвестный исход и повторное чтение	test_failed_status_cannot_certify_link,B	M
+RC5-UI	Утрата прежнего обработчика переключателя	Views.on, switch	39,68	Сохранить прежнее обращение и одну отправку	357–364,gtk70	G
+RC5-IPC	Адаптер SIGKILL считался штатным вызовом	priv.main, perform.stable	50,53,56,67	У штатного входа требовать квитанцию, сохранить прямой тест	wire,process55/57/60/62	M+F
+TL73	Первичный PRE_BOUND без carrier не допускался до WPA	axio.admission, Controller.complete_join, priv.bind_boot, Manager.repair_boot	42,55,60,62,64,65,66,69,71,72	Раздельный допуск, срок и подтверждение, одно получение адреса, контролируемая замена при кэше	trace, commands, receipt, first_poll, manager_exit, systems74, lock74	M+F
+TL74	Ручной выбор при паузе не мог завершиться, состояние auto было неоднозначно	Manager.choice_active, publish, Views.sensitivity, widgets.pause_text	12,31,40,52,55,70,72,73	Ручная операция в своём поколении, отдельные отображение паузы и разрешение auto, явная кнопка	gtk74, replay, commands, owner, systems74	M+G
