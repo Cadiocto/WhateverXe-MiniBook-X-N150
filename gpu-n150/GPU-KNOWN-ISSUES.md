@@ -2,7 +2,7 @@
 
 ## RUN012 · 20.12.2026 · OFFLINE ONLY
 
-TL-GPU-005 и TL-GPU-006 открыты. Воспроизведены 18 старых ответов и 17 преждевременных серий. GL_FRONT FAIL, RELRO FAIL, MATE на собственном Xorg BLOCKED. Применяется план RUN012.
+TL-GPU-005/006 исправлены в модели: сохранённая baseline воспроизводит 18 late replies + 17 cadence deviations; исправленное evidence содержит 54+49 сценариев, 0 нарушений. R12-J02 прошёл MATE на собственном Xorg 2/2, Present 16/16, GL_FRONT 20/20 immediate + 20/20 synchronized, clean close 2/2, повторную GLX привязку и XI2/CORE. Всё это softpipe; DRI3=0, Intel GPU acceleration NOT TESTED. DDX imports 131/131 разрешены по именам; RELRO FAIL. Runtime ABI ядра BLOCKED, DSI/BE recovery/DRM hardware/VLD decode не испытаны. K01 и J01 исторические отказы и X01 остаются в истории.
 
 ## RUN011 · действующие ограничения
 

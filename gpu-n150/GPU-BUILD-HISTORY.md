@@ -4,6 +4,17 @@
 
 Ветка agent/oi-intel-n150-gpu. [Идентификаторы и шаги](evidence/run012/actions.json). В архиве сохранены оригиналы и журналы jobs. Время истечения по UTC. Зелёный статус задания относится к выполнению протокола. Результаты компонентов приведены отдельно.
 
+### R12-J02 · SUCCESS
+
+[Run 50594757269](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269) · [job 156116211818](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269/job/156116211818) · attempt 1 · source a8405bffd32b9dc6795789de669037b898dff148.
+
+12/12 шагов. Два независимых MATE-сеанса на собственном Xorg прошли. Present 16/16. GL_FRONT дал 20/20 корректных немедленных чтений и 20/20 синхронизированных чтений. Закрытие обоих клиентов прошло без BadShmSeg; повторная привязка GLX, события XI2 и CORE, отпускание кнопки второго источника ввода подтверждены. Renderer остаётся softpipe, DRI3=0; это не подтверждает Iris, Glamor или аппаратное исполнение на 46D4.
+
+- [Evidence 17354691728](https://github.com/Cadiocto/WhateverXe-MiniBook-X-150/actions/runs/50594757269/artifacts/17354691728) · 937,967 bytes · SHA-256 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce · 145 внутренних сумм · до 2027-03-20T07:08:19Z.
+- [Outputs 17354477559](https://github.com/Cadiocto/WhateverXe-MiniBook-X-150/actions/runs/50594757269/artifacts/17354477559) · 2,290 bytes · SHA-256 54bbd23d289eb2c246d3c8150532e1f6750564bdcfd59b52694cd128cabf96c2 · 2 внутренних сумм · до 2027-03-20T07:08:19Z.
+
+65 путей библиотек сверены с N02 inventory. Все 131 обязательных импортов двух DDX разрешены по таблицам поставщиков VM (kbd 33/33, mouse 98/98). Оба модуля не имеют PT_GNU_RELRO; обычная линковка и -z now проходят без сегмента, -z now,-z relro завершается ошибкой — RELRO остаётся FAIL. Аппаратное оборудование и Chuwi не проверялись.
+
 ### R12-K01 · FAILURE
 
 R12-K01 failure · 134add808f5dcbdfc2da13647ae9d1ae43f850e2 · [run 50551245819](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819) · [job 155980622320](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819/job/155980622320) · attempt 1 · 8 Seal evidence and retain original status · [17334389832](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50551245819/artifacts/17334389832) sha256:36e16b5236385fdccf8deede01046cf50483c33189dccad73ebb66e463d16eee до 2027-03-19T23:02:14Z (547 сумм)

@@ -1,0 +1,135 @@
+# GPU-RUN012 · Инженерный отчёт для Technical Team Lead
+
+Дата: 20 декабря 2026 года  
+Проект: OI-Intel-N150 GPU Driver  
+Устройство: CHUWI MiniBook X N150, Intel 8086:46D4  
+Система: OpenIndiana Hipster amd64  
+Режим: **OFFLINE ONLY** · **Published HOLD**  
+Ветка: `agent/oi-intel-n150-gpu`
+
+## Решение для приёмки
+
+RUN012 в текущей среде не может быть объявлен полностью квалифицированным. Доступная часть разработки и J02 доказательства сохранены; обязательные аппаратные и runtime зависимости остаются BLOCKED/NOT TESTED. Передаю состояние на независимую проверку TL, не снимая Published HOLD.
+
+## Git и сохранность
+
+Исходный HEAD: `8178587721ae28c2f9e8966d971057dc9203ca11`. Последний кодовый HEAD перед этим отчётом: `0c7c710a289fad811812771401dcac266010b9d9`. Три коммита опубликованы обычным fast-forward, без force push, в единственную разрешённую ветку. Действия ограничены `gpu-n150/` и `GPU-STATE.md`. Соседние проекты и ветки не изменялись. Активных Actions jobs нет.
+
+## R12-J02 — фактический результат
+
+Run 50594757269, job 156116211818, attempt 1, source SHA `a8405bffd32b9dc6795789de669037b898dff148`, OpenIndiana VM, 12/12 шагов SUCCESS.
+
+| Проверка | Результат |
+|---|---|
+| MATE на собственном Xorg | PASS, 2/2 сеанса |
+| Present | PASS, 16/16 кадров |
+| GL_FRONT немедленное чтение | PASS, 20/20 |
+| GL_FRONT синхронизированное чтение | PASS, 20/20 |
+| Закрытие клиента | PASS, 2/2, без BadShmSeg |
+| Повторная GLX-привязка | PASS |
+| XI2 и CORE | PASS |
+| Освобождение кнопки второго источника | PASS |
+| Renderer | `softpipe` (CPU), не Intel GPU |
+| DRI3 | недоступен / 0 |
+
+J02 подтверждает исправление предыдущих пользовательских тестов на VM со software renderer. Она не доказывает аппаратный OpenGL, Iris, Glamor, DMA, реальную композицию или исполнение команд 46D4.
+
+Артефакты:
+- Evidence ID 17354691728, 937,967 bytes, SHA-256 `4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce`, 145 внутренних сумм.
+- Outputs ID 17354477559, 2,290 bytes, SHA-256 `54bbd23d289eb2c246d3c8150532e1f6750564bdcfd59b52694cd128cabf96c2`, 2 внутренние суммы.
+- Оба артефакта онлайн скачаны повторно и совпали с ZIP из исходного комплекта. Срок Actions retention: 2027-03-20 07:08:19 UTC.
+
+## Учет J02 и независимая линковка
+
+`gpu-n150/evidence/run012/actions.json` теперь содержит ровно одну запись J02 и сохраняет D01, J01, K01, K02. `actions12.py` проверяет branch source SHA, run/job/attempt, результат каждого шага и два точных artifact ID, digest, размер, expiry и head SHA. Исторические J01/K01 имеют отдельные неизменяемые проверки.
+
+Реальный вывод `link12.py` для K02 + J02 сохранён в `gpu-n150/evidence/run012/link-J02.json`. Проверено 65 библиотечных путей. Обязательные импорты DDX: kbd 33/33 и mouse 98/98 найдены по поставщикам в VM. RELRO не выполнен: оба DDX не имеют PT_GNU_RELRO; `-z now` не создаёт сегмент, а `-z now,-z relro` завершается ошибкой системного линкера. RELRO остаётся FAIL, результат не маскируется успешной линковкой.
+
+## TL-GPU-005 и TL-GPU-006
+
+Сохранённое baseline evidence воспроизводит 18 нарушений late reply и 17 преждевременных/дрейфующих серий cadence. Исправленное evidence показывает:
+- TL-GPU-005: 54 сценария, 0 нарушений.
+- TL-GPU-006: 49 сценариев, 0 нарушений.
+- Итого: 103 сценария, 0 нарушений.
+
+В текущей сессии сверено содержимое независимого `tl-before.json` / `tl-after.json`; полный script replay в этой среде не запускался. Предыдущие отказные примеры не удалены.
+
+## Доступная офлайн-разработка
+
+| Область | Результат | Ограничение |
+|---|---|---|
+| GEM_CREATE | 643 вызова; 515 alloc/free; 128 copyout-held-until-close | исходный обработчик с моделируемыми file/BO callbacks; не настоящий DRM ioctl |
+| GEM lifetime | 16 alias/fault orders; 64 alloc/free; stale epoch rejected | однопоточная модель |
+| Scanout/KMS | 6 slots × 2 rotations × 4 retirement paths; 96 BO released | synthetic/no I/O |
+| GETPARAM | 59 IDs + 2 unknown, 8 copy paths, state controls | обработчик в стенде, не runtime ioctl |
+| SET_PAT | 140 ранних отказов + 3 boundary controls | модель, hardware not tested |
+| MIPI DSI | 6 synthetic BDB fixtures, 35 rejects, 9,306 truncated prefixes, 132 graphs | нет реального VBT, host, PHY, питания, DCS, панели или подсветки; permitted=false |
+| Geometry | две модели поворота, каждая 2,304,000 pixels | не выполнено на панели |
+| Video | NV12/P010 serial ledger, cancel/retire models | нет VCS/decode/real present |
+| VA/iHD | символы/файлы и decode link units H.264, HEVC, VP9, AV1 | профили UNQUERIED; аппаратный VLD NOT TESTED |
+| Tray | 14 roundtrips и UI callbacks с mock, временный HOME | реальное приложение/радио не запускались |
+| Recovery | бумажный план из 9 фаз и 10 unverified proofs | BE/rollback NOT TESTED; admission BLOCKED |
+
+## Проверки и квалификация
+
+- Root SHA256SUMS: 39/39 PASS.
+- Task SHA256SUMS: 14/14 PASS.
+- Девять Actions архивов: 1,496 внутренних checksum PASS.
+- J02 online Evidence/Outputs digest: PASS.
+- J02/K02/replay12 evidence checks: PASS.
+- Новый Actions identity guard: 10/10 PASS, включая negative cases.
+- Исторические регрессионные 374 tests (299+75): ранее записаны PASS, в этой сессии не перезапускались.
+- TL-005/006 103 scenarios: сохранённое evidence 0 violations; текущий полный replay не выполнялся.
+- Полный `verify12.py`: BLOCKED, не PASS.
+
+### Причина блокировки полного verifier
+
+`gpu-n150/run012/verify12.py` требует:
+1. `history/GPU-RUN011-REVIEW-RUN012-RU.zip` — полный оригинальный review/input package RUN011;
+2. корневой `evidence/` — сохранённые архивы и source evidence RUN011 и RUN010.
+
+Они не присутствуют в загруженном resume ZIP и отсутствуют в корневом дереве репозитория (в нём 1,315 entries; root evidence/history отсутствуют). Загруженный `Original/GPU-RUN011-REVIEW-RUN012-RU.zip` — компактное ревью-досье, не полный базовый пакет. Подмена этих входов фиктивными файлами запрещена. Чтобы снять блокировку, восстановить именно исходный полный baseline package и выполнить из чистого checkout: `python3 -B gpu-n150/run012/verify12.py`.
+
+## Состояние J01/K01 и другие отказы
+
+- K01 Run 50551245819 — FAILURE на seal: 101 TU собраны, но `proto.sha256` содержит только 83 байта, objects inventory пуст, итоговый outputs отсутствует. Исторический FAIL сохранён.
+- J01 Run 50548824258 — workflow success 12/12, но независимый component/evidence gate FAIL: два клиента показывали BadShmSeg на detach; XI2 не отпускал правую кнопку второго устройства. J02 позже закрывает эти тесты в своей VM-сборке; J01 raw evidence и исходный отказ не переписаны.
+- X01 SIGSEGV: точная инструкция/причина исторически не установлена.
+- RELRO остаётся FAIL, см. выше.
+- Kernel runtime ABI остаётся BLOCKED, см. `docs/RUN012-ABI.md`.
+
+## Матрица сохранности 21 пункта
+
+См. `gpu-n150/docs/RUN012-CHECKS.csv`. 21 строка сохраняет прежние определения. Три hardware columns — «тестовая среда до GPU», «на Chuwi с GPU», «после возврата» — остаются `NOT TESTED` для всех пунктов. Модель/VM колонка содержит только доказанные узкие результаты. PAD/Wi-Fi/USB/Tray physical regressions не оценивались; функции не изменялись.
+
+## Нерешённые P0
+
+1. Фактическое ядро владельца: происхождение dirty, loaded module identity, полное ABI/CTF/krtld и runtime DDI.
+2. Защита boot framebuffer / vgatext и отдельные будущие решения по PCI/probe/Gen12 — ограничения не сняты.
+3. Реальный stolen/BAR/RMRR/IOMMU/DMA/GGTT/PPGTT, IRQ/GT/GuC/HuC.
+4. Реальные DRM core/GEM/PRIME/USERPTR/context/execbuffer/fences, DMA и завершение на движке.
+5. Native KMS/MIPI DSI, профиль панели, питание, backlight, vblank и безопасный rollback/BE.
+6. Iris/OpenGL/GBM/DRI3/Present, Glamor, Xorg Modesetting, MATE composition и отсутствие software fallback.
+7. VA-API VLD на 46D4 для H.264/HEVC/VP9/AV1, профили, VCS и предъявление кадров.
+8. Сон, reset, power, стабильность, повторный вход/холодный запуск.
+9. Независимый recovery без сети и проверка сохранности всех 21 функций до/с GPU/после возврата.
+
+## Коммиты RUN012
+
+- `82a505a389564141a2c6c62156b5a69eded49411` — добавить J02 и link evidence, обязательный verifier gate.
+- `74aeff6458b0373f4d0c6353cee7fd7796208c41` — исправить artifact ID assertion и изолировать тестовые fixtures.
+- `0c7c710a289fad811812771401dcac266010b9d9` — восстановить корректный action-test hook в verify12.py.
+
+## Команды воспроизведения
+
+Из корня полного checkout:
+```sh
+python3 -B Checks/check_j02.py
+python3 -B Checks/check_k02.py
+python3 -B Checks/replay12.py
+python3 -B -m unittest discover -s gpu-n150/ci -p 'test_actions12.py' -v
+python3 -B gpu-n150/run012/verify12.py
+```
+Первые три команды относятся к предоставленному resume evidence kit; последняя требует полного baseline package, указанного выше.
+
+**Вердикт Coding Agent:** handoff на independent Technical Team Lead review. RUN012 не объявляется полностью принятой; Published HOLD; physical Chuwi NOT TESTED; RUN013 не начат.
