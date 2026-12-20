@@ -127,7 +127,7 @@ J02 подтверждает исправление предыдущих пол�
 
 ## WIP продолжения 21.12.2026
 
-Подготовлен изолированный `R12-REPLAY` stage в пределах `gpu-n150/ci`: он восстанавливает RUN011 source snapshot по точным commit/tree, запускает 374 прежних regressions, 26 RUN012 regressions, 10 Actions-contract и 7 replay-request tests, повторяет 103 TL-005/006 baseline cases и 103 fixed cases дважды для проверки воспроизводимости. Stage не собирает kernel, Mesa, iHD, DRM/KMOD и не загружает драйвер. Полный `verify12.py` запускается только при наличии полного исторического evidence; иначе статус явно остаётся BLOCKED. Перед VM в prepare выполняются Python compile preflight, `bash -n` и два request/Actions contract test suites. До отдельного изменения `request.json` job не отправляется.
+Подготовлен изолированный `R12-REPLAY` stage в пределах `gpu-n150/ci`: он восстанавливает RUN011 source snapshot по точным commit/tree, запускает 374 прежних regressions, 26 RUN012 regressions, 10 Actions-contract и 7 replay-request tests, повторяет 103 TL-005/006 baseline cases и 103 fixed cases дважды для проверки воспроизводимости. Stage не собирает kernel, Mesa, iHD, DRM/KMOD и не загружает драйвер. Полный `verify12.py` запускается только при наличии полного исторического evidence; иначе статус явно остаётся BLOCKED. Перед VM в prepare выполняются Python compile preflight, `bash -n` и два request/Actions contract test suites. В sealed step ledger предусмотрена отдельная запись `replay-hosted\t0`; без неё seal должен отказать. До отдельного изменения `request.json` job не отправляется.
 
 ## Коммиты RUN012
 

@@ -4,7 +4,8 @@ set -euo pipefail
 E=$PWD/evidence
 stage=$(python3 -c 'import json; print(json.load(open("gpu-n150/ci/request.json"))["stage"])')
 if [[ $stage = R12-REPLAY ]]; then
-    echo "R12-REPLAY: all OpenIndiana guest suites and model replays run in the disposable guest; no hosted Rust build."
+    printf 'replay-hosted\t0\n' >> evidence/hosted.tsv
+    echo "R12-REPLAY: all regression suites ran in the disposable guest; no hosted Rust or component build."
     exit 0
 fi
 if [[ $stage = R11-N0[12] || $stage = R10-X0[123] || $stage = R9-U0[12345] || $stage = R8-S0[123456789] || $stage = R8-S10 ]]; then
