@@ -1,0 +1,11 @@
+TL74 Tray 1.4.20 1e126f11cb8990b6d0e6dd8c622d7c4f58f3f6d3
+Revision fdab1c1b76ba4e79043521c43daefd0199785ee2
+Linux amd64 Python 3.13 synthetic device, clock and DHCP.
+Run from ax101-run217, with TASK set to the absolute path of the extracted TL72 systems fixtures and OUT to a private test directory.
+python3 -IB review/tl76/scenarios.py "$PWD/app" "$TASK" > "$OUT/report.jsonl"
+python3 -IB review/tl76/score.py baseline "$OUT/report.jsonl"
+Source and installer data identical. 60 positive scenarios plus 33 controls.
+Immediate 24, late 8, stalled PRE_BOUND 24, stalled route 4. Controls passed 33.
+16.5/20/23/25 s after initial WPA with PRE_BOUND, three entry modes, fresh and cached BOUND.
+Two inconsistent route snapshots cost one recovery opportunity in each of 12 cases.
+Observed on Linux in a model only. No native run. INSTALLATION HOLD.
