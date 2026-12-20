@@ -435,3 +435,21 @@ R12-K01 failure · 134add808f5dcbdfc2da13647ae9d1ae43f850e2 · [run 50551245819]
 ## R12-K02 · RUN012 · success
 
 R12-K02 success · 8777fcc210f03aeb3ed15469bc691db8b717960c · [run 50587984869](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869) · [job 156095401458](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/job/156095401458) · attempt 1 · 12/12. [17350637484](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/artifacts/17350637484) sha256:3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c до 2027-03-20T05:50:47Z (549 сумм). [17350144008](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/artifacts/17350144008) sha256:7ade0ee1c9d5b48c87fce0b38a4e34cdfe98eb74d3187dacfc69975e409ab157 до 2027-03-20T05:50:47Z (2 сумм).
+
+
+## R12-REPLAY · RUN012 continuation · 21.12.2026
+
+### Attempt 1 — infrastructure failure before guest boot
+- Run 50674426561 · job 156365616133 · attempt 1 · request/source 2b30babdd315c80a928c1c8cc9dbcc603333adf7.
+- Host preflight SUCCESS. RUN011 source-only snapshot recovered from exact accepted commit/tree a40a4ea9d5807eb0521639d48c67463cc0d875b2 / d75e05beb88b828e806740dee1b4a3fdd888075b.
+- Baseline TAR: 448 files, 2,641,920 bytes, SHA-256 b89488643dcd3b1939d039dd656963fdf182ed3bda8fda00f8023928f2004a95.
+- Host contract suites: 10 Actions tests + 7 replay-request tests = 17/17 PASS.
+- VM failure: nested Azure runner reported KVM False; QEMU refused KVM kernel-module access (Permission denied). OpenIndiana guest did not boot; 374/103 suites NOT RUN.
+- Evidence artifact 17384809840, 10,226 bytes, SHA-256 f1ddbc35d118ec5362669383ad0571fd9cc9c982e27c8aedd63d5960acf5d758, ZIP CRC PASS, 16/16 inner hashes PASS.
+- Optional K02/J02 artifact downloads in runner returned HTTP 401 and were recorded BLOCKED, no substitution.
+
+### Attempt 2 — TCG fallback, in progress at last update
+- Run 50679625274 · job 156381993836 · attempt 1 · source/request 7cf6e114fc0032e1cf1cb8bf0935e6baf519f685.
+- Host preflight SUCCESS: pinned AnyVM v0.7.5 has --tcg and --boot-timeout-sec; forced TCG + 1800 seconds, node --check; all Python compile checks; bash -n guest/hosted; 10 Actions + 7 request + 4 TCG override tests = 21/21.
+- KVM requirement and local action /dev/kvm access/chmod bypass are conditional only for R12-REPLAY. Other workflow stages retain KVM requirement.
+- Guest VM step still in_progress at last check. No regression/TL result yet. No GPU component build, KMOD, driver load or hardware pass-through.

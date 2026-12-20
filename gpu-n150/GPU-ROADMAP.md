@@ -81,3 +81,13 @@ D, E и G · Реализована отдельная сверка таймин
 - Закреплённые версии пробных сборок — libdrm 2.4.134, Mesa 26.2.7, Xorg 21.1.25, libva 2.22.0, GmmLib 22.5.5, Media Driver 24.4.4. Условия совместимости собраны в [отдельном документе](docs/USERSPACE_COMPATIBILITY.md).
 - GuC `tgl_guc_70.bin`, HuC `tgl_huc.bin` и DMC `adlp_dmc.bin` остаются кандидатами. Применять [закреплённые хеши и условия](docs/FIRMWARE_REQUIREMENTS.md), проверить фактическую ветвь выбора и лицензию перед распространением.
 - Перед первым опытом с оборудованием подтвердить автономное восстановление BE, резервный DDX и возвращение управления экраном. Не загружать headless на загрузочном GPU. Не выключать IOMMU. Для каждого этапа требовать воспроизводимый откат и [матрицу аппаратных проверок](GPU-HARDWARE-TESTS.md).
+
+
+## RUN012 continuation · current execution order · 21.12.2026
+
+1. Complete one isolated R12-REPLAY run in a disposable OpenIndiana amd64 VM. Attempt 1 failed before guest boot because nested runner KVM was unavailable; attempt 2 uses pinned AnyVM v0.7.5 TCG only for this replay stage. It does not build/load kernel, DRM/KMOD, Mesa or iHD.
+2. On successful guest boot, review exact test counts and all per-test logs: 299 legacy + 75 RUN011 + 26 RUN012; 21 Actions/request/TCG contract checks from preflight; TL-GPU-005 54 + TL-GPU-006 49 baseline and fixed replay (fixed repeated twice for determinism).
+3. Full verify12.py remains BLOCKED until original full RUN011 package and root history/evidence inputs are restored. Source-only RUN011 TAR is not equivalent.
+4. Full link12 CLI remains BLOCKED until original immutable Actions evidence ZIPs are accessible to the runner. The narrow-harness replay matches link-J02.json but is not the full checkout CLI.
+5. Kernel runtime ABI, GEM/KMS/DSI/Iris/VA remain source/model/compile-only or NOT TESTED. All 21-function hardware columns remain NOT TESTED.
+6. Only after independent Team Lead review may a future hardware phase be considered. Published remains HOLD; RUN013 is prohibited.

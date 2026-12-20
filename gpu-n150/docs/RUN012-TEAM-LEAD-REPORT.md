@@ -190,3 +190,8 @@ See gpu-n150/docs/RUN012-REVIEW-CHECKS.md for the current 25-point ACCEPT/FAIL/B
 ## Clean extraction and input provenance · 21.12.2026
 
 All four supplied inputs were freshly extracted into empty directories and rechecked. Review ZIP 9/9; previous Agent handoff 28/28; resume root 40/40; Task 15/15. Re-ran check_j02.py, check_k02.py, replay12.py from the clean resume root and test_actions12.py from the clean Agent root (10/10). Nine Actions evidence archives / 1,496 internal hashes pass. Full stdout and exact outer/inner hashes are committed in gpu-n150/evidence/run012/input-clean-extraction.log. These checks do not claim a fresh run of the 374 inherited regressions or the TL 103 replay.
+
+
+## Build history / known issues / roadmap synchronized
+
+Added the two R12-REPLAY attempts to GPU-BUILD-HISTORY.md, documented the nested Azure KVM failure, scoped TCG fallback and HTTP 401 optional evidence limitation in GPU-KNOWN-ISSUES.md, and recorded the remaining RUN012 execution sequence in GPU-ROADMAP.md. Published HOLD and hardware NOT TESTED remain.

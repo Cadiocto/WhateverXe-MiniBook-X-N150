@@ -100,3 +100,14 @@ TL-GPU-005/006 исправлены в модели: сохранённая base
 - Воспроизводимость измеряется отдельно для фиксированной среды и пути. Не считать другой build root, toolchain, изменённые headers или совпадающий номер релиза доказательством побайтового совпадения.
 - Модули, локальный IPS и firmware отсутствуют в публичной поставке. До распространения нужен отдельный разбор лицензий с фактическими единицами трансляции, составом staticlib и объектами, уведомлениями и доступностью исходников. Не переиспользовать прежние общие пометки лицензирования как разрешение для смешанного бинарника.
 - По истечении срока Actions оригинальные архивы могут стать недоступны. Хранить поставку TL и использовать опубликованные сводки, SHA и журнал. Контрольные суммы исходных архивов и распакованного содержимого имеют разный смысл.
+
+
+## R12-REPLAY infrastructure finding · 21.12.2026
+
+**R12-REPLAY attempt 1 (run 50674426561) BLOCKED before guest boot.** The GitHub Actions runner is nested under Azure/Microsoft virtualization and reported KVM unavailable. The pinned AnyVM v0.7.5 attempted QEMU with KVM and QEMU returned "Could not access KVM kernel module: Permission denied". This is an infrastructure failure, not a regression-test result.
+
+**Scoped workaround:** attempt 2 injects AnyVM --tcg and --boot-timeout-sec 1800 only for the R12-REPLAY stage. The prepare stage skips the /dev/kvm permission check and the local action's chmod/access request only for this stage. All other GPU stages remain KVM-gated. Host preflight has passed; guest boot/test status is still IN PROGRESS.
+
+**Optional evidence downloads:** K02/J02 Actions artifact API downloads from the guest runner returned HTTP 401; no actions:read permission was requested and no credentials were forwarded into the guest. The stage must record them BLOCKED and not substitute evidence. Their exact original ZIPs are retained separately in the owner handoff / prior input packages.
+
+**Do not generalize:** TCG is CPU software emulation, no Intel GPU pass-through, no hardware acceleration and no physical Chuwi testing. The workaround is not a GPU driver success.
