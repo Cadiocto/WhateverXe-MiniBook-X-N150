@@ -462,3 +462,12 @@ Run 50679625274 · job 156381993836 · attempt 1 · source/request SHA 7cf6e114f
 - TL005/006 baseline: 103 cases, 18 +17 preserved deviations. Fixed replay: 54+49, 0 deviations twice; identical log SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4.
 - legacy-299 failed only after run004 51/51 and run005 25/25 had passed. ci/ suite: two assembler errors (test_ci.py uses Sun as --64, not GNU gas) and 14 failed assertions due hashlib.file_digest not available in OpenIndiana Python 3.9. Remaining run006–run010 suites were not reached. This is an identified existing test-harness portability defect; 299 remains FAIL until replayed green.
 - Attempt2 evidence artifact 17388486673, 55,922 bytes, SHA-256 643c65b9d2253b7a1ded92450c6fc951e394cd82ba72df8e9cea1cf7523a0eb5; CRC PASS; internal 35/35.
+
+
+## R12-REPLAY attempt 2 · portability correction published
+Implementation correction commit f186055ac3de0dc220ae15a7b515b2187003ef58:
+- gpu-n150/ci/test_ci.py: both assembler probes use /usr/gcc/14/bin/gcc -m64 -x assembler, not system Sun as --64.
+- gpu-n150/ci/seal.py: replace hashlib.file_digest with streaming digest_file() compatible with guest Python 3.9.
+- Existing test_transfer now checks digest_file without adding/changing historical test-method count.
+- prepare.py preflight compiles test_ci.py before VM startup.
+- Next: a single third R12-REPLAY request after verifying no active GPU Actions job.
