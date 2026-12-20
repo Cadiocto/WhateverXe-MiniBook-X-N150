@@ -130,3 +130,8 @@ Corrective patch: use the pinned GCC 14 compiler driver (/usr/gcc/14/bin/gcc -m6
 ## R12-REPLAY attempt 3 · layout witness macro collision
 
 OpenIndiana <stdint.h> includes <sys/ccompile.h>, which already defines __packed; synthetic gpu-n150/run007/layout.c defines it again. The build therefore fails on macro redefinition under -Werror. Fix by guarding only the synthetic fallback macro with #ifndef __packed / #endif, preserving the platform native macro and fallback attribute on other platforms. Keep -Werror, upstream header SHA, output size, offsetof and wire-layout assertions unchanged. Do not mark the 374 inherited suite PASS until a fresh replay reaches run008–run010 and passes all expected counts.
+
+
+## R12-REPLAY attempt 3 fix published
+
+Synthetic VBT layout witness now wraps the fallback __packed attribute macro in #ifndef __packed. It preserves OpenIndiana's native __packed definition and does not lower -Werror. Local Linux -Werror smoke passed both pre-defined and fallback cases; this is not OpenIndiana verification. Await attempt4.

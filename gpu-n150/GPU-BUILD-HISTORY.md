@@ -483,3 +483,8 @@ Run 50682177638 · job 156390046120 · attempt 1 · source/request f952e1b5ec69b
 ## R12-REPLAY attempt 3 · OpenIndiana test-harness compatibility
 
 Run 50682177638 / job 156390046120 / source/request f952e1b5ec69b28c603661c79ce354c754c902e1. TCG guest boot and preflight PASS. RUN004 51/51, RUN005 25/25, CI 9/9, RUN006 12/12 PASS. RUN007 26/27 PASS; one ERROR in test_mipi_layout_against_pinned_header: system sys/ccompile.h already defines __packed; layout.c redefines it and -Werror stops compile. RUN008–RUN010 were not reached; legacy 299/374 remains FAIL. RUN011 75/75 and RUN012 26/26 pass; TL005/006 baseline/fixed replay passes 103 cases. Attempt3 evidence 17389126901, 56,154 bytes, SHA-256 d7455d540a529f8e38c8d0551549eaee064c614a03d25f77aa055d841f184590; CRC PASS; internal 35/35. Next one-line source fix: guard only the synthetic fallback __packed macro with #ifndef; do not suppress Werror or remove layout assertions.
+
+
+## R12-REPLAY attempt 3 corrective WIP
+
+Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards the synthetic layout witness fallback __packed macro. Two local GCC -Werror smoke paths pass (platform macro already defined / fallback definition). Attempt3 itself remains FAILURE and is preserved; attempt4 is required.

@@ -1,0 +1,12 @@
+Local GCC smoke for gpu-n150/run007/layout.c fallback macro guard
+Date: 2026-12-21
+Compiler: host GCC, Linux (not OpenIndiana)
+Flags: -std=c11 -Wall -Wextra -Werror -pedantic
+
+Case 1: __packed macro already defined to __attribute__((packed)) before guarded fallback.
+Result: PASS, no macro redefinition, sizeof(struct)=5, offsetof(member)=1.
+
+Case 2: no preexisting __packed macro; guarded fallback defines GNU packed attribute.
+Result: PASS, sizeof(struct)=5, offsetof(member)=1.
+
+Scope: validates preprocessor guard and packed layout mechanics on Linux only. It does not replace the required OpenIndiana attempt4 test_mipi_layout_against_pinned_header.

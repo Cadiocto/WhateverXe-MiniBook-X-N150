@@ -91,3 +91,8 @@ D, E и G · Реализована отдельная сверка таймин
 4. Full link12 CLI remains BLOCKED until original immutable Actions evidence ZIPs are accessible to the runner. The narrow-harness replay matches link-J02.json but is not the full checkout CLI.
 5. Kernel runtime ABI, GEM/KMS/DSI/Iris/VA remain source/model/compile-only or NOT TESTED. All 21-function hardware columns remain NOT TESTED.
 6. Only after independent Team Lead review may a future hardware phase be considered. Published remains HOLD; RUN013 is prohibited.
+
+
+## R12-REPLAY attempt 4 · next allowed action
+
+Attempt3 booted TCG OpenIndiana and passed RUN004/RUN005/CI/RUN006 plus RUN011/RUN012/TL, but failed at one RUN007 synthetic layout fixture warning promoted to error: __packed macro collision. Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards only the fallback macro. Next single job should replay the entire chain from RUN004 through RUN010, RUN011/RUN012, and TL005/006; no component build or hardware. Mark legacy-299/374 PASS only after RUN010 and every expected test count completes. Full verify12 and link12 CLI remain separately blocked.
