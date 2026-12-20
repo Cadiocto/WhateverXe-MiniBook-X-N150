@@ -46,16 +46,17 @@ assert want['Recovery/TL66/AX101-RUN217-RC5-TL66-Installer.zip']=='b502be3acdab0
 assert want['AX101-TL70-HOLD-TL71-TL72.zip']=='15ae260d6ca9d0d4f3c6972794561b464cdb64ed13164c4b765616eb573f19f2'
 assert want['Recovery/TL70/AX101-RUN217-RC5-TL70-Installer.zip']=='a62bc25130535db7114efb7a0ac0d2053dad2d14a3e0a89e614da3a7ef468fec'
 assert want['Recovery/TL72/AX101-RUN217-RC5-TL72-Installer.zip']=='d7f2ac273b94b4c2915e96e6513678ac6410985f1ecb0a76826e60a654e4a855'
+assert want['Recovery/TL74/AX101-RUN217-RC5-TL74-Installer.zip']=='1719f49e57b55c7255dcbb23dff55fbb86115bb4805e642bc2d901c4bd17400a'
 assert want['AX101-TL72-DHCP-SYSTEMS.zip']=='70664312c84d96cce8e4578ee37979166b07ebf6ce0de69996506ba616218497'
 print('FILES=PASS',len(want))
 info=dict(l.split('=',1) for l in file('BUILD.txt').decode().splitlines()[1:])
 assert info['driver']=='e0ea34923388e30d878f81ea5b9d85fd8ee96e3c' and info['run']=='50342435105'
-assert info['tray']=='1.4.20' and info['revision']=='TL73-TL74'
+assert info['tray']=='1.4.21' and info['revision']=='TL75-TL76'
 assert info['parent']=='bb4d5345aa027d2e3df2e86754df5f09aec0dbbe'
-assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5-TL74'
+assert info['requires']=='RUN217-RC4-TL42' and info['installer']=='RUN217-RC5-TL76'
 parent='Recovery/TL42/AX101-RUN217-Installer.zip'
 assert want[parent]=='bccdca14aa471db9e20437c687fca08c1ba60f99e46c6bbd4e0c743cca8f4da5'
-name='AX101-RUN217-RC5-TL74-Installer.zip'
+name='AX101-RUN217-RC5-TL76-Installer.zip'
 prefix='AX101-RUN217-Installer/'
 with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) as prev:
     assert src.comment.decode()==info['commit']
@@ -98,7 +99,7 @@ with checked(k/'Sources.zip') as src,checked(k/name) as pack,checked(k/parent) a
 inst=file('INSTALL.txt').decode()
 assert inst.count('\n')==1 and inst.endswith('\n') and name in inst and inst.count(want[name])==1
 assert inst.index('hashlib.sha256(verified_zip)')<inst.index('exec(zipfile.ZipFile')
-assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-TL74-Installer/pkg/update.py rollback admin\n'
+assert file('ROLLBACK.txt')==b'/usr/bin/python3 -IB -X utf8 /root/AX101-RUN217-RC5-TL76-Installer/pkg/update.py rollback admin\n'
 print('INSTALL_AND_ROLLBACK=PASS',want[name])
 with checked(k/'Logs.zip') as logs:
     assert sha(logs.read('native/iwx'))==info['new-iwx']

@@ -8,7 +8,7 @@ from fixtures import Sim,A,B,C,D,row
 from test_rc2 import live
 import reach,axio
 old='1.4.9 ' in axio.V
-assert old or '1.4.20 ' in axio.V
+assert old or '1.4.21 ' in axio.V
 def show(name,values):
     x=sorted(values)
     print(axio.V,name,len(x),'median=%.3f p95=%.3f max=%.3f'%(statistics.median(x),x[math.ceil(.95*len(x))-1],x[-1]))

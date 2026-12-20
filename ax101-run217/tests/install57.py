@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 assert os.geteuid()!=0 and __debug__
 k=Path(sys.argv[1])
-name='AX101-RUN217-RC5-TL74-Installer.zip'
+name='AX101-RUN217-RC5-TL76-Installer.zip'
 real=(k/name).read_bytes()
 old=(k/'Recovery/TL42/AX101-RUN217-Installer.zip').read_bytes()
 sha=hashlib.sha256(real).hexdigest()

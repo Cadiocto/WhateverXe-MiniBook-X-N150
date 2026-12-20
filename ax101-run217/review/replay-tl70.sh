@@ -15,15 +15,15 @@ cd "$d"
 unzip -q "$k/AX101-TL66-FULL-REVIEW-TL67-TL70.zip" -d tl
 (cd tl; sha256sum --quiet -c SHA256SUMS; python3 -IB tests/check_reference.py)
 unzip -q "$k/Sources.zip" -d src
-unzip -q "$k/AX101-RUN217-RC5-TL74-Installer.zip" -d pkg
+unzip -q "$k/AX101-RUN217-RC5-TL76-Installer.zip" -d pkg
 for t in 42 62 64 66; do unzip -q "$k"/Recovery/TL$t/*Installer.zip -d "prior$t"; done
 x="$d/src/ax101-run217"
 cp -a src held
-(cd held;git apply -R --whitespace=nowarn "$k/TL74-from-TL70.diff"
+(cd held;git apply -R --whitespace=nowarn "$k/TL76-from-TL70.diff"
 git apply -R --whitespace=nowarn "$k/TL70.diff")
 cp -a held again
 (cd again;git apply --whitespace=nowarn "$k/TL70.diff"
-git apply --whitespace=nowarn "$k/TL74-from-TL70.diff")
+git apply --whitespace=nowarn "$k/TL76-from-TL70.diff")
 diff -qr src again
 diff -qr src/ax101-run217/driver held/ax101-run217/driver
 diff -qr src/ax101-run217/ci held/ax101-run217/ci
