@@ -59,6 +59,9 @@ def create(source,prior,out,*,spec=None):
     for line in git('ls-files','-s').decode().splitlines():
         attr,n=line.split('\t')
         mode,digest,stage=attr.split()
+        # Keep the accepted selection of non-GPU reference files. Sibling
+        # trees, including all excluded paths, are verified on each replay.
+        if not inside(n) and n not in base['files']:continue
         b=(source/n).read_bytes()
         row=snapshot(n,b,mode)
         require(stage=='0' and digest==row['blob'],'worktree content')

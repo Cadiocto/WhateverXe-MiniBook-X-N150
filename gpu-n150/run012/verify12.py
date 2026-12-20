@@ -80,23 +80,60 @@ def native(tmp,manifest):
         require(read(tmp/stage/'evidence/manifest.json')['SHA']==row['sha'],'history '+stage)
     require(json.loads(run(HERE/'consumer12.py',tmp/'R10-K02/evidence'))==
             read(REC/'consumer-before.json'),'K02 imports')
+    def ev(name):return tmp/name/'evidence'
+    import gate12,jointgate12,ast
+    k01=ev('R12-K01')
+    require(gate12.source_only(k01) and (k01/'proto.sha256').stat().st_size==83
+            and not (k01/'inspected12.json').exists()
+            and probe12.validate(k01)==ast.literal_eval((k01/'inspection.log').read_text().strip()),
+            'original K01 rejection')
+    k=ev('R12-K02')
+    require(read(k/'gate12.json')==dict(sha256=sha(k/'inspected12.json'),equal=True,
+        source_only=True,functional=True) and gate12.source_only(k) and
+        sha(k/'inspected12.json')==sha(k.parent/'outputs/inventory.json') and
+        read(k/'host-c12.json')==read(k/'portable12.json'),'sealed K02')
+    table=tmp/'declarations.json'
+    require(json.loads(run(HERE/'compare12.py',ev('R11-P02'),ev('R10-K02'),k,table))==
+            read(REC/'abi12.json') and sha(table)==sha(SRC/'abi-219.json'),'ABI table')
+    print('K01 historical failure, K02 101 units, 219 declarations, 203 matches',flush=True)
+    for r in stages:
+        stage=r['stage']
+        if not stage.startswith('R12-J'):continue
+        path=ev(stage)
+        result=desktop12.validate(path)
+        v=jointgate12.verdict(result)
+        if stage=='R12-J01':
+            require(v==dict(mate=True,glx=False,xi2=False) and
+                    all('BadShmSeg' in (path/f'desk-{i}-candidate.log').read_text()
+                        for i in [1,2]) and 'events id=9 raw=0 core=0 wanted=1' in
+                        (path/'xi12.log').read_text(),'J01 negative controls')
+        else:
+            report=read(path/'gate12.json')
+            require(report==dict(sha256=sha(path/'inspected12.json'),equal=True,
+                    no_collection=True,**v) and result==read(path/'inspected12.json')
+                    and all(v.values())==(r['run'][3]=='success'),'functional gates '+stage)
+        require(json.loads(run(HERE/'link12.py',k,path))==read(REC/('link-'+stage[4:]+'.json')),
+                'ELF and dependency review '+stage)
+        print(stage,v,flush=True)
     print('Actions identity, execution status and internal inventories verified',flush=True)
 
 
 def local():
     require(run(HERE/'front12.py',SRC/'readonly')==(REC/'front12.log').read_bytes(),'nested')
     require(json.loads(run(HERE/'portable12.py'))==read(REC/'portable12.json'),'C probes')
+    require(run(HERE/'param12.py')==(REC/'param12.log').read_bytes(),'GETPARAM and PAT')
+    require(run(HERE/'scanout12.py')==(REC/'scanout12.log').read_bytes(),'GEM scanout')
     require(json.loads(run(HERE/'tray12.py',SRC/'readonly',SRC/'tray19'))==read(REC/'tray.json'),'Tray')
     require(json.loads(run(HERE/'media12.py',ROOT))==read(REC/'media.json'),'N02 VA')
     require(json.loads(run(HERE/'recovery12.py'))['plan_errors']==[],'BE')
     print('ASan/UBSan C, VA symbols, Tray callbacks and storage, BE plan verified',flush=True)
 
 
-NEW=14
+NEW=26
 if __name__=='__main__':
     require(__debug__ and sys.version_info>=(3,11),'Python 3.11+ without -O')
     print('SHA256SUMS',old.inventory(ROOT),flush=True)
-    with tempfile.TemporaryDirectory() as work:
+    with tempfile.TemporaryDirectory(dir=os.getenv('OI_VERIFY_TMP')) as work:
         tmp=Path(work)
         prior=tmp/'baseline'
         tl=tmp/'review'

@@ -1,29 +1,30 @@
 # OI-Intel-N150 · GPU-RUN012 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-20T12:22:02+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
+2026-12-20T12:28:22+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
 
-Предыдущая контрольная точка 4f438d9ee634a2fab394d4eb154a35343ba0bce6. Последняя ревизия исходников до текущих изменений 4f438d9ee634a2fab394d4eb154a35343ba0bce6. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
+Предыдущая контрольная точка ecd4f21622c82ea52977f7eb6bb3ce65049c2d14. Последняя ревизия исходников до текущих изменений ecd4f21622c82ea52977f7eb6bb3ce65049c2d14. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
 
 **DONE** — K02 проверена без новой сборки. 203/219 сравнимых прототипов совпали, 16 не подтверждены. Исходники и SDK сверены, см. docs/RUN012-ABI.md.
 
-**IN PROGRESS** — J02, независимое воспроизведение проверок и сборка пакета TL.
+**IN PROGRESS** — Пауза по указанию владельца. J02 запущена до паузы. Итоговый архив и полная проверка из чистой распаковки не завершены.
 
 **DEFECTS** — K01 FAIL на пустоте proto, GL_FRONT BadShmSeg при закрытии, XI2 release, RELRO FAIL и X01 открыт.
 
 **HYPOTHESES** — Проверить запоздалый unmap при уничтожении контекста и EAGAIN при чтении в потоке Xorg. Без повторения K02.
 
-**TEST RESULTS** — 299 + 75 + 26 локальных тестов без пропусков. 96 BO, 3459/3459 воспроизведённых позиций, условия runtime остаются BLOCKED.
+**TEST RESULTS** — Пройдены 299 + 75 и 26 локальных тестов. GETPARAM 488 сочетаний копирования и 8 контролей, SET_PAT 140 ранних отказов и 3 граничных случая. Стенд C, синтетические данные. Повтор итогового verify12.py не завершён.
 
 **BUILD STATUS** — R12-J02 · a8405bffd32b9dc6795789de669037b898dff148 · [run 50594757269](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269) · [job 156116211818](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269/job/156116211818) · attempt 1 · in_progress. Артефакты ожидаются. Последние завершённые K02 success и K01 failure, шаг 8. Одна GPU job.
 
 **BLOCKED** — ABI активного ядра, DSI и возврат не подтверждены. Published HOLD.
 
-**NEXT STEPS** — gh run view 50594757269, затем проверка обеих поставок J02 и replay из чистой распаковки.
+**NEXT STEPS** — Остановиться. Только после нового поручения проверить gh run view 50594757269 и не повторять K02.
 
 **RECOVERY** — Сверить HEAD ветки, оба AGENTS.md, git log -5, git status -sb и gh run list --branch agent/oi-intel-n150-gpu. Прочитать верхнюю запись журнала. Материалы в gpu-n150/run012 и gpu-n150/evidence/run012. Не дублировать задание.
 
 ## Журнал RUN012
 
+- 2026-12-20T12:28:22+05:00 · Сохранение перед остановкой по указанию владельца. Проверены реальные функции i915_getparam_ioctl и ext_set_pat f65a9df3 со стендовыми данными под ASan/UBSan. Пробный повтор выявил лишний stdout отрицательных тестов после OK. Вывод перехвачен внутри теста с сохранением проверок. Повторено 26/26. Отдельно воспроизведены отрицательные J01, K01 и таблица ABI по P02/K02. База ecd4f21622c8. GPU-STATE.md, gpu-n150/run011/git11.py, gpu-n150/run012/test_gate12.py, gpu-n150/run012/verify12.py, gpu-n150/evidence/run012/param12.log, gpu-n150/run012/param12.c, gpu-n150/run012/param12.py, gpu-n150/run012/upstream/i915_getparam.c, gpu-n150/run012/upstream/params.h Далее Остановиться. Только после нового поручения проверить gh run view 50594757269 и не повторять K02.
 - 2026-12-20T12:22:02+05:00 · Связаны GEM create, очередь вывода и восстановление DSI в C-стенде. ASan/UBSan 96/96 BO освобождены. Устранены записи времени готовности отброшенных кадров. Проверены поставщики ELF J01 и K02. База 4f438d9ee634. GPU-STATE.md, gpu-n150/run011/gem11.py, gpu-n150/run012/gem12.c, gpu-n150/run012/test_video12.py, gpu-n150/run012/video12.py, gpu-n150/evidence/run012/link-J01.json, gpu-n150/evidence/run012/scanout12.log, gpu-n150/run012/link12.py, gpu-n150/run012/scanout12.c, gpu-n150/run012/scanout12.py Далее gh run view 50594757269, затем проверка обеих поставок J02 и replay из чистой распаковки.
 - 2026-12-20T12:15:05+05:00 · Сверены 219 объявлений и 207 функций с CTF. 191 совпадение нормализованных прототипов и 12 через typedef, 0 расхождений среди сравнимых. 14 без CTF, nodev и nulldev без списка аргументов. Отдельно нет объявлений __stack_chk_fail и specfind, 12 thunk. 3459/3459 локализованных позиций, 101/101 единиц, 1700 путей. Первый повтор генератора требовал родительский каталог, исправлено. 26/26 локально. J02 в VM. База e0a3f0dbecdf. GPU-STATE.md, gpu-n150/docs/RUN012-ABI.md, gpu-n150/evidence/run012/abi12.json, gpu-n150/evidence/run012/private.json, gpu-n150/run012/compare12.py, gpu-n150/run012/source12.py, gpu-n150/run012/test_compare12.py Далее Проверить удержание кадров и возврат при ошибках, провайдеры 65 путей. Следить за gh run view 50594757269.
 - 2026-12-20T12:08:43+05:00 · R12-J02 · a8405bffd32b9dc6795789de669037b898dff148 · [run 50594757269](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269) · [job 156116211818](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50594757269/job/156116211818) · attempt 1 · in_progress. Артефакты ожидаются. Последние завершённые K02 success и K01 failure, шаг 8. Одна GPU job. Код 4cbef6484d24bbe6f3f8fcef89b638117ba99593. База a8405bffd32b. GPU-STATE.md,  Далее gh run view 50594757269. Не дублировать. Сверить объявления K02 с CTF IPS 23344, затем получить оба результата совместной проверки.

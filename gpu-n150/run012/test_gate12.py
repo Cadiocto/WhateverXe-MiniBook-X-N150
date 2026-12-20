@@ -1,3 +1,4 @@
+import io, contextlib
 import json,sys,tempfile,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ci'))
@@ -14,7 +15,11 @@ class Seal(unittest.TestCase):
             (self.e/k).write_bytes(b)
 
     def verify(self):
-        return g.gate('R12-K01',self.e,self.e,lambda _:dict(v=1))
+        log=io.StringIO()
+        with contextlib.redirect_stdout(log):
+            result=g.gate('R12-K01',self.e,self.e,lambda _:dict(v=1))
+        self.assertIn('Final inventory checks',log.getvalue())
+        return result
 
     def test_pinned_only(self):
         self.assertTrue(self.verify())
