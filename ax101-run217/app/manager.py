@@ -1309,9 +1309,9 @@ class Manager(Controller):
         self.publish(g,'status',after)
         return True
 
-    def repair_boot(self,g,s):
+    def repair_boot(self,g,s,*,deadline=None):
         """One first-RUN fallback. Consume continuity before DROP. No radio cycle."""
-        from priv import boot_waiting,client_key
+        from priv import boot_waiting,boot_route_transition,client_key
         proof=self.pending_lease or {}
         c=proof.get('client') or {}
         entry=getattr(self,'direct_scope',None)
@@ -1325,11 +1325,34 @@ class Manager(Controller):
         def permitted():
             return (self.source_authorized(s,ticket) and bound()
                     and (not self.start_target or self.start_target()))
-        self.sleep(g,.25)
-        a=self.sample(g)
-        if (not permitted() or client_key(s)!=client_key(a) or self.pending_lease is not proof
-                or not boot_waiting(a)):
+        # Own all rereads in this request, including an explicit choice
+        # during manual pause. A later automatic poll cannot inherit it.
+        def eligible(state):
+            return (self.valid(g) and (deadline is None or self.clock()<deadline)
+                    and permitted() and self.pending_lease is proof and boot_waiting(state)
+                    and not read_gap(state) and not state.get('partial_read')
+                    and (not state.get('route') or
+                         state.get('ack_match') and state.get('onlink')))
+        if not eligible(s):
             return
+        first=previous=client_key(s)
+        alternate=None
+        for attempt in range(3):
+            self.sleep(g,.25)
+            a=self.sample(g)
+            if not eligible(a):
+                return
+            current=client_key(a)
+            if current==previous:
+                break
+            if attempt==0 and boot_route_transition(s,a):
+                alternate=current
+                self.log('handover',op=g,state=a,phase='route_settle')
+            elif alternate is None or current not in (first,alternate):
+                return
+            previous=current
+        else:
+            return  # Oscillation. No pair agreed. No operation was issued.
         if a.get('ack_id'):
             # Reject the cached transaction even after a fresh START.
             self.departure=(a['net'],[c['salt'],c['transaction']])

@@ -1102,14 +1102,20 @@ class Controller:
         witness,pre_client,initial_boot=plan.witness,plan.pre_client,plan.boot
         ports,observed,radio_at=plan.ports,plan.observed,plan.radio_at
         end,grace=plan.end,plan.grace
-        from priv import client_key
+        from priv import client_key,waiting_for_dad
         if ports<2 or observed[0]!=1 or not self.boot or self.boot=='000000000000':
             return self.publish(g,'client_unknown',s)
         self.record(g,s,move=dict(spent=True))
         # No mutation in this loop. In particular a failed observation
         # is not an instruction to start a second DHCP client.
-        stop=min(end,self.clock()+BIND_WAIT,radio_at+TICKET_LIFETIME)
-        self.binding_until=stop
+        expires=radio_at+TICKET_LIFETIME
+        stop=min(end,self.clock()+BIND_WAIT,expires)
+        ordinary_stop=self.binding_until=stop
+        def log_bind(rc,state,**extra):
+            now=self.clock()
+            self.log('handover',op=g,state=state,phase='boot_bind',rc=rc,
+                     wpa_ms=max(0,int(1000*(now-radio_at))),
+                     ticket_left_ms=max(0,int(1000*(expires-now))),**extra)
         def authorized_now():
             return (self.valid(g) and self.boot==initial_boot and self.clock()<=stop
                     and (not self.start_target or self.start_target())
@@ -1171,14 +1177,25 @@ class Controller:
                         any(type(n) is not int or not old<=n<2**32 for n,old in zip(counts,plan.floor))):
                     return self.publish(g,'client_unknown',s)
                 plan.floor=counts
+            # A completed WAIT for kernel DAD can use the remainder of
+            # the original ticket. A slow call, missing read or untrusted
+            # carrier alone cannot extend the observation. No new WPA.
+            if (stop<expires and r.get('dad_pending') is True and net[2]=='wpa'
+                    and waiting_for_dad(s) and plan.floor[1:]==[0,0]):
+                stop=self.binding_until=expires
+                log_bind(17,s,dad_pending=True)
             remaining=stop-self.clock()
             if remaining<=0:
-                self.log('handover',op=g,state=s,phase='boot_bind',rc=17,reason='timeout')
+                log_bind(17,s,reason='timeout')
                 return self.publish(g,'client_busy',s)
             self.sleep(g,min(.25 if self.clock()<grace else .5,remaining))
             s=self.sample(g)
         self.binding_until=None
-        self.log('handover',op=g,state=s,phase='boot_bind',rc=r['rc'])
+        # Normal joins retain their original address budget. Only a
+        # completed late bind can consume the rest of the original window.
+        if not r['rc'] and self.clock()>ordinary_stop and stop==expires:
+            plan.end=expires
+        log_bind(r['rc'],s)
         return r,s
 
     def await_address(self,g,plan,s,sent):
@@ -1205,7 +1222,7 @@ class Controller:
                 from priv import boot_waiting
                 if boot_waiting(s) and (s['lease']=='BOUND' or self.clock()>=grace+8):
                     witness=None
-                    self.repair_boot(g,s)
+                    self.repair_boot(g,s,deadline=end)
                     s=self.sample(g)
             if strict and (s.get('fw_dead') or s.get('fw_hold') or
                     s.get('fw_faults',initial_faults)!=initial_faults or [s.get('epoch'),s.get('started_ns')]!=observed):

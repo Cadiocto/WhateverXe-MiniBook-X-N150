@@ -667,6 +667,29 @@ def drain_source(s,data,net,run,cancelled):
         return dict(rc=16,stage='drain')
     return dict(rc=0,stage='drain',proof=probe_key(a),**receipt)
 
+def waiting_for_dad(s):
+    """Observation only. Never use this predicate to stop a client."""
+    return bool(s.get('lease')=='PRE_BOUND' and s.get('tentative')
+                and s.get('carrier') is True and s.get('interface_up') is True
+                and s.get('port_valid') is True and s.get('client_attached') is True
+                and s.get('dhcp_sent',0)>0 and s.get('dhcp_recv')==s.get('dhcp_bad')==0
+                and not any(s.get(k) for k in ('client_busy','checking_radio','route',
+                    'gateways','published','other_default','duplicate_flag','ack_id'))
+                and not read_gap(s))
+
+def boot_route_transition(first,second):
+    """Compare two valid, reply-free BOUND reads. Authorizes a reread only."""
+    empty,routed=(first,second) if second.get('route') else (second,first)
+    if (empty.get('lease')!='BOUND' or not empty.get('ack_router') or not empty.get('ack_id')
+            or empty.get('route') or empty.get('gateway') or empty.get('gateways')
+            or not routed.get('route') or not routed.get('onlink') or not routed.get('ack_match')
+            or routed.get('gateways')!=[routed.get('gateway')]):
+        return False
+    # Project only route-derived fields for comparison. No constructed
+    # snapshot ever goes to a helper or to the authorization path.
+    fields=('gateway','gateways','route','route_id','ack_match')
+    return client_key(dict(empty,**{k:routed.get(k) for k in fields}))==client_key(routed)
+
 def boot_waiting(s):
     """No reply, even for a cached BOUND from stop_init_reboot()."""
     if (s.get('carrier') is False or s.get('interface_up') is False or s.get('duplicate_flag')
@@ -814,6 +837,10 @@ def observe_boot(s,data,net,run,cancelled,slot):
         return dict(rc=16,stage='guard')
     if wait:
         result=dict(rc=17,stage='guard',counts=floor)
+        # Reaching here requires two complete helper observations with
+        # identical client keys on the original authenticated first port.
+        if net[2]=='wpa' and waiting_for_dad(s) and waiting_for_dad(a):
+            result['dad_pending']=True
         if (net[2]=='wpa' and unaddressed(s) and unaddressed(a)
                 and not (s.get('checking_radio') or a.get('checking_radio'))
                 and all(x.get('client_busy') or x.get('tentative') or x.get('carrier') is False

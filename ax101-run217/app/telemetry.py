@@ -92,7 +92,10 @@ for slot in ('first','last','primary_web','backup_web'):
     TEXT.add(slot+'_error')
 
 TEXT.update({'object_state','object_kind','addr_form','radio_gate'})
-BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound'})
+BOOL.update({'carrier','interface_up','duplicate_flag','boot_bound','dad_pending',
+             'addr_six','current_present','persistent_present','current_up_only','persistent_up_only'})
+COUNTS.update({'wpa_ms','ticket_left_ms'})
+WORDS.add('route_settle')
 WORDS.update('down duplicate unspecified zero address zero_prefix address_prefix empty managed existing boot_wait vacant boot_bind boot_retry'.split())
 
 EVENTS.update({'policy','command'})
@@ -107,6 +110,17 @@ def flatten(state):
     from axio import admission
     net=state.get('net')
     row={k:v for k,v in state.items() if k in COUNTS|BOOL|TEXT}
+    # Record only presence and match bits for the first-port decision.
+    # Do not export the raw flags, address, interface label or agent ID.
+    if state.get('object_kind')=='dhcp':
+        current=state.get('object_current')
+        persistent=state.get('object_persistent')
+        row.update(current_present=current is not None,persistent_present=persistent is not None,
+                   addr_six=current is not None and persistent is not None)
+        if current is not None:
+            row['current_up_only']=current=='U----'
+        if persistent is not None:
+            row['persistent_up_only']=persistent=='U--'
     row['radio_gate']=admission(state)
     row['ip_issue']=ip_issue(state)
     if state.get('survey'):
