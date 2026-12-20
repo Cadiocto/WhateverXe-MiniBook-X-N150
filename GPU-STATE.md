@@ -1,8 +1,8 @@
 # OI-Intel-N150 · GPU-RUN012 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
-2026-12-20T11:00:09+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
+2026-12-20T12:04:10+05:00 · agent/oi-intel-n150-gpu. 20.12.2026 владелец передал 01-AGENT-RU.md и решение TL. RUN011 ACCEPT WITH CONDITIONS на a40a4ea9d5807eb0521639d48c67463cc0d875b2. Разрешены разделы 1–16 RUN012, GitHub и изолированные GitHub Actions, одна GPU job. RUN013 не разрешён. Запрещены установка, modload, attach и испытания на Chuwi, изменения штатных BE, загрузчика, ПК, PCI aliases, Gen12, probe, ROTFB Build №12, Wi-Fi AX101, Tray, прошивок, тачпада, USB, macOS и остальных веток. Только gpu-n150/ и этот файл. Обязательна сохранность всех функций по 21 строке с тремя отдельными аппаратными оценками.
 
-Предыдущая контрольная точка 1c9a746d81628e3236cbed9e54d1198c7c2fe65c. Последняя ревизия исходников до текущих изменений f833dce463c5a9eac9b7cbb04fcfdae6265fef85. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
+Предыдущая контрольная точка 7ce9ce26abad1aafe3feacb398400c9e1c228967. Последняя ревизия исходников до текущих изменений f833dce463c5a9eac9b7cbb04fcfdae6265fef85. После публикации проверить git log -1 --format=%H -- '*.py' '*.c' '*.sh' '*.rs' '*.h'. Изменения вместе с состоянием и [skip ci] до ожидания и не реже раза в 10 минут активной работы. Запросы CI отдельными коммитами.
 
 **DONE** — Сверены ветка, дерево d75e05be и чистая копия. Поручение 8fb6c0461f489e8863c589f77b66d4715f5d78c89070cde30907d27c9e42fe93, 15/15. Принятая поставка 390537260 байт, хеш совпал. Прочитаны ревью и материалы RUN011.
 
@@ -10,7 +10,7 @@
 
 **DEFECTS** — K01 FAIL на пустоте proto, GL_FRONT BadShmSeg при закрытии, XI2 release, RELRO FAIL и X01 открыт.
 
-**HYPOTHESES** — Смена SHM и обычного XImage при последней записи, а также накопление состояния USB между чтениями требуют сверки с источником.
+**HYPOTHESES** — Проверить запоздалый unmap при уничтожении контекста и EAGAIN при чтении в потоке Xorg. Без повторения K02.
 
 **TEST RESULTS** — K02 101/101, 219 объявлений, два архива 549+2. VM и host C PASS. D01 PASS. Ранее 374 + 103 + 14 PASS, ждут итогового повтора.
 
@@ -18,12 +18,13 @@
 
 **BLOCKED** — ABI активного ядра, DSI и возврат не подтверждены. Published HOLD.
 
-**NEXT STEPS** — Разобрать завершение swrast и обработку USB в отдельном стенде. Проверить 219 объявлений по провайдерам.
+**NEXT STEPS** — Проверить последний put при живом drawable, потоковый errno и обязательный контроль J02 по J01.
 
 **RECOVERY** — Сверить HEAD ветки, оба AGENTS.md, git log -5, git status -sb и gh run list --branch agent/oi-intel-n150-gpu. Прочитать верхнюю запись журнала. Материалы в gpu-n150/run012 и gpu-n150/evidence/run012. Не дублировать задание.
 
 ## Журнал RUN012
 
+- 2026-12-20T12:04:10+05:00 · Решение TL и владельца от 20.12.2026 после K02, продолжить 1–16 OFFLINE ONLY. SHA 20609b9f… 34/34 и 15/15. Повтор K02 и исходных отказов J01 совпал. В J01 seal сравнивал описи независимо от результата клиента. Обнаружен глобальный errno в mouse_drv.so и Read error Error 0 у обоих источников. В GLX dri_destroy_context освобождает drawable перед driDestroyContext, кэш softpipe удерживает передачу до разрушения. Активных 0/56. База 7ce9ce26abad. GPU-STATE.md,  Далее Проверить последний put при живом drawable, потоковый errno и обязательный контроль J02 по J01.
 - 2026-12-20T11:00:09+05:00 · R12-K02 success · 8777fcc210f03aeb3ed15469bc691db8b717960c · [run 50587984869](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869) · [job 156095401458](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/job/156095401458) · attempt 1 · 12/12. [17350637484](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/artifacts/17350637484) sha256:3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c до 2027-03-20T05:50:47Z (549 сумм). [17350144008](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/artifacts/17350144008) sha256:7ade0ee1c9d5b48c87fce0b38a4e34cdfe98eb74d3187dacfc69975e409ab157 до 2027-03-20T05:50:47Z (2 сумм). Артефакты скачаны, описи инспектора и outputs побайтно совпали, SHA-256 81e6cbfb1afca81bd7a559844df5605f388eed45ee63fa5b7ec024ee4a2233ed. gate12 equal, source_only, functional true. Исторический K01 остаётся FAIL. 56 запусков, активных нет. База 1c9a746d8162. Далее Разобрать завершение swrast и обработку USB в отдельном стенде. Проверить 219 объявлений по провайдерам.
 - 2026-12-20T10:51:10+05:00 · R12-K02 · 8777fcc210f03aeb3ed15469bc691db8b717960c · [run 50587984869](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869) · [job 156095401458](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50587984869/job/156095401458) · attempt 1 · in_progress · Check request, source, SDK inputs and VM image. Артефакты ожидаются. База 8777fcc210f0. Изменены GPU-STATE.md. Далее Проверить gh run view 50587984869 и получить оригиналы после завершения. Не дублировать задание.
 - 2026-12-20T10:50:12+05:00 · На SHA 134add808f5d исходный seal с восстановленной описью возвращает 1. Повторный inspect совпал с inspection.log, SHA-256 реконструкции 81e6cbfb1afca81bd7a559844df5605f388eed45ee63fa5b7ec024ee4a2233ed. Новый код требует точные 83 байта, отсутствие объектов, SDK и сравнение результатов с независимым сохранением описи даже при отказе. 4/4 новых и 9/9 CI. Для свежего K02 дополнительно обязательны 101/101, 219 объявлений, C-проекция и совпадение host/VM. Исходный ZIP RUN011, 1000/1000 сумм. База 047b3dbc4387. Изменены gpu-n150/ci/guest.sh, gpu-n150/ci/hosted.sh, gpu-n150/ci/inspect_elf.py, gpu-n150/ci/prepare.py, gpu-n150/ci/request_input.py, gpu-n150/ci/seal.py, gpu-n150/run012/gate12.py, gpu-n150/run012/test_gate12.py, GPU-STATE.md. Далее Сверить очередь, запросить только R12-K02. Файл outputs/inventory.json предыдущей попытки недоступен. Требуется подлинное сравнение с новым инспектором.
