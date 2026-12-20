@@ -494,9 +494,15 @@ def pause_record(value=None):
         # Byte locks serialize the *same inode* across helper processes.
         # Never rename the lock. A short write is invalid, never a partial grant.
         os.ftruncate(_control,34)
-        if raw and os.pwrite(_control,raw,34)!=len(raw):
-            raise OSError('short observation')
-        os.fsync(_control)
+        try:
+            if raw and os.pwrite(_control,raw,34)!=len(raw):
+                raise OSError('short observation')
+            os.fsync(_control)
+        except OSError:
+            # Even a complete write may have failed to sync. Withdraw the
+            # optional tail while holding both locks. Keep the active nonce.
+            os.ftruncate(_control,34)
+            raise
     raw=os.pread(_control,513,34)
     if not raw or len(raw)>512:
         return None
@@ -528,7 +534,10 @@ def park_drop(a,receipt,data,run):
 
 def paused(a,run):
     """Recognize a known empty LIF, including the exact port after a refused disconnect."""
-    record=pause_record()
+    try:
+        record=pause_record()
+    except OSError:
+        return a  # unavailable proof never authorizes reuse of an empty object
     if not isinstance(record,list) or len(record)!=9:
         return a
     boot,epoch,start,stops,flags,active,fw,origin,mac=record
@@ -870,16 +879,21 @@ def fresh(s,data,net,run,cancelled=lambda:False):
         # A failed identity observation is not permission to START again.
         # Only retry the read within this same successful invocation. Never
         # reconstruct a receipt in a later poll or from BOUND alone.
-        if before_id and not agent and not cancelled():
+        # If START spawned the first agent, independently recheck that
+        # new identity and the interface before sealing it. With neither
+        # identity available, a later poll cannot recreate the evidence.
+        if run is command and bool(before_id)!=bool(agent) and not cancelled():
+            expected=before_id or agent
+            agent=''
             after=snapshot(run)
             if (not cancelled() and not read_gap(after) and controllable(after)
-                    and after.get('agent_id')==before_id and after.get('client_attached') is True
+                    and after.get('agent_id')==expected and after.get('client_attached') is True
                     and after.get('duplicate_flag') is False and not after.get('other_default')
                     and not after.get('published') and after.get('object_name')==LINK+'/v4'
                     and all(a.get(k)==after.get(k) for k in
                             ('net','epoch','started_ns','stops','fw_faults','fw_file'))
-                    and agent_id()==before_id and not cancelled()):
-                agent=before_id
+                    and agent_id()==expected and not cancelled()):
+                agent=expected
         if before_id and agent!=before_id or cancelled():
             agent=''
         try:
