@@ -1427,3 +1427,12 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - The five C12 project data blobs (`owner.json`, `desktop-fmri.json`, `deps.json`, `stack-pins.json`, `N02-native.json`) are confirmed present at the exact paths and historical Git blob IDs in current HEAD `cbc997d`; the earlier wording that they were absent from the repository is stale. The full current-source CLI still requires a complete exact local import/data tree plus the recovered K02/J02 evidence directories. No substitute input, helper stub, output rewrite or false C12 PASS is accepted. C12 remains OPEN pending exact full CLI execution and byte-for-byte comparison.
 - C15 matrix remains a source-only check; its 151,842-byte exact matrix and dependent source chain were not part of this local execution subset. Runtime ABI/private layouts remain UNVERIFIED. C07/C08 remain BLOCKED on the original 390,537,260-byte owner archive and complete history inputs. C13 RELRO remains FAIL. Do not close these gates without their required evidence.
 - No GPU Actions were triggered. No build, kernel/driver operation, module load, VM or hardware test was performed. `request.json` was not changed. OFFLINE ONLY and Published HOLD remain active; RUN013 remains prohibited.
+
+
+## GPU-RUN012 · Post-publication verification · 2026-12-21
+
+- Implementation WIP commit: `df31a422f2fe1cc98d5d68377bf6b5e9ce7512e8`, parent `cbc997d2f7af7eceedd1a68062cb589f68f08f66`; message `WIP GPU-RUN012 · harden seal JSON diagnostics [skip ci]`.
+- Published Git blob IDs verified by readback: `gpu-n150/ci/seal.py` = `701b127099f18381f210b9ffce69723713a800ce`; `gpu-n150/ci/test_seal_diagnostics.py` = `5d205fb9d239ff4a23b7f81a4c3f7f8f962a385c`; updated source-defect backlog = `a4906d7f9bdf64966f6800ef61a35948d5f9f992`. GPU-STATE was part of the same commit and read back successfully.
+- Post-push branch API readback confirmed remote HEAD exactly `df31a422f2fe1cc98d5d68377bf6b5e9ce7512e8`. `gpu-n150/ci/request.json` remains unchanged at blob `e7178cc6425da1f333ecab381a3562a550268ef4`.
+- Read-only Actions verification after publication: zero queued, waiting, requested or in-progress GPU jobs. Latest GPU workflow result remains historical attempt 6 SUCCESS at source SHA `683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6`; no workflow was triggered by this documentation/source-only commit.
+- OFFLINE ONLY, Published HOLD, RUN013 prohibited. No build, module load, VM, passthrough or hardware operation.
