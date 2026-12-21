@@ -1,0 +1,81 @@
+{
+  "schema": "oi-intel-n150-derived-run010-used-provenance/v1",
+  "classification": "DERIVED — NOT AN ORIGINAL HISTORICAL FILE",
+  "target_file": "history/RUN010-used.json",
+  "generation_rule": "Select exactly the R10-K02 row from the verified RUN010 Actions inventory because RUN012 verify12.py reuses only this stage's original evidence and outputs for consumer12.py and compare12.py.",
+  "run": {
+    "stage": "R10-K02",
+    "run_id": 50477305481,
+    "run_attempt": 1,
+    "job_id": 155751484526,
+    "source_sha": "62979af4781ef7416d59694345f3d2d27968e8ae",
+    "conclusion": "success"
+  },
+  "primary_sources": [
+    {
+      "archive": "GPU-RUN011-TEAM-LEAD.zip",
+      "sha256": "6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024",
+      "size_in_bytes": 390537260,
+      "internal_checks": 1000,
+      "member": "history/GPU-RUN010-TEAM-LEAD.zip",
+      "nested_sha256": "e820cefab40ab43511dbc82511cfe24d5d742268c708e4872b65d7b940c038d1",
+      "nested_size_in_bytes": 98170306,
+      "nested_internal_checks": 698
+    },
+    {
+      "member": "GIT-MANIFEST.json",
+      "sha256": "3bdeba036606015fa31fcdc0289786d9435be947b75a43ee59dc223fc76ab1a0",
+      "size_in_bytes": 234852
+    },
+    {
+      "member": "gpu-n150/evidence/run010/actions.json",
+      "sha256": "565405470ab93153b11b1c38441858adb27d63f24d2338f62877463c09268dce",
+      "size_in_bytes": 22467
+    }
+  ],
+  "cross_source_consistency": "PASS — actions.json runs equals GIT-MANIFEST actions; R10-K02 identity and row match.",
+  "consumer_reproduction": {
+    "status": "PASS",
+    "output_bytes": 1239,
+    "output_sha256": "5a9d9d26edf9165bb83b4b16c12d9167d5cdfe9746b0a1f716b793a04a7e2592",
+    "matches": "consumer-before.json"
+  },
+  "artifacts": [
+    {
+      "artifact_id": 17305662858,
+      "file": "17305662858.zip",
+      "size_in_bytes": 3249,
+      "sha256": "373157ee99bc9701615ff1037bab8438b357bd35706c7d4b7fc4501fd0b64f8a",
+      "zip_crc": "PASS",
+      "expected_internal_checks": 7,
+      "internal_checks": 7,
+      "manifest_binding": "PASS"
+    },
+    {
+      "artifact_id": 17305922164,
+      "file": "17305922164.zip",
+      "size_in_bytes": 8215693,
+      "sha256": "cd3d78c1e28e93c18b1a0bfea2d2d5993e6e170f35f9bdff66e9e8ace4af8500",
+      "zip_crc": "PASS",
+      "expected_internal_checks": 374,
+      "internal_checks": 374,
+      "manifest_binding": "PASS"
+    }
+  ],
+  "derived_file": {
+    "sha256": "ea8fa03fc55a729adf31d755a7e536fee3688ec79ce08e682c1a6cf49145b825",
+    "size_in_bytes": 5121
+  },
+  "current_session": {
+    "correction_zip_sha256": "9d488d31172491105072659b76309fc66e9dc7793fa3e5eeddea474cc7895ad1",
+    "correction_zip_crc": "PASS",
+    "derived_row_git_blob": "b627a669085728b93baa345850f0cde2945f558a",
+    "derived_row_bytes": 5121,
+    "derived_row_source": "gpu-n150/evidence/run010/actions.json@28164127310aff19ce4a006403b82c2bedf2bb59"
+  },
+  "limitations": [
+    "This is not represented as the historical original RUN010-used.json.",
+    "The exact 390,537,260-byte RUN011 archive and original R10-K02 ZIPs were not present in the mounted correction package in this execution session; their identities and prior verification results are retained from the Team Lead-supplied provenance.",
+    "This derived row is available for the clean qualification workspace, but a fresh complete verify12.py run is still required."
+  ]
+}

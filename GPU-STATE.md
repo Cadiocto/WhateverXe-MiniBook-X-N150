@@ -1352,3 +1352,16 @@ This continuation supersedes only the earlier statement that the full link12 CLI
 - Actual production implementation source is pinned in external `isoriano1968/illumos-drm`; root `WhateverXe/**` is the separate macOS component. No production source changes were made. Current write authorization is limited to this repository's `GPU-STATE.md` and `gpu-n150/**`.
 
 Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are tracked in `gpu-n150/evidence/run012/source-defect-backlog.json`. Full RUN012 remains NOT ACCEPTED; Published HOLD unchanged.
+
+
+ 
+## 2026-12-21 · C08 DERIVED input staging · WIP
+- Verified remote branch `agent/oi-intel-n150-gpu` at `28164127310aff19ce4a006403b82c2bedf2bb59`; active GPU Actions jobs = 0.
+- Correction evidence upload SHA-256 `9d488d31172491105072659b76309fc66e9dc7793fa3e5eeddea474cc7895ad1`; ZIP CRC PASS; 9 files extracted.
+- Added deterministic `gpu-n150/run012/derive_run010_used.py` with exact RUN011/RUN010/R10-K02 source, artifact and consumer checks. ZIP members are path-checked; checksums are streamed.
+- Added `gpu-n150/evidence/run012/RUN010-used.DERIVED.json`; exact 5,121-byte projection of the sole R10-K02 row in current `gpu-n150/evidence/run010/actions.json`. Git blob `b627a669085728b93baa345850f0cde2945f558a` matches the correction package DERIVED output.
+- Added explicit DERIVED provenance and a separate six-record R12-REPLAY identity ledger. Replay attempts are keyed by (run_id, run_attempt) plus unique job_id; attempt=1 across distinct run IDs is valid. Historical outcomes are retained.
+- Correction package supplied original-source hashes and prior validation counts (RUN011 1000/1000; nested RUN010 698/698; R10-K02 evidence 374/374; outputs 7/7; consumer 1239-byte exact match). In this session the full 390,537,260-byte owner ZIP and original R10-K02 ZIPs were not mounted, so those original archives were not reverified here.
+- `verify12.py`: NOT RUN. C08: OPEN / PARTIAL. No historical original was created or claimed. The 82-checkpoint patch history, unified test-discovery repair, Actions five-stage inventory, seal diagnostics and GEM GTT source patch remain open.
+- `gpu-n150/ci/request.json` unchanged; blob `e7178cc6425da1f333ecab381a3562a550268ef4`. No Actions, builds, module operations or hardware tests run.
+- Next: run targeted C08 generator unit tests on a materialized exact source snapshot, then repair discovery contract and test counts. First OpenIndiana build remains unauthorized.

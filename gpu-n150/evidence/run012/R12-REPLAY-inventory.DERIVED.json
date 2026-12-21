@@ -1,0 +1,136 @@
+{
+  "schema": "oi-intel-n150-r12-replay-inventory/v1",
+  "classification": "DERIVED FROM GITHUB ACTIONS RUN/JOB METADATA AND VERIFIED ARTIFACT RECORDS",
+  "stage": "R12-REPLAY",
+  "identity_policy": {
+    "ordinal_field": "sequence",
+    "github_attempt_field": "run_attempt",
+    "unique_keys": [
+      "run_id+run_attempt",
+      "job_id"
+    ],
+    "same_run_attempt_across_distinct_run_ids": "ALLOWED",
+    "note": "sequence is a local experiment ordinal, not GitHub run_attempt."
+  },
+  "runs": [
+    {
+      "sequence": 1,
+      "run_id": 50674426561,
+      "run_attempt": 1,
+      "job_id": 156365616133,
+      "source_sha": "2b30babdd315c80a928c1c8cc9dbcc603333adf7",
+      "conclusion": "failure",
+      "failure": "PREPARE/VM artifact records GitHub Actions artifact API HTTP 401 for frozen K02/J02 inputs; no valid replay result was produced.",
+      "artifacts": [
+        {
+          "id": 17384809840,
+          "size_in_bytes": 10226,
+          "sha256": "f1ddbc35d118ec5362669383ad0571fd9cc9c982e27c8aedd63d5960acf5d758",
+          "internal_checks": "16/16"
+        }
+      ]
+    },
+    {
+      "sequence": 2,
+      "run_id": 50679625274,
+      "run_attempt": 1,
+      "job_id": 156381993836,
+      "source_sha": "7cf6e114fc0032e1cf1cb8bf0935e6baf519f685",
+      "conclusion": "failure",
+      "failure": "Legacy RUN006/CI tests selected Solaris assembler and Python 3.9 lacks hashlib.file_digest.",
+      "artifacts": [
+        {
+          "id": 17388486673,
+          "size_in_bytes": 55922,
+          "sha256": "643c65b9d2253b7a1ded92450c6fc951e394cd82ba72df8e9cea1cf7523a0eb5",
+          "internal_checks": "35/35"
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "run_id": 50682177638,
+      "run_attempt": 1,
+      "job_id": 156390046120,
+      "source_sha": "f952e1b5ec69b28c603661c79ce354c754c902e1",
+      "conclusion": "failure",
+      "failure": "RUN007 test_mipi_layout_against_pinned_header rejected __packed redefinition under -Werror.",
+      "artifacts": [
+        {
+          "id": 17389126901,
+          "size_in_bytes": 56154,
+          "sha256": "d7455d540a529f8e38c8d0551549eaee064c614a03d25f77aa055d841f184590",
+          "internal_checks": "35/35"
+        }
+      ]
+    },
+    {
+      "sequence": 4,
+      "run_id": 50684356686,
+      "run_attempt": 1,
+      "job_id": 156396898018,
+      "source_sha": "2b256466b66e37f69be001904166984eefab8b92",
+      "conclusion": "failure",
+      "failure": "RUN008 test_media_abi selected native Solaris nm; --defined-only was unsupported.",
+      "artifacts": [
+        {
+          "id": 17390530939,
+          "size_in_bytes": 56641,
+          "sha256": "6dde74fffb379e0af4e1fd096fe5b293a1eb11044aa1b2843bc1c19759372af1",
+          "internal_checks": "35/35"
+        }
+      ]
+    },
+    {
+      "sequence": 5,
+      "run_id": 50736390079,
+      "run_attempt": 1,
+      "job_id": 156561489927,
+      "source_sha": "85f6f3426f838a88b80304356c55848e7bdf24e5",
+      "conclusion": "failure",
+      "failure": "RUN010 test_tables10.Tables class setup could not find cc; five test methods did not execute.",
+      "artifacts": [
+        {
+          "id": 17411153779,
+          "size_in_bytes": 57971,
+          "sha256": "3e36a25096f5d1f54cefc56c4910360a006452c033ca7af4b778d81a9860d276",
+          "internal_checks": "35/35"
+        }
+      ]
+    },
+    {
+      "sequence": 6,
+      "run_id": 50748654368,
+      "run_attempt": 1,
+      "job_id": 156600232392,
+      "source_sha": "683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6",
+      "conclusion": "success",
+      "result": "Regression-only PASS: 299 legacy, 75 RUN011, 26 RUN012, 10 Actions, 7 replay-request; full verify12 and link12 CLI remained BLOCKED.",
+      "artifacts": [
+        {
+          "id": 17415209698,
+          "size_in_bytes": 73450,
+          "sha256": "c14a7c3d9f76937558dced171c6a032acbafa137819506a441b4552b543643f6",
+          "internal_checks": "37/37"
+        },
+        {
+          "id": 17416217252,
+          "size_in_bytes": 1050,
+          "sha256": "8a1ad3f7dda49673a9594c653c199b804dca8b5684f697e309e8ff8d7e8cba95",
+          "internal_checks": "2/2"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "record_count": 6,
+    "distinct_run_ids": 6,
+    "distinct_run_attempt_pairs": 6,
+    "distinct_job_ids": 6,
+    "artifact_archives": 7,
+    "internal_manifests": "PASS",
+    "zip_crc": "PASS",
+    "historical_outcomes_preserved": true,
+    "successful_attempt_is_regression_only": true
+  }
+}
