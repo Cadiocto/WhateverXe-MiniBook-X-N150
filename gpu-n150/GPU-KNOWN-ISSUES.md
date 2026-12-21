@@ -173,3 +173,11 @@ This is regression replay PASS, not complete GPU-RUN012 acceptance. link12-full-
 - K02/J02 original archive retrieval and integrity checks are PASS (original artifact IDs, exact sizes, outer hashes, CRC, unique member inventories and inner SHA-256 manifests verified). The full-checkout link12.py CLI remains BLOCKED / NOT EXECUTED: this execution runtime has no source checkout and cannot resolve github.com; adding a host-only Actions stage or permissions would change .github/workflows/**, outside the current authorized path set. Do not call the old narrow-helper replay a full CLI result.
 - drm_core zero caller-site result is a proven inventory/method coverage gap: only CTF facade TU drm_facade_ctf.c is in the current C replay plan; original K02 record contains 187 symbols / 202 declaration occurrences and 0 sites. The pinned Rust module implementation is not represented by this C-only ELF relocation parser. It is not evidence that Rust drm_core has no callers. Rust object/source-bound callsite analysis remains open; ABI review REQUIRED, runtime ABI UNVERIFIED.
 - Full verify12.py remains BLOCKED. RELRO FAIL; hardware NOT TESTED; Published HOLD.
+
+
+## RUN012 continuation · source transfer and Rust object evidence · 21.12.2026
+
+- Full link12.py CLI remains BLOCKED / NOT EXECUTED. GitHub REST returned the exact recursive tree and dependency blob content, but this runtime cannot materialize the returned bytes into a local source tree. An API read or helper replay is not a full CLI result. See docs/RUN012-LINK12-CLI-BLOCKER.md.
+- The source-level Rust facade has an exact 143-declaration / 143-definition name-set match. This closes only the source declaration/definition inventory question. No source-bound drm_module.a, Rust relocatable object or final module was recovered in the inspected artifacts; machine-level callsites, relocations and link output remain unverified. Keep ABI review REQUIRED and runtime ABI UNVERIFIED.
+- The locally available Team Lead archive is the 0aa803 identity (3,715,318 bytes); the different 13150e identity is an older recorded but unavailable package. Do not treat the hashes as interchangeable.
+- verify12-full remains BLOCKED on the exact RUN011 owner package and historical root evidence. RELRO remains FAIL. Published HOLD; no build/load/hardware test.

@@ -65,3 +65,57 @@ A separately sourced, source-hash-bound Rust ELF/object and relocation/callsite 
 - active loaded kernel identity, live provider binding/krtld, and machine-level runtime call ABI = NOT PROVED.
 
 No object build, kernel build, module load, or hardware test was performed during this audit.
+
+
+## 21.12.2026 · pinned Rust source and facade symbol inventory
+
+This follow-up extends the prior classification of the zero C-only drm_core sites. It is a read-only source audit of the pinned upstream tree, not an object analysis or build.
+
+### Pinned source and build contract
+
+- Repository: isoriano1968/illumos-drm
+- Commit: f65a9df3079f57a8479cd1d966bcd400e5def710
+- Tree: 5b76c9ffaa7515e765dc6e778c56b5c35d144f21
+- usr/src/uts/intel/drm_core/Makefile: blob 5fcc050b5c6a2664cc677b30a4f12c3a2bbde4dc. It expects $(CARGO_TARGET_DIR)/x86_64-illumos-kmod/release/drm_module.a and links that archive with drm_facade_ctf.o.
+- usr/src/uts/common/io/drm/drm_core/Cargo.toml: blob 4805b1379244ed9128cfae6cd996fafb3e126f0d; package drm-module, crate-type staticlib.
+- Root Cargo.toml: blob 231831196a9c24e0e44c0a7973ea7674623c503f; Cargo.lock: d1257e04d703972114664d6b0f415fa69c755423.
+- usr/src/Makefile.master: blob 9fbd541c7e3916e580caef6a38acdd5eac91fc59; kmod build selects nightly-2026-04-16, target usr/src/tools/targets/x86_64-illumos-kmod.json, -Zbuild-std=core,alloc, and compiler-builtins-mem.
+- Custom target JSON: blob 67c472e107f4ae77779324d81fe8dea60390b94c; x86_64-none-none, 64-bit, static relocation, softfloat, SSE/AVX disabled, panic abort, linker ld.
+- usr/src/tools/xtask/src/main.rs: blob 5933ec29c6c24efea5e3a5e9fd169ecb9e5321ef; kmod build sets -C symbol-mangling-version=v0 and -C force-frame-pointers=yes; link requires illumos and uses ld -ztype=kmod with -z allextract.
+- usr/src/tools/build/rust-link.sh: blob 3297a441189a0cd577899a0c0c215037c8012061; drm_core branch links drm_module.a plus the CTF shadow object with -B reduce and drm_core.mapfile.
+- drm_core.mapfile: blob a23253bb01bdb8269077ddf1f81290e5c25e3fdc; module entry points and facade are global; other symbols local.
+- gen_facade.py: blob 5249df2fb53cdbf1f52084b922726266af3eb130; generates mapfiles from bindgen C ABI declarations.
+
+These files identify the intended archive, target/toolchain and link rules. They do not prove any archive was generated or retained for this source commit.
+
+### Source-level FFI declaration/definition comparison
+
+- drm-facade-sys/src/bindings.rs: blob 4512acb63da88b7f0a2f3deb5899946fe9ef9161, 96,296 bytes. Parsed extern blocks contain 142 public C function declarations and one public static declaration: 143 unique facade symbols.
+- Rust #[unsafe(no_mangle)] definitions in 13 drm_core/src/ffi/*.rs units contain 134 definitions (133 functions plus static drm_debug); src/table.rs adds nine C ABI entry definitions. The union is 143 unique definitions.
+- Automated name-set comparison on exact fetched source blobs: declarations 143, definitions 143, missing names 0, extra names 0, duplicate definitions 0. This verifies source-level exported-name correspondence only.
+- The module has separate _init, _fini and _info entry points; these are not part of the 143-symbol facade set.
+- C facade contract: usr/src/common/drm/drm_facade.h blob 1cf924fbfa636e35e82841e64b07dba4ff96c951; generated driver import map usr/src/common/drm/drm_facade.mapfile blob 46ee5e654fef1b4aa958433fd57fdad9ca6fc863; core export map drm_core.mapfile above. The facade version check validates major/minor and public structure sizes against the provider, but this audit did not execute it.
+
+### Existing object/archive evidence search
+
+- GitHub Actions artifact inventory: 492 artifact records enumerated via metadata; 92 names matched gpu-*. No artifact was specifically named as a Rust object, archive, rlib/rmeta, kernel module, relocation map or Rust link map. This was an inventory metadata search, not a download of all 492 archives.
+- K02 artifact 17350637484 and J02 artifact 17354691728: original archives reverified; no Rust .o, .a, .rlib, .rmeta or final drm_core module in their inspected member inventories.
+- R11-N01 evidence artifact 17325165658: 138,175,971 bytes, SHA-256 7c8b6b77927fd2679f6250b2a149371b2cfee9f9145c86cae4898c381bd5c307, ZIP CRC PASS, internal checksum 142/142. Its embedded native evidence and 311-member chuwi11.tar.xz were inspected; object-like files were userland .so libraries, no Rust kmod archive or module.
+- R11-N02 evidence artifact 17327089589: 1,237,096 bytes, SHA-256 5419461e1cde8ee5e40f70ca8c5f6a754c36eaf21e05bdd4284a28c26b780904, CRC PASS, 166/166 internal checks.
+- R11-N02 outputs artifact 17328195734: 137,032,585 bytes, SHA-256 db1ac42a15f11d1dcb644b66ced6d1ce1a487cad757df78e228c5305b2cacb3c, CRC PASS, 4/4 internal checks; its embedded 312-member userland tar contained .so libraries, not drm_module.a or a kernel module.
+- These searches did not locate source-commit-bound Rust object/archive, final module, link map, relocation report, nm/elfdump output or debug/source map. They do not prove such a file never existed in any uninspected archive.
+
+### ABI disposition and exact missing evidence
+
+No static object-level analysis could be performed because no original Rust object/archive or final module was recovered. Do not fabricate one and do not infer object contents from Makefile references or Rust text. Still unproved:
+
+1. Object identity, target/toolchain/profile/features actually used for a retained build.
+2. Object/archive members, ELF class/machine/endianness, defined/undefined symbols, versions/bindings/visibility.
+3. Rust relocation records and mapping from offsets to functions/source units.
+4. Actual linker resolution, mapfile application and final drm_core global/local symbol table.
+5. ABI layout values from the actual build, private type layouts and loaded kernel/provider identity.
+6. Machine-level calling convention/argument ABI and indirect/extern callback call sites.
+
+Required next input: original target/x86_64-illumos-kmod/release/drm_module.a, exact source/build metadata and dependency/dep-info records; preferably final drm_core ELF, link argv/log, mapfile, symbol and relocation reports and DWARF/source mapping. Retrieving existing immutable outputs is preferred. Generating new Rust objects requires a separate Team Lead authorization for a narrowly isolated Rust-only object build; this order does not authorize even that build.
+
+Disposition unchanged: abi_review=REQUIRED, runtime_abi=UNVERIFIED, private_type_layout=UNVERIFIED; no kernel build, module load or hardware test.

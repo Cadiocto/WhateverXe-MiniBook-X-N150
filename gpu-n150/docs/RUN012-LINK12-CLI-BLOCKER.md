@@ -41,3 +41,60 @@ In an authorized complete checkout at the current branch HEAD:
 6. Require exit 0 and byte-for-byte equality to mark full CLI PASS. Record the actual link records, preserving RELRO FAIL unless independent source-backed evidence proves otherwise.
 
 Until those conditions are met: link12-full-cli=BLOCKED / NOT EXECUTED, not PASS.
+
+
+## Re-attempt · GitHub REST exact-tree fallback · 21.12.2026
+
+The prior DNS failure was not treated as the end of source acquisition. GitHub REST was exercised against the exact branch parent HEAD:
+
+- Repository ref: agent/oi-intel-n150-gpu
+- Commit: 7c105285ea1e6939d083ee3bbc6ebaa0ef37ea88
+- Tree: 2611afdd07f149690ccf0466021f957e43bb098c
+- Recursive tree: 1,378 entries, truncated=false.
+- Exact source blobs were individually retrieved by immutable Git blob ID. The 16-file Python import closure totals 105,379 bytes:
+
+| Path | Git blob | Bytes |
+|---|---|---:|
+| gpu-n150/run012/link12.py | 0c284d8643ad312fa038fdbb1b1b7f1e93a9c350 | 4442 |
+| gpu-n150/run012/desktop12.py | 88779c41d337da431d4f86da334955cefd3afe7c | 15220 |
+| gpu-n150/run011/git11.py | decd6cd82d6b2806484af2191981aae320a8dd5b | 9554 |
+| gpu-n150/run011/desk_trial11.py | 3062f9a57261e269db840a611da9e51aba28a415 | 20410 |
+| gpu-n150/run011/inputs11.py | 7589d51adfe22b338a227a5d4309fd82c7ffccaf | 1073 |
+| gpu-n150/run011/xinputs11.py | 15a231a58c689203e051d41cc2c13cfecd8f013f | 4929 |
+| gpu-n150/run010/inputs10.py | aa4f83dcd6c8354affbcdd95931adf78937041c9 | 2670 |
+| gpu-n150/run011/input11.py | f4e317ccc22feb1f35907beda43e5dc7015a777b | 1103 |
+| gpu-n150/run011/client11.py | d0be8f67f3ce0424cc3553265612e6a8f576a514 | 3684 |
+| gpu-n150/run011/handoff11.py | 726f437094a479f659876ccc0e9b5f0f7d7d389a | 6725 |
+| gpu-n150/run011/ips11.py | 0f67c9d541bc5d98a01b833192cc23c1927e6757 | 11260 |
+| gpu-n150/run011/desktop11.py | 17feae8dd28a697ef77a07f8bc07cba9875b8913 | 8163 |
+| gpu-n150/run011/sources11.py | 665fe0550630c26dfa90d4b8c14d742b003269fb | 6202 |
+| gpu-n150/run008/inputs.py | 5f4144cf5d34030989bbf3a700d523b18536b956 | 3663 |
+| gpu-n150/run007/focus_stage.py | 47893675fac4debf70ca17fd62eb937bebca98f7 | 2344 |
+| gpu-n150/run007/stage.py | 0aee7052268986d44aba5c8f4f814676ab72e0f6 | 3937 |
+
+Six required data/expected-output blobs were also identified in the same tree:
+
+| Path | Git blob |
+|---|---|
+| gpu-n150/evidence/run011/owner.json | de1dc9b39ee1722cf77f452a1b037039ed2da18d |
+| gpu-n150/run011/desktop-fmri.json | 4af940aa4513b55e63a5d906fcc4e8412a1ae3f1 |
+| gpu-n150/run008/deps.json | b9c73f45cdbd88aa510731b899151daeaceba14a |
+| gpu-n150/run006/stack-pins.json | 7e1d21e0b406af6f75bc1aaf02d397fa3736c5ba |
+| gpu-n150/evidence/run011/N02-native.json | 379015a7499f8b0608376129ebc1df7c5df044da |
+| gpu-n150/evidence/run012/link-J02.json | fa5b0869ed932e6325f58fc5b9cda357a22aed42 |
+
+The N02 evidence input gpu-n150/evidence/run011/N02-native.json is 103,899 bytes and contains the 65-path system dependency inventory. The expected committed output gpu-n150/evidence/run012/link-J02.json is blob fa5b0869ed932e6325f58fc5b9cda357a22aed42, 4,958 bytes, SHA-256 2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5.
+
+### Materialization / execution result
+
+The REST API read route succeeded, but the bytes could not be materialized into the execution container:
+
+- Container is at /, Python 3.13.5, Linux x86_64; no project Git worktree or .git checkout exists.
+- git ls-remote https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150.git refs/heads/agent/oi-intel-n150-gpu returned exit 128: fatal: unable to access ... Could not resolve host: github.com.
+- getent ahostsv4 raw.githubusercontent.com returned exit 2 with no resolver records.
+- GitHub connector can return text/blob contents, but provides no clone/export/local-file materialization or remote code-execution surface in this session. No connector response was treated as a local checkout.
+- A host-only Actions stage or expanded permissions would require .github/workflows/** changes, explicitly outside the allowed write scope. No workflow was edited and no Actions run was dispatched.
+
+Outcome: source identities and import closure established; local execution snapshot NOT MATERIALIZED. The exact CLI was not launched. No exit code, stdout, stderr, output hash from a CLI execution, generated record set or byte comparison exists. The earlier helper-only replay remains a narrow helper result and is not promoted.
+
+Status remains link12-full-cli=BLOCKED / NOT EXECUTED. Required recovery is either a real clean checkout at the exact current branch HEAD in an execution host, or a supported GitHub REST blob-to-filesystem transfer mechanism followed by full closure hash validation. Then run the exact command in this document's opening section against the two original extracted evidence directories. Keep RELRO FAIL unchanged.

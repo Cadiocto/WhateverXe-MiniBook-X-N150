@@ -315,3 +315,26 @@ Full verify12 remains BLOCKED on the exact absent RUN011 Team Lead package and h
 
 Created and verified the updated cleanly extractable handoff ZIP: GPU-RUN012-POST-REPLAY-TEAM-LEAD.zip, 3,715,301 bytes, SHA-256 13150e7e63b72c33e7a40c05495403ef790c36cb39b25eb6225ab9fb5a02e43f; ZIP CRC PASS; clean extraction and root SHA256SUMS 57/57 PASS. It retains original attempt5/6 evidence, outputs and immutable K02/J02 archives, with the corrected state snapshot, attempt6 regression result, full-checkout CLI blocker, ABI forensic explanation and verify12 blocker. This ZIP is an evidence/report handoff, not a byte-complete Git source checkout.
 
+
+
+## GPU-RUN012 remaining qualification · continuation result · 21.12.2026
+
+### Remote state and handoff identity
+
+Immediately before this documentation commit, branch agent/oi-intel-n150-gpu was re-read at 7c105285ea1e6939d083ee3bbc6ebaa0ef37ea88; base 8178587721ae28c2f9e8966d971057dc9203ca11, 49 ahead / 0 behind. Latest Actions remains 50748654368 SUCCESS; active GPU job count 0. Attempt 6 evidence/output identities are unchanged. No GPU Actions run was launched.
+
+The available GPU-RUN012-POST-REPLAY-TEAM-LEAD.zip bytes were verified as 3,715,318 bytes, SHA-256 0aa80319bebf279062663c92c6746a58432b49ccf8ffd443327e864907412e14, 63 ZIP entries, CRC PASS, clean extraction and 57/57 root-manifest hashes PASS. The separate 3,715,301-byte / 13150e7e... identity occurs in the earlier committed record, but those exact bytes were not available in this runtime and were not independently reverified.
+
+### Full link12 CLI — still BLOCKED / NOT EXECUTED
+
+The exact branch parent recursive tree was obtained from GitHub REST (commit 7c105285..., tree 2611afdd07f149690ccf0466021f957e43bb098c, 1,378 entries, not truncated). The exact Python import closure (16 files / 105,379 bytes) and six JSON/data dependencies were resolved to immutable blob IDs and retrieved through the connector. Their identities are enumerated in RUN012-LINK12-CLI-BLOCKER.md.
+
+However, this environment cannot materialize those connector-returned blobs into a local checkout. git ls-remote returned exit 128 due to unresolved github.com; raw GitHub host DNS also failed. The execution container is Linux x86_64 / Python 3.13.5 at /, with no project .git. No local source tree was synthesized. Workflow/permission changes are out of scope. The exact command was not run and there is no CLI exit code, stdout/stderr, generated result, stdout SHA or byte comparison. The narrow helper replay remains partial. C12 stays BLOCKED / NOT EXECUTED.
+
+### Rust ABI source investigation
+
+Pinned source commit/tree, Cargo staticlib/build-target configuration, link script, export map and generated facade maps are inventoried in RUN012-ABI.md and RUN012-RUST-ABI-FORENSICS.md. The current bindings.rs exposes 143 unique facade declarations; source-level Rust no_mangle definitions match the 143-name set exactly (0 missing / 0 extra). This is not object relocation, final link, calling convention, private-layout or runtime proof.
+
+Actions artifact metadata search covered 492 records (92 GPU-labelled). K02/J02 and selected R11 N01/N02 evidence/output archives were inspected; no matching source-bound drm_module.a, Rust object, final drm_core ELF or relocation/link evidence was recovered. No build was attempted. Required archive/build metadata and final object-level evidence remain missing. Keep abi_review=REQUIRED, runtime_abi=UNVERIFIED, private_type_layout=UNVERIFIED.
+
+Full verify12.py remains BLOCKED by the exact missing RUN011 owner archive and root history/evidence inputs. RELRO FAIL unchanged. No component/kernel build, module load, install, reboot, passthrough or hardware test. Published HOLD, RUN013 prohibited, physical CHUWI OFFLINE ONLY. Stop for independent Team Lead review; do not self-accept RUN012.
