@@ -179,6 +179,7 @@ def main():
     discovery_group('run012','run012-27',27)
     discovery_group('actions','actions12-10',10)
     discovery_group('replay_request','replay-request-7',7)
+    discovery_group('seal_diagnostics','seal-diagnostics-3',3)
 
     tl_script=workspace/'gpu-n150/run012/tl_005_006.py'
     baseline_tl=command('tl005006-baseline',[py,'-B',tl_script,baseline_root,'--baseline'],

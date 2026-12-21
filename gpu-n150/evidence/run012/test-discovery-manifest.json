@@ -67,6 +67,16 @@
         "test_replay_request.ReplayRequest.test_stage_case_is_strict",
         "test_replay_request.ReplayRequest.test_wrong_scope_rejected"
       ]
+    },
+    "seal_diagnostics": {
+      "directory": "gpu-n150/ci",
+      "pattern": "test_seal_diagnostics.py",
+      "expected_count": 3,
+      "expected_ids": [
+        "test_seal_diagnostics.SealInspection.test_missing_inspection_is_saved_as_failure",
+        "test_seal_diagnostics.SealInspection.test_truncated_inspection_is_saved_as_failure",
+        "test_seal_diagnostics.SealInspection.test_non_object_inspection_is_saved_as_failure"
+      ]
     }
   },
   "historical": {

@@ -38,6 +38,49 @@ def seal(folder):
     (folder/'SHA256SUMS.txt').write_text(''.join(f'{v}  {k}\n' for k,v in files.items()))
 
 
+def inspect_evidence():
+    """Read the inspection record without allowing a parse/read failure to abort sealing."""
+    path = E/'inspection.json'
+    diagnostic = None
+    raw = None
+    if path.is_symlink():
+        diagnostic = dict(code='INSPECTION_NOT_REGULAR', message='inspection.json is a symbolic link')
+    elif not path.exists():
+        diagnostic = dict(code='INSPECTION_MISSING', message='required inspection.json is missing')
+    elif not path.is_file():
+        diagnostic = dict(code='INSPECTION_NOT_REGULAR', message='inspection.json is not a regular file')
+    else:
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            diagnostic = dict(code='INSPECTION_READ_ERROR', message=str(exc), error_type=type(exc).__name__)
+        if diagnostic is None:
+            try:
+                document = json.loads(raw.decode('utf-8'))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                diagnostic = dict(code='INSPECTION_JSON_INVALID', message=str(exc),
+                                  error_type=type(exc).__name__)
+            else:
+                if type(document) is not dict:
+                    diagnostic = dict(code='INSPECTION_NOT_OBJECT',
+                                      message='inspection.json root must be a JSON object')
+                elif any(type(value) is not dict or type(value.get('result')) is not str
+                         for value in document.values()):
+                    diagnostic = dict(code='INSPECTION_SCHEMA_INVALID',
+                                      message='every inspection record must be an object with a text result')
+                else:
+                    return document, None
+    if diagnostic is None:
+        diagnostic = dict(code='INSPECTION_UNKNOWN', message='inspection.json could not be validated')
+    diagnostic.update(stage=None, file='inspection.json')
+    if raw is not None:
+        diagnostic.update(byte_size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    else:
+        diagnostic.update(byte_size=None, sha256=None)
+    write(E, 'inspection-error.json', diagnostic)
+    return {}, diagnostic
+
+
 def main():
     E.mkdir(exist_ok=True)
     from request_input import pair,RequestError,read_request
@@ -56,10 +99,12 @@ def main():
     outcome={k:os.environ.get(k+'_OUTCOME','unknown') for k in ['PREPARE','VM','INSPECT','HOSTED']}
     guest=read('guest.exit').split('\t')
     steps=dict(line.split('\t',1) for line in (read('steps.tsv')+'\n'+read('hosted.tsv')).splitlines() if '\t' in line)
-    inspection=json.loads(read('inspection.json','{}'))
-    runok=(all(x=='success' for x in outcome.values()) and guest[:2]==['complete','0']
-           and read('collect.exit')=='0' and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
-           and len(inspection)==6 and all(x['result']=='PASS' for x in inspection.values()))
+    inspection,inspection_error=inspect_evidence()
+    runok=(inspection_error is None and all(x=='success' for x in outcome.values())
+           and guest[:2]==['complete','0'] and read('collect.exit')=='0'
+           and all(steps.get(x)=='0' for x in ['setup','install','check','lint','package','ddi-abi','uapi-rust','facade-rust','hosted-drm','hosted-virtio'])
+           and len(inspection)==6 and all(isinstance(x,dict) and x.get('result')=='PASS'
+                                          for x in inspection.values()))
     if request['stage']=='R12-REPLAY':
         try:
             replay=json.loads(read('RUN012-REPLAY-RESULT.json','{}'))
@@ -199,10 +244,13 @@ def main():
         if not runok and (O/'chuwi11.tar.xz').is_file() and (O/'HOLD.txt').is_file():
             for n in ('chuwi11.tar.xz','HOLD.txt'):
                 (O/n).rename(E/n)
-    runok=runok and not error and not (E/'inspection-error.json').exists()
+    runok=runok and not error and inspection_error is None and not (E/'inspection-error.json').exists()
     status={'stage':request['stage'],'outcome':outcome,'steps':steps,'guest':guest,
             'collection':read('collect.exit','MISSING'),'runtime_abi':'UNVERIFIED','driver_load':'NOT TESTED',
-            'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED'}
+            'execution':'PASS' if runok else 'FAIL','abi_review':'REQUIRED',
+            'inspection':{'status':'PASS' if inspection_error is None else 'FAIL',
+                          'records':len(inspection),
+                          'diagnostic_file':None if inspection_error is None else 'inspection-error.json'}}
     if request['stage'] in ('R7-F02','R7-F03'):
         status.update(scope='USERLAND ONLY',kernel='NOT REBUILT',collection='NOT APPLICABLE')
     if request['stage'] in ('R8-S01','R8-S02','R8-S03','R8-S04','R8-S05','R8-S06','R8-S07','R8-S08','R8-S09','R8-S10'):

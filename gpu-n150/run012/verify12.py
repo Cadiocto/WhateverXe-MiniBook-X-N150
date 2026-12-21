@@ -140,6 +140,7 @@ def native(tmp,manifest):
 def local():
     run_discovery('actions',10)
     run_discovery('replay_request',7)
+    run_discovery('seal_diagnostics',3)
     require(run(HERE/'front12.py',SRC/'readonly')==(REC/'front12.log').read_bytes(),'nested')
     require(json.loads(run(HERE/'portable12.py'))==read(REC/'portable12.json'),'C probes')
     require(run(HERE/'param12.py')==(REC/'param12.log').read_bytes(),'GETPARAM and PAT')

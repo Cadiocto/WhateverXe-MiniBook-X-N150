@@ -1405,3 +1405,11 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Validator now checks the supplied classification, identity-policy field names, all six run/job/source/outcome identities, seven artifact IDs/size/SHA/internal manifest counters, uniqueness of `(run_id, run_attempt)` and job IDs, and the original validation summary.
 - Corrected the expected J02 outputs artifact digest to the complete SHA-256 from the immutable Actions inventory.
 - This is a structure/evidence correction only; no replay was run. Historical Attempt 6 remains regression-only and immutable.
+
+ 
+## 2026-12-21 · Seal inspection diagnostics · WIP
+- `seal.py` no longer parses `inspection.json` with an unguarded `json.loads(read(..., '{}'))`. Missing, non-regular, unreadable, malformed/truncated, non-object and malformed-record inputs are converted to a structured `inspection-error.json` diagnostic.
+- The structured diagnostic is written before `status.json` and the final evidence manifest; the manifest therefore inventories the diagnostic. Final execution is forced to FAIL when inspection validation failed.
+- Added three host regressions for missing, truncated and non-object inspection records. These are isolated as a fourth discovery group (3 tests); the existing RUN012 27, Actions 10 and replay-request 7 IDs remain unchanged.
+- `verify12.py` and `qualify_run012.py` now execute the seal-diagnostics group through the same exact-ID runner.
+- No Actions, builds, replays or hardware operations were run. Host execution of the exact source checkout is still pending.

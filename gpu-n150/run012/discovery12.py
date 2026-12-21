@@ -11,7 +11,7 @@ from typing import Iterable
 
 
 MANIFEST_RELATIVE = Path("gpu-n150/evidence/run012/test-discovery-manifest.json")
-GROUPS = ("run012", "actions", "replay_request")
+GROUPS = ("run012", "actions", "replay_request", "seal_diagnostics")
 
 
 def flatten(suite: unittest.TestSuite) -> list[unittest.TestCase]:
