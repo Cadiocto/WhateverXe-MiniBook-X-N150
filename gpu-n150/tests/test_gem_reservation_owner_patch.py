@@ -63,7 +63,6 @@ class Core:
         if object_bytes != reservation.bytes or object_bytes <= 0 or object_bytes % 4096:
             reservation.release()
             raise ValueError("EINVAL")
-        # Ownership of the charge moves to the new GEM object.
         reservation.live = False
 
     def charge_reserved(self, reservation: Reservation, segments: int) -> None:
@@ -128,7 +127,7 @@ class ReservationAccountingModelTests(unittest.TestCase):
             second.create_reserved(reservation, 4096)
         self.assertEqual(first.memory, 0)
         self.assertEqual(second.memory, 0)
-        self.assertTrue(not reservation.live)
+        self.assertFalse(reservation.live)
 
     def test_cross_device_backing_charge_rejects_and_refunds(self) -> None:
         first = Core(limit=8192)

@@ -1472,3 +1472,13 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - No target build, module install/load, VM test, BE operation, firmware/panel/power action, or hardware test was run. No PCI identity, alias, probe/attach, Gen12 guard, KMS activation or other hardware path was changed.
 - **First target build remains blocked** by the missing pinned Rust/DDI build environment and the prohibition on target build without separate approval. First GPU runtime additionally requires owner-approved build, exact owner-kernel CTF/DDI/FFI and relocation validation, module identity/signature checks, safe disposable BE rollback plan and later physical qualification. No such gate is promoted.
 - OFFLINE ONLY and Published HOLD remain active. RUN013 and GPU Actions remain prohibited. `gpu-n150/ci/request.json` unchanged at blob `e7178cc6425da1f333ecab381a3562a550268ef4`.
+
+
+## GPU-RUN012 · Patch 0001 host-test reachability correction · 2026-12-21
+
+- Post-publication source-layout review found that `drm-core/src/lib.rs` declares `gem` with `#[cfg(not(test))]`; therefore a unit test placed inside `gem.rs` is not reachable in the ordinary host `cargo test` profile.
+- Patch 0001 is being revised before any upstream application: the pointer-identity helper and its Rust unit test move into a tiny unconditional `gem_reservation_owner` module; `lib.rs` registers it; `gem.rs` imports the helper. The two API guards and FFI error propagation are unchanged.
+- The corrected host-test configuration uses the crate without the kernel feature; this tests the actual Rust pointer helper without compiling the kernel-facing GEM/DDI layer. The Python accounting model remains separate supporting coverage, not a substitute for Rust execution.
+- Initial WIP commit `414d4412fad3d8fd0fa128f1034a5146c5383cfb` is superseded by the correction commit that follows. The initial patch was never applied upstream. No force update or history rewrite.
+- Corrected local patch validation: `git apply --stat` PASS; `git apply --check` PASS against sparse exact pinned Git-blob hunk contexts; host reference/source-contract tests 9/9 PASS. Full-tree upstream `git apply --check` and actual Rust test are still pending an authorized complete pinned source workspace and Rust toolchain.
+- Upstream write remains NOT AUTHORIZED / NOT APPLIED. Owner request is expanded to the exact four source paths (new helper, lib.rs, gem.rs, FFI gem.rs). OFFLINE ONLY, Published HOLD; no target build, module, Actions, VM or hardware activity.
