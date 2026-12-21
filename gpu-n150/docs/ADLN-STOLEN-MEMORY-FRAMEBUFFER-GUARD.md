@@ -44,3 +44,11 @@ Pinned source sequence in the display path:
 The `I915N_DISPLAY`-guarded `i915n_headless_fb_reserve()` is the headless fallback; it returns early when display is available. The source default `display` variant defines `I915N_DISPLAY`. This is source-level evidence only, not proof of the installed binary's build options or N150 execution. The existing Gen12 guard still blocks ADL-N before qualification.
 
 The interval test proves only supplied-range containment and overlap. It does not prove that a live GGTT PTE maps the FB virtual range to the supplied physical range. That requires an authorized read-only PTE walk and a verified resource inventory. No framebuffer takeover, display attach or physical memory write was performed. ROTFB Build #12 is unchanged.
+
+## Register naming and address-space distinction
+
+Pinned Linux `drivers/gpu/drm/i915/i915_reg.h` defines the MMIO register map separately:
+- `GGC = _MMIO(0x108040)`, with `GMS_MASK = bits 15:8` and `GGMS_MASK = bits 7:6`.
+- `GEN6_DSMBASE = _MMIO(0x1080C0)`; `GEN11_BDSM_MASK = GENMASK64(63,20)` (the Gen6 mask is only bits 31:20).
+
+That 64-bit Gen11 BDSM mask expresses the full high-address field with 1 MiB granularity. It must not be mistaken for the read mechanism used by `arch/x86/kernel/early-quirks.c`: the early-boot path obtains GGC from PCI configuration offset `0x50` and assembles the BDSM base from PCI configuration DWORD offsets `0xc0/0xc4`. Its low DWORD uses `INTEL_BSM_MASK=0xfff00000`, then the high DWORD is shifted by 32. The candidate intentionally models that early PCI-config contract, not an MMIO read of `0x1080C0`. The `GGMS_MASK` bits are not part of the stolen-size calculation in `gen9_stolen_size`; the decoder extracts only GMS bits 15:8.

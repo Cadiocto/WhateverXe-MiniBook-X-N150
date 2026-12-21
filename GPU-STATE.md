@@ -1538,3 +1538,7 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Runtime ABI/private layouts UNVERIFIED.
 - GEM patch 0001 remains staged; existing host Python 9/9 are structural/reference-model checks only. Real two-GemCore Rust accounting test BLOCKED: no local rustc/cargo; target build prohibited.
 - OFFLINE ONLY; Published HOLD; RUN013 forbidden; no active GPU Actions started by this work.
+
+
+### Register definition cross-check
+- Pinned `i915_reg.h` also declares MMIO `GGC _MMIO(0x108040)` with `GMS_MASK[15:8]` and `GGMS_MASK[7:6]`, plus `GEN6_DSMBASE _MMIO(0x1080C0)` and `GEN11_BDSM_MASK[63:20]`. Those MMIO definitions are a separate address space from early-quirk PCI configuration reads at `0x50`, `0xc0` and `0xc4`; the inactive candidate explicitly models the latter. The Gen9 stolen-size helper reads GMS only and ignores GGMS.
