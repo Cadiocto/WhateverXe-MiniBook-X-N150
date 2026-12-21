@@ -264,3 +264,6 @@ Run 50736390079, attempt 1, source/request commit 85f6f3426f838a88b80304356c5584
 
 
 Attempt 5 host-preflight checkpoint: SUCCESS. All 21 contract tests (10 Actions + 7 replay-request + 4 TCG override) passed. Python syntax checks, both shell syntax checks, pinned AnyVM v0.7.5 TCG capability, launcher Node syntax and verified VM image staging passed. The job has advanced to the disposable OpenIndiana guest step, which remains IN PROGRESS. No regression suite is yet accepted from attempt5.
+
+
+Repeat local target test · same published source commit 41ecd402f29a4152f252be75dfaf19a84422162c. Command `python3 -m unittest -v test_media_abi.Declarations.test_native_constant_record` returned `Ran 1 test ... OK`; GNU nm version `GNU nm (GNU Binutils for Debian) 2.44`. Raw unittest log SHA-256 `871c3df9862810ddc48074ce366ef1986508cdabd42a3794a55118dce8544864` (stored at `gpu-n150/evidence/run012/attempt4-gnu-nm-local-smoke.log`). Local Linux evidence only; attempt5 OpenIndiana VM remains authoritative.
