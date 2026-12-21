@@ -127,6 +127,18 @@ def main():
         'bytes':baseline_tar.stat().st_size,'sha256':source['sha256'],'files':source['regular_files']}
 
     py=sys.executable
+    gcc14=command('gcc14-version',['/usr/gcc/14/bin/gcc','--version'],
+                  work,logs,results)
+    need(gcc14.returncode==0 and re.search(rb'\\b14\\.3\\.0\\b',gcc14.stdout),
+         'pinned GCC14 14.3.0 unavailable')
+    tables=command('run010-tables-targeted',
+                   [py,'-B','-m','unittest','-v','test_tables10.Tables'],
+                   workspace/'gpu-n150/run010',logs,results)
+    if tables.returncode:
+        failures.append('run010-tables-targeted')
+    else:
+        results['run010-tables-targeted']['tests']=unittest_count(
+            tables.stdout,5,'run010-tables-targeted')
     regression=command('legacy-299',[py,'-B',workspace/'gpu-n150/run010/regression10.py'],
                        workspace,logs,results)
     if regression.returncode:

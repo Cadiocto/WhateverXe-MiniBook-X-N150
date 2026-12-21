@@ -1,9 +1,12 @@
 import json
 from pathlib import Path
+import os
 import subprocess as sp
 import tempfile
 import unittest
 import tables10 as t
+
+GCC14 = os.environ.get('GPU_GCC14', '/usr/gcc/14/bin/gcc')
 
 
 class Tables(unittest.TestCase):
@@ -18,7 +21,7 @@ class Tables(unittest.TestCase):
             src.append('{0x%(cmd)s, %(flags)d, %(handler)s, "%(name)s"},' % r)
         with tempfile.TemporaryDirectory() as d:
             obj=Path(d)/'fixture.o'
-            sp.run(['cc','-Werror','-Wall','-O1','-fno-pic','-fno-pie','-m64','-x','c','-c','-','-o',obj],
+            sp.run([GCC14,'-Werror','-Wall','-O1','-fno-pic','-fno-pie','-m64','-x','c','-c','-','-o',obj],
                    input='\n'.join(src+['};']),text=True,check=True)
             cls.raw=obj.read_bytes()
 
