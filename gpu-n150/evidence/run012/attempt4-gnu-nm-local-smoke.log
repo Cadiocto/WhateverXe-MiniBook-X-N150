@@ -1,0 +1,9 @@
+Local targeted smoke · Linux host · 2026-12-21
+Source: modified gpu-n150/run008/test_media_abi.py
+Command: python3 -m unittest -v test_media_abi.Declarations.test_native_constant_record
+Result: PASS, 1 test / 1 test
+Compiler: g++ -std=c++17 -Wall -Werror
+GNU nm selected via PATH fallback: /usr/bin/nm
+nm --version: GNU nm (GNU Binutils for Debian) 2.44
+Checks retained: GETPARAM gfx constant == 0x80106446; duplicate/empty/wrong user/bidir values all rejected.
+Scope: Linux host only. OpenIndiana selection (/usr/gnu/bin/nm) awaits next R12-REPLAY. No new test method and no count change.

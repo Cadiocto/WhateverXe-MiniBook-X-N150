@@ -251,3 +251,8 @@ The __packed guard fix is confirmed by the run: RUN007 27/27 passed. Python 3.9 
 Independent suites: RUN011 75/75 PASS; RUN012 26/26 PASS; Actions 10/10; replay-request 7/7; TL003/004 PASS; TL005/006 baseline 103 cases reproduces 18 +17 known deviations; fixed 103 cases 0 deviations on both runs, identical SHA 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f. Full verify12 and full link12 CLI remain BLOCKED for missing historical package inputs and Actions artifact API HTTP 401 respectively.
 
 First correction: gpu-n150/run008/test_media_abi.py must explicitly select GNU nm (/usr/gnu/bin/nm on OI, otherwise locate an executable whose --version output identifies GNU), preserve -C --defined-only semantics, and assert GNU identity. Do not remove any symbol or constant assertions; do not add/skip a test. Then run the targeted test on OI and continue the existing R12-REPLAY suite.
+
+
+## Attempt 4 correction WIP · GNU nm selection · 21.12.2026
+
+The failure was caused by utility shadowing, not a bad ABI constant: guest PATH orders /usr/bin before /usr/gnu/bin, so nm -C --defined-only selected native Solaris nm. The checked guest contains /usr/gnu/bin/nm and developer/gnu-binutils 2.46.1. The source correction in gpu-n150/run008/test_media_abi.py explicitly prefers /usr/gnu/bin/nm, checks --version output contains GNU, then retains -C --defined-only; fallback PATH lookup is also accepted only if GNU. All original GETPARAM and negative-output assertions remain. Test-method count stays three in this module and legacy regression count unchanged. Local Linux targeted test test_native_constant_record: 1/1 PASS with GNU nm 2.44. This is a host smoke only; OpenIndiana replay is still required.

@@ -140,3 +140,8 @@ Synthetic VBT layout witness now wraps the fallback __packed attribute macro in 
 ## R12-REPLAY attempt 4 · GNU nm executable shadowing
 
 gpu-n150/run008/test_media_abi.py::Declarations.test_native_constant_record runs nm -C --defined-only. The OpenIndiana guest PATH is set as /usr/gcc/14/bin:/opt/onbld/bin/i386:/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin, so bare nm resolves to native Solaris /usr/bin/nm, not GNU nm. It exits nonzero on GNU-only options. The guest bootstrap already verifies /usr/gnu/bin/nm exists; developer/gnu-binutils 2.46.1 is installed. The test should explicitly prefer /usr/gnu/bin/nm, and validate --version contains GNU before invoking -C --defined-only. Use PATH lookup only as a fallback and accept it only when the executable identifies itself as GNU. Preserve the C++ fixture, getparam() checks and invalid-output negative checks. Do not add a new test method or weaken assertions. RUN008's 47 passed / 1 error is a test harness portability failure; RUN009–RUN010 still need full execution.
+
+
+## R12-REPLAY attempt 4 · GNU nm selection WIP correction
+
+The attempt4 stack trace comes from test_media_abi.py using unqualified nm -C --defined-only. On the guest, /usr/bin precedes /usr/gnu/bin, and /usr/bin/nm is native Solaris nm; GNU binutils 2.46.1 is already installed. Correct the test to select /usr/gnu/bin/nm explicitly and validate that nm --version identifies GNU before applying GNU-only flags. Any fallback executable from PATH must pass the same identity check. Preserve all GETPARAM/negative tests and original test count; no assertion weakening. Local Linux smoke 1/1 is not an OpenIndiana PASS.

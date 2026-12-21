@@ -503,3 +503,8 @@ Run 50684356686 / job 156396898018 / request source 2b256466b66e37f69be001904166
 - RUN009/010 not reached; legacy 299 and aggregate 374 remain FAIL.
 - RUN011 75/75; RUN012 26/26; Actions10, request7, TL003/004 pass; TL005/006 baseline/fixed replay passes 103 cases with expected 18+17 baseline violations and zero in two repeatable fixed runs.
 - Next: explicitly select GNU nm and test its --version before applying GNU-only flags; keep all existing constant/symbol assertions and test count unchanged.
+
+
+## R12-REPLAY attempt 4 · GNU nm selector correction WIP
+
+Attempt4 showed RUN008 test_media_abi.py::test_native_constant_record failed because bare nm resolved native /usr/bin/nm while GNU-only -C/--defined-only flags were passed. GNU nm is present at /usr/gnu/bin/nm and package developer/gnu-binutils 2.46.1 is installed. WIP change explicitly locates /usr/gnu/bin/nm first and validates --version contains GNU; PATH fallback is permitted only for a GNU executable. A local Linux targeted smoke passed 1/1 using GNU nm 2.44. This does not close the OpenIndiana test; a fresh replay is required, with RUN009/010 still outstanding.
