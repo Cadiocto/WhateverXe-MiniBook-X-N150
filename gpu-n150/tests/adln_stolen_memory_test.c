@@ -16,8 +16,8 @@ static int fake_read32(void *p,uint16_t off,uint32_t *v) {
  c->read_count++;return 0;
 }
 static int failures,checks;
-#define CHECK_EQ(label,got,want) do { int g=(got),w=(want);checks++;if(g!=w){printf("FAIL %s got=%d want=%d\\n",label,g,w);failures++;}else printf("PASS %s\\n",label); } while(0)
-#define CHECK_U64(label,got,want) do { uint64_t g=(got),w=(want);checks++;if(g!=w){printf("FAIL %s got=0x%016llx want=0x%016llx\\n",label,(unsigned long long)g,(unsigned long long)w);failures++;}else printf("PASS %s\\n",label); } while(0)
+#define CHECK_EQ(label,got,want) do { int g=(got),w=(want);checks++;if(g!=w){printf("FAIL %s got=%d want=%d\n",label,g,w);failures++;}else printf("PASS %s\n",label); } while(0)
+#define CHECK_U64(label,got,want) do { uint64_t g=(got),w=(want);checks++;if(g!=w){printf("FAIL %s got=0x%016llx want=0x%016llx\n",label,(unsigned long long)g,(unsigned long long)w);failures++;}else printf("PASS %s\n",label); } while(0)
 static struct adln_pci_cfg_reader make_reader(struct fake_cfg *c) {
  struct adln_pci_cfg_reader r={c,fake_read16,fake_read32};return r;
 }
@@ -108,6 +108,6 @@ static void test_ranges(void) {
 }
 int main(void) {
  test_gms();test_decoder();test_ranges();
- printf("\\nADLN offline decoder regression: %d checks, %d failures\\n",checks,failures);
+ printf("\nADLN offline decoder regression: %d checks, %d failures\n",checks,failures);
  return failures!=0;
 }

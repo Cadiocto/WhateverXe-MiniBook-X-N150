@@ -1579,3 +1579,8 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Real Rust GEM accounting test remains blocked: `gem` is kernel-only and excluded from normal `cfg(test)`; `GemCore::new` depends on live DDI objects/TaskQueue/id_space/vmem/kstat. No Rust toolchain available and no install/download permitted.
 - BAR-backed GGTT devmap and CPU physical-address ceiling remain blocked on exact matching OpenIndiana 2026.10 amd64 target headers/manuals/source contract.
 - Target build/runtime/physical test not run. `request.json` unchanged. OFFLINE ONLY; Published HOLD; RUN013 prohibited.
+
+
+## 2026-12-22 · Test output escape correction
+
+- Corrected six test-output format strings in `gpu-n150/tests/adln_stolen_memory_test.c` from literal backslash-n output to newline escapes. This is output formatting only; assertions are unchanged. The local strict GCC regression copy that produced 58/58 PASS has Git blob `bc41d1179c97cfa5c33c9bb9c1934e356a95046d`; the corrected published test file is expected to match this blob exactly.
