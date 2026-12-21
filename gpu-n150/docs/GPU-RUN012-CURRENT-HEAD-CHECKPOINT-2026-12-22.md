@@ -2,7 +2,7 @@
 
 Repository: `Cadiocto/WhateverXe-MiniBook-X-N150`
 Branch: `agent/oi-intel-n150-gpu`
-Checkpoint parent: `03836a5469ff885934d6330192b3281cc9e06355`
+Checkpoint baseline: `03836a5469ff885934d6330192b3281cc9e06355`
 Pinned illumos-drm: `f65a9df3079f57a8479cd1d966bcd400e5def710`
 Pinned Linux: `8d3ae59288f1e7d58d76558a6ee96d533bc5019f`
 
@@ -21,7 +21,7 @@ All commits are ordinary fast-forward commits in the authorized repository and b
 Published source:
 - `gpu-n150/memory/adln_stolen_memory.c` blob `df01f00a6e66cb21c84e13045d62103c21b7a0bd`
 - `gpu-n150/memory/adln_stolen_memory.h` blob `b0a505adb27fee44a1b5eb38cc4ea7d347b5c22a`
-- `gpu-n150/tests/adln_stolen_memory_test.c` blob `8daced377bca87147250405ca8334ca98f968d31`
+- `gpu-n150/tests/adln_stolen_memory_test.c` blob `bc41d1179c97cfa5c33c9bb9c1934e356a95046d`
 - `gpu-n150/patches/0002-adln-offline-stolen-memory-framebuffer-guard.patch` blob `da9ed1e461dead01b0db15d60e3d48b38c08bf20`
 
 The guard requires equal GGTT and physical framebuffer range sizes. Smaller and larger mismatches return `ADLN_ESIZE`. Both intervals require 4 KiB aligned start and size. Malformed end arithmetic, overflow, unknown/incomplete BAR inventory, missing or duplicated exact GGTT-aperture BAR identity, stolen/BAR overlap and containment failures are rejected. Half-open intervals that touch at a boundary do not overlap.
@@ -140,3 +140,8 @@ Not qualified:
 `gpu-n150/ci/request.json` remains unchanged at blob `e7178cc6425da1f333ecab381a3562a550268ef4`. External upstream repositories remain READ-ONLY. No GPU Actions, target build, module installation/loading, BE operation, PCI alias, probe/attach, Gen12 change, firmware/DSI/panel/backlight experiment, framebuffer takeover or hardware access occurred. ROTFB Build #12 and unrelated devices/drivers remain untouched.
 
 OFFLINE ONLY. Published HOLD. RUN013 prohibited.
+
+
+## Final test-file byte check and output fix
+
+Commit `f87382ad88c85b45ad9520c5151855910a4c035f` corrected six printf format strings in the published test file. Its final Git blob is `bc41d1179c97cfa5c33c9bb9c1934e356a95046d` and matches the exact local source that was compiled. The guard source/header and adapter source/header/test/mock-header also matched their published Git blob IDs before the final test runs. After this byte check: guard/decoder test 58/58 PASS; adapter test 21/21 PASS.

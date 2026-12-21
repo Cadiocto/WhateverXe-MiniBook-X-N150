@@ -1584,3 +1584,10 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 ## 2026-12-22 · Test output escape correction
 
 - Corrected six test-output format strings in `gpu-n150/tests/adln_stolen_memory_test.c` from literal backslash-n output to newline escapes. This is output formatting only; assertions are unchanged. The local strict GCC regression copy that produced 58/58 PASS has Git blob `bc41d1179c97cfa5c33c9bb9c1934e356a95046d`; the corrected published test file is expected to match this blob exactly.
+
+
+## 2026-12-22 · Final ADL-N host regression byte verification
+
+- Published framebuffer regression source final blob: `bc41d1179c97cfa5c33c9bb9c1934e356a95046d` (commit `f87382ad88c85b45ad9520c5151855910a4c035f`). Six printf newline escapes corrected; assertions unchanged.
+- Recomputed Git blob SHA locally for exact published C source/header, test source, adapter C/header, adapter test and LinuxKPI mock header; all matched remote readbacks.
+- Re-ran exact published inputs with strict GCC C99: framebuffer/decoder **58/58 PASS**, inactive adapter **21/21 PASS**.
