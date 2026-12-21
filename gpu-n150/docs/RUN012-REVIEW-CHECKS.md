@@ -12,7 +12,7 @@
 | C06 | GPU-STATE accounting | PASS AFTER CORRECTION | В этой ревизии исправлена сводка: repository HEAD, last implementation SHA и request/source SHA второй попытки разделены. |
 | C07 | Full RUN011 baseline | BLOCKED | Full archive 390,537,260 bytes / SHA 6ff8f8bd… не найден. Доступен только compact 49,538-byte review ZIP. Exact source-only TAR recovered from commit/tree; не заменяет full package. |
 | C08 | Full verify12.py | BLOCKED | Отсутствуют оригинальные root history/RUN011-manifest.json, changes/from-RUN011.patch, compact review at required path, root evidence/ and related profiles/chuwi/archive inputs. Не запускать с фиктивными файлами. |
-| C09 | 374 legacy regressions | IN PROGRESS · ATTEMPT 5 | GNU nm fix 41ecd402… published and locally targeted test 1/1 PASS. Run 50736390079/job 156561489927 is the single active OpenIndiana TCG replay; checkout/evidence init PASS, host preflight 21/21 PASS, guest step IN PROGRESS. No legacy count accepted until RUN009/010 and 374 total pass. |
+| C09 | 374 legacy regressions | PASS · ATTEMPT 6 | Run 50748654368/job 156600232392 completed SUCCESS. GCC14 14.3.0; Tables5/5; RUN004–RUN010 51/25/9/12/27/48/70/57; legacy299/299 with previous242 new57 skipped0; RUN01175/75; RUN01226/26. Exact evidence 17415209698 SHA c14a7c3d…; outputs 17416217252 SHA 8a1ad3f7…. This is regression qualification only, no hardware claim. |
 | C10 | TL-GPU-005 | PASS · MODEL REPLAY | Fresh VM replay: 54 baseline cases / 18 deviations; fixed 54 / 0. Fixed output identical in both repeated runs. Not hardware. |
 | C11 | TL-GPU-006 | PASS · MODEL REPLAY | Fresh VM replay: 49 baseline cases / 17 deviations; fixed 49 / 0. Fixed output identical in both repeated runs. Not hardware. |
 | C12 | link12.py full CLI | PARTIAL / BLOCKED | Exact source module replay с узким harness побайтно совпал с link-J02.json. Полный checkout CLI и original artifact CLI replay ещё не завершены; GHA artifact fetch вернул HTTP 401. |
@@ -30,3 +30,11 @@
 | C24 | Final package | IN PROGRESS | Updated ZIP not yet generated; prior ZIP is preserved and verified. |
 | C25 | RUN013 | PROHIBITED / COMPLIANT | No RUN013 commit or CI request; do not start. |
 
+
+
+## Post-replay update · 21.12.2026
+
+- C09 regression qualification: PASS on attempt 6; see run 50748654368, original evidence artifact 17415209698 and outputs artifact 17416217252. Preserve the earlier attempts 1–5 and their failures in the history.
+- C07/C08 full verify12: BLOCKED pending exact full RUN011 owner package and historical root inputs; attempt6 verifier reported the exact missing baseline inputs.
+- Full link12 CLI: NOT YET QUALIFIED. Attempt6 was accurately BLOCKED because its transfer had no K02/J02 ZIPs. Original artifacts are now reverified and staged locally by their immutable IDs; execute the exact full-checkout CLI and byte-compare with committed link-J02.json.
+- C15 runtime ABI: BLOCKED / UNVERIFIED; drm_core caller-site coverage remains unresolved. RELRO FAIL remains. Driver load and hardware remain NOT TESTED; Published HOLD.

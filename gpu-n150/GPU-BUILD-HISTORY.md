@@ -536,3 +536,13 @@ The original GitHub Actions evidence artifacts were reacquired via their origina
 - J02: ID 17354691728, 937967 bytes, SHA-256 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce, ZIP CRC PASS, 146 members.
 
 The hashes/sizes match the strict action identity in `gpu-n150/run012/actions12.py`. The old runner-side HTTP 401 is historical; local original artifact retrieval is now PASS. Full-checkout link12 CLI is not yet executed and remains NOT YET QUALIFIED; the earlier narrow helper replay is not promoted. Full verify12 remains BLOCKED by the exact missing RUN011 baseline/history package.
+
+
+## R12-REPLAY · attempt 6 · GCC14 portability/regression replay · completed SUCCESS
+
+- Run 50748654368 / attempt 1 / job 156600232392 (`native`), source/request SHA 683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6; branch agent/oi-intel-n150-gpu. [Actions run](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50748654368). Completed SUCCESS.
+- Evidence artifact 17415209698 (73,450 bytes), SHA-256 c14a7c3d9f76937558dced171c6a032acbafa137819506a441b4552b543643f6; CRC PASS; internal SHA256SUMS 37/37. Outputs artifact 17416217252 (1,050 bytes), SHA-256 8a1ad3f7dda49673a9594c653c199b804dca8b5684f697e309e8ff8d7e8cba95; CRC PASS; internal checksum 2/2.
+- Guest OpenIndiana Hipster 2026.10 amd64 under pinned AnyVM v0.7.5 QEMU TCG, boot timeout 1800 seconds, no KVM/hardware passthrough. GCC 14.3.0 PASS; RUN010 Tables 5/5; RUN004 51/51; RUN005 25/25; CI9/9; RUN006 12/12; RUN007 27/27; RUN008 48/48; RUN009 70/70; RUN010 57/57; legacy 299/299 with exact counters `previous 242 new 57 skipped 0`; RUN011 75/75; RUN012 26/26; Actions contracts 10/10; request contracts 7/7; TL003/004 PASS.
+- TL005/006 baseline 103 scenarios reproduced expected 18 + 17 deviations; fixed 103 scenarios had zero deviations in two byte-identical runs, each output SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f. RUN012 replay JSON: overall PASS, failures empty.
+- This SUCCESS qualifies the regression replay only. link12-full-cli remained BLOCKED inside attempt 6 because exact K02/J02 archives were not included in its guest transfer; later artifact recovery is a separate subsequent event. verify12-full remains BLOCKED. No kernel build, KMOD, driver load or hardware testing.
+- The current branch HEAD at handoff is bd676ef7fc2bf850bba312c7c3b9ccebdf8583f7, not the attempt source/request SHA. The next check is the full-checkout link12 CLI using the recovered exact original K02/J02 archives; retain RELRO FAIL.

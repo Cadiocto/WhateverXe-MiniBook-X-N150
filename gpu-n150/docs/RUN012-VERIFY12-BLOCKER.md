@@ -72,3 +72,8 @@ The optional evidence retrieval failure recorded in earlier attempts has been re
 These IDs, sizes and digests match the strict artifact contract in `gpu-n150/run012/actions12.py`. No fabricated archive or manifest was created. The evidence-input retrieval blocker for link12 is RESOLVED. The full-checkout `python3 -B gpu-n150/run012/link12.py <K02-evidence-dir> <J02-evidence-dir>` CLI has not yet been executed against a complete exact project-relative checkout, so its status is **NOT YET QUALIFIED**, not PASS. The prior narrow helper replay remains only a narrow helper replay.
 
 This recovery does **not** close the full `verify12.py` blocker. The exact owner package `GPU-RUN011-TEAM-LEAD.zip` (390,537,260 bytes; SHA-256 `6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024`) and its historical root manifest, reverse patch, raw evidence, profiles and chuwi data remain absent. Full verify12 stays **BLOCKED**.
+
+
+## Attempt 6 status · 21.12.2026
+
+Attempt 6 completed SUCCESS for the regression replay only (run 50748654368 / job 156600232392 / source SHA 683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6). Its `RUN012-REPLAY-RESULT.json` explicitly reports `verify12-full=BLOCKED`, because the clean project transfer lacks the full RUN011 root history/patch/evidence inputs listed above. The successful 299/299, RUN01175/75 and RUN01226/26 regressions do not reconstruct those authoritative historical records and do not close this blocker. The exact expected full package identity remains 390,537,260 bytes / SHA-256 `6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024`.
