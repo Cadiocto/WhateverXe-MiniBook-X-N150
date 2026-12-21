@@ -148,22 +148,37 @@ def main():
              'legacy 299 counters')
         results['legacy-299']['tests']=299
 
-    for folder,count,label in [('run011',75,'run011-75'),('run012',26,'run012-26')]:
-        p=command(label,[py,'-B','-m','unittest','discover','-v','-s',
-                         workspace/'gpu-n150'/folder],workspace,logs,results)
-        if p.returncode:
-            failures.append(label)
-        else:
-            results[label]['tests']=unittest_count(p.stdout,count,label)
+    # RUN011 retains its own historical 75-test transcript. RUN012 and the
+    # two CI suites use the exact current-head TestCase.id() manifest.
+    p=command('run011-75',[py,'-B','-m','unittest','discover','-v','-s',
+                 workspace/'gpu-n150/run011'],workspace,logs,results)
+    if p.returncode:
+        failures.append('run011-75')
+    else:
+        results['run011-75']['tests']=unittest_count(p.stdout,75,'run011-75')
 
-    for pattern,count,label in [('test_actions12.py',10,'actions12-10'),
-                                ('test_replay_request.py',7,'replay-request-7')]:
-        p=command(label,[py,'-B','-m','unittest','discover','-v','-s',
-                         workspace/'gpu-n150/ci','-p',pattern],workspace,logs,results)
+    def discovery_group(group,label,count):
+        p=command(label,[py,'-B',workspace/'gpu-n150/run012/discovery12.py',
+                         '--root',workspace,'--group',group],workspace,logs,results)
         if p.returncode:
             failures.append(label)
-        else:
-            results[label]['tests']=unittest_count(p.stdout,count,label)
+            return
+        matches=re.findall(rb'^DISCOVERY_RESULT=(.*)$',p.stdout,re.M)
+        need(len(matches)==1,label+': structured discovery result missing')
+        data=json.loads(matches[0])
+        need(data.get('status')=='PASS' and data.get('group')==group and
+             data.get('expected_count')==count and data.get('discovered_count')==count and
+             data.get('tests_run')==count and data.get('skipped')==0 and
+             data.get('failures')==0 and data.get('errors')==0 and
+             len(data.get('discovered_ids',[]))==count and
+             len(set(data.get('discovered_ids',[])))==count,
+             label+': exact discovery contract')
+        results[label]['tests']=count
+        results[label]['test_ids']=data['discovered_ids']
+
+    discovery_group('run012','run012-27',27)
+    discovery_group('actions','actions12-10',10)
+    discovery_group('replay_request','replay-request-7',7)
 
     tl_script=workspace/'gpu-n150/run012/tl_005_006.py'
     baseline_tl=command('tl005006-baseline',[py,'-B',tl_script,baseline_root,'--baseline'],

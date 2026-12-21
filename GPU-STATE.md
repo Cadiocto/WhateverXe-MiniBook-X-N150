@@ -1380,3 +1380,12 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - The manifest keeps C15MatrixTests.test_committed_matrix in the 27-test RUN012 set. It separately records historical R12-REPLAY attempt 6 as 26 RUN012 / 10 Actions on source SHA 683b0eb...; historical evidence is not rewritten.
 - Added a shared unittest discovery runner which compares complete discovered TestCase.id() lists with the manifest, rejects duplicates/missing/unknown IDs, runs the exact discovered suite, records complete unittest result counters and rejects skips/expected failures/unexpected successes.
 - Next: route verify12.py and qualify_run012.py through the shared runner; align exact 27/10/7 outputs, then repair Actions five-stage inventory and seal inspection diagnostics.
+
+ 
+## 2026-12-21 · Verifier entry points use exact test discovery · WIP
+- `verify12.py` now runs the unchanged RUN011 75-test historical suite separately and routes current RUN012 discovery to `discovery12.py --group run012` with expected 27 IDs.
+- The verifier's local checks now run the exact Actions 10 and replay-request 7 groups using the same manifest runner; the former direct execution of `test_actions12.py` was not a reliable unittest-discovery method.
+- `qualify_run012.py` uses the common exact-ID runner for RUN012 27, Actions 10 and replay-request 7, and persists the actual discovered ID list inside each run result. RUN011 75 remains separately checked.
+- The shared runner requires exact ID set, uniqueness, full run count, zero skips/failures/errors/expected failures/unexpected successes and exit code zero.
+- Historical Attempt 6 evidence remains untouched at 26 RUN012 / 10 Actions on source SHA 683b0eb....
+- Full `verify12.py` not executed in this session; no replay, GPU Actions, build, module or hardware operation run.

@@ -22,15 +22,30 @@ def run(*items):
     return p.stdout
 
 
+def run_discovery(group, expected):
+    output=run(HERE/'discovery12.py','--root',ROOT,'--group',group)
+    rows=re.findall(rb'^DISCOVERY_RESULT=(.*)$',output,re.M)
+    require(len(rows)==1,'discovery result '+group)
+    report=json.loads(rows[0])
+    require(report.get('status')=='PASS' and report.get('group')==group and
+            report.get('expected_count')==expected and report.get('discovered_count')==expected and
+            report.get('tests_run')==expected and report.get('skipped')==0 and
+            report.get('failures')==0 and report.get('errors')==0 and
+            len(report.get('discovered_ids',[]))==expected and
+            len(set(report.get('discovered_ids',[])))==expected,
+            'exact unittest discovery '+group)
+    return report
+
+
 def suites():
     tests=run(GPU/'run010/regression10.py')
     require(tests.rstrip().endswith(b'previous 242 new 57 skipped 0'),'previous 299')
     def passed(log):
         return sorted(re.findall(rb'^test_.*[.][.][.] ok$',log,re.M))
-    for folder,label,n in [(PRIOR,'previous75.log',75),(HERE,'new.log',NEW)]:
-        result=run('-m','unittest','discover','-v','-s',folder)
-        require(len(passed(result))==n and passed(result)==passed((SRC/label).read_bytes())
-            and re.search(rb'Ran '+str(n).encode()+rb' tests in [^\n]*\n\nOK\s*$',result),'suite '+label)
+    result=run('-m','unittest','discover','-v','-s',PRIOR)
+    require(len(passed(result))==75 and passed(result)==passed((SRC/'previous75.log').read_bytes())
+        and re.search(rb'Ran 75 tests in [^\\n]*\\n\\nOK\\s*$',result),'suite previous75.log')
+    run_discovery('run012',27)
     run(PRIOR/'tl_checks.py',ROOT,'--expect-fixed')
     print('Previous 299 + 75 = 374, additional regressions',NEW,'no skips. TL003/004 controls OK',flush=True)
 
@@ -121,9 +136,8 @@ def native(tmp,manifest):
 
 
 def local():
-    action_tests=run(GPU/'ci/test_actions12.py')
-    require(re.search(rb'Ran 10 tests in [^\n]*\n\nOK\s*$', action_tests),
-            'Actions evidence contract')
+    run_discovery('actions',10)
+    run_discovery('replay_request',7)
     require(run(HERE/'front12.py',SRC/'readonly')==(REC/'front12.log').read_bytes(),'nested')
     require(json.loads(run(HERE/'portable12.py'))==read(REC/'portable12.json'),'C probes')
     require(run(HERE/'param12.py')==(REC/'param12.log').read_bytes(),'GETPARAM and PAT')
@@ -134,7 +148,7 @@ def local():
     print('Actions identity, negative controls, ASan/UBSan C, VA symbols, Tray callbacks and storage, BE plan verified',flush=True)
 
 
-NEW=26
+NEW=27
 if __name__=='__main__':
     require(__debug__ and sys.version_info>=(3,11),'Python 3.11+ without -O')
     print('SHA256SUMS',old.inventory(ROOT),flush=True)
