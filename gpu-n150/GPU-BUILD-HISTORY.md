@@ -508,3 +508,8 @@ Run 50684356686 / job 156396898018 / request source 2b256466b66e37f69be001904166
 ## R12-REPLAY attempt 4 · GNU nm selector correction WIP
 
 Attempt4 showed RUN008 test_media_abi.py::test_native_constant_record failed because bare nm resolved native /usr/bin/nm while GNU-only -C/--defined-only flags were passed. GNU nm is present at /usr/gnu/bin/nm and package developer/gnu-binutils 2.46.1 is installed. WIP change explicitly locates /usr/gnu/bin/nm first and validates --version contains GNU; PATH fallback is permitted only for a GNU executable. A local Linux targeted smoke passed 1/1 using GNU nm 2.44. This does not close the OpenIndiana test; a fresh replay is required, with RUN009/010 still outstanding.
+
+
+## R12-REPLAY attempt 5 · GNU nm fix verification · IN PROGRESS
+
+Run 50736390079 / attempt 1 / job 156561489927 / request/source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5. Code fix SHA: 41ecd402f29a4152f252be75dfaf19a84422162c. Request only the fifth sequential R12-REPLAY. Checkout and evidence initialization succeeded; host preflight in progress; guest pending. This is the only active GPU job. TCG only, no driver/kernel component build, no module load, no device access.

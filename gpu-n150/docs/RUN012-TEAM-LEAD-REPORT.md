@@ -256,3 +256,8 @@ First correction: gpu-n150/run008/test_media_abi.py must explicitly select GNU n
 ## Attempt 4 correction WIP · GNU nm selection · 21.12.2026
 
 The failure was caused by utility shadowing, not a bad ABI constant: guest PATH orders /usr/bin before /usr/gnu/bin, so nm -C --defined-only selected native Solaris nm. The checked guest contains /usr/gnu/bin/nm and developer/gnu-binutils 2.46.1. The source correction in gpu-n150/run008/test_media_abi.py explicitly prefers /usr/gnu/bin/nm, checks --version output contains GNU, then retains -C --defined-only; fallback PATH lookup is also accepted only if GNU. All original GETPARAM and negative-output assertions remain. Test-method count stays three in this module and legacy regression count unchanged. Local Linux targeted test test_native_constant_record: 1/1 PASS with GNU nm 2.44. This is a host smoke only; OpenIndiana replay is still required.
+
+
+## Attempt 5 · GNU nm OpenIndiana replay · IN PROGRESS
+
+Run 50736390079, attempt 1, source/request commit 85f6f3426f838a88b80304356c55848e7bdf24e5, job 156561489927. The request uses the GNU nm resolver fix from code commit 41ecd402f29a4152f252be75dfaf19a84422162c. Checkout and evidence initialization SUCCESS; host preflight currently IN PROGRESS; OpenIndiana guest step PENDING at this checkpoint. The job is the only active GPU Actions run. It remains TCG-only and offline, with no component build, driver load or hardware testing.
