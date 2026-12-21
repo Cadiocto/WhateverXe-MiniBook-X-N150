@@ -60,3 +60,13 @@ are not a Rust build, DDI test, or runtime qualification.
 
 
 Patch 0002 revision: exact pinned Linux source formula now models GMS 0xff as 64 MiB. The updated framebuffer guard requires equal GGTT/physical FB sizes, 4 KiB alignment, complete BAR inventory including the GGTT aperture exactly once, well-formed half-open intervals and no stolen/BAR overlap. The updated 58/58 host regression is not a target build or PTE verification.
+
+
+## Patch 0003 — ADL-N LinuxKPI PCI-config adapter (inactive)
+
+- Depends on patch 0002; exact pinned illumos-drm base commit f65a9df3079f57a8479cd1d966bcd400e5def710, tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21.
+- Adds only usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c and .h. No active call site, Makefile, PCI alias, probe/attach, or Gen12 policy change.
+- Uses LinuxKPI pci_read_config_word() at 0x50 and pci_read_config_dword() at 0xc0/0xc4. Exact accessor errors (-ENODEV/-EINVAL) are preserved; all-ones success values remain rejected by the core decoder.
+- Host mock accessor regression: 21/21 PASS. It is not a target DDI test or hardware read.
+- CPU physical-address ceiling remains BLOCKED pending the matching OpenIndiana 2026.10 amd64 target physical-address source/contract. No DMA-mask substitution or guessed limit is used; zero/unknown fails closed.
+- Patch validation: new-file patch --check/apply/byte-compare/reverse in a disposable fixture. This is not a full upstream worktree apply or target build.

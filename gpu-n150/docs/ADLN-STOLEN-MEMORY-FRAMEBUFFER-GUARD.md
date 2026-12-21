@@ -21,7 +21,7 @@ The comment documents `0xf0..0xfe`, but the pinned primary implementation's `els
 - `gpu-n150/tests/adln_stolen_memory_test.c` and `run-adln-stolen-memory-tests.sh` — deterministic host-only regression.
 - `gpu-n150/patches/0002-adln-offline-stolen-memory-framebuffer-guard.patch` — two-file inactive source patch. It adds no call site, build wiring, alias, probe, attach, or Gen12 guard change.
 
-Host result: **49 checks, 0 failures**, GCC C99 with `-Wall -Wextra -Werror -pedantic -O2`. Regression includes >4 GiB base, high/low DWORD composition, GMS table values, zero and undocumented encoding, all-ones sentinels, each register read failure, alignment, base+size overflow, caller address limit, and FB containment / BAR overlap / unknown range failures.
+Host result: **58 checks, 0 failures**, GCC C99 with `-Wall -Wextra -Werror -pedantic -O2`. Regression includes >4 GiB base, high/low DWORD composition, GMS table values, zero and undocumented encoding, all-ones sentinels, each register read failure, alignment, base+size overflow, caller address limit, and FB containment / BAR overlap / unknown range failures.
 
 Patch validation: `git apply --check`, apply, byte comparison against the candidate source files, reverse apply, and clean disposable fixture passed. The fixture contains the new-file patch targets only; it is not represented as a complete upstream checkout or kernel build.
 
@@ -29,7 +29,7 @@ Patch validation: `git apply --check`, apply, byte comparison against the candid
 
 The old pinned `lkpi_intel_gen()` only knows Gen6–Gen9. Its `lkpi_intel_stolen()` returns before parsing unknown Gen12 devices; the prior one-DWORD Gen9 BSM reader at `0x5c` is not a valid replacement for the paired Gen11 decoder.
 
-The OpenIndiana LinuxKPI PCI-config wrapper has 16/32-bit config reads and a 256-byte conventional config-space limit; offsets `0x50`, `0xc0`, and `0xc4` fit that interface and its aligned-read rules. No adapter is installed in this patch. The real N150 nexus/IOMMU address-domain limit and actual read behavior remain unverified. A caller must supply a proven exclusive address ceiling; zero/unknown ceiling is a hard failure. No physical ranges are invented.
+The OpenIndiana LinuxKPI PCI-config wrapper has 16/32-bit config reads and a 256-byte conventional config-space limit; offsets `0x50`, `0xc0`, and `0xc4` fit that interface and its aligned-read rules. Patch 0002 itself has no adapter call site; the separate patch 0003 adds only an inactive LinuxKPI adapter. The real N150 nexus/IOMMU address-domain limit and actual read behavior remain unverified. A caller must supply a proven exclusive address ceiling; zero/unknown ceiling is a hard failure. No physical ranges are invented.
 
 ## Boot framebuffer preservation
 
@@ -79,3 +79,14 @@ The CPU physical-address ceiling remains unproven: the pinned illumos-drm tree d
 Exact pinned source sequence: con_wanted() validates loader framebuffer containment in BAR2 and its supported RGB geometry; intel_display_driver_probe_nogem() calls intel_initial_plane_config() before GEM init; initial_plane_vma() reads the existing GGTT PTE, checks presence and memory type, derives the offset into the selected memory region, creates a preallocated object and pins at the original GGTT location; _i915_gem_object_stolen_init() reserves the explicit stolen offset; init_stolen_smem() initializes stolen memory early; i915n_con_attach_late()/console takeover retain FB and VMA references, and tiled framebuffer fence/runtime-PM references for the console lifetime. This is source-level proof only, not a physical N150 qualification. It does not justify framebuffer takeover or Gen12 enablement.
 
 The interval model cannot prove that the real GGTT PTE maps the FB virtual range to the supplied physical range. No PTE reads, framebuffer takeover, attach, physical writes, target build, or hardware tests were performed. ROTFB Build #12 remains unchanged.
+
+
+## Patch 0003 — inactive LinuxKPI PCI-config adapter
+
+The separate adapter candidate is in gpu-n150/memory/adln_illumos_pci_config_adapter.c/.h and the production-source diff is gpu-n150/patches/0003-adln-lkpi-pci-config-adapter.patch. It depends on patch 0002 for the pure decoder and adds only two new source files under usr/src/uts/intel/io/i915n/illumos. It adds no build wiring, call site, PCI alias, probe, attach, or Gen12 guard change.
+
+It checks PCI identity 8086:46d4 and calls the exact pinned LinuxKPI accessors: pci_read_config_word for GGC@0x50, then pci_read_config_dword for BSM DW0@0xc0 and DW1@0xc4. Raw accessor errors are preserved by the adapter unchanged; pinned lkpi_cfg_read returns -ENODEV for absent device/config handles, -EINVAL for out-of-range or misaligned offsets, and zero after pci_config_get16/32. A successful all-ones value has no separate getter error status and is rejected as ADLN_EREAD by the decoder. The mock host regression checks width/order, error preservation, sentinels, wrong PCI identity and unknown/too-small address ceilings: 21 checks, 0 failures.
+
+The required CPU physical-address ceiling is not proven by the available pinned source. The adapter therefore takes an explicit exclusive ceiling argument and fails closed on zero. The 39-bit DMA mask is not used as a physical-address limit. No built-in 39-bit, 48-bit or 64-bit assumption is made. The missing proof requires the matching OpenIndiana Hipster 2026.10 amd64 physical-address contract or target kernel source/header (including the relevant amd64 vmparam/physical-address definitions) that establishes the maximum CPU physical address.
+
+The adapter test uses a mock linux/pci.h solely to compile the accessor boundary on the host. This fixture is not a DDI implementation and is not included in the production patch. It does not prove a real PCI config transaction on N150.

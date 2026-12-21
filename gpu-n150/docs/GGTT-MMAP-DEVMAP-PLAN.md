@@ -35,3 +35,10 @@ Suggested states: `PENDING → ACTIVE → INVALIDATING → REVOKED → DEAD`. Se
 - Regression must separately cover close(fd) with mapping alive, final munmap, fork/exit, partial unmap, failed mmap, concurrent eviction, suspend/resume and detach rollback.
 
 No fake `devmap` adapter, `devmap_umem_setup` misuse for BAR, or speculative implementation is included. No changes were made to `i915_illumos_mmap_offset()`, `lkpi_drm.c`, or generic GEM mapping callbacks.
+
+
+## Matching target DDI contract search — pinned source result
+
+The complete recursive tree for pinned illumos-drm commit f65a9df3079f57a8479cd1d966bcd400e5def710 contains 1,711 entries (GitHub tree response not truncated). It does not contain the production OpenIndiana target sys/ddi.h, sys/sunddi.h, amd64 vmparam.h/physical-address implementation, or the matching devmap_devmem_setup(9F) manual pages. The only paths named sys/ddi.h, sys/ddidevmap.h and sys/sunddi.h are small LinuxKPI host-test fixtures under usr/src/uts/common/io/linuxkpi/tests/host/include/sys; they do not define the target DDI contract and must not be used as evidence for production ABI or callback behavior.
+
+Consequently the BAR-backed devmap callback ABI, sleepability, exact error contract, mapping cache attributes, TLB invalidation and detach/revoke semantics remain BLOCKED. Required evidence is the OpenIndiana Hipster 2026.10 amd64 matching kernel header/manual set for devmap_devmem_setup, devmap_load/unload, devmap_access/dup/unmap, devmap_callback_ctl/devmap_cookie semantics and CPU PFN/page-frame mapping. No code change to i915 mmap/devmap is justified by the available pinned tree. Generic GEM object and mapping-piece lifetime remains independent: close(fd) is not final unmap, so the hardware VMA/fence/runtime-PM hold cannot be released until the final mapping-piece release or a documented revoke succeeds.

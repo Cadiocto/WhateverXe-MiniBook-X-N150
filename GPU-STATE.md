@@ -1553,3 +1553,13 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - DDI physical-address ceiling remains unresolved; 39-bit DMA mask is not a CPU physical ceiling. The inactive LinuxKPI adapter must require an explicit proven ceiling. No active caller.
 - request.json, external upstream repositories, PCI aliases, probe/attach, Gen12 guard, target build, Actions, BE, and ROTFB Build #12 remain unchanged.
 - OFFLINE ONLY; Published HOLD; RUN013 prohibited.
+
+
+## 2026-12-22 · Inactive ADL-N LinuxKPI PCI-config adapter
+
+- Published an inactive production-source patch 0003, dependent on patch 0002. It adds only two new adapter files in the i915n illumos directory; no build file, active call site, alias, probe/attach or Gen12 guard was touched.
+- Adapter uses exact LinuxKPI pci_read_config_word/dword accessors for PCI config GGC@0x50, BSM DW0@0xc0 and BSM DW1@0xc4. It preserves raw -ENODEV/-EINVAL accessor errors, rejects all-ones successful reads, checks device 8086:46d4 and accepts only an explicit exclusive CPU physical-address limit.
+- Mocked host adapter regression: 21/21 PASS. It verifies access widths/order, error preservation, all-ones, identity checks and fail-closed zero/too-small limit. Host mock only; not target DDI, physical PCI config reads or hardware qualification.
+- CPU physical-address ceiling remains BLOCKED: pinned illumos-drm tree lacks matching OpenIndiana Hipster 2026.10 amd64 physical-address source/contract. 39-bit DMA mask is not substituted. No guessed ceiling or active caller.
+- BAR-backed GGTT devmap remains BLOCKED because exact target DDI headers/manuals are absent; tree contains only small test fixture headers. No fake devmap or devmap_umem_setup substitute created.
+- C15/RUN012, GEM Rust, target build, runtime and physical test statuses otherwise unchanged. OFFLINE ONLY; Published HOLD; RUN013 prohibited.
