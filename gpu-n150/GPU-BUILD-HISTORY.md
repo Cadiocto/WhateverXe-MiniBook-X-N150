@@ -546,3 +546,10 @@ The hashes/sizes match the strict action identity in `gpu-n150/run012/actions12.
 - TL005/006 baseline 103 scenarios reproduced expected 18 + 17 deviations; fixed 103 scenarios had zero deviations in two byte-identical runs, each output SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f. RUN012 replay JSON: overall PASS, failures empty.
 - This SUCCESS qualifies the regression replay only. link12-full-cli remained BLOCKED inside attempt 6 because exact K02/J02 archives were not included in its guest transfer; later artifact recovery is a separate subsequent event. verify12-full remains BLOCKED. No kernel build, KMOD, driver load or hardware testing.
 - The current branch HEAD at handoff is bd676ef7fc2bf850bba312c7c3b9ccebdf8583f7, not the attempt source/request SHA. The next check is the full-checkout link12 CLI using the recovered exact original K02/J02 archives; retain RELRO FAIL.
+
+
+## Post-replay continuation · full link12 CLI status and ABI source coverage · 21.12.2026
+
+K02/J02 original artifacts remain verified. Full-checkout link12.py was not run because no project checkout was mounted and the execution container could not resolve github.com. No unauthorized workflow or permission change was made. Status is BLOCKED / NOT EXECUTED; earlier helper replay is partial only. The exact execution contract is recorded in gpu-n150/docs/RUN012-LINK12-CLI-BLOCKER.md.
+
+The drm_core zero caller replay is now attributed to C-only coverage: units12.json includes the CTF shadow translation unit only; the pinned file explicitly says it adds CTF for a Rust module and defines no code/data used by it. K02 consumers records 187 symbols, 202 declarations and zero sites for that TU. This is not absence-of-calls evidence. Rust object/source-bound callsite mapping is still required; runtime ABI remains UNVERIFIED.

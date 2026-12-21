@@ -297,3 +297,15 @@ Both match the exact expected identities in `gpu-n150/run012/actions12.py`. This
 ## Next qualification · full-checkout link12 CLI · 21.12.2026
 
 The original immutable K02/J02 archives are available and verified by size, outer SHA-256, ZIP CRC, exact inventory, duplicate-path guard, safe-relative-path guard and every internal SHA-256 entry: K02 artifact 17350637484, 3,129,012 bytes, SHA-256 `3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c`, 549 internal entries; J02 artifact 17354691728, 937,967 bytes, SHA-256 `4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce`, 145 internal entries. Attempt 6 is not retroactively changed: its CLI remains BLOCKED for lack of staged archives. The next check is the exact current-checkout command `python3 -B gpu-n150/run012/link12.py K02-dir J02-dir` and byte-for-byte comparison with committed `link-J02.json`. RELRO FAIL is retained unless separately disproven.
+
+## Update · post-replay link12 and ABI audit · 21.12.2026
+
+### link12 full checkout
+
+Original immutable K02/J02 inputs are restored and verified (K02 ID 17350637484, 3,129,012 bytes, SHA-256 3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c, CRC PASS, 549 inner hashes; J02 ID 17354691728, 937,967 bytes, SHA-256 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce, CRC PASS, 145 inner hashes). However, the exact full-checkout CLI was NOT run: the execution container has no repository checkout, GitHub hostname resolution failed, and the authorized path scope excludes workflow changes needed to create a remote host-only stage with actions:read. Do not promote the previous narrow helper replay. Current status: link12-full-cli=BLOCKED / NOT EXECUTED. See gpu-n150/docs/RUN012-LINK12-CLI-BLOCKER.md.
+
+### drm_core ABI coverage
+
+The zero caller-site result is now forensically classified as a source-selection/method coverage gap. units12.json includes only the CTF-shadow unit drm_facade_ctf.c for drm_core; original K02 consumers.json reports 187 symbols/202 declaration occurrences, 0 sites. The pinned file documents that it defines no code/data used by the module and exists to emit CTF for an otherwise Rust module. The present C parser only processes selected C compile commands and ELF RELA records. Thus the zero is not proof of no Rust caller sites. ABI closure still requires source-bound Rust object/relocation evidence. Keep abi_review=REQUIRED, runtime_abi=UNVERIFIED, private layouts UNVERIFIED; hardware NOT TESTED.
+
+Full verify12 remains BLOCKED on the exact absent RUN011 Team Lead package and historical root inputs. RELRO FAIL is unchanged. No kernel rebuild, driver load or hardware action.

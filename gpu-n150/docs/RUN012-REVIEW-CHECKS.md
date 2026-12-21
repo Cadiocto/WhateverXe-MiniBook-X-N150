@@ -15,10 +15,10 @@
 | C09 | 374 legacy regressions | PASS · ATTEMPT 6 | Run 50748654368/job 156600232392 completed SUCCESS. GCC14 14.3.0; Tables5/5; RUN004–RUN010 51/25/9/12/27/48/70/57; legacy299/299 with previous242 new57 skipped0; RUN01175/75; RUN01226/26. Exact evidence 17415209698 SHA c14a7c3d…; outputs 17416217252 SHA 8a1ad3f7…. This is regression qualification only, no hardware claim. |
 | C10 | TL-GPU-005 | PASS · MODEL REPLAY | Fresh VM replay: 54 baseline cases / 18 deviations; fixed 54 / 0. Fixed output identical in both repeated runs. Not hardware. |
 | C11 | TL-GPU-006 | PASS · MODEL REPLAY | Fresh VM replay: 49 baseline cases / 17 deviations; fixed 49 / 0. Fixed output identical in both repeated runs. Not hardware. |
-| C12 | link12.py full CLI | PARTIAL / BLOCKED | Exact source module replay с узким harness побайтно совпал с link-J02.json. Полный checkout CLI и original artifact CLI replay ещё не завершены; GHA artifact fetch вернул HTTP 401. |
+| C12 | link12.py full CLI | BLOCKED · NOT EXECUTED | Original K02/J02 archives are restored and pass outer SHA/size, CRC, exact inventory, safe path and inner manifest checks. Full CLI was not executed: no complete project checkout in the runtime; github.com DNS unavailable; authorized changed paths exclude .github workflow changes for a host-only actions:read stage. Prior pure-helper replay remains PARTIAL only. Exact command and recovery gate in RUN012-LINK12-CLI-BLOCKER.md. |
 | C13 | RELRO | FAIL | DDX without PT_GNU_RELRO; -z now did not add segment; -z now,-z relro link rc=1. Не скрывать. |
 | C14 | J02 VM graphics | ACCEPT — SOFTWARE ONLY | Run 50594757269, 12/12; renderer softpipe, DRI3 unavailable. Hardware GPU NOT TESTED. |
-| C15 | Kernel runtime ABI | BLOCKED | Source/prototype comparison only; drm_core caller replay gap; loaded kernel/module/provider/runtime binding and private layouts unverified. |
+| C15 | Kernel runtime ABI | BLOCKED · COVERAGE GAP CLASSIFIED | drm_core zero replay sites are from one CTF-shadow C TU (drm_facade_ctf.c) selected in the C-only plan; pinned drm_core implementation is Rust. K02 CTF shadow has 187 symbols / 202 declaration records, 0 code sites. This proves a source/method coverage gap, not no callers. Rust object/source-bound callsite mapping, live loaded-kernel/provider identity, runtime calling convention and private layouts remain UNVERIFIED. |
 | C16 | DRM/GEM/PRIME/USERPTR | MODEL / COMPILE ONLY | Mocked/single-threaded ownership model, no real ioctl/devmap/DMA/USERPTR/fences/IRQ. |
 | C17 | KMS/DMA/GGTT/PPGTT | MODEL / NOT TESTED | Synthetic retirement/event sequence only; no register/MMIO, DMA bind/sync, IOMMU, GGTT/PPGTT or actual scanout. |
 | C18 | MIPI DSI/panel/backlight | SYNTHETIC ONLY | Marked synthetic BDB256 fixtures; compile-only native projection. Physical VBT/PHY/DSI/power/PWM NOT TESTED. |
@@ -38,3 +38,10 @@
 - C07/C08 full verify12: BLOCKED pending exact full RUN011 owner package and historical root inputs; attempt6 verifier reported the exact missing baseline inputs.
 - Full link12 CLI: NOT YET QUALIFIED. Attempt6 was accurately BLOCKED because its transfer had no K02/J02 ZIPs. Original artifacts are now reverified and staged locally by their immutable IDs; execute the exact full-checkout CLI and byte-compare with committed link-J02.json.
 - C15 runtime ABI: BLOCKED / UNVERIFIED; drm_core caller-site coverage remains unresolved. RELRO FAIL remains. Driver load and hardware remain NOT TESTED; Published HOLD.
+
+
+## Post-replay forensic update · 21.12.2026
+
+- C12: Original inputs PASS; full-checkout CLI NOT EXECUTED / BLOCKED for missing local checkout and inability to fetch the repository tree into this runtime. Creating a remote host-only workflow would require paths/permissions outside the currently authorized scope. Do not classify helper replay as full CLI PASS.
+- C15: Zero current drm_core caller sites are explained as an inventory/method coverage gap: current GCC C unit inventory contains only the CTF facade shim; the pinned driver core implementation is Rust. K02 data shows 187 symbols / 202 declaration occurrences and 0 sites in that shim. Rust callers were not analysed by this C-only flow. Runtime ABI remains UNVERIFIED.
+- C07/C08 remain BLOCKED for the full historical RUN011 package. C13 RELRO remains FAIL. C21 OFFLINE ONLY, C25 RUN013 prohibited, Published HOLD.

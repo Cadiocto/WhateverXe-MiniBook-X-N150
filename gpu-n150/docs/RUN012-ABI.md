@@ -37,3 +37,31 @@ python3 -B gpu-n150/run012/source12.py "$PORT" "$K12"
 - `compare12.py` itself declares the comparison to be prototype comparison, not reconstruction of running kernel bytes. `source12.py` verifies pinned clean source tree and compile inputs; neither observes the owner's loaded kernel/module bytes or krtld provider resolution.
 
 **Audit disposition:** model/source/compile evidence only. Full runtime kernel ABI remains BLOCKED until exact loaded kernel build identity, module/consumer/provider identities, complete live CTF/layouts (including drm_core and private generated types), and runtime call/argument ABI are independently available without loading or attaching an experimental driver.
+
+
+## 21.12.2026 · forensic explanation of the drm_core zero-caller result
+
+**Disposition: SOURCE-COVERAGE GAP PROVEN; runtime ABI remains UNVERIFIED.** The stored drm_core count of 94 distinct names / 2,613 CTF or relocation records is from the prior K02 module baseline. It is not a replay of current Rust callers.
+
+### Exact evidence chain
+
+1. Current pinned source is illumos-drm commit f65a9df3079f57a8479cd1d966bcd400e5def710, tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21. The full tree contains multiple Rust sources under drm_core/src, while usr/src/uts/intel/drm_core/Makefile builds Cargo first and links the Rust archive with a separate CTF object.
+2. Current gpu-n150/run012/units12.json (blob 2b89be785ec802f2ef7d266d6ec89493d7e6c359) has 101 C source records total and exactly one drm_core unit: drm_core, unit drm_facade_ctf, source drm_facade_ctf.c, object drm_facade_ctf.o.
+3. In the original K02 ZIP, consumers.json is 7,418,537 bytes, SHA-256 d2b204ad006bc60ab06473cff2df946141490da4070756839f19854223dedf75. It has 101 compiled records. Its sole drm_core record, drm_core/drm_facade_ctf, has 187 distinct symbols, 202 declaration occurrences, sites=0, undefined=0, and source SHA-256 2663be26ea85f7c66a32f1326ed493c843918ca987974527b64d88b8f1c3b745.
+4. Pinned source file usr/src/uts/common/io/drm/drm_core/ctf/drm_facade_ctf.c (blob 047a1b1ad8b6cc09c75098848c155bd9e4ac4bcf) states that misc/drm_core is otherwise Rust and that ctfconvert cannot read Rust DWARF. It says the file is a CTF shadow and defines no code or data the module uses. Its definitions are pointer variables generated from facade structure declarations.
+5. gpu-n150/run012/consumer12.py (blob fbdac0ff935cd64bcdee33530492827607a61b47) constructs its plan from GCC .c compile records in the OpenIndiana guest log and extracts caller sites from ELF .rela.text records assigned to C FUNC symbol spans. compare12.py consumes those selected C records. No Rust object or Rust relocation parser exists in this route.
+6. The prior baseline consumer-before.json records 94 distinct drm_core imports and 2,613 located relocation sites. Those records prove caller/import activity in the older module baseline, but the current source replay does not map them to current Rust source.
+
+### Finding
+
+The zero current replay sites are caused by the selected CTF-only translation unit and the absence of a Rust object/callsite mapping path. They do not show that drm_core has no caller sites. The correct category is inventory/method coverage gap, not no callers found and not runtime ABI PASS.
+
+### Required closure
+
+A separately sourced, source-hash-bound Rust ELF/object and relocation/callsite inventory is needed to map the current Rust implementation to the exported C facade and provider interfaces. It must include the final object identity and source-unit relationship; a source text grep alone is insufficient to qualify calling convention or machine-level ABI. Until such evidence exists:
+- abi_review=REQUIRED
+- runtime_abi=UNVERIFIED
+- private type layout = UNVERIFIED
+- active loaded kernel identity, live provider binding/krtld, and machine-level runtime call ABI = NOT PROVED.
+
+No object build, kernel build, module load, or hardware test was performed during this audit.
