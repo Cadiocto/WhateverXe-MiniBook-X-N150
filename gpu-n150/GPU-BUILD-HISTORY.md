@@ -512,7 +512,7 @@ Attempt4 showed RUN008 test_media_abi.py::test_native_constant_record failed bec
 
 ## R12-REPLAY attempt 5 · GNU nm fix verification · IN PROGRESS
 
-Run 50736390079 / attempt 1 / job 156561489927 / request/source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5. Code fix SHA: 41ecd402f29a4152f252be75dfaf19a84422162c. Request only the fifth sequential R12-REPLAY. Checkout and evidence initialization succeeded; host preflight in progress; guest pending. This is the only active GPU job. TCG only, no driver/kernel component build, no module load, no device access.
+Run 50736390079 / attempt 1 / job 156561489927 / request/source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5. Code fix SHA: 41ecd402f29a4152f252be75dfaf19a84422162c. Request only the fifth sequential R12-REPLAY. At launch checkout/evidence initialization succeeded; preflight was in progress and guest pending. Subsequent checkpoint records host preflight SUCCESS (21/21 contracts, compile/shell/launcher/TCG/image checks) and guest step IN PROGRESS. This is the only active GPU job. TCG only, no driver/kernel component build, no module load, no device access.
 
 
 Attempt 5 preflight result · Run 50736390079 / job 156561489927 / source 85f6f3426f838a88b80304356c55848e7bdf24e5. Host preflight passed: 21/21 contracts; Python syntax and shell syntax; AnyVM v0.7.5 TCG + 1800s timeout support; node --check; VM image verified/staged. Guest step is active; results pending.

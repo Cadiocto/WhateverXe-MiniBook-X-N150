@@ -260,7 +260,7 @@ The failure was caused by utility shadowing, not a bad ABI constant: guest PATH 
 
 ## Attempt 5 · GNU nm OpenIndiana replay · IN PROGRESS
 
-Run 50736390079, attempt 1, source/request commit 85f6f3426f838a88b80304356c55848e7bdf24e5, job 156561489927. The request uses the GNU nm resolver fix from code commit 41ecd402f29a4152f252be75dfaf19a84422162c. Checkout and evidence initialization SUCCESS; host preflight currently IN PROGRESS; OpenIndiana guest step PENDING at this checkpoint. The job is the only active GPU Actions run. It remains TCG-only and offline, with no component build, driver load or hardware testing.
+Run 50736390079, attempt 1, source/request commit 85f6f3426f838a88b80304356c55848e7bdf24e5, job 156561489927. The request uses the GNU nm resolver fix from code commit 41ecd402f29a4152f252be75dfaf19a84422162c. At launch: checkout and evidence initialization SUCCESS, host preflight IN PROGRESS, guest PENDING. Latest checkpoint: host preflight SUCCESS (21/21 contracts, Python compile, both shell syntax checks, pinned AnyVM TCG, Node launcher check, verified VM image); OpenIndiana guest step IN PROGRESS. The job is the only active GPU Actions run. It remains TCG-only and offline, with no component build, driver load or hardware testing.
 
 
 Attempt 5 host-preflight checkpoint: SUCCESS. All 21 contract tests (10 Actions + 7 replay-request + 4 TCG override) passed. Python syntax checks, both shell syntax checks, pinned AnyVM v0.7.5 TCG capability, launcher Node syntax and verified VM image staging passed. The job has advanced to the disposable OpenIndiana guest step, which remains IN PROGRESS. No regression suite is yet accepted from attempt5.

@@ -145,3 +145,8 @@ gpu-n150/run008/test_media_abi.py::Declarations.test_native_constant_record runs
 ## R12-REPLAY attempt 4 · GNU nm selection WIP correction
 
 The attempt4 stack trace comes from test_media_abi.py using unqualified nm -C --defined-only. On the guest, /usr/bin precedes /usr/gnu/bin, and /usr/bin/nm is native Solaris nm; GNU binutils 2.46.1 is already installed. Correct the test to select /usr/gnu/bin/nm explicitly and validate that nm --version identifies GNU before applying GNU-only flags. Any fallback executable from PATH must pass the same identity check. Preserve all GETPARAM/negative tests and original test count; no assertion weakening. Local Linux smoke 1/1 is not an OpenIndiana PASS.
+
+
+## Attempt 5 · GNU nm fix under OpenIndiana validation
+
+The fix in commit 41ecd402f29a4152f252be75dfaf19a84422162c is in active replay `50736390079` / job `156561489927`. Preflight passed 21/21; guest step is in progress. No OpenIndiana result yet. Keep attempt4 failure preserved until the attempt5 artifact proves the same test and all remaining tests pass.

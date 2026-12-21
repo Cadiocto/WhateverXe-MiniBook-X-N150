@@ -96,3 +96,8 @@ D, E и G · Реализована отдельная сверка таймин
 ## R12-REPLAY attempt 4 · next allowed action
 
 Attempt3 booted TCG OpenIndiana and passed RUN004/RUN005/CI/RUN006 plus RUN011/RUN012/TL, but failed at one RUN007 synthetic layout fixture warning promoted to error: __packed macro collision. Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards only the fallback macro. Next single job should replay the entire chain from RUN004 through RUN010, RUN011/RUN012, and TL005/006; no component build or hardware. Mark legacy-299/374 PASS only after RUN010 and every expected test count completes. Full verify12 and link12 CLI remain separately blocked.
+
+
+## R12-REPLAY attempt 5 · current active run · 21.12.2026
+
+The RUN008 GNU nm fix is published in commit 41ecd402f29a4152f252be75dfaf19a84422162c. Run 50736390079 / job 156561489927 / source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5 is the single active R12-REPLAY TCG run. Host preflight passed all 21 contracts, Python compile checks, shell syntax, pinned AnyVM TCG support, launcher node syntax and VM image verification. Guest step is IN PROGRESS. Review evidence when the step ends; do not start a parallel run. Full legacy 299 / aggregate 374 remains FAIL until all expected counts through RUN010 pass. Full verify12 and link12 CLI remain separately BLOCKED for missing original inputs / HTTP 401. Published HOLD; RUN013 prohibited; no Chuwi testing.
