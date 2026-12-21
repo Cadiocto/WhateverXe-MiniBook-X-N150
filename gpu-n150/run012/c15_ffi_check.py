@@ -6,6 +6,7 @@ relocation, target-link, runtime ABI or private-layout qualification.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -16,7 +17,7 @@ SCHEMA = "oi-intel-n150-c15-rust-ffi-source-contract/v2"
 PINNED_REPOSITORY = "isoriano1968/illumos-drm"
 PINNED_COMMIT = "f65a9df3079f57a8479cd1d966bcd400e5def710"
 PINNED_TREE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
-DDI_REVISION = "e82e75d406275cb4a0bf5c23e294d87c37a9a96"
+DDI_REVISION = "e82e75d406275cb4a0bf5c23e294d87c37a9a96c"
 EXPECTED_SYMBOLS = 143
 EXPECTED_FUNCTIONS = 142
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -45,6 +46,52 @@ def require_source_descriptor(value: Any, label: str) -> None:
     need(path.startswith("usr/src/"), label + ".path must be source-bound")
     require_blob(value["blob"], label + ".blob")
     require_text(value["declaration"], label + ".declaration")
+
+
+def pinned_record(filename: str, expected_id: str) -> dict:
+    """Compare each input to its reviewed source record, including argument types."""
+    evidence_dir = Path(__file__).resolve().parents[1] / "evidence/run012"
+    data = (evidence_dir / filename).read_bytes()
+    prefix = b"blob %d" % len(data) + bytes([0])
+    actual = hashlib.sha1(prefix + data, usedforsecurity=False).hexdigest()
+    need(actual == expected_id, filename + " Git blob mismatch")
+    return json.loads(data)
+
+
+def compare_records(document: dict) -> None:
+    evidence = document["evidence_sources"]
+    c_id = "03aea9eacda6e23c916a8cfa5234ac26d4c0b20b"
+    rust_id = "b24736b37633d75ab2e70022f359456a10809e39"
+    need(evidence["c_header_prototype_matrix_blob"] == c_id, "wrong C record")
+    need(evidence["binding_source_matrix_blob"] == rust_id, "wrong Rust record")
+    c = pinned_record("c15-c-prototypes.json", c_id)
+    rust = pinned_record("c15-rust-bindings-definitions.json", rust_id)
+    need(c["source_identity"] == rust["source_identity"] == document["source_identity"],
+         "different source revisions")
+    need(evidence["c_headers"] == c["source_file_blobs"], "C source list")
+    need(evidence["rust_sources"] == rust["source_files"], "Rust source list")
+    cs = {r["name"]: r for r in c["entries"]}
+    rs = {r["name"]: r for r in rust["entries"]}
+    need(cs.keys() == rs.keys() == {r["name"] for r in document["entries"]},
+         "different function sets")
+    for row in document["entries"]:
+        name = row["name"]
+        need(dict(name=name, **row["c"]) == cs[name], name + " C signature")
+        for side in ("binding", "definition"):
+            saved = rs[name][side]
+            expected = dict(path=saved["path"], line=saved["line"],
+                            parameters=saved["args"], return_type=saved["ret"])
+            need(row["rust_" + side] == expected, name + " Rust " + side)
+    g = document["globals"]
+    need(dict(name="drm_debug", **g["c"]) == c["global"], "C global source")
+    for side in ("binding", "definition"):
+        source = rust["global"][side + "_path"]
+        descriptor = g["rust_" + side]
+        need(descriptor["path"] == source and
+             descriptor["blob"] == rust["source_files"][source]["blob"],
+             "Rust global source " + side)
+    need(g["rust_definition"]["declaration"] == rust["global"]["definition"],
+         "Rust global definition changed")
 
 
 def verify(path: Path) -> dict:
@@ -109,15 +156,18 @@ def verify(path: Path) -> dict:
         names.append(name)
         for side in ("c", "rust_binding", "rust_definition"):
             descriptor = entry[side]
-            need(type(descriptor) is dict and set(descriptor) == {
-                "path", "line", "prototype", "return_type", "parameters"
-            }, label + "." + side + " field set")
+            fields = {"path", "line", "return_type", "parameters"}
+            if side == "c":
+                fields.add("prototype")
+            need(type(descriptor) is dict and set(descriptor) == fields,
+                 label + "." + side + " field set")
             require_text(descriptor["path"], label + "." + side + ".path")
             need(descriptor["path"].startswith("usr/src/"),
                  label + "." + side + " path is not source-bound")
             need(type(descriptor["line"]) is int and descriptor["line"] > 0,
                  label + "." + side + ".line")
-            require_text(descriptor["prototype"], label + "." + side + ".prototype")
+            if side == "c":
+                require_text(descriptor["prototype"], label + ".c.prototype")
             require_text(descriptor["return_type"], label + "." + side + ".return_type")
             parameters = descriptor["parameters"]
             need(type(parameters) is list and
@@ -179,9 +229,15 @@ def verify(path: Path) -> dict:
         for source_path, blob in evidence[group].items():
             need(type(source_path) is str and source_path.startswith("usr/src/"),
                  "evidence source path")
+            if group == "rust_sources":
+                need(type(blob) is dict and set(blob) == {"blob"},
+                     "Rust source record must have only a blob field")
+                blob = blob["blob"]
             require_blob(blob, "evidence source blob")
     require_blob(evidence["binding_source_matrix_blob"], "binding source matrix blob")
     require_blob(evidence["c_header_prototype_matrix_blob"], "C header prototype matrix blob")
+
+    compare_records(document)
 
     limitations = document["limitations"]
     need(type(limitations) is list and limitations and

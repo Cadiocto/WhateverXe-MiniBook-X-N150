@@ -22,6 +22,18 @@ class C15MatrixTests(unittest.TestCase):
 
         # Keep negative contract checks within this one stable TestCase ID.
         mutations = (
+            ("missing-c-prototype", lambda x: x["entries"][0]["c"].pop("prototype")),
+            ("rust-prototype", lambda x: x["entries"][0]["rust_binding"].update(prototype="x")),
+            ("wrong-return", lambda x: x["entries"][0]["rust_definition"].update(return_type="u8")),
+            ("wrong-pointer", lambda x: x["entries"][0]["rust_binding"]["parameters"].__setitem__(0, "*const dev_info_t")),
+            ("wrong-c-type", lambda x: x["entries"][0]["c"]["parameters"].__setitem__(2, "int size")),
+            ("unknown-symbol", lambda x: x["entries"][0].update(name="unexpected_symbol")),
+            ("truncated-ddi", lambda x: x["external_dependencies"].update(
+                pinned_revision=x["external_dependencies"]["pinned_revision"][:-1])),
+            ("wrong-ddi", lambda x: x["external_dependencies"].update(pinned_revision="0" * 40)),
+            ("wrong-rust-blob", lambda x: next(iter(x["evidence_sources"]["rust_sources"].values())).update(blob="0" * 40)),
+            ("flat-rust-blob", lambda x: x["evidence_sources"]["rust_sources"].update(
+                {next(iter(x["evidence_sources"]["rust_sources"])): "0" * 40})),
             ("schema-v1", lambda item: item.__setitem__("schema", "oi-intel-n150-c15-rust-ffi-source-contract/v1")),
             ("wrong-tree", lambda item: item["source_identity"].__setitem__("tree", "0" * 40)),
             ("argument-count", lambda item: item["entries"][0]["argument_count"].__setitem__("definition", 999)),

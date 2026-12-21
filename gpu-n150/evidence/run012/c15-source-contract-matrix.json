@@ -42,7 +42,7 @@
   },
   "external_dependencies": {
     "ddi_repository": "https://code.aopc.cloud/illumos/illumos-ddi.git",
-    "pinned_revision": "e82e75d406275cb4a0bf5c23e294d87c37a9a96",
+    "pinned_revision": "e82e75d406275cb4a0bf5c23e294d87c37a9a96c",
     "status": "NOT_MATERIALIZED_IN_THIS_AUDIT",
     "impact": "DDI aliases cannot all be expanded to target C/Rust definitions in this audit."
   },
