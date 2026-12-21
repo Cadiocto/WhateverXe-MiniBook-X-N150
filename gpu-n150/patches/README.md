@@ -44,3 +44,16 @@ this session because `rustc` and `cargo` are not installed on the current
 host. Separate Python host contract tests under `gpu-n150/tests/` validate
 the patch structure and a small reservation-accounting reference model; they
 are not a Rust build, DDI test, or runtime qualification.
+
+
+## Patch 0002 — ADL-N inactive stolen-memory decoder and framebuffer guard
+
+- Upstream repository: `isoriano1968/illumos-drm`
+- Exact base commit: `f65a9df3079f57a8479cd1d966bcd400e5def710`
+- New files only:
+  - `usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h`
+  - `usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c`
+- The decoder uses PCI config GGC `0x50` and paired Gen11 BSM DWORDs `0xc0/0xc4`, preserving base bits above 4 GiB. It validates GMS, all-ones/read failures, alignment and checked end arithmetic. The framebuffer helper validates only supplied GGTT/physical/BAR intervals.
+- Patch is inactive: no attach/probe/build/alias/Gen12 guard changes. Patch application and reverse-application were checked in a disposable new-file fixture with byte comparison.
+- Host regression: 49/49 PASS (GCC C99, strict warnings); not a target build or hardware result.
+- Source facts, the GMS `0xff` comment/code discrepancy, framebuffer ownership sequence and remaining DDI/resource blockers are in `gpu-n150/docs/ADLN-STOLEN-MEMORY-FRAMEBUFFER-GUARD.md`.

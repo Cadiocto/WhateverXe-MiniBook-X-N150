@@ -1509,3 +1509,32 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Integrated `C15-review.patch` semantics into the authorized branch: C-only `prototype` descriptor; C/Rust source record formats validated separately; exact C/Rust source matrix blob IDs and full source records are cross-checked against function names, signatures, parameters, return types and global facade symbol; ten negative mutation cases remain inside the existing single TestCase ID.
 - Corrected DDI pinned revision to full `e82e75d406275cb4a0bf5c23e294d87c37a9a96c`. Cargo manifests/lockfile and `request.json` are unchanged. Runtime ABI and private layouts remain UNVERIFIED; C15 is a source-contract check only.
 - C12 external link-output subgate, independently reproduced against this base HEAD: 4,958 bytes, SHA-256 `2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5`, byte-identical to `link-J02.json`; source audit records K02 549/549 and J02 145/145. This does not close full C12/RUN012 or runtime qualification.
+
+
+## 2026-12-22 · C15 integration and ADL-N memory / framebuffer source work
+
+### C15 / RUN012 source contract
+- C15 review integration committed at prior HEAD `765fbfdaab00b0d751ab30483de414ab443e7dc5`: C-only prototype requirement, separate C/Rust source record shapes (Rust `{blob: ...}`), source-matrix blob/path/signature checks, full DDI revision `e82e75d406275cb4a0bf5c23e294d87c37a9a96c`, and ten negative mutations in the existing TestCase. Cargo manifests/lockfile and `request.json` unchanged.
+- API structural preflight on the pinned source evidence passed for 142 function records, C 18-source map, Rust 15-source map and global definition references. This is not a local execution of the RUN012 test group.
+- Independent audit disposable trial reports RUN012 27/27, Actions 10/10, replay-request 7/7 and seal-diagnostics 3/3 after C15 patch. This chat has not launched any Actions or claimed a fresh execution of those four groups. Original attempt-6 history (26 tests) remains unchanged.
+- C12 link-output subgate, independently reproduced against base HEAD `94391982...`: 4,958 bytes, SHA-256 `2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5`, byte-identical to link-J02; K02 549/549 and J02 145/145. Not full C12/RUN012 or ABI acceptance.
+
+### ADL-N stolen memory / framebuffer
+- Added inactive candidate decoder and host test harness under `gpu-n150/memory/` and `gpu-n150/tests/`; production-source diff is patch `0002-adln-offline-stolen-memory-framebuffer-guard.patch` (two new files only). Decoder follows pinned Linux Gen11 early-quirk flow: PCI config GGC@0x50, paired BSM DWORDs @0xc0/@0xc4, low mask 0xfff00000 and upper DWORD shifted by 32. The legacy LinuxKPI Gen6–9 table currently misses ADL-N and its one-DWORD Gen9 decoder is not equivalent.
+- Host-only GCC run: 49 checks, 0 failures; disposable patch --check/apply/byte-compare/reverse passed. This decoder is not linked into attach/probe or any build and is not target-tested.
+- Pinned source shows BIOS framebuffer reservation before GEM initialization: initial plane reconstruction reads existing GGTT PTEs and reserves the corresponding stolen object; KMS late console takeover keeps FB/VMA/fence/runtime-PM references. The `I915N_DISPLAY` headless reservation branch is conditional fallback; source default display variant defines the flag. Existing Gen12 guard remains, and actual N150 binary configuration/PTE/resource mapping remains unverified. ROTFB Build #12 unchanged.
+- `0xff` GMS is a source ambiguity: Linux comments document through 0xfe, but the code formula also evaluates 0xff. Candidate rejects it until clarified.
+- Framebuffer range model only validates supplied intervals; it cannot prove the live GGTT PTE mapping. No physical memory write/takeover/attach performed.
+
+### GGTT / devmap
+- Generic DRM GEM already maintains per-piece object refs across mmap/fork/partial munmap and documents that close(fd) does not end mapping lifetime. Any future i915 GGTT binding must remain pinned while any mapping piece is live.
+- GGTT BAR devmap implementation remains BLOCKED: pinned tree proves UMEM-backed `devmap_umem_setup`, but not the BAR-backed `devmap_devmem_setup` contract or matching target header/manual. No fake devmap implementation added.
+
+### Current gates
+- C07/C08 BLOCKED (original RUN011 owner package unavailable; not reconstructed).
+- C12 link-output subgate PASS only.
+- C13 RELRO FAIL.
+- C15 source-contract integration committed; independent trial pass, local test group execution not claimed.
+- Runtime ABI/private layouts UNVERIFIED.
+- GEM patch 0001 remains staged; existing host Python 9/9 are structural/reference-model checks only. Real two-GemCore Rust accounting test BLOCKED: no local rustc/cargo; target build prohibited.
+- OFFLINE ONLY; Published HOLD; RUN013 forbidden; no active GPU Actions started by this work.
