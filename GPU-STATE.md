@@ -1389,3 +1389,12 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - The shared runner requires exact ID set, uniqueness, full run count, zero skips/failures/errors/expected failures/unexpected successes and exit code zero.
 - Historical Attempt 6 evidence remains untouched at 26 RUN012 / 10 Actions on source SHA 683b0eb....
 - Full `verify12.py` not executed in this session; no replay, GPU Actions, build, module or hardware operation run.
+
+ 
+## 2026-12-21 · Strict RUN012 action inventory and replay identity · WIP
+- RUN012 `actions12.py` now requires exactly five ordered inventory stages: D01, J01, K01, K02, J02. Each row is bound to the committed run ID, source SHA, attempt, job ID, conclusion and exact artifact-ID set.
+- Added uniqueness enforcement for `(run_id, run_attempt)`, `job_id` and artifact IDs. The five primary inventory rows and six R12-REPLAY experiment records remain separate.
+- Added replay-ledger validator for six attempts, six unique run-attempt pairs, six unique job IDs, seven artifact IDs and unchanged historical outcomes. Same attempt number across distinct run IDs is explicitly allowed.
+- Updated the existing Actions test fixture/10 TestCase IDs without adding a new test method; the stable `test_exact_record_passes` now validates the separate six-run replay ledger.
+- `verify12.py` validates the derived replay ledger as well as the five-stage primary Actions inventory.
+- No Actions or replays run; only source-level WIP changes. Host test execution still pending a complete exact source snapshot.

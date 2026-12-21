@@ -2,7 +2,7 @@
 import shutil,csv,json,os,re,sys,subprocess as sp,tempfile
 from pathlib import Path
 import git12 as g
-from actions12 import validate as validate_actions
+from actions12 import validate as validate_actions, validate_replay_inventory
 from git12 import read,require,sha
 import verify_delivery as old
 HERE=Path(__file__).resolve().parent
@@ -78,6 +78,7 @@ def native(tmp,manifest):
     import desktop12,probe12
     stages=manifest['actions']
     validate_actions(stages)
+    validate_replay_inventory(read(REC/'R12-REPLAY-inventory.DERIVED.json'))
     for r in stages:
         stage=r['stage']
         v=probe12.validate if stage.startswith('R12-K') else desktop12.validate
