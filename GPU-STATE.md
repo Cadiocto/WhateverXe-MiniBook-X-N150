@@ -1324,3 +1324,14 @@ The prior sequential R12-REPLAY attempt 5 is complete (FAILURE). Its precise RUN
 - Rust source audit against illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710 / tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21 confirms source-level facade declaration/definition name-set equality: 143 declared C ABI symbols and 143 Rust no_mangle definitions, with no missing/extra names. This is source inventory only. No drm_module.a, Rust relocatable object, final drm_core ELF, map/link output or source-mapped relocation inventory was recovered from the reviewed artifacts. Runtime ABI and private layout remain UNVERIFIED; abi_review REQUIRED.
 - Actions artifact search: 492 records enumerated at metadata level (92 gpu-*). Relevant inspected archives include K02/J02, R11-N01 evidence, R11-N02 evidence and R11-N02 outputs. Those inspected contents did not provide the required Rust staticlib/object/final module. This is a bounded search result, not a claim that every unrelated artifact binary was downloaded and inspected.
 - Full verify12.py remains BLOCKED on the exact original RUN011 owner archive and root history/evidence inputs identified in RUN012-VERIFY12-BLOCKER.md. RELRO remains FAIL. No kernel/component build, module load, hardware test or passthrough. Published HOLD; RUN013 prohibited; physical CHUWI OFFLINE ONLY.
+
+
+## Final Team Lead package · 21.12.2026 · verified after clean extraction
+
+- Archive: GPU-RUN012-REMAINING-QUALIFICATION-TEAM-LEAD.zip
+- Exact size: 3,725,413 bytes
+- SHA-256: 29740aacf869dc6a859759ac3fc5647e69c885b1c3700658f230f9f4a6c30da8
+- ZIP: 61 file entries; CRC PASS
+- Clean extraction: PASS; root SHA256SUMS 60/60 PASS
+- Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
+- This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.

@@ -27,7 +27,7 @@
 | C21 | OFFLINE ONLY | ACTIVE / COMPLIANT | No Chuwi access, install, modload, attach, firmware, reboot or hardware test. |
 | C22 | GitHub progress | COMPLIANT | Significant changes and run transitions pushed with [skip ci], each fast-forward and checked. |
 | C23 | Actions concurrency | COMPLIANT | No active GPU workflow jobs at final verification. Latest completed GPU run remains 50748654368 / job 156600232392 / SUCCESS. No new run was dispatched. |
-| C24 | Final package | PASS · LOCAL HANDOFF VERIFIED | Available ZIP GPU-RUN012-POST-REPLAY-TEAM-LEAD.zip: 3,715,318 bytes, SHA-256 0aa80319bebf279062663c92c6746a58432b49ccf8ffd443327e864907412e14, 63 ZIP entries, CRC PASS, clean extraction/root manifest 57/57 PASS. Historical 3,715,301-byte / 13150e7e... ZIP is unavailable in this runtime and remains a separate prior record. |
+| C24 | Final package | PASS · LOCAL HANDOFF VERIFIED | Final ZIP GPU-RUN012-REMAINING-QUALIFICATION-TEAM-LEAD.zip: 3,725,413 bytes, SHA-256 29740aacf869dc6a859759ac3fc5647e69c885b1c3700658f230f9f4a6c30da8, 61 file entries, CRC PASS, clean extraction/root manifest 60/60 PASS. Original 0aa803 archive (3,715,318 bytes) and older 13150e archive (3,715,301 bytes) remain separately identified in the addendum; neither digest is conflated with final package. |
 | C25 | RUN013 | PROHIBITED / COMPLIANT | No RUN013 commit or CI request; do not start. |
 
 
@@ -54,3 +54,14 @@
 - C15 source-level investigation confirms 143 facade C ABI declarations and an exact same-name set of 143 Rust no_mangle definitions. This does not provide Rust object relocation/callsite, final ELF/link, runtime ABI or private type-layout evidence. Keep abi_review=REQUIRED, runtime_abi=UNVERIFIED, private_type_layout=UNVERIFIED.
 - C24 package identity is 0aa803... (3,715,318 bytes / 63 entries / CRC PASS / clean extraction / 57 of 57 root hashes). The old 13150... identity is a distinct 3,715,301-byte historical record, not available for current recheck.
 - C07/C08 verify12-full remains BLOCKED; C13 RELRO remains FAIL; hardware NOT TESTED; Published HOLD; RUN013 prohibited.
+
+
+## Final Team Lead package · 21.12.2026 · verified after clean extraction
+
+- Archive: GPU-RUN012-REMAINING-QUALIFICATION-TEAM-LEAD.zip
+- Exact size: 3,725,413 bytes
+- SHA-256: 29740aacf869dc6a859759ac3fc5647e69c885b1c3700658f230f9f4a6c30da8
+- ZIP: 61 file entries; CRC PASS
+- Clean extraction: PASS; root SHA256SUMS 60/60 PASS
+- Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
+- This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.

@@ -338,3 +338,14 @@ Pinned source commit/tree, Cargo staticlib/build-target configuration, link scri
 Actions artifact metadata search covered 492 records (92 GPU-labelled). K02/J02 and selected R11 N01/N02 evidence/output archives were inspected; no matching source-bound drm_module.a, Rust object, final drm_core ELF or relocation/link evidence was recovered. No build was attempted. Required archive/build metadata and final object-level evidence remain missing. Keep abi_review=REQUIRED, runtime_abi=UNVERIFIED, private_type_layout=UNVERIFIED.
 
 Full verify12.py remains BLOCKED by the exact missing RUN011 owner archive and root history/evidence inputs. RELRO FAIL unchanged. No component/kernel build, module load, install, reboot, passthrough or hardware test. Published HOLD, RUN013 prohibited, physical CHUWI OFFLINE ONLY. Stop for independent Team Lead review; do not self-accept RUN012.
+
+
+## Final Team Lead package · 21.12.2026 · verified after clean extraction
+
+- Archive: GPU-RUN012-REMAINING-QUALIFICATION-TEAM-LEAD.zip
+- Exact size: 3,725,413 bytes
+- SHA-256: 29740aacf869dc6a859759ac3fc5647e69c885b1c3700658f230f9f4a6c30da8
+- ZIP: 61 file entries; CRC PASS
+- Clean extraction: PASS; root SHA256SUMS 60/60 PASS
+- Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
+- This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.
