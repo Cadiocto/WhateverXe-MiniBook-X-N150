@@ -79,6 +79,7 @@ def native(tmp,manifest):
     stages=manifest['actions']
     validate_actions(stages)
     validate_replay_inventory(read(REC/'R12-REPLAY-inventory.DERIVED.json'))
+    validate_replay_inventory(read(REC/'R12-REPLAY-inventory.DERIVED.json'))
     for r in stages:
         stage=r['stage']
         v=probe12.validate if stage.startswith('R12-K') else desktop12.validate

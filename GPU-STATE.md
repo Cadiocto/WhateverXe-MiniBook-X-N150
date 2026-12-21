@@ -1398,3 +1398,10 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Updated the existing Actions test fixture/10 TestCase IDs without adding a new test method; the stable `test_exact_record_passes` now validates the separate six-run replay ledger.
 - `verify12.py` validates the derived replay ledger as well as the five-stage primary Actions inventory.
 - No Actions or replays run; only source-level WIP changes. Host test execution still pending a complete exact source snapshot.
+
+ 
+## 2026-12-21 · DERIVED replay ledger exact-source correction · WIP
+- Replaced the earlier normalized replay ledger with the exact DERIVED JSON structure from the uploaded correction archive: first five records retain singular `artifact`; attempt 6 retains plural `artifacts`.
+- Validator now checks the supplied classification, identity-policy field names, all six run/job/source/outcome identities, seven artifact IDs/size/SHA/internal manifest counters, uniqueness of `(run_id, run_attempt)` and job IDs, and the original validation summary.
+- Corrected the expected J02 outputs artifact digest to the complete SHA-256 from the immutable Actions inventory.
+- This is a structure/evidence correction only; no replay was run. Historical Attempt 6 remains regression-only and immutable.
