@@ -1,0 +1,3373 @@
+{
+  "schema": "oi-intel-n150-rust-ffi-binding-definition-source/v2",
+  "source_identity": {
+    "repository": "isoriano1968/illumos-drm",
+    "commit": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+  },
+  "source_files": {
+    "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs": {
+      "blob": "4512acb63da88b7f0a2f3deb5899946fe9ef9161"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs": {
+      "blob": "20a452f72b9dcd735cbf5f6c23cb0d218abe3d64"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs": {
+      "blob": "c965a64f19eec65538682860f73305a3bf9bf98a"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs": {
+      "blob": "6c576847c782628b03a7696a16d4c4d5ee304aaa"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs": {
+      "blob": "982333dbc414ecd1e7a27257b14c5fb616377c4e"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs": {
+      "blob": "141e97f859becdb0a5127fc6ead66f0a2d6a0913"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs": {
+      "blob": "450406a2be6219ea736257c494e105e9cc5a9555"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs": {
+      "blob": "902af3e21189f7d410b433db201d7d5ee3eb5dcb"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs": {
+      "blob": "de460480f8fe2c545a265d6670be55091e397dd8"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs": {
+      "blob": "ef25c93ad81450ee944178c096c1adbb64d0ca41"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs": {
+      "blob": "1daef2f8055c58c87fc632f4baa6cfd2dab7db2d"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs": {
+      "blob": "8ee031473a98dc9a5e18f9652261402cff2ac714"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs": {
+      "blob": "2ac57b1e5bbb6b0216022df56b449899999807d4"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs": {
+      "blob": "06819e5e1ea3811c491bee912c833cd60a0e861c"
+    },
+    "usr/src/uts/common/io/drm/drm_core/src/table.rs": {
+      "blob": "44b45a42692f07c35aab4b8909a5f0ef822adfaf"
+    }
+  },
+  "counts": {
+    "binding_functions": 142,
+    "no_mangle_function_definitions": 142,
+    "global_facade_symbol": "drm_debug",
+    "total_facade_symbols": 143,
+    "unique_combined": 143
+  },
+  "name_set": {
+    "missing_definitions": [],
+    "extra_definitions": [],
+    "duplicate_bindings": [],
+    "duplicate_definitions": []
+  },
+  "argument_counts": {
+    "matched": 142,
+    "mismatched": []
+  },
+  "global": {
+    "binding_path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+    "binding": "unsafe extern \"C\" { pub static mut drm_debug: u32; }",
+    "definition_path": "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs",
+    "definition": "#[unsafe(no_mangle)] pub static drm_debug: AtomicU32 = AtomicU32::new(0);",
+    "status": "REVIEW_REPRESENTATION_AND_CROSS_LANGUAGE_ACCESS"
+  },
+  "entries": [
+    {
+      "name": "drm_facade_version",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 311,
+        "args": [
+          "*mut drm_facade_version"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs",
+        "line": 63,
+        "args": [
+          "*mut f::drm_facade_version"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_alloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 473,
+        "args": [
+          "*const drm_driver",
+          "*mut dev_info_t"
+        ],
+        "ret": "*mut drm_device"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 41,
+        "args": [
+          "*const f::drm_driver",
+          "*mut f::dev_info_t"
+        ],
+        "ret": "*mut f::drm_device"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "__drm_dev_alloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 476,
+        "args": [
+          "*mut dev_info_t",
+          "*const drm_driver",
+          "usize",
+          "usize"
+        ],
+        "ret": "*mut core::ffi::c_void"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 25,
+        "args": [
+          "*mut f::dev_info_t",
+          "*const f::drm_driver",
+          "usize",
+          "usize"
+        ],
+        "ret": "*mut c_void"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_dev_set_unique",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 484,
+        "args": [
+          "*mut drm_device",
+          "*const core::ffi::c_char"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 59,
+        "args": [
+          "*mut f::drm_device",
+          "*const c_char"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_dev_register",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 487,
+        "args": [
+          "*mut drm_device",
+          "core::ffi::c_ulong"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 134,
+        "args": [
+          "*mut f::drm_device",
+          "u64"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_dev_unregister",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 490,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 231,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_illumos_unplug",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 493,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 307,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_illumos_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 496,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 288,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 499,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 339,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 502,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 347,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_dev_illumos_set_dma_attr",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 625,
+        "args": [
+          "*mut drm_device",
+          "*const ddi_dma_attr_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 82,
+        "args": [
+          "*mut f::drm_device",
+          "*const f::ddi_dma_attr_t"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_dev_illumos_set_fence_priority",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 628,
+        "args": [
+          "*mut drm_device",
+          "uint_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 98,
+        "args": [
+          "*mut f::drm_device",
+          "u32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_dev_illumos_set_mode_config",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 631,
+        "args": [
+          "*mut drm_device",
+          "*const drm_illumos_mode_config"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 111,
+        "args": [
+          "*mut f::drm_device",
+          "*const f::drm_illumos_mode_config"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_open",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 637,
+        "args": [
+          "*mut dev_t",
+          "core::ffi::c_int",
+          "core::ffi::c_int",
+          "*mut cred_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 101,
+        "args": [
+          "*mut sys::dev_t",
+          "c_int",
+          "c_int",
+          "*mut sys::cred_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_close",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 645,
+        "args": [
+          "dev_t",
+          "core::ffi::c_int",
+          "core::ffi::c_int",
+          "*mut cred_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 107,
+        "args": [
+          "sys::dev_t",
+          "c_int",
+          "c_int",
+          "*mut sys::cred_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_read",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 653,
+        "args": [
+          "dev_t",
+          "*mut uio",
+          "*mut cred_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 113,
+        "args": [
+          "sys::dev_t",
+          "*mut sys::uio_t",
+          "*mut sys::cred_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_ioctl",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 656,
+        "args": [
+          "dev_t",
+          "core::ffi::c_int",
+          "isize",
+          "core::ffi::c_int",
+          "*mut cred_t",
+          "*mut core::ffi::c_int"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 119,
+        "args": [
+          "sys::dev_t",
+          "c_int",
+          "sys::intptr_t",
+          "c_int",
+          "*mut sys::cred_t",
+          "*mut c_int"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 6
+    },
+    {
+      "name": "drm_chpoll",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 666,
+        "args": [
+          "dev_t",
+          "core::ffi::c_short",
+          "core::ffi::c_int",
+          "*mut core::ffi::c_short",
+          "*mut *mut pollhead"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 132,
+        "args": [
+          "sys::dev_t",
+          "c_short",
+          "c_int",
+          "*mut c_short",
+          "*mut *mut sys::pollhead"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "drm_devmap",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 675,
+        "args": [
+          "dev_t",
+          "devmap_cookie_t",
+          "offset_t",
+          "usize",
+          "*mut usize",
+          "uint_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 144,
+        "args": [
+          "sys::dev_t",
+          "sys::devmap_cookie_t",
+          "sys::offset_t",
+          "sys::size_t",
+          "*mut sys::size_t",
+          "sys::uint_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 6
+    },
+    {
+      "name": "drm_segmap",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 685,
+        "args": [
+          "dev_t",
+          "off_t",
+          "*mut as_",
+          "*mut caddr_t",
+          "off_t",
+          "uint_t",
+          "uint_t",
+          "uint_t",
+          "*mut cred_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 158,
+        "args": [
+          "sys::dev_t",
+          "sys::off_t",
+          "*mut sys::addrspace",
+          "*mut sys::caddr_t",
+          "sys::off_t",
+          "sys::c_uint",
+          "sys::c_uint",
+          "sys::c_uint",
+          "*mut sys::cred_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 9
+    },
+    {
+      "name": "drm_getinfo",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 698,
+        "args": [
+          "*mut dev_info_t",
+          "ddi_info_cmd_t",
+          "*mut core::ffi::c_void",
+          "*mut *mut core::ffi::c_void"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 175,
+        "args": [
+          "sys::dev_info_t",
+          "sys::ddi_info_cmd_t",
+          "*mut c_void",
+          "*mut *mut c_void"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_minor_instance",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 706,
+        "args": [
+          "minor_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 211,
+        "args": [
+          "sys::minor_t"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_copy_from_user",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 821,
+        "args": [
+          "*mut core::ffi::c_void",
+          "u64",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 16,
+        "args": [
+          "*mut c_void",
+          "u64",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_copy_to_user",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 824,
+        "args": [
+          "u64",
+          "*const core::ffi::c_void",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 32,
+        "args": [
+          "u64",
+          "*const c_void",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_illumos_ioctl_cmd",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 827,
+        "args": [],
+        "ret": "core::ffi::c_uint"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 47,
+        "args": [],
+        "ret": "u32"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "drm_illumos_ioctl_user_cmd",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 830,
+        "args": [],
+        "ret": "core::ffi::c_uint"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 52,
+        "args": [],
+        "ret": "u32"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "drm_illumos_ioctl_nonblock",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 833,
+        "args": [],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 57,
+        "args": [],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "dma_resv_lock",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 864,
+        "args": [
+          "*mut dma_resv",
+          "*mut ww_acquire_ctx"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 78,
+        "args": [
+          "*mut f::dma_resv",
+          "*mut f::ww_acquire_ctx"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_resv_lock_interruptible",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 867,
+        "args": [
+          "*mut dma_resv",
+          "*mut ww_acquire_ctx"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 84,
+        "args": [
+          "*mut f::dma_resv",
+          "*mut f::ww_acquire_ctx"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_resv_unlock",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 870,
+        "args": [
+          "*mut dma_resv"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 90,
+        "args": [
+          "*mut f::dma_resv"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_resv_reserve_fences",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 873,
+        "args": [
+          "*mut dma_resv",
+          "core::ffi::c_uint"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 106,
+        "args": [
+          "*mut f::dma_resv",
+          "u32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_resv_add_fence",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 876,
+        "args": [
+          "*mut dma_resv",
+          "*mut dma_fence",
+          "dma_resv_usage"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 118,
+        "args": [
+          "*mut f::dma_resv",
+          "*mut f::dma_fence",
+          "f::dma_resv_usage"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "dma_resv_wait_timeout",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 879,
+        "args": [
+          "*mut dma_resv",
+          "dma_resv_usage",
+          "bool",
+          "core::ffi::c_ulong"
+        ],
+        "ret": "core::ffi::c_long"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 144,
+        "args": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage",
+          "bool",
+          "u64"
+        ],
+        "ret": "i64"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "dma_resv_test_signaled",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 887,
+        "args": [
+          "*mut dma_resv",
+          "dma_resv_usage"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 161,
+        "args": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_resv_init",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 890,
+        "args": [
+          "*mut dma_resv"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 178,
+        "args": [
+          "*mut f::dma_resv"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_resv_fini",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 893,
+        "args": [
+          "*mut dma_resv"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 215,
+        "args": [
+          "*mut f::dma_resv"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_resv_trylock",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 896,
+        "args": [
+          "*mut dma_resv"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 247,
+        "args": [
+          "*mut f::dma_resv"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_ww_stamp",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 899,
+        "args": [],
+        "ret": "u64"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 259,
+        "args": [],
+        "ret": "u64"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "drm_illumos_resv_lock_ctx",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 902,
+        "args": [
+          "*mut dma_resv",
+          "u64",
+          "u32",
+          "bool",
+          "bool"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 272,
+        "args": [
+          "*mut f::dma_resv",
+          "u64",
+          "u32",
+          "bool",
+          "bool"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "drm_illumos_resv_trylock_ctx",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 911,
+        "args": [
+          "*mut dma_resv",
+          "u64"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 293,
+        "args": [
+          "*mut f::dma_resv",
+          "u64"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_resv_unlock_ctx",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 914,
+        "args": [
+          "*mut dma_resv",
+          "u64"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 313,
+        "args": [
+          "*mut f::dma_resv",
+          "u64"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_resv_is_locked",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 917,
+        "args": [
+          "*mut dma_resv"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 304,
+        "args": [
+          "*mut f::dma_resv"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_resv_fences",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 920,
+        "args": [
+          "*mut dma_resv",
+          "dma_resv_usage",
+          "u32",
+          "*mut *mut dma_fence",
+          "*mut u8",
+          "u32",
+          "*mut u32"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 341,
+        "args": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage",
+          "u32",
+          "*mut *mut f::dma_fence",
+          "*mut u8",
+          "u32",
+          "*mut u32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 7
+    },
+    {
+      "name": "drm_gem_object_init",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1092,
+        "args": [
+          "*mut drm_device",
+          "*mut drm_gem_object",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 72,
+        "args": [
+          "*mut f::drm_device",
+          "*mut f::drm_gem_object",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_gem_private_object_init",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1095,
+        "args": [
+          "*mut drm_device",
+          "*mut drm_gem_object",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 78,
+        "args": [
+          "*mut f::drm_device",
+          "*mut f::drm_gem_object",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_gem_object_release",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1099,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 88,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_gem_object_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1102,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 91,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_gem_object_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1105,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 99,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_gem_handle_create",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1108,
+        "args": [
+          "*mut drm_file",
+          "*mut drm_gem_object",
+          "*mut u32"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 122,
+        "args": [
+          "*mut f::drm_file",
+          "*mut f::drm_gem_object",
+          "*mut u32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_gem_handle_delete",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1111,
+        "args": [
+          "*mut drm_file",
+          "u32"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 157,
+        "args": [
+          "*mut f::drm_file",
+          "u32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_gem_object_lookup",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1114,
+        "args": [
+          "*mut drm_file",
+          "u32"
+        ],
+        "ret": "*mut drm_gem_object"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 170,
+        "args": [
+          "*mut f::drm_file",
+          "u32"
+        ],
+        "ret": "*mut f::drm_gem_object"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_gem_for_each_handle",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1117,
+        "args": [
+          "*mut drm_file",
+          "::core::option::Option<\n            unsafe extern \"C\" fn(\n                handle: u32,\n                obj: *mut drm_gem_object,\n                arg: *mut core::ffi::c_void,\n            ) -> core::ffi::c_int,\n        >",
+          "*mut core::ffi::c_void"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 185,
+        "args": [
+          "*mut f::drm_file",
+          "Option<unsafe extern \"C\" fn(u32, *mut f::drm_gem_object, *mut core::ffi::c_void) -> i32>",
+          "*mut core::ffi::c_void"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_gem_create_mmap_offset",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1130,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 220,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_gem_dumb_map_offset",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1133,
+        "args": [
+          "*mut drm_file",
+          "*mut drm_device",
+          "u32",
+          "*mut u64"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 234,
+        "args": [
+          "*mut f::drm_file",
+          "*mut f::drm_device",
+          "u32",
+          "*mut u64"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_mode_size_dumb",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1141,
+        "args": [
+          "*mut drm_device",
+          "*mut drm_mode_create_dumb",
+          "core::ffi::c_ulong",
+          "core::ffi::c_ulong"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 264,
+        "args": [
+          "*mut f::drm_device",
+          "*mut f::drm_mode_create_dumb",
+          "u64",
+          "u64"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "dma_fence_init",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1293,
+        "args": [
+          "*mut dma_fence",
+          "*const dma_fence_ops",
+          "*mut spinlock_t",
+          "u64",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 101,
+        "args": [
+          "*mut f::dma_fence",
+          "*const f::dma_fence_ops",
+          "*mut f::spinlock_t",
+          "u64",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "dma_fence_init64",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1302,
+        "args": [
+          "*mut dma_fence",
+          "*const dma_fence_ops",
+          "*mut spinlock_t",
+          "u64",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 114,
+        "args": [
+          "*mut f::dma_fence",
+          "*const f::dma_fence_ops",
+          "*mut f::spinlock_t",
+          "u64",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "dma_fence_context_alloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1311,
+        "args": [
+          "core::ffi::c_uint"
+        ],
+        "ret": "u64"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 127,
+        "args": [
+          "u32"
+        ],
+        "ret": "u64"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_signal",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1314,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 132,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_signal_locked",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1317,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 138,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_signal_timestamp",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1320,
+        "args": [
+          "*mut dma_fence",
+          "ktime_t"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 144,
+        "args": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_fence_signal_timestamp_locked",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1323,
+        "args": [
+          "*mut dma_fence",
+          "ktime_t"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 150,
+        "args": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_fence_check_and_signal",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1326,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 156,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_check_and_signal_locked",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1329,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 166,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_set_error",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1332,
+        "args": [
+          "*mut dma_fence",
+          "core::ffi::c_int"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 176,
+        "args": [
+          "*mut f::dma_fence",
+          "i32"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_fence_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1335,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "*mut dma_fence"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 182,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "*mut f::dma_fence"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1338,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 188,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_is_signaled",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1341,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 209,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_get_status",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1344,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 215,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_enable_sw_signaling",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1347,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 221,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_wait_timeout",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1350,
+        "args": [
+          "*mut dma_fence",
+          "bool",
+          "core::ffi::c_long"
+        ],
+        "ret": "core::ffi::c_long"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 227,
+        "args": [
+          "*mut f::dma_fence",
+          "bool",
+          "i64"
+        ],
+        "ret": "i64"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "dma_fence_default_wait",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1353,
+        "args": [
+          "*mut dma_fence",
+          "bool",
+          "core::ffi::c_long"
+        ],
+        "ret": "core::ffi::c_long"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 235,
+        "args": [
+          "*mut f::dma_fence",
+          "bool",
+          "i64"
+        ],
+        "ret": "i64"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "dma_fence_add_callback",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1356,
+        "args": [
+          "*mut dma_fence",
+          "*mut dma_fence_cb",
+          "dma_fence_func_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 243,
+        "args": [
+          "*mut f::dma_fence",
+          "*mut f::dma_fence_cb",
+          "f::dma_fence_func_t"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "dma_fence_remove_callback",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1363,
+        "args": [
+          "*mut dma_fence",
+          "*mut dma_fence_cb"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 253,
+        "args": [
+          "*mut f::dma_fence",
+          "*mut f::dma_fence_cb"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_fence_set_deadline",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1366,
+        "args": [
+          "*mut dma_fence",
+          "ktime_t"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 259,
+        "args": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_fence_driver_name",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1369,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "*const core::ffi::c_char"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 265,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "*const c_char"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_timeline_name",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1372,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "*const core::ffi::c_char"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 271,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "*const c_char"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_fence_get_stub",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1375,
+        "args": [],
+        "ret": "*mut dma_fence"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 277,
+        "args": [],
+        "ret": "*mut f::dma_fence"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "dma_fence_chain_alloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1378,
+        "args": [],
+        "ret": "*mut dma_fence_chain"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 289,
+        "args": [],
+        "ret": "*mut f::dma_fence_chain"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "dma_fence_chain_free",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1381,
+        "args": [
+          "*mut dma_fence_chain"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 296,
+        "args": [
+          "*mut f::dma_fence_chain"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_gem_prime_export",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1446,
+        "args": [
+          "*mut drm_gem_object",
+          "core::ffi::c_int"
+        ],
+        "ret": "*mut dma_buf"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 73,
+        "args": [
+          "*mut f::drm_gem_object",
+          "i32"
+        ],
+        "ret": "*mut f::dma_buf"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_gem_prime_import",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1449,
+        "args": [
+          "*mut drm_device",
+          "*mut dma_buf"
+        ],
+        "ret": "*mut drm_gem_object"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 92,
+        "args": [
+          "*mut f::drm_device",
+          "*mut f::dma_buf"
+        ],
+        "ret": "*mut f::drm_gem_object"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "dma_buf_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1452,
+        "args": [
+          "core::ffi::c_int"
+        ],
+        "ret": "*mut dma_buf"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 119,
+        "args": [
+          "i32"
+        ],
+        "ret": "*mut f::dma_buf"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_buf_fd",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1455,
+        "args": [
+          "*mut dma_buf",
+          "core::ffi::c_int"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 136,
+        "args": [
+          "*mut f::dma_buf",
+          "i32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "get_dma_buf",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1458,
+        "args": [
+          "*mut dma_buf"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 176,
+        "args": [
+          "*mut f::dma_buf"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "dma_buf_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1461,
+        "args": [
+          "*mut dma_buf"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 184,
+        "args": [
+          "*mut f::dma_buf"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_syncobj_find",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1464,
+        "args": [
+          "*mut drm_file",
+          "u32"
+        ],
+        "ret": "*mut drm_syncobj"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 37,
+        "args": [
+          "*mut f::drm_file",
+          "u32"
+        ],
+        "ret": "*mut f::drm_syncobj"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_syncobj_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1467,
+        "args": [
+          "*mut drm_syncobj"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 49,
+        "args": [
+          "*mut f::drm_syncobj"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_syncobj_replace_fence",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1470,
+        "args": [
+          "*mut drm_syncobj",
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 61,
+        "args": [
+          "*mut f::drm_syncobj",
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_syncobj_add_point",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1473,
+        "args": [
+          "*mut drm_syncobj",
+          "*mut dma_fence_chain",
+          "*mut dma_fence",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 72,
+        "args": [
+          "*mut f::drm_syncobj",
+          "*mut f::dma_fence_chain",
+          "*mut f::dma_fence",
+          "u64"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_syncobj_find_fence",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1481,
+        "args": [
+          "*mut drm_file",
+          "u32",
+          "u64",
+          "u64",
+          "*mut *mut dma_fence"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 92,
+        "args": [
+          "*mut f::drm_file",
+          "u32",
+          "u64",
+          "u64",
+          "*mut *mut f::dma_fence"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "drm_sync_file_install",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1490,
+        "args": [
+          "*mut dma_fence",
+          "bool",
+          "*mut core::ffi::c_int"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 129,
+        "args": [
+          "*mut f::dma_fence",
+          "bool",
+          "*mut i32"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "sync_file_get_fence",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1493,
+        "args": [
+          "core::ffi::c_int"
+        ],
+        "ret": "*mut dma_fence"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 198,
+        "args": [
+          "i32"
+        ],
+        "ret": "*mut f::dma_fence"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_syncobj_create",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1496,
+        "args": [
+          "*mut *mut drm_syncobj",
+          "u32",
+          "*mut dma_fence"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 228,
+        "args": [
+          "*mut *mut f::drm_syncobj",
+          "u32",
+          "*mut f::dma_fence"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_illumos_syncobj_dup",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1499,
+        "args": [
+          "*mut drm_syncobj"
+        ],
+        "ret": "*mut drm_syncobj"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 260,
+        "args": [
+          "*mut f::drm_syncobj"
+        ],
+        "ret": "*mut f::drm_syncobj"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_syncobj_fence_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1502,
+        "args": [
+          "*mut drm_syncobj"
+        ],
+        "ret": "*mut dma_fence"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 271,
+        "args": [
+          "*mut f::drm_syncobj"
+        ],
+        "ret": "*mut f::dma_fence"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_is_current_master",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1505,
+        "args": [
+          "*mut drm_file"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 283,
+        "args": [
+          "*mut f::drm_file"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_sync_file_get_fence",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1508,
+        "args": [
+          "core::ffi::c_int",
+          "*mut *mut dma_fence"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 170,
+        "args": [
+          "i32",
+          "*mut *mut f::dma_fence"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_vprintk",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1594,
+        "args": [
+          "*mut dev_info_t",
+          "*const core::ffi::c_char",
+          "core::ffi::c_int",
+          "*const core::ffi::c_char",
+          "*mut va_format"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 70,
+        "args": [
+          "*mut f::dev_info_t",
+          "*const c_char",
+          "i32",
+          "*const c_char",
+          "*mut f::va_format"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 5
+    },
+    {
+      "name": "__drm_printfn_info",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1603,
+        "args": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 99,
+        "args": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "__drm_printfn_dbg",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1606,
+        "args": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 108,
+        "args": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "__drm_printfn_err",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1609,
+        "args": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 119,
+        "args": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "__drmm_add_action",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1614,
+        "args": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void",
+          "*const core::ffi::c_char"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 31,
+        "args": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void",
+          "*const c_char"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "__drmm_add_action_or_reset",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1622,
+        "args": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void",
+          "*const core::ffi::c_char"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 47,
+        "args": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void",
+          "*const c_char"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drmm_release_action",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1630,
+        "args": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 66,
+        "args": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drmm_kmalloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1633,
+        "args": [
+          "*mut drm_device",
+          "usize",
+          "gfp_t"
+        ],
+        "ret": "*mut core::ffi::c_void"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 76,
+        "args": [
+          "*mut f::drm_device",
+          "usize",
+          "f::gfp_t"
+        ],
+        "ret": "*mut c_void"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drmm_kstrdup",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1636,
+        "args": [
+          "*mut drm_device",
+          "*const core::ffi::c_char",
+          "gfp_t"
+        ],
+        "ret": "*mut core::ffi::c_char"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 88,
+        "args": [
+          "*mut f::drm_device",
+          "*const c_char",
+          "f::gfp_t"
+        ],
+        "ret": "*mut c_char"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drmm_kfree",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1639,
+        "args": [
+          "*mut drm_device",
+          "*mut core::ffi::c_void"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 99,
+        "args": [
+          "*mut f::drm_device",
+          "*mut c_void"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_gem_add_backing",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1642,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 19,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_gem_umem",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1645,
+        "args": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ],
+        "ret": "ddi_umem_cookie_t"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 58,
+        "args": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ],
+        "ret": "f::ddi_umem_cookie_t"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_gem_vaddr",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1648,
+        "args": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ],
+        "ret": "*mut core::ffi::c_void"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 64,
+        "args": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ],
+        "ret": "*mut c_void"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_gem_sg_count",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1651,
+        "args": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ],
+        "ret": "usize"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 70,
+        "args": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ],
+        "ret": "usize"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_gem_sg_cookie",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1654,
+        "args": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint",
+          "usize",
+          "*mut ddi_dma_cookie_t"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 76,
+        "args": [
+          "*mut f::drm_gem_object",
+          "u32",
+          "usize",
+          "*mut f::ddi_dma_cookie_t"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_illumos_gem_object_put_deferred",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1662,
+        "args": [
+          "*mut drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 110,
+        "args": [
+          "*mut f::drm_gem_object"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_gem_foreach_mapping",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1667,
+        "args": [
+          "*mut drm_gem_object",
+          "drm_illumos_mapping_fn",
+          "*mut core::ffi::c_void"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 110,
+        "args": [
+          "*mut f::drm_gem_object",
+          "f::drm_illumos_mapping_fn",
+          "*mut c_void"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_illumos_mapping_cookie",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1674,
+        "args": [
+          "*const drm_illumos_mapping"
+        ],
+        "ret": "devmap_cookie_t"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 131,
+        "args": [
+          "*const f::drm_illumos_mapping"
+        ],
+        "ret": "f::devmap_cookie_t"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_mapping_user_offset",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1677,
+        "args": [
+          "*const drm_illumos_mapping"
+        ],
+        "ret": "u64"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 137,
+        "args": [
+          "*const f::drm_illumos_mapping"
+        ],
+        "ret": "u64"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_mapping_object_offset",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1680,
+        "args": [
+          "*const drm_illumos_mapping"
+        ],
+        "ret": "u64"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 143,
+        "args": [
+          "*const f::drm_illumos_mapping"
+        ],
+        "ret": "u64"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_mapping_len",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1683,
+        "args": [
+          "*const drm_illumos_mapping"
+        ],
+        "ret": "usize"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 149,
+        "args": [
+          "*const f::drm_illumos_mapping"
+        ],
+        "ret": "usize"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_mapping_is_settled",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1686,
+        "args": [
+          "*const drm_illumos_mapping"
+        ],
+        "ret": "bool"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 155,
+        "args": [
+          "*const f::drm_illumos_mapping"
+        ],
+        "ret": "bool"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_mapping_unload",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1689,
+        "args": [
+          "*mut drm_illumos_mapping"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 161,
+        "args": [
+          "*mut f::drm_illumos_mapping"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_fault_load",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1692,
+        "args": [
+          "*mut drm_illumos_fault"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 182,
+        "args": [
+          "*mut f::drm_illumos_fault"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_fault_default_access",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1695,
+        "args": [
+          "*mut drm_illumos_fault"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 188,
+        "args": [
+          "*mut f::drm_illumos_fault"
+        ],
+        "ret": "c_int"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_fence_context_alloc",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1698,
+        "args": [
+          "*mut drm_device",
+          "core::ffi::c_uint"
+        ],
+        "ret": "u64"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 194,
+        "args": [
+          "*mut f::drm_device",
+          "u32"
+        ],
+        "ret": "u64"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_fence_create",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1701,
+        "args": [
+          "*mut drm_device",
+          "u64",
+          "u64"
+        ],
+        "ret": "*mut dma_fence"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 203,
+        "args": [
+          "*mut f::drm_device",
+          "u64",
+          "u64"
+        ],
+        "ret": "*mut f::dma_fence"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_illumos_fence_put_deferred",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1704,
+        "args": [
+          "*mut dma_fence"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 196,
+        "args": [
+          "*mut f::dma_fence"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_fence_barrier",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1707,
+        "args": [],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 202,
+        "args": [],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 0
+    },
+    {
+      "name": "drm_rkms_layout_set",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2145,
+        "args": [
+          "*mut drm_rkms_layout_sink",
+          "*const drm_rkms_layout"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 18,
+        "args": [
+          "*mut f::drm_rkms_layout_sink",
+          "*const f::drm_rkms_layout"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_rkms_probe_set_status",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2148,
+        "args": [
+          "*mut drm_rkms_probe",
+          "u32"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 43,
+        "args": [
+          "*mut f::drm_rkms_probe",
+          "u32"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_rkms_probe_set_edid",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2151,
+        "args": [
+          "*mut drm_rkms_probe",
+          "*const core::ffi::c_void",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 51,
+        "args": [
+          "*mut f::drm_rkms_probe",
+          "*const c_void",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_rkms_probe_add_mode",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2158,
+        "args": [
+          "*mut drm_rkms_probe",
+          "*const drm_rkms_mode"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 65,
+        "args": [
+          "*mut f::drm_rkms_probe",
+          "*const f::drm_rkms_mode"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_rkms_probe_set_size_mm",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2161,
+        "args": [
+          "*mut drm_rkms_probe",
+          "u32",
+          "u32"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 82,
+        "args": [
+          "*mut f::drm_rkms_probe",
+          "u32",
+          "u32"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_rkms_fb_get",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2164,
+        "args": [
+          "*mut drm_rkms_fb"
+        ],
+        "ret": "*mut drm_rkms_fb"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 100,
+        "args": [
+          "*mut f::drm_rkms_fb"
+        ],
+        "ret": "*mut f::drm_rkms_fb"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_rkms_fb_put",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2167,
+        "args": [
+          "*mut drm_rkms_fb"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 109,
+        "args": [
+          "*mut f::drm_rkms_fb"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_rkms_fb_info",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2170,
+        "args": [
+          "*const drm_rkms_fb",
+          "*mut drm_rkms_fb_info"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 117,
+        "args": [
+          "*const f::drm_rkms_fb",
+          "*mut f::drm_rkms_fb_info"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_rkms_fb_object",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2173,
+        "args": [
+          "*const drm_rkms_fb",
+          "u32"
+        ],
+        "ret": "*mut drm_gem_object"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 139,
+        "args": [
+          "*const f::drm_rkms_fb",
+          "u32"
+        ],
+        "ret": "*mut f::drm_gem_object"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_rkms_check_plane_helper",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2176,
+        "args": [
+          "*const drm_rkms_plane_state",
+          "*const drm_rkms_crtc_state",
+          "bool",
+          "bool"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 149,
+        "args": [
+          "*const f::drm_rkms_plane_state",
+          "*const f::drm_rkms_crtc_state",
+          "bool",
+          "bool"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 4
+    },
+    {
+      "name": "drm_rkms_vblank",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2184,
+        "args": [
+          "*mut drm_device",
+          "u32",
+          "i64"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 189,
+        "args": [
+          "*mut f::drm_device",
+          "u32",
+          "i64"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 3
+    },
+    {
+      "name": "drm_dev_illumos_lkms_register",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2230,
+        "args": [
+          "*mut drm_device"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 30,
+        "args": [
+          "*mut f::drm_device"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 1
+    },
+    {
+      "name": "drm_illumos_event_reserve",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2233,
+        "args": [
+          "*mut drm_file",
+          "usize"
+        ],
+        "ret": "core::ffi::c_int"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 81,
+        "args": [
+          "*mut f::drm_file",
+          "usize"
+        ],
+        "ret": "i32"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_event_unreserve",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2236,
+        "args": [
+          "*mut drm_file",
+          "usize"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 93,
+        "args": [
+          "*mut f::drm_file",
+          "usize"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    },
+    {
+      "name": "drm_illumos_event_deliver",
+      "binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2239,
+        "args": [
+          "*mut drm_file",
+          "*const drm_event"
+        ],
+        "ret": "()"
+      },
+      "definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 103,
+        "args": [
+          "*mut f::drm_file",
+          "*const f::drm_event"
+        ],
+        "ret": "()"
+      },
+      "arg_count_match": true,
+      "arg_count": 2
+    }
+  ],
+  "limitations": [
+    "Raw Rust binding and implementation type spellings are preserved; ABI alias resolution is a separate header/DDI type audit.",
+    "No .a/.o/rlib/rmeta or final drm_core ELF/relocation records are included; no build was run."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "oi-intel-n150-c13-relro-forensics/v1",
+  "source_identity": {
+    "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
+    "branch": "agent/oi-intel-n150-gpu",
+    "commit": "e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e"
+  },
+  "evidence": {
+    "archive": "R12-J02 original",
+    "artifact_id": "17354691728",
+    "archive_sha256": "4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce",
+    "path": "link12.json"
+  },
+  "experiments": [
+    {
+      "args": [],
+      "rc": 0,
+      "program_header_type": "PT_GNU_RELRO",
+      "present": false,
+      "sha256": "7ddc7e7469e7c063c7c5e53cfc30b10821007f79cbaa22fa9f829012e59fe75b"
+    },
+    {
+      "args": [
+        "-Wl,-z,now"
+      ],
+      "rc": 0,
+      "bind_now": true,
+      "flags_1_now": true,
+      "program_header_type": "PT_GNU_RELRO",
+      "present": false,
+      "sha256": "27f6e12f7449fcf4ced7471bdcc307109a9691dc0b610e03a3b64e597482e4d9"
+    },
+    {
+      "args": [
+        "-Wl,-z,now,-z,relro"
+      ],
+      "rc": 1,
+      "error": "ld: fatal: option -z has illegal argument 'relro'\\nld: fatal: flags processing errors\\ncollect2: error: ld returned 1 exit status\\n"
+    }
+  ],
+  "exact_invocations": [
+    "gcc -m64 /var/tmp/oi-gpu.native/components/relro12.c -o /var/tmp/oi-gpu.native/components/relro12-0",
+    "gcc -m64 /var/tmp/oi-gpu.native/components/relro12.c -o /var/tmp/oi-gpu.native/components/relro12-1 -Wl,-z,now",
+    "gcc -m64 /var/tmp/oi-gpu.native/components/relro12.c -o /var/tmp/oi-gpu.native/components/relro12-2 -Wl,-z,now,-z,relro"
+  ],
+  "linker_evidence": {
+    "path": "/usr/bin/ld",
+    "autoconf_detection": "checking if the linker (/usr/bin/ld) is GNU ld... no",
+    "log_files": [
+      "repair11.log",
+      "r8-xorg.log",
+      "r8-libfontenc.log",
+      "r8-libXfont2.log",
+      "xorg12-build.log"
+    ],
+    "exact_version": "NOT CAPTURED"
+  },
+  "interpretation": "In this OpenIndiana test environment the system linker accepts -z now but does not emit PT_GNU_RELRO, and explicitly rejects -z relro. Exact linker build/version is not captured. This is a DDX/userland experiment, not evidence about the final kernel module ELF.",
+  "status": "FAIL",
+  "actions_taken": "Read-only evidence analysis only. No flags, ELF, DDX, kernel, driver, Rust archive or module changed or rebuilt.",
+  "remaining": "C13 remains FAIL. A supported linker RELRO path requires separate linker/version and target qualification; do not infer PT_GNU_RELRO from BIND_NOW."
+}

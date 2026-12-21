@@ -181,3 +181,20 @@ This is regression replay PASS, not complete GPU-RUN012 acceptance. link12-full-
 - The source-level Rust facade has an exact 143-declaration / 143-definition name-set match. This closes only the source declaration/definition inventory question. No source-bound drm_module.a, Rust relocatable object or final module was recovered in the inspected artifacts; machine-level callsites, relocations and link output remain unverified. Keep ABI review REQUIRED and runtime ABI UNVERIFIED.
 - The locally available Team Lead archive is the 0aa803 identity (3,715,318 bytes); the different 13150e identity is an older recorded but unavailable package. Do not treat the hashes as interchangeable.
 - verify12-full remains BLOCKED on the exact RUN011 owner package and historical root evidence. RELRO remains FAIL. Published HOLD; no build/load/hardware test.
+
+
+## 2026-12-21 · GPU-RUN012 continuation findings
+
+The following IDs are the current continuation view; earlier issue history is retained.
+
+| ID | Severity | Component | Current status |
+|---|---|---|---|
+| C12-IMPORT-CLOSURE | BLOCKER | RUN012 link12 full CLI | BLOCKED: invoked; exact runtime data closure incomplete; first failure is missing owner.json. |
+| C15-DDI-TYPE-ALIASES | MAJOR | C/Rust FFI | PARTIAL: 142 names and parameter counts align; pinned external DDI aliases not yet fully expanded. |
+| C15-DRM-DEBUG-REPRESENTATION | MAJOR | C/Rust global | REVIEW REQUIRED: C volatile u32, Rust binding u32, Rust definition AtomicU32; no ABI defect claimed without further proof. |
+| C07-C08-OWNER-PACKAGE | BLOCKER | RUN011 verification | BLOCKED: exact original owner ZIP unavailable; do not reconstruct. |
+| C13-RELRO | MAJOR | Linker/ELF | FAIL: PT_GNU_RELRO absent in captured DDX test; -z relro rejected. |
+| OI-DRIVER-SOURCE-SCOPE | BLOCKER | Production source ownership | Production upstream implementation is outside the presently authorized write paths; no external source writes made. |
+| GPU-RUNTIME-EXECUTION | BLOCKER | Hardware execution | NOT QUALIFIED: target build, runtime ABI and physical hardware proof are explicitly gated. |
+
+Machine-readable details and evidence references: `evidence/run012/source-defect-backlog.json`. No issue above is marked fixed by documentation-only evidence.

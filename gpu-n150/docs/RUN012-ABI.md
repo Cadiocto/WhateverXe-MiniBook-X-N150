@@ -119,3 +119,34 @@ No static object-level analysis could be performed because no original Rust obje
 Required next input: original target/x86_64-illumos-kmod/release/drm_module.a, exact source/build metadata and dependency/dep-info records; preferably final drm_core ELF, link argv/log, mapfile, symbol and relocation reports and DWARF/source mapping. Retrieving existing immutable outputs is preferred. Generating new Rust objects requires a separate Team Lead authorization for a narrowly isolated Rust-only object build; this order does not authorize even that build.
 
 Disposition unchanged: abi_review=REQUIRED, runtime_abi=UNVERIFIED, private_type_layout=UNVERIFIED; no kernel build, module load or hardware test.
+
+
+## Continuation update — 2026-12-21: C15 source contract matrix
+
+Pinned source identity:
+- Repository: `isoriano1968/illumos-drm`
+- Commit: `f65a9df3079f57a8479cd1d966bcd400e5def710`
+- Tree: `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`
+
+A detailed machine-readable matrix is recorded at `evidence/run012/c15-source-contract-matrix.json`. It includes every C prototype, Rust binding declaration and Rust `no_mangle` definition with source path/line, source blob identity, raw return/parameter spellings and parameter counts.
+
+| Layer | Count | Result |
+|---|---:|---|
+| C facade function prototypes | 142 | complete name set |
+| Rust facade bindings | 142 | complete name set |
+| Rust exported definitions | 142 | complete name set |
+| Function names missing/extra/duplicate | 0 | PASS |
+| Parameter count correspondence | 142/142 | PASS |
+| Global facade symbol | 1 | `drm_debug` |
+| Total facade symbols including global | 143 | source-level inventory |
+
+The matrix integrity check found 142 unique rows and zero per-row argument-count inconsistencies. This is stronger than the prior names-only count, but it does **not** prove full type equality, widths/signedness, pointer qualifiers, nullable semantics, callback machine ABI, private layout, relocation coverage, final linked identity or runtime ABI.
+
+Unresolved points:
+- DDI / DDI-sys source pin `e82e75d406275cb4a0bf5c23e294d87c37a9a96` has not been materialized, so aliases are not all expanded to target LP64 definitions.
+- C `drm_print.h` declares `extern volatile uint32_t drm_debug`; Rust binding declares `static mut u32`; Rust definition is `AtomicU32`. The Rust print path uses `AtomicU32::load(Ordering::Relaxed)`. Representation and cross-language access semantics require review; this is not yet a proven defect.
+- No source-bound `drm_module.a`, Rust `.o/.rlib/.rmeta`, final `drm_core` ELF, archive-member inventory or relocation/link evidence was found among the inspected R11 N01/N02 artifacts.
+
+Added targeted checker and unittest: `run012/c15_ffi_check.py`, `run012/test_c15_ffi_check.py`. Their Python syntax check passed. The checked-in matrix has not yet been exercised by a local unittest runner in this environment.
+
+Gate states remain unchanged: `abi_review=REQUIRED`, `runtime_abi=UNVERIFIED`, `private_type_layout=UNVERIFIED`, `object_relocation_coverage=BLOCKED`, `final_link_identity=UNVERIFIED`. No Rust archive or module build was run.

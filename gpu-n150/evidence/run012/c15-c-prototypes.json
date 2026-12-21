@@ -1,0 +1,1618 @@
+{
+  "schema": "oi-intel-n150-c-facade-header-prototypes/v1",
+  "source_identity": {
+    "repository": "isoriano1968/illumos-drm",
+    "commit": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+  },
+  "source_file_blobs": {
+    "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs": "4512acb63da88b7f0a2f3deb5899946fe9ef9161",
+    "usr/src/uts/common/drm/drm_facade.h": "1cf924fbfa636e35e82841e64b07dba4ff96c951",
+    "usr/src/uts/common/drm/drm_facade_types.h": "1f87709655e051ba998c631752c81efe2976ebb7",
+    "usr/src/uts/common/drm/drm_facade_version.h": "175042051a1c178f6e6e7c54751f0b14aec22257",
+    "usr/src/uts/common/drm/drm_device.h": "0d2f711d5e98ab41162060ef9f4be12f522c33d6",
+    "usr/src/uts/common/drm/drm_drv.h": "f47d7c1b02c89338175182b6a95dedcf3dfe4c31",
+    "usr/src/uts/common/drm/drm_file.h": "8c5ca6755b07f25b95799cafbcf814d22c54c119",
+    "usr/src/uts/common/drm/drm_ioctl.h": "5b81636716de176e8b0c1938ce6c27a143feff13",
+    "usr/src/uts/common/drm/dma_resv.h": "55882a4e43eed49dfbffd7a3a6f55253b468df7b",
+    "usr/src/uts/common/drm/drm_gem.h": "69ba108c6c02e0e48e230ace0f2f586882813bf1",
+    "usr/src/uts/common/drm/dma_fence.h": "96f75e4ee2e34a1f5835865a1859d9e08d591389",
+    "usr/src/uts/common/drm/dma_buf.h": "c2e8529c4ef13208e89c79485085e474f1004ccf",
+    "usr/src/uts/common/drm/drm_syncobj.h": "72532133f46682fb462631d96e06f7445a3f05ae",
+    "usr/src/uts/common/drm/drm_print.h": "a75b4856c1d18eb88defaa53e48fd43f7f810b61",
+    "usr/src/uts/common/drm/drm_managed.h": "533465cf331243e93b98f1093e5ddd0e4854dd94",
+    "usr/src/uts/common/drm/drm_illumos.h": "d9ca40c1d86b4650e06698fc98d3c7b37318cc52",
+    "usr/src/uts/common/drm/drm_rkms.h": "d2b39c175044c815c298fcf8b476090ad419d617",
+    "usr/src/uts/common/drm/drm_lkms.h": "7b1e5d21c8bcf1d5b764cdb25580af4efa87a70a"
+  },
+  "counts": {
+    "rust_binding_function_names": 142,
+    "c_prototypes": 142,
+    "missing_prototypes": 0
+  },
+  "missing": [],
+  "global": {
+    "name": "drm_debug",
+    "path": "usr/src/uts/common/drm/drm_print.h",
+    "blob": "a75b4856c1d18eb88defaa53e48fd43f7f810b61",
+    "declaration": "extern volatile uint32_t drm_debug;"
+  },
+  "limitations": [
+    "C prototype raw text is recorded. Exact alias/layout compatibility requires expanding pinned DDI types and target ABI; no object/runtime ABI proof."
+  ],
+  "entries": [
+    {
+      "name": "drm_facade_version",
+      "path": "usr/src/uts/common/drm/drm_facade_version.h",
+      "line": 52,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_facade_version *out"
+      ],
+      "prototype": "extern int drm_facade_version(struct drm_facade_version *out);"
+    },
+    {
+      "name": "drm_dev_alloc",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 74,
+      "return_type": "struct drm_device *",
+      "parameters": [
+        "const struct drm_driver *driver",
+        "dev_info_t *parent"
+      ],
+      "prototype": "extern struct drm_device *drm_dev_alloc(const struct drm_driver *driver, dev_info_t *parent);"
+    },
+    {
+      "name": "__drm_dev_alloc",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 156,
+      "return_type": "void *",
+      "parameters": [
+        "dev_info_t *parent",
+        "const struct drm_driver *driver",
+        "size_t size",
+        "size_t offset"
+      ],
+      "prototype": "extern void *__drm_dev_alloc(dev_info_t *parent, const struct drm_driver *driver, size_t size, size_t offset);"
+    },
+    {
+      "name": "drm_dev_set_unique",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 169,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "const char *name"
+      ],
+      "prototype": "extern int drm_dev_set_unique(struct drm_device *dev, const char *name);"
+    },
+    {
+      "name": "drm_dev_register",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 42,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "unsigned long flags"
+      ],
+      "prototype": "extern int drm_dev_register(struct drm_device *dev, unsigned long flags);"
+    },
+    {
+      "name": "drm_dev_unregister",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 77,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern int drm_dev_unregister(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_dev_illumos_unplug",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 199,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern int drm_dev_illumos_unplug(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_dev_illumos_put",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 210,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern int drm_dev_illumos_put(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_dev_get",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 80,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern void drm_dev_get(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_dev_put",
+      "path": "usr/src/uts/common/drm/drm_device.h",
+      "line": 81,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern void drm_dev_put(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_dev_illumos_set_dma_attr",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 141,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "const ddi_dma_attr_t *attr"
+      ],
+      "prototype": "extern int drm_dev_illumos_set_dma_attr(struct drm_device *dev, const ddi_dma_attr_t *attr);"
+    },
+    {
+      "name": "drm_dev_illumos_set_fence_priority",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 145,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "uint_t pri"
+      ],
+      "prototype": "extern int drm_dev_illumos_set_fence_priority(struct drm_device *dev, uint_t pri);"
+    },
+    {
+      "name": "drm_dev_illumos_set_mode_config",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 152,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "const struct drm_illumos_mode_config *cfg"
+      ],
+      "prototype": "extern int drm_dev_illumos_set_mode_config(struct drm_device *dev, const struct drm_illumos_mode_config *cfg);"
+    },
+    {
+      "name": "drm_open",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 12,
+      "return_type": "int",
+      "parameters": [
+        "dev_t *devp",
+        "int flag",
+        "int otyp",
+        "cred_t *credp"
+      ],
+      "prototype": "extern int drm_open(dev_t *devp, int flag, int otyp, cred_t *credp);"
+    },
+    {
+      "name": "drm_close",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 178,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "int flag",
+        "int otyp",
+        "cred_t *credp"
+      ],
+      "prototype": "extern int drm_close(dev_t dev, int flag, int otyp, cred_t *credp);"
+    },
+    {
+      "name": "drm_read",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 179,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "struct uio *uiop",
+        "cred_t *credp"
+      ],
+      "prototype": "extern int drm_read(dev_t dev, struct uio *uiop, cred_t *credp);"
+    },
+    {
+      "name": "drm_ioctl",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 75,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "int cmd",
+        "intptr_t arg",
+        "int mode",
+        "cred_t *credp",
+        "int *rvalp"
+      ],
+      "prototype": "extern int drm_ioctl(dev_t dev, int cmd, intptr_t arg, int mode, cred_t *credp, int *rvalp);"
+    },
+    {
+      "name": "drm_chpoll",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 182,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "short events",
+        "int anyyet",
+        "short *reventsp",
+        "struct pollhead **phpp"
+      ],
+      "prototype": "extern int drm_chpoll(dev_t dev, short events, int anyyet, short *reventsp, struct pollhead **phpp);"
+    },
+    {
+      "name": "drm_devmap",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 184,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "devmap_cookie_t dhp",
+        "offset_t off",
+        "size_t len",
+        "size_t *maplen",
+        "uint_t model"
+      ],
+      "prototype": "extern int drm_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len, size_t *maplen, uint_t model);"
+    },
+    {
+      "name": "drm_segmap",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 12,
+      "return_type": "int",
+      "parameters": [
+        "dev_t dev",
+        "off_t off",
+        "struct as *asp",
+        "caddr_t *addrp",
+        "off_t len",
+        "uint_t prot",
+        "uint_t maxprot",
+        "uint_t flags",
+        "cred_t *credp"
+      ],
+      "prototype": "extern int drm_segmap(dev_t dev, off_t off, struct as *asp, caddr_t *addrp, off_t len, uint_t prot, uint_t maxprot, uint_t flags, cred_t *credp);"
+    },
+    {
+      "name": "drm_getinfo",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 193,
+      "return_type": "int",
+      "parameters": [
+        "dev_info_t *dip",
+        "ddi_info_cmd_t cmd",
+        "void *arg",
+        "void **resultp"
+      ],
+      "prototype": "extern int drm_getinfo(dev_info_t *dip, ddi_info_cmd_t cmd, void *arg, void **resultp);"
+    },
+    {
+      "name": "drm_minor_instance",
+      "path": "usr/src/uts/common/drm/drm_drv.h",
+      "line": 200,
+      "return_type": "int",
+      "parameters": [
+        "minor_t minor"
+      ],
+      "prototype": "extern int drm_minor_instance(minor_t minor);"
+    },
+    {
+      "name": "drm_copy_from_user",
+      "path": "usr/src/uts/common/drm/drm_ioctl.h",
+      "line": 9,
+      "return_type": "int",
+      "parameters": [
+        "void *dst",
+        "uint64_t uaddr",
+        "size_t len"
+      ],
+      "prototype": "extern int drm_copy_from_user(void *dst, uint64_t uaddr, size_t len);"
+    },
+    {
+      "name": "drm_copy_to_user",
+      "path": "usr/src/uts/common/drm/drm_ioctl.h",
+      "line": 9,
+      "return_type": "int",
+      "parameters": [
+        "uint64_t uaddr",
+        "const void *src",
+        "size_t len"
+      ],
+      "prototype": "extern int drm_copy_to_user(uint64_t uaddr, const void *src, size_t len);"
+    },
+    {
+      "name": "drm_illumos_ioctl_cmd",
+      "path": "usr/src/uts/common/drm/drm_ioctl.h",
+      "line": 94,
+      "return_type": "unsigned int",
+      "parameters": [],
+      "prototype": "extern unsigned int drm_illumos_ioctl_cmd(void);"
+    },
+    {
+      "name": "drm_illumos_ioctl_user_cmd",
+      "path": "usr/src/uts/common/drm/drm_ioctl.h",
+      "line": 95,
+      "return_type": "unsigned int",
+      "parameters": [],
+      "prototype": "extern unsigned int drm_illumos_ioctl_user_cmd(void);"
+    },
+    {
+      "name": "drm_illumos_ioctl_nonblock",
+      "path": "usr/src/uts/common/drm/drm_ioctl.h",
+      "line": 105,
+      "return_type": "bool",
+      "parameters": [],
+      "prototype": "extern bool drm_illumos_ioctl_nonblock(void);"
+    },
+    {
+      "name": "dma_resv_lock",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 54,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "struct ww_acquire_ctx *ctx"
+      ],
+      "prototype": "extern int dma_resv_lock(struct dma_resv *obj, struct ww_acquire_ctx *ctx);"
+    },
+    {
+      "name": "dma_resv_lock_interruptible",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 54,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "struct ww_acquire_ctx *ctx"
+      ],
+      "prototype": "extern int dma_resv_lock_interruptible(struct dma_resv *obj, struct ww_acquire_ctx *ctx);"
+    },
+    {
+      "name": "dma_resv_unlock",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 57,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_resv *obj"
+      ],
+      "prototype": "extern void dma_resv_unlock(struct dma_resv *obj);"
+    },
+    {
+      "name": "dma_resv_reserve_fences",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 68,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "unsigned int num_fences"
+      ],
+      "prototype": "extern int dma_resv_reserve_fences(struct dma_resv *obj, unsigned int num_fences);"
+    },
+    {
+      "name": "dma_resv_add_fence",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 79,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_resv *obj",
+        "struct dma_fence *fence",
+        "enum dma_resv_usage usage"
+      ],
+      "prototype": "extern void dma_resv_add_fence(struct dma_resv *obj, struct dma_fence *fence, enum dma_resv_usage usage);"
+    },
+    {
+      "name": "dma_resv_wait_timeout",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 87,
+      "return_type": "long",
+      "parameters": [
+        "struct dma_resv *obj",
+        "enum dma_resv_usage usage",
+        "bool intr",
+        "unsigned long timeout"
+      ],
+      "prototype": "extern long dma_resv_wait_timeout(struct dma_resv *obj, enum dma_resv_usage usage, bool intr, unsigned long timeout);"
+    },
+    {
+      "name": "dma_resv_test_signaled",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 91,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_resv *obj",
+        "enum dma_resv_usage usage"
+      ],
+      "prototype": "extern bool dma_resv_test_signaled(struct dma_resv *obj, enum dma_resv_usage usage);"
+    },
+    {
+      "name": "dma_resv_init",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 97,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_resv *obj"
+      ],
+      "prototype": "extern void dma_resv_init(struct dma_resv *obj);"
+    },
+    {
+      "name": "dma_resv_fini",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 97,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_resv *obj"
+      ],
+      "prototype": "extern void dma_resv_fini(struct dma_resv *obj);"
+    },
+    {
+      "name": "dma_resv_trylock",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 102,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_resv *obj"
+      ],
+      "prototype": "extern bool dma_resv_trylock(struct dma_resv *obj);"
+    },
+    {
+      "name": "drm_illumos_ww_stamp",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 105,
+      "return_type": "uint64_t",
+      "parameters": [],
+      "prototype": "extern uint64_t drm_illumos_ww_stamp(void);"
+    },
+    {
+      "name": "drm_illumos_resv_lock_ctx",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 105,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "uint64_t stamp",
+        "uint32_t acquired",
+        "bool slow",
+        "bool intr"
+      ],
+      "prototype": "extern int drm_illumos_resv_lock_ctx(struct dma_resv *obj, uint64_t stamp, uint32_t acquired, bool slow, bool intr);"
+    },
+    {
+      "name": "drm_illumos_resv_trylock_ctx",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 116,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_resv *obj",
+        "uint64_t stamp"
+      ],
+      "prototype": "extern bool drm_illumos_resv_trylock_ctx(struct dma_resv *obj, uint64_t stamp);"
+    },
+    {
+      "name": "drm_illumos_resv_unlock_ctx",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 106,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "uint64_t stamp"
+      ],
+      "prototype": "extern int drm_illumos_resv_unlock_ctx(struct dma_resv *obj, uint64_t stamp);"
+    },
+    {
+      "name": "drm_illumos_resv_is_locked",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 117,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_resv *obj"
+      ],
+      "prototype": "extern bool drm_illumos_resv_is_locked(struct dma_resv *obj);"
+    },
+    {
+      "name": "drm_illumos_resv_fences",
+      "path": "usr/src/uts/common/drm/dma_resv.h",
+      "line": 119,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_resv *obj",
+        "enum dma_resv_usage usage",
+        "uint32_t flags",
+        "struct dma_fence **fences",
+        "uint8_t *usages",
+        "uint32_t max",
+        "uint32_t *count"
+      ],
+      "prototype": "extern int drm_illumos_resv_fences(struct dma_resv *obj, enum dma_resv_usage usage, uint32_t flags, struct dma_fence **fences, uint8_t *usages, uint32_t max, uint32_t *count);"
+    },
+    {
+      "name": "drm_gem_object_init",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 89,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "struct drm_gem_object *obj",
+        "size_t size"
+      ],
+      "prototype": "extern int drm_gem_object_init(struct drm_device *dev, struct drm_gem_object *obj, size_t size);"
+    },
+    {
+      "name": "drm_gem_private_object_init",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 91,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "struct drm_gem_object *obj",
+        "size_t size"
+      ],
+      "prototype": "extern int drm_gem_private_object_init(struct drm_device *dev, struct drm_gem_object *obj, size_t size);"
+    },
+    {
+      "name": "drm_gem_object_release",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 196,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern void drm_gem_object_release(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_gem_object_get",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 132,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern void drm_gem_object_get(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_gem_object_put",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 141,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern void drm_gem_object_put(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_gem_handle_create",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 69,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file",
+        "struct drm_gem_object *obj",
+        "uint32_t *handlep"
+      ],
+      "prototype": "extern int drm_gem_handle_create(struct drm_file *file, struct drm_gem_object *obj, uint32_t *handlep);"
+    },
+    {
+      "name": "drm_gem_handle_delete",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 217,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file",
+        "uint32_t handle"
+      ],
+      "prototype": "extern int drm_gem_handle_delete(struct drm_file *file, uint32_t handle);"
+    },
+    {
+      "name": "drm_gem_object_lookup",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 132,
+      "return_type": "struct drm_gem_object *",
+      "parameters": [
+        "struct drm_file *file",
+        "uint32_t handle"
+      ],
+      "prototype": "extern struct drm_gem_object *drm_gem_object_lookup(struct drm_file *file, uint32_t handle);"
+    },
+    {
+      "name": "drm_illumos_gem_for_each_handle",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 234,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file",
+        "int (*fn)(uint32_t handle, struct drm_gem_object *obj, void *arg)",
+        "void *arg"
+      ],
+      "prototype": "extern int drm_illumos_gem_for_each_handle(struct drm_file *file, int (*fn)(uint32_t handle, struct drm_gem_object *obj, void *arg), void *arg);"
+    },
+    {
+      "name": "drm_gem_create_mmap_offset",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 35,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern int drm_gem_create_mmap_offset(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_gem_dumb_map_offset",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 249,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file",
+        "struct drm_device *dev",
+        "uint32_t handle",
+        "uint64_t *offset"
+      ],
+      "prototype": "extern int drm_gem_dumb_map_offset(struct drm_file *file, struct drm_device *dev, uint32_t handle, uint64_t *offset);"
+    },
+    {
+      "name": "drm_mode_size_dumb",
+      "path": "usr/src/uts/common/drm/drm_gem.h",
+      "line": 259,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "struct drm_mode_create_dumb *args",
+        "unsigned long hw_pitch_align",
+        "unsigned long hw_size_align"
+      ],
+      "prototype": "extern int drm_mode_size_dumb(struct drm_device *dev, struct drm_mode_create_dumb *args, unsigned long hw_pitch_align, unsigned long hw_size_align);"
+    },
+    {
+      "name": "dma_fence_init",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 38,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "const struct dma_fence_ops *ops",
+        "spinlock_t *lock",
+        "uint64_t context",
+        "uint64_t seqno"
+      ],
+      "prototype": "extern void dma_fence_init(struct dma_fence *fence, const struct dma_fence_ops *ops, spinlock_t *lock, uint64_t context, uint64_t seqno);"
+    },
+    {
+      "name": "dma_fence_init64",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 212,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "const struct dma_fence_ops *ops",
+        "spinlock_t *lock",
+        "uint64_t context",
+        "uint64_t seqno"
+      ],
+      "prototype": "extern void dma_fence_init64(struct dma_fence *fence, const struct dma_fence_ops *ops, spinlock_t *lock, uint64_t context, uint64_t seqno);"
+    },
+    {
+      "name": "dma_fence_context_alloc",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 225,
+      "return_type": "uint64_t",
+      "parameters": [
+        "unsigned int num"
+      ],
+      "prototype": "extern uint64_t dma_fence_context_alloc(unsigned int num);"
+    },
+    {
+      "name": "dma_fence_signal",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 237,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void dma_fence_signal(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_signal_locked",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 238,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void dma_fence_signal_locked(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_signal_timestamp",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 239,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "ktime_t timestamp"
+      ],
+      "prototype": "extern void dma_fence_signal_timestamp(struct dma_fence *fence, ktime_t timestamp);"
+    },
+    {
+      "name": "dma_fence_signal_timestamp_locked",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 241,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "ktime_t timestamp"
+      ],
+      "prototype": "extern void dma_fence_signal_timestamp_locked(struct dma_fence *fence, ktime_t timestamp);"
+    },
+    {
+      "name": "dma_fence_check_and_signal",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 234,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern bool dma_fence_check_and_signal(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_check_and_signal_locked",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 244,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern bool dma_fence_check_and_signal_locked(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_set_error",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 250,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "int error"
+      ],
+      "prototype": "extern void dma_fence_set_error(struct dma_fence *fence, int error);"
+    },
+    {
+      "name": "dma_fence_get",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 65,
+      "return_type": "struct dma_fence *",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern struct dma_fence *dma_fence_get(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_put",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 65,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void dma_fence_put(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_is_signaled",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 109,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern bool dma_fence_is_signaled(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_get_status",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 109,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern int dma_fence_get_status(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_enable_sw_signaling",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 106,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void dma_fence_enable_sw_signaling(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_wait_timeout",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 113,
+      "return_type": "long",
+      "parameters": [
+        "struct dma_fence *fence",
+        "bool intr",
+        "long timeout"
+      ],
+      "prototype": "extern long dma_fence_wait_timeout(struct dma_fence *fence, bool intr, long timeout);"
+    },
+    {
+      "name": "dma_fence_default_wait",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 113,
+      "return_type": "long",
+      "parameters": [
+        "struct dma_fence *fence",
+        "bool intr",
+        "long timeout"
+      ],
+      "prototype": "extern long dma_fence_default_wait(struct dma_fence *fence, bool intr, long timeout);"
+    },
+    {
+      "name": "dma_fence_add_callback",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 321,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_fence *fence",
+        "struct dma_fence_cb *cb",
+        "dma_fence_func_t func"
+      ],
+      "prototype": "extern int dma_fence_add_callback(struct dma_fence *fence, struct dma_fence_cb *cb, dma_fence_func_t func);"
+    },
+    {
+      "name": "dma_fence_remove_callback",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 330,
+      "return_type": "bool",
+      "parameters": [
+        "struct dma_fence *fence",
+        "struct dma_fence_cb *cb"
+      ],
+      "prototype": "extern bool dma_fence_remove_callback(struct dma_fence *fence, struct dma_fence_cb *cb);"
+    },
+    {
+      "name": "dma_fence_set_deadline",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 121,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence",
+        "ktime_t deadline"
+      ],
+      "prototype": "extern void dma_fence_set_deadline(struct dma_fence *fence, ktime_t deadline);"
+    },
+    {
+      "name": "dma_fence_driver_name",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 100,
+      "return_type": "const char *",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern const char *dma_fence_driver_name(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_timeline_name",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 100,
+      "return_type": "const char *",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern const char *dma_fence_timeline_name(struct dma_fence *fence);"
+    },
+    {
+      "name": "dma_fence_get_stub",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 345,
+      "return_type": "struct dma_fence *",
+      "parameters": [],
+      "prototype": "extern struct dma_fence *dma_fence_get_stub(void);"
+    },
+    {
+      "name": "dma_fence_chain_alloc",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 425,
+      "return_type": "struct dma_fence_chain *",
+      "parameters": [],
+      "prototype": "extern struct dma_fence_chain *dma_fence_chain_alloc(void);"
+    },
+    {
+      "name": "dma_fence_chain_free",
+      "path": "usr/src/uts/common/drm/dma_fence.h",
+      "line": 423,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence_chain *chain"
+      ],
+      "prototype": "extern void dma_fence_chain_free(struct dma_fence_chain *chain);"
+    },
+    {
+      "name": "drm_gem_prime_export",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 27,
+      "return_type": "struct dma_buf *",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "int flags"
+      ],
+      "prototype": "extern struct dma_buf *drm_gem_prime_export(struct drm_gem_object *obj, int flags);"
+    },
+    {
+      "name": "drm_gem_prime_import",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 48,
+      "return_type": "struct drm_gem_object *",
+      "parameters": [
+        "struct drm_device *dev",
+        "struct dma_buf *dma_buf"
+      ],
+      "prototype": "extern struct drm_gem_object *drm_gem_prime_import(struct drm_device *dev, struct dma_buf *dma_buf);"
+    },
+    {
+      "name": "dma_buf_get",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 84,
+      "return_type": "struct dma_buf *",
+      "parameters": [
+        "int fd"
+      ],
+      "prototype": "extern struct dma_buf *dma_buf_get(int fd);"
+    },
+    {
+      "name": "dma_buf_fd",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 93,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_buf *dmabuf",
+        "int flags"
+      ],
+      "prototype": "extern int dma_buf_fd(struct dma_buf *dmabuf, int flags);"
+    },
+    {
+      "name": "get_dma_buf",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 95,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_buf *dmabuf"
+      ],
+      "prototype": "extern void get_dma_buf(struct dma_buf *dmabuf);"
+    },
+    {
+      "name": "dma_buf_put",
+      "path": "usr/src/uts/common/drm/dma_buf.h",
+      "line": 90,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_buf *dmabuf"
+      ],
+      "prototype": "extern void dma_buf_put(struct dma_buf *dmabuf);"
+    },
+    {
+      "name": "drm_syncobj_find",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 24,
+      "return_type": "struct drm_syncobj *",
+      "parameters": [
+        "struct drm_file *file_private",
+        "uint32_t handle"
+      ],
+      "prototype": "extern struct drm_syncobj *drm_syncobj_find(struct drm_file *file_private, uint32_t handle);"
+    },
+    {
+      "name": "drm_syncobj_put",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 27,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_syncobj *obj"
+      ],
+      "prototype": "extern void drm_syncobj_put(struct drm_syncobj *obj);"
+    },
+    {
+      "name": "drm_syncobj_replace_fence",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 33,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_syncobj *syncobj",
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void drm_syncobj_replace_fence(struct drm_syncobj *syncobj, struct dma_fence *fence);"
+    },
+    {
+      "name": "drm_syncobj_add_point",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 41,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_syncobj *syncobj",
+        "struct dma_fence_chain *chain",
+        "struct dma_fence *fence",
+        "uint64_t point"
+      ],
+      "prototype": "extern void drm_syncobj_add_point(struct drm_syncobj *syncobj, struct dma_fence_chain *chain, struct dma_fence *fence, uint64_t point);"
+    },
+    {
+      "name": "drm_syncobj_find_fence",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 50,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file_private",
+        "uint32_t handle",
+        "uint64_t point",
+        "uint64_t flags",
+        "struct dma_fence **fence"
+      ],
+      "prototype": "extern int drm_syncobj_find_fence(struct drm_file *file_private, uint32_t handle, uint64_t point, uint64_t flags, struct dma_fence **fence);"
+    },
+    {
+      "name": "drm_sync_file_install",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 56,
+      "return_type": "int",
+      "parameters": [
+        "struct dma_fence *fence",
+        "bool cloexec",
+        "int *fdp"
+      ],
+      "prototype": "extern int drm_sync_file_install(struct dma_fence *fence, bool cloexec, int *fdp);"
+    },
+    {
+      "name": "sync_file_get_fence",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 69,
+      "return_type": "struct dma_fence *",
+      "parameters": [
+        "int fd"
+      ],
+      "prototype": "extern struct dma_fence *sync_file_get_fence(int fd);"
+    },
+    {
+      "name": "drm_syncobj_create",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 72,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_syncobj **out",
+        "uint32_t flags",
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern int drm_syncobj_create(struct drm_syncobj **out, uint32_t flags, struct dma_fence *fence);"
+    },
+    {
+      "name": "drm_illumos_syncobj_dup",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 74,
+      "return_type": "struct drm_syncobj *",
+      "parameters": [
+        "struct drm_syncobj *obj"
+      ],
+      "prototype": "extern struct drm_syncobj *drm_illumos_syncobj_dup(struct drm_syncobj *obj);"
+    },
+    {
+      "name": "drm_syncobj_fence_get",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 76,
+      "return_type": "struct dma_fence *",
+      "parameters": [
+        "struct drm_syncobj *obj"
+      ],
+      "prototype": "extern struct dma_fence *drm_syncobj_fence_get(struct drm_syncobj *obj);"
+    },
+    {
+      "name": "drm_is_current_master",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 77,
+      "return_type": "bool",
+      "parameters": [
+        "struct drm_file *file"
+      ],
+      "prototype": "extern bool drm_is_current_master(struct drm_file *file);"
+    },
+    {
+      "name": "drm_illumos_sync_file_get_fence",
+      "path": "usr/src/uts/common/drm/drm_syncobj.h",
+      "line": 92,
+      "return_type": "int",
+      "parameters": [
+        "int fd",
+        "struct dma_fence **fence"
+      ],
+      "prototype": "extern int drm_illumos_sync_file_get_fence(int fd, struct dma_fence **fence);"
+    },
+    {
+      "name": "drm_illumos_vprintk",
+      "path": "usr/src/uts/common/drm/drm_print.h",
+      "line": 116,
+      "return_type": "void",
+      "parameters": [
+        "dev_info_t *dev",
+        "const char *level",
+        "int category",
+        "const char *prefix",
+        "struct va_format *vaf"
+      ],
+      "prototype": "extern void drm_illumos_vprintk(dev_info_t *dev, const char *level, int category, const char *prefix, struct va_format *vaf);"
+    },
+    {
+      "name": "__drm_printfn_info",
+      "path": "usr/src/uts/common/drm/drm_print.h",
+      "line": 125,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_printer *p",
+        "struct va_format *vaf"
+      ],
+      "prototype": "extern void __drm_printfn_info(struct drm_printer *p, struct va_format *vaf);"
+    },
+    {
+      "name": "__drm_printfn_dbg",
+      "path": "usr/src/uts/common/drm/drm_print.h",
+      "line": 126,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_printer *p",
+        "struct va_format *vaf"
+      ],
+      "prototype": "extern void __drm_printfn_dbg(struct drm_printer *p, struct va_format *vaf);"
+    },
+    {
+      "name": "__drm_printfn_err",
+      "path": "usr/src/uts/common/drm/drm_print.h",
+      "line": 127,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_printer *p",
+        "struct va_format *vaf"
+      ],
+      "prototype": "extern void __drm_printfn_err(struct drm_printer *p, struct va_format *vaf);"
+    },
+    {
+      "name": "__drmm_add_action",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 43,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "drmres_release_t action",
+        "void *data",
+        "const char *name"
+      ],
+      "prototype": "extern int __drmm_add_action(struct drm_device *dev, drmres_release_t action, void *data, const char *name);"
+    },
+    {
+      "name": "__drmm_add_action_or_reset",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 48,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev",
+        "drmres_release_t action",
+        "void *data",
+        "const char *name"
+      ],
+      "prototype": "extern int __drmm_add_action_or_reset(struct drm_device *dev, drmres_release_t action, void *data, const char *name);"
+    },
+    {
+      "name": "drmm_release_action",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 20,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_device *dev",
+        "drmres_release_t action",
+        "void *data"
+      ],
+      "prototype": "extern void drmm_release_action(struct drm_device *dev, drmres_release_t action, void *data);"
+    },
+    {
+      "name": "drmm_kmalloc",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 20,
+      "return_type": "void *",
+      "parameters": [
+        "struct drm_device *dev",
+        "size_t size",
+        "gfp_t gfp"
+      ],
+      "prototype": "extern void *drmm_kmalloc(struct drm_device *dev, size_t size, gfp_t gfp);"
+    },
+    {
+      "name": "drmm_kstrdup",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 21,
+      "return_type": "char *",
+      "parameters": [
+        "struct drm_device *dev",
+        "const char *s",
+        "gfp_t gfp"
+      ],
+      "prototype": "extern char *drmm_kstrdup(struct drm_device *dev, const char *s, gfp_t gfp);"
+    },
+    {
+      "name": "drmm_kfree",
+      "path": "usr/src/uts/common/drm/drm_managed.h",
+      "line": 21,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_device *dev",
+        "void *data"
+      ],
+      "prototype": "extern void drmm_kfree(struct drm_device *dev, void *data);"
+    },
+    {
+      "name": "drm_illumos_gem_add_backing",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 25,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern int drm_illumos_gem_add_backing(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_illumos_gem_umem",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 33,
+      "return_type": "ddi_umem_cookie_t",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "unsigned int backing"
+      ],
+      "prototype": "extern ddi_umem_cookie_t drm_illumos_gem_umem(struct drm_gem_object *obj, unsigned int backing);"
+    },
+    {
+      "name": "drm_illumos_gem_vaddr",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 34,
+      "return_type": "void *",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "unsigned int backing"
+      ],
+      "prototype": "extern void *drm_illumos_gem_vaddr(struct drm_gem_object *obj, unsigned int backing);"
+    },
+    {
+      "name": "drm_illumos_gem_sg_count",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 35,
+      "return_type": "size_t",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "unsigned int backing"
+      ],
+      "prototype": "extern size_t drm_illumos_gem_sg_count(struct drm_gem_object *obj, unsigned int backing);"
+    },
+    {
+      "name": "drm_illumos_gem_sg_cookie",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 37,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "unsigned int backing",
+        "size_t i",
+        "ddi_dma_cookie_t *cookie"
+      ],
+      "prototype": "extern int drm_illumos_gem_sg_cookie(struct drm_gem_object *obj, unsigned int backing, size_t i, ddi_dma_cookie_t *cookie);"
+    },
+    {
+      "name": "drm_illumos_gem_object_put_deferred",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 56,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_gem_object *obj"
+      ],
+      "prototype": "extern void drm_illumos_gem_object_put_deferred(struct drm_gem_object *obj);"
+    },
+    {
+      "name": "drm_illumos_gem_foreach_mapping",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 61,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_gem_object *obj",
+        "drm_illumos_mapping_fn fn",
+        "void *arg"
+      ],
+      "prototype": "extern void drm_illumos_gem_foreach_mapping(struct drm_gem_object *obj, drm_illumos_mapping_fn fn, void *arg);"
+    },
+    {
+      "name": "drm_illumos_mapping_cookie",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 66,
+      "return_type": "devmap_cookie_t",
+      "parameters": [
+        "const struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern devmap_cookie_t drm_illumos_mapping_cookie( const struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_mapping_user_offset",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 67,
+      "return_type": "uint64_t",
+      "parameters": [
+        "const struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern uint64_t drm_illumos_mapping_user_offset( const struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_mapping_object_offset",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 89,
+      "return_type": "uint64_t",
+      "parameters": [
+        "const struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern uint64_t drm_illumos_mapping_object_offset( const struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_mapping_len",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 91,
+      "return_type": "size_t",
+      "parameters": [
+        "const struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern size_t drm_illumos_mapping_len(const struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_mapping_is_settled",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 70,
+      "return_type": "bool",
+      "parameters": [
+        "const struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern bool drm_illumos_mapping_is_settled( const struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_mapping_unload",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 73,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_illumos_mapping *map"
+      ],
+      "prototype": "extern int drm_illumos_mapping_unload(struct drm_illumos_mapping *map);"
+    },
+    {
+      "name": "drm_illumos_fault_load",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 76,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_illumos_fault *fault"
+      ],
+      "prototype": "extern int drm_illumos_fault_load(struct drm_illumos_fault *fault);"
+    },
+    {
+      "name": "drm_illumos_fault_default_access",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 77,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_illumos_fault *fault"
+      ],
+      "prototype": "extern int drm_illumos_fault_default_access(struct drm_illumos_fault *fault);"
+    },
+    {
+      "name": "drm_illumos_fence_context_alloc",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 103,
+      "return_type": "uint64_t",
+      "parameters": [
+        "struct drm_device *dev",
+        "unsigned int num"
+      ],
+      "prototype": "extern uint64_t drm_illumos_fence_context_alloc(struct drm_device *dev, unsigned int num);"
+    },
+    {
+      "name": "drm_illumos_fence_create",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 104,
+      "return_type": "struct dma_fence *",
+      "parameters": [
+        "struct drm_device *dev",
+        "uint64_t context",
+        "uint64_t seqno"
+      ],
+      "prototype": "extern struct dma_fence *drm_illumos_fence_create(struct drm_device *dev, uint64_t context, uint64_t seqno);"
+    },
+    {
+      "name": "drm_illumos_fence_put_deferred",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 115,
+      "return_type": "void",
+      "parameters": [
+        "struct dma_fence *fence"
+      ],
+      "prototype": "extern void drm_illumos_fence_put_deferred(struct dma_fence *fence);"
+    },
+    {
+      "name": "drm_illumos_fence_barrier",
+      "path": "usr/src/uts/common/drm/drm_illumos.h",
+      "line": 120,
+      "return_type": "void",
+      "parameters": [],
+      "prototype": "extern void drm_illumos_fence_barrier(void);"
+    },
+    {
+      "name": "drm_rkms_layout_set",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 95,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_rkms_layout_sink *sink",
+        "const struct drm_rkms_layout *layout"
+      ],
+      "prototype": "extern int drm_rkms_layout_set(struct drm_rkms_layout_sink *sink, const struct drm_rkms_layout *layout);"
+    },
+    {
+      "name": "drm_rkms_probe_set_status",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 233,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_rkms_probe *probe",
+        "uint32_t status"
+      ],
+      "prototype": "extern void drm_rkms_probe_set_status(struct drm_rkms_probe *probe, uint32_t status);"
+    },
+    {
+      "name": "drm_rkms_probe_set_edid",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 235,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_rkms_probe *probe",
+        "const void *edid",
+        "size_t len"
+      ],
+      "prototype": "extern int drm_rkms_probe_set_edid(struct drm_rkms_probe *probe, const void *edid, size_t len);"
+    },
+    {
+      "name": "drm_rkms_probe_add_mode",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 237,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_rkms_probe *probe",
+        "const struct drm_rkms_mode *mode"
+      ],
+      "prototype": "extern int drm_rkms_probe_add_mode(struct drm_rkms_probe *probe, const struct drm_rkms_mode *mode);"
+    },
+    {
+      "name": "drm_rkms_probe_set_size_mm",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 239,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_rkms_probe *probe",
+        "uint32_t width_mm",
+        "uint32_t height_mm"
+      ],
+      "prototype": "extern void drm_rkms_probe_set_size_mm(struct drm_rkms_probe *probe, uint32_t width_mm, uint32_t height_mm);"
+    },
+    {
+      "name": "drm_rkms_fb_get",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 135,
+      "return_type": "struct drm_rkms_fb *",
+      "parameters": [
+        "struct drm_rkms_fb *fb"
+      ],
+      "prototype": "extern struct drm_rkms_fb *drm_rkms_fb_get(struct drm_rkms_fb *fb);"
+    },
+    {
+      "name": "drm_rkms_fb_put",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 244,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_rkms_fb *fb"
+      ],
+      "prototype": "extern void drm_rkms_fb_put(struct drm_rkms_fb *fb);"
+    },
+    {
+      "name": "drm_rkms_fb_info",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 158,
+      "return_type": "void",
+      "parameters": [
+        "const struct drm_rkms_fb *fb",
+        "struct drm_rkms_fb_info *info"
+      ],
+      "prototype": "extern void drm_rkms_fb_info(const struct drm_rkms_fb *fb, struct drm_rkms_fb_info *info);"
+    },
+    {
+      "name": "drm_rkms_fb_object",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 244,
+      "return_type": "struct drm_gem_object *",
+      "parameters": [
+        "const struct drm_rkms_fb *fb",
+        "uint32_t i"
+      ],
+      "prototype": "extern struct drm_gem_object *drm_rkms_fb_object(const struct drm_rkms_fb *fb, uint32_t i);"
+    },
+    {
+      "name": "drm_rkms_check_plane_helper",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 259,
+      "return_type": "int",
+      "parameters": [
+        "const struct drm_rkms_plane_state *new_state",
+        "const struct drm_rkms_crtc_state *crtc_state",
+        "bool can_position",
+        "bool can_scale"
+      ],
+      "prototype": "extern int drm_rkms_check_plane_helper( const struct drm_rkms_plane_state *new_state, const struct drm_rkms_crtc_state *crtc_state, bool can_position, bool can_scale);"
+    },
+    {
+      "name": "drm_rkms_vblank",
+      "path": "usr/src/uts/common/drm/drm_rkms.h",
+      "line": 269,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_device *dev",
+        "uint32_t crtc",
+        "int64_t time_ns"
+      ],
+      "prototype": "extern void drm_rkms_vblank(struct drm_device *dev, uint32_t crtc, int64_t time_ns);"
+    },
+    {
+      "name": "drm_dev_illumos_lkms_register",
+      "path": "usr/src/uts/common/drm/drm_lkms.h",
+      "line": 37,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_device *dev"
+      ],
+      "prototype": "extern int drm_dev_illumos_lkms_register(struct drm_device *dev);"
+    },
+    {
+      "name": "drm_illumos_event_reserve",
+      "path": "usr/src/uts/common/drm/drm_lkms.h",
+      "line": 124,
+      "return_type": "int",
+      "parameters": [
+        "struct drm_file *file",
+        "size_t size"
+      ],
+      "prototype": "extern int drm_illumos_event_reserve(struct drm_file *file, size_t size);"
+    },
+    {
+      "name": "drm_illumos_event_unreserve",
+      "path": "usr/src/uts/common/drm/drm_lkms.h",
+      "line": 128,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_file *file",
+        "size_t size"
+      ],
+      "prototype": "extern void drm_illumos_event_unreserve(struct drm_file *file, size_t size);"
+    },
+    {
+      "name": "drm_illumos_event_deliver",
+      "path": "usr/src/uts/common/drm/drm_lkms.h",
+      "line": 131,
+      "return_type": "void",
+      "parameters": [
+        "struct drm_file *file",
+        "const struct drm_event *event"
+      ],
+      "prototype": "extern void drm_illumos_event_deliver(struct drm_file *file, const struct drm_event *event);"
+    }
+  ]
+}

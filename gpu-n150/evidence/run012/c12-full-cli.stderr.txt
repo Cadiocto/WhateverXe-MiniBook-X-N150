@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/tmp/oi-link12-source/gpu-n150/run012/link12.py", line 5, in <module>
+    import desktop12 as d
+  File "/tmp/oi-link12-source/gpu-n150/run012/desktop12.py", line 8, in <module>
+    import desk_trial11 as d, inputs11, xinputs11, inputs10, input11, client11, handoff11
+  File "/tmp/oi-link12-source/gpu-n150/run011/desk_trial11.py", line 5, in <module>
+    import ips11,desktop11
+  File "/tmp/oi-link12-source/gpu-n150/run011/ips11.py", line 6, in <module>
+    from sources11 import fetch,GPU,ROOT,DDX
+  File "/tmp/oi-link12-source/gpu-n150/run011/sources11.py", line 8, in <module>
+    OWNER=json.loads((GPU/'evidence/run011/owner.json').read_text())['versions']
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 548, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 539, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oi-link12-source/gpu-n150/evidence/run011/owner.json'

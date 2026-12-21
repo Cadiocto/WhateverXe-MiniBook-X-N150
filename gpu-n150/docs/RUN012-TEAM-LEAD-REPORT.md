@@ -349,3 +349,76 @@ Full verify12.py remains BLOCKED by the exact missing RUN011 owner archive and r
 - Clean extraction: PASS; root SHA256SUMS 60/60 PASS
 - Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
 - This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.
+
+
+## TEAM LEAD REPORT — GPU-RUN012 continuation checkpoint · 2026-12-21
+
+### STAGE / ISSUE
+
+C12 full CLI materialization, C15 Rust/C source FFI review, C07/C08 owner package search, C13 RELRO evidence update, source defect backlog.
+
+### BEFORE
+
+- Branch: `agent/oi-intel-n150-gpu`
+- Remote HEAD before work: `e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e`
+- Parent: `45148bbc61a90f7447b860cd75f80e27507385cd`
+- Tree: `b25fbf313033020893caf1cbbbc898ec27ebc700`
+- GPU Actions active jobs: 0
+- `gpu-n150/ci/request.json` blob: `e7178cc6425da1f333ecab381a3562a550268ef4`
+- Local worktree absent; no existing local Git changes to preserve.
+
+### ROOT CAUSE / FINDINGS
+
+- **C12:** the exact 16-file Python import closure was materialized and syntax-checked, but the complete runtime data closure was not. Full CLI stopped at import-time while reading the absent exact `owner.json`; four additional exact data dependencies were identified. No `link12.py` code defect was proven.
+- **C15:** 142 C prototypes, 142 Rust bindings and 142 exported Rust definitions align by name and parameter count. External DDI aliases remain unresolved; the separate `drm_debug` C volatile / Rust Atomic representation requires further proof.
+- **C07/C08:** exact original RUN011 owner archive not found by current uploads/Library or current branch Actions artifact metadata. No replacement was synthesized.
+- **C13:** RELRO test evidence continues to fail as previously recorded. No source or linker flags changed.
+- **Production-source write boundary:** current allowed paths are `GPU-STATE.md` and `gpu-n150/**`; the pinned DRM implementation is external `isoriano1968/illumos-drm`. Root `WhateverXe/**` is the separate macOS component and was not modified.
+
+### IMPLEMENTATION / EVIDENCE
+
+- Added full C12 execution record and exact stderr.
+- Added detailed 142-row C15 source-contract matrix and a targeted checker/unittest.
+- Added C07/C08 search record, C13 RELRO forensic JSON and machine-readable defect backlog.
+- Appended C12, C15, review-check and roadmap/state updates.
+- No production kernel/driver source file was changed.
+- No new build, Actions run, VM test or hardware operation was performed.
+
+### TESTS
+
+- Exact 16-file Python closure `py_compile`: exit 0.
+- C15 matrix structural verification against the fetched exact GitHub blob: 142 rows, 142 unique names, 0 argument-count inconsistencies.
+- Full `link12.py`: exit 1 at import-time missing `owner.json`; stderr SHA-256 `0ec45bf890ce38c7850098ae944238e8ae1a09e4093b063aaf65182f3eed23a4`; generated JSON not reached.
+- No full regression replay or forbidden compile/build/test was run.
+
+### STATUS
+
+| Domain | Result |
+|---|---|
+| Source inventory | PARTIAL |
+| Host Python syntax | PASS |
+| C12 full CLI | BLOCKED |
+| C15 source name/argument matrix | PASS for checked dimensions only |
+| Exact C/Rust type ABI | REQUIRED / PARTIAL |
+| Compile | NOT RUN |
+| VM qualification | NOT RUN |
+| Runtime ABI / relocation | UNVERIFIED / BLOCKED |
+| Hardware execution | NOT TESTED |
+| GPU-RUN012 acceptance | NOT ACCEPTED |
+| Published status | HOLD |
+
+### REMAINING / NEXT ACTION
+
+1. Materialize the five exact C12 data blobs, verify Git object IDs and SHA-256, then rerun only full `link12.py`.
+2. Retrieve and inspect pinned DDI dependency source to expand C/Rust aliases; do not overstate source-level matching as ABI proof.
+3. Continue searching for exact RUN011 owner package; do not run verify12 on substitutes.
+4. Preserve C13 FAIL and identify exact linker build/version if available in captured evidence.
+5. Continue only permitted `gpu-n150/**` work until production source write scope is clarified.
+
+### TEAM LEAD DECISION REQUEST
+
+Please explicitly authorize one of these exact production-source boundaries before any production implementation edits:
+- direct source changes in `isoriano1968/illumos-drm` at pinned commit `f65a9df3079f57a8479cd1d966bcd400e5def710`, on a specified working branch; or
+- a specified vendored production-source path under this repository's `gpu-n150/**`.
+
+No source writes outside the current authorized paths have been made. No build, module load, VM, Actions or physical hardware permission is requested in this report.

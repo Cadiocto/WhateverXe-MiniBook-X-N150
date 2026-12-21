@@ -1,0 +1,63 @@
+{
+  "schema": "oi-intel-n150-c07-c08-run011-owner-package-search/v1",
+  "expected": {
+    "name": "GPU-RUN011-TEAM-LEAD.zip",
+    "size": 390537260,
+    "sha256": "6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024"
+  },
+  "searched": {
+    "current_conversation_and_library": "files semantic search across conversation and Library for exact archive name/hash and key manifest/patch filenames; no exact package located.",
+    "github_actions": {
+      "branch": "agent/oi-intel-n150-gpu",
+      "metadata_pages": 5,
+      "branch_artifacts": 92,
+      "matching_size_count": 0,
+      "matching_name_candidate_count": 0
+    },
+    "inspected_r11_archives": [
+      {
+        "artifact_id": "17325165658",
+        "name": "N01 evidence",
+        "size": 138175971,
+        "sha256": "7c8b6b77927fd2679f6250b2a149371b2cfee9f9145c86cae4898c381bd5c307"
+      },
+      {
+        "artifact_id": "17327089589",
+        "name": "N02 evidence",
+        "size": 1237096,
+        "sha256": "5419461e1cde8ee5e40f70ca8f5c6a754c36eaf21e05bdd4284a28c26b780904"
+      },
+      {
+        "artifact_id": "17328195734",
+        "name": "N02 outputs",
+        "size": 137032585,
+        "sha256": "db1ac42a15f11d1dcb644b66ced6d1ce1a487cad757df78e228c5305b2cacb3c"
+      },
+      {
+        "artifact_id": "17325196271",
+        "name": "P03 evidence",
+        "size": 1124869,
+        "sha256": "ecb461415c22f6fad95a7f64736d190aa5fb149737c656f0e37dc2a53edb81f"
+      }
+    ]
+  },
+  "findings": {
+    "exact_owner_package_found": false,
+    "exact_package_verification_run": false,
+    "substitute_packages_created": false,
+    "verify12_run": false,
+    "inspected_r11_zips_contain_rust_staticlib_or_kernel_drm_core_object": false,
+    "inspected_r11_zips_contain_final_drm_core_elf_or_relocation_report": false
+  },
+  "missing_inputs": [
+    "SHA256SUMS.txt",
+    "history/RUN011-manifest.json",
+    "changes/from-RUN011.patch",
+    "root evidence/",
+    "profiles/",
+    "chuwi/",
+    "other owner-package inputs listed in RUN012-VERIFY12-BLOCKER.md"
+  ],
+  "status": "BLOCKED",
+  "next": "Recover original immutable package bytes and verify exact size and SHA-256 before any verify12.py run."
+}

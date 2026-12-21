@@ -65,3 +65,17 @@
 - Clean extraction: PASS; root SHA256SUMS 60/60 PASS
 - Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
 - This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.
+
+
+## Continuation check record — 2026-12-21
+
+| Gate | Command / evidence | Result | Boundary |
+|---|---|---|---|
+| Stage 0 baseline | GitHub branch/ref/tree, active runs, request.json blob, handoff ZIP checks | PASS | Remote HEAD `e26fd0e...`; active GPU jobs 0; request blob unchanged. No local Git worktree. |
+| C12 full link12 CLI | Exact command and `c12-full-cli.stderr.txt` | BLOCKED, exit 1 | CLI actually invoked; import-time FileNotFoundError for exact `owner.json`; five data dependencies recorded; output compare not reached. |
+| C12 source syntax | `python3 -B -m py_compile` over exact 16-file closure | PASS, exit 0 | Syntax only; not CLI pass. |
+| C15 source matrix | `c15-source-contract-matrix.json` | PARTIAL, 142/142 | Names and argument counts line up; alias/type/layout/relocation/runtime ABI unverified. |
+| C07/C08 owner package | Conversation/Library search and 5 pages of Actions artifact metadata; `c07-c08-owner-package-search.json` | BLOCKED | Exact 390,537,260-byte package not found; verify12 not run. |
+| C13 RELRO | Original J02 evidence `link12.json` | FAIL | No PT_GNU_RELRO; `-z relro` rejected. |
+| New Actions / regression replay | No command run | NOT RUN by prohibition | Attempt 6 and prior regression suites not repeated. |
+| Kernel/Rust/module build | No command run | NOT RUN by prohibition | No target compile, load, VM or hardware claim. |

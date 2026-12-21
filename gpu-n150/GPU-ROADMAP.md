@@ -132,3 +132,15 @@ ABI forensic review establishes that drm_core's 0 caller sites arise from a C-on
 2. Rust ABI: source-level facade names match (143 declarations/143 Rust definitions), but no exact drm_module.a or final drm_core object evidence was recovered. Seek an already-existing immutable archive plus source/build metadata, dep-info, link map and symbol/relocation records. Any newly generated Rust object requires separate Team Lead authorization. No kernel/module build or load is authorized.
 3. verify12: remain BLOCKED until the original RUN011 Team Lead archive and all root history/evidence inputs are restored and verified.
 4. Keep RELRO FAIL, runtime ABI UNVERIFIED, private type layout UNVERIFIED, hardware NOT TESTED and Published HOLD. Stop for independent Team Lead review; do not self-accept RUN012.
+
+
+## 2026-12-21 · continuation priority after C12/C15/C07/C13 review
+
+1. **C12:** obtain exact Git blobs for the five runtime data dependencies recorded in `evidence/run012/c12-full-cli-execution.json`; verify local Git blob identity and SHA-256; rerun only the full `link12.py` CLI and compare generated JSON byte-for-byte with the committed output. No fixtures or hand-written substitutes.
+2. **C15:** acquire the exact pinned external DDI dependency revision `e82e75d406275cb4a0bf5c23e294d87c37a9a96`; expand all aliases and qualifiers into target LP64 definitions; resolve callback and `drm_debug` representation/access semantics. Keep runtime ABI and object relocation gates unverified until real immutable objects/link evidence exist.
+3. **C07/C08:** recover the exact original RUN011 owner package only; verify size and SHA before running verify12. Do not reconstruct or substitute.
+4. **C13:** preserve FAIL. Identify exact linker build/version from existing evidence if available; prepare a separately approved RELRO qualification plan. No linker flags or ELF rebuilds now.
+5. **Production implementation:** continue source-level defect review and host-only tests within authorized `gpu-n150/**`. The pinned production driver source is external `isoriano1968/illumos-drm`; obtain explicit source-write authorization for that repository/branch or an approved vendored source path before changing production implementation code.
+6. **Build-ready gate:** only after accessible source defects are resolved, assemble a source-bound Build-Ready package and request exact approval for prohibited target builds. No GPU Actions, module build/load, VM/hardware test or RUN013 without separate approval.
+
+Target device remains `8086:46D4`; do not alter identity, aliases, probe/attach policy, Gen12 ban or any unrelated component. Physical CHUWI remains OFFLINE. Published HOLD remains unchanged.

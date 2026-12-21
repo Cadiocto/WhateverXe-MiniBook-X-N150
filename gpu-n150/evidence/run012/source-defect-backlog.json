@@ -1,0 +1,84 @@
+{
+  "schema": "oi-intel-n150-source-and-qualification-defect-backlog/v1",
+  "source_head": "e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e",
+  "branch": "agent/oi-intel-n150-gpu",
+  "issues": [
+    {
+      "id": "C12-IMPORT-CLOSURE",
+      "severity": "BLOCKER",
+      "component": "RUN012 link12.py CLI / Python import data",
+      "symptom": "Full CLI exits 1 before data validation or output generation.",
+      "root_cause": "Exact runtime data dependencies are not materialized in isolated source root; first exception is missing owner.json. Four more exact data blobs were identified.",
+      "evidence": "evidence/run012/c12-full-cli-execution.json and c12-full-cli.stderr.txt",
+      "fix_plan": "Acquire exact five current-HEAD data blobs; verify Git blob IDs and SHA-256; rerun only full CLI; do not use substitutes.",
+      "test_plan": "Full link12.py CLI exit 0 and byte-for-byte match expected link-J02.json.",
+      "status": "BLOCKED — environment/data materialization; no link12.py defect demonstrated."
+    },
+    {
+      "id": "C15-DDI-TYPE-ALIASES",
+      "severity": "MAJOR",
+      "component": "Rust/C facade ABI / DDI types",
+      "symptom": "142 function names and argument counts line up, but some C aliases cannot be expanded to exact Rust and target LP64 definitions.",
+      "root_cause": "Pinned ddi/ ddi-sys dependency source at e82e75d406275cb4a0bf5c23e294d87c37a9a96 is not in the inspected repository/source artifacts.",
+      "evidence": "evidence/run012/c15-source-contract-matrix.json; Cargo.lock DDI source pin.",
+      "fix_plan": "Acquire exact DDI source commit; recursively resolve typedefs and layout assertions for every facade entry; retain per-type width/signedness/qualifier/callback result.",
+      "test_plan": "Targeted parser test with explicit C/Rust resolved type matrix; no target build.",
+      "status": "PARTIAL — source name/count checks pass; exact type ABI review required."
+    },
+    {
+      "id": "C15-DRM-DEBUG-REPRESENTATION",
+      "severity": "MAJOR",
+      "component": "drm_debug cross-language global",
+      "symptom": "C declaration is volatile uint32_t, Rust binding is static mut u32, Rust definition is AtomicU32.",
+      "root_cause": "Representation and cross-language access semantics have not been proven equivalent from source alone.",
+      "evidence": "C drm_print.h blob a75b4856c1d18eb88defaa53e48fd43f7f810b61; Rust bindings blob 4512acb63da88b7f0a2f3deb5899946fe9ef9161; Rust version.rs blob 06819e5e1ea3811c491bee912c833cd60a0e861c.",
+      "fix_plan": "Review AtomicU32 repr/layout guarantees, extern static binding validity and concurrent C/Rust access pattern against pinned target semantics; do not patch without proof.",
+      "test_plan": "Source/type-layout analysis and, only after separate authorization, target object inspection.",
+      "status": "REVIEW REQUIRED — not yet a proven defect."
+    },
+    {
+      "id": "C07-C08-OWNER-PACKAGE",
+      "severity": "BLOCKER",
+      "component": "RUN011 immutable owner package / verify12",
+      "symptom": "Original 390,537,260-byte owner ZIP unavailable.",
+      "root_cause": "No matching current upload/Library item or current branch Actions artifact metadata entry.",
+      "evidence": "evidence/run012/c07-c08-owner-package-search.json",
+      "fix_plan": "Recover exact bytes, verify expected SHA and inventory; never reconstruct.",
+      "test_plan": "Exact original verify12.py run after recovery.",
+      "status": "BLOCKED."
+    },
+    {
+      "id": "C13-RELRO",
+      "severity": "MAJOR",
+      "component": "OpenIndiana illumos linker / DDX RELRO",
+      "symptom": "PT_GNU_RELRO absent; -z now sets BIND_NOW only; -z relro is rejected.",
+      "root_cause": "Observed /usr/bin/ld reports non-GNU linker and illegal -z relro argument; exact version not captured.",
+      "evidence": "evidence/run012/c13-relro-forensics.json and original J02 link12.json/xorg12-build.log.",
+      "fix_plan": "Separate linker/version and target policy analysis; do not invent unsupported flag or rebuild without permission.",
+      "test_plan": "Future approved exact target ELF header check for PT_GNU_RELRO.",
+      "status": "FAIL — unchanged."
+    },
+    {
+      "id": "OI-DRIVER-SOURCE-SCOPE",
+      "severity": "BLOCKER",
+      "component": "Target implementation source ownership/write scope",
+      "symptom": "The permitted write set is GPU-STATE.md and gpu-n150/**; actual pinned illumos-drm implementation source is external and the repository root WhateverXe/** is governed as a macOS component.",
+      "root_cause": "Current order does not authorize edits to the external illumos-drm repo or WhateverXe/**.",
+      "evidence": "root AGENTS.md; gpu-n150/AGENTS.md; gpu-n150/docs/ARCHITECTURE.md pinned source reference.",
+      "fix_plan": "Request explicit authorization for the exact upstream repository/branch or an approved vendored source path in this repo before modifying production driver source.",
+      "test_plan": "No source patch until scope is clarified; keep auditing and host-side tests inside gpu-n150/**.",
+      "status": "BLOCKED FOR PRODUCTION SOURCE WRITE — scope only."
+    },
+    {
+      "id": "GPU-RUNTIME-EXECUTION",
+      "severity": "BLOCKER",
+      "component": "Intel N150 hardware execution/rendering path",
+      "symptom": "No independent source-bound object/runtime/hardware proof of i915 N150 execution.",
+      "root_cause": "Kernel/Rust module build and hardware tests are explicitly prohibited; observed software renderer is softpipe.",
+      "evidence": "GPU-STATE, J02 renderer evidence; C15 object inventory findings.",
+      "fix_plan": "Prepare build-ready package; require separate approval for target build/VM/hardware stage; keep physical device offline.",
+      "test_plan": "Future approved module and VM qualification followed by separate owner hardware acceptance.",
+      "status": "BLOCKED BY EXPLICIT APPROVAL GATES."
+    }
+  ]
+}

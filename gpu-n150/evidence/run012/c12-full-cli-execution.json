@@ -1,0 +1,189 @@
+{
+  "schema": "oi-intel-n150-c12-full-link12-cli-execution/v1",
+  "timestamp_utc": "2026-12-21",
+  "source": {
+    "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
+    "branch": "agent/oi-intel-n150-gpu",
+    "commit": "e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e",
+    "tree": "b25fbf313033020893caf1cbbbc898ec27ebc700"
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "kernel": "6.18.64",
+    "python": "3.13.5",
+    "locale": "not captured"
+  },
+  "command": "python3 -B gpu-n150/run012/link12.py /tmp/gpu-run012-link12/R12-K02-evidence /tmp/gpu-run012-link12/R12-J02-evidence",
+  "input_archives": [
+    {
+      "stage": "K02",
+      "artifact_id": "17350637484",
+      "path": "/mnt/data/R12-K02-evidence-original.zip",
+      "size": 3129012,
+      "sha256": "3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c",
+      "zip_crc": "PASS",
+      "members": 550,
+      "manifest_hashes": "549/549 PASS",
+      "duplicate_paths": 0,
+      "path_traversal": 0
+    },
+    {
+      "stage": "J02",
+      "artifact_id": "17354691728",
+      "path": "/mnt/data/R12-J02-evidence-original.zip",
+      "size": 937967,
+      "sha256": "4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce",
+      "zip_crc": "PASS",
+      "members": 146,
+      "manifest_hashes": "145/145 PASS",
+      "duplicate_paths": 0,
+      "path_traversal": 0
+    }
+  ],
+  "source_closure": [
+    {
+      "path": "gpu-n150/run012/link12.py",
+      "git_blob": "0c284d8643ad312fa038fdbb1b1b7f1e93a9c350",
+      "sha256": "6e7c37fc4add2380667d90ffad1c52b0f2a399fc1f61df10d4db3631b15f5316",
+      "size": 4442
+    },
+    {
+      "path": "gpu-n150/run012/desktop12.py",
+      "git_blob": "88779c41d337da431d4f86da334955cefd3afe7c",
+      "sha256": "e83394144be06cd0dbce4a46192a20cdc6fe67a17acbedd6c6ad70ab782dc3f2",
+      "size": 15220
+    },
+    {
+      "path": "gpu-n150/run011/git11.py",
+      "git_blob": "decd6cd82d6b2806484af2191981aae320a8dd5b",
+      "sha256": "e1a5cd23d6691d1556a7a523af52ec4201fab3c843ad05745314dd8c150cafd2",
+      "size": 9554
+    },
+    {
+      "path": "gpu-n150/run011/desk_trial11.py",
+      "git_blob": "3062f9a57261e269db840a611da9e51aba28a415",
+      "sha256": "9c9d848483e44892f550319304cc82a0c535057fa6ae831c44e9544612162908",
+      "size": 20410
+    },
+    {
+      "path": "gpu-n150/run011/inputs11.py",
+      "git_blob": "7589d51adfe22b338a227a5d4309fd82c7ffccaf",
+      "sha256": "a923ffedca44921e02f30aff57be296bfe6cca29637e9107a0d08fa7ef2a427f",
+      "size": 1073
+    },
+    {
+      "path": "gpu-n150/run011/xinputs11.py",
+      "git_blob": "15a231a58c689203e051d41cc2c13cfecd8f013f",
+      "sha256": "bedc6c11a987e07061f84d68d75ba9b18c30cb899d696f019d92badc1956c040",
+      "size": 4929
+    },
+    {
+      "path": "gpu-n150/run010/inputs10.py",
+      "git_blob": "aa4f83dcd6c8354affbcdd95931adf78937041c9",
+      "sha256": "6bf0de460a026633d2d4211be3fa3ad25031e1939202fe1d6adc922829eec032",
+      "size": 2670
+    },
+    {
+      "path": "gpu-n150/run011/input11.py",
+      "git_blob": "f4e317ccc22feb1f35907beda43e5dc7015a777b",
+      "sha256": "41ab3a5ca338f57a4546e933a0b67dc1d55bc6488261b09aa6b26a90ac1e1dc4",
+      "size": 1103
+    },
+    {
+      "path": "gpu-n150/run011/client11.py",
+      "git_blob": "d0be8f67f3ce0424cc3553265612e6a8f576a514",
+      "sha256": "40e5353acce222aea077f13f44cefcd2cf086bbf132ba9473d54a06b52f7a0f6",
+      "size": 3684
+    },
+    {
+      "path": "gpu-n150/run011/handoff11.py",
+      "git_blob": "726f437094a479f659876ccc0e9b5f0f7d7d389a",
+      "sha256": "1bb211bb7d2ef99ee158e8d15fbe3aead65308f12afe81f31b50c2f0cf255b20",
+      "size": 6725
+    },
+    {
+      "path": "gpu-n150/run011/ips11.py",
+      "git_blob": "0f67c9d541bc5d98a01b833192cc23c1927e6757",
+      "sha256": "b2a31e38cf0477a513ef7a096a9def63b66159fbfeeb3de30ffa718270d3939b",
+      "size": 11260
+    },
+    {
+      "path": "gpu-n150/run011/desktop11.py",
+      "git_blob": "17feae8dd28a697ef77a07f8bc07cba9875b8913",
+      "sha256": "e1ac23f892cdaed16b3c1e52b6fa3cd0410020324df2c464f548b050cb6f7708",
+      "size": 8163
+    },
+    {
+      "path": "gpu-n150/run011/sources11.py",
+      "git_blob": "665fe0550630c26dfa90d4b8c14d742b003269fb",
+      "sha256": "1af11022e6e4089c485ed7f4743fa4916e11c2d925f9650c1d01c3c3e9f8cfc3",
+      "size": 6202
+    },
+    {
+      "path": "gpu-n150/run008/inputs.py",
+      "git_blob": "5f4144cf5d34030989bbf3a700d523b18536b956",
+      "sha256": "38548d44c92f10558894462af5bd682be41b1b0019daf0e0aa703360c558f44f",
+      "size": 3663
+    },
+    {
+      "path": "gpu-n150/run007/focus_stage.py",
+      "git_blob": "47893675fac4debf70ca17fd62eb937bebca98f7",
+      "sha256": "f245a2f344108ac7a65b02054d7cf1d6e50567c9f846ebbada727d790d0e1f53",
+      "size": 2344
+    },
+    {
+      "path": "gpu-n150/run007/stage.py",
+      "git_blob": "0aee7052268986d44aba5c8f4f814676ab72e0f6",
+      "sha256": "e34b80e533ddc308601466c59f53c298adafb68d5fce786c8b05ab9840f194e5",
+      "size": 3937
+    }
+  ],
+  "closure_verification": "16/16 exact Git blob IDs verified against recursive tree; Python py_compile PASS",
+  "missing_dependencies": [
+    {
+      "path": "gpu-n150/evidence/run011/owner.json",
+      "blob": "de1dc9b39ee1722cf77f452a1b037039ed2da18d",
+      "size": 572
+    },
+    {
+      "path": "gpu-n150/run011/desktop-fmri.json",
+      "blob": "4af940aa4513b55e63a5d906fcc4e8412a1ae3f1",
+      "size": 6178
+    },
+    {
+      "path": "gpu-n150/run008/deps.json",
+      "blob": "b9c73f45cdbd88aa510731b899151daeaceba14a",
+      "size": 4717
+    },
+    {
+      "path": "gpu-n150/run006/stack-pins.json",
+      "blob": "7e1d21e0b406af6f75bc1aaf02d397fa3736c5ba",
+      "size": 6811
+    },
+    {
+      "path": "gpu-n150/evidence/run011/N02-native.json",
+      "blob": "379015a7499f8b0608376129ebc1df7c5df044da",
+      "size": 103899
+    }
+  ],
+  "execution": {
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_bytes": 1525,
+    "stderr_sha256": "0ec45bf890ce38c7850098ae944238e8ae1a09e4093b063aaf65182f3eed23a4",
+    "stderr_path": "gpu-n150/evidence/run012/c12-full-cli.stderr.txt",
+    "first_failure": "FileNotFoundError: /tmp/oi-link12-source/gpu-n150/evidence/run011/owner.json",
+    "stage": "import-time failure while link12.py imports desktop12 -> desk_trial11 -> ips11 -> sources11"
+  },
+  "output": {
+    "expected_path": "gpu-n150/evidence/run012/link-J02.json",
+    "expected_bytes": 4958,
+    "expected_sha256": "2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5",
+    "expected_git_blob": "fa5b0869ed932e6325f58fc5b9cda357a22aed42",
+    "generated": false,
+    "byte_comparison": "NOT REACHED"
+  },
+  "decision": "C12 BLOCKED / CLI INVOKED, IMPORT CLOSURE INCOMPLETE; no source code defect proved; do not modify expected JSON.",
+  "restrictions": "No Actions rerun, no workflow changes, no kernel/driver/Rust/module build, no physical hardware."
+}

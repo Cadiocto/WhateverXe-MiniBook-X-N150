@@ -98,3 +98,43 @@ The REST API read route succeeded, but the bytes could not be materialized into 
 Outcome: source identities and import closure established; local execution snapshot NOT MATERIALIZED. The exact CLI was not launched. No exit code, stdout, stderr, output hash from a CLI execution, generated record set or byte comparison exists. The earlier helper-only replay remains a narrow helper result and is not promoted.
 
 Status remains link12-full-cli=BLOCKED / NOT EXECUTED. Required recovery is either a real clean checkout at the exact current branch HEAD in an execution host, or a supported GitHub REST blob-to-filesystem transfer mechanism followed by full closure hash validation. Then run the exact command in this document's opening section against the two original extracted evidence directories. Keep RELRO FAIL unchanged.
+
+
+## Continuation update — 2026-12-21: full CLI was invoked
+
+The previous "NOT EXECUTED" description is historical and is superseded by this executed attempt; the gate itself remains BLOCKED.
+
+Exact command:
+
+```sh
+python3 -B gpu-n150/run012/link12.py \
+    /tmp/gpu-run012-link12/R12-K02-evidence \
+    /tmp/gpu-run012-link12/R12-J02-evidence
+```
+
+Environment: Linux x86_64, Python 3.13.5. Source baseline: `e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e`, tree `b25fbf313033020893caf1cbbbc898ec27ebc700`.
+
+The exact 16-file Python import closure was reacquired from the GitHub tree; each local file was checked against its Git blob identity and SHA-256. `python3 -B -m py_compile` over the 16 files exited 0. This verifies syntax only, not CLI functionality.
+
+The full CLI exited **1** before evidence processing or output generation. Import chain:
+
+`link12.py → desktop12.py → desk_trial11.py → ips11.py → sources11.py`.
+
+First failure:
+`FileNotFoundError: /tmp/oi-link12-source/gpu-n150/evidence/run011/owner.json`.
+
+Exact missing data dependencies in the isolated materialized source root:
+
+| Path | Git blob | Size |
+|---|---|---:|
+| `gpu-n150/evidence/run011/owner.json` | `de1dc9b39ee1722cf77f452a1b037039ed2da18d` | 572 |
+| `gpu-n150/run011/desktop-fmri.json` | `4af940aa4513b55e63a5d906fcc4e8412a1ae3f1` | 6,178 |
+| `gpu-n150/run008/deps.json` | `b9c73f45cdbd88aa510731b899151daeaceba14a` | 4,717 |
+| `gpu-n150/run006/stack-pins.json` | `7e1d21e0b406af6f75bc1aaf02d397fa3736c5ba` | 6,811 |
+| `gpu-n150/evidence/run011/N02-native.json` | `379015a7499f8b0608376129ebc1df7c5df044da` | 103,899 |
+
+Actual stderr: 1,525 bytes, SHA-256 `0ec45bf890ce38c7850098ae944238e8ae1a09e4093b063aaf65182f3eed23a4`; captured at `evidence/run012/c12-full-cli.stderr.txt`. Stdout was empty (SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`). Execution record: `evidence/run012/c12-full-cli-execution.json`.
+
+Expected output remains `evidence/run012/link-J02.json`, 4,958 bytes, SHA-256 `2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5`, Git blob `fa5b0869ed932e6325f58fc5b9cda357a22aed42`. Generated output was not reached; byte comparison was not performed. No expected output was changed.
+
+**C12 status: BLOCKED — full CLI attempted, import/data closure incomplete.** No source-code defect is demonstrated. Next: acquire and verify all five exact data blobs, then repeat only this CLI. Do not use stubs, monkeypatches, test doubles or reconstructed JSON.

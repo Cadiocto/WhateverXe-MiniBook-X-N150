@@ -1335,3 +1335,20 @@ The prior sequential R12-REPLAY attempt 5 is complete (FAILURE). Its precise RUN
 - Clean extraction: PASS; root SHA256SUMS 60/60 PASS
 - Contents preserve original K02/J02, attempt-5/6 evidence and outputs byte-for-byte; includes the new remaining-qualification addendum, Rust ABI forensic report and exact link12 source-closure inventory.
 - This is a Team Lead evidence/report handoff, not a byte-complete Git source checkout and not full RUN012 acceptance.
+
+
+## GPU-RUN012 CONTINUATION · 2026-12-21 · C12/C15/C07-C08/C13 EVIDENCE PASS
+
+This continuation supersedes only the earlier statement that the full link12 CLI had not yet been invoked. Historical records and the Published HOLD are preserved.
+
+- Remote branch baseline rechecked: `agent/oi-intel-n150-gpu`, HEAD `e26fd0e6e7d96b82b9e7d2fd641d4816a20a430e`, tree `b25fbf313033020893caf1cbbbc898ec27ebc700`. No local Git worktree was present. GitHub was reachable through the connected GitHub interface; direct container DNS to GitHub was unavailable.
+- Active GPU Actions jobs: 0. No new Actions job was started. `gpu-n150/ci/request.json` remains blob `e7178cc6425da1f333ecab381a3562a550268ef4`.
+- K02 and J02 original immutable evidence ZIPs were rechecked: CRC PASS, duplicate/path-traversal guards PASS, manifests K02 549/549 and J02 145/145.
+- C12: the full `link12.py` command was invoked using the exact current-HEAD 16-file Python import closure. All 16 files matched Git blob IDs and passed Python 3.13.5 `py_compile`. The real CLI exited 1 during import because exact data dependency `gpu-n150/evidence/run011/owner.json` was not locally materialized. Four further exact data dependencies were resolved by path/blob/size. Output generation and byte comparison were not reached. Status remains BLOCKED, now with an executed reproducer and exact missing-input inventory.
+- C15: pinned upstream source-level matrix now records 142 C prototypes, 142 Rust bindings and 142 Rust `no_mangle` definitions; 142/142 function names and argument counts align. Exact DDI alias expansion, private layout, object relocation and runtime ABI remain unresolved. `drm_debug` representation/access is explicitly flagged for review.
+- C07/C08: current conversation/Library and Actions artifact metadata search did not find the exact original 390,537,260-byte RUN011 owner package. No substitute was created and `verify12.py` was not run.
+- C13: existing RELRO evidence remains FAIL. `-z now` sets BIND_NOW but no PT_GNU_RELRO; `-z relro` is rejected by the observed OpenIndiana linker.
+- No kernel, driver, Rust archive, module, final ELF, VM or hardware build/test was run. Physical CHUWI remains OFFLINE. Attempt 6 and all prohibited regression suites were not repeated.
+- Actual production implementation source is pinned in external `isoriano1968/illumos-drm`; root `WhateverXe/**` is the separate macOS component. No production source changes were made. Current write authorization is limited to this repository's `GPU-STATE.md` and `gpu-n150/**`.
+
+Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are tracked in `gpu-n150/evidence/run012/source-defect-backlog.json`. Full RUN012 remains NOT ACCEPTED; Published HOLD unchanged.

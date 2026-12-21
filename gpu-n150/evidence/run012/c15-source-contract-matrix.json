@@ -1,0 +1,5421 @@
+{
+  "schema": "oi-intel-n150-c15-rust-ffi-source-contract/v2",
+  "source_identity": {
+    "repository": "isoriano1968/illumos-drm",
+    "commit": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+  },
+  "summary": {
+    "c_function_prototypes": 142,
+    "rust_binding_functions": 142,
+    "rust_no_mangle_definitions": 142,
+    "global_facade_symbol": "drm_debug",
+    "total_facade_symbols": 143,
+    "missing_c_names": [],
+    "missing_rust_binding_names": [],
+    "missing_rust_definition_names": [],
+    "duplicate_names": {
+      "c": [],
+      "rust_bindings": [],
+      "rust_definitions": []
+    },
+    "argument_count_matches": 142,
+    "argument_count_mismatches": []
+  },
+  "globals": {
+    "c": {
+      "path": "usr/src/uts/common/drm/drm_print.h",
+      "blob": "a75b4856c1d18eb88defaa53e48fd43f7f810b61",
+      "declaration": "extern volatile uint32_t drm_debug;"
+    },
+    "rust_binding": {
+      "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+      "blob": "4512acb63da88b7f0a2f3deb5899946fe9ef9161",
+      "declaration": "pub static mut drm_debug: u32;"
+    },
+    "rust_definition": {
+      "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs",
+      "blob": "06819e5e1ea3811c491bee912c833cd60a0e861c",
+      "declaration": "#[unsafe(no_mangle)] pub static drm_debug: AtomicU32 = AtomicU32::new(0);"
+    },
+    "status": "REVIEW_REQUIRED — representation and C volatile/Rust Atomic access semantics not resolved by source-name/argument-count checks."
+  },
+  "external_dependencies": {
+    "ddi_repository": "https://code.aopc.cloud/illumos/illumos-ddi.git",
+    "pinned_revision": "e82e75d406275cb4a0bf5c23e294d87c37a9a96",
+    "status": "NOT_MATERIALIZED_IN_THIS_AUDIT",
+    "impact": "DDI aliases cannot all be expanded to target C/Rust definitions in this audit."
+  },
+  "evidence_sources": {
+    "c_headers": {
+      "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs": "4512acb63da88b7f0a2f3deb5899946fe9ef9161",
+      "usr/src/uts/common/drm/drm_facade.h": "1cf924fbfa636e35e82841e64b07dba4ff96c951",
+      "usr/src/uts/common/drm/drm_facade_types.h": "1f87709655e051ba998c631752c81efe2976ebb7",
+      "usr/src/uts/common/drm/drm_facade_version.h": "175042051a1c178f6e6e7c54751f0b14aec22257",
+      "usr/src/uts/common/drm/drm_device.h": "0d2f711d5e98ab41162060ef9f4be12f522c33d6",
+      "usr/src/uts/common/drm/drm_drv.h": "f47d7c1b02c89338175182b6a95dedcf3dfe4c31",
+      "usr/src/uts/common/drm/drm_file.h": "8c5ca6755b07f25b95799cafbcf814d22c54c119",
+      "usr/src/uts/common/drm/drm_ioctl.h": "5b81636716de176e8b0c1938ce6c27a143feff13",
+      "usr/src/uts/common/drm/dma_resv.h": "55882a4e43eed49dfbffd7a3a6f55253b468df7b",
+      "usr/src/uts/common/drm/drm_gem.h": "69ba108c6c02e0e48e230ace0f2f586882813bf1",
+      "usr/src/uts/common/drm/dma_fence.h": "96f75e4ee2e34a1f5835865a1859d9e08d591389",
+      "usr/src/uts/common/drm/dma_buf.h": "c2e8529c4ef13208e89c79485085e474f1004ccf",
+      "usr/src/uts/common/drm/drm_syncobj.h": "72532133f46682fb462631d96e06f7445a3f05ae",
+      "usr/src/uts/common/drm/drm_print.h": "a75b4856c1d18eb88defaa53e48fd43f7f810b61",
+      "usr/src/uts/common/drm/drm_managed.h": "533465cf331243e93b98f1093e5ddd0e4854dd94",
+      "usr/src/uts/common/drm/drm_illumos.h": "d9ca40c1d86b4650e06698fc98d3c7b37318cc52",
+      "usr/src/uts/common/drm/drm_rkms.h": "d2b39c175044c815c298fcf8b476090ad419d617",
+      "usr/src/uts/common/drm/drm_lkms.h": "7b1e5d21c8bcf1d5b764cdb25580af4efa87a70a"
+    },
+    "rust_sources": {
+      "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs": {
+        "blob": "4512acb63da88b7f0a2f3deb5899946fe9ef9161"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs": {
+        "blob": "20a452f72b9dcd735cbf5f6c23cb0d218abe3d64"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs": {
+        "blob": "c965a64f19eec65538682860f73305a3bf9bf98a"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs": {
+        "blob": "6c576847c782628b03a7696a16d4c4d5ee304aaa"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs": {
+        "blob": "982333dbc414ecd1e7a27257b14c5fb616377c4e"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs": {
+        "blob": "141e97f859becdb0a5127fc6ead66f0a2d6a0913"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs": {
+        "blob": "450406a2be6219ea736257c494e105e9cc5a9555"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs": {
+        "blob": "902af3e21189f7d410b433db201d7d5ee3eb5dcb"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs": {
+        "blob": "de460480f8fe2c545a265d6670be55091e397dd8"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs": {
+        "blob": "ef25c93ad81450ee944178c096c1adbb64d0ca41"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs": {
+        "blob": "1daef2f8055c58c87fc632f4baa6cfd2dab7db2d"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs": {
+        "blob": "8ee031473a98dc9a5e18f9652261402cff2ac714"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs": {
+        "blob": "2ac57b1e5bbb6b0216022df56b449899999807d4"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs": {
+        "blob": "06819e5e1ea3811c491bee912c833cd60a0e861c"
+      },
+      "usr/src/uts/common/io/drm/drm_core/src/table.rs": {
+        "blob": "44b45a42692f07c35aab4b8909a5f0ef822adfaf"
+      }
+    },
+    "binding_source_matrix_blob": "b24736b37633d75ab2e70022f359456a10809e39",
+    "c_header_prototype_matrix_blob": "03aea9eacda6e23c916a8cfa5234ac26d4c0b20b"
+  },
+  "limitations": [
+    "This is source-level contract evidence; no Rust .a/.o/.rlib/.rmeta, archive member inventory, object relocation, final drm_core ELF or linked symbol report was found in the artifacts inspected.",
+    "Function-name and argument-count correspondence does not prove exact parameter types, widths, signedness, pointer qualifiers, callback ABI, private layout or runtime linkage.",
+    "No target compiler build or machine-ABI/layout verification was run."
+  ],
+  "gates": {
+    "abi_review": "REQUIRED",
+    "runtime_abi": "UNVERIFIED",
+    "private_type_layout": "UNVERIFIED",
+    "object_relocation_coverage": "BLOCKED",
+    "final_link_identity": "UNVERIFIED"
+  },
+  "entries": [
+    {
+      "name": "__drm_dev_alloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 156,
+        "prototype": "extern void *__drm_dev_alloc(dev_info_t *parent, const struct drm_driver *driver, size_t size, size_t offset);",
+        "return_type": "void *",
+        "parameters": [
+          "dev_info_t *parent",
+          "const struct drm_driver *driver",
+          "size_t size",
+          "size_t offset"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 476,
+        "return_type": "*mut core::ffi::c_void",
+        "parameters": [
+          "*mut dev_info_t",
+          "*const drm_driver",
+          "usize",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 25,
+        "return_type": "*mut c_void",
+        "parameters": [
+          "*mut f::dev_info_t",
+          "*const f::drm_driver",
+          "usize",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "__drm_printfn_dbg",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_print.h",
+        "line": 126,
+        "prototype": "extern void __drm_printfn_dbg(struct drm_printer *p, struct va_format *vaf);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_printer *p",
+          "struct va_format *vaf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1606,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 108,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "__drm_printfn_err",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_print.h",
+        "line": 127,
+        "prototype": "extern void __drm_printfn_err(struct drm_printer *p, struct va_format *vaf);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_printer *p",
+          "struct va_format *vaf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1609,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 119,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "__drm_printfn_info",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_print.h",
+        "line": 125,
+        "prototype": "extern void __drm_printfn_info(struct drm_printer *p, struct va_format *vaf);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_printer *p",
+          "struct va_format *vaf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1603,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_printer",
+          "*mut va_format"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 99,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_printer",
+          "*mut f::va_format"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "__drmm_add_action",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 43,
+        "prototype": "extern int __drmm_add_action(struct drm_device *dev, drmres_release_t action, void *data, const char *name);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "drmres_release_t action",
+          "void *data",
+          "const char *name"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1614,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void",
+          "*const core::ffi::c_char"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 31,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void",
+          "*const c_char"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "__drmm_add_action_or_reset",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 48,
+        "prototype": "extern int __drmm_add_action_or_reset(struct drm_device *dev, drmres_release_t action, void *data, const char *name);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "drmres_release_t action",
+          "void *data",
+          "const char *name"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1622,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void",
+          "*const core::ffi::c_char"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 47,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void",
+          "*const c_char"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_buf_fd",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 93,
+        "prototype": "extern int dma_buf_fd(struct dma_buf *dmabuf, int flags);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_buf *dmabuf",
+          "int flags"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1455,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_buf",
+          "core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 136,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_buf",
+          "i32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_buf_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 84,
+        "prototype": "extern struct dma_buf *dma_buf_get(int fd);",
+        "return_type": "struct dma_buf *",
+        "parameters": [
+          "int fd"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1452,
+        "return_type": "*mut dma_buf",
+        "parameters": [
+          "core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 119,
+        "return_type": "*mut f::dma_buf",
+        "parameters": [
+          "i32"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_buf_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 90,
+        "prototype": "extern void dma_buf_put(struct dma_buf *dmabuf);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_buf *dmabuf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1461,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_buf"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 184,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_buf"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_add_callback",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 321,
+        "prototype": "extern int dma_fence_add_callback(struct dma_fence *fence, struct dma_fence_cb *cb, dma_fence_func_t func);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_fence *fence",
+          "struct dma_fence_cb *cb",
+          "dma_fence_func_t func"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1356,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_fence",
+          "*mut dma_fence_cb",
+          "dma_fence_func_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 243,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_fence",
+          "*mut f::dma_fence_cb",
+          "f::dma_fence_func_t"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_chain_alloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 425,
+        "prototype": "extern struct dma_fence_chain *dma_fence_chain_alloc(void);",
+        "return_type": "struct dma_fence_chain *",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1378,
+        "return_type": "*mut dma_fence_chain",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 289,
+        "return_type": "*mut f::dma_fence_chain",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_chain_free",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 423,
+        "prototype": "extern void dma_fence_chain_free(struct dma_fence_chain *chain);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence_chain *chain"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1381,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence_chain"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 296,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence_chain"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_check_and_signal",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 234,
+        "prototype": "extern bool dma_fence_check_and_signal(struct dma_fence *fence);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1326,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 156,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_check_and_signal_locked",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 244,
+        "prototype": "extern bool dma_fence_check_and_signal_locked(struct dma_fence *fence);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1329,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 166,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_context_alloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 225,
+        "prototype": "extern uint64_t dma_fence_context_alloc(unsigned int num);",
+        "return_type": "uint64_t",
+        "parameters": [
+          "unsigned int num"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1311,
+        "return_type": "u64",
+        "parameters": [
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 127,
+        "return_type": "u64",
+        "parameters": [
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_default_wait",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 113,
+        "prototype": "extern long dma_fence_default_wait(struct dma_fence *fence, bool intr, long timeout);",
+        "return_type": "long",
+        "parameters": [
+          "struct dma_fence *fence",
+          "bool intr",
+          "long timeout"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1353,
+        "return_type": "core::ffi::c_long",
+        "parameters": [
+          "*mut dma_fence",
+          "bool",
+          "core::ffi::c_long"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 235,
+        "return_type": "i64",
+        "parameters": [
+          "*mut f::dma_fence",
+          "bool",
+          "i64"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_driver_name",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 100,
+        "prototype": "extern const char *dma_fence_driver_name(struct dma_fence *fence);",
+        "return_type": "const char *",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1369,
+        "return_type": "*const core::ffi::c_char",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 265,
+        "return_type": "*const c_char",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_enable_sw_signaling",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 106,
+        "prototype": "extern void dma_fence_enable_sw_signaling(struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1347,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 221,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 65,
+        "prototype": "extern struct dma_fence *dma_fence_get(struct dma_fence *fence);",
+        "return_type": "struct dma_fence *",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1335,
+        "return_type": "*mut dma_fence",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 182,
+        "return_type": "*mut f::dma_fence",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_get_status",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 109,
+        "prototype": "extern int dma_fence_get_status(struct dma_fence *fence);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1344,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 215,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_get_stub",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 345,
+        "prototype": "extern struct dma_fence *dma_fence_get_stub(void);",
+        "return_type": "struct dma_fence *",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1375,
+        "return_type": "*mut dma_fence",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 277,
+        "return_type": "*mut f::dma_fence",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_init",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 38,
+        "prototype": "extern void dma_fence_init(struct dma_fence *fence, const struct dma_fence_ops *ops, spinlock_t *lock, uint64_t context, uint64_t seqno);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "const struct dma_fence_ops *ops",
+          "spinlock_t *lock",
+          "uint64_t context",
+          "uint64_t seqno"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1293,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "*const dma_fence_ops",
+          "*mut spinlock_t",
+          "u64",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 101,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "*const f::dma_fence_ops",
+          "*mut f::spinlock_t",
+          "u64",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_init64",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 212,
+        "prototype": "extern void dma_fence_init64(struct dma_fence *fence, const struct dma_fence_ops *ops, spinlock_t *lock, uint64_t context, uint64_t seqno);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "const struct dma_fence_ops *ops",
+          "spinlock_t *lock",
+          "uint64_t context",
+          "uint64_t seqno"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1302,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "*const dma_fence_ops",
+          "*mut spinlock_t",
+          "u64",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 114,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "*const f::dma_fence_ops",
+          "*mut f::spinlock_t",
+          "u64",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_is_signaled",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 109,
+        "prototype": "extern bool dma_fence_is_signaled(struct dma_fence *fence);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1341,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 209,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 65,
+        "prototype": "extern void dma_fence_put(struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1338,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 188,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_remove_callback",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 330,
+        "prototype": "extern bool dma_fence_remove_callback(struct dma_fence *fence, struct dma_fence_cb *cb);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_fence *fence",
+          "struct dma_fence_cb *cb"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1363,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_fence",
+          "*mut dma_fence_cb"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 253,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_fence",
+          "*mut f::dma_fence_cb"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_set_deadline",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 121,
+        "prototype": "extern void dma_fence_set_deadline(struct dma_fence *fence, ktime_t deadline);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "ktime_t deadline"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1366,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "ktime_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 259,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_set_error",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 250,
+        "prototype": "extern void dma_fence_set_error(struct dma_fence *fence, int error);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "int error"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1332,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 176,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "i32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_signal",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 237,
+        "prototype": "extern void dma_fence_signal(struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1314,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 132,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_signal_locked",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 238,
+        "prototype": "extern void dma_fence_signal_locked(struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1317,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 138,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_signal_timestamp",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 239,
+        "prototype": "extern void dma_fence_signal_timestamp(struct dma_fence *fence, ktime_t timestamp);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "ktime_t timestamp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1320,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "ktime_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 144,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_signal_timestamp_locked",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 241,
+        "prototype": "extern void dma_fence_signal_timestamp_locked(struct dma_fence *fence, ktime_t timestamp);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence",
+          "ktime_t timestamp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1323,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence",
+          "ktime_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 150,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence",
+          "f::ktime_t"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_timeline_name",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 100,
+        "prototype": "extern const char *dma_fence_timeline_name(struct dma_fence *fence);",
+        "return_type": "const char *",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1372,
+        "return_type": "*const core::ffi::c_char",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 271,
+        "return_type": "*const c_char",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_fence_wait_timeout",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_fence.h",
+        "line": 113,
+        "prototype": "extern long dma_fence_wait_timeout(struct dma_fence *fence, bool intr, long timeout);",
+        "return_type": "long",
+        "parameters": [
+          "struct dma_fence *fence",
+          "bool intr",
+          "long timeout"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1350,
+        "return_type": "core::ffi::c_long",
+        "parameters": [
+          "*mut dma_fence",
+          "bool",
+          "core::ffi::c_long"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 227,
+        "return_type": "i64",
+        "parameters": [
+          "*mut f::dma_fence",
+          "bool",
+          "i64"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_add_fence",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 79,
+        "prototype": "extern void dma_resv_add_fence(struct dma_resv *obj, struct dma_fence *fence, enum dma_resv_usage usage);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_resv *obj",
+          "struct dma_fence *fence",
+          "enum dma_resv_usage usage"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 876,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_resv",
+          "*mut dma_fence",
+          "dma_resv_usage"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 118,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_resv",
+          "*mut f::dma_fence",
+          "f::dma_resv_usage"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_fini",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 97,
+        "prototype": "extern void dma_resv_fini(struct dma_resv *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_resv *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 893,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_resv"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 215,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_resv"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_init",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 97,
+        "prototype": "extern void dma_resv_init(struct dma_resv *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_resv *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 890,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_resv"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 178,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_resv"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_lock",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 54,
+        "prototype": "extern int dma_resv_lock(struct dma_resv *obj, struct ww_acquire_ctx *ctx);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "struct ww_acquire_ctx *ctx"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 864,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "*mut ww_acquire_ctx"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 78,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "*mut f::ww_acquire_ctx"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_lock_interruptible",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 54,
+        "prototype": "extern int dma_resv_lock_interruptible(struct dma_resv *obj, struct ww_acquire_ctx *ctx);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "struct ww_acquire_ctx *ctx"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 867,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "*mut ww_acquire_ctx"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 84,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "*mut f::ww_acquire_ctx"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_reserve_fences",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 68,
+        "prototype": "extern int dma_resv_reserve_fences(struct dma_resv *obj, unsigned int num_fences);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "unsigned int num_fences"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 873,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 106,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_test_signaled",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 91,
+        "prototype": "extern bool dma_resv_test_signaled(struct dma_resv *obj, enum dma_resv_usage usage);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_resv *obj",
+          "enum dma_resv_usage usage"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 887,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_resv",
+          "dma_resv_usage"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 161,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_trylock",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 102,
+        "prototype": "extern bool dma_resv_trylock(struct dma_resv *obj);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_resv *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 896,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_resv"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 247,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_resv"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_unlock",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 57,
+        "prototype": "extern void dma_resv_unlock(struct dma_resv *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_resv *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 870,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_resv"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 90,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_resv"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "dma_resv_wait_timeout",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 87,
+        "prototype": "extern long dma_resv_wait_timeout(struct dma_resv *obj, enum dma_resv_usage usage, bool intr, unsigned long timeout);",
+        "return_type": "long",
+        "parameters": [
+          "struct dma_resv *obj",
+          "enum dma_resv_usage usage",
+          "bool intr",
+          "unsigned long timeout"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 879,
+        "return_type": "core::ffi::c_long",
+        "parameters": [
+          "*mut dma_resv",
+          "dma_resv_usage",
+          "bool",
+          "core::ffi::c_ulong"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 144,
+        "return_type": "i64",
+        "parameters": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage",
+          "bool",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_chpoll",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 182,
+        "prototype": "extern int drm_chpoll(dev_t dev, short events, int anyyet, short *reventsp, struct pollhead **phpp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "short events",
+          "int anyyet",
+          "short *reventsp",
+          "struct pollhead **phpp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 666,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "core::ffi::c_short",
+          "core::ffi::c_int",
+          "*mut core::ffi::c_short",
+          "*mut *mut pollhead"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 132,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "c_short",
+          "c_int",
+          "*mut c_short",
+          "*mut *mut sys::pollhead"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_close",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 178,
+        "prototype": "extern int drm_close(dev_t dev, int flag, int otyp, cred_t *credp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "int flag",
+          "int otyp",
+          "cred_t *credp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 645,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "core::ffi::c_int",
+          "core::ffi::c_int",
+          "*mut cred_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 107,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "c_int",
+          "c_int",
+          "*mut sys::cred_t"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_copy_from_user",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_ioctl.h",
+        "line": 9,
+        "prototype": "extern int drm_copy_from_user(void *dst, uint64_t uaddr, size_t len);",
+        "return_type": "int",
+        "parameters": [
+          "void *dst",
+          "uint64_t uaddr",
+          "size_t len"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 821,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut core::ffi::c_void",
+          "u64",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 16,
+        "return_type": "i32",
+        "parameters": [
+          "*mut c_void",
+          "u64",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_copy_to_user",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_ioctl.h",
+        "line": 9,
+        "prototype": "extern int drm_copy_to_user(uint64_t uaddr, const void *src, size_t len);",
+        "return_type": "int",
+        "parameters": [
+          "uint64_t uaddr",
+          "const void *src",
+          "size_t len"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 824,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "u64",
+          "*const core::ffi::c_void",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 32,
+        "return_type": "i32",
+        "parameters": [
+          "u64",
+          "*const c_void",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_alloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 74,
+        "prototype": "extern struct drm_device *drm_dev_alloc(const struct drm_driver *driver, dev_info_t *parent);",
+        "return_type": "struct drm_device *",
+        "parameters": [
+          "const struct drm_driver *driver",
+          "dev_info_t *parent"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 473,
+        "return_type": "*mut drm_device",
+        "parameters": [
+          "*const drm_driver",
+          "*mut dev_info_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 41,
+        "return_type": "*mut f::drm_device",
+        "parameters": [
+          "*const f::drm_driver",
+          "*mut f::dev_info_t"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 80,
+        "prototype": "extern void drm_dev_get(struct drm_device *dev);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 499,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 339,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_lkms_register",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_lkms.h",
+        "line": 37,
+        "prototype": "extern int drm_dev_illumos_lkms_register(struct drm_device *dev);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2230,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 30,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 210,
+        "prototype": "extern int drm_dev_illumos_put(struct drm_device *dev);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 496,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 288,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_set_dma_attr",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 141,
+        "prototype": "extern int drm_dev_illumos_set_dma_attr(struct drm_device *dev, const ddi_dma_attr_t *attr);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "const ddi_dma_attr_t *attr"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 625,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*const ddi_dma_attr_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 82,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*const f::ddi_dma_attr_t"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_set_fence_priority",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 145,
+        "prototype": "extern int drm_dev_illumos_set_fence_priority(struct drm_device *dev, uint_t pri);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "uint_t pri"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 628,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "uint_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 98,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_set_mode_config",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 152,
+        "prototype": "extern int drm_dev_illumos_set_mode_config(struct drm_device *dev, const struct drm_illumos_mode_config *cfg);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "const struct drm_illumos_mode_config *cfg"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 631,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*const drm_illumos_mode_config"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 111,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*const f::drm_illumos_mode_config"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_illumos_unplug",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 199,
+        "prototype": "extern int drm_dev_illumos_unplug(struct drm_device *dev);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 493,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 307,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 81,
+        "prototype": "extern void drm_dev_put(struct drm_device *dev);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 502,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 347,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_register",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 42,
+        "prototype": "extern int drm_dev_register(struct drm_device *dev, unsigned long flags);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "unsigned long flags"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 487,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "core::ffi::c_ulong"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 134,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_set_unique",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 169,
+        "prototype": "extern int drm_dev_set_unique(struct drm_device *dev, const char *name);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "const char *name"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 484,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*const core::ffi::c_char"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 59,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*const c_char"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_dev_unregister",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_device.h",
+        "line": 77,
+        "prototype": "extern int drm_dev_unregister(struct drm_device *dev);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 490,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs",
+        "line": 231,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_devmap",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 184,
+        "prototype": "extern int drm_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len, size_t *maplen, uint_t model);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "devmap_cookie_t dhp",
+          "offset_t off",
+          "size_t len",
+          "size_t *maplen",
+          "uint_t model"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 675,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "devmap_cookie_t",
+          "offset_t",
+          "usize",
+          "*mut usize",
+          "uint_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 144,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "sys::devmap_cookie_t",
+          "sys::offset_t",
+          "sys::size_t",
+          "*mut sys::size_t",
+          "sys::uint_t"
+        ]
+      },
+      "argument_count": {
+        "c": 6,
+        "binding": 6,
+        "definition": 6,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_facade_version",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_facade_version.h",
+        "line": 52,
+        "prototype": "extern int drm_facade_version(struct drm_facade_version *out);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_facade_version *out"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 311,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_facade_version"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/version.rs",
+        "line": 63,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_facade_version"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_create_mmap_offset",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 35,
+        "prototype": "extern int drm_gem_create_mmap_offset(struct drm_gem_object *obj);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1130,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 220,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_dumb_map_offset",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 249,
+        "prototype": "extern int drm_gem_dumb_map_offset(struct drm_file *file, struct drm_device *dev, uint32_t handle, uint64_t *offset);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file",
+          "struct drm_device *dev",
+          "uint32_t handle",
+          "uint64_t *offset"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1133,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "*mut drm_device",
+          "u32",
+          "*mut u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 234,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "*mut f::drm_device",
+          "u32",
+          "*mut u64"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_handle_create",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 69,
+        "prototype": "extern int drm_gem_handle_create(struct drm_file *file, struct drm_gem_object *obj, uint32_t *handlep);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file",
+          "struct drm_gem_object *obj",
+          "uint32_t *handlep"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1108,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "*mut drm_gem_object",
+          "*mut u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 122,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "*mut f::drm_gem_object",
+          "*mut u32"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_handle_delete",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 217,
+        "prototype": "extern int drm_gem_handle_delete(struct drm_file *file, uint32_t handle);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file",
+          "uint32_t handle"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1111,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 157,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_object_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 132,
+        "prototype": "extern void drm_gem_object_get(struct drm_gem_object *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1102,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 91,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_object_init",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 89,
+        "prototype": "extern int drm_gem_object_init(struct drm_device *dev, struct drm_gem_object *obj, size_t size);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "struct drm_gem_object *obj",
+          "size_t size"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1092,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*mut drm_gem_object",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 72,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*mut f::drm_gem_object",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_object_lookup",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 132,
+        "prototype": "extern struct drm_gem_object *drm_gem_object_lookup(struct drm_file *file, uint32_t handle);",
+        "return_type": "struct drm_gem_object *",
+        "parameters": [
+          "struct drm_file *file",
+          "uint32_t handle"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1114,
+        "return_type": "*mut drm_gem_object",
+        "parameters": [
+          "*mut drm_file",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 170,
+        "return_type": "*mut f::drm_gem_object",
+        "parameters": [
+          "*mut f::drm_file",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_object_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 141,
+        "prototype": "extern void drm_gem_object_put(struct drm_gem_object *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1105,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 99,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_object_release",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 196,
+        "prototype": "extern void drm_gem_object_release(struct drm_gem_object *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1099,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 88,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_prime_export",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 27,
+        "prototype": "extern struct dma_buf *drm_gem_prime_export(struct drm_gem_object *obj, int flags);",
+        "return_type": "struct dma_buf *",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "int flags"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1446,
+        "return_type": "*mut dma_buf",
+        "parameters": [
+          "*mut drm_gem_object",
+          "core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 73,
+        "return_type": "*mut f::dma_buf",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "i32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_prime_import",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 48,
+        "prototype": "extern struct drm_gem_object *drm_gem_prime_import(struct drm_device *dev, struct dma_buf *dma_buf);",
+        "return_type": "struct drm_gem_object *",
+        "parameters": [
+          "struct drm_device *dev",
+          "struct dma_buf *dma_buf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1449,
+        "return_type": "*mut drm_gem_object",
+        "parameters": [
+          "*mut drm_device",
+          "*mut dma_buf"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 92,
+        "return_type": "*mut f::drm_gem_object",
+        "parameters": [
+          "*mut f::drm_device",
+          "*mut f::dma_buf"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_gem_private_object_init",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 91,
+        "prototype": "extern int drm_gem_private_object_init(struct drm_device *dev, struct drm_gem_object *obj, size_t size);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "struct drm_gem_object *obj",
+          "size_t size"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1095,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*mut drm_gem_object",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 78,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*mut f::drm_gem_object",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_getinfo",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 193,
+        "prototype": "extern int drm_getinfo(dev_info_t *dip, ddi_info_cmd_t cmd, void *arg, void **resultp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_info_t *dip",
+          "ddi_info_cmd_t cmd",
+          "void *arg",
+          "void **resultp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 698,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dev_info_t",
+          "ddi_info_cmd_t",
+          "*mut core::ffi::c_void",
+          "*mut *mut core::ffi::c_void"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 175,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_info_t",
+          "sys::ddi_info_cmd_t",
+          "*mut c_void",
+          "*mut *mut c_void"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_event_deliver",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_lkms.h",
+        "line": 131,
+        "prototype": "extern void drm_illumos_event_deliver(struct drm_file *file, const struct drm_event *event);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_file *file",
+          "const struct drm_event *event"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2239,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_file",
+          "*const drm_event"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 103,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_file",
+          "*const f::drm_event"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_event_reserve",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_lkms.h",
+        "line": 124,
+        "prototype": "extern int drm_illumos_event_reserve(struct drm_file *file, size_t size);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file",
+          "size_t size"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2233,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 81,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_event_unreserve",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_lkms.h",
+        "line": 128,
+        "prototype": "extern void drm_illumos_event_unreserve(struct drm_file *file, size_t size);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_file *file",
+          "size_t size"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2236,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_file",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/lkms.rs",
+        "line": 93,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_file",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fault_default_access",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 77,
+        "prototype": "extern int drm_illumos_fault_default_access(struct drm_illumos_fault *fault);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_illumos_fault *fault"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1695,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_illumos_fault"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 188,
+        "return_type": "c_int",
+        "parameters": [
+          "*mut f::drm_illumos_fault"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fault_load",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 76,
+        "prototype": "extern int drm_illumos_fault_load(struct drm_illumos_fault *fault);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_illumos_fault *fault"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1692,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_illumos_fault"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 182,
+        "return_type": "c_int",
+        "parameters": [
+          "*mut f::drm_illumos_fault"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fence_barrier",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 120,
+        "prototype": "extern void drm_illumos_fence_barrier(void);",
+        "return_type": "void",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1707,
+        "return_type": "()",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 202,
+        "return_type": "()",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fence_context_alloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 103,
+        "prototype": "extern uint64_t drm_illumos_fence_context_alloc(struct drm_device *dev, unsigned int num);",
+        "return_type": "uint64_t",
+        "parameters": [
+          "struct drm_device *dev",
+          "unsigned int num"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1698,
+        "return_type": "u64",
+        "parameters": [
+          "*mut drm_device",
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 194,
+        "return_type": "u64",
+        "parameters": [
+          "*mut f::drm_device",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fence_create",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 104,
+        "prototype": "extern struct dma_fence *drm_illumos_fence_create(struct drm_device *dev, uint64_t context, uint64_t seqno);",
+        "return_type": "struct dma_fence *",
+        "parameters": [
+          "struct drm_device *dev",
+          "uint64_t context",
+          "uint64_t seqno"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1701,
+        "return_type": "*mut dma_fence",
+        "parameters": [
+          "*mut drm_device",
+          "u64",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 203,
+        "return_type": "*mut f::dma_fence",
+        "parameters": [
+          "*mut f::drm_device",
+          "u64",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_fence_put_deferred",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 115,
+        "prototype": "extern void drm_illumos_fence_put_deferred(struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1704,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/fence.rs",
+        "line": 196,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_add_backing",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 25,
+        "prototype": "extern int drm_illumos_gem_add_backing(struct drm_gem_object *obj);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1642,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 19,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_for_each_handle",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 234,
+        "prototype": "extern int drm_illumos_gem_for_each_handle(struct drm_file *file, int (*fn)(uint32_t handle, struct drm_gem_object *obj, void *arg), void *arg);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file",
+          "int (*fn)(uint32_t handle, struct drm_gem_object *obj, void *arg)",
+          "void *arg"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1117,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "::core::option::Option<\n            unsafe extern \"C\" fn(\n                handle: u32,\n                obj: *mut drm_gem_object,\n                arg: *mut core::ffi::c_void,\n            ) -> core::ffi::c_int,\n        >",
+          "*mut core::ffi::c_void"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 185,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "Option<unsafe extern \"C\" fn(u32, *mut f::drm_gem_object, *mut core::ffi::c_void) -> i32>",
+          "*mut core::ffi::c_void"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_foreach_mapping",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 61,
+        "prototype": "extern void drm_illumos_gem_foreach_mapping(struct drm_gem_object *obj, drm_illumos_mapping_fn fn, void *arg);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "drm_illumos_mapping_fn fn",
+          "void *arg"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1667,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_gem_object",
+          "drm_illumos_mapping_fn",
+          "*mut core::ffi::c_void"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 110,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "f::drm_illumos_mapping_fn",
+          "*mut c_void"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_object_put_deferred",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 56,
+        "prototype": "extern void drm_illumos_gem_object_put_deferred(struct drm_gem_object *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_gem_object *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1662,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_gem_object"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 110,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_gem_object"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_sg_cookie",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 37,
+        "prototype": "extern int drm_illumos_gem_sg_cookie(struct drm_gem_object *obj, unsigned int backing, size_t i, ddi_dma_cookie_t *cookie);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "unsigned int backing",
+          "size_t i",
+          "ddi_dma_cookie_t *cookie"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1654,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint",
+          "usize",
+          "*mut ddi_dma_cookie_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 76,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "u32",
+          "usize",
+          "*mut f::ddi_dma_cookie_t"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_sg_count",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 35,
+        "prototype": "extern size_t drm_illumos_gem_sg_count(struct drm_gem_object *obj, unsigned int backing);",
+        "return_type": "size_t",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "unsigned int backing"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1651,
+        "return_type": "usize",
+        "parameters": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 70,
+        "return_type": "usize",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_umem",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 33,
+        "prototype": "extern ddi_umem_cookie_t drm_illumos_gem_umem(struct drm_gem_object *obj, unsigned int backing);",
+        "return_type": "ddi_umem_cookie_t",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "unsigned int backing"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1645,
+        "return_type": "ddi_umem_cookie_t",
+        "parameters": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 58,
+        "return_type": "f::ddi_umem_cookie_t",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_gem_vaddr",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 34,
+        "prototype": "extern void *drm_illumos_gem_vaddr(struct drm_gem_object *obj, unsigned int backing);",
+        "return_type": "void *",
+        "parameters": [
+          "struct drm_gem_object *obj",
+          "unsigned int backing"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1648,
+        "return_type": "*mut core::ffi::c_void",
+        "parameters": [
+          "*mut drm_gem_object",
+          "core::ffi::c_uint"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 64,
+        "return_type": "*mut c_void",
+        "parameters": [
+          "*mut f::drm_gem_object",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_ioctl_cmd",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_ioctl.h",
+        "line": 94,
+        "prototype": "extern unsigned int drm_illumos_ioctl_cmd(void);",
+        "return_type": "unsigned int",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 827,
+        "return_type": "core::ffi::c_uint",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 47,
+        "return_type": "u32",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_ioctl_nonblock",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_ioctl.h",
+        "line": 105,
+        "prototype": "extern bool drm_illumos_ioctl_nonblock(void);",
+        "return_type": "bool",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 833,
+        "return_type": "bool",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 57,
+        "return_type": "bool",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_ioctl_user_cmd",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_ioctl.h",
+        "line": 95,
+        "prototype": "extern unsigned int drm_illumos_ioctl_user_cmd(void);",
+        "return_type": "unsigned int",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 830,
+        "return_type": "core::ffi::c_uint",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/uaccess.rs",
+        "line": 52,
+        "return_type": "u32",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_cookie",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 66,
+        "prototype": "extern devmap_cookie_t drm_illumos_mapping_cookie( const struct drm_illumos_mapping *map);",
+        "return_type": "devmap_cookie_t",
+        "parameters": [
+          "const struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1674,
+        "return_type": "devmap_cookie_t",
+        "parameters": [
+          "*const drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 131,
+        "return_type": "f::devmap_cookie_t",
+        "parameters": [
+          "*const f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_is_settled",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 70,
+        "prototype": "extern bool drm_illumos_mapping_is_settled( const struct drm_illumos_mapping *map);",
+        "return_type": "bool",
+        "parameters": [
+          "const struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1686,
+        "return_type": "bool",
+        "parameters": [
+          "*const drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 155,
+        "return_type": "bool",
+        "parameters": [
+          "*const f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_len",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 91,
+        "prototype": "extern size_t drm_illumos_mapping_len(const struct drm_illumos_mapping *map);",
+        "return_type": "size_t",
+        "parameters": [
+          "const struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1683,
+        "return_type": "usize",
+        "parameters": [
+          "*const drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 149,
+        "return_type": "usize",
+        "parameters": [
+          "*const f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_object_offset",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 89,
+        "prototype": "extern uint64_t drm_illumos_mapping_object_offset( const struct drm_illumos_mapping *map);",
+        "return_type": "uint64_t",
+        "parameters": [
+          "const struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1680,
+        "return_type": "u64",
+        "parameters": [
+          "*const drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 143,
+        "return_type": "u64",
+        "parameters": [
+          "*const f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_unload",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 73,
+        "prototype": "extern int drm_illumos_mapping_unload(struct drm_illumos_mapping *map);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1689,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 161,
+        "return_type": "c_int",
+        "parameters": [
+          "*mut f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_mapping_user_offset",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_illumos.h",
+        "line": 67,
+        "prototype": "extern uint64_t drm_illumos_mapping_user_offset( const struct drm_illumos_mapping *map);",
+        "return_type": "uint64_t",
+        "parameters": [
+          "const struct drm_illumos_mapping *map"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1677,
+        "return_type": "u64",
+        "parameters": [
+          "*const drm_illumos_mapping"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+        "line": 137,
+        "return_type": "u64",
+        "parameters": [
+          "*const f::drm_illumos_mapping"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_resv_fences",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 119,
+        "prototype": "extern int drm_illumos_resv_fences(struct dma_resv *obj, enum dma_resv_usage usage, uint32_t flags, struct dma_fence **fences, uint8_t *usages, uint32_t max, uint32_t *count);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "enum dma_resv_usage usage",
+          "uint32_t flags",
+          "struct dma_fence **fences",
+          "uint8_t *usages",
+          "uint32_t max",
+          "uint32_t *count"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 920,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "dma_resv_usage",
+          "u32",
+          "*mut *mut dma_fence",
+          "*mut u8",
+          "u32",
+          "*mut u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 341,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "f::dma_resv_usage",
+          "u32",
+          "*mut *mut f::dma_fence",
+          "*mut u8",
+          "u32",
+          "*mut u32"
+        ]
+      },
+      "argument_count": {
+        "c": 7,
+        "binding": 7,
+        "definition": 7,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_resv_is_locked",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 117,
+        "prototype": "extern bool drm_illumos_resv_is_locked(struct dma_resv *obj);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_resv *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 917,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_resv"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 304,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_resv"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_resv_lock_ctx",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 105,
+        "prototype": "extern int drm_illumos_resv_lock_ctx(struct dma_resv *obj, uint64_t stamp, uint32_t acquired, bool slow, bool intr);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "uint64_t stamp",
+          "uint32_t acquired",
+          "bool slow",
+          "bool intr"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 902,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "u64",
+          "u32",
+          "bool",
+          "bool"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 272,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "u64",
+          "u32",
+          "bool",
+          "bool"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_resv_trylock_ctx",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 116,
+        "prototype": "extern bool drm_illumos_resv_trylock_ctx(struct dma_resv *obj, uint64_t stamp);",
+        "return_type": "bool",
+        "parameters": [
+          "struct dma_resv *obj",
+          "uint64_t stamp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 911,
+        "return_type": "bool",
+        "parameters": [
+          "*mut dma_resv",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 293,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::dma_resv",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_resv_unlock_ctx",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 106,
+        "prototype": "extern int drm_illumos_resv_unlock_ctx(struct dma_resv *obj, uint64_t stamp);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_resv *obj",
+          "uint64_t stamp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 914,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_resv",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 313,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_resv",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_sync_file_get_fence",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 92,
+        "prototype": "extern int drm_illumos_sync_file_get_fence(int fd, struct dma_fence **fence);",
+        "return_type": "int",
+        "parameters": [
+          "int fd",
+          "struct dma_fence **fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1508,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "core::ffi::c_int",
+          "*mut *mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 170,
+        "return_type": "i32",
+        "parameters": [
+          "i32",
+          "*mut *mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_syncobj_dup",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 74,
+        "prototype": "extern struct drm_syncobj *drm_illumos_syncobj_dup(struct drm_syncobj *obj);",
+        "return_type": "struct drm_syncobj *",
+        "parameters": [
+          "struct drm_syncobj *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1499,
+        "return_type": "*mut drm_syncobj",
+        "parameters": [
+          "*mut drm_syncobj"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 260,
+        "return_type": "*mut f::drm_syncobj",
+        "parameters": [
+          "*mut f::drm_syncobj"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_vprintk",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_print.h",
+        "line": 116,
+        "prototype": "extern void drm_illumos_vprintk(dev_info_t *dev, const char *level, int category, const char *prefix, struct va_format *vaf);",
+        "return_type": "void",
+        "parameters": [
+          "dev_info_t *dev",
+          "const char *level",
+          "int category",
+          "const char *prefix",
+          "struct va_format *vaf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1594,
+        "return_type": "()",
+        "parameters": [
+          "*mut dev_info_t",
+          "*const core::ffi::c_char",
+          "core::ffi::c_int",
+          "*const core::ffi::c_char",
+          "*mut va_format"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/print.rs",
+        "line": 70,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dev_info_t",
+          "*const c_char",
+          "i32",
+          "*const c_char",
+          "*mut f::va_format"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_illumos_ww_stamp",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_resv.h",
+        "line": 105,
+        "prototype": "extern uint64_t drm_illumos_ww_stamp(void);",
+        "return_type": "uint64_t",
+        "parameters": []
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 899,
+        "return_type": "u64",
+        "parameters": []
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/resv.rs",
+        "line": 259,
+        "return_type": "u64",
+        "parameters": []
+      },
+      "argument_count": {
+        "c": 0,
+        "binding": 0,
+        "definition": 0,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_ioctl",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 75,
+        "prototype": "extern int drm_ioctl(dev_t dev, int cmd, intptr_t arg, int mode, cred_t *credp, int *rvalp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "int cmd",
+          "intptr_t arg",
+          "int mode",
+          "cred_t *credp",
+          "int *rvalp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 656,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "core::ffi::c_int",
+          "isize",
+          "core::ffi::c_int",
+          "*mut cred_t",
+          "*mut core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 119,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "c_int",
+          "sys::intptr_t",
+          "c_int",
+          "*mut sys::cred_t",
+          "*mut c_int"
+        ]
+      },
+      "argument_count": {
+        "c": 6,
+        "binding": 6,
+        "definition": 6,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_is_current_master",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 77,
+        "prototype": "extern bool drm_is_current_master(struct drm_file *file);",
+        "return_type": "bool",
+        "parameters": [
+          "struct drm_file *file"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1505,
+        "return_type": "bool",
+        "parameters": [
+          "*mut drm_file"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 283,
+        "return_type": "bool",
+        "parameters": [
+          "*mut f::drm_file"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_minor_instance",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 200,
+        "prototype": "extern int drm_minor_instance(minor_t minor);",
+        "return_type": "int",
+        "parameters": [
+          "minor_t minor"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 706,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "minor_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 211,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::minor_t"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_mode_size_dumb",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_gem.h",
+        "line": 259,
+        "prototype": "extern int drm_mode_size_dumb(struct drm_device *dev, struct drm_mode_create_dumb *args, unsigned long hw_pitch_align, unsigned long hw_size_align);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_device *dev",
+          "struct drm_mode_create_dumb *args",
+          "unsigned long hw_pitch_align",
+          "unsigned long hw_size_align"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1141,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_device",
+          "*mut drm_mode_create_dumb",
+          "core::ffi::c_ulong",
+          "core::ffi::c_ulong"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+        "line": 264,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_device",
+          "*mut f::drm_mode_create_dumb",
+          "u64",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_open",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 12,
+        "prototype": "extern int drm_open(dev_t *devp, int flag, int otyp, cred_t *credp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t *devp",
+          "int flag",
+          "int otyp",
+          "cred_t *credp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 637,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dev_t",
+          "core::ffi::c_int",
+          "core::ffi::c_int",
+          "*mut cred_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 101,
+        "return_type": "c_int",
+        "parameters": [
+          "*mut sys::dev_t",
+          "c_int",
+          "c_int",
+          "*mut sys::cred_t"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_read",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 179,
+        "prototype": "extern int drm_read(dev_t dev, struct uio *uiop, cred_t *credp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "struct uio *uiop",
+          "cred_t *credp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 653,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "*mut uio",
+          "*mut cred_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 113,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "*mut sys::uio_t",
+          "*mut sys::cred_t"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_check_plane_helper",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 259,
+        "prototype": "extern int drm_rkms_check_plane_helper( const struct drm_rkms_plane_state *new_state, const struct drm_rkms_crtc_state *crtc_state, bool can_position, bool can_scale);",
+        "return_type": "int",
+        "parameters": [
+          "const struct drm_rkms_plane_state *new_state",
+          "const struct drm_rkms_crtc_state *crtc_state",
+          "bool can_position",
+          "bool can_scale"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2176,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*const drm_rkms_plane_state",
+          "*const drm_rkms_crtc_state",
+          "bool",
+          "bool"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 149,
+        "return_type": "i32",
+        "parameters": [
+          "*const f::drm_rkms_plane_state",
+          "*const f::drm_rkms_crtc_state",
+          "bool",
+          "bool"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_fb_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 135,
+        "prototype": "extern struct drm_rkms_fb *drm_rkms_fb_get(struct drm_rkms_fb *fb);",
+        "return_type": "struct drm_rkms_fb *",
+        "parameters": [
+          "struct drm_rkms_fb *fb"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2164,
+        "return_type": "*mut drm_rkms_fb",
+        "parameters": [
+          "*mut drm_rkms_fb"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 100,
+        "return_type": "*mut f::drm_rkms_fb",
+        "parameters": [
+          "*mut f::drm_rkms_fb"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_fb_info",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 158,
+        "prototype": "extern void drm_rkms_fb_info(const struct drm_rkms_fb *fb, struct drm_rkms_fb_info *info);",
+        "return_type": "void",
+        "parameters": [
+          "const struct drm_rkms_fb *fb",
+          "struct drm_rkms_fb_info *info"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2170,
+        "return_type": "()",
+        "parameters": [
+          "*const drm_rkms_fb",
+          "*mut drm_rkms_fb_info"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 117,
+        "return_type": "()",
+        "parameters": [
+          "*const f::drm_rkms_fb",
+          "*mut f::drm_rkms_fb_info"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_fb_object",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 244,
+        "prototype": "extern struct drm_gem_object *drm_rkms_fb_object(const struct drm_rkms_fb *fb, uint32_t i);",
+        "return_type": "struct drm_gem_object *",
+        "parameters": [
+          "const struct drm_rkms_fb *fb",
+          "uint32_t i"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2173,
+        "return_type": "*mut drm_gem_object",
+        "parameters": [
+          "*const drm_rkms_fb",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 139,
+        "return_type": "*mut f::drm_gem_object",
+        "parameters": [
+          "*const f::drm_rkms_fb",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_fb_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 244,
+        "prototype": "extern void drm_rkms_fb_put(struct drm_rkms_fb *fb);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_rkms_fb *fb"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2167,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_rkms_fb"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 109,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_rkms_fb"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_layout_set",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 95,
+        "prototype": "extern int drm_rkms_layout_set(struct drm_rkms_layout_sink *sink, const struct drm_rkms_layout *layout);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_rkms_layout_sink *sink",
+          "const struct drm_rkms_layout *layout"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2145,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_rkms_layout_sink",
+          "*const drm_rkms_layout"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 18,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_rkms_layout_sink",
+          "*const f::drm_rkms_layout"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_probe_add_mode",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 237,
+        "prototype": "extern int drm_rkms_probe_add_mode(struct drm_rkms_probe *probe, const struct drm_rkms_mode *mode);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_rkms_probe *probe",
+          "const struct drm_rkms_mode *mode"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2158,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_rkms_probe",
+          "*const drm_rkms_mode"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 65,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_rkms_probe",
+          "*const f::drm_rkms_mode"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_probe_set_edid",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 235,
+        "prototype": "extern int drm_rkms_probe_set_edid(struct drm_rkms_probe *probe, const void *edid, size_t len);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_rkms_probe *probe",
+          "const void *edid",
+          "size_t len"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2151,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_rkms_probe",
+          "*const core::ffi::c_void",
+          "usize"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 51,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_rkms_probe",
+          "*const c_void",
+          "usize"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_probe_set_size_mm",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 239,
+        "prototype": "extern void drm_rkms_probe_set_size_mm(struct drm_rkms_probe *probe, uint32_t width_mm, uint32_t height_mm);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_rkms_probe *probe",
+          "uint32_t width_mm",
+          "uint32_t height_mm"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2161,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_rkms_probe",
+          "u32",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 82,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_rkms_probe",
+          "u32",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_probe_set_status",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 233,
+        "prototype": "extern void drm_rkms_probe_set_status(struct drm_rkms_probe *probe, uint32_t status);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_rkms_probe *probe",
+          "uint32_t status"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2148,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_rkms_probe",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 43,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_rkms_probe",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_rkms_vblank",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_rkms.h",
+        "line": 269,
+        "prototype": "extern void drm_rkms_vblank(struct drm_device *dev, uint32_t crtc, int64_t time_ns);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_device *dev",
+          "uint32_t crtc",
+          "int64_t time_ns"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 2184,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_device",
+          "u32",
+          "i64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/rkms.rs",
+        "line": 189,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_device",
+          "u32",
+          "i64"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_segmap",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_drv.h",
+        "line": 12,
+        "prototype": "extern int drm_segmap(dev_t dev, off_t off, struct as *asp, caddr_t *addrp, off_t len, uint_t prot, uint_t maxprot, uint_t flags, cred_t *credp);",
+        "return_type": "int",
+        "parameters": [
+          "dev_t dev",
+          "off_t off",
+          "struct as *asp",
+          "caddr_t *addrp",
+          "off_t len",
+          "uint_t prot",
+          "uint_t maxprot",
+          "uint_t flags",
+          "cred_t *credp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 685,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "dev_t",
+          "off_t",
+          "*mut as_",
+          "*mut caddr_t",
+          "off_t",
+          "uint_t",
+          "uint_t",
+          "uint_t",
+          "*mut cred_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/table.rs",
+        "line": 158,
+        "return_type": "c_int",
+        "parameters": [
+          "sys::dev_t",
+          "sys::off_t",
+          "*mut sys::addrspace",
+          "*mut sys::caddr_t",
+          "sys::off_t",
+          "sys::c_uint",
+          "sys::c_uint",
+          "sys::c_uint",
+          "*mut sys::cred_t"
+        ]
+      },
+      "argument_count": {
+        "c": 9,
+        "binding": 9,
+        "definition": 9,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_sync_file_install",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 56,
+        "prototype": "extern int drm_sync_file_install(struct dma_fence *fence, bool cloexec, int *fdp);",
+        "return_type": "int",
+        "parameters": [
+          "struct dma_fence *fence",
+          "bool cloexec",
+          "int *fdp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1490,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut dma_fence",
+          "bool",
+          "*mut core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 129,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::dma_fence",
+          "bool",
+          "*mut i32"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_add_point",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 41,
+        "prototype": "extern void drm_syncobj_add_point(struct drm_syncobj *syncobj, struct dma_fence_chain *chain, struct dma_fence *fence, uint64_t point);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_syncobj *syncobj",
+          "struct dma_fence_chain *chain",
+          "struct dma_fence *fence",
+          "uint64_t point"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1473,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_syncobj",
+          "*mut dma_fence_chain",
+          "*mut dma_fence",
+          "u64"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 72,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_syncobj",
+          "*mut f::dma_fence_chain",
+          "*mut f::dma_fence",
+          "u64"
+        ]
+      },
+      "argument_count": {
+        "c": 4,
+        "binding": 4,
+        "definition": 4,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_create",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 72,
+        "prototype": "extern int drm_syncobj_create(struct drm_syncobj **out, uint32_t flags, struct dma_fence *fence);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_syncobj **out",
+          "uint32_t flags",
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1496,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut *mut drm_syncobj",
+          "u32",
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 228,
+        "return_type": "i32",
+        "parameters": [
+          "*mut *mut f::drm_syncobj",
+          "u32",
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_fence_get",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 76,
+        "prototype": "extern struct dma_fence *drm_syncobj_fence_get(struct drm_syncobj *obj);",
+        "return_type": "struct dma_fence *",
+        "parameters": [
+          "struct drm_syncobj *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1502,
+        "return_type": "*mut dma_fence",
+        "parameters": [
+          "*mut drm_syncobj"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 271,
+        "return_type": "*mut f::dma_fence",
+        "parameters": [
+          "*mut f::drm_syncobj"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_find",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 24,
+        "prototype": "extern struct drm_syncobj *drm_syncobj_find(struct drm_file *file_private, uint32_t handle);",
+        "return_type": "struct drm_syncobj *",
+        "parameters": [
+          "struct drm_file *file_private",
+          "uint32_t handle"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1464,
+        "return_type": "*mut drm_syncobj",
+        "parameters": [
+          "*mut drm_file",
+          "u32"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 37,
+        "return_type": "*mut f::drm_syncobj",
+        "parameters": [
+          "*mut f::drm_file",
+          "u32"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_find_fence",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 50,
+        "prototype": "extern int drm_syncobj_find_fence(struct drm_file *file_private, uint32_t handle, uint64_t point, uint64_t flags, struct dma_fence **fence);",
+        "return_type": "int",
+        "parameters": [
+          "struct drm_file *file_private",
+          "uint32_t handle",
+          "uint64_t point",
+          "uint64_t flags",
+          "struct dma_fence **fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1481,
+        "return_type": "core::ffi::c_int",
+        "parameters": [
+          "*mut drm_file",
+          "u32",
+          "u64",
+          "u64",
+          "*mut *mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 92,
+        "return_type": "i32",
+        "parameters": [
+          "*mut f::drm_file",
+          "u32",
+          "u64",
+          "u64",
+          "*mut *mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 5,
+        "binding": 5,
+        "definition": 5,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_put",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 27,
+        "prototype": "extern void drm_syncobj_put(struct drm_syncobj *obj);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_syncobj *obj"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1467,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_syncobj"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 49,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_syncobj"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "drm_syncobj_replace_fence",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 33,
+        "prototype": "extern void drm_syncobj_replace_fence(struct drm_syncobj *syncobj, struct dma_fence *fence);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_syncobj *syncobj",
+          "struct dma_fence *fence"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1470,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_syncobj",
+          "*mut dma_fence"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 61,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_syncobj",
+          "*mut f::dma_fence"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drmm_kfree",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 21,
+        "prototype": "extern void drmm_kfree(struct drm_device *dev, void *data);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_device *dev",
+          "void *data"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1639,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_device",
+          "*mut core::ffi::c_void"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 99,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_device",
+          "*mut c_void"
+        ]
+      },
+      "argument_count": {
+        "c": 2,
+        "binding": 2,
+        "definition": 2,
+        "match": true
+      }
+    },
+    {
+      "name": "drmm_kmalloc",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 20,
+        "prototype": "extern void *drmm_kmalloc(struct drm_device *dev, size_t size, gfp_t gfp);",
+        "return_type": "void *",
+        "parameters": [
+          "struct drm_device *dev",
+          "size_t size",
+          "gfp_t gfp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1633,
+        "return_type": "*mut core::ffi::c_void",
+        "parameters": [
+          "*mut drm_device",
+          "usize",
+          "gfp_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 76,
+        "return_type": "*mut c_void",
+        "parameters": [
+          "*mut f::drm_device",
+          "usize",
+          "f::gfp_t"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drmm_kstrdup",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 21,
+        "prototype": "extern char *drmm_kstrdup(struct drm_device *dev, const char *s, gfp_t gfp);",
+        "return_type": "char *",
+        "parameters": [
+          "struct drm_device *dev",
+          "const char *s",
+          "gfp_t gfp"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1636,
+        "return_type": "*mut core::ffi::c_char",
+        "parameters": [
+          "*mut drm_device",
+          "*const core::ffi::c_char",
+          "gfp_t"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 88,
+        "return_type": "*mut c_char",
+        "parameters": [
+          "*mut f::drm_device",
+          "*const c_char",
+          "f::gfp_t"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "drmm_release_action",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_managed.h",
+        "line": 20,
+        "prototype": "extern void drmm_release_action(struct drm_device *dev, drmres_release_t action, void *data);",
+        "return_type": "void",
+        "parameters": [
+          "struct drm_device *dev",
+          "drmres_release_t action",
+          "void *data"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1630,
+        "return_type": "()",
+        "parameters": [
+          "*mut drm_device",
+          "drmres_release_t",
+          "*mut core::ffi::c_void"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/managed.rs",
+        "line": 66,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::drm_device",
+          "f::drmres_release_t",
+          "*mut c_void"
+        ]
+      },
+      "argument_count": {
+        "c": 3,
+        "binding": 3,
+        "definition": 3,
+        "match": true
+      }
+    },
+    {
+      "name": "get_dma_buf",
+      "c": {
+        "path": "usr/src/uts/common/drm/dma_buf.h",
+        "line": 95,
+        "prototype": "extern void get_dma_buf(struct dma_buf *dmabuf);",
+        "return_type": "void",
+        "parameters": [
+          "struct dma_buf *dmabuf"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1458,
+        "return_type": "()",
+        "parameters": [
+          "*mut dma_buf"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/prime.rs",
+        "line": 176,
+        "return_type": "()",
+        "parameters": [
+          "*mut f::dma_buf"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    },
+    {
+      "name": "sync_file_get_fence",
+      "c": {
+        "path": "usr/src/uts/common/drm/drm_syncobj.h",
+        "line": 69,
+        "prototype": "extern struct dma_fence *sync_file_get_fence(int fd);",
+        "return_type": "struct dma_fence *",
+        "parameters": [
+          "int fd"
+        ]
+      },
+      "rust_binding": {
+        "path": "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+        "line": 1493,
+        "return_type": "*mut dma_fence",
+        "parameters": [
+          "core::ffi::c_int"
+        ]
+      },
+      "rust_definition": {
+        "path": "usr/src/uts/common/io/drm/drm_core/src/ffi/syncobj.rs",
+        "line": 198,
+        "return_type": "*mut f::dma_fence",
+        "parameters": [
+          "i32"
+        ]
+      },
+      "argument_count": {
+        "c": 1,
+        "binding": 1,
+        "definition": 1,
+        "match": true
+      }
+    }
+  ]
+}
