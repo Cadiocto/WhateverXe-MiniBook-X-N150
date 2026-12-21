@@ -1373,3 +1373,10 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Extended the same test case with negative subtests for v1 schema, wrong tree, altered argument count, duplicate function name and runtime gate self-promotion; test ID/count remains unchanged.
 - Source/fixture runtime execution remains pending because this execution workspace has no exact branch checkout. No matrix/evidence bytes were changed.
 - Next: use common discovery manifest for RUN012 27, Actions 10 and replay request 7; preserve historical attempt6 at 26 RUN012 / 10 Actions.
+
+ 
+## 2026-12-21 · Unified test discovery contract · WIP
+- Added exact current-head manifest for RUN012 (27 TestCase IDs), Actions (10 IDs) and replay-request (7 IDs), derived from the supplied current discovery logs.
+- The manifest keeps C15MatrixTests.test_committed_matrix in the 27-test RUN012 set. It separately records historical R12-REPLAY attempt 6 as 26 RUN012 / 10 Actions on source SHA 683b0eb...; historical evidence is not rewritten.
+- Added a shared unittest discovery runner which compares complete discovered TestCase.id() lists with the manifest, rejects duplicates/missing/unknown IDs, runs the exact discovered suite, records complete unittest result counters and rejects skips/expected failures/unexpected successes.
+- Next: route verify12.py and qualify_run012.py through the shared runner; align exact 27/10/7 outputs, then repair Actions five-stage inventory and seal inspection diagnostics.

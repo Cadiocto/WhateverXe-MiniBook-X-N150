@@ -1,0 +1,80 @@
+{
+  "schema": "oi-intel-n150-test-discovery-contract/v1",
+  "baseline_commit": "28164127310aff19ce4a006403b82c2bedf2bb59",
+  "manifest_policy": "Exact unittest TestCase.id() set; every discovered ID must be unique and equal to this manifest.",
+  "groups": {
+    "run012": {
+      "directory": "gpu-n150/run012",
+      "pattern": "test*.py",
+      "expected_count": 27,
+      "expected_ids": [
+        "test_be12.Fallback.test_isolation",
+        "test_c15_ffi_check.C15MatrixTests.test_committed_matrix",
+        "test_compare12.Consumer.test_canonical",
+        "test_compare12.Consumer.test_child_references",
+        "test_compare12.Consumer.test_nested_callbacks",
+        "test_compare12.Consumer.test_unknown_is_not_void",
+        "test_fixes.Stop.test_partial",
+        "test_fixes.Stop.test_pwm_and_queue_change",
+        "test_fixes.Timing.test_both_signs",
+        "test_fixes.Timing.test_endpoints",
+        "test_front.Front.test_patch",
+        "test_front.Front.test_qualifier",
+        "test_front.Front.test_same_client",
+        "test_gate12.Seal.test_compare_independently",
+        "test_gate12.Seal.test_pinned_only",
+        "test_gate12.Seal.test_products",
+        "test_gate12.Seal.test_proto_changes",
+        "test_jointgate12.JointGate.test_attachment",
+        "test_jointgate12.JointGate.test_combined",
+        "test_jointgate12.JointGate.test_input",
+        "test_jointgate12.JointGate.test_thread",
+        "test_seat.Seat.test_build_adapter",
+        "test_seat.Seat.test_derived_seat",
+        "test_seat.Seat.test_refuse_ambiguous",
+        "test_seat.Seat.test_scoped",
+        "test_video12.Playback.test_cancel_switch",
+        "test_video12.Playback.test_flip_and_repeat"
+      ]
+    },
+    "actions": {
+      "directory": "gpu-n150/ci",
+      "pattern": "test_actions12.py",
+      "expected_count": 10,
+      "expected_ids": [
+        "test_actions12.Actions12.test_artifact_missing_or_changed_is_rejected",
+        "test_actions12.Actions12.test_duplicate_stage_and_run_are_rejected",
+        "test_actions12.Actions12.test_exact_record_passes",
+        "test_actions12.Actions12.test_historical_j01_and_k01_are_retained",
+        "test_actions12.Actions12.test_incomplete_or_failed_build_is_rejected",
+        "test_actions12.Actions12.test_j02_must_be_completed_success",
+        "test_actions12.Actions12.test_missing_j02_is_rejected",
+        "test_actions12.Actions12.test_wrong_artifact_expiry_date_is_rejected",
+        "test_actions12.Actions12.test_wrong_job_or_attempt_is_rejected",
+        "test_actions12.Actions12.test_wrong_source_sha_is_rejected"
+      ]
+    },
+    "replay_request": {
+      "directory": "gpu-n150/ci",
+      "pattern": "test_replay_request.py",
+      "expected_count": 7,
+      "expected_ids": [
+        "test_replay_request.ReplayRequest.test_boolean_reason_rejected",
+        "test_replay_request.ReplayRequest.test_duplicate_key_rejected",
+        "test_replay_request.ReplayRequest.test_empty_reason_rejected",
+        "test_replay_request.ReplayRequest.test_exact_replay_stage_passes",
+        "test_replay_request.ReplayRequest.test_extra_key_rejected",
+        "test_replay_request.ReplayRequest.test_stage_case_is_strict",
+        "test_replay_request.ReplayRequest.test_wrong_scope_rejected"
+      ]
+    }
+  },
+  "historical": {
+    "run_id": 50748654368,
+    "run_attempt": 1,
+    "source_sha": "683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6",
+    "run012_expected_count": 26,
+    "actions_expected_count": 10,
+    "note": "Historical attempt 6 inventory remains immutable; this current-HEAD manifest must not rewrite its 26-test record."
+  }
+}
