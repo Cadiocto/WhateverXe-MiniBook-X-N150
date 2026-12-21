@@ -57,7 +57,7 @@ def inspect_evidence():
         if diagnostic is None:
             try:
                 document = json.loads(raw.decode('utf-8'))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            except (UnicodeDecodeError, ValueError, RecursionError) as exc:
                 diagnostic = dict(code='INSPECTION_JSON_INVALID', message=str(exc),
                                   error_type=type(exc).__name__)
             else:

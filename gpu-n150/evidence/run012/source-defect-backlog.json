@@ -79,6 +79,17 @@
       "fix_plan": "Prepare build-ready package; require separate approval for target build/VM/hardware stage; keep physical device offline.",
       "test_plan": "Future approved module and VM qualification followed by separate owner hardware acceptance.",
       "status": "BLOCKED BY EXPLICIT APPROVAL GATES."
+    },
+    {
+      "id": "SEAL-INSPECTION-JSON-BOUNDARY",
+      "severity": "MAJOR",
+      "component": "gpu-n150/ci/seal.py inspection.json parser",
+      "symptom": "Pathologically deep JSON raises RecursionError; oversized integer conversion may raise ValueError before structured failure sealing.",
+      "root_cause": "The JSON decode guard caught UnicodeDecodeError and JSONDecodeError only, not RecursionError or Python's integer conversion ValueError.",
+      "evidence": "Host reproduction on HEAD cbc997d: 10,000 nested arrays and a 5,000-digit JSON integer escaped inspect_evidence().",
+      "fix_plan": "Classify UnicodeDecodeError, ValueError and RecursionError as INSPECTION_JSON_INVALID and preserve diagnostic, status, manifest and checksums.",
+      "test_plan": "Exercise deep nesting and oversized integer within the existing test_truncated_inspection_is_saved_as_failure TestCase; retain the exact three-ID discovery manifest.",
+      "status": "FIXED IN WIP; local host regression and exact seal_diagnostics discovery PASS (3/3)."
     }
   ]
 }

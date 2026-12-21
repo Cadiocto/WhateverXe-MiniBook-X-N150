@@ -53,6 +53,23 @@ class SealInspection(unittest.TestCase):
         self.assertEqual(diagnostic["byte_size"], len(b'{"truncated":'))
         self.assertRegex(diagnostic["sha256"], r"^[0-9a-f]{64}$")
 
+        # json.loads() may raise RecursionError for a syntactically valid but
+        # pathologically deep document. It must still be sealed as a FAIL.
+        deeply_nested = b"[" * 10000 + b"0" + b"]" * 10000
+        recursive = self.execute(deeply_nested)
+        self.assertEqual(recursive["code"], "INSPECTION_JSON_INVALID")
+        self.assertEqual(recursive["error_type"], "RecursionError")
+        self.assertEqual(recursive["byte_size"], len(deeply_nested))
+        self.assertRegex(recursive["sha256"], r"^[0-9a-f]{64}$")
+
+        # Python's integer digit safety limit can raise ValueError while
+        # decoding otherwise valid JSON. Preserve it as a structured failure.
+        oversized_integer = b'{"item":{"result":"PASS","value":' + b"9" * 5000 + b"}}"
+        conversion = self.execute(oversized_integer)
+        self.assertEqual(conversion["code"], "INSPECTION_JSON_INVALID")
+        self.assertEqual(conversion["error_type"], "ValueError")
+        self.assertEqual(conversion["byte_size"], len(oversized_integer))
+
     def test_non_object_inspection_is_saved_as_failure(self):
         diagnostic = self.execute(b"[]")
         self.assertEqual(diagnostic["code"], "INSPECTION_NOT_OBJECT")
