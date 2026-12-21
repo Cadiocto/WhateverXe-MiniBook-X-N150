@@ -1542,3 +1542,14 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 
 ### Register definition cross-check
 - Pinned `i915_reg.h` also declares MMIO `GGC _MMIO(0x108040)` with `GMS_MASK[15:8]` and `GGMS_MASK[7:6]`, plus `GEN6_DSMBASE _MMIO(0x1080C0)` and `GEN11_BDSM_MASK[63:20]`. Those MMIO definitions are a separate address space from early-quirk PCI configuration reads at `0x50`, `0xc0` and `0xc4`; the inactive candidate explicitly models the latter. The Gen9 stolen-size helper reads GMS only and ignores GGMS.
+
+
+## 2026-12-22 · Framebuffer interval guard strengthened
+
+- Updated gpu-n150/memory/adln_stolen_memory.c/.h and candidate patch 0002. Guard requires exact equality of GGTT and physical framebuffer range sizes (ADLN_ESIZE), 4 KiB start/size alignment, well-formed exclusive bounds, non-empty BAR inventory containing the GGTT aperture exactly once, and no stolen/BAR overlap. Adjacent half-open intervals remain non-overlapping.
+- Updated gpu-n150/tests/adln_stolen_memory_test.c: GCC C99 strict build, 58/58 PASS. Added smaller/larger mismatch, both alignment paths, corrupted/overflowed bounds, unknown/incomplete BAR inventory, BAR overlap and both adjacency boundaries. This is interval-model host evidence only; it does not prove PTE-to-physical correspondence.
+- Pinned Linux gen9_stolen_size() source was re-read. Its else branch has no upper check; for the 8-bit GMS field, 0xff produces exactly 64 MiB. Candidate now matches that source behavior rather than rejecting 0xff from the explanatory comment alone.
+- Rechecked boot framebuffer source sequence with exact source blobs. con_wanted requires loader FB containment in BAR2 and supported RGB geometry; probe_nogem invokes initial-plane reconstruction before GEM init; existing GGTT PTE is read in source, a preallocated stolen object is reserved at decoded offset and its VMA pinned at loader GGTT offset; console code retains FB/VMA and tiled fence/runtime-PM holds for device life. Source-level only; no target or physical test.
+- DDI physical-address ceiling remains unresolved; 39-bit DMA mask is not a CPU physical ceiling. The inactive LinuxKPI adapter must require an explicit proven ceiling. No active caller.
+- request.json, external upstream repositories, PCI aliases, probe/attach, Gen12 guard, target build, Actions, BE, and ROTFB Build #12 remain unchanged.
+- OFFLINE ONLY; Published HOLD; RUN013 prohibited.

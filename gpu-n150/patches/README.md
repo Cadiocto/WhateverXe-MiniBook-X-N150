@@ -55,5 +55,8 @@ are not a Rust build, DDI test, or runtime qualification.
   - `usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c`
 - The decoder uses PCI config GGC `0x50` and paired Gen11 BSM DWORDs `0xc0/0xc4`, preserving base bits above 4 GiB. It validates GMS, all-ones/read failures, alignment and checked end arithmetic. The framebuffer helper validates only supplied GGTT/physical/BAR intervals.
 - Patch is inactive: no attach/probe/build/alias/Gen12 guard changes. Patch application and reverse-application were checked in a disposable new-file fixture with byte comparison.
-- Host regression: 49/49 PASS (GCC C99, strict warnings); not a target build or hardware result.
-- Source facts, the GMS `0xff` comment/code discrepancy, framebuffer ownership sequence and remaining DDI/resource blockers are in `gpu-n150/docs/ADLN-STOLEN-MEMORY-FRAMEBUFFER-GUARD.md`.
+- Host regression: 58/58 PASS (GCC C99, strict warnings), including equal FB range sizes, 4 KiB alignment, malformed geometry, complete BAR inventory identity and boundary adjacency; not a target build or hardware result.
+- Source facts, the `0xff` comment/code discrepancy (the pinned Linux `else` branch computes 64 MiB), framebuffer ownership sequence and remaining DDI/resource blockers are in `gpu-n150/docs/ADLN-STOLEN-MEMORY-FRAMEBUFFER-GUARD.md`.
+
+
+Patch 0002 revision: exact pinned Linux source formula now models GMS 0xff as 64 MiB. The updated framebuffer guard requires equal GGTT/physical FB sizes, 4 KiB alignment, complete BAR inventory including the GGTT aperture exactly once, well-formed half-open intervals and no stolen/BAR overlap. The updated 58/58 host regression is not a target build or PTE verification.

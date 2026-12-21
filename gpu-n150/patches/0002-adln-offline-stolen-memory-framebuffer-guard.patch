@@ -1,43 +1,9 @@
-diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
-new file mode 100644
-index 0000000..23f48ad
---- /dev/null
-+++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
-@@ -0,0 +1,28 @@
-+#ifndef ADLN_STOLEN_MEMORY_H
-+#define ADLN_STOLEN_MEMORY_H
-+#include <stddef.h>
-+#include <stdint.h>
-+#define ADLN_CFG_GGC       0x50u
-+#define ADLN_CFG_BSM_DW0  0xc0u
-+#define ADLN_CFG_BSM_DW1  0xc4u
-+#define ADLN_BSM_LOW_MASK UINT32_C(0xfff00000)
-+#define ADLN_BSM_ALIGN    (UINT64_C(1) << 20)
-+#define ADLN_MIB           (UINT64_C(1024) * 1024)
-+enum adln_status {
-+ ADLN_OK=0, ADLN_EINVAL=-1, ADLN_EREAD=-2, ADLN_EENCODING=-3,
-+ ADLN_EEMPTY=-4, ADLN_EALIGN=-5, ADLN_EOVERFLOW=-6, ADLN_ERANGE=-7,
-+ ADLN_EOVERLAP=-8, ADLN_ENOTCONTAINED=-9
-+};
-+struct adln_pci_cfg_reader {
-+ void *context;
-+ int (*read16)(void *context,uint16_t offset,uint16_t *value);
-+ int (*read32)(void *context,uint16_t offset,uint32_t *value);
-+};
-+struct adln_range { uint64_t start,size,end_exclusive; };
-+int adln_gms_decode_size(uint8_t gms,uint64_t *size_out);
-+int adln_stolen_decode(const struct adln_pci_cfg_reader *reader,struct adln_range *range_out);
-+int adln_range_validate(const struct adln_range *range,uint64_t address_limit_exclusive,uint64_t required_alignment);
-+int adln_framebuffer_guard_validate(const struct adln_range *fb_ggtt,
-+ const struct adln_range *fb_physical,const struct adln_range *stolen,
-+ const struct adln_range *ggtt_aperture_bar,const struct adln_range *bars,size_t bar_count);
-+#endif
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
 new file mode 100644
-index 0000000..26b0e6f
+index 0000000..df01f00
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,79 @@
 +#include "adln_stolen_memory.h"
 +static int range_well_formed(const struct adln_range *r) {
 + if (r==NULL || r->start==0 || r->size==0) return ADLN_EINVAL;
@@ -67,8 +33,7 @@ index 0000000..26b0e6f
 + if(out==NULL)return ADLN_EINVAL;
 + *out=0;
 + if(gms<=0xef)mib=(uint64_t)gms*32;
-+ else if(gms<=0xfe)mib=((uint64_t)gms-0xf0+1)*4;
-+ else return ADLN_EENCODING; /* 0xff is not documented by the pinned comment. */
++ else mib=((uint64_t)gms-0xf0+1)*4;
 + if(mib==0)return ADLN_EEMPTY;
 + if(mib>UINT64_MAX/ADLN_MIB)return ADLN_EOVERFLOW;
 + *out=mib*ADLN_MIB; return ADLN_OK;
@@ -98,10 +63,58 @@ index 0000000..26b0e6f
 +}
 +int adln_framebuffer_guard_validate(const struct adln_range *fb_ggtt,const struct adln_range *fb_phys,
 + const struct adln_range *stolen,const struct adln_range *ggtt_bar,const struct adln_range *bars,size_t count) {
-+ size_t i; int r,overlap;
++ size_t i; int r,overlap,ggtt_bar_matches=0;
 + if(fb_ggtt==NULL || fb_phys==NULL || stolen==NULL || ggtt_bar==NULL || count==0 || bars==NULL)return ADLN_EINVAL;
++ r=range_well_formed(fb_ggtt); if(r!=ADLN_OK)return r;
++ r=range_well_formed(fb_phys); if(r!=ADLN_OK)return r;
++ r=range_well_formed(stolen); if(r!=ADLN_OK)return r;
++ r=range_well_formed(ggtt_bar); if(r!=ADLN_OK)return r;
++ if(fb_ggtt->size!=fb_phys->size)return ADLN_ESIZE;
++ if(((fb_ggtt->start|fb_ggtt->size|fb_phys->start|fb_phys->size)&(ADLN_PAGE_SIZE-1))!=0)return ADLN_EALIGN;
 + r=range_contains(ggtt_bar,fb_ggtt); if(r!=ADLN_OK)return r;
 + r=range_contains(stolen,fb_phys); if(r!=ADLN_OK)return r;
-+ for(i=0;i<count;i++){r=range_overlaps(stolen,&bars[i],&overlap); if(r!=ADLN_OK)return r; if(overlap)return ADLN_EOVERLAP;}
++ for(i=0;i<count;i++){
++  r=range_well_formed(&bars[i]); if(r!=ADLN_OK)return r;
++  if(bars[i].start==ggtt_bar->start && bars[i].size==ggtt_bar->size &&
++      bars[i].end_exclusive==ggtt_bar->end_exclusive)ggtt_bar_matches++;
++  r=range_overlaps(stolen,&bars[i],&overlap); if(r!=ADLN_OK)return r;
++  if(overlap)return ADLN_EOVERLAP;
++ }
++ if(ggtt_bar_matches!=1)return ADLN_EINVAL;
 + return ADLN_OK;
 +}
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
+new file mode 100644
+index 0000000..b0a505a
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
+@@ -0,0 +1,29 @@
++#ifndef ADLN_STOLEN_MEMORY_H
++#define ADLN_STOLEN_MEMORY_H
++#include <stddef.h>
++#include <stdint.h>
++#define ADLN_CFG_GGC       0x50u
++#define ADLN_CFG_BSM_DW0  0xc0u
++#define ADLN_CFG_BSM_DW1  0xc4u
++#define ADLN_BSM_LOW_MASK UINT32_C(0xfff00000)
++#define ADLN_BSM_ALIGN    (UINT64_C(1) << 20)
++#define ADLN_PAGE_SIZE    UINT64_C(4096)
++#define ADLN_MIB           (UINT64_C(1024) * 1024)
++enum adln_status {
++ ADLN_OK=0, ADLN_EINVAL=-1, ADLN_EREAD=-2, ADLN_EENCODING=-3,
++ ADLN_EEMPTY=-4, ADLN_EALIGN=-5, ADLN_EOVERFLOW=-6, ADLN_ERANGE=-7,
++ ADLN_EOVERLAP=-8, ADLN_ENOTCONTAINED=-9, ADLN_ESIZE=-10
++};
++struct adln_pci_cfg_reader {
++ void *context;
++ int (*read16)(void *context,uint16_t offset,uint16_t *value);
++ int (*read32)(void *context,uint16_t offset,uint32_t *value);
++};
++struct adln_range { uint64_t start,size,end_exclusive; };
++int adln_gms_decode_size(uint8_t gms,uint64_t *size_out);
++int adln_stolen_decode(const struct adln_pci_cfg_reader *reader,struct adln_range *range_out);
++int adln_range_validate(const struct adln_range *range,uint64_t address_limit_exclusive,uint64_t required_alignment);
++int adln_framebuffer_guard_validate(const struct adln_range *fb_ggtt,
++ const struct adln_range *fb_physical,const struct adln_range *stolen,
++ const struct adln_range *ggtt_aperture_bar,const struct adln_range *bars,size_t bar_count);
++#endif

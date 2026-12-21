@@ -27,8 +27,7 @@ int adln_gms_decode_size(uint8_t gms,uint64_t *out) {
  if(out==NULL)return ADLN_EINVAL;
  *out=0;
  if(gms<=0xef)mib=(uint64_t)gms*32;
- else if(gms<=0xfe)mib=((uint64_t)gms-0xf0+1)*4;
- else return ADLN_EENCODING; /* 0xff is not documented by the pinned comment. */
+ else mib=((uint64_t)gms-0xf0+1)*4;
  if(mib==0)return ADLN_EEMPTY;
  if(mib>UINT64_MAX/ADLN_MIB)return ADLN_EOVERFLOW;
  *out=mib*ADLN_MIB; return ADLN_OK;
@@ -58,10 +57,23 @@ int adln_range_validate(const struct adln_range *r,uint64_t limit,uint64_t align
 }
 int adln_framebuffer_guard_validate(const struct adln_range *fb_ggtt,const struct adln_range *fb_phys,
  const struct adln_range *stolen,const struct adln_range *ggtt_bar,const struct adln_range *bars,size_t count) {
- size_t i; int r,overlap;
+ size_t i; int r,overlap,ggtt_bar_matches=0;
  if(fb_ggtt==NULL || fb_phys==NULL || stolen==NULL || ggtt_bar==NULL || count==0 || bars==NULL)return ADLN_EINVAL;
+ r=range_well_formed(fb_ggtt); if(r!=ADLN_OK)return r;
+ r=range_well_formed(fb_phys); if(r!=ADLN_OK)return r;
+ r=range_well_formed(stolen); if(r!=ADLN_OK)return r;
+ r=range_well_formed(ggtt_bar); if(r!=ADLN_OK)return r;
+ if(fb_ggtt->size!=fb_phys->size)return ADLN_ESIZE;
+ if(((fb_ggtt->start|fb_ggtt->size|fb_phys->start|fb_phys->size)&(ADLN_PAGE_SIZE-1))!=0)return ADLN_EALIGN;
  r=range_contains(ggtt_bar,fb_ggtt); if(r!=ADLN_OK)return r;
  r=range_contains(stolen,fb_phys); if(r!=ADLN_OK)return r;
- for(i=0;i<count;i++){r=range_overlaps(stolen,&bars[i],&overlap); if(r!=ADLN_OK)return r; if(overlap)return ADLN_EOVERLAP;}
+ for(i=0;i<count;i++){
+  r=range_well_formed(&bars[i]); if(r!=ADLN_OK)return r;
+  if(bars[i].start==ggtt_bar->start && bars[i].size==ggtt_bar->size &&
+      bars[i].end_exclusive==ggtt_bar->end_exclusive)ggtt_bar_matches++;
+  r=range_overlaps(stolen,&bars[i],&overlap); if(r!=ADLN_OK)return r;
+  if(overlap)return ADLN_EOVERLAP;
+ }
+ if(ggtt_bar_matches!=1)return ADLN_EINVAL;
  return ADLN_OK;
 }
