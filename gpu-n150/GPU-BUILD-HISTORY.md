@@ -526,3 +526,13 @@ Run 50736390079 / attempt 1 / job 156561489927 / source/request SHA 85f6f3426f83
 - RUN010 ran 52 tests and failed at `test_tables10.Tables.setUpClass`: `FileNotFoundError: [Errno 2] No such file or directory: 'cc'` at `gpu-n150/run010/test_tables10.py:21`. Five Tables methods did not execute. This is a test harness portability failure; legacy 299 and aggregate 374 remain FAIL.
 - RUN011 75/75, RUN012 26/26, Actions10/10, request7/7, TL003/004 PASS. TL005/006 baseline 103 repeats 18+17 historical deviations; fixed 103 has zero deviations twice, identical SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4.
 - GCC14 RUN010 fix published at commit 4a1a92b34c159a86ca9fd0db323c9facf2190073. No target test claimed until next TCG guest. One Actions job at a time; no hardware.
+
+
+## Immutable R12-K02 / R12-J02 evidence restored · 21.12.2026
+
+The original GitHub Actions evidence artifacts were reacquired via their original artifact IDs (no repacking/substitution):
+
+- K02: ID 17350637484, 3129012 bytes, SHA-256 3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c, ZIP CRC PASS, 550 members.
+- J02: ID 17354691728, 937967 bytes, SHA-256 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce, ZIP CRC PASS, 146 members.
+
+The hashes/sizes match the strict action identity in `gpu-n150/run012/actions12.py`. The old runner-side HTTP 401 is historical; local original artifact retrieval is now PASS. Full-checkout link12 CLI is not yet executed and remains NOT YET QUALIFIED; the earlier narrow helper replay is not promoted. Full verify12 remains BLOCKED by the exact missing RUN011 baseline/history package.

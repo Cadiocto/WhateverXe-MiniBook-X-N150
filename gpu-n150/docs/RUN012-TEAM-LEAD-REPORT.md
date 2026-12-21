@@ -280,3 +280,13 @@ Run 50736390079 / attempt 1 / job 156561489927; request/source SHA `85f6f3426f83
 - RUN011 75/75 and RUN012 26/26 PASS; Actions contracts 10/10; replay request 7/7; TL003/004 PASS. TL005/006 baseline: 103 cases reproduce 18+17 deviations; fixed: 103 cases, zero deviations, two byte-identical runs (SHA-256 `130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4`).
 - Fix commit `4a1a92b34c159a86ca9fd0db323c9facf2190073` applies the accepted GCC14 resolver pattern, preserving all C fixture content and compiler flags. A target guest gate for GCC14 14.3.0 and Tables 5/5 has been added before full regression; no OpenIndiana result is claimed yet. Next RUN012 replay must pass the full RUN004–RUN010 chain and report `previous 242 new 57 skipped 0`.
 - Active GPU jobs at verification: 0. Full `verify12.py` and full `link12.py` CLI remain BLOCKED for their exact original historical/evidence inputs. No build/load, runtime ABI or hardware validation. Published HOLD; RUN013 prohibited; physical Chuwi OFFLINE ONLY.
+
+
+## Update · original immutable link12 inputs restored · 21.12.2026
+
+The previous runner-side HTTP 401 did not alter the evidence source. The original GitHub Actions archives were successfully downloaded again directly by immutable artifact ID:
+
+- K02 artifact 17350637484; 3129012 bytes; SHA-256 `3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c`; ZIP CRC PASS; 550 entries.
+- J02 artifact 17354691728; 937967 bytes; SHA-256 `4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce`; ZIP CRC PASS; 146 entries.
+
+Both match the exact expected identities in `gpu-n150/run012/actions12.py`. This closes the missing-archive retrieval issue only. The existing exact-source narrow helper replay still matches `link-J02.json`; **full-checkout CLI replay has not yet been performed**, and `link-J02.json` is not a full CLI acceptance record. Full verify12 stays BLOCKED on the absent exact RUN011 Team Lead package and historical root inputs. RELRO FAIL remains open.

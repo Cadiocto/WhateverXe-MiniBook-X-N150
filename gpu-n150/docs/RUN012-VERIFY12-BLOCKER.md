@@ -58,3 +58,17 @@ Provide the exact file above, or a separately authenticated source bundle that i
 6. Run python3 -B gpu-n150/run012/verify12.py; retain complete stdout/stderr, exit code, environment, SHA of all inputs and reconstructed tree.
 7. Only then change C07/C08 status. Do not weaken verifier checks or synthesize missing inputs.
 
+
+
+## Update · immutable K02/J02 original evidence restored · 21.12.2026
+
+The optional evidence retrieval failure recorded in earlier attempts has been resolved at the source-download layer. Both original GitHub Actions artifacts were reacquired using their original immutable artifact IDs and independently verified in the local container:
+
+| Stage | Original artifact ID | Exact size | SHA-256 | ZIP CRC | Members |
+|---|---:|---:|---|---|---:|
+| R12-K02 | 17350637484 | 3129012 | `3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c` | PASS | 550 |
+| R12-J02 | 17354691728 | 937967 | `4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce` | PASS | 146 |
+
+These IDs, sizes and digests match the strict artifact contract in `gpu-n150/run012/actions12.py`. No fabricated archive or manifest was created. The evidence-input retrieval blocker for link12 is RESOLVED. The full-checkout `python3 -B gpu-n150/run012/link12.py <K02-evidence-dir> <J02-evidence-dir>` CLI has not yet been executed against a complete exact project-relative checkout, so its status is **NOT YET QUALIFIED**, not PASS. The prior narrow helper replay remains only a narrow helper replay.
+
+This recovery does **not** close the full `verify12.py` blocker. The exact owner package `GPU-RUN011-TEAM-LEAD.zip` (390,537,260 bytes; SHA-256 `6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024`) and its historical root manifest, reverse patch, raw evidence, profiles and chuwi data remain absent. Full verify12 stays **BLOCKED**.
