@@ -1,5 +1,5 @@
 {
   "stage": "R12-REPLAY",
   "scope": "REPLAY",
-  "reason": "Attempt 4 after attempt 3 reached the OpenIndiana VBT layout witness and exposed a synthetic __packed macro redefinition under -Werror. Use committed #ifndef __packed guard while retaining -Werror, pinned header SHA and all size/offset assertions; retain Python 3.9 SHA and GCC14 assembler fixes. Force pinned AnyVM v0.7.5 TCG with 1800s timeout; replay all 374 legacy tests, 26 RUN012 tests, 21 preflight contracts, and TL-GPU-005/006 baseline/fixed 103 scenarios in one disposable OpenIndiana VM. No component build, no driver load, no hardware access."
+  "reason": "Attempt 5 after attempt 4 reached RUN008 and exposed native Solaris nm shadowing GNU nm. Use committed GNU nm resolver from 41ecd402f29a4152f252be75dfaf19a84422162c; preserve -C --defined-only, all GETPARAM assertions, no test-count changes. Retain the Python 3.9 streaming SHA and GCC14 assembler portability fixes plus the guarded __packed VBT fixture. Force pinned AnyVM v0.7.5 TCG with 1800s timeout; replay all 374 legacy tests, 26 RUN012 tests, 21 preflight contracts, and TL-GPU-005/006 baseline/fixed 103 scenarios in one disposable OpenIndiana VM. No component build, no driver load, no hardware access."
 }
