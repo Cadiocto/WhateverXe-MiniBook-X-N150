@@ -1,6 +1,6 @@
 # GPU-RUN012 · Инженерный отчёт для Technical Team Lead
 
-Дата: 20 декабря 2026 года  
+Дата: 21 декабря 2026 года  
 Проект: OI-Intel-N150 GPU Driver  
 Устройство: CHUWI MiniBook X N150, Intel 8086:46D4  
 Система: OpenIndiana Hipster amd64  
@@ -8,6 +8,8 @@
 Ветка: `agent/oi-intel-n150-gpu`
 
 ## Решение для приёмки
+
+**Обновление 21.12.2026:** R12-REPLAY attempt 5 завершена FAILURE, а не IN PROGRESS. Run 50736390079 / job 156561489927 / request SHA 85f6f3426f838a88b80304356c55848e7bdf24e5. Ошибка RUN010 — `FileNotFoundError: cc` в `test_tables10.Tables.setUpClass`; 242 предыдущих теста прошли, RUN010 выполнила 52 теста и завершилась одной ошибкой инициализации класса; пять методов Tables не исполнились. GCC14 14.3.0 по пути `/usr/gcc/14/bin/gcc` подтверждён в гостевом inventory. Code fix опубликован в commit `4a1a92b34c159a86ca9fd0db323c9facf2190073`; target OpenIndiana validation ещё ожидается. 299/299 и aggregate 374/374 остаются НЕ ПРИНЯТЫ.
 
 RUN012 в текущей среде не может быть объявлен полностью квалифицированным. Доступная часть разработки и J02 доказательства сохранены; обязательные аппаратные и runtime зависимости остаются BLOCKED/NOT TESTED. Передаю состояние на независимую проверку TL, не снимая Published HOLD.
 
@@ -267,3 +269,14 @@ Attempt 5 host-preflight checkpoint: SUCCESS. All 21 contract tests (10 Actions 
 
 
 Repeat local target test · same published source commit 41ecd402f29a4152f252be75dfaf19a84422162c. Command `python3 -m unittest -v test_media_abi.Declarations.test_native_constant_record` returned `Ran 1 test ... OK`; GNU nm version `GNU nm (GNU Binutils for Debian) 2.44`. Raw unittest log SHA-256 `871c3df9862810ddc48074ce366ef1986508cdabd42a3794a55118dce8544864` (stored at `gpu-n150/evidence/run012/attempt4-gnu-nm-local-smoke.log`). Local Linux evidence only; attempt5 OpenIndiana VM remains authoritative.
+
+
+## R12-REPLAY attempt 5 · completed failure · 21.12.2026
+
+Run 50736390079 / attempt 1 / job 156561489927; request/source SHA `85f6f3426f838a88b80304356c55848e7bdf24e5`. Completed FAILURE. Evidence artifact 17411153779, 57,971 bytes, SHA-256 `3e36a25096f5d1f54cefc56c4910360a006452c033ca7af4b778d81a9860d276`; ZIP CRC PASS; internal manifest 35/35 PASS.
+
+- OpenIndiana Hipster 2026.10 amd64 booted under pinned AnyVM v0.7.5 TCG; kernel `illumos-b566148705`. GCC14 package `developer/gcc-14` 14.3.0 and executable `/usr/gcc/14/bin/gcc` confirmed by guest tool inventory.
+- Host preflight 21/21 PASS. RUN004 51/51; RUN005 25/25; CI 9/9; RUN006 12/12; RUN007 27/27; RUN008 48/48; RUN009 70/70 PASS (242/242 previous tests). RUN010: 52 tests ran, one `setUpClass (test_tables10.Tables)` ERROR; five Tables methods did not run. Exact failure: `FileNotFoundError: [Errno 2] No such file or directory: 'cc'` at `gpu-n150/run010/test_tables10.py:21`. Therefore the legacy 299 suite and aggregate 374 suite remain FAIL / NOT QUALIFIED.
+- RUN011 75/75 and RUN012 26/26 PASS; Actions contracts 10/10; replay request 7/7; TL003/004 PASS. TL005/006 baseline: 103 cases reproduce 18+17 deviations; fixed: 103 cases, zero deviations, two byte-identical runs (SHA-256 `130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4`).
+- Fix commit `4a1a92b34c159a86ca9fd0db323c9facf2190073` applies the accepted GCC14 resolver pattern, preserving all C fixture content and compiler flags. A target guest gate for GCC14 14.3.0 and Tables 5/5 has been added before full regression; no OpenIndiana result is claimed yet. Next RUN012 replay must pass the full RUN004–RUN010 chain and report `previous 242 new 57 skipped 0`.
+- Active GPU jobs at verification: 0. Full `verify12.py` and full `link12.py` CLI remain BLOCKED for their exact original historical/evidence inputs. No build/load, runtime ABI or hardware validation. Published HOLD; RUN013 prohibited; physical Chuwi OFFLINE ONLY.

@@ -150,3 +150,10 @@ The attempt4 stack trace comes from test_media_abi.py using unqualified nm -C --
 ## Attempt 5 · GNU nm fix under OpenIndiana validation
 
 The fix in commit 41ecd402f29a4152f252be75dfaf19a84422162c is in active replay `50736390079` / job `156561489927`. Preflight passed 21/21; guest step is in progress. No OpenIndiana result yet. Keep attempt4 failure preserved until the attempt5 artifact proves the same test and all remaining tests pass.
+
+
+## RUN012 attempt 5 · RUN010 compiler selection · 21.12.2026
+
+Attempt 5 (run 50736390079 / job 156561489927; request/source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5) booted OpenIndiana Hipster 2026.10 amd64 under TCG. Earlier suites RUN004–RUN009 passed 242/242. RUN010 failed at `gpu-n150/run010/test_tables10.py:21` during `test_tables10.Tables.setUpClass`: subprocess could not find `cc`. The run executed 52 tests with one class setup ERROR; all five methods in Tables were not executed. This is not a demonstrated production GPU defect. Guest inventory confirms pinned `/usr/gcc/14/bin/gcc`, package `developer/gcc-14` 14.3.0.
+
+**Correction published:** commit `4a1a92b34c159a86ca9fd0db323c9facf2190073` sets the fixture compiler using the already accepted resolver from `ci/test_ci.py`: `GCC14 = os.environ.get('GPU_GCC14', '/usr/gcc/14/bin/gcc')`. Retained exact options `-Werror -Wall -O1 -fno-pic -fno-pie -m64 -x c -c`; no fixture, table, ordering, value, size, offset, assertion or test count changes. The RUN012 guest qualifier now checks GCC14 14.3.0, runs Tables and requires 5/5 before the full legacy test chain. Until the next guest replay reports Tables 5/5, RUN010 57/57, `previous 242 new 57 skipped 0`, legacy 299 and aggregate 374 remain NOT QUALIFIED. Earlier attempt failures remain historical.

@@ -516,3 +516,13 @@ Run 50736390079 / attempt 1 / job 156561489927 / request/source SHA 85f6f3426f83
 
 
 Attempt 5 preflight result · Run 50736390079 / job 156561489927 / source 85f6f3426f838a88b80304356c55848e7bdf24e5. Host preflight passed: 21/21 contracts; Python syntax and shell syntax; AnyVM v0.7.5 TCG + 1800s timeout support; node --check; VM image verified/staged. Guest step is active; results pending.
+
+
+## R12-REPLAY attempt 5 · completed FAILURE · 21.12.2026
+
+Run 50736390079 / attempt 1 / job 156561489927 / source/request SHA 85f6f3426f838a88b80304356c55848e7bdf24e5; [Actions run](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/50736390079). Evidence artifact 17411153779, 57,971 bytes, SHA-256 3e36a25096f5d1f54cefc56c4910360a006452c033ca7af4b778d81a9860d276; CRC PASS and internal manifest 35/35 PASS. Guest booted OpenIndiana Hipster 2026.10 amd64 with pinned AnyVM v0.7.5 TCG; kernel illumos-b566148705. Tool inventory confirms `developer/gcc-14` 14.3.0 and `/usr/gcc/14/bin/gcc`.
+
+- Host preflight 21/21 PASS. RUN004 51/51, RUN005 25/25, CI 9/9, RUN006 12/12, RUN007 27/27, RUN008 48/48, RUN009 70/70 PASS (242 previous tests).
+- RUN010 ran 52 tests and failed at `test_tables10.Tables.setUpClass`: `FileNotFoundError: [Errno 2] No such file or directory: 'cc'` at `gpu-n150/run010/test_tables10.py:21`. Five Tables methods did not execute. This is a test harness portability failure; legacy 299 and aggregate 374 remain FAIL.
+- RUN011 75/75, RUN012 26/26, Actions10/10, request7/7, TL003/004 PASS. TL005/006 baseline 103 repeats 18+17 historical deviations; fixed 103 has zero deviations twice, identical SHA-256 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4.
+- GCC14 RUN010 fix published at commit 4a1a92b34c159a86ca9fd0db323c9facf2190073. No target test claimed until next TCG guest. One Actions job at a time; no hardware.

@@ -129,7 +129,7 @@ def main():
     py=sys.executable
     gcc14=command('gcc14-version',['/usr/gcc/14/bin/gcc','--version'],
                   work,logs,results)
-    need(gcc14.returncode==0 and re.search(rb'\\b14\\.3\\.0\\b',gcc14.stdout),
+    need(gcc14.returncode==0 and b'14.3.0' in gcc14.stdout,
          'pinned GCC14 14.3.0 unavailable')
     tables=command('run010-tables-targeted',
                    [py,'-B','-m','unittest','-v','test_tables10.Tables'],

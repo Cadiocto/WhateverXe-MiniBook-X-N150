@@ -101,3 +101,10 @@ Attempt3 booted TCG OpenIndiana and passed RUN004/RUN005/CI/RUN006 plus RUN011/R
 ## R12-REPLAY attempt 5 · current active run · 21.12.2026
 
 The RUN008 GNU nm fix is published in commit 41ecd402f29a4152f252be75dfaf19a84422162c. Run 50736390079 / job 156561489927 / source SHA 85f6f3426f838a88b80304356c55848e7bdf24e5 is the single active R12-REPLAY TCG run. Host preflight passed all 21 contracts, Python compile checks, shell syntax, pinned AnyVM TCG support, launcher node syntax and VM image verification. Guest step is IN PROGRESS. Review evidence when the step ends; do not start a parallel run. Full legacy 299 / aggregate 374 remains FAIL until all expected counts through RUN010 pass. Full verify12 and link12 CLI remain separately BLOCKED for missing original inputs / HTTP 401. Published HOLD; RUN013 prohibited; no Chuwi testing.
+
+
+## R12-REPLAY attempt 5 · completion and next gate · 21.12.2026
+
+Attempt 5 completed FAILURE after successfully booting OpenIndiana Hipster 2026.10 amd64 under TCG. RUN004–RUN009 passed 242/242. RUN010 ran 52 tests and errored during `test_tables10.Tables.setUpClass` because `cc` was absent; five table methods were not executed. The guest inventory confirms GCC14 14.3.0 at `/usr/gcc/14/bin/gcc`. RUN011 75/75, RUN012 26/26, Actions10, request7, TL003/004 and TL005/006 (103 baseline/fixed cases, fixed zero deviations in two identical runs) passed. This does not qualify 299/299 or 374/374.
+
+The narrow fix at commit `4a1a92b34c159a86ca9fd0db323c9facf2190073` reuses the established GCC14 resolver for the RUN010 C fixture and preserves all compiler flags, fixture data and assertions. The next guest replay first checks GCC14 14.3.0 and Tables 5/5, then full RUN010 57/57; only the full wrapper result `previous 242 new 57 skipped 0` permits 299/299 and 374/374. One R12-REPLAY job at a time, pinned AnyVM TCG, 1800-second timeout. Published HOLD, RUN013 prohibited, no physical Chuwi or hardware testing.
