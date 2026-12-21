@@ -1482,3 +1482,10 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Initial WIP commit `414d4412fad3d8fd0fa128f1034a5146c5383cfb` is superseded by the correction commit that follows. The initial patch was never applied upstream. No force update or history rewrite.
 - Corrected local patch validation: `git apply --stat` PASS; `git apply --check` PASS against sparse exact pinned Git-blob hunk contexts; host reference/source-contract tests 9/9 PASS. Full-tree upstream `git apply --check` and actual Rust test are still pending an authorized complete pinned source workspace and Rust toolchain.
 - Upstream write remains NOT AUTHORIZED / NOT APPLIED. Owner request is expanded to the exact four source paths (new helper, lib.rs, gem.rs, FFI gem.rs). OFFLINE ONLY, Published HOLD; no target build, module, Actions, VM or hardware activity.
+
+
+## GPU-RUN012 · Patch 0001 unified-diff readback correction · 2026-12-21
+
+- The post-push inspection of patch blob `04ea9e4f75d90afed7a44f1ea9b105276906b3a9` found a formatting defect in the unified diff: the new helper file hunk count and indentation markers on three unchanged GEM body lines were corrected before any upstream application.
+- Corrected patch blob: `d1b80809e9871ce8abe56bf0c5d4206b65b37545`. It keeps the same four source paths and the same implementation; this is a patch-format correction only.
+- Locally verified complete patch parsing with `git apply --stat`; sparse pinned-source hunk-context check passes. Host source-contract and accounting reference-model suite remains 9/9 PASS. This revision remains staged only in the Cadiocto repository; no external upstream file was modified.

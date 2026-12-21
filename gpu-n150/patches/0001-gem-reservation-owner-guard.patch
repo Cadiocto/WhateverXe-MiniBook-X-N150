@@ -2,7 +2,7 @@ diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem_reservation_owner.rs b/u
 new file mode 100644
 --- /dev/null
 +++ b/usr/src/uts/common/io/drm/drm-core/src/gem_reservation_owner.rs
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +//! Ownership check for reservations that move a GEM budget charge.
 +
 +/// Reports whether a reservation is consumed by the exact core that issued it.
@@ -55,9 +55,9 @@ diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/
 +        }
 -    /// them from now on, and its destructor returns them.
 -    pub fn charge_reserved(&self, reservation: Reservation<'_, O>, segments: usize) {
-        core::mem::forget(reservation);
-        self.stats.segments.fetch_add(segments as u64, Ordering::Relaxed);
-        self.publish();
+         core::mem::forget(reservation);
+         self.stats.segments.fetch_add(segments as u64, Ordering::Relaxed);
+         self.publish();
 +        Ok(())
      }
 @@ -1595,16 +1601,19 @@
