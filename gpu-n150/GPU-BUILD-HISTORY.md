@@ -493,3 +493,13 @@ Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards the synthetic layout witn
 ## R12-REPLAY attempt 4 · in progress
 
 Run 50684356686 · attempt 1 · source/request SHA 2b256466b66e37f69be001904166984eefab8b92. Tests the guarded fallback __packed macro fix from commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc alongside Python3.9 seal and GCC14 assembler portability changes. Only one active R12-REPLAY TCG VM. Host preflight/guest results pending.
+
+
+## R12-REPLAY attempt 4 · RUN008 GNU nm selection failure
+
+Run 50684356686 / job 156396898018 / request source 2b256466b66e37f69be001904166984eefab8b92. Artifact 17390530939: 56,641 bytes; SHA-256 6dde74fffb379e0af4e1fd096fe5b293a1eb11044aa1b2843bc1c19759372af1; CRC PASS; internal 35/35.
+- RUN004 51/51, RUN005 25/25, CI 9/9, RUN006 12/12, RUN007 27/27 PASS.
+- RUN008: 48 tests, 47 pass, one ERROR: test_media_abi.py::test_native_constant_record invoked unqualified nm -C --defined-only; /usr/bin/nm is native Solaris nm because guest PATH places /usr/bin before /usr/gnu/bin. GNU binutils 2.46.1 and /usr/gnu/bin/nm are already present and explicitly checked by guest bootstrap.
+- RUN009/010 not reached; legacy 299 and aggregate 374 remain FAIL.
+- RUN011 75/75; RUN012 26/26; Actions10, request7, TL003/004 pass; TL005/006 baseline/fixed replay passes 103 cases with expected 18+17 baseline violations and zero in two repeatable fixed runs.
+- Next: explicitly select GNU nm and test its --version before applying GNU-only flags; keep all existing constant/symbol assertions and test count unchanged.

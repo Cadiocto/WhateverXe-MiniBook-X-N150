@@ -1,0 +1,13 @@
+Run 50684356686 / job 156396898018 / source 2b256466b66e37f69be001904166984eefab8b92
+Artifact 17390530939 / 56,641 bytes / SHA-256 6dde74fffb379e0af4e1fd096fe5b293a1eb11044aa1b2843bc1c19759372af1 / CRC PASS / 35 internal hashes PASS
+
+RUN008: Ran 48 tests; FAILED (errors=1). 47 tests passed.
+ERROR: test_native_constant_record (test_media_abi.Declarations)
+File gpu-n150/run008/test_media_abi.py, line 36:
+  out=sp.check_output(['nm','-C','--defined-only',obj],text=True)
+subprocess.CalledProcessError: Command '['nm', '-C', '--defined-only', PosixPath('/tmp/tmp7ss75vwi/control.o')]' returned non-zero exit status 1.
+
+Guest PATH (from gpu-n150/ci/guest.sh):
+/usr/gcc/14/bin:/opt/onbld/bin/i386:/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin
+Guest startup checks /usr/gnu/bin/nm exists. Installed package: developer/gnu-binutils@2.46.1-2026.0.0.0.
+Therefore bare nm resolves /usr/bin/nm first. Fix GNU tool selection only; keep -C, --defined-only and all existing symbol assertions.

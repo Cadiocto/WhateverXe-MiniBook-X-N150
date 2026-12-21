@@ -1,0 +1,94 @@
+{
+  "schema": "OI-INTEL-N150-RUN012-ATTEMPT-SUMMARY-1",
+  "run_id": 50684356686,
+  "run_attempt": 1,
+  "job_id": 156396898018,
+  "branch": "agent/oi-intel-n150-gpu",
+  "source_sha": "2b256466b66e37f69be001904166984eefab8b92",
+  "artifact_id": 17390530939,
+  "artifact_name": "gpu-R12-REPLAY-evidence-2b256466b66e37f69be001904166984eefab8b92-50684356686-1",
+  "artifact_bytes": 56641,
+  "artifact_sha256": "6dde74fffb379e0af4e1fd096fe5b293a1eb11044aa1b2843bc1c19759372af1",
+  "zip_crc": "PASS",
+  "internal_sha_checks": "35/35 PASS",
+  "vm": {
+    "boot": "PASS",
+    "os": "OpenIndiana Hipster 2026.10 amd64",
+    "kernel": "illumos-b566148705",
+    "acceleration": "TCG",
+    "driver_load": "NOT TESTED",
+    "hardware": "NOT TESTED"
+  },
+  "legacy": {
+    "run004": {
+      "status": "PASS",
+      "tests": 51
+    },
+    "run005": {
+      "status": "PASS",
+      "tests": 25
+    },
+    "ci": {
+      "status": "PASS",
+      "tests": 9
+    },
+    "run006": {
+      "status": "PASS",
+      "tests": 12
+    },
+    "run007": {
+      "status": "PASS",
+      "tests": 27
+    },
+    "run008": {
+      "status": "FAIL",
+      "tests": 48,
+      "passed": 47,
+      "errors": 1,
+      "test": "test_media_abi.Declarations.test_native_constant_record",
+      "command": [
+        "nm",
+        "-C",
+        "--defined-only",
+        "control.o"
+      ],
+      "cause": "Unqualified nm resolves native /usr/bin/nm because PATH places /usr/bin before /usr/gnu/bin. Solaris nm rejects GNU-only options. GNU nm is installed at /usr/gnu/bin/nm (developer/gnu-binutils 2.46.1)."
+    },
+    "run009": {
+      "status": "NOT RUN",
+      "expected_tests": 70
+    },
+    "run010": {
+      "status": "NOT RUN",
+      "expected_tests": 57
+    },
+    "total_299": "FAIL"
+  },
+  "other": {
+    "run011_75": "PASS",
+    "run012_26": "PASS",
+    "actions12_10": "PASS",
+    "request7": "PASS",
+    "tl003004": "PASS",
+    "tl005006_baseline": {
+      "status": "PASS",
+      "cases": 103,
+      "tl005_violations": 18,
+      "tl006_violations": 17
+    },
+    "tl005006_fixed_1": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0
+    },
+    "tl005006_fixed_2": {
+      "status": "PASS",
+      "cases": 103,
+      "violations": 0,
+      "identical": true
+    }
+  },
+  "verify12_full": "BLOCKED",
+  "link12_full_cli": "BLOCKED",
+  "outcome": "FAIL — legacy-299 stopped in run008; RUN009 and RUN010 not run; Published HOLD"
+}

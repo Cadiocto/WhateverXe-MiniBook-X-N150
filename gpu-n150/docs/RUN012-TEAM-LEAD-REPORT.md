@@ -238,3 +238,16 @@ Commit 6027173cb8ebd53a885ff4064a6d0a8985012bcc guards the fallback __packed mac
 ## Attempt 4 · guarded layout macro replay · IN PROGRESS
 
 Run 50684356686, attempt 1, source/request commit 2b256466b66e37f69be001904166984eefab8b92. This attempt tests the published `#ifndef __packed` fix in OpenIndiana, retaining `-Werror`, pinned header hash and all layout assertions, together with previous Python 3.9 SHA/GCC14 assembler fixes. OFFLINE TCG only; one GPU Actions job; no driver/kernel component build, no module load, no hardware test. Final test statuses not yet available.
+
+
+## Resume checkpoint · attempt 4 actual failure · 21.12.2026
+
+Remote branch at resume: agent/oi-intel-n150-gpu, HEAD 48b1299554dec0118fdb76ea7d382bc40ca4c80f, 29 commits ahead / 0 behind original base, 35 allowed paths. No local worktree/process/VM was active; no GitHub Actions job remained active.
+
+Run 50684356686, attempt 1, source 2b256466b66e37f69be001904166984eefab8b92, job 156396898018: completed FAILURE. Evidence artifact 17390530939, 56,641 bytes, SHA-256 6dde74fffb379e0af4e1fd096fe5b293a1eb11044aa1b2843bc1c19759372af1; ZIP CRC PASS and internal manifest 35/35.
+
+The __packed guard fix is confirmed by the run: RUN007 27/27 passed. Python 3.9 SHA/GCC assembler fixes also confirmed: CI 9/9 and RUN004 51/51, RUN005 25/25, RUN006 12/12 all passed. New failure at RUN008: 48 tests, 47 pass and one ERROR, test_media_abi.Declarations.test_native_constant_record, at test_media_abi.py:36. Exact command is nm -C --defined-only control.o; the OI guest PATH is /usr/gcc/14/bin:/opt/onbld/bin/i386:/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin, so unqualified nm resolves to native /usr/bin/nm, whose options differ. The same guest confirms /usr/gnu/bin/nm exists and package developer/gnu-binutils@2.46.1 is installed. This is a tool-selection mismatch, not a bad media ABI constant. RUN009 and RUN010 did not run; full legacy 299 and aggregate 374 remain FAIL.
+
+Independent suites: RUN011 75/75 PASS; RUN012 26/26 PASS; Actions 10/10; replay-request 7/7; TL003/004 PASS; TL005/006 baseline 103 cases reproduces 18 +17 known deviations; fixed 103 cases 0 deviations on both runs, identical SHA 130099c3ceddf45465b9b2d55f34e41d536ef158f859bdcfc5d40941c4bb7f4f. Full verify12 and full link12 CLI remain BLOCKED for missing historical package inputs and Actions artifact API HTTP 401 respectively.
+
+First correction: gpu-n150/run008/test_media_abi.py must explicitly select GNU nm (/usr/gnu/bin/nm on OI, otherwise locate an executable whose --version output identifies GNU), preserve -C --defined-only semantics, and assert GNU identity. Do not remove any symbol or constant assertions; do not add/skip a test. Then run the targeted test on OI and continue the existing R12-REPLAY suite.

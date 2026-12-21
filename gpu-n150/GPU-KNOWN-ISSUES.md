@@ -135,3 +135,8 @@ OpenIndiana <stdint.h> includes <sys/ccompile.h>, which already defines __packed
 ## R12-REPLAY attempt 3 fix published
 
 Synthetic VBT layout witness now wraps the fallback __packed attribute macro in #ifndef __packed. It preserves OpenIndiana's native __packed definition and does not lower -Werror. Local Linux -Werror smoke passed both pre-defined and fallback cases; this is not OpenIndiana verification. Await attempt4.
+
+
+## R12-REPLAY attempt 4 · GNU nm executable shadowing
+
+gpu-n150/run008/test_media_abi.py::Declarations.test_native_constant_record runs nm -C --defined-only. The OpenIndiana guest PATH is set as /usr/gcc/14/bin:/opt/onbld/bin/i386:/opt/onbld/bin:/usr/bin:/usr/sbin:/usr/gnu/bin, so bare nm resolves to native Solaris /usr/bin/nm, not GNU nm. It exits nonzero on GNU-only options. The guest bootstrap already verifies /usr/gnu/bin/nm exists; developer/gnu-binutils 2.46.1 is installed. The test should explicitly prefer /usr/gnu/bin/nm, and validate --version contains GNU before invoking -C --defined-only. Use PATH lookup only as a fallback and accept it only when the executable identifies itself as GNU. Preserve the C++ fixture, getparam() checks and invalid-output negative checks. Do not add a new test method or weaken assertions. RUN008's 47 passed / 1 error is a test harness portability failure; RUN009–RUN010 still need full execution.
