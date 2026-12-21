@@ -309,3 +309,9 @@ Original immutable K02/J02 inputs are restored and verified (K02 ID 17350637484,
 The zero caller-site result is now forensically classified as a source-selection/method coverage gap. units12.json includes only the CTF-shadow unit drm_facade_ctf.c for drm_core; original K02 consumers.json reports 187 symbols/202 declaration occurrences, 0 sites. The pinned file documents that it defines no code/data used by the module and exists to emit CTF for an otherwise Rust module. The present C parser only processes selected C compile commands and ELF RELA records. Thus the zero is not proof of no Rust caller sites. ABI closure still requires source-bound Rust object/relocation evidence. Keep abi_review=REQUIRED, runtime_abi=UNVERIFIED, private layouts UNVERIFIED; hardware NOT TESTED.
 
 Full verify12 remains BLOCKED on the exact absent RUN011 Team Lead package and historical root inputs. RELRO FAIL is unchanged. No kernel rebuild, driver load or hardware action.
+
+
+## Final handoff package · 21.12.2026
+
+Created and verified the updated cleanly extractable handoff ZIP: GPU-RUN012-POST-REPLAY-TEAM-LEAD.zip, 3,715,301 bytes, SHA-256 13150e7e63b72c33e7a40c05495403ef790c36cb39b25eb6225ab9fb5a02e43f; ZIP CRC PASS; clean extraction and root SHA256SUMS 57/57 PASS. It retains original attempt5/6 evidence, outputs and immutable K02/J02 archives, with the corrected state snapshot, attempt6 regression result, full-checkout CLI blocker, ABI forensic explanation and verify12 blocker. This ZIP is an evidence/report handoff, not a byte-complete Git source checkout.
+

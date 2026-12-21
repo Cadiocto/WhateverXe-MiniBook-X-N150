@@ -8,7 +8,7 @@
 | C02 | Previous Agent ZIP | PASS | 8,993,571 bytes; SHA f3cb6b15…; CRC PASS; manifest 28/28. |
 | C03 | Resume ZIP | PASS | 8,004,324 bytes; SHA 429b6b3c…; CRC PASS; root manifest 40/40. |
 | C04 | Task manifest | PASS | Проверено из корня Task/: 15/15. |
-| C05 | Git provenance | PASS WITH SCOPE | Branch HEAD 0b4d5ac7…; base 81785877…; 34 ahead / 0 behind; 39 changed paths, все только gpu-n150/ и root GPU-STATE.md; fast-forward only. |
+| C05 | Git provenance | PASS WITH SCOPE | Verified HEAD before final handoff-status checkpoint: 7e427b4192c3873f1f0a1c84e7e0e0a5e244355d, base 8178587721ae28c2f9e8966d971057dc9203ca11, 48 ahead / 0 behind; all historical changed paths are GPU-STATE.md or gpu-n150/**. Final checkpoint is a normal fast-forward in the same scope. No force push/reset/history rewrite. |
 | C06 | GPU-STATE accounting | PASS AFTER CORRECTION | В этой ревизии исправлена сводка: repository HEAD, last implementation SHA и request/source SHA второй попытки разделены. |
 | C07 | Full RUN011 baseline | BLOCKED | Full archive 390,537,260 bytes / SHA 6ff8f8bd… не найден. Доступен только compact 49,538-byte review ZIP. Exact source-only TAR recovered from commit/tree; не заменяет full package. |
 | C08 | Full verify12.py | BLOCKED | Отсутствуют оригинальные root history/RUN011-manifest.json, changes/from-RUN011.patch, compact review at required path, root evidence/ and related profiles/chuwi/archive inputs. Не запускать с фиктивными файлами. |
@@ -26,8 +26,8 @@
 | C20 | 21 preservation rows | PASS — MATRIX PRESERVED | 21 rows retained; all 63 device-specific cells stay NOT TESTED. |
 | C21 | OFFLINE ONLY | ACTIVE / COMPLIANT | No Chuwi access, install, modload, attach, firmware, reboot or hardware test. |
 | C22 | GitHub progress | COMPLIANT | Significant changes and run transitions pushed with [skip ci], each fast-forward and checked. |
-| C23 | Actions concurrency | COMPLIANT | Exactly one active GPU job: run 50736390079 / job 156561489927. |
-| C24 | Final package | IN PROGRESS | Updated ZIP not yet generated; prior ZIP is preserved and verified. |
+| C23 | Actions concurrency | COMPLIANT | No active GPU workflow jobs at final verification. Latest completed GPU run remains 50748654368 / job 156600232392 / SUCCESS. No new run was dispatched. |
+| C24 | Final package | PASS · LOCAL HANDOFF VERIFIED | GPU-RUN012-POST-REPLAY-TEAM-LEAD.zip generated, CRC PASS, clean extraction verified, root SHA256SUMS 57/57 PASS. SHA-256 13150e7e63b72c33e7a40c05495403ef790c36cb39b25eb6225ab9fb5a02e43f. Contains original evidence and full current status report; it is not the complete Git source checkout. |
 | C25 | RUN013 | PROHIBITED / COMPLIANT | No RUN013 commit or CI request; do not start. |
 
 
