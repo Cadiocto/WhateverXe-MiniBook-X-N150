@@ -1568,3 +1568,14 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 ## 2026-12-22 · Correct exact upper adjacency regression
 
 - Corrected the upper-adjacent BAR test input to start exactly at stolen.end_exclusive (0x44000000), rather than using a distant non-overlapping BAR. The lower-adjacent test already ended exactly at stolen.start. Re-ran GCC C99 strict host test: 58 checks, 0 failures. This verifies half-open interval adjacency only; it is not GGTT PTE proof or target/hardware qualification.
+
+
+## 2026-12-22 · RUN012 current-head checkpoint
+
+- Current-head engineering report: `gpu-n150/docs/GPU-RUN012-CURRENT-HEAD-CHECKPOINT-2026-12-22.md` (blob `61804cdba1ef4ac02028fe51feb48c997fa6c4ca`).
+- ADL-N framebuffer guard: 58/58 strict GCC C99 host checks PASS; upper/lower exact half-open adjacency cases corrected/verified. No PTE correspondence claim.
+- Inactive LinuxKPI PCI-config adapter: 21/21 mock host checks PASS; source access sequence GGC 0x50 word, BSM 0xc0/0xc4 dwords. Unknown CPU physical-address ceiling remains fail-closed; no guessed DMA-mask limit.
+- Replay-request group: 7/7 PASS on exact current local source/input blobs. Full RUN012 closure is not restored from the handoff's older 138-path source manifest; current C15 files differ. RUN012 27, Actions 10, and seal diagnostics 3 exact-head qualification remain unclaimed.
+- Real Rust GEM accounting test remains blocked: `gem` is kernel-only and excluded from normal `cfg(test)`; `GemCore::new` depends on live DDI objects/TaskQueue/id_space/vmem/kstat. No Rust toolchain available and no install/download permitted.
+- BAR-backed GGTT devmap and CPU physical-address ceiling remain blocked on exact matching OpenIndiana 2026.10 amd64 target headers/manuals/source contract.
+- Target build/runtime/physical test not run. `request.json` unchanged. OFFLINE ONLY; Published HOLD; RUN013 prohibited.
