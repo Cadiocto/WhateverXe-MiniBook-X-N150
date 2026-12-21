@@ -1365,3 +1365,11 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - `verify12.py`: NOT RUN. C08: OPEN / PARTIAL. No historical original was created or claimed. The 82-checkpoint patch history, unified test-discovery repair, Actions five-stage inventory, seal diagnostics and GEM GTT source patch remain open.
 - `gpu-n150/ci/request.json` unchanged; blob `e7178cc6425da1f333ecab381a3562a550268ef4`. No Actions, builds, module operations or hardware tests run.
 - Next: run targeted C08 generator unit tests on a materialized exact source snapshot, then repair discovery contract and test counts. First OpenIndiana build remains unauthorized.
+
+ 
+## 2026-12-21 · C15 matrix checker v2 alignment · WIP
+- Root cause: `gpu-n150/run012/c15_ffi_check.py` pinned schema v1 while the committed matrix is `oi-intel-n150-c15-rust-ffi-source-contract/v2`; consequently the stable `C15MatrixTests.test_committed_matrix` case fails during RUN012 discovery.
+- Updated checker to require v2 and the pinned repository/commit/tree. Added strict root/summary/entry/field types, Git blob SHA formats, source paths/line numbers, 142 C/binding/definition argument counts, exact global declaration shape, pinned DDI dependency and non-promoted ABI gate values.
+- Extended the same test case with negative subtests for v1 schema, wrong tree, altered argument count, duplicate function name and runtime gate self-promotion; test ID/count remains unchanged.
+- Source/fixture runtime execution remains pending because this execution workspace has no exact branch checkout. No matrix/evidence bytes were changed.
+- Next: use common discovery manifest for RUN012 27, Actions 10 and replay request 7; preserve historical attempt6 at 26 RUN012 / 10 Actions.
