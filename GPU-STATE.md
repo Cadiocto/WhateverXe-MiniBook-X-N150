@@ -1563,3 +1563,8 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - CPU physical-address ceiling remains BLOCKED: pinned illumos-drm tree lacks matching OpenIndiana Hipster 2026.10 amd64 physical-address source/contract. 39-bit DMA mask is not substituted. No guessed ceiling or active caller.
 - BAR-backed GGTT devmap remains BLOCKED because exact target DDI headers/manuals are absent; tree contains only small test fixture headers. No fake devmap or devmap_umem_setup substitute created.
 - C15/RUN012, GEM Rust, target build, runtime and physical test statuses otherwise unchanged. OFFLINE ONLY; Published HOLD; RUN013 prohibited.
+
+
+## 2026-12-22 · Correct exact upper adjacency regression
+
+- Corrected the upper-adjacent BAR test input to start exactly at stolen.end_exclusive (0x44000000), rather than using a distant non-overlapping BAR. The lower-adjacent test already ended exactly at stolen.start. Re-ran GCC C99 strict host test: 58 checks, 0 failures. This verifies half-open interval adjacency only; it is not GGTT PTE proof or target/hardware qualification.

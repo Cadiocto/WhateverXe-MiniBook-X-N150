@@ -95,7 +95,7 @@ static void test_ranges(void) {
  bars[1]=(struct adln_range){0,0,0};
  CHECK_EQ("unknown BAR range fails closed",adln_framebuffer_guard_validate(&fbgg,&fbph,&stolen,&aperture,bars,2),ADLN_EINVAL);
  CHECK_EQ("missing BAR inventory fails closed",adln_framebuffer_guard_validate(&fbgg,&fbph,&stolen,&aperture,NULL,0),ADLN_EINVAL);
- bars[1]=mk(UINT64_C(0x91000000),UINT64_C(0x01000000));
+ bars[1]=mk(UINT64_C(0x44000000),UINT64_C(0x01000000));
  CHECK_EQ("BAR adjacent above stolen does not overlap",adln_framebuffer_guard_validate(&fbgg,&fbph,&stolen,&aperture,bars,2),ADLN_OK);
  bars[1]=mk(UINT64_C(0x3f000000),UINT64_C(0x01000000));
  CHECK_EQ("BAR adjacent below stolen does not overlap",adln_framebuffer_guard_validate(&fbgg,&fbph,&stolen,&aperture,bars,2),ADLN_OK);
