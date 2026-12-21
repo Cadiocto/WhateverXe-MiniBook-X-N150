@@ -1,0 +1,46 @@
+# OI-Intel-N150 production-source patch series
+
+These are real unified diffs against the pinned `illumos-drm` production
+sources. They are staged here only because the current write grant covers
+`gpu-n150/**` in the Cadiocto repository. No upstream source has been changed.
+
+## Patch 0001 — GEM reservation ownership
+
+- Upstream repository: `isoriano1968/illumos-drm`
+- Exact base commit: `f65a9df3079f57a8479cd1d966bcd400e5def710`
+- Exact base tree: `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`
+- `usr/src/uts/common/io/drm/drm-core/src/gem.rs` blob: `a9900014008b043fa19cebfb3797577cc1e796a9`
+- `usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs` blob: `6c576847c782628b03a7696a16d4c4d5ee304aaa`
+- `usr/src/uts/common/io/drm/drm-core/src/lib.rs` blob: `f4812065fdcd0046759786ee8988d3d3c21b2c8a`
+- New file: `usr/src/uts/common/io/drm/drm-core/src/gem_reservation_owner.rs`
+
+The patch binds `GemCore::create_reserved()` and `GemCore::charge_reserved()`
+to the exact `GemCore` that issued the `Reservation`. Cross-device adoption
+returns `EINVAL`; dropping the rejected reservation refunds the original
+owner's budget. The FFI `new_backing()` caller now propagates that failure.
+The pointer-identity helper is a small always-compiled module, so its Rust
+unit test is included in the non-kernel host test configuration too.
+
+All four diff paths are exact. `git apply --stat` parses the complete patch.
+`git apply --check` also passed against a sparse source-context fixture assembled
+from the exact hunk lines fetched from the pinned GitHub blobs and positioned
+at their recorded source line numbers. This validates the patch syntax and
+source hunk contexts, but it is not a full-repository apply check: a complete
+upstream checkout was not materialized in this host. A full checkout check
+remains a pre-merge gate. The source files were not written to upstream.
+
+### Apply and test in an authorized upstream worktree
+
+```sh
+git checkout --detach f65a9df3079f57a8479cd1d966bcd400e5def710
+git apply --check gpu-n150/patches/0001-gem-reservation-owner-guard.patch
+git apply gpu-n150/patches/0001-gem-reservation-owner-guard.patch
+cargo test --manifest-path usr/src/uts/common/io/drm/drm-core/Cargo.toml --no-default-features gem_reservation_owner::tests
+```
+
+The Rust command above targets the always-compiled helper module in the
+host-test configuration; it is not a kernel build. It has not been run in
+this session because `rustc` and `cargo` are not installed on the current
+host. Separate Python host contract tests under `gpu-n150/tests/` validate
+the patch structure and a small reservation-accounting reference model; they
+are not a Rust build, DDI test, or runtime qualification.
