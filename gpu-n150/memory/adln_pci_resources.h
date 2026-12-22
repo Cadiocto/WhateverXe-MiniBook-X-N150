@@ -94,4 +94,21 @@ int adln_pci_resources_parse(const uint32_t *reg_cells, size_t reg_cell_count,
     const struct adln_nexus_window *windows, size_t window_count,
     uint64_t cpu_pa_limit_exclusive, struct adln_pci_resource_inventory *out);
 
+/* Only for the independently identified 00:02.0 ADL-N VGA profile.
+ * The caller must establish native (non-XPV) npe directly below rootnex.
+ * Properties are unmodified host-order uint32_t cells. limit is an external
+ * exclusive CPU PA ceiling. No DMA address inference or live access here. */
+struct adln_oi_npe_input {
+    struct adln_pci_bdf bdf;
+    uint16_t vendor, device;
+    uint32_t class_code;
+    int direct_native_npe;
+    const uint32_t *reg, *assigned, *ranges;
+    size_t reg_cells, assigned_cells, ranges_cells;
+    uint64_t limit;
+};
+
+int adln_oi_npe_resources(const struct adln_oi_npe_input *,
+    struct adln_pci_resource_inventory *);
+
 #endif

@@ -172,7 +172,7 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
     size_t expected_rom_count, size_t expected_alias_count,
     const unsigned int *legacy_vga_rnumbers, size_t legacy_vga_count,
     const struct adln_nexus_window *windows, size_t window_count,
-    uint64_t pa_limit, struct adln_pci_resource_inventory *out)
+    uint64_t pa_limit, int native_npe, struct adln_pci_resource_inventory *out)
 {
     uint8_t consumed = 0, memory_mask = 0, io_mask = 0;
     uint8_t occupied = 0;
@@ -226,7 +226,8 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
             (c[0] & ADLN_PCI_REG_MASK) != 0 ||
             (c[0] & (ADLN_PCI_RESERVED_MASK | ADLN_PCI_ALIAS_MASK |
             ADLN_PCI_PREFETCH_MASK | ADLN_PCI_RELOC_MASK)) != 0 ||
-            c[1] != 0 || c[2] != 0 || cfg_size == 0)
+            c[1] != 0 || c[2] != 0 ||
+            (native_npe ? cfg_size != 0 : cfg_size == 0))
             return (ADLN_EINVAL);
         struct adln_pci_resource_record rec = { 0 };
         rec.kind = ADLN_PCI_RESOURCE_CONFIG;
@@ -291,7 +292,10 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
             uint32_t compare_mask = ADLN_PCI_ADDR_MASK | ADLN_PCI_ALIAS_MASK |
                 ADLN_PCI_PREFETCH_MASK | ADLN_PCI_RELOC_MASK;
             uint64_t assigned_size = cells_u64(a[3], a[4]);
-            if ((a[0] & compare_mask) != (hi & compare_mask) ||
+            uint32_t expected = hi & compare_mask;
+            if (native_npe)
+                expected |= ADLN_PCI_RELOC_MASK;
+            if ((a[0] & compare_mask) != expected ||
                 assigned_size != size)
                 return (ADLN_EINVAL);
             if (assigned_used[assigned_index] != 0)
@@ -462,8 +466,180 @@ adln_pci_resources_parse(const uint32_t *reg_cells, size_t reg_cell_count,
         assigned_cells, assigned_cell_count, vendor, device, bdf,
         expected_memory_mask, expected_io_mask, expected_rom_count,
         expected_alias_count, legacy_vga_rnumbers, legacy_vga_count,
-        windows, window_count, pa_limit, &value);
+        windows, window_count, pa_limit, 0, &value);
     if (error == ADLN_OK)
         *out = value;
     return (error);
+}
+
+/*
+ * Native amd64, direct npe -> rootnex only. pci_boot.c publishes separate
+ * lists for ordinary and prefetchable memory, sometimes nested. A BAR must
+ * have exactly one covering window of the right class. Never infer identity
+ * for a bridge, an unknown parent, a guest, or a DMA address.
+ */
+static int
+oi_npe_windows(const uint32_t *p, size_t cells, uint64_t limit,
+    struct adln_nexus_window *windows, size_t *nw, uint64_t io, uint64_t len)
+{
+    size_t i, j;
+    unsigned int io_hits = 0;
+
+    *nw = 0;
+    if (p == NULL || cells == 0 || cells % 7 != 0 ||
+        cells / 7 > ADLN_PCI_MAX_TRANSLATIONS || len == 0 ||
+        io == 0 || io >= 0x10000 || len > 0x10000 - io)
+        return (ADLN_EINVAL);
+    for (i = 0; i < cells; i += 7) {
+        const uint32_t *r = p + i;
+        uint32_t space = r[0] & ADLN_PCI_ADDR_MASK;
+        int pf = (r[0] & ADLN_PCI_PREFETCH_MASK) != 0;
+        uint64_t start = cells_u64(r[1], r[2]);
+        uint64_t size = cells_u64(r[5], r[6]);
+        uint64_t end;
+
+        if ((r[0] & ADLN_PCI_RELOC_MASK) == 0 ||
+            (r[0] & (ADLN_PCI_BDFR_MASK | ADLN_PCI_RESERVED_MASK |
+            ADLN_PCI_ALIAS_MASK)) != 0 ||
+            cells_u64(r[3], r[4]) != start || size == 0)
+            return (ADLN_EINVAL);
+        if (add_u64(start, size, &end) != ADLN_OK)
+            return (ADLN_EOVERFLOW);
+        if (space == ADLN_PCI_IO_ADDR) {
+            if (pf || end > ADLN_ADDR32_LIMIT)
+                return (ADLN_ERANGE);
+            if (start <= io && io + len <= end)
+                ++io_hits;
+        } else {
+            struct adln_nexus_window *w = &windows[*nw];
+            int error;
+            w->address_space = space;
+            w->provenance = ADLN_TRANSLATION_NATIVE_X86_ROOTNEX;
+            w->bus_start = w->cpu_start = start;
+            w->size = size;
+            w->prefetchable = pf;
+            error = translation_validate(w, limit);
+            if (error != ADLN_OK)
+                return (error);
+            ++*nw;
+        }
+        for (j = 0; j < i; j += 7) {
+            const uint32_t *q = p + j;
+            uint32_t other = q[0] & ADLN_PCI_ADDR_MASK;
+            uint64_t lo = cells_u64(q[1], q[2]);
+            uint64_t hi = lo + cells_u64(q[5], q[6]); /* validated above */
+            int other_pf = (q[0] & ADLN_PCI_PREFETCH_MASK) != 0;
+
+            if ((other == ADLN_PCI_IO_ADDR) != (space == ADLN_PCI_IO_ADDR) ||
+                lo >= end || start >= hi)
+                continue;
+            /* Only strict containment of a PF subwindow is supported. */
+            if (space != other || pf == other_pf || (lo == start && hi == end) ||
+                (pf ? (start < lo || end > hi) : (lo < start || hi > end)))
+                return (ADLN_EOVERLAP);
+        }
+    }
+    return (io_hits == 1 && *nw != 0 ? ADLN_OK : ADLN_ENOTCONTAINED);
+}
+
+/* Pin only the observed BAR layout. Bases, sizes and rnumbers come from
+ * properties. A different layout requires independent qualification. */
+int
+adln_oi_npe_resources(const struct adln_oi_npe_input *in,
+    struct adln_pci_resource_inventory *out)
+{
+    static const unsigned int vga[3] = { 4, 5, 6 };
+    static const uint32_t fixed[3][5] = {
+        { 0xa1001000U, 0, 0x3b0, 0, 0xc },
+        { 0xa1001000U, 0, 0x3c0, 0, 0x20 },
+        { 0xa2001000U, 0, 0xa0000, 0, 0x20000 }
+    };
+    static const uint32_t bars[3] = {
+        0x03001010U, 0x43001018U, 0x01001020U
+    };
+    struct adln_nexus_window windows[ADLN_PCI_MAX_TRANSLATIONS];
+    uint32_t normal[15];
+    unsigned int fixed_seen = 0, reg_seen = 0, assigned_seen = 0;
+    size_t i, j, nw = 0;
+    uint64_t io = 0, io_len = 0;
+    int err;
+
+    if (out == NULL)
+        return (ADLN_EINVAL);
+    (void)memset(out, 0, sizeof (*out));
+    if (in == NULL || in->direct_native_npe != 1 ||
+        in->vendor != ADLN_INTEL_VENDOR || in->device != ADLN_ADLN_DEVICE ||
+        in->class_code != 0x030000U || in->bdf.bus != 0 ||
+        in->bdf.device != 2 || in->bdf.function != 0 ||
+        in->reg == NULL || in->reg_cells != 35 ||
+        in->assigned == NULL || in->assigned_cells != 30 ||
+        !power_of_two(in->limit) || in->limit < ADLN_ADDR32_LIMIT ||
+        in->limit > (UINT64_C(1) << 52))
+        return (ADLN_EINVAL);
+
+    /* pci_boot.c adds three VGA hard decodes after the normal BARs.
+     * Their BDFR keys coincide. Pair all five cells exactly, once each.
+     * These aliases are never returned as mappable BARs. */
+    for (i = 0; i < 3; ++i) {
+        const uint32_t *r = in->reg + 5 * (i + 1);
+        if (memcmp(in->reg + 5 * vga[i], fixed[i], sizeof (fixed[i])) != 0 ||
+            r[1] != 0 || r[2] != 0)
+            return (ADLN_EINVAL);
+        for (j = 0; j < 3 && r[0] != bars[j]; ++j)
+            ;
+        if (j == 3 || (reg_seen & (1U << j)))
+            return (ADLN_EINVAL);
+        reg_seen |= 1U << j;
+    }
+    for (i = 0; i < in->assigned_cells; i += 5) {
+        const uint32_t *a = in->assigned + i;
+        if ((a[0] & ADLN_PCI_ALIAS_MASK) != 0) {
+            for (j = 0; j < 3 && memcmp(a, fixed[j], sizeof (fixed[j])) != 0; ++j)
+                ;
+            if (j == 3 || (fixed_seen & (1U << j)))
+                return (ADLN_EINVAL);
+            fixed_seen |= 1U << j;
+            continue;
+        }
+        for (j = 0; j < 3 && a[0] != (bars[j] | ADLN_PCI_RELOC_MASK); ++j)
+            ;
+        if (j == 3 || (assigned_seen & (1U << j)))
+            return (ADLN_EINVAL);
+        assigned_seen |= 1U << j;
+        (void)memcpy(normal + 5 * j, a, 5 * sizeof (*a));
+        if (j == 2) {
+            io = cells_u64(a[1], a[2]);
+            io_len = cells_u64(a[3], a[4]);
+        }
+    }
+    if (fixed_seen != 7 || assigned_seen != 7 || reg_seen != 7)
+        return (ADLN_ENOTCONTAINED);
+    err = oi_npe_windows(in->ranges, in->ranges_cells, in->limit,
+        windows, &nw, io, io_len);
+    if (err != ADLN_OK)
+        return (err);
+    if ((io < 0x3bc && io + io_len > 0x3b0) ||
+        (io < 0x3e0 && io + io_len > 0x3c0))
+        return (ADLN_EOVERLAP);
+    err = adln_pci_resources_parse_internal(in->reg, in->reg_cells,
+        normal, 15, in->vendor, in->device, &in->bdf, 0x05, 0x10,
+        0, 0, vga, 3, windows, nw, in->limit, 1, out);
+    if (err == ADLN_OK) {
+        const struct adln_pci_resource_record *bar0 =
+            &out->records[out->memory_rnumber[0]];
+        const struct adln_pci_resource_record *bar2 =
+            &out->records[out->memory_rnumber[2]];
+        if (bar0->cpu_start < ADLN_ADDR32_LIMIT ||
+            bar2->cpu_start < ADLN_ADDR32_LIMIT)
+            err = ADLN_ERANGE;
+        for (i = 0; i < nw; ++i) {
+            if (windows[i].prefetchable &&
+                bar0->cpu_start < windows[i].cpu_start + windows[i].size &&
+                windows[i].cpu_start < bar0->cpu_end_exclusive)
+                err = ADLN_EOVERLAP;
+        }
+    }
+    if (err != ADLN_OK)
+        (void)memset(out, 0, sizeof (*out));
+    return (err);
 }
