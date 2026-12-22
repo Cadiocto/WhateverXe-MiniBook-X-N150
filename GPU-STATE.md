@@ -1,3 +1,20 @@
+# ТЕКУЩИЙ CHECKPOINT — GPU-RUN012 / 2026-12-22
+
+**Актуальная точка восстановления:** `85f9d01d8793519916323e235729d2a94a07d02d` · branch `agent/oi-intel-n150-gpu`.
+Полный документ восстановления: [gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md](gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md).
+
+Срез GitHub API: tree 1,432 entries (не truncated); branch ahead 5 / behind 0 от независимого audit HEAD `73bcdfab1d48cec352115b69a2bf9ecbf20ecc11`. Пять коммитов этого этапа, patch 0001–0004, результаты независимого аудита и точные локальные candidate hashes приведены в новом документе.
+
+**Локальный candidate ZIP проверен:** 33,670 bytes; SHA-256 `4cfdb4ea2c942f4d625c00cad4c8bdb3d8a8eb0f362c4777823aa76160b6fc92`; рассчитанный Git blob SHA-1 `236d75d3941b1b87410bbc98bb52ab027e30a120`; CRC PASS; 25 файлов. Внутреннего SHA manifest в ZIP нет. Parser/ranges/framebuffer files на этом checkpoint ещё не опубликованы.
+
+**Последние повторные host checks по candidate:** parser 83/83, ranges 69/69, framebuffer model 123/123 GCC C99 и UBSan. Три входящих shell runner содержат ошибку относительного пути; тесты были повторены прямыми командами GCC с правильными путями. Candidate PA snapshot 455/455 не переаттестует текущие remote PA dependencies, поскольку несколько копий устарели.
+
+**Remote invariants:** `GPU-STATE.md` до этого checkpoint был blob `96bcffaf8a20210102a4bbb9718ac5ce2428fb58`; `gpu-n150/ci/request.json` остаётся blob `e7178cc6425da1f333ecab381a3562a550268ef4`. Содержимое прежнего GPU-STATE journal сохранено после этого checkpoint без удаления.
+
+**Ограничения:** OFFLINE ONLY · Published HOLD · RUN013 запрещён. Никаких CI/Actions, build, install/load, BE changes, probe/attach, PCI alias/ID changes, Gen12 enablement, firmware/panel/DSI, PTE reads, framebuffer takeover или hardware tests. Upstream READ-ONLY.
+
+---
+
 # OI-Intel-N150 · GPU-RUN012 · В РАБОТЕ · OFFLINE ONLY · Published HOLD
 
 **Состояние на 21.12.2026.** Team Lead: CONTINUE WITH CONDITIONS · OFFLINE ONLY. RUN012 полностью не принят; Published HOLD. RUN013 запрещён. Физический Chuwi не трогался и не должен трогаться. Никаких install/modload/attach/reboot/firmware/panel/GPU hardware tests. Не изменять BE, bootloader, PCI IDs/aliases, probe/attach policy, Gen12 ban, ROTFB Build №12, AX101/API77/Wi-Fi, touchpad, USB, Tray, macOS и другие ветки.

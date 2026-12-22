@@ -1,0 +1,174 @@
+# GPU-RUN012 — текущая точка восстановления
+**Срез:** 2026-12-22  
+**Проект:** OI-Intel-N150 · CHUWI MiniBook X N150 · Intel ADL-N 8086:46D4  
+**Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
+**Branch:** `agent/oi-intel-n150-gpu`  
+**Checkpoint HEAD:** `85f9d01d8793519916323e235729d2a94a07d02d`  
+**Состояние публикации:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
+
+Этот документ — актуальная точка восстановления по GitHub. Он заменяет устаревшие статусы на начало корневого `GPU-STATE.md`, но не переписывает и не удаляет его исторический журнал. При расхождении датированных исторических записей с этим checkpoint действуют значения этого документа и более поздние проверенные коммиты.
+
+## 1. Восстановление Git
+
+На момент контрольной проверки GitHub API вернул:
+- Branch HEAD: `85f9d01d8793519916323e235729d2a94a07d02d`.
+- Parent текущего HEAD: `f5b95b14c40a3c4823123a25308a11eefd36241b`.
+- Recursive tree: 1,432 entries, `truncated=false`.
+- Последний commit: `Document PCI property and devmap DDI source contracts`, 2026-12-22T05:31:04Z.
+- `GPU-STATE.md` blob: `96bcffaf8a20210102a4bbb9718ac5ce2428fb58`.
+- `gpu-n150/ci/request.json` blob: `e7178cc6425da1f333ecab381a3562a550268ef4` — должен оставаться неизменным.
+- Сравнение `73bcdfab1d48cec352115b69a2bf9ecbf20ecc11...85f9d01d8793519916323e235729d2a94a07d02d`: ahead 5, behind 0.
+- В текущем tree до интеграции этого пакета parser/ranges/framebuffer modules не найдены.
+
+Пять коммитов от audit HEAD к checkpoint, в хронологическом порядке:
+1. `68b04f16d32b79bd579a90539b14ddc3ab953f93` — Integrate inactive ADL-N AMD64 PA and BAR code/tests.
+2. `21c094fc5d88092a6beca04450c644bd049039f8` — Document ADL-N AMD64 PA and memory BAR preflight.
+3. `f5b95b14c40a3c4823123a25308a11eefd36241b` — Add staged ADL-N AMD64 PA and BAR production patch 0004.
+4. `74481f065343b011244ea83d4ff86454d4f0520d` — Preserve memory BAR prefetch attribute in PA inventory.
+5. `85f9d01d8793519916323e235729d2a94a07d02d` — Document PCI property and devmap DDI source contracts.
+
+Не применять reset/rebase/force push. Перед каждой публикацией перечитать текущий remote HEAD; использовать только GitHub API и обычный fast-forward с parent, равным проверенному HEAD.
+
+## 2. Production patch series 0001–0004
+
+Все четыре патча относятся к pinned read-only upstream `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`, tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`. Внешний upstream не изменять.
+
+### 0001 — GEM reservation ownership guard
+- Защищает API-инвариант: Reservation должна быть списана тем же `GemCore`, который её выдал; чужая Reservation отклоняется с `EINVAL`.
+- Актуальный проверенный caller `new_backing()` резервирует и списывает в одном и том же GemCore. Достижимый cross-device misroute в этом caller не доказан; патч — defensive API guard, а не доказанное исправление реально достижимого дефекта caller.
+- Историческая Python/source regression: 9/9. Это не Rust unit test.
+- Настоящий тест с двумя живыми GemCore не выполнен: `rustc`/`cargo` отсутствуют; GemCore зависит от kernel/DDI инфраструктуры. Не заменять Python reference test заявлением о Rust PASS.
+
+### 0002 — stolen-memory decoder / framebuffer interval guard
+- Неактивные helpers читают GGC 0x50 и BSM DWORD 0xc0/0xc4, проверяют кодирование/границы/переполнения.
+- Interval guard различает GGTT aperture, физический framebuffer, stolen interval и BAR inventory; не читает реальные GGTT PTE.
+- Исторический host regression: 58/58 (строгий GCC C99). Не target build, не PTE validation и не framebuffer takeover.
+
+### 0003 — LinuxKPI PCI-config adapter
+- Неактивный adapter использует `pci_read_config_word()` для GGC и `pci_read_config_dword()` для двух BSM DWORD.
+- Сохраняет accessor error semantics; не имеет active caller/probe/attach.
+- Исторический host mock regression: 21/21. Не DDI target test и не hardware read.
+
+### 0004 — AMD64 PA input / BAR inventory
+- Опубликованы project mirrors `gpu-n150/memory/adln_amd64_pa.c/.h`, `adln_bar_inventory.c/.h`, тест и runner; production diff `gpu-n150/patches/0004-adln-amd64-pa-inventory.patch`.
+- PA width — только явный вход; проверяется граница и необязательный independently observed highest PFN. Число PA bits для owner boot остаётся UNKNOWN. Исследование источников ширины закрыто; не повторять и не подменять DMA/PPGTT/BAR bits.
+- BAR inventory принимает уже переведённые в CPU physical address ranges; parser свойств PCI и bus-to-CPU translation в 0004 отсутствуют.
+- `prefetchable` сохранён и валидируется как 0/1 отдельным коммитом `74481f0...`.
+- Audit 73bcdfab: 454/454 обычный host run и 454/454 UBSan. После prefetch revision локальная рабочая проверка сообщала 455/455; эти результаты — host-only, не target build/runtime/hardware.
+
+Patch 0001–0004 не подключают ADL-N к active PCI probe/attach, не добавляют Makefile/build wiring, не меняют PCI aliases/ID table и не снимают Gen12 guard.
+
+## 3. Проверки независимого аудита на точном HEAD 73bcdfab
+
+Предыдущий независимый audit ZIP, включённый как reference в owner handoff:
+- inner archive SHA-256: `8e19151082792c2ff88cc760547d4e72ebc7af6a471765f769415ee101ca1aa9`, CRC PASS;
+- повторно проверены manifest contents audit package; сам архив содержит 30 entries;
+- аудит относится к source HEAD `73bcdfab1d48cec352115b69a2bf9ecbf20ecc11`, не к повторному запуску на текущем HEAD.
+
+Результаты, прямо указанные в независимом отчёте:
+- ADL-N source list: 12/12;
+- project source suite: 138/138;
+- pinned OpenIndiana source: 68/68;
+- pinned DRM source: 3/3;
+- RUN012: 27/27;
+- Actions contract checks: 10/10;
+- replay-request: 7/7;
+- seal diagnostics: 3/3;
+- stolen-memory/framebuffer guard: 58/58;
+- PCI config adapter: 21/21;
+- PA/BAR candidate: 454/454 GCC и 454/454 UBSan.
+Эти группы проверяют выбранные точные файлы/source contracts и не являются полным target build или runtime qualification.
+
+Сохранить historical outcomes:
+- C12 PASS только для узкого byte-exact link-output subgate: 4,958 bytes, SHA-256 `2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5`; полный C12 CLI не повышать до PASS без exact full-checkout rerun.
+- C13 RELRO FAIL.
+- C07/C08 не повышать на основании одного восстановления RUN011 ZIP; full verify12.py не запускался до PASS.
+- runtime ABI и private layouts остаются UNVERIFIED.
+- Historical RUN012 attempt 6 (26 tests) не переписывать и не смешивать с отдельными audit-группами.
+- C12 link output subgate и любые другие host-only результаты не подтверждают Intel hardware acceleration.
+
+## 4. Local candidate bundle — точная проверка
+
+Candidate archive присутствует в рабочей среде и проверен по байтам:
+- File: `OI-Intel-N150-LOCAL-C-HOST-CANDIDATES-2026-12-22.zip`.
+- Size: **33,670 bytes**.
+- SHA-256: `4cfdb4ea2c942f4d625c00cad4c8bdb3d8a8eb0f362c4777823aa76160b6fc92`.
+- Git blob SHA-1, рассчитанный строго как SHA1(`"blob " + decimal_length + NUL + bytes`): `236d75d3941b1b87410bbc98bb52ab027e30a120`. Это вычисленный object ID для этих байтов; сам ZIP не добавлялся как Git blob в project branch.
+- ZIP CRC: PASS (`testzip() == None`).
+- 30 ZIP entries: 25 regular files + 5 directory entries.
+- Внутреннего `SHA256SUMS`/manifest в candidate ZIP нет. Поэтому archive integrity и file extraction проверены, но не заявляется проверка отсутствующего внутреннего manifest.
+- README и host-regression log изучены; 25 файлов перечислены в handoff package.
+
+Git object IDs, рассчитанные локально из точных байтов для **новых локальных кандидатов** (на момент этого checkpoint ещё не опубликованы):
+| Файл в candidate | Git blob SHA-1 |
+|---|---|
+| `adln_pci_resources.c` | `f30440538fcbb8202ef06d65c75d2826b5bd9043` |
+| `adln_pci_resources.h` | `7b1058e6d555fd9e5e98bcf6d991b147c19ca7d4` |
+| `adln_pci_ranges.c` | `1e4ca2331367f457199b5c93914a50e799b5ba24` |
+| `adln_pci_ranges.h` | `9b96fbfa198e2b329b077fd31964b5d4b54d939d` |
+| `adln_framebuffer_preserve.c` | `d90c90b3ca595b97d1e4779611985a679b8aba6b` |
+| `adln_framebuffer_preserve.h` | `c48fc4e53ae5e7ee136c434d397ea8c98c9a9648` |
+| `tests/adln_pci_resources_test.c` | `1aa8ae5c9cf597559135c61b7580ad1de44f8be7` |
+| `tests/adln_pci_ranges_test.c` | `596b867506a419a2f1ea45596e140e9994331327` |
+| `tests/adln_framebuffer_preserve_test.c` | `7f3ef09f5a3785ee7e02bd5d1833986c4a65db34` |
+
+Candidate ZIP additionally contains four already-published dependency copies. They must not overwrite remote files:
+- Exact matches: `adln_stolen_memory.c` blob `6a9db0bb40f4b1823cd1667b427aade51a0c3ffc`; `adln_bar_inventory.c` `76bd0e5e7bcfc308121e765cdea3a7040ffabf7a`; `adln_bar_inventory.h` `88d5ec06216d3df71245bcd1551fcc52663edc46`; `tests/adln_amd64_pa_test.c` `b5d008600dfbcf41751782a2b31a3c4d72941e99`.
+- Stale/nonmatching candidate copies: `adln_amd64_pa.c/.h`, `adln_illumos_pci_config_adapter.c/.h`, `adln_stolen_memory.h`. The current branch versions are newer and are authoritative. Do not copy these candidate versions into project tree.
+- The PA bundle runner is local auxiliary material; the existing remote PA runner and sources remain authoritative.
+
+### Candidate host tests performed during this continuation
+The three new suites were compiled directly with the intended strict C99 flags and source paths corrected (the archive's three parser/ranges/framebuffer shell runners incorrectly resolve source files inside `tests/` although sources are one directory above):
+- PCI reg/assigned-addresses parser: GCC strict 83/83; UBSan 83/83.
+- PCI ranges/nexus composition: GCC strict 69/69; UBSan 69/69.
+- framebuffer PTE/rollback model: GCC strict 123/123; UBSan 123/123.
+- Candidate PA/BAR dependency snapshot: 455/455 GCC strict and UBSan. Some PA/adapter/header copies in this bundle are stale versus current remote; do not treat this as a fresh qualification of current branch PA sources.
+These checks are local synthetic host tests. No target build, module load, device attach, actual GGTT PTE read, framebuffer takeover or hardware test occurred.
+
+## 5. Current implementation boundary / unresolved blockers
+
+- `adln_pci_resources`, `adln_pci_ranges`, and `adln_framebuffer_preserve` are **not present in GitHub at checkpoint HEAD**. They exist only in the verified local candidate ZIP and temporary extracted work area.
+- Three candidate test runners for parser/ranges/framebuffer have incorrect relative source paths and must be fixed before publication.
+- Framebuffer helper is a synthetic callback/ownership model. It does not read actual GGTT PTEs, acquire actual DDI/GEM resources or establish the true cache type. Expected memory type and PTE source are caller-provided.
+- PCI parser requires independently sourced expected BAR masks/counts and verified translation windows. It does not itself authenticate the caller's independent manifest or the parent-nexus provenance flag.
+- Range composition is source-model code; no actual N150 PCI properties were captured in this run.
+- GGTT BAR devmap is not implemented. Cache policy, pending mapping references, dup/partial munmap state, suspend/resume, revoke, surprise-removal and detach lifetime remain unresolved. Do not map the BAR while cache policy is unproven.
+- Patch 0005 does not yet exist at checkpoint. Its boundary is new, inactive parser/ranges/framebuffer source/header files only; no Makefile/build wiring or caller/probe/attach.
+- Full 0001→0005 apply/reverse against complete pinned upstream worktree is not proven. Sparse new-file fixtures and patch syntax checks must not be described as a full upstream checkout.
+- Real two-GemCore Rust accounting test remains blocked by unavailable toolchain and DDI fixture.
+- Full RUN012/verify12.py remains not accepted; C07/C08/C12/C13 statuses above stay as recorded.
+
+## 6. Exact next step and completion conditions
+
+**Next stage: integrate real parser/ranges sources and tests, then framebuffer rollback.**
+
+Stage A — parser/ranges:
+1. Re-read remote branch HEAD; only continue if based on the latest branch.
+2. Add only new `adln_pci_resources.c/.h` and `adln_pci_ranges.c/.h` under `gpu-n150/memory/`.
+3. Add their two tests under `gpu-n150/tests/`; publish corrected test runners under the same directory.
+4. Keep current published PA/BAR, adapter and stolen-memory dependency files unchanged.
+5. Run direct strict GCC C99 and UBSan commands using the current remote dependency contents; expected 83/83 and 69/69 with zero failures.
+6. Publish one ordinary fast-forward commit; check each Git blob by GitHub readback and confirm new branch HEAD + unchanged request.json.
+
+Stage B — framebuffer rollback:
+1. Review and harden hold-state reuse so a second acquire/prepare cannot erase ownership of previously acquired holds.
+2. Add the source/header, synthetic PTE/rollback test and corrected runner.
+3. Test strict GCC C99 + UBSan; expected baseline 123/123 plus explicit state-reuse coverage.
+4. Publish as a separate fast-forward commit and read back.
+
+Stage C — production patch 0005:
+1. Create a unified patch adding the six new inactive production files under `usr/src/uts/intel/io/i915n/illumos/`, with dependencies on patch 0002/0004, preserving current source APIs.
+2. Verify patch syntax, exact file bytes, apply/reverse in a disposable new-file fixture; do not claim a full upstream tree apply.
+3. Update `gpu-n150/patches/README.md`, publish patch and tests/metadata in a separate commit and read back.
+4. Keep it inactive: no build source list/Makefile, PCI ID/alias, probe/attach, Gen12, device operation or hardware path changes.
+
+**Completion requires** source modules, tests, patch 0005 and project journal published in GitHub; strict host suites pass and readback verifies exact intended bytes. It does **not** require or authorize target build/runtime/hardware qualification. OFFLINE ONLY, Published HOLD, RUN013 prohibited.
+
+## 7. Unchanged constraints
+
+- Only writable project branch: `agent/oi-intel-n150-gpu`.
+- Only writable paths: `gpu-n150/**` and root `GPU-STATE.md`.
+- `gpu-n150/ci/request.json` must stay at blob `e7178cc6425da1f333ecab381a3562a550268ef4`.
+- No GitHub Actions, CI, RUN013, replay, target build, driver/module build/install/load/unload, BE create/mutate/activate, PCI alias/ID/probe/attach/Gen12 change, firmware/DSI/panel/backlight/power operation, physical PTE read, framebuffer takeover or hardware experiment.
+- External upstream repositories are READ-ONLY.
+- Preserve ROTFB Build #12, Wi-Fi AX101/Firmware API 77, Wi-Fi Tray, touchpad, USB, штатную графику/MATE, BE, macOS and all unrelated branches/projects.
