@@ -58,6 +58,9 @@ translation_validate(const struct adln_nexus_window *w, uint64_t pa_limit)
     if (w->provenance != ADLN_TRANSLATION_RANGES &&
         w->provenance != ADLN_TRANSLATION_NATIVE_X86_ROOTNEX)
         return (ADLN_EINVAL);
+    if (w->prefetchable == -1 &&
+        w->provenance != ADLN_TRANSLATION_NATIVE_X86_ROOTNEX)
+        return (ADLN_EINVAL);
     if (add_u64(w->bus_start, w->size, &bus_end) != ADLN_OK ||
         add_u64(w->cpu_start, w->size, &cpu_end) != ADLN_OK)
         return (ADLN_EOVERFLOW);
@@ -221,6 +224,8 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
         if (!bdf_matches(c[0], bdf) ||
             (c[0] & ADLN_PCI_ADDR_MASK) != ADLN_PCI_CONFIG_ADDR ||
             (c[0] & ADLN_PCI_REG_MASK) != 0 ||
+            (c[0] & (ADLN_PCI_RESERVED_MASK | ADLN_PCI_ALIAS_MASK |
+            ADLN_PCI_PREFETCH_MASK | ADLN_PCI_RELOC_MASK)) != 0 ||
             c[1] != 0 || c[2] != 0 || cfg_size == 0)
             return (ADLN_EINVAL);
         struct adln_pci_resource_record rec = { 0 };
