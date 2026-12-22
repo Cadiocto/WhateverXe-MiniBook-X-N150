@@ -1,0 +1,174 @@
+R10-K02 50477305481 attempt 1 artifact 17305922164 62979af4781ef7416d59694345f3d2d27968e8ae
+SHA256 cd3d78c1e28e93c18b1a0bfea2d2d5993e6e170f35f9bdff66e9e8ace4af8500 374 hashes OK, report text only, before RUN012
+drm_core GLOBAL DEFAULT defined: 142 FUNC, 1 OBJECT drm_debug
+headless: facade imports=57, with named relocation=57
+display: facade imports=58, with named relocation=58
+drm_core: facade imports=0, with named relocation=0
+linuxkpi: facade imports=38, with named relocation=38
+drm_helpers: facade imports=0, with named relocation=0
+drm_kms: facade imports=24, with named relocation=24
+cdrmnull: facade imports=81, with named relocation=81
+rdrmnull: facade imports=61, with named relocation=61
+linuxkpi_selftest: facade imports=22, with named relocation=22
+drm_helpers_test: facade imports=0, with named relocation=0
+virtio_gpu: facade imports=61, with named relocation=61
+Distinct facade names with an external named relocation: 134
+No such evidence for: dma_fence_check_and_signal, dma_fence_check_and_signal_locked, dma_fence_signal_timestamp_locked, drm_dev_alloc, drm_gem_dumb_map_offset, drm_illumos_fence_put_deferred, drm_illumos_ioctl_user_cmd, drm_illumos_mapping_user_offset, drm_illumos_syncobj_dup
+headless pci_read_config_word named relocations 2 provider linuxkpi
+headless pci_read_config_dword named relocations 7 provider linuxkpi
+headless alloc_pages named relocations 1 provider linuxkpi
+headless no adln_* symbol; adlp_adln_ids is a different name
+display pci_read_config_word named relocations 12 provider linuxkpi
+display pci_read_config_dword named relocations 8 provider linuxkpi
+display alloc_pages named relocations 1 provider linuxkpi
+display no adln_* symbol; adlp_adln_ids is a different name
+drm_core specfind named relocations 3 definitions unix + specfs
+drm_core makespecvp named relocations 1 definitions unix + specfs
+archived C layout size drm_gem_object_funcs 64
+archived C layout size drm_gem_object 256
+archived C layout offset drm_gem_object.__core 192
+Per-name relocation counts, excluding self references. Data references also count.
+__drm_dev_alloc linuxkpi=1 cdrmnull=1 rdrmnull=1 virtio_gpu=1
+__drm_printfn_dbg linuxkpi=1 cdrmnull=1
+__drm_printfn_err linuxkpi=1 cdrmnull=1
+__drm_printfn_info linuxkpi=1 cdrmnull=1
+__drmm_add_action cdrmnull=3
+__drmm_add_action_or_reset headless=5 display=5 drm_kms=7 cdrmnull=1
+dma_buf_fd cdrmnull=1
+dma_buf_get cdrmnull=1
+dma_buf_put headless=1 display=1 cdrmnull=4
+dma_fence_add_callback headless=4 display=5 linuxkpi=2 cdrmnull=15
+dma_fence_chain_alloc headless=1 display=2 cdrmnull=1 rdrmnull=2 virtio_gpu=2
+dma_fence_chain_free headless=1 display=1 cdrmnull=2
+dma_fence_check_and_signal -
+dma_fence_check_and_signal_locked -
+dma_fence_context_alloc headless=3 display=3 linuxkpi=1 drm_kms=1 cdrmnull=6 linuxkpi_selftest=2
+dma_fence_default_wait headless=1 display=1
+dma_fence_driver_name headless=2 display=2 linuxkpi=1 cdrmnull=1
+dma_fence_enable_sw_signaling headless=1 display=1 cdrmnull=2
+dma_fence_get headless=41 display=43 linuxkpi=2 cdrmnull=1 rdrmnull=2 virtio_gpu=2
+dma_fence_get_status cdrmnull=4 linuxkpi_selftest=1
+dma_fence_get_stub linuxkpi=1
+dma_fence_init headless=3 display=3 linuxkpi=1 drm_kms=1 cdrmnull=2 linuxkpi_selftest=1
+dma_fence_init64 cdrmnull=1
+dma_fence_is_signaled headless=10 display=10 linuxkpi=4 cdrmnull=6 linuxkpi_selftest=3
+dma_fence_put headless=102 display=108 linuxkpi=8 drm_kms=7 cdrmnull=35 rdrmnull=7 linuxkpi_selftest=8 virtio_gpu=31
+dma_fence_remove_callback headless=1 display=1 linuxkpi=1 cdrmnull=2
+dma_fence_set_deadline linuxkpi=1 drm_kms=1 cdrmnull=2
+dma_fence_set_error headless=1 display=1 cdrmnull=3 rdrmnull=4 linuxkpi_selftest=1 virtio_gpu=4
+dma_fence_signal headless=2 display=2 linuxkpi=1 drm_kms=1 cdrmnull=15 rdrmnull=5 linuxkpi_selftest=8 virtio_gpu=4
+dma_fence_signal_locked headless=1 display=1
+dma_fence_signal_timestamp drm_kms=1
+dma_fence_signal_timestamp_locked -
+dma_fence_timeline_name headless=3 display=3 linuxkpi=1 cdrmnull=1
+dma_fence_wait_timeout headless=10 display=11 drm_kms=1 cdrmnull=4 virtio_gpu=3
+dma_resv_add_fence headless=3 display=3 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=2
+dma_resv_fini headless=4 display=4 linuxkpi_selftest=5
+dma_resv_init headless=2 display=3 linuxkpi_selftest=5
+dma_resv_lock linuxkpi=1 cdrmnull=1 rdrmnull=1 virtio_gpu=2
+dma_resv_lock_interruptible linuxkpi=1
+dma_resv_reserve_fences headless=5 display=5 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=2
+dma_resv_test_signaled display=1 virtio_gpu=1
+dma_resv_trylock headless=8 display=8 linuxkpi=1
+dma_resv_unlock linuxkpi=1 cdrmnull=2 rdrmnull=1 virtio_gpu=2
+dma_resv_wait_timeout headless=1 display=1 linuxkpi=1 cdrmnull=1 rdrmnull=2 virtio_gpu=1
+drm_chpoll headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_close headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_copy_from_user headless=56 display=56 linuxkpi=7 drm_kms=10 virtio_gpu=9
+drm_copy_to_user headless=30 display=30 linuxkpi=4 drm_kms=20 virtio_gpu=5
+drm_debug headless=306 display=1603 linuxkpi=1 drm_kms=504 cdrmnull=7
+drm_dev_alloc -
+drm_dev_get drm_kms=1
+drm_dev_illumos_lkms_register linuxkpi=1
+drm_dev_illumos_put linuxkpi=1
+drm_dev_illumos_set_dma_attr rdrmnull=1 virtio_gpu=1
+drm_dev_illumos_set_fence_priority cdrmnull=1 rdrmnull=1
+drm_dev_illumos_set_mode_config cdrmnull=1 rdrmnull=1 virtio_gpu=1
+drm_dev_illumos_unplug linuxkpi=3
+drm_dev_put headless=5 display=5 drm_kms=2 cdrmnull=2 rdrmnull=2 virtio_gpu=2
+drm_dev_register linuxkpi=2 cdrmnull=1 rdrmnull=1 virtio_gpu=1
+drm_dev_set_unique rdrmnull=1 virtio_gpu=1
+drm_dev_unregister linuxkpi=1 cdrmnull=1 rdrmnull=1 virtio_gpu=1
+drm_devmap headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_facade_version headless=1 display=1 drm_kms=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_gem_create_mmap_offset headless=1 display=1 virtio_gpu=1
+drm_gem_dumb_map_offset -
+drm_gem_handle_create headless=1 display=2 drm_kms=1 cdrmnull=3 rdrmnull=2 virtio_gpu=3
+drm_gem_handle_delete drm_kms=1
+drm_gem_object_get headless=87 display=103 drm_kms=1 rdrmnull=1 virtio_gpu=6
+drm_gem_object_init cdrmnull=2 rdrmnull=2 virtio_gpu=1
+drm_gem_object_lookup headless=3 display=3 cdrmnull=8 rdrmnull=6 virtio_gpu=5
+drm_gem_object_put headless=102 display=118 drm_kms=1 cdrmnull=19 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=3
+drm_gem_object_release cdrmnull=1
+drm_gem_prime_export cdrmnull=1
+drm_gem_prime_import cdrmnull=1
+drm_gem_private_object_init headless=4 display=4 linuxkpi_selftest=1
+drm_getinfo headless=1 display=1 cdrmnull=1 linuxkpi_selftest=1
+drm_illumos_event_deliver drm_kms=1
+drm_illumos_event_reserve drm_kms=1
+drm_illumos_event_unreserve drm_kms=1
+drm_illumos_fault_default_access rdrmnull=2 virtio_gpu=2
+drm_illumos_fault_load cdrmnull=1 rdrmnull=2
+drm_illumos_fence_barrier cdrmnull=9
+drm_illumos_fence_context_alloc cdrmnull=1 rdrmnull=1 virtio_gpu=2
+drm_illumos_fence_create cdrmnull=3 rdrmnull=1 virtio_gpu=1
+drm_illumos_fence_put_deferred -
+drm_illumos_gem_add_backing cdrmnull=1 rdrmnull=1
+drm_illumos_gem_for_each_handle cdrmnull=1
+drm_illumos_gem_foreach_mapping cdrmnull=2 rdrmnull=1
+drm_illumos_gem_object_put_deferred cdrmnull=1 rdrmnull=18 virtio_gpu=25
+drm_illumos_gem_sg_cookie virtio_gpu=2
+drm_illumos_gem_sg_count virtio_gpu=5
+drm_illumos_gem_umem cdrmnull=1 rdrmnull=3
+drm_illumos_gem_vaddr cdrmnull=1 rdrmnull=2
+drm_illumos_ioctl_cmd linuxkpi=1 rdrmnull=1 virtio_gpu=4
+drm_illumos_ioctl_nonblock headless=1 display=1
+drm_illumos_ioctl_user_cmd -
+drm_illumos_mapping_cookie cdrmnull=1 rdrmnull=3
+drm_illumos_mapping_is_settled cdrmnull=1 rdrmnull=2
+drm_illumos_mapping_len cdrmnull=1 rdrmnull=3
+drm_illumos_mapping_object_offset cdrmnull=1 rdrmnull=3
+drm_illumos_mapping_unload cdrmnull=1 rdrmnull=2
+drm_illumos_mapping_user_offset -
+drm_illumos_resv_fences linuxkpi=1
+drm_illumos_resv_is_locked linuxkpi=2
+drm_illumos_resv_lock_ctx linuxkpi=1
+drm_illumos_resv_trylock_ctx linuxkpi=1
+drm_illumos_resv_unlock_ctx linuxkpi=1
+drm_illumos_sync_file_get_fence virtio_gpu=2
+drm_illumos_syncobj_dup -
+drm_illumos_vprintk linuxkpi=1 cdrmnull=1
+drm_illumos_ww_stamp linuxkpi=1
+drm_ioctl headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_is_current_master headless=1 display=1 drm_kms=3
+drm_minor_instance rdrmnull=2 virtio_gpu=2
+drm_mode_size_dumb cdrmnull=1
+drm_open headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_read headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_rkms_check_plane_helper rdrmnull=1 virtio_gpu=1
+drm_rkms_fb_get rdrmnull=9 virtio_gpu=6
+drm_rkms_fb_info rdrmnull=6 virtio_gpu=6
+drm_rkms_fb_object rdrmnull=1 virtio_gpu=4
+drm_rkms_fb_put rdrmnull=15 virtio_gpu=5
+drm_rkms_layout_set rdrmnull=1 virtio_gpu=1
+drm_rkms_probe_add_mode virtio_gpu=1
+drm_rkms_probe_set_edid rdrmnull=1 virtio_gpu=1
+drm_rkms_probe_set_size_mm rdrmnull=1 virtio_gpu=3
+drm_rkms_probe_set_status rdrmnull=1 virtio_gpu=3
+drm_rkms_vblank rdrmnull=2 virtio_gpu=3
+drm_segmap headless=1 display=1 cdrmnull=1 rdrmnull=1 linuxkpi_selftest=1 virtio_gpu=1
+drm_sync_file_install headless=1 display=1 cdrmnull=1 rdrmnull=1 virtio_gpu=1
+drm_syncobj_add_point headless=1 display=1 cdrmnull=1 rdrmnull=2 virtio_gpu=2
+drm_syncobj_create headless=1 display=1
+drm_syncobj_fence_get headless=3 display=3
+drm_syncobj_find headless=2 display=2 cdrmnull=3 rdrmnull=2 virtio_gpu=3
+drm_syncobj_find_fence headless=1 display=1 cdrmnull=3 virtio_gpu=2
+drm_syncobj_put headless=8 display=8 cdrmnull=6 rdrmnull=3 virtio_gpu=6
+drm_syncobj_replace_fence headless=2 display=2 cdrmnull=10 virtio_gpu=3
+drmm_kfree cdrmnull=1
+drmm_kmalloc headless=7 display=8 linuxkpi=1 drm_kms=4 cdrmnull=2
+drmm_kstrdup cdrmnull=1
+drmm_release_action cdrmnull=1
+get_dma_buf headless=1 display=1
+sync_file_get_fence headless=1 display=1 drm_kms=1
+No inference about execution, current module bytes, private layouts or target binding.

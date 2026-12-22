@@ -1,0 +1,47 @@
+23 December 2026. Clean Linux host, read-only reanalysis. Main source input
+fdf2e00e94abdf35f08d9df310ad6c25f60e015b, 1411 tracked files, detached Git checkout,
+tree 2fb5920235ef8072200dedc8ee73373ed075772a confirmed by GitHub.
+No CI dispatch, KMOD build, VM session or device access. Commands below use staged original inputs.
+
+C07 verified archive GPU-RUN011-TEAM-LEAD.zip see expert-recovery.txt, 1000 member sums.
+R11=clean expansion of that archive. TASK=clean expansion of GPU-RUN011-REVIEW-RUN012-RU.zip
+TASK SHA256 8fb6c0461f489e8863c589f77b66d4715f5d78c89070cde30907d27c9e42fe93
+R11/GIT-MANIFEST.json SHA256 34bf466040491c54f429f5ad9e40a2006433766b82d4ca1fa09008bd63f8b02f
+python3 -B "$TASK/checks/records11.py" "$R11" > records11.json
+cmp records11.json "$TASK/proof/records11.json"
+Both exit 0. SHA256 734e5a497e03e280d3eae26e2f482d7f35abafaa2a2963712245853b4a185c5d
+P11 and N02 reproduced from records. Package 312 files, 732539425 bytes, 26 amd64 ELF.
+PT_GNU_RELRO count 0/26 for N02, including mouse_drv.so and kbd_drv.so.
+Separate R12-J02 C13 remains FAIL, see c13-relro-forensics.json.
+
+C08 PARTIAL. Extract evidence/R10-K02-{17305922164,17305662858}.zip from R11/history/GPU-RUN010-TEAM-LEAD.zip
+E10=evidence archive (17305922164), O10=outputs archive (17305662858), K10=expanded E10.
+cmp E10 with GitHub artifact 17305922164 exit 0. P02=expanded R11/evidence/R11-P02-17322870203.zip
+P02 ZIP SHA256 2269280677552aa4d326e8ab010176465e2c4ea337bafe3d05502e6e9a620ad4
+K12/J12=expanded original R12-K02/J02 artifacts 17350637484 and 17354691728 (see expert-recovery.txt).
+python3 -B gpu-n150/run012/consumer12.py "$K10" > consumer-before.json
+cmp consumer-before.json gpu-n150/evidence/run012/consumer-before.json
+Both exit 0. SHA256 5a9d9d26edf9165bb83b4b16c12d9167d5cdfe9746b0a1f716b793a04a7e2592
+python3 -I -B gpu-n150/run012/derive_run010_used.py --run011 "$R11_ZIP" --r10-k02-evidence "$E10" --r10-k02-outputs "$O10" --out RUN010-used.DERIVED.json --provenance new-provenance.json --consumer-output consumer-before.json --consumer-expected gpu-n150/evidence/run012/consumer-before.json
+cmp RUN010-used.DERIVED.json gpu-n150/evidence/run012/RUN010-used.DERIVED.json
+Both exit 0. SHA256 ea8fa03fc55a729adf31d755a7e536fee3688ec79ce08e682c1a6cf49145b825
+Provenance is not byte-identical to prior session commentary/paths. The derived row itself matches.
+python3 -B gpu-n150/run012/compare12.py "$P02" "$K10" "$K12" abi-219.json > abi12.json
+cmp abi12.json gpu-n150/evidence/run012/abi12.json
+Both exit 0. abi12.json SHA256 5b7a2a7aa9a2d28fc5a6a778cddabbe14131d2230cd96d5c09efe427187bde11
+Recreated abi-219.json SHA256 84a992d330cf574adf48722c0c7a55d398d4e3c92a95f65218533a8cbcf0369a
+191 EXACT, 12 ALIAS, 14 NO_CTF, 2 UNSPECIFIED. Missing consumers __stack_chk_fail and specfind.
+No full verify12.py run or inferred matching historical RUN012 package.
+
+C12 in the full fdf2e00e Git checkout, clean status before and after.
+python3 -B gpu-n150/run012/link12.py "$K12" "$J12" > link-full.out 2> link-full.err
+cmp link-full.out gpu-n150/evidence/run012/link-J02.json
+Both exit 0. stderr 0 bytes. stdout 4958 bytes, SHA256 2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5
+
+C15 python3 -I -B gpu-n150/run012/c15_ffi_check.py exit 0, same 142 functions + global.
+python3 -I -B gpu-n150/tools/adln_elf_baseline.py "$E10" > adln-elf-baseline.txt
+Exit 0. New tool after 57fdc91b. R10 archived ELF reports predate the new patches.
+OI source OpenIndiana/illumos-gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+usr/src/uts/intel/ml/modstubs.S 7a419e32ad85cf7c5f162876aea18df0fa16e18d lines 283,286 NO_UNLOAD_STUB
+usr/src/uts/common/fs/specfs/specsubr.c 84d8ac5096cc4b5bafc4b13c6e18db7db8adad5c lines 224,408 real definitions
+Static dual definitions unix + specfs explained. No inference of binding in a running dirty kernel.

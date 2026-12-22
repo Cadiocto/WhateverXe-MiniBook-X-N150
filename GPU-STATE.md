@@ -1,3 +1,14 @@
+# GPU-RUN012 • C07, C08, C12 и исторический ELF DRM · 2026-12-23 01:19 +0500
+
+**DONE / TEST RESULTS** — последний код до проверки 57fdc91b9673fc55a487b48f581a11d208d76f3c. [Протокол и SHA-256](gpu-n150/evidence/run012/expert-baseline-recheck.txt). C07 PASS для восстановленного RUN011, включая неизменённый records11.py, 312 файлов и 26 ELF. C12 PASS для полного CLI на K02/J02 в чистой копии fdf2e00e, дерево 2fb5920235ef8072200dedc8ee73373ed075772a, 1411 файлов, exit 0, точные 4958 байт. Восстановлены подлинные данные RUN011 для C08. Производная строка RUN010, consumer и abi12 совпали, отдельная таблица заново получена. Полный verify12.py не выполнен.
+
+- IN PROGRESS — [C15 на старой базе](gpu-n150/evidence/run012/adln-elf-baseline.txt). R10-K02 50477305481, attempt 1, job 155751484526, 62979af4781ef7416d59694345f3d2d27968e8ae, evidence 17305922164. Из таблиц символов подтверждены 142 функции и drm_debug. Для 134 имён найдены внешние именованные релокации. У drm_illumos_gem_add_backing ссылки в cdrmnull и rdrmnull, исполнения это не доказывает.
+- OPEN DEFECTS / HYPOTHESES — alloc_pages в старых обоих i915n разрешался по статической таблице через linuxkpi. Для specfind и makespecvp два набора определений согласуются с заглушками unix и реализациями specfs. В загруженном ядре это не проверено. C08 BLOCKED, C13 FAIL, C15 runtime UNVERIFIED. Rust 0008/0009 вне основной серии.
+- BUILD STATUS — OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED. Последний run 50748654368, активных нет. Новых CI, нативных сборок и испытаний нет.
+- NEXT STEPS / RECOVERY INSTRUCTIONS — `python3 -I -B gpu-n150/tools/adln_elf_baseline.py "$E10"` с исходным ZIP 17305922164. Сохранить матрицу для сравнения с будущим чистым кандидатом. Подготовить минимальный сбор CPU и границы A0/A1.
+
+<!-- historical GPU journal -->
+
 # GPU-RUN012 • Rust GEM · отдельные кандидаты ревью · 2026-12-23 01:13 +0500
 
 **DONE** — код и полная проверка серии 0001–0007 на bf8c06dfaec2e35b82bd2a877b9560686ae19c62. Уточнена граница 0001. [Разбор и протокол](gpu-n150/patches/review/README.md), два отключённых патча 0008 и 0009 только в patches/review. Штатный набор и экспорт C не изменены.

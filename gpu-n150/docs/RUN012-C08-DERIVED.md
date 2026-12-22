@@ -1,5 +1,9 @@
 # RUN012 C08 derived input and replay identity
 
+> **Уточнение 23.12.2026.** [Проверка исходных архивов и полного checkout](../evidence/run012/expert-baseline-recheck.txt) заменяет прежние статусы ниже. C07 PASS для полного RUN011, включая проверку records11. C08 BLOCKED только в части сквозной квалификации RUN012. Восстановлены входы RUN011, совпали данные consumer, DERIVED и отчёт ABI. C12 PASS для CLI R12-K02/J02 из полного checkout fdf2e00e. C13 FAIL. C15 имеет [сверку исторических экспортов и релокаций](../evidence/run012/adln-elf-baseline.txt), текущие runtime ABI и private layouts UNVERIFIED. [Текущий журнал](../../GPU-STATE.md).
+
+## Историческая запись
+
 **Reviewed branch HEAD:** `28164127310aff19ce4a006403b82c2bedf2bb59`  
 **Correction ZIP SHA-256:** `9d488d31172491105072659b76309fc66e9dc7793fa3e5eeddea474cc7895ad1`  
 **ZIP CRC:** PASS.

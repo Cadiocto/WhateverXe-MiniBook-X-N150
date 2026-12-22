@@ -1,5 +1,9 @@
 # GPU-RUN012 · полный verify12.py — точный blocker и условия восстановления
 
+> **Уточнение 23.12.2026.** [Проверка исходных архивов и полного checkout](../evidence/run012/expert-baseline-recheck.txt) заменяет прежние статусы ниже. C07 PASS для полного RUN011, включая проверку records11. C08 BLOCKED только в части сквозной квалификации RUN012. Восстановлены входы RUN011, совпали данные consumer, DERIVED и отчёт ABI. C12 PASS для CLI R12-K02/J02 из полного checkout fdf2e00e. C13 FAIL. C15 имеет [сверку исторических экспортов и релокаций](../evidence/run012/adln-elf-baseline.txt), текущие runtime ABI и private layouts UNVERIFIED. [Текущий журнал](../../GPU-STATE.md).
+
+## Историческая запись
+
 Дата: 21.12.2026. Статус: **BLOCKED**. Никаких подменных архивов/manifest/evidence не создавалось.
 
 ## Полный RUN011 Team Lead package
