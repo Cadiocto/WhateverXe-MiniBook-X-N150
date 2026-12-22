@@ -70,3 +70,13 @@ Patch 0002 revision: exact pinned Linux source formula now models GMS 0xff as 64
 - Host mock accessor regression: 21/21 PASS. It is not a target DDI test or hardware read.
 - CPU physical-address ceiling remains BLOCKED pending the matching OpenIndiana 2026.10 amd64 target physical-address source/contract. No DMA-mask substitution or guessed limit is used; zero/unknown fails closed.
 - Patch validation: new-file patch --check/apply/byte-compare/reverse in a disposable fixture. This is not a full upstream worktree apply or target build.
+
+
+## Patch 0004 — AMD64 PA input and memory-BAR preflight (inactive)
+
+- Upstream target: `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`, tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`.
+- Production diff: `0004-adln-amd64-pa-inventory.patch` (8 upstream source/header paths; no caller or build wiring).
+- Project mirrors: `adln_amd64_pa.c/.h`, `adln_bar_inventory.c/.h`; PA width is explicit input; zero/unknown fails before PCI reads. No DMA/PPGTT/BAR width substitution.
+- Inventory accepts only memory BARs already translated into CPU physical addresses. It is not a reg/assigned-addresses parser and does not prove that the expected slot mask or translation map was sourced correctly.
+- Independent audit exact-HEAD host results: candidate 454/454 normal and 454/454 UBSan; previous source regressions 58/58 and 21/21. These are audit host results, not target/runtime/physical results. This continuation did not re-run the full 12/138-source suite locally.
+- The PA numeric width of the owner CPU remains UNKNOWN. No active call site, no KMOD private symbol import, no PCI alias/probe/attach/Gen12 change.

@@ -1591,3 +1591,14 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Published framebuffer regression source final blob: `bc41d1179c97cfa5c33c9bb9c1934e356a95046d` (commit `f87382ad88c85b45ad9520c5151855910a4c035f`). Six printf newline escapes corrected; assertions unchanged.
 - Recomputed Git blob SHA locally for exact published C source/header, test source, adapter C/header, adapter test and LinuxKPI mock header; all matched remote readbacks.
 - Re-ran exact published inputs with strict GCC C99: framebuffer/decoder **58/58 PASS**, inactive adapter **21/21 PASS**.
+
+
+## 2026-12-22 · GPU-RUN012 audit candidate 0004 integrated (inactive)
+
+- Starting remote HEAD was rechecked as `73bcdfab1d48cec352115b69a2bf9ecbf20ecc11`; `gpu-n150/ci/request.json` unchanged at blob `e7178cc6425da1f333ecab381a3562a550268ef4`.
+- Project-side PA/BAR candidate code and tests were published at commit `68b04f16d32b79bd579a90539b14ddc3ab953f93`; patches 0001–0003 were preserved. No external upstream repository was written.
+- Exact PA source contract: OpenIndiana/illumos-gate `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`. Formula: `limit_exclusive=1ULL<<pa_bits`; native AMD64 PAE `highest_pfn=(limit_exclusive-1)>>12`. Input range 32..52 is a defensive candidate envelope, not an owner CPU measurement. Owner CPU PA width remains UNKNOWN. `cpuid_get_addrsize` is not imported; no private mmu dependency or DMA-mask substitution.
+- Candidate 0004 adds explicit PA input checking, optional PFN comparison, a stolen-memory candidate, complete caller-supplied memory-BAR slot-mask checking, duplicate/missing/conflicting range checks, framebuffer interval preflight and output clearing on invalid decoder inputs. It does not authenticate PA bits, parse reg/assigned-addresses, translate bus addresses or inspect PTEs.
+- Independent audit on exact HEAD 73bc reports project patch disposable apply/reverse and byte-exact restoration; candidate 454/454 normal, 454/454 UBSan; previous ADLN regressions 58/58 and 21/21; four unit groups 27/27, 10/10, 7/7, 3/3. These remain independent host-only audit results. No target build/runtime/hardware result.
+- The next source stage is an inactive five-cell reg/assigned-addresses/BAR/rnumber parser with explicit nexus translation provenance. Native x86 rootnex source shows `pbase=rbase` only for the pinned native x86 rootnex path; no generic identity mapping is assumed.
+- OFFLINE ONLY; Published HOLD; RUN013 prohibited. No Actions, target build, install/load, BE, aliases, probe/attach, Gen12, hardware/PTE/takeover, ROTFB or unrelated-device change.
