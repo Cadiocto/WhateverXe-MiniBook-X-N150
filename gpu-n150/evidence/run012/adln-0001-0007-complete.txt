@@ -1,0 +1,257 @@
+PIN f65a9df3079f57a8479cd1d966bcd400e5def710 tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21 blobs 1579
+APPLY 0001-gem-reservation-owner-guard.patch 3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874
+TREE 0a64577e4177858d390e2d61b11ef7bd40f58322 4 files changed, 35 insertions(+), 5 deletions(-)
+APPLY 0002-adln-offline-stolen-memory-framebuffer-guard.patch 33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f
+TREE 465eb316a8847892cc1f0c3ce44438408d2b0600 2 files changed, 108 insertions(+)
+APPLY 0003-adln-lkpi-pci-config-adapter.patch da924cfca89824ef3c863d8d9c408ad6d73088b8a37179db17378c2fd18eec74
+TREE c3b4fe26e2ce95b94808282b280cd7cc0891171e 2 files changed, 96 insertions(+)
+APPLY 0004-adln-amd64-pa-inventory.patch 18d5982d25298da33d9b1570014e55063b6469f0b2d8bdef97ca80be072779e1
+TREE 4d7297a233e6c37b858c21b43e6f19cc5ca35bd4 8 files changed, 178 insertions(+), 5 deletions(-)
+APPLY 0005-adln-pci-resources-ranges-framebuffer-preserve.patch 67a4ab6eb0a275fc570c355d5971a8b4ed7171710c6213cfeb2429019dfd7dfa
+TREE bb240cae31e91f04d8466b520394fd85aa716b9b 6 files changed, 1228 insertions(+)
+APPLY 0006-adln-oi-npe-properties.patch 152d508865af09d455a1f626a4bf0cbe5ee4318b845565bbc6691eb92340727d
+TREE 05de4d77dd428793c7afe9a1b7f758fd90e852db 2 files changed, 198 insertions(+), 5 deletions(-)
+APPLY 0007-adln-bridge-provenance.patch 7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5
+TREE 616990e90b3dba97f582dc8a593c1400e183b276 1 file changed, 45 insertions(+), 30 deletions(-)
+BYTE-IDENTICAL 14 C and header files
+illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710, 5 pinned blobs verified
+headless stock=158 direct=0/7 isolated-plan=165 direct=7/7
+display stock=292 direct=0/7 isolated-plan=299 direct=7/7
+Plan only. No native compiler, object, ELF, probe or module load.
+lkpi_pci.c:848-923 unmodified bodies, mock DDI on 2026-12-17 cells
+gcc (Debian 14.2.0-19) 14.2.0
+gcc adln_amd64_pa.c -> adln_amd64_pa.o -> adln_amd64_pa_limit
+gcc adln_bar_inventory.c -> adln_bar_inventory.o -> adln_amd64_fb_preflight
+gcc adln_framebuffer_preserve.c -> adln_framebuffer_preserve.o -> adln_fb_prepare
+gcc adln_illumos_pci_config_adapter.c -> adln_illumos_pci_config_adapter.o -> adln_illumos_pci_decode_stolen
+gcc adln_pci_ranges.c -> adln_pci_ranges.o -> adln_pci_nexus_compose
+gcc adln_pci_resources.c -> adln_pci_resources.o -> adln_oi_npe_resources
+gcc adln_stolen_memory.c -> adln_stolen_memory.o -> adln_stolen_decode
+gcc ELF ET_REL linked 7/7, exports=17, missing-TU control detected
+host imports except sanitizer: pci_read_config_dword pci_read_config_word
+gcc adln_amd64_pa_test exit=0
+PA, PFN, adapter and output checks: 430
+BAR inventory and FB checks: 25
+Synthetic C host checks: 455, failures: 0
+gcc adln_framebuffer_preserve_test exit=0
+Synthetic framebuffer/PTE/rollback checks: 205, failures: 0
+gcc adln_illumos_pci_config_adapter_test exit=0
+PASS adapter decode successful
+PASS adapter preserves numeric config values
+PASS adapter performs exactly three config reads
+PASS adapter GGC word first
+PASS adapter GGC width 16
+PASS adapter BSM low dword second
+PASS adapter BSM low width 32
+PASS adapter BSM high dword third
+PASS adapter BSM high width 32
+PASS unknown physical ceiling rejected before reads
+PASS unknown ceiling performs no config reads
+PASS too-small physical ceiling rejected
+PASS limit rejection clears output
+PASS GGC -ENODEV accessor error preserved
+PASS BSM DW0 -EINVAL accessor error preserved
+PASS BSM DW1 -ENODEV accessor error preserved
+PASS successful accessor with all-ones GGC fails closed
+PASS all-ones low BSM fails closed
+PASS all-ones high BSM fails closed
+PASS wrong PCI device rejected
+PASS wrong PCI vendor rejected
+
+ADLN LinuxKPI PCI adapter host regression: 21 checks, 0 failures
+gcc adln_pci_ranges_test exit=0
+PCI ranges/nexus translation synthetic checks: 82, failures: 0
+gcc adln_pci_resources_test exit=0
+success parse rc=0
+PCI reg/assigned-addresses synthetic checks: 101, failures: 0
+gcc adln_stolen_memory_test exit=0
+PASS GMS zero rejected
+PASS GMS failure clears size
+PASS GMS 0x01 = 32 MiB
+PASS GMS decoded size exact
+PASS GMS 0x04 = 128 MiB
+PASS GMS decoded size exact
+PASS GMS 0xef = 239 x 32 MiB
+PASS GMS decoded size exact
+PASS GMS 0xf0 = 4 MiB
+PASS GMS decoded size exact
+PASS GMS 0xf1 = 8 MiB
+PASS GMS decoded size exact
+PASS GMS 0xfe = 60 MiB
+PASS GMS decoded size exact
+PASS GMS 0xff = 64 MiB (pinned Linux else formula)
+PASS GMS decoded size exact
+PASS paired BSM base above 4 GiB
+PASS base low DWORD masks below 1 MiB
+PASS decoded range size
+PASS decoded end exclusive
+PASS base above caller address limit
+PASS unknown address ceiling fails closed
+PASS register read order count
+PASS GGC read occurs first
+PASS BSM low DWORD read second
+PASS BSM high DWORD read third
+PASS GGMS=00 does not alter GMS decoder
+PASS GGMS=01 does not alter GMS decoder
+PASS GGMS=10 does not alter GMS decoder
+PASS GGMS=11 does not alter GMS decoder
+PASS all-ones GGC read sentinel
+PASS GGC DDI read failure
+PASS BSM DW0 DDI read failure
+PASS BSM DW1 DDI read failure
+PASS all-ones BSM DW0 sentinel
+PASS all-ones BSM DW1 sentinel
+PASS zero GMS with nonzero BSM rejected
+PASS zero assembled base rejected
+PASS base plus size overflow rejected
+PASS valid compact GMS with base
+PASS valid equal-size page-aligned FB layout
+PASS physical framebuffer smaller than GGTT mapping rejected
+PASS physical framebuffer larger than GGTT mapping rejected
+PASS misaligned physical framebuffer rejected
+PASS misaligned equal-size framebuffer ranges rejected
+PASS inconsistent physical end rejected
+PASS overflowing GGTT framebuffer bound rejected
+PASS inconsistent GGTT end rejected
+PASS framebuffer outside GGTT BAR
+PASS framebuffer physical range exceeds stolen
+PASS stolen overlaps PCI BAR
+PASS unknown BAR range fails closed
+PASS missing BAR inventory fails closed
+PASS BAR adjacent above stolen does not overlap
+PASS BAR adjacent below stolen does not overlap
+PASS BAR ending exactly at stolen end overlaps
+PASS inconsistent BAR arithmetic rejected
+PASS inventory missing exact GGTT BAR identity rejected
+
+ADLN offline decoder regression: 58 checks, 0 failures
+gcc adln_oi_npe_test exit=0
+OI npe 46D4 archived properties: 444 checks, 0 failures
+gcc adln_lkpi_bar_replay exit=0
+BAR0 rn=1 bus=0x6000000000 size=0x1000000 flags=0x100200 MATCH
+BAR2 rn=2 bus=0x4000000000 size=0x10000000 flags=0x102200 MATCH
+BAR4 rn=3 bus=0x3000 size=0x40 flags=0x100 MATCH
+29/30 assigned cells: LinuxKPI still reports 3 BARs, ADL-N rejected
+gcc 7/7 representative exports retained across host programs
+ubsan adln_amd64_pa.c -> adln_amd64_pa.o -> adln_amd64_pa_limit
+ubsan adln_bar_inventory.c -> adln_bar_inventory.o -> adln_amd64_fb_preflight
+ubsan adln_framebuffer_preserve.c -> adln_framebuffer_preserve.o -> adln_fb_prepare
+ubsan adln_illumos_pci_config_adapter.c -> adln_illumos_pci_config_adapter.o -> adln_illumos_pci_decode_stolen
+ubsan adln_pci_ranges.c -> adln_pci_ranges.o -> adln_pci_nexus_compose
+ubsan adln_pci_resources.c -> adln_pci_resources.o -> adln_oi_npe_resources
+ubsan adln_stolen_memory.c -> adln_stolen_memory.o -> adln_stolen_decode
+ubsan ELF ET_REL linked 7/7, exports=17, missing-TU control detected
+host imports except sanitizer: memcmp memcpy pci_read_config_dword pci_read_config_word
+ubsan adln_amd64_pa_test exit=0
+PA, PFN, adapter and output checks: 430
+BAR inventory and FB checks: 25
+Synthetic C host checks: 455, failures: 0
+ubsan adln_framebuffer_preserve_test exit=0
+Synthetic framebuffer/PTE/rollback checks: 205, failures: 0
+ubsan adln_illumos_pci_config_adapter_test exit=0
+PASS adapter decode successful
+PASS adapter preserves numeric config values
+PASS adapter performs exactly three config reads
+PASS adapter GGC word first
+PASS adapter GGC width 16
+PASS adapter BSM low dword second
+PASS adapter BSM low width 32
+PASS adapter BSM high dword third
+PASS adapter BSM high width 32
+PASS unknown physical ceiling rejected before reads
+PASS unknown ceiling performs no config reads
+PASS too-small physical ceiling rejected
+PASS limit rejection clears output
+PASS GGC -ENODEV accessor error preserved
+PASS BSM DW0 -EINVAL accessor error preserved
+PASS BSM DW1 -ENODEV accessor error preserved
+PASS successful accessor with all-ones GGC fails closed
+PASS all-ones low BSM fails closed
+PASS all-ones high BSM fails closed
+PASS wrong PCI device rejected
+PASS wrong PCI vendor rejected
+
+ADLN LinuxKPI PCI adapter host regression: 21 checks, 0 failures
+ubsan adln_pci_ranges_test exit=0
+PCI ranges/nexus translation synthetic checks: 82, failures: 0
+ubsan adln_pci_resources_test exit=0
+success parse rc=0
+PCI reg/assigned-addresses synthetic checks: 101, failures: 0
+ubsan adln_stolen_memory_test exit=0
+PASS GMS zero rejected
+PASS GMS failure clears size
+PASS GMS 0x01 = 32 MiB
+PASS GMS decoded size exact
+PASS GMS 0x04 = 128 MiB
+PASS GMS decoded size exact
+PASS GMS 0xef = 239 x 32 MiB
+PASS GMS decoded size exact
+PASS GMS 0xf0 = 4 MiB
+PASS GMS decoded size exact
+PASS GMS 0xf1 = 8 MiB
+PASS GMS decoded size exact
+PASS GMS 0xfe = 60 MiB
+PASS GMS decoded size exact
+PASS GMS 0xff = 64 MiB (pinned Linux else formula)
+PASS GMS decoded size exact
+PASS paired BSM base above 4 GiB
+PASS base low DWORD masks below 1 MiB
+PASS decoded range size
+PASS decoded end exclusive
+PASS base above caller address limit
+PASS unknown address ceiling fails closed
+PASS register read order count
+PASS GGC read occurs first
+PASS BSM low DWORD read second
+PASS BSM high DWORD read third
+PASS GGMS=00 does not alter GMS decoder
+PASS GGMS=01 does not alter GMS decoder
+PASS GGMS=10 does not alter GMS decoder
+PASS GGMS=11 does not alter GMS decoder
+PASS all-ones GGC read sentinel
+PASS GGC DDI read failure
+PASS BSM DW0 DDI read failure
+PASS BSM DW1 DDI read failure
+PASS all-ones BSM DW0 sentinel
+PASS all-ones BSM DW1 sentinel
+PASS zero GMS with nonzero BSM rejected
+PASS zero assembled base rejected
+PASS base plus size overflow rejected
+PASS valid compact GMS with base
+PASS valid equal-size page-aligned FB layout
+PASS physical framebuffer smaller than GGTT mapping rejected
+PASS physical framebuffer larger than GGTT mapping rejected
+PASS misaligned physical framebuffer rejected
+PASS misaligned equal-size framebuffer ranges rejected
+PASS inconsistent physical end rejected
+PASS overflowing GGTT framebuffer bound rejected
+PASS inconsistent GGTT end rejected
+PASS framebuffer outside GGTT BAR
+PASS framebuffer physical range exceeds stolen
+PASS stolen overlaps PCI BAR
+PASS unknown BAR range fails closed
+PASS missing BAR inventory fails closed
+PASS BAR adjacent above stolen does not overlap
+PASS BAR adjacent below stolen does not overlap
+PASS BAR ending exactly at stolen end overlaps
+PASS inconsistent BAR arithmetic rejected
+PASS inventory missing exact GGTT BAR identity rejected
+
+ADLN offline decoder regression: 58 checks, 0 failures
+ubsan adln_oi_npe_test exit=0
+OI npe 46D4 archived properties: 444 checks, 0 failures
+ubsan adln_lkpi_bar_replay exit=0
+BAR0 rn=1 bus=0x6000000000 size=0x1000000 flags=0x100200 MATCH
+BAR2 rn=2 bus=0x4000000000 size=0x10000000 flags=0x102200 MATCH
+BAR4 rn=3 bus=0x3000 size=0x40 flags=0x100 MATCH
+29/30 assigned cells: LinuxKPI still reports 3 BARs, ADL-N rejected
+ubsan 7/7 representative exports retained across host programs
+PASS host only. Target ABI, runtime and hardware unverified.
+REVERSE 0007 05de4d77dd428793c7afe9a1b7f758fd90e852db
+REVERSE 0006 bb240cae31e91f04d8466b520394fd85aa716b9b
+REVERSE 0005 4d7297a233e6c37b858c21b43e6f19cc5ca35bd4
+REVERSE 0004 c3b4fe26e2ce95b94808282b280cd7cc0891171e
+REVERSE 0003 465eb316a8847892cc1f0c3ce44438408d2b0600
+REVERSE 0002 0a64577e4177858d390e2d61b11ef7bd40f58322
+REVERSE 0001 5b76c9ffaa7515e765dc6e778c56b5c35d144f21
+PASS restored blobs 1579 source only

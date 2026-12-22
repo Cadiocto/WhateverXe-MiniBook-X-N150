@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +43,11 @@ def inventory(root, tree):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pinned_repository', type=Path)
+    parser.add_argument('--host', action='store_true',
+                        help='also run Linux host ELF checks on the applied tree')
+    parser.add_argument('--plan-dir', type=Path, help='new inventory directory with --host')
     opt = parser.parse_args()
+    require(not opt.plan_dir or opt.host, '--plan-dir requires --host')
     src = opt.pinned_repository.resolve(strict=True)
     require(git(src, 'rev-parse', PIN + '^{tree}') == BASE, 'source pin')
     patches = sorted((ROOT / 'patches').glob('[0-9][0-9][0-9][0-9]-*.patch'))
@@ -74,6 +79,13 @@ def main():
         for f in files:
             require(f.read_bytes() == (dst / PORT / f.name).read_bytes(), f.name)
         print('BYTE-IDENTICAL', len(files), 'C and header files')
+        if opt.host:
+            cmd = [sys.executable, '-I', '-B', str(ROOT / 'tools/adln_isolated.py'),
+                   str(dst), '--memory', str(dst / PORT)]
+            if opt.plan_dir:
+                cmd.extend(['--plan-dir', str(opt.plan_dir)])
+            sys.stdout.flush()
+            subprocess.run(cmd, check=True)
         for patch, previous in reversed(list(zip(patches, trees[:-1]))):
             git(dst, 'apply', '--index', '--reverse', '--check', str(patch))
             git(dst, 'apply', '--index', '--reverse', str(patch))
