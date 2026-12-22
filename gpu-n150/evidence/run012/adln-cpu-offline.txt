@@ -1,0 +1,8 @@
+Offline injected records only. No CPUID device opened. No Chuwi result.
+fixture width 39 covers archived address widths True
+fixture width 38 covers archived address widths False
+fixture rejected no usable extended address-size leaf
+fixture rejected short cpuid record
+fixture rejected width outside ADL-N checker envelope
+No access. An approved read requires --read-cpuid as an ordinary OI user.
+Default path stopped before device open. Host parser exit 0.

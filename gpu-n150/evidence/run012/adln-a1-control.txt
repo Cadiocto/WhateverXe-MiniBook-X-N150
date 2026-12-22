@@ -1,0 +1,3 @@
+headless R10-K02 baseline accepted, refused as A1: 17 functions absent
+display R10-K02 baseline accepted, refused as A1: 17 functions absent
+Archived controls only. Native A0/A1 not tested.

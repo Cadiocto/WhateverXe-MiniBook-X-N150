@@ -14,8 +14,10 @@ TREE 05de4d77dd428793c7afe9a1b7f758fd90e852db 2 files changed, 198 insertions(+)
 APPLY 0007-adln-bridge-provenance.patch 7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5
 TREE 616990e90b3dba97f582dc8a593c1400e183b276 1 file changed, 45 insertions(+), 30 deletions(-)
 BYTE-IDENTICAL 14 C and header files
-illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710, 5 pinned blobs verified
+illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710, 10 pinned blobs verified
+headless dmake input matches build.sh, TU paths exist, no literal direct caller, reverse OK
 headless stock=158 direct=0/7 isolated-plan=165 direct=7/7
+display dmake input matches build.sh, TU paths exist, no literal direct caller, reverse OK
 display stock=292 direct=0/7 isolated-plan=299 direct=7/7
 Plan only. No native compiler, object, ELF, probe or module load.
 lkpi_pci.c:848-923 unmodified bodies, mock DDI on 2026-12-17 cells
@@ -27,6 +29,7 @@ gcc adln_illumos_pci_config_adapter.c -> adln_illumos_pci_config_adapter.o -> ad
 gcc adln_pci_ranges.c -> adln_pci_ranges.o -> adln_pci_nexus_compose
 gcc adln_pci_resources.c -> adln_pci_resources.o -> adln_oi_npe_resources
 gcc adln_stolen_memory.c -> adln_stolen_memory.o -> adln_stolen_decode
+gcc ELF symbols verified against every header and individual object
 gcc ELF ET_REL linked 7/7, exports=17, missing-TU control detected
 host imports except sanitizer: pci_read_config_dword pci_read_config_word
 gcc adln_amd64_pa_test exit=0
@@ -140,6 +143,7 @@ ubsan adln_illumos_pci_config_adapter.c -> adln_illumos_pci_config_adapter.o -> 
 ubsan adln_pci_ranges.c -> adln_pci_ranges.o -> adln_pci_nexus_compose
 ubsan adln_pci_resources.c -> adln_pci_resources.o -> adln_oi_npe_resources
 ubsan adln_stolen_memory.c -> adln_stolen_memory.o -> adln_stolen_decode
+ubsan ELF symbols verified against every header and individual object
 ubsan ELF ET_REL linked 7/7, exports=17, missing-TU control detected
 host imports except sanitizer: memcmp memcpy pci_read_config_dword pci_read_config_word
 ubsan adln_amd64_pa_test exit=0

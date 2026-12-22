@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Offline inventory + Linux host ELF. Never call build.sh or a kernel."""
 import argparse
+import difflib
 import hashlib
 from pathlib import Path
 import subprocess
+import runpy
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+ELF = runpy.run_path(str(ROOT / 'tools/adln_a1_elf.py'))
 I915 = 'usr/src/uts/intel/io/i915n/'
 PINS = {
     I915 + 'tus.txt': '8fb0ca560dde669adfcb74fcdb2adf6d078bd053',
     I915 + 'display-tus.txt': '2b4f8d2fc20c4a7fccd1265986374dd1ee8a9628',
+    'usr/src/uts/intel/Makefile.files': '10a300ec1ddc66cd484f3140393e39cfbe93609d',
+    'usr/src/uts/intel/i915n/Makefile': '198f9a9da1ddd9033524aff6165fc68417a83b71',
+    'usr/src/uts/Makefile.targ': '60d5dd0c05eed5bfd9f4efd30d510fafbf9a0acc',
+    'usr/src/tools/build/gates.sh': '1d4fe1595adc1f4ad12111de80891721f30e01b7',
+    I915 + 'flags.sh': 'e0eb97cab9992fed3d72784b82a0d19d49bf8742',
     I915 + 'build.sh': '7c6fd6471e5b235f1ac84691d522775797c2d735',
     'usr/src/tools/build/tus.sh': '9226e5a62a30fb650ff9ccf01275b3e8acb2001b',
     'usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c': '4db7e88cb24f92705c2c4cf1809e7347c1b350c4',
@@ -45,11 +53,11 @@ def pinned(repo):
         oid = hashlib.sha1(b'blob %d\0' % len(raw) + raw).hexdigest()
         require(oid == sha, 'unexpected blob ' + rel)
         data[rel] = raw
-    print('illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710, 5 pinned blobs verified')
+    print('illumos-drm f65a9df3079f57a8479cd1d966bcd400e5def710, 10 pinned blobs verified')
     return data
 
 
-def inventory(data, tmp):
+def inventory(data, tmp, repo, memory):
     # Reuse only the audited list expansion (76..88). Never run the build.
     body = b''.join(data[I915 + 'build.sh'].splitlines(True)[75:88])
     tus = tmp / 'candidate.tus'
@@ -59,6 +67,14 @@ def inventory(data, tmp):
         path = tmp / I915 / key
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data[I915 + key])
+    # dmake reads the fixed path through tus.sh. TUS= only affects build.sh.
+    # Prove the optional one-list overlay inside tmp, leaving repo untouched.
+    rel = I915 + 'tus.txt'
+    delta = ''.join(difflib.unified_diff(
+        data[rel].decode().splitlines(True), tus.read_text().splitlines(True),
+        fromfile='a/' + rel, tofile='b/' + rel))
+    overlay = tmp / 'A1-inventory.diff'
+    overlay.write_text(delta)
     for disp, n, label in [('0', 158, 'headless'), ('1', 292, 'display')]:
         env = dict(PATH='/usr/bin:/bin', LC_ALL='C', CODEMGR_WS=str(tmp),
                    I915_DISPLAY=disp, DISPLAY_TUS=str(tmp / I915 / 'display-tus.txt'))
@@ -75,7 +91,33 @@ def inventory(data, tmp):
             require([s for s in selected if s not in SOURCES] == standard, 'order')
             if tag == 'plan':
                 (tmp / (label + '.expected')).write_bytes((out / 'tus.txt').read_bytes())
+        run('git', 'apply', '--check', overlay, cwd=tmp)
+        run('git', 'apply', overlay, cwd=tmp)
+        require((tmp / rel).read_bytes() == tus.read_bytes(), 'wrong overlay')
+        for_tus = run('/bin/sh', '-c', data['usr/src/tools/build/tus.sh'].decode(),
+                      'tus.sh', 'i915', env=env).splitlines()
+        require(for_tus == selected, 'dmake/build.sh inventory divergence ' + label)
+        obj = sorted('obj/' + t[:-2] + '.o' for t in for_tus)
+        require(len(set(obj)) == len(obj), 'duplicate object')
+        for tu in for_tus:
+            if tu in SOURCES:
+                src = memory / Path(tu).name
+            elif tu.startswith('illumos/'):
+                src = repo / I915 / tu
+            else:
+                src = repo / 'usr/src/contrib/linux/drivers/gpu/drm/i915' / tu
+            require(src.is_file() and not src.is_symlink(), 'missing TU ' + tu)
+            if tu not in SOURCES:
+                require(b'adln_' not in src.read_bytes().replace(b'adlp_adln_ids', b''),
+                        'inspect possible direct reference ' + tu)
+        (tmp / (label + '.objects')).write_text(''.join(x + '\n' for x in obj))
+        run('git', 'apply', '--reverse', '--check', overlay, cwd=tmp)
+        run('git', 'apply', '--reverse', overlay, cwd=tmp)
+        require((tmp / rel).read_bytes() == data[rel], 'inventory not restored')
+        print(label, 'dmake input matches build.sh, TU paths exist, no literal direct caller, reverse OK')
         print(label, 'stock=%d direct=0/7 isolated-plan=%d direct=7/7' % (n, n + 7))
+    for label, digest in ELF['PLAN'].items():
+        require(ELF['sha'](tmp / (label + '.objects')) == digest, 'wrong plan ' + label)
     print('Plan only. No native compiler, object, ELF, probe or module load.')
 
 
@@ -94,11 +136,13 @@ def host(tmp, memory, sanitize):
     flags += (['-O1', '-fsanitize=undefined', '-fno-sanitize-recover=all']
               if sanitize else ['-O2'])
     obj, exports = [], set()
+    expected = ELF['expected']()
     for key, symbol in UNITS.items():
         src = memory / ('adln_' + key + '.c')
         o = dst / (src.stem + '.o')
         run('gcc', *flags, '-Dcurrent=lkpi_current()', '-c', src, '-o', o)
         defs = defined(o)
+        ELF['check_defs'](ELF['symbols'](o), expected['obj/illumos/' + o.name])
         require('adln_' + symbol in defs and not (defs & exports), o.name)
         exports |= defs
         obj.append(o)
@@ -110,6 +154,8 @@ def host(tmp, memory, sanitize):
     full = dst / 'adln.o'
     run('gcc', '-r', *obj, '-o', full)
     require(defined(full) == exports and SYMS <= exports, 'relocatable symbol mismatch')
+    ELF['check_defs'](ELF['symbols'](full), set().union(*expected.values()))
+    print(mode, 'ELF symbols verified against every header and individual object')
     undef = run('nm', '-u', full).splitlines()
     require(not any(row.split()[-1].startswith('adln_') for row in undef), 'unresolved')
     print(mode, 'ELF ET_REL linked 7/7, exports=%d, missing-TU control detected' % len(exports))
@@ -144,7 +190,7 @@ def main():
                     'mirror mismatch ' + leaf)
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        inventory(data, tmp)
+        inventory(data, tmp, args.drm, args.memory)
         raw = data['usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c']
         (tmp / 'pinned-bars.inc').write_bytes(b''.join(raw.splitlines(True)[847:923]))
         print('lkpi_pci.c:848-923 unmodified bodies, mock DDI on 2026-12-17 cells')
@@ -153,7 +199,8 @@ def main():
             host(tmp, args.memory, sanitize)
         if args.plan_dir:
             args.plan_dir.mkdir()
-            for item in ('candidate.tus', 'headless.expected', 'display.expected'):
+            for item in ('candidate.tus', 'headless.expected', 'display.expected',
+                         'A1-inventory.diff', 'headless.objects', 'display.objects'):
                 (args.plan_dir / item).write_bytes((tmp / item).read_bytes())
     print('PASS host only. Target ABI, runtime and hardware unverified.')
 
