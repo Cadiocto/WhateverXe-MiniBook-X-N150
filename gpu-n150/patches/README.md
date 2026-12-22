@@ -80,3 +80,21 @@ Patch 0002 revision: exact pinned Linux source formula now models GMS 0xff as 64
 - Inventory accepts only memory BARs already translated into CPU physical addresses. It is not a reg/assigned-addresses parser and does not prove that the expected slot mask or translation map was sourced correctly.
 - Independent audit exact-HEAD host results: candidate 454/454 normal and 454/454 UBSan; previous source regressions 58/58 and 21/21. These are audit host results, not target/runtime/physical results. This continuation did not re-run the full 12/138-source suite locally.
 - The PA numeric width of the owner CPU remains UNKNOWN. No active call site, no KMOD private symbol import, no PCI alias/probe/attach/Gen12 change.
+
+
+## Patch 0005 — PCI resource/ranges parsing and framebuffer preservation preflight (inactive)
+
+- Target base remains `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`, tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`.
+- Production diff: `0005-adln-pci-resources-ranges-framebuffer-preserve.patch`.
+- Adds six files only:
+  - `usr/src/uts/intel/io/i915n/illumos/adln_pci_resources.c/.h`
+  - `usr/src/uts/intel/io/i915n/illumos/adln_pci_ranges.c/.h`
+  - `usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.c/.h`
+- Depends on 0002 (`adln_stolen_memory` range/decoder contract) and 0004 (`adln_memory_bar` type and prefetch-aware inventory). All includes resolve to earlier files in this staged patch series.
+- PCI parser consumes five-cell `reg` / `assigned-addresses` tuples; it keeps `rnumber` distinct from BAR slot, checks BDF/type/size/translation, handles 64-bit BAR upper-slot consumption, and keeps ROM, IO, generic aliases and three hard-decode VGA tuple indices distinct. Expected masks/counts and nexus windows are independent caller inputs, not discovered/authenticated by this parser.
+- PCI ranges parser consumes the child PCI address cells and explicitly provided parent address-cell count (CPU parent 2; PCI parent 3), retains address-space and prefetch attributes, composes nexus layers and rejects ambiguous/incomplete translation. Native x86 rootnex identity is available only behind an explicit caller-supplied source-path-proven flag; the function does not discover that ancestry.
+- Framebuffer helper accepts a PTE-reader callback and validates a synthetic PTE sequence (present, non-local, memory type, contiguous physical pages, aperture/PA/stolen bounds). It does not implement a real GGTT PTE reader. The ownership helper unwinds six abstract holds in reverse order and rejects reusing a non-empty hold set, preventing a second acquire/prepare from losing the prior ownership mask.
+- Exact local strict GCC C99 and UBSan host regressions: PCI properties 83/83 each; ranges/nexus 69/69 each; framebuffer PTE/rollback model 151/151 each. Tests use synthetic tuples, fake PTE callbacks and fake ownership hooks only. No target build, actual PTE/MMIO access, DDI integration or hardware test.
+- The parser/ranges/framebuffer bundle runners were corrected to resolve `gpu-n150/memory` relative to the repository root; the incoming candidate runner copies had pointed into `gpu-n150/tests/memory`.
+- Patch syntax/apply/reverse validation: exact 47,022-byte patch blob, matching locally generated Git blob SHA-1 `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`; `git apply --check`, apply, byte comparison against all six project mirror files, reverse-check and reverse all passed in an isolated disposable new-file fixture. This is not a full upstream checkout/apply test. External upstream remains READ-ONLY.
+- No Makefile/build wiring, active caller, probe/attach, PCI alias/ID, Gen12 policy or device-operation path was changed. Patch 0005 is staged/inactive; full production qualification remains HOLD.
