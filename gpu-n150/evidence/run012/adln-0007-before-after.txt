@@ -1,0 +1,35 @@
+Host GCC 14.2.0 Debian amd64. Base fdf2e00e, before 0007, existing host suites (CC=gcc sh tests/run-adln-<group>-tests.sh, SANITIZE unset/undefined). All exits 0.
+group=pci-resources mode=regular
+success parse rc=0
+PCI reg/assigned-addresses synthetic checks: 101, failures: 0
+group=pci-ranges mode=regular
+PCI ranges/nexus translation synthetic checks: 72, failures: 0
+group=framebuffer-preserve mode=regular
+Synthetic framebuffer/PTE/rollback checks: 205, failures: 0
+group=oi-npe mode=regular
+OI npe 46D4 archived properties: 444 checks, 0 failures
+group=pci-resources mode=undefined
+success parse rc=0
+PCI reg/assigned-addresses synthetic checks: 101, failures: 0
+group=pci-ranges mode=undefined
+PCI ranges/nexus translation synthetic checks: 72, failures: 0
+group=framebuffer-preserve mode=undefined
+Synthetic framebuffer/PTE/rollback checks: 205, failures: 0
+group=oi-npe mode=undefined
+OI npe 46D4 archived properties: 444 checks, 0 failures
+Extended range checks on unmodified 0006 sources. Exit 1:
+FAIL line 328: adln_pci_native_x86_rootnex_identity(mem, base, size, limit, -1, root) == ADLN_EINVAL
+FAIL line 330: adln_pci_native_x86_rootnex_identity(mem, base, size, limit + 1, 1, root) == ADLN_EINVAL
+FAIL line 338: n == 1 && out->bus_start == base / 2 && out->cpu_start == base && out->provenance == ADLN_TRANSLATION_RANGES && out->prefetchable == 0
+FAIL line 344: adln_pci_nexus_compose(layers, 2, limit, out, 1, &n) == ADLN_EOVERLAP
+FAIL line 345: n == 0 && zero_windows(out, 1)
+FAIL line 348: adln_pci_nexus_compose(layers + 1, 1, limit, out, 1, &n) == ADLN_EINVAL
+FAIL line 349: n == 0 && zero_windows(out, 1)
+PCI ranges/nexus translation synthetic checks: 82, failures: 7
+K02 i915_driver.macros in headless and display: #define current lkpi_current()
+Conditional include conflict only. Does not mean the standalone TU necessarily includes linux/sched.h.
+gcc -std=c99 -pedantic -Werror -Wall -Wextra -Dcurrent=lkpi_current() -fsyntax-only adln_pci_ranges.c
+0006 adln_pci_ranges.c:244:16: error: function ‘lkpi_current’ is initialized like a variable
+0007: macro check exit 0. Existing commands on extended range suite, normal then UBSan, both exit 0.
+PCI ranges/nexus translation synthetic checks: 82, failures: 0
+PCI ranges/nexus translation synthetic checks: 82, failures: 0

@@ -46,7 +46,7 @@ def main():
     src = opt.pinned_repository.resolve(strict=True)
     require(git(src, 'rev-parse', PIN + '^{tree}') == BASE, 'source pin')
     patches = sorted((ROOT / 'patches').glob('[0-9][0-9][0-9][0-9]-*.patch'))
-    require(len(patches) >= 5 and [int(p.name[:4]) for p in patches] ==
+    require(len(patches) >= 7 and [int(p.name[:4]) for p in patches] ==
             list(range(1, len(patches) + 1)), 'patch inventory')
     with TemporaryDirectory(prefix='adln-check-') as tmp:
         dst = Path(tmp)
@@ -64,6 +64,8 @@ def main():
             print('APPLY', patch.name, hashlib.sha256(patch.read_bytes()).hexdigest())
             print('TREE', trees[-1], stat.splitlines()[-1].strip())
         require(trees[1] == RUST, 'unreviewed Rust tree')
+        require(trees[7] == '616990e90b3dba97f582dc8a593c1400e183b276',
+                'unreviewed 0007 tree')
         files = sorted((ROOT / 'memory').glob('adln_*.[ch]'))
         require(len(files) >= 14 and {p.name for p in files} ==
                 {p.name for p in (dst / PORT).glob('adln_*.[ch]')}, 'C/H inventory')

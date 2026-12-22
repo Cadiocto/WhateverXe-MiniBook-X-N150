@@ -36,6 +36,12 @@ range_tuple_valid(const struct adln_pci_nexus_range *r, uint64_t pa_limit)
         (r->prefetchable != -1 && r->prefetchable != 0 &&
         r->prefetchable != 1))
         return (ADLN_EINVAL);
+    if ((r->parent_is_cpu != 0 && r->parent_is_cpu != 1) ||
+        (r->prefetchable == -1 &&
+        r->provenance != ADLN_TRANSLATION_NATIVE_X86_ROOTNEX) ||
+        (r->provenance == ADLN_TRANSLATION_NATIVE_X86_ROOTNEX &&
+        (r->parent_address != r->child_bus_start || r->prefetchable != -1)))
+        return (ADLN_EINVAL);
     if (r->size == 0)
         return (ADLN_EEMPTY);
     if (add_u64(r->child_bus_start, r->size, &child_end) != ADLN_OK ||
@@ -191,7 +197,9 @@ adln_pci_native_x86_rootnex_identity(uint32_t space, uint64_t bus_start,
     if (out == NULL)
         return (ADLN_EINVAL);
     (void)memset(out, 0, sizeof (*out));
-    if (!source_path_proven || space == ADLN_PCI_IO_ADDR ||
+    if (source_path_proven != 1 ||
+        pa_limit < (UINT64_C(1) << 32) || pa_limit > (UINT64_C(1) << 52) ||
+        (pa_limit & (pa_limit - 1)) != 0 ||
         (space != ADLN_PCI_MEM32_ADDR && space != ADLN_PCI_MEM64_ADDR))
         return (ADLN_EINVAL);
     (void)memset(&value, 0, sizeof (value));
@@ -241,12 +249,12 @@ adln_pci_nexus_compose(const struct adln_pci_nexus_layer *layers,
         return (ADLN_ERANGE);
 
     for (i = 0; i < first_count; ++i) {
-        struct adln_pci_nexus_range current = layers[0].ranges[i];
+        struct adln_pci_nexus_range span = layers[0].ranges[i];
         size_t k;
-        int error = range_tuple_valid(&current, pa_limit);
+        int error = range_tuple_valid(&span, pa_limit);
         if (error != ADLN_OK)
             return (error);
-        if (current.child_space == ADLN_PCI_IO_ADDR)
+        if (span.child_space == ADLN_PCI_IO_ADDR)
             continue; /* I/O-port ranges are inventoried separately, not MMIO windows. */
 
         for (k = 1; k < layer_count; ++k) {
@@ -254,16 +262,16 @@ adln_pci_nexus_compose(const struct adln_pci_nexus_layer *layers,
             size_t n, matches = 0, chosen = 0;
             uint64_t current_end;
 
-            if (current.parent_is_cpu)
+            if (span.parent_is_cpu)
                 return (ADLN_EINVAL); /* a parent CPU mapping must be the final layer */
-            if (add_u64(current.parent_address, current.size,
+            if (add_u64(span.parent_address, span.size,
                 &current_end) != ADLN_OK)
                 return (ADLN_EOVERFLOW);
             for (n = 0; n < layers[k].count; ++n) {
                 uint64_t next_end;
-                if (next[n].child_space != current.parent_space ||
-                    (current.prefetchable != -1 && next[n].prefetchable != -1 &&
-                    next[n].prefetchable != current.prefetchable))
+                if (next[n].child_space != span.parent_space ||
+                    (span.prefetchable != -1 && next[n].prefetchable != -1 &&
+                    next[n].prefetchable != span.prefetchable))
                     continue;
                 error = range_tuple_valid(&next[n], pa_limit);
                 if (error != ADLN_OK)
@@ -271,11 +279,15 @@ adln_pci_nexus_compose(const struct adln_pci_nexus_layer *layers,
                 if (add_u64(next[n].child_bus_start, next[n].size,
                     &next_end) != ADLN_OK)
                     return (ADLN_EOVERFLOW);
-                if (current.parent_address >= next[n].child_bus_start &&
-                    current_end <= next_end) {
-                    chosen = n;
-                    ++matches;
-                }
+                if (span.parent_address >= next_end ||
+                    current_end <= next[n].child_bus_start)
+                    continue;
+                /* Even a second *partial* hit invalidates this translation. */
+                if (span.parent_address < next[n].child_bus_start ||
+                    current_end > next_end)
+                    return (ADLN_EOVERLAP);
+                chosen = n;
+                ++matches;
             }
             if (matches == 0)
                 return (ADLN_ENOTCONTAINED);
@@ -283,32 +295,35 @@ adln_pci_nexus_compose(const struct adln_pci_nexus_layer *layers,
                 return (ADLN_EOVERLAP);
             {
                 const struct adln_pci_nexus_range *edge = &next[chosen];
-                uint64_t offset = current.parent_address - edge->child_bus_start;
+                uint64_t offset = span.parent_address - edge->child_bus_start;
                 uint64_t translated;
                 error = add_u64(edge->parent_address, offset, &translated);
                 if (error != ADLN_OK)
                     return (error);
-                current.parent_space = edge->parent_space;
-                current.parent_address = translated;
+                span.parent_space = edge->parent_space;
+                span.parent_address = translated;
                 if (edge->prefetchable != -1)
-                    current.prefetchable = edge->prefetchable;
-                current.parent_is_cpu = edge->parent_is_cpu;
-                current.provenance = edge->provenance;
+                    span.prefetchable = edge->prefetchable;
+                span.parent_is_cpu = edge->parent_is_cpu;
+                span.provenance = edge->provenance;
             }
         }
-        if (!current.parent_is_cpu ||
-            (current.provenance != ADLN_TRANSLATION_RANGES &&
-            current.provenance != ADLN_TRANSLATION_NATIVE_X86_ROOTNEX))
+        if (!span.parent_is_cpu ||
+            (span.provenance != ADLN_TRANSLATION_RANGES &&
+            span.provenance != ADLN_TRANSLATION_NATIVE_X86_ROOTNEX))
             return (ADLN_ENOTCONTAINED);
-        if (current.parent_address > pa_limit ||
-            current.size > pa_limit - current.parent_address)
+        if (span.parent_address > pa_limit ||
+            span.size > pa_limit - span.parent_address)
             return (ADLN_ERANGE);
-        value[made].address_space = current.child_space;
-        value[made].provenance = current.provenance;
+        value[made].address_space = span.child_space;
+        /* A direct rootnex edge above a bridge says nothing about
+         * identity at the bridge. Preserve the full path's provenance. */
+        value[made].provenance = layer_count == 1 ? span.provenance :
+            ADLN_TRANSLATION_RANGES;
         value[made].bus_start = layers[0].ranges[i].child_bus_start;
-        value[made].cpu_start = current.parent_address;
-        value[made].size = current.size;
-        value[made].prefetchable = current.prefetchable;
+        value[made].cpu_start = span.parent_address;
+        value[made].size = span.size;
+        value[made].prefetchable = span.prefetchable;
         ++made;
     }
     if (made == 0)

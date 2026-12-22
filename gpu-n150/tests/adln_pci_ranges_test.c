@@ -311,6 +311,44 @@ composition_failures(void)
         &bridge[0]) == ADLN_ERANGE);
 }
 
+/* A native final edge does not make an upstream bridge transparent. */
+static void
+translation_provenance(void)
+{
+    const uint64_t limit = UINT64_C(1) << 40;
+    const uint64_t base = UINT64_C(0x300000000);
+    const uint64_t size = UINT64_C(0x10000000);
+    struct adln_pci_nexus_range bridge[1], root[2];
+    struct adln_pci_nexus_layer layers[2] = { {bridge, 1}, {root, 1} };
+    struct adln_nexus_window out[1];
+    size_t n;
+    uint32_t cells[8];
+    const uint32_t mem = ADLN_PCI_MEM64_ADDR;
+
+    CHECK(adln_pci_native_x86_rootnex_identity(mem, base, size,
+        limit, -1, root) == ADLN_EINVAL);
+    CHECK(adln_pci_native_x86_rootnex_identity(mem, base, size,
+        limit + 1, 1, root) == ADLN_EINVAL);
+    CHECK(adln_pci_native_x86_rootnex_identity(mem, base, size,
+        limit, 1, root) == ADLN_OK);
+    bridge_range(cells, mem, base / 2, base, size);
+    CHECK(adln_pci_ranges_parse(cells, 8, ADLN_PCI_RANGES_PARENT_PCI,
+        3, limit, bridge, 1, &n) == ADLN_OK);
+    CHECK(adln_pci_nexus_compose(layers, 2, limit, out, 1, &n) == ADLN_OK);
+    CHECK(n == 1 && out->bus_start == base / 2 && out->cpu_start == base &&
+        out->provenance == ADLN_TRANSLATION_RANGES && out->prefetchable == 0);
+
+    root[1] = root[0];
+    root[1].size /= 2;
+    layers[1].count = 2;
+    CHECK(adln_pci_nexus_compose(layers, 2, limit, out, 1, &n) == ADLN_EOVERLAP);
+    CHECK(n == 0 && zero_windows(out, 1));
+    layers[1].count = 1;
+    root->parent_address += ADLN_PAGE_SIZE;
+    CHECK(adln_pci_nexus_compose(layers + 1, 1, limit, out, 1, &n) == ADLN_EINVAL);
+    CHECK(n == 0 && zero_windows(out, 1));
+}
+
 int
 main(void)
 {
@@ -318,6 +356,7 @@ main(void)
     bridge_chain();
     io_and_invalid_inputs();
     composition_failures();
+    translation_provenance();
     (void)printf("PCI ranges/nexus translation synthetic checks: %u, failures: %u\n",
         checks, failures);
     return (failures != 0);
