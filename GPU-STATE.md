@@ -1602,3 +1602,14 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - Independent audit on exact HEAD 73bc reports project patch disposable apply/reverse and byte-exact restoration; candidate 454/454 normal, 454/454 UBSan; previous ADLN regressions 58/58 and 21/21; four unit groups 27/27, 10/10, 7/7, 3/3. These remain independent host-only audit results. No target build/runtime/hardware result.
 - The next source stage is an inactive five-cell reg/assigned-addresses/BAR/rnumber parser with explicit nexus translation provenance. Native x86 rootnex source shows `pbase=rbase` only for the pinned native x86 rootnex path; no generic identity mapping is assumed.
 - OFFLINE ONLY; Published HOLD; RUN013 prohibited. No Actions, target build, install/load, BE, aliases, probe/attach, Gen12, hardware/PTE/takeover, ROTFB or unrelated-device change.
+
+
+## 2026-12-22 · PCI property and devmap source review
+
+- Exact pinned OpenIndiana PCI property/rnumber and devmap source/manual review is recorded in `gpu-n150/docs/PCI-PROPERTIES-DEVMAP-API-REVIEW-2026-12-22.md`. This supersedes the older blanket missing-DDI-header/manual blocker.
+- `reg` and `assigned-addresses` use five-cell PCI tuples; `rnumber` is the tuple index, not BAR slot. `pci_common_get_reg_prop()` matches relocatable records by low-24-bit BDF/register key. The next parser must validate tuple lengths, exact BDF/type/size, unique matches, MEM64 upper-slot consumption, ROM/I/O/legacy VGA separately, and explicit nexus translation.
+- Native non-XPV x86 rootnex uses `pbase=rbase` on its exact no-ranges root path. This is not a generic identity translation for PCI bridges; `pcieb` ranges must be applied.
+- `devmap_devmem_setup()` is confirmed as the device BAR path, with rnumber+roff, physical contiguity and page alignment. Callback map/dup/unmap piece semantics and access/default_access are source-proven. `seg_dev.c` uses KM_SLEEP; avoid interrupt context. Cache policy and suspend/detach/revoke lifetime remain implementation blockers.
+- No devmap code or BAR-property parser added yet. Patch 0004 remains an interval preflight over already CPU-translated memory BARs.
+- Preserved prior commit `74481f065343b011244ea83d4ff86454d4f0520d`, which adds a boolean prefetchable BAR attribute. It does not yet select cache policy.
+- OFFLINE ONLY; Published HOLD; RUN013 prohibited. No Actions, target build, BE, probe/attach, PTE, framebuffer takeover or hardware operations.
