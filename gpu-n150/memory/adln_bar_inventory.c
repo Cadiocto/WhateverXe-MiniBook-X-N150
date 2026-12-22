@@ -37,7 +37,8 @@ adln_amd64_fb_preflight(const struct adln_stolen_candidate *candidate,
 		unsigned int slot = bars[i].slot;
 		unsigned int bit;
 
-		if (slot >= ADLN_STD_BARS)
+		if (slot >= ADLN_STD_BARS ||
+		    (bars[i].prefetchable != 0 && bars[i].prefetchable != 1))
 			return (ADLN_EINVAL);
 		bit = 1U << slot;
 		if ((expected_mask & bit) == 0 || (seen & bit) != 0)

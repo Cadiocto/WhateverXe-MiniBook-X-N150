@@ -158,8 +158,10 @@ inventory(void)
 #define TEST(m, a, n) adln_amd64_fb_preflight(&c, &fb, &phys, m, a, bars, n)
 	CHECK(adln_amd64_stolen_prepare(&d, 36, NULL, &c) == ADLN_OK);
 	bars[0].slot = 2;
+	bars[0].prefetchable = 1;
 	bars[0].cpu = span(0x80000000U, 0x10000000U);
 	bars[1].slot = 0;
+	bars[1].prefetchable = 0;
 	bars[1].cpu = span(0x43000000U, 0x1000000U);
 	old[0] = bars[0].cpu;
 	old[1] = bars[1].cpu;
@@ -169,6 +171,9 @@ inventory(void)
 	CHECK(TEST(mask, 2, 2) == ADLN_EOVERLAP);
 	bars[1].cpu = span(0x44000000U, 0x1000000U);
 	CHECK(TEST(mask, 2, 2) == ADLN_OK);
+	bars[0].prefetchable = 2;
+	CHECK(TEST(mask, 2, 2) == ADLN_EINVAL);
+	bars[0].prefetchable = 1;
 	CHECK(TEST(mask, 0, 2) == ADLN_ENOTCONTAINED);
 	CHECK(TEST(0, 2, 2) == ADLN_EINVAL);
 	CHECK(TEST(0x45, 2, 2) == ADLN_EINVAL);

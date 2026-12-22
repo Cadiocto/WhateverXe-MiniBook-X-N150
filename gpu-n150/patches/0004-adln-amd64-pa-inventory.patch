@@ -88,10 +88,10 @@ index 0000000..f70a269
 +#endif
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
 new file mode 100644
-index 0000000..9ab9491
+index 0000000..76bd0e5
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +#include "adln_bar_inventory.h"
 +
 +#define ADLN_STD_BARS 6U
@@ -157,10 +157,10 @@ index 0000000..9ab9491
 +}
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
 new file mode 100644
-index 0000000..2a4e50f
+index 0000000..88d5ec0
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +#ifndef ADLN_BAR_INVENTORY_H
 +#define ADLN_BAR_INVENTORY_H
 +

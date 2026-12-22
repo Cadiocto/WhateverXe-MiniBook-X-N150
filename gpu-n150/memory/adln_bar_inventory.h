@@ -10,6 +10,7 @@
  */
 struct adln_memory_bar {
 	unsigned int slot;
+	int prefetchable;
 	struct adln_range cpu;
 };
 
