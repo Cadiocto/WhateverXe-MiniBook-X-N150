@@ -1,0 +1,27 @@
+Independent RUN012 evidence review. Source snapshot fdf2e00e94abdf35f08d9df310ad6c25f60e015b.
+Input snapshot SHA256 ce88909974c5fe896bc0cbb0191eeea22f1384715b94fad91cbb72259daaa6ba
+CRC OK, SHA256 979/979, GitHub recursive tree (non-truncated) vs selected files: 950/950 blob and size matches.
+Historical reference 79164a38b0d83236b45f3e7455e46b56ba7e21d0: old 0004 corrupt line 159, corrected in 1ee784b34a3bb4bcd27cc4e595e7d36c3a48efab.
+New Git index from 1579 upstream tree entries + original bytes for 3 changed files. Untouched objects by ID only.
+git apply --index --check, apply, git write-tree --missing-ok: all six trees as in adln-0001-0006-apply.txt.
+Reverse to 5b76c9ffaa7515e765dc6e778c56b5c35d144f21. 14 C/header mirrors byte-identical.
+tus.sh i915 before/after: 0/7 direct additions, display=0 158 / display=1 292. No KMOD inference.
+
+C07 historical RUN011 reconstruction: offline handoff.py r11, original GitHub Actions artifact IDs
+17304980603 17305922164 17322675095 17322870203 17325165658 17325196271 17327089589 17328195734.
+Source kit SHA256 5276fbe475022ea6c76cb7b6aad506db9f1330b213fdcf06089da44810aa7c19
+Recovered ZIP 390537260 bytes SHA256 6ff8f8bdfe3551fc8a279fbd7b627cd9a05429fa60324be83091051b939fe024
+CRC and 1000/1000 member hashes verified, 788 files against GitHub a40a4ea9d5807eb0521639d48c67463cc0d875b2 including modes.
+
+C12 original evidence from Actions (ID, SHA256, internal exact hashes):
+17350637484 3be1fb7284760b188ee3285e740b75680afecec3182786904531a4309f10ab7c 549/549
+17354691728 4884e74cd0dd686e6af8b318e463ad847db6095a1d1328d02f84ff874d9a18ce 145/145
+python3 -B gpu-n150/run012/link12.py <K02> <J02> > link.out 2> link.err
+exit 0, stderr 0 bytes. cmp link.out gpu-n150/evidence/run012/link-J02.json exit 0.
+stdout 4958 bytes SHA256 2ab7c40545161085d555a44eea551002df43db3166e5edeb834f6fa26d3a5af5
+Exact project files, Linux host CLI. Not a complete repository .git checkout. C13 FAIL (no PT_GNU_RELRO in either DDX).
+C15 python3 -I -B gpu-n150/run012/c15_ffi_check.py exit 0, see expert-c15-source.json. Source only.
+C08 no full RUN012 delivery tree: missing root changes, history, evidence, profiles, chuwi. No verify12 pass.
+Last regression evidence 17415209698, run 50748654368, job 156600232392, run_attempt 1:
+c14a7c3d9f76937558dced171c6a032acbafa137819506a441b4552b543643f6 37/37. Predates ADL-N series.
+No target build, no CI dispatch, no hardware operations.
