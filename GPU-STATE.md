@@ -1,7 +1,8 @@
 
 # GPU-RUN012 final offline audit delta — 2026-12-22
 
-**Current branch/documentation HEAD:** 4395fd50084c6b61ae8388e52818276d3dfefaa2 (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)  
+**Branch/documentation HEAD at follow-up start:** `4395fd50084c6b61ae8388e52818276d3dfefaa2` (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)
+**First follow-up journal commit (base for checksum correction):** `e658444160868c355a1aa23703f8d9242c807737` (parent `4395fd50084c6b61ae8388e52818276d3dfefaa2`; tree `19a1e44006424134b6e6702c6b1128b656b7f236`)  
 **Latest source-code commit:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`; tree `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373`)  
 **Branch:** agent/oi-intel-n150-gpu  
 **Status:** source published · final six host tests NOT EXECUTED · final 0004/0005 apply validation NOT EXECUTED · FULL APPLY NOT PROVEN · framebuffer API BLOCKED · Integration BLOCKED · hardware NOT TESTED  
@@ -38,7 +39,8 @@ Final patch 0005 parity was verified after the last source change: its six produ
 | `6ce56cb52c301a2cbeefac5f278d264f0a845369` | `8888ffbcf975b2f1589d6d6d2327337afedf4b4c` | `cb5a7a585e88c2b1521bd414f68dba33265811ff` | journal reconciliation |
 | `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `6ce56cb52c301a2cbeefac5f278d264f0a845369` | `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373` | latest source-code commit |
 | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `2cd3101f89cd0779beeb279c58d7e948ee89f577` | source checkpoint journal update |
-| `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `b49c86bff884333da2f7187484cf874d1e2e575c` | branch/documentation HEAD at this order |
+| `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `b49c86bff884333da2f7187484cf874d1e2e575c` | branch/documentation HEAD at follow-up start |
+| `e658444160868c355a1aa23703f8d9242c807737` | `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `19a1e44006424134b6e6702c6b1128b656b7f236` | initial follow-up journal commit; its first archive checksum was superseded by the corrected archive below |
 
 
 The final parser audit additionally enforces:
@@ -1861,10 +1863,13 @@ The next gate is a separate offline integration review of the full staged 0001�
 
 ## GPU-RUN012 follow-up qualification — source-only bundle
 
-Published source-only bundle: `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip` — 111,830 bytes, archive SHA-256 `84a75ebae59b80f0e35cda520c29f769153f18748b3da31907103a4aa275db63`, Git blob SHA-1 `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427`. Sidecar `GPU-RUN012-OFFLINE-HOST-BUNDLE.zip.sha256` stores the same digest. It contains 17 source/header/test/original-runner files, a sequential six-case runner, README, per-file SOURCE-MANIFEST.tsv and SHA256SUMS. All 17 original Git blobs matched GitHub SHA-1 and recomputed Git blob SHA-1 during capture.
+**Current corrected source-only bundle:** `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip` — 111,830 bytes, archive SHA-256 `c79d1ef0177f3a645d923bfcd41a9ed385be1f7e48fc228c896eed23e1b276f6`, Git blob SHA-1 `50f92c2d254a6a00e46e9dee4441e350a95118b7`. Sidecar `GPU-RUN012-OFFLINE-HOST-BUNDLE.zip.sha256` stores the same digest. The first bundle blob `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427` and its incorrect sidecar were superseded; do not use that first archive. It contains 17 source/header/test/original-runner files, a sequential six-case runner, README, per-file SOURCE-MANIFEST.tsv and SHA256SUMS. All 17 original Git blobs matched GitHub SHA-1 and recomputed Git blob SHA-1 during capture.
 
 The six final GCC C99/UBSan tests remain **NOT EXECUTED** in this environment. GCC 14.2.0 is present, but no project checkout is mounted and DNS resolution to GitHub failed. The bundle contains no fabricated output, test count or exit code. Historical 83/69/151 results remain historical only.
 
 Current-byte patch 0004/0005 commands (`git apply --stat`, `--check`, apply, byte compare, reverse check/reverse) were **NOT EXECUTED**. Full 0001–0005 apply against the exact pinned full upstream checkout remains **NOT PROVEN**.
 
 Framebuffer contract analysis: `gpu-n150/docs/GPU-RUN012-FRAMEBUFFER-API-CONTRACT.md`. The current six-hold API does not model pinned i915 object, page, VMA, fence and runtime-PM lifetime accurately. No caller or PTE reader was implemented.
+
+
+Checksum correction note: the first draft archive blob `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427` was superseded after an error in the first SHA-256 checksum calculation was detected. The corrected archive blob is `50f92c2d254a6a00e46e9dee4441e350a95118b7`; its sidecar digest is `c79d1ef0177f3a645d923bfcd41a9ed385be1f7e48fc228c896eed23e1b276f6`. The corrected bundle's file SHA-256 values were generated using a validated 64-round SHA-256 implementation (standard test vector checked). The original 17 source Git blob SHA-1 values were unchanged and were reverified from GitHub.
