@@ -19,29 +19,25 @@ This is the newest checkpoint at the time of this documentation update. The jour
 
 | File | Git blob SHA-1 |
 |---|---|
-| `gpu-n150/memory/adln_pci_resources.c` | `f30440538fcbb8202ef06d65c75d2826b5bd9043` |
-| `gpu-n150/memory/adln_pci_resources.h` | `7b1058e6d555fd9e5e98bcf6d991b147c19ca7d4` |
-| `gpu-n150/memory/adln_pci_ranges.c` | `1e4ca2331367f457199b5c93914a50e799b5ba24` |
+| `gpu-n150/memory/adln_pci_resources.c` | `992c7aac53fd4ff92a1772cff6c6ebd3e02366f4` |
+| `gpu-n150/memory/adln_pci_resources.h` | `4b3e244123a462fd3fe36ffd86f70b535b2d9393` |
+| `gpu-n150/memory/adln_pci_ranges.c` | `0e49985656a11b86016b590c3ba50d9e6dcea8bb` |
 | `gpu-n150/memory/adln_pci_ranges.h` | `9b96fbfa198e2b329b077fd31964b5d4b54d939d` |
-| `gpu-n150/memory/adln_framebuffer_preserve.c` | `6e56ae5887ec53db7567523306747864436c7623` |
-| `gpu-n150/memory/adln_framebuffer_preserve.h` | `c98fd1d2d6231e741d5d9ba24ff03153495c1633` |
-| `gpu-n150/tests/adln_pci_resources_test.c` | `1aa8ae5c9cf597559135c61b7580ad1de44f8be7` |
-| `gpu-n150/tests/adln_pci_ranges_test.c` | `596b867506a419a2f1ea45596e140e9994331327` |
-| `gpu-n150/tests/adln_framebuffer_preserve_test.c` | `b2ef63ea2ac53b2e5bcbee68eafe348f8a7208a6` |
-| `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch` | `db93824d6e58f5b858bd8a2c5d9a79bf898e9995` |
+| `gpu-n150/memory/adln_framebuffer_preserve.c` | `0487efd640675daa22732a8b327fae6988d155d4` |
+| `gpu-n150/memory/adln_framebuffer_preserve.h` | `58db8a73dfa7cfa416cdb1dbdb4af17dd208aa55` |
+| `gpu-n150/tests/adln_pci_resources_test.c` | `53288b5b9eab34fe38177072e0ec964409277bb7` |
+| `gpu-n150/tests/adln_pci_ranges_test.c` | `84871e3199faf5f1ce9099e631915d37d961817b` |
+| `gpu-n150/tests/adln_framebuffer_preserve_test.c` | `5e94cfb79aaa9dac367f8db3f934b4d9029019ce` |
+| `gpu-n150/patches/0004-adln-amd64-pa-inventory.patch` | `3250e293978d1f5bb2196c640307444a17f086ab` |
+| `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch` | `d44c9beaf3564160a6348f23d2ada5799d262369` |
 
 Corrected runner blobs and README blob are recorded in the root `GPU-STATE.md` checkpoint and the patch-series README. All published source/test/patch blobs listed above were fetched back from GitHub and matched the intended blob SHAs. `gpu-n150/ci/request.json` was re-read and remains `e7178cc6425da1f333ecab381a3562a550268ef4`.
 
-## Latest host-only regressions
+## Host regression status after audit commit — BLOCKED / NOT RUN
 
-The three corrected runner scripts were run directly:
-- PCI properties parser: strict GCC C99 83/83; UBSan 83/83.
-- PCI ranges/nexus: strict GCC C99 69/69; UBSan 69/69.
-- Framebuffer PTE/rollback model: strict GCC C99 151/151; UBSan 151/151.
+The 83/83 PCI-resource, 69/69 ranges/nexus, and 151/151 framebuffer counts above are results from the pre-audit source blobs. They are historical and do not qualify source commit 435d8b23fb03de9295b824298be43d9636cacea9. New regression assertions were added for reserved PCI phys.hi bits, relocation parity, I/O-prefetch rejection, hold-before-PTE ordering, hold rollback, unknown PTE flags, and unknown hold-mask bits. However, the final GCC C99 and UBSan suites were not executed. The working environment has GCC 14.2.0 but no local project checkout; local GitHub access failed DNS resolution. No test count or exit code is claimed for the final blobs.
 
-All six commands passed with zero failures. These tests are synthetic host-only checks, not target/kernel builds, real PTE reads, or hardware proof.
-
-Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 48,743 bytes with blob SHA `d44c9beaf3564160a6348f23d2ada5799d262369`. In an isolated fixture it passed apply-check, apply, byte comparison against all six project mirror sources, reverse-check and reverse. Full pinned upstream checkout application is not claimed.
+Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 48,743 bytes with blob SHA `d44c9beaf3564160a6348f23d2ada5799d262369`. All six added production-file bodies were compared to GitHub project mirrors byte-for-byte, 6/6 exact. Final patch parse/stat/apply/reverse was not rerun in this environment, and full pinned upstream checkout application is not proven.
 
 ## Still blocked
 
@@ -53,9 +49,13 @@ Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5
 - Full 0001→0005 patch application against a complete pinned upstream worktree is not proven.
 - Full RUN012/verify12, C12 full CLI, C13 RELRO, runtime ABI/private layout and real Rust two-GemCore test remain unresolved as separately documented.
 
-## Immediate next step
+## Immediate next gate
 
-Conduct an offline source/API integration audit of the published 0001→0005 series against exact pinned OpenIndiana/illumos-drm contracts. Check header/type compatibility, dependency ordering, parser callers' trust boundaries and deterministic regression gaps. Do not add a driver caller or build wiring yet. Keep every upstream repository read-only.
+1. Run the three final GCC C99 suites and separate UBSan suites sequentially against the exact published blobs; capture stdout/stderr, counts and exit codes.
+2. Run patch parse/stat plus disposable new-file apply/reverse checks for final 0004/0005, then full 0001→0005 apply against a complete exact pinned upstream checkout.
+3. Keep the PCI manifest, native-rootnex ancestry caller, PA width, real GGTT PTE reader and concrete hold implementations BLOCKED until independently sourced.
+4. Keep target build/runtime/hardware, Rust two-GemCore test, DDI/devmap lifecycle and all RUN013 work prohibited.
+No active driver call path, Makefile/build wiring, probe/attach, aliases/ID table or Gen12 guard change is authorized.
 
 **Non-negotiable constraints:** OFFLINE ONLY, Published HOLD, RUN013 prohibited; no Actions, replay, build, install/load, BE mutation, PCI alias/ID/probe/attach/Gen12 change, firmware/panel/DSI/backlight/power operation, physical PTE/MMIO read, framebuffer takeover or hardware test. Preserve ROTFB Build #12, AX101, Wi-Fi Tray/API77, touchpad, USB, BE, macOS and unrelated project state.
 
