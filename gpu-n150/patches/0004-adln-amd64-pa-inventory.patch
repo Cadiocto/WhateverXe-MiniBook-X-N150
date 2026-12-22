@@ -1,0 +1,248 @@
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c
+new file mode 100644
+index 0000000..bf19a40
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c
+@@ -0,0 +1,51 @@
++#include "adln_amd64_pa.h"
++
++/*
++ * Source baseline c893fd03ad: hat_i86.c computes highest_pfn using
++ * mmu_btop((1ull << pa_bits) - 1). The non-PAE path is out of scope.
++ * 32..52 is a defensive input envelope for this amd64 candidate, based
++ * on the 4 KiB PTE address field. It does not identify a particular CPU.
++ */
++int
++adln_amd64_pa_limit(unsigned int pa_bits, const uint64_t *highest_pfn,
++    uint64_t *limit_exclusive)
++{
++	uint64_t limit;
++
++	if (limit_exclusive == NULL)
++		return (ADLN_EINVAL);
++	*limit_exclusive = 0;
++	if (pa_bits < 32U || pa_bits > 52U)
++		return (ADLN_ERANGE);
++	limit = UINT64_C(1) << pa_bits;
++	if (highest_pfn != NULL &&
++	    *highest_pfn != (limit - 1) / ADLN_PAGE_SIZE)
++		return (ADLN_ERANGE);
++	*limit_exclusive = limit;
++	return (ADLN_OK);
++}
++
++int
++adln_amd64_stolen_prepare(struct pci_dev *pdev, unsigned int pa_bits,
++    const uint64_t *highest_pfn, struct adln_stolen_candidate *out)
++{
++	struct adln_stolen_candidate value = { { 0, 0, 0 }, 0, 0 };
++	int error;
++
++	if (out == NULL)
++		return (ADLN_EINVAL);
++	*out = value;
++	error = adln_amd64_pa_limit(pa_bits, highest_pfn,
++	    &value.phys_addr_limit_exclusive);
++	if (error != ADLN_OK)
++		return (error);
++	error = adln_illumos_pci_decode_stolen(pdev,
++	    value.phys_addr_limit_exclusive, &value.stolen);
++	if (error != ADLN_OK)
++		return (error);
++
++	/* Linux resource.end is inclusive. Decode guarantees nonempty size. */
++	value.resource_end_inclusive = value.stolen.end_exclusive - 1;
++	*out = value;
++	return (ADLN_OK);
++}
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h
+new file mode 100644
+index 0000000..f70a269
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h
+@@ -0,0 +1,25 @@
++#ifndef ADLN_AMD64_PA_H
++#define ADLN_AMD64_PA_H
++
++#include "adln_illumos_pci_config_adapter.h"
++
++/*
++ * Inactive OpenIndiana amd64 candidate. Native PAE, 4 KiB pages.
++ * Supply verified physical address bits from the target CPU/kernel.
++ * Zero means unavailable. Do not pass DMA/VA bits or guessed defaults.
++ * An optional independently observed inclusive highest PFN can be checked.
++ * These functions do not obtain or authenticate the inputs.
++ */
++int adln_amd64_pa_limit(unsigned int, const uint64_t *, uint64_t *);
++
++struct adln_stolen_candidate {
++	struct adln_range stolen;
++	uint64_t phys_addr_limit_exclusive;
++	uint64_t resource_end_inclusive;
++};
++
++/* Prepare a value only. No BAR validation, ownership or publication. */
++int adln_amd64_stolen_prepare(struct pci_dev *, unsigned int,
++    const uint64_t *, struct adln_stolen_candidate *);
++
++#endif
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
+new file mode 100644
+index 0000000..9ab9491
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
+@@ -0,0 +1,63 @@
++#include "adln_bar_inventory.h"
++
++#define ADLN_STD_BARS 6U
++
++int
++adln_amd64_fb_preflight(const struct adln_stolen_candidate *candidate,
++    const struct adln_range *fb_aperture, const struct adln_range *fb_physical,
++    unsigned int expected_mask, unsigned int aperture_slot,
++    const struct adln_memory_bar *bars, size_t count)
++{
++	struct adln_range spans[ADLN_STD_BARS];
++	const struct adln_range *aperture = NULL;
++	uint64_t limit;
++	unsigned int seen = 0;
++	size_t i, j;
++	int error;
++
++	if (candidate == NULL || bars == NULL || count == 0 ||
++	    count > ADLN_STD_BARS || expected_mask == 0 ||
++	    expected_mask >= (1U << ADLN_STD_BARS) ||
++	    aperture_slot >= ADLN_STD_BARS ||
++	    (expected_mask & (1U << aperture_slot)) == 0)
++		return (ADLN_EINVAL);
++
++	limit = candidate->phys_addr_limit_exclusive;
++	if (limit < (UINT64_C(1) << 32) || limit > (UINT64_C(1) << 52) ||
++	    (limit & (limit - 1)) != 0)
++		return (ADLN_ERANGE);
++	error = adln_range_validate(&candidate->stolen, limit, ADLN_BSM_ALIGN);
++	if (error != ADLN_OK)
++		return (error);
++	if (candidate->resource_end_inclusive !=
++	    candidate->stolen.end_exclusive - 1)
++		return (ADLN_EINVAL);
++
++	for (i = 0; i < count; ++i) {
++		unsigned int slot = bars[i].slot;
++		unsigned int bit;
++
++		if (slot >= ADLN_STD_BARS)
++			return (ADLN_EINVAL);
++		bit = 1U << slot;
++		if ((expected_mask & bit) == 0 || (seen & bit) != 0)
++			return (ADLN_EINVAL);
++		seen |= bit;
++		spans[i] = bars[i].cpu;
++		error = adln_range_validate(&spans[i], limit,
++		    slot == aperture_slot ? ADLN_PAGE_SIZE : 1);
++		if (error != ADLN_OK)
++			return (error);
++		if (slot == aperture_slot)
++			aperture = &spans[i];
++		for (j = 0; j < i; ++j) {
++			if (spans[i].start < spans[j].end_exclusive &&
++			    spans[j].start < spans[i].end_exclusive)
++				return (ADLN_EOVERLAP);
++		}
++	}
++	if (seen != expected_mask || aperture == NULL)
++		return (ADLN_EINVAL);
++	return (adln_framebuffer_guard_validate(fb_aperture, fb_physical,
++	    &candidate->stolen, aperture, spans, count));
++}
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
+new file mode 100644
+index 0000000..2a4e50f
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
+@@ -0,0 +1,26 @@
++#ifndef ADLN_BAR_INVENTORY_H
++#define ADLN_BAR_INVENTORY_H
++
++#include "adln_amd64_pa.h"
++
++/*
++ * PCI memory BARs only, one entry per implemented low slot. No I/O ports,
++ * ROM, or upper halves of 64-bit BARs. All spans must already be translated
++ * to the same CPU physical address space. A raw PCI bus address is not proof.
++ */
++struct adln_memory_bar {
++	unsigned int slot;
++	struct adln_range cpu;
++};
++
++/*
++ * expected_mask and aperture_slot MUST come from independent evidence,
++ * never from enumerating the supplied subset. The aperture FB argument is
++ * an absolute CPU address range, not a byte offset within the GGTT.
++ * Does not verify the PTEs, acquire resources, or authorize takeover.
++ */
++int adln_amd64_fb_preflight(const struct adln_stolen_candidate *,
++    const struct adln_range *, const struct adln_range *, unsigned int,
++    unsigned int, const struct adln_memory_bar *, size_t);
++
++#endif
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c b/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c
+index 03c9a76ce90e2f5395a30905e2b0ad1f0d24305a..56edb63f623ddcd0249b40c693ee1a4a2ee7dddf 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c
+@@ -54,10 +54,10 @@ adln_illumos_pci_decode_stolen(struct pci_dev *pdev,
+ 	struct adln_lkpi_config_context cfg;
+ 	struct adln_pci_cfg_reader reader;
+ 	int error;
+ 
+-	if (pdev == NULL || out == NULL)
++	if (out == NULL)
+ 		return (ADLN_EINVAL);
+ 	out->start = out->size = out->end_exclusive = 0;
+-	if (pdev->vendor != ADLN_INTEL_VENDOR ||
++	if (pdev == NULL || pdev->vendor != ADLN_INTEL_VENDOR ||
+ 	    pdev->device != ADLN_ALDERLAKE_N_46D4)
+ 		return (ADLN_EINVAL);
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.h b/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.h
+index 931a9dce50054357d573c10dc4f61832b0991cb5..e7d1ac24380c791b33f511699c47f62c642fad81 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.h
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.h
+@@ -1,8 +1,7 @@
+ #ifndef ADLN_ILLUMOS_PCI_CONFIG_ADAPTER_H
+ #define ADLN_ILLUMOS_PCI_CONFIG_ADAPTER_H
+-#include <stdint.h>
++#include "adln_stolen_memory.h"
+ struct pci_dev;
+-struct adln_range;
+ /*
+  * Inactive LinuxKPI PCI-config adapter for Alder Lake-N 46D4.
+  * phys_addr_limit_exclusive must be a separately proven CPU physical-address
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
+index df01f00a6e66cb21c84e13045d62103c21b7a0bd..6a9db0bb40f4b1823cd1667b427aade51a0c3ffc 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
+@@ -34,8 +34,9 @@ int adln_gms_decode_size(uint8_t gms,uint64_t *out) {
+  uint16_t ggc; uint32_t lo,hi; uint8_t gms; uint64_t size,base; int r;
+- if(reader==NULL || out==NULL || reader->read16==NULL || reader->read32==NULL)return ADLN_EINVAL;
++ if(out==NULL)return ADLN_EINVAL;
+  out->start=out->size=out->end_exclusive=0;
++ if(reader==NULL || reader->read16==NULL || reader->read32==NULL)return ADLN_EINVAL;
+  if(reader->read16(reader->context,ADLN_CFG_GGC,&ggc)!=0 || ggc==UINT16_MAX)return ADLN_EREAD;
+  gms=(uint8_t)((ggc>>8)&0xff);
+  r=adln_gms_decode_size(gms,&size); if(r!=ADLN_OK)return r;
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
+index b0a505adb27fee44a1b5eb38cc4ea7d347b5c22a..62d26d7e6543763a2de3e16af26229c23088484e 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.h
+@@ -1,7 +1,13 @@
+ #ifndef ADLN_STOLEN_MEMORY_H
+ #define ADLN_STOLEN_MEMORY_H
++#if defined(_KERNEL) && defined(__illumos__)
++#include <sys/types.h>
++#include <sys/null.h>
++#include <sys/stdint.h>
++#else
+ #include <stddef.h>
+ #include <stdint.h>
++#endif
