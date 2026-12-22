@@ -1,0 +1,31 @@
+PIN f65a9df3079f57a8479cd1d966bcd400e5def710 tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21 blobs 1579
+APPLY 0001-gem-reservation-owner-guard.patch 3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874
+TREE 0a64577e4177858d390e2d61b11ef7bd40f58322 4 files changed, 35 insertions(+), 5 deletions(-)
+APPLY 0002-adln-offline-stolen-memory-framebuffer-guard.patch 33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f
+TREE 465eb316a8847892cc1f0c3ce44438408d2b0600 2 files changed, 108 insertions(+)
+APPLY 0003-adln-lkpi-pci-config-adapter.patch da924cfca89824ef3c863d8d9c408ad6d73088b8a37179db17378c2fd18eec74
+TREE c3b4fe26e2ce95b94808282b280cd7cc0891171e 2 files changed, 96 insertions(+)
+APPLY 0004-adln-amd64-pa-inventory.patch 18d5982d25298da33d9b1570014e55063b6469f0b2d8bdef97ca80be072779e1
+TREE 4d7297a233e6c37b858c21b43e6f19cc5ca35bd4 8 files changed, 178 insertions(+), 5 deletions(-)
+APPLY 0005-adln-pci-resources-ranges-framebuffer-preserve.patch 67a4ab6eb0a275fc570c355d5971a8b4ed7171710c6213cfeb2429019dfd7dfa
+TREE bb240cae31e91f04d8466b520394fd85aa716b9b 6 files changed, 1228 insertions(+)
+APPLY 0006-adln-oi-npe-properties.patch 152d508865af09d455a1f626a4bf0cbe5ee4318b845565bbc6691eb92340727d
+TREE 05de4d77dd428793c7afe9a1b7f758fd90e852db 2 files changed, 198 insertions(+), 5 deletions(-)
+APPLY 0007-adln-bridge-provenance.patch 7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5
+TREE 616990e90b3dba97f582dc8a593c1400e183b276 1 file changed, 45 insertions(+), 30 deletions(-)
+BYTE-IDENTICAL 14 C and header files
+REVIEW ONLY: no Rust compilation, FFI invocation or module build
+DRAFT 0008-gem-commit-after-insert.patch 1c5e27e595ae0238ef7551884811a55a5cc59cc5f3308a778e01be926e8676ff
+TREE eaedb28eeb672b9d1475b0f31849bf2d00014c15 3 files changed, 30 insertions(+), 13 deletions(-)
+DRAFT 0009-gem-two-core-check.patch 9dbdea0c26b352a9baf6a9f372c347c661dda1aeb0a15a5967421b63ba23b031
+TREE d261675bac1e0624ddf4da5aa4ffb68553f43c81 3 files changed, 183 insertions(+)
+REVERSE 0009 eaedb28eeb672b9d1475b0f31849bf2d00014c15
+REVERSE 0008 616990e90b3dba97f582dc8a593c1400e183b276
+REVERSE 0007 05de4d77dd428793c7afe9a1b7f758fd90e852db
+REVERSE 0006 bb240cae31e91f04d8466b520394fd85aa716b9b
+REVERSE 0005 4d7297a233e6c37b858c21b43e6f19cc5ca35bd4
+REVERSE 0004 c3b4fe26e2ce95b94808282b280cd7cc0891171e
+REVERSE 0003 465eb316a8847892cc1f0c3ce44438408d2b0600
+REVERSE 0002 0a64577e4177858d390e2d61b11ef7bd40f58322
+REVERSE 0001 5b76c9ffaa7515e765dc6e778c56b5c35d144f21
+PASS restored blobs 1579 source only

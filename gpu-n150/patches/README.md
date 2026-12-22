@@ -1,5 +1,16 @@
 # OI-Intel-N150 production-source patch series
 
+## Current status · GPU-RUN012 · 23 December 2026
+
+The revision notes below describe their original checkpoints. The [full-tree log](../evidence/run012/adln-0001-0007-complete.txt) supersedes their earlier unknown apply and host statuses. The main offline series is 0001–0007. All seven applied and reversed on 1579 verified pinned files. All 14 C/header mirrors matched. This grants no native build or hardware permission.
+
+- 0006 parses the [archived Chuwi npe properties](../docs/RUN012-CHUWI-NPE-RU.md).
+- 0007 corrects bridge translation provenance and overlap checks. It also avoids the LinuxKPI macro named current.
+- The [review drafts](review/README.md) 0008–0009 are excluded from the series. No Rust execution has been established.
+- Use only the top-level numbered patches for the base series. Never collect patches recursively. The independent host tool runs with the applied copies and omits the drafts unless explicitly reviewing their apply/reverse.
+
+## Historical implementation notes
+
 These are real unified diffs against the pinned `illumos-drm` production
 sources. They are staged here only because the current write grant covers
 `gpu-n150/**` in the Cadiocto repository. No upstream source has been changed.

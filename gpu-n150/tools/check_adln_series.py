@@ -46,6 +46,8 @@ def main():
     parser.add_argument('--host', action='store_true',
                         help='also run Linux host ELF checks on the applied tree')
     parser.add_argument('--plan-dir', type=Path, help='new inventory directory with --host')
+    parser.add_argument('--review', action='store_true',
+                        help='source apply and reverse for separate, unbuilt Rust drafts')
     opt = parser.parse_args()
     require(not opt.plan_dir or opt.host, '--plan-dir requires --host')
     src = opt.pinned_repository.resolve(strict=True)
@@ -86,6 +88,23 @@ def main():
                 cmd.extend(['--plan-dir', str(opt.plan_dir)])
             sys.stdout.flush()
             subprocess.run(cmd, check=True)
+        if opt.review:
+            require(len(patches) == 7, 'review needs exactly 0001..0007')
+            print('REVIEW ONLY: no Rust compilation, FFI invocation or module build')
+            review = [
+                ('0008-gem-commit-after-insert.patch', 'eaedb28eeb672b9d1475b0f31849bf2d00014c15'),
+                ('0009-gem-two-core-check.patch', 'd261675bac1e0624ddf4da5aa4ffb68553f43c81'),
+            ]
+            for leaf, expected in review:
+                patch = ROOT / 'patches/review' / leaf
+                stat = git(dst, 'apply', '--stat', str(patch))
+                git(dst, 'apply', '--index', '--check', str(patch))
+                git(dst, 'apply', '--index', str(patch))
+                trees.append(git(dst, 'write-tree'))
+                require(trees[-1] == expected, leaf)
+                patches.append(patch)
+                print('DRAFT', leaf, hashlib.sha256(patch.read_bytes()).hexdigest())
+                print('TREE', trees[-1], stat.splitlines()[-1].strip())
         for patch, previous in reversed(list(zip(patches, trees[:-1]))):
             git(dst, 'apply', '--index', '--reverse', '--check', str(patch))
             git(dst, 'apply', '--index', '--reverse', str(patch))

@@ -1,0 +1,211 @@
+diff --git a/usr/src/uts/common/io/drm/drm_core/Cargo.toml b/usr/src/uts/common/io/drm/drm_core/Cargo.toml
+index 4805b1379244ed9128cfae6cd996fafb3e126f0d..f1278f6986145c3a26e7a6c4b8166e0ef33d743b 100644
+--- a/usr/src/uts/common/io/drm/drm_core/Cargo.toml
++++ b/usr/src/uts/common/io/drm/drm_core/Cargo.toml
+@@ -11,6 +11,10 @@ publish = false
+ # The archive drm_module.a, linked as the module drm_core.
+ crate-type = ["staticlib"]
+ 
++[features]
++# Review-only private check, no invocation or export.
++gem-owner-check = []
++
+ [dependencies]
+ # global-alloc-sleep: the core keeps its handle and name tables in
+ # alloc::collections::BTreeMap and inserts only with the Sleepable token.
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem_owner_check.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem_owner_check.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b406af982f83d6f50f2fdfee5dde1131f9339a41
+--- /dev/null
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem_owner_check.rs
+@@ -0,0 +1,177 @@
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at https://mozilla.org/MPL/2.0/.
++
++//! Review only. No entry point, automatic invocation, export or device lookup.
++//! A separate disposable-VM runner must own two idle, non-DMA null devices.
++
++use alloc::boxed::Box;
++use core::ptr::NonNull;
++use core::sync::atomic::{AtomicUsize, Ordering};
++use ddi::{Errno, Sleepable};
++use drm_core::gem::{GemCore, GemObject, GemRef};
++use drm_core::karc::KArc;
++use drm_core::offsets::PAGE_SIZE;
++use drm_facade_sys as f;
++
++use crate::devcore::{DevCore, neg};
++use crate::fobj::{FObj, MAX_BACKINGS, gem_ref};
++
++type Check = Result<(), &'static str>;
++type Core = KArc<GemCore<FObj>>;
++const SIZE: usize = PAGE_SIZE as usize;
++static FREES: AtomicUsize = AtomicUsize::new(0);
++
++unsafe extern "C" fn free(obj: *mut f::drm_gem_object) {
++    // SAFETY: the armed object came from Box::into_raw below.
++    drop(unsafe { Box::from_raw(obj) });
++    FREES.fetch_add(1, Ordering::Relaxed);
++}
++
++static FUNCS: f::drm_gem_object_funcs = f::drm_gem_object_funcs {
++    free: Some(free),
++    open: None,
++    close: None,
++    illumos_release: None,
++    illumos_umem: None,
++    illumos_mapped: None,
++    illumos_access: None,
++    illumos_movable: false,
++    illumos_close_every_handle: false,
++};
++
++fn storage() -> Box<f::drm_gem_object> {
++    // SAFETY: only the plain C allocation, as for fobj::import_object.
++    // FObj, DevCore, GemCore and their locks are never fabricated.
++    let mut obj: Box<f::drm_gem_object> = Box::new(unsafe { core::mem::zeroed() });
++    obj.funcs = &FUNCS;
++    obj
++}
++
++fn counts(g: &Core) -> (u64, u64, u64) {
++    let s = g.stats();
++    (s.objects, s.umem_bytes, s.dma_segments)
++}
++
++fn reject_foreign(d: &DevCore, a: &Core, b: &Core, ctx: &Sleepable) -> Check {
++    let before = (counts(a), counts(b));
++    let mut raw = storage();
++    let token = b.reserve(SIZE, ctx).map_err(|_| "foreign create reserve")?;
++    let mem = a.sys_mem(SIZE, ctx).map_err(|_| "foreign create memory")?;
++    let obj = FObj::new(NonNull::from(&mut *raw), NonNull::from(d), &FUNCS, SIZE, Some(mem), None, ctx)
++        .map_err(|_| "foreign create FObj")?;
++    // The FObj is unarmed, so raw remains ours on every return path.
++    match GemCore::create_reserved(a, obj, token, ctx) {
++        Err(e) if e.get() == Errno::EINVAL.get() => {}
++        Err(_) => return Err("wrong foreign create errno"),
++        Ok(r) => {
++            r.put(ctx);
++            return Err("foreign create accepted");
++        }
++    }
++    if (counts(a), counts(b)) != before {
++        return Err("foreign create accounting");
++    }
++    let token = b.reserve(SIZE, ctx).map_err(|_| "foreign charge reserve")?;
++    if a.charge_reserved(token, 1).err().map(neg) != Some(neg(Errno::EINVAL)) || (counts(a), counts(b)) != before {
++        return Err("foreign charge errno/accounting");
++    }
++    let token = b.reserve(SIZE, ctx).map_err(|_| "foreign insert reserve")?;
++    let mut called = false;
++    let result = a.try_charge_reserved(token, 1, || {
++        called = true;
++        Ok(())
++    });
++    if called || result.err().map(neg) != Some(neg(Errno::EINVAL)) || (counts(a), counts(b)) != before {
++        return Err("foreign insert ran or changed accounting");
++    }
++    Ok(())
++}
++
++fn fill(a: &Core, r: &GemRef<FObj>, ctx: &Sleepable) -> Check {
++    if !KArc::ptr_eq(a, r.core()) || counts(a) != (1, PAGE_SIZE, 0) {
++        return Err("own create_reserved via FFI");
++    }
++    let token = a.reserve(SIZE, ctx).map_err(|_| "own charge reserve")?;
++    if token.bytes() != SIZE || counts(a) != (1, 2 * PAGE_SIZE, 0) {
++        return Err("own reservation");
++    }
++    let mem = a.sys_mem(SIZE, ctx).map_err(|_| "own charge memory")?;
++    let segs = mem.sg_len();
++    if r.object().add_backing(mem, ctx).map_err(|_| "own insert")? != 1 {
++        return Err("own insert index");
++    }
++    // Same proven issuer, successful insertion, and a live object reference.
++    a.charge_reserved(token, segs).map_err(|_| "own charge")?;
++    if counts(a) != (1, 2 * PAGE_SIZE, 0) {
++        return Err("own charge accounting");
++    }
++    let obj = r.object().base();
++    for i in 2..MAX_BACKINGS {
++        // SAFETY: live object, held before publication of any handle.
++        let rc = unsafe { f::drm_illumos_gem_add_backing(obj) };
++        if rc != i as i32 || counts(a) != (1, (i as u64 + 1) * PAGE_SIZE, 0) {
++            return Err("FFI index or accounting");
++        }
++    }
++    let full = counts(a);
++    // SAFETY: same held object. The FFI must report the signed error.
++    if unsafe { f::drm_illumos_gem_add_backing(obj) } != neg(Errno::EINVAL) || counts(a) != full {
++        return Err("FFI early capacity rejection");
++    }
++    // Reproduce a lost final slot at the internal post-precheck boundary.
++    // No race scheduling, no invalid pointers or hooks in the exported FFI.
++    let late = super::gem::new_backing(r, ctx);
++    if late.err().map(neg) != Some(neg(Errno::EINVAL)) || counts(a) != full {
++        return Err("late rejection errno or reservation leak");
++    }
++    if r.object().memory_bytes() != MAX_BACKINGS * SIZE || r.object().dma_segments() != 0 {
++        return Err("object counters");
++    }
++    Ok(())
++}
++
++fn direction(d: &DevCore, a: &Core, b: &Core, ctx: &Sleepable) -> Check {
++    let before = FREES.load(Ordering::Relaxed);
++    reject_foreign(d, a, b, ctx)?;
++    let obj = Box::into_raw(storage());
++    // SAFETY: registered device held by the runner, unused C allocation.
++    let rc = unsafe { f::drm_gem_object_init(d.ddev(), obj, SIZE) };
++    if rc != 0 {
++        // SAFETY: initialization failed; ownership did not transfer.
++        drop(unsafe { Box::from_raw(obj) });
++        return Err("ffi init");
++    }
++    // SAFETY: initialization returned the caller's live reference.
++    let result = match unsafe { gem_ref(obj) } {
++        Some(r) => {
++            let result = fill(a, &r, ctx);
++            r.put(ctx);
++            result
++        }
++        None => Err("FFI gem_ref"),
++    };
++    // SAFETY: return the one caller reference on every initialized path.
++    unsafe { f::drm_gem_object_put(obj) };
++    if FREES.load(Ordering::Relaxed).wrapping_sub(before) != 1 || counts(a) != (0, 0, 0) || counts(b) != (0, 0, 0) {
++        return Err("last put, free count or final budget");
++    }
++    result
++}
++
++/// Call only in a dedicated VM, serially, with two distinct idle null
++/// devices held registered, detach excluded, at least five pages of
++/// budget per device, and a real thread-context token. No GPU permitted.
++#[allow(dead_code)]
++pub(crate) fn run(first: &DevCore, second: &DevCore, ctx: &Sleepable) -> Check {
++    let a = first.device().and_then(|d| d.gem().cloned()).ok_or("first missing")?;
++    let b = second.device().and_then(|d| d.gem().cloned()).ok_or("second missing")?;
++    if KArc::ptr_eq(&a, &b) || a.dma_attr().is_some() || b.dma_attr().is_some() {
++        return Err("same core or DMA enabled");
++    }
++    if counts(&a) != (0, 0, 0) || counts(&b) != (0, 0, 0) {
++        return Err("devices not idle");
++    }
++    direction(first, &a, &b, ctx)?;
++    direction(second, &b, &a, ctx)
++}
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/mod.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/mod.rs
+index 7d8e407bf797a1c075bdb5c08bc0b8e6ca0b506b..d7f27d227f5c8cce4c968aa3c838cc4858a814c4 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/mod.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/mod.rs
+@@ -19,6 +19,8 @@
+ pub(crate) mod device;
+ pub(crate) mod fence;
+ pub(crate) mod gem;
++#[cfg(feature = "gem-owner-check")]
++pub(crate) mod gem_owner_check;
+ pub(crate) mod illumos;
+ pub(crate) mod lkms;
+ pub(crate) mod managed;
