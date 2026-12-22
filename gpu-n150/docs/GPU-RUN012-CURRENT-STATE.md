@@ -1,11 +1,12 @@
 # GPU-RUN012 — CURRENT RESTORATION CHECKPOINT · 2026-12-22
 
-**Latest source state HEAD:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`)  
+**Latest source-code commit:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`; tree `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373`)  
+**Current branch/documentation HEAD:** `4395fd50084c6b61ae8388e52818276d3dfefaa2` (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)  
 **Branch:** `agent/oi-intel-n150-gpu`  
 **Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
 **Status:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
 
-This is the newest checkpoint at the time of this documentation update. The journal commit is a separate fast-forward child of the source HEAD above. The authoritative final documentation commit is the current branch HEAD in GitHub.
+This separates the latest source-code checkpoint from later journal-only commits. The branch ref was independently read back at `4395fd50084c6b61ae8388e52818276d3dfefaa2`; parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`, tree `b49c86bff884333da2f7187484cf874d1e2e575c`.
 
 ## Confirmed publication sequence after original recovery HEAD
 
@@ -16,7 +17,9 @@ This is the newest checkpoint at the time of this documentation update. The jour
 - `435d8b23fb03de9295b824298be43d9636cacea9` — audited PCI reserved/relocation flags, corrected 0004/0005 parity, and changed framebuffer hold/PTE transaction order with new regressions.
 - `8888ffbcf975b2f1589d6d6d2327337afedf4b4c` — documented the source audit and blockers.
 - `6ce56cb52c301a2cbeefac5f278d264f0a845369` — corrected the current-state journal to the published source blobs and BLOCKED test status.
-- `bdfa87eeca8a791b8830a53b36e01ca29acbc436` — rejected invalid PCI config tuple flags and restricted unknown prefetchability to proven native rootnex identity provenance.
+- `bdfa87eeca8a791b8830a53b36e01ca29acbc436` — latest source-code commit: rejected invalid PCI config tuple flags and restricted unknown prefetchability to proven native rootnex identity provenance.
+- `9a4de2126f05f0a72824d019e7cef57de124bdb9` — journal-only commit after the source checkpoint.
+- `4395fd50084c6b61ae8388e52818276d3dfefaa2` — branch/documentation HEAD, patch size/hash checkpoint refresh.
 
 ## Published new source and test blobs
 
@@ -40,7 +43,7 @@ Corrected runner blobs and README blob are recorded in the root `GPU-STATE.md` c
 
 The 83/83 PCI-resource, 69/69 ranges/nexus, and 151/151 framebuffer counts above are results from the pre-audit source blobs. They are historical and do not qualify source commit 435d8b23fb03de9295b824298be43d9636cacea9. New regression assertions were added for reserved PCI phys.hi bits, relocation parity, I/O-prefetch rejection, hold-before-PTE ordering, hold rollback, unknown PTE flags, and unknown hold-mask bits. However, the final GCC C99 and UBSan suites were not executed. The working environment has GCC 14.2.0 but no local project checkout; local GitHub access failed DNS resolution. No test count or exit code is claimed for the final blobs.
 
-Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 49,008 bytes with blob SHA `e13e5c5bc166d8cc3d5277a007b3b6888645711e`. All six added production-file bodies were compared to GitHub project mirrors byte-for-byte, 6/6 exact after the final trust-boundary refinement. Final patch parse/stat/apply/reverse was not rerun in this environment, and full pinned upstream checkout application is not proven.
+**Obsolete intermediate history:** 47,022-byte patch `db93824d6e58f5b858bd8a2c5d9a79bf898e9995` and 48,743-byte patch `d44c9beaf3564160a6348f23d2ada5799d262369` were superseded. **Current final patch 0005:** 49,008 bytes, blob `e13e5c5bc166d8cc3d5277a007b3b6888645711e`. All six added production-file bodies were compared to GitHub project mirrors byte-for-byte, 6/6 exact after the final trust-boundary refinement. Final patch parse/stat/apply/reverse was not rerun in this environment, and full pinned upstream checkout application is not proven.
 
 ## Still blocked
 
@@ -54,9 +57,9 @@ Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5
 
 ## Immediate next gate
 
-1. Run the three final GCC C99 suites and separate UBSan suites sequentially against the exact published blobs; capture stdout/stderr, counts and exit codes.
-2. Run patch parse/stat plus disposable new-file apply/reverse checks for final 0004/0005, then full 0001→0005 apply against a complete exact pinned upstream checkout.
-3. Keep the PCI manifest, native-rootnex ancestry caller, PA width, real GGTT PTE reader and concrete hold implementations BLOCKED until independently sourced.
+1. Verify and run the six-case sequential host bundle at `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip`; retain all `results/` stdout/stderr logs and exit codes.
+2. Run current-byte `git apply --stat`, `--check`, apply, mirror byte comparison, reverse-check and reverse for 0004/0005 in a disposable local fixture; then attempt full 0001–0005 apply only against the complete exact pinned upstream checkout. FULL APPLY remains NOT PROVEN until then.
+3. Keep the PCI manifest, native-rootnex ancestry, PA width, real GGTT PTE reader, DMA-to-CPU-PA translation and framebuffer hold implementation BLOCKED.
 4. Keep target build/runtime/hardware, Rust two-GemCore test, DDI/devmap lifecycle and all RUN013 work prohibited.
 No active driver call path, Makefile/build wiring, probe/attach, aliases/ID table or Gen12 guard change is authorized.
 
@@ -264,3 +267,14 @@ Final updated blobs:
 - patch 0005: e13e5c5bc166d8cc3d5277a007b3b6888645711e (49,008 bytes).
 
 Patch 0005 parity was rechecked after this refinement: all six production file bodies exactly match the six GitHub project mirrors. The final patch parser/apply/reverse commands and host GCC/UBSan tests remain NOT RUN in this environment. No new test counts or exit codes are claimed.
+
+
+## GPU-RUN012 follow-up qualification — source-only bundle
+
+Published source-only bundle: `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip` — 111,830 bytes, archive SHA-256 `84a75ebae59b80f0e35cda520c29f769153f18748b3da31907103a4aa275db63`, Git blob SHA-1 `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427`. Sidecar `GPU-RUN012-OFFLINE-HOST-BUNDLE.zip.sha256` stores the same digest. It contains 17 source/header/test/original-runner files, a sequential six-case runner, README, per-file SOURCE-MANIFEST.tsv and SHA256SUMS. All 17 original Git blobs matched GitHub SHA-1 and recomputed Git blob SHA-1 during capture.
+
+The six final GCC C99/UBSan tests remain **NOT EXECUTED** in this environment. GCC 14.2.0 is present, but no project checkout is mounted and DNS resolution to GitHub failed. The bundle contains no fabricated output, test count or exit code. Historical 83/69/151 results remain historical only.
+
+Current-byte patch 0004/0005 commands (`git apply --stat`, `--check`, apply, byte compare, reverse check/reverse) were **NOT EXECUTED**. Full 0001–0005 apply against the exact pinned full upstream checkout remains **NOT PROVEN**.
+
+Framebuffer contract analysis: `gpu-n150/docs/GPU-RUN012-FRAMEBUFFER-API-CONTRACT.md`. The current six-hold API does not model pinned i915 object, page, VMA, fence and runtime-PM lifetime accurately. No caller or PTE reader was implemented.

@@ -1,10 +1,10 @@
 
 # GPU-RUN012 final offline audit delta — 2026-12-22
 
-**Current branch HEAD:** bdfa87eeca8a791b8830a53b36e01ca29acbc436  
-**Latest source parent:** 6ce56cb52c301a2cbeefac5f278d264f0a845369  
+**Current branch/documentation HEAD:** 4395fd50084c6b61ae8388e52818276d3dfefaa2 (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)  
+**Latest source-code commit:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`; tree `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373`)  
 **Branch:** agent/oi-intel-n150-gpu  
-**Status:** source changes published · host regression rerun BLOCKED / NOT RUN · full integration BLOCKED · hardware NOT TESTED  
+**Status:** source published · final six host tests NOT EXECUTED · final 0004/0005 apply validation NOT EXECUTED · FULL APPLY NOT PROVEN · framebuffer API BLOCKED · Integration BLOCKED · hardware NOT TESTED  
 **Policy:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
 
 The final code commits after the accepted starting HEAD are:
@@ -20,6 +20,26 @@ Final changed blobs:
 - gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md is updated in the following journal commit to these exact final blobs.
 
 Final patch 0005 parity was verified after the last source change: its six production-file bodies match six GitHub project mirrors byte-for-byte (6/6). The patch is not claimed to have passed final git apply / reverse-apply or a complete upstream worktree apply.
+
+
+
+## Exact source and documentation lineage verified from GitHub
+
+| Commit | Parent | Tree | Role |
+|---|---|---|---|
+| `46bc5b8944657231d241b8cfb84124f9067d1d67` | `85f9d01d8793519916323e235729d2a94a07d02d` | `89e74134be2063967ad1c910af4454e207b56349` | early journal checkpoint |
+| `f750f687d45e4fdff2943c0ec77a7caa821f1f0c` | `46bc5b8944657231d241b8cfb84124f9067d1d67` | `86a5fa0bd0debc1e82d5bc8a14ed12c32db9a21a` | parser/ranges sources and tests |
+| `2c226c7d7764c01ed8acd4b7ff840bad8bd1f476` | `f750f687d45e4fdff2943c0ec77a7caa821f1f0c` | `2a74a81aee5a672f4090e5d9c69e6709a46664a4` | framebuffer helper/tests |
+| `c6048ee218363af460f4ee3352bc0350b1e2f09d` | `2c226c7d7764c01ed8acd4b7ff840bad8bd1f476` | `f78804580cdded781690ea0a63966df3c237d63d` | patch 0005 introduction |
+| `9ba726ad908d66cdb906e4c417a4f654c7ea7d7c` | `c6048ee218363af460f4ee3352bc0350b1e2f09d` | `63a5aed869a6ebc88299bef13bee869912b83d68` | journal checkpoint |
+| `71fd25b7e0627506d4bd8010d1ff10a9dcb80008` | `9ba726ad908d66cdb906e4c417a4f654c7ea7d7c` | `eba9d3f1313a8fbec27f0ff1616126a262b0e019` | accepted audit starting code checkpoint |
+| `435d8b23fb03de9295b824298be43d9636cacea9` | `71fd25b7e0627506d4bd8010d1ff10a9dcb80008` | `f74699239d00230aee4ecf717084593c2fc059bf` | parser and framebuffer order fixes |
+| `8888ffbcf975b2f1589d6d6d2327337afedf4b4c` | `435d8b23fb03de9295b824298be43d9636cacea9` | `9c10247d8dc37687f8790d1f2c8f334ca5691ed7` | audit journal |
+| `6ce56cb52c301a2cbeefac5f278d264f0a845369` | `8888ffbcf975b2f1589d6d6d2327337afedf4b4c` | `cb5a7a585e88c2b1521bd414f68dba33265811ff` | journal reconciliation |
+| `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `6ce56cb52c301a2cbeefac5f278d264f0a845369` | `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373` | latest source-code commit |
+| `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `2cd3101f89cd0779beeb279c58d7e948ee89f577` | source checkpoint journal update |
+| `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `b49c86bff884333da2f7187484cf874d1e2e575c` | branch/documentation HEAD at this order |
+
 
 The final parser audit additionally enforces:
 - PCI config identity tuples may not carry reserved, alias, prefetchable or relocation bits.
@@ -58,7 +78,7 @@ This is not a qualification PASS. New host tests were added but not executed aft
 | gpu-n150/tests/adln_pci_ranges_test.c | 84871e3199faf5f1ce9099e631915d37d961817b |
 | gpu-n150/tests/adln_framebuffer_preserve_test.c | 5e94cfb79aaa9dac367f8db3f934b4d9029019ce |
 | gpu-n150/patches/0004-adln-amd64-pa-inventory.patch | 3250e293978d1f5bb2196c640307444a17f086ab |
-| gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch | d44c9beaf3564160a6348f23d2ada5799d262369 |
+| gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch | OBSOLETE intermediate `d44c9beaf3564160a6348f23d2ada5799d262369` (48,743 bytes); current final `e13e5c5bc166d8cc3d5277a007b3b6888645711e` (49,008 bytes) |
 
 GitHub readback verified each blob. Production patch 0005 exact parity: six of six production files match mirrors byte-for-byte. Patch 0004's four new-file bodies match mirrors; its four update hunks bring 0002/0003 files to the current mirrored contents and the prefetch-aware inventory interface.
 
@@ -133,7 +153,7 @@ The helper accepts a PTE callback, verifies page presence, non-local placement, 
 
 ### Host regression verification on the exact published source bytes
 
-All six corrected runner invocations were executed from the extracted candidate tree using strict GCC C99 flags, both ordinary and UBSan modes:
+**Historical pre-audit evidence only — not qualification of final blobs.** Earlier six invocations were reported as executed against a previous candidate tree:
 
 | Suite | Strict GCC C99 | UBSan |
 |---|---:|---:|
@@ -147,15 +167,11 @@ The incoming bundle's three parser/ranges/framebuffer runners originally resolve
 
 ### Production patch 0005
 
-Published:
-- `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch`
-- Patch Git blob SHA-1: `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`
-- Patch byte size: 47,022 bytes.
-- Updated `gpu-n150/patches/README.md` blob: `541fdc73c834af3aa0c5fe43a6cc36f68b36ace6`.
+**Obsolete historical patch 0005 — superseded; not current.** The previous 47,022-byte patch had blob SHA-1 `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. Its earlier fixture results apply only to that prior patch stream. Current final patch 0005 is 49,008 bytes, blob `e13e5c5bc166d8cc3d5277a007b3b6888645711e`.
 
 Patch 0005 adds six new files only under `usr/src/uts/intel/io/i915n/illumos/`: the resource parser, ranges parser and framebuffer-preservation helper, each with a header. It depends on patch 0002 (`adln_stolen_memory`) and patch 0004 (`adln_memory_bar` / prefetch-aware inventory). Its six file bodies are exact copies of the published project mirror blobs above.
 
-Local disposable-fixture verification used the exact 47,022-byte patch stream. Local `git hash-object` matched `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`; `git apply --check`, apply, byte comparison against all six project mirrors, `git apply --reverse --check`, and reverse all passed. This is a new-file fixture test, **not** a full pinned upstream checkout apply. Upstream was not written.
+**Historical only:** the prior disposable-fixture run used superseded 47,022-byte stream `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. That does not qualify final 0004/0005. In this follow-up, final-byte `git apply --stat`, `git apply --check`, apply, post-apply mirror byte comparison, reverse-check and reverse were **NOT EXECUTED**. Full pinned upstream apply remains **NOT PROVEN**. Upstream was not written.
 
 The patch remains INACTIVE: no build source list or Makefile wiring, caller, probe/attach, PCI alias/ID, Gen12 change, runtime operation or hardware path.
 
@@ -1841,3 +1857,14 @@ After patch 0005 publication, the exact branch headers were fetched and checked 
 - No enum, struct-member or called-prototype mismatch was found in the inspected source contracts. This is a read-only text/API compatibility review only, not a target/compiler build and not proof of actual N150 PCI properties.
 
 The next gate is a separate offline integration review of the full staged 0001–0005 patch ordering and trust boundaries. No new caller/build integration is authorized by this review.
+
+
+## GPU-RUN012 follow-up qualification — source-only bundle
+
+Published source-only bundle: `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip` — 111,830 bytes, archive SHA-256 `84a75ebae59b80f0e35cda520c29f769153f18748b3da31907103a4aa275db63`, Git blob SHA-1 `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427`. Sidecar `GPU-RUN012-OFFLINE-HOST-BUNDLE.zip.sha256` stores the same digest. It contains 17 source/header/test/original-runner files, a sequential six-case runner, README, per-file SOURCE-MANIFEST.tsv and SHA256SUMS. All 17 original Git blobs matched GitHub SHA-1 and recomputed Git blob SHA-1 during capture.
+
+The six final GCC C99/UBSan tests remain **NOT EXECUTED** in this environment. GCC 14.2.0 is present, but no project checkout is mounted and DNS resolution to GitHub failed. The bundle contains no fabricated output, test count or exit code. Historical 83/69/151 results remain historical only.
+
+Current-byte patch 0004/0005 commands (`git apply --stat`, `--check`, apply, byte compare, reverse check/reverse) were **NOT EXECUTED**. Full 0001–0005 apply against the exact pinned full upstream checkout remains **NOT PROVEN**.
+
+Framebuffer contract analysis: `gpu-n150/docs/GPU-RUN012-FRAMEBUFFER-API-CONTRACT.md`. The current six-hold API does not model pinned i915 object, page, VMA, fence and runtime-PM lifetime accurately. No caller or PTE reader was implemented.
