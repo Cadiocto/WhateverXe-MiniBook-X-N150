@@ -1744,3 +1744,14 @@ Detailed evidence is stored under `gpu-n150/evidence/run012/`; open findings are
 - No devmap code or BAR-property parser added yet. Patch 0004 remains an interval preflight over already CPU-translated memory BARs.
 - Preserved prior commit `74481f065343b011244ea83d4ff86454d4f0520d`, which adds a boolean prefetchable BAR attribute. It does not yet select cache policy.
 - OFFLINE ONLY; Published HOLD; RUN013 prohibited. No Actions, target build, BE, probe/attach, PTE, framebuffer takeover or hardware operations.
+
+
+## Post-publication source-level API compatibility check — 2026-12-22
+
+After patch 0005 publication, the exact branch headers were fetched and checked against the symbols/types consumed by the new files:
+- Patch 0002 mirror `gpu-n150/memory/adln_stolen_memory.h` blob `62d26d7e6543763a2de3e16af26229c23088484e` defines `enum adln_status` (including `ADLN_EINVAL`, `ADLN_EOVERFLOW`, `ADLN_ERANGE`, `ADLN_EOVERLAP`, `ADLN_ENOTCONTAINED`), `struct adln_range`, page size/alignment constants and `adln_range_validate()`. Resource/ranges/framebuffer sources use these existing names and signatures.
+- Patch 0004 mirror `gpu-n150/memory/adln_bar_inventory.h` blob `88d5ec06216d3df71245bcd1551fcc52663edc46` defines `struct adln_memory_bar` with `slot`, `prefetchable` and `cpu` range members. The 0005 resource parser populates these exact fields for memory BAR entries.
+- The 0004 header includes the pinned PA/config adapter header chain and the 0002 stolen-memory definitions; the 0005 include chain therefore follows patch order 0002 → 0004 → 0005.
+- No enum, struct-member or called-prototype mismatch was found in the inspected source contracts. This is a read-only text/API compatibility review only, not a target/compiler build and not proof of actual N150 PCI properties.
+
+The next gate is a separate offline integration review of the full staged 0001–0005 patch ordering and trust boundaries. No new caller/build integration is authorized by this review.
