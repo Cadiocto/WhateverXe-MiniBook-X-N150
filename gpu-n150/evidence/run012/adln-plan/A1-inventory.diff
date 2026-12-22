@@ -1,0 +1,13 @@
+--- a/usr/src/uts/intel/io/i915n/tus.txt
++++ b/usr/src/uts/intel/io/i915n/tus.txt
+@@ -156,3 +156,10 @@
+ illumos/i915_nodisplay.c
+ illumos/i915_illumos_stubs.c
+ illumos/i915_nokms.c
++illumos/adln_amd64_pa.c
++illumos/adln_bar_inventory.c
++illumos/adln_framebuffer_preserve.c
++illumos/adln_illumos_pci_config_adapter.c
++illumos/adln_pci_ranges.c
++illumos/adln_pci_resources.c
++illumos/adln_stolen_memory.c
