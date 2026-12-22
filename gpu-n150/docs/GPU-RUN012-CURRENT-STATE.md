@@ -1,4 +1,70 @@
-# GPU-RUN012 — текущая точка восстановления
+# GPU-RUN012 — CURRENT RESTORATION CHECKPOINT · 2026-12-22
+
+**Source state HEAD:** `c6048ee218363af460f4ee3352bc0350b1e2f09d`  
+**Branch:** `agent/oi-intel-n150-gpu`  
+**Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
+**Status:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
+
+This is the newest checkpoint at the time of this documentation update. The journal commit is a separate fast-forward child of the source HEAD above. The authoritative final documentation commit is the current branch HEAD in GitHub.
+
+## Confirmed publication sequence after original recovery HEAD
+
+- `46bc5b8944657231d241b8cfb84124f9067d1d67` — journal/current-state checkpoint.
+- `f750f687d45e4fdff2943c0ec77a7caa821f1f0c` — published PCI resource parser, ranges parser, tests and corrected runners.
+- `2c226c7d7764c01ed8acd4b7ff840bad8bd1f476` — published framebuffer PTE preflight/rollback model, tests and runner.
+- `c6048ee218363af460f4ee3352bc0350b1e2f09d` — published production patch 0005 and patch-series README update.
+
+## Published new source and test blobs
+
+| File | Git blob SHA-1 |
+|---|---|
+| `gpu-n150/memory/adln_pci_resources.c` | `f30440538fcbb8202ef06d65c75d2826b5bd9043` |
+| `gpu-n150/memory/adln_pci_resources.h` | `7b1058e6d555fd9e5e98bcf6d991b147c19ca7d4` |
+| `gpu-n150/memory/adln_pci_ranges.c` | `1e4ca2331367f457199b5c93914a50e799b5ba24` |
+| `gpu-n150/memory/adln_pci_ranges.h` | `9b96fbfa198e2b329b077fd31964b5d4b54d939d` |
+| `gpu-n150/memory/adln_framebuffer_preserve.c` | `6e56ae5887ec53db7567523306747864436c7623` |
+| `gpu-n150/memory/adln_framebuffer_preserve.h` | `c98fd1d2d6231e741d5d9ba24ff03153495c1633` |
+| `gpu-n150/tests/adln_pci_resources_test.c` | `1aa8ae5c9cf597559135c61b7580ad1de44f8be7` |
+| `gpu-n150/tests/adln_pci_ranges_test.c` | `596b867506a419a2f1ea45596e140e9994331327` |
+| `gpu-n150/tests/adln_framebuffer_preserve_test.c` | `b2ef63ea2ac53b2e5bcbee68eafe348f8a7208a6` |
+| `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch` | `db93824d6e58f5b858bd8a2c5d9a79bf898e9995` |
+
+Corrected runner blobs and README blob are recorded in the root `GPU-STATE.md` checkpoint and the patch-series README. All published source/test/patch blobs listed above were fetched back from GitHub and matched the intended blob SHAs. `gpu-n150/ci/request.json` was re-read and remains `e7178cc6425da1f333ecab381a3562a550268ef4`.
+
+## Latest host-only regressions
+
+The three corrected runner scripts were run directly:
+- PCI properties parser: strict GCC C99 83/83; UBSan 83/83.
+- PCI ranges/nexus: strict GCC C99 69/69; UBSan 69/69.
+- Framebuffer PTE/rollback model: strict GCC C99 151/151; UBSan 151/151.
+
+All six commands passed with zero failures. These tests are synthetic host-only checks, not target/kernel builds, real PTE reads, or hardware proof.
+
+Patch 0005 is a 47,022-byte unified diff. Its local Git blob SHA matched GitHub blob `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. In an isolated fixture it passed apply-check, apply, byte comparison against all six project mirror sources, reverse-check and reverse. Full pinned upstream checkout application is not claimed.
+
+## Still blocked
+
+- All production patches 0001–0005 remain inactive; no active call site, Makefile/build wiring, probe/attach or device runtime.
+- Owner CPU physical address width remains UNKNOWN. PA-width source research is closed; do not redo it or substitute DMA/PPGTT values.
+- No real N150 PCI property/nexus capture or independent expected-resource manifest verification.
+- Framebuffer helper uses only a supplied PTE callback and synthetic fake PTEs; no real GGTT PTE reader or actual resource ownership.
+- GGTT BAR devmap cache policy, VMA ref/dup/partial unmap, suspend/resume and detach/revoke/surprise-removal lifetimes are not solved.
+- Full 0001→0005 patch application against a complete pinned upstream worktree is not proven.
+- Full RUN012/verify12, C12 full CLI, C13 RELRO, runtime ABI/private layout and real Rust two-GemCore test remain unresolved as separately documented.
+
+## Immediate next step
+
+Conduct an offline source/API integration audit of the published 0001→0005 series against exact pinned OpenIndiana/illumos-drm contracts. Check header/type compatibility, dependency ordering, parser callers' trust boundaries and deterministic regression gaps. Do not add a driver caller or build wiring yet. Keep every upstream repository read-only.
+
+**Non-negotiable constraints:** OFFLINE ONLY, Published HOLD, RUN013 prohibited; no Actions, replay, build, install/load, BE mutation, PCI alias/ID/probe/attach/Gen12 change, firmware/panel/DSI/backlight/power operation, physical PTE/MMIO read, framebuffer takeover or hardware test. Preserve ROTFB Build #12, AX101, Wi-Fi Tray/API77, touchpad, USB, BE, macOS and unrelated project state.
+
+---
+
+## Archived earlier checkpoint
+
+The original independently restored checkpoint `85f9d01d8793519916323e235729d2a94a07d02d` and its detailed forensic audit record follow unchanged for historical provenance.
+
+# Архивный checkpoint GPU-RUN012 — исходный HEAD 85f9d01
 **Срез:** 2026-12-22  
 **Проект:** OI-Intel-N150 · CHUWI MiniBook X N150 · Intel ADL-N 8086:46D4  
 **Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
