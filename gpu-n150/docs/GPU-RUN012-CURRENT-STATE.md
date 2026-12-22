@@ -285,3 +285,16 @@ Framebuffer contract analysis: `gpu-n150/docs/GPU-RUN012-FRAMEBUFFER-API-CONTRAC
 
 
 Checksum correction note: do not use initial archive `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427`. Corrected bundle: Git blob `50f92c2d254a6a00e46e9dee4441e350a95118b7`, archive SHA-256 `c79d1ef0177f3a645d923bfcd41a9ed385be1f7e48fc228c896eed23e1b276f6`; `SOURCE-MANIFEST.tsv` blob `13cead405d3db17226988a97c3c1811c29b1bbc6`; `SHA256SUMS` blob `56db79496899298d27fc8d5ea6f1c30bd7edfedd`. All 19 manifest rows and all 20 checksums were independently verified against readback ZIP. Original 17 source blobs were not changed.
+
+
+## Stage A corrected retest and publication — 2026-12-22
+
+The prior status note saying the final six host suites were NOT EXECUTED is superseded by this verified retest record. The sequential corrected retest completed 6/6 PASS, 756 checks, zero failures, and six exit codes 0 using GCC 14.2.0 with strict C99 and UBSan configurations.
+
+Corrected test fixtures: adln_pci_resources_test.c blob a541ea18274073b3e56ecd40f7b4a9772ac34404; adln_pci_ranges_test.c blob f54f5411a04ed83ec88e46f94fc276a5e64023b1. Production parser code, framebuffer production helper and patches 0001–0005 were not changed.
+
+Binary artifacts are published under gpu-n150/qualification/: GPU-RUN012-OFFLINE-HOST-BUNDLE-RETEST.zip (31,594 bytes, Git blob 35e4d26ed41e5178f3d618648164c3de55679fa8, SHA-256 7a97994dbbed885691c77a305ae9f51829584e3589083bb824aa70d7db9eb81b) and GPU-RUN012-STAGE-A-RESULTS-RETEST.zip (7,126 bytes, Git blob a684bbe59b32b6ba941da06e664140f65255bd2d, SHA-256 791e03bfc08faf982f201dcbc11e6666865149c17d01d4a2251a5bf257b5e545). Sidecars accompany both. These are native binary ZIP Git objects. Handoff: gpu-n150/docs/GPU-RUN012-STAGE-A-HANDOFF.md.
+
+Stage A host retest and evidence publication are recorded. This does not constitute hardware qualification, target integration, framebuffer caller acceptance, or full GPU-RUN012 acceptance. Framebuffer API remains BLOCKED. RUN013 remains PROHIBITED. No CI was manually triggered; request.json remains unchanged at blob e7178cc6425da1f333ecab381a3562a550268ef4.
+
+Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.

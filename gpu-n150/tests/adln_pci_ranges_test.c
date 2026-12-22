@@ -130,6 +130,7 @@ bridge_chain(void)
         ADLN_PCI_RANGES_PARENT_PCI, 3, UINT64_C(1) << 40,
         bridge, 2, &nb) == ADLN_EINVAL);
     bridge_cells[3] &= ~(1U << 28);
+    bridge_cells[0] |= ADLN_PCI_PREFETCH_MASK;
     bridge_cells[3] |= ADLN_PCI_PREFETCH_MASK;
     CHECK(adln_pci_ranges_parse(bridge_cells, 8,
         ADLN_PCI_RANGES_PARENT_PCI, 3, UINT64_C(1) << 40,

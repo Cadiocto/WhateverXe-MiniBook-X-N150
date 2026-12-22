@@ -246,12 +246,19 @@ negative_regressions(void)
         0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_EINVAL);
     CHECK(is_zero_inventory(&out));
     fixture(reg, assigned, windows, &bdf);
+    /* Keep the translated first BAR adjacent to the native identity BAR. */
+    windows[0].cpu_start = UINT64_C(0x70000000);
     windows[1].provenance = ADLN_TRANSLATION_NATIVE_X86_ROOTNEX;
     windows[1].cpu_start = windows[1].bus_start;
     windows[1].prefetchable = -1;
     CHECK(parse(reg, 45, assigned, 20, &bdf, windows, 2, &out,
         0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_OK);
-    CHECK(out.memory_bars[1].cpu.start == windows[1].bus_start);
+    CHECK(out.memory_bars[0].cpu.start == UINT64_C(0x70000000));
+    CHECK(out.memory_bars[0].cpu.end_exclusive == UINT64_C(0x80000000));
+    CHECK(out.memory_bars[1].cpu.start == UINT64_C(0x80000000));
+    CHECK(out.memory_bars[1].cpu.end_exclusive == UINT64_C(0x90000000));
+    CHECK(out.memory_bars[0].cpu.end_exclusive ==
+        out.memory_bars[1].cpu.start); /* exact adjacency, no overlap */
 
     /* Duplicate reg BAR slot and a tuple in a consumed 64-bit upper slot. */
     put_tuple(&reg[45], MEM64, 0, UINT64_C(0x10000000));

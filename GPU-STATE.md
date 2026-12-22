@@ -1876,3 +1876,18 @@ Framebuffer contract analysis: `gpu-n150/docs/GPU-RUN012-FRAMEBUFFER-API-CONTRAC
 
 
 Checksum correction note: the first draft archive blob `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427` was superseded after an error in the first SHA-256 checksum calculation was detected. The corrected archive blob is `50f92c2d254a6a00e46e9dee4441e350a95118b7`; its sidecar digest is `c79d1ef0177f3a645d923bfcd41a9ed385be1f7e48fc228c896eed23e1b276f6`. The corrected bundle's file SHA-256 values were generated using a validated 64-round SHA-256 implementation (standard test vector checked). The original 17 source Git blob SHA-1 values were unchanged and were reverified from GitHub.
+
+
+## GPU-RUN012 Stage A corrected retest and evidence publication — 2026-12-22
+
+This section supersedes earlier follow-up notes in this file that stated the final six host suites were NOT EXECUTED. The corrected local Stage A retest was executed sequentially and all six suites exited 0: PCI resources GCC/UBSan 101/101 checks, PCI ranges GCC/UBSan 72/72 checks, framebuffer GCC/UBSan 205/205 checks. Total 756 checks, zero failures. Compiler: x86_64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0.
+
+Corrected test fixture blobs: adln_pci_resources_test.c a541ea18274073b3e56ecd40f7b4a9772ac34404; adln_pci_ranges_test.c f54f5411a04ed83ec88e46f94fc276a5e64023b1. Production parser sources/headers, framebuffer production helper and patches 0001–0005 were not changed.
+
+Published binary source bundle: gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE-RETEST.zip; 31,594 bytes; Git blob 35e4d26ed41e5178f3d618648164c3de55679fa8; SHA-256 7a97994dbbed885691c77a305ae9f51829584e3589083bb824aa70d7db9eb81b. Published binary results archive: gpu-n150/qualification/GPU-RUN012-STAGE-A-RESULTS-RETEST.zip; 7,126 bytes; Git blob a684bbe59b32b6ba941da06e664140f65255bd2d; SHA-256 791e03bfc08faf982f201dcbc11e6666865149c17d01d4a2251a5bf257b5e545. Both are native binary Git blobs, not Base64 text representations. Sidecars are published next to the archives. Full handoff: gpu-n150/docs/GPU-RUN012-STAGE-A-HANDOFF.md.
+
+The source bundle integrity check passed (21 ZIP entries, 19 manifest rows, 20 internal checksums). The results archive integrity check passed (22 ZIP entries, 21 internal checksums, six suite stdout/stderr pairs and runner metadata).
+
+This is local host qualification and evidence publication only. It does not prove hardware functionality, target integration, or a functioning framebuffer caller. Framebuffer API remains BLOCKED. Full GPU-RUN012 acceptance is NOT granted. No CI was manually triggered; the inspected push filters did not match the published paths and request.json was preserved at blob e7178cc6425da1f333ecab381a3562a550268ef4. No target/kernel/KMOD build, installation, module load/unload, probe/attach, PCI ID/alias change, MMIO/PTE read, firmware/panel/power operation, hardware qualification, BE operation, RUN013, Stage B or driver integration was performed.
+
+Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
