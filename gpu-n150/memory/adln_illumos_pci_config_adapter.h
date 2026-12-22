@@ -1,8 +1,7 @@
 #ifndef ADLN_ILLUMOS_PCI_CONFIG_ADAPTER_H
 #define ADLN_ILLUMOS_PCI_CONFIG_ADAPTER_H
-#include <stdint.h>
+#include "adln_stolen_memory.h"
 struct pci_dev;
-struct adln_range;
 /*
  * Inactive LinuxKPI PCI-config adapter for Alder Lake-N 46D4.
  * phys_addr_limit_exclusive must be a separately proven CPU physical-address

@@ -34,8 +34,9 @@ int adln_gms_decode_size(uint8_t gms,uint64_t *out) {
 }
 int adln_stolen_decode(const struct adln_pci_cfg_reader *reader,struct adln_range *out) {
  uint16_t ggc; uint32_t lo,hi; uint8_t gms; uint64_t size,base; int r;
- if(reader==NULL || out==NULL || reader->read16==NULL || reader->read32==NULL)return ADLN_EINVAL;
+ if(out==NULL)return ADLN_EINVAL;
  out->start=out->size=out->end_exclusive=0;
+ if(reader==NULL || reader->read16==NULL || reader->read32==NULL)return ADLN_EINVAL;
  if(reader->read16(reader->context,ADLN_CFG_GGC,&ggc)!=0 || ggc==UINT16_MAX)return ADLN_EREAD;
  gms=(uint8_t)((ggc>>8)&0xff);
  r=adln_gms_decode_size(gms,&size); if(r!=ADLN_OK)return r;

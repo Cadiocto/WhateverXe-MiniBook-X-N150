@@ -1,7 +1,13 @@
 #ifndef ADLN_STOLEN_MEMORY_H
 #define ADLN_STOLEN_MEMORY_H
+#if defined(_KERNEL) && defined(__illumos__)
+#include <sys/types.h>
+#include <sys/null.h>
+#include <sys/stdint.h>
+#else
 #include <stddef.h>
 #include <stdint.h>
+#endif
 #define ADLN_CFG_GGC       0x50u
 #define ADLN_CFG_BSM_DW0  0xc0u
 #define ADLN_CFG_BSM_DW1  0xc4u

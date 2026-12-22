@@ -54,10 +54,10 @@ adln_illumos_pci_decode_stolen(struct pci_dev *pdev,
 	struct adln_pci_cfg_reader reader;
 	int error;
 
-	if (pdev == NULL || out == NULL)
+	if (out == NULL)
 		return (ADLN_EINVAL);
 	out->start = out->size = out->end_exclusive = 0;
-	if (pdev->vendor != ADLN_INTEL_VENDOR ||
+	if (pdev == NULL || pdev->vendor != ADLN_INTEL_VENDOR ||
 	    pdev->device != ADLN_ALDERLAKE_N_46D4)
 		return (ADLN_EINVAL);
 	if (phys_addr_limit_exclusive == 0)
