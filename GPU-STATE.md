@@ -1,9 +1,11 @@
 
 # GPU-RUN012 final offline audit delta — 2026-12-22
 
-**Branch/documentation HEAD at follow-up start:** `4395fd50084c6b61ae8388e52818276d3dfefaa2` (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)
-**First follow-up journal commit (base for checksum correction):** `e658444160868c355a1aa23703f8d9242c807737` (parent `4395fd50084c6b61ae8388e52818276d3dfefaa2`; tree `19a1e44006424134b6e6702c6b1128b656b7f236`)  
-**Latest source-code commit:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`; tree `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373`)  
+**Latest source-code commit:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`; tree `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373`)
+**Audit starting branch HEAD:** `4395fd50084c6b61ae8388e52818276d3dfefaa2` (parent `9a4de2126f05f0a72824d019e7cef57de124bdb9`; tree `b49c86bff884333da2f7187484cf874d1e2e575c`)
+**Follow-up publication 1:** `e658444160868c355a1aa23703f8d9242c807737` (parent `4395fd50084c6b61ae8388e52818276d3dfefaa2`; tree `19a1e44006424134b6e6702c6b1128b656b7f236`)
+**Follow-up publication 2:** `052d6144350c244ac059eb55f422ed6cd65ce4bb` (parent `e658444160868c355a1aa23703f8d9242c807737`; tree `51bcd773cf8f4c3e4bfeb1095160942d74df99a6`)
+**Journal correction:** this final reconciliation is a fast-forward child of publication 2; final commit and tree were independently read back after publication.
 **Branch:** agent/oi-intel-n150-gpu  
 **Status:** source published · final six host tests NOT EXECUTED · final 0004/0005 apply validation NOT EXECUTED · FULL APPLY NOT PROVEN · framebuffer API BLOCKED · Integration BLOCKED · hardware NOT TESTED  
 **Policy:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
@@ -18,7 +20,7 @@ Final changed blobs:
 - gpu-n150/memory/adln_pci_resources.c — 227911e637b81888a887910cca441d8e4eb5a41e
 - gpu-n150/tests/adln_pci_resources_test.c — 33ebef641925dc0b7419ccb9fec81c02312d7beb
 - gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch — e13e5c5bc166d8cc3d5277a007b3b6888645711e (49,008 bytes)
-- gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md is updated in the following journal commit to these exact final blobs.
+- gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md is updated in the follow-up journal chain; final readback blob is listed in the terminal qualification report.
 
 Final patch 0005 parity was verified after the last source change: its six production-file bodies match six GitHub project mirrors byte-for-byte (6/6). The patch is not claimed to have passed final git apply / reverse-apply or a complete upstream worktree apply.
 
@@ -40,7 +42,8 @@ Final patch 0005 parity was verified after the last source change: its six produ
 | `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `6ce56cb52c301a2cbeefac5f278d264f0a845369` | `c0aef35b5d3651a3adb3a6c69d17fb0992c5e373` | latest source-code commit |
 | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `bdfa87eeca8a791b8830a53b36e01ca29acbc436` | `2cd3101f89cd0779beeb279c58d7e948ee89f577` | source checkpoint journal update |
 | `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `9a4de2126f05f0a72824d019e7cef57de124bdb9` | `b49c86bff884333da2f7187484cf874d1e2e575c` | branch/documentation HEAD at follow-up start |
-| `e658444160868c355a1aa23703f8d9242c807737` | `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `19a1e44006424134b6e6702c6b1128b656b7f236` | initial follow-up journal commit; its first archive checksum was superseded by the corrected archive below |
+| `e658444160868c355a1aa23703f8d9242c807737` | `4395fd50084c6b61ae8388e52818276d3dfefaa2` | `19a1e44006424134b6e6702c6b1128b656b7f236` | first follow-up publication; added source-only bundle draft and framebuffer contract |
+| `052d6144350c244ac059eb55f422ed6cd65ce4bb` | `e658444160868c355a1aa23703f8d9242c807737` | `51bcd773cf8f4c3e4bfeb1095160942d74df99a6` | corrected archive/checksum and journal update; fast-forward child |
 
 
 The final parser audit additionally enforces:
@@ -1865,7 +1868,7 @@ The next gate is a separate offline integration review of the full staged 0001�
 
 **Current corrected source-only bundle:** `gpu-n150/qualification/GPU-RUN012-OFFLINE-HOST-BUNDLE.zip` — 111,830 bytes, archive SHA-256 `c79d1ef0177f3a645d923bfcd41a9ed385be1f7e48fc228c896eed23e1b276f6`, Git blob SHA-1 `50f92c2d254a6a00e46e9dee4441e350a95118b7`. Sidecar `GPU-RUN012-OFFLINE-HOST-BUNDLE.zip.sha256` stores the same digest. The first bundle blob `f073c86e7ee5de8239e1dbc0bf575ea7be2ce427` and its incorrect sidecar were superseded; do not use that first archive. It contains 17 source/header/test/original-runner files, a sequential six-case runner, README, per-file SOURCE-MANIFEST.tsv and SHA256SUMS. All 17 original Git blobs matched GitHub SHA-1 and recomputed Git blob SHA-1 during capture.
 
-The six final GCC C99/UBSan tests remain **NOT EXECUTED** in this environment. GCC 14.2.0 is present, but no project checkout is mounted and DNS resolution to GitHub failed. The bundle contains no fabricated output, test count or exit code. Historical 83/69/151 results remain historical only.
+The archive was independently re-read as exact bytes: 21 entries; all entry CRCs valid; 19 manifest rows match Git blob SHA-1, SHA-256 and byte length; 20 SHA256SUMS rows verify; external sidecar equals the archive SHA-256. `SOURCE-MANIFEST.tsv` blob SHA-1 `13cead405d3db17226988a97c3c1811c29b1bbc6`; `SHA256SUMS` blob SHA-1 `56db79496899298d27fc8d5ea6f1c30bd7edfedd`. The six final GCC C99/UBSan tests remain **NOT EXECUTED** in this environment. GCC 14.2.0 is present, but no project checkout is mounted and DNS resolution to GitHub failed. The bundle contains no fabricated output, test count or exit code. Historical 83/69/151 results remain historical only.
 
 Current-byte patch 0004/0005 commands (`git apply --stat`, `--check`, apply, byte compare, reverse check/reverse) were **NOT EXECUTED**. Full 0001–0005 apply against the exact pinned full upstream checkout remains **NOT PROVEN**.
 
