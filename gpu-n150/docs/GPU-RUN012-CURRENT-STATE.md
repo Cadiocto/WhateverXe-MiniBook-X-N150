@@ -1,6 +1,6 @@
 # GPU-RUN012 — CURRENT RESTORATION CHECKPOINT · 2026-12-22
 
-**Latest source state HEAD:** `435d8b23fb03de9295b824298be43d9636cacea9` (parent `71fd25b7e0627506d4bd8010d1ff10a9dcb80008`)  
+**Latest source state HEAD:** `bdfa87eeca8a791b8830a53b36e01ca29acbc436` (parent `6ce56cb52c301a2cbeefac5f278d264f0a845369`)  
 **Branch:** `agent/oi-intel-n150-gpu`  
 **Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
 **Status:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
@@ -14,22 +14,25 @@ This is the newest checkpoint at the time of this documentation update. The jour
 - `2c226c7d7764c01ed8acd4b7ff840bad8bd1f476` — published framebuffer PTE preflight/rollback model, tests and runner.
 - `c6048ee218363af460f4ee3352bc0350b1e2f09d` — published production patch 0005 and patch-series README update.
 - `435d8b23fb03de9295b824298be43d9636cacea9` — audited PCI reserved/relocation flags, corrected 0004/0005 parity, and changed framebuffer hold/PTE transaction order with new regressions.
+- `8888ffbcf975b2f1589d6d6d2327337afedf4b4c` — documented the source audit and blockers.
+- `6ce56cb52c301a2cbeefac5f278d264f0a845369` — corrected the current-state journal to the published source blobs and BLOCKED test status.
+- `bdfa87eeca8a791b8830a53b36e01ca29acbc436` — rejected invalid PCI config tuple flags and restricted unknown prefetchability to proven native rootnex identity provenance.
 
 ## Published new source and test blobs
 
 | File | Git blob SHA-1 |
 |---|---|
-| `gpu-n150/memory/adln_pci_resources.c` | `992c7aac53fd4ff92a1772cff6c6ebd3e02366f4` |
+| `gpu-n150/memory/adln_pci_resources.c` | `227911e637b81888a887910cca441d8e4eb5a41e` |
 | `gpu-n150/memory/adln_pci_resources.h` | `4b3e244123a462fd3fe36ffd86f70b535b2d9393` |
 | `gpu-n150/memory/adln_pci_ranges.c` | `0e49985656a11b86016b590c3ba50d9e6dcea8bb` |
 | `gpu-n150/memory/adln_pci_ranges.h` | `9b96fbfa198e2b329b077fd31964b5d4b54d939d` |
 | `gpu-n150/memory/adln_framebuffer_preserve.c` | `0487efd640675daa22732a8b327fae6988d155d4` |
 | `gpu-n150/memory/adln_framebuffer_preserve.h` | `58db8a73dfa7cfa416cdb1dbdb4af17dd208aa55` |
-| `gpu-n150/tests/adln_pci_resources_test.c` | `53288b5b9eab34fe38177072e0ec964409277bb7` |
+| `gpu-n150/tests/adln_pci_resources_test.c` | `33ebef641925dc0b7419ccb9fec81c02312d7beb` |
 | `gpu-n150/tests/adln_pci_ranges_test.c` | `84871e3199faf5f1ce9099e631915d37d961817b` |
 | `gpu-n150/tests/adln_framebuffer_preserve_test.c` | `5e94cfb79aaa9dac367f8db3f934b4d9029019ce` |
 | `gpu-n150/patches/0004-adln-amd64-pa-inventory.patch` | `3250e293978d1f5bb2196c640307444a17f086ab` |
-| `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch` | `d44c9beaf3564160a6348f23d2ada5799d262369` |
+| `gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch` | `e13e5c5bc166d8cc3d5277a007b3b6888645711e` |
 
 Corrected runner blobs and README blob are recorded in the root `GPU-STATE.md` checkpoint and the patch-series README. All published source/test/patch blobs listed above were fetched back from GitHub and matched the intended blob SHAs. `gpu-n150/ci/request.json` was re-read and remains `e7178cc6425da1f333ecab381a3562a550268ef4`.
 
@@ -250,3 +253,14 @@ After patch 0005 publication, the exact branch headers were fetched and checked 
 - No enum, struct-member or called-prototype mismatch was found in the inspected source contracts. This is a read-only text/API compatibility review only, not a target/compiler build and not proof of actual N150 PCI properties.
 
 The next gate is a separate offline integration review of the full staged 0001–0005 patch ordering and trust boundaries. No new caller/build integration is authorized by this review.
+
+### Final trust-boundary refinement — bdfa87e
+
+The final source commit added two more checks: the PCI config identity tuple rejects alias/prefetch/relocation/reserved resource flags; and a translation window with unknown prefetchability (-1) is accepted only when provenance is NATIVE_X86_ROOTNEX, not when it claims an ordinary RANGES mapping. Regression cases were added for invalid config tuple flags, RANGES/-1 rejection and explicitly native rootnex/-1 acceptance.
+
+Final updated blobs:
+- adln_pci_resources.c: 227911e637b81888a887910cca441d8e4eb5a41e
+- tests/adln_pci_resources_test.c: 33ebef641925dc0b7419ccb9fec81c02312d7beb
+- patch 0005: e13e5c5bc166d8cc3d5277a007b3b6888645711e (49,008 bytes).
+
+Patch 0005 parity was rechecked after this refinement: all six production file bodies exactly match the six GitHub project mirrors. The final patch parser/apply/reverse commands and host GCC/UBSan tests remain NOT RUN in this environment. No new test counts or exit codes are claimed.

@@ -98,3 +98,11 @@ Patch 0002 revision: exact pinned Linux source formula now models GMS 0xff as 64
 - The parser/ranges/framebuffer bundle runners were corrected to resolve `gpu-n150/memory` relative to the repository root; the incoming candidate runner copies had pointed into `gpu-n150/tests/memory`.
 - Historical pre-audit patch syntax/apply/reverse validation applied to the previous 47,022-byte patch blob `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final patch blob is now 48,743 bytes (`d44c9beaf3564160a6348f23d2ada5799d262369`); its six added production file bodies have been compared byte-for-byte with mirrors, 6/6 exact. No final-byte `git apply`, reverse-apply, or full upstream checkout apply was run in this environment. External upstream remains READ-ONLY.
 - No Makefile/build wiring, active caller, probe/attach, PCI alias/ID, Gen12 policy or device-operation path was changed. Patch 0005 is staged/inactive; full production qualification remains HOLD.
+
+### Final trust-boundary refinement — source commit bdfa87eeca8a791b8830a53b36e01ca29acbc436
+
+The final audit pass also tightened two input edges in patch 0005:
+- The PCI config identity tuple now rejects reserved, alias, prefetchable and relocation bits; these are resource tuple attributes, not valid configuration identity attributes.
+- prefetchable=-1 is now accepted only when the translation provenance explicitly says ADLN_TRANSLATION_NATIVE_X86_ROOTNEX. It is rejected for ordinary RANGES provenance and is never silently treated as false.
+
+New negative/positive host regression cases are in adln_pci_resources_test.c. Final patch 0005 is now 49,008 bytes, blob e13e5c5bc166d8cc3d5277a007b3b6888645711e. All six production-file bodies were compared to mirrors byte-for-byte, 6/6 exact. No host test or patch apply command was run after this last refinement; host regression status remains BLOCKED / NOT RUN.

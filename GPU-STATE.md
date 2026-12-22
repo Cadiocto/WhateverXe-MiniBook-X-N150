@@ -1,4 +1,35 @@
 
+# GPU-RUN012 final offline audit delta — 2026-12-22
+
+**Current branch HEAD:** bdfa87eeca8a791b8830a53b36e01ca29acbc436  
+**Latest source parent:** 6ce56cb52c301a2cbeefac5f278d264f0a845369  
+**Branch:** agent/oi-intel-n150-gpu  
+**Status:** source changes published · host regression rerun BLOCKED / NOT RUN · full integration BLOCKED · hardware NOT TESTED  
+**Policy:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
+
+The final code commits after the accepted starting HEAD are:
+- 435d8b23fb03de9295b824298be43d9636cacea9 (parent 71fd25b7e0627506d4bd8010d1ff10a9dcb80008): source transaction-order and parser hardening, plus 0004/0005 prefetchability parity.
+- 8888ffbcf975b2f1589d6d6d2327337afedf4b4c (parent 435d8b2): audit README/current-state/root journal update.
+- 6ce56cb52c301a2cbeefac5f278d264f0a845369 (parent 8888ffb): corrected current-state blob table and test status.
+- bdfa87eeca8a791b8830a53b36e01ca29acbc436 (parent 6ce56cb): rejected config-space resource flags and restricted unknown prefetch provenance.
+
+Final changed blobs:
+- gpu-n150/memory/adln_pci_resources.c — 227911e637b81888a887910cca441d8e4eb5a41e
+- gpu-n150/tests/adln_pci_resources_test.c — 33ebef641925dc0b7419ccb9fec81c02312d7beb
+- gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch — e13e5c5bc166d8cc3d5277a007b3b6888645711e (49,008 bytes)
+- gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md is updated in the following journal commit to these exact final blobs.
+
+Final patch 0005 parity was verified after the last source change: its six production-file bodies match six GitHub project mirrors byte-for-byte (6/6). The patch is not claimed to have passed final git apply / reverse-apply or a complete upstream worktree apply.
+
+The final parser audit additionally enforces:
+- PCI config identity tuples may not carry reserved, alias, prefetchable or relocation bits.
+- A translation window with prefetchable=-1 is accepted only for an explicitly marked native x86 rootnex identity edge. The same unknown attribute is rejected for RANGES provenance.
+These conditions have test cases in the final resource test blob, but those tests have not been executed.
+
+Historical 83/69/151 test counts do not apply to these final blobs. GCC 14.2.0 is installed, but no local project checkout was available and local GitHub access failed DNS resolution. Final GCC C99 and UBSan suite counts / exit codes are not available: BLOCKED / NOT RUN.
+
+gpu-n150/ci/request.json remains blob e7178cc6425da1f333ecab381a3562a550268ef4. No CI, target build, install/load, BE, probe/attach, MMIO/PTE read, device operation or hardware test was performed.
+
 # GPU-RUN012 latest audit checkpoint — 2026-12-22
 
 **Branch:** agent/oi-intel-n150-gpu  
