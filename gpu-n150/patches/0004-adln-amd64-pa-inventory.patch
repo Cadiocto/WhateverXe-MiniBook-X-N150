@@ -1,6 +1,6 @@
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c
 new file mode 100644
-index 0000000..bf19a40
+index 0000000000000000000000000000000000000000..bf19a40441f11bfa87a5f1b3a45a714f44448e06
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.c
 @@ -0,0 +1,51 @@
@@ -57,7 +57,7 @@ index 0000000..bf19a40
 +}
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h
 new file mode 100644
-index 0000000..f70a269
+index 0000000000000000000000000000000000000000..f70a2692872611994d77370779470cc6222ff060
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_amd64_pa.h
 @@ -0,0 +1,25 @@
@@ -88,10 +88,10 @@ index 0000000..f70a269
 +#endif
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
 new file mode 100644
-index 0000000..76bd0e5
+index 0000000000000000000000000000000000000000..76bd0e5e7bcfc308121e765cdea3a7040ffabf7a
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,64 @@
 +#include "adln_bar_inventory.h"
 +
 +#define ADLN_STD_BARS 6U
@@ -158,10 +158,10 @@ index 0000000..76bd0e5
 +}
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
 new file mode 100644
-index 0000000..88d5ec0
+index 0000000000000000000000000000000000000000..88d5ec06216d3df71245bcd1551fcc52663edc46
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,27 @@
 +#ifndef ADLN_BAR_INVENTORY_H
 +#define ADLN_BAR_INVENTORY_H
 +
@@ -193,9 +193,7 @@ diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.
 index 03c9a76ce90e2f5395a30905e2b0ad1f0d24305a..56edb63f623ddcd0249b40c693ee1a4a2ee7dddf 100644
 --- a/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_illumos_pci_config_adapter.c
-@@ -54,10 +54,10 @@ adln_illumos_pci_decode_stolen(struct pci_dev *pdev,
- 	struct adln_lkpi_config_context cfg;
- 	struct adln_pci_cfg_reader reader;
+@@ -55,8 +55,8 @@ adln_illumos_pci_decode_stolen(struct pci_dev *pdev,
  	int error;
  
 -	if (pdev == NULL || out == NULL)
@@ -225,6 +223,8 @@ index df01f00a6e66cb21c84e13045d62103c21b7a0bd..6a9db0bb40f4b1823cd1667b427aade5
 --- a/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_stolen_memory.c
 @@ -34,8 +34,9 @@ int adln_gms_decode_size(uint8_t gms,uint64_t *out) {
+ }
+ int adln_stolen_decode(const struct adln_pci_cfg_reader *reader,struct adln_range *out) {
   uint16_t ggc; uint32_t lo,hi; uint8_t gms; uint64_t size,base; int r;
 - if(reader==NULL || out==NULL || reader->read16==NULL || reader->read32==NULL)return ADLN_EINVAL;
 + if(out==NULL)return ADLN_EINVAL;
@@ -248,3 +248,6 @@ index b0a505adb27fee44a1b5eb38cc4ea7d347b5c22a..62d26d7e6543763a2de3e16af26229c2
  #include <stddef.h>
  #include <stdint.h>
 +#endif
+ #define ADLN_CFG_GGC       0x50u
+ #define ADLN_CFG_BSM_DW0  0xc0u
+ #define ADLN_CFG_BSM_DW1  0xc4u

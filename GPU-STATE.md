@@ -1,3 +1,12 @@
+# GPU-RUN012 • Проверка полной серии 0001–0005 — 2026-12-22 18:57 UTC
+
+Ветка `agent/oi-intel-n150-gpu`, вход `79164a38b0d83236b45f3e7455e46b56ba7e21d0`. По поручению владельца проверяем выводы TL в пределах RUN012. OFFLINE ONLY · Published HOLD · RUN013 запрещён. Ранее опубликованные сводки ниже отражают историю.
+
+**Исправлена повреждённая 0004.** Впервые у этого комплекта проверены прямой и обратный ход 0001–0005 на всём закреплённом дереве, 14/14 файлов C/H совпали с зеркалами. Допуск только на уровне исходников. [Протокол](gpu-n150/evidence/run012/adln-0001-0005-apply.txt). Полный Rust/DDI, runtime ABI, владение экраном и реальное устройство остаются открыты. Следующий шаг — сверить сохранённые свойства PCI с парсером и раздельно проверить происхождение CPU PA.
+
+Новых CI-заданий, сборки модулей, установки, изменения BE и действий на ноутбуке нет. Рабочие ROTFB №12, Wi-Fi/AX101, Tray, USB и тачпад вне области изменений.
+
+<!-- historical GPU journal -->
 
 # GPU-RUN012 final offline audit delta — 2026-12-22
 
@@ -1891,3 +1900,13 @@ The source bundle integrity check passed (21 ZIP entries, 19 manifest rows, 20 i
 This is local host qualification and evidence publication only. It does not prove hardware functionality, target integration, or a functioning framebuffer caller. Framebuffer API remains BLOCKED. Full GPU-RUN012 acceptance is NOT granted. No CI was manually triggered; the inspected push filters did not match the published paths and request.json was preserved at blob e7178cc6425da1f333ecab381a3562a550268ef4. No target/kernel/KMOD build, installation, module load/unload, probe/attach, PCI ID/alias change, MMIO/PTE read, firmware/panel/power operation, hardware qualification, BE operation, RUN013, Stage B or driver integration was performed.
 
 Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
+
+## GPU-RUN012 • Проверка полной серии 0001–0005 — 2026-12-22 18:57 UTC
+
+Вход 79164a38b0d83236b45f3e7455e46b56ba7e21d0. `git apply --stat` на исходном 0004 (blob 3250e293978d1f5bb2196c640307444a17f086ab) завершился ошибкой corrupt patch на строке 159. Счётчики строк и контекст отдельных фрагментов были несогласованны, с --recount не применялся adln_stolen_memory.h. Заново сформирован только gpu-n150/patches/0004-adln-amd64-pa-inventory.patch из состояния после 0003 и точных восьми файлов memory. Код в зеркале и 0005 без изменений.
+
+Linux, локальный Git 2.56.1. `python3 -B gpu-n150/tools/check_adln_series.py /path/to/illumos-drm` проверил отдельный полный checkout f65a9df3079f57a8479cd1d966bcd400e5def710, git apply --stat, --check --index, применение, обратное применение и каждое промежуточное дерево. Строгий результат в gpu-n150/evidence/run012/adln-0001-0005-apply.txt. Восстановлены байты и режимы 1579/1579 файлов. Тест 0001 подтверждает применимость, компиляция Rust и проверка двух GemCore не выполнялись.
+
+Оба qualification/*RETEST.zip прошли CRC и все внутренние SHA-256 (20 и 21). На том же входе повторены sh gpu-n150/tests/run-adln-*-tests.sh по одному, GCC 14.2.0 C99, 101+72+205 PASS и повтор этих трёх с SANITIZE=undefined PASS. Дополнительно 58, 21 и 455 проверок PASS. Python 3.12.16, discovery12.py --group run012/actions/replay_request/seal_diagnostics по отдельности 27/10/7/3 PASS. test_gem_reservation_owner_patch.py 9 PASS (только Python). Полный исторический verify12.py не принят, C13 FAIL.
+
+GitHub Actions без новых запусков. Последние replay 50748654368 SUCCESS @683b0eb9713b08fbf36e4bfe12d2a2b1d6df87b6 и 50736390079 FAILURE @85f6f3426f838a88b80304356c55848e7bdf24e5. request.json e7178cc6425da1f333ecab381a3562a550268ef4 неизменен. Далее проверка PCI по обезличенным данным архива, без публикации сырых журналов.
