@@ -211,6 +211,21 @@ negative_regressions(void)
         0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_EINVAL);
     CHECK(is_zero_inventory(&out));
     fixture(reg, assigned, windows, &bdf);
+    /* Reserved phys.hi bits are not silently accepted as address flags. */
+    reg[5] |= (1U << 28);
+    CHECK(parse(reg, 45, assigned, 20, &bdf, windows, 2, &out,
+        0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_EINVAL);
+    CHECK(is_zero_inventory(&out));
+    fixture(reg, assigned, windows, &bdf);
+    assigned[5] |= (1U << 28);
+    CHECK(parse(reg, 45, assigned, 20, &bdf, windows, 2, &out,
+        0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_EINVAL);
+    CHECK(is_zero_inventory(&out));
+    fixture(reg, assigned, windows, &bdf);
+    assigned[0] ^= ADLN_PCI_RELOC_MASK;
+    CHECK(parse(reg, 45, assigned, 20, &bdf, windows, 2, &out,
+        0x05, 0x10, 1, 1, vga_rnumbers, 3) == ADLN_EINVAL);
+    CHECK(is_zero_inventory(&out));
 
     /* Duplicate reg BAR slot and a tuple in a consumed 64-bit upper slot. */
     put_tuple(&reg[45], MEM64, 0, UINT64_C(0x10000000));

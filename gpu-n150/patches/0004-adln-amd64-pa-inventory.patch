@@ -91,7 +91,7 @@ new file mode 100644
 index 0000000..76bd0e5
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.c
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,65 @@
 +#include "adln_bar_inventory.h"
 +
 +#define ADLN_STD_BARS 6U
@@ -131,7 +131,8 @@ index 0000000..76bd0e5
 +		unsigned int slot = bars[i].slot;
 +		unsigned int bit;
 +
-+		if (slot >= ADLN_STD_BARS)
++		if (slot >= ADLN_STD_BARS ||
++		    (bars[i].prefetchable != 0 && bars[i].prefetchable != 1))
 +			return (ADLN_EINVAL);
 +		bit = 1U << slot;
 +		if ((expected_mask & bit) == 0 || (seen & bit) != 0)
@@ -160,7 +161,7 @@ new file mode 100644
 index 0000000..88d5ec0
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_bar_inventory.h
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,28 @@
 +#ifndef ADLN_BAR_INVENTORY_H
 +#define ADLN_BAR_INVENTORY_H
 +
@@ -173,6 +174,7 @@ index 0000000..88d5ec0
 + */
 +struct adln_memory_bar {
 +	unsigned int slot;
++	int prefetchable;
 +	struct adln_range cpu;
 +};
 +

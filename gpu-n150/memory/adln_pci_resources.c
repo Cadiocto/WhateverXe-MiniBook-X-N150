@@ -237,6 +237,7 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
         const uint32_t *a = assigned_cells + i * ADLN_PCI_REGSPEC_CELLS;
         if (!bdf_matches(a[0], bdf) ||
             (a[0] & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR ||
+            (a[0] & ADLN_PCI_RESERVED_MASK) != 0 ||
             (a[0] & ADLN_PCI_ALIAS_MASK && (a[0] & ADLN_PCI_REG_MASK) == 0))
             return (ADLN_EINVAL);
         for (j = 0; j < i; ++j) {
@@ -262,7 +263,8 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
         struct adln_pci_resource_record rec = { 0 };
 
         if (!bdf_matches(hi, bdf) || size == 0 ||
-            (hi & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR)
+            (hi & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR ||
+            (hi & ADLN_PCI_RESERVED_MASK) != 0)
             return (ADLN_EINVAL);
         for (vga_index = 0; vga_index < legacy_vga_count; ++vga_index) {
             if (legacy_vga_rnumbers[vga_index] == i) {
@@ -282,7 +284,7 @@ adln_pci_resources_parse_internal(const uint32_t *reg_cells, size_t reg_cell_cou
         if (have_assigned == ADLN_OK) {
             const uint32_t *a = assigned_cells + assigned_index * ADLN_PCI_REGSPEC_CELLS;
             uint32_t compare_mask = ADLN_PCI_ADDR_MASK | ADLN_PCI_ALIAS_MASK |
-                ADLN_PCI_PREFETCH_MASK;
+                ADLN_PCI_PREFETCH_MASK | ADLN_PCI_RELOC_MASK;
             uint64_t assigned_size = cells_u64(a[3], a[4]);
             if ((a[0] & compare_mask) != (hi & compare_mask) ||
                 assigned_size != size)

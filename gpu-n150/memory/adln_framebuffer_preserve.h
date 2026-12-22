@@ -28,7 +28,7 @@ struct adln_fb_pte {
 struct adln_fb_pte_plan {
     uint64_t ggtt_offset;       /* byte offset inside the GGTT BAR aperture */
     uint64_t ggtt_aperture_size;
-    uint64_t physical_start;    /* CPU physical address derived from PTEs */
+    uint64_t physical_start;    /* independently supplied expected first CPU PA */
     uint64_t size;
     uint64_t cpu_pa_limit_exclusive;
     uint32_t expected_memory_type;
@@ -36,13 +36,25 @@ struct adln_fb_pte_plan {
 
 typedef int (*adln_fb_read_pte_fn)(void *, uint64_t, struct adln_fb_pte *);
 
+/*
+ * Acquisition order is deliberate:
+ * - hold the framebuffer object reference first;
+ * - acquire runtime-PM before any GGTT/PTE hardware access;
+ * - reserve the stolen/GGTT ranges before pinning the VMA and fence.
+ * Release is the reverse order, keeping the object and power lease alive
+ * until dependent mapping/fence resources have been dropped.
+ *
+ * The exact implementation of the stolen/GGTT reservation callbacks remains
+ * a caller contract; these names are not permission to hold arbitrary locks
+ * across PTE reads.
+ */
 enum adln_fb_hold_kind {
-    ADLN_FB_HOLD_STOLEN_RESERVATION = 0,
-    ADLN_FB_HOLD_GGTT_RESERVATION = 1,
-    ADLN_FB_HOLD_FRAMEBUFFER_REF = 2,
-    ADLN_FB_HOLD_VMA_PIN = 3,
-    ADLN_FB_HOLD_FENCE_PIN = 4,
-    ADLN_FB_HOLD_RUNTIME_PM = 5,
+    ADLN_FB_HOLD_FRAMEBUFFER_REF = 0,
+    ADLN_FB_HOLD_RUNTIME_PM = 1,
+    ADLN_FB_HOLD_STOLEN_RESERVATION = 2,
+    ADLN_FB_HOLD_GGTT_RESERVATION = 3,
+    ADLN_FB_HOLD_VMA_PIN = 4,
+    ADLN_FB_HOLD_FENCE_PIN = 5,
     ADLN_FB_HOLD_COUNT = 6
 };
 
@@ -61,7 +73,7 @@ int adln_fb_pte_preflight(const struct adln_fb_pte_plan *,
     struct adln_range *);
 int adln_fb_holds_acquire(const struct adln_fb_hold_ops *, void *,
     struct adln_fb_holds *);
-void adln_fb_holds_release(const struct adln_fb_hold_ops *, void *,
+int adln_fb_holds_release(const struct adln_fb_hold_ops *, void *,
     struct adln_fb_holds *);
 int adln_fb_prepare(const struct adln_fb_pte_plan *, const struct adln_range *,
     adln_fb_read_pte_fn, void *, const struct adln_fb_hold_ops *, void *,

@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_pci_resources.c
-@@ -0,0 +1,462 @@
+@@ -0,0 +1,464 @@
 +#include "adln_pci_resources.h"
 +#if defined(_KERNEL) && defined(__illumos__)
 +#include <sys/systm.h>
@@ -243,6 +243,7 @@ index 0000000..0000000
 +        const uint32_t *a = assigned_cells + i * ADLN_PCI_REGSPEC_CELLS;
 +        if (!bdf_matches(a[0], bdf) ||
 +            (a[0] & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR ||
++            (a[0] & ADLN_PCI_RESERVED_MASK) != 0 ||
 +            (a[0] & ADLN_PCI_ALIAS_MASK && (a[0] & ADLN_PCI_REG_MASK) == 0))
 +            return (ADLN_EINVAL);
 +        for (j = 0; j < i; ++j) {
@@ -268,7 +269,8 @@ index 0000000..0000000
 +        struct adln_pci_resource_record rec = { 0 };
 +
 +        if (!bdf_matches(hi, bdf) || size == 0 ||
-+            (hi & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR)
++            (hi & ADLN_PCI_ADDR_MASK) == ADLN_PCI_CONFIG_ADDR ||
++            (hi & ADLN_PCI_RESERVED_MASK) != 0)
 +            return (ADLN_EINVAL);
 +        for (vga_index = 0; vga_index < legacy_vga_count; ++vga_index) {
 +            if (legacy_vga_rnumbers[vga_index] == i) {
@@ -288,7 +290,7 @@ index 0000000..0000000
 +        if (have_assigned == ADLN_OK) {
 +            const uint32_t *a = assigned_cells + assigned_index * ADLN_PCI_REGSPEC_CELLS;
 +            uint32_t compare_mask = ADLN_PCI_ADDR_MASK | ADLN_PCI_ALIAS_MASK |
-+                ADLN_PCI_PREFETCH_MASK;
++                ADLN_PCI_PREFETCH_MASK | ADLN_PCI_RELOC_MASK;
 +            uint64_t assigned_size = cells_u64(a[3], a[4]);
 +            if ((a[0] & compare_mask) != (hi & compare_mask) ||
 +                assigned_size != size)
@@ -471,7 +473,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_pci_resources.h
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,97 @@
 +#ifndef ADLN_PCI_RESOURCES_H
 +#define ADLN_PCI_RESOURCES_H
 +#include "adln_bar_inventory.h"
@@ -488,6 +490,7 @@ index 0000000..0000000
 +#define ADLN_PCI_ALIAS_MASK  0x20000000U
 +#define ADLN_PCI_PREFETCH_MASK 0x40000000U
 +#define ADLN_PCI_RELOC_MASK  0x80000000U
++#define ADLN_PCI_RESERVED_MASK 0x1c000000U
 +#define ADLN_PCI_BDFR_MASK   0x00ffffffU
 +#define ADLN_PCI_REG_MASK    0x000000ffU
 +#define ADLN_PCI_BAR0_REG    0x10U
@@ -573,7 +576,7 @@ new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_pci_ranges.c
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,329 @@
 +#include "adln_pci_ranges.h"
 +#if defined(_KERNEL) && defined(__illumos__)
 +#include <sys/systm.h>
@@ -696,7 +699,10 @@ index 0000000..0000000
 +
 +        r->child_space = child_hi & ADLN_PCI_ADDR_MASK;
 +        if (!range_space_valid(r->child_space) ||
-+            (child_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK)) != 0)
++            (child_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK |
++            ADLN_PCI_RESERVED_MASK)) != 0 ||
++            (r->child_space == ADLN_PCI_IO_ADDR &&
++            (child_hi & ADLN_PCI_PREFETCH_MASK) != 0))
 +            return (ADLN_EINVAL);
 +        r->child_bus_start = cells_to_u64(p[1], p[2]);
 +        r->prefetchable = (child_hi & ADLN_PCI_PREFETCH_MASK) != 0;
@@ -709,7 +715,8 @@ index 0000000..0000000
 +        } else {
 +            uint32_t parent_hi = p[3];
 +            r->parent_space = parent_hi & ADLN_PCI_ADDR_MASK;
-+            if ((parent_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK)) != 0 ||
++            if ((parent_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK |
++                ADLN_PCI_RESERVED_MASK)) != 0 ||
 +                !range_space_valid(r->parent_space) ||
 +                r->parent_space != r->child_space ||
 +                ((parent_hi & ADLN_PCI_PREFETCH_MASK) != 0) !=
@@ -963,88 +970,12 @@ index 0000000..0000000
 +    struct adln_nexus_window *out, size_t out_capacity, size_t *out_count);
 +
 +#endif
-diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h
-new file mode 100644
-index 0000000..0000000
---- /dev/null
-+++ b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h
-@@ -0,0 +1,70 @@
-+#ifndef ADLN_FRAMEBUFFER_PRESERVE_H
-+#define ADLN_FRAMEBUFFER_PRESERVE_H
-+
-+#include "adln_stolen_memory.h"
-+
-+#define ADLN_FB_MAX_PAGES 16384U
-+#define ADLN_FB_PTE_PRESENT 0x01U
-+#define ADLN_FB_PTE_LOCAL   0x02U
-+
-+enum adln_fb_status {
-+    ADLN_FB_OK = 0,
-+    ADLN_FB_EINVAL = -100,
-+    ADLN_FB_ERANGE = -101,
-+    ADLN_FB_EPTE_READ = -102,
-+    ADLN_FB_EPTE_ABSENT = -103,
-+    ADLN_FB_EPTE_LOCAL = -104,
-+    ADLN_FB_EPTE_TYPE = -105,
-+    ADLN_FB_ENONCONTIG = -106,
-+    ADLN_FB_EACQUIRE = -107
-+};
-+
-+struct adln_fb_pte {
-+    uint64_t physical_page;
-+    uint32_t flags;
-+    uint32_t memory_type;
-+};
-+
-+struct adln_fb_pte_plan {
-+    uint64_t ggtt_offset;       /* byte offset inside the GGTT BAR aperture */
-+    uint64_t ggtt_aperture_size;
-+    uint64_t physical_start;    /* CPU physical address derived from PTEs */
-+    uint64_t size;
-+    uint64_t cpu_pa_limit_exclusive;
-+    uint32_t expected_memory_type;
-+};
-+
-+typedef int (*adln_fb_read_pte_fn)(void *, uint64_t, struct adln_fb_pte *);
-+
-+enum adln_fb_hold_kind {
-+    ADLN_FB_HOLD_STOLEN_RESERVATION = 0,
-+    ADLN_FB_HOLD_GGTT_RESERVATION = 1,
-+    ADLN_FB_HOLD_FRAMEBUFFER_REF = 2,
-+    ADLN_FB_HOLD_VMA_PIN = 3,
-+    ADLN_FB_HOLD_FENCE_PIN = 4,
-+    ADLN_FB_HOLD_RUNTIME_PM = 5,
-+    ADLN_FB_HOLD_COUNT = 6
-+};
-+
-+struct adln_fb_hold_ops {
-+    /* On failure, acquire must leave that resource unowned. */
-+    int (*acquire)(void *, enum adln_fb_hold_kind);
-+    void (*release)(void *, enum adln_fb_hold_kind);
-+};
-+
-+/* Initialize before first use; a non-empty object cannot be reused for acquire. */
-+#define ADLN_FB_HOLDS_INIT { 0U }
-+struct adln_fb_holds { uint32_t acquired_mask; };
-+
-+int adln_fb_pte_preflight(const struct adln_fb_pte_plan *,
-+    const struct adln_range *, adln_fb_read_pte_fn, void *,
-+    struct adln_range *);
-+int adln_fb_holds_acquire(const struct adln_fb_hold_ops *, void *,
-+    struct adln_fb_holds *);
-+void adln_fb_holds_release(const struct adln_fb_hold_ops *, void *,
-+    struct adln_fb_holds *);
-+int adln_fb_prepare(const struct adln_fb_pte_plan *, const struct adln_range *,
-+    adln_fb_read_pte_fn, void *, const struct adln_fb_hold_ops *, void *,
-+    struct adln_fb_holds *, struct adln_range *);
-+
-+#endif
 diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.c b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.c
 new file mode 100644
 index 0000000..0000000
 --- /dev/null
 +++ b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.c
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,193 @@
 +#include "adln_framebuffer_preserve.h"
 +#if defined(_KERNEL) && defined(__illumos__)
 +#include <sys/systm.h>
@@ -1131,6 +1062,8 @@ index 0000000..0000000
 +        (void)memset(&pte, 0, sizeof (pte));
 +        if (read_pte(context, ggtt_address, &pte) != 0)
 +            return (ADLN_FB_EPTE_READ);
++        if ((pte.flags & ~(ADLN_FB_PTE_PRESENT | ADLN_FB_PTE_LOCAL)) != 0)
++            return (ADLN_FB_EINVAL);
 +        if ((pte.flags & ADLN_FB_PTE_PRESENT) == 0)
 +            return (ADLN_FB_EPTE_ABSENT);
 +        if ((pte.flags & ADLN_FB_PTE_LOCAL) != 0)
@@ -1152,14 +1085,20 @@ index 0000000..0000000
 +    return (ADLN_FB_OK);
 +}
 +
-+void
++int
 +adln_fb_holds_release(const struct adln_fb_hold_ops *ops, void *context,
 +    struct adln_fb_holds *holds)
 +{
++    uint32_t valid_mask = ((uint32_t)1U << ADLN_FB_HOLD_COUNT) - 1U;
 +    int i;
 +
-+    if (ops == NULL || ops->release == NULL || holds == NULL)
-+        return;
++    if (holds == NULL || (holds->acquired_mask & ~valid_mask) != 0)
++        return (ADLN_FB_EINVAL);
++    if (holds->acquired_mask == 0)
++        return (ADLN_FB_OK);
++    if (ops == NULL || ops->release == NULL)
++        return (ADLN_FB_EINVAL);
++
 +    for (i = ADLN_FB_HOLD_COUNT - 1; i >= 0; --i) {
 +        uint32_t bit = (uint32_t)1U << (unsigned int)i;
 +        if ((holds->acquired_mask & bit) != 0) {
@@ -1167,6 +1106,7 @@ index 0000000..0000000
 +            holds->acquired_mask &= ~bit;
 +        }
 +    }
++    return (ADLN_FB_OK);
 +}
 +
 +int
@@ -1200,7 +1140,7 @@ index 0000000..0000000
 +    struct adln_range *physical_out)
 +{
 +    struct adln_range physical = { 0, 0, 0 };
-+    int error;
++    int error, release_error;
 +
 +    if (physical_out == NULL || holds == NULL)
 +        return (ADLN_FB_EINVAL);
@@ -1208,13 +1148,112 @@ index 0000000..0000000
 +    /* Do not discard ownership from an earlier successful acquisition. */
 +    if (holds->acquired_mask != 0)
 +        return (ADLN_FB_EINVAL);
-+    error = adln_fb_pte_preflight(plan, stolen, read_pte, read_context,
-+        &physical);
-+    if (error != ADLN_FB_OK)
-+        return (error);
++
++    /*
++     * The mapping/power lease must exist before the first PTE read. Keep all
++     * holds until preflight has completed so that neither the read mapping nor
++     * the underlying framebuffer can be replaced during the scan.
++     */
 +    error = adln_fb_holds_acquire(ops, hold_context, holds);
 +    if (error != ADLN_FB_OK)
 +        return (error);
++
++    error = adln_fb_pte_preflight(plan, stolen, read_pte, read_context,
++        &physical);
++    if (error != ADLN_FB_OK) {
++        release_error = adln_fb_holds_release(ops, hold_context, holds);
++        if (release_error != ADLN_FB_OK)
++            return (release_error);
++        return (error);
++    }
 +    *physical_out = physical;
 +    return (ADLN_FB_OK);
 +}
+diff --git a/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/usr/src/uts/intel/io/i915n/illumos/adln_framebuffer_preserve.h
+@@ -0,0 +1,82 @@
++#ifndef ADLN_FRAMEBUFFER_PRESERVE_H
++#define ADLN_FRAMEBUFFER_PRESERVE_H
++
++#include "adln_stolen_memory.h"
++
++#define ADLN_FB_MAX_PAGES 16384U
++#define ADLN_FB_PTE_PRESENT 0x01U
++#define ADLN_FB_PTE_LOCAL   0x02U
++
++enum adln_fb_status {
++    ADLN_FB_OK = 0,
++    ADLN_FB_EINVAL = -100,
++    ADLN_FB_ERANGE = -101,
++    ADLN_FB_EPTE_READ = -102,
++    ADLN_FB_EPTE_ABSENT = -103,
++    ADLN_FB_EPTE_LOCAL = -104,
++    ADLN_FB_EPTE_TYPE = -105,
++    ADLN_FB_ENONCONTIG = -106,
++    ADLN_FB_EACQUIRE = -107
++};
++
++struct adln_fb_pte {
++    uint64_t physical_page;
++    uint32_t flags;
++    uint32_t memory_type;
++};
++
++struct adln_fb_pte_plan {
++    uint64_t ggtt_offset;       /* byte offset inside the GGTT BAR aperture */
++    uint64_t ggtt_aperture_size;
++    uint64_t physical_start;    /* independently supplied expected first CPU PA */
++    uint64_t size;
++    uint64_t cpu_pa_limit_exclusive;
++    uint32_t expected_memory_type;
++};
++
++typedef int (*adln_fb_read_pte_fn)(void *, uint64_t, struct adln_fb_pte *);
++
++/*
++ * Acquisition order is deliberate:
++ * - hold the framebuffer object reference first;
++ * - acquire runtime-PM before any GGTT/PTE hardware access;
++ * - reserve the stolen/GGTT ranges before pinning the VMA and fence.
++ * Release is the reverse order, keeping the object and power lease alive
++ * until dependent mapping/fence resources have been dropped.
++ *
++ * The exact implementation of the stolen/GGTT reservation callbacks remains
++ * a caller contract; these names are not permission to hold arbitrary locks
++ * across PTE reads.
++ */
++enum adln_fb_hold_kind {
++    ADLN_FB_HOLD_FRAMEBUFFER_REF = 0,
++    ADLN_FB_HOLD_RUNTIME_PM = 1,
++    ADLN_FB_HOLD_STOLEN_RESERVATION = 2,
++    ADLN_FB_HOLD_GGTT_RESERVATION = 3,
++    ADLN_FB_HOLD_VMA_PIN = 4,
++    ADLN_FB_HOLD_FENCE_PIN = 5,
++    ADLN_FB_HOLD_COUNT = 6
++};
++
++struct adln_fb_hold_ops {
++    /* On failure, acquire must leave that resource unowned. */
++    int (*acquire)(void *, enum adln_fb_hold_kind);
++    void (*release)(void *, enum adln_fb_hold_kind);
++};
++
++/* Initialize before first use; a non-empty object cannot be reused for acquire. */
++#define ADLN_FB_HOLDS_INIT { 0U }
++struct adln_fb_holds { uint32_t acquired_mask; };
++
++int adln_fb_pte_preflight(const struct adln_fb_pte_plan *,
++    const struct adln_range *, adln_fb_read_pte_fn, void *,
++    struct adln_range *);
++int adln_fb_holds_acquire(const struct adln_fb_hold_ops *, void *,
++    struct adln_fb_holds *);
++int adln_fb_holds_release(const struct adln_fb_hold_ops *, void *,
++    struct adln_fb_holds *);
++int adln_fb_prepare(const struct adln_fb_pte_plan *, const struct adln_range *,
++    adln_fb_read_pte_fn, void *, const struct adln_fb_hold_ops *, void *,
++    struct adln_fb_holds *, struct adln_range *);
++
++#endif

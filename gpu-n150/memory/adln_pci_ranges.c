@@ -120,7 +120,10 @@ adln_pci_ranges_parse(const uint32_t *cells, size_t cell_count,
 
         r->child_space = child_hi & ADLN_PCI_ADDR_MASK;
         if (!range_space_valid(r->child_space) ||
-            (child_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK)) != 0)
+            (child_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK |
+            ADLN_PCI_RESERVED_MASK)) != 0 ||
+            (r->child_space == ADLN_PCI_IO_ADDR &&
+            (child_hi & ADLN_PCI_PREFETCH_MASK) != 0))
             return (ADLN_EINVAL);
         r->child_bus_start = cells_to_u64(p[1], p[2]);
         r->prefetchable = (child_hi & ADLN_PCI_PREFETCH_MASK) != 0;
@@ -133,7 +136,8 @@ adln_pci_ranges_parse(const uint32_t *cells, size_t cell_count,
         } else {
             uint32_t parent_hi = p[3];
             r->parent_space = parent_hi & ADLN_PCI_ADDR_MASK;
-            if ((parent_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK)) != 0 ||
+            if ((parent_hi & (ADLN_PCI_BDFR_MASK | ADLN_PCI_ALIAS_MASK |
+                ADLN_PCI_RESERVED_MASK)) != 0 ||
                 !range_space_valid(r->parent_space) ||
                 r->parent_space != r->child_space ||
                 ((parent_hi & ADLN_PCI_PREFETCH_MASK) != 0) !=

@@ -7,6 +7,9 @@
 #define MEMTYPE_UC 2U
 
 static unsigned int checks, failures;
+static uint32_t live_hold_mask;
+static int expect_all_holds_for_pte;
+static unsigned int pte_reads_without_holds;
 #define CHECK(x) do { \
     ++checks; \
     if (!(x)) { \
@@ -34,6 +37,9 @@ read_fake_pte(void *context, uint64_t ggtt, struct adln_fb_pte *out)
     index = (unsigned int)((ggtt - UINT64_C(0x200000)) / ADLN_PAGE_SIZE);
     f->reads++;
     f->last_ggtt = ggtt;
+    if (expect_all_holds_for_pte &&
+        live_hold_mask != (((uint32_t)1U << ADLN_FB_HOLD_COUNT) - 1U))
+        pte_reads_without_holds++;
     if (f->fail_index >= 0 && index == (unsigned int)f->fail_index)
         return (-1);
     if (index >= f->count)
@@ -57,6 +63,7 @@ fake_acquire(void *context, enum adln_fb_hold_kind kind)
     f->acquire_count[kind]++;
     if ((int)kind == f->fail_kind)
         return (-70 - (int)kind);
+    live_hold_mask |= (uint32_t)1U << (unsigned int)kind;
     return (0);
 }
 
@@ -66,6 +73,7 @@ fake_release(void *context, enum adln_fb_hold_kind kind)
     struct fake_holds *f = context;
     f->release_count[kind]++;
     f->release_order[f->release_order_count++] = (int)kind;
+    live_hold_mask &= ~((uint32_t)1U << (unsigned int)kind);
 }
 
 static const struct adln_fb_hold_ops hold_ops = { fake_acquire, fake_release };
@@ -124,6 +132,10 @@ pte_failures(void)
     ptes.pages[0].flags = 0;
     CHECK(adln_fb_pte_preflight(&plan, &stolen, read_fake_pte, &ptes,
         &physical) == ADLN_FB_EPTE_ABSENT);
+    init_plan(&plan, &stolen, &ptes);
+    ptes.pages[0].flags |= 0x80U;
+    CHECK(adln_fb_pte_preflight(&plan, &stolen, read_fake_pte, &ptes,
+        &physical) == ADLN_FB_EINVAL);
     init_plan(&plan, &stolen, &ptes);
     ptes.pages[2].flags |= ADLN_FB_PTE_LOCAL;
     CHECK(adln_fb_pte_preflight(&plan, &stolen, read_fake_pte, &ptes,
@@ -216,9 +228,13 @@ hold_rollback(void)
     CHECK(fake.acquire_count[ADLN_FB_HOLD_STOLEN_RESERVATION] == 1);
     CHECK(fake.acquire_count[ADLN_FB_HOLD_GGTT_RESERVATION] == 1);
     CHECK(fake.release_count[ADLN_FB_HOLD_STOLEN_RESERVATION] == 1);
+    CHECK(fake.release_count[ADLN_FB_HOLD_RUNTIME_PM] == 1);
+    CHECK(fake.release_count[ADLN_FB_HOLD_FRAMEBUFFER_REF] == 1);
     CHECK(fake.release_count[ADLN_FB_HOLD_GGTT_RESERVATION] == 0);
-    CHECK(fake.release_order_count == 1 &&
-        fake.release_order[0] == ADLN_FB_HOLD_STOLEN_RESERVATION);
+    CHECK(fake.release_order_count == 3);
+    CHECK(fake.release_order[0] == ADLN_FB_HOLD_STOLEN_RESERVATION);
+    CHECK(fake.release_order[1] == ADLN_FB_HOLD_RUNTIME_PM);
+    CHECK(fake.release_order[2] == ADLN_FB_HOLD_FRAMEBUFFER_REF);
 
     /* Inject failure at every later ownership step. Only earlier holds unwind. */
     for (i = ADLN_FB_HOLD_FRAMEBUFFER_REF; i < ADLN_FB_HOLD_COUNT; ++i) {
@@ -282,28 +298,73 @@ hold_rollback(void)
     CHECK(holds.acquired_mask == 0);
     CHECK(fake.release_count[ADLN_FB_HOLD_FENCE_PIN] == 1);
 
-    /* The combined prepare does not reserve anything if any PTE fails. */
+    /*
+     * PTE failure occurs only after every hold is live. All holds then unwind
+     * exactly once in reverse dependency order.
+     */
     init_plan(&plan, &stolen, &ptes);
     ptes.fail_index = 1;
     memset(&fake, 0, sizeof (fake));
     fake.fail_kind = -1;
+    live_hold_mask = 0;
+    expect_all_holds_for_pte = 1;
+    pte_reads_without_holds = 0;
     CHECK(adln_fb_prepare(&plan, &stolen, read_fake_pte, &ptes,
         &hold_ops, &fake, &holds, &physical) == ADLN_FB_EPTE_READ);
     CHECK(holds.acquired_mask == 0);
-    CHECK(physical.start == 0 && physical.size == 0);
-    for (i = 0; i < ADLN_FB_HOLD_COUNT; ++i)
-        CHECK(fake.acquire_count[i] == 0 && fake.release_count[i] == 0);
+    CHECK(physical.start == 0 && physical.size == 0 &&
+        physical.end_exclusive == 0);
+    CHECK(ptes.reads == 2);
+    CHECK(pte_reads_without_holds == 0);
+    CHECK(live_hold_mask == 0);
+    CHECK(fake.release_order_count == ADLN_FB_HOLD_COUNT);
+    for (i = 0; i < ADLN_FB_HOLD_COUNT; ++i) {
+        CHECK(fake.acquire_count[i] == 1);
+        CHECK(fake.release_count[i] == 1);
+        CHECK(fake.release_order[i] == (int)(ADLN_FB_HOLD_COUNT - i - 1));
+    }
 
-    /* A late runtime-PM failure unwinds FB/VMA/fence without double release. */
+    /* Successful prepare retains all holds until the caller releases them. */
+    init_plan(&plan, &stolen, &ptes);
+    memset(&fake, 0, sizeof (fake));
+    fake.fail_kind = -1;
+    live_hold_mask = 0;
+    ptes.reads = 0;
+    pte_reads_without_holds = 0;
+    CHECK(adln_fb_prepare(&plan, &stolen, read_fake_pte, &ptes,
+        &hold_ops, &fake, &holds, &physical) == ADLN_FB_OK);
+    CHECK(ptes.reads == 4 && pte_reads_without_holds == 0);
+    CHECK(holds.acquired_mask == (((uint32_t)1U << ADLN_FB_HOLD_COUNT) - 1U));
+    CHECK(physical.start == plan.physical_start && physical.size == plan.size);
+    CHECK(live_hold_mask == holds.acquired_mask);
+    CHECK(adln_fb_holds_release(&hold_ops, &fake, &holds) == ADLN_FB_OK);
+    CHECK(holds.acquired_mask == 0 && live_hold_mask == 0);
+
+    /* Runtime-PM acquisition failure prevents all PTE reads. */
     init_plan(&plan, &stolen, &ptes);
     memset(&fake, 0, sizeof (fake));
     fake.fail_kind = ADLN_FB_HOLD_RUNTIME_PM;
+    live_hold_mask = 0;
+    ptes.reads = 0;
     CHECK(adln_fb_prepare(&plan, &stolen, read_fake_pte, &ptes,
         &hold_ops, &fake, &holds, &physical) == -70 - ADLN_FB_HOLD_RUNTIME_PM);
-    CHECK(holds.acquired_mask == 0);
-    CHECK(physical.start == 0 && physical.size == 0);
+    CHECK(holds.acquired_mask == 0 && physical.start == 0);
+    CHECK(ptes.reads == 0 && live_hold_mask == 0);
+    CHECK(fake.release_count[ADLN_FB_HOLD_FRAMEBUFFER_REF] == 1);
+    CHECK(fake.release_count[ADLN_FB_HOLD_RUNTIME_PM] == 0);
+    expect_all_holds_for_pte = 0;
+
+    /* Unknown mask bits must fail closed without releasing recognized bits. */
+    memset(&fake, 0, sizeof (fake));
+    fake.fail_kind = -1;
+    holds.acquired_mask = (((uint32_t)1U << ADLN_FB_HOLD_COUNT) |
+        ((uint32_t)1U << ADLN_FB_HOLD_FRAMEBUFFER_REF));
+    CHECK(adln_fb_holds_release(&hold_ops, &fake, &holds) == ADLN_FB_EINVAL);
+    CHECK(holds.acquired_mask == (((uint32_t)1U << ADLN_FB_HOLD_COUNT) |
+        ((uint32_t)1U << ADLN_FB_HOLD_FRAMEBUFFER_REF)));
     for (i = 0; i < ADLN_FB_HOLD_COUNT; ++i)
-        CHECK(fake.release_count[i] == (i < ADLN_FB_HOLD_RUNTIME_PM ? 1U : 0U));
+        CHECK(fake.release_count[i] == 0);
+    holds.acquired_mask = 0;
 }
 
 int

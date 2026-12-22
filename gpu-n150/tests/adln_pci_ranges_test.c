@@ -124,6 +124,12 @@ bridge_chain(void)
     CHECK(adln_pci_ranges_parse(bridge_cells, 8,
         ADLN_PCI_RANGES_PARENT_PCI, 3, UINT64_C(1) << 40,
         bridge, 2, &nb) == ADLN_EINVAL);
+    bridge_cells[0] &= ~ADLN_PCI_PREFETCH_MASK;
+    bridge_cells[3] |= (1U << 28);
+    CHECK(adln_pci_ranges_parse(bridge_cells, 8,
+        ADLN_PCI_RANGES_PARENT_PCI, 3, UINT64_C(1) << 40,
+        bridge, 2, &nb) == ADLN_EINVAL);
+    bridge_cells[3] &= ~(1U << 28);
     bridge_cells[3] |= ADLN_PCI_PREFETCH_MASK;
     CHECK(adln_pci_ranges_parse(bridge_cells, 8,
         ADLN_PCI_RANGES_PARENT_PCI, 3, UINT64_C(1) << 40,
@@ -193,6 +199,16 @@ io_and_invalid_inputs(void)
         UINT64_C(1) << 40, ranges, (size_t)-1, &count) == ADLN_EINVAL);
     CHECK(((unsigned char *)ranges)[0] == 0xa5); /* oversized capacity untouched */
     CHECK(adln_pci_ranges_parse(NULL, 7, ADLN_PCI_RANGES_PARENT_CPU, 2,
+        UINT64_C(1) << 40, ranges, 4, &count) == ADLN_EINVAL);
+
+    /* Reserved phys.hi bits and I/O prefetch are invalid. */
+    memcpy(invalid, io, sizeof (io));
+    invalid[0] |= (1U << 28);
+    CHECK(adln_pci_ranges_parse(invalid, 7, ADLN_PCI_RANGES_PARENT_CPU, 2,
+        UINT64_C(1) << 40, ranges, 4, &count) == ADLN_EINVAL);
+    memcpy(invalid, io, sizeof (io));
+    invalid[0] |= ADLN_PCI_PREFETCH_MASK;
+    CHECK(adln_pci_ranges_parse(invalid, 7, ADLN_PCI_RANGES_PARENT_CPU, 2,
         UINT64_C(1) << 40, ranges, 4, &count) == ADLN_EINVAL);
 
     /* Invalid child address-space selector and nonzero BDF/register cells. */

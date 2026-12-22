@@ -84,6 +84,8 @@ adln_fb_pte_preflight(const struct adln_fb_pte_plan *plan,
         (void)memset(&pte, 0, sizeof (pte));
         if (read_pte(context, ggtt_address, &pte) != 0)
             return (ADLN_FB_EPTE_READ);
+        if ((pte.flags & ~(ADLN_FB_PTE_PRESENT | ADLN_FB_PTE_LOCAL)) != 0)
+            return (ADLN_FB_EINVAL);
         if ((pte.flags & ADLN_FB_PTE_PRESENT) == 0)
             return (ADLN_FB_EPTE_ABSENT);
         if ((pte.flags & ADLN_FB_PTE_LOCAL) != 0)
@@ -105,14 +107,20 @@ adln_fb_pte_preflight(const struct adln_fb_pte_plan *plan,
     return (ADLN_FB_OK);
 }
 
-void
+int
 adln_fb_holds_release(const struct adln_fb_hold_ops *ops, void *context,
     struct adln_fb_holds *holds)
 {
+    uint32_t valid_mask = ((uint32_t)1U << ADLN_FB_HOLD_COUNT) - 1U;
     int i;
 
-    if (ops == NULL || ops->release == NULL || holds == NULL)
-        return;
+    if (holds == NULL || (holds->acquired_mask & ~valid_mask) != 0)
+        return (ADLN_FB_EINVAL);
+    if (holds->acquired_mask == 0)
+        return (ADLN_FB_OK);
+    if (ops == NULL || ops->release == NULL)
+        return (ADLN_FB_EINVAL);
+
     for (i = ADLN_FB_HOLD_COUNT - 1; i >= 0; --i) {
         uint32_t bit = (uint32_t)1U << (unsigned int)i;
         if ((holds->acquired_mask & bit) != 0) {
@@ -120,6 +128,7 @@ adln_fb_holds_release(const struct adln_fb_hold_ops *ops, void *context,
             holds->acquired_mask &= ~bit;
         }
     }
+    return (ADLN_FB_OK);
 }
 
 int
@@ -153,7 +162,7 @@ adln_fb_prepare(const struct adln_fb_pte_plan *plan,
     struct adln_range *physical_out)
 {
     struct adln_range physical = { 0, 0, 0 };
-    int error;
+    int error, release_error;
 
     if (physical_out == NULL || holds == NULL)
         return (ADLN_FB_EINVAL);
@@ -161,13 +170,24 @@ adln_fb_prepare(const struct adln_fb_pte_plan *plan,
     /* Do not discard ownership from an earlier successful acquisition. */
     if (holds->acquired_mask != 0)
         return (ADLN_FB_EINVAL);
-    error = adln_fb_pte_preflight(plan, stolen, read_pte, read_context,
-        &physical);
-    if (error != ADLN_FB_OK)
-        return (error);
+
+    /*
+     * The mapping/power lease must exist before the first PTE read. Keep all
+     * holds until preflight has completed so that neither the read mapping nor
+     * the underlying framebuffer can be replaced during the scan.
+     */
     error = adln_fb_holds_acquire(ops, hold_context, holds);
     if (error != ADLN_FB_OK)
         return (error);
+
+    error = adln_fb_pte_preflight(plan, stolen, read_pte, read_context,
+        &physical);
+    if (error != ADLN_FB_OK) {
+        release_error = adln_fb_holds_release(ops, hold_context, holds);
+        if (release_error != ADLN_FB_OK)
+            return (release_error);
+        return (error);
+    }
     *physical_out = physical;
     return (ADLN_FB_OK);
 }
