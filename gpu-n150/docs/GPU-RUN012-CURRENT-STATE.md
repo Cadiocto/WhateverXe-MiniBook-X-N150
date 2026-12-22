@@ -40,7 +40,7 @@ Corrected runner blobs and README blob are recorded in the root `GPU-STATE.md` c
 
 The 83/83 PCI-resource, 69/69 ranges/nexus, and 151/151 framebuffer counts above are results from the pre-audit source blobs. They are historical and do not qualify source commit 435d8b23fb03de9295b824298be43d9636cacea9. New regression assertions were added for reserved PCI phys.hi bits, relocation parity, I/O-prefetch rejection, hold-before-PTE ordering, hold rollback, unknown PTE flags, and unknown hold-mask bits. However, the final GCC C99 and UBSan suites were not executed. The working environment has GCC 14.2.0 but no local project checkout; local GitHub access failed DNS resolution. No test count or exit code is claimed for the final blobs.
 
-Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 48,743 bytes with blob SHA `d44c9beaf3564160a6348f23d2ada5799d262369`. All six added production-file bodies were compared to GitHub project mirrors byte-for-byte, 6/6 exact. Final patch parse/stat/apply/reverse was not rerun in this environment, and full pinned upstream checkout application is not proven.
+Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 49,008 bytes with blob SHA `e13e5c5bc166d8cc3d5277a007b3b6888645711e`. All six added production-file bodies were compared to GitHub project mirrors byte-for-byte, 6/6 exact after the final trust-boundary refinement. Final patch parse/stat/apply/reverse was not rerun in this environment, and full pinned upstream checkout application is not proven.
 
 ## Still blocked
 
