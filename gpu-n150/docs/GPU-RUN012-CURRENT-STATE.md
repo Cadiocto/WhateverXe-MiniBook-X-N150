@@ -1,6 +1,6 @@
 # GPU-RUN012 — CURRENT RESTORATION CHECKPOINT · 2026-12-22
 
-**Source state HEAD:** `c6048ee218363af460f4ee3352bc0350b1e2f09d`  
+**Latest source state HEAD:** `435d8b23fb03de9295b824298be43d9636cacea9` (parent `71fd25b7e0627506d4bd8010d1ff10a9dcb80008`)  
 **Branch:** `agent/oi-intel-n150-gpu`  
 **Repository:** `Cadiocto/WhateverXe-MiniBook-X-N150`  
 **Status:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
@@ -13,6 +13,7 @@ This is the newest checkpoint at the time of this documentation update. The jour
 - `f750f687d45e4fdff2943c0ec77a7caa821f1f0c` — published PCI resource parser, ranges parser, tests and corrected runners.
 - `2c226c7d7764c01ed8acd4b7ff840bad8bd1f476` — published framebuffer PTE preflight/rollback model, tests and runner.
 - `c6048ee218363af460f4ee3352bc0350b1e2f09d` — published production patch 0005 and patch-series README update.
+- `435d8b23fb03de9295b824298be43d9636cacea9` — audited PCI reserved/relocation flags, corrected 0004/0005 parity, and changed framebuffer hold/PTE transaction order with new regressions.
 
 ## Published new source and test blobs
 
@@ -40,7 +41,7 @@ The three corrected runner scripts were run directly:
 
 All six commands passed with zero failures. These tests are synthetic host-only checks, not target/kernel builds, real PTE reads, or hardware proof.
 
-Patch 0005 is a 47,022-byte unified diff. Its local Git blob SHA matched GitHub blob `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. In an isolated fixture it passed apply-check, apply, byte comparison against all six project mirror sources, reverse-check and reverse. Full pinned upstream checkout application is not claimed.
+Previous patch 0005 was a 47,022-byte unified diff with blob SHA `db93824d6e58f5b858bd8a2c5d9a79bf898e9995`. The final audit patch is 48,743 bytes with blob SHA `d44c9beaf3564160a6348f23d2ada5799d262369`. In an isolated fixture it passed apply-check, apply, byte comparison against all six project mirror sources, reverse-check and reverse. Full pinned upstream checkout application is not claimed.
 
 ## Still blocked
 

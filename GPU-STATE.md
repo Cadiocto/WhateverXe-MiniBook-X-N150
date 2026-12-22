@@ -1,3 +1,58 @@
+
+# GPU-RUN012 latest audit checkpoint — 2026-12-22
+
+**Branch:** agent/oi-intel-n150-gpu  
+**Repository:** Cadiocto/WhateverXe-MiniBook-X-N150  
+**Source commit:** 435d8b23fb03de9295b824298be43d9636cacea9  
+**Parent:** 71fd25b7e0627506d4bd8010d1ff10a9dcb80008  
+**Status:** source changes published · host regression rerun BLOCKED · integration BLOCKED · hardware NOT TESTED  
+**Policy:** OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED
+
+## Latest source-stage result
+
+The offline source audit examined patches 0001–0005 and exact pinned API sources. The code commit corrected the production patch 0004/mirror mismatch for prefetchable, tightened PCI phys.hi parsing (reserved bits, relocation parity, I/O-prefetch rejection), and changed framebuffer prepare() to acquire the abstract mapping/power holds before PTE inspection and unwind on PTE failure. It also rejects unknown PTE flag bits and unknown hold-mask bits, and clarifies that physical_start is an independently supplied expected first CPU physical address.
+
+This is not a qualification PASS. New host tests were added but not executed after these changes. The GCC 14.2.0 toolchain exists in the working container, but there is no project checkout there; the local attempt to reach GitHub failed DNS resolution. Historical 83/69/151 test counts refer to earlier source blobs and are not valid for this commit.
+
+## Source commit changes
+
+| Path | Git blob SHA-1 |
+|---|---|
+| gpu-n150/memory/adln_pci_resources.c | 992c7aac53fd4ff92a1772cff6c6ebd3e02366f4 |
+| gpu-n150/memory/adln_pci_resources.h | 4b3e244123a462fd3fe36ffd86f70b535b2d9393 |
+| gpu-n150/memory/adln_pci_ranges.c | 0e49985656a11b86016b590c3ba50d9e6dcea8bb |
+| gpu-n150/memory/adln_framebuffer_preserve.c | 0487efd640675daa22732a8b327fae6988d155d4 |
+| gpu-n150/memory/adln_framebuffer_preserve.h | 58db8a73dfa7cfa416cdb1dbdb4af17dd208aa55 |
+| gpu-n150/tests/adln_pci_resources_test.c | 53288b5b9eab34fe38177072e0ec964409277bb7 |
+| gpu-n150/tests/adln_pci_ranges_test.c | 84871e3199faf5f1ce9099e631915d37d961817b |
+| gpu-n150/tests/adln_framebuffer_preserve_test.c | 5e94cfb79aaa9dac367f8db3f934b4d9029019ce |
+| gpu-n150/patches/0004-adln-amd64-pa-inventory.patch | 3250e293978d1f5bb2196c640307444a17f086ab |
+| gpu-n150/patches/0005-adln-pci-resources-ranges-framebuffer-preserve.patch | d44c9beaf3564160a6348f23d2ada5799d262369 |
+
+GitHub readback verified each blob. Production patch 0005 exact parity: six of six production files match mirrors byte-for-byte. Patch 0004's four new-file bodies match mirrors; its four update hunks bring 0002/0003 files to the current mirrored contents and the prefetch-aware inventory interface.
+
+## Patch chain and source/API evidence
+
+Dependency graph: 0001 is independent; 0002 creates stolen-memory primitives; 0003 depends on 0002 for the inactive LinuxKPI PCI-config adapter; 0004 depends on 0002/0003 and adds PA/BAR inventory while updating those files; 0005 depends on 0002/0004 and adds PCI resources, nexus ranges, and framebuffer preflight. The include graph has no cycle.
+
+Pinned OpenIndiana sources reviewed: sys/pci.h (pci_regspec_t, five-cell tuple, PCI flag definitions, alias, prefetch, non-relocatable and PCI_HARDDEC_VGA); rootnex.c (DDI_MT_RNUMBER, i_ddi_rnumber_to_regspec, native non-XPV identity vs XPV translation); pcieb.c (reg tuple count and pcieb_create_ranges_prop). Pinned illumos-drm sources reviewed: i915_fb_pin.c, i915_vma.c/.h, intel_ggtt.c, i915_gem_object.h, i915_gem_stolen.c, plus LinuxKPI PCI-config declarations/implementation. No complete pinned-source build or full patch-series apply was performed.
+
+## Framebuffer resource sequence
+
+The previous PTE preflight → acquire holds order was unsafe because PTE callbacks could execute before runtime-PM and mapping protection. New abstract sequence: framebuffer reference → runtime-PM → stolen reservation → GGTT reservation → VMA pin → fence pin → PTE scan. Failure unwinds fence → VMA → GGTT → stolen → runtime-PM → framebuffer reference. This follows the pinned i915 requirement to power the device before GGTT/PTE access and acquire mapping/pin resources before inspection. The caller must implement the reservation callbacks as persistent ownership tokens, not arbitrary long-lived mutex holds. The actual caller, lock dependencies, PTE reader and lifetime conversion remain BLOCKED; helper is inactive.
+
+## Remaining gates
+
+1. Run all three final host GCC C99 suites and separate UBSan suites sequentially on these exact blobs; record compiler version, stdout/stderr, counts and exit codes.
+2. Validate patch parse/stat and apply/reverse in a disposable fixture, and perform full 0001–0005 apply against a complete exact pinned upstream checkout before claiming full applicability.
+3. Obtain a real N150 reg / assigned-addresses / ranges capture and an independently authenticated resource manifest; verify BDF and CPU PA-width provenance.
+4. Implement a real GGTT PTE reader and caller that binds framebuffer ref, runtime-PM, stolen/GGTT ownership, VMA/fence pins, cache type, and unwind semantics to the pinned APIs.
+5. Keep Rust two-GemCore/DDI test, runtime ABI/private layout, DDI/devmap cache/dup/partial unmap/suspend-resume/detach lifecycle, target build and all hardware qualification blocked.
+
+gpu-n150/ci/request.json remains blob e7178cc6425da1f333ecab381a3562a550268ef4. No CI, target/kernel build, installation, module load/unload, BE, active caller/probe/attach, PCI/MMIO/PTE read, hardware experiment, or RUN013 was run. Preserve ROTFB Build #12, Wi-Fi AX101/Firmware API 77, Wi-Fi Tray, touchpad, USB, stock graphics/MATE, BE, macOS and unrelated project state.
+
+---
+
 # OI-Intel-N150 · GPU-RUN012 · CHECKPOINT 2026-12-22
 **Remote source HEAD before this journal commit:** `c6048ee218363af460f4ee3352bc0350b1e2f09d`  
 **Branch:** `agent/oi-intel-n150-gpu`  
