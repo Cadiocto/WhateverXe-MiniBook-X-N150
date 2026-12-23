@@ -1,3 +1,16 @@
+# GPU-RUN012 · RETRY-4 request not triggered — skip marker detected · 2026-12-23 22:15 +0500 (17:15 UTC)
+
+**Remote HEAD:** c05ea0961da13052d8a7239cbd576b630bebcd63. Branch compare confirms exact equality with this commit.
+
+**Finding:** request commit c05ea0961da13052d8a7239cbd576b630bebcd63 added only gpu-n150/ci/requests/run012-a01-retry-4.json, but its commit message accidentally included [skip ci]. GitHub commit workflow-run lookup for this SHA with event push returned an empty list. Therefore RETRY-4 was published but did not launch Actions. Do not label it started or consumed by the workflow. The request remains immutable and is not edited.
+
+**Recovery:** prepare RETRY-5 / logical attempt 6 as a new immutable request path. Advance a01_contracts.py to retry-5/attempt 6, add matching RETRY-5 template, add only retry-5 to the A0/A1 workflow path filter, then update root/current-state journals. The next request-only commit must have NO [skip ci] / [ci skip] marker in its commit subject or body. approved_head must equal the exact parent HEAD; the request commit must add exactly one new request file. Check the Actions run by the exact new request commit immediately after push.
+
+**Previous code correction remains published:** Run #4 stale RETRY-2 fixture replaced with dynamic RETRY template logic; new full SHA and one-shot ancestry assertions; sealing tests integrated. Host suite has not yet been executed after correction. Native A0/A1 and all later qualification remain NOT RUN.
+
+**Safety and history:** no force-push/reset/rebase, no changes to consumed RETRY-3/RETRY-4 requests, no changes to legacy request.json or touchpad-standalone. Project Owner authorization continues; all hardware safety invariants remain mandatory.
+---
+
 # GPU-RUN012 · RETRY-3 fixture correction and RETRY-4 preflight · 2026-12-23 22:13 +0500 (17:13 UTC)
 
 **Verified source checkpoint before this correction:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. Branch matched it exactly after the previous report. Run #4 was `51347852305`; exact failure was the stale RETRY-2 template referenced by `test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt`.
