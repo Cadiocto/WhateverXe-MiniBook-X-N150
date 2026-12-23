@@ -77,10 +77,11 @@ for t in /usr/bin/dmake /usr/bin/ld /usr/bin/git /usr/gcc/14/bin/gcc /usr/gcc/10
     /opt/onbld/bin/i386/ctfmerge /opt/onbld/bin/i386/ctfdump elfdump readelf python3 sha256sum; do
     command -v "$t" >/dev/null || { echo "Missing target tool: $t" >&2; exit 14; }
 done
-# The pinned 202610-build qcow2 carries onbld FMRI 23349. The target
-# illumos-gate source/SDK is independently pinned to c893fd03ad and built below.
-# Record the image's exact package and tool bytes; do not silently accept another FMRI.
-ONBLD_FMRI_PREFIX='developer/build/onbld@0.5.11-2026.0.0.23349:'
+# The verified AnyVM builder 2.1.6 launcher uses the pinned 202610-build image
+# with the historical, qualified onbld FMRI 23356. Do not invoke the stock
+# vmactions launcher (builder 2.1.5), which resolves a different image snapshot.
+# The illumos-gate target SDK remains independently pinned to c893fd03ad.
+ONBLD_FMRI_PREFIX='developer/build/onbld@0.5.11-2026.0.0.23356:'
 grep -Fq "$ONBLD_FMRI_PREFIX" "$E/packages-before-a01.txt"
 printf '%s\n' "$ONBLD_FMRI_PREFIX" > "$E/onbld-package.expected"
 pkg info developer/build/onbld > "$E/onbld-package-info.txt"
