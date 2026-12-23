@@ -79,6 +79,18 @@ def verify_objects(intel: Path, evidence: Path) -> dict:
             "A0 .o/.d inventory failed: " + repr(inventory.get("errors")))
     object_paths = sorted(p for p in intel.rglob("*.o") if p.is_file() and not p.is_symlink())
     depfile_paths = sorted(p for p in intel.rglob("*.d") if p.is_file() and not p.is_symlink())
+    allowed_prefixes = (
+        "drm_core/obj64/", "linuxkpi/obj64/", "drm_helpers/obj64/",
+        "drm_kms/obj64/", "i915n/headless64/", "i915n/display64/",
+    )
+    unexpected_objects = [p.relative_to(intel).as_posix() for p in object_paths
+                          if not p.relative_to(intel).as_posix().startswith(allowed_prefixes)]
+    unexpected_depfiles = [p.relative_to(intel).as_posix() for p in depfile_paths
+                           if not p.relative_to(intel).as_posix().startswith(allowed_prefixes)]
+    require(not unexpected_objects, "A0 has objects outside the six expected module trees: " +
+            repr(unexpected_objects))
+    require(not unexpected_depfiles, "A0 has depfiles outside the six expected module trees: " +
+            repr(unexpected_depfiles))
     object_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\n"
                               for p in object_paths)
     depfile_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\n"
