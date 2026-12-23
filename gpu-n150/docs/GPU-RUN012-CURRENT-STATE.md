@@ -1091,3 +1091,21 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Required sequence remains A0 native build → independent in-guest A0 acceptance JSON PASS → only then A1 native build. No A1 pass is credited without this event order and report.
 - Next: continue polling this run; on completion inspect the full guest log and the independently produced A0/A1 reports, verify actual KVM use, inspect all artifacts and checksums, and publish the exact outcome. If the run fails, do not relax any contract.
 - Runtime module attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+
+---
+
+## LIVE CHECKPOINT — Run #10 active; Gen12 early-failure PCI write hazard identified — 2026-12-23T20:57:15Z
+
+- Run #10 / logical RETRY-10: `51434382449`; request SHA `86a621e4bebf9f2cf1ef30c0c1e4249c7691e669`; immutable `approved_head`/parent `6f1947169c5fc6bdd7f476680435b11427dec67e`; job `158935265936`.
+- Last live Actions poll: steps 1–8 SUCCESS; single OpenIndiana guest step 9 IN_PROGRESS from `2026-12-23T20:49:25Z`; KVM post-verification, independent inspector, seal and artifact upload pending; no Run #10 artifacts yet. Active job log endpoint returns Azure `BlobNotFound` until logs are published; no guest build/gate result is claimed.
+- Source-only P0 discovery against pinned `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`:
+  - `usr/src/contrib/linux/include/drm/intel/pciids.h` maps PCI `0x46D4` through `INTEL_RPLS_IDS`.
+  - `usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c` blob `82415af47d54088bb01e8eafc3079acf1c911dcb` assigns `INTEL_RPLS_IDS` to `adl_s_info`; `adl_s_info` uses `GEN12_FEATURES` and `INTEL_ALDERLAKE_S`.
+  - `i915_driver.c` blob `95ff771ffc7d9b57022b2d70e24fba11ca31123b` checks illumos `GRAPHICS_VER < 6 || GRAPHICS_VER > 9` before early probe and rejects Gen12.
+  - `usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c` blob `4db7e88cb24f92705c2c4cf1809e7347c1b350c4`: `pci_disable_device()` calls `pci_clear_master()`; `lkpi_pci_command()` writes PCI_COMMAND if its value changes. Thus the current Gen12 rejection path can clear bus-master state when it was already set. This is a source-level control-flow finding, not evidence that the branch has run on CHUWI.
+- Safety decision: do not run attach/probe. Do not merely remove the Gen12 ban. Before any attach, Stage B must split pre-ownership rejection from post-ownership cleanup and prove the early failure path performs no PCI config writes, while separately implementing and reviewing safe PCI lease/resource ownership. Keep exact device allowlist, Gen12 support boundary and rollback constraints. No code change to this path has been made in RETRY-10.
+- Current Run #10 guest checkout is immutable `86a621e4bebf9f2cf1ef30c0c1e4249c7691e669`; the branch journal changes are separate `[skip ci]` commits after step 8 validated the exact parent/ref. They do not alter this guest's checkout and do not trigger another run.
+- Uploaded owner handoff ZIP `OI_Intel_N150_Coding_Agent_Handoff_2026-12-24(1).zip`: all 12 entries listed in `SHA256SUMS.txt` verified PASS.
+- Next: finish Run #10 and inspect the A0 receipt before any A1 event; then verify host inspection, KVM, artifacts and checksums. Stage B starts from the PCI/Gen12 early-path fix plus closure of Rust object/callsite, runtime ABI/private CTF and DDI/devmap gaps. No physical hardware test has run.
+- Qualification: A0/A1 NOT YET ACCEPTED; kernel runtime ABI UNVERIFIED; driver load/attach NOT RUN; display/KMS/2D/3D/VA-API NOT TESTED; physical CHUWI NOT TESTED.
