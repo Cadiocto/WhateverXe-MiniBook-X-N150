@@ -1,3 +1,17 @@
+# GPU-RUN012 — CURRENT STATE · CTF source staging pinned; RETRY-11 host tests pending
+
+**Timestamp UTC:** 2026-12-23T22:14:22Z  
+**Branch HEAD before this update:** 6628cc818b63a6c6ddcde318a4b794c0a5b1b59e  
+**Native Run #10:** 51434382449 / request 86a621e4bebf9f2cf1ef30c0c1e4249c7691e669 — FAILURE at A0 drm_core CTF compile. A1 did not start. Exact GCC naked argument root cause is documented in GPU-RUN012-RETRY10-CTF-FLAGS-ROOT-CAUSE-2026-12-24-RU.md.
+**Host source-pair discovery:** Run 51449869179 SUCCESS; job 158988337734. Full source-pair replay, A0/A1 exports (1579 / 1594 files), pinned manifests and reverse proof PASS. Final tree after 0008: 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7. Artifact 17712600761 downloaded; outer SHA-256 matches GitHub digest fb63cad1fca04e5fb550831a316df6443f930b477469c2b616d6eb3bf71f7229. CTF argv regression 2/2 PASS.
+**Pins updated:** FINAL_ROOT 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; STAGE_PAIR_TREES exact 10 ordered commits; stage_pair.py SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04; A1 manifest 1594 / 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b.
+**Request discipline:** contract and template are now RETRY-11 / attempt 12; main workflow trigger includes the unique request path. No RETRY-11 request file or native run has been created.
+**Next:** execute complete host-only suites and syntax/py_compile via the discovery workflow; require PASS before creating the immutable request-only commit. Request approved_head must equal its exact parent.
+**Safety:** PCI Bus Master ownership/teardown P0 remains unresolved; physical attach/probe NOT RUN and prohibited. Runtime/display/KMS/2D/3D/video decode/physical CHUWI NOT TESTED.
+
+---
+
+## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 — CURRENT STATE · Run #10 failed, patch 0008 in source staging
 
 **Timestamp UTC:** 2026-12-23T22:03:55Z  
