@@ -2737,3 +2737,18 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - Host unit tests have **not** yet executed in this environment; the first eligible execution is the RETRY-10 workflow host-control step. If a host test fails, workflow conditions prevent the guest step from starting.
 - Next: write final pre-request checkpoint and prepare exactly one request commit, with `approved_head` equal to its exact parent. Then poll the unique Actions run, verify the host tests first, and confirm the A0 independent guest receipt is PASS before any A1 build command.
 - RETRY-10 guest has not launched. No parallel OpenIndiana guest is running. Hardware/runtime stages remain untested.
+
+
+---
+
+## LIVE CHECKPOINT — RETRY-10 guest active after successful staging — 2026-12-23T20:51:02Z
+
+- Immutable RETRY-10 request commit: `86a621e4bebf9f2cf1ef30c0c1e4249c7691e669`; exact approved parent: `6f1947169c5fc6bdd7f476680435b11427dec67e`.
+- Run `51434382449`; job `158935265936`; run attempt 1; branch `agent/oi-intel-n150-gpu`.
+- Latest Actions poll: steps 1–8 SUCCESS, including host controls/tests, request/owner authorization, QEMU runtime install, runner KVM preflight, and complete pinned source/VM input preparation. Step 9 (single disposable OpenIndiana amd64 guest) IN_PROGRESS. Post-VM KVM verification, independent host inspector, seal and artifact uploads remain PENDING. No artifacts yet.
+- Active job logs are not yet exposed by GitHub API (job-log endpoint returns BlobNotFound while step 9 is active); no guest compilation or A0 gate PASS is claimed in this checkpoint.
+- The guest runs from immutable request checkout `86a621e4bebf9f2cf1ef30c0c1e4249c7691e669`; this journal-only `[skip ci]` update does not alter that checkout or create another workflow run. Preparation's exact-parent and remote-ref validation completed successfully before guest launch.
+- The RETRY-10 guest build commands target direct `dmake build-all BUILD_STATE=.build` with `COMPILE=$(COMPILE.tu)` and `DEPFLAGS=-MD -MF`; strict object/dependency pairing remains enabled.
+- Required sequence remains A0 native build → independent in-guest A0 acceptance JSON PASS → only then A1 native build. No A1 pass is credited without this event order and report.
+- Next: continue polling this run; on completion inspect the full guest log and the independently produced A0/A1 reports, verify actual KVM use, inspect all artifacts and checksums, and publish the exact outcome. If the run fails, do not relax any contract.
+- Runtime module attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
