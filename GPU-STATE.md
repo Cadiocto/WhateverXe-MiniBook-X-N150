@@ -1,3 +1,27 @@
+# GPU-RUN012 · strict A0 pre-A1 gate implementation published · 2026-12-24
+
+**Active Run #9:** 51420503137; request commit 867f418083b807c0a9a2126585f8266f990debb1; job 158887571367. Latest poll still reports guest step 9 IN PROGRESS; no artifacts yet.
+
+## Why another correction was required
+
+Run #9 uses the older sequence: A0 is built, then A1, then static inspection occurs. That does not satisfy the explicit Owner requirement to accept A0 independently before starting A1. Run #9 predates this correction and will be reported as such, regardless of its eventual result.
+
+## Strict A0-before-A1 gate published for RETRY-10
+
+The new guest sequence is:
+1. Build A0.
+2. Run inspect_a0_guest.py in the OpenIndiana guest.
+3. Only a zero exit from the independent gate permits build_one A1.
+
+The gate independently checks the exact A0 source export; complete nonempty regular .o/.d pairs; 158/292 TU and object counts; absence of A1-only ADLN objects; six successful Solaris ld -m link invocations; each concrete linker argv against its module object inventory; map presence, size and SHA; six ELF64 AMD64 KMODs, expected dependencies and entry symbols; relocation type allowlist; drm_core CTF and drm_device; Rust archive/dep-info/link argv/map/final ELF linkage; and A0 negative control for gem_reservation_owner.rs. It writes A0-specific .o and .d SHA-256 manifests and A0-independent-acceptance.json even when individual checks fail.
+
+The final host inspect_a01.py now refuses A0/A1 acceptance unless this exact guest receipt exists and is PASS. Workflow host controls compile the script and tests enforce the gate order and isolated import setup.
+
+**Key commits:** A0 inspector 14c3a943bf45480250c80091a5c9d0ab58cc9bd1; guest order bd26f740bec6a76cd50c8679f0fa89316636d69b; host py_compile wiring 709f5c4d8fa556e80c49fe27bc836e8c3a0538d3; final host inspector 683f98d9c22dd0c1d32f8f168493285f0a29303f; manifest hashing c6ddc8274834d06ae2832e927b0dda2cb2e285dd / f7fee84bae7797028f44c23fc2e621fef1ca31d2; final regression 18f3d42e8f783fd45edeef8ff56bbeb4554af12b; detailed report gpu-n150/docs/GPU-RUN012-RETRY10-A0-PREACCEPT-GATE-RU.md.
+
+**Gate status:** implemented and published, NOT YET EXECUTED. It requires a fresh RETRY-10 / logical attempt 11 after Run #9 finishes. Do not start a parallel guest.
+---
+
 # GPU-RUN012 · RETRY-9 guest active; strict A0-before-A1 gate added for next retry · 2026-12-24
 
 **Active Actions Run #9:** [51420503137](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51420503137)  
