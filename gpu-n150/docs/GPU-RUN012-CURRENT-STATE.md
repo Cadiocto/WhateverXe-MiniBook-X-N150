@@ -1,3 +1,36 @@
+# GPU-RUN012 · CURRENT STATE — Run #8 guest/Gate SDK passed; facade fixture ordering fixed · 2026-12-24
+
+**Source/test checkpoint:** 19a0838939bb838fea0dcd36cdb525b466e4f476.  
+**Root journal checkpoint:** 9441b4dd8bba00af48e44aa95bbd91a91f47bc9b.  
+**Actions Run #8:** 51399952849 / job 158816395671.  
+**Request commit:** d774064393133616e1478f5c00a5c140e91e859f.
+
+## Run #8 result
+
+OpenIndiana Hipster 2026.10 amd64 booted with four CPUs and 8 GiB. ONBld FMRI .23356, GCC 14.3.0-oi-4, GCC 10.5.0-oi-3, Solaris ld 5.11-1.1793, dmake and onbld ELF/CTF tools were confirmed. Pinned Gate SDK bootstrap, setup and UTS install all returned 0. DDI C/Rust probe matched 81 items. UAPI matched 111 sizes, 497 offsets and 121 ioctl numbers (729 lines, zero differences). Both virtgpu layout variants and UAPI Rust check returned 0.
+
+The first failure is the facade layout harness: the guest invoked xtask `facade-check target/check/facade-gcc.out` before generating that C fixture. Upstream pinned check.sh shows that the native C compile using FACADE_CHECK_FLAGS and extraction of `@@` lines must happen first. It is an orchestration defect; no ABI mismatch was reported.
+
+## Fix published
+
+Commit 41ed5b3cdc15ab63797c1a54bf6970de200a2730 creates `target/check/facade.s`, extracts non-empty `facade-gcc.out`, then runs Rust facade comparison. It follows the pinned check.sh recipe. Commit 19a0838939bb838fea0dcd36cdb525b466e4f476 adds regression coverage for exact command ordering and nonempty fixture. The extra sysroot-bound facade SDK compile remains separate and follows the baseline check.
+
+Run #8 failed before A0 module compilation. Driver object/dependency inventories are empty; no driver ELF or CTF was produced. Independent inspector and post-VM KVM verification were skipped.
+
+## Evidence
+
+- Evidence artifact 17695690917, SHA-256 1354585c8e98c7c114d40c292de480844891c873e74c9c19ceb88d60953bfe23; downloaded ZIP and all 95 internal checksums pass.
+- Outputs artifact 17695456093, SHA-256 7ccf9249fa082560b23fc82e4f97a68298e96e8090cd50d5728039e200852701; downloaded ZIP and all 31 internal checksums pass.
+- Full report: GPU-RUN012-RUN8-FACADE-FIX-REPORT-RU.md.
+- Evidence index: evidence/run012/51399952849/README.md.
+
+## Next step
+
+RETRY-9 / logical attempt 10 is the next one-shot request. Update only the request contract/template/trigger, preserve all old request files, then create the new request-only commit with exact-parent approved_head and no skip-ci marker. Verify its Actions run by exact SHA. After host controls, rerun the corrected OpenIndiana path, then proceed to A0 compile/link and independent inspection. No duplicate request while a run is active.
+
+**Qualification:** Native A0/A1 NOT PASS. VM guest/runtime driver NOT RUN. Driver load/attach NOT RUN. RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-8 OpenIndiana guest step active · 2026-12-23 23:00 +0500
 
 **Source/workflow correction checkpoint:** 4ca19c9d2f5e38aac7d382bb05b339b5ce160f6f.  
