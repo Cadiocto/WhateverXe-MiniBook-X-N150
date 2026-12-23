@@ -1130,3 +1130,15 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - The pinned Gate gfx_private attach sets `primary-controller` at attach; actual framebuffer mapping and shadow allocation happen only on VIS_DEVINIT; devmap routine is documented as not working. The intended undo precedes consconfig open, but this order requires explicit proof for N150 and must be part of next display gate.
 - No target BAR2 or boot-fb values have been read; do not infer that the predicate matches N150. No real console/FB action is claimed.
 - Run #10 remains one guest IN PROGRESS; no artifacts or A0/A1 results yet in latest poll. Keep the Gen12 no-attach safety boundary in place.
+
+
+---
+
+## LIVE CHECKPOINT — PCI Bus Master ownership/teardown P0 confirmed — 2026-12-23T21:10:40Z
+
+- Pinned LKPI `struct pci_dev` has no `is_busmaster`/claim field. `pci_disable_device()` unconditionally reaches `pci_clear_master()`; command helper can write PCI_COMMAND_MASTER.
+- The only i915 `pci_set_master()` is in `i915_driver_hw_probe()` after DMA/GGTT/memory-region setup. i915 early guard/create errors call `pci_disable_device()` before this set-master point, so they can alter a firmware-set bit if it is already set.
+- Normal `i915_driver_remove()` calls `i915_driver_hw_remove()`, but neither it nor the helper calls `pci_disable_device()`/clear-master. `lkpi_pci_detach()` removes and frees LinuxKPI resources without clearing busmaster. Pinned Gate PCI nexus `pci_detach()` also does not write the child command register; suspend's `pci_post_suspend()` is separate.
+- Finding is source-level and conditional for early path on target state; not tested on hardware. Successful remove lacks visible symmetric clear in the pinned source.
+- P0 fix requirements and test matrix recorded in `gpu-n150/docs/GPU-RUN012-PCI-BUSMASTER-OWNERSHIP-AND-TEARDOWN-P0-2026-12-24-RU.md`. Design must track driver claim, preserve pre-existing firmware state before claim, clear only after all DMA-capable work is stopped, and block resource release/detach if clear is not confirmed. No simple guard widening or unchecked config write.
+- Run #10 remains a single active guest `51434382449` / job `158935265936`, steps 1–8 PASS, step 9 IN PROGRESS; no artifacts yet. Its immutable checkout is unaffected by this `[skip ci]` journal update.
