@@ -72,9 +72,9 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt(self):
         retry = json.loads((HERE / "request-templates/RUN012-A0-A1-RETRY-2.json").read_text(encoding="utf-8"))
-        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-2.json")
-        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-2")
-        self.assertEqual(REQUEST_ATTEMPT, 3)
+        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-3.json")
+        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-3")
+        self.assertEqual(REQUEST_ATTEMPT, 4)
         self.assertEqual(retry["request_id"], REQUEST_ID)
         self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
 
@@ -103,6 +103,8 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(workflow.index("prepare_a01.py --validate-only"),
                         workflow.index("qemu_runtime"))
         self.assertIn("if: steps.request.outcome == 'success'", workflow)
+        self.assertLess(workflow.index("apt-get update"), workflow.index("apt-get install"))
+        self.assertIn("Acquire::Retries=3", workflow)
 
     def test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal(self):
         prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")

@@ -9,6 +9,7 @@ on:
       - 'gpu-n150/ci/requests/run012-a01.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-1.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-2.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-3.json'
 
 permissions:
   contents: read
@@ -87,7 +88,10 @@ jobs:
           set -euo pipefail
           # vmactions installs these packages inside its action step. Install them
           # first so the preflight tests the exact QEMU binary that the action will use.
-          sudo apt-get install -y -q --no-install-recommends \
+          # Refresh package indices on each ephemeral runner. The baked-in apt
+          # lists can point at noble-updates versions that have already rotated out.
+          sudo apt-get update -y -q -o Acquire::Retries=3 -o Acquire::Languages=none
+          sudo apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends \
             qemu-utils qemu-system-x86 ovmf zstd acl
           command -v qemu-system-x86_64
           command -v zstd

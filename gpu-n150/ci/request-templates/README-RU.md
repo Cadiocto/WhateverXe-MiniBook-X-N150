@@ -28,3 +28,8 @@ Request-коммит является одноразовым и неизменя
 ## Повтор после сбоя в request №2
 
 Если retry-1 был использован, не редактировать его и не нажимать Re-run. Текущий следующий request: `RUN012-A0-A1-RETRY-2.json`, путь `gpu-n150/ci/requests/run012-a01-retry-2.json`, request ID `RUN012-A01-OWNER-GO-RETRY-2`, логический `attempt=3`. Он должен быть единственным файлом нового request-коммита; `approved_head` равен его родителю. Новый Actions run обязан иметь `run_attempt=1`.
+
+
+## Повтор после инфраструктурного сбоя QEMU package install
+
+Retry-2 consumed request `RUN012-A01-OWNER-GO-RETRY-2` завершился при установке QEMU: Ubuntu apt indices указывали на уже удалённые пакеты noble-updates (HTTP 404). Новый retry-3 использует путь `gpu-n150/ci/requests/run012-a01-retry-3.json`, ID `RUN012-A01-OWNER-GO-RETRY-3`, logical `attempt=4`. Как и раньше, request должен быть единственным новым файлом commit, `approved_head` равен его точному parent, а GitHub Actions `run_attempt` равен 1. Workflow теперь выполняет свежий `apt-get update` с retries до установки QEMU packages.

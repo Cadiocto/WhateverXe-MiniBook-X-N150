@@ -62,3 +62,10 @@ Root cause: `socket.makefile()` retains the underlying descriptor; `qmp_query_kv
 Actions Run #2: [51345329824](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51345329824), request commit `8787a2875d2a01a05f37d06911b9f5785078eb30`. QMP host tests now passed 6/6. The step then failed because `tee` could not open `evidence/host-control-tests.log`: the workflow created `evidence/` before `actions/checkout` with `clean: true`, and checkout removed the directory. All later tests, request validation, QEMU, KVM, VM and native build were skipped. Partial artifact ID 17668430560; uploaded archive SHA-256 `2910abb0585da7197e6a06ac668a686bf4be37f9e1e07737799b868f68182544`.
 
 Fix: move the evidence initialisation step after checkout and add a regression asserting the ordering. The second request remains immutable and consumed. The next one-shot request uses path `run012-a01-retry-2.json`, ID `RUN012-A01-OWNER-GO-RETRY-2`, logical attempt 3; its Actions run must still have `run_attempt=1`.
+
+
+## Run #3 — apt package index rotation (2026-12-23)
+
+Run [51346625027](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51346625027) passed all host controls and owner-request validation. It failed only in QEMU runtime installation: the runner's baked-in apt indices selected noble-updates packages ending in `0ubuntu1.18`, but those package URLs returned HTTP 404 from `security.ubuntu.com`. This was a package-index freshness failure, not a KVM or driver failure. KVM, VM, A0 and A1 were not run. Partial evidence artifact 17668406473, SHA-256 `84bd1455a0e0e883a5922fbbeed43504940aa06cbdb43b0473f31c4c379685ed`.
+
+The workflow now explicitly runs `apt-get update` with retries before installing QEMU packages and installs with `Acquire::Retries=3`. Retry-3 uses a fresh one-shot request path and logical attempt 4; previous requests remain immutable.
