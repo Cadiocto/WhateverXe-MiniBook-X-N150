@@ -188,14 +188,14 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
         patch_path = HERE.parent / "patches/0008-drm-core-ctf-basename-depfile-flags.patch"
         patch_text = patch_path.read_text(encoding="utf-8")
         original = (
-            "# SPDX-License-Identifier: MIT\\n"
-            "# Copyright 2026 The illumos-drm authors\\n"
-            "# Sourced by the independent builder and the make flag generator.\\n"
-            'CFLAGS="-m64 -std=gnu99 -O0 -gdwarf-4 -fno-eliminate-unused-debug-types"\\n'
-            'CFLAGS="$CFLAGS -ffreestanding -mcmodel=kernel -mno-red-zone -fno-builtin"\\n'
-            'CPPFLAGS="-D_KERNEL -D_SYSCALL32 -D_ELF64 -D_DDI_STRICT -Dsun -D__sun -D__SVR4"\\n'
-            'CPPFLAGS="$CPPFLAGS -nostdinc -I$REPO/usr/src/uts/common -I$SYSINC"\\n'
-            'FACADE_CHECK_FLAGS="-m64 -D_KERNEL -std=gnu99 -I$REPO/usr/src/uts/common"\\n'
+            "# SPDX-License-Identifier: MIT\n"
+            "# Copyright 2026 The illumos-drm authors\n"
+            "# Sourced by the independent builder and the make flag generator.\n"
+            'CFLAGS="-m64 -std=gnu99 -O0 -gdwarf-4 -fno-eliminate-unused-debug-types"\n'
+            'CFLAGS="$CFLAGS -ffreestanding -mcmodel=kernel -mno-red-zone -fno-builtin"\n'
+            'CPPFLAGS="-D_KERNEL -D_SYSCALL32 -D_ELF64 -D_DDI_STRICT -Dsun -D__sun -D__SVR4"\n'
+            'CPPFLAGS="$CPPFLAGS -nostdinc -I$REPO/usr/src/uts/common -I$SYSINC"\n'
+            'FACADE_CHECK_FLAGS="-m64 -D_KERNEL -std=gnu99 -I$REPO/usr/src/uts/common"\n'
         )
         with tempfile.TemporaryDirectory(prefix="gpu-drm-core-ctf-argv-") as td:
             root = Path(td)
