@@ -1,3 +1,37 @@
+# GPU-RUN012 — CURRENT STATE: Run #7 guest ONBld pin failure; RETRY-8 prepared — 2026-12-23 22:50 +0500
+
+Run #7 request commit: 22e356825f08e8f5a395ed59f68e333ccae14633.
+Actions Run: 51395923925; job 158802376298.
+Latest source/workflow commit: 3957ee0e923338313f18e0e730891dc7800de822.
+Root journal: fd0b314d6d2bcec004878a653823b0856a254ff5.
+
+## Verified Run #7 result
+
+Host suites passed: QMP 6/6; A01 contracts 15/15; collector 1/1; linker 3/3; Rust trace 2/2; object/dependency 9/9; inspector 4/4; sealing 2/2. Request ancestry/pin validation and source preparation passed. QEMU installation and runner KVM API 12 / QMP enabled-present preflight passed. qemu-guard.jsonl records the actual guest-launch command with accel=kvm accepted. The post-VM KVM verifier was skipped after the guest command failed.
+
+The OpenIndiana 202610 guest reached guest-identity, reported amd64, 4 CPU and 8192 MiB. Required tool-path checks passed, including dmake, GCC 14.3.0, GCC 10 and onbld ELF/CTF utilities. The phase exited 1 because guest_a01.sh expected ONBld FMRI 23356 but the pinned qcow2 contains ONBld FMRI 23349. This was the sole failing gate. No Gate SDK build, guest Rust setup, UAPI/facade step, dmake, compilation or linking was invoked. Runtime kernel was illumos-336772c3cc; target source gate remains c893fd03ad8b8be59f62b9f3a1573835ff5b1b67. Runtime ABI remains UNVERIFIED.
+
+## Evidence
+
+Evidence artifact 17690420812; SHA-256 82d101059b4d7a223db424e06ca039db462726e9d167597e7738b29ad0da3fa8; all 36 internal checksum entries passed.
+Outputs artifact 17690081490; SHA-256 48896674c76b9d38c6088f75eef56982fa1e87eb93307624451c7b1ca7006995.
+Guest image SHA-256 9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82.
+
+## Published correction
+
+Guest preflight now requires the exact ONBld FMRI prefix 23349 supplied by the fixed 202610 qcow2, records pkg info, kernel/release, GCC 14 / GCC 10, dmake and linker versions, and SHA-256 for compiler/linker/dmake/onbld tools. Required executable paths and GCC 14.3.0 remain enforced. Target SDK generation remains pinned to gate source c893fd03ad. Runtime guest kernel is separately recorded and its ABI is not certified.
+
+A01 contract tests now check the ONBld guest FMRI pin, tool SHA manifest recording and separation of running kernel identity from target Gate source pin.
+
+## Next request
+
+Current contract is RETRY-8 / logical attempt 9. Request path: gpu-n150/ci/requests/run012-a01-retry-8.json. approved_head must equal the exact parent of the one-file request commit. The request commit message must not contain a CI-skip marker. RETRY-7 and older request files remain immutable.
+
+After Run #8, inspect guest identity/toolchain, Gate SDK build, UAPI/facade, A0 sequential dmake/link, independent A0 acceptance before A1, .o/.d, ELF/CTF, link maps and Rust trace. No native A0/A1 has passed yet.
+
+A0/A1, driver install/load/attach, RUN013, display/2D, 3D, Mesa/OpenGL, hardware video decode and physical CHUWI remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-7 guest operation active · 2026-12-23 22:39 +0500
 
 **Request commit:** 22e356825f08e8f5a395ed59f68e333ccae14633.  
