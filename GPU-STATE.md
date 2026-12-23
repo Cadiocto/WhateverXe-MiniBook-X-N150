@@ -1,3 +1,34 @@
+# GPU-RUN012 · strict stage_pair JSON manifest normalizer; RETRY-6 armed · 2026-12-23 22:26 +0500 (17:26 UTC)
+
+**Verified source head:** 4b87cbb20e6a73cf3981be1eeef1e633c4a90132. Branch sync check will be repeated before the request-only commit.
+
+## Run #5 factual outcome
+
+Actions Run 51393329976 / job 158793386053 failed in input preparation after all host controls, request validation, apt QEMU installation and real KVM preflight passed. The runner had accessible /dev/kvm, KVM API 12, KVM-only QEMU smoke PASS, and QMP enabled=true/present=true. TCG remained forbidden.
+
+All suites passed: QMP 6/6; A01 contract 14/14; partial collector 1/1; linker map 3/3; Rust trace 2/2; object/dependency 9/9; inspector 4/4; sealing 2/2. Python compile, readelf/objdump checks and Bash syntax checks passed in the complete host-controls step.
+
+stage_pair.py proved exact A0 and A1 inventories and a successful reverse:
+- A0: 1579 files, SHA-256 7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893.
+- A1: 1594 files, SHA-256 98383e0684c8213a5d175084bca3cc21dece667628683a66fc59fe924679b53d.
+- Reverse tree: 5b76c9ffaa7515e765dc6e778c56b5c35d144f21.
+
+Failure was a Python representation mismatch: JSON receipt pairs are lists, expected pinned pairs are tuples. Exact values matched. No OpenIndiana VM or native build started.
+
+## Fix published
+
+- Added stage_pair_manifests_match() in a01_contracts.py. It requires the exact A0/A1 key set, a two-element list/tuple, a true integer count, lowercase 64-hex digest and exact tuple equality to pinned constants. Missing, extra, malformed or changed values fail.
+- prepare_a01.py now calls the normalizer instead of comparing JSON lists directly to tuples.
+- test_a01_contracts.py now tests JSON round-trip success, bad count, bad digest, missing module, unexpected module and invalid bool count.
+- Next one-shot contract: RETRY-6 / attempt 7. New template and workflow path are published. RETRY-5 and prior request files remain immutable.
+
+**Next:** run fresh RETRY-6 request commit without CI-skip marker; verify host tests and stage_pair manifest normalization. Then continue guest prep; after success start OpenIndiana VM, native A0, independent inspection, then A1.
+
+**Artifact:** Run #5 ID 17688317958; SHA-256 7e316c5c1deda81b1f7537fb4de5d225169457d456b65ca195b4480deec0087a; internal checksum manifest verified. Run URL https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51393329976.
+
+**Qualification:** KVM gate PASS; guest NOT RUN; A0/A1 NOT RUN; ELF/CTF NOT RUN; driver load/attach NOT RUN; RUN013, display/2D, 3D, Mesa, video decode, physical CHUWI NOT TESTED.
+---
+
 # GPU-RUN012 · Run #5 KVM PASS; stage_pair manifest type mismatch · 2026-12-23 22:23 +0500 (17:23 UTC)
 
 **Actions Run #5:** 51393329976; request commit c4324f73b2fa80aafbcb598e4981091b2c81afed; job 158793386053. Result FAIL_OR_INCOMPLETE in source preparation step 8; guest/VM and native A0/A1 were not started.
