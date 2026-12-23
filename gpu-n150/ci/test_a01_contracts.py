@@ -383,7 +383,7 @@ class RequestTemplateTests(unittest.TestCase):
         stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
         self.assertIn('range(1,9)', stage)
         self.assertIn('patches=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff",numbered[7]]', stage)
-        self.assertIn('FINAL_ROOT = "PENDING-RETRY11-CTF-FLAGS-TREE"', stage)
+        self.assertIn('FINAL_ROOT = "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"', stage)
         self.assertIn('parser.add_argument("--discover-final-tree"', stage)
         self.assertIn('"usr/src/uts/common/io/drm/drm_core/ctf/flags.sh" in names', stage)
         self.assertIn('require(len(names)==20', stage)
@@ -391,9 +391,11 @@ class RequestTemplateTests(unittest.TestCase):
                          (1594, "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b"))
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
-        self.assertEqual(len(STAGE_PAIR_TREES), 9)
+        self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
-        self.assertEqual(STAGE_PAIR_TREES[-1], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
+        self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
+        self.assertEqual(STAGE_PAIR_TREES[-1], "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7")
+        self.assertEqual(STAGE_PAIR_SHA256, "b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"][0], 1579)
         self.assertEqual(STAGE_PAIR_MANIFESTS["A1"][0], 1594)
 
