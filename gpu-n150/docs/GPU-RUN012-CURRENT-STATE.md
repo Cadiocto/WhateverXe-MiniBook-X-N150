@@ -1,3 +1,17 @@
+# GPU-RUN012 — CURRENT STATE · full host qualification PASS, RETRY-11 request next
+
+**Timestamp UTC:** 2026-12-23T22:18:11Z  
+**Branch HEAD before this journal update:** 2b01c54e94663fba4dcc75b2fe12be27ef111705  
+**Latest host-only run:** 51451262366 / job 158993026314 — SUCCESS. 51/51 tests pass, py_compile/bash -n/tool checks pass, source pair replay A0/A1 exports/manifests/reverse proof pass. Artifact 17713360321 outer SHA-256 matches GitHub (a1187eabec254c23319fdffa46b18883a13fff1e12193517fa9713671909249c).
+**Pinned values:** A0 1579 / 7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893; A1 1594 / 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b; final tree 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; stage_pair SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04.
+**Request:** contract/template/workflow are synchronized to RETRY-11 / attempt 12. Immutable JSON-only request has not yet been created.
+**Native:** Run #10 (51434382449) failed at A0 drm_core naked drm_facade_ctf GCC argument; patch 0008 fixes original flags source and remains pending native qualification. A1 not started in Run #10.
+**Next:** record exact branch parent after journals, create one request-only commit with approved_head exactly equal to parent and all existing authorization tokens, verify exactly one Actions run, then poll host controls and A0 guest independent receipt before A1.
+**Safety:** PCI Bus Master P0 unresolved; physical attach/probe prohibited. KMOD/runtime/attach/display/KMS/2D/3D/VA-API/CHUWI NOT TESTED.
+
+---
+
+## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 — CURRENT STATE · CTF source staging pinned; RETRY-11 host tests pending
 
 **Timestamp UTC:** 2026-12-23T22:14:22Z  
