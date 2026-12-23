@@ -1,3 +1,39 @@
+# GPU-RUN012 · CURRENT STATE — Run #5 KVM PASS / stage_pair manifest comparison defect · 2026-12-23 22:23 +0500
+
+**Request commit:** c4324f73b2fa80aafbcb598e4981091b2c81afed.  
+**Actions Run #5:** 51393329976 / job 158793386053.  
+**Result:** FAIL_OR_INCOMPLETE in preparation step 8. The guest was skipped; no native build started.
+
+## Passed in Run #5
+
+- Host-control protocol tests: 6/6 PASS.
+- A01 contract tests: 14/14 PASS.
+- Collector fail-closed regression: 1/1 PASS.
+- Linker map tests: 3/3 PASS.
+- Rust trace tests: 2/2 PASS.
+- Object/dependency tests: 9/9 PASS.
+- Inspector object/dependency tests: 4/4 PASS.
+- Evidence seal tests: 2/2 PASS.
+- Python compilation, target tool presence checks and both shell syntax checks: step 4 PASS.
+- Owner request validation: PASS.
+- QEMU install: PASS.
+- Actual runner KVM: PASS; API 12, KVM-only smoke and QMP enabled/present. TCG was forbidden.
+
+## Preparation failure
+
+The source stage_pair operation reported the expected A0 export (1579 files, SHA-256 7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893) and A1 export (1594 files, SHA-256 98383e0684c8213a5d175084bca3cc21dece667628683a66fc59fe924679b53d). Reverse replay returned the exact base DRM tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21.
+
+prepare_a01.py then rejected receipt manifests because JSON parsing produces list pairs while the expected constant table uses tuple pairs. Counts and SHA values printed by stage_pair.py match the pinned values. Fix the data-shape comparison without weakening hashes or counts, and add tests for the correct JSON representation plus bad/missing/extra values.
+
+## Evidence
+
+Artifact 17688317958; ZIP SHA-256 7e316c5c1deda81b1f7537fb4de5d225169457d456b65ca195b4480deec0087a. Internal manifest verified. Run URL: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51393329976.
+
+## Next step
+
+Publish manifest normalizer, use it in prepare_a01.py, add unit regressions, update journals, then issue a new immutable RETRY-6 / attempt 7 request. The request commit must not carry a CI-skip marker. After preparation passes, continue to the real OpenIndiana guest and A0. The native .o/.d generator, ELF/CTF, VM build, driver load/attach and all display/3D/video/hardware milestones are NOT RUN.
+
+---
 # GPU-RUN012 · CURRENT STATE — RETRY-5 ready, RETRY-4 did not launch · 2026-12-23 22:16 +0500
 
 **Source/test checkpoint:** 8e6ed66493d0e4294d799fd670fde4ccf2f6256e.  
