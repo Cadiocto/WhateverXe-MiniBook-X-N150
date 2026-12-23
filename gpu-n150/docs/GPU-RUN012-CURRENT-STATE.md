@@ -1,3 +1,28 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-9 active · 2026-12-24
+
+**Request commit:** 867f418083b807c0a9a2126585f8266f990debb1.  
+**Approved parent:** 22e86782294845a7d8b14ef1576a2d79b5d94f1c.  
+**Run #9:** 51420503137.  
+**Job:** 158887571367.  
+**Root journal checkpoint:** e5d6359f5f3f87455e05bc7aa11fc0264dba9b63.
+
+RETRY-9 / logical attempt 10 is immutable. It adds only `gpu-n150/ci/requests/run012-a01-retry-9.json`; exact parent and approved_head match. The push created Run #9.
+
+At the latest GitHub job poll:
+- Host-control tests: PASS.
+- Owner request validation and ancestry: PASS.
+- QEMU install: PASS.
+- Actual runner KVM preflight: PASS.
+- Full pinned source/SDK/VM input preparation: IN PROGRESS.
+- Guest, KVM post-verification, independent ELF/CTF inspection and sealing: pending.
+
+The guest fix being tested is the C facade fixture generation before Rust `facade-check`. Specifically, guest_a01.sh compiles `usr/src/tools/facade/facade_layout.c` using pinned `FACADE_CHECK_FLAGS`, extracts `@@` lines to `target/check/facade-gcc.out`, requires nonempty output, then runs the Rust checker. A separate target-SDK facade compile follows.
+
+Next: poll existing Run #9 job; do not launch another request. On guest startup, verify ONBld .23356, GCC 14.3.0-oi-4, Gate SDK pins and facade outputs. If all pass, continue to A0 dmake compile/link, collect real .o/.d/link map/ELF/CTF evidence, independently inspect A0 before A1. Native A0/A1 is not yet PASS.
+
+No driver load/attach, RUN013, display/2D, 3D/Mesa, hardware video decode or CHUWI physical test has been performed.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-9 contract published; request commit pending · 2026-12-24
 
 **Root journal checkpoint:** 81ff859982f71df736545ebf5ae4d8b928a5cb66.  
