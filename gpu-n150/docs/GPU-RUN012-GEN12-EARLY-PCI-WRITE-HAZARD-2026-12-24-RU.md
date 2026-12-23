@@ -36,3 +36,12 @@ The user-provided handoff ZIP was read from its exact mounted path and all 12 en
 After Run #10, inspect A0 acceptance before A1 start; then host inspection, actual KVM receipt, seal, artifact SHA and all inner checksums. Stage B will also need Rust object/source callsite evidence, exact runtime ABI/private CTF and DDI/devmap gaps closed before load/attach.
 
 **A0/A1:** NOT YET ACCEPTED. **Kernel runtime ABI:** UNVERIFIED. **Load/attach:** NOT RUN. **Display/KMS/2D/3D/VA:** NOT TESTED. **Physical CHUWI:** NOT TESTED.
+
+
+## Source identity correction — 2026-12-23T20:59:44Z
+
+The earlier paragraph describing `8086:46D4` as an `INTEL_RPLS_IDS` entry assigned to `adl_s_info` was inaccurate. Exact pinned-source read-back establishes:
+- `pciids.h` blob `e32ef763427c7b25d5209254b8fc0caa1170421a`: `INTEL_ADLN_IDS` (comment `ADL-N`) contains `0x46D4`; `INTEL_RPLS_IDS` is a separate subsequent group.
+- `i915_pci.c` blob `82415af47d54088bb01e8eafc3079acf1c911dcb`: `INTEL_ADLN_IDS(INTEL_VGA_DEVICE, &adl_p_info)`.
+- `adl_p_info` is `GEN12_FEATURES` + `PLATFORM(INTEL_ALDERLAKE_P)`, `ppgtt_size=48`, `dma_mask_size=39`.
+The actual conclusion remains that Gen12 is rejected by the illumos `GRAPHICS_VER > 9` guard and the early failure calls `pci_disable_device()`, whose current LinuxKPI implementation can clear PCI bus-master state. This is a pinned-source control-flow finding; it has not executed on CHUWI.
