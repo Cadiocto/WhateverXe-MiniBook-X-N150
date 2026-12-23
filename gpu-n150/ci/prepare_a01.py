@@ -20,14 +20,14 @@ WORKSPACE = CI.parents[1]
 E = Path("evidence").absolute()
 B = Path("inputs").absolute()
 sys.path.insert(0, str(CI))
-from a01_contracts import (EXPECTED, REQUEST_PATH, STAGE_PAIR_SHA256,
+from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION)
 
 REPO = "Cadiocto/WhateverXe-MiniBook-X-N150"
 BRANCH = "agent/oi-intel-n150-gpu"
-REQUEST = CI / "requests" / "run012-a01.json"
+REQUEST = WORKSPACE / REQUEST_PATH
 
 
 def require(ok: bool, message: str) -> None:
@@ -71,13 +71,13 @@ def read_request() -> dict:
     require(set(request) == required, "request keys differ from the approved schema")
     require(request["schema"] == "OI-N150-GPU-RUN012-A01-1", "wrong request schema")
     require(request["stage"] == "A0-A1", "wrong request stage")
-    require(request["request_id"] == "RUN012-A01-OWNER-GO-ONE-SHOT", "wrong one-shot request id")
+    require(request["request_id"] == REQUEST_ID, "wrong one-shot retry request id")
     require(isinstance(request["approved_head"], str) and
             re.fullmatch(r"[0-9a-f]{40}", request["approved_head"]) is not None,
             "approved_head must be a full Git commit SHA")
-    require(type(request["attempt"]) is int and request["attempt"] == 1
+    require(type(request["attempt"]) is int and request["attempt"] == REQUEST_ATTEMPT
             and os.environ.get("GITHUB_RUN_ATTEMPT") == "1",
-            "only the first and sole attempt is permitted; reruns are prohibited")
+            "request must be the explicitly numbered retry and this Actions run must be attempt 1")
     require(request["owner_authorization"] == OWNER_AUTHORIZATION,
             "missing explicit one-shot CI authorization")
     require(request["private_gate_proto_authorization"] == PRIVATE_GATE_PROTO_AUTHORIZATION,

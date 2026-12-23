@@ -244,6 +244,7 @@ def qmp_query_kvm(path: Path) -> dict:
             candidate.close()
             time.sleep(0.05)
     require(sock is not None, f"QMP socket did not become ready: {last_error}")
+    stream = None
     try:
         stream = sock.makefile("r", encoding="utf-8", newline="\n")
         greeting_line = stream.readline()
@@ -259,6 +260,10 @@ def qmp_query_kvm(path: Path) -> dict:
         result["qmp_version"] = greeting["QMP"].get("version", {})
         return result
     finally:
+        # socket.makefile() owns an additional reference to the underlying fd.
+        # Closing only the socket object leaves the peer waiting for EOF.
+        if stream is not None:
+            stream.close()
         sock.close()
 
 

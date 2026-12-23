@@ -18,3 +18,8 @@
 6. Workflow проверяет одну попытку (`run_attempt == 1`). Rerun запрещён. Новая попытка — только после отдельного решения владельца и нового request ID/approved parent.
 
 **Не создавай request path сейчас. Не меняй старый `request.json`. Не запускай Actions при работе над этим review bundle.**
+
+
+## Отдельная попытка после использованного request
+
+Request-коммит является одноразовым и неизменяемым. Если запуск завершился до native guest либо обнаружен дефект CI-инструмента, не редактировать и не повторять старый request и не использовать GitHub Actions Re-run. После исправляющего commit создать новый request-only commit. Для первого контролируемого повтора используется `RUN012-A0-A1-RETRY-1.json`, путь `gpu-n150/ci/requests/run012-a01-retry-1.json`, `request_id=RUN012-A01-OWNER-GO-RETRY-1`, `attempt=2`; `approved_head` должен быть точным родителем request-коммита. Сам новый Actions run по-прежнему должен иметь `github.run_attempt == 1`.

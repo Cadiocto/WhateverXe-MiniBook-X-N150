@@ -9,7 +9,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from a01_contracts import (EXPECTED, REQUEST_PATH, STAGE_PAIR_SHA256,
+from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION)
@@ -69,6 +69,14 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(request["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
         self.assertEqual(request["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
         self.assertEqual(request["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
+
+    def test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt(self):
+        retry = json.loads((HERE / "request-templates/RUN012-A0-A1-RETRY-1.json").read_text(encoding="utf-8"))
+        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-1.json")
+        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-1")
+        self.assertEqual(REQUEST_ATTEMPT, 2)
+        self.assertEqual(retry["request_id"], REQUEST_ID)
+        self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
 
     def test_prepare_enforces_all_three_separate_owner_approvals(self):
         prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")

@@ -48,3 +48,10 @@
 2. Создать отдельный one-shot request commit с точным `approved_head`, всеми owner GO-токенами и неизменённым legacy `gpu-n150/ci/request.json`.
 3. Проверить фактический GitHub Actions run. До KVM PASS не начинать гостевую сборку; при KVM PASS выполнить A0, разобрать результаты и лишь затем A1.
 4. Не объявлять RUN013/driver functionality PASS до отдельных VM и hardware gates.
+
+
+## First controlled workflow attempt — 2026-12-23
+
+Actions Run #1: [51343716847](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51343716847), request commit `e674924a330fd93380b383a365e4bba5b002afec`. The run reached host-control tests, then failed in `test_qmp_query_reads_real_protocol_exchange_and_requires_kvm`: the QMP server thread remained alive after the client returned. No owner-request validation, QEMU install, KVM preflight, OpenIndiana guest, or native build was reached. Artifact ID 17666709096; evidence ZIP SHA-256 `24c3deb6f6bc5da58535a2b60277f67ae5c56753e4a22e64d8710b5406da3837`.
+
+Root cause: `socket.makefile()` retains the underlying descriptor; `qmp_query_kvm()` closed the socket object without closing its file stream. The fix explicitly closes the stream before the socket in `finally`. The first request remains immutable and recorded as consumed. A second request uses a fresh request path and ID with logical attempt 2; each GitHub Actions run must still have `run_attempt == 1`.
