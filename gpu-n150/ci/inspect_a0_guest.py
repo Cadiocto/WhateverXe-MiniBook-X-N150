@@ -9,6 +9,8 @@ import re
 import subprocess as sp
 import sys
 
+CI = Path(__file__).resolve().parent
+sys.path.insert(0, str(CI))
 from object_dep_pairs import scan_tree, check_link_object_inputs
 
 NEEDED = {
