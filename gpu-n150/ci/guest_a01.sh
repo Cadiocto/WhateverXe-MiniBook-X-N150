@@ -225,10 +225,23 @@ for v in 1 2; do
     "$work/virtgpu-layout-$v" >> "$E/uapi-gcc.out"
 done
 step uapi-rust cargo +1.97.1 run --offline --locked -p xtask -- uapi-check "$E/uapi-gcc.out"
+
+# Match the pinned illumos-drm check.sh contract: generate the native C facade
+# fixture before asking xtask to compare it with Rust layouts.
+export REPO=$PWD
+. "$REPO/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
+mkdir -p target/check
+read -r -a facade_flags <<< "$FACADE_CHECK_FLAGS"
+step facade-c "$CC" "${facade_flags[@]}" -S -o target/check/facade.s usr/src/tools/facade/facade_layout.c
+sed -n 's/^.*@@ //p' target/check/facade.s | tr -d '"' > target/check/facade-gcc.out
+test -s target/check/facade-gcc.out
 step facade-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check target/check/facade-gcc.out
+
+# Independently compile the facade against the pinned target SDK sysroot.
 step facade-sdk "$CC" -m64 -D_KERNEL -std=gnu99 -nostdinc -I"$PWD/usr/src/uts/common" \
     -I"$SYSINC" -MD -MF "$E/facade-sdk.d" -S -o "$work/facade.s" usr/src/tools/facade/facade_layout.c
 sed -n 's/^.*@@ //p' "$work/facade.s" | tr -d '"' > "$E/facade-sdk.out"
+test -s "$E/facade-sdk.out"
 step facade-sdk-rust cargo +1.97.1 run --offline --locked -p xtask -- facade-check "$E/facade-sdk.out"
 
 build_one() {
