@@ -1,3 +1,26 @@
+# GPU-RUN012 · RETRY-5 contract armed after RETRY-4 skip-ci mishap · 2026-12-23 22:16 +0500 (17:16 UTC)
+
+**Verified remote HEAD:** 8e6ed66493d0e4294d799fd670fde4ccf2f6256e; branch compare reports exact equality and no concurrent changes.
+
+**RETRY-4 handling:** request c05ea0961da13052d8a7239cbd576b630bebcd63 added only run012-a01-retry-4.json with approved_head 2b9eb4bab6c715549b75998c36b2a1c11855bb3a, but its commit message contained [skip ci]. GitHub commit-run lookup returned no workflow runs. The request remains immutable and is recorded as NOT TRIGGERED, not consumed by an Actions run.
+
+**Current retry contract:** RETRY-5 / logical attempt 6:
+- request path gpu-n150/ci/requests/run012-a01-retry-5.json;
+- request ID RUN012-A01-OWNER-GO-RETRY-5;
+- template gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-5.json;
+- constants blob d0f96dc67f9d1f672cb1e1effda48ba77e9472fd;
+- template blob pending exact readback;
+- dedicated workflow trigger includes retry-5; workflow blob 267389580afd468760aca2d3a9cfcb3d9cd57ccf.
+
+The Run #4 correction remains in the code: current request tests no longer load RETRY-2, test the current retry template derived from logical attempt, validate lower-case full 40-hex approved_head, assert exact approved parent and one-file immutable request commit, and exercise evidence sealing fail-closed behavior.
+
+**Important publication rule:** the new RETRY-5 request commit MUST NOT contain [skip ci] / [ci skip] in its subject or body. Before it, refresh exact HEAD, set approved_head to that parent, and create only the request file. After push, immediately confirm an Actions run exists with head_sha equal to the request commit. Do not edit RETRY-4 or any older request.
+
+**Host suite status:** NOT RUN after correction. The next Actions run must prove test suite results before QEMU/KVM. If tests fail, preserve artifact/logs, fix on branch, increment again with a fresh request path. Native A0/A1, guest, driver runtime, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI remain NOT RUN.
+
+**Safety:** preserve VT-d/DMA, EFI/DMAR/RMRR, PCI ownership/lease, GGTT/PPGTT, submission/retirement, quarantine, boot and rollback. No force-push/reset/rebase and no unrelated branch modifications.
+---
+
 # GPU-RUN012 · RETRY-4 request not triggered — skip marker detected · 2026-12-23 22:15 +0500 (17:15 UTC)
 
 **Remote HEAD:** c05ea0961da13052d8a7239cbd576b630bebcd63. Branch compare confirms exact equality with this commit.
