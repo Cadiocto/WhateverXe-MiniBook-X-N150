@@ -6,7 +6,11 @@ on:
       - agent/oi-intel-n150-gpu
     paths:
       - gpu-n150/ci/stage_pair.py
-      - gpu-n150/ci/test_a01_contracts.py
+      - gpu-n150/ci/**
+      - gpu-n150/patches/**
+      - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff
+      - gpu-n150/ci/request-templates/RUN012-A0-A1-ONE-SHOT.json
+      - gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-11.json
       - gpu-n150/patches/0008-drm-core-ctf-basename-depfile-flags.patch
       - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff
       - .github/workflows/oi-n150-stage-pair-discovery.yml
