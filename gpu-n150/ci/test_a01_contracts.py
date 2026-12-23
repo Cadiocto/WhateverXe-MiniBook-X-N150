@@ -115,6 +115,25 @@ class GuestBuildDependencyTests(unittest.TestCase):
         self.assertIn('usr/src/tools/facade/facade_layout.c', guest)
 
 
+
+    def test_a0_independent_guest_gate_precedes_a1_build(self):
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        inspector = (HERE / "inspect_a0_guest.py").read_text(encoding="utf-8")
+        workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(encoding="utf-8")
+        a0 = guest.index("build_one A0")
+        gate = guest.index('step A0-independent-gate python3 -I -B "$C/inspect_a0_guest.py"')
+        a1 = guest.index("build_one A1")
+        self.assertLess(a0, gate)
+        self.assertLess(gate, a1)
+        self.assertIn("scan_tree(intel)", inspector)
+        self.assertIn("check_link_object_inputs", inspector)
+        self.assertIn("A0-rust-trace.json", inspector)
+        self.assertIn("A0-independent-acceptance.json", inspector)
+        self.assertIn("SUNW_KMOD", inspector)
+        self.assertIn(".SUNW_ctf", inspector)
+        self.assertIn("inspect_a0_guest.py", workflow)
+
+
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
