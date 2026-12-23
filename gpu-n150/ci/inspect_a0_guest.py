@@ -135,7 +135,7 @@ def verify_linkers(intel: Path, evidence: Path) -> dict:
     return result
 
 
-def verify_elfs(intel: Path, work: Path) -> dict:
+def verify_elfs(intel: Path, evidence: Path) -> dict:
     result = {}
     for suffix, rel in ELFS.items():
         elf = intel / rel
@@ -171,16 +171,16 @@ def verify_elfs(intel: Path, work: Path) -> dict:
             require(ctf, "A0 drm_core has no .SUNW_ctf")
             ctf_text = command("/opt/onbld/bin/i386/ctfdump", "-t", str(elf))
             require("drm_device" in ctf_text, "A0 drm_core CTF lacks drm_device")
-            (work / "evidence" / "A0-drm_core-ctf.txt").write_text(ctf_text, encoding="utf-8")
-        (work / "evidence" / ("A0-" + suffix.replace("/", "-") + "-elf-header.txt")).write_text(header)
+            (evidence / "A0-drm_core-ctf.txt").write_text(ctf_text, encoding="utf-8")
+        (evidence / ("A0-" + suffix.replace("/", "-") + "-elf-header.txt")).write_text(header)
         result[suffix] = {"path": rel, "sha256": sha(elf), "size": elf.stat().st_size,
                           "needed": needed, "relocation_types": sorted(types),
                           "ctf_section": ctf, "entry_symbols": sorted({"_init", "_info", "_fini"} & definitions)}
     return result
 
 
-def verify_rust(intel: Path, work: Path) -> dict:
-    trace_path = work / "evidence/A0-rust-trace.json"
+def verify_rust(intel: Path, work: Path, evidence: Path) -> dict:
+    trace_path = evidence / "A0-rust-trace.json"
     require(trace_path.is_file() and not trace_path.is_symlink(), "A0 Rust trace missing")
     trace = json.loads(trace_path.read_text(encoding="utf-8"))
     require(trace.get("schema") == "OI-N150-GPU-RUN012-A01-RUST-TRACE-1" and
@@ -223,8 +223,8 @@ def main() -> int:
     attempt("source_export", lambda: verify_source_export(src, work / "input/pair/A0.sha256"))
     attempt("objects_and_depfiles", lambda: verify_objects(intel, evidence))
     attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
-    attempt("module_elf_ctf", lambda: verify_elfs(intel, work))
-    attempt("rust_source_archive_link", lambda: verify_rust(intel, work))
+    attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
+    attempt("rust_source_archive_link", lambda: verify_rust(intel, work, evidence))
 
     report = {
         "schema": "OI-N150-GPU-RUN012-A0-INDEPENDENT-GUEST-ACCEPT-1",
