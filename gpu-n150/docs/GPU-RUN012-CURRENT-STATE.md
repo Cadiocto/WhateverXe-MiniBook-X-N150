@@ -1,3 +1,16 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-7 prepared after stale assertion · 2026-12-23 22:31 +0500
+
+**Source head:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.  
+**Root journal:** 5c21a7287660d969dcc363168e143faae8d77755.
+
+Run #6 (51394843909) failed in A01 contract tests. KVM protocol controls 6/6 PASS; contract suite 14/15 PASS. The stage_pair normalizer JSON regression itself passed. Only test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal used an obsolete assertion on removed direct manifest equality.
+
+The test now asserts stage_pair_manifests_match(receipt.get("manifests")) while preserving source staging order. Current contract advanced to RETRY-7 / attempt 8 with a matching template and workflow trigger.
+
+Next: create an immutable request-only commit with approved_head equal to its exact parent and no CI-skip marker. Re-run the host suite; then expect source preparation to verify the exact stage_pair A0/A1 file counts and manifest hashes without list/tuple false rejection.
+
+No OpenIndiana guest or native build occurred in Run #6. All A0/A1, ELF/CTF, driver load/attach, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI stages remain NOT RUN / NOT TESTED.
+---
 # GPU-RUN012 · CURRENT STATE — Run #6 stale static assertion · 2026-12-23 22:29 +0500
 
 **RETRY-6 request commit:** 34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8.  
