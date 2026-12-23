@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -154,6 +158,110 @@ class GuestBuildDependencyTests(unittest.TestCase):
         self.assertIn('"independent_a0_guest_acceptance": a0_gate', host_inspector)
 
 
+class DrmCoreCtfFlagsTests(unittest.TestCase):
+    def test_patch_only_restores_source_fragment_flags_and_keeps_ctf_pipeline(self):
+        patch_path = HERE.parent / "patches/0008-drm-core-ctf-basename-depfile-flags.patch"
+        patch = patch_path.read_text(encoding="utf-8")
+        target = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
+        diff_paths = [line for line in patch.splitlines() if line.startswith("diff --git ")]
+        self.assertEqual(diff_paths, [f"diff --git a/{target} b/{target}"])
+        self.assertIn("+BASENAME_CPPFLAG='-DKBUILD_BASENAME='", patch)
+        self.assertIn("+DEPFLAGS='-MD -MF'", patch)
+        self.assertNotIn("drm_facade_ctf.c", patch)
+        self.assertNotIn("Makefile", patch)
+
+        inspector = (HERE / "inspect_a0_guest.py").read_text(encoding="utf-8")
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        self.assertIn(".SUNW_ctf", inspector)
+        self.assertIn("A0-independent-acceptance.json", inspector)
+        self.assertIn("build_one A0", guest)
+        self.assertIn("A0-independent-gate", guest)
+        self.assertIn("build_one A1", guest)
+
+    def test_ctf_make_compile_argv_has_basename_define_and_real_depfile_target(self):
+        make = shutil.which("make")
+        bash = shutil.which("bash")
+        git = shutil.which("git")
+        if not make or not bash or not git:
+            self.skipTest("GNU make, bash and git are required for the host argv fixture")
+
+        patch_path = HERE.parent / "patches/0008-drm-core-ctf-basename-depfile-flags.patch"
+        patch_text = patch_path.read_text(encoding="utf-8")
+        original = (
+            "# SPDX-License-Identifier: MIT\\n"
+            "# Copyright 2026 The illumos-drm authors\\n"
+            "# Sourced by the independent builder and the make flag generator.\\n"
+            'CFLAGS="-m64 -std=gnu99 -O0 -gdwarf-4 -fno-eliminate-unused-debug-types"\\n'
+            'CFLAGS="$CFLAGS -ffreestanding -mcmodel=kernel -mno-red-zone -fno-builtin"\\n'
+            'CPPFLAGS="-D_KERNEL -D_SYSCALL32 -D_ELF64 -D_DDI_STRICT -Dsun -D__sun -D__SVR4"\\n'
+            'CPPFLAGS="$CPPFLAGS -nostdinc -I$REPO/usr/src/uts/common -I$SYSINC"\\n'
+            'FACADE_CHECK_FLAGS="-m64 -D_KERNEL -std=gnu99 -I$REPO/usr/src/uts/common"\\n'
+        )
+        with tempfile.TemporaryDirectory(prefix="gpu-drm-core-ctf-argv-") as td:
+            root = Path(td)
+            flags = root / "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
+            flags.parent.mkdir(parents=True)
+            flags.write_text(original, encoding="utf-8")
+            subprocess.run([git, "init", "-q"], cwd=root, check=True)
+            subprocess.run([git, "add", "."], cwd=root, check=True)
+            subprocess.run([git, "-c", "user.name=GPU test", "-c",
+                            "user.email=gpu-test@example.invalid", "commit", "-qm", "fixture base"],
+                           cwd=root, check=True)
+            patch_file = root / "0008.patch"
+            patch_file.write_text(patch_text, encoding="utf-8")
+            subprocess.run([git, "apply", "--check", str(patch_file)], cwd=root, check=True)
+            subprocess.run([git, "apply", str(patch_file)], cwd=root, check=True)
+
+            source_flags = subprocess.run(
+                [bash, "-ec", f'REPO="{root}"; SYSINC="{root}/sdk"; '
+                 f'. "{flags}"; printf "%s\\n%s\\n" "$BASENAME_CPPFLAG" "$DEPFLAGS"'],
+                check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(source_flags.stdout.splitlines(),
+                             ["-DKBUILD_BASENAME=", "-MD -MF"])
+
+            bindir = root / "bin"
+            bindir.mkdir()
+            fake_cc = bindir / "fake-gcc"
+            fake_cc.write_text(
+                "#!/usr/bin/env python3\\n"
+                "import json, os, pathlib, sys\\n"
+                "args = sys.argv[1:]\\n"
+                "pathlib.Path(os.environ['ARGV_LOG']).write_text(json.dumps(args))\\n"
+                "out = pathlib.Path(args[args.index('-o') + 1])\\n"
+                "out.write_bytes(b'host-test object\\n')\\n"
+                "dep = pathlib.Path(args[args.index('-MF') + 1])\\n"
+                "dep.write_text(str(out) + ': drm_facade_ctf.c\\n')\\n",
+                encoding="utf-8")
+            fake_cc.chmod(0o755)
+            (root / "drm_facade_ctf.c").write_text("/* CTF TU fixture */\\n", encoding="utf-8")
+            (root / "Makefile").write_text(
+                f"CC = {fake_cc}\\n"
+                "CFLAGS = -m64 -std=gnu99 -O0 -gdwarf-4\\n"
+                "CPPFLAGS = -D_KERNEL -nostdinc\\n"
+                "BASENAME_CPPFLAG = -DKBUILD_BASENAME=\\n"
+                "DEPFLAGS = -MD -MF\\n"
+                "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)\\n"
+                'COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\\\\"$(@F:%.o=%)\\\\" $(DEPFLAGS) $(@:%.o=%.d)\\n'
+                "COMPILE = $(COMPILE.c)\\n"
+                "all: drm_facade_ctf.o\\n"
+                "drm_facade_ctf.o: drm_facade_ctf.c\\n"
+                "\t$(COMPILE) -c $< -o $@\\n",
+                encoding="utf-8")
+            env = dict(os.environ, ARGV_LOG=str(root / "argv.json"))
+            subprocess.run([make, "-s", "-C", str(root), "-f", "Makefile", "all",
+                            "COMPILE=$(COMPILE.tu)", "DEPFLAGS=-MD -MF"],
+                           env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            argv = json.loads((root / "argv.json").read_text(encoding="utf-8"))
+            self.assertIn('-DKBUILD_BASENAME="drm_facade_ctf"', argv)
+            self.assertNotIn('"drm_facade_ctf"', argv)
+            self.assertEqual(argv[argv.index("-c") + 1], "drm_facade_ctf.c")
+            self.assertEqual(argv[argv.index("-o") + 1], "drm_facade_ctf.o")
+            self.assertEqual(argv[argv.index("-MD") + 1], "-MF")
+            self.assertEqual(argv[argv.index("-MF") + 1], "drm_facade_ctf.d")
+            self.assertGreater((root / "drm_facade_ctf.o").stat().st_size, 0)
+            self.assertGreater((root / "drm_facade_ctf.d").stat().st_size, 0)
+
+
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
@@ -266,6 +374,17 @@ class RequestTemplateTests(unittest.TestCase):
         malformed = json.loads(json.dumps(expected_json))
         malformed["A0"] = [True, expected_json["A0"][1]]
         self.assertFalse(stage_pair_manifests_match(malformed))
+
+    def test_stage_pair_applies_ctf_flags_patch_after_a1_inventory(self):
+        stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
+        self.assertIn('range(1,9)', stage)
+        self.assertIn('patches=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff",numbered[7]]', stage)
+        self.assertIn('FINAL_ROOT = "PENDING-RETRY11-CTF-FLAGS-TREE"', stage)
+        self.assertIn('parser.add_argument("--discover-final-tree"', stage)
+        self.assertIn('"usr/src/uts/common/io/drm/drm_core/ctf/flags.sh" in names', stage)
+        self.assertIn('require(len(names)==20', stage)
+        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"],
+                         (1594, "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b"))
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
         self.assertEqual(len(STAGE_PAIR_TREES), 9)
