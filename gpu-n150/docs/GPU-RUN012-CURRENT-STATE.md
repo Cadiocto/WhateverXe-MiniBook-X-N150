@@ -1058,3 +1058,21 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Second corrective implementation: set `include-hidden-files: true` only for the outputs artifact upload; add a host regression assertion scoped to that step.
 - RETRY-10 has not been created or launched. No second VM is running. Next: implement these changes and regressions as WIP `[skip ci]` commits, add RETRY-10 contract/path/template, run host controls in the fresh one-shot request, then create one immutable request-only commit with exact-parent `approved_head`.
 - Qualification: A0/A1 compile/link phases reached completion but are **NOT ACCEPTED**; runtime ABI UNVERIFIED; driver load/attach NOT RUN; display/KMS/2D/3D/VA-API NOT TESTED; physical CHUWI NOT TESTED.
+
+
+---
+
+## LIVE CHECKPOINT — RETRY-10 code fixes prepared; no request launched — 2026-12-23T20:45:59Z
+
+- Branch before this checkpoint: `8db22633b191fbec3d89c6539f4d169067a66b55`; remote compare reports identical.
+- Run #9 final outcome recorded: guest A0/A1 script exit 0, host collection exit 1. Strict scan found 45 missing compiler depfiles in each set; exact run, artifact IDs, outer digests and inner checksum disposition are in `GPU-RUN012-RETRY9-COLLECTOR-ROOT-CAUSE-2026-12-24-RU.md`.
+- Source mechanism independently verified at pinned `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`: `Makefile.uts` defines `COMPILE.tu` with `DEPFLAGS` + output `.d`; `Makefile.rules` recipes invoke `$(COMPILE)`; the top-level `all` target re-invokes dmake for `build-all`, losing the parent command-line overrides. The `drm_kms` and `i915n` makefiles define `COMPILE = $(COMPILE.tu)`, consistent with the output evidence.
+- Changed `gpu-n150/ci/guest_a01.sh` (blob `966493a65981418ace7033612cde5327828b5ba3`): each module setup is retained; compilation now invokes direct `dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF'`. The A0 sequence remains: `build_one A0` → `inspect_a0_guest.py` → `build_one A1`. No source tree hashes or strict object/dependency rules were relaxed.
+- Changed `gpu-n150/ci/test_a01_contracts.py` (blob `5eff3f5ac6ee8a3352db44265de88d2f11b74568`): regression requires both shared-module and i915n invocations to hit direct `build-all` with `BUILD_STATE=.build`, `COMPILE.tu`, `DEPFLAGS=-MD -MF`; it also requires hidden-file retention on the outputs artifact step.
+- Changed workflow `.github/workflows/oi-intel-n150-gpu-a0-a1.yml` (blob `0dcecce607ba1fc210b7f43c573862a124ddbe92`): added explicit RETRY-10 push path and `include-hidden-files: true` only for `outputs/`.
+- Changed `gpu-n150/ci/a01_contracts.py` (blob `6a6e24917b9709f6d31f3c9db19a5baaebab4c7a`): request path RETRY-10, request ID RETRY-10, attempt 11.
+- Added retry template `gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-10.json` (blob `cfd1d9367e503ed5705cc2025632afa3d63c0f6f`); template retains explicit pending placeholders and is not a request.
+- Static checks by GitHub read-back: branch equals `8db22633b191fbec3d89c6539f4d169067a66b55` before journal append; both direct build commands present; A0 inspector remains between A0 and A1; workflow trigger contains RETRY-9 and RETRY-10; output upload enables hidden files; contract IDs/path/attempt and template values are mutually consistent.
+- Host unit tests have **not** yet executed in this environment; the first eligible execution is the RETRY-10 workflow host-control step. If a host test fails, workflow conditions prevent the guest step from starting.
+- Next: write final pre-request checkpoint and prepare exactly one request commit, with `approved_head` equal to its exact parent. Then poll the unique Actions run, verify the host tests first, and confirm the A0 independent guest receipt is PASS before any A1 build command.
+- RETRY-10 guest has not launched. No parallel OpenIndiana guest is running. Hardware/runtime stages remain untested.
