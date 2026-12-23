@@ -125,6 +125,8 @@ class GuestBuildDependencyTests(unittest.TestCase):
         a1 = guest.index("build_one A1")
         self.assertLess(a0, gate)
         self.assertLess(gate, a1)
+        self.assertIn("CI = Path(__file__).resolve().parent", inspector)
+        self.assertIn("sys.path.insert(0, str(CI))", inspector)
         self.assertIn("scan_tree(intel)", inspector)
         self.assertIn("check_link_object_inputs", inspector)
         self.assertIn("A0-rust-trace.json", inspector)
