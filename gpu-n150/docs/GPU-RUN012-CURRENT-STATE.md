@@ -1,3 +1,19 @@
+# GPU-RUN012 · CURRENT STATE — live recovery of RETRY-3 fixture mismatch · 2026-12-23 22:13 +0500
+
+**Source base:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`.  
+**Journal checkpoint:** `306f8796717206f4a66687f0ce36022c564762e6`.  
+**Last Actions result:** Run #4 `51347852305`, job `158635465479`, failed only at the stale request fixture in A01 contract tests. KVM protocol tests 6/6 PASS; contract suite 10/11 PASS. QEMU installation, runner KVM, input prep, guest and native build skipped.
+
+**Cause:** test reads RETRY-2 template but constants and actual consumed request are RETRY-3 / attempt 4. No production/native defect was shown. Consumed requests remain immutable.
+
+**Current operation:** revise contract regression coverage, synchronize fixture/template with constants, and prepare new immutable RETRY-4 / attempt 5. Existing source pin data, stage-pair proof and legacy replay request must remain unchanged.
+
+**Next gate:** all host suites, Python/shell syntax, workflow trigger validation and request contract checks. Then an independent request-only RETRY-4 commit; monitor its Actions Run before claiming actual KVM or native work.
+
+**Native A0/A1:** NOT RUN. **VM runtime:** NOT RUN. **RUN013:** NOT RUN. **2D/3D/video/hardware:** NOT TESTED.
+
+---
+
 # GPU-RUN012 · CURRENT STATE — RUN #4 fixture mismatch · 2026-12-23 21:05 +0500
 
 **Remote source checkpoint:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723` (current source/request commit; parent `8d92ed0b9550fb88356a16a64718f6506f0623de`). The authorized branch matched this commit exactly at recovery start.
