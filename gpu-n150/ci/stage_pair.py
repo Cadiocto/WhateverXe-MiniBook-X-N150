@@ -23,6 +23,9 @@ ROOTS = [
     "05de4d77dd428793c7afe9a1b7f758fd90e852db", "616990e90b3dba97f582dc8a593c1400e183b276",
     "ee8cd81a8dc79747a0c4893eb556ff1a697ce125"
 ]
+# Pinned after the one-time discovery-only staging run. Normal qualification fails closed
+# until this exact final tree is populated; discovery never counts as native qualification.
+FINAL_ROOT = "PENDING-RETRY11-CTF-FLAGS-TREE"
 HASHES = [
     "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
     "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
@@ -31,11 +34,12 @@ HASHES = [
     "67a4ab6eb0a275fc570c355d5971a8b4ed7171710c6213cfeb2429019dfd7dfa",
     "152d508865af09d455a1f626a4bf0cbe5ee4318b845565bbc6691eb92340727d",
     "7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5",
-    "09794f976af0874694b0b19578a8aa37ac44582a99dac5c6aa0c5204c6ba7383"
+    "09794f976af0874694b0b19578a8aa37ac44582a99dac5c6aa0c5204c6ba7383",
+    "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48"
 ]
 MANIFESTS = {
     "A0": (1579,"7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893"),
-    "A1": (1594,"98383e0684c8213a5d175084bca3cc21dece667628683a66fc59fe924679b53d")
+    "A1": (1594,"9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b")
 }
 
 def require(ok, message):
@@ -55,22 +59,35 @@ def oid(path,*args):
     return git(path,*args).decode("ascii").strip()
 
 def inputs(gpu):
-    patches=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
-    require([p.name[:4] for p in patches]==[f"{i:04d}" for i in range(1,8)],"unexpected patch series")
-    patches.append(gpu/"evidence/run012/adln-plan/A1-inventory.diff")
+    numbered=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
+    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,9)],"unexpected patch series")
+    # The reviewed A1 inventory delta remains the eighth tree transition; the CTF
+    # flags patch is deliberately applied last as a narrowly scoped final overlay.
+    patches=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff",numbered[7]]
+    require(len(patches)==len(HASHES)==9,"patch/hash inventory length")
     for p,digest in zip(patches,HASHES):
         require(not p.is_symlink() and sha(p.read_bytes())==digest,"pin mismatch "+str(p))
     return patches
 
-def apply_index(repo,gpu,patches):
+def apply_index(repo,gpu,patches,discover_final_tree=False):
+    final_tree=None
     for i,p in enumerate(patches,1):
         git(repo,"apply","--cached","--check",p)
         git(repo,"apply","--cached",p)
         tree=oid(repo,"write-tree")
-        require(tree==ROOTS[i],"unexpected tree after "+p.name)
+        if i < len(patches):
+            require(tree==ROOTS[i],"unexpected tree after "+p.name)
+        elif discover_final_tree:
+            final_tree=tree
+            print("DISCOVERED_FINAL_TREE",tree,flush=True)
+        else:
+            require(tree==FINAL_ROOT,"unexpected final CTF-flags tree after "+p.name)
+            final_tree=tree
         print(p.name,tree,flush=True)
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(len(names)==19 and TUS in names and not set(GUARDS).intersection(names),"changed input set")
+    require(len(names)==20 and TUS in names and
+            "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh" in names and
+            not set(GUARDS).intersection(names),"changed input set")
     for name in GUARDS:
         require(oid(repo,"rev-parse",BASE+":"+name)==oid(repo,"rev-parse",":"+name),name)
     require(b"GRAPHICS_VER(i915) > 9" in git(repo,"show",":"+DRIVER),"generation guard")
@@ -81,13 +98,14 @@ def apply_index(repo,gpu,patches):
         require(m.read_bytes()==git(repo,"show",":"+PORT+"illumos/"+m.name),"mirror "+m.name)
     require(git(repo,"show",":"+TUS)==(gpu/"evidence/run012/adln-plan/candidate.tus").read_bytes(),
             "candidate inventory")
-    return names
+    return names,final_tree
 
-def reverse_index(repo,patches):
+def reverse_index(repo,patches,final_tree):
     for i in range(len(patches)-1,-1,-1):
         git(repo,"apply","--cached","--reverse","--check",patches[i])
         git(repo,"apply","--cached","--reverse",patches[i])
-        require(oid(repo,"write-tree")==ROOTS[i],"reverse "+patches[i].name)
+        expected=final_tree if i==len(patches)-1 else ROOTS[i]
+        require(oid(repo,"write-tree")==expected,"reverse "+patches[i].name)
     print("Reverse OK",BASE)
 
 def manifest(entries,label):
@@ -96,10 +114,10 @@ def manifest(entries,label):
     require(len(entries)==n and sha(text)==digest,"file count or SHA-256 manifest differs for "+label)
     return text
 
-def export(repo,out,label):
+def export(repo,out,label,final_tree=None):
     # Missing blobs are fatal during export. Never label an index-only check a full checkout.
-    tree=ROOTS[0 if label=="A0" else -1]
-    require(oid(repo,"write-tree")==tree,"full index "+label)
+    tree=ROOTS[0] if label=="A0" else final_tree
+    require(tree is not None and oid(repo,"write-tree")==tree,"full index "+label)
     root=out/label
     root.mkdir()
     git(repo,"checkout-index","--all","--prefix="+str(root)+"/")
@@ -126,6 +144,8 @@ def main():
     parser.add_argument("gpu_n150",type=Path)
     parser.add_argument("upstream_drm_checkout",type=Path)
     parser.add_argument("new_output",type=Path)
+    parser.add_argument("--discover-final-tree",action="store_true",
+                        help="report the exact final Git tree for the new CTF flags patch; not a qualification run")
     args=parser.parse_args()
     require(all(k not in os.environ for k in ["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE",
             "GIT_OBJECT_DIRECTORY","GIT_ALTERNATE_OBJECT_DIRECTORIES"]),"unexpected Git context")
@@ -136,6 +156,8 @@ def main():
     require(oid(source,"rev-parse","HEAD")==PIN and oid(source,"rev-parse","HEAD^{tree}")==BASE,
             "wrong upstream revision")
     patches=inputs(gpu)
+    require(args.discover_final_tree or FINAL_ROOT != "PENDING-RETRY11-CTF-FLAGS-TREE",
+            "final source tree pin is pending; run --discover-final-tree first")
     require(not git(source,"status","--porcelain","-uall"),"dirty pinned checkout")
     out.mkdir()
     with TemporaryDirectory() as td:
@@ -144,12 +166,15 @@ def main():
         git(tmp,"fetch","-q","--no-tags","--no-recurse-submodules","--depth=1",source,PIN)
         git(tmp,"read-tree",BASE)
         export(tmp,out,"A0")
-        changes=apply_index(tmp,gpu,patches)
-        export(tmp,out,"A1")
-        reverse_index(tmp,patches)
+        changes,final_tree=apply_index(tmp,gpu,patches,args.discover_final_tree)
+        export(tmp,out,"A1",final_tree)
+        reverse_index(tmp,patches,final_tree)
     # This completion file is written only after both full exports and the reverse proof.
-    (out/"INPUTS.json").write_text(json.dumps(dict(stage="INPUTS_ONLY",pin=PIN,trees=ROOTS,
-        changes=changes,patches={p.name:d for p,d in zip(patches,HASHES)},
+    trees=ROOTS+[final_tree]
+    (out/"INPUTS.json").write_text(json.dumps(dict(
+        stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
+        pin=PIN,trees=trees,changes=changes,
+        patches={p.name:d for p,d in zip(patches,HASHES)},
         manifests=MANIFESTS,native="NOT RUN"),indent=2)+"\n")
 
 if __name__=="__main__":
