@@ -23,3 +23,8 @@
 ## Отдельная попытка после использованного request
 
 Request-коммит является одноразовым и неизменяемым. Если запуск завершился до native guest либо обнаружен дефект CI-инструмента, не редактировать и не повторять старый request и не использовать GitHub Actions Re-run. После исправляющего commit создать новый request-only commit. Для первого контролируемого повтора используется `RUN012-A0-A1-RETRY-1.json`, путь `gpu-n150/ci/requests/run012-a01-retry-1.json`, `request_id=RUN012-A01-OWNER-GO-RETRY-1`, `attempt=2`; `approved_head` должен быть точным родителем request-коммита. Сам новый Actions run по-прежнему должен иметь `github.run_attempt == 1`.
+
+
+## Повтор после сбоя в request №2
+
+Если retry-1 был использован, не редактировать его и не нажимать Re-run. Текущий следующий request: `RUN012-A0-A1-RETRY-2.json`, путь `gpu-n150/ci/requests/run012-a01-retry-2.json`, request ID `RUN012-A01-OWNER-GO-RETRY-2`, логический `attempt=3`. Он должен быть единственным файлом нового request-коммита; `approved_head` равен его родителю. Новый Actions run обязан иметь `run_attempt=1`.

@@ -71,10 +71,10 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(request["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
 
     def test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt(self):
-        retry = json.loads((HERE / "request-templates/RUN012-A0-A1-RETRY-1.json").read_text(encoding="utf-8"))
-        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-1.json")
-        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-1")
-        self.assertEqual(REQUEST_ATTEMPT, 2)
+        retry = json.loads((HERE / "request-templates/RUN012-A0-A1-RETRY-2.json").read_text(encoding="utf-8"))
+        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-2.json")
+        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-2")
+        self.assertEqual(REQUEST_ATTEMPT, 3)
         self.assertEqual(retry["request_id"], REQUEST_ID)
         self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
 
@@ -96,6 +96,10 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_owner_request_validation_precedes_qemu_setup(self):
         workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(encoding="utf-8")
+        self.assertLess(workflow.index("Checkout the exact request commit and its parent"),
+                        workflow.index("Initialise one-shot evidence"))
+        self.assertLess(workflow.index("Initialise one-shot evidence"),
+                        workflow.index("Validate new host-side control scripts (no VM)"))
         self.assertLess(workflow.index("prepare_a01.py --validate-only"),
                         workflow.index("qemu_runtime"))
         self.assertIn("if: steps.request.outcome == 'success'", workflow)

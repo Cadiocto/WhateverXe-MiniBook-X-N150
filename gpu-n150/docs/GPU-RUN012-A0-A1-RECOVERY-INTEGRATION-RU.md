@@ -55,3 +55,10 @@
 Actions Run #1: [51343716847](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51343716847), request commit `e674924a330fd93380b383a365e4bba5b002afec`. The run reached host-control tests, then failed in `test_qmp_query_reads_real_protocol_exchange_and_requires_kvm`: the QMP server thread remained alive after the client returned. No owner-request validation, QEMU install, KVM preflight, OpenIndiana guest, or native build was reached. Artifact ID 17666709096; evidence ZIP SHA-256 `24c3deb6f6bc5da58535a2b60277f67ae5c56753e4a22e64d8710b5406da3837`.
 
 Root cause: `socket.makefile()` retains the underlying descriptor; `qmp_query_kvm()` closed the socket object without closing its file stream. The fix explicitly closes the stream before the socket in `finally`. The first request remains immutable and recorded as consumed. A second request uses a fresh request path and ID with logical attempt 2; each GitHub Actions run must still have `run_attempt == 1`.
+
+
+## Second controlled workflow attempt — 2026-12-23
+
+Actions Run #2: [51345329824](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51345329824), request commit `8787a2875d2a01a05f37d06911b9f5785078eb30`. QMP host tests now passed 6/6. The step then failed because `tee` could not open `evidence/host-control-tests.log`: the workflow created `evidence/` before `actions/checkout` with `clean: true`, and checkout removed the directory. All later tests, request validation, QEMU, KVM, VM and native build were skipped. Partial artifact ID 17668430560; uploaded archive SHA-256 `2910abb0585da7197e6a06ac668a686bf4be37f9e1e07737799b868f68182544`.
+
+Fix: move the evidence initialisation step after checkout and add a regression asserting the ordering. The second request remains immutable and consumed. The next one-shot request uses path `run012-a01-retry-2.json`, ID `RUN012-A01-OWNER-GO-RETRY-2`, logical attempt 3; its Actions run must still have `run_attempt=1`.

@@ -8,6 +8,7 @@ on:
     paths:
       - 'gpu-n150/ci/requests/run012-a01.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-1.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-2.json'
 
 permissions:
   contents: read
@@ -27,6 +28,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
+      - name: Checkout the exact request commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          clean: true
+
       - name: Initialise one-shot evidence
         shell: bash
         run: |
@@ -36,14 +45,6 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > evidence/commit.txt
           printf '%s\n' "$GITHUB_RUN_ID" > evidence/run-id.txt
           printf '%s\n' "$GITHUB_RUN_ATTEMPT" > evidence/run-attempt.txt
-
-      - name: Checkout the exact request commit and its parent
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-          clean: true
 
       - name: Validate new host-side control scripts (no VM)
         id: controls
