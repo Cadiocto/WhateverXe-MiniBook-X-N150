@@ -1,3 +1,21 @@
+# GPU-RUN012 · Run #4 contract-fixture failure · 2026-12-23 21:05 +0500 (16:05 UTC)
+
+**Verified remote HEAD before this journal update:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. GitHub compare reports the authorized branch identical to the supplied checkpoint: ahead 0, behind 0. No newer commits or competing branch changes were present at recovery.
+
+**Actions Run #4:** [51347852305](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51347852305), request commit `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`, run attempt 1, job `158635465479`. Result: FAILURE in host control step, before owner-request validation, QEMU install, KVM, source staging, OpenIndiana guest, A0 or A1.
+
+**Exact root cause (verified from job log and downloaded artifact):** `test_a01_contracts.RequestTemplateTests.test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt` loaded stale fixture `gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-2.json`, whose `request_id` is `RUN012-A01-OWNER-GO-RETRY-2`. Current contract constants in `gpu-n150/ci/a01_contracts.py` require `REQUEST_PATH=...run012-a01-retry-3.json`, `REQUEST_ID=RUN012-A01-OWNER-GO-RETRY-3`, `REQUEST_ATTEMPT=4`. The immutable request added by commit `9f02c7bae0116d35b829ed41f7c5e9e6673a8723` matches retry-3 / attempt 4. This is a stale test-fixture mismatch, not a native compiler or driver failure.
+
+**Observed test results:** QEMU/KVM host-control protocol suite: 6/6 PASS. A0/A1 contract suite: 10/11 PASS, 1 FAIL (the stale retry fixture). Remaining collector, linker-map, Rust-trace, object/dependency and inspector suites did not run because the host-control step stopped on the failed contract suite. No apt install, KVM preflight, QMP against QEMU, source preparation, VM, dmake, ELF/CTF or native build occurred.
+
+**Evidence artifact:** ID `17668347917`, [Actions artifact](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51347852305); size 2,935 bytes; GitHub digest and independently downloaded ZIP SHA-256 both `b65f216f062b599f97f535757723256268b8277e00ea8690a96f1d62808aeb1b`. Internal `SHA256SUMS.txt` verification: all entries PASS. `status.json` records `FAIL_OR_INCOMPLETE`; QEMU/KVM, prepare, VM and acceptance were skipped; native outputs are missing.
+
+**Next engineering action:** correct the contract regression test so it validates the current immutable request/template rather than hard-coding RETRY-2. Add explicit checks for `REQUEST_PATH`, `REQUEST_ID`, `REQUEST_ATTEMPT`, template pins/placeholders, full-SHA `approved_head`, one-shot request ancestry and immutability. Do not edit any consumed request file. Run every host suite, syntax/workflow validation and request validation. Publish source/test fix and this state as `[skip ci]`; then create a new immutable RETRY-4 request-only commit (attempt 5) whose `approved_head` is its exact parent, after updating the workflow path filter and contract constants. Inspect the next Actions run before proceeding. No A0/A1 or later qualification PASS is claimed.
+
+**Project authorization:** latest Project Owner master order authorizes continued RUN012, later stages and hardware qualification, subject to all DMA/PCI/GGTT/PPGTT, boot/recovery and memory-safety invariants. No force-push, reset, workflow rerun, request edit, driver operation or hardware operation was performed during this recovery audit.
+
+---
+
 # GPU-RUN012 · Run #3 apt-index failure and runner package refresh · 2026-12-23
 
 **Actions Run #3:** [51346625027](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51346625027), request commit `92ea35dd5fac9f75f44a6e63f604537b770a46cd`. All host-control tests and owner request validation passed. Failure occurred solely while installing QEMU runtime: the stale Ubuntu apt package index selected noble-updates `qemu-system-common`, `qemu-system-data`, `qemu-system-x86`, and `qemu-utils` version `1:8.2.2+ds-0ubuntu1.18`; their URLs returned HTTP 404 from security.ubuntu.com. QEMU install exit 100. KVM gate, source preparation, VM, A0 and A1 were skipped. Partial evidence artifact `17668406473`, archive SHA-256 `84bd1455a0e0e883a5922fbbeed43504940aa06cbdb43b0473f31c4c379685ed`.
