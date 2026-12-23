@@ -1,3 +1,59 @@
+# GPU-RUN012 · Run #7 guest identity failed on stale ONBld package pin; RETRY-8 prepared · 2026-12-23 22:50 +0500 (17:50 UTC)
+
+**Verified remote HEAD before this journal update:** `3957ee0e923338313f18e0e730891dc7800de822`.  
+**Run #7:** [51395923925](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51395923925), request `22e356825f08e8f5a395ed59f68e333ccae14633`, job `158802376298`, attempt 1.  
+**Result:** FAIL_OR_INCOMPLETE in guest identity preflight; no native compiler/dmake invocation.
+
+## Run #7 actually completed
+
+Host and source gates:
+- QEMU/KVM protocol tests 6/6 PASS.
+- A0/A1 contract tests 15/15 PASS.
+- Partial collector 1/1 PASS.
+- Linker map 3/3 PASS.
+- Rust trace 2/2 PASS.
+- Object/dependency 9/9 PASS.
+- Independent inspector 4/4 PASS.
+- Evidence seal 2/2 PASS.
+- Request ancestry/pins PASS.
+- QEMU install PASS: QEMU 8.2.2, binary SHA-256 `774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510`.
+- KVM preflight PASS: `/dev/kvm` accessible, API 12, KVM-only QEMU smoke PASS, QMP `enabled=true/present=true`, TCG forbidden.
+- Source/SDK input preparation PASS: exact pinned illumos-drm/gate inputs, cargo vendoring, A0/A1 stage-pair proof and archives transferred.
+
+The real VM action was invoked. `qemu-guard.jsonl` shows the VM launcher actual argv included `-machine pc,accel=kvm` and decision `ACCEPT_KVM`. The post-VM KVM verification step was skipped because the guest command exited early; therefore record KVM runner/preflight PASS and guarded VM invocation, but do not claim the separate post-VM verification PASS.
+
+## Exact guest blocker
+
+The guest was OpenIndiana Hipster 2026.10 x86_64, 4 vCPU, 8192 MiB. Runtime kernel reported `illumos-336772c3cc`; target SDK source pin remains `illumos-gate@c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`.
+
+All required executable tool paths passed the preceding `command -v` loop, including `/usr/bin/dmake`, `/usr/bin/ld`, GCC 14, GCC 10 and onbld CTF tools. The identity script then required ONBld FMRI `...23356`, while the fixed 202610 qcow2 actually has:
+`developer/build/onbld@0.5.11-2026.0.0.23349:20261101T115226Z`.
+
+That exact grep failed at phase `guest-identity`, exit 1. No SDK Gate build, Rust install in guest, UAPI/facade compilation, dmake, compiler invocation or native module link occurred. This is a guest-image package-pin mismatch, not a driver source/compiler defect. The runtime kernel differs from target source commit; runtime ABI remains UNVERIFIED.
+
+## Preserved evidence
+
+Evidence artifact `17690420812`: size 36,504 bytes; SHA-256 `82d101059b4d7a223db424e06ca039db462726e9d167597e7738b29ad0da3fa8`; downloaded ZIP SHA matched and all 36 internal checksum entries passed.  
+Outputs artifact `17690081490`: size 1,306 bytes; SHA-256 `48896674c76b9d38c6088f75eef56982fa1e87eb93307624451c7b1ca7006995`; internal checksum passed.  
+VM image SHA-256 `9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82`.  
+QEMU guard logs show the preflight KVM smoke and actual VM invocation both accepted only with `accel=kvm`; no TCG invocation.
+
+## Published correction and current next request
+
+The guest now matches the exact ONBld package in the pinned 202610 image, records package metadata, guest kernel/release, GCC 14/GCC 10/dmake/linker versions and SHA-256 for the guest build tools. It requires `sha256sum` and retains exact tool-path and GCC version checks. The target Gate SDK remains independently pinned to source commit `c893fd03ad`; changing the image ONBld package expectation does not relax the source pin.
+
+Current source blobs:
+- `guest_a01.sh`: `c1bff0cf9d5658ab79743968792fb234b9f948f7`
+- `a01_contracts.py`: `cc891218af1070eab2e1abd22e78b95cdaf897e6`
+- `test_a01_contracts.py`: `05058314cb211d4bcfa12a69b291cbbd7afaeeac`
+- RETRY-8 template: `95a848c33df0b156ec7c947ab04a7dbe47ca881f`
+- A0/A1 workflow: `ed742149a85380a952a29a9affb93f7a117743e0`
+
+One-shot contract is RETRY-8 / logical attempt 9. Next request-only commit must add exactly `gpu-n150/ci/requests/run012-a01-retry-8.json`, with `approved_head` equal to its exact parent, unchanged owner authorizations/source pins, and a commit message without CI-skip markers. RETRY-7 and earlier requests stay immutable.
+
+**Qualification matrix:** host suite PASS in Run #7; request/source preparation PASS; KVM preflight PASS and guarded VM launch accepted; guest identity FAIL before build; OpenIndiana native A0/A1 NOT RUN; ELF/CTF and OI `.o/.d` NOT RUN; module load/attach NOT RUN; RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI NOT TESTED.
+---
+
 # GPU-RUN012 · RETRY-7 source preparation PASS; OpenIndiana guest build started · 2026-12-23 22:39 +0500 (17:39 UTC)
 
 **Verified request commit:** `22e356825f08e8f5a395ed59f68e333ccae14633`.  
