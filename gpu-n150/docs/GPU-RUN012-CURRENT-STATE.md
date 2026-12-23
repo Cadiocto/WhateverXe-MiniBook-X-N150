@@ -1,3 +1,25 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-7 guest operation active · 2026-12-23 22:39 +0500
+
+**Request commit:** 22e356825f08e8f5a395ed59f68e333ccae14633.  
+**Actions Run:** 51395923925.  
+**Job:** 158802376298.  
+**Root journal checkpoint:** 96a28262336e2646cba9240a228e39e2a60a0c86.
+
+Run #7 completed host controls, request/ancestry validation, QEMU install, actual KVM gate and the full pinned-source/SDK/VM-input preparation step. The OpenIndiana guest action is now IN PROGRESS.
+
+The host suite and source preparation have only preliminary step-level PASS evidence until final logs/artifact are available. The next required evidence is:
+- guest distro/release and toolchain confirmation;
+- A0 native dmake compile/link output and exit code;
+- A0 collector and independent ELF/CTF/object/dependency/link map inspection;
+- A1 native compile/link and independent inspection;
+- actual VM KVM verification;
+- final seal and checksummed artifacts.
+
+Do not mark native qualification PASS until the independent inspector and seal pass. Do not mark runtime or driver functionality from a build result.
+
+Next action: monitor the existing Run #7 job; do not launch another request while it is active. After completion, record artifact hashes and exact stage results, then continue from A0/A1 or repair the first real failure.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-7 ready after Run #6 test correction · 2026-12-23 22:32 +0500
 
 **Source/test checkpoint:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.  
