@@ -1,3 +1,36 @@
+# GPU-RUN012 · RETRY-7 source preparation PASS; OpenIndiana guest build started · 2026-12-23 22:39 +0500 (17:39 UTC)
+
+**Verified request commit:** `22e356825f08e8f5a395ed59f68e333ccae14633`.  
+**Request ID:** `RUN012-A01-OWNER-GO-RETRY-7`, attempt 8.  
+**Approved parent:** `5a38d8f62c9e8e75ec68454c200d7601147222e9` (exact request parent).  
+**Actions Run #7:** [51395923925](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51395923925).  
+**Job:** `158802376298`.
+
+## Live verified gate results
+
+GitHub Actions step state currently reports:
+1. Checkout exact request commit — PASS.
+2. Evidence initialization — PASS.
+3. All host-control test suites, Python compilation, target tool checks and shell syntax — PASS (exact individual counts are pending complete job logs).
+4. Owner request and immutable ancestry validation — PASS.
+5. QEMU runtime installation — PASS.
+6. Actual runner KVM preflight and fail-closed wrapper — PASS.
+7. Verify request, pinned sources, full A0/A1 trees and VM inputs — PASS.
+8. Build A0 then A1 in disposable OpenIndiana amd64 guest — **IN PROGRESS**.
+
+The job has therefore passed source preparation and started the actual OpenIndiana guest step. This is not yet a native build PASS. The post-VM KVM verification, independent ELF/CTF/dependency inspector and evidence seal remain pending. No A0/A1 artifacts are accepted until those checks finish.
+
+## Run evidence in progress
+
+No final Actions artifact is available yet because the job is still running. Keep checking job `158802376298` and run `51395923925`; record the full guest build logs, compiler versions, dmake logs, .o/.d inventory, linker argv/maps, Rust trace, ELF/CTF and independent acceptance when uploaded.
+
+## Next
+
+Allow the already-started guest operation to complete; do not launch a duplicate. Verify actual guest used KVM without TCG fallback. Require A0 independent inspection before A1 acceptance. After Run #7 completes, update state from measured logs and artifacts. If it fails, preserve its artifact and apply a root-cause fix with a new request path; if A0/A1 pass, continue to production integration and runtime gates under the Owner's ultimate order.
+
+**Still NOT YET QUALIFIED:** VM runtime/driver load, display/2D, 3D, Mesa/OpenGL, video decode and physical CHUWI functionality.
+---
+
 # GPU-RUN012 · RETRY-7 stale assertion correction published · 2026-12-23 22:32 +0500 (17:32 UTC)
 
 **Verified remote HEAD before this journal checkpoint:** `5a38d8f62c9e8e75ec68454c200d7601147222e9`. Direct branch-ref lookup confirms this was the latest published commit; the latest history contains the Run #6 failure record, assertion correction, RETRY-7 constants/template/trigger and journals. No RETRY-7 request file or Actions Run #7 exists yet.
