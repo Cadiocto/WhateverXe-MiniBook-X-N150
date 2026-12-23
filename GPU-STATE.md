@@ -1,3 +1,46 @@
+# GPU-RUN012 · Run #7 root cause corrected: stock AnyVM builder bypassed pinned 2.1.6 launcher · 2026-12-23 22:55 +0500 (17:55 UTC)
+
+**Verified branch head before this journal update:** d774064393133616e1478f5c00a5c140e91e859f.  
+**Run #7:** https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51395923925, request 22e356825f08e8f5a395ed59f68e333ccae14633, job 158802376298. Guest identity failed before any compiler/dmake invocation.
+
+## Root cause established by a matched historical comparison
+
+Run #7 used upstream vmactions/openindiana-vm@b066... directly. Its job log states:
+- Using BUILDER_VERSION: 2.1.5;
+- --builder 2.1.5;
+- package snapshot from release v2.1.5;
+- installed ONBld FMRI developer/build/onbld@0.5.11-2026.0.0.23349:20261101T115226Z.
+
+The existing prepare_a01.py already calls common.machine("A1-R01"). That function in gpu-n150/ci/prepare.py builds a disposable local action at .gpu-vm from the exact vmactions commit, verifies the AnyVM v0.7.5 script and the pinned image pieces, and patches conf/202610-build.conf from stock BUILDER_VERSION 2.1.5 to pins.json value 2.1.6. However the workflow bypassed this prepared local action by invoking the stock upstream action directly.
+
+Independent historical proof: successful A0-R06 Run 50152252293 used that prepared local .gpu-vm; its AnyVM invocation logged --builder 2.1.6. The R06 evidence captured ONBld FMRI developer/build/onbld@0.5.11-2026.0.0.23356:20261103T223658Z, GCC 14.3.0-oi-4, /usr/bin/dmake, /usr/bin/ld, and /opt/onbld/bin/i386/ctfconvert. Its decompressed guest image SHA-256 was 9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82, exactly matching Run #7's VM image SHA. R06 package snapshot file SHA-256 3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7; R06 evidence artifact ID 17162424737, ZIP SHA-256 ffa333d54678ff1d21baabf6d25e79446a0750ee140dd7b8241a958adc719697.
+
+Therefore the .23349 package is a consequence of invoking the wrong launcher/builder snapshot, not evidence that the pinned qcow2 image should be re-pinned to a different ONBld package. Do not weaken the version gate to accept .23349.
+
+## Corrective commits now published
+
+- 6914c197d081c2d03c700041a2a2a4f36fbc9b12 — dedicated workflow uses the prepared local action ./.gpu-vm, with the same token: '' input used by the earlier successful workflow. The action is created during prepare_a01.py before the VM step.
+- 956b33fcd766e81e0506cc3ebf3d3b4a222411ee — guest identity restores the exact known-good ONBld FMRI .23356.
+- 0233580b911f46a9860460ee92e50adf66036c91 — GUEST_ONBLD_FMRI_PREFIX contract constant restores .23356.
+- 4ca19c9d2f5e38aac7d382bb05b339b5ce160f6f — regression tests assert the A0/A1 workflow uses the prepared local action, prepare_a01.py creates it through common.machine("A1-R01"), prepare.py patches builder 2.1.5 → pinned 2.1.6, and the guest still requires .23356.
+
+The source/test corrections are published; their Actions verification is pending in Run #8.
+
+## RETRY-8 is active
+
+Request commit d774064393133616e1478f5c00a5c140e91e859f adds exactly gpu-n150/ci/requests/run012-a01-retry-8.json, with ID RUN012-A01-OWNER-GO-RETRY-8, logical attempt 9, and approved_head=66634d6b877d49b117276215b6b5a43120d5d4f1, its exact parent. No CI-skip marker was used.
+
+**Actions Run #8:** https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51399952849, job 158816395671. At last check, checkout, host-control tests and owner request validation PASS; QEMU install was IN PROGRESS; KVM, source preparation and guest were pending. Do not launch a duplicate.
+
+## Run #7 artifacts
+
+- Evidence artifact 17690420812, SHA-256 82d101059b4d7a223db424e06ca039db462726e9d167597e7738b29ad0da3fa8; ZIP SHA checked, all 36 internal entries PASS.
+- Outputs artifact 17690081490, SHA-256 48896674c76b9d38c6088f75eef56982fa1e87eb93307624451c7b1ca7006995; contains only status/checksum metadata, no native ELF/object output.
+- VM image SHA-256 9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82.
+
+**Native A0/A1:** NOT RUN in Run #7. **Guest dmake/compiler/link:** NOT RUN in Run #7. Continue with Run #8 and inspect its exact guest builder version before accepting identity. All DMA/PCI/GGTT/PPGTT/retirement/quarantine/boot safety invariants remain mandatory.
+---
+
 # GPU-RUN012 · Run #7 guest identity failed on stale ONBld package pin; RETRY-8 prepared · 2026-12-23 22:50 +0500 (17:50 UTC)
 
 **Verified remote HEAD before this journal update:** `3957ee0e923338313f18e0e730891dc7800de822`.  
