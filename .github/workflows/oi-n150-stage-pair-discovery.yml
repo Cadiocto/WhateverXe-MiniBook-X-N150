@@ -1,4 +1,4 @@
-name: OI-N150 stage-pair source-tree discovery (no VM)
+name: OI-N150 full host qualification and stage-pair discovery (no VM)
 
 on:
   push:
@@ -54,6 +54,7 @@ jobs:
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_inspect_object_dep_pairs.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-inspector-object-dependency-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_seal_a01.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-seal-tests.log"
           python3 -m py_compile gpu-n150/ci/stage_pair.py gpu-n150/ci/a01_contracts.py gpu-n150/ci/kvm_preflight.py \
+            gpu-n150/ci/test_a01_contracts.py gpu-n150/ci/test_kvm_preflight.py \
             gpu-n150/ci/prepare_a01.py gpu-n150/ci/collect_a01.py gpu-n150/ci/inspect_a01.py \
             gpu-n150/ci/inspect_a0_guest.py gpu-n150/ci/seal_a01.py gpu-n150/ci/compare_ctf.py gpu-n150/ci/ld_capture.py \
             gpu-n150/ci/object_dep_pairs.py gpu-n150/ci/test_object_dep_pairs.py \
@@ -92,7 +93,6 @@ jobs:
             ${{ runner.temp }}/stage-pair-discovery/A0.sha256
             ${{ runner.temp }}/stage-pair-discovery/A1.sha256
             ${{ runner.temp }}/stage-pair-discovery.log
-            ${{ runner.temp }}/ctf-argv-test.log
             ${{ runner.temp }}/host-control-tests.log
             ${{ runner.temp }}/a01-contract-tests.log
             ${{ runner.temp }}/a01-partial-collection-tests.log
