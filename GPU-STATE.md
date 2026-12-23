@@ -1,3 +1,37 @@
+# GPU-RUN012 · RETRY-3 fixture correction and RETRY-4 preflight · 2026-12-23 22:13 +0500 (17:13 UTC)
+
+**Verified source checkpoint before this correction:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. Branch matched it exactly after the previous report. Run #4 was `51347852305`; exact failure was the stale RETRY-2 template referenced by `test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt`.
+
+## Changes published (host checks not yet executed)
+
+A series of fast-forward commits now advances the retry contract and tests:
+- `f8daaeb6a9a5e53c07c83d32e3c7b4cd7576f74f` — `a01_contracts.py`: RETRY-4 path/ID, logical attempt 5, helper `is_full_commit_sha()`.
+- `0b048a60941f5ff1030e43deab18d0b40f8ad11a` — `prepare_a01.py`: use the shared strict commit-SHA validator for `approved_head`.
+- `89c788713acc046607bf25974c4f70b6fb509249` — `test_a01_contracts.py`: replace the stale RETRY-2 fixture lookup with a dynamically selected current retry template; add assertions for path, ID, attempt, pins, template placeholders, full SHA and one-shot parent/immutable-path controls.
+- `cc07cb5b5884fbf7dfda3f20e05d0098e2015c71` — add `RUN012-A0-A1-RETRY-4.json` template (attempt 5; no launch approval).
+- `447c7d60b1f80229eec4bb1c7fd8a4336057380e` — add the dedicated RETRY-4 request path to the A0/A1 workflow trigger.
+- `dd984333cf02512cf9412257eaa4d75cccc40fde` — add `test_seal_a01.py` for incomplete-evidence fail-closed behavior and complete-gate sealing.
+- `a8d718ef3bedf74db856fdd1e58168f8de4cdad9` — include sealing tests in the workflow host-control suite and `py_compile`.
+
+Current file/blob identities:
+- `a01_contracts.py`: `502e684b756250115c1415c6e2aef1782e0dc525`
+- `prepare_a01.py`: `702905a06c7901f83d5723f3b01f31e3ce826d8d`
+- `test_a01_contracts.py`: `ddcd15dab3ec3fef9ec3aabeb97e6c8b02f01853`
+- `RETRY-4.json` template: `0d53550ebba348b222534297fb9653e63528e7eb`
+- `test_seal_a01.py`: `0b27fa98b0d9061300ecd30e5b1245645c7c9df3`
+- A0/A1 workflow: `44feabc95da20024d63ca6a6a73a13a45a903313`
+
+The previous RETRY-3 request and all older request files remain unchanged. The dedicated workflow still triggers only on one-shot request paths; these code/template commits did not trigger a build.
+
+## Verification boundary
+
+The GitHub branch was re-read after publication and matched `a8d718ef3bedf74db856fdd1e58168f8de4cdad9`. The updated source, tests, template and workflow were fetched back by blob SHA. No unit suite has yet been reported PASS for these changes. The execution container has no repository checkout, GitHub DNS access or `/dev/kvm`; Debian is not being used as a native build substitute. The next request-only commit will make Actions execute the full host suite.
+
+## Next action
+
+Create exactly one new tracked file `gpu-n150/ci/requests/run012-a01-retry-4.json` with request ID `RUN012-A01-OWNER-GO-RETRY-4`, attempt 5, approved_head equal to the exact parent HEAD, owner-authorized fields and unchanged pins. Confirm it is the only file in that request commit, then inspect Actions Run #5, artifacts and logs. A0/A1 still NOT RUN.
+---
+
 # GPU-RUN012 · Live checkpoint — исправление RETRY-3 fixture и переход к RETRY-4 · 2026-12-23 22:13 +0500 (17:13 UTC)
 
 **Проверенный исходный remote HEAD:** `61dc1cc935683d65ce582078a63930efd721d569`. Он включает предыдущие три journal-only commits после request commit `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. Ветка синхронизирована, force-push/reset/rebase не использовались.
