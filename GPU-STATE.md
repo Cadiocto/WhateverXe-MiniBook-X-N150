@@ -1,3 +1,27 @@
+# GPU-RUN012 · Run #5 KVM PASS; stage_pair manifest type mismatch · 2026-12-23 22:23 +0500 (17:23 UTC)
+
+**Actions Run #5:** 51393329976; request commit c4324f73b2fa80aafbcb598e4981091b2c81afed; job 158793386053. Result FAIL_OR_INCOMPLETE in source preparation step 8; guest/VM and native A0/A1 were not started.
+
+## Completed gates
+
+- QEMU install PASS: QEMU 8.2.2, package set from refreshed apt metadata; binary SHA-256 774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510.
+- Real KVM preflight PASS: /dev/kvm accessible; API 12; KVM-only QEMU smoke PASS; QMP query-kvm enabled=true/present=true; TCG forbidden.
+- Owner request validation PASS: exact branch/request ancestry and pins; attempt 6; immutable request checks.
+- Host tests PASS: QMP/KVM 6/6; A01 contracts 14/14; partial collector 1/1; linker map 3/3; Rust trace 2/2; object/dependency 9/9; inspector object/dependency 4/4; sealing 2/2. Python compile, readelf/objdump command checks and both guest shell syntax checks completed in the successful controls step.
+- Pinned source stage_pair replay: A0 export 1579 files, manifest SHA-256 7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893; A1 export 1594 files, manifest SHA-256 98383e0684c8213a5d175084bca3cc21dece667628683a66fc59fe924679b53d; reverse returned tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21.
+
+## Exact source-preparation failure
+
+prepare_a01.py failed at line 204 comparing receipt["manifests"] with STAGE_PAIR_MANIFESTS. The receipt is JSON-decoded and contains two-element lists, while the expected Python constants are tuples. Observed file counts and manifest hashes printed by stage_pair.py exactly match the expert pins; the comparison fails solely because JSON arrays do not compare equal to Python tuples. Do not alter the expected hashes/counts or weaken verification. Normalize the observed JSON arrays to tuple pairs and regression-test both exact match and altered/missing/extra values.
+
+**Evidence artifact:** 17688317958; 27 files, 15,179 bytes, ZIP SHA-256 7e316c5c1deda81b1f7537fb4de5d225169457d456b65ca195b4480deec0087a. Every internal SHA256SUMS.txt entry verified. [Actions Run #5](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51393329976).
+
+**Next:** add strict stage_pair manifest normalizer, use it in prepare_a01.py, add tests for JSON lists and wrong/missing/extra values. Publish fix and live journals as [skip ci], then create a fresh immutable RETRY-6 / attempt 7 request with a commit message that does NOT contain CI-skip markers. Run source preparation again; only after success may OpenIndiana guest and A0 begin.
+
+A0/A1 build, native ELF/CTF, dependency generation on OI, driver install/load/attach, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI remain NOT RUN.
+
+---
+
 # GPU-RUN012 · RETRY-5 contract armed after RETRY-4 skip-ci mishap · 2026-12-23 22:16 +0500 (17:16 UTC)
 
 **Verified remote HEAD:** 8e6ed66493d0e4294d799fd670fde4ccf2f6256e; branch compare reports exact equality and no concurrent changes.
