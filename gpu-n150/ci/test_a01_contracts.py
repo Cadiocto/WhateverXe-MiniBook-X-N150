@@ -50,16 +50,25 @@ class GateProviderTests(unittest.TestCase):
 
 
 class GuestBuildDependencyTests(unittest.TestCase):
-    def test_all_native_c_object_rules_emit_compiler_depfiles(self):
+    def test_compile_overrides_reach_the_actual_build_all_target(self):
         guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
-        all_commands = [line for line in guest.splitlines()
-                        if 'dmake all' in line and 'step ' in line]
-        self.assertEqual(len(all_commands), 2,
-                         "shared module loop and i915n variant loop must both use the same depfile flags")
-        for command in all_commands:
+        commands = [line for line in guest.splitlines()
+                    if 'step ' in line and 'dmake build-all' in line]
+        self.assertEqual(len(commands), 2,
+                         "shared module loop and i915n variant loop must both invoke the final target directly")
+        for command in commands:
             with self.subTest(command=command):
+                self.assertIn("BUILD_STATE=.build", command)
                 self.assertIn("COMPILE=$(COMPILE.tu)", command)
                 self.assertIn("DEPFLAGS=-MD -MF", command)
+                self.assertNotIn("dmake all", command)
+
+    def test_outputs_artifact_retains_hidden_cargo_fingerprint_receipts(self):
+        workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(encoding="utf-8")
+        start = workflow.index("Archive native object and ELF outputs when the guest ran")
+        outputs_step = workflow[start:]
+        self.assertIn("path: outputs/", outputs_step)
+        self.assertIn("include-hidden-files: true", outputs_step)
 
     def test_guest_onbld_fmri_matches_verified_builder_2106_image(self):
         guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
