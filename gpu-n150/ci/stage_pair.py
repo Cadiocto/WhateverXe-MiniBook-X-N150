@@ -78,6 +78,8 @@ def apply_index(repo,gpu,patches,discover_final_tree=False):
         if i < len(patches):
             require(tree==ROOTS[i],"unexpected tree after "+p.name)
         elif discover_final_tree:
+            # This one-time mode skips only the new final-tree equality; all earlier
+            # patch roots, full exports, file manifests and reverse roots stay pinned.
             final_tree=tree
             print("DISCOVERED_FINAL_TREE",tree,flush=True)
         else:
