@@ -1,3 +1,41 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-4 host-suite checkpoint · 2026-12-23 22:13 +0500
+
+**Source/test checkpoint:** a8d718ef3bedf74db856fdd1e58168f8de4cdad9.  
+**Journal checkpoint:** 9c51f115fb9ed8ed21f02e65398ea0271a66bcf5.
+
+## Run #4 failure and fix
+
+Actions Run #4 51347852305 failed in host tests: QMP host protocol suite 6/6 PASS; A01 contract tests 10/11 PASS. The single failure read stale request-templates/RUN012-A0-A1-RETRY-2.json while the code/request had moved to RETRY-3 / attempt 4.
+
+The regression test now derives the template number from REQUEST_ATTEMPT - 1 and asserts the exact contract path, ID, attempt, current template schema/pins/placeholders, full lowercase 40-hex approved_head, exact one-parent request ancestry, one-file addition, and nonexistence of the request path at its parent. The used RETRY-3 request is immutable.
+
+## Published correction
+
+- Contract now points at run012-a01-retry-4.json, ID RUN012-A01-OWNER-GO-RETRY-4, attempt 5.
+- prepare_a01.py uses shared is_full_commit_sha().
+- New template: request-templates/RUN012-A0-A1-RETRY-4.json, no live approval values.
+- Dedicated workflow trigger includes only the newly added RETRY-4 request path in addition to prior one-shot paths.
+- Added test_seal_a01.py: missing inspection acceptance must remain FAIL_OR_INCOMPLETE; explicit complete stage outcomes are required for PASS.
+- Workflow host suite runs the sealing regression and includes it in Python compilation checks.
+
+## Test status
+
+NOT YET RUN for this correction. The current action will run QMP/KVM protocol tests, contract tests, collector tests, linker map tests, Rust trace tests, object/dependency tests, inspector tests, sealing tests, py_compile, command availability, Bash syntax and then request validation. Do not mark the suite PASS until Run #5 logs confirm every exit code.
+
+## Next request
+
+After this journal, add exactly one new request file:
+- path gpu-n150/ci/requests/run012-a01-retry-4.json;
+- request ID RUN012-A01-OWNER-GO-RETRY-4;
+- attempt 5;
+- approved_head equal to the exact parent of its request commit;
+- all owner authorization fields and original pinned inputs unchanged.
+
+The request commit must add no other path. Its push is the sole workflow trigger. Inspect Run #5 before any native build claim.
+
+**Qualification:** KVM on actual runner, OpenIndiana guest, A0, A1, ELF/CTF, .o/.d, load/attach, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI all remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — live recovery of RETRY-3 fixture mismatch · 2026-12-23 22:13 +0500
 
 **Source base:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`.  
