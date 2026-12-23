@@ -12,8 +12,10 @@ sys.path.insert(0, str(HERE))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha)
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
+RETRY_NUMBER = REQUEST_ATTEMPT - 1
+RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
 
 
 class TreeEntryTests(unittest.TestCase):
@@ -70,13 +72,42 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(request["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
         self.assertEqual(request["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
 
-    def test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt(self):
-        retry = json.loads((HERE / "request-templates/RUN012-A0-A1-RETRY-2.json").read_text(encoding="utf-8"))
-        self.assertEqual(REQUEST_PATH, "gpu-n150/ci/requests/run012-a01-retry-3.json")
-        self.assertEqual(REQUEST_ID, "RUN012-A01-OWNER-GO-RETRY-3")
-        self.assertEqual(REQUEST_ATTEMPT, 4)
+    def test_retry_contract_path_id_and_attempt_are_monotonic(self):
+        self.assertEqual(REQUEST_PATH,
+                         f"gpu-n150/ci/requests/run012-a01-retry-{RETRY_NUMBER}.json")
+        self.assertEqual(REQUEST_ID, f"RUN012-A01-OWNER-GO-RETRY-{RETRY_NUMBER}")
+        self.assertEqual(REQUEST_ATTEMPT, RETRY_NUMBER + 1)
+        self.assertTrue(RETRY_TEMPLATE.is_file())
+
+    def test_retry_template_matches_current_contract_and_pins(self):
+        retry = json.loads(RETRY_TEMPLATE.read_text(encoding="utf-8"))
+        expected = {k: v for k, v in EXPECTED.items() if k != "stage_pair_sha256"}
+        self.assertEqual(retry["schema"], "OI-N150-GPU-RUN012-A01-1")
+        self.assertEqual(retry["stage"], "A0-A1")
         self.assertEqual(retry["request_id"], REQUEST_ID)
         self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
+        self.assertEqual(retry["approved_head"], "REPLACE_WITH_EXPERT_APPROVED_CODE_HEAD")
+        self.assertEqual(retry["pins"], expected)
+        self.assertEqual(retry["stage_pair_sha256"], STAGE_PAIR_SHA256)
+        self.assertEqual(retry["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
+        self.assertEqual(retry["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
+        self.assertEqual(retry["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
+
+    def test_approved_head_requires_lowercase_full_git_sha(self):
+        self.assertTrue(is_full_commit_sha("0123456789abcdef0123456789abcdef01234567"))
+        for value in (None, "", "0123456789", "g123456789abcdef0123456789abcdef01234567",
+                      "0123456789ABCDEF0123456789ABCDEF01234567"):
+            with self.subTest(value=value):
+                self.assertFalse(is_full_commit_sha(value))
+
+    def test_prepare_enforces_one_shot_parent_and_immutable_request_path(self):
+        prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
+        self.assertIn('request["approved_head"] == parent', prepare)
+        self.assertIn("parents == [head, parent]", prepare)
+        self.assertIn('changed == ["A\\t" + REQUEST_PATH]', prepare)
+        self.assertIn("absent.returncode != 0", prepare)
+        self.assertIn('remote_rows[0].split()[0] == head', prepare)
+        self.assertIn('request["attempt"] == REQUEST_ATTEMPT', prepare)
 
     def test_prepare_enforces_all_three_separate_owner_approvals(self):
         prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
@@ -105,6 +136,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn("if: steps.request.outcome == 'success'", workflow)
         self.assertLess(workflow.index("apt-get update"), workflow.index("apt-get install"))
         self.assertIn("Acquire::Retries=3", workflow)
+        self.assertIn("'" + REQUEST_PATH + "'", workflow)
 
     def test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal(self):
         prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
