@@ -1,3 +1,27 @@
+# GPU-RUN012 · RETRY-9 launched; source preparation running · 2026-12-24
+
+**Current request commit:** `867f418083b807c0a9a2126585f8266f990debb1`.  
+**Approved parent / `approved_head`:** `22e86782294845a7d8b14ef1576a2d79b5d94f1c`.  
+**Request path:** `gpu-n150/ci/requests/run012-a01-retry-9.json`; request ID `RUN012-A01-OWNER-GO-RETRY-9`; logical attempt 10. The commit adds exactly this one file; ancestry and remote ref verified. No CI-skip marker was used.
+**Actions Run #9:** [51420503137](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51420503137), job `158887571367`.
+
+## Live Run #9 checkpoint
+
+- Exact request checkout — PASS.
+- Host-control suites, Python compilation and shell syntax — PASS (complete suite logs will be captured in the artifact).
+- Request authorization / exact-parent / immutable one-shot validation — PASS.
+- QEMU install — PASS.
+- Runner KVM preflight — PASS.
+- Pinned source, SDK and VM input preparation — IN PROGRESS.
+- OpenIndiana guest — pending.
+
+The corrected guest script now generates the native C facade fixture with the pinned FACADE_CHECK_FLAGS before Rust comparison. Regression tests enforce the fixture ordering and nonempty output. Run #9 is the first execution of this correction.
+
+Do not launch a duplicate. Next poll job `158887571367`; when preparation passes, verify guest ONBld .23356 and that facade C → Rust checks pass. Only after these gates should A0 module dmake compile/link start.
+
+Run #8 remains recorded as a preflight failure; do not erase it. No A0/A1 driver ELF/.o/.d exists from Run #8. Native A0/A1 remains NOT PASS; runtime, driver load/attach, RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · RETRY-9 armed after Run #8 facade fix · 2026-12-24
 
 **Verified code fix commits:**
