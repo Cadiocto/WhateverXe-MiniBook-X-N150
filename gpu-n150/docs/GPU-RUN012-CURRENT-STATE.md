@@ -1,3 +1,37 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-9 active; strict A0 pre-A1 gate ready for RETRY-10 · 2026-12-24
+
+**Active request:** RETRY-9 / attempt 10.  
+**Request SHA:** 867f418083b807c0a9a2126585f8266f990debb1.  
+**Actions Run:** 51420503137.  
+**Job:** 158887571367.  
+**Root journal checkpoint:** 4a12c8393a7917b6018f0fc6608e4492d2c3017c.
+
+At the latest GitHub poll, all host controls, request validation, QEMU install, KVM preflight and full source/SDK/VM input preparation are PASS. OpenIndiana guest build step remains IN PROGRESS; no artifacts have been uploaded. Logs endpoint currently reports BlobNotFound while the job remains active.
+
+Run #9 was launched from its immutable request SHA before the A0 pre-accept gate was implemented. Therefore this run does not satisfy the explicit A0-independent-acceptance-before-A1 requirement.
+
+## RETRY-10 correction published
+
+A new fail-closed guest inspector has been added and wired between A0 and A1. It verifies source hashes, .o/.d completeness and regularity, A0 TU/object counts, A0-only negative controls, concrete linker argv/map inputs, ELF/KMOD dependencies/entry points/relocations, drm_core CTF and Rust archive/link trace. It emits its own acceptance JSON and per-file A0 object and dependency hash manifests.
+
+The final host inspector requires that receipt to be PASS. Regression tests require the exact A0 → inspector → A1 order, include the inspector in host py_compile and verify the isolated Python import path.
+
+Full technical description:
+- gpu-n150/docs/GPU-RUN012-RETRY10-A0-PREACCEPT-GATE-RU.md
+
+Representative implementation commits:
+- 14c3a943bf45480250c80091a5c9d0ab58cc9bd1 — independent guest inspector.
+- bd26f740bec6a76cd50c8679f0fa89316636d69b — wire gate before A1.
+- 6dca205b120a41e30cd8139181dc4e491ca19d04 — Python isolated import path.
+- 683f98d9c22dd0c1d32f8f168493285f0a29303f — final host inspector requires A0 guest receipt.
+- c6ddc8274834d06ae2832e927b0dda2cb2e285dd / f7fee84bae7797028f44c23fc2e621fef1ca31d2 — A0 .o/.d manifests and newline correction.
+- 18f3d42e8f783fd45edeef8ff56bbeb4554af12b — hash manifest regression.
+
+The A0 gate is implemented but NOT YET EXECUTED. Do not start a parallel guest. After Run #9 completes and artifacts are inspected, create RETRY-10 / logical attempt 11 with exact-parent approved_head and no CI-skip commit marker. Only that fresh run can prove the new gate.
+
+Native A0/A1 remains NOT PASS until real driver ELF outputs, object/dependency and linker evidence, independent A0 acceptance, full A0/A1 inspection and seal all pass. Runtime driver load/attach, RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-9 active; independent A0 gate added for RETRY-10 · 2026-12-24
 
 **Active request:** RETRY-9 / attempt 10.  
