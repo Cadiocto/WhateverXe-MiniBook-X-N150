@@ -146,7 +146,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(vendor, stage)
         self.assertLess(stage, remove)
         self.assertIn("receipt.get(\"trees\") == STAGE_PAIR_TREES", prepare)
-        self.assertIn("receipt.get(\"manifests\") == STAGE_PAIR_MANIFESTS", prepare)
+        self.assertIn("stage_pair_manifests_match(receipt.get(\"manifests\"))", prepare)
 
     def test_stage_pair_json_manifest_arrays_match_exact_pinned_pairs(self):
         expected_json = {name: list(pair) for name, pair in STAGE_PAIR_MANIFESTS.items()}
