@@ -97,6 +97,24 @@ class GuestBuildDependencyTests(unittest.TestCase):
         self.assertIn('expected_gate=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67', gate)
         self.assertIn('export VERSION=illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67', gate)
 
+
+    def test_native_facade_fixture_is_generated_before_rust_comparison(self):
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        flags = guest.index('. "$REPO/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"')
+        compile_c = guest.index('step facade-c ')
+        extract = guest.index("> target/check/facade-gcc.out")
+        require_nonempty = guest.index("test -s target/check/facade-gcc.out")
+        compare_rust = guest.index("step facade-rust ")
+        sdk_compile = guest.index("step facade-sdk ")
+        self.assertLess(flags, compile_c)
+        self.assertLess(compile_c, extract)
+        self.assertLess(extract, require_nonempty)
+        self.assertLess(require_nonempty, compare_rust)
+        self.assertLess(compare_rust, sdk_compile)
+        self.assertIn('read -r -a facade_flags <<< "$FACADE_CHECK_FLAGS"', guest)
+        self.assertIn('usr/src/tools/facade/facade_layout.c', guest)
+
+
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
