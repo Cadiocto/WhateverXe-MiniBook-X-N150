@@ -6,6 +6,7 @@ on:
       - agent/oi-intel-n150-gpu
     paths:
       - gpu-n150/ci/stage_pair.py
+      - gpu-n150/ci/test_a01_contracts.py
       - gpu-n150/patches/0008-drm-core-ctf-basename-depfile-flags.patch
       - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff
       - .github/workflows/oi-n150-stage-pair-discovery.yml
@@ -52,9 +53,8 @@ jobs:
           python3 -u gpu-n150/ci/stage_pair.py \
             gpu-n150 "$RUNNER_TEMP/oi-n150-pinned-drm" \
             "$RUNNER_TEMP/stage-pair-discovery" --discover-final-tree \
-            ${{ runner.temp }}/stage-pair-discovery.log
-            ${{ runner.temp }}/ctf-argv-test.log
-            ${{ runner.temp }}/stage-pair-discovery/INPUTS.json
+            2>&1 | tee "$RUNNER_TEMP/stage-pair-discovery.log"
+          python3 - "$RUNNER_TEMP/stage-pair-discovery/INPUTS.json" <<'PY'
           import json, pathlib, sys
           p = pathlib.Path(sys.argv[1])
           d = json.loads(p.read_text())
@@ -80,5 +80,6 @@ jobs:
             ${{ runner.temp }}/stage-pair-discovery/A0.sha256
             ${{ runner.temp }}/stage-pair-discovery/A1.sha256
             ${{ runner.temp }}/stage-pair-discovery.log
+            ${{ runner.temp }}/ctf-argv-test.log
           if-no-files-found: warn
           retention-days: 30
