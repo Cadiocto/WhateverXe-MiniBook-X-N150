@@ -12,7 +12,8 @@ sys.path.insert(0, str(HERE))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,\n                           GUEST_ONBLD_FMRI_PREFIX)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
+                           GUEST_ONBLD_FMRI_PREFIX)
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
 RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
