@@ -77,6 +77,16 @@ def verify_objects(intel: Path, evidence: Path) -> dict:
     inventory = scan_tree(intel)
     require(inventory.get("result") == "PASS",
             "A0 .o/.d inventory failed: " + repr(inventory.get("errors")))
+    object_paths = sorted(p for p in intel.rglob("*.o") if p.is_file() and not p.is_symlink())
+    depfile_paths = sorted(p for p in intel.rglob("*.d") if p.is_file() and not p.is_symlink())
+    object_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\\n"
+                              for p in object_paths)
+    depfile_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\\n"
+                               for p in depfile_paths)
+    object_manifest_path = evidence / "A0-all-module-object-files.sha256"
+    depfile_manifest_path = evidence / "A0-all-module-dependency-files.sha256"
+    object_manifest_path.write_text(object_manifest, encoding="utf-8")
+    depfile_manifest_path.write_text(depfile_manifest, encoding="utf-8")
     expected_counts = {"headless": 158, "display": 292}
     object_counts = {}
     tus_counts = {}
@@ -95,8 +105,11 @@ def verify_objects(intel: Path, evidence: Path) -> dict:
         tus_counts[variant] = tus_count
     extra = sorted(p.name for p in intel.rglob("*.o") if p.name in ADLN_OBJECTS)
     require(not extra, "A0 negative control unexpectedly includes ADL-N objects: " + repr(extra))
-    return {"pair_inventory": inventory, "i915_objects": object_counts,
-            "i915_tus": tus_counts, "adln_object_negative_control": "PASS"}
+    return {"pair_inventory": inventory,
+            "objects": {"count": len(object_paths), "manifest_sha256": sha(object_manifest_path)},
+            "depfiles": {"count": len(depfile_paths), "manifest_sha256": sha(depfile_manifest_path)},
+            "i915_objects": object_counts, "i915_tus": tus_counts,
+            "adln_object_negative_control": "PASS"}
 
 
 def verify_linkers(intel: Path, evidence: Path) -> dict:
@@ -129,6 +142,8 @@ def verify_linkers(intel: Path, evidence: Path) -> dict:
         require(map_path.is_file() and not map_path.is_symlink() and map_path.stat().st_size > 0,
                 "A0 missing/empty linker map for " + suffix)
         require(sha(map_path) == row.get("map_sha256"), "A0 linker map SHA mismatch for " + suffix)
+        require(map_path.stat().st_size == row.get("map_size"),
+                "A0 linker map size receipt mismatch for " + suffix)
         result[suffix] = {"output": row["output"], "map_sha256": sha(map_path),
                           "map_size": map_path.stat().st_size, "linked_objects": linked}
     drm_map = next(Path(row["map"]) for row in rows if row.get("output", "").endswith("/drm_core"))
