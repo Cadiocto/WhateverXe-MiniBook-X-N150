@@ -1,3 +1,25 @@
+# GPU-RUN012 · Live checkpoint — исправление RETRY-3 fixture и переход к RETRY-4 · 2026-12-23 22:13 +0500 (17:13 UTC)
+
+**Проверенный исходный remote HEAD:** `61dc1cc935683d65ce582078a63930efd721d569`. Он включает предыдущие три journal-only commits после request commit `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. Ветка синхронизирована, force-push/reset/rebase не использовались.
+
+**Текущая задача:** исправить регрессионный тест, который загружал fixture RETRY-2, хотя контракт и consumed immutable request соответствуют RETRY-3 / attempt 4.
+
+**Подтверждённое воспроизведение:** Actions Run `51347852305`, job `158635465479`; `test_a01_contracts.py` — 10/11, единственный отказ `AssertionError: 'RUN012-A01-OWNER-GO-RETRY-2' != 'RUN012-A01-OWNER-GO-RETRY-3'`. QMP host protocol tests 6/6 PASS. QEMU, KVM, guest, A0/A1 не запускались.
+
+**Входные файлы и SHA на исходном HEAD:**
+- `gpu-n150/ci/a01_contracts.py` — `[to be recorded in fix report]`;
+- `gpu-n150/ci/test_a01_contracts.py` — `[to be recorded in fix report]`;
+- активный request RETRY-3 остаётся неизменным, path `gpu-n150/ci/requests/run012-a01-retry-3.json`, blob `e0f875ff5dfcb2d38909cd92c755ea261f3d500e`;
+- current report Run #4: `gpu-n150/docs/GPU-RUN012-RUN4-CONTRACT-FAILURE-RU.md`.
+
+**План операции:** (1) заменить тест на проверку активного RETRY-3 template/contract без изменения использованных request-файлов; (2) усилить проверки ID/path/attempt/pins/approved_head/one-shot parent; (3) добавить RETRY-4 template и workflow trigger path, обновить constants; (4) выполнить полный host suite и static validation; (5) опубликовать код и журналы без запуска VM; (6) добавить отдельный immutable RETRY-4 / attempt 5 request-only commit и наблюдать Actions.
+
+**Критерии:** все host tests, py_compile, bash -n, workflow syntax/trigger checks и request ancestry checks PASS. Любой пропущенный gate остаётся NOT RUN. Native qualification не объявляется до реального OI guest и ELF/CTF evidence.
+
+**Разрешения:** действует Project Owner MASTER ORDER от 23.12.2026. Сохраняются VT-d/DMA, EFI/DMAR/RMRR, PCI ownership, GGTT/PPGTT, submission/retirement, quarantine и boot/rollback invariants.
+
+---
+
 # GPU-RUN012 · Run #4 contract-fixture failure · 2026-12-23 21:05 +0500 (16:05 UTC)
 
 **Verified remote HEAD before this journal update:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723`. GitHub compare reports the authorized branch identical to the supplied checkpoint: ahead 0, behind 0. No newer commits or competing branch changes were present at recovery.
