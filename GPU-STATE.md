@@ -1,6 +1,20 @@
 # OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
 
 **Branch:** agent/oi-intel-n150-gpu  
+**HEAD before this journal update:** 2b01c54e94663fba4dcc75b2fe12be27ef111705  
+**Last native attempt:** RETRY-10 / Run 51434382449 — FAILURE at A0 drm_core CTF compile. Patch 0008 adds the missing BASENAME_CPPFLAG and DEPFLAGS to the original CTF flags source; the CTF TU, ctfconvert and inspection remain enabled. A1 did not start. Exact report: gpu-n150/docs/GPU-RUN012-RETRY10-CTF-FLAGS-ROOT-CAUSE-2026-12-24-RU.md.  
+**Latest host-only qualification:** Run 51451262366 SUCCESS, job 158993026314. 51/51 unit tests PASS across KVM controls, A0/A1 contracts, collector, linker-map, Rust trace, object/depfile scanner, independent inspection and seal. py_compile, bash -n, readelf/objdump, exact source-pair manifests and reverse proof PASS. Artifact 17713360321 outer SHA-256 a1187eabec254c23319fdffa46b18883a13fff1e12193517fa9713671909249c matches GitHub.  
+**Pinned source contract:** A0 1579 / 7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893; A1 1594 / 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b; final tree 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; stage_pair.py SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04.  
+**Next:** create one JSON-only immutable RETRY-11 request (logical attempt 12), with approved_head equal to its exact parent, then poll its single Actions run. Require independent in-guest A0 PASS before the first A1 build command.  
+**P0 safety:** PCI Bus Master ownership/teardown remains unresolved. No physical attach/probe. Driver runtime/load/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+---
+
+## Historical snapshots below (preserved; not current status)
+
+# OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
+
+**Branch:** agent/oi-intel-n150-gpu  
 **HEAD before this journal update:** 6628cc818b63a6c6ddcde318a4b794c0a5b1b59e  
 **Last native attempt:** RETRY-10 / Run 51434382449 / job 158935265936 — FAILURE at A0 drm_core CTF compile. The bare "drm_facade_ctf" GCC argument was caused by missing BASENAME_CPPFLAG and DEPFLAGS in the original drm_core CTF flags fragment. Patch 0008 adds both; CTF source and target remain intact. Evidence/output artifact checksums passed (113/113 and 61/61 inner entries).  
 **Host-only source-pair discovery:** Run 51449869179 SUCCESS, job 158988337734. Exact A0/A1 source staging, full exports, manifests and reverse application PASS. Final overlay tree is 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7. Downloaded discovery artifact outer SHA-256 matches GitHub: fb63cad1fca04e5fb550831a316df6443f930b477469c2b616d6eb3bf71f7229. Two CTF argv regression tests PASS. Discovery is host-only, native=NOT RUN.  
