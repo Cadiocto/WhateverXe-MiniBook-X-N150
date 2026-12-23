@@ -1,3 +1,16 @@
+# GPU-RUN012 · Run #6: manifest normalizer tests pass; stale source assertion failed · 2026-12-23 22:29 +0500 (17:29 UTC)
+
+**Actions Run #6:** 51394843909; request commit 34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8; job 158798662431. Result FAIL in host controls; QEMU/KVM/request validation and source preparation were skipped.
+
+**Host results:** QMP/KVM protocol tests 6/6 PASS. A01 contract tests ran 15 tests, 14 PASS and one FAIL. The new stage_pair JSON manifest normalizer test passed, including bad count, wrong digest, missing key, extra key and bool count rejection. The failing test was a stale static assertion in test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal: it still searched for the old expression receipt.get("manifests") == STAGE_PAIR_MANIFESTS instead of the new stage_pair_manifests_match(...) call. No defect in the normalizer was shown.
+
+**Evidence artifact:** 17687059182; size 8,546 bytes; SHA-256 fa5f4772296a956afe3139570b40f29e561b99eab13a8b024baf1f38edfe756c. Independently downloaded ZIP matched the digest; every SHA256SUMS.txt entry PASS. Run URL https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51394843909.
+
+**Next:** replace the stale assertion with a check for stage_pair_manifests_match(receipt.get("manifests")) while preserving checks that vendor precedes staging and staging precedes checkout cleanup. Run corrected host tests under a new immutable request path RETRY-7 / attempt 8 (the RETRY-6 request is immutable). No request or source pins are edited. QEMU/KVM and VM did not run in Run #6.
+
+KVM gate remains PASS from Run #5, but this request did not reach actual KVM. Native OpenIndiana guest, A0/A1, ELF/CTF, driver load/attach, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI remain NOT RUN.
+---
+
 # GPU-RUN012 · strict stage_pair JSON manifest normalizer; RETRY-6 armed · 2026-12-23 22:26 +0500 (17:26 UTC)
 
 **Verified source head:** 4b87cbb20e6a73cf3981be1eeef1e633c4a90132. Branch sync check will be repeated before the request-only commit.
