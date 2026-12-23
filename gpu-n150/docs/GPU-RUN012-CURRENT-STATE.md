@@ -1040,3 +1040,21 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - RETRY-10 is not yet created or launched. Trigger allowlist and attempt contract gap remain to be fixed only after Run #9 completes.
 - Next: poll the existing guest, collect final step statuses and artifacts, verify artifact digests/checksums; then publish the exact Run #9 result and prepare RETRY-10 changes.
 - Native A0/A1 acceptance remains NOT PASS; runtime, module load/attach, display/2D, Mesa/3D, VA-API and physical CHUWI remain NOT RUN / NOT TESTED.
+
+
+---
+
+## LIVE CHECKPOINT — Run #9 final failure classified; native depfile cause isolated — 2026-12-23T20:44:22Z
+
+- Branch before this checkpoint: `bfd61fc7e31f3b98c0d2f2d4c1b69c07c113d04d`; remote branch compare reported identical.
+- Run #9 `51420503137`, request `867f418083b807c0a9a2126585f8266f990debb1`, job `158887571367`: completed, conclusion FAILURE. Steps 1–8 PASS; VM guest step 9 failure after guest completion; KVM post-VM and host inspector skipped.
+- Guest's own receipt: `guest-a01.exit = guest-a01-complete 0 2026-12-23T20:33:55Z`. The top-level VM/collection step is failure because `collect_a01.py` returned 1; `collect-a01.log` raises RuntimeError for failed object/dependency pair inventories in A0 and A1. This is not a compiler nonzero exit.
+- A0 native build complete at `20:29:57Z`; A1 native build complete at `20:33:45Z`. Both source manifests and Rust archive/link traces passed; six module link maps per set passed. These are build-phase observations only; no independent guest/host ELF acceptance or VM KVM verification passed.
+- Evidence artifact ID `17704726394`, 7,602,793 bytes, outer SHA-256 `6a9df10d6a292261a61b51f4be3b4a7b72183912bc37bb714669bd202eba6ea8`; local digest matches GitHub metadata; internal SHA256SUMS 288/288 checks PASS (289 ZIP entries including manifest).
+- Outputs artifact ID `17704935905`, 208,457,468 bytes, outer SHA-256 `d7307ca5a3c84b3fc686119fb516e15d6f6aba7eae5a798da8b1027a51cdcec1`; local digest matches GitHub metadata. Inner manifest lists 2,293 files: 2,267 present and matching, 26 missing, zero mismatches. All 26 missing entries are Cargo .fingerprint JSON beneath hidden `.fingerprint/` directories, because workflow output upload left `include-hidden-files` false. This is an artifact-retention defect, not altered binaries.
+- Strict `.o/.d` inventories: A0 536 objects / 491 depfiles / 491 pairs; A1 550 / 505 / 505; 45 missing dependency sidecars in each, zero orphan depfiles. Same 45 objects: 41 linuxkpi, 3 drm_helpers, 1 drm_core CTF.
+- Read-only source review of pinned `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`: `usr/src/uts/Makefile.uts` defines `COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)...$(DEPFLAGS) $(@:%.o=%.d)`; shared `Makefile.rules` recipes use `$(COMPILE)`; top-level `all` executes nested make invocations for `flags` and `build-all`. The RETRY-9 shell command-line `COMPILE=$(COMPILE.tu)` and `DEPFLAGS=-MD -MF` were not retained by that nested child, so shared rules used default `COMPILE.c` with no `-MD -MF`. `drm_kms` and `i915n` define `COMPILE = $(COMPILE.tu)` in their makefiles, matching their complete depfile sets.
+- Corrective implementation: after each module's existing `dmake setup`, invoke the actual final `build-all` target directly with `BUILD_STATE=.build`, `COMPILE=$(COMPILE.tu)`, and `DEPFLAGS=-MD -MF`. This preserves the generated configuration and `CHECK_FLAGS` guards while ensuring compiler dependency emission is part of the actual recipe, rather than relying on a parent variable lost by recursive make. Strict scanner remains unchanged.
+- Second corrective implementation: set `include-hidden-files: true` only for the outputs artifact upload; add a host regression assertion scoped to that step.
+- RETRY-10 has not been created or launched. No second VM is running. Next: implement these changes and regressions as WIP `[skip ci]` commits, add RETRY-10 contract/path/template, run host controls in the fresh one-shot request, then create one immutable request-only commit with exact-parent `approved_head`.
+- Qualification: A0/A1 compile/link phases reached completion but are **NOT ACCEPTED**; runtime ABI UNVERIFIED; driver load/attach NOT RUN; display/KMS/2D/3D/VA-API NOT TESTED; physical CHUWI NOT TESTED.
