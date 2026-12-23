@@ -104,7 +104,8 @@ def reverse_index(repo,patches,final_tree):
     for i in range(len(patches)-1,-1,-1):
         git(repo,"apply","--cached","--reverse","--check",patches[i])
         git(repo,"apply","--cached","--reverse",patches[i])
-        expected=final_tree if i==len(patches)-1 else ROOTS[i]
+        # Reversing the last overlay returns to the already pinned A1 inventory tree.
+        expected=ROOTS[i]
         require(oid(repo,"write-tree")==expected,"reverse "+patches[i].name)
     print("Reverse OK",BASE)
 
