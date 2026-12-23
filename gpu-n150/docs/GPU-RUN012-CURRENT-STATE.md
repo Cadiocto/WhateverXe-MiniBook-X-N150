@@ -1,3 +1,18 @@
+# GPU-RUN012 — CURRENT STATE · Run #10 failed, patch 0008 in source staging
+
+**Timestamp UTC:** 2026-12-23T22:03:55Z  
+**Current branch HEAD before this update:** 3f719a9a06e6ec7eb644b0e77400d7faadbd4953  
+**Completed attempt:** RETRY-10 / Run 51434382449; request 86a621e4bebf9f2cf1ef30c0c1e4249c7691e669; job 158935265936; FAILURE at A0 drm_core CTF compile.  
+**First cause:** drm_core/ctf/flags.sh omitted BASENAME_CPPFLAG and DEPFLAGS; generic COMPILE.tu therefore passed a naked "drm_facade_ctf" input to GCC. Patch 0008 adds the missing source variables; it does not remove CTF generation or relax inspection.  
+**Artifacts:** evidence 17709042306 with inner 113/113 PASS; outputs 17709986256 with inner 61/61 PASS. Outer SHA-256 values match GitHub metadata. A0 CTF object and .d exist, but .SUNW_ctf is absent and CTF acceptance is FAIL/NOT RUN. A1 did not start.  
+**Host regression:** isolated patch/apply/argv fixture PASS; the new checked-in DrmCoreCtfFlagsTests is queued in the no-VM discovery workflow.  
+**Source staging:** 0001–0007 → A1 inventory delta → 0008. A1 manifest: 1594 files, SHA-256 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b. Final tree pin pending; normal A0/A1 request remains blocked until exact replay and reverse proof complete.  
+**Next:** run host-only source tree discovery, pin the final tree and stage_pair SHA, run all host controls, then create immutable RETRY-11 / attempt 12 with exact-parent approved_head.  
+**Safety:** PCI Bus Master ownership/teardown P0 unresolved; physical attach/probe NOT RUN and prohibited. Runtime/display/2D/3D/video decode/physical CHUWI NOT TESTED.
+
+---
+
+## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 · CURRENT STATE — RETRY-9 active; strict A0 pre-A1 gate ready for RETRY-10 · 2026-12-24
 
 **Active request:** RETRY-9 / attempt 10.  
