@@ -2016,3 +2016,21 @@ GCC 14.2 с -std=c99 -pedantic -Wall -Wextra -Werror и UBSan, по 444 PASS н�
 Локальный patch package: `GPU-RUN012-RECOVERY-LOCAL-COLLECTOR-FIXES.zip` (вне GitHub). Draft A0/A1 workflow и KVM/prepare scripts из прежнего v3 остаются вне публикации; workflow, QMP, request, Actions/CI/REPLAY/RUN013, installation, module load, probe/attach и hardware не запускались.
 
 Статус: **OFFLINE ONLY · Published HOLD · A0/A1 NOT RUN · GPU-RUN013 PROHIBITED**.
+
+
+## Owner directive — GitHub Actions first / development continuation — 2026-12-23
+
+Project Owner has explicitly removed the earlier operational hold on continuing RUN012 A0/A1 development and GitHub Actions runner execution. All native builds and OpenIndiana guest qualification must run on GitHub Actions runners; the assistant's disposable Debian workspace is for patch preparation and host-only tests, never a substitute target build.
+
+Authorized continuation:
+- Integrate the reviewed A0/A1 workflow and the recovered fail-closed collector/object-dependency checks on `agent/oi-intel-n150-gpu`.
+- Publish the required CI workflow and code after branch/diff review, then perform the dedicated one-shot A0/A1 GitHub Actions run. Use a separate request path; do not alter `gpu-n150/ci/request.json` or the retained REPLAY workflow trigger.
+- GitHub Actions artifacts may contain the necessary ELF/KMOD/object/dependency/link-map/CTF evidence for this public repository; do not include credentials, tokens, private keys, or unrelated personal data.
+- Prefer a GitHub runner that provides validated KVM. If standard hosted runners do not expose usable KVM, investigate another supported GitHub Actions runner configuration or a time-bounded QEMU TCG OpenIndiana guest fallback. A TCG guest is acceptable only if it still runs the pinned OpenIndiana toolchain and produces real target ELF/KMOD outputs. A Linux substitute build is never acceptable.
+- Do not stop at host tests or a green workflow status. Require complete A0/A1 native outputs, exact object/depfile pairing, real linker argv/maps, Rust source-to-archive-to-link evidence, ELF/CTF/provider checks, hashes, and a sealed report. Missing evidence is FAIL, not PASS.
+- Maintain GitHub journals as a release gate: update `GPU-STATE.md`, `gpu-n150/docs/GPU-RUN012-CURRENT-STATE.md`, a run-specific Russian report, and `evidence/run012-a01/<run-id>/` for every attempt. Upload the full sanitized evidence bundle as a GitHub Actions artifact and record run URL, commit SHA, attempt, outcome, and hashes.
+- Continue after A0/A1: once native build evidence is accepted, perform an independent integration review of A1 and plan the next concrete compile/runtime milestone. Never report the driver as WORKING until hardware/runtime behavior is actually demonstrated.
+
+The driver safety invariants remain mandatory and are not waived: VT-d/DMA isolation, EFI/DMAR/RMRR handling, PCI resource/lease ownership, GGTT/PPGTT validation, submission/retirement proof, and quarantine/failure containment must not be weakened. No speculative PASS and no silent omission of failed stages.
+
+Handoff baseline: branch HEAD before this journal update was `9bebefe0669ec758d509ce9955def8caf52d5bdd`. The last verified host-only recovery suite was 33/33 PASS on Debian 13; no OpenIndiana native build, QEMU guest, or GPU hardware test had yet been run. The recovered collector patch is incremental to the v3 A0/A1 review package, not directly applicable to the remote branch without reconstruction/reconciliation.
