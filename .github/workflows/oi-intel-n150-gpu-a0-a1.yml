@@ -130,7 +130,10 @@ jobs:
         id: vm
         if: steps.prepare.outcome == 'success'
         timeout-minutes: 260
-        uses: vmactions/openindiana-vm@b0669479e0325a25198dc7ed2a4b6089e98f91b3
+        # prepare_a01.py calls prepare.py::machine(), which creates this local
+        # action from the pinned vmactions commit and patches AnyVM BUILDER_VERSION
+        # to pins.json's 2.1.6. Calling upstream directly silently reverts to 2.1.5.
+        uses: ./.gpu-vm
         env:
           RUN012_A01_VM_PHASE: vm
         with:
@@ -141,6 +144,7 @@ jobs:
           sync: sshfs
           data-dir: ${{ runner.temp }}/oi-image
           disable-cache: 'true'
+          token: ''
           run: |
             exec /usr/bin/bash "$GITHUB_WORKSPACE/gpu-n150/ci/guest_a01.sh"
 
