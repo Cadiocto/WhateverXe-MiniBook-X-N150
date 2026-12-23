@@ -12,6 +12,7 @@ on:
       - 'gpu-n150/ci/requests/run012-a01-retry-3.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-4.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-5.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-6.json'
 
 permissions:
   contents: read
