@@ -1,3 +1,17 @@
+# GPU-RUN012 — CURRENT STATE · RETRY-11 active, source staging in progress
+
+**Timestamp UTC:** 2026-12-23T22:21:55Z  
+**Branch HEAD before this journal update:** 1af7fce33abed75dec3c77097d703f55cc31e894  
+**Request:** RETRY-11 / attempt 12; commit 1af7fce33abed75dec3c77097d703f55cc31e894; parent/approved_head d00aa65bdb032510c7a954e5385b6b81a4fe97d6. Commit contains only the added request JSON and has one parent.  
+**Native Actions:** Run 51451803844 / job 158994864997. Steps 1–7 PASS; step 8 pinned source/VM inputs IN PROGRESS; one OpenIndiana guest step 9 PENDING; KVM verification, host inspection, seal and artifacts PENDING. No artifact yet. Active log endpoint returns BlobNotFound while the step is running.  
+**Host-only qualification:** Run 51451262366 SUCCESS; 51/51 host tests PASS, syntax/py_compile/tools and source-pair exports/manifests/reverse proof PASS. Final tree 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; stage_pair SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04.  
+**Native previous attempt:** Run #10 / 51434382449 FAILURE at A0 drm_core CTF GCC argument. Patch 0008 adds the missing source flags; native CTF is still unqualified until real ctfconvert, .SUNW_ctf, Solaris link and inspector pass.  
+**Required next:** A0 native build → independent guest A0 acceptance receipt PASS → only then A1.  
+**Safety:** PCI Bus Master ownership/teardown P0 unresolved; physical attach/probe prohibited. Runtime/display/2D/3D/video decode/CHUWI NOT TESTED.
+
+---
+
+## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 — CURRENT STATE · full host qualification PASS, RETRY-11 request next
 
 **Timestamp UTC:** 2026-12-23T22:18:11Z  
