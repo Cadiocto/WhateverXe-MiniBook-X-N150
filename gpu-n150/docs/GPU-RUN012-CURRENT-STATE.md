@@ -1,3 +1,17 @@
+# GPU-RUN012 · CURRENT STATE — Run #6 stale static assertion · 2026-12-23 22:29 +0500
+
+**RETRY-6 request commit:** 34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8.  
+**Actions Run #6:** 51394843909 / job 158798662431.  
+**Status:** host-controls failure; no QEMU/KVM request validation or VM.
+
+QMP/KVM host tests passed 6/6. A01 contract suite ran 15 tests, 14 passed. The JSON stage_pair normalizer regression passed all of its positive and negative checks. One old test still asserted that prepare_a01.py contained the removed direct tuple/list equality expression. Actual prepare code already calls stage_pair_manifests_match(receipt.get("manifests")). Replace only the obsolete test assertion; keep the vendor → stage_pair → checkout cleanup sequencing assertions.
+
+The downloaded Run #6 artifact 17687059182 has SHA-256 fa5f4772296a956afe3139570b40f29e561b99eab13a8b024baf1f38edfe756c; all internal checksums pass.
+
+Next: update the stale assertion; publish the fix and journals; then use a new immutable RETRY-7 / attempt 8 request with a non-skipped commit message and exact approved parent. RETRY-6 remains immutable.
+
+No guest, A0/A1, native ELF/CTF, driver load/attach, RUN013 or physical CHUWI test occurred.---
+
 # GPU-RUN012 · CURRENT STATE — Run #5 manifest type fix and RETRY-6 · 2026-12-23 22:26 +0500
 
 **Source fix head:** 4b87cbb20e6a73cf3981be1eeef1e633c4a90132.  
