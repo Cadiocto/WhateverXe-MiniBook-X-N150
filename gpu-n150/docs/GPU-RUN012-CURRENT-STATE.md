@@ -1,3 +1,24 @@
+# GPU-RUN012 · CURRENT STATE — Run #5 manifest type fix and RETRY-6 · 2026-12-23 22:26 +0500
+
+**Source fix head:** 4b87cbb20e6a73cf3981be1eeef1e633c4a90132.  
+**Root journal:** 848903666540c554705da998014e52380c213b5f.
+
+Run #5 (51393329976) passed all host suites, owner request validation, QEMU install and the actual KVM gate. KVM API 12, KVM-only QEMU smoke and QMP enabled/present PASS. Preparation failed only because the JSON stage_pair receipt held list pairs while the expected table held tuple pairs; the measured file counts and manifest hashes were exact. No VM or native build started.
+
+A strict stage_pair_manifests_match() now normalizes the JSON pair type and still rejects mismatched module sets, malformed arrays, boolean/non-integer counts, incorrect counts or digests. prepare_a01.py uses it. Regression tests cover exact JSON round-trip and wrong count/hash, missing key, extra key and invalid count type.
+
+Current retry: RETRY-6 / attempt 7:
+- request path gpu-n150/ci/requests/run012-a01-retry-6.json;
+- ID RUN012-A01-OWNER-GO-RETRY-6;
+- template request-templates/RUN012-A0-A1-RETRY-6.json;
+- workflow trigger includes retry-6.
+
+The next request-only commit will have approved_head equal to its exact parent and no [skip ci] / [ci skip] marker. After Actions, check all host suites and source preparation; only then should the guest start.
+
+Artifact from Run #5: 17688317958, SHA-256 7e316c5c1deda81b1f7537fb4de5d225169457d456b65ca195b4480deec0087a. Its internal checksum manifest was independently verified.
+
+Native OpenIndiana guest, A0, A1, ELF/CTF, actual dmake .o/.d generation, driver load/attach, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI all remain NOT RUN / NOT TESTED.
+---
 # GPU-RUN012 · CURRENT STATE — Run #5 KVM PASS / stage_pair manifest comparison defect · 2026-12-23 22:23 +0500
 
 **Request commit:** c4324f73b2fa80aafbcb598e4981091b2c81afed.  
