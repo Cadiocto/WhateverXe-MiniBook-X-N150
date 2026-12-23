@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh b/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh
-index c05a52f383413f250062c29e0bbbc3969890c24f..0000000000000000000000000000000000000000 100644
+index c05a52f383413f250062c29e0bbbc3969890c24f..56a51160e488b0227de5f9a488d41a7a63d91870 100644
 --- a/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh
 +++ b/usr/src/uts/common/io/drm/drm_core/ctf/flags.sh
 @@ -4,3 +4,5 @@
