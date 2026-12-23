@@ -325,8 +325,9 @@ RUSTTRACE
     phase_start "$label-build-complete"
 }
 
-# Sequential execution is deliberate: A0 completes before A1 starts.
+# A0 must independently pass its in-guest gate before any A1 build command.
 build_one A0
+step A0-independent-gate python3 -I -B "$C/inspect_a0_guest.py" "$work" "$E"
 build_one A1
 
 # Every final module must have exactly one successful Solaris ld -m memory map.
