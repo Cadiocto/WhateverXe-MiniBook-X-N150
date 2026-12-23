@@ -2664,3 +2664,19 @@ Use the repository existing pins, patch series and tests as authoritative inputs
 Physical testing must be staged, reversible and evidence-driven: retain a known-good boot/rollback route, do not disable VT-d/DMA protection, and do not bypass resource/lease, GGTT/PPGTT, submission/retirement or quarantine checks. Preserve unrelated touchpad, Wi-Fi, USB, boot and firmware state. A driver may be called WORKING only after the actual target device binds and the intended display/input/runtime function is observed without kernel faults or regressions.
 
 Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `340b4c653e77ce581b5edd6aa44e655755ae8cf8`; legacy request blob remains `e7178cc6425da1f333ecab381a3562a550268ef4`; legacy workflow blob remains `cb792bc08c68d24091f601f85575f8ecb953243d`. The current branch contains the preceding owner authorization journal commit; no A0/A1 workflow run is claimed by this entry.
+
+---
+
+## LIVE CHECKPOINT — Run #9 guest active; RETRY-10 trigger gap found — 2026-12-23T20:34:16Z
+
+- Branch before this checkpoint: `8793c51495a6caadec48351e5b6064cab5e25f4d` (confirmed identical to remote branch ref by compare API; ahead/behind 0).
+- Run #9: `51420503137`; immutable request SHA `867f418083b807c0a9a2126585f8266f990debb1`; job `158887571367`.
+- Latest job poll at 2026-12-23T20:34:16Z: job `in_progress`; guest step 9 `in_progress`; steps 1–8 success; steps 10–14 pending; Actions artifacts list empty.
+- Retrieved guest log is 33,619,609 characters. Last available timestamp: `2026-12-23T20:29:56.5644991Z`. The tail contains active native A0 GCC compilation diagnostics from `i915_driver.c`; build completion, A0 link, A1 start and independent inspection are not yet evidenced.
+- Host controls, owner request/ancestry validation, QEMU install, runner KVM preflight and pinned input preparation are PASS in this run.
+- Run #9 immutable checkout is `867f418...`; it predates the new `A0 → independent guest gate → A1` sequence. Do not attribute the RETRY-10 gate to this run.
+- No artifacts have been published; no artifact checksum verification is possible yet.
+- Static check of current workflow `.github/workflows/oi-intel-n150-gpu-a0-a1.yml`: explicit push path allowlist currently ends at `run012-a01-retry-9.json`. Current `a01_contracts.py` still binds REQUEST_PATH/ID to RETRY-9 and REQUEST_ATTEMPT=10. A RETRY-10 request will not trigger until a new explicit workflow path, contract constants and retry-10 template are added. This is a preparation finding, not a workflow run.
+- Current A0 inspector source SHA: `1fe3e10c898b9e52b5638151da3d560f965b971c`; guest sequence source SHA: `9235bbe2c8a72fb7ba2a92aa39d043c0242f6deb`; object/depfile checker SHA: `457e192ba7c0832c8973e0ca42619b69b4eecaeb`. The guest script text orders `build_one A0`, `A0-independent-gate`, then `build_one A1`; this implementation is not yet Actions-qualified.
+- Next: continue polling this same run (no duplicate guest); on completion capture final job/steps/logs/artifacts, verify outer GitHub SHA-256 and every inner checksum, and only then publish exact RETRY-9 outcome. After reconciling any build failure, extend RETRY-10 path/contract/template/tests on this branch, then create a separate immutable request-only commit with `approved_head` equal to its exact parent. Do not launch until Run #9 is complete.
+- Qualification status remains: native A0/A1 NOT PASS; load/attach NOT RUN; display/KMS/2D/3D/video decode NOT TESTED; physical CHUWI NOT TESTED.
