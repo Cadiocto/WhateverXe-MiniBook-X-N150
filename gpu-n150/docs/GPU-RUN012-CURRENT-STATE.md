@@ -1,3 +1,15 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-4 publication skipped by CI directive · 2026-12-23 22:15 +0500
+
+**Remote source/request head:** c05ea0961da13052d8a7239cbd576b630bebcd63.  
+**Journal checkpoint:** 5e2e97d438260135d079b28817128f8bfb606355.
+
+RETRY-4 request commit is immutable and contains exactly one added path, gpu-n150/ci/requests/run012-a01-retry-4.json. Its commit message included [skip ci]. GitHub workflow-run lookup by that exact commit and push event returned no runs. Therefore no Actions workflow started; RETRY-4 is published but untriggered.
+
+Next is RETRY-5 / logical attempt 6. Advance the request constants, add the matching pending template, add a dedicated trigger path, preserve all previous request files, then create the single-file request commit with approved_head equal to its exact parent. The request commit message must not contain any CI-skip directive. Confirm its workflow run exists by exact head SHA.
+
+Host test correction and sealing tests remain pending their first Actions execution. Native guest, A0/A1, KVM, module runtime, RUN013, display/2D, 3D, Mesa, video decode and physical CHUWI are NOT RUN / NOT TESTED.
+
+---
 # GPU-RUN012 · CURRENT STATE — RETRY-4 host-suite checkpoint · 2026-12-23 22:13 +0500
 
 **Source/test checkpoint:** a8d718ef3bedf74db856fdd1e58168f8de4cdad9.  
