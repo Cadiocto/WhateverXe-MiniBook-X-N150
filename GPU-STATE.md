@@ -1,3 +1,15 @@
+# GPU-RUN012 · Second workflow failure fixed · 2026-12-23
+
+**Actions Run #2:** [51345329824](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51345329824), retry request commit `8787a2875d2a01a05f37d06911b9f5785078eb30`. QMP host tests passed 6/6. The job then stopped because `tee` could not open `evidence/host-control-tests.log`: evidence had been initialised before `actions/checkout` with `clean: true`, so checkout deleted the directory. All later controls, request validation, QEMU, KVM, VM, A0 and A1 were skipped. Job `158626787234`. Partial artifact `17668430560`, SHA-256 `2910abb0585da7197e6a06ac668a686bf4be37f9e1e07737799b868f68182544`.
+
+**Fix published:** `fe605d85fec6eb05d7dcdd209afb6498d6b88c2e`, parent `8787a2875d2a01a05f37d06911b9f5785078eb30`. Evidence initialisation now occurs after checkout. The host regression test asserts the order checkout → evidence initialisation → host control tests. The workflow retains three independent request triggers; old request files are immutable. Retry-2 is `gpu-n150/ci/requests/run012-a01-retry-2.json`, request ID `RUN012-A01-OWNER-GO-RETRY-2`, logical attempt 3. New Actions run must still have `run_attempt == 1`.
+
+**Host verification after this correction:** 36/36 Python unit tests PASS locally; `py_compile`, both guest `bash -n` checks and workflow YAML/trigger-order checks PASS. The Actions retry-2 has not yet been triggered. These are host/static checks only.
+
+**Native and hardware status:** still NOT RUN. No KVM preflight, real QEMU/QMP guest boot, OpenIndiana dmake, A0/A1 compilation, ELF/CTF inspection, module installation/load/attach, RUN013 or physical CHUWI testing has happened. Runner must pass actual KVM access and QMP checks; TCG fallback remains forbidden.
+
+**Next:** add only the retry-2 request file in a separate commit. Its `approved_head` must be the exact parent (current reviewed code plus journal). Then inspect the new run. Do not rerun or edit prior requests.
+
 # GPU-RUN012 · First A0/A1 workflow failure fixed · 2026-12-23
 
 **First dedicated workflow run:** [#1 / 51343716847](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51343716847), request commit `e674924a330fd93380b383a365e4bba5b002afec`. The workflow reached host preflight tests, failed in `test_qmp_query_reads_real_protocol_exchange_and_requires_kvm`, and stopped before owner-request validation, QEMU install, KVM preflight, VM, A0 or A1. Job `158621284533`. Evidence artifact `17666709096`, uploaded archive SHA-256 `24c3deb6f6bc5da58535a2b60277f67ae5c56753e4a22e64d8710b5406da3837`. The failure was caused by `qmp_query_kvm()` closing the socket object but not its `socket.makefile()` stream; the peer therefore did not receive EOF and its test server thread stayed alive.

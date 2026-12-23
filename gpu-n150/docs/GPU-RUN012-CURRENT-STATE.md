@@ -1,3 +1,43 @@
+# GPU-RUN012 · CURRENT STATE — CHECKOUT/EVIDENCE ORDER FIX · 2026-12-23
+
+**Latest workflow/source fix:** `fe605d85fec6eb05d7dcdd209afb6498d6b88c2e` (parent `8787a2875d2a01a05f37d06911b9f5785078eb30`).  
+**Actions Run #2:** [51345329824](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51345329824) — QMP host tests 6/6 PASS, then workflow failed before remaining host controls because the evidence directory was removed by checkout clean.  
+**Status:** fix published; retry-2 request pending; native A0/A1 NOT RUN.
+
+## Run #2 precise failure
+
+Checkout step used `clean: true`. The workflow had created `evidence/` before checkout; checkout removed it. The next step's first pipeline failed at `tee: evidence/host-control-tests.log: No such file or directory`. The QMP test script itself completed 6/6 PASS. The following test suites, request validation, QEMU, KVM and VM did not run. Partial evidence artifact ID `17668430560`, ZIP SHA-256 `2910abb0585da7197e6a06ac668a686bf4be37f9e1e07737799b868f68182544`.
+
+Fix moved initialisation after checkout and added a regression check requiring exact step order. This prevents a repeated evidence-loss failure.
+
+## Verification
+
+| Check | Result | Scope |
+|---|---:|---|
+| Local Python unit suite | 36/36 PASS | Debian host only |
+| Python compile | PASS | Local host |
+| Both guest scripts `bash -n` | PASS | Syntax only |
+| Workflow YAML, trigger and step order | PASS | Static parsing |
+| Actions Run #2 QMP tests | 6/6 PASS | GitHub host; Unix socket fake-peer protocol |
+| Remaining Actions host suites | NOT RUN | Step stopped at missing evidence path |
+| KVM/QMP against real QEMU | NOT RUN | Next Actions attempt |
+| OpenIndiana A0/A1 | NOT RUN | Native guest required |
+
+## Retry sequence
+
+The original request and retry-1 remain immutable and consumed. Current source validator expects retry-2:
+- path: `gpu-n150/ci/requests/run012-a01-retry-2.json`;
+- request ID: `RUN012-A01-OWNER-GO-RETRY-2`;
+- logical attempt: `3`;
+- parent: exact approved source+journal HEAD of the retry request commit;
+- GitHub Actions `run_attempt`: must still be `1`.
+
+The workflow trigger now includes the original request, retry-1 and retry-2 paths. A request commit must add exactly one new request file; no request is edited, overwritten or rerun.
+
+## Remaining qualification state
+
+No actual KVM preflight, QEMU VM, OpenIndiana guest, target dmake dependency generation, native A0/A1 ELF or CTF, module installation/load/attach, RUN013 or physical CHUWI test has occurred. Host success does not imply native qualification. TCG remains strictly forbidden.
+
 # GPU-RUN012 · CURRENT STATE — FIRST A0/A1 WORKFLOW FAILURE AND FIX · 2026-12-23
 
 **Latest code/CI fix:** `9d615254a1b9da8396151294027bcc585981d120` (parent `e674924a330fd93380b383a365e4bba5b002afec`).  
