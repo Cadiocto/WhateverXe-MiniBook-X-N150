@@ -1,3 +1,19 @@
+# OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
+
+**Branch:** agent/oi-intel-n150-gpu  
+**HEAD before this journal update:** 3f719a9a06e6ec7eb644b0e77400d7faadbd4953  
+**Last completed native attempt:** RETRY-10 / Run 51434382449 / job 158935265936 — FAILURE. Exact request 86a621e4bebf9f2cf1ef30c0c1e4249c7691e669; approved parent 6f1947169c5fc6bdd7f476680435b11427dec67e.  
+**Failure:** A0 drm_core CTF compile received a naked "drm_facade_ctf" argument because the pinned CTF flags fragment omitted BASENAME_CPPFLAG and DEPFLAGS. Exact root cause and artifact hashes: gpu-n150/docs/GPU-RUN012-RETRY10-CTF-FLAGS-ROOT-CAUSE-2026-12-24-RU.md. A1 did not start; post-VM KVM and independent host inspection were skipped.  
+**Artifacts:** evidence 17709042306 (outer digest 87304ca9...ba8b9db, inner 113/113 PASS); outputs 17709986256 (outer digest 899ae2d4...4388ab7, inner 61/61 PASS).  
+**Current code change:** new source patch 0008 restores BASENAME_CPPFLAG='-DKBUILD_BASENAME=' and DEPFLAGS='-MD -MF' in the original DRM core CTF flags fragment. Local argv/patch fixture PASS; native CTF remains NOT PASS.  
+**Current preparation:** patch 0008 is included last in source-pair replay; A1 manifest updated to 1594 files / 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b. Final source tree pin is pending the dedicated host-only discovery workflow. No OpenIndiana guest is active.  
+**Next:** complete exact tree discovery and reverse proof; pin FINAL_ROOT and STAGE_PAIR_SHA256; run full host controls; issue new immutable RETRY-11 / logical attempt 12; require independent in-guest A0 PASS before A1.  
+**P0 safety:** PCI Bus Master ownership and teardown defect is still unresolved. No physical attach/probe. Display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+---
+
+## Historical snapshots below (preserved; not current status)
+
 # GPU-RUN012 · strict A0 pre-A1 gate implementation published · 2026-12-24
 
 **Active Run #9:** 51420503137; request commit 867f418083b807c0a9a2126585f8266f990debb1; job 158887571367. Latest poll still reports guest step 9 IN PROGRESS; no artifacts yet.
