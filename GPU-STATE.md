@@ -1,3 +1,50 @@
+# GPU-RUN012 · Run #8: OpenIndiana guest and Gate SDK PASS; facade fixture ordering fixed · 2026-12-24 (Run finished 2026-12-23 18:43:45 UTC)
+
+**Verified source/test head:** `19a0838939bb838fea0dcd36cdb525b466e4f476`.  
+**Run #8:** [51399952849](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51399952849), request commit `d774064393133616e1478f5c00a5c140e91e859f`, logical attempt 9, job `158816395671`.
+
+## Run #8 factual result
+
+The corrected local prepared VM action worked. Guest identity confirmed:
+- OpenIndiana Hipster 2026.10, amd64, four online CPUs, 8192 MiB.
+- Runtime kernel `SunOS 5.11 illumos-b566148705` (dirty build identifier; not the target Gate source pin).
+- ONBld `developer/build/onbld@0.5.11-2026.0.0.23356`.
+- GCC 14.3.0-oi-4 and GCC 10.5.0-oi-3.
+- Solaris Link Editors 5.11-1.1793, /usr/bin/dmake and onbld ELF/CTF tool paths.
+
+The pinned target Gate SDK was built in the guest successfully:
+- gate-bootstrap rc=0;
+- gate-setup rc=0;
+- gate-uts rc=0.
+- Gate source/target pin remained `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`, non-DEBUG.
+- Native C/Rust DDI ABI probe matched 81 layout items.
+- UAPI comparison passed: 111 sizes, 497 offsets and 121 ioctl numbers identical, 729 lines compared, zero differences.
+- virtgpu-v1, virtgpu-v2 and UAPI Rust checks rc=0.
+
+**Failure:** guest stopped at `facade-rust` because `target/check/facade-gcc.out` did not exist. The guest script called xtask before generating the C-produced fixture. The pinned upstream `usr/src/tools/build/check.sh` demonstrates the required order: compile `usr/src/tools/facade/facade_layout.c` with `FACADE_CHECK_FLAGS`, extract its `@@` records to `target/check/facade-gcc.out`, then run xtask `facade-check`. This was a build orchestration defect; no source ABI mismatch was reported.
+
+A0/A1 driver module dmake compile/link did **not** start. The partial collector returned nonzero because required objects/dependencies/ELFs were absent; object and dependency inventories are empty. Independent A0/A1 ELF/CTF inspection and post-VM KVM verification were skipped. NATIVE BUILD remains NOT PASS.
+
+## Run #8 evidence
+
+- Evidence artifact `17695690917`, 1,204,193 bytes, SHA-256 `1354585c8e98c7c114d40c292de480844891c873e74c9c19ceb88d60953bfe23`; downloaded ZIP and all 95 internal SHA256SUMS entries verified.
+- Outputs artifact `17695456093`, 8,280,666 bytes, SHA-256 `7ccf9249fa082560b23fc82e4f97a68298e96e8090cd50d5728039e200852701`; downloaded ZIP and all 31 internal SHA256SUMS entries verified.
+- The outputs archive contains pinned source proofs and SDK provider binaries, but no driver .o/.d or driver ELF outputs.
+
+## Published correction
+
+- `41ed5b3cdc15ab63797c1a54bf6970de200a2730` — `guest_a01.sh` now generates `target/check/facade-gcc.out` using the pinned illumos `FACADE_CHECK_FLAGS` recipe before running Rust facade-check, requires the generated fixture to be nonempty, and retains the independent target-SDK facade compilation.
+- `19a0838939bb838fea0dcd36cdb525b466e4f476` — regression test enforces C fixture generation → nonempty check → Rust comparison → target-SDK facade check.
+
+The Run #8 failure report and per-run evidence index are being published in `gpu-n150/docs/` and `gpu-n150/evidence/run012/51399952849/`.
+
+## Next one-shot attempt
+
+Advance the request contract to RETRY-9 / logical attempt 10, add a matching immutable template and workflow path, then publish exactly one new request file with `approved_head` equal to its exact parent. The request commit must not carry a CI-skip marker. Verify the host suite, source preparation, actual guest and continue through A0 native dmake, independent A0 acceptance, then A1.
+
+**Remaining qualification:** Native A0/A1 module build NOT RUN; ELF/CTF driver inspection NOT RUN; VM runtime/driver load/attach NOT RUN; RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI NOT TESTED.
+---
+
 # GPU-RUN012 · RETRY-8 entered OpenIndiana guest step · 2026-12-23 23:00 +0500 (18:00 UTC)
 
 **Verified remote HEAD before this checkpoint:** c58008b4cdafcd3dbd4def2aa9725334be637219.  
