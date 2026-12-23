@@ -1,13 +1,16 @@
 # OI-Intel-N150 production-source patch series
 
-## Current status · GPU-RUN012 · 23 December 2026
+## Current status · GPU-RUN012 · 24 December 2026
 
-The revision notes below describe their original checkpoints. The [full-tree log](../evidence/run012/adln-0001-0007-complete.txt) supersedes their earlier unknown apply and host statuses. The main offline series is 0001–0007. All seven applied and reversed on 1579 verified pinned files. All 14 C/header mirrors matched. This grants no native build or hardware permission.
+The original 0001–0007 source series and A1 inventory delta remain pinned and independently tree-checked. A new numbered patch 0008 fixes the `drm_core` CTF translation-unit flag contract discovered by native Run #10. The full qualification series is now 0001–0008 plus the separate `A1-inventory.diff` overlay, applied in the exact order enforced by `gpu-n150/ci/stage_pair.py`. Patch 0008 is a source-only flags correction; it does not remove `drm_facade_ctf.c`, the CTF object target, `ctfconvert`, or any ELF/CTF inspector requirement.
 
 - 0006 parses the [archived Chuwi npe properties](../docs/RUN012-CHUWI-NPE-RU.md).
-- 0007 corrects bridge translation provenance and overlap checks. It also avoids the LinuxKPI macro named current.
-- The [review drafts](review/README.md) 0008–0009 are excluded from the series. No Rust execution has been established.
-- Use only the top-level numbered patches for the base series. Never collect patches recursively. The independent host tool runs with the applied copies and omits the drafts unless explicitly reviewing their apply/reverse.
+- 0007 corrects bridge translation provenance and overlap checks.
+- 0008 restores `BASENAME_CPPFLAG='-DKBUILD_BASENAME='` and `DEPFLAGS='-MD -MF'` in `usr/src/uts/common/io/drm/drm_core/ctf/flags.sh`. The missing basename prefix caused GCC to receive a naked `"drm_facade_ctf"` argument; missing depfile settings are also corrected at the source fragment, not injected as a build-only workaround.
+- The [review-only drafts](review/README.md) are not part of this production source sequence.
+- Only top-level numbered patches 0001–0008 plus the exact A1 inventory diff are included; do not recurse into `patches/review/`.
+- The CTF flags patch has a host argv regression: it checks the exact `COMPILE.tu` expansion, the absence of the naked basename token, real command construction for the `.c` source, and nonempty test fixture `.o/.d` outputs. Those fake outputs exist only inside the isolated unit test; production `.d` files must be emitted by the native compiler.
+- Final native acceptance still requires the OpenIndiana guest to compile `drm_facade_ctf.c`, run `ctfconvert -l drm`, produce `.SUNW_ctf`, and pass subsequent Solaris `ld` link and independent inspectors. The host regression is not native CTF qualification.
 
 ## Historical implementation notes
 
