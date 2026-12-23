@@ -1,3 +1,56 @@
+# GPU-RUN012 · RETRY-9 guest active; strict A0-before-A1 gate added for next retry · 2026-12-24
+
+**Active Actions Run #9:** [51420503137](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51420503137)  
+**Request SHA:** `867f418083b807c0a9a2126585f8266f990debb1`; RETRY-9 / attempt 10.  
+**Job:** `158887571367`.
+
+## Current verified Run #9 state
+
+- Host-control tests — PASS.
+- Immutable request/approved parent validation — PASS.
+- QEMU install — PASS.
+- Actual KVM preflight — PASS.
+- Full pinned source/SDK/VM input preparation — PASS.
+- OpenIndiana guest step — IN PROGRESS at last poll.
+- Artifacts not yet available. Guest logs endpoint temporarily returns BlobNotFound while the job remains active.
+
+The current run uses the request-commit checkout, so its guest script does not include the new independent A0-before-A1 gate described below. Do not claim that gate ran in Run #9.
+
+## Additional protocol defect found and corrected for the next immutable attempt
+
+The current guest script used `build_one A0; build_one A1`, while the full A0/A1 ELF and dependency inspection ran only after the guest had completed both builds. That did not satisfy the Owner's explicit requirement for independent A0 acceptance before A1 starts.
+
+A separate fail-closed in-guest gate has now been added:
+- `gpu-n150/ci/inspect_a0_guest.py` checks the A0 source export hashes; complete nonempty regular .o/.d one-to-one pairing; reviewed headless/display TU/object counts; absence of the seven A1-only ADL-N objects; exactly six successful Solaris `ld -m` invocations; each linker's concrete object argv against the exact object inventory; nonempty maps and their SHA-256; six final ELF headers, KMOD metadata, expected NEEDED providers, entry symbols, relocation class; drm_core CTF presence/content; Rust `drm_module.a` hash and source/archive/final-link trace; and A0-only negative control for `gem_reservation_owner.rs`.
+- `guest_a01.sh` now calls the inspector between `build_one A0` and `build_one A1`. Its nonzero exit stops the guest before any A1 build command.
+- The script explicitly inserts its own CI directory into `sys.path`, since it is invoked using Python isolated mode `-I`.
+- The host-side final `inspect_a01.py` now requires the A0 guest receipt `A0-independent-acceptance.json` with exact schema/source_set/result=PASS and includes it in the final acceptance report.
+- Regression coverage checks the A0 → independent inspector → A1 order, the inspector's independent checks, isolated import path and final host-inspector requirement.
+- Workflow host-controls py_compile list includes the new A0 inspector.
+
+Published WIP/source commits for this next-attempt gate:
+- `14c3a943bf45480250c80091a5c9d0ab58cc9bd1` — initial independent guest A0 inspector.
+- `bd26f740bec6a76cd50c8679f0fa89316636d69b` — run gate before A1 in guest script.
+- `709f5c4d8fa556e80c49fe27bc836e8c3a0538d3` — compile inspector in host controls.
+- `112218b38895667cfc4452b5082be261769ac8b6` — regression for A0-before-A1 ordering and checks.
+- `f0ef6c202bb480b0cb5a8d911665efa9fb4a3865` — corrected evidence output roots.
+- `6dca205b120a41e30cd8139181dc4e491ca19d04` — isolated import path fix.
+- `d5f8af9b11b4ba816647be6f5fdeb93bfa047914` — regression for explicit isolated import path.
+- `683f98d9c22dd0c1d32f8f168493285f0a29303f` — final host inspector requires guest A0 gate.
+- `04809aceffb9907cea084ffd0ae20b4371a35905` — regression for final A0 gate requirement.
+
+This is not yet a qualified gate: it must run successfully under a fresh immutable request, and the final A0/A1 host inspection must also pass.
+
+## Next
+
+1. Monitor Run #9 to completion and verify its actual facade C/Rust step outputs and native A0/A1 outcome.
+2. Download/checksum Run #9 artifacts before interpreting any failure.
+3. Issue RETRY-10 / logical attempt 11 only after Run #9 is complete; preserve old requests and exact ancestry.
+4. RETRY-10 must use the new independent A0 guest gate and require A0 PASS before A1 begins.
+
+**Native A0/A1:** NOT YET PASS. **Driver load/attach:** NOT RUN. **Display/2D, 3D/Mesa, video decode and physical CHUWI:** NOT TESTED.
+---
+
 # GPU-RUN012 · RETRY-9 launched; source preparation running · 2026-12-24
 
 **Current request commit:** `867f418083b807c0a9a2126585f8266f990debb1`.  
