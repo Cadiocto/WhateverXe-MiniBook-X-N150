@@ -79,9 +79,9 @@ def verify_objects(intel: Path, evidence: Path) -> dict:
             "A0 .o/.d inventory failed: " + repr(inventory.get("errors")))
     object_paths = sorted(p for p in intel.rglob("*.o") if p.is_file() and not p.is_symlink())
     depfile_paths = sorted(p for p in intel.rglob("*.d") if p.is_file() and not p.is_symlink())
-    object_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\\n"
+    object_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\n"
                               for p in object_paths)
-    depfile_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\\n"
+    depfile_manifest = "".join(f"{sha(p)}  {p.relative_to(intel).as_posix()}\n"
                                for p in depfile_paths)
     object_manifest_path = evidence / "A0-all-module-object-files.sha256"
     depfile_manifest_path = evidence / "A0-all-module-dependency-files.sha256"
