@@ -1,3 +1,37 @@
+# GPU-RUN012 · RETRY-7 stale assertion correction published · 2026-12-23 22:32 +0500 (17:32 UTC)
+
+**Verified remote HEAD before this journal checkpoint:** `5a38d8f62c9e8e75ec68454c200d7601147222e9`. Direct branch-ref lookup confirms this was the latest published commit; the latest history contains the Run #6 failure record, assertion correction, RETRY-7 constants/template/trigger and journals. No RETRY-7 request file or Actions Run #7 exists yet.
+
+## Run #6 — verified failure
+
+Actions Run `51394843909`, request commit `34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8`, job `158798662431`, attempt 1. KVM protocol tests 6/6 PASS; contract suite 14/15 PASS. The stage_pair normalizer positive/negative tests passed. One stale test still asserted the old direct manifest equality expression, which no longer exists because prepare_a01.py now calls stage_pair_manifests_match(...). The run stopped in host controls; QEMU/KVM request validation and VM were skipped.
+
+Evidence artifact `17687059182`: downloaded ZIP SHA-256 `fa5f4772296a956afe3139570b40f29e561b99eab13a8b024baf1f38edfe756c`; all internal SHA256SUMS entries passed.
+
+## Correction already published by the current branch
+
+- Commit `33afab1c7a84955fd4ab6b6dee6f44bf6ced3e33`: replaced the obsolete assertion with `stage_pair_manifests_match(receipt.get("manifests"))`.
+- Commit `bf109577eabf23a0007ac232b7afe6efaa64f54f`: advanced one-shot contract to RETRY-7 / attempt 8.
+- Commit `0649e2c2f98b14ead2a76011ec7d9f3f07955489`: added RETRY-7 template.
+- Commit `7c3246cf3e19e98741b6e2bcc327357724045ad0`: added RETRY-7 workflow trigger.
+- Commit `5c21a7287660d969dcc363168e143faae8d77755`: published root state with these facts.
+- Commit `59ca1905069247aa1825a39a8eae6568dedfd4ee`: current-state journal checkpoint.
+- Commit `5a38d8f62c9e8e75ec68454c200d7601147222e9`: separate Run #6 correction report.
+
+Verified source blob SHAs at the current HEAD:
+- `a01_contracts.py`: `992136fd579e27a372ca24487a77142dcf2c32be` (RETRY-7 / attempt 8).
+- `test_a01_contracts.py`: `62fbd5d235f85af879d5cbb8aacf0ea08abe040b` (current helper assertion plus JSON manifest mismatch tests).
+- `prepare_a01.py`: `5be2e0eceb379c5883c6ffcdc445d17246fb106a` (uses strict normalizer).
+- RETRY-7 template: `3f24b930d51d97b6ef0bf69ac912884f292490d4`.
+- Workflow: `f694dea3217deb0e7d461c7a965b1525b393e86e` (retry-7 path filter).
+
+## Next action
+
+No new request has yet been created. Re-check remote branch HEAD before the request-only operation. Create exactly one new path `gpu-n150/ci/requests/run012-a01-retry-7.json` with request ID `RUN012-A01-OWNER-GO-RETRY-7`, attempt 8, approved_head equal to the exact parent, unchanged approved pins and explicit owner authorization values. The request commit message must contain no [skip ci] / [ci skip]. Then verify Run #7 exists for that exact SHA and inspect the complete host suites plus source preparation. Previous request files remain immutable.
+
+**Native A0/A1:** NOT RUN. **OpenIndiana guest:** NOT RUN. **ELF/CTF:** NOT RUN. **Driver load/attach:** NOT RUN. **RUN013 and physical CHUWI:** NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · RETRY-6 stale assertion corrected; RETRY-7 prepared · 2026-12-23 22:31 +0500 (17:31 UTC)
 
 **Verified source head:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.
