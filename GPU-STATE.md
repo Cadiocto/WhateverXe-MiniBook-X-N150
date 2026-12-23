@@ -2001,3 +2001,18 @@ GitHub Actions без новых запусков. Последние replay 507
 Проверен удалённый коммит 1ee784b34a3bb4bcd27cc4e595e7d36c3a48efab с деревом 57bea1e2c8de4fb63e2d23d4dd3c8f125becae4f и неизменным запросом CI. Обнаружен отказ старых API на входах сохранённого прогона 17 декабря. Новый путь в gpu-n150/memory/adln_pci_resources.c и .h, 0006 в patches, тест и обезличенная фикстура в tests, журнал в docs/RUN012-CHUWI-NPE-RU.md, результат в evidence/run012/adln-0001-0006-apply.txt. Парсер обрабатывает нулевую BDF-запись, non-relocatable у назначений, три VGA-пары и вложенное PF-окно. Общий путь мостов прежний.
 
 GCC 14.2 с -std=c99 -pedantic -Wall -Wextra -Werror и UBSan, по 444 PASS на зеркале и на применённом дереве, старые 101 PASS. Попытка дополнительной проверки Clang не состоялась, инструмента нет. discovery12.py по четырём группам 27/10/7/3 PASS. Это локальные проверки, не доказательство совместимости ядра. C13 FAIL, C08 полный архивный прогон не принят. CI не запускался. Последние replay 50748654368 SUCCESS и 50736390079 FAILURE. Следующие шаги — уточнение PA без угадывания, сборочный состав и защита консоли вне активного probe.
+
+
+## GPU-RUN012 recovery status — 2026-12-23
+
+Последняя подтверждённая удалённая исходная точка перед этой записью: `cb8c89c5b27cfeffd60d13ab6337cc64bba2dbec`, дерево `a6d8d78f3931dcbd4122b980fdc279701cd3f2ee`. `gpu-n150/ci/request.json` сохранён без изменения (blob `e7178cc6425da1f333ecab381a3562a550268ef4`).
+
+В disposable локальном staging, не являющемся Git checkout, исправлены fail-closed collector и проверки object/dependency inventories. Коллектор сохраняет частичный `collection.json`, но возвращает ненулевой exit code при отсутствующих SDK manifests/providers/ELF/CTF tool outputs. Добавлена точная проверка пар `.o`↔`.d`, orphan/missing/duplicate/empty/symlink artefacts и independent recheck в inspector. Фактические linker object arguments должны совпадать с object inventory соответствующего модуля; лишние/неучтённые inputs отклоняются. Guest-side `dmake all` передаёт `COMPILE=$(COMPILE.tu)` и `DEPFLAGS=-MD -MF`, чтобы цели, использующие обычный `COMPILE`, запрашивали compiler depfiles в обоих наборах A0/A1.
+
+Локальные проверки на Debian GNU/Linux 13: **33/33 Python unit tests PASS**, Python compile PASS, Bash syntax для Gate/guest scripts PASS. Patch был применён к disposable копии v3 package; повторный прогон дал 33/33 PASS и содержимое 10 затронутых файлов совпало с проверенным staging. Эти результаты не являются OI native build и не доказывают, что закреплённый OpenIndiana `dmake` реально создаёт все depfiles; это требуется проверить в целевой VM.
+
+Текущее исполнение не имеет Git checkout (`.git` отсутствует), а clone с GitHub остановился на DNS resolution. В текущем Debian 13 контейнере отсутствуют OpenIndiana Hipster 2026.10, `/usr/bin/dmake`, GCC `14.3.0-oi-4`, onbld ELF/CTF tools, target Rust nightly/rust-src, QEMU/KVM и полные pinned source trees. Поэтому A0/A1 native build остаётся **BLOCKED / NOT RUN**. Никакой Linux substitute build не использовался.
+
+Локальный patch package: `GPU-RUN012-RECOVERY-LOCAL-COLLECTOR-FIXES.zip` (вне GitHub). Draft A0/A1 workflow и KVM/prepare scripts из прежнего v3 остаются вне публикации; workflow, QMP, request, Actions/CI/REPLAY/RUN013, installation, module load, probe/attach и hardware не запускались.
+
+Статус: **OFFLINE ONLY · Published HOLD · A0/A1 NOT RUN · GPU-RUN013 PROHIBITED**.
