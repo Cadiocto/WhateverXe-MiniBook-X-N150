@@ -25,7 +25,7 @@ ROOTS = [
 ]
 # Pinned after the one-time discovery-only staging run. Normal qualification fails closed
 # until this exact final tree is populated; discovery never counts as native qualification.
-FINAL_ROOT = "PENDING-RETRY11-CTF-FLAGS-TREE"
+FINAL_ROOT = "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"
 HASHES = [
     "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
     "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
