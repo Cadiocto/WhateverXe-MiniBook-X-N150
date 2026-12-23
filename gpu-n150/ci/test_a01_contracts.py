@@ -224,34 +224,37 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
             bindir.mkdir()
             fake_cc = bindir / "fake-gcc"
             fake_cc.write_text(
-                "#!/usr/bin/env python3\\n"
-                "import json, os, pathlib, sys\\n"
-                "args = sys.argv[1:]\\n"
-                "pathlib.Path(os.environ['ARGV_LOG']).write_text(json.dumps(args))\\n"
-                "out = pathlib.Path(args[args.index('-o') + 1])\\n"
-                "out.write_bytes(b'host-test object\\n')\\n"
-                "dep = pathlib.Path(args[args.index('-MF') + 1])\\n"
-                "dep.write_text(str(out) + ': drm_facade_ctf.c\\n')\\n",
+                "#!/usr/bin/env python3\n"
+                "import json, os, pathlib, sys\n"
+                "args = sys.argv[1:]\n"
+                "pathlib.Path(os.environ['ARGV_LOG']).write_text(json.dumps(args))\n"
+                "out = pathlib.Path(args[args.index('-o') + 1])\n"
+                "out.write_bytes(b'host-test object\\n')\n"
+                "dep = pathlib.Path(args[args.index('-MF') + 1])\n"
+                "dep.write_text(str(out) + ': drm_facade_ctf.c\\n')\n",
                 encoding="utf-8")
             fake_cc.chmod(0o755)
-            (root / "drm_facade_ctf.c").write_text("/* CTF TU fixture */\\n", encoding="utf-8")
+            (root / "drm_facade_ctf.c").write_text("/* CTF TU fixture */\n", encoding="utf-8")
             (root / "Makefile").write_text(
-                f"CC = {fake_cc}\\n"
-                "CFLAGS = -m64 -std=gnu99 -O0 -gdwarf-4\\n"
-                "CPPFLAGS = -D_KERNEL -nostdinc\\n"
-                f"BASENAME_CPPFLAG = {flag_values[0]}\\n"
-                f"DEPFLAGS = {flag_values[1]}\\n"
-                "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)\\n"
+                f"CC = {fake_cc}\n"
+                "CFLAGS = -m64 -std=gnu99 -O0 -gdwarf-4\n"
+                "CPPFLAGS = -D_KERNEL -nostdinc\n"
+                f"BASENAME_CPPFLAG = {flag_values[0]}\n"
+                f"DEPFLAGS = {flag_values[1]}\n"
+                "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)\n"
                 r'COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)' + "\n"
-                "COMPILE = $(COMPILE.c)\\n"
-                "all: drm_facade_ctf.o\\n"
-                "drm_facade_ctf.o: drm_facade_ctf.c\\n"
-                "\t$(COMPILE) -c $< -o $@\\n",
+                "COMPILE = $(COMPILE.c)\n"
+                "all: drm_facade_ctf.o\n"
+                "drm_facade_ctf.o: drm_facade_ctf.c\n"
+                "\t$(COMPILE) -c $< -o $@\n",
                 encoding="utf-8")
             env = dict(os.environ, ARGV_LOG=str(root / "argv.json"))
-            subprocess.run([make, "-s", "-C", str(root), "-f", "Makefile", "all",
-                            "COMPILE=$(COMPILE.tu)", "DEPFLAGS=-MD -MF"],
-                           env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            make_result = subprocess.run(
+                [make, "-s", "-C", str(root), "-f", "Makefile", "all",
+                 "COMPILE=$(COMPILE.tu)", "DEPFLAGS=-MD -MF"],
+                env=env, check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertEqual(make_result.returncode, 0,
+                             make_result.stdout + make_result.stderr)
             argv = json.loads((root / "argv.json").read_text(encoding="utf-8"))
             self.assertIn('-DKBUILD_BASENAME="drm_facade_ctf"', argv)
             self.assertNotIn('"drm_facade_ctf"', argv)
