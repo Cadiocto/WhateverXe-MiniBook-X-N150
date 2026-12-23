@@ -1,3 +1,13 @@
+# GPU-RUN012 · Run #3 apt-index failure and runner package refresh · 2026-12-23
+
+**Actions Run #3:** [51346625027](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51346625027), request commit `92ea35dd5fac9f75f44a6e63f604537b770a46cd`. All host-control tests and owner request validation passed. Failure occurred solely while installing QEMU runtime: the stale Ubuntu apt package index selected noble-updates `qemu-system-common`, `qemu-system-data`, `qemu-system-x86`, and `qemu-utils` version `1:8.2.2+ds-0ubuntu1.18`; their URLs returned HTTP 404 from security.ubuntu.com. QEMU install exit 100. KVM gate, source preparation, VM, A0 and A1 were skipped. Partial evidence artifact `17668406473`, archive SHA-256 `84bd1455a0e0e883a5922fbbeed43504940aa06cbdb43b0473f31c4c379685ed`.
+
+**Published fix:** `20bf0d07eef361cf10e2a2b5aed9d45209a608ab`, parent `92ea35dd5fac9f75f44a6e63f604537b770a46cd`. Dedicated workflow now runs `apt-get update` with retries before package installation and passes `Acquire::Retries=3` to install. A regression asserts update precedes install. Retry-3 has its own immutable trigger path `gpu-n150/ci/requests/run012-a01-retry-3.json`, request ID `RUN012-A01-OWNER-GO-RETRY-3`, logical attempt 4. Retry-1/retry-2 and earlier requests remain unchanged. Current source tree retains one-shot semantics and requires GitHub `run_attempt=1`.
+
+**Native qualification status:** NOT RUN. The runner has not yet reached KVM. No OpenIndiana guest boot, dmake, dependency generation, A0/A1 ELF/CTF, module install/load/attach, RUN013 or physical CHUWI qualification has occurred. Host controls were verified by Actions; no native PASS is claimed.
+
+**Next:** record this status, publish a separate request-only retry-3 commit with `approved_head` equal to its exact parent, then verify the next Actions run. It must pass refreshed package installation and the fail-closed KVM/QMP gate before any VM starts. If runner KVM is unavailable, stop at KVM infrastructure failure rather than falling back to TCG.
+
 # GPU-RUN012 · Second workflow failure fixed · 2026-12-23
 
 **Actions Run #2:** [51345329824](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51345329824), retry request commit `8787a2875d2a01a05f37d06911b9f5785078eb30`. QMP host tests passed 6/6. The job then stopped because `tee` could not open `evidence/host-control-tests.log`: evidence had been initialised before `actions/checkout` with `clean: true`, so checkout deleted the directory. All later controls, request validation, QEMU, KVM, VM, A0 and A1 were skipped. Job `158626787234`. Partial artifact `17668430560`, SHA-256 `2910abb0585da7197e6a06ac668a686bf4be37f9e1e07737799b868f68182544`.

@@ -1,3 +1,43 @@
+# GPU-RUN012 · CURRENT STATE — RUN #3 RUNNER APT REFRESH · 2026-12-23
+
+**Latest workflow/contract fix:** `20bf0d07eef361cf10e2a2b5aed9d45209a608ab` (parent `92ea35dd5fac9f75f44a6e63f604537b770a46cd`).  
+**Actions Run #3:** [51346625027](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51346625027) — host controls and request validation PASS; QEMU package installation FAIL due stale apt indices and 404 package URLs.  
+**Status:** retry-3 request path is prepared; request not yet triggered; native A0/A1 NOT RUN.
+
+## Run #3 precise outcome
+
+The runner completed checkout, evidence initialization, all host-side controls, object/dependency tests, QMP protocol tests, and exact owner request validation. During QEMU runtime installation, apt selected old noble-updates package versions ending `0ubuntu1.18`, but the remote package URLs returned HTTP 404. Installation exited 100. The job stopped before KVM preflight, input preparation, guest VM, A0 or A1. Partial evidence artifact `17668406473`, ZIP SHA-256 `84bd1455a0e0e883a5922fbbeed43504940aa06cbdb43b0473f31c4c379685ed`.
+
+## Published repair
+
+The dedicated workflow now explicitly refreshes apt metadata before installing QEMU:
+- `apt-get update -y -q -o Acquire::Retries=3`;
+- `apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends`.
+
+A regression in `test_a01_contracts.py` asserts apt update is ordered before install. The retry request path, ID and logical attempt are now:
+- `gpu-n150/ci/requests/run012-a01-retry-3.json`;
+- `RUN012-A01-OWNER-GO-RETRY-3`;
+- attempt `4`.
+
+The request is still a single-file commit, its approved head must equal its exact parent, and the Actions run must be attempt 1. Previous requests remain immutable.
+
+## Qualification status
+
+| Gate | Result |
+|---|---|
+| Host controls and request validation | PASS in Run #3 |
+| QEMU runtime package install | FAIL in Run #3 (stale apt metadata / 404) |
+| KVM/QMP against real QEMU | NOT RUN |
+| Pinned source/SDK preparation | NOT RUN |
+| OpenIndiana guest | NOT RUN |
+| Native A0 / A1 | NOT RUN |
+| Native dmake-generated `.o/.d` | NOT RUN |
+| ELF / CTF / linker map acceptance | NOT RUN |
+| Module install/load/attach | NOT RUN |
+| RUN013 / physical CHUWI | NOT RUN |
+
+The next attempt must prove QEMU install, actual KVM access and QMP enabled/present. No TCG fallback is allowed. Only after KVM and input preparation pass may OpenIndiana start. A0 must be inspected before A1 is attempted.
+
 # GPU-RUN012 · CURRENT STATE — CHECKOUT/EVIDENCE ORDER FIX · 2026-12-23
 
 **Latest workflow/source fix:** `fe605d85fec6eb05d7dcdd209afb6498d6b88c2e` (parent `8787a2875d2a01a05f37d06911b9f5785078eb30`).  
