@@ -51,3 +51,20 @@ def regular_request_blob(tree_entry: str) -> bool:
 def is_full_commit_sha(value: object) -> bool:
     """Accept only a lowercase, full 40-hex Git commit identifier."""
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) is not None
+
+
+def stage_pair_manifests_match(observed: object) -> bool:
+    """Compare JSON list pairs with pinned tuple pairs without relaxing any value."""
+    if not isinstance(observed, dict) or set(observed) != set(STAGE_PAIR_MANIFESTS):
+        return False
+    normalized = {}
+    for name, pair in observed.items():
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            return False
+        count, digest = pair
+        if type(count) is not int or count < 0:
+            return False
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            return False
+        normalized[name] = (count, digest)
+    return normalized == STAGE_PAIR_MANIFESTS
