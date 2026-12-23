@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match)
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
 RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
@@ -147,6 +147,31 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(stage, remove)
         self.assertIn("receipt.get(\"trees\") == STAGE_PAIR_TREES", prepare)
         self.assertIn("receipt.get(\"manifests\") == STAGE_PAIR_MANIFESTS", prepare)
+
+    def test_stage_pair_json_manifest_arrays_match_exact_pinned_pairs(self):
+        expected_json = {name: list(pair) for name, pair in STAGE_PAIR_MANIFESTS.items()}
+        observed = json.loads(json.dumps(expected_json))
+        self.assertTrue(stage_pair_manifests_match(observed))
+
+        wrong_count = json.loads(json.dumps(expected_json))
+        wrong_count["A1"][0] += 1
+        self.assertFalse(stage_pair_manifests_match(wrong_count))
+
+        wrong_digest = json.loads(json.dumps(expected_json))
+        wrong_digest["A0"][1] = "0" * 64
+        self.assertFalse(stage_pair_manifests_match(wrong_digest))
+
+        missing = json.loads(json.dumps(expected_json))
+        del missing["A1"]
+        self.assertFalse(stage_pair_manifests_match(missing))
+
+        extra = json.loads(json.dumps(expected_json))
+        extra["unexpected"] = [1, "0" * 64]
+        self.assertFalse(stage_pair_manifests_match(extra))
+
+        malformed = json.loads(json.dumps(expected_json))
+        malformed["A0"] = [True, expected_json["A0"][1]]
+        self.assertFalse(stage_pair_manifests_match(malformed))
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
         self.assertEqual(len(STAGE_PAIR_TREES), 9)
