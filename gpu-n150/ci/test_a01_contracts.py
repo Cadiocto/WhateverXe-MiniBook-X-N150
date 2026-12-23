@@ -241,7 +241,7 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
                 "BASENAME_CPPFLAG = -DKBUILD_BASENAME=\\n"
                 "DEPFLAGS = -MD -MF\\n"
                 "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)\\n"
-                r'COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)' + "\\n"
+                r'COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)' + "\n"
                 "COMPILE = $(COMPILE.c)\\n"
                 "all: drm_facade_ctf.o\\n"
                 "drm_facade_ctf.o: drm_facade_ctf.c\\n"
