@@ -1,6 +1,20 @@
 # OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
 
 **Branch:** agent/oi-intel-n150-gpu  
+**Last immutable request:** RETRY-11 / attempt 12; commit 1af7fce33abed75dec3c77097d703f55cc31e894; exact parent and approved_head d00aa65bdb032510c7a954e5385b6b81a4fe97d6; one changed path only.  
+**Active native run:** 51451803844 / job 158994864997. Steps 1–7 PASS; exact source/input staging step 8 IN PROGRESS; single OpenIndiana guest step 9 PENDING. No artifacts yet; active log endpoint temporarily returns BlobNotFound while step 8 runs.  
+**Host source qualification:** Run 51451262366 SUCCESS; 51/51 host tests PASS; py_compile, bash -n, tools, complete A0/A1 manifests, final source tree and reverse proof PASS. Final source tree 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; stage_pair.py SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04.  
+**Native Run #10:** RETRY-10 / 51434382449 FAILURE at A0 drm_core CTF compile; patch 0008 fixes missing BASENAME_CPPFLAG/DEPFLAGS and remains subject to native ctfconvert/.SUNW_ctf verification. A1 did not start in Run #10.  
+**Next gate:** confirm A0 build and independent in-guest A0 receipt PASS before first A1 build command; then post-VM KVM, host inspection, seal and checksums.  
+**P0 safety:** PCI Bus Master ownership/teardown unresolved; no physical attach/probe. Driver runtime/load/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+---
+
+## Historical snapshots below (preserved; not current status)
+
+# OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
+
+**Branch:** agent/oi-intel-n150-gpu  
 **HEAD before this journal update:** 2b01c54e94663fba4dcc75b2fe12be27ef111705  
 **Last native attempt:** RETRY-10 / Run 51434382449 — FAILURE at A0 drm_core CTF compile. Patch 0008 adds the missing BASENAME_CPPFLAG and DEPFLAGS to the original CTF flags source; the CTF TU, ctfconvert and inspection remain enabled. A1 did not start. Exact report: gpu-n150/docs/GPU-RUN012-RETRY10-CTF-FLAGS-ROOT-CAUSE-2026-12-24-RU.md.  
 **Latest host-only qualification:** Run 51451262366 SUCCESS, job 158993026314. 51/51 unit tests PASS across KVM controls, A0/A1 contracts, collector, linker-map, Rust trace, object/depfile scanner, independent inspection and seal. py_compile, bash -n, readelf/objdump, exact source-pair manifests and reverse proof PASS. Artifact 17713360321 outer SHA-256 a1187eabec254c23319fdffa46b18883a13fff1e12193517fa9713671909249c matches GitHub.  
