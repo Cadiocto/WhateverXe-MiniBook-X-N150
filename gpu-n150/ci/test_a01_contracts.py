@@ -134,6 +134,10 @@ class GuestBuildDependencyTests(unittest.TestCase):
         self.assertIn("SUNW_KMOD", inspector)
         self.assertIn(".SUNW_ctf", inspector)
         self.assertIn("inspect_a0_guest.py", workflow)
+        host_inspector = (HERE / "inspect_a01.py").read_text(encoding="utf-8")
+        self.assertIn("A0-independent-acceptance.json", host_inspector)
+        self.assertIn("A0 did not pass its independent guest gate before A1 was allowed to start", host_inspector)
+        self.assertIn('"independent_a0_guest_acceptance": a0_gate', host_inspector)
 
 
 class RequestTemplateTests(unittest.TestCase):
