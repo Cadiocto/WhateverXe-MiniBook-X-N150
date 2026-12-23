@@ -1,3 +1,67 @@
+# GPU-RUN012 · CURRENT STATE — A0/A1 WORKFLOW INTEGRATION · 2026-12-23
+
+**Remote branch at this update:** `agent/oi-intel-n150-gpu`  
+**Published source/workflow commit:** `6a5dba8c7f7d151af95d81742c72aa9c9d9a293f` (parent `12ca18aed641160c3749c2f8a59008b0ce043a8a`)  
+**Owner-provided baseline:** `9bebefe0669ec758d509ce9955def8caf52d5bdd` — already an ancestor; three owner-order journal commits were preserved before this integration.  
+**Decision:** proceed under the new Project Owner order. No force-push, reset, workflow execution or target-driver operation occurred in this publication commit.
+
+## Delivered in the integration commit
+
+24 new files were published with Git blob IDs verified against the locally computed manifest. The set includes:
+- `.github/workflows/oi-intel-n150-gpu-a0-a1.yml`;
+- `collect_a01.py`, `inspect_a01.py`, `seal_a01.py`, `prepare_a01.py`, `stage_pair.py`;
+- `object_dep_pairs.py` and separate collector/inspector regression suites;
+- `ld_capture.py`, Rust source/archive trace, pinned SDK gate and guest A0/A1 build scripts;
+- request template and review/recovery documentation.
+
+The recovery patch was never applied to the branch head. It was applied to the v3 package staging copy exactly as instructed. The resulting 10 recovery files were compared against the companion recovery ZIP.
+
+## Host verification
+
+| Check | Result | Scope |
+|---|---:|---|
+| Python unit tests | 35/35 PASS | Debian host only |
+| Python `py_compile` | PASS | Debian host only |
+| `bash -n gate_sdk_a01.sh` | PASS | Syntax only |
+| `bash -n guest_a01.sh` | PASS | Syntax only |
+| Workflow YAML/structure | PASS | Static parsing only |
+| Actual OI dmake `.o/.d` generation | NOT RUN | Native guest required |
+| Real linker map / ELF / CTF | NOT RUN | Native guest required |
+| A0 / A1 | NOT RUN | Native guest required |
+| KVM/QMP in Actions | NOT RUN | Actions request not yet triggered |
+| Guest module install/load/attach | NOT RUN | Later gate |
+| RUN013 / CHUWI hardware | NOT RUN | Later gate |
+
+The host test set covers fail-closed partial collection, explicit tool failures, mandatory SDK/provider records, one-to-one sibling `.o/.d` checks, duplicate/missing/orphan/empty/symlink cases, exact linker object argv versus inventory, and KVM/QMP protocol validation. It does not prove that native dmake actually emits the dependency files on OpenIndiana. That must be checked in A0.
+
+## Workflow/KVM corrections
+
+The v3 workflow referenced missing `./.gpu-vm`; this was replaced with the immutable vmactions action pin `b0669479e0325a25198dc7ed2a4b6089e98f91b3`. Workflow trigger is isolated to the separate request path `gpu-n150/ci/requests/run012-a01.json`; ordinary source publication does not launch a build. Legacy REPLAY request and workflow are unchanged.
+
+KVM is fail-closed:
+1. `/dev/kvm` must exist and be usable;
+2. KVM ioctl API must be v12;
+3. a KVM-only QEMU smoke launch must succeed;
+4. QMP `query-kvm` must report `enabled=true` and `present=true`;
+5. the actual OpenIndiana VM launch must pass the guarded QEMU wrapper with explicit KVM;
+6. post-run verification checks the QEMU binary hash and rejects TCG or unrecognized launch arguments.
+
+Historical runner evidence remains a strong warning: #63 `50748654368` used TCG because `/dev/kvm` was not writable; #58 `50674426561` failed with KVM permission denied. New RUN012 A0/A1 must stop at preflight if runner KVM is unavailable.
+
+## Current execution environment and exact status
+
+The interactive container is Debian 13 x86_64 and does not have `/dev/kvm`, QEMU, OpenIndiana guest image, `dmake`, onbld `elfdump/ctfconvert/ctfdump/ctfmerge` or required Rust toolchain. It is not being used as a substitute build environment.
+
+**No native build, OpenIndiana VM, Actions run, guest driver load/attach, RUN013, or physical CHUWI test has yet occurred.** A0/A1 qualification is still pending. No A0/A1 PASS is claimed.
+
+## Next controlled steps
+
+1. Publish this journal update, preserving historical records.
+2. Add `gpu-n150/ci/requests/run012-a01.json` in a separate request-only commit. Set `approved_head` to its exact parent commit and use authorization values `GO-A0-A1-CI-ONE-SHOT`, `GO-PRIVATE-GATE-UTS-PROTO-INSTALL`, `GO-PUBLIC-ACTIONS-ARTIFACTS`.
+3. Confirm the dedicated workflow run was created from that request commit. Review KVM preflight evidence before trusting any guest result.
+4. Require A0 to complete and be independently inspected before considering A1. Check real dmake-generated `.o/.d`, linker argv/maps, SDK/provider hashes, native ELF, symbols and CTF.
+5. Attempt RUN013 only after native gates and recovery/safety prerequisites pass. Driver module load/attach is not a functional PASS; target-device behavior must be observed separately.
+
 # GPU-RUN012 — CURRENT RESTORATION CHECKPOINT · 2026-12-22
 
 > **Уточнение 23.12.2026.** [Проверка исходных архивов и полного checkout](../evidence/run012/expert-baseline-recheck.txt) заменяет прежние статусы ниже. C07 PASS для полного RUN011, включая проверку records11. C08 BLOCKED только в части сквозной квалификации RUN012. Восстановлены входы RUN011, совпали данные consumer, DERIVED и отчёт ABI. C12 PASS для CLI R12-K02/J02 из полного checkout fdf2e00e. C13 FAIL. C15 имеет [сверку исторических экспортов и релокаций](../evidence/run012/adln-elf-baseline.txt), текущие runtime ABI и private layouts UNVERIFIED. [Текущий журнал](../../GPU-STATE.md).
