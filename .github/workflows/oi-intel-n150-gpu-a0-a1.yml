@@ -16,6 +16,7 @@ on:
       - 'gpu-n150/ci/requests/run012-a01-retry-7.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-8.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-9.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-10.json'
 
 permissions:
   contents: read
@@ -198,5 +199,6 @@ jobs:
           name: gpu-RUN012-A0-A1-outputs-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: outputs/
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 90
           compression-level: 0
