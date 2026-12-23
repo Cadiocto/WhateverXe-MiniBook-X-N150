@@ -1,3 +1,56 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-9 active; independent A0 gate added for RETRY-10 · 2026-12-24
+
+**Active request:** RETRY-9 / attempt 10.  
+**Request commit:** 867f418083b807c0a9a2126585f8266f990debb1.  
+**Actions Run:** 51420503137.  
+**Job:** 158887571367.  
+**Root journal checkpoint:** 7ab2ba80c2208b9837bcd020cb3592666fe72fc3.
+
+At the latest GitHub step poll, Run #9 had passed host controls, request validation, QEMU install, KVM preflight and pinned input preparation. The OpenIndiana guest step remained IN PROGRESS; no artifacts were available. The job log endpoint temporarily returned BlobNotFound while active. Run #9 uses its immutable request SHA, so later WIP commits do not change its checkout.
+
+## New A0-before-A1 gate for the next run
+
+The guest implementation previously built both A0 and A1 before the host static inspector ran. This was weaker than the Owner's explicit sequential acceptance order. A new independent guest inspector is now wired before A1:
+`build_one A0 → inspect_a0_guest.py → build_one A1`.
+
+The inspector produces `evidence/A0-independent-acceptance.json` and fails closed unless all of the following pass:
+- original A0 source export manifest remains intact;
+- exact nonempty, non-symlink .o/.d one-to-one inventory;
+- A0 headless/display TU and object counts 158/292;
+- no A1-only ADL-N C objects are present;
+- exactly six successful Solaris `ld -m` invocations with concrete object argv exactly equal to fresh module inventories;
+- nonempty link maps with matching SHA-256;
+- six final ELF64 AMD64 relocatable kernel modules, expected SUNW_KMOD dependencies and module entry symbols;
+- recognized x86_64 relocation types; drm_core .SUNW_ctf and drm_device CTF type;
+- Rust archive, dep-info, rust-link argv/map and final drm_core SHA are tied together;
+- A0 negative control excludes `gem_reservation_owner.rs`.
+
+The final host-side `inspect_a01.py` also now requires the exact A0 guest receipt with PASS before it can produce overall A0/A1 acceptance. Host controls compile the new script; regression test enforces the A0 → gate → A1 order, isolated import path and final inspector requirement.
+
+This gate is a published correction, not yet executed. Run #9 predates it. A new one-shot RETRY-10 / logical attempt 11 must run after Run #9 completes.
+
+## Published source changes for next attempt
+
+- 14c3a943bf45480250c80091a5c9d0ab58cc9bd1 — independent guest inspector.
+- bd26f740bec6a76cd50c8679f0fa89316636d69b — guest calls inspector between A0 and A1.
+- 709f5c4d8fa556e80c49fe27bc836e8c3a0538d3 — host workflow py_compile includes inspector.
+- 112218b38895667cfc4452b5082be261769ac8b6 — ordering/check regression.
+- f0ef6c202bb480b0cb5a8d911665efa9fb4a3865 — evidence root path correction.
+- 6dca205b120a41e30cd8139181dc4e491ca19d04 — explicit sys.path for Python `-I`.
+- d5f8af9b11b4ba816647be6f5fdeb93bfa047914 — import-path regression.
+- 683f98d9c22dd0c1d32f8f168493285f0a29303f — final host inspector requires A0 guest PASS.
+- 04809aceffb9907cea084ffd0ae20b4371a35905 — final acceptance regression.
+
+## Next steps
+
+1. Complete Run #9; inspect guest identity, facade-C/Rust checks, and any A0/A1 compiler/linker progress from evidence.
+2. Verify evidence ZIP and internal checksums.
+3. Issue a new immutable RETRY-10 request (attempt 11) only after Run #9 completes, with approved_head equal to its exact parent and no CI-skip commit marker.
+4. Require the new A0 guest gate PASS before A1 starts; then require final host inspector and seal PASS.
+
+Native A0/A1 remains NOT PASS until real driver ELF outputs, object/dependency and linker evidence, independent inspection and sealing all pass. Runtime driver load/attach, RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — RETRY-9 active · 2026-12-24
 
 **Request commit:** 867f418083b807c0a9a2126585f8266f990debb1.  
