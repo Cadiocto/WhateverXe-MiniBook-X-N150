@@ -216,8 +216,8 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
                 [bash, "-ec", f'REPO="{root}"; SYSINC="{root}/sdk"; '
                  f'. "{flags}"; printf "%s\\n%s\\n" "$BASENAME_CPPFLAG" "$DEPFLAGS"'],
                 check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            self.assertEqual(source_flags.stdout.splitlines(),
-                             ["-DKBUILD_BASENAME=", "-MD -MF"])
+            flag_values = source_flags.stdout.splitlines()
+            self.assertEqual(flag_values, ["-DKBUILD_BASENAME=", "-MD -MF"])
 
             bindir = root / "bin"
             bindir.mkdir()
@@ -238,8 +238,8 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
                 f"CC = {fake_cc}\\n"
                 "CFLAGS = -m64 -std=gnu99 -O0 -gdwarf-4\\n"
                 "CPPFLAGS = -D_KERNEL -nostdinc\\n"
-                "BASENAME_CPPFLAG = -DKBUILD_BASENAME=\\n"
-                "DEPFLAGS = -MD -MF\\n"
+                f"BASENAME_CPPFLAG = {flag_values[0]}\\n"
+                f"DEPFLAGS = {flag_values[1]}\\n"
                 "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)\\n"
                 r'COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)' + "\n"
                 "COMPILE = $(COMPILE.c)\\n"
