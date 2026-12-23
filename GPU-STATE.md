@@ -2780,3 +2780,14 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - Exact pinned mapping: `INTEL_ADLN_IDS(INTEL_VGA_DEVICE, &adl_p_info)`; `adl_p_info = GEN12_FEATURES + INTEL_ALDERLAKE_P`, `ppgtt_size=48`, `dma_mask_size=39`.
 - The Gen12 guard / early cleanup finding remains unchanged: `GRAPHICS_VER > 9` rejects it, and current `pci_disable_device()` can clear PCI_COMMAND_MASTER via config write. This remains source-level only.
 - Run #10 remains one active guest `51434382449` / job `158935265936`; steps 1–8 PASS, step 9 IN PROGRESS, steps 10–14 PENDING, no artifacts. Do not start another guest.
+
+
+---
+
+## LIVE CHECKPOINT — display-console pre-probe boundary audited — 2026-12-23T21:03:03Z
+
+- A1 compiles both i915n `headless` and `display` variants; only compile evidence, not attach or console takeover.
+- Display variant calls `i915n_con_attach_early()` before `lkpi_pci_attach()`; failure invokes `i915n_con_attach_undo()`. The console selection predicate uses Intel vendor, BAR2 containing loader framebuffer, and a 32-bit RGB format, but no explicit ADL-N generation check in that predicate. Its BAR2 comment is scoped to Gen6–Gen9.5.
+- The pinned Gate gfx_private attach sets `primary-controller` at attach; actual framebuffer mapping and shadow allocation happen only on VIS_DEVINIT; devmap routine is documented as not working. The intended undo precedes consconfig open, but this order requires explicit proof for N150 and must be part of next display gate.
+- No target BAR2 or boot-fb values have been read; do not infer that the predicate matches N150. No real console/FB action is claimed.
+- Run #10 remains one guest IN PROGRESS; no artifacts or A0/A1 results yet in latest poll. Keep the Gen12 no-attach safety boundary in place.
