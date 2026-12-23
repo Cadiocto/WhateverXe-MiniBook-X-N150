@@ -1199,3 +1199,16 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Finding is source-level and conditional for early path on target state; not tested on hardware. Successful remove lacks visible symmetric clear in the pinned source.
 - P0 fix requirements and test matrix recorded in `gpu-n150/docs/GPU-RUN012-PCI-BUSMASTER-OWNERSHIP-AND-TEARDOWN-P0-2026-12-24-RU.md`. Design must track driver claim, preserve pre-existing firmware state before claim, clear only after all DMA-capable work is stopped, and block resource release/detach if clear is not confirmed. No simple guard widening or unchecked config write.
 - Run #10 remains a single active guest `51434382449` / job `158935265936`, steps 1–8 PASS, step 9 IN PROGRESS; no artifacts yet. Its immutable checkout is unaffected by this `[skip ci]` journal update.
+
+
+---
+
+## LIVE CHECKPOINT — RETRY-11 OpenIndiana guest started — 2026-12-23T22:24:14Z
+
+- Immutable request commit: `1af7fce33abed75dec3c77097d703f55cc31e894`; parent/approved_head: `d00aa65bdb032510c7a954e5385b6b81a4fe97d6`; logical attempt 12.
+- Run `51451803844`; job `158994864997`; request checkout SHA remains immutable.
+- Step 8 exact pinned source/VM preparation: SUCCESS. Step 9 (single disposable OpenIndiana amd64 guest) is now IN PROGRESS. Steps 10–14 (post-VM KVM, independent ELF/CTF inspector, seal and artifacts) remain PENDING.
+- The guest must build A0 and emit a passing in-guest independent acceptance receipt before the first A1 build command. No A1 pass is assumed until this event sequence is verified from logs and receipt.
+- There is exactly one active native guest for RETRY-11. The separate host-only workflow for the same commit, Run `51451803898`, completed SUCCESS and did not start a VM.
+- Latest branch journal HEAD at checkpoint time: `625a80dd0a5f978d8d2d0f52290324443cc99336`. This is a separate `[skip ci]` journal update and does not change request checkout `1af7fce33abed75dec3c77097d703f55cc31e894`.
+- No guest results or artifact hashes yet. Runtime/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
