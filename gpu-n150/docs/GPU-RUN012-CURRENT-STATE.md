@@ -1,3 +1,42 @@
+# GPU-RUN012 · CURRENT STATE — FIRST A0/A1 WORKFLOW FAILURE AND FIX · 2026-12-23
+
+**Latest code/CI fix:** `9d615254a1b9da8396151294027bcc585981d120` (parent `e674924a330fd93380b383a365e4bba5b002afec`).  
+**First A0/A1 workflow run:** [51343716847](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51343716847), conclusion FAILURE in host QMP protocol test.  
+**Status:** host fix published; retry request not yet published; A0/A1 native build still NOT RUN.
+
+## Run #1 diagnosis
+
+The job completed checkout and host-control tests. Five of six tests passed; `test_qmp_query_reads_real_protocol_exchange_and_requires_kvm` failed because the server thread remained alive after the QMP client function returned. The job-level seal correctly returned `FAIL_OR_INCOMPLETE` and uploaded a partial evidence archive (artifact ID `17666709096`; SHA-256 `24c3deb6f6bc5da58535a2b60277f67ae5c56753e4a22e64d8710b5406da3837`).
+
+No request validation, QEMU installation, KVM test, guest boot, dmake or native compilation occurred in that run.
+
+Root cause was resource lifetime: Python's `socket.makefile()` retains a reference to the underlying descriptor. Closing only the socket object left the server-side reader blocked. The fix explicitly closes the stream, then the socket, in `qmp_query_kvm()`'s `finally`.
+
+## Fix verification
+
+| Check | Result | Scope |
+|---|---:|---|
+| QMP protocol tests | 6/6 PASS | Local host; fake Unix QMP peer |
+| Full Python unit suite | 36/36 PASS | Local Debian host only |
+| Python `py_compile` | PASS | Local host |
+| Guest shell scripts `bash -n` | PASS | Syntax only |
+| Workflow YAML/trigger parse | PASS | Static only |
+| Real QEMU QMP/KVM | NOT RUN | Actions gate pending |
+| OpenIndiana A0/A1 | NOT RUN | Native guest pending |
+| RUN013 / CHUWI | NOT RUN | Later stages |
+
+The real Unix-socket protocol regression is meaningful for socket lifecycle but is not evidence that QEMU/KVM exists or works on the Actions runner.
+
+## Immutable retry handling
+
+The first request `gpu-n150/ci/requests/run012-a01.json` remains in history and is never edited or replayed. The corrected validator now points to a new path `gpu-n150/ci/requests/run012-a01-retry-1.json`, with request ID `RUN012-A01-OWNER-GO-RETRY-1` and logical request attempt `2`. A separate request commit will add exactly that one file; its `approved_head` must equal the commit's only parent. `github.run_attempt` must be `1`, so a GitHub Actions rerun remains forbidden. The new path is included in the dedicated workflow trigger.
+
+The legacy REPLAY file `gpu-n150/ci/request.json` remains blob `e7178cc6425da1f333ecab381a3562a550268ef4`; the legacy workflow is unchanged.
+
+## Next gate
+
+Publish the journal and then publish the separate retry request. Verify the new run is attached to the request commit. If host controls pass, the next blocker is actual runner KVM access. The workflow must never silently use TCG. Only after KVM and SDK/source preparation gates pass can it start the OpenIndiana guest and proceed with sequential A0 then A1. Native build, load/attach, RUN013 and physical hardware results remain NOT TESTED.
+
 # GPU-RUN012 · CURRENT STATE — A0/A1 WORKFLOW INTEGRATION · 2026-12-23
 
 **Remote branch at this update:** `agent/oi-intel-n150-gpu`  

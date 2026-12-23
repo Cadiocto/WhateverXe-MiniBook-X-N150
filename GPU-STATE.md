@@ -1,3 +1,15 @@
+# GPU-RUN012 · First A0/A1 workflow failure fixed · 2026-12-23
+
+**First dedicated workflow run:** [#1 / 51343716847](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51343716847), request commit `e674924a330fd93380b383a365e4bba5b002afec`. The workflow reached host preflight tests, failed in `test_qmp_query_reads_real_protocol_exchange_and_requires_kvm`, and stopped before owner-request validation, QEMU install, KVM preflight, VM, A0 or A1. Job `158621284533`. Evidence artifact `17666709096`, uploaded archive SHA-256 `24c3deb6f6bc5da58535a2b60277f67ae5c56753e4a22e64d8710b5406da3837`. The failure was caused by `qmp_query_kvm()` closing the socket object but not its `socket.makefile()` stream; the peer therefore did not receive EOF and its test server thread stayed alive.
+
+**Fix:** commit `9d615254a1b9da8396151294027bcc585981d120`, parent first request commit `e674924a330fd93380b383a365e4bba5b002afec`. QMP stream now closes before the socket in `finally`. Regression is covered by the real local Unix-socket QMP test. The complete local host suite now passes **36/36**; all CI Python files pass `py_compile`; both guest scripts pass `bash -n`; workflow YAML/trigger structure parses and includes an independent retry path. Scope remains host-only.
+
+**One-shot retry design:** the first request remains immutable at `gpu-n150/ci/requests/run012-a01.json` and is recorded as consumed. The validator now expects a new file `gpu-n150/ci/requests/run012-a01-retry-1.json`, request ID `RUN012-A01-OWNER-GO-RETRY-1`, logical request attempt `2`, and a fresh `approved_head` equal to the retry request commit's only parent. The GitHub Actions run itself must still have `run_attempt == 1`; rerunning a previous run remains rejected. The workflow source commit does not trigger a VM by itself. The retry request is the only next trigger.
+
+**Preserved invariants:** legacy `gpu-n150/ci/request.json` blob remains `e7178cc6425da1f333ecab381a3562a550268ef4`; legacy REPLAY workflow remains unchanged. No Actions Re-run, native build, OpenIndiana guest, KVM launch, RUN013, driver install/load/attach or physical CHUWI operation has occurred in this fix step. The previous failure remains in Actions history and evidence.
+
+**Next:** publish this status, add only the new retry request file in its own commit with parent equal to the reviewed code+journal HEAD, then inspect the new run. If it passes host checks, the next gate is actual KVM; if KVM is not writable the workflow must fail before VM instead of using TCG.
+
 # GPU-RUN012 · A0/A1 native qualification pipeline published · 2026-12-23 18:05 +0500
 
 **Owner order accepted.** Active branch: `agent/oi-intel-n150-gpu`. Owner baseline supplied: `9bebefe0669ec758d509ce9955def8caf52d5bdd`. Actual branch at recovery start had already advanced through three owner-order journal commits to `12ca18aed641160c3749c2f8a59008b0ce043a8a`; no reset, force-push or history rewrite was used.
