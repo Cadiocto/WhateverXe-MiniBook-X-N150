@@ -74,11 +74,40 @@ pkg list -Hv developer/build/gnu-make developer/versioning/git shell/ksh93 runti
     > "$E/packages-required-a01.txt"
 for t in /usr/bin/dmake /usr/bin/ld /usr/bin/git /usr/gcc/14/bin/gcc /usr/gcc/10/bin/gcc \
     /usr/gnu/bin/make /usr/gnu/bin/tar /usr/gnu/bin/nm /opt/onbld/bin/i386/ctfconvert \
-    /opt/onbld/bin/i386/ctfmerge /opt/onbld/bin/i386/ctfdump elfdump readelf python3; do
+    /opt/onbld/bin/i386/ctfmerge /opt/onbld/bin/i386/ctfdump elfdump readelf python3 sha256sum; do
     command -v "$t" >/dev/null || { echo "Missing target tool: $t" >&2; exit 14; }
 done
-grep -Fq 'developer/build/onbld@0.5.11-2026.0.0.23356:' <(cat "$E/packages-before-a01.txt")
+# The pinned 202610-build qcow2 carries onbld FMRI 23349. The target
+# illumos-gate source/SDK is independently pinned to c893fd03ad and built below.
+# Record the image's exact package and tool bytes; do not silently accept another FMRI.
+ONBLD_FMRI_PREFIX='developer/build/onbld@0.5.11-2026.0.0.23349:'
+grep -Fq "$ONBLD_FMRI_PREFIX" "$E/packages-before-a01.txt"
+printf '%s\n' "$ONBLD_FMRI_PREFIX" > "$E/onbld-package.expected"
+pkg info developer/build/onbld > "$E/onbld-package-info.txt"
 test "$(/usr/gcc/14/bin/gcc -dumpfullversion)" = 14.3.0
+{
+    printf 'running_kernel='
+    uname -srvmp
+    printf '\nOpenIndiana release:\n'
+    cat /etc/release
+    printf '\nONBld package:\n'
+    pkg list -Hv developer/build/onbld
+    printf '\nGCC 14:\n'
+    /usr/gcc/14/bin/gcc --version
+    printf '\nGCC 10:\n'
+    /usr/gcc/10/bin/gcc --version
+    printf '\ndmake:\n'
+    /usr/bin/dmake -V 2>&1 || :
+    printf '\nlinker:\n'
+    /usr/bin/ld -V 2>&1 || :
+} > "$E/guest-build-tools.txt" 2>&1
+: > "$E/guest-build-tools.sha256"
+for t in /usr/bin/dmake /usr/bin/ld /usr/bin/git /usr/gcc/14/bin/gcc /usr/gcc/10/bin/gcc \
+    /usr/gnu/bin/make /usr/gnu/bin/tar /usr/gnu/bin/nm /opt/onbld/bin/i386/ctfconvert \
+    /opt/onbld/bin/i386/ctfmerge /opt/onbld/bin/i386/ctfdump elfdump readelf python3 sha256sum; do
+    resolved=$(command -v "$t")
+    sha256sum "$resolved" >> "$E/guest-build-tools.sha256"
+done
 
 phase_start transfer
 rm -rf "$work"
