@@ -270,7 +270,11 @@ build_one() {
     for module in drm_core linuxkpi drm_helpers drm_kms; do
         cd "$src/usr/src/uts/intel/$module"
         step "$label-$module-setup" /usr/bin/dmake setup
-        step "$label-$module-all" /usr/bin/dmake all 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF'
+        # Do not use "all" here: Makefile.uts runs a recursive dmake for build-all,
+        # and this dmake does not carry the parent COMPILE/DEPFLAGS overrides.
+        # setup has already generated the module flags; direct build-all keeps the
+        # exact COMPILE.tu and depfile flags in the process that executes recipes.
+        step "$label-$module-all" /usr/bin/dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF'
         if [[ $module == linuxkpi ]]; then
             test -s "$src/usr/src/uts/intel/linuxkpi/obj64/linuxkpi.mapfile"
         fi
@@ -281,7 +285,9 @@ build_one() {
         display=0
         [[ $variant == display ]] && display=1
         step "$label-i915n-$variant-setup" /usr/bin/dmake setup VARIANT="$variant" DISPLAY="$display"
-        step "$label-i915n-$variant-all" /usr/bin/dmake all 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF' VARIANT="$variant" DISPLAY="$display"
+        # Run the final target directly for the same reason as the shared modules:
+        # dependency emission must reach the actual compiler recipe after setup.
+        step "$label-i915n-$variant-all" /usr/bin/dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF' VARIANT="$variant" DISPLAY="$display"
         CODEMGR_WS=$src I915_DISPLAY=$display sh "$src/usr/src/tools/build/tus.sh" i915 \
             | LC_ALL=C sort > "$E/$label-$variant.tus"
         expected=158
