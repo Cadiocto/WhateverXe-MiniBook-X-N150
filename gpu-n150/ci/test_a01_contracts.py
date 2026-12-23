@@ -61,13 +61,34 @@ class GuestBuildDependencyTests(unittest.TestCase):
                 self.assertIn("COMPILE=$(COMPILE.tu)", command)
                 self.assertIn("DEPFLAGS=-MD -MF", command)
 
-    def test_guest_onbld_fmri_matches_pinned_202610_image_and_is_recorded(self):
+    def test_guest_onbld_fmri_matches_verified_builder_2106_image(self):
         guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        self.assertEqual(GUEST_ONBLD_FMRI_PREFIX,
+                         "developer/build/onbld@0.5.11-2026.0.0.23356:")
         self.assertIn(GUEST_ONBLD_FMRI_PREFIX, guest)
         self.assertIn('pkg info developer/build/onbld', guest)
         self.assertIn('guest-build-tools.sha256', guest)
-        self.assertNotIn('23356', guest)
+        self.assertNotIn('23349', guest)
         self.assertIn('sha256sum;', guest)
+
+    def test_a01_vm_uses_prepared_pinned_anyvm_builder_not_stock_action(self):
+        workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(encoding="utf-8")
+        prepare_a01 = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
+        prepare = (HERE / "prepare.py").read_text(encoding="utf-8")
+        pins = json.loads((HERE / "pins.json").read_text(encoding="utf-8"))
+        vm_start = workflow.index("Build A0 then A1 in one disposable OpenIndiana amd64 guest")
+        vm_end = workflow.index("Verify the actual VM used KVM without TCG fallback", vm_start)
+        vm_step = workflow[vm_start:vm_end]
+        self.assertIn("uses: ./.gpu-vm", vm_step)
+        self.assertNotIn("uses: vmactions/openindiana-vm@", vm_step)
+        self.assertIn('common.machine("A1-R01")', prepare_a01)
+        self.assertLess(workflow.index("python3 -u gpu-n150/ci/prepare_a01.py 2>&1 | tee evidence/prepare-a01.log"),
+                        vm_start)
+        self.assertEqual(pins["release"], "2.1.6")
+        self.assertIn("action = Path('.gpu-vm')", prepare)
+        self.assertIn("BUILDER_VERSION=2.1.5", prepare)
+        self.assertIn("'BUILDER_VERSION='+P['release']", prepare)
+        self.assertIn("fs.copyFileSync(path.join(__dirname, 'verified.py'), anyvmPath);", prepare)
 
     def test_guest_sdk_target_is_pinned_independently_of_booted_kernel(self):
         guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
