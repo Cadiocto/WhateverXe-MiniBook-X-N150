@@ -1,3 +1,20 @@
+# GPU-RUN012 · RETRY-6 stale assertion corrected; RETRY-7 prepared · 2026-12-23 22:31 +0500 (17:31 UTC)
+
+**Verified source head:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.
+
+**Run #6:** 51394843909 / request 34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8. Host-control QMP suite 6/6 PASS. A01 contract tests 15 total, 14 PASS / 1 FAIL. The new JSON manifest normalizer regression passed. Only stale source-text assertion remained: test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal expected direct receipt list/tuple equality, while prepare_a01.py now calls stage_pair_manifests_match(receipt.get("manifests")). Evidence artifact 17687059182, SHA-256 fa5f4772296a956afe3139570b40f29e561b99eab13a8b024baf1f38edfe756c; all internal checksums verified. QEMU/KVM/request validation and source preparation were skipped.
+
+**Fix:** test assertion now expects the actual normalizer call and retains the sequencing checks (Cargo vendor -> stage_pair -> remove checkout). Request contract advanced to RETRY-7 / attempt 8:
+- path gpu-n150/ci/requests/run012-a01-retry-7.json;
+- ID RUN012-A01-OWNER-GO-RETRY-7;
+- template gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-7.json;
+- workflow path filter contains retry-7.
+
+**Next:** record journals, create exactly one new request file with approved_head equal to the exact parent, and a commit subject without [skip ci] / [ci skip]. Then inspect the exact Actions run. Host test correction and manifest normalization remain NOT YET RE-EXECUTED. A0/A1 and all native/runtime/hardware stages remain NOT RUN.
+
+**Safety/history:** RETRY-6 and all older request files remain immutable; no changes to legacy replay request/workflow, no force push/reset/rebase, no hardware operations, all platform safety invariants preserved.
+---
+
 # GPU-RUN012 · Run #6: manifest normalizer tests pass; stale source assertion failed · 2026-12-23 22:29 +0500 (17:29 UTC)
 
 **Actions Run #6:** 51394843909; request commit 34745d2be5de0dcd3b04d6ea8d5563ee9f70cdc8; job 158798662431. Result FAIL in host controls; QEMU/KVM/request validation and source preparation were skipped.
