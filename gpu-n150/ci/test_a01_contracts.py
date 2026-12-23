@@ -129,6 +129,8 @@ class GuestBuildDependencyTests(unittest.TestCase):
         self.assertIn("sys.path.insert(0, str(CI))", inspector)
         self.assertIn("scan_tree(intel)", inspector)
         self.assertIn("check_link_object_inputs", inspector)
+        self.assertIn("A0-all-module-object-files.sha256", inspector)
+        self.assertIn("A0-all-module-dependency-files.sha256", inspector)
         self.assertIn("A0-rust-trace.json", inspector)
         self.assertIn("A0-independent-acceptance.json", inspector)
         self.assertIn("SUNW_KMOD", inspector)
