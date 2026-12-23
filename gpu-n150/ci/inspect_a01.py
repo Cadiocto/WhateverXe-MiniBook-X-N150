@@ -259,6 +259,14 @@ def main() -> None:
     require((E / "guest-a01.exit").read_text().split("\t")[1] == "0", "guest exit code was not zero")
     require((E / "collect-a01.exit").read_text().strip() == "0", "guest collection failed")
     require((E / "gate-mode.txt").read_text().strip() == "non-DEBUG", "target SDK is not non-DEBUG")
+    a0_gate_path = E / "A0-independent-acceptance.json"
+    require(a0_gate_path.is_file() and not a0_gate_path.is_symlink(),
+            "missing independent A0 acceptance receipt from the OpenIndiana guest")
+    a0_gate = json.loads(a0_gate_path.read_text(encoding="utf-8"))
+    require(a0_gate.get("schema") == "OI-N150-GPU-RUN012-A0-INDEPENDENT-GUEST-ACCEPT-1"
+            and a0_gate.get("source_set") == "A0" and a0_gate.get("result") == "PASS"
+            and not a0_gate.get("failures"),
+            "A0 did not pass its independent guest gate before A1 was allowed to start")
     require((E / "sdk-ddi-map-sha256.txt").read_text().strip() ==
             "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b",
             "wrong target SDK DDI map")
@@ -362,6 +370,7 @@ def main() -> None:
     report = {
         "schema": "OI-N150-GPU-RUN012-A01-STATIC-ACCEPT-1",
         "result": "PASS",
+        "independent_a0_guest_acceptance": a0_gate,
         "sets": summaries,
         "native_counts": {f"{a}-{b}": n for (a, b), n in actual.items()},
         "object_and_depfile_inventory_counts": inventory_counts,
