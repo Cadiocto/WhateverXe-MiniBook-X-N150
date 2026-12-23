@@ -187,6 +187,7 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
 
         patch_path = HERE.parent / "patches/0008-drm-core-ctf-basename-depfile-flags.patch"
         patch_text = patch_path.read_text(encoding="utf-8")
+        # Preserve real source line boundaries so git apply validates the pinned hunk context.
         original = (
             "# SPDX-License-Identifier: MIT\n"
             "# Copyright 2026 The illumos-drm authors\n"
