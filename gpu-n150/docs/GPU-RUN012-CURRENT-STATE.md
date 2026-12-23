@@ -1109,3 +1109,13 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Uploaded owner handoff ZIP `OI_Intel_N150_Coding_Agent_Handoff_2026-12-24(1).zip`: all 12 entries listed in `SHA256SUMS.txt` verified PASS.
 - Next: finish Run #10 and inspect the A0 receipt before any A1 event; then verify host inspection, KVM, artifacts and checksums. Stage B starts from the PCI/Gen12 early-path fix plus closure of Rust object/callsite, runtime ABI/private CTF and DDI/devmap gaps. No physical hardware test has run.
 - Qualification: A0/A1 NOT YET ACCEPTED; kernel runtime ABI UNVERIFIED; driver load/attach NOT RUN; display/KMS/2D/3D/VA-API NOT TESTED; physical CHUWI NOT TESTED.
+
+
+---
+
+## LIVE CORRECTION — PCI ID family mapping made exact — 2026-12-23T20:59:44Z
+
+- Corrected the previous live report wording: `8086:46D4` is in `INTEL_ADLN_IDS`, not `INTEL_RPLS_IDS`.
+- Exact pinned mapping: `INTEL_ADLN_IDS(INTEL_VGA_DEVICE, &adl_p_info)`; `adl_p_info = GEN12_FEATURES + INTEL_ALDERLAKE_P`, `ppgtt_size=48`, `dma_mask_size=39`.
+- The Gen12 guard / early cleanup finding remains unchanged: `GRAPHICS_VER > 9` rejects it, and current `pci_disable_device()` can clear PCI_COMMAND_MASTER via config write. This remains source-level only.
+- Run #10 remains one active guest `51434382449` / job `158935265936`; steps 1–8 PASS, step 9 IN PROGRESS, steps 10–14 PENDING, no artifacts. Do not start another guest.
