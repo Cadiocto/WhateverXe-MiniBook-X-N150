@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,\n                           GUEST_ONBLD_FMRI_PREFIX)
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
 RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
@@ -59,6 +59,21 @@ class GuestBuildDependencyTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn("COMPILE=$(COMPILE.tu)", command)
                 self.assertIn("DEPFLAGS=-MD -MF", command)
+
+    def test_guest_onbld_fmri_matches_pinned_202610_image_and_is_recorded(self):
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        self.assertIn(GUEST_ONBLD_FMRI_PREFIX, guest)
+        self.assertIn('pkg info developer/build/onbld', guest)
+        self.assertIn('guest-build-tools.sha256', guest)
+        self.assertNotIn('23356', guest)
+        self.assertIn('sha256sum;', guest)
+
+    def test_guest_sdk_target_is_pinned_independently_of_booted_kernel(self):
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        gate = (HERE / "gate_sdk_a01.sh").read_text(encoding="utf-8")
+        self.assertIn('uname -srvmp', guest)
+        self.assertIn('expected_gate=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67', gate)
+        self.assertIn('export VERSION=illumos-c893fd03ad8b8be59f62b9f3a1573835ff5b1b67', gate)
 
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
