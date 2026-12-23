@@ -1,3 +1,37 @@
+# GPU-RUN012 · RETRY-9 armed after Run #8 facade fix · 2026-12-24
+
+**Verified code fix commits:**
+- `41ed5b3cdc15ab63797c1a54bf6970de200a2730` — generate native C facade fixture before Rust comparison.
+- `19a0838939bb838fea0dcd36cdb525b466e4f476` — regression test for facade fixture ordering.
+**Run #8:** 51399952849, request `d774064393133616e1478f5c00a5c140e91e859f`, failed at `facade-rust`; detailed report and artifacts are indexed below.
+
+## RETRY-9 contract
+
+- Request path: `gpu-n150/ci/requests/run012-a01-retry-9.json`.
+- Request ID: `RUN012-A01-OWNER-GO-RETRY-9`.
+- Logical attempt: 10.
+- Contract constant commit: `367f736ccc0e0b13a9b7354c768178150b8f3b1d`.
+- Template commit: `598926daee72996af3aa650a7191bfa8d147cf01`.
+- Workflow trigger commit: `de8bb6fd5efc5526ee5062cdc1744c5f35be87dd`.
+- All previous request paths remain immutable. No RETRY-9 request commit has been made yet; it must contain only the new request JSON, use the exact parent as `approved_head`, and have no CI-skip marker.
+
+## Run #8 evidence and exact failure
+
+Actions Run 51399952849 / job 158816395671 completed FAIL_OR_INCOMPLETE. Guest confirmed OI 2026.10 amd64, ONBld .23356, GCC 14.3.0-oi-4, GCC 10.5.0-oi-3, Solaris ld 5.11-1.1793. Gate bootstrap/setup/UTS rc=0; DDI C/Rust probe matched 81 items; UAPI matched 111 sizes, 497 offsets and 121 ioctl values. The one failure was the missing `target/check/facade-gcc.out` fixture before the Rust facade checker. A0 module compile/link did not start.
+
+Evidence ZIP `17695690917`: SHA-256 `1354585c8e98c7c114d40c292de480844891c873e74c9c19ceb88d60953bfe23` (95/95 internal checksums pass). Outputs ZIP `17695456093`: SHA-256 `7ccf9249fa082560b23fc82e4f97a68298e96e8090cd50d5728039e200852701` (31/31 pass). Per-module .o/.d lists are empty; no driver ELF.
+
+Reports:
+- `gpu-n150/docs/GPU-RUN012-RUN8-FACADE-FIX-REPORT-RU.md`
+- `gpu-n150/evidence/run012/51399952849/README.md`
+
+## RETRY-9 next operation
+
+Recheck remote HEAD and current Actions. If no RETRY-9 run exists, create exactly one immutable request-only commit with parent-exact approved_head and no CI-skip marker. Verify workflow run by exact SHA. Require all host controls, request validation, QEMU/KVM, source preparation, guest identity, Gate SDK and facade preflight to pass before A0 begins. After A0 compile/link, perform independent A0 acceptance before A1. Do not mark the driver build or runtime as PASS from SDK/UAPI checks.
+
+**Milestone status:** Gate SDK build PASS in Run #8; Native A0/A1 driver build NOT PASS; driver module ELF/CTF NOT RUN; VM runtime/driver load/attach NOT RUN; display/2D, 3D/Mesa, video decode and physical CHUWI NOT TESTED.
+---
+
 # GPU-RUN012 · Run #8: OpenIndiana guest and Gate SDK PASS; facade fixture ordering fixed · 2026-12-24 (Run finished 2026-12-23 18:43:45 UTC)
 
 **Verified source/test head:** `19a0838939bb838fea0dcd36cdb525b466e4f476`.  
