@@ -302,3 +302,32 @@ Binary artifacts are published under gpu-n150/qualification/: GPU-RUN012-OFFLINE
 Stage A host retest and evidence publication are recorded. This does not constitute hardware qualification, target integration, framebuffer caller acceptance, or full GPU-RUN012 acceptance. Framebuffer API remains BLOCKED. RUN013 remains PROHIBITED. No CI was manually triggered; request.json remains unchanged at blob e7178cc6425da1f333ecab381a3562a550268ef4.
 
 Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
+
+
+---
+
+# 23 декабря 2026 — новое распоряжение владельца: продолжать до рабочего драйвера
+
+**Действующее решение:** все прежние операционные запреты OFFLINE ONLY / Published HOLD / RUN013 PROHIBITED superseded. Владелец прямо распорядился снять процессные ограничения и продолжать разработку до рабочего драйвера либо конкретного существенного технического результата. Все native builds и qualification выполняются на GitHub Actions runners, не на локальном Linux контейнере.
+
+## Разрешённый путь
+
+1. Восстановить A0/A1 из сохранённых review/recovery пакетов, reconcile с текущим checkout и опубликовать выделенный workflow.
+2. Запустить на GitHub Actions настоящий OpenIndiana native build A0 → A1. Предпочитать runner с подтверждённым KVM; при недоступности — подобрать другой GitHub Actions runner либо выполнить ограниченный по времени QEMU/TCG OpenIndiana guest run. TCG допустим только как CPU emulation для настоящей OpenIndiana guest toolchain. Linux substitute build запрещён.
+3. Устранить реальные ошибки `dmake`, `.o/.d`, Rust/FFI, linker maps, ELF/CTF/providers. Missing evidence всегда FAIL.
+4. После A1 PASS провести независимый integration audit, затем перейти к следующему производственному slice: активная компоновка, build wiring, call path, затем RUN013+ по отдельному request/workflow.
+5. После статических и native safety gates разрешена controlled hardware/runtime qualification на CHUWI MiniBook X N150 с заранее описанным rollback path.
+
+## Что superseded
+
+Старые исторические пункты «RUN013 PROHIBITED», «No Actions/CI», «No QEMU/VM», «No native build», «No hardware qualification» остаются как история предыдущего состояния, но больше не являются действующими ограничениями. Новое распоряжение владельца имеет приоритет.
+
+## Неизменные инженерные инварианты
+
+Не отключать VT-d/DMA isolation; не ослаблять EFI/DMAR/RMRR, PCI resources/lease, GGTT/PPGTT, submission/retirement или quarantine/failure containment. Не ломать touchpad, Wi-Fi, USB, boot/firmware и unrelated system state. Физические действия обратимы, с известным good boot и журналом rollback. Не называть драйвер рабочим, пока реальное устройство не привязано и ожидаемая функция не проверена без kernel fault/regression.
+
+## Обязательный GitHub журнал на каждом шаге
+
+Обновлять root `GPU-STATE.md`, этот `GPU-RUN012-CURRENT-STATE.md`, русскоязычный run report и `evidence/<run-family>/<run-id>/`; загружать checksummed Actions artifact. Фиксировать commit SHA, workflow/run URL, attempt, runner/guest, source pins, compiler/tool versions, все exit codes, полные stdout/stderr, `.o/.d` inventory, linker argv/maps, Rust source→archive→link trace, ELF/CTF/provider checks, итог PASS/FAIL и следующий шаг. Не ограничиваться зелёным статусом job.
+
+**Handoff:** текущая ветка `agent/oi-intel-n150-gpu`, HEAD перед текущим journal commit `340b4c653e77ce581b5edd6aa44e655755ae8cf8`. Старый `gpu-n150/ci/request.json` (blob `e7178cc6425da1f333ecab381a3562a550268ef4`) и старый REPLAY workflow (blob `cb792bc08c68d24091f601f85575f8ecb953243d`) сохраняются без изменения; новые запуски используют отдельные request paths.
