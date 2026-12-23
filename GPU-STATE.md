@@ -1,6 +1,20 @@
 # OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
 
 **Branch:** agent/oi-intel-n150-gpu  
+**HEAD before this journal update:** 6628cc818b63a6c6ddcde318a4b794c0a5b1b59e  
+**Last native attempt:** RETRY-10 / Run 51434382449 / job 158935265936 — FAILURE at A0 drm_core CTF compile. The bare "drm_facade_ctf" GCC argument was caused by missing BASENAME_CPPFLAG and DEPFLAGS in the original drm_core CTF flags fragment. Patch 0008 adds both; CTF source and target remain intact. Evidence/output artifact checksums passed (113/113 and 61/61 inner entries).  
+**Host-only source-pair discovery:** Run 51449869179 SUCCESS, job 158988337734. Exact A0/A1 source staging, full exports, manifests and reverse application PASS. Final overlay tree is 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7. Downloaded discovery artifact outer SHA-256 matches GitHub: fb63cad1fca04e5fb550831a316df6443f930b477469c2b616d6eb3bf71f7229. Two CTF argv regression tests PASS. Discovery is host-only, native=NOT RUN.  
+**Pins:** FINAL_ROOT 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; STAGE_PAIR_SHA256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04; STAGE_PAIR_TREES length 10; A1 manifest 1594 / 9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b.  
+**Next:** complete full host-only A0/A1 regression suite; then issue one immutable RETRY-11 / logical attempt 12 request with exact-parent approved_head. A0 guest independent PASS receipt must precede the first A1 build command.  
+**P0 safety:** PCI Bus Master ownership/teardown is unresolved. No physical attach/probe. Driver runtime/load/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+---
+
+## Historical snapshots below (preserved; not current status)
+
+# OI-Intel-N150 — CURRENT LIVE STATUS · 2026-12-24
+
+**Branch:** agent/oi-intel-n150-gpu  
 **HEAD before this journal update:** 3f719a9a06e6ec7eb644b0e77400d7faadbd4953  
 **Last completed native attempt:** RETRY-10 / Run 51434382449 / job 158935265936 — FAILURE. Exact request 86a621e4bebf9f2cf1ef30c0c1e4249c7691e669; approved parent 6f1947169c5fc6bdd7f476680435b11427dec67e.  
 **Failure:** A0 drm_core CTF compile received a naked "drm_facade_ctf" argument because the pinned CTF flags fragment omitted BASENAME_CPPFLAG and DEPFLAGS. Exact root cause and artifact hashes: gpu-n150/docs/GPU-RUN012-RETRY10-CTF-FLAGS-ROOT-CAUSE-2026-12-24-RU.md. A1 did not start; post-VM KVM and independent host inspection were skipped.  
