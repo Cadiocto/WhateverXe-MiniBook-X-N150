@@ -3,9 +3,9 @@
 
 import re
 
-REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-3.json"
-REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-3"
-REQUEST_ATTEMPT = 4
+REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-4.json"
+REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-4"
+REQUEST_ATTEMPT = 5
 EXPECTED = {
     "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
     "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
@@ -46,3 +46,8 @@ def regular_request_blob(tree_entry: str) -> bool:
         return False
     return (mode == "100644" and kind == "blob" and path == REQUEST_PATH
             and re.fullmatch(r"[0-9a-f]{40}", oid) is not None)
+
+
+def is_full_commit_sha(value: object) -> bool:
+    """Accept only a lowercase, full 40-hex Git commit identifier."""
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) is not None
