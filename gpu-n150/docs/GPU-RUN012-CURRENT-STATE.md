@@ -1,3 +1,20 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-7 ready after Run #6 test correction · 2026-12-23 22:32 +0500
+
+**Source/test checkpoint:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.  
+**Latest branch checkpoint before journal:** 5a38d8f62c9e8e75ec68454c200d7601147222e9.  
+**Root journal checkpoint:** c70a61b366e95b1ea602657622742b9a4d1a6768.
+
+Run #6 / 51394843909 / job 158798662431: KVM protocol 6/6 PASS; contract suite 14/15 PASS. The single failure was a stale source-text assertion expecting direct JSON list/tuple equality. The normalizer itself passed its positive JSON round-trip and negative mismatch cases. The test now checks for stage_pair_manifests_match(receipt.get("manifests")) while preserving Cargo-vendor → stage_pair → checkout cleanup ordering.
+
+RETRY-7 / logical attempt 8 is prepared in code:
+- request path gpu-n150/ci/requests/run012-a01-retry-7.json;
+- ID RUN012-A01-OWNER-GO-RETRY-7;
+- approved_head must equal the exact parent of the new one-file request commit;
+- immutable template and workflow trigger are published.
+
+No RETRY-7 request commit has yet been created. The next step is to re-check branch HEAD and create only that request file with a commit message free of CI-skip markers. Verify the associated run's head SHA, test steps, source preparation and KVM result. Native A0/A1 and all later qualification remain NOT RUN.
+
+---
 # GPU-RUN012 · CURRENT STATE — RETRY-7 prepared after stale assertion · 2026-12-23 22:31 +0500
 
 **Source head:** 7c3246cf3e19e98741b6e2bcc327357724045ad0.  
