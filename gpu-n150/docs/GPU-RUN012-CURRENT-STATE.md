@@ -1,3 +1,28 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-8 OpenIndiana guest step active · 2026-12-23 23:00 +0500
+
+**Source/workflow correction checkpoint:** 4ca19c9d2f5e38aac7d382bb05b339b5ce160f6f.  
+**Root journal:** e7c0dbbca3a36e7e908d7ce97571dc92bac57e45.  
+**Current Run:** 51399952849 / job 158816395671.  
+**Request commit:** d774064393133616e1478f5c00a5c140e91e859f.
+
+RETRY-8 has passed the host-control step, owner request/ancestry validation, QEMU install, real runner KVM preflight and full source/SDK/VM input preparation. Its OpenIndiana guest step is IN PROGRESS.
+
+This is the first run using the corrected prepared local action ./.gpu-vm, produced by prepare_a01.py -> prepare.py::machine(), which patches the pinned AnyVM builder to 2.1.6. Job-log retrieval currently returns a transient BlobNotFound while the job runs. Builder version, guest package FMRI and native build result have therefore not yet been observed in this run.
+
+Next evidence to verify from the guest:
+1. AnyVM BUILDER_VERSION 2.1.6;
+2. guest ONBld FMRI .23356;
+3. GCC 14.3.0-oi-4 and required onbld tools;
+4. gate SDK installation from pinned gate commit c893fd03ad;
+5. actual A0 dmake compile/link with logs and object/dependency inventories;
+6. A0 independent inspection PASS before A1.
+Then verify A1, post-VM KVM and final sealing. No native PASS is yet claimed.
+
+Run #7 exact root cause is documented in GPU-RUN012-RUN7-VM-BUILDER-MISMATCH-RU.md; its evidence index is gpu-n150/evidence/run012/51395923925/README.md. Older runs remain immutable.
+
+**Native A0/A1:** NOT YET PASS. **Driver runtime/load/attach:** NOT RUN. **Display/2D, 3D, Mesa, video decode:** NOT TESTED. **Physical CHUWI:** NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — Run #7 root cause corrected; RETRY-8 source preparation active · 2026-12-23 22:58 +0500
 
 **Verified remote HEAD before this journal update:** 1949ae146a589625df34af26faa3c206c541fa77.  
