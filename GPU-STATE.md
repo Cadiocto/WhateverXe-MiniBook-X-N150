@@ -2680,3 +2680,24 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - Current A0 inspector source SHA: `1fe3e10c898b9e52b5638151da3d560f965b971c`; guest sequence source SHA: `9235bbe2c8a72fb7ba2a92aa39d043c0242f6deb`; object/depfile checker SHA: `457e192ba7c0832c8973e0ca42619b69b4eecaeb`. The guest script text orders `build_one A0`, `A0-independent-gate`, then `build_one A1`; this implementation is not yet Actions-qualified.
 - Next: continue polling this same run (no duplicate guest); on completion capture final job/steps/logs/artifacts, verify outer GitHub SHA-256 and every inner checksum, and only then publish exact RETRY-9 outcome. After reconciling any build failure, extend RETRY-10 path/contract/template/tests on this branch, then create a separate immutable request-only commit with `approved_head` equal to its exact parent. Do not launch until Run #9 is complete.
 - Qualification status remains: native A0/A1 NOT PASS; load/attach NOT RUN; display/KMS/2D/3D/video decode NOT TESTED; physical CHUWI NOT TESTED.
+
+
+---
+
+## LIVE CHECKPOINT — A0 build complete; A1 native compilation active — 2026-12-23T20:36:49Z
+
+- Branch remains exactly `46d4c4f05a1582b1efafc3a3613f60f4672d4cad` before this checkpoint (compare base/head: identical).
+- Run #9 `51420503137`, request `867f418083b807c0a9a2126585f8266f990debb1`, job `158887571367` remains `in_progress`; current Actions step 9 is still the disposable OpenIndiana guest. Steps 1–8 PASS; post-VM KVM verification, final inspection, seal and artifact uploads are pending; current artifact list remains empty.
+- Newest retrieved job log: 35,721,872 characters / 52,996 lines; last timestamp `2026-12-23T20:33:43.7162693Z`.
+- Guest milestones in immutable Run #9 checkout:
+  - A0 native build start: `20:26:10Z`.
+  - A0 source manifest: PASS at `20:29:57Z`.
+  - A0 Rust source → Cargo archive → drm_core link trace: PASS at `20:29:57Z`.
+  - `A0-build-complete`: `20:29:57Z`.
+  - `A1-build-start`: `20:29:57Z`.
+  - A1 drm_core, linuxkpi, drm_helpers, drm_kms and i915n headless build phases reached their `*-all` commands; i915n display native GCC commands were still executing at the last log timestamp. No A1 build-complete marker yet.
+- Rust installer emitted a `$HOME differs from euid-obtained home directory` diagnostic during toolchain setup at `19:45:42Z`; the same run later emitted successful A0 Rust archive/link trace and A0 build-complete. Retain the diagnostic in raw evidence; it is not being reclassified as a fatal failure without exit-code evidence.
+- The guest source sequence in Run #9 still lacks the strict RETRY-10 A0-independent gate; this run built A1 after A0-build-complete. Do not treat A0 compilation/Rust trace as independent A0 acceptance.
+- RETRY-10 is not yet created or launched. Trigger allowlist and attempt contract gap remain to be fixed only after Run #9 completes.
+- Next: poll the existing guest, collect final step statuses and artifacts, verify artifact digests/checksums; then publish the exact Run #9 result and prepare RETRY-10 changes.
+- Native A0/A1 acceptance remains NOT PASS; runtime, module load/attach, display/2D, Mesa/3D, VA-API and physical CHUWI remain NOT RUN / NOT TESTED.
