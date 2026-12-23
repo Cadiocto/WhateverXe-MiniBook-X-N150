@@ -1,3 +1,29 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-9 contract published; request commit pending · 2026-12-24
+
+**Root journal checkpoint:** 81ff859982f71df736545ebf5ae4d8b928a5cb66.  
+**Latest source/test fix:** 19a0838939bb838fea0dcd36cdb525b466e4f476.
+
+Run #8 (51399952849) completed FAIL_OR_INCOMPLETE at `facade-rust`. The real OpenIndiana guest booted successfully, verified ONBld .23356 and GCC 14.3.0-oi-4, built the pinned Gate SDK (bootstrap/setup/UTS rc=0), matched 81 DDI layout items and passed UAPI (111 sizes, 497 offsets, 121 ioctl values). The failure was caused by the guest script running xtask before generating the C-produced `target/check/facade-gcc.out`.
+
+The fix now follows pinned illumos-drm check.sh: source FACADE_CHECK_FLAGS, compile facade_layout.c, extract `@@` records to the required file, verify nonempty, then call Rust facade-check. A separate target-SDK facade compile remains afterwards. Regression test checks this exact ordering.
+
+Run #8 artifacts:
+- Evidence 17695690917 / SHA-256 1354585c8e98c7c114d40c292de480844891c873e74c9c19ceb88d60953bfe23; 95/95 inner checksums pass.
+- Outputs 17695456093 / SHA-256 7ccf9249fa082560b23fc82e4f97a68298e96e8090cd50d5728039e200852701; 31/31 inner checksums pass.
+No A0/A1 driver modules compiled; per-module .o/.d lists are empty, no driver ELF exists.
+
+RETRY-9 / attempt 10 is prepared:
+- `gpu-n150/ci/requests/run012-a01-retry-9.json`;
+- `RUN012-A01-OWNER-GO-RETRY-9`;
+- contract commit 367f736ccc0e0b13a9b7354c768178150b8f3b1d;
+- template commit 598926daee72996af3aa650a7191bfa8d147cf01;
+- trigger commit de8bb6fd5efc5526ee5062cdc1744c5f35be87dd.
+
+The next operation is to verify the remote branch tip and Actions list, then create exactly one new request-only commit. It must set `approved_head` to its exact parent, retain all pinned inputs/authorization, and omit [skip ci] / [ci skip]. No RETRY-9 request or run exists yet in this checkpoint.
+
+**Next gate:** Run #9 must prove the host contracts, full source prep and the corrected facade C→Rust sequence in the OpenIndiana guest; only then should A0 dmake compile/link proceed. Native A0/A1 remains NOT PASS. Runtime driver load/attach, RUN013, display/2D, 3D/Mesa, video decode and physical CHUWI remain NOT RUN / NOT TESTED.
+---
+
 # GPU-RUN012 · CURRENT STATE — Run #8 guest/Gate SDK passed; facade fixture ordering fixed · 2026-12-24
 
 **Source/test checkpoint:** 19a0838939bb838fea0dcd36cdb525b466e4f476.  
