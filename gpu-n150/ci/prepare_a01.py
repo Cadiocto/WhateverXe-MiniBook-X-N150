@@ -23,7 +23,7 @@ sys.path.insert(0, str(CI))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha)
 
 REPO = "Cadiocto/WhateverXe-MiniBook-X-N150"
 BRANCH = "agent/oi-intel-n150-gpu"
@@ -72,8 +72,7 @@ def read_request() -> dict:
     require(request["schema"] == "OI-N150-GPU-RUN012-A01-1", "wrong request schema")
     require(request["stage"] == "A0-A1", "wrong request stage")
     require(request["request_id"] == REQUEST_ID, "wrong one-shot retry request id")
-    require(isinstance(request["approved_head"], str) and
-            re.fullmatch(r"[0-9a-f]{40}", request["approved_head"]) is not None,
+    require(is_full_commit_sha(request["approved_head"]),
             "approved_head must be a full Git commit SHA")
     require(type(request["attempt"]) is int and request["attempt"] == REQUEST_ATTEMPT
             and os.environ.get("GITHUB_RUN_ATTEMPT") == "1",
