@@ -1,3 +1,22 @@
+# GPU-RUN012 · CURRENT STATE — RUN #4 fixture mismatch · 2026-12-23 21:05 +0500
+
+**Remote source checkpoint:** `9f02c7bae0116d35b829ed41f7c5e9e6673a8723` (current source/request commit; parent `8d92ed0b9550fb88356a16a64718f6506f0623de`). The authorized branch matched this commit exactly at recovery start.
+
+**Latest Actions:** Run #4 / `51347852305` / attempt 1 / job `158635465479`. FAILURE in host tests. QEMU/KVM host controls 6/6 PASS; contract suite 10/11 PASS. One failed test:
+`test_retry_uses_a_fresh_one_shot_path_and_monotonic_attempt`.
+
+**Cause:** test file loaded `request-templates/RUN012-A0-A1-RETRY-2.json` while active `a01_contracts.py` and the consumed immutable request use RETRY-3 and logical attempt 4. Assertion compared RETRY-2 to RETRY-3. Fix the fixture/test, not the contract constants and not the used request. Run #4 never reached QEMU install, KVM, source staging, OpenIndiana VM or native build.
+
+**Artifact:** `17668347917`; size 2,935 bytes; SHA-256 `b65f216f062b599f97f535757723256268b8277e00ea8690a96f1d62808aeb1b`. ZIP and internal checksum manifest verified. Sealed result `FAIL_OR_INCOMPLETE`; KVM, prepare, VM, acceptance skipped; no ELF/CTF outputs.
+
+**Next:** add regression coverage around the active `REQUEST_PATH/REQUEST_ID/REQUEST_ATTEMPT`, template and pin consistency, full SHA `approved_head`, one-shot ancestry and immutable consumed requests. Run all host checks and validate workflow before publication. Publish source/test fix and journal without triggering a VM. Then create a new request-only RETRY-4 / attempt 5 commit with `approved_head` equal to its exact parent. The prior requests remain immutable.
+
+**Qualification matrix:** SOURCE/A0-A1 scripts: published; QEMU/KVM against actual runner: NOT RUN in Run #4; OpenIndiana guest: NOT RUN; native A0/A1: NOT RUN; module install/load/attach: NOT RUN; RUN013: NOT RUN; display/2D, 3D, Mesa/OpenGL, video decode and physical CHUWI: NOT TESTED.
+
+**Safety:** preserve VT-d/DMA, EFI/DMAR/RMRR, PCI ownership/lease, GGTT/PPGTT, submission/retirement, quarantine, boot and recovery. No safety gate may be skipped to obtain a PASS.
+
+---
+
 # GPU-RUN012 · CURRENT STATE — RUN #3 RUNNER APT REFRESH · 2026-12-23
 
 **Latest workflow/contract fix:** `20bf0d07eef361cf10e2a2b5aed9d45209a608ab` (parent `92ea35dd5fac9f75f44a6e63f604537b770a46cd`).  
