@@ -1,3 +1,36 @@
+# GPU-RUN012 · CURRENT STATE — Run #7 root cause corrected; RETRY-8 source preparation active · 2026-12-23 22:58 +0500
+
+**Verified remote HEAD before this journal update:** 1949ae146a589625df34af26faa3c206c541fa77.  
+**Latest request:** RETRY-8 / attempt 9, commit d774064393133616e1478f5c00a5c140e91e859f, approved parent 66634d6b877d49b117276215b6b5a43120d5d4f1.  
+**Actions Run #8:** https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51399952849, job 158816395671.
+
+## Run #7 — precise failure and correction
+
+Run #7 (51395923925; request 22e356825f08e8f5a395ed59f68e333ccae14633) passed all host suites, owner request validation, QEMU install, actual KVM preflight (API 12, QMP enabled/present) and pinned source/VM input preparation. The VM actually booted OpenIndiana Hipster 2026.10 x86_64, but guest identity failed before compilation.
+
+The guest log showed onbld FMRI .23349. Root cause was not the pinned qcow2 bytes: the workflow directly invoked stock vmactions/openindiana-vm@b066..., which uses AnyVM BUILDER_VERSION 2.1.5. The established build pipeline first generates a local .gpu-vm from that pinned action and patches its conf to the reviewed AnyVM builder 2.1.6. Run #7 bypassed this generated launcher. Matched successful A0-R06 evidence from Run 50152252293 used --builder 2.1.6 and reported onbld .23356. The decompressed qcow2 hash in R06 and Run #7 matches exactly: 9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82. Historical ONBld package snapshot digest from R06: 3d7df320ab6be7d41acaa632e2af980b312cf7b1cba3e68b53c8fce058640ee7.
+
+The fix therefore restores the locally prepared .gpu-vm workflow action and the .23356 identity pin; it does not lower the qualified toolchain floor or change source pins. Regression coverage asserts the workflow calls ./.gpu-vm, prepare_a01 invokes common.machine("A1-R01"), prepare.py replaces 2.1.5 with pins.json release 2.1.6, and the guest requires onbld .23356.
+
+Published code commits:
+- 6914c197d081c2d03c700041a2a2a4f36fbc9b12 — workflow uses prepared local AnyVM action, token='' and pinned builder configuration.
+- 956b33fcd766e81e0506cc3ebf3d3b4a222411ee — guest ONBld FMRI restored to .23356.
+- 0233580b911f46a9860460ee92e50adf66036c91 — shared contract constant .23356.
+- 4ca19c9d2f5e38aac7d382bb05b339b5ce160f6f — regression for prepared builder and image/package consistency.
+
+Run #7 artifacts:
+- Evidence ID 17690420812, SHA-256 82d101059b4d7a223db424e06ca039db462726e9d167597e7738b29ad0da3fa8; ZIP/internal manifest verified.
+- Outputs ID 17690081490, SHA-256 48896674c76b9d38c6088f75eef56982fa1e87eb93307624451c7b1ca7006995; only status/checksum metadata, no native ELF/object output.
+
+## Run #8 live status
+
+At last verified poll: checkout PASS; host-control step PASS; owner request validation PASS; QEMU package installation PASS; actual KVM preflight PASS. Source/SDK full input verification is IN PROGRESS; OpenIndiana guest step has not yet started. A job-log endpoint temporarily returned BlobNotFound while the job was still active; no guest-builder version or build result is asserted yet.
+
+Do not create a duplicate RETRY-8 request. Monitor run 51399952849 / job 158816395671. Next proof must include AnyVM BUILDER_VERSION 2.1.6 and guest ONBld FMRI .23356 before running the native build.
+
+**Native A0/A1:** NOT RUN as of this checkpoint. **ELF/CTF and OI .o/.d:** NOT RUN. **Module load/attach:** NOT RUN. **RUN013, display/2D, 3D, Mesa, video decode, physical CHUWI:** NOT TESTED.
+---
+
 # GPU-RUN012 — CURRENT STATE: Run #7 guest ONBld pin failure; RETRY-8 prepared — 2026-12-23 22:50 +0500
 
 Run #7 request commit: 22e356825f08e8f5a395ed59f68e333ccae14633.
