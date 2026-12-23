@@ -1,3 +1,21 @@
+# GPU-RUN012 · CURRENT STATE — RETRY-5 ready, RETRY-4 did not launch · 2026-12-23 22:16 +0500
+
+**Source/test checkpoint:** 8e6ed66493d0e4294d799fd670fde4ccf2f6256e.  
+**Root journal checkpoint:** 2b62410ac0c33e96e7fcc224fc39185936621e58.
+
+RETRY-4 commit c05ea0961da13052d8a7239cbd576b630bebcd63 added only the required request file but the commit message contained [skip ci]. The exact SHA has no push-triggered workflow run. The request remains immutable and is recorded as NOT TRIGGERED.
+
+The live contract has advanced to:
+- request path: gpu-n150/ci/requests/run012-a01-retry-5.json;
+- ID: RUN012-A01-OWNER-GO-RETRY-5;
+- logical attempt: 6;
+- approved_head: exact current remote HEAD at the new request commit.
+
+The RETRY-5 template and dedicated workflow trigger have been published. The next request-only commit must not contain any CI-skip marker. Verify its Actions run by exact head SHA before any further action.
+
+The corrected host tests and the added evidence-seal regression are NOT RUN until the next Actions request. Native OpenIndiana A0/A1 and all subsequent runtime/display/3D/video/hardware milestones remain NOT RUN / NOT TESTED.
+
+---
 # GPU-RUN012 · CURRENT STATE — RETRY-4 publication skipped by CI directive · 2026-12-23 22:15 +0500
 
 **Remote source/request head:** c05ea0961da13052d8a7239cbd576b630bebcd63.  
