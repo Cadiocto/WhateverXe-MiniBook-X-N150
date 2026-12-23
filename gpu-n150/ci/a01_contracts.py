@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Pure constants and validation helpers shared by RUN012 A0/A1 preparation/tests."""
+
+import re
+
+REQUEST_PATH = "gpu-n150/ci/requests/run012-a01.json"
+EXPECTED = {
+    "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
+    "gate_tree": "9d4100ed5e07833d4ccabb21341749c11dbfb6ee",
+    "linux": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+    "ddi": "e82e75d406275cb4a0bf5c23e294d87c37a9a96c",
+    "ddi_map_sha256": "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b",
+    "drm_tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
+    "headers": "d109414c4f014aa86b6b6c5d15f5d53aa24c3edb",
+}
+STAGE_PAIR_SHA256 = "41cd6353512ca2e837d792637388eef979a96840ef16526c525023d0daa65c88"
+OWNER_AUTHORIZATION = "GO-A0-A1-CI-ONE-SHOT"
+PRIVATE_GATE_PROTO_AUTHORIZATION = "GO-PRIVATE-GATE-UTS-PROTO-INSTALL"
+ARTIFACT_ACCESS_AUTHORIZATION = "GO-PUBLIC-ACTIONS-ARTIFACTS"
+STAGE_PAIR_TREES = [
+    "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
+    "0a64577e4177858d390e2d61b11ef7bd40f58322",
+    "465eb316a8847892cc1f0c3ce44438408d2b0600",
+    "c3b4fe26e2ce95b94808282b280cd7cc0891171e",
+    "4d7297a233e6c37b858c21b43e6f19cc5ca35bd4",
+    "bb240cae31e91f04d8466b520394fd85aa716b9b",
+    "05de4d77dd428793c7afe9a1b7f758fd90e852db",
+    "616990e90b3dba97f582dc8a593c1400e183b276",
+    "ee8cd81a8dc79747a0c4893eb556ff1a697ce125",
+]
+STAGE_PAIR_MANIFESTS = {
+    "A0": (1579, "7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893"),
+    "A1": (1594, "98383e0684c8213a5d175084bca3cc21dece667628683a66fc59fe924679b53d"),
+}
+
+
+def regular_request_blob(tree_entry: str) -> bool:
+    """Accept only the exact path as a regular, non-executable Git blob."""
+    try:
+        metadata, path = tree_entry.split("\t", 1)
+        mode, kind, oid = metadata.split()
+    except ValueError:
+        return False
+    return (mode == "100644" and kind == "blob" and path == REQUEST_PATH
+            and re.fullmatch(r"[0-9a-f]{40}", oid) is not None)

@@ -1,0 +1,183 @@
+name: OI Intel N150 GPU RUN012 A0-A1 native qualification
+run-name: OI N150 · RUN012 A0/A1 · ${{ github.event.head_commit.message }}
+
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    # Deliberately separate from the retained REPLAY trigger.
+    paths: ['gpu-n150/ci/requests/run012-a01.json']
+
+permissions:
+  contents: read
+
+# Shared with the legacy REPLAY workflow: never run two OpenIndiana guests at once.
+concurrency:
+  group: oi-intel-n150-gpu-native
+  cancel-in-progress: false
+
+jobs:
+  native-a01:
+    if: >-
+      github.ref == 'refs/heads/agent/oi-intel-n150-gpu' &&
+      github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150' &&
+      github.actor == 'Cadiocto' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Initialise one-shot evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf 'A0/A1 REQUEST RECEIVED · NOT YET QUALIFIED\n' > evidence/STATUS.txt
+          printf '%s\n' "$GITHUB_SHA" > evidence/commit.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > evidence/run-id.txt
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > evidence/run-attempt.txt
+
+      - name: Checkout the exact request commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          clean: true
+
+      - name: Validate new host-side control scripts (no VM)
+        id: controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B gpu-n150/ci/test_kvm_preflight.py 2>&1 | tee evidence/host-control-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_a01_contracts.py' -v 2>&1 | tee evidence/a01-contract-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_collect_a01.py' -v 2>&1 | tee evidence/a01-partial-collection-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_ld_capture.py' -v 2>&1 | tee evidence/a01-link-map-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_trace_rust_a01.py' -v 2>&1 | tee evidence/a01-rust-trace-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_object_dep_pairs.py' -v 2>&1 | tee evidence/a01-object-dependency-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_inspect_object_dep_pairs.py' -v 2>&1 | tee evidence/a01-inspector-object-dependency-tests.log
+          python3 -m py_compile gpu-n150/ci/stage_pair.py gpu-n150/ci/a01_contracts.py gpu-n150/ci/kvm_preflight.py \
+            gpu-n150/ci/prepare_a01.py gpu-n150/ci/collect_a01.py gpu-n150/ci/inspect_a01.py \
+            gpu-n150/ci/seal_a01.py gpu-n150/ci/compare_ctf.py gpu-n150/ci/ld_capture.py \
+            gpu-n150/ci/object_dep_pairs.py gpu-n150/ci/test_object_dep_pairs.py \
+            gpu-n150/ci/test_inspect_object_dep_pairs.py \
+            gpu-n150/ci/trace_rust_a01.py gpu-n150/ci/test_collect_a01.py
+          for tool in readelf objdump; do command -v "$tool"; done
+          bash -n gpu-n150/ci/gate_sdk_a01.sh
+          bash -n gpu-n150/ci/guest_a01.sh
+
+      - name: Validate owner approvals and one-shot request before QEMU setup
+        id: request
+        if: steps.controls.outcome == 'success'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u gpu-n150/ci/prepare_a01.py --validate-only 2>&1 | tee evidence/request-authorization.log
+
+      - name: Install the same QEMU runtime as the pinned OpenIndiana VM action
+        id: qemu_runtime
+        if: steps.request.outcome == 'success'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          # vmactions installs these packages inside its action step. Install them
+          # first so the preflight tests the exact QEMU binary that the action will use.
+          sudo apt-get install -y -q --no-install-recommends \
+            qemu-utils qemu-system-x86 ovmf zstd acl
+          command -v qemu-system-x86_64
+          command -v zstd
+          command -v setfacl
+          qemu-system-x86_64 --version | tee evidence/qemu-version.txt
+          dpkg-query -W -f='${Package} ${Version}\n' \
+            qemu-utils qemu-system-x86 ovmf zstd acl | tee evidence/qemu-packages.txt
+          sha256sum "$(command -v qemu-system-x86_64)" | tee evidence/qemu-binary.sha256
+
+      - name: Prove usable KVM and install fail-closed QEMU guard
+        id: kvm
+        if: steps.qemu_runtime.outcome == 'success'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u gpu-n150/ci/kvm_preflight.py preflight 2>&1 | tee evidence/kvm-preflight.log
+
+      - name: Verify request, pinned sources, full A0/A1 trees and VM inputs
+        id: prepare
+        if: steps.kvm.outcome == 'success'
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -u gpu-n150/ci/prepare_a01.py 2>&1 | tee evidence/prepare-a01.log
+
+      - name: Build A0 then A1 in one disposable OpenIndiana amd64 guest
+        id: vm
+        if: steps.prepare.outcome == 'success'
+        timeout-minutes: 260
+        uses: vmactions/openindiana-vm@b0669479e0325a25198dc7ed2a4b6089e98f91b3
+        env:
+          RUN012_A01_VM_PHASE: vm
+        with:
+          release: '202610-build'
+          arch: x86_64
+          cpu: '4'
+          mem: '8192'
+          sync: sshfs
+          data-dir: ${{ runner.temp }}/oi-image
+          disable-cache: 'true'
+          run: |
+            exec /usr/bin/bash "$GITHUB_WORKSPACE/gpu-n150/ci/guest_a01.sh"
+
+      - name: Verify the actual VM used KVM without TCG fallback
+        id: verify_kvm
+        if: always() && steps.vm.outcome == 'success'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u gpu-n150/ci/kvm_preflight.py verify-vm 2>&1 | tee evidence/qemu-verify-vm.log
+
+      - name: Independently inspect A0/A1 ELF, dependencies, CTF and ADL-N inventories
+        id: inspect
+        if: always() && steps.vm.outcome == 'success' && steps.verify_kvm.outcome == 'success'
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u gpu-n150/ci/inspect_a01.py 2>&1 | tee evidence/inspect-a01.log
+
+      - name: Seal original execution status and all available evidence
+        if: always()
+        env:
+          KVM_OUTCOME: ${{ steps.kvm.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          VM_OUTCOME: ${{ steps.vm.outcome }}
+          VERIFY_KVM_OUTCOME: ${{ steps.verify_kvm.outcome }}
+          INSPECT_OUTCOME: ${{ steps.inspect.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 gpu-n150/ci/seal_a01.py
+
+      - name: Archive evidence, including partial failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gpu-RUN012-A0-A1-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 8
+
+      - name: Archive native object and ELF outputs when the guest ran
+        if: always() && steps.vm.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gpu-RUN012-A0-A1-outputs-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: outputs/
+          if-no-files-found: ignore
+          retention-days: 90
+          compression-level: 0

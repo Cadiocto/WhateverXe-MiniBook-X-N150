@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Pure host tests for A0/A1 request and pin guards; no GitHub or QEMU calls."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from a01_contracts import (EXPECTED, REQUEST_PATH, STAGE_PAIR_SHA256,
+                           STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
+                           OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
+                           ARTIFACT_ACCESS_AUTHORIZATION)
+REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
+
+
+class TreeEntryTests(unittest.TestCase):
+    def test_accepts_exact_regular_blob(self):
+        entry = "100644 blob 0123456789abcdef0123456789abcdef01234567\t" + REQUEST_PATH
+        self.assertTrue(regular_request_blob(entry))
+
+    def test_rejects_executable_symlink_and_wrong_path(self):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        for entry in (
+            f"100755 blob {sha}\t{REQUEST_PATH}",
+            f"120000 blob {sha}\t{REQUEST_PATH}",
+            f"100644 blob {sha}\tother/path.json",
+            f"100644 tree {sha}\t{REQUEST_PATH}",
+            f"100644 blob {sha}\tother/{REQUEST_PATH}",
+            f"100644 blob not-a-sha\t{REQUEST_PATH}",
+            "",
+        ):
+            with self.subTest(entry=entry):
+                self.assertFalse(regular_request_blob(entry))
+
+
+class GateProviderTests(unittest.TestCase):
+    def test_gfx_private_provider_uses_platform_root(self):
+        expected = "platform/i86pc/kernel/misc/amd64/gfx_private"
+        gate_script = (HERE / "gate_sdk_a01.sh").read_text(encoding="utf-8")
+        collector = (HERE / "collect_a01.py").read_text(encoding="utf-8")
+        self.assertIn(expected, gate_script)
+        self.assertIn('"gfx_private": ["' + expected + '"]', collector)
+        self.assertNotIn("    kernel/misc/amd64/gfx_private", gate_script)
+
+
+class GuestBuildDependencyTests(unittest.TestCase):
+    def test_all_native_c_object_rules_emit_compiler_depfiles(self):
+        guest = (HERE / "guest_a01.sh").read_text(encoding="utf-8")
+        all_commands = [line for line in guest.splitlines()
+                        if 'dmake all' in line and 'step ' in line]
+        self.assertEqual(len(all_commands), 2,
+                         "shared module loop and i915n variant loop must both use the same depfile flags")
+        for command in all_commands:
+            with self.subTest(command=command):
+                self.assertIn("COMPILE=$(COMPILE.tu)", command)
+                self.assertIn("DEPFLAGS=-MD -MF", command)
+
+class RequestTemplateTests(unittest.TestCase):
+    def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
+        request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
+        expected = {k: v for k, v in EXPECTED.items() if k != "stage_pair_sha256"}
+        self.assertEqual(request["pins"], expected)
+        self.assertEqual(request["stage_pair_sha256"], STAGE_PAIR_SHA256)
+        self.assertEqual(request["attempt"], 1)
+        self.assertEqual(request["approved_head"], "REPLACE_WITH_EXPERT_APPROVED_CODE_HEAD")
+        self.assertEqual(request["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
+        self.assertEqual(request["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
+        self.assertEqual(request["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
+
+    def test_prepare_enforces_all_three_separate_owner_approvals(self):
+        prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
+        self.assertIn("request[\"owner_authorization\"] == OWNER_AUTHORIZATION", prepare)
+        self.assertIn("request[\"private_gate_proto_authorization\"] == PRIVATE_GATE_PROTO_AUTHORIZATION", prepare)
+        self.assertIn("request[\"artifact_access_authorization\"] == ARTIFACT_ACCESS_AUTHORIZATION", prepare)
+        self.assertEqual(OWNER_AUTHORIZATION, "GO-A0-A1-CI-ONE-SHOT")
+        self.assertEqual(PRIVATE_GATE_PROTO_AUTHORIZATION, "GO-PRIVATE-GATE-UTS-PROTO-INSTALL")
+        self.assertEqual(ARTIFACT_ACCESS_AUTHORIZATION, "GO-PUBLIC-ACTIONS-ARTIFACTS")
+
+    def test_prepare_cli_help_does_not_require_base_helper_import(self):
+        import subprocess
+        result = subprocess.run([sys.executable, str(HERE / "prepare_a01.py"), "--help"],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--validate-only", result.stdout)
+
+    def test_owner_request_validation_precedes_qemu_setup(self):
+        workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(encoding="utf-8")
+        self.assertLess(workflow.index("prepare_a01.py --validate-only"),
+                        workflow.index("qemu_runtime"))
+        self.assertIn("if: steps.request.outcome == 'success'", workflow)
+
+    def test_stage_pair_runs_after_locked_vendor_and_before_checkout_removal(self):
+        prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
+        vendor = prepare.index('cargo vendor --locked')
+        stage = prepare.index('str(CI / "stage_pair.py")')
+        remove = prepare.index('shutil.rmtree(B / "drm")')
+        self.assertLess(vendor, stage)
+        self.assertLess(stage, remove)
+        self.assertIn("receipt.get(\"trees\") == STAGE_PAIR_TREES", prepare)
+        self.assertIn("receipt.get(\"manifests\") == STAGE_PAIR_MANIFESTS", prepare)
+
+    def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
+        self.assertEqual(len(STAGE_PAIR_TREES), 9)
+        self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
+        self.assertEqual(STAGE_PAIR_TREES[-1], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
+        self.assertEqual(STAGE_PAIR_MANIFESTS["A0"][0], 1579)
+        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"][0], 1594)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
