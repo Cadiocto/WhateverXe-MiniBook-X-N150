@@ -23,7 +23,7 @@ sys.path.insert(0, str(CI))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match)
 
 REPO = "Cadiocto/WhateverXe-MiniBook-X-N150"
 BRANCH = "agent/oi-intel-n150-gpu"
@@ -201,7 +201,7 @@ def prepare() -> None:
             "stage_pair receipt is not a completed input-only proof")
     require(receipt.get("trees") == STAGE_PAIR_TREES,
             "stage_pair intermediate tree sequence differs from expert proof")
-    require(receipt.get("manifests") == STAGE_PAIR_MANIFESTS,
+    require(stage_pair_manifests_match(receipt.get("manifests")),
             "stage_pair full-export file counts or manifest hashes differ from expert proof")
     require(len(receipt.get("changes", [])) == 19,
             "stage_pair changed-path inventory differs from the expert proof")
