@@ -49,7 +49,6 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE/gpu-n150/ci" python3 -B -m unittest \
             test_a01_contracts.DrmCoreCtfFlagsTests -v \
             2>&1 | tee "$RUNNER_TEMP/ctf-argv-test.log"
-          mkdir -p "$RUNNER_TEMP/stage-pair-discovery"
           python3 -u gpu-n150/ci/stage_pair.py \
             gpu-n150 "$RUNNER_TEMP/oi-n150-pinned-drm" \
             "$RUNNER_TEMP/stage-pair-discovery" --discover-final-tree \
