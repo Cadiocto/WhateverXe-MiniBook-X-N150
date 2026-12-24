@@ -1,4 +1,13 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T17:02:09Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T17:03:16Z
+
+## LIVE CHECKPOINT — host Run #20 stale test assertion fixed · 2026-12-24T17:03:16Z
+
+- Run #20 `51630367452` on commit `27da5496f9e9440cfcdda766483a9b89ca8748e7`: workflow YAML, pinned DRM checkout, Python syntax checks and the host-control tests passed. A01 test suite ran 25 tests: 24 PASS, one FAIL because a static test still expected the old `generator_rel` local string to remain in `stage_pair.py`; generator ownership now lives in `ctf_flags_validation.py`. The stage-pair replay did not run; this is a stale test assertion, not a generator/source failure.
+- Artifact `17786985719`, 6,561 B, downloaded; outer ZIP SHA-256 verified against GitHub: `ab3c16c9140232699b3b79a81ecc850b7cd8b836f5eccd711384c4c910f6b76d`. Archive contains only the host-control and A01 contract logs because the suite stopped at the single failing assertion; three-target generator validation and source-pair replay are not yet evidenced.
+- Corrective change: the assertion now checks exact pinned `GENERATOR_REL` constant in `ctf_flags_validation.py`. No source, patch, tree, manifest, native request or P0 safety code changed.
+- Next: rerun the full host-only workflow. If A01 contracts and new three-target tests pass, inspect generator argv logs and source-pair discovery; update pins only from the actual artifact. No native RETRY-13 before complete host PASS.
+
+---
 
 ## LIVE CHECKPOINT — three-target CTF generator/argv gate implemented; host runner next · 2026-12-24T17:02:09Z
 

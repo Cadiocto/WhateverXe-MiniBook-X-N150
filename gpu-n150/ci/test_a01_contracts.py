@@ -403,7 +403,7 @@ class RequestTemplateTests(unittest.TestCase):
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
         for module in ("drm_core", "linuxkpi", "drm_helpers"):
             self.assertIn('"' + module + '"', validation)
-        self.assertIn('generator_rel="usr/src/tools/build/gen-flags.sh"', stage)
+        self.assertIn('GENERATOR_REL = "usr/src/tools/build/gen-flags.sh"', validation)
         self.assertIn('COMPILE.tu', validation)
         self.assertIn('DEPFLAGS=-MD -MF', validation)
         self.assertIn('PASS_NON_NATIVE', validation)
