@@ -1266,3 +1266,20 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Workflow YAML failure from host Run #8 is fixed. Run #9 YAML preflight PASS confirms the parser step actually executed; no jobs=0 parse error remains.
 - Next: trigger a new single host-only no-VM run and require the complete suite plus real pinned source-pair replay and exact generated CTF flags/argv checks. Do not prepare/launch RETRY-12 until that run reaches full PASS.
 - RETRY-12 remains template only; request not committed. No OpenIndiana guest is active. PCI Bus Master P0 remains unresolved; physical attach/probe not run.
+
+
+---
+
+## LIVE CHECKPOINT — host Run #10: 51/51 PASS; CTF negative-control invocation corrected — 2026-12-24T10:32:34Z
+
+- Branch HEAD before this checkpoint: `68bd2c29d045ca4d0bf582c1bb2346ccf46f27e6`.
+- Host-only Run #10: [51565746840](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51565746840), push SHA `e34ce48ce5100df43b745e5cc05ff647209c0bd5`, job `159371837257`; FAILURE during CTF host preflight, before A1-specific replay; no VM/guest.
+- All existing host suites passed: KVM controls 6/6, A01 contracts 24/24, partial collector 1/1, linker capture 3/3, Rust trace 2/2, object/dep pairs 9/9, independent object/dep inspector 4/4, seal 2/2 = **51/51 PASS**. YAML parser PASS, py_compile/bash -n/readelf/objdump checks PASS.
+- Clean pinned source staging did apply the common CTF overlay and export A0: tree `572a49a1f6603b0f3b3d0505800638da48401ef6`; 1579 files; exact manifest SHA-256 `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`. Failure occurred after A0 export in negative-control GCC diagnostic check, before A1-specific patch replay; no A1 export/reverse proof in this run.
+- Run #10 artifact ID `17759593570`, 74,069 bytes, SHA-256 `aa8ee90b067f89d9e7fe1f99963577afb5e401bd5d8e8b1b418b07a81271315f`; downloaded ZIP SHA matched. It contains A0.sha256 and all host suite logs; stage log records the A0 tree/manifest and precise negative-control fail.
+- Primary diagnosis of negative-control false failure: host test did not preserve the real native `dmake build-all ... DEPFLAGS=-MD -MF` command-line override while generating baseline argv. A0 positive flags got the source-fragment values; baseline intentionally lacks `BASENAME_CPPFLAG`, but the native command supplies `DEPFLAGS` externally. The host negative control had omitted that override, so it was not an exact reproduction of the Run #11 command.
+- Fix: `stage_pair.py` now passes `DEPFLAGS=-MD -MF` as a GNU make command-line variable in both positive and negative runs; it explicitly requires the negative argv to carry the `-MD/-MF <target>.d` sequence while lacking the basename define. It logs the exact negative argv, GCC return code and stderr before the final fail-closed assertion. This isolates only the naked basename.
+- Updated stage_pair SHA-256 is `0f9ab0cc02ddd2fa7a1c305920812526bca6282b50bf560ef052c5bf1cae466b`; this digest is synchronized in `a01_contracts.py`, host regression, base ONE-SHOT template and RETRY-12 template. Read-back confirmed all four values identical.
+- The checked-in test now asserts the native `DEPFLAGS=-MD -MF` override is passed to the exact make argv harness. A new host-only run is required; no native request/guest has been created.
+- Next: trigger one host-only no-VM run and inspect the new negative-control stderr/argv. Require host 51/51, A0 common tree/manifest, positive GCC smoke, negative GCC diagnostic, unchanged A1 final tree/manifest and complete reverse proof before immutable RETRY-12.
+- Physical attach/probe remains prohibited while PCI Bus Master ownership/teardown P0 is unresolved. Runtime/display/2D/3D/VA-API/CHUWI remain untested.
