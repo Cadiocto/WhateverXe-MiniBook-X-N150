@@ -47,7 +47,7 @@ jobs:
           test -z "$(git -C "$drm" status --porcelain -uall)"
           printf '%s\n' "Pinned DRM checkout PASS" "$(git -C "$drm" rev-parse HEAD)"
 
-      - name: Validate workflow YAML and synchronized request template digests before host qualification
+      - name: Validate YAML, request-template hashes and native CTF DEPFLAGS negative-control wiring
         shell: bash
         run: |
           set -euo pipefail
