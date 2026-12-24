@@ -1237,3 +1237,19 @@ Current state: OFFLINE ONLY · Published HOLD · RUN013 PROHIBITED.
 - Host-only discovery workflow now asserts the new A0 tree/manifest, unchanged A1 tree/manifest, negative-control receipt and CTF host preflight receipt; it archives `ctf-flags-validation.json`. Its last commit still has `[skip ci]`; no host qualification run for these changes is claimed yet.
 - Next: trigger exactly one host-only no-VM discovery run with the complete regression suite and clean pinned source staging. Fix any host/test/staging failure before preparing the immutable RETRY-12 request. Only after host PASS and exact remote parent verification create one request-only commit. Do not start a parallel guest.
 - PCI Bus Master ownership/teardown remains unresolved P0. No load/attach/probe, GPU submission, display/KMS, 2D, 3D, VA-API or physical CHUWI test has run.
+
+
+---
+
+## LIVE CHECKPOINT — host-only Run #8 YAML syntax failure diagnosed and corrected — 2026-12-24T10:26:16Z
+
+- Branch HEAD before this checkpoint: `4279c22d10dc3a075f2972717d952216d60dccb2`; no native request commit exists for RETRY-12.
+- Host-only workflow run `51565000549`, push SHA `03f0b4508d37d2a9c936af3d80b2f5295a7971f5`, run number 8: conclusion FAILURE with `total_count=0` jobs and zero artifacts. This was a workflow-definition parse failure before any runner/host tests; no host test failure is attributed to it and no VM/guest was launched.
+- Exact defect in `.github/workflows/oi-n150-stage-pair-discovery.yml`: first line of artifact `path: |` block was accidentally at column 0:
+  `path: |\n${{ runner.temp }}/stage-pair-discovery/INPUTS.json`.
+  It has been corrected to indent the first entry exactly like all subsequent paths.
+- Workflow now contains a first job step `Validate workflow YAML before host qualification`, executing Ruby Psych `YAML.load_file(".github/workflows/oi-n150-stage-pair-discovery.yml")`. This parser step itself is reached only after GitHub accepts the workflow definition.
+- Corrected workflow blob: `9c30023c83619f838983385f0f80a3c2832ba442`; remote read-back shows every artifact path (including `ctf-flags-validation.json`) indented beneath `path: |`.
+- This checkpoint changes only host qualification workflow and journaling; it does not change A0/A1 source trees, stage_pair pins or immutable request contents. One subsequent non-skip workflow-only commit will trigger a fresh host-only no-VM run. No native request/guest is created.
+- RETRY-12 contract remains ID `RUN012-A01-OWNER-GO-RETRY-12`, attempt 13, with `approved_head` pending exact future request parent. Host-only run must pass 51+ tests, generated flags/GCC argv positive+negative checks, source exports/manifests, A1 final tree and reverse proof before immutable native request.
+- PCI Bus Master ownership/teardown remains unresolved P0; no physical attach/probe. Native A0/A1, runtime, KMS/display, 2D, Mesa/3D, VA-API and physical CHUWI remain unqualified.
