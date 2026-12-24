@@ -553,3 +553,18 @@ The hashes/sizes match the strict action identity in `gpu-n150/run012/actions12.
 K02/J02 original artifacts remain verified. Full-checkout link12.py was not run because no project checkout was mounted and the execution container could not resolve github.com. No unauthorized workflow or permission change was made. Status is BLOCKED / NOT EXECUTED; earlier helper replay is partial only. The exact execution contract is recorded in gpu-n150/docs/RUN012-LINK12-CLI-BLOCKER.md.
 
 The drm_core zero caller replay is now attributed to C-only coverage: units12.json includes the CTF shadow translation unit only; the pinned file explicitly says it adds CTF for a Rust module and defines no code/data used by it. K02 consumers records 187 symbols, 202 declarations and zero sites for that TU. This is not absence-of-calls evidence. Rust object/source-bound callsite mapping is still required; runtime ABI remains UNVERIFIED.
+
+
+---
+
+## 2026-12-24 · GPU-RUN012 RETRY-12 host source-pair qualification · PASS_NON_NATIVE
+
+- Host-only Actions: [51566961025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025), source commit `633a027ee6c268eacbedbe1600d99a337caf62cf`, job `159375878387`; SUCCESS.
+- 51/51 host tests PASS; YAML parse, py_compile, bash syntax, readelf/objdump checks PASS.
+- CTF patch 0008 now enters common source tree before A0 export. A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1579 paths, manifest SHA-256 `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
+- Actual pinned `gen-flags.sh`, `Makefile.uts` and `COMPILE.tu` were exercised through make argv capture. Positive host GCC smoke: correct `-DKBUILD_BASENAME="drm_facade_ctf"`, exact `-MD -MF <.d>`, nonempty object 1480 bytes and depfile 137 bytes. Negative baseline retained naked quoted basename and reproduced `linker input file not found` under host-only `-fno-pie` compatibility shim. CTF host check = PASS_NON_NATIVE, not native CTF qualification.
+- A1 replay tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, 1594 paths, unchanged manifest SHA-256 `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b`. All 8 intermediate source roots and full A1→A0→pristine reverse proof PASS.
+- Artifact ID `17760118722`, 149721 bytes, outer SHA-256 `7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928`; local downloaded SHA verified. Machine receipt: `gpu-n150/evidence/run012/host-only/51566961025.json`.
+- Last native attempt remains RETRY-11 / Run `51451803844` FAIL at A0 drm_core compile. No native build was performed in this host run. RETRY-12 / attempt 13 is next; immutable request not yet committed at this history update.
+- PCI Bus Master ownership/teardown remains P0 OPEN; no physical attach/probe. Driver KMOD acceptance, load/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
