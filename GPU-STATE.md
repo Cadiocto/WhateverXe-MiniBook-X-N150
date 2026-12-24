@@ -1,3 +1,12 @@
+## LIVE CHECKPOINT — Run #36 STOP C/H mirrors; isolated model relocation queued for Run #37 · 2026-12-25
+
+- Run #36 [51680577609](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680577609) failed closed at `STOP C/H mirrors`. Before stop: FMA review contract tests 10/10 PASS, pinned upstream `git apply --check` PASS, existing nine host test groups 61/61 PASS, A0 CTF/source preflight PASS_NON_NATIVE.
+- Cause: standalone Bus Master `.c/.h` files were under `gpu-n150/memory/`, where strict source-pair replay requires exactly 14 canonical A1 C/H mirrors. This was an incorrect candidate directory, not an upstream source mismatch.
+- Correction: relocate unchanged model blobs to `gpu-n150/p0/adln_busmaster_owner.c/.h`; update runner to compile from `p0/`; strict host workflow now runs model 19-case UBSan test before stage-pair replay. A1 source staging and upstream remain unchanged.
+- Run #37 pending. Expect 10/10 FMA tests, pinned `git apply --check`, 19/19 Bus Master tests, then complete 14-mirror A0/A1/reverse gate. P0 remains OPEN; no native build or hardware attach.
+
+---
+
 ## LIVE CHECKPOINT — Run #35 test-selector FAIL retained; Run #36 trigger enabled · 2026-12-25
 
 - Failed host run: [51680180794](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680180794), source commit `6b9ce1dc478fbe379c946df38fb7b67e837d2ca7`. Failure occurred in step 5 before `git apply --check` and source-pair replay.

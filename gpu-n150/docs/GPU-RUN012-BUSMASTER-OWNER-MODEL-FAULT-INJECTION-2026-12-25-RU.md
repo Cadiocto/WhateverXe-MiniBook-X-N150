@@ -51,3 +51,10 @@ Next integration patch must:
 6. Extend fault injection to LinuxKPI attach/remove/detach lifetime and FMA init/fini count; then run native OpenIndiana compile/ABI verification.
 
 No hardware, PCI config, BAR/MMIO, DMA, GPU submission, attach or probe operation was performed. Physical qualification remains blocked.
+
+
+## Source-pair boundary correction — 2026-12-25
+
+Run #36 `51680577609` reached the strict source-pair replay after the FMA review contract tests and the pinned-upstream `git apply --check` passed. It then stopped at `STOP C/H mirrors`: `stage_pair.py` correctly found 16 `adln_*.[ch]` files under `gpu-n150/memory/` instead of its pinned 14 canonical source mirrors. The two extra files were the isolated Bus Master model, not production A1 source.
+
+To preserve the immutable A1 mirror contract, `adln_busmaster_owner.c/.h` are moved to `gpu-n150/p0/`; the model runner compiles from that directory. The strict host workflow now invokes the 19-case model test before stage-pair replay. No production source mirror, patch pin, A0/A1 tree or native request was changed by this correction. Run #36 remains historical FAIL; Run #37 will verify the relocation and strict replay.

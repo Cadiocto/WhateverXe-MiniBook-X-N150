@@ -84,6 +84,7 @@ jobs:
           set -euo pipefail
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/oi-n150-stage-pair-discovery.yml")'
           python3 -B gpu-n150/tests/test_lkpi_fma_config_patch.py -v
+          bash gpu-n150/tests/run-adln-busmaster-owner-tests.sh
           git -C "$RUNNER_TEMP/oi-n150-pinned-drm" apply --check "$GITHUB_WORKSPACE/gpu-n150/patches/review/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
           sha256sum gpu-n150/patches/review/0010-linuxkpi-ddi-fma-checked-pci-config.patch | tee "$RUNNER_TEMP/lkpi-fma-review-patch.sha256"
 
