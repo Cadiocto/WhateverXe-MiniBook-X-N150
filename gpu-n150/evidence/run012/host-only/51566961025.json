@@ -1,0 +1,109 @@
+{
+  "schema": "OI-N150-GPU-RUN012-HOST-QUALIFICATION-1",
+  "timestamp_utc": "2026-12-24T12:27:54Z",
+  "authorized_branch": "agent/oi-intel-n150-gpu",
+  "qualified_source_head": "633a027ee6c268eacbedbe1600d99a337caf62cf",
+  "workflow": {
+    "run_id": 51566961025,
+    "job_id": 159375878387,
+    "conclusion": "success",
+    "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025",
+    "native_build": "NOT RUN",
+    "vm_started": false
+  },
+  "host_tests": {
+    "expected": 51,
+    "passed": 51,
+    "failed": 0,
+    "suites": {
+      "KVM controls": "6/6 PASS",
+      "A01 contracts": "24/24 PASS",
+      "partial collector": "1/1 PASS",
+      "linker capture": "3/3 PASS",
+      "Rust trace": "2/2 PASS",
+      "object/dep pairing": "9/9 PASS",
+      "independent object/dep inspector": "4/4 PASS",
+      "seal": "2/2 PASS"
+    },
+    "yaml_parse": "PASS",
+    "py_compile": "PASS",
+    "bash_syntax": "PASS",
+    "readelf_objdump": "PASS",
+    "pinned_source_checkout": "PASS"
+  },
+  "source_pair": {
+    "upstream_commit": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "pristine_tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
+    "common_patch": "0008-drm-core-ctf-basename-depfile-flags.patch",
+    "common_patch_sha256": "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48",
+    "stage_pair_sha256": "b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262",
+    "a0_tree": "572a49a1f6603b0f3b3d0505800638da48401ef6",
+    "a0_files": 1579,
+    "a0_manifest_sha256": "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1",
+    "a1_tree": "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7",
+    "a1_files": 1594,
+    "a1_manifest_sha256": "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b",
+    "changed_paths": 20,
+    "intermediate_legacy_transitions": "8/8 PASS",
+    "reverse_proof": "PASS: A1 -> common-overlay A0 -> pristine base"
+  },
+  "ctf": {
+    "result": "PASS",
+    "native": "NOT RUN",
+    "host_smoke": "PASS_NON_NATIVE",
+    "generator": "usr/src/tools/build/gen-flags.sh",
+    "generator_sha256": "48c81ec16b434e09c1403619ef9d40e78a60017e00070775fb9372da07c466de",
+    "makefile_uts": "usr/src/uts/Makefile.uts",
+    "makefile_uts_sha256": "52da6b011e8da26d083cccb83092d98389734e4f66a4004a8fe38228773835c3",
+    "compile_c": "COMPILE.c = $(CC) $(CFLAGS) $(CPPFLAGS)",
+    "compile_tu": "COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\\\"$(@F:%.o=%)\\\" $(DEPFLAGS) $(@:%.o=%.d)",
+    "positive_flags": {
+      "BASENAME_CPPFLAG": "-DKBUILD_BASENAME=",
+      "DEPFLAGS": "-MD -MF"
+    },
+    "positive_argv": "one -DKBUILD_BASENAME=\"drm_facade_ctf\"; no naked basename; exact -MD -MF target .d",
+    "positive_host_output": {
+      "object_bytes": 1480,
+      "depfile_bytes": 137
+    },
+    "negative_control": {
+      "result": "PASS",
+      "naked_argument": "\"drm_facade_ctf\"",
+      "depflags": "-MD -MF <target>.d",
+      "host_only_shim": "-fno-pie",
+      "expected_error": "linker input file not found: No such file or directory"
+    }
+  },
+  "artifact": {
+    "id": 17760118722,
+    "name": "oi-n150-stage-pair-discovery-633a027ee6c268eacbedbe1600d99a337caf62cf-51566961025.zip",
+    "size_bytes": 149721,
+    "sha256": "7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928",
+    "local_sha256_verified": true,
+    "files": {
+      "stage-pair-discovery/INPUTS.json": "6aec8e423e52f4004f3942b706832e9a11167914ae66520aa7371361b330417d",
+      "stage-pair-discovery/A0.sha256": "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1",
+      "stage-pair-discovery/A1.sha256": "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b",
+      "ctf-flags-validation/ctf-flags-validation.json": "6e394ae4c60d6c307df09d475c797f92d97282b817b0ebe1b8dbca10906fad66",
+      "stage-pair-discovery.log": "7f6026a0ee1b78962695905305a86fd994e4d31e7239d4d5859b77c9697a6e78"
+    }
+  },
+  "native": {
+    "last_attempt": "RETRY-11 / attempt 12",
+    "run_id": 51451803844,
+    "result": "FAILURE at A0-drm_core-all",
+    "a1_started": false,
+    "independent_a0_acceptance": "NOT RUN",
+    "post_vm_inspection": "NOT RUN"
+  },
+  "safety": {
+    "pci_bus_master_ownership_teardown_p0": "OPEN",
+    "physical_attach_probe": "PROHIBITED",
+    "runtime_load_attach": "NOT RUN",
+    "display_kms_2d": "NOT TESTED",
+    "mesa_3d": "NOT TESTED",
+    "vaapi": "NOT TESTED",
+    "physical_chuwi": "NOT TESTED"
+  },
+  "next_gate": "immutable RETRY-12 / attempt 13; exact parent approved_head; one native run; independent A0 acceptance before A1"
+}
