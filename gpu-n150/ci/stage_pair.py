@@ -259,17 +259,18 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     print("CTF_FLAGS_HOST_GCC_SMOKE PASS_NON_NATIVE",object_file.stat().st_size,dep_file.stat().st_size,flush=True)
     return receipt
 
-def apply_index(repo,gpu,a1_changes,common_patch,discover_final_tree=False):
+def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=False):
     for i,p in enumerate(a1_changes,1):
         git(repo,"apply","--cached","--check",p)
         git(repo,"apply","--cached",p)
-        tree=verify_legacy_root_with_common_overlay(repo,common_patch,ROOTS[i],p.name)
+        tree=verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],p.name)
         print(p.name,"legacy",ROOTS[i],"overlay",tree,flush=True)
     final_tree=oid(repo,"write-tree")
     if discover_final_tree:
         print("DISCOVERED_FINAL_TREE",final_tree,flush=True)
     else:
-        require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlay")
+        if not discover_final_tree:
+        require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlays")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
     require(len(names)==20 and TUS in names and CTF_FLAGS in names and
             not set(GUARDS).intersection(names),"changed input set")
@@ -285,25 +286,31 @@ def apply_index(repo,gpu,a1_changes,common_patch,discover_final_tree=False):
             "candidate inventory")
     return names,final_tree
 
-def reverse_index(repo,a1_changes,common_patch):
+def reverse_index(repo,a1_changes,common_patches,a0_tree):
     for i in range(len(a1_changes)-1,-1,-1):
         git(repo,"apply","--cached","--reverse","--check",a1_changes[i])
         git(repo,"apply","--cached","--reverse",a1_changes[i])
-        verify_legacy_root_with_common_overlay(repo,common_patch,ROOTS[i],
+        verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],
                                                "reverse "+a1_changes[i].name)
-    require(oid(repo,"write-tree")==A0_TREE,"A1 reverse did not return to the common CTF-enabled A0 tree")
-    git(repo,"apply","--cached","--reverse","--check",common_patch)
-    git(repo,"apply","--cached","--reverse",common_patch)
-    require(oid(repo,"write-tree")==BASE,"common CTF overlay reverse did not return to pristine base")
-    print("Reverse OK",BASE,"via A0 common tree",A0_TREE)
+    require(oid(repo,"write-tree")==a0_tree,
+            "A1 reverse did not return to the common CTF-enabled A0 tree")
+    for patch in reversed(common_patches):
+        git(repo,"apply","--cached","--reverse","--check",patch)
+        git(repo,"apply","--cached","--reverse",patch)
+    require(oid(repo,"write-tree")==BASE,"common CTF overlays reverse did not return to pristine base")
+    print("Reverse OK",BASE,"via A0 common tree",a0_tree)
 
-def manifest(entries,label):
+def manifest(entries,label,discover=False):
     text="".join(entries[k]+"  "+k+"\n" for k in sorted(entries,key=Path)).encode("utf-8")
-    n,digest=MANIFESTS[label]
-    require(len(entries)==n and sha(text)==digest,"file count or SHA-256 manifest differs for "+label)
+    digest=sha(text)
+    if discover:
+        print("DISCOVERED_MANIFEST",label,len(entries),digest,flush=True)
+    else:
+        n,expected=MANIFESTS[label]
+        require(len(entries)==n and digest==expected,"file count or SHA-256 manifest differs for "+label)
     return text
 
-def export(repo,out,label,tree):
+def export(repo,out,label,tree,discover=False):
     # Missing blobs are fatal during export. Never label an index-only check a full checkout.
     require(tree is not None and oid(repo,"write-tree")==tree,"full index "+label)
     root=out/label
@@ -323,7 +330,7 @@ def export(repo,out,label,tree):
         entries[k]=sha(data)
     require(set(entries)=={f.relative_to(root).as_posix() for f in root.rglob("*") if f.is_file()},
             "extra paths")
-    text=manifest(entries,label)
+    text=manifest(entries,label,discover)
     (out/(label+".sha256")).write_bytes(text)
     print(label,len(entries),tree,sha(text))
     return root
@@ -344,9 +351,11 @@ def main():
     require(source not in out.parents and gpu not in out.parents,"output inside source")
     require(oid(source,"rev-parse","HEAD")==PIN and oid(source,"rev-parse","HEAD^{tree}")==BASE,
             "wrong upstream revision")
-    a1_changes,common_patch,ordered=inputs(gpu)
-    require(args.discover_final_tree or FINAL_ROOT != "PENDING-RETRY12-CTF-STAGING-TREE",
-            "final source tree pin is pending; run --discover-final-tree first")
+    a1_changes,common_patches,ordered=inputs(gpu)
+    require(args.discover_final_tree or
+            (FINAL_ROOT != "PENDING-RETRY13-COMMON-CTF-FINAL-TREE" and
+             A0_TREE != "PENDING-RETRY13-COMMON-CTF-A0-TREE"),
+            "RETRY-13 common CTF source tree pins are pending; run --discover-final-tree first")
     require(not git(source,"status","--porcelain","-uall"),"dirty pinned checkout")
     out.mkdir()
     with TemporaryDirectory() as td:
@@ -354,14 +363,15 @@ def main():
         git(tmp,"init","-q","--object-format=sha1")
         git(tmp,"fetch","-q","--no-tags","--no-recurse-submodules","--depth=1",source,PIN)
         git(tmp,"read-tree",BASE)
-        apply_common_overlay(tmp,common_patch)
-        a0_root=export(tmp,out,"A0",A0_TREE)
+        a0_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)
+        a0_root=export(tmp,out,"A0",a0_tree,args.discover_final_tree)
         ctf_validation=verify_ctf_flags_pipeline(
             a0_root,source,out.parent/"ctf-flags-validation")
-        print("A0 CTF generated-flags/GCC argv host preflight PASS_NON_NATIVE",flush=True)
-        changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patch,args.discover_final_tree)
-        export(tmp,out,"A1",final_tree)
-        reverse_index(tmp,a1_changes,common_patch)
+        print("A0 common CTF generated-flags/GCC argv host preflight PASS_NON_NATIVE",flush=True)
+        changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,a0_tree,
+                                       args.discover_final_tree)
+        export(tmp,out,"A1",final_tree,args.discover_final_tree)
+        reverse_index(tmp,a1_changes,common_patches,a0_tree)
     # This completion file is written only after both full exports, CTF recipe proof,
     # every legacy transition check and the complete reverse proof.
     trees=ROOTS+[final_tree]
@@ -369,7 +379,10 @@ def main():
         stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
         pin=PIN,trees=trees,a0_tree=A0_TREE,changes=changes,
         patches={p.name:d for p,d in zip(ordered,HASHES)},
-        manifests=MANIFESTS,ctf_flags_validation=ctf_validation,native="NOT RUN"),indent=2)+"\n")
+        manifests=({k:[sum(1 for _ in (out/k).rglob("*") if _.is_file()),
+                       sha((out/(k+".sha256")).read_bytes())] for k in ("A0","A1")}
+                   if args.discover_final_tree else MANIFESTS),
+        ctf_flags_validation=ctf_validation,native="NOT RUN"),indent=2)+"\n")
 
 if __name__=="__main__":
     try:
