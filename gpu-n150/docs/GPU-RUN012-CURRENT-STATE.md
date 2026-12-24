@@ -1,4 +1,17 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T21:58:36Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T22:00:30Z
+
+## LIVE CHECKPOINT — Run #34 strict host PASS; Run #33 Gate HTTP 403 workaround verified · 2026-12-24T22:00:30Z
+
+- **Branch / Run #34:** `agent/oi-intel-n150-gpu`; host run [51674321672](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51674321672), SUCCESS on source HEAD `a50f4b7d97a381174587921d5cf46f8a5caad247`. Strict `INPUTS_ONLY`, no VM/native guest launched by this run.
+- **Gate DDI retrieval:** Git protocol v2 fetch succeeded for exact illumos-gate commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`; tree verified as `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`; path `usr/src/uts/common/mapfiles/ddi.mapfile` resolved to blob `532cb24737bdb839db000d7c969592e23f6b52dd`; extracted original file SHA-256 verified as `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b`. This confirms the Git-object replacement works in the actual Actions runner.
+- **Run #33 closure:** the old anonymous REST endpoint failed HTTP 403. Its log did not record response body or rate-limit headers, so exact server reason remains unknown. The workflow now avoids this endpoint entirely; Run #34 verified immutable Git fetch + commit/tree/blob identity + file content hash. No substitute/stub introduced.
+- **Regression / host tests:** `test_discovery_fetches_exact_gate_ddi_blob_from_pinned_git_object` passed. Nine test groups total **61/61 PASS**: host controls 6, A01 contracts 29, CTF validator 5, partial collection 1, linker-map 3, Rust trace 2, object/dep pairs 9, independent inspector 4, seal 2.
+- **Strict source-pair replay:** `INPUTS_ONLY`, native `NOT RUN`; 10 exact tree OIDs, 22 changed paths, reverse proof to pristine base `5b76c9ffaa7515e765dc6e778c56b5c35d144f21` PASS. A0 tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`; final A1 tree `49b829033e45d0e4f57ee7e46ce5496e286ada82`. A0 manifest 1,579 / SHA `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`; A1 manifest 1,594 / SHA `1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c`; `stage_pair.py` SHA `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca`.
+- **CTF smoke:** drm_core/linuxkpi/drm_helpers all `PASS_NON_NATIVE`; positive/negative controls passed. Host GCC probes do not count as native build. No driver load or physical access performed.
+- **Run #34 artifact:** [17803872664](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51674321672/artifacts/17803872664), 154,595 B, outer SHA-256 `55e7fad8ab71666c4d3ba5cc46e90494bf9dfb92e50a7fcd977bddfc92e88a21`, matches GitHub and local download. ZIP contains 15 files; A0/A1 source manifests independently re-counted/rehashed and exact pins match.
+- **Next engineering phase:** start PCI Bus Master ownership and DDI FMA P0 source implementation and fault-injection tests on the authorized branch. No physical attach/probe until safe claim/release, read/write/readback, FMA ACCCHK/FLAGERR, direct-access audit and teardown quarantine are independently accepted. Runtime ABI remains UNVERIFIED; KMS/2D/3D/VA-API and physical CHUWI remain NOT TESTED.
+
+---
 
 ## LIVE CHECKPOINT — Run #33 HTTP 403 isolated; host Gate DDI retrieval moved to pinned Git object · 2026-12-24T21:58:36Z
 
