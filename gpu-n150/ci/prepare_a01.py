@@ -203,6 +203,10 @@ def prepare() -> None:
             "stage_pair intermediate tree sequence differs from expert proof")
     require(receipt.get("a0_tree") == STAGE_PAIR_A0_TREE,
             "A0 export does not include the common CTF flags overlay")
+    ctf_receipt = receipt.get("ctf_flags_validation")
+    require(isinstance(ctf_receipt, dict) and ctf_receipt.get("result") == "PASS"
+            and ctf_receipt.get("host_smoke") == "PASS_NON_NATIVE",
+            "A0 common CTF flags/argv host preflight did not pass")
     require(stage_pair_manifests_match(receipt.get("manifests")),
             "stage_pair full-export file counts or manifest hashes differ from expert proof")
     require(len(receipt.get("changes", [])) == 20,
