@@ -269,6 +269,17 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
             self.assertGreater((root / "drm_facade_ctf.d").stat().st_size, 0)
 
 
+
+    def test_discovery_uses_pinned_gate_blob_api_for_ddi_mapfile(self):
+        workflow = (HERE.parents[1] / ".github/workflows/oi-n150-stage-pair-discovery.yml").read_text(
+            encoding="utf-8")
+        self.assertIn('blob_sha=532cb24737bdb839db000d7c969592e23f6b52dd', workflow)
+        self.assertIn('git/blobs/$blob_sha', workflow)
+        self.assertIn('jq -r .content "$blob_json"', workflow)
+        self.assertIn('base64 --decode > "$mapfile"', workflow)
+        self.assertIn('3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b', workflow)
+        self.assertNotIn('raw.githubusercontent.com/illumos/illumos-gate', workflow)
+
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))

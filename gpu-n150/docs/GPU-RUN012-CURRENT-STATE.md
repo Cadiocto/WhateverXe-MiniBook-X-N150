@@ -1,4 +1,16 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:24:21Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:26:01Z
+
+## LIVE CHECKPOINT — strict host Run #28 failed at raw Gate mapfile HTTP 403; pinned Git Blob API fix · 2026-12-24T19:26:01Z
+
+- **Branch / HEAD:** `agent/oi-intel-n150-gpu` / `1f4578697d8755b3e4d74ec066d6e5f5e3fabef2`. No native guest was active when the failure was diagnosed.
+- **Host Run #28:** [51652390495](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51652390495), FAILURE at step 4, `Prepare the exact pinned Gate DDI mapfile`. Pinned DRM commit/tree checkout passed; the Gate commit API metadata and tree pin checks ran, but fetching the file from `raw.githubusercontent.com` returned HTTP 403. All YAML, host suites and source replay steps were skipped. No artifact was uploaded because no evidence files existed at the upload step.
+- **Root cause / fix:** this is a raw GitHub content endpoint access failure, unrelated to CTF source or DDI_MAPFILE passing into native `stage_pair.py`. The host workflow now retrieves the exact pinned Git blob `532cb24737bdb839db000d7c969592e23f6b52dd` through GitHub REST `/git/blobs/{sha}`, checks the returned blob SHA and `encoding=base64`, decodes its content, then verifies Gate DDI map SHA-256 `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b`. Commit and tree metadata remain pinned to `c893fd03...` / `9d4100ed...`.
+- **RETRY-14 native Run #14:** [51651813740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51651813740) FAILURE at prepare step 8 after QEMU/KVM PASS and pinned source/Cargo staging. A0 tree/export was reproduced, then stage_pair failed closed because the verified DDI_MAPFILE path was not supplied to child environment. The corrective `prepare_a01.py` helper and regression test are in current source; they explicitly set `DDI_MAPFILE` for the child process while leaving parent environment unchanged.
+- **RETRY-14 evidence:** artifact `17794687651`, 15,423 B, outer SHA-256 `afa012cf8db8baaced1cd56f7de08d704c74378829ce923de32419ceebd76571`, verified; all 27 inner checksum entries passed. Native status was `FAIL_OR_INCOMPLETE`, prepare failure, VM skipped, acceptance NOT RUN.
+- **RETRY-15/attempt 16:** contract/template already target `gpu-n150/ci/requests/run012-a01-retry-15.json` and preserve existing Owner authorizations. Host workflow fix plus new Gate blob-fetch regression test are now committed for strict Run #29. Strict suite should total 60/60 (58 prior tests + DDI environment + Git blob workflow tests). Native request remains uncreated until strict host PASS.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN. No physical attach/probe. DMA/IOMMU, GGTT/PPGTT, framebuffer, IRQ, reset/recovery, ABI, detach and rollback are unqualified; KMS/2D/3D/VA-API, installer and physical CHUWI remain NOT TESTED.
+
+---
 
 ## LIVE CHECKPOINT — native RETRY-14 stopped at DDI_MAPFILE child environment; RETRY-15 fix prepared · 2026-12-24T19:24:21Z
 
