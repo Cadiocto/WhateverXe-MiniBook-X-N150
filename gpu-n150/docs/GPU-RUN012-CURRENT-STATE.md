@@ -1,14 +1,54 @@
-# GPU-RUN012 — CURRENT STATE · 2026-12-24T10:09:06Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T12:28:40Z
 
-**Branch:** `agent/oi-intel-n150-gpu`  
-**Verified remote HEAD:** `6952f602f4a9bcc6c4a7e5463aee65a74bdadd70`. No local Git checkout exists in this execution container; no local changes were discarded. Run artifacts and the owner handoff ZIP are available under `/mnt/data`.  
-**Last native attempt:** RETRY-11 / attempt 12; Run [51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844); request `1af7fce33abed75dec3c77097d703f55cc31e894`; exact parent/approved_head `d00aa65bdb032510c7a954e5385b6b81a4fe97d6`; job `158994864997`. Final result **FAILURE** at `A0-drm_core-all`; A1 did not start; A0 independent acceptance not run; post-VM KVM and independent host inspection skipped.  
-**Run #11 artifacts:** evidence ID `17716897658`, 1,292,102 bytes, outer SHA-256 `9c1cc264c9c38d6a696f1524a48e01d5cbd9c5ff4efde863867f2a367a652a57`; outputs ID `17716972361`, 28,537,446 bytes, outer SHA-256 `3cbe7776eb554fe835eb7d29beff9b65b6b323aebb098e8760f4804e814fa9e7`. Both outer digests match GitHub metadata; all inner SHA256SUMS entries pass.  
-**Run #11 CTF root cause:** patch 0008 is the ninth/final overlay after A1 inventory. The pipeline exports and builds A0 *before* applying patch 0008, so A0 still has the pinned baseline `ctf/flags.sh` without `BASENAME_CPPFLAG` or `DEPFLAGS`. A0 generated `drm_core.flags.mk` records both variables empty; actual GCC receives a standalone `"drm_facade_ctf"` argument. The failure is patch placement in the A0/A1 staging sequence, not evidence that the generator loses values when the patched fragment is loaded. A1 never compiled, so patched-generator behaviour remains to be verified.  
-**Host-only Run #11:** Run [51451803898](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803898) SUCCESS; 51/51 tests pass. A0 1579-file baseline manifest and A1 1594-file manifest, exact source-pair replay, final tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, and reverse proof passed. Artifact ID `17711294703`; outer SHA-256 `b5d9a3654951339dd6b77b75b933e5341322b60f998fd0fa9d965c3e3725f1ea`.  
-**Corrective action in progress:** make patch 0008 a common A0/A1 prerequisite applied before A0 export; retain it in A1 final tree exactly once. Updated A0 tree is calculated as `572a49a1f6603b0f3b3d0505800638da48401ef6`; A0 count remains 1579 and the updated A0 manifest digest is `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`. A1 final tree and manifest are expected to remain unchanged, subject to clean staging/replay confirmation.  
-**Next gate:** add common-patch staging and generated-flags/actual shell-argv regression; run available local harnesses; then host-only qualification, update stage-pair SHA and request pins, and create one immutable RETRY-12 / attempt 13 request with exact-parent `approved_head`. Only one sequential native guest may run.  
-**P0 safety:** PCI Bus Master ownership/teardown remains unresolved. No physical attach/probe. Runtime, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+**Authorized branch:** `agent/oi-intel-n150-gpu`  
+**Verified remote HEAD before this update:** `f3b85bd791cdb9661ba8efc86bcf9f0db15ed798`  
+**Local runtime:** no repository checkout/.git; no local changes discarded.  
+**Default branch incident:** host evidence JSON was accidentally added to `main` once because a create-file call omitted `branch`; a follow-up delete commit restored the file tree. Current `main` tree is equal to pre-incident parent `cf51935accf6576b15aa3c0e993a838f1ab969b4` (compare has no file differences); add/delete history remains. No project source/workflow change remains on `main`. Subsequent writes use explicit authorized branch.
+
+## Native qualification status
+
+- Last native: RETRY-11 / attempt 12, [51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844), request `1af7fce33abed75dec3c77097d703f55cc31e894`; **FAIL** at A0 `drm_core-all`. A1 not started. Independent A0 in-guest acceptance not run. KVM post-VM verification/host inspection/seal skipped.
+- Latest host-only: [51566961025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025), job `159375878387`, source HEAD `633a027ee6c268eacbedbe1600d99a337caf62cf`; **SUCCESS**. No guest/VM/native build.
+- Artifact: ID `17760118722`, name `oi-n150-stage-pair-discovery-633a027ee6c268eacbedbe1600d99a337caf62cf-51566961025.zip`, 149,721 bytes, SHA-256 `7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928`; local downloaded digest match. All 13 ZIP members extracted and SHA-256 checked. Full file checksums are recorded in `gpu-n150/evidence/run012/host-only/51566961025.json`.
+
+## CTF / A0 / A1 result
+
+- Run #11 proved patch 0008 was staged too late: A0 export preceded patch 0008, leaving CTF source fragment without `BASENAME_CPPFLAG` and `DEPFLAGS`. Actual gcc command carried naked `"drm_facade_ctf"`.
+- Fixed order: apply patch 0008 as common overlay before A0 export; export A0; run actual pinned flag generator and exact `COMPILE.tu` through GNU make argv capture; only then apply A1-specific patches 0001–0007 and A1 inventory.
+- Host positive result: generated `BASENAME_CPPFLAG=-DKBUILD_BASENAME=`, `DEPFLAGS=-MD -MF`; argv macro exactly `-DKBUILD_BASENAME="drm_facade_ctf"`; correct depfile; host GCC object 1,480 B and .d 137 B. This is **PASS_NON_NATIVE**.
+- Host negative result: pristine baseline keeps the naked `"drm_facade_ctf"` token and same `-MD -MF`; host-only `-fno-pie` is a runner compatibility shim, not a native flag; GCC then emits the original missing-input diagnostic. Negative control PASS.
+- A0: tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1,579 files, manifest `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
+- A1: tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, 1,594 files, manifest `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b`.
+- 8/8 intermediate legacy-root comparisons PASS; complete reverse proof returns A1 → A0 common overlay → pristine tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`.
+- `stage_pair.py` SHA-256 `b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262`; CTF patch SHA-256 `de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48`.
+- Host qualification: 51/51 unit tests, workflow YAML, py_compile, bash -n, readelf/objdump and exact pinned source checkout all PASS.
+
+## RETRY-12 / attempt 13
+
+- Template: `gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-12.json`.
+- Contract pins request ID `RUN012-A01-OWNER-GO-RETRY-12`, attempt 13, path `gpu-n150/ci/requests/run012-a01-retry-12.json`.
+- Existing Project Owner authorization values from last approved request: `GO-A0-A1-CI-ONE-SHOT`, `GO-PRIVATE-GATE-UTS-PROTO-INSTALL`, `GO-PUBLIC-ACTIONS-ARTIFACTS`; current Owner Order directs RETRY-12 after host PASS.
+- Immutable request not yet present. Exact `approved_head` must be `f3b85bd791cdb9661ba8efc86bcf9f0db15ed798`, the parent of the one-file request commit. Required path must be the only added path; no skip marker; then exactly one native run.
+- Native order: native A0 → independent in-guest A0 receipt PASS → only then A1 → independent host inspector → KVM verification → seal + SHA-256.
+
+## P0 / additional blockers
+
+- **PCI Bus Master P0 OPEN.** LinuxKPI `struct pci_dev` lacks explicit ownership state. `pci_disable_device()` unconditionally invokes `pci_clear_master()`; early Gen12 guard/failure can run this before `pci_set_master()` and clear pre-existing MASTER set by firmware/console. Successful remove has no verified matching release. No hardware config reads/writes or attach/probe were performed.
+- Gen12 early-PCI-write/console attach hazard remains source-only finding; do not widen generation guard or allow early console takeover without interval/ownership proof.
+- Framebuffer helper remains synthetic/inactive; current six-hold API does not model `dma_resv`, temporary pages pin, long-lived VMA/fence references and a bounded read/PM lease. Do not connect it to active code.
+- Runtime ABI/private CTF layouts remain UNVERIFIED; prior ABI evidence has zero mapped current Rust drm_core caller sites, an explicit coverage gap.
+- PCI resources/ranges/framebuffer preservation, DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, detach and rollback require actual code/test review before hardware.
+- Physical attach/probe prohibited until PCI Bus Master ownership/teardown is fixed and independently tested. Display/KMS, 2D, 3D/Mesa, VA-API and physical CHUWI remain NOT TESTED.
+
+## Live links and artifacts
+
+- Native RETRY-11 failure: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844
+- Latest host PASS: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025
+- Host artifact ID 17760118722, SHA-256 7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928
+- Host machine-readable receipt: `gpu-n150/evidence/run012/host-only/51566961025.json`
+
+**Next:** create one exact-parent immutable RETRY-12 request commit and launch exactly one native run; do not begin A1 until independent native A0 PASS.
+
 
 ---
 
