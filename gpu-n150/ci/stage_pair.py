@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 
 PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
 BASE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
-A0_TREE = "PENDING-RETRY13-COMMON-CTF-A0-TREE"
+A0_TREE = "0cefb013b91cc703946deb72f2cb728a4b12ad0d"
 CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
 LKPI_FLAGS = "usr/src/uts/common/io/linuxkpi/flags.sh"
 HELPERS_FLAGS = "usr/src/uts/common/io/drm_helpers/flags.sh"
@@ -31,7 +31,7 @@ ROOTS = [
 ]
 # Pinned after the one-time discovery-only staging run. Normal qualification fails closed
 # until this exact final tree is populated; discovery never counts as native qualification.
-FINAL_ROOT = "PENDING-RETRY13-COMMON-CTF-FINAL-TREE"
+FINAL_ROOT = "49b829033e45d0e4f57ee7e46ce5496e286ada82"
 HASHES = [
     "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
     "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
@@ -45,8 +45,8 @@ HASHES = [
     "e57fc83de5e94094757c26d8ab5c312e8833ae46604c6471ad671e5612a33d3a"
 ]
 MANIFESTS = {
-    "A0": (1579,"46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"),
-    "A1": (1594,"9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b")
+    "A0": (1579,"6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"),
+    "A1": (1594,"1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c")
 }
 
 def require(ok, message):

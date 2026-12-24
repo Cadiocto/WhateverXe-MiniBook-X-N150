@@ -205,11 +205,22 @@ def prepare() -> None:
             "A0 export does not include the common CTF flags overlay")
     ctf_receipt = receipt.get("ctf_flags_validation")
     require(isinstance(ctf_receipt, dict) and ctf_receipt.get("result") == "PASS"
-            and ctf_receipt.get("host_smoke") == "PASS_NON_NATIVE",
+            and ctf_receipt.get("host_smoke") == "PASS_NON_NATIVE"
+            and ctf_receipt.get("native") == "NOT RUN",
             "A0 common CTF flags/argv host preflight did not pass")
+    ctf_targets = ctf_receipt.get("targets")
+    require(isinstance(ctf_targets, dict)
+            and set(ctf_targets) == {"drm_core", "linuxkpi", "drm_helpers"},
+            "CTF target receipt must cover drm_core, linuxkpi, and drm_helpers")
+    for target_name, target_receipt in ctf_targets.items():
+        require(target_receipt.get("host_smoke") == "PASS_NON_NATIVE"
+                and target_receipt.get("negative_control", "").startswith("original naked")
+                and target_receipt.get("host_object_bytes", 0) > 0
+                and target_receipt.get("host_depfile_bytes", 0) > 0,
+                "CTF positive/negative host control incomplete for " + target_name)
     require(stage_pair_manifests_match(receipt.get("manifests")),
             "stage_pair full-export file counts or manifest hashes differ from expert proof")
-    require(len(receipt.get("changes", [])) == 20,
+    require(len(receipt.get("changes", [])) == 22,
             "stage_pair changed-path inventory differs from the expert proof")
 
     headers = B / "headers"

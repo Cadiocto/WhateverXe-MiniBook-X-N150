@@ -393,12 +393,13 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
-        self.assertIn('A0_TREE = "PENDING-RETRY13-COMMON-CTF-A0-TREE"', stage)
+        self.assertIn('A0_TREE = "0cefb013b91cc703946deb72f2cb728a4b12ad0d"', stage)
         self.assertIn('common_patches=numbered[7:9]', stage)
         self.assertIn('ordered=a1_changes+common_patches', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
         self.assertIn('len(names)==22', stage)
+        self.assertIn('FINAL_ROOT = "49b829033e45d0e4f57ee7e46ce5496e286ada82"', stage)
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
         for module in ("drm_core", "linuxkpi", "drm_helpers"):
@@ -427,12 +428,12 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
-        self.assertEqual(STAGE_PAIR_TREES[-1], "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7")
-        self.assertEqual(STAGE_PAIR_A0_TREE, "572a49a1f6603b0f3b3d0505800638da48401ef6")
-        self.assertEqual(STAGE_PAIR_SHA256, "b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262")
+        self.assertEqual(STAGE_PAIR_TREES[-1], "49b829033e45d0e4f57ee7e46ce5496e286ada82")
+        self.assertEqual(STAGE_PAIR_A0_TREE, "0cefb013b91cc703946deb72f2cb728a4b12ad0d")
+        self.assertEqual(STAGE_PAIR_SHA256, "d22b6957abe572307aedd0be63c862b6b555c37946b3f2a10eb6ce9294d506e2")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
-                         (1579, "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"))
-        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"][0], 1594)
+                         (1579, "6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"))
+        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"], (1594, "1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c"))
 
 
 if __name__ == "__main__":
