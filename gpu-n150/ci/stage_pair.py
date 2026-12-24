@@ -14,8 +14,10 @@ from tempfile import TemporaryDirectory
 
 PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
 BASE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
-A0_TREE = "572a49a1f6603b0f3b3d0505800638da48401ef6"
+A0_TREE = "PENDING-RETRY13-COMMON-CTF-A0-TREE"
 CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
+LKPI_FLAGS = "usr/src/uts/common/io/linuxkpi/flags.sh"
+HELPERS_FLAGS = "usr/src/uts/common/io/drm_helpers/flags.sh"
 PORT = "usr/src/uts/intel/io/i915n/"
 TUS = PORT + "tus.txt"
 DRIVER = "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c"
@@ -29,7 +31,7 @@ ROOTS = [
 ]
 # Pinned after the one-time discovery-only staging run. Normal qualification fails closed
 # until this exact final tree is populated; discovery never counts as native qualification.
-FINAL_ROOT = "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"
+FINAL_ROOT = "PENDING-RETRY13-COMMON-CTF-FINAL-TREE"
 HASHES = [
     "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
     "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
@@ -39,7 +41,8 @@ HASHES = [
     "152d508865af09d455a1f626a4bf0cbe5ee4318b845565bbc6691eb92340727d",
     "7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5",
     "09794f976af0874694b0b19578a8aa37ac44582a99dac5c6aa0c5204c6ba7383",
-    "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48"
+    "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48",
+    "e57fc83de5e94094757c26d8ab5c312e8833ae46604c6471ad671e5612a33d3a"
 ]
 MANIFESTS = {
     "A0": (1579,"46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"),
@@ -64,39 +67,45 @@ def oid(path,*args):
 
 def inputs(gpu):
     numbered=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
-    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,9)],"unexpected patch series")
+    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,10)],
+            "expected numbered patches 0001-0009")
     a1_changes=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff"]
-    common_patch=numbered[7]
-    ordered=a1_changes+[common_patch]
-    require(len(ordered)==len(HASHES)==9,"patch/hash inventory length")
+    common_patches=numbered[7:9]
+    ordered=a1_changes+common_patches
+    require(len(ordered)==len(HASHES)==10,"patch/hash inventory length")
     for p,digest in zip(ordered,HASHES):
         require(not p.is_symlink() and sha(p.read_bytes())==digest,"pin mismatch "+str(p))
-    return a1_changes,common_patch,ordered
+    return a1_changes,common_patches,ordered
 
-def apply_common_overlay(repo,common_patch):
-    require(oid(repo,"write-tree")==BASE,"common CTF overlay must start from pristine base")
-    git(repo,"apply","--cached","--check",common_patch)
-    git(repo,"apply","--cached",common_patch)
+def apply_common_overlay(repo,common_patches,discover=False):
+    require(oid(repo,"write-tree")==BASE,"common CTF overlays must start from pristine base")
+    for patch in common_patches:
+        git(repo,"apply","--cached","--check",patch)
+        git(repo,"apply","--cached",patch)
     tree=oid(repo,"write-tree")
-    require(tree==A0_TREE,"unexpected A0 tree after common CTF flags overlay")
+    if not discover:
+        require(tree==A0_TREE,"unexpected A0 tree after common CTF overlays")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(names==[CTF_FLAGS],"common CTF patch must change only "+CTF_FLAGS)
-    flags=git(repo,"show",":"+CTF_FLAGS).decode("utf-8")
-    require("BASENAME_CPPFLAG='-DKBUILD_BASENAME='" in flags and
-            "DEPFLAGS='-MD -MF'" in flags,"common CTF flags are incomplete")
-    print("A0_COMMON_CTF_OVERLAY",tree,flush=True)
+    require(names==sorted([CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS]),
+            "common CTF overlays must change only the three flags fragments")
+    for path in (CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS):
+        flags=git(repo,"show",":"+path).decode("utf-8")
+        require("BASENAME_CPPFLAG='-DKBUILD_BASENAME='" in flags and
+                "DEPFLAGS='-MD -MF'" in flags,"common CTF flags incomplete: "+path)
+    print("A0_COMMON_CTF_OVERLAYS",tree,flush=True)
+    return tree
 
-def verify_legacy_root_with_common_overlay(repo,common_patch,expected,label):
-    # The common overlay stays in the real index; temporarily remove it only to
-    # compare the A1-specific transition against its independently pinned legacy root.
+def verify_legacy_root_with_common_overlay(repo,common_patches,expected,label):
     before=oid(repo,"write-tree")
-    git(repo,"apply","--cached","--reverse","--check",common_patch)
-    git(repo,"apply","--cached","--reverse",common_patch)
+    for patch in reversed(common_patches):
+        git(repo,"apply","--cached","--reverse","--check",patch)
+        git(repo,"apply","--cached","--reverse",patch)
     legacy=oid(repo,"write-tree")
     require(legacy==expected,label+": legacy tree mismatch")
-    git(repo,"apply","--cached","--check",common_patch)
-    git(repo,"apply","--cached",common_patch)
-    require(oid(repo,"write-tree")==before,label+": common CTF overlay did not restore exact tree")
+    for patch in common_patches:
+        git(repo,"apply","--cached","--check",patch)
+        git(repo,"apply","--cached",patch)
+    require(oid(repo,"write-tree")==before,label+": common overlays did not restore exact tree")
     return before
 
 def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
