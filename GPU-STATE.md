@@ -1,3 +1,19 @@
+## LIVE CHECKPOINT — strict host Run #32 PASS; RETRY-15 native prepare FAIL isolated; RETRY-16 ready · 2026-12-24T19:36:55Z
+
+- **Branch / HEAD:** `agent/oi-intel-n150-gpu` / `17615674091de7aa4678f36ac7e296b9d8fcb3da`. No native guest job is active at this checkpoint.
+- **Strict host Run #32:** [51653890422](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51653890422), SUCCESS. Native workflow GNU `ln` regression passed; host workflow Gate Git Blob retrieval and source-pair gates passed.
+- **Tests:** **61/61 PASS** across nine invocations: host controls 6, A01 contracts 29, CTF target tests 5, partial collection 1, linker-map 3, Rust trace 2, object/dep pairs 9, independent inspector 4, seal 2.
+- **Strict source-pair:** `INPUTS_ONLY`, native `NOT RUN`; 10 tree OIDs, 22 changed paths and reverse proof to pristine base all PASS. A0 tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`; final A1 tree `49b829033e45d0e4f57ee7e46ce5496e286ada82`; A0 1,579 / SHA-256 `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`; A1 1,594 / SHA-256 `1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c`; `stage_pair.py` SHA `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca`.
+- **CTF host preflight:** drm_core 2,928 B object/151 B depfile; linuxkpi 1,000 B/327 B; drm_helpers 1,000 B/328 B. All PASS_NON_NATIVE with exact generator/argv positive/negative controls. These are not OpenIndiana native objects or KMOD acceptance.
+- **Gate DDI map input:** immutable Gate commit/tree checks, blob SHA `532cb24737bdb839db000d7c969592e23f6b52dd`, base64 decode and file SHA-256 `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b` all passed in Run #32. `prepare_a01.py` child environment test confirms DDI_MAPFILE propagation.
+- **Run #32 artifact:** `17795626786`, 154,584 B, outer SHA-256 `cc24838378ce7391e3999697e3951b5330bab76591928f74661a7fa65f2df019` matches GitHub and local download. 15 files. A0/A1 manifests independently re-counted/rehashed from extracted archive and match receipt exactly.
+- **Immutable RETRY-15 / native Run #15:** request `55fa32e3609e420fa513c6f2475f998ea4b84aca`; [Run 51653126549](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51653126549) FAILED step 8 after exact request authorization, host controls, QEMU and KVM preflight. Stage-pair passed isolated import and DDI_MAPFILE, applied both common overlays, then stopped because native runner lacked `/usr/gnu/bin/ln`. VM/A0/A1 guest build, post-VM KVM, inspection and seal skipped. Artifact `17795264303`, 15,618 B, SHA-256 `119231421a4799d710794e5dca57f569e97466a3832601e00a868ef7a62f6f51`, 27/27 inner checksums verified.
+- **Fix:** native workflow now provisions `/usr/gnu/bin/ln` before `prepare_a01.py` and verifies it executable. The host test `test_native_runner_installs_gnu_ln_before_prepare_a01` asserts order and command wiring; Run #32 passed it.
+- **RETRY-16 / attempt 17:** contract/template ready for `gpu-n150/ci/requests/run012-a01-retry-16.json`, ID `RUN012-A01-OWNER-GO-RETRY-16`, attempt 17. Exact pins and three Owner authorization identifiers retained. Immutable request not yet created; next request commit will add only that JSON with approved_head equal to the exact parent after this journal checkpoint.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN. No physical attach/probe. DMA/IOMMU, GGTT/PPGTT, framebuffer, IRQ, reset/recovery, ABI, detach and rollback remain unqualified. KMS/display, 2D, Mesa/OpenGL 3D, VA-API, installer and physical CHUWI remain NOT TESTED.
+
+---
+
 ## LIVE CHECKPOINT — native RETRY-15 failed before VM; GNU ln compatibility fix staged for RETRY-16 · 2026-12-24T19:34:32Z
 
 - **Branch / HEAD:** `agent/oi-intel-n150-gpu` / `55fa32e3609e420fa513c6f2475f998ea4b84aca`. Remote verification found no active native job. RETRY-15 request is immutable and will not be edited.
