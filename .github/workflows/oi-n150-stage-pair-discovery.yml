@@ -1,4 +1,5 @@
 name: OI-N150 full host qualification and common CTF A0 overlay proof (no VM)
+# RETRY-12 host gate: YAML parsing, A0 common CTF flags/argv, source manifests, and reverse proof; never launches a VM.
 
 on:
   push:
