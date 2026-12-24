@@ -1,0 +1,252 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -60,8 +60,9 @@
+ #include <linux/slab.h>
+ #include <linux/string.h>
+ #include <linux/bug.h>
+ #include "lkpi_internal.h"
++#include <sys/ddifm.h>
+ 
+ /*
+  * Holds on a node (sys/sunndi.h, not included: the prologue's renames).
+  * Non-DDI: a foreign wrapper keeps a config handle on a node its driver
+@@ -90,8 +91,11 @@
+ 	struct list_head lp_maps;	/* struct lkpi_iomap */
+ 	bool lp_held;			/* foreign: ndi_hold_devi() */
+ 	bool lp_cached;			/* foreign: on lkpi_pci_foreign */
+ 	bool lp_removed;		/* attached: remove() has run */
++	bool lp_fm_initialized;	/* owned ddi_fm_init() handle */
++	bool lp_cfg_fma;		/* config handle uses FLAGERR access */
++	uint32_t lp_cfg_fault;	/* sticky after checked config access fault */
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+ };
+ 
+ /* One pci_iomap() mapping. */
+@@ -257,15 +261,21 @@
+ 
+ static int
+ lkpi_cfg_read(const struct pci_dev *dev, int where, int size, u32 *val)
+ {
++	struct lkpi_pdev *lp;
+ 	int ret;
+ 
+ 	ret = lkpi_cfg_check(dev, where, size);
+ 	if (ret != 0) {
+ 		*val = ~0U;
+ 		return (ret);
+ 	}
++	lp = lkpi_pdev(dev);
++	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0) {
++		*val = ~0U;
++		return (-EIO);
++	}
+ 	switch (size) {
+ 	case 1:
+ 		*val = pci_config_get8(dev->lkpi_cfg, where);
+ 		break;
+@@ -275,19 +285,29 @@
+ 	default:
+ 		*val = pci_config_get32(dev->lkpi_cfg, where);
+ 		break;
+ 	}
++	if (lp->lp_cfg_fma &&
++	    ddi_check_acc_handle(dev->lkpi_cfg) != DDI_SUCCESS) {
++		__atomic_store_n(&lp->lp_cfg_fault, 1, __ATOMIC_SEQ_CST);
++		*val = ~0U;
++		return (-EIO);
++	}
+ 	return (0);
+ }
+ 
+ static int
+ lkpi_cfg_write(const struct pci_dev *dev, int where, int size, u32 val)
+ {
++	struct lkpi_pdev *lp;
+ 	int ret;
+ 
+ 	ret = lkpi_cfg_check(dev, where, size);
+ 	if (ret != 0)
+ 		return (ret);
++	lp = lkpi_pdev(dev);
++	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0)
++		return (-EIO);
+ 	if (dev->lkpi_foreign) {
+ 		if ((dev->class >> 8) != PCI_CLASS_BRIDGE_HOST ||
+ 		    !lkpi_hb_writable(where, size)) {
+ 			cmn_err(CE_WARN, "linuxkpi: refused config write "
+@@ -310,8 +330,13 @@
+ 	default:
+ 		pci_config_put32(dev->lkpi_cfg, where, val);
+ 		break;
+ 	}
++	if (lp->lp_cfg_fma &&
++	    ddi_check_acc_handle(dev->lkpi_cfg) != DDI_SUCCESS) {
++		__atomic_store_n(&lp->lp_cfg_fault, 1, __ATOMIC_SEQ_CST);
++		return (-EIO);
++	}
+ 	return (0);
+ }
+ 
+ int
+@@ -921,15 +946,68 @@
+ 	}
+ 	ddi_prop_free(data);
+ }
+ 
++/*
++ * ddi_fm_init/fini are DDI attach/detach-context operations.  Never put
++ * them in lkpi_pci_free(): the final put_device() can run in any context.
++ */
++static int
++lkpi_pci_fm_init(struct lkpi_pdev *lp, dev_info_t *dip, bool foreign)
++{
++	dev_info_t *parent;
++	int fmcap;
++
++	if (foreign) {
++		/* Observe existing FMA capability; never own another driver's handle. */
++		lp->lp_cfg_fma =
++		    (ddi_fm_capable(dip) & DDI_FM_ACCCHK_CAPABLE) != 0;
++		return (0);
++	}
++
++	parent = ddi_get_parent(dip);
++	if (parent == NULL ||
++	    (ddi_fm_capable(parent) & DDI_FM_ACCCHK_CAPABLE) == 0)
++		return (-ENOTSUP);
++
++	fmcap = DDI_FM_ACCCHK_CAPABLE;
++	ddi_fm_init(dip, &fmcap, NULL);
++	/*
++	 * The parent was checked immediately above and is held busy by DDI
++	 * attach.  If ACCCHK was not returned, ddi_fm_init() failed to create
++	 * the requested child capability (e.g. kstat creation failed).
++	 */
++	if ((fmcap & DDI_FM_ACCCHK_CAPABLE) == 0)
++		return (-ENOTSUP);
++
++	lp->lp_fm_initialized = true;
++	if ((ddi_fm_capable(dip) & DDI_FM_ACCCHK_CAPABLE) == 0) {
++		ddi_fm_fini(dip);
++		lp->lp_fm_initialized = false;
++		return (-EIO);
++	}
++	lp->lp_cfg_fma = true;
++	return (0);
++}
++
++static void
++lkpi_pci_fm_fini(struct lkpi_pdev *lp)
++{
++	if (!lp->lp_fm_initialized)
++		return;
++	ddi_fm_fini(lp->lp_pdev.dev.lkpi_dip);
++	lp->lp_fm_initialized = false;
++	lp->lp_cfg_fma = false;
++}
++
+ /* Frees a device: the struct device's release, at the last put_device(). */
+ static void
+ lkpi_pci_free(struct lkpi_pdev *lp)
+ {
+ 	struct pci_dev *pdev = &lp->lp_pdev;
+ 	dev_info_t *dip = pdev->dev.lkpi_dip;
+ 
++	ASSERT(!lp->lp_fm_initialized);
+ 	lkpi_device_fini(&pdev->dev);
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+ 	(mutex_destroy)(&lp->lp_lock);
+@@ -955,8 +1033,10 @@
+ 	struct lkpi_pdev *lp;
+ 	struct pci_dev *pdev;
+ 	uint_t bus, devfn;
+ 	char name[32];
++	u8 header;
++	u32 ext_header;
+ 	int i, vendor;
+ 
+ 	vendor = lkpi_pci_prop(dip, "vendor-id");
+ 	if (vendor < 0 || !lkpi_pci_node_bdf(dip, &bus, &devfn))
+@@ -993,28 +1073,51 @@
+ 	pdev->dev.bus = &pci_bus_type;
+ 	pdev->dev.dma_mask = &pdev->dma_mask;
+ 	pdev->dev.coherent_dma_mask = DMA_BIT_MASK(64);
+ 
++	/* Must precede pci_config_setup(): sunpci.c selects FLAGERR from FMA. */
++	if (lkpi_pci_fm_init(lp, dip, foreign) != 0) {
++		cmn_err(CE_WARN, "linuxkpi: %s: FMA ACCCHK unavailable", name);
++		lkpi_pci_free(lp);
++		return (NULL);
++	}
+ 	if (pci_config_setup(dip, &pdev->lkpi_cfg) != DDI_SUCCESS) {
+ 		pdev->lkpi_cfg = NULL;
+ 		cmn_err(CE_WARN, "linuxkpi: %s: pci_config_setup failed", name);
++		lkpi_pci_fm_fini(lp);
+ 		lkpi_pci_free(lp);
+ 		return (NULL);
+ 	}
+-	pdev->hdr_type = pci_config_get8(pdev->lkpi_cfg, PCI_CONF_HEADER) &
+-	    0x7f;
+ 	pdev->cfg_size = LKPI_PCI_CFG_SIZE;
++	if (pci_read_config_byte(pdev, PCI_CONF_HEADER, &header) != 0)
++		goto config_error;
++	pdev->hdr_type = header & 0x7f;
+ 	pdev->pcie_cap = pci_find_capability(pdev, PCI_CAP_ID_EXP);
+-	/* As Linux: extended space unless it reads as all ones. */
+-	if (pdev->pcie_cap != 0 &&
+-	    pci_config_get32(pdev->lkpi_cfg, LKPI_PCI_CFG_SIZE) != ~0U)
++	/* Temporarily expose the PCIe config window for the 0x100 probe. */
++	if (pdev->pcie_cap != 0) {
+ 		pdev->cfg_size = LKPI_PCIE_CFG_SIZE;
++		if (pci_read_config_dword(pdev, LKPI_PCI_CFG_SIZE,
++		    &ext_header) != 0)
++			goto config_error;
++		if (ext_header == ~0U)
++			pdev->cfg_size = LKPI_PCI_CFG_SIZE;
++	}
+ 	pdev->msi_cap = pci_find_capability(pdev, PCI_CAP_ID_MSI);
+ 	pdev->msix_cap = pci_find_capability(pdev, PCI_CAP_ID_MSIX);
++	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0)
++		goto config_error;
+ 
+ 	if (!foreign)
+ 		lkpi_pci_bars(pdev, dip);
+ 	return (lp);
++
++config_error:
++	dev_err(&pdev->dev, "PCI config access fault during wrapper creation\n");
++	if (pdev->lkpi_cfg != NULL)
++		pci_config_teardown(&pdev->lkpi_cfg);
++	lkpi_pci_fm_fini(lp);
++	lkpi_pci_free(lp);
++	return (NULL);
+ }
+ 
+ /* --- Intel graphics stolen memory -------------------------------------- */
+ 
+@@ -1242,8 +1345,9 @@
+ 	/* The node is detached: no config access through stale references. */
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+ 	pdev->lkpi_cfg = NULL;
++	lkpi_pci_fm_fini(lp);
+ 	pdev->driver = NULL;
+ 	if (last)
+ 		lkpi_pci_uncache_all();
+ 	put_device(&pdev->dev);
+@@ -1279,8 +1383,13 @@
+ 	if (id == NULL) {
+ 		dev_err(&pdev->dev, "device %04x:%04x not in the ID table of "
+ 		    "%s\n", pdev->vendor, pdev->device,
+ 		    drv->name != NULL ? drv->name : "the driver");
++		if (pdev->lkpi_cfg != NULL)
++			pci_config_teardown(&pdev->lkpi_cfg);
++		lkpi_pci_fm_fini(lp);
++		pdev->driver = NULL;
++		pdev->dev.driver = NULL;
+ 		put_device(&pdev->dev);
+ 		return (DDI_FAILURE);
+ 	}
+ 

@@ -1,3 +1,13 @@
+## LIVE CHECKPOINT — LinuxKPI FMA/checked-config review patch staged; host runner pending · 2026-12-25
+
+- Parent HEAD: `faa84bd72d8018a50d30e195488e7ad0a75a8a3e`; upstream remains read-only at `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`.
+- Review candidate: `gpu-n150/patches/review/0010-linuxkpi-ddi-fma-checked-pci-config.patch`, targets source blob `4db7e88cb24f92705c2c4cf1809e7347c1b350c4`; not in A1 production patch sequence.
+- Candidate adds owned-device FMA ACCCHK initialization before `pci_config_setup()`, checked FLAGERR read/write accessors with sticky error latch, replaces two direct config reads, and explicit FMA cleanup in attach/detach paths.
+- Added 10 static contract tests and strict host workflow steps for test execution plus `git apply --check` against the pinned DRM checkout. Run #35 result pending; this checkpoint is NOT a P0 pass.
+- Remaining integration work: Bus Master model wiring/serialization; checked claim/release and i915 quiesce-before-free; teardown quarantine of devres/BAR/DMA/config/wrapper/module lifetime; native OpenIndiana ABI/build. Hardware attach remains blocked.
+
+---
+
 ## LIVE CHECKPOINT — Bus Master model implementation commit and reproducible host test result · 2026-12-25
 
 - **Implementation commit:** `9367494e4549e96ff8ba30ed1ad769552b232a43` (parent `c11ff531fc804375148e83213937703214c63102`). Files are committed on `agent/oi-intel-n150-gpu`; upstream `isoriano1968/illumos-drm` remains unchanged.
