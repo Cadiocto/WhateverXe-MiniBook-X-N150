@@ -3,9 +3,9 @@
 
 import re
 
-REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-11.json"
-REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-11"
-REQUEST_ATTEMPT = 12
+REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-12.json"
+REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-12"
+REQUEST_ATTEMPT = 13
 EXPECTED = {
     "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
     "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
