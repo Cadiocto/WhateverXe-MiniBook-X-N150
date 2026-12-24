@@ -1,3 +1,16 @@
+## LIVE CHECKPOINT — Run #37 strict host PASS: FMA patch apply + Bus Master model + A0/A1 source replay · 2026-12-25
+
+- Run [#37 / 51681215008](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51681215008) SUCCESS on `6dbab31ffb7f380c6b4417b53022aca77670c4b2`; strict INPUTS_ONLY, no VM/native build.
+- FMA review patch: 10/10 static tests PASS; pinned-upstream `git apply --check` PASS; patch SHA-256 `6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9`.
+- Bus Master standalone model: 19/19 GCC C99/UBSan PASS. All existing strict host groups: 61/61 PASS. Canonical 14 C/H mirror guard passed after relocating model files to `gpu-n150/p0/`.
+- A0 tree/manifest 1579 / `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`; A1 tree/manifest 1594 / `1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c`; reverse proof PASS to `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`; `INPUTS_ONLY SOURCE-PAIR RECEIPT PASS`.
+- Artifact [17807122359](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51681215008/artifacts/17807122359), 154,592 bytes, SHA-256 `a8b9a1b3dc7f6844dce9812c7e36688f560a2869f4b666e92e443be42d5d530b`; local ZIP digest/size recomputed and match GitHub; 15 files. `INPUTS.json` says `native=NOT RUN`.
+- Run #35 static harness failure and Run #36 C/H path guard failure are retained in history; both corrections are verified by Run #37.
+- Full Run #37 report: [GPU-RUN012-RUN37-HOST-PASS-FMA-PATCH-APPLY-BUSMASTER-MODEL-2026-12-25-RU.md](gpu-n150/docs/GPU-RUN012-RUN37-HOST-PASS-FMA-PATCH-APPLY-BUSMASTER-MODEL-2026-12-25-RU.md).
+- P0 remain OPEN: model not wired into LinuxKPI; FMA patch not native-compiled; i915 quiesce/release/error propagation and permanent quarantine lifetime not implemented. Hardware attach remains blocked.
+
+---
+
 ## LIVE CHECKPOINT — Run #36 STOP C/H mirrors; isolated model relocation queued for Run #37 · 2026-12-25
 
 - Run #36 [51680577609](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680577609) failed closed at `STOP C/H mirrors`. Before stop: FMA review contract tests 10/10 PASS, pinned upstream `git apply --check` PASS, existing nine host test groups 61/61 PASS, A0 CTF/source preflight PASS_NON_NATIVE.
