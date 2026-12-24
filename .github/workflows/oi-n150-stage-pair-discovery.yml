@@ -14,6 +14,7 @@ on:
       - gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-11.json
       - gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-12.json
       - gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-13.json
+      - gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-14.json
       - gpu-n150/patches/0008-drm-core-ctf-basename-depfile-flags.patch
       - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff
       - .github/workflows/oi-n150-stage-pair-discovery.yml

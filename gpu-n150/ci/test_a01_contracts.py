@@ -424,13 +424,21 @@ class RequestTemplateTests(unittest.TestCase):
             STAGE_PAIR_HASHES,
         )
 
+
+    def test_stage_pair_imports_sibling_validator_under_isolated_python(self):
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", str(HERE / "stage_pair.py"), "--help"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--discover-final-tree", result.stdout)
+
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertEqual(STAGE_PAIR_TREES[-1], "49b829033e45d0e4f57ee7e46ce5496e286ada82")
         self.assertEqual(STAGE_PAIR_A0_TREE, "0cefb013b91cc703946deb72f2cb728a4b12ad0d")
-        self.assertEqual(STAGE_PAIR_SHA256, "d22b6957abe572307aedd0be63c862b6b555c37946b3f2a10eb6ce9294d506e2")
+        self.assertEqual(STAGE_PAIR_SHA256, "77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
                          (1579, "6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"))
         self.assertEqual(STAGE_PAIR_MANIFESTS["A1"], (1594, "1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c"))

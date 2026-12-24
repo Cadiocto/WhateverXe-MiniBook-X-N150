@@ -7,9 +7,14 @@ import argparse
 import hashlib
 import json
 import os
-from ctf_flags_validation import verify_ctf_flags_pipeline
+import sys
 from pathlib import Path
 import subprocess as sp
+
+# prepare_a01 invokes this script with Python -I. Add only this script's
+# immutable sibling directory so the colocated validator remains importable.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctf_flags_validation import verify_ctf_flags_pipeline
 from tempfile import TemporaryDirectory
 
 PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
