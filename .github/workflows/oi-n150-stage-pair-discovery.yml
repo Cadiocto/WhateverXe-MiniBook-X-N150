@@ -57,27 +57,25 @@ jobs:
           set -euo pipefail
           gate_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
           gate_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
-          api_json="$RUNNER_TEMP/oi-n150-gate-commit.json"
-          curl -fsSL "https://api.github.com/repos/illumos/illumos-gate/git/commits/$gate_commit" -o "$api_json"
-          test "$(jq -r .sha "$api_json")" = "$gate_commit"
-          test "$(jq -r .tree.sha "$api_json")" = "$gate_tree"
-          mapfile="$RUNNER_TEMP/oi-n150-pinned-gate/usr/src/uts/common/mapfiles/ddi.mapfile"
+          gate_path=usr/src/uts/common/mapfiles/ddi.mapfile
+          expected_blob_sha=532cb24737bdb839db000d7c969592e23f6b52dd
+          expected_map_sha256=3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b
+          gate_repo="$RUNNER_TEMP/oi-n150-gate"
+          git init --quiet "$gate_repo"
+          git -C "$gate_repo" remote add origin https://github.com/illumos/illumos-gate.git
+          git -C "$gate_repo" -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin "$gate_commit"
+          fetched_commit=$(git -C "$gate_repo" rev-parse --verify 'FETCH_HEAD^{commit}')
+          test "$fetched_commit" = "$gate_commit"
+          fetched_tree=$(git -C "$gate_repo" rev-parse "$fetched_commit^{tree}")
+          test "$fetched_tree" = "$gate_tree"
+          fetched_blob=$(git -C "$gate_repo" rev-parse "$fetched_commit:$gate_path")
+          test "$fetched_blob" = "$expected_blob_sha"
+          mapfile="$RUNNER_TEMP/oi-n150-pinned-gate/$gate_path"
           mkdir -p "$(dirname "$mapfile")"
-          blob_sha=532cb24737bdb839db000d7c969592e23f6b52dd
-          blob_json="$RUNNER_TEMP/oi-n150-gate-ddi-blob.json"
-          curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/illumos/illumos-gate/git/blobs/$blob_sha" \
-            -o "$blob_json"
-          test "$(jq -r .sha "$blob_json")" = "$blob_sha"
-          test "$(jq -r .encoding "$blob_json")" = "base64"
-          mapfile="$RUNNER_TEMP/oi-n150-pinned-gate/usr/src/uts/common/mapfiles/ddi.mapfile"
-          mkdir -p "$(dirname "$mapfile")"
-          jq -r .content "$blob_json" | base64 --decode > "$mapfile"
+          git -C "$gate_repo" show "$fetched_commit:$gate_path" > "$mapfile"
           test -f "$mapfile"
-          test "$(sha256sum "$mapfile" | awk '{print $1}')" = 3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b
-          printf '%s\n' "Pinned Gate DDI mapfile PASS" "$gate_commit" "$(sha256sum "$mapfile")"
+          test "$(sha256sum "$mapfile" | awk '{print $1}')" = "$expected_map_sha256"
+          printf '%s\n' "Pinned Gate DDI mapfile PASS" "$fetched_commit" "$fetched_tree" "$fetched_blob" "$(sha256sum "$mapfile")"
 
       - name: Validate YAML, exact native CTF command replay and host-only negative-control shim
         shell: bash

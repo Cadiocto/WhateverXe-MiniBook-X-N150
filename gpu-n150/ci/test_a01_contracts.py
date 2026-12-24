@@ -270,17 +270,24 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
 
 
 
-    def test_discovery_uses_pinned_gate_blob_api_for_ddi_mapfile(self):
+    def test_discovery_fetches_exact_gate_ddi_blob_from_pinned_git_object(self):
         workflow = (HERE.parents[1] / ".github/workflows/oi-n150-stage-pair-discovery.yml").read_text(
             encoding="utf-8")
-        self.assertIn('blob_sha=532cb24737bdb839db000d7c969592e23f6b52dd', workflow)
-        self.assertIn('git/blobs/$blob_sha', workflow)
-        self.assertIn('jq -r .content "$blob_json"', workflow)
-        self.assertIn('base64 --decode > "$mapfile"', workflow)
-        self.assertNotIn("tr -d", workflow)
-        self.assertIn('3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b', workflow)
-        self.assertNotIn('raw.githubusercontent.com/illumos/illumos-gate', workflow)
-
+        gate_step_start = workflow.index("Prepare the exact pinned Gate DDI mapfile")
+        gate_step_end = workflow.index("Validate YAML, exact native CTF command replay", gate_step_start)
+        gate_step = workflow[gate_step_start:gate_step_end]
+        self.assertIn('gate_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67', gate_step)
+        self.assertIn('gate_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee', gate_step)
+        self.assertIn('expected_blob_sha=532cb24737bdb839db000d7c969592e23f6b52dd', gate_step)
+        self.assertIn('git -C "$gate_repo" -c protocol.version=2 fetch --no-tags --depth=1 --filter=blob:none origin "$gate_commit"', gate_step)
+        self.assertIn('rev-parse "$fetched_commit^{tree}"', gate_step)
+        self.assertIn('rev-parse "$fetched_commit:$gate_path"', gate_step)
+        self.assertIn('git -C "$gate_repo" show "$fetched_commit:$gate_path" > "$mapfile"', gate_step)
+        self.assertIn('3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b', gate_step)
+        self.assertNotIn('api.github.com/repos/illumos/illumos-gate', gate_step)
+        self.assertNotIn('raw.githubusercontent.com/illumos/illumos-gate', gate_step)
+        self.assertNotIn('base64 --decode', gate_step)
+        self.assertNotIn('tr -d', gate_step)
 
     def test_native_runner_installs_gnu_ln_before_prepare_a01(self):
         workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(

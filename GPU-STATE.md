@@ -1,3 +1,15 @@
+## LIVE CHECKPOINT — Run #33 HTTP 403 isolated; host Gate DDI retrieval moved to pinned Git object · 2026-12-24T21:58:36Z
+
+- **Branch parent:** `7d67562ce220f44892cedc8c705021560fa94d2e`. RETRY-16 native Run #16 remains SUCCESS and its immutable request/evidence are unchanged.
+- **Run #33:** [51654331001](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51654331001), FAILURE at host workflow step 4, `Prepare the exact pinned Gate DDI mapfile`. Step 3 pinned DRM checkout passed; host validation/source-pair tests were skipped. Native Run #16 is independent and remains PASS.
+- **Observed request:** log records an anonymous `curl -fsSL` request to `https://api.github.com/repos/illumos/illumos-gate/git/blobs/532cb24737bdb839db000d7c969592e23f6b52dd`; curl exit 22 / HTTP 403. The prior `git/commits/{gate_commit}` request succeeded. The failed curl captured neither HTTP headers nor response body; rate-limit headers/permissions are therefore UNKNOWN, not attributed to a specific GitHub policy. The workflow token permission is `contents: read` for the calling repository; the curl did not send an Authorization header to the external illumos repository.
+- **Correction committed:** removed the cross-repository REST blob fetch, raw endpoint, JSON/base64 decode. The step now initializes a partial Git checkout, fetches the exact immutable illumos-gate commit via Git protocol v2 with `--depth=1 --filter=blob:none`, checks commit SHA, tree SHA and path blob SHA, then streams the original blob from that commit with `git show`; the final mapfile content SHA-256 remains mandatory. Expected values are commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`, tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`, blob `532cb24737bdb839db000d7c969592e23f6b52dd`, file SHA-256 `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b`.
+- **Regression:** replaced the previous REST-blob test with `test_discovery_fetches_exact_gate_ddi_blob_from_pinned_git_object`; it checks exact commit/tree/blob pins, partial Git fetch, tree/blob verification, Git object extraction and content SHA, and rejects API/raw/base64 fallbacks. This is source/test change only; real Gate Git retrieval will be qualified by the automatically triggered strict host run.
+- **Next:** inspect strict host Run #34. Only after its successful fetch, host tests, source replay, reverse proof, artifact SHA and A0/A1 manifests pass will the Run #33 retrieval issue be considered resolved. No native workflow is triggered by this host-only change.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN; no physical attach/probe. RETRY-16 does not change runtime ABI/hardware status.
+
+---
+
 ## LIVE CHECKPOINT — RETRY-16 native A0/A1 compile+link acceptance PASS; runtime remains blocked · 2026-12-24T21:56:11Z
 
 - **Authorized branch / tested source HEAD:** `agent/oi-intel-n150-gpu` / `4b744524663df3d6158b2b886872a5ccf244623b`. This is the exact immutable RETRY-16 request commit and the source revision tested by Run #16. The present publication commit advances the branch only to add this journal/report; it does not rewrite the request.
