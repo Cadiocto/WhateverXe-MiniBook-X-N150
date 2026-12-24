@@ -47,6 +47,23 @@ jobs:
           test -z "$(git -C "$drm" status --porcelain -uall)"
           printf '%s\n' "Pinned DRM checkout PASS" "$(git -C "$drm" rev-parse HEAD)"
 
+      - name: Prepare the exact pinned Gate DDI mapfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate_commit=c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+          gate_tree=9d4100ed5e07833d4ccabb21341749c11dbfb6ee
+          api_json="$RUNNER_TEMP/oi-n150-gate-commit.json"
+          curl -fsSL "https://api.github.com/repos/illumos/illumos-gate/git/commits/$gate_commit" -o "$api_json"
+          test "$(jq -r .sha "$api_json")" = "$gate_commit"
+          test "$(jq -r .tree.sha "$api_json")" = "$gate_tree"
+          mapfile="$RUNNER_TEMP/oi-n150-pinned-gate/usr/src/uts/common/mapfiles/ddi.mapfile"
+          mkdir -p "$(dirname "$mapfile")"
+          curl -fsSL "https://raw.githubusercontent.com/illumos/illumos-gate/$gate_commit/usr/src/uts/common/mapfiles/ddi.mapfile" -o "$mapfile"
+          test -f "$mapfile"
+          test "$(sha256sum "$mapfile" | awk '{print $1}')" = 3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b
+          printf '%s\n' "Pinned Gate DDI mapfile PASS" "$gate_commit" "$(sha256sum "$mapfile")"
+
       - name: Validate YAML, exact native CTF command replay and host-only negative-control shim
         shell: bash
         run: |
@@ -81,6 +98,8 @@ jobs:
           sudo install -d /usr/gnu/bin
           sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln
           test -x /usr/gnu/bin/ln
+          export DDI_MAPFILE="$RUNNER_TEMP/oi-n150-pinned-gate/usr/src/uts/common/mapfiles/ddi.mapfile"
+          test -f "$DDI_MAPFILE"
           python3 -u gpu-n150/ci/stage_pair.py \
             gpu-n150 "$RUNNER_TEMP/oi-n150-pinned-drm" \
             "$RUNNER_TEMP/stage-pair-discovery" --discover-final-tree \

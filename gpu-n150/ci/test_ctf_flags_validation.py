@@ -47,6 +47,14 @@ class CtfFlagsTargetTableTests(unittest.TestCase):
         self.assertIn('"negative_argv": negative', source)
         self.assertIn('original prologue path remains in exact recorded argv', source)
 
+    def test_pinned_gate_ddi_mapfile_is_required_and_hash_pinned(self):
+        import pathlib
+        source = pathlib.Path(__file__).with_name("ctf_flags_validation.py").read_text(
+            encoding="utf-8")
+        self.assertIn('DDI_MAPFILE_SHA256 = "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b"', source)
+        self.assertIn('os.environ.get("DDI_MAPFILE")', source)
+        self.assertIn('file_sha(ddi_mapfile) == DDI_MAPFILE_SHA256', source)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

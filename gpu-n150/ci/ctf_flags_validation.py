@@ -17,6 +17,7 @@ import subprocess as sp
 
 GENERATOR_REL = "usr/src/tools/build/gen-flags.sh"
 UTS_REL = "usr/src/uts/Makefile.uts"
+DDI_MAPFILE_SHA256 = "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b"
 RULES_REL = "usr/src/uts/intel/Makefile.rules"
 FILES_REL = "usr/src/uts/intel/Makefile.files"
 
@@ -213,6 +214,13 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
     gcc = shutil.which("gcc")
     require(make is not None and gcc is not None,
             "GNU make and GCC are required for host CTF argv qualification")
+    ddi_mapfile_value = os.environ.get("DDI_MAPFILE")
+    require(bool(ddi_mapfile_value), "pinned Gate DDI_MAPFILE environment variable missing")
+    ddi_mapfile = Path(ddi_mapfile_value)
+    require(ddi_mapfile.is_file() and not ddi_mapfile.is_symlink(),
+            "pinned Gate DDI_MAPFILE must be a regular file")
+    require(file_sha(ddi_mapfile) == DDI_MAPFILE_SHA256,
+            "pinned Gate DDI_MAPFILE SHA-256 mismatch")
     gnu_ln = Path("/usr/gnu/bin/ln")
     require(gnu_ln.is_file() and os.access(gnu_ln, os.X_OK),
             "host-only runner prerequisite missing: /usr/gnu/bin/ln must point to a usable ln")
@@ -397,6 +405,8 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
         "result": "PASS",
         "generator": GENERATOR_REL,
         "generator_sha256": file_sha(generator_a0),
+        "ddi_mapfile": str(ddi_mapfile),
+        "ddi_mapfile_sha256": file_sha(ddi_mapfile),
         "makefile_uts": UTS_REL,
         "makefile_uts_sha256": file_sha(uts_a0),
         "compile_c": compile_c,

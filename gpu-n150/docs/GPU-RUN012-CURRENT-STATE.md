@@ -1,4 +1,15 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T17:05:48Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T17:08:09Z
+
+## LIVE CHECKPOINT — Run #22 exposed pinned DDI_MAPFILE dependency; exact Gate input added · 2026-12-24T17:08:09Z
+
+- **Host Run #22:** `51630960445` on commit `047cb7b36ed9489428af4cc75f9e4206a6ab7109` — FAILURE at `drm_helpers` generator setup. YAML, pinned DRM checkout, Python syntax, host suites and source tests passed. A0 overlay tree and manifest were reproduced exactly: tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`, 1,579 files, SHA-256 `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`.
+- **CTF targets:** `drm_core` PASS_NON_NATIVE (2,928 B object / 151 B depfile, negative rc=1); `linuxkpi` PASS_NON_NATIVE (1,000 B object / 332 B depfile, negative rc=1). Both use the real pinned generator and the exact recorded positive/negative argv. LinuxKPI host smoke uses the documented empty prologue shim only for GCC output generation; the original target argv remains unchanged in evidence. `drm_helpers` did not generate flags because its pinned `flags.sh` requires `DDI_MAPFILE` and the discovery workflow had not supplied it.
+- **Pinned Gate verification:** confirmed via GitHub API that `illumos/illumos-gate` commit `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` has tree `9d4100ed5e07833d4ccabb21341749c11dbfb6ee`; its `usr/src/uts/common/mapfiles/ddi.mapfile` is the required file. The next host workflow downloads only that immutable raw file, verifies the Gate commit/tree via API and checks the exact pinned SHA-256 `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b`. This avoids a broad Gate clone and does not fabricate a stub mapfile.
+- **Run #22 artifact:** `17784759870`, 74,667 B, outer SHA-256 `21ced50271e77619bda73a0e9bd1f5128483146210382a4abd97062e0cf9d514` independently verified. Includes A0.sha256 and logs; no A1 export, final tree or reverse-proof receipt due the missing DDI_MAPFILE stop.
+- **Next:** run host-only qualification with the real pinned DDI mapfile in the environment. If all three target generator/argv controls pass, continue to A1 source export and full reverse proof. A0 pins remain intermediate until one complete clean run succeeds. No RETRY-13 immutable request/native guest yet.
+- **Safety:** PCI Bus Master/DDI FMA P0 remains OPEN. No physical attach/probe; no GPU runtime/graphics claims.
+
+---
 
 ## LIVE CHECKPOINT — Run #21 host smoke blocker isolated; shim fix prepared · 2026-12-24T17:05:48Z
 
