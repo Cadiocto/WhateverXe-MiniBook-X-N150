@@ -2946,3 +2946,18 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - The checked-in test now asserts the native `DEPFLAGS=-MD -MF` override is passed to the exact make argv harness. A new host-only run is required; no native request/guest has been created.
 - Next: trigger one host-only no-VM run and inspect the new negative-control stderr/argv. Require host 51/51, A0 common tree/manifest, positive GCC smoke, negative GCC diagnostic, unchanged A1 final tree/manifest and complete reverse proof before immutable RETRY-12.
 - Physical attach/probe remains prohibited while PCI Bus Master ownership/teardown P0 is unresolved. Runtime/display/2D/3D/VA-API/CHUWI remain untested.
+
+
+---
+
+## LIVE CHECKPOINT — host Run #11 identifies host PIE barrier; negative-control fix published — 2026-12-24T10:35:31Z
+
+- Branch HEAD before this checkpoint: `73f3278b9b30efd2afa3d2b402af01973871a42c`.
+- Host-only Run #11: [51566475548](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566475548), push SHA `c7ed0036230b3fadd853ec92e6cfabd10dea5e79`, job `159374246477`; FAILURE in CTF negative-control check, no VM/guest.
+- All existing host suites PASS 51/51; YAML preflight PASS. Clean source staging applied patch 0008 before A0 and exported A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1579 files, manifest SHA-256 `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
+- Exact negative GCC argv now matches native DEPFLAGS override: it contains naked token `"drm_facade_ctf"`, `-MD -MF <negative/drm_facade_ctf.d>`, `-c <probe.c> -o <object>`, and no `-DKBUILD_BASENAME`. However host GCC stderr was `cc1: error: code model kernel does not support PIC mode` because baseline negative invocation omitted the host-only `-fno-pie` compatibility flag used by positive host smoke. The GCC process therefore failed before evaluating the missing basename input; no false PASS was accepted.
+- Host Run #11 artifact ID `17759601919`, 74,546 bytes, SHA-256 `6fac1f60ea1611919a0da900cd1eb987f6484a1e4041b40077296ed076ae1c3d`; downloaded ZIP SHA matched GitHub digest. Includes A0 source manifest and all host suite logs; A1-specific replay and reverse proof did not run.
+- Corrective implementation now executes host negative GCC as `[gcc, *negative_native_argv, "-fno-pie"]`; the extra option is explicitly labelled as a host-only shim, absent from the saved native-equivalent argv. The receipt/log now stores native argv, host argv, shim label, return code and stderr. The exact negative basename and DEPFLAGS checks remain strict; failure must mention the missing `drm_facade_ctf` input.
+- Updated stage_pair SHA-256: `b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262`. It is synchronized in `a01_contracts.py`, stage-pair contract test, ONE-SHOT template and RETRY-12 template.
+- Next: one fresh host-only no-VM run. It must pass all 51 host tests, positive host GCC object/depfile, negative original missing-input diagnostic after host shim, A1 final tree/manifest and complete reverse proof. Do not launch RETRY-12 native guest before that PASS.
+- No native guest is active. PCI Bus Master ownership/teardown remains unresolved P0; no physical attach/probe. Runtime, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain untested.
