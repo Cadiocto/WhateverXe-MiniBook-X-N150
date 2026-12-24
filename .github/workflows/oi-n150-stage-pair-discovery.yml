@@ -47,7 +47,7 @@ jobs:
           test -z "$(git -C "$drm" status --porcelain -uall)"
           printf '%s\n' "Pinned DRM checkout PASS" "$(git -C "$drm" rev-parse HEAD)"
 
-      - name: Validate YAML, request-template hashes and native CTF DEPFLAGS negative-control wiring
+      - name: Validate YAML, exact native CTF command replay and host-only negative-control shim
         shell: bash
         run: |
           set -euo pipefail
