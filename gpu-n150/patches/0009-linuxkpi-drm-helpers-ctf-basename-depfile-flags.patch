@@ -1,18 +1,17 @@
 diff --git a/usr/src/uts/common/io/linuxkpi/flags.sh b/usr/src/uts/common/io/linuxkpi/flags.sh
 --- a/usr/src/uts/common/io/linuxkpi/flags.sh
 +++ b/usr/src/uts/common/io/linuxkpi/flags.sh
-@@ -5,5 +5,7 @@
- CPPFLAGS="$LKPI_CPPFLAGS -DKBUILD_MODNAME=\"linuxkpi\""
- CPPFLAGS="$CPPFLAGS -nostdinc -I$HERE/include -I$REPO/usr/src/uts/common -I$HERE/src -I$OUT/sysinc"
+@@ -7,4 +7,6 @@
  CPPFLAGS="$CPPFLAGS -include $HERE/include/linux/kconfig.h -include $HERE/include/lkpi/prologue.h"
 +BASENAME_CPPFLAG='-DKBUILD_BASENAME='
 +DEPFLAGS='-MD -MF'
+ STCPP="$CPPFLAGS -UKBUILD_MODNAME -DKBUILD_MODNAME=\"linuxkpi_selftest\""
  LDFLAGS="-ztype=kmod -N misc/drm_core -z defs -M ${DDI_MAPFILE:-} -M $FACADE_MAPFILE -M $OUT/private.mapfile"
  STLDFLAGS="-ztype=kmod -N misc/linuxkpi -N misc/drm_core -z defs -M ${DDI_MAPFILE:-} -M $FACADE_MAPFILE -M $OUT/linuxkpi.mapfile"
 diff --git a/usr/src/uts/common/io/drm_helpers/flags.sh b/usr/src/uts/common/io/drm_helpers/flags.sh
 --- a/usr/src/uts/common/io/drm_helpers/flags.sh
 +++ b/usr/src/uts/common/io/drm_helpers/flags.sh
-@@ -9,8 +9,10 @@
+@@ -11,7 +11,9 @@
  CPPFLAGS="$CPPFLAGS -nostdinc -I$OUT/src/linux/include -I$REPO/usr/src/uts/common/io/linuxkpi/include"
  CPPFLAGS="$CPPFLAGS -I$REPO/usr/src/uts/common -I$HERE/test -I$OUT/sysinc"
  CPPFLAGS="$CPPFLAGS -include $REPO/usr/src/uts/common/io/linuxkpi/include/linux/kconfig.h"
