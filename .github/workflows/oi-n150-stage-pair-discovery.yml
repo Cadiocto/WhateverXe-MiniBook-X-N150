@@ -7,6 +7,7 @@ on:
       - agent/oi-intel-n150-gpu
     paths:
       - gpu-n150/ci/stage_pair.py
+      - gpu-n150/tests/**
       - gpu-n150/ci/**
       - gpu-n150/patches/**
       - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff

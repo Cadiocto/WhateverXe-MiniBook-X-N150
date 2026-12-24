@@ -1,5 +1,16 @@
 # GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
 
+## LIVE CHECKPOINT — Run #35 test-selector FAIL retained; Run #36 trigger enabled · 2026-12-25
+
+- Failed host run: [51680180794](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680180794), source commit `6b9ce1dc478fbe379c946df38fb7b67e837d2ca7`. Failure occurred in step 5 before `git apply --check` and source-pair replay.
+- Eight of ten FMA review static tests passed. Two failed because tests searched for function labels omitted from the compact diff hunks. Test selectors were corrected in commit `397ff0b5f065125c3547d506141e7759b5c65956` using actual call strings and hunk content; source patch unchanged.
+- The host workflow path filter now includes `gpu-n150/tests/**`, so future test-only corrections actually trigger strict host qualification. The next push is expected to start Run #36.
+- Detailed historical record: [Run #35 test harness report](gpu-n150/docs/GPU-RUN012-LKPI-FMA-REVIEW-RUN35-TEST-HARNESS-FAIL-2026-12-25-RU.md). FMA/config and Bus Master teardown P0 remain OPEN; no native compile or physical attach/probe.
+
+---
+
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
+
 ## LIVE CHECKPOINT — Run #35 test-selector FAIL recorded; host test selectors corrected · 2026-12-25
 
 - Failed host run: [51680180794](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680180794), source commit `6b9ce1dc478fbe379c946df38fb7b67e837d2ca7`. Failure occurred in step 5 before `git apply --check` and source-pair replay.
