@@ -46,6 +46,12 @@ jobs:
           test -z "$(git -C "$drm" status --porcelain -uall)"
           printf '%s\n' "Pinned DRM checkout PASS" "$(git -C "$drm" rev-parse HEAD)"
 
+      - name: Validate workflow YAML before host qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/oi-n150-stage-pair-discovery.yml")'
+
       - name: Qualify common CTF A0 overlay, exact GCC argv and source-pair replay (host only; no VM)
         shell: bash
         run: |
@@ -101,7 +107,7 @@ jobs:
         with:
           name: oi-n150-stage-pair-discovery-${{ github.sha }}-${{ github.run_id }}
           path: |
-${{ runner.temp }}/stage-pair-discovery/INPUTS.json
+            ${{ runner.temp }}/stage-pair-discovery/INPUTS.json
             ${{ runner.temp }}/stage-pair-discovery/A0.sha256
             ${{ runner.temp }}/ctf-flags-validation/ctf-flags-validation.json
             ${{ runner.temp }}/stage-pair-discovery/A1.sha256
