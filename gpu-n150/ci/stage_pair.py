@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""RUN012 A0/A1 input staging only. No network, compiler, VM, CI, or publication.
+"""RUN012 A0/A1 source staging plus a host-only CTF flags/argv smoke.
+No OpenIndiana compiler, native KMOD build, VM, hardware, network, or publication.
 Run after verifying the pinned checkout and before discarding its .git directory.
 """
 import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess as sp
 from tempfile import TemporaryDirectory
 
 PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
 BASE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+A0_TREE = "572a49a1f6603b0f3b3d0505800638da48401ef6"
+CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
 PORT = "usr/src/uts/intel/io/i915n/"
 TUS = PORT + "tus.txt"
 DRIVER = "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c"
@@ -38,7 +42,7 @@ HASHES = [
     "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48"
 ]
 MANIFESTS = {
-    "A0": (1579,"7d4264031055360fe46de9985c59bb24cf76eb272d040b1207e8a87b9acf4893"),
+    "A0": (1579,"46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"),
     "A1": (1594,"9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b")
 }
 
@@ -61,34 +65,171 @@ def oid(path,*args):
 def inputs(gpu):
     numbered=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
     require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,9)],"unexpected patch series")
-    # The reviewed A1 inventory delta remains the eighth tree transition; the CTF
-    # flags patch is deliberately applied last as a narrowly scoped final overlay.
-    patches=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff",numbered[7]]
-    require(len(patches)==len(HASHES)==9,"patch/hash inventory length")
-    for p,digest in zip(patches,HASHES):
+    a1_changes=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff"]
+    common_patch=numbered[7]
+    ordered=a1_changes+[common_patch]
+    require(len(ordered)==len(HASHES)==9,"patch/hash inventory length")
+    for p,digest in zip(ordered,HASHES):
         require(not p.is_symlink() and sha(p.read_bytes())==digest,"pin mismatch "+str(p))
-    return patches
+    return a1_changes,common_patch,ordered
 
-def apply_index(repo,gpu,patches,discover_final_tree=False):
-    final_tree=None
-    for i,p in enumerate(patches,1):
+def apply_common_overlay(repo,common_patch):
+    require(oid(repo,"write-tree")==BASE,"common CTF overlay must start from pristine base")
+    git(repo,"apply","--cached","--check",common_patch)
+    git(repo,"apply","--cached",common_patch)
+    tree=oid(repo,"write-tree")
+    require(tree==A0_TREE,"unexpected A0 tree after common CTF flags overlay")
+    names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
+    require(names==[CTF_FLAGS],"common CTF patch must change only "+CTF_FLAGS)
+    flags=git(repo,"show",":"+CTF_FLAGS).decode("utf-8")
+    require("BASENAME_CPPFLAG='-DKBUILD_BASENAME='" in flags and
+            "DEPFLAGS='-MD -MF'" in flags,"common CTF flags are incomplete")
+    print("A0_COMMON_CTF_OVERLAY",tree,flush=True)
+
+def verify_legacy_root_with_common_overlay(repo,common_patch,expected,label):
+    # The common overlay stays in the real index; temporarily remove it only to
+    # compare the A1-specific transition against its independently pinned legacy root.
+    before=oid(repo,"write-tree")
+    git(repo,"apply","--cached","--reverse","--check",common_patch)
+    git(repo,"apply","--cached","--reverse",common_patch)
+    legacy=oid(repo,"write-tree")
+    require(legacy==expected,label+": legacy tree mismatch")
+    git(repo,"apply","--cached","--check",common_patch)
+    git(repo,"apply","--cached",common_patch)
+    require(oid(repo,"write-tree")==before,label+": common CTF overlay did not restore exact tree")
+    return before
+
+def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
+    # Run the pinned generator twice: the A0 export must produce the fixed values;
+    # the pristine pinned baseline is the negative control and must reproduce the naked argv.
+    make=shutil.which("make")
+    gcc=shutil.which("gcc")
+    require(make is not None and gcc is not None,"GNU make and GCC are required for host CTF argv qualification")
+    generator_rel="usr/src/tools/build/gen-flags.sh"
+    uts_rel="usr/src/uts/Makefile.uts"
+    generator=a0_root/generator_rel
+    uts=a0_root/uts_rel
+    require(generator.is_file() and uts.is_file(),"A0 export lacks pinned flag generator or Makefile.uts")
+    uts_text=uts.read_text(encoding="utf-8")
+    compile_c=[line for line in uts_text.splitlines() if line.startswith("COMPILE.c = ")]
+    compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]
+    require(len(compile_c)==1 and len(compile_tu)==1,"pinned Makefile.uts compile contract is ambiguous")
+    work.mkdir(parents=True,exist_ok=False)
+    probe=work/"ctf-argv-probe.c"
+    probe.write_text("/* host-only argv/depfile smoke; not the native CTF translation unit */\n",
+                     encoding="utf-8")
+    capture=work/"capture-cc.py"
+    capture.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, os, pathlib, sys\n"
+        "pathlib.Path(os.environ['CTF_ARGV_LOG']).write_text(json.dumps(sys.argv[1:]))\n",
+        encoding="utf-8")
+    capture.chmod(0o755)
+    outputs={}
+    configs={}
+    for label,root in (("positive",a0_root),("negative",baseline_root)):
+        out=work/label
+        out.mkdir()
+        env=dict(os.environ,CODEMGR_WS=str(root),CC=gcc,SYSINC="/usr/include")
+        generator_path=root/generator_rel
+        require(generator_path.is_file(),"missing pinned generator in "+label+" source")
+        run=sp.run(["/bin/sh",str(generator_path),"drm_core",str(out)],env=env,
+                   stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+        require(run.returncode==0,label+" gen-flags.sh failed: "+run.stdout+run.stderr)
+        config=out/"drm_core.flags.mk"
+        require(config.is_file() and config.stat().st_size>0,label+" generated flags file is missing")
+        configs[label]=config.read_text(encoding="utf-8")
+        makefile=work/(label+".Makefile")
+        object_path=out/"drm_facade_ctf.o"
+        dep_path=out/"drm_facade_ctf.d"
+        argv_log=work/(label+"-argv.json")
+        makefile.write_text(
+            "CC := "+str(capture)+"\n"
+            "OUT := "+str(out)+"\n"
+            "SRC := "+str(probe)+"\n"
+            "include "+str(config)+"\n"
+            +compile_c[0]+"\n"+compile_tu[0]+"\n"
+            "all: $(OUT)/drm_facade_ctf.o\n"
+            "$(OUT)/drm_facade_ctf.o:\n"
+            "\t$(COMPILE.tu) -c $(SRC) -o $@\n",
+            encoding="utf-8")
+        env=dict(os.environ,CTF_ARGV_LOG=str(argv_log))
+        result=sp.run([make,"-s","-C",str(work),"-f",str(makefile),"all"],env=env,
+                      stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+        require(result.returncode==0,label+" GNU make argv expansion failed: "+result.stdout+result.stderr)
+        require(argv_log.is_file(),"missing "+label+" compiler argv receipt")
+        argv=json.loads(argv_log.read_text(encoding="utf-8"))
+        outputs[label]={"argv":argv,"object":str(object_path),"depfile":str(dep_path)}
+    positive=outputs["positive"]["argv"]
+    macro='-DKBUILD_BASENAME="drm_facade_ctf"'
+    require(positive.count(macro)==1,"fixed CTF argv does not contain one quoted KBUILD_BASENAME define")
+    require('"drm_facade_ctf"' not in positive and "drm_facade_ctf" not in positive,
+            "fixed CTF argv still contains a naked basename argument")
+    require(positive.count("-MD")==1 and positive.count("-MF")==1,
+            "fixed CTF argv must contain exactly one -MD/-MF pair")
+    require(positive[positive.index("-MD")+1]=="-MF" and
+            positive[positive.index("-MF")+1]==outputs["positive"]["depfile"],
+            "fixed CTF argv dependency destination is not the target .d file")
+    require(positive[positive.index("-c")+1]==str(probe) and
+            positive[positive.index("-o")+1]==outputs["positive"]["object"],
+            "fixed CTF argv source/object targets are not exact")
+    negative=outputs["negative"]["argv"]
+    require('"drm_facade_ctf"' in negative and
+            not any(x.startswith("-DKBUILD_BASENAME=") for x in negative),
+            "baseline negative control no longer reproduces the naked basename argv")
+    # Execute the captured fixed argv with host GCC on a tiny no-include probe. -fno-pie
+    # is host-only compatibility for Debian GCC's default PIE; it is not part of native argv.
+    host=sp.run([gcc,*positive,"-fno-pie"],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+    require(host.returncode==0,"host GCC smoke failed: "+host.stdout+host.stderr)
+    object_file=Path(outputs["positive"]["object"])
+    dep_file=Path(outputs["positive"]["depfile"])
+    require(object_file.is_file() and object_file.stat().st_size>0,"host GCC produced an empty/missing object")
+    require(dep_file.is_file() and dep_file.stat().st_size>0,"host GCC produced an empty/missing dependency file")
+    # Prove the old generated flags still fail at the same argument boundary without
+    # touching any real module or hardware.
+    failed=sp.run([gcc,*negative],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+    require(failed.returncode!=0 and "drm_facade_ctf" in failed.stderr and
+            "linker input file not found" in failed.stderr,
+            "baseline negative control did not reproduce the original GCC naked-input failure")
+    receipt={
+        "result":"PASS",
+        "generator":generator_rel,
+        "generator_sha256":hashlib.sha256(generator.read_bytes()).hexdigest(),
+        "makefile_uts":uts_rel,
+        "makefile_uts_sha256":hashlib.sha256(uts.read_bytes()).hexdigest(),
+        "compile_c":compile_c[0],
+        "compile_tu":compile_tu[0],
+        "positive_flags_sha256":hashlib.sha256(configs["positive"].encode()).hexdigest(),
+        "positive_argv":positive,
+        "negative_argv":negative,
+        "negative_control":"original naked drm_facade_ctf GCC diagnostic reproduced",
+        "host_gcc":gcc,
+        "host_smoke":"PASS_NON_NATIVE",
+        "host_object_bytes":object_file.stat().st_size,
+        "host_depfile_bytes":dep_file.stat().st_size,
+    }
+    receipt_path=work/"ctf-flags-validation.json"
+    receipt_path.write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+    print("CTF_FLAGS_GENERATED",configs["positive"].split("BASENAME_CPPFLAG = ",1)[1].splitlines()[0],
+          configs["positive"].split("DEPFLAGS = ",1)[1].splitlines()[0],flush=True)
+    print("CTF_GCC_ARGV_POSITIVE",json.dumps(positive),flush=True)
+    print("CTF_GCC_ARGV_NEGATIVE",json.dumps(negative),flush=True)
+    print("CTF_FLAGS_HOST_GCC_SMOKE PASS_NON_NATIVE",object_file.stat().st_size,dep_file.stat().st_size,flush=True)
+    return receipt
+
+def apply_index(repo,gpu,a1_changes,common_patch,discover_final_tree=False):
+    for i,p in enumerate(a1_changes,1):
         git(repo,"apply","--cached","--check",p)
         git(repo,"apply","--cached",p)
-        tree=oid(repo,"write-tree")
-        if i < len(patches):
-            require(tree==ROOTS[i],"unexpected tree after "+p.name)
-        elif discover_final_tree:
-            # This one-time mode skips only the new final-tree equality; all earlier
-            # patch roots, full exports, file manifests and reverse roots stay pinned.
-            final_tree=tree
-            print("DISCOVERED_FINAL_TREE",tree,flush=True)
-        else:
-            require(tree==FINAL_ROOT,"unexpected final CTF-flags tree after "+p.name)
-            final_tree=tree
-        print(p.name,tree,flush=True)
+        tree=verify_legacy_root_with_common_overlay(repo,common_patch,ROOTS[i],p.name)
+        print(p.name,"legacy",ROOTS[i],"overlay",tree,flush=True)
+    final_tree=oid(repo,"write-tree")
+    if discover_final_tree:
+        print("DISCOVERED_FINAL_TREE",final_tree,flush=True)
+    else:
+        require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlay")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(len(names)==20 and TUS in names and
-            "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh" in names and
+    require(len(names)==20 and TUS in names and CTF_FLAGS in names and
             not set(GUARDS).intersection(names),"changed input set")
     for name in GUARDS:
         require(oid(repo,"rev-parse",BASE+":"+name)==oid(repo,"rev-parse",":"+name),name)
@@ -102,14 +243,17 @@ def apply_index(repo,gpu,patches,discover_final_tree=False):
             "candidate inventory")
     return names,final_tree
 
-def reverse_index(repo,patches,final_tree):
-    for i in range(len(patches)-1,-1,-1):
-        git(repo,"apply","--cached","--reverse","--check",patches[i])
-        git(repo,"apply","--cached","--reverse",patches[i])
-        # Reversing the last overlay returns to the already pinned A1 inventory tree.
-        expected=ROOTS[i]
-        require(oid(repo,"write-tree")==expected,"reverse "+patches[i].name)
-    print("Reverse OK",BASE)
+def reverse_index(repo,a1_changes,common_patch):
+    for i in range(len(a1_changes)-1,-1,-1):
+        git(repo,"apply","--cached","--reverse","--check",a1_changes[i])
+        git(repo,"apply","--cached","--reverse",a1_changes[i])
+        verify_legacy_root_with_common_overlay(repo,common_patch,ROOTS[i],
+                                               "reverse "+a1_changes[i].name)
+    require(oid(repo,"write-tree")==A0_TREE,"A1 reverse did not return to the common CTF-enabled A0 tree")
+    git(repo,"apply","--cached","--reverse","--check",common_patch)
+    git(repo,"apply","--cached","--reverse",common_patch)
+    require(oid(repo,"write-tree")==BASE,"common CTF overlay reverse did not return to pristine base")
+    print("Reverse OK",BASE,"via A0 common tree",A0_TREE)
 
 def manifest(entries,label):
     text="".join(entries[k]+"  "+k+"\n" for k in sorted(entries,key=Path)).encode("utf-8")
@@ -117,9 +261,8 @@ def manifest(entries,label):
     require(len(entries)==n and sha(text)==digest,"file count or SHA-256 manifest differs for "+label)
     return text
 
-def export(repo,out,label,final_tree=None):
+def export(repo,out,label,tree):
     # Missing blobs are fatal during export. Never label an index-only check a full checkout.
-    tree=ROOTS[0] if label=="A0" else final_tree
     require(tree is not None and oid(repo,"write-tree")==tree,"full index "+label)
     root=out/label
     root.mkdir()
@@ -141,6 +284,7 @@ def export(repo,out,label,final_tree=None):
     text=manifest(entries,label)
     (out/(label+".sha256")).write_bytes(text)
     print(label,len(entries),tree,sha(text))
+    return root
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -148,7 +292,7 @@ def main():
     parser.add_argument("upstream_drm_checkout",type=Path)
     parser.add_argument("new_output",type=Path)
     parser.add_argument("--discover-final-tree",action="store_true",
-                        help="report the exact final Git tree for the new CTF flags patch; not a qualification run")
+                        help="report the exact final tree for the source-pair replay; not a qualification run")
     args=parser.parse_args()
     require(all(k not in os.environ for k in ["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE",
             "GIT_OBJECT_DIRECTORY","GIT_ALTERNATE_OBJECT_DIRECTORIES"]),"unexpected Git context")
@@ -158,8 +302,8 @@ def main():
     require(source not in out.parents and gpu not in out.parents,"output inside source")
     require(oid(source,"rev-parse","HEAD")==PIN and oid(source,"rev-parse","HEAD^{tree}")==BASE,
             "wrong upstream revision")
-    patches=inputs(gpu)
-    require(args.discover_final_tree or FINAL_ROOT != "PENDING-RETRY11-CTF-FLAGS-TREE",
+    a1_changes,common_patch,ordered=inputs(gpu)
+    require(args.discover_final_tree or FINAL_ROOT != "PENDING-RETRY12-CTF-STAGING-TREE",
             "final source tree pin is pending; run --discover-final-tree first")
     require(not git(source,"status","--porcelain","-uall"),"dirty pinned checkout")
     out.mkdir()
@@ -168,17 +312,22 @@ def main():
         git(tmp,"init","-q","--object-format=sha1")
         git(tmp,"fetch","-q","--no-tags","--no-recurse-submodules","--depth=1",source,PIN)
         git(tmp,"read-tree",BASE)
-        export(tmp,out,"A0")
-        changes,final_tree=apply_index(tmp,gpu,patches,args.discover_final_tree)
+        apply_common_overlay(tmp,common_patch)
+        a0_root=export(tmp,out,"A0",A0_TREE)
+        ctf_validation=verify_ctf_flags_pipeline(
+            a0_root,source,out.parent/"ctf-flags-validation")
+        print("A0 CTF generated-flags/GCC argv host preflight PASS_NON_NATIVE",flush=True)
+        changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patch,args.discover_final_tree)
         export(tmp,out,"A1",final_tree)
-        reverse_index(tmp,patches,final_tree)
-    # This completion file is written only after both full exports and the reverse proof.
+        reverse_index(tmp,a1_changes,common_patch)
+    # This completion file is written only after both full exports, CTF recipe proof,
+    # every legacy transition check and the complete reverse proof.
     trees=ROOTS+[final_tree]
     (out/"INPUTS.json").write_text(json.dumps(dict(
         stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
-        pin=PIN,trees=trees,changes=changes,
-        patches={p.name:d for p,d in zip(patches,HASHES)},
-        manifests=MANIFESTS,native="NOT RUN"),indent=2)+"\n")
+        pin=PIN,trees=trees,a0_tree=A0_TREE,changes=changes,
+        patches={p.name:d for p,d in zip(ordered,HASHES)},
+        manifests=MANIFESTS,ctf_flags_validation=ctf_validation,native="NOT RUN"),indent=2)+"\n")
 
 if __name__=="__main__":
     try:
