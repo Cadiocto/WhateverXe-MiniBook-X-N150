@@ -399,6 +399,9 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn('verify_legacy_root_with_common_overlay', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patch)', stage)
         self.assertIn("negative control", stage)
+        self.assertIn('"DEPFLAGS=-MD -MF"', stage)
+        self.assertIn("baseline negative control does not match the native DEPFLAGS override", stage)
+        self.assertIn("CTF_GCC_NEGATIVE_CONTROL_STDERR", stage)
         self.assertIn('"host_smoke":"PASS_NON_NATIVE"', stage)
         self.assertIn('ctf_flags_validation=ctf_validation', stage)
 
