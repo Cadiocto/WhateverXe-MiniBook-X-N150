@@ -277,6 +277,7 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
         self.assertIn('git/blobs/$blob_sha', workflow)
         self.assertIn('jq -r .content "$blob_json"', workflow)
         self.assertIn('base64 --decode > "$mapfile"', workflow)
+        self.assertNotIn("tr -d", workflow)
         self.assertIn('3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b', workflow)
         self.assertNotIn('raw.githubusercontent.com/illumos/illumos-gate', workflow)
 

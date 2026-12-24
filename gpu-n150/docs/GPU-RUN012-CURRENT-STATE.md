@@ -1,4 +1,15 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:26:01Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:27:15Z
+
+## LIVE CHECKPOINT — strict host Run #29 failed at base64 decode; whitespace-safe decoder committed for next run · 2026-12-24T19:27:15Z
+
+- **Branch / parent:** `agent/oi-intel-n150-gpu` / `b8c09236da7608e9f31bdda28e2e602eb3833eb6`. No native guest was active.
+- **Host Run #29:** [51652658416](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51652658416), FAILURE at step 4, pinned Gate DDI mapfile. Exact Gate commit API metadata/tree checks passed; Git Blob API returned the expected blob SHA `532cb24737bdb839db000d7c969592e23f6b52dd` and `encoding=base64`. Decode then failed with `base64: invalid input` because the pipeline's `tr -d '\\\\n'` removed base64 characters rather than only line breaks. Test suites and source replay were skipped; no artifact was produced.
+- **Correction:** removed `tr` entirely. GNU `base64 --decode` accepts the newlines in the API's wrapped base64 content, so workflow now runs `jq -r .content "$blob_json" | base64 --decode > "$mapfile"`; exact blob SHA and final DDI file SHA-256 checks remain. Added a unit assertion that the discovery workflow must not contain `tr -d` in the blob decoder.
+- **Earlier native preparation state:** RETRY-14 / Run [51651813740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51651813740) still fails at prepare because DDI_MAPFILE was not passed to child process. The `prepare_a01.py` fix is committed and will now reach host unit tests in the next run. Gate-file fetch and DDI child-env issues are separate blockers.
+- **Next:** strict host Run #30 validates new unit test, Git Blob API decode and full replay. After successful run, verify the artifact and create RETRY-15 / attempt 16 one-file immutable request. No native run until strict host PASS.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN; no physical attach/probe. DMA/memory, IRQ/recovery, ABI/detach, KMS/2D/3D/VA-API, installer and physical CHUWI remain unqualified.
+
+---
 
 ## LIVE CHECKPOINT — strict host Run #28 failed at raw Gate mapfile HTTP 403; pinned Git Blob API fix · 2026-12-24T19:26:01Z
 
