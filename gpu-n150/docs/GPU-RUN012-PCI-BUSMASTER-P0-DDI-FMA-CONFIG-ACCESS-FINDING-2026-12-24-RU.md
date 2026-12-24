@@ -92,3 +92,19 @@ The i915 remove callback is void. Therefore failed Bus Master release cannot be 
 This is a source-level defect confirmed from pinned code, not a CHUWI hardware observation. No PCI config register was read or written on physical hardware. Physical attach/probe remains prohibited. No patch has been applied yet; RETRY-12 immutable native run is still in progress and its source checkout remains untouched.
 
 **Next:** finish RETRY-12 native A0/A1 result first. Then implement the DDI FMA initialization/checking and Bus Master ownership/quarantine state machine together, with fault-injection tests and a full host qualification before any physical attempt.
+
+
+---
+
+## Follow-up audit — config-access bypasses and FMA teardown context — 2026-12-24T13:13:31Z
+
+Additional exact source-path findings, still read-only:
+
+1. `lkpi_pci_new()` performs direct `pci_config_get8()` for header type and direct `pci_config_get32()` for extended-config-space detection immediately after `pci_config_setup()`. These two reads bypass `lkpi_cfg_read()` and must be converted to the checked path (or followed by an access-handle check with failure abort) once FLAGERR has been negotiated. It is not sufficient to add FMA checking only inside `pci_read_config_*()`.
+2. `lkpi_cfg_read()` and `lkpi_cfg_write()` are the central normal PCI config accessors. For owned wrappers, they are the natural enforcement point for a latched config-access fault and post-operation `ddi_check_acc_handle()`. Foreign wrappers are read-only except the explicitly logged host-bridge MCHBAR/DEVEN path; they cannot be given a new FMA handle by calling `ddi_fm_init()` during another driver's already-completed attach. Their existing dip capability must be observed separately; they must never participate in Bus Master ownership.
+3. `lkpi_pci_free()` is the last-reference destructor and may be reached from whichever context calls the final `put_device()`. `ddi_fm_fini()` is documented for DDI_ATTACH/DDI_DETACH context only, so FMA teardown must not be hidden in that destructor. Normal successful detach must close the config handle and call FMA fini in `lkpi_pci_release()` before its final `put_device()`. Each early attach failure after successful FMA init must have an explicit attach-context unwind. Config setup failure must not leak the FMA handle.
+4. The current ID-table mismatch path in `lkpi_pci_attach()` calls `put_device()` directly before the PCI wrapper is listed. If FMA init is moved before config setup, this path needs explicit attach-context FMA cleanup before the last put; don't rely on the destructor.
+5. The remove path's existing `lp_removed` flag makes driver `remove()` one-shot. If checked Master release fails after the driver has quiesced, a later DDI detach retry must not call `remove()` a second time. The state machine needs an explicit permanent quarantine/incomplete-remove state or a proven resumable cleanup protocol. It must keep the node and driver text pinned and must not run `lkpi_devres_release_all()`, unmap BARs, tear down config/FMA, or drop the attach reference while Bus Master is UNKNOWN/RELEASE_PENDING.
+6. On probe failure, quarantine handling must keep a stable reference to the DDI node/wrapper if the attach path returns failure; merely returning DDI_FAILURE while dropping the only attach reference is not safe for a failed MASTER clear. This needs a dedicated lifetime proof and tests, not an informal assumption about `put_device()`.
+
+The P0 remains OPEN. No source patch or hardware access was performed by this follow-up.
