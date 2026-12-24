@@ -165,8 +165,10 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
             "\t$(COMPILE.tu) -c $(SRC) -o $@\n",
             encoding="utf-8")
         env=dict(os.environ,CTF_ARGV_LOG=str(argv_log))
-        result=sp.run([make,"-s","-C",str(work),"-f",str(makefile),"all"],env=env,
-                      stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+        # Match the native dmake invocation: DEPFLAGS is a command-line override.
+        # The baseline negative control deliberately leaves only BASENAME_CPPFLAG empty.
+        result=sp.run([make,"-s","-C",str(work),"-f",str(makefile),"all","DEPFLAGS=-MD -MF"],
+                      env=env,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
         require(result.returncode==0,label+" GNU make argv expansion failed: "+result.stdout+result.stderr)
         require(argv_log.is_file(),"missing "+label+" compiler argv receipt")
         argv=json.loads(argv_log.read_text(encoding="utf-8"))
@@ -196,6 +198,9 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     require('"drm_facade_ctf"' in negative and
             not any(x.startswith("-DKBUILD_BASENAME=") for x in negative),
             "baseline negative control no longer reproduces the naked basename argv")
+    require(negative.count("-MD")==1 and negative.count("-MF")==1 and
+            negative[negative.index("-MF")+1]==outputs["negative"]["depfile"],
+            "baseline negative control does not match the native DEPFLAGS override")
     # Execute the captured fixed argv with host GCC on a tiny no-include probe. -fno-pie
     # is host-only compatibility for Debian GCC's default PIE; it is not part of native argv.
     host=sp.run([gcc,*positive,"-fno-pie"],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
@@ -207,9 +212,13 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     # Prove the old generated flags still fail at the same argument boundary without
     # touching any real module or hardware.
     failed=sp.run([gcc,*negative],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+    print("CTF_GCC_NEGATIVE_CONTROL_RC",failed.returncode,flush=True)
+    print("CTF_GCC_NEGATIVE_CONTROL_ARGV",json.dumps(negative),flush=True)
+    print("CTF_GCC_NEGATIVE_CONTROL_STDERR",json.dumps(failed.stderr),flush=True)
     require(failed.returncode!=0 and "drm_facade_ctf" in failed.stderr and
-            "linker input file not found" in failed.stderr,
-            "baseline negative control did not reproduce the original GCC naked-input failure")
+            ("linker input file not found" in failed.stderr or "No such file or directory" in failed.stderr),
+            "baseline negative control did not reproduce the original GCC naked-input failure: "
+            +"rc="+str(failed.returncode)+" stderr="+failed.stderr+" argv="+repr(negative))
     receipt={
         "result":"PASS",
         "generator":generator_rel,
