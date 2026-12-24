@@ -1,0 +1,148 @@
+{
+  "schema": "OI-N150-GPU-RUN012-NATIVE-FAILURE-RECEIPT-1",
+  "timestamp_utc": "2026-12-24T15:14:23Z",
+  "authorized_branch": "agent/oi-intel-n150-gpu",
+  "current_remote_head_at_analysis": "f9efeff6ed24640ed77c04567750f45d1feed8f0",
+  "immutable_request": {
+    "id": "RUN012-A01-OWNER-GO-RETRY-12",
+    "attempt": 13,
+    "commit": "0ec7d719207215150e549aefee73d0db1f6fe7d6",
+    "approved_parent": "81d89c819fde2572015259bff5a76fe8c6990f0f",
+    "path": "gpu-n150/ci/requests/run012-a01-retry-12.json"
+  },
+  "actions": {
+    "native_run": {
+      "id": 51586046407,
+      "job_id": 159439589670,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407",
+      "head_sha": "0ec7d719207215150e549aefee73d0db1f6fe7d6",
+      "status": "completed",
+      "conclusion": "failure",
+      "failure_step": "A0-linuxkpi-all",
+      "failure_utc": "2026-12-24T13:19:49Z"
+    },
+    "host_run": {
+      "id": 51586046325,
+      "job_id": 159439587104,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046325",
+      "conclusion": "success",
+      "tests": "51/51 PASS",
+      "native": "NOT RUN"
+    }
+  },
+  "artifacts": {
+    "evidence": {
+      "id": 17770613041,
+      "size_bytes": 3134659,
+      "sha256": "620201e415c9502d57757a4db8a8e7ef7b32dd799334e60cc139619fad10a0ed",
+      "downloaded_sha256_match": true,
+      "inner_sha256_entries": 128,
+      "inner_sha256_pass": 128
+    },
+    "outputs": {
+      "id": 17772010254,
+      "size_bytes": 64196385,
+      "sha256": "d4e38d5845147550f91f6ec7ec721b403042063916b033da7c5fde7476ffb070",
+      "downloaded_sha256_match": true,
+      "inner_sha256_entries": 75,
+      "inner_sha256_pass": 75
+    }
+  },
+  "native_stages": {
+    "steps_1_to_8": "PASS",
+    "a0_drm_core": {
+      "result": "NATIVE_SUBTARGET_PASS_ONLY",
+      "gcc": "PASS",
+      "ctfconvert": "PASS",
+      "ctf_section_on_facade_object": true,
+      "ctf_section_on_linked_drm_core": true,
+      "facade_object_bytes": 58400,
+      "facade_depfile_bytes": 7860,
+      "linked_drm_core_bytes": 17894384,
+      "ctf_dump_bytes": 306388,
+      "ctf_type_rows": 2693,
+      "linker_invocations": 1,
+      "link_map_bytes": 9249,
+      "link_map_sha256": "8945ab340082e36c52031e501cc34418c4c1911ce93a3e078824890be0bc90"
+    },
+    "a0_linuxkpi": {
+      "result": "FAIL",
+      "dmake_command": "/usr/bin/dmake build-all BUILD_STATE=.build COMPILE=$(COMPILE.tu) DEPFLAGS=-MD -MF",
+      "generated_flags_path": "A0/generated/linuxkpi/obj64/linuxkpi.flags.mk",
+      "generated_flags_sha256": "d582ee64436273c7bcac0c607a8dcd1d0d3eef7d3775fe839980c38522361b9f",
+      "generated_BASENAME_CPPFLAG": "",
+      "generated_DEPFLAGS": "",
+      "command_line_DEPFLAGS_override": "-MD -MF",
+      "missing_variable": "BASENAME_CPPFLAG",
+      "failed_translation_units": [
+        "lkpi_cpu",
+        "lkpi_bitmap"
+      ],
+      "gcc_diagnostics": [
+        "gcc: warning: \"lkpi_cpu\": linker input file unused because linking not done",
+        "gcc: error: \"lkpi_cpu\": linker input file not found: No such file or directory",
+        "gcc: warning: \"lkpi_bitmap\": linker input file unused because linking not done",
+        "gcc: error: \"lkpi_bitmap\": linker input file not found: No such file or directory"
+      ],
+      "gcc_target_exit_nonzero": true,
+      "object_dep_files_emitted_but_not_accepted": [
+        {
+          "unit": "lkpi_cpu",
+          "object_bytes": 5504,
+          "object_sha256": "2c9baea677a43e9a794ac7ff4b7cf43abe434616adbbf54ac3d49196bc6ad1cb",
+          "depfile_bytes": 29011,
+          "depfile_sha256": "27d676d4cf2b6c540e7874300b602d36bef9e1f8bdb4be052648a1a0ba3bc0eb"
+        },
+        {
+          "unit": "lkpi_bitmap",
+          "object_bytes": 6432,
+          "object_sha256": "e6d9e90bf79febce5ead410ce37e3aa620677839494bb7339a6f9649f5bd7e03",
+          "depfile_bytes": 21384,
+          "depfile_sha256": "19d2449840f32a7e092d77e96ab9e90e2be0358f04de96d6b7380c0e9bfcc7bc"
+        }
+      ],
+      "source_blobs": {
+        "linuxkpi_makefile": "a72b29656917454113a37ab901c63a843e9910cf",
+        "makefile_uts": "8588e636879327246131561fb3e79698d4ed1a1c",
+        "gen_flags": "7aba02a03cb20d4dea826bb339465e7d1efe9f96",
+        "linuxkpi_flags": "ed62827ba7189dd2e761dd7a57640e7c2346dc9f",
+        "makefile_rules": "8185fb985a5f8f0a272aa87b36a2fc4ff4e77f86"
+      },
+      "source_contract": {
+        "linuxkpi_FLAGS_DIR": "$(UTSBASE)/common/io/linuxkpi",
+        "gen_flags_order": "for linuxkpi: source kflags.sh, then common/io/linuxkpi/flags.sh",
+        "COMPILE_tu": "$(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)",
+        "linuxkpi_flags_defines_CFLAGS_CPPFLAGS_LDFLAGS_only": true,
+        "linuxkpi_flags_defines_BASENAME_CPPFLAG": false,
+        "dmake_overrides_DEPFLAGS": true
+      },
+      "interpretation": "BASENAME_CPPFLAG remains empty in generated linuxkpi.flags.mk; native dmake supplies DEPFLAGS=-MD -MF; COMPILE.tu consequently emits each basename as a separate GCC input. The root fix belongs in common/io/linuxkpi/flags.sh, not the per-object recipe."
+    },
+    "independent_a0_acceptance": "NOT RUN",
+    "a1": "NOT STARTED",
+    "kvm_post_verification": "SKIPPED",
+    "independent_host_inspection": "SKIPPED",
+    "final_seal": "FAIL_OR_INCOMPLETE"
+  },
+  "next_fix": {
+    "patch": "0009-linuxkpi-ctf-basename-depfile-flags.patch",
+    "target": "usr/src/uts/common/io/linuxkpi/flags.sh",
+    "required_values": {
+      "BASENAME_CPPFLAG": "-DKBUILD_BASENAME=",
+      "DEPFLAGS": "-MD -MF"
+    },
+    "placement": "second common source overlay with patch 0008 before A0 export",
+    "regression": "host generator + exact COMPILE.tu argv positive/negative for drm_core and linuxkpi",
+    "next_native_request": "RETRY-13 / attempt 14, only after full host source replay PASS"
+  },
+  "safety": {
+    "pci_bus_master_p0": "OPEN",
+    "ddi_fma_config_access_p0": "OPEN",
+    "physical_attach_probe": "PROHIBITED",
+    "driver_load": "NOT RUN",
+    "display_kms_2d": "NOT TESTED",
+    "mesa_3d": "NOT TESTED",
+    "vaapi": "NOT TESTED",
+    "physical_chuwi": "NOT TESTED"
+  }
+}
