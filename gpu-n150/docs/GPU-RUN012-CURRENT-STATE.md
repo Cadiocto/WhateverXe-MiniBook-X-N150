@@ -1,55 +1,59 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T12:32:54Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T13:05:19Z
 
-**Authorized branch:** `agent/oi-intel-n150-gpu`  
-**Verified remote HEAD before this atomic journal checkpoint:** `7f03d627e96922dbda3e38c0edc9ebda9d24d78d`. Source SHA used by the passing host run: `633a027ee6c268eacbedbe1600d99a337caf62cf`; subsequent commits are evidence/report/journal/history only, not build-source edits.  
-**Local runtime:** no project Git checkout/.git; no local changes discarded.  
-**Default branch:** evidence JSON was briefly added to `main` through an omitted branch parameter, then deleted in corrective commit `cc9dd3626183d224340ecbc145b69960128dc40c`. Main's current tree has no file differences from pre-incident parent `cf51935accf6576b15aa3c0e993a838f1ab969b4`; two add/delete commits remain in history. No production/source/workflow changes remain on main. Subsequent commits explicitly target `agent/oi-intel-n150-gpu`.
+**Branch:** `agent/oi-intel-n150-gpu`; remote HEAD before this checkpoint: `0ec7d719207215150e549aefee73d0db1f6fe7d6`. No local Git checkout/.git exists; no local changes discarded.
 
-## Native state
+## RETRY-12 immutable native qualification
 
-- Last native attempt RETRY-11 / attempt 12: [51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844), request `1af7fce33abed75dec3c77097d703f55cc31e894`; **FAIL** at A0 `drm_core-all`. A1 not started; independent in-guest A0 receipt, post-VM KVM and host inspection not run.
-- Latest host-only [51566961025](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025), job `159375878387`, source SHA `633a027ee6c268eacbedbe1600d99a337caf62cf`; **SUCCESS 51/51**. No VM or native build.
-- Artifact ID `17760118722`, 149,721 bytes, outer SHA-256 `7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928`; local digest verified. Machine receipt `gpu-n150/evidence/run012/host-only/51566961025.json`.
+- Request commit `0ec7d719207215150e549aefee73d0db1f6fe7d6`; exact parent/approved_head `81d89c819fde2572015259bff5a76fe8c6990f0f`; request path is the only added path; attempt 13; no CI-skip marker.
+- Native [Run 51586046407](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407), job `159439589670`: steps 1–8 PASS (checkout exact request/parent, evidence initialization, host controls, owner authorization, QEMU runtime, KVM preflight, pinned sources/source pair and VM inputs). Step 9 (one OpenIndiana amd64 guest; A0 then A1 subject to gate) IN_PROGRESS. No final guest logs/artifacts or native build result available yet. Steps 10–14 pending.
+- No second native run is active. The native job runs from the immutable request SHA, not from later journal commits.
+- Same request's host-only [Run 51586046325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046325) SUCCESS, job `159439587104`; no VM. Artifact ID `17767872391`, 149,722 bytes, SHA-256 `71f1da8bdc7f7a6d4812d6794fc874c3d50d8b33547f4a29023b7a724feb8975`; local downloaded SHA and ZIP CRC verified. 13 entries present; unit suites: 6 + 24 + 1 + 3 + 2 + 9 + 4 + 2 = 51/51 PASS. A0/A1 manifests, CTF positive/negative argv, clean source staging and reverse proof agree with Run 51566961025. PASS_NON_NATIVE only.
 
-## CTF source correction and staging evidence
+## Previous native attempt
 
-Patch 0008 must be a common overlay before A0 export. Run #12 proves the host source contract:
-- Pinned `gen-flags.sh`, `Makefile.uts`, actual `COMPILE.tu` make expansion exercised.
-- Positive generated flags: `BASENAME_CPPFLAG=-DKBUILD_BASENAME=`, `DEPFLAGS=-MD -MF`.
-- Positive argv: exactly one `-DKBUILD_BASENAME="drm_facade_ctf"`; no naked argument; exact `-MD -MF <target>.d`.
-- Host GCC smoke object 1,480 B and depfile 137 B, **PASS_NON_NATIVE**.
-- Negative pristine baseline: naked quoted basename retained with same DEPFLAGS; host-only `-fno-pie` shim; original GCC missing-input diagnostic reproduced.
-- A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1,579 files, SHA-256 manifest `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
-- A1 tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, 1,594 files, SHA-256 manifest `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b`.
-- All 8 intermediate legacy tree checks PASS; reverse proof to pristine tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21` PASS.
-- `stage_pair.py` SHA-256 `b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262`; patch 0008 SHA-256 `de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48`.
-- Host tests 51/51; YAML/py_compile/bash/readelf/objdump checks PASS.
+RETRY-11 / attempt 12, [Run 51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844): FAILURE at A0 drm_core-all; A1 not started; independent A0 acceptance, KVM post-verification and host inspection not run. Run #11 diagnosed common CTF patch 0008 being applied only after A0 export.
 
-## RETRY-12 / attempt 13
+## Host-qualified source pair (unchanged for RETRY-12)
 
-Template: `gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-12.json`. Contract request ID `RUN012-A01-OWNER-GO-RETRY-12`; request path `gpu-n150/ci/requests/run012-a01-retry-12.json`; attempt 13. Owner authorization values are carried from the last approved request: `GO-A0-A1-CI-ONE-SHOT`, `GO-PRIVATE-GATE-UTS-PROTO-INSTALL`, `GO-PUBLIC-ACTIONS-ARTIFACTS`; current Owner Order confirms continuation after host PASS.
+- Upstream DRM commit `f65a9df3079f57a8479cd1d966bcd400e5def710`; pristine tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`.
+- CTF patch 0008 SHA-256 `de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48`, common overlay before A0.
+- stage_pair.py SHA-256 `b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262`.
+- A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1579 files, manifest `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
+- A1 tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, 1594 files, manifest `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b`.
+- 8/8 legacy transition roots PASS; full A1→A0 common CTF overlay→pristine reverse proof PASS.
+- Pinned gen-flags.sh, Makefile.uts, exact COMPILE.tu: generated BASENAME_CPPFLAG=-DKBUILD_BASENAME=, DEPFLAGS=-MD -MF; positive argv one -DKBUILD_BASENAME="drm_facade_ctf", no naked basename, exact .d. Host GCC smoke object 1480 B / depfile 137 B. Negative baseline reproduces original missing bare-input diagnostic after host-only -fno-pie shim. This is not native OpenIndiana CTF acceptance.
 
-Immutable request not yet committed. Its exact `approved_head` will equal `7f03d627e96922dbda3e38c0edc9ebda9d24d78d`, the parent of the one-file request commit. Request commit must add only its immutable JSON, have no CI-skip marker, be pushed to this branch by Project Owner account and trigger exactly one native run.
+## New P0 source finding — PCI config access requires FMA setup
 
-Native order is strict: A0 build → independent guest A0 inspection and PASS receipt → only then A1 → independent host inspection → KVM verification → seal/checksums.
+Read-only review of pinned Gate `illumos/illumos-gate@c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` and upstream LinuxKPI `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`:
+- Gate `usr/src/uts/common/os/sunpci.c` `pci_config_setup()` sets access handle to `DDI_FLAGERR_ACC` only when `DDI_FM_ACC_ERR_CAP(ddi_fm_capable(dip))` is true; otherwise it uses ordinary access.
+- Gate `usr/src/uts/common/os/ddifm.c` `ddi_fm_capable()` returns `DDI_FM_NOT_CAPABLE` if `devi_fmhdl == NULL`; no automatic capability inheritance.
+- Current LinuxKPI `lkpi_pci_new()` creates its owned config handle through `pci_config_setup()` but does not call `ddi_fm_init()` first. Therefore the device dip has no FMA handle and the PCI config handle may be non-flagged. Subsequent `ddi_check_acc_handle()` calls would not reliably observe transaction faults. This is a separate blocker to any checked Bus Master implementation.
+- Pinned i86pc PCI nexus (`usr/src/uts/i86pc/io/pci/pci.c`) negotiates `DDI_FM_ACCCHK_CAPABLE`; root nexus also advertises ACCCHK. Need verify the immediate parent actually has ACC capability before proceeding.
+- Required future change: during owned PCI wrapper DDI_ATTACH, call `ddi_fm_init(dip, &caps, &ibc)` requesting ACCCHK; verify returned `ddi_fm_capable(dip)` and returned caps include ACCCHK before `pci_config_setup()`; if not, fail closed without acquiring MASTER. Mark FMA init state; check access handle after every config read/write; any read/write/check error latches UNKNOWN/RELEASE_PENDING and prevents devres/BAR/config/wrapper release. Pair `ddi_fm_fini()` only for successfully initialized FMA state, in DDI attach/detach context after config teardown.
+- FMA access fault must not be cleared or retried as successful state without explicit recovery evidence.
+- `ddi_fm_init()`/`ddi_fm_fini()` context rules: attach/detach only. `pci_config_get16/put16` return a value/void, not error status; must use access-handle fault checking with a negotiated FLAGERR handle.
+- The current `struct pci_dev` has no explicit per-instance Bus Master owner state. `pci_disable_device()` unconditionally invokes `pci_clear_master()` and `lkpi_pci_command()` ignores config read/write result. `lkpi_pci_release()` tears down config and frees BAR mappings. Negative `probe()` currently calls devres release and pdev release unconditionally.
+- i915 sole `pci_set_master()` occurs after GGTT enable. Early Gen12 rejection in `i915_driver_probe()` can call `pci_disable_device()` before that claim, potentially clearing a firmware-owned MASTER bit. `i915_driver_remove()` currently lacks checked symmetric release.
+- Future ownership state must distinguish at least UNCLAIMED, CLAIM_IN_PROGRESS/UNKNOWN, CLAIMED, RELEASE_PENDING and QUARANTINED. Never clear a preexisting MASTER bit. For acquired ownership, preserve all other PCI_COMMAND bits, clear MASTER only after all GTs/DMAs are quiesced, verify readback. On any failure, pin all relevant memory/devres/BAR/config resources and refuse successful detach/unload; a retry must not call remove twice unless lifecycle is explicitly resumable.
+- i915 removal ordering: `__intel_gt_disable()` wedges/suspends late and checks runtime PM asleep; this must happen for all GTs before clearing MASTER. Do so before `intel_engines_release`, `i915_gem_driver_remove` and devres/memory release. If checked release fails, stop teardown and quarantine, not continue freeing DMA memory.
+- Probe error unwind after MASTER acquisition occurs only after `pci_set_master()` in `i915_driver_hw_probe()` and must be guarded at `err_opregion` before freeing memory regions/GGTT objects. The native/host tests must cover all these paths.
 
-## P0 / unresolved blockers
+## Existing P0 and related findings
 
-- **PCI Bus Master ownership/teardown P0 OPEN.** Pinned `pci_dev` has no explicit per-instance ownership flag; `pci_disable_device()` unconditionally calls `pci_clear_master()`; Gen12 rejection can reach it before the sole `pci_set_master()`. Successful remove has no proven matching release. No PCI config read/write or hardware test performed.
-- Gen12 early PCI write/console attach hazard remains source-only; do not widen generation guard or allow early console takeover without proof.
-- Framebuffer helper remains synthetic/inactive; six-hold model does not cover pinned `dma_resv`, temporary pages, persistent VMA/fence references and reader PM lease.
-- Runtime ABI/private layouts UNVERIFIED; Rust `drm_core` caller mapping gap remains. DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, detach and rollback require code/test review before hardware.
-- Physical attach/probe prohibited until PCI Bus Master P0 is fixed and independently verified. KMS/display, 2D, Mesa/3D, VA-API and physical CHUWI NOT TESTED.
+- Bus Master ownership/teardown remains OPEN; no physical attach/probe.
+- Gen12 early PCI write/console attach hazard remains.
+- Framebuffer helper is inactive/synthetic and does not model full pinned dma_resv/pages/VMA/fence/PM lifecycle.
+- Runtime ABI/private layouts remain UNVERIFIED; Rust drm_core caller mapping incomplete.
+- DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, detach and rollback not hardware qualified.
+- Display/KMS, 2D, Mesa/OpenGL 3D, VA-API and physical CHUWI remain NOT TESTED.
 
-## Evidence and reports
+## Next
 
-- Native RETRY-11: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844
-- Latest host PASS: https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51566961025
-- Artifact ID 17760118722, SHA-256 7e8b23d516867b49d17f4fd64a84381f9a83c1fa5ac81ce67aad9aa91c027928
-- Host report: `gpu-n150/docs/GPU-RUN012-RETRY12-HOST-SOURCE-QUALIFICATION-PASS-2026-12-24-RU.md`
-- Machine receipt: `gpu-n150/evidence/run012/host-only/51566961025.json`
-
-**Next:** one exact-parent immutable RETRY-12 request commit and one native run; A1 is gated on independent native A0 PASS.
+1. Finish immutable native Run 51586046407 and inspect all guest receipts/artifacts.
+2. Require actual native drm_facade_ctf.c compile, nonempty .o/.d, successful ctfconvert, .SUNW_ctf, CTF in final drm_core KMOD.
+3. Require independent in-guest A0 receipt PASS before accepting any A1 build result.
+4. Then prepare the next source patch series for DDI FMA + PCI Bus Master state/teardown, with regression tests and full host/native gates. Physical attach/probe remains prohibited until P0 independently closes.
 
 
 ---
