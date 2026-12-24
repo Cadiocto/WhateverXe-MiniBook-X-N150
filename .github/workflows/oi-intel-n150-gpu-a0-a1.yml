@@ -22,6 +22,7 @@ on:
       - 'gpu-n150/ci/requests/run012-a01-retry-13.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-14.json'
       - 'gpu-n150/ci/requests/run012-a01-retry-15.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-16.json'
 
 permissions:
   contents: read
@@ -132,6 +133,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # Match the host source-pair gate: pinned gen-flags.sh uses the illumos GNU ln path.
+          sudo install -d /usr/gnu/bin
+          sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln
+          test -x /usr/gnu/bin/ln
           python3 -u gpu-n150/ci/prepare_a01.py 2>&1 | tee evidence/prepare-a01.log
 
       - name: Build A0 then A1 in one disposable OpenIndiana amd64 guest

@@ -1,4 +1,18 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:29:01Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:34:32Z
+
+## LIVE CHECKPOINT — native RETRY-15 failed before VM; GNU ln compatibility fix staged for RETRY-16 · 2026-12-24T19:34:32Z
+
+- **Branch / HEAD:** `agent/oi-intel-n150-gpu` / `55fa32e3609e420fa513c6f2475f998ea4b84aca`. Remote verification found no active native job. RETRY-15 request is immutable and will not be edited.
+- **Native RETRY-15 / Run #15:** request commit `55fa32e3609e420fa513c6f2475f998ea4b84aca`; [Run 51653126549](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51653126549) ended FAILURE at step 8 (`Verify request, pinned sources, full A0/A1 trees and VM inputs`). Steps 1–7 passed: exact request/parent and all Owner authorization checks, native control tests, QEMU install, KVM API/preflight and fail-closed TCG guard.
+- **Exact failure:** pinned `gen-flags.sh` stopped with `STOP host-only runner prerequisite missing: /usr/gnu/bin/ln must point to a usable ln`. Step 8 had already verified source checkouts and Cargo lock/vendor inputs, passed the isolated Python import and the injected `DDI_MAPFILE` path; source replay applied both common CTF overlays and reported A0 common tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`. CTF generator then required `/usr/gnu/bin/ln`, which exists in strict host workflow but native workflow had not provisioned. A1 export, VM step 9, A0/A1 native build, post-VM KVM, independent inspection and seal were skipped. This is a runner preparation failure, not a native compiler result.
+- **Native evidence:** artifact `17795264303`, 15,618 B, outer SHA-256 `119231421a4799d710794e5dca57f569e97466a3832601e00a868ef7a62f6f51`, downloaded and verified; all 27 inner checksum entries pass. Status: `FAIL_OR_INCOMPLETE`, prepare failure, VM skipped, acceptance NOT RUN, no driver load/attach.
+- **Fix:** native workflow step 8 now creates `/usr/gnu/bin`, symlinks it to the runner's resolved `ln`, and verifies executable availability immediately before `prepare_a01.py`. This mirrors the strict host workflow's runner-local compatibility setup and does not change pinned upstream source or disable any check. New regression `test_native_runner_installs_gnu_ln_before_prepare_a01` asserts exact ordering and symlink verification.
+- **Next request:** contract/template advance to RETRY-16 / attempt 17 / `gpu-n150/ci/requests/run012-a01-retry-16.json`, with unchanged strict source pins, stage_pair SHA `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca` and all existing Owner authorization IDs. Immutable RETRY-16 request is not yet created.
+- **Next gate:** commit the prepared workflow/test/contract/template change, run strict host-only qualification (60 prior host tests plus the new native workflow guard test; actual count from logs decides), verify artifact/checksums/manifests, then create an exact-parent one-file RETRY-16 request and launch exactly one native A0/A1 run.
+- **Latest strict host baseline:** Run #30 [51652824234](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51652824234) SUCCESS, 60/60 tests; A0/A1 trees and manifests pinned; 3 CTF host targets PASS_NON_NATIVE; exact reverse PASS. Artifact `17795436729`, 154,558 B, SHA-256 `43d06096a11812ef8a7bb661a7de970adf558dc21fb243e4dbb2f42958057243` verified.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN. No physical attach/probe. DMA/IOMMU, GGTT/PPGTT, framebuffer, IRQ, reset/recovery, ABI, detach and rollback are unqualified. KMS/display, 2D, Mesa/OpenGL 3D, VA-API, installer and physical CHUWI remain NOT TESTED.
+
+---
 
 ## LIVE CHECKPOINT — strict host Run #30 SUCCESS; RETRY-15 / attempt 16 ready · 2026-12-24T19:29:01Z
 

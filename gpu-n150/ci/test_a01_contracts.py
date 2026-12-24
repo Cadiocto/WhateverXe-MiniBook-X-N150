@@ -281,6 +281,17 @@ class DrmCoreCtfFlagsTests(unittest.TestCase):
         self.assertIn('3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b', workflow)
         self.assertNotIn('raw.githubusercontent.com/illumos/illumos-gate', workflow)
 
+
+    def test_native_runner_installs_gnu_ln_before_prepare_a01(self):
+        workflow = (HERE.parents[1] / ".github/workflows/oi-intel-n150-gpu-a0-a1.yml").read_text(
+            encoding="utf-8")
+        prepare_step = workflow.index("Verify request, pinned sources, full A0/A1 trees and VM inputs")
+        gnu_ln = workflow.index("sudo install -d /usr/gnu/bin", prepare_step)
+        prepare = workflow.index("python3 -u gpu-n150/ci/prepare_a01.py 2>&1 | tee evidence/prepare-a01.log")
+        self.assertLess(gnu_ln, prepare)
+        self.assertIn('sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln', workflow)
+        self.assertIn("test -x /usr/gnu/bin/ln", workflow)
+
 class RequestTemplateTests(unittest.TestCase):
     def test_template_has_exact_reviewed_pins_but_no_launch_approval(self):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
