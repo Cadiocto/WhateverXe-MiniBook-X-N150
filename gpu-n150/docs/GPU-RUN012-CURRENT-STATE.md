@@ -1,13 +1,17 @@
-# GPU-RUN012 — CURRENT STATE · RETRY-11 active, source staging in progress
+# GPU-RUN012 — CURRENT STATE · 2026-12-24T10:09:06Z
 
-**Timestamp UTC:** 2026-12-23T22:21:55Z  
-**Branch HEAD before this journal update:** 1af7fce33abed75dec3c77097d703f55cc31e894  
-**Request:** RETRY-11 / attempt 12; commit 1af7fce33abed75dec3c77097d703f55cc31e894; parent/approved_head d00aa65bdb032510c7a954e5385b6b81a4fe97d6. Commit contains only the added request JSON and has one parent.  
-**Native Actions:** Run 51451803844 / job 158994864997. Steps 1–7 PASS; step 8 pinned source/VM inputs IN PROGRESS; one OpenIndiana guest step 9 PENDING; KVM verification, host inspection, seal and artifacts PENDING. No artifact yet. Active log endpoint returns BlobNotFound while the step is running.  
-**Host-only qualification:** Run 51451262366 SUCCESS; 51/51 host tests PASS, syntax/py_compile/tools and source-pair exports/manifests/reverse proof PASS. Final tree 292fe8aa08455f31e5641fce7ca18dc7aed7b0b7; stage_pair SHA-256 b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04.  
-**Native previous attempt:** Run #10 / 51434382449 FAILURE at A0 drm_core CTF GCC argument. Patch 0008 adds the missing source flags; native CTF is still unqualified until real ctfconvert, .SUNW_ctf, Solaris link and inspector pass.  
-**Required next:** A0 native build → independent guest A0 acceptance receipt PASS → only then A1.  
-**Safety:** PCI Bus Master ownership/teardown P0 unresolved; physical attach/probe prohibited. Runtime/display/2D/3D/video decode/CHUWI NOT TESTED.
+**Branch:** `agent/oi-intel-n150-gpu`  
+**Verified remote HEAD:** `6952f602f4a9bcc6c4a7e5463aee65a74bdadd70`. No local Git checkout exists in this execution container; no local changes were discarded. Run artifacts and the owner handoff ZIP are available under `/mnt/data`.  
+**Last native attempt:** RETRY-11 / attempt 12; Run [51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844); request `1af7fce33abed75dec3c77097d703f55cc31e894`; exact parent/approved_head `d00aa65bdb032510c7a954e5385b6b81a4fe97d6`; job `158994864997`. Final result **FAILURE** at `A0-drm_core-all`; A1 did not start; A0 independent acceptance not run; post-VM KVM and independent host inspection skipped.  
+**Run #11 artifacts:** evidence ID `17716897658`, 1,292,102 bytes, outer SHA-256 `9c1cc264c9c38d6a696f1524a48e01d5cbd9c5ff4efde863867f2a367a652a57`; outputs ID `17716972361`, 28,537,446 bytes, outer SHA-256 `3cbe7776eb554fe835eb7d29beff9b65b6b323aebb098e8760f4804e814fa9e7`. Both outer digests match GitHub metadata; all inner SHA256SUMS entries pass.  
+**Run #11 CTF root cause:** patch 0008 is the ninth/final overlay after A1 inventory. The pipeline exports and builds A0 *before* applying patch 0008, so A0 still has the pinned baseline `ctf/flags.sh` without `BASENAME_CPPFLAG` or `DEPFLAGS`. A0 generated `drm_core.flags.mk` records both variables empty; actual GCC receives a standalone `"drm_facade_ctf"` argument. The failure is patch placement in the A0/A1 staging sequence, not evidence that the generator loses values when the patched fragment is loaded. A1 never compiled, so patched-generator behaviour remains to be verified.  
+**Host-only Run #11:** Run [51451803898](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803898) SUCCESS; 51/51 tests pass. A0 1579-file baseline manifest and A1 1594-file manifest, exact source-pair replay, final tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, and reverse proof passed. Artifact ID `17711294703`; outer SHA-256 `b5d9a3654951339dd6b77b75b933e5341322b60f998fd0fa9d965c3e3725f1ea`.  
+**Corrective action in progress:** make patch 0008 a common A0/A1 prerequisite applied before A0 export; retain it in A1 final tree exactly once. Updated A0 tree is calculated as `572a49a1f6603b0f3b3d0505800638da48401ef6`; A0 count remains 1579 and the updated A0 manifest digest is `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`. A1 final tree and manifest are expected to remain unchanged, subject to clean staging/replay confirmation.  
+**Next gate:** add common-patch staging and generated-flags/actual shell-argv regression; run available local harnesses; then host-only qualification, update stage-pair SHA and request pins, and create one immutable RETRY-12 / attempt 13 request with exact-parent `approved_head`. Only one sequential native guest may run.  
+**P0 safety:** PCI Bus Master ownership/teardown remains unresolved. No physical attach/probe. Runtime, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+---
+
 
 ---
 
