@@ -1,3 +1,15 @@
+## PROJECT OWNER — COMPLETE RETRY-16 / RUN #33–#34 TECHNICAL REPORT · 2026-12-25
+
+- Full report: [GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md](gpu-n150/docs/GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md)
+- Accepted native baseline: Run #16 `51654331012` SUCCESS; A0 → independent A0 gate → A1; six modules each generation; 12/12 ELF inspections; unresolved symbols 0; guest exit 0. Evidence ZIP `17798652918` SHA-256 `bfbb75e6bf19518ac5f14cd61ad1eeda4f9ec8a60111b899859bbfed608658fc`; outputs ZIP `17797773771` SHA-256 `918ecae8019ef6df3c482820d8450af2c7954cb3d14d0a48aad550c6decf6ff0`.
+- Run #33 `51654331001`: host-only anonymous Gate blob REST endpoint HTTP 403 / curl 22. Server reason cannot be proven from missing response headers/body.
+- Run #34 `51674321672`: SUCCESS; immutable Gate Git object retrieval, commit/tree/blob and file SHA verified; 61/61 host tests; artifact `17803872664`, SHA-256 `55e7fad8ab71666c4d3ba5cc46e90494bf9dfb92e50a7fcd977bddfc92e88a21`.
+- Explicit non-claims: driver load/probe, runtime ABI, GPU passthrough, display, 2D/3D, Mesa, VA-API, installer and CHUWI physical tests remain NOT TESTED / UNVERIFIED.
+- Remaining P0: PCI Bus Master ownership/readback; DDI FMA ACCCHK + FLAGERR; sticky checked PCI config access; two direct config-access bypasses in `lkpi_pci_new()`; probe/detach/devres/BAR/DMA/wrapper/module quarantine; i915 quiesce/release placement before GEM/engine frees; runtime ABI and subsequent DMA/IOMMU/GT lifetimes.
+- Next: target-independent fault-injected Bus Master model, then LinuxKPI FMA/config integration and i915 teardown/quarantine. Hardware attach remains blocked.
+
+---
+
 ## LIVE CHECKPOINT — Run #34 strict host PASS; Run #33 Gate HTTP 403 workaround verified · 2026-12-24T22:00:30Z
 
 - **Branch / Run #34:** `agent/oi-intel-n150-gpu`; host run [51674321672](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51674321672), SUCCESS on source HEAD `a50f4b7d97a381174587921d5cf46f8a5caad247`. Strict `INPUTS_ONLY`, no VM/native guest launched by this run.

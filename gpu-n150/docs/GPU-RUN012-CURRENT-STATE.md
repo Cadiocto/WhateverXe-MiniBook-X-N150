@@ -1,3 +1,17 @@
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
+
+## PROJECT OWNER — COMPLETE RETRY-16 / RUN #33–#34 TECHNICAL REPORT
+
+- Full report: [GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md](GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md)
+- RETRY-16 native A0/A1 accepted: Run `51654331012` SUCCESS, A0 → independent A0 → A1, six modules per generation, 12/12 inspections, 0 unresolved symbols; guest exit 0.
+- Artifacts: evidence `17798652918` / `bfbb75e6bf19518ac5f14cd61ad1eeda4f9ec8a60111b899859bbfed608658fc`; outputs `17797773771` / `918ecae8019ef6df3c482820d8450af2c7954cb3d14d0a48aad550c6decf6ff0`.
+- Host Run #33 `51654331001` failed only at external GitHub REST Gate blob retrieval (HTTP 403 / curl 22); no server response body/headers were saved, so precise cause remains unknown.
+- Host Run #34 `51674321672` SUCCESS verified exact Gate commit/tree/blob and mapfile SHA via Git protocol; 61/61 host tests PASS; artifact `17803872664`, SHA-256 `55e7fad8ab71666c4d3ba5cc46e90494bf9dfb92e50a7fcd977bddfc92e88a21`.
+- Runtime remains unqualified: no driver load/probe, runtime ABI proof, GPU passthrough, KMS/2D/3D/VA-API, installer or CHUWI test.
+- P0 still open: Bus Master ownership and release; FMA ACCCHK/FLAGERR; config access checks/direct bypasses; teardown quarantine; i915 quiesce-before-free ordering. Next is fault-injected ownership state machine → LinuxKPI FMA/config integration → i915 safe teardown → OpenIndiana native ABI/build. Hardware attach remains CLOSED.
+
+---
+
 # GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T22:00:30Z
 
 ## LIVE CHECKPOINT — Run #34 strict host PASS; Run #33 Gate HTTP 403 workaround verified · 2026-12-24T22:00:30Z
