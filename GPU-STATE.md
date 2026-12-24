@@ -2879,3 +2879,24 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - There is exactly one active native guest for RETRY-11. The separate host-only workflow for the same commit, Run `51451803898`, completed SUCCESS and did not start a VM.
 - Latest branch journal HEAD at checkpoint time: `625a80dd0a5f978d8d2d0f52290324443cc99336`. This is a separate `[skip ci]` journal update and does not change request checkout `1af7fce33abed75dec3c77097d703f55cc31e894`.
 - No guest results or artifact hashes yet. Runtime/attach, display/KMS, 2D, Mesa/3D, VA-API and physical CHUWI remain NOT TESTED.
+
+
+---
+
+## LIVE CHECKPOINT — common CTF overlay moved ahead of A0; RETRY-12 host gate prepared — 2026-12-24T10:23:13Z
+
+- Branch before journal update: `fc57855d2244de8b033fe01f3e1d2957377a1e79`; remote branch compare identical. No local Git checkout exists in this execution container; there was no local worktree or dirty state to discard.
+- Run #11 `51451803844` is final FAILURE at `A0-drm_core-all`; A1 did not start and independent A0 acceptance did not run. Host run `51451803898` remains SUCCESS with 51/51 tests. Detailed immutable evidence and hashes are preserved in `GPU-RUN012-RETRY11-CTF-PATCH-ORDER-ROOT-CAUSE-2026-12-24-RU.md`.
+- CTF root cause: patch 0008 was applied after A0 export. A0 generated flags lacked `BASENAME_CPPFLAG` and `DEPFLAGS`; its GCC argv carried naked `"drm_facade_ctf"`. The CTF generator itself sources the CTF flags fragment from `gen-flags.sh`; this was a staging order defect, not an independently proven generator drop.
+- `gpu-n150/ci/stage_pair.py` current blob `fb94d716f98103ab0db9d25dd6debd5155e61194`; SHA-256 `8a2a1569c71c8ae36585ef1169fbbb434f64e4fa8ef0aa026841dbbe4ed1c053`.
+  - Common patch 0008 now applies to the index before A0 export. A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`.
+  - A0 stays 1579 files; exact manifest SHA-256 `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`. Independent comparison of old/new A0 manifests shows same 1579 paths and exactly one changed path: `usr/src/uts/common/io/drm/drm_core/ctf/flags.sh`.
+  - A1-specific patches 0001–0007 and A1 inventory delta are then applied once. The existing final A1 tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7` and 1594-file manifest `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b` are still pinned; clean staging must re-prove them.
+  - Each legacy transition tree is checked by temporarily reversing the common overlay, comparing the original pinned root, and reapplying the overlay. Reverse proof returns through A0 common tree and then pristine base.
+  - Before applying A1, stage_pair runs the pinned `usr/src/tools/build/gen-flags.sh` against patched A0 and pristine baseline, extracts exact `COMPILE.c` / `COMPILE.tu` lines from pinned `Makefile.uts`, runs GNU make argv capture, requires one `-DKBUILD_BASENAME="drm_facade_ctf"`, exact `-MD -MF <target>.d`, no naked basename, and performs a real host GCC smoke. The unpatched baseline is the negative control and must reproduce the original missing `"drm_facade_ctf"` input diagnostic. Host compile is explicitly labelled `PASS_NON_NATIVE`; it is not OpenIndiana/CTF acceptance.
+- `gpu-n150/ci/a01_contracts.py` now pins the stage_pair SHA, A0 tree and new A0 manifest; request contract is RETRY-12 / attempt 13. `prepare_a01.py` rejects a source receipt without the exact A0 tree and a PASS CTF flags/argv host receipt.
+- `test_a01_contracts.py` now requires common CTF overlay before A0 export, generator/Makefile argv validation before A1, A0 new tree/manifest and exact script SHA. Existing object/dep, ELF/CTF and independent A0-before-A1 gates are retained.
+- New template `gpu-n150/ci/request-templates/RUN012-A0-A1-RETRY-12.json` is present with exact current pins and pending approval placeholders. It is not an immutable request and has not triggered a native guest. Native workflow path explicitly includes only this new request path in addition to earlier immutable request paths.
+- Host-only discovery workflow now asserts the new A0 tree/manifest, unchanged A1 tree/manifest, negative-control receipt and CTF host preflight receipt; it archives `ctf-flags-validation.json`. Its last commit still has `[skip ci]`; no host qualification run for these changes is claimed yet.
+- Next: trigger exactly one host-only no-VM discovery run with the complete regression suite and clean pinned source staging. Fix any host/test/staging failure before preparing the immutable RETRY-12 request. Only after host PASS and exact remote parent verification create one request-only commit. Do not start a parallel guest.
+- PCI Bus Master ownership/teardown remains unresolved P0. No load/attach/probe, GPU submission, display/KMS, 2D, 3D, VA-API or physical CHUWI test has run.
