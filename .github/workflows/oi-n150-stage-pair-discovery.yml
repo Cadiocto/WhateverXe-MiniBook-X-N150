@@ -1,4 +1,4 @@
-name: OI-N150 full host qualification and stage-pair discovery (no VM)
+name: OI-N150 full host qualification and common CTF A0 overlay proof (no VM)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
           test -z "$(git -C "$drm" status --porcelain -uall)"
           printf '%s\n' "Pinned DRM checkout PASS" "$(git -C "$drm" rev-parse HEAD)"
 
-      - name: Discover the final exact tree after patch 0008 (no native build, no VM)
+      - name: Qualify common CTF A0 overlay, exact GCC argv and source-pair replay (host only; no VM)
         shell: bash
         run: |
           set -euo pipefail
