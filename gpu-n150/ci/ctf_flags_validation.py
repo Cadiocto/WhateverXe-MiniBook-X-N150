@@ -251,6 +251,10 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
         "pathlib.Path(os.environ['CTF_ARGV_LOG']).write_text(json.dumps(sys.argv[1:]))\n",
         encoding="utf-8")
     capture.chmod(0o755)
+    host_prologue_stub = work / "host-illumos-prologue-stub.h"
+    host_prologue_stub.write_text(
+        "/* host-only compatibility stub; no illumos kernel ABI is compiled here */\n",
+        encoding="utf-8")
 
     targets_receipt = {}
     for module, target in TARGETS.items():
@@ -280,6 +284,7 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
                 "source": str(source),
                 "object": str(object_path),
                 "depfile": str(dep_path),
+                "prologue": str(root / "usr/src/uts/common/io/linuxkpi/include/lkpi/prologue.h"),
                 "flags_sha256": sha(flag_text.encode("utf-8")),
             }
 
@@ -317,8 +322,21 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
 
         # The host smoke substitutes only a tiny source file. Native-equivalent argv
         # and target paths remain captured above; this is not a target source compile.
-        smoke_positive = list(positive)
-        smoke_positive[smoke_positive.index("-c") + 1] = str(probe)
+        def host_smoke_argv(original: list[str], source_probe: Path) -> tuple[list[str], bool]:
+            argv_for_host = list(original)
+            argv_for_host[argv_for_host.index("-c") + 1] = str(source_probe)
+            replaced_prologue = False
+            for index, value in enumerate(argv_for_host[:-1]):
+                if value == "-include" and argv_for_host[index + 1].endswith(
+                        "/usr/src/uts/common/io/linuxkpi/include/lkpi/prologue.h"):
+                    argv_for_host[index + 1] = str(host_prologue_stub)
+                    replaced_prologue = True
+            if module in ("linuxkpi", "drm_helpers"):
+                require(replaced_prologue,
+                        module + ": host-only shim did not find the illumos LKPI prologue")
+            return argv_for_host, replaced_prologue
+
+        smoke_positive, positive_prologue_shim = host_smoke_argv(positive, probe)
         smoke = sp.run([gcc, *smoke_positive, "-fno-pie"],
                        stdout=sp.PIPE, stderr=sp.PIPE, text=True)
         require(smoke.returncode == 0,
@@ -330,8 +348,9 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
         require(dep_file.is_file() and dep_file.stat().st_size > 0,
                 module + ": host GCC smoke produced an empty/missing dependency file")
 
-        smoke_negative = list(negative)
-        smoke_negative[smoke_negative.index("-c") + 1] = str(probe)
+        smoke_negative, negative_prologue_shim = host_smoke_argv(negative, probe)
+        require(positive_prologue_shim == negative_prologue_shim,
+                module + ": positive/negative host compatibility shims differ")
         negative_host = sp.run([gcc, *smoke_negative, "-fno-pie"],
                                stdout=sp.PIPE, stderr=sp.PIPE, text=True)
         require(negative_host.returncode != 0 and basename in negative_host.stderr and
@@ -361,6 +380,8 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
             "negative_object": runs["negative"]["object"],
             "negative_depfile": runs["negative"]["depfile"],
             "host_smoke": "PASS_NON_NATIVE",
+            "host_smoke_shims": (["replace illumos-only LKPI prologue with empty host stub"]
+                                 if positive_prologue_shim else []),
             "host_object_bytes": object_file.stat().st_size,
             "host_depfile_bytes": dep_file.stat().st_size,
             "negative_control": "original naked " + basename + " GCC missing-input diagnostic reproduced",
@@ -369,6 +390,7 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
         }
         print("CTF_TARGET", module, "PASS_NON_NATIVE",
               "object", object_file.stat().st_size, "depfile", dep_file.stat().st_size,
+              "prologue_shim", positive_prologue_shim,
               "negative_rc", negative_host.returncode, flush=True)
 
     receipt = {
@@ -382,6 +404,7 @@ def verify_ctf_flags_pipeline(a0_root: Path, baseline_root: Path, work: Path) ->
         "targets": targets_receipt,
         "host_smoke": "PASS_NON_NATIVE",
         "negative_control": "original naked basename input reproduced for drm_core, linuxkpi, and drm_helpers",
+        "host_smoke_shim": "empty prologue stub used only for host GCC output smoke; original prologue path remains in exact recorded argv",
         "native": "NOT RUN",
     }
     receipt_path = work / "ctf-flags-validation.json"

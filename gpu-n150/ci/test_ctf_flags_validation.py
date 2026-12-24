@@ -37,6 +37,16 @@ class CtfFlagsTargetTableTests(unittest.TestCase):
         self.assertIn('file_sha(source) == file_sha(origin)', source)
         self.assertNotIn('shutil.copyfile(origin, source)', source)
 
+    def test_host_smoke_shim_does_not_change_recorded_target_argv(self):
+        import pathlib
+        source = pathlib.Path(__file__).with_name("ctf_flags_validation.py").read_text(
+            encoding="utf-8")
+        self.assertIn('host-illumos-prologue-stub.h', source)
+        self.assertIn('replace illumos-only LKPI prologue with empty host stub', source)
+        self.assertIn('"positive_argv": positive', source)
+        self.assertIn('"negative_argv": negative', source)
+        self.assertIn('original prologue path remains in exact recorded argv', source)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

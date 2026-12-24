@@ -1,3 +1,16 @@
+## LIVE CHECKPOINT — Run #21 host smoke blocker isolated; shim fix prepared · 2026-12-24T17:05:48Z
+
+- **Host Run #21:** `51630543714` on commit `82fb2d0be272596c8b9cdaa4ebb9ee4af299c4b2` — FAILURE during LinuxKPI host GCC smoke. Host-control suite, A01 contract suite (25/25), new CTF target table suite (3/3), and remaining host regression suites completed PASS. YAML, pinned checkout, py_compile and shell syntax checks also passed.
+- **Actual replay progress:** patch-series exact hash/order test passed for all 10 ordered entries. Clean source replay applied both overlays and exported A0: tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`, 1,579 files, manifest SHA-256 `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`. Artifact A0 manifest has 1,579 lines and its SHA-256 was independently verified against the job log.
+- **CTF result:** `drm_core` positive/negative generator/argv controls and tiny host GCC smoke passed `PASS_NON_NATIVE` (object 2,928 B, depfile 151 B, negative compiler rc=1). LinuxKPI generator/flag output and argv contract passed far enough to reach the GCC smoke, which then stopped because host Ubuntu lacks the illumos kernel header tree required by the real `lkpi/prologue.h` (`sys/types.h` unavailable under `-nostdinc`). `drm_helpers` smoke was not reached. No A1 export, final tree, reverse-proof receipt or complete CTF JSON receipt exists yet.
+- **Evidence:** artifact `17785304422`, 74,663 B, outer SHA-256 verified against GitHub: `75060dceac356bc0e2e89792c05853a1e2d18ab2ccdc3de906a621ddd03993eb`. Contains A0.sha256, host suite logs and stage-pair log; no INPUTS.json/A1 manifest because the LinuxKPI smoke failed before A1.
+- **Correction:** the host-only GCC smoke now replaces only the absolute illumos LKPI prologue include with an empty host compatibility header. It leaves the original generated argv captured unmodified in the receipt, preserves all target-specific options and macro/depfile/source/object checks, and records the shim explicitly. The smoke remains `PASS_NON_NATIVE`; it is not OpenIndiana source compilation or ABI proof.
+- **Pins:** A0 tree/manifest above are intermediate replay evidence only. Do not update A0/A1 contract pins until all three targets, A1 export, all transition reverse proofs, and final return-to-pristine proof complete in one clean run.
+- **Next:** run host-only qualification again; investigate LinuxKPI and drm_helpers results; obtain complete CTF JSON receipt plus A1/final tree/manifests. Native RETRY-13 remains blocked.
+- **Safety:** PCI Bus Master/DDI FMA P0 remains OPEN. No physical attach/probe; no GPU runtime/graphics acceleration claims.
+
+---
+
 ## LIVE CHECKPOINT — host Run #20 stale test assertion fixed · 2026-12-24T17:03:16Z
 
 - Run #20 `51630367452` on commit `27da5496f9e9440cfcdda766483a9b89ca8748e7`: workflow YAML, pinned DRM checkout, Python syntax checks and the host-control tests passed. A01 test suite ran 25 tests: 24 PASS, one FAIL because a static test still expected the old `generator_rel` local string to remain in `stage_pair.py`; generator ownership now lives in `ctf_flags_validation.py`. The stage-pair replay did not run; this is a stale test assertion, not a generator/source failure.
