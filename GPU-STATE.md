@@ -2916,3 +2916,16 @@ Latest handoff baseline for this order: branch `agent/oi-intel-n150-gpu`, HEAD `
 - This checkpoint changes only host qualification workflow and journaling; it does not change A0/A1 source trees, stage_pair pins or immutable request contents. One subsequent non-skip workflow-only commit will trigger a fresh host-only no-VM run. No native request/guest is created.
 - RETRY-12 contract remains ID `RUN012-A01-OWNER-GO-RETRY-12`, attempt 13, with `approved_head` pending exact future request parent. Host-only run must pass 51+ tests, generated flags/GCC argv positive+negative checks, source exports/manifests, A1 final tree and reverse proof before immutable native request.
 - PCI Bus Master ownership/teardown remains unresolved P0; no physical attach/probe. Native A0/A1, runtime, KMS/display, 2D, Mesa/3D, VA-API and physical CHUWI remain unqualified.
+
+
+---
+
+## LIVE CHECKPOINT — host-only Run #9 reached tests; stale ONE-SHOT template digest fixed — 2026-12-24T10:28:24Z
+
+- Branch HEAD before this checkpoint: `fa5ed610152a2fc7868a6bc56fb1f01d6fb515d3`.
+- Host-only Run #9: [51565419171](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51565419171), push SHA `b74d8fb8010b76d99d34288065636ac94f77c549`, job `159370710209`; conclusion FAILURE. YAML parser step PASS; pinned DRM checkout PASS; KVM preflight 6/6 PASS; A01 contract suite Ran 24, 23 PASS / 1 FAIL. Failure is only stale `RUN012-A0-A1-ONE-SHOT.json` `stage_pair_sha256` still at old `b01c5704...`, while contract has new stage_pair SHA `8a2a1569...`. Stage-pair source staging did not run because `set -e` stopped after contract tests.
+- Run #9 evidence artifact ID `17759393217`, 1791 bytes, SHA-256 `d2b4ad5cd7bb6728c4c51b2d869221f9049f71d2cd11bc5ee6886df3ba01ea99`; local file digest matches GitHub metadata. ZIP contains host-control tests (6/6 PASS) and A01 contracts (23/24); no stage_pair/CTF receipt, no source export and no native build occurred.
+- Corrective file update: `gpu-n150/ci/request-templates/RUN012-A0-A1-ONE-SHOT.json` now carries `8a2a1569c71c8ae36585ef1169fbbb434f64e4fa8ef0aa026841dbbe4ed1c053`, exactly matching `a01_contracts.py`. This is a template, not an immutable request; it does not alter any historical request JSON.
+- Workflow YAML failure from host Run #8 is fixed. Run #9 YAML preflight PASS confirms the parser step actually executed; no jobs=0 parse error remains.
+- Next: trigger a new single host-only no-VM run and require the complete suite plus real pinned source-pair replay and exact generated CTF flags/argv checks. Do not prepare/launch RETRY-12 until that run reaches full PASS.
+- RETRY-12 remains template only; request not committed. No OpenIndiana guest is active. PCI Bus Master P0 remains unresolved; physical attach/probe not run.
