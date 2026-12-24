@@ -79,11 +79,18 @@ jobs:
           assert d["native"] == "NOT RUN", d
           assert len(d["trees"]) == 10, d.get("trees")
           assert d["trees"][:9][-1] == "ee8cd81a8dc79747a0c4893eb556ff1a697ce125"
-          assert d["trees"][-1] != d["trees"][-2]
+          assert d["trees"][-1] == "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"
+          assert d["a0_tree"] == "572a49a1f6603b0f3b3d0505800638da48401ef6"
+          assert d["ctf_flags_validation"]["result"] == "PASS"
+          assert d["ctf_flags_validation"]["host_smoke"] == "PASS_NON_NATIVE"
+          assert d["ctf_flags_validation"]["negative_control"].startswith("original naked")
           assert len(d["changes"]) == 20
+          assert d["manifests"]["A0"] == [1579, "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"]
           assert d["manifests"]["A1"] == [1594, "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b"]
           print("DISCOVERY_ONLY receipt structure PASS")
+          print("A0_TREE", d["a0_tree"])
           print("FINAL_TREE", d["trees"][-1])
+          print("A0_MANIFEST", d["manifests"]["A0"])
           print("A1_MANIFEST", d["manifests"]["A1"])
           PY
 
@@ -93,8 +100,9 @@ jobs:
         with:
           name: oi-n150-stage-pair-discovery-${{ github.sha }}-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/stage-pair-discovery/INPUTS.json
+${{ runner.temp }}/stage-pair-discovery/INPUTS.json
             ${{ runner.temp }}/stage-pair-discovery/A0.sha256
+            ${{ runner.temp }}/ctf-flags-validation/ctf-flags-validation.json
             ${{ runner.temp }}/stage-pair-discovery/A1.sha256
             ${{ runner.temp }}/stage-pair-discovery.log
             ${{ runner.temp }}/host-control-tests.log
