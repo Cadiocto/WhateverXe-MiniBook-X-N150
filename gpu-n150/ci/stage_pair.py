@@ -211,9 +211,12 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     require(dep_file.is_file() and dep_file.stat().st_size>0,"host GCC produced an empty/missing dependency file")
     # Prove the old generated flags still fail at the same argument boundary without
     # touching any real module or hardware.
-    failed=sp.run([gcc,*negative],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+    negative_host_argv=[gcc,*negative,"-fno-pie"]
+    failed=sp.run(negative_host_argv,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
+    print("CTF_GCC_NEGATIVE_CONTROL_HOST_SHIM -fno-pie (host only; not native)",flush=True)
     print("CTF_GCC_NEGATIVE_CONTROL_RC",failed.returncode,flush=True)
     print("CTF_GCC_NEGATIVE_CONTROL_ARGV",json.dumps(negative),flush=True)
+    print("CTF_GCC_NEGATIVE_CONTROL_HOST_ARGV",json.dumps(negative_host_argv),flush=True)
     print("CTF_GCC_NEGATIVE_CONTROL_STDERR",json.dumps(failed.stderr),flush=True)
     require(failed.returncode!=0 and "drm_facade_ctf" in failed.stderr and
             ("linker input file not found" in failed.stderr or "No such file or directory" in failed.stderr),
@@ -230,6 +233,8 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
         "positive_flags_sha256":hashlib.sha256(configs["positive"].encode()).hexdigest(),
         "positive_argv":positive,
         "negative_argv":negative,
+        "negative_host_shim":"-fno-pie (host only; not part of native argv)",
+        "negative_host_argv":negative_host_argv,
         "negative_control":"original naked drm_facade_ctf GCC diagnostic reproduced",
         "host_gcc":gcc,
         "host_smoke":"PASS_NON_NATIVE",
