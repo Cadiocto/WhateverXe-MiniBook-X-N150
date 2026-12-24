@@ -1,4 +1,16 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:20:04Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:24:21Z
+
+## LIVE CHECKPOINT — native RETRY-14 stopped at DDI_MAPFILE child environment; RETRY-15 fix prepared · 2026-12-24T19:24:21Z
+
+- **Immutable RETRY-14 / native Run #14:** request commit `33d9cfad4f16d8405dfc6009752f3946df303dfb`, approved parent `767d6101dec24a2e6b8a6557a7ccd4430b61f069`; native [Run 51651813740](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51651813740) ended FAILURE at step 8 (prepare), before guest step 9. Steps 1–7 passed: checkout, host controls, request authorization, QEMU install and KVM-only preflight.
+- **Root cause:** native `prepare_a01.py` verified the pinned Gate `ddi.mapfile` and completed Cargo vendoring. The child `stage_pair.py` invocation uses `python -I -B`; it successfully imported its sibling validator and produced A0 common-overlay tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d` plus A0 manifest 1,579 / SHA `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`. It then failed because `ctf_flags_validation` requires `DDI_MAPFILE`, but `prepare_a01.py` had not passed the already verified path into the child process environment. A1 export and full stage_pair reverse were not reached in this native prepare; no OpenIndiana guest/A0/A1 native build ran.
+- **Evidence:** artifact `17794687651`, 15,423 B, outer SHA-256 `afa012cf8db8baaced1cd56f7de08d704c74378829ce923de32419ceebd76571` matches GitHub; downloaded archive contains 27 files and all 27 entries in `SHA256SUMS.txt` pass. `status.json`: `FAIL_OR_INCOMPLETE`, prepare failure, KVM preflight success, VM skipped, acceptance NOT RUN, runtime ABI UNVERIFIED, no driver load/attach.
+- **Correction:** added `stage_pair_environment(mapfile, base_env=None)` to `prepare_a01.py`. It validates the mapfile is a regular non-symlink file and returns a copy of the selected environment with `DDI_MAPFILE` set to the exact resolved path. The earlier `common.verify(mapfile, EXPECTED["ddi_map_sha256"])` remains the content pin. The stage_pair subprocess now receives `env=stage_pair_environment(mapfile)`; the parent process environment is not mutated. Added a unit test for correct path injection, unrelated environment preservation, no parent mutation, and actual subprocess call wiring.
+- **Retry contract:** immutable RETRY-14 remains untouched. Contract/template advance to RETRY-15 / attempt 16 / `gpu-n150/ci/requests/run012-a01-retry-15.json`; exact source pins and stage_pair SHA `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca` remain unchanged because stage_pair source itself did not change. Native and host workflow paths include RETRY-15.
+- **Next:** run strict host-only qualification with the new DDI_MAPFILE environment test; after PASS verify its full artifact, then create exact-parent one-file RETRY-15 request with the existing three Owner authorization identifiers. No native request until the strict host PASS.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN. No physical attach/probe. DMA/IOMMU, GGTT/PPGTT, framebuffer, IRQ, reset/recovery, ABI, detach and rollback are unqualified. KMS/display, 2D/3D, VA-API, installer and physical CHUWI remain NOT TESTED.
+
+---
 
 ## LIVE CHECKPOINT — strict host Run #26 PASS; RETRY-13 native prepare FAIL isolated; RETRY-14 queued · 2026-12-24T19:20:04Z
 

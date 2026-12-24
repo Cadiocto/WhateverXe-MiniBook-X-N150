@@ -120,6 +120,16 @@ def read_request() -> dict:
     return request
 
 
+
+def stage_pair_environment(mapfile: Path, base_env: dict | None = None) -> dict:
+    """Pass the already-pinned Gate DDI mapfile to isolated stage_pair.py."""
+    require(mapfile.is_file() and not mapfile.is_symlink(),
+            "pinned Gate DDI_MAPFILE must be a regular file before stage_pair")
+    env = dict(os.environ if base_env is None else base_env)
+    env["DDI_MAPFILE"] = str(mapfile.resolve(strict=True))
+    return env
+
+
 def ensure_kvm_access() -> None:
     require(Path("/dev/kvm").exists(), "/dev/kvm missing")
     if not os.access("/dev/kvm", os.R_OK | os.W_OK):
@@ -192,8 +202,10 @@ def prepare() -> None:
     require(not git("-C", str(B / "drm"), "status", "--porcelain", "-uall"),
             "Cargo vendoring unexpectedly dirtied the pinned DRM checkout")
     pair_dir = B / "pair"
+    stage_env = stage_pair_environment(mapfile)
     sp.run([sys.executable, "-I", "-B", str(CI / "stage_pair.py"),
-            str(CI.parents[0]), str(B / "drm"), str(pair_dir)], check=True)
+            str(CI.parents[0]), str(B / "drm"), str(pair_dir)],
+           check=True, env=stage_env)
     receipt_path = pair_dir / "INPUTS.json"
     require(receipt_path.is_file(), "stage_pair did not produce INPUTS.json")
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))

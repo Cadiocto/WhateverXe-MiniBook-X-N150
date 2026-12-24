@@ -20,6 +20,7 @@ from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, 
                            ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
                            GUEST_ONBLD_FMRI_PREFIX)
 from stage_pair import inputs as stage_pair_inputs, HASHES as STAGE_PAIR_HASHES
+from prepare_a01 import stage_pair_environment
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
 RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
@@ -424,6 +425,22 @@ class RequestTemplateTests(unittest.TestCase):
             STAGE_PAIR_HASHES,
         )
 
+
+
+    def test_prepare_passes_pinned_ddi_mapfile_to_isolated_stage_pair(self):
+        original_ddi_mapfile = os.environ.get("DDI_MAPFILE")
+        with tempfile.TemporaryDirectory(prefix="gpu-ddi-map-env-") as td:
+            mapfile = Path(td) / "ddi.mapfile"
+            mapfile.write_text("pinned ddi mapfile fixture\\n", encoding="utf-8")
+            env = stage_pair_environment(
+                mapfile, {"PATH": "/usr/bin", "DDI_MAPFILE": "/wrong/mapfile"})
+            self.assertEqual(env["DDI_MAPFILE"], str(mapfile.resolve()))
+            self.assertEqual(env["PATH"], "/usr/bin")
+            self.assertEqual(os.environ.get("DDI_MAPFILE"), original_ddi_mapfile)
+        prepare = (HERE / "prepare_a01.py").read_text(encoding="utf-8")
+        self.assertIn("stage_env = stage_pair_environment(mapfile)", prepare)
+        self.assertIn("check=True, env=stage_env", prepare)
+        self.assertIn('common.verify(mapfile, EXPECTED["ddi_map_sha256"])', prepare)
 
     def test_stage_pair_imports_sibling_validator_under_isolated_python(self):
         result = subprocess.run(
