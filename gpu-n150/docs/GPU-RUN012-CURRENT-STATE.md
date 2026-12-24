@@ -1,66 +1,50 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T13:05:19Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T15:13:41Z
 
-**Branch:** `agent/oi-intel-n150-gpu`; remote HEAD before this checkpoint: `0ec7d719207215150e549aefee73d0db1f6fe7d6`. No local Git checkout/.git exists; no local changes discarded.
+**Authorized branch:** `agent/oi-intel-n150-gpu`; verified remote HEAD `f9efeff6ed24640ed77c04567750f45d1feed8f0`. No local Git checkout/.git or active build process exists; downloaded Run #12 artifacts are preserved in `/mnt/data`.  
+**Immutable request:** RETRY-12 / attempt 13, commit `0ec7d719207215150e549aefee73d0db1f6fe7d6`; exact parent/approved_head `81d89c819fde2572015259bff5a76fe8c6990f0f`; only request JSON added; no CI-skip marker.  
+**Native run:** [51586046407](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407), job `159439589670`, completed **FAILURE** at A0 LinuxKPI. A1 was not started; independent A0 guest acceptance, KVM post-verification, host inspection and final seal were skipped.  
+**Run #12 artifact identities:** evidence 17770613041 / 3,134,659 B / SHA-256 `620201e415c9502d57757a4db8a8e7ef7b32dd799334e60cc139619fad10a0ed`; outputs 17772010254 / 64,196,385 B / SHA-256 `d4e38d5845147550f91f6ec7ec721b403042063916b033da7c5fde7476ffb070`. Both outer ZIP hashes verified locally; internal SHA manifests pass 128/128 and 75/75.  
+**Host-only same-request run:** [51586046325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046325) SUCCESS, 51/51 tests, stage pair/CTF host preflight PASS. This did not build OpenIndiana modules.
 
-## RETRY-12 immutable native qualification
+## RETRY-12 actual native evidence
 
-- Request commit `0ec7d719207215150e549aefee73d0db1f6fe7d6`; exact parent/approved_head `81d89c819fde2572015259bff5a76fe8c6990f0f`; request path is the only added path; attempt 13; no CI-skip marker.
-- Native [Run 51586046407](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407), job `159439589670`: steps 1–8 PASS (checkout exact request/parent, evidence initialization, host controls, owner authorization, QEMU runtime, KVM preflight, pinned sources/source pair and VM inputs). Step 9 (one OpenIndiana amd64 guest; A0 then A1 subject to gate) IN_PROGRESS. No final guest logs/artifacts or native build result available yet. Steps 10–14 pending.
-- No second native run is active. The native job runs from the immutable request SHA, not from later journal commits.
-- Same request's host-only [Run 51586046325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046325) SUCCESS, job `159439587104`; no VM. Artifact ID `17767872391`, 149,722 bytes, SHA-256 `71f1da8bdc7f7a6d4812d6794fc874c3d50d8b33547f4a29023b7a724feb8975`; local downloaded SHA and ZIP CRC verified. 13 entries present; unit suites: 6 + 24 + 1 + 3 + 2 + 9 + 4 + 2 = 51/51 PASS. A0/A1 manifests, CTF positive/negative argv, clean source staging and reverse proof agree with Run 51566961025. PASS_NON_NATIVE only.
+### Successful native sub-target: drm_core CTF and link
 
-## Previous native attempt
+- `A0-drm_core-all.command` ran with `COMPILE=$(COMPILE.tu)` and `DEPFLAGS=-MD -MF`.
+- Exact GCC input uses `-DKBUILD_BASENAME="drm_facade_ctf"`; it did not include a naked name.
+- Native output: `drm_facade_ctf.o` 58,400 bytes; depfile 7,860 bytes.
+- Native `/opt/onbld/bin/i386/ctfconvert -l drm drm_facade_ctf.o` completed.
+- The resulting `drm_core` ELF is 17,894,384 bytes; `.SUNW_ctf` is present in both facade object and linked module. Captured CTF dump is 306,388 bytes and contains 2,693 type rows. A real Solaris ld invocation/linkmap was produced (map 9,249 bytes).
+- This proves the RETRY-11 fix reaches native drm_core, but it does not qualify aggregate A0.
 
-RETRY-11 / attempt 12, [Run 51451803844](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51451803844): FAILURE at A0 drm_core-all; A1 not started; independent A0 acceptance, KVM post-verification and host inspection not run. Run #11 diagnosed common CTF patch 0008 being applied only after A0 export.
+### New LinuxKPI CTF failure
 
-## Host-qualified source pair (unchanged for RETRY-12)
+- Native command: `/usr/bin/dmake build-all BUILD_STATE=.build COMPILE=$(COMPILE.tu) DEPFLAGS=-MD -MF`.
+- LinuxKPI Makefile blob: `a72b29656917454113a37ab901c63a843e9910cf`, `FLAGS_DIR=$(UTSBASE)/common/io/linuxkpi`.
+- `usr/src/uts/Makefile.uts` blob: `8588e636879327246131561fb3e79698d4ed1a1c`; `COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)`.
+- `gen-flags.sh` blob: `7aba02a03cb20d4dea826bb339465e7d1efe9f96`; for linuxkpi it selects `HERE=$LKPI`, sources `kflags.sh`, then `$HERE/flags.sh`.
+- Common LinuxKPI `flags.sh` blob: `ed62827ba7189dd2e761dd7a57640e7c2346dc9f`; it defines CFLAGS/CPPFLAGS/LDFLAGS but omits `BASENAME_CPPFLAG`. The generated LinuxKPI flags file proves it is empty.
+- `DEPFLAGS=-MD -MF` is supplied by the dmake command-line override, so it appears in actual GCC argv; the missing `BASENAME_CPPFLAG` leaves a standalone `"lkpi_cpu"` / `"lkpi_bitmap"` argument. GCC exits nonzero with “linker input file not found”.
+- Actual GCC diagnostics and full argv are archived in `A0-linuxkpi-all.stdout` and `.stderr`. LinuxKPI object/dep pairs exist in the output ZIP, but because associated GCC commands exited nonzero they are not accepted build outputs. Collector reports missing final LinuxKPI KMOD and correctly marks the overall result FAIL.
+- No A0 independent receipt was written; A1 did not begin. Strict A0-before-A1 gate worked.
 
-- Upstream DRM commit `f65a9df3079f57a8479cd1d966bcd400e5def710`; pristine tree `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`.
-- CTF patch 0008 SHA-256 `de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48`, common overlay before A0.
-- stage_pair.py SHA-256 `b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262`.
-- A0 tree `572a49a1f6603b0f3b3d0505800638da48401ef6`, 1579 files, manifest `46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1`.
-- A1 tree `292fe8aa08455f31e5641fce7ca18dc7aed7b0b7`, 1594 files, manifest `9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b`.
-- 8/8 legacy transition roots PASS; full A1→A0 common CTF overlay→pristine reverse proof PASS.
-- Pinned gen-flags.sh, Makefile.uts, exact COMPILE.tu: generated BASENAME_CPPFLAG=-DKBUILD_BASENAME=, DEPFLAGS=-MD -MF; positive argv one -DKBUILD_BASENAME="drm_facade_ctf", no naked basename, exact .d. Host GCC smoke object 1480 B / depfile 137 B. Negative baseline reproduces original missing bare-input diagnostic after host-only -fno-pie shim. This is not native OpenIndiana CTF acceptance.
+## Next source correction
 
-## New P0 source finding — PCI config access requires FMA setup
+Add `0009-linuxkpi-ctf-basename-depfile-flags.patch` to existing common overlay set, changing only existing `usr/src/uts/common/io/linuxkpi/flags.sh` to set:
+`BASENAME_CPPFLAG='-DKBUILD_BASENAME='`
+`DEPFLAGS='-MD -MF'`
 
-Read-only review of pinned Gate `illumos/illumos-gate@c893fd03ad8b8be59f62b9f3a1573835ff5b1b67` and upstream LinuxKPI `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`:
-- Gate `usr/src/uts/common/os/sunpci.c` `pci_config_setup()` sets access handle to `DDI_FLAGERR_ACC` only when `DDI_FM_ACC_ERR_CAP(ddi_fm_capable(dip))` is true; otherwise it uses ordinary access.
-- Gate `usr/src/uts/common/os/ddifm.c` `ddi_fm_capable()` returns `DDI_FM_NOT_CAPABLE` if `devi_fmhdl == NULL`; no automatic capability inheritance.
-- Current LinuxKPI `lkpi_pci_new()` creates its owned config handle through `pci_config_setup()` but does not call `ddi_fm_init()` first. Therefore the device dip has no FMA handle and the PCI config handle may be non-flagged. Subsequent `ddi_check_acc_handle()` calls would not reliably observe transaction faults. This is a separate blocker to any checked Bus Master implementation.
-- Pinned i86pc PCI nexus (`usr/src/uts/i86pc/io/pci/pci.c`) negotiates `DDI_FM_ACCCHK_CAPABLE`; root nexus also advertises ACCCHK. Need verify the immediate parent actually has ACC capability before proceeding.
-- Required future change: during owned PCI wrapper DDI_ATTACH, call `ddi_fm_init(dip, &caps, &ibc)` requesting ACCCHK; verify returned `ddi_fm_capable(dip)` and returned caps include ACCCHK before `pci_config_setup()`; if not, fail closed without acquiring MASTER. Mark FMA init state; check access handle after every config read/write; any read/write/check error latches UNKNOWN/RELEASE_PENDING and prevents devres/BAR/config/wrapper release. Pair `ddi_fm_fini()` only for successfully initialized FMA state, in DDI attach/detach context after config teardown.
-- FMA access fault must not be cleared or retried as successful state without explicit recovery evidence.
-- `ddi_fm_init()`/`ddi_fm_fini()` context rules: attach/detach only. `pci_config_get16/put16` return a value/void, not error status; must use access-handle fault checking with a negotiated FLAGERR handle.
-- The current `struct pci_dev` has no explicit per-instance Bus Master owner state. `pci_disable_device()` unconditionally invokes `pci_clear_master()` and `lkpi_pci_command()` ignores config read/write result. `lkpi_pci_release()` tears down config and frees BAR mappings. Negative `probe()` currently calls devres release and pdev release unconditionally.
-- i915 sole `pci_set_master()` occurs after GGTT enable. Early Gen12 rejection in `i915_driver_probe()` can call `pci_disable_device()` before that claim, potentially clearing a firmware-owned MASTER bit. `i915_driver_remove()` currently lacks checked symmetric release.
-- Future ownership state must distinguish at least UNCLAIMED, CLAIM_IN_PROGRESS/UNKNOWN, CLAIMED, RELEASE_PENDING and QUARANTINED. Never clear a preexisting MASTER bit. For acquired ownership, preserve all other PCI_COMMAND bits, clear MASTER only after all GTs/DMAs are quiesced, verify readback. On any failure, pin all relevant memory/devres/BAR/config resources and refuse successful detach/unload; a retry must not call remove twice unless lifecycle is explicitly resumable.
-- i915 removal ordering: `__intel_gt_disable()` wedges/suspends late and checks runtime PM asleep; this must happen for all GTs before clearing MASTER. Do so before `intel_engines_release`, `i915_gem_driver_remove` and devres/memory release. If checked release fails, stop teardown and quarantine, not continue freeing DMA memory.
-- Probe error unwind after MASTER acquisition occurs only after `pci_set_master()` in `i915_driver_hw_probe()` and must be guarded at `err_opregion` before freeing memory regions/GGTT objects. The native/host tests must cover all these paths.
+Apply it together with existing patch 0008 before A0 export. Do not edit recipes, drop modules or TUs, disable CTF or synthesize object/dep files. Extend host validation to run actual pinned `gen-flags.sh linuxkpi`, capture exact `COMPILE.tu` argv for LinuxKPI positive and pristine baseline negative controls, and check both modules' flags and output targets. Preserve A1-before-A0 prohibitions.
 
-## Existing P0 and related findings
+## Safety and later blockers
 
-- Bus Master ownership/teardown remains OPEN; no physical attach/probe.
-- Gen12 early PCI write/console attach hazard remains.
-- Framebuffer helper is inactive/synthetic and does not model full pinned dma_resv/pages/VMA/fence/PM lifecycle.
-- Runtime ABI/private layouts remain UNVERIFIED; Rust drm_core caller mapping incomplete.
-- DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, detach and rollback not hardware qualified.
-- Display/KMS, 2D, Mesa/OpenGL 3D, VA-API and physical CHUWI remain NOT TESTED.
+- PCI Bus Master owner state/teardown remains OPEN; LinuxKPI config accessor currently ignores errors and lacks explicit checked ownership.
+- DDI FMA setup/access-fault capability is not initialized before config handle in pinned source; checked register access cannot be claimed until corrected.
+- Gen12 early PCI write/console hazard and framebuffer ownership remain open.
+- Runtime ABI/private layouts UNVERIFIED; DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, module detach/rollback unqualified.
+- Physical attach/probe prohibited. Display/KMS, hardware 2D, Mesa/OpenGL 3D, VA-API and CHUWI hardware remain NOT TESTED.
 
-## Next
-
-1. Finish immutable native Run 51586046407 and inspect all guest receipts/artifacts.
-2. Require actual native drm_facade_ctf.c compile, nonempty .o/.d, successful ctfconvert, .SUNW_ctf, CTF in final drm_core KMOD.
-3. Require independent in-guest A0 receipt PASS before accepting any A1 build result.
-4. Then prepare the next source patch series for DDI FMA + PCI Bus Master state/teardown, with regression tests and full host/native gates. Physical attach/probe remains prohibited until P0 independently closes.
-
-
----
-
-
----
-
+**Next:** add common LinuxKPI patch 0009, expand host source-pair/CTF validator and regression tests; qualify clean source replay; update tree/manifest/digests; then one exact-parent immutable RETRY-13 / attempt 14 native request. No second native guest until the next request.
 ## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 — CURRENT STATE · full host qualification PASS, RETRY-11 request next
 
