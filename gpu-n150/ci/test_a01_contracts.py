@@ -353,6 +353,9 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(stage, remove)
         self.assertIn("receipt.get(\"trees\") == STAGE_PAIR_TREES", prepare)
         self.assertIn("stage_pair_manifests_match(receipt.get(\"manifests\"))", prepare)
+        self.assertIn('receipt.get("a0_tree") == STAGE_PAIR_A0_TREE', prepare)
+        self.assertIn('ctf_receipt.get("result") == "PASS"', prepare)
+        self.assertIn('ctf_receipt.get("host_smoke") == "PASS_NON_NATIVE"', prepare)
 
     def test_stage_pair_json_manifest_arrays_match_exact_pinned_pairs(self):
         expected_json = {name: list(pair) for name, pair in STAGE_PAIR_MANIFESTS.items()}
