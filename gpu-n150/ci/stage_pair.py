@@ -109,7 +109,15 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     uts_rel="usr/src/uts/Makefile.uts"
     generator=a0_root/generator_rel
     uts=a0_root/uts_rel
+    ctf_source=a0_root/"usr/src/uts/common/io/drm/drm_core/ctf/drm_facade_ctf.c"
+    drm_core_make=a0_root/"usr/src/uts/intel/drm_core/Makefile"
     require(generator.is_file() and uts.is_file(),"A0 export lacks pinned flag generator or Makefile.uts")
+    require(ctf_source.is_file() and drm_core_make.is_file(),"A0 export lacks the required drm_facade_ctf source/Makefile")
+    make_text=drm_core_make.read_text(encoding="utf-8")
+    require("$(COMPILE) -c $(UTSBASE)/common/io/drm/drm_core/ctf/drm_facade_ctf.c -o $@" in make_text and
+            "$(CTFCONVERT) -l drm $@" in make_text and
+            "$(CTF)" in make_text,
+            "drm_core CTF compile/ctfconvert/link pipeline was removed or altered")
     uts_text=uts.read_text(encoding="utf-8")
     compile_c=[line for line in uts_text.splitlines() if line.startswith("COMPILE.c = ")]
     compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]
@@ -130,7 +138,10 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
     for label,root in (("positive",a0_root),("negative",baseline_root)):
         out=work/label
         out.mkdir()
-        env=dict(os.environ,CODEMGR_WS=str(root),CC=gcc,SYSINC="/usr/include")
+        env=dict(os.environ)
+        env.pop("BASENAME_CPPFLAG",None)
+        env.pop("DEPFLAGS",None)
+        env.update(CODEMGR_WS=str(root),CC=gcc,SYSINC="/usr/include")
         generator_path=root/generator_rel
         require(generator_path.is_file(),"missing pinned generator in "+label+" source")
         run=sp.run(["/bin/sh",str(generator_path),"drm_core",str(out)],env=env,
@@ -160,6 +171,14 @@ def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
         require(argv_log.is_file(),"missing "+label+" compiler argv receipt")
         argv=json.loads(argv_log.read_text(encoding="utf-8"))
         outputs[label]={"argv":argv,"object":str(object_path),"depfile":str(dep_path)}
+    positive_config=configs["positive"].splitlines()
+    negative_config=configs["negative"].splitlines()
+    require(positive_config.count("BASENAME_CPPFLAG = -DKBUILD_BASENAME=")==1 and
+            positive_config.count("DEPFLAGS = -MD -MF")==1,
+            "pinned gen-flags.sh did not preserve the two fixed source fragment variables")
+    require(negative_config.count("BASENAME_CPPFLAG = ")==1 and
+            negative_config.count("DEPFLAGS = ")==1,
+            "pristine negative-control flags unexpectedly gained the CTF compile variables")
     positive=outputs["positive"]["argv"]
     macro='-DKBUILD_BASENAME="drm_facade_ctf"'
     require(positive.count(macro)==1,"fixed CTF argv does not contain one quoted KBUILD_BASENAME define")
