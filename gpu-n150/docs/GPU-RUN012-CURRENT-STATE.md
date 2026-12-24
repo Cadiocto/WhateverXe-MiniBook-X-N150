@@ -1,4 +1,18 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:15:42Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T19:20:04Z
+
+## LIVE CHECKPOINT — strict host Run #26 PASS; RETRY-13 native prepare FAIL isolated; RETRY-14 queued · 2026-12-24T19:20:04Z
+
+- **Branch / parent:** `agent/oi-intel-n150-gpu` / `4a6cbdf1a01044d242d2c8b4c755dd9784438de5`. No active Actions or native guest run at checkpoint time.
+- **Strict host Run #26:** [51651258134](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51651258134), SUCCESS, exact HEAD `4a6cbdf1a01044d242d2c8b4c755dd9784438de5`. Regression `test_stage_pair_imports_sibling_validator_under_isolated_python` passed. Nine unittest groups total **58/58**: host control 6, A01 contracts 26, CTF target tests 5, collection 1, linker-map 3, Rust trace 2, object/dep 9, independent inspector 4, seal 2.
+- **Source-pair evidence:** strict `INPUTS_ONLY`, native `NOT RUN`; 10 tree OIDs, 22 changed paths, reverse PASS to pristine base. A0 tree `0cefb013b91cc703946deb72f2cb728a4b12ad0d`; final A1 tree `49b829033e45d0e4f57ee7e46ce5496e286ada82`; A0 1,579 / SHA `6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b`; A1 1,594 / SHA `1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c`; `stage_pair.py` SHA `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca`.
+- **CTF smoke:** drm_core/linuxkpi/drm_helpers all PASS_NON_NATIVE; exact generator and argv positive/negative controls. Host GCC probes are not OpenIndiana native compile or KMOD acceptance.
+- **Run #26 artifact:** `17794103388`, 154,495 B, outer SHA-256 `9769dffe26ccf8e1106c5bb2c7550ab3e806a50480c62e9d27e4ac6d24dda308` matches GitHub. Downloaded archive has 15 files. A0 and A1 manifests were re-counted and rehashed locally; both match receipt and expected pins.
+- **Immutable RETRY-13 / native Run #13:** request `4d186929c506774285901ccae2cf848bcd70134d`; native run [51650728722](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51650728722) FAILURE at prepare step 8. Exact-parent/request Owner auth passed; QEMU install and KVM-only preflight passed. Failure: `python3 -I -B .../stage_pair.py` couldn't import sibling `ctf_flags_validation`. VM/A0/A1 build, post-VM KVM, independent inspection and seal were skipped. Artifact `17793712981`, 15,319 B, SHA-256 `8994fc3f2d253cb7eec42751e2d5fa18e7a3efe2430a9c8473bd6eed6d32db6a`; all 27 inner entries passed.
+- **Fix:** current code explicitly adds `Path(__file__).resolve().parent` to `sys.path`, retaining Python `-I`; dedicated isolated-mode regression passes in Run #26. New stage_pair SHA is `77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca`.
+- **RETRY-14 readiness:** request contract path/id/attempt and template are staged as `run012-a01-retry-14.json` / `RUN012-A01-OWNER-GO-RETRY-14` / 15 with exact source pins and unchanged Owner authorization identifiers. The immutable RETRY-14 request has not yet been created. Next commit will add only that JSON with approved_head equal to the exact current parent after this journal commit.
+- **Safety:** P0 PCI Bus Master/DDI FMA remain OPEN. No physical attach/probe. DMA/IOMMU, GGTT/PPGTT, framebuffer, IRQ, reset/recovery, ABI, detach and rollback are unqualified. KMS/display, 2D, Mesa/OpenGL 3D, VA-API, installer and physical CHUWI remain NOT TESTED.
+
+---
 
 ## LIVE CHECKPOINT — native RETRY-13 stopped before VM; isolated-import fix queued for RETRY-14 · 2026-12-24T19:15:42Z
 
