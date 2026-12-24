@@ -1,50 +1,18 @@
-# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T15:13:41Z
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-24T16:39:57Z
 
-**Authorized branch:** `agent/oi-intel-n150-gpu`; verified remote HEAD `f9efeff6ed24640ed77c04567750f45d1feed8f0`. No local Git checkout/.git or active build process exists; downloaded Run #12 artifacts are preserved in `/mnt/data`.  
-**Immutable request:** RETRY-12 / attempt 13, commit `0ec7d719207215150e549aefee73d0db1f6fe7d6`; exact parent/approved_head `81d89c819fde2572015259bff5a76fe8c6990f0f`; only request JSON added; no CI-skip marker.  
-**Native run:** [51586046407](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407), job `159439589670`, completed **FAILURE** at A0 LinuxKPI. A1 was not started; independent A0 guest acceptance, KVM post-verification, host inspection and final seal were skipped.  
-**Run #12 artifact identities:** evidence 17770613041 / 3,134,659 B / SHA-256 `620201e415c9502d57757a4db8a8e7ef7b32dd799334e60cc139619fad10a0ed`; outputs 17772010254 / 64,196,385 B / SHA-256 `d4e38d5845147550f91f6ec7ec721b403042063916b033da7c5fde7476ffb070`. Both outer ZIP hashes verified locally; internal SHA manifests pass 128/128 and 75/75.  
-**Host-only same-request run:** [51586046325](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046325) SUCCESS, 51/51 tests, stage pair/CTF host preflight PASS. This did not build OpenIndiana modules.
+**Authorized branch:** `agent/oi-intel-n150-gpu`; verified remote HEAD `ba5167bdbf54f7f8ddb88d5dbb360ee7568c14a5`. No local checkout/.git or active build process; downloaded evidence/outputs exist under `/mnt/data`.  
+**Immutable native request:** RETRY-12 / attempt 13, commit `0ec7d719207215150e549aefee73d0db1f6fe7d6`, exact parent `81d89c819fde2572015259bff5a76fe8c6990f0f`.  
+**Native result:** [51586046407](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51586046407), job `159439589670`, FAIL at A0 LinuxKPI. A1 was not started. Independent A0 guest receipt, KVM post-verification, host inspection and final seal were skipped.  
+**Artifact identities:** evidence 17770613041 / 3,134,659 B / SHA-256 `620201e415c9502d57757a4db8a8e7ef7b32dd799334e60cc139619fad10a0ed`; outputs 17772010254 / 64,196,385 B / SHA-256 `d4e38d5845147550f91f6ec7ec721b403042063916b033da7c5fde7476ffb070`. Both downloaded outer hashes match GitHub; ZIP CRC clean; internal manifests 128/128 and 75/75 pass.  
+**Native drm_core sub-target:** facade .o 58,400 B, .d 7,860 B; ctfconvert success; .SUNW_ctf in facade and final drm_core; CTF dump 306,388 B / 2,693 rows; real Solaris ld invocation and 9,249 B map. drm_core ELF 17,894,384 B. This is native sub-target PASS, not A0 acceptance.  
+**Native LinuxKPI failure:** generated flags file SHA-256 `d582ee64436273c7bcac0c607a8dcd1d0d3eef7d3775fe839980c38522361b9f` has empty `BASENAME_CPPFLAG` and `DEPFLAGS`. Actual dmake command overrides DEPFLAGS to `-MD -MF`; GCC argv still contains standalone `"lkpi_cpu"` and `"lkpi_bitmap"`. Exit code 1. Partial ELF64 AMD64 relocatable .o/.d files exist, but failed compiler invocations make them unaccepted.  
+**Root cause:** LinuxKPI `gen-flags.sh` selects `usr/src/uts/common/io/linuxkpi/flags.sh`; that source omits the generic CTF basename prefix. `Makefile.uts` uses global `COMPILE.tu`, which emits `$(BASENAME_CPPFLAG)"$(@F:%.o=%)"`. Empty prefix creates the invalid bare GCC input. This is not a recursive-make or dmake quoting defect; native argv and generated fragment establish the exact failure boundary.  
+**Patch 0009 status:** blob `38b3d600c6a333003dd8ed667708a586cc59f89d` adds `BASENAME_CPPFLAG='-DKBUILD_BASENAME='` and `DEPFLAGS='-MD -MF'` to both LinuxKPI and drm_helpers `flags.sh`. Current staging has not consumed it: stage_pair expects 0001–0008 only and validates drm_core alone. README overstates integration.  
+**Next:** update stage_pair to apply both common overlays before A0; verify actual `gen-flags.sh linuxkpi` and drm_helpers if built, exact COMPILE.tu argv, positive and pristine-negative controls; add regression tests; discover exact A0/A1 trees and manifests; reverse proof; run full host workflow. Only after host PASS prepare RETRY-13 / attempt 14 as one exact-parent immutable request and run one native guest.  
+**P0:** PCI Bus Master ownership/teardown and DDI FMA/access error checking OPEN. No physical attach/probe. Gen12 early PCI writes, framebuffer ownership, ABI, DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery, module lifecycle and rollback remain unqualified. Display/KMS, 2D, 3D, VA-API and physical CHUWI NOT TESTED.
 
-## RETRY-12 actual native evidence
+---
 
-### Successful native sub-target: drm_core CTF and link
-
-- `A0-drm_core-all.command` ran with `COMPILE=$(COMPILE.tu)` and `DEPFLAGS=-MD -MF`.
-- Exact GCC input uses `-DKBUILD_BASENAME="drm_facade_ctf"`; it did not include a naked name.
-- Native output: `drm_facade_ctf.o` 58,400 bytes; depfile 7,860 bytes.
-- Native `/opt/onbld/bin/i386/ctfconvert -l drm drm_facade_ctf.o` completed.
-- The resulting `drm_core` ELF is 17,894,384 bytes; `.SUNW_ctf` is present in both facade object and linked module. Captured CTF dump is 306,388 bytes and contains 2,693 type rows. A real Solaris ld invocation/linkmap was produced (map 9,249 bytes).
-- This proves the RETRY-11 fix reaches native drm_core, but it does not qualify aggregate A0.
-
-### New LinuxKPI CTF failure
-
-- Native command: `/usr/bin/dmake build-all BUILD_STATE=.build COMPILE=$(COMPILE.tu) DEPFLAGS=-MD -MF`.
-- LinuxKPI Makefile blob: `a72b29656917454113a37ab901c63a843e9910cf`, `FLAGS_DIR=$(UTSBASE)/common/io/linuxkpi`.
-- `usr/src/uts/Makefile.uts` blob: `8588e636879327246131561fb3e79698d4ed1a1c`; `COMPILE.tu = $(COMPILE.c) $(BASENAME_CPPFLAG)\"$(@F:%.o=%)\" $(DEPFLAGS) $(@:%.o=%.d)`.
-- `gen-flags.sh` blob: `7aba02a03cb20d4dea826bb339465e7d1efe9f96`; for linuxkpi it selects `HERE=$LKPI`, sources `kflags.sh`, then `$HERE/flags.sh`.
-- Common LinuxKPI `flags.sh` blob: `ed62827ba7189dd2e761dd7a57640e7c2346dc9f`; it defines CFLAGS/CPPFLAGS/LDFLAGS but omits `BASENAME_CPPFLAG`. The generated LinuxKPI flags file proves it is empty.
-- `DEPFLAGS=-MD -MF` is supplied by the dmake command-line override, so it appears in actual GCC argv; the missing `BASENAME_CPPFLAG` leaves a standalone `"lkpi_cpu"` / `"lkpi_bitmap"` argument. GCC exits nonzero with “linker input file not found”.
-- Actual GCC diagnostics and full argv are archived in `A0-linuxkpi-all.stdout` and `.stderr`. LinuxKPI object/dep pairs exist in the output ZIP, but because associated GCC commands exited nonzero they are not accepted build outputs. Collector reports missing final LinuxKPI KMOD and correctly marks the overall result FAIL.
-- No A0 independent receipt was written; A1 did not begin. Strict A0-before-A1 gate worked.
-
-## Next source correction
-
-Add `0009-linuxkpi-ctf-basename-depfile-flags.patch` to existing common overlay set, changing only existing `usr/src/uts/common/io/linuxkpi/flags.sh` to set:
-`BASENAME_CPPFLAG='-DKBUILD_BASENAME='`
-`DEPFLAGS='-MD -MF'`
-
-Apply it together with existing patch 0008 before A0 export. Do not edit recipes, drop modules or TUs, disable CTF or synthesize object/dep files. Extend host validation to run actual pinned `gen-flags.sh linuxkpi`, capture exact `COMPILE.tu` argv for LinuxKPI positive and pristine baseline negative controls, and check both modules' flags and output targets. Preserve A1-before-A0 prohibitions.
-
-## Safety and later blockers
-
-- PCI Bus Master owner state/teardown remains OPEN; LinuxKPI config accessor currently ignores errors and lacks explicit checked ownership.
-- DDI FMA setup/access-fault capability is not initialized before config handle in pinned source; checked register access cannot be claimed until corrected.
-- Gen12 early PCI write/console hazard and framebuffer ownership remain open.
-- Runtime ABI/private layouts UNVERIFIED; DMA/IOMMU, GGTT/PPGTT, IRQ, reset/recovery/quarantine, module detach/rollback unqualified.
-- Physical attach/probe prohibited. Display/KMS, hardware 2D, Mesa/OpenGL 3D, VA-API and CHUWI hardware remain NOT TESTED.
-
-**Next:** add common LinuxKPI patch 0009, expand host source-pair/CTF validator and regression tests; qualify clean source replay; update tree/manifest/digests; then one exact-parent immutable RETRY-13 / attempt 14 native request. No second native guest until the next request.
 ## Archived prior snapshots (historical; Run #9 and earlier)
 # GPU-RUN012 — CURRENT STATE · full host qualification PASS, RETRY-11 request next
 
