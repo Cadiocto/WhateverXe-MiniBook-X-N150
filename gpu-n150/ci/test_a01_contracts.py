@@ -383,7 +383,7 @@ class RequestTemplateTests(unittest.TestCase):
         stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
         common = stage.index("apply_common_overlay(tmp,common_patch)")
         a0_export = stage.index('a0_root=export(tmp,out,"A0",A0_TREE)')
-        ctf_preflight = stage.index("verify_ctf_flags_pipeline(")
+        ctf_preflight = stage.index("ctf_validation=verify_ctf_flags_pipeline(")
         a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patch")
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
@@ -395,7 +395,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn('compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]', stage)
         self.assertIn('verify_legacy_root_with_common_overlay', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patch)', stage)
-        self.assertIn('"negative control"', stage)
+        self.assertIn("negative control", stage)
         self.assertIn('"host_smoke":"PASS_NON_NATIVE"', stage)
         self.assertIn('ctf_flags_validation=ctf_validation', stage)
 
