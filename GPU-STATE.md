@@ -1,3 +1,15 @@
+## LIVE CHECKPOINT — P0 Bus Master ownership model implemented; host fault injection PASS · 2026-12-25
+
+- Parent HEAD: `c11ff531fc804375148e83213937703214c63102`; branch: `agent/oi-intel-n150-gpu`.
+- Added target-independent model `gpu-n150/memory/adln_busmaster_owner.c/.h`, host regression `gpu-n150/tests/adln_busmaster_owner_test.c`, and runner `gpu-n150/tests/run-adln-busmaster-owner-tests.sh`.
+- Semantics: explicit five-state ownership, pre-existing MASTER not claimed or cleared, foreign wrapper prohibited, checked read/write/access-check/readback, preserve all non-MASTER command bits, terminal quarantine on uncertain transaction, idempotent successful claim/release.
+- Host validation: GCC C99, `-Wall -Wextra -Werror -pedantic -fsanitize=undefined`; **19/19 PASS**. This is the pure model only; LinuxKPI/FMA/i915 integration and native kernel build remain OPEN.
+- Candidate SHA-256: C `cb0b67705ea232f84ae3cc07320020e209c7701b7268f6e8b3f19988072efbc6`; H `038b697534071b8b4bf8da878330cab5bd6213179bea8f5152e7e20164d84dc6`; test `5dc7fa33720ee629c6985a1f8428e9ea1431fd057c2ff462b4678f7f714c93b5`; runner `1c1b0399cec8895f91d4a243ccd183bc84f4dbc19cfe17f170ea6655c717451a`.
+- Full model report: [GPU-RUN012-BUSMASTER-OWNER-MODEL-FAULT-INJECTION-2026-12-25-RU.md](gpu-n150/docs/GPU-RUN012-BUSMASTER-OWNER-MODEL-FAULT-INJECTION-2026-12-25-RU.md).
+- P0 not yet closed: next is LinuxKPI FMA + FLAGERR integration, checked config path/two direct-read removal, i915 quiesce-before-release, and quarantine gating of devres/BAR/config/wrapper/module lifetime. No hardware access.
+
+---
+
 ## PROJECT OWNER — COMPLETE RETRY-16 / RUN #33–#34 TECHNICAL REPORT · 2026-12-25
 
 - Full report: [GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md](gpu-n150/docs/GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md)

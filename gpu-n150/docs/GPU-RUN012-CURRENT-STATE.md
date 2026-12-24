@@ -1,5 +1,16 @@
 # GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
 
+## LIVE CHECKPOINT — P0 Bus Master ownership model implemented; host fault injection PASS
+
+- Added target-independent five-state PCI Bus Master ownership primitive, 19-case fault-injection test and GCC/UBSan runner. Host result 19/19 PASS.
+- Pre-existing MASTER is preserved and not adopted; foreign wrappers prohibited; checked access/readback faults produce terminal quarantine.
+- Full report: [GPU-RUN012-BUSMASTER-OWNER-MODEL-FAULT-INJECTION-2026-12-25-RU.md](GPU-RUN012-BUSMASTER-OWNER-MODEL-FAULT-INJECTION-2026-12-25-RU.md).
+- This model is not yet wired into LinuxKPI/i915, not part of the current native A1 inventory and does not close P0. FMA/FLAGERR, PCI config access, i915 release ordering, teardown quarantine and native ABI verification remain OPEN. Physical attach/probe remains BLOCKED.
+
+---
+
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
+
 ## PROJECT OWNER — COMPLETE RETRY-16 / RUN #33–#34 TECHNICAL REPORT
 
 - Full report: [GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md](GPU-RUN012-RETRY16-FULL-OWNER-REPORT-2026-12-25-RU.md)
