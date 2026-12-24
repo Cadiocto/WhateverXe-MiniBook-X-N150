@@ -16,7 +16,7 @@
     "drm_tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
     "headers": "d109414c4f014aa86b6b6c5d15f5d53aa24c3edb"
   },
-  "stage_pair_sha256": "8a2a1569c71c8ae36585ef1169fbbb434f64e4fa8ef0aa026841dbbe4ed1c053",
+  "stage_pair_sha256": "0f9ab0cc02ddd2fa7a1c305920812526bca6282b50bf560ef052c5bf1cae466b",
   "private_gate_proto_authorization": "PENDING-EXPLICIT-OWNER-APPROVAL",
   "artifact_access_authorization": "PENDING-EXPLICIT-OWNER-APPROVAL"
 }
