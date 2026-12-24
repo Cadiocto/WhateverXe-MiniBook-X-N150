@@ -2,7 +2,7 @@ diff --git a/usr/src/uts/common/io/linuxkpi/flags.sh b/usr/src/uts/common/io/lin
 --- a/usr/src/uts/common/io/linuxkpi/flags.sh
 +++ b/usr/src/uts/common/io/linuxkpi/flags.sh
 @@ -5,5 +5,7 @@
- CPPFLAGS="$LKPI_CPPFLAGS -DKBUILD_MODNAME=\\"linuxkpi\\""
+ CPPFLAGS="$LKPI_CPPFLAGS -DKBUILD_MODNAME=\"linuxkpi\""
  CPPFLAGS="$CPPFLAGS -nostdinc -I$HERE/include -I$REPO/usr/src/uts/common -I$HERE/src -I$OUT/sysinc"
  CPPFLAGS="$CPPFLAGS -include $HERE/include/linux/kconfig.h -include $HERE/include/lkpi/prologue.h"
 +BASENAME_CPPFLAG='-DKBUILD_BASENAME='
