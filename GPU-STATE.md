@@ -1,3 +1,17 @@
+## LIVE CHECKPOINT — three-target CTF generator/argv gate implemented; host runner next · 2026-12-24T17:02:09Z
+
+- **Branch parent:** `b8110f2e1a0018f7f7b141c5411d2a31d99a55af`; no immutable native request file is modified or created. This change only updates host qualification code, tests, workflow, and live documentation.
+- **Staging model:** the existing source replay keeps patches 0001–0007 plus the A1 inventory delta as A1-only; common overlays 0008 and 0009 apply in order to pristine source before A0. The transition proof reverses both common overlays, checks the exact legacy root, reapplies them, and checks exact tree restoration. The A1-only reverse must return to common-overlay A0 and then pristine base.
+- **New validation:** `ctf_flags_validation.py` runs the pinned `gen-flags.sh` for `drm_core`, `linuxkpi`, and `drm_helpers`, compares A0 vs pristine baseline outputs, captures the pinned `Makefile.uts` `COMPILE.tu` argv via recorder, validates exact basename macro, source/object/depfile positions, and exercises positive/negative host GCC controls. Host GCC results are labelled `PASS_NON_NATIVE`; native build is `NOT RUN`.
+- **Helpers staging:** validation invokes the pinned `usr/src/uts/common/io/drm_helpers/prepare-sources.sh` rather than copying one file. It checks the complete four-file staged subset, no symlinks, and exact staged/source bytes.
+- **Fixes/tests:** `stage_pair.py` indentation is corrected; A1 tree output records the discovered A0 tree; changed path count includes both extra files from 0009 (22 expected pending replay). `test_a01_contracts.py` checks patch ordering and exact hashes; `test_ctf_flags_validation.py` checks all three target contracts and helpers staging. Discovery workflow provisions only runner-local `/usr/gnu/bin/ln` required by the pinned generator, runs new tests and py_compile, then full no-VM replay.
+- **Still pending:** no A0/A1 tree or manifest pins were inferred from old values. They remain pending discovery from clean pinned replay. The native RETRY-12 result and all earlier host FAILs remain historical FAILs.
+- **Source-rule nuance:** pinned `Makefile.uts` defines `COMPILE.tu`, while the current pinned module pattern recipes include `$(COMPILE)`. The host gate validates the exact requested `COMPILE.tu` expansion as a variable contract; this does not replace or claim a native module build. The relationship between RETRY-12 observed argv and checked-in recipe expansion remains an audit item.
+- **Next:** push this host-only change, inspect its exact Actions run and logs, fix failures, obtain clean tree/manifests and full source-pair reverse proof. No native RETRY-13 until full host PASS.
+- **Safety:** PCI Bus Master ownership/teardown and DDI FMA/access checking remain P0 OPEN. No physical attach/probe; runtime, graphics and physical CHUWI remain unqualified.
+
+---
+
 ## LIVE CHECKPOINT — snapshot recovery and RETRY-13 staging triage · 2026-12-24T16:46:36Z
 
 - **Branch:** `agent/oi-intel-n150-gpu`; verified remote HEAD: `d40cca313e552aaf574fc55187f9c5350754a7fd`. The handoff snapshot `ba5167bdbf54f7f8ddb88d5dbb360ee7568c14a5` is an ancestor, not the current tip. Four commits were found after it: `e365d9f2e2522ba0ed664de63dda9af5802e21b9`, `cf2fa368b326fc904bd97ed8641cdfed21052e63`, `6aa37a7bcb3258f78cf60cb2387abed91d5a1cdc`, and `d40cca313e552aaf574fc55187f9c5350754a7fd`. No rollback was made. Last 30 commit history was inspected; the four commits are a straight first-parent chain from the snapshot.

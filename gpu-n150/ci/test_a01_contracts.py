@@ -2,6 +2,7 @@
 """Pure host tests for A0/A1 request and pin guards; no GitHub or QEMU calls."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, 
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
                            GUEST_ONBLD_FMRI_PREFIX)
+from stage_pair import inputs as stage_pair_inputs, HASHES as STAGE_PAIR_HASHES
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
 RETRY_TEMPLATE = HERE / f"request-templates/RUN012-A0-A1-RETRY-{RETRY_NUMBER}.json"
@@ -384,28 +386,42 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_stage_pair_applies_common_ctf_flags_before_a0_export(self):
         stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
-        common = stage.index("apply_common_overlay(tmp,common_patch)")
-        a0_export = stage.index('a0_root=export(tmp,out,"A0",A0_TREE)')
+        common = stage.index("a0_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)")
+        a0_export = stage.index('a0_root=export(tmp,out,"A0",a0_tree,args.discover_final_tree)')
         ctf_preflight = stage.index("ctf_validation=verify_ctf_flags_pipeline(")
-        a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patch")
+        a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,a0_tree,")
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
-        self.assertIn('A0_TREE = "572a49a1f6603b0f3b3d0505800638da48401ef6"', stage)
-        self.assertIn('CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"', stage)
+        self.assertIn('A0_TREE = "PENDING-RETRY13-COMMON-CTF-A0-TREE"', stage)
+        self.assertIn('common_patches=numbered[7:9]', stage)
+        self.assertIn('ordered=a1_changes+common_patches', stage)
+        self.assertIn('for patch in reversed(common_patches)', stage)
+        self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
+        self.assertIn('len(names)==22', stage)
+        self.assertIn('a0_tree=a0_tree', stage)
+        validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
+        for module in ("drm_core", "linuxkpi", "drm_helpers"):
+            self.assertIn('"' + module + '"', validation)
         self.assertIn('generator_rel="usr/src/tools/build/gen-flags.sh"', stage)
-        self.assertIn('uts_rel="usr/src/uts/Makefile.uts"', stage)
-        self.assertIn('compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]', stage)
-        self.assertIn('verify_legacy_root_with_common_overlay', stage)
-        self.assertIn('reverse_index(tmp,a1_changes,common_patch)', stage)
-        self.assertIn("negative control", stage)
-        self.assertIn('"DEPFLAGS=-MD -MF"', stage)
-        self.assertIn("baseline negative control does not match the native DEPFLAGS override", stage)
-        self.assertIn("CTF_GCC_NEGATIVE_CONTROL_STDERR", stage)
-        self.assertIn('negative_host_argv=[gcc,*negative,"-fno-pie"]', stage)
-        self.assertIn('"negative_host_shim":"-fno-pie (host only; not part of native argv)"', stage)
-        self.assertIn('"host_smoke":"PASS_NON_NATIVE"', stage)
-        self.assertIn('ctf_flags_validation=ctf_validation', stage)
+        self.assertIn('COMPILE.tu', validation)
+        self.assertIn('DEPFLAGS=-MD -MF', validation)
+        self.assertIn('PASS_NON_NATIVE', validation)
+        self.assertIn('original naked ', validation)
+
+    def test_stage_pair_patch_series_order_and_exact_hashes(self):
+        a1_changes, common_patches, ordered = stage_pair_inputs(HERE.parent)
+        self.assertEqual([p.name[:4] for p in a1_changes[:-1]],
+                         [f"{i:04d}" for i in range(1, 8)])
+        self.assertEqual(a1_changes[-1].name, "A1-inventory.diff")
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009"])
+        self.assertEqual(ordered, a1_changes + common_patches)
+        self.assertEqual(len(ordered), 10)
+        self.assertEqual(len(STAGE_PAIR_HASHES), 10)
+        self.assertEqual(
+            [hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered],
+            STAGE_PAIR_HASHES,
+        )
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)

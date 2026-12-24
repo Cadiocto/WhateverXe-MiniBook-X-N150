@@ -7,7 +7,7 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
+from ctf_flags_validation import verify_ctf_flags_pipeline
 from pathlib import Path
 import subprocess as sp
 from tempfile import TemporaryDirectory
@@ -108,157 +108,6 @@ def verify_legacy_root_with_common_overlay(repo,common_patches,expected,label):
     require(oid(repo,"write-tree")==before,label+": common overlays did not restore exact tree")
     return before
 
-def verify_ctf_flags_pipeline(a0_root,baseline_root,work):
-    # Run the pinned generator twice: the A0 export must produce the fixed values;
-    # the pristine pinned baseline is the negative control and must reproduce the naked argv.
-    make=shutil.which("make")
-    gcc=shutil.which("gcc")
-    require(make is not None and gcc is not None,"GNU make and GCC are required for host CTF argv qualification")
-    generator_rel="usr/src/tools/build/gen-flags.sh"
-    uts_rel="usr/src/uts/Makefile.uts"
-    generator=a0_root/generator_rel
-    uts=a0_root/uts_rel
-    ctf_source=a0_root/"usr/src/uts/common/io/drm/drm_core/ctf/drm_facade_ctf.c"
-    drm_core_make=a0_root/"usr/src/uts/intel/drm_core/Makefile"
-    require(generator.is_file() and uts.is_file(),"A0 export lacks pinned flag generator or Makefile.uts")
-    require(ctf_source.is_file() and drm_core_make.is_file(),"A0 export lacks the required drm_facade_ctf source/Makefile")
-    make_text=drm_core_make.read_text(encoding="utf-8")
-    require("$(COMPILE) -c $(UTSBASE)/common/io/drm/drm_core/ctf/drm_facade_ctf.c -o $@" in make_text and
-            "$(CTFCONVERT) -l drm $@" in make_text and
-            "$(CTF)" in make_text,
-            "drm_core CTF compile/ctfconvert/link pipeline was removed or altered")
-    uts_text=uts.read_text(encoding="utf-8")
-    compile_c=[line for line in uts_text.splitlines() if line.startswith("COMPILE.c = ")]
-    compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]
-    require(len(compile_c)==1 and len(compile_tu)==1,"pinned Makefile.uts compile contract is ambiguous")
-    work.mkdir(parents=True,exist_ok=False)
-    probe=work/"ctf-argv-probe.c"
-    probe.write_text("/* host-only argv/depfile smoke; not the native CTF translation unit */\n",
-                     encoding="utf-8")
-    capture=work/"capture-cc.py"
-    capture.write_text(
-        "#!/usr/bin/env python3\n"
-        "import json, os, pathlib, sys\n"
-        "pathlib.Path(os.environ['CTF_ARGV_LOG']).write_text(json.dumps(sys.argv[1:]))\n",
-        encoding="utf-8")
-    capture.chmod(0o755)
-    outputs={}
-    configs={}
-    for label,root in (("positive",a0_root),("negative",baseline_root)):
-        out=work/label
-        out.mkdir()
-        env=dict(os.environ)
-        env.pop("BASENAME_CPPFLAG",None)
-        env.pop("DEPFLAGS",None)
-        env.update(CODEMGR_WS=str(root),CC=gcc,SYSINC="/usr/include")
-        generator_path=root/generator_rel
-        require(generator_path.is_file(),"missing pinned generator in "+label+" source")
-        run=sp.run(["/bin/sh",str(generator_path),"drm_core",str(out)],env=env,
-                   stdout=sp.PIPE,stderr=sp.PIPE,text=True)
-        require(run.returncode==0,label+" gen-flags.sh failed: "+run.stdout+run.stderr)
-        config=out/"drm_core.flags.mk"
-        require(config.is_file() and config.stat().st_size>0,label+" generated flags file is missing")
-        configs[label]=config.read_text(encoding="utf-8")
-        makefile=work/(label+".Makefile")
-        object_path=out/"drm_facade_ctf.o"
-        dep_path=out/"drm_facade_ctf.d"
-        argv_log=work/(label+"-argv.json")
-        makefile.write_text(
-            "CC := "+str(capture)+"\n"
-            "OUT := "+str(out)+"\n"
-            "SRC := "+str(probe)+"\n"
-            "include "+str(config)+"\n"
-            +compile_c[0]+"\n"+compile_tu[0]+"\n"
-            "all: $(OUT)/drm_facade_ctf.o\n"
-            "$(OUT)/drm_facade_ctf.o:\n"
-            "\t$(COMPILE.tu) -c $(SRC) -o $@\n",
-            encoding="utf-8")
-        env=dict(os.environ,CTF_ARGV_LOG=str(argv_log))
-        # Match the native dmake invocation: DEPFLAGS is a command-line override.
-        # The baseline negative control deliberately leaves only BASENAME_CPPFLAG empty.
-        result=sp.run([make,"-s","-C",str(work),"-f",str(makefile),"all","DEPFLAGS=-MD -MF"],
-                      env=env,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
-        require(result.returncode==0,label+" GNU make argv expansion failed: "+result.stdout+result.stderr)
-        require(argv_log.is_file(),"missing "+label+" compiler argv receipt")
-        argv=json.loads(argv_log.read_text(encoding="utf-8"))
-        outputs[label]={"argv":argv,"object":str(object_path),"depfile":str(dep_path)}
-    positive_config=configs["positive"].splitlines()
-    negative_config=configs["negative"].splitlines()
-    require(positive_config.count("BASENAME_CPPFLAG = -DKBUILD_BASENAME=")==1 and
-            positive_config.count("DEPFLAGS = -MD -MF")==1,
-            "pinned gen-flags.sh did not preserve the two fixed source fragment variables")
-    require(negative_config.count("BASENAME_CPPFLAG = ")==1 and
-            negative_config.count("DEPFLAGS = ")==1,
-            "pristine negative-control flags unexpectedly gained the CTF compile variables")
-    positive=outputs["positive"]["argv"]
-    macro='-DKBUILD_BASENAME="drm_facade_ctf"'
-    require(positive.count(macro)==1,"fixed CTF argv does not contain one quoted KBUILD_BASENAME define")
-    require('"drm_facade_ctf"' not in positive and "drm_facade_ctf" not in positive,
-            "fixed CTF argv still contains a naked basename argument")
-    require(positive.count("-MD")==1 and positive.count("-MF")==1,
-            "fixed CTF argv must contain exactly one -MD/-MF pair")
-    require(positive[positive.index("-MD")+1]=="-MF" and
-            positive[positive.index("-MF")+1]==outputs["positive"]["depfile"],
-            "fixed CTF argv dependency destination is not the target .d file")
-    require(positive[positive.index("-c")+1]==str(probe) and
-            positive[positive.index("-o")+1]==outputs["positive"]["object"],
-            "fixed CTF argv source/object targets are not exact")
-    negative=outputs["negative"]["argv"]
-    require('"drm_facade_ctf"' in negative and
-            not any(x.startswith("-DKBUILD_BASENAME=") for x in negative),
-            "baseline negative control no longer reproduces the naked basename argv")
-    require(negative.count("-MD")==1 and negative.count("-MF")==1 and
-            negative[negative.index("-MF")+1]==outputs["negative"]["depfile"],
-            "baseline negative control does not match the native DEPFLAGS override")
-    # Execute the captured fixed argv with host GCC on a tiny no-include probe. -fno-pie
-    # is host-only compatibility for Debian GCC's default PIE; it is not part of native argv.
-    host=sp.run([gcc,*positive,"-fno-pie"],stdout=sp.PIPE,stderr=sp.PIPE,text=True)
-    require(host.returncode==0,"host GCC smoke failed: "+host.stdout+host.stderr)
-    object_file=Path(outputs["positive"]["object"])
-    dep_file=Path(outputs["positive"]["depfile"])
-    require(object_file.is_file() and object_file.stat().st_size>0,"host GCC produced an empty/missing object")
-    require(dep_file.is_file() and dep_file.stat().st_size>0,"host GCC produced an empty/missing dependency file")
-    # Prove the old generated flags still fail at the same argument boundary without
-    # touching any real module or hardware.
-    negative_host_argv=[gcc,*negative,"-fno-pie"]
-    failed=sp.run(negative_host_argv,stdout=sp.PIPE,stderr=sp.PIPE,text=True)
-    print("CTF_GCC_NEGATIVE_CONTROL_HOST_SHIM -fno-pie (host only; not native)",flush=True)
-    print("CTF_GCC_NEGATIVE_CONTROL_RC",failed.returncode,flush=True)
-    print("CTF_GCC_NEGATIVE_CONTROL_ARGV",json.dumps(negative),flush=True)
-    print("CTF_GCC_NEGATIVE_CONTROL_HOST_ARGV",json.dumps(negative_host_argv),flush=True)
-    print("CTF_GCC_NEGATIVE_CONTROL_STDERR",json.dumps(failed.stderr),flush=True)
-    require(failed.returncode!=0 and "drm_facade_ctf" in failed.stderr and
-            ("linker input file not found" in failed.stderr or "No such file or directory" in failed.stderr),
-            "baseline negative control did not reproduce the original GCC naked-input failure: "
-            +"rc="+str(failed.returncode)+" stderr="+failed.stderr+" argv="+repr(negative))
-    receipt={
-        "result":"PASS",
-        "generator":generator_rel,
-        "generator_sha256":hashlib.sha256(generator.read_bytes()).hexdigest(),
-        "makefile_uts":uts_rel,
-        "makefile_uts_sha256":hashlib.sha256(uts.read_bytes()).hexdigest(),
-        "compile_c":compile_c[0],
-        "compile_tu":compile_tu[0],
-        "positive_flags_sha256":hashlib.sha256(configs["positive"].encode()).hexdigest(),
-        "positive_argv":positive,
-        "negative_argv":negative,
-        "negative_host_shim":"-fno-pie (host only; not part of native argv)",
-        "negative_host_argv":negative_host_argv,
-        "negative_control":"original naked drm_facade_ctf GCC diagnostic reproduced",
-        "host_gcc":gcc,
-        "host_smoke":"PASS_NON_NATIVE",
-        "host_object_bytes":object_file.stat().st_size,
-        "host_depfile_bytes":dep_file.stat().st_size,
-    }
-    receipt_path=work/"ctf-flags-validation.json"
-    receipt_path.write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n",encoding="utf-8")
-    print("CTF_FLAGS_GENERATED",configs["positive"].split("BASENAME_CPPFLAG = ",1)[1].splitlines()[0],
-          configs["positive"].split("DEPFLAGS = ",1)[1].splitlines()[0],flush=True)
-    print("CTF_GCC_ARGV_POSITIVE",json.dumps(positive),flush=True)
-    print("CTF_GCC_ARGV_NEGATIVE",json.dumps(negative),flush=True)
-    print("CTF_FLAGS_HOST_GCC_SMOKE PASS_NON_NATIVE",object_file.stat().st_size,dep_file.stat().st_size,flush=True)
-    return receipt
-
 def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=False):
     for i,p in enumerate(a1_changes,1):
         git(repo,"apply","--cached","--check",p)
@@ -269,10 +118,10 @@ def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=F
     if discover_final_tree:
         print("DISCOVERED_FINAL_TREE",final_tree,flush=True)
     else:
-        if not discover_final_tree:
         require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlays")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(len(names)==20 and TUS in names and CTF_FLAGS in names and
+    require(len(names)==22 and TUS in names and
+            {CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS}.issubset(names) and
             not set(GUARDS).intersection(names),"changed input set")
     for name in GUARDS:
         require(oid(repo,"rev-parse",BASE+":"+name)==oid(repo,"rev-parse",":"+name),name)
@@ -367,7 +216,7 @@ def main():
         a0_root=export(tmp,out,"A0",a0_tree,args.discover_final_tree)
         ctf_validation=verify_ctf_flags_pipeline(
             a0_root,source,out.parent/"ctf-flags-validation")
-        print("A0 common CTF generated-flags/GCC argv host preflight PASS_NON_NATIVE",flush=True)
+        print("drm_core/linuxkpi/drm_helpers generated-flags and COMPILE.tu host argv preflight PASS_NON_NATIVE",flush=True)
         changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,a0_tree,
                                        args.discover_final_tree)
         export(tmp,out,"A1",final_tree,args.discover_final_tree)
@@ -377,7 +226,7 @@ def main():
     trees=ROOTS+[final_tree]
     (out/"INPUTS.json").write_text(json.dumps(dict(
         stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
-        pin=PIN,trees=trees,a0_tree=A0_TREE,changes=changes,
+        pin=PIN,trees=trees,a0_tree=a0_tree,changes=changes,
         patches={p.name:d for p,d in zip(ordered,HASHES)},
         manifests=({k:[sum(1 for _ in (out/k).rglob("*") if _.is_file()),
                        sha((out/(k+".sha256")).read_bytes())] for k in ("A0","A1")}

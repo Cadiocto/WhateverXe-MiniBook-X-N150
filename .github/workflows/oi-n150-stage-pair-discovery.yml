@@ -1,5 +1,5 @@
-name: OI-N150 full host qualification and common CTF A0 overlay proof (no VM)
-# RETRY-12 host gate: YAML parsing, A0 common CTF flags/argv, source manifests, and reverse proof; never launches a VM.
+name: OI-N150 full host qualification and dual common CTF A0 overlay proof (no VM)
+# RETRY-13 staging gate: real pinned flag generators for drm_core/linuxkpi/drm_helpers, manifests and reverse proof; never launches a VM.
 
 on:
   push:
@@ -59,14 +59,15 @@ jobs:
           set -euo pipefail
           python3 -B gpu-n150/ci/test_kvm_preflight.py 2>&1 | tee "$RUNNER_TEMP/host-control-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_a01_contracts.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-contract-tests.log"
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_ctf_flags_validation.py' -v 2>&1 | tee "$RUNNER_TEMP/ctf-validation-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_collect_a01.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-partial-collection-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_ld_capture.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-link-map-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_trace_rust_a01.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-rust-trace-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_object_dep_pairs.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-object-dependency-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_inspect_object_dep_pairs.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-inspector-object-dependency-tests.log"
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_seal_a01.py' -v 2>&1 | tee "$RUNNER_TEMP/a01-seal-tests.log"
-          python3 -m py_compile gpu-n150/ci/stage_pair.py gpu-n150/ci/a01_contracts.py gpu-n150/ci/kvm_preflight.py \
-            gpu-n150/ci/test_a01_contracts.py gpu-n150/ci/test_kvm_preflight.py \
+          python3 -m py_compile gpu-n150/ci/stage_pair.py gpu-n150/ci/ctf_flags_validation.py gpu-n150/ci/a01_contracts.py gpu-n150/ci/kvm_preflight.py \
+            gpu-n150/ci/test_a01_contracts.py gpu-n150/ci/test_ctf_flags_validation.py gpu-n150/ci/test_kvm_preflight.py \
             gpu-n150/ci/prepare_a01.py gpu-n150/ci/collect_a01.py gpu-n150/ci/inspect_a01.py \
             gpu-n150/ci/inspect_a0_guest.py gpu-n150/ci/seal_a01.py gpu-n150/ci/compare_ctf.py gpu-n150/ci/ld_capture.py \
             gpu-n150/ci/object_dep_pairs.py gpu-n150/ci/test_object_dep_pairs.py \
@@ -75,6 +76,11 @@ jobs:
           for tool in readelf objdump; do command -v "$tool"; done
           bash -n gpu-n150/ci/gate_sdk_a01.sh
           bash -n gpu-n150/ci/guest_a01.sh
+          # Pinned gen-flags.sh hard-codes this illumos GNU ln path. The symlink is
+          # runner-local and does not modify pinned source or source exports.
+          sudo install -d /usr/gnu/bin
+          sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln
+          test -x /usr/gnu/bin/ln
           python3 -u gpu-n150/ci/stage_pair.py \
             gpu-n150 "$RUNNER_TEMP/oi-n150-pinned-drm" \
             "$RUNNER_TEMP/stage-pair-discovery" --discover-final-tree \
@@ -85,16 +91,27 @@ jobs:
           d = json.loads(p.read_text())
           assert d["stage"] == "DISCOVERY_ONLY", d
           assert d["native"] == "NOT RUN", d
+          import re
           assert len(d["trees"]) == 10, d.get("trees")
-          assert d["trees"][:9][-1] == "ee8cd81a8dc79747a0c4893eb556ff1a697ce125"
-          assert d["trees"][-1] == "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"
-          assert d["a0_tree"] == "572a49a1f6603b0f3b3d0505800638da48401ef6"
+          assert d["trees"][0] == "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+          assert d["trees"][-2] == "ee8cd81a8dc79747a0c4893eb556ff1a697ce125"
+          assert d["trees"][-1] != "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"
+          assert d["a0_tree"] != "572a49a1f6603b0f3b3d0505800638da48401ef6"
+          assert re.fullmatch(r"[0-9a-f]{40}", d["a0_tree"])
+          assert re.fullmatch(r"[0-9a-f]{40}", d["trees"][-1])
           assert d["ctf_flags_validation"]["result"] == "PASS"
           assert d["ctf_flags_validation"]["host_smoke"] == "PASS_NON_NATIVE"
+          assert d["ctf_flags_validation"]["native"] == "NOT RUN"
           assert d["ctf_flags_validation"]["negative_control"].startswith("original naked")
-          assert len(d["changes"]) == 20
-          assert d["manifests"]["A0"] == [1579, "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"]
-          assert d["manifests"]["A1"] == [1594, "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b"]
+          assert set(d["ctf_flags_validation"]["targets"]) == {"drm_core", "linuxkpi", "drm_helpers"}
+          for target in d["ctf_flags_validation"]["targets"].values():
+              assert target["host_smoke"] == "PASS_NON_NATIVE"
+              assert target["negative_control"].startswith("original naked")
+          assert len(d["changes"]) == 22
+          assert d["manifests"]["A0"][0] == 1579
+          assert d["manifests"]["A1"][0] == 1594
+          for pair in d["manifests"].values():
+              assert re.fullmatch(r"[0-9a-f]{64}", pair[1])
           print("DISCOVERY_ONLY receipt structure PASS")
           print("A0_TREE", d["a0_tree"])
           print("FINAL_TREE", d["trees"][-1])
@@ -113,6 +130,7 @@ jobs:
             ${{ runner.temp }}/ctf-flags-validation/ctf-flags-validation.json
             ${{ runner.temp }}/stage-pair-discovery/A1.sha256
             ${{ runner.temp }}/stage-pair-discovery.log
+            ${{ runner.temp }}/ctf-validation-tests.log
             ${{ runner.temp }}/host-control-tests.log
             ${{ runner.temp }}/a01-contract-tests.log
             ${{ runner.temp }}/a01-partial-collection-tests.log
