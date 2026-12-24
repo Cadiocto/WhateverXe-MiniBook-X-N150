@@ -1,0 +1,22 @@
+{
+  "schema": "OI-N150-GPU-RUN012-A01-1",
+  "stage": "A0-A1",
+  "request_id": "RUN012-A01-OWNER-GO-RETRY-12",
+  "attempt": 13,
+  "approved_head": "81d89c819fde2572015259bff5a76fe8c6990f0f",
+  "owner_authorization": "GO-A0-A1-CI-ONE-SHOT",
+  "private_gate_proto_authorization": "GO-PRIVATE-GATE-UTS-PROTO-INSTALL",
+  "artifact_access_authorization": "GO-PUBLIC-ACTIONS-ARTIFACTS",
+  "profile": "N4-NON-DEBUG-SHARED-SDK",
+  "pins": {
+    "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
+    "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
+    "gate_tree": "9d4100ed5e07833d4ccabb21341749c11dbfb6ee",
+    "linux": "8d3ae59288f1e7d58d76558a6ee96d533bc5019f",
+    "ddi": "e82e75d406275cb4a0bf5c23e294d87c37a9a96c",
+    "ddi_map_sha256": "3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b",
+    "drm_tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
+    "headers": "d109414c4f014aa86b6b6c5d15f5d53aa24c3edb"
+  },
+  "stage_pair_sha256": "b79c412397a27ad6335b4cf6295b54cdae981d7a63fe49dda462662be48ac262"
+}
