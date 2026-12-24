@@ -14,7 +14,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
-                           STAGE_PAIR_TREES, STAGE_PAIR_MANIFESTS, regular_request_blob,
+                           STAGE_PAIR_TREES, STAGE_PAIR_A0_TREE, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
                            GUEST_ONBLD_FMRI_PREFIX)
@@ -379,24 +379,35 @@ class RequestTemplateTests(unittest.TestCase):
         malformed["A0"] = [True, expected_json["A0"][1]]
         self.assertFalse(stage_pair_manifests_match(malformed))
 
-    def test_stage_pair_applies_ctf_flags_patch_after_a1_inventory(self):
+    def test_stage_pair_applies_common_ctf_flags_before_a0_export(self):
         stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
-        self.assertIn('range(1,9)', stage)
-        self.assertIn('patches=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff",numbered[7]]', stage)
-        self.assertIn('FINAL_ROOT = "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7"', stage)
-        self.assertIn('parser.add_argument("--discover-final-tree"', stage)
-        self.assertIn('"usr/src/uts/common/io/drm/drm_core/ctf/flags.sh" in names', stage)
-        self.assertIn('require(len(names)==20', stage)
-        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"],
-                         (1594, "9deffd3894983be248b3fef7d255734e7b58f9fb644b224abb0d777aa3a5da3b"))
+        common = stage.index("apply_common_overlay(tmp,common_patch)")
+        a0_export = stage.index('a0_root=export(tmp,out,"A0",A0_TREE)')
+        ctf_preflight = stage.index("verify_ctf_flags_pipeline(")
+        a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patch")
+        self.assertLess(common, a0_export)
+        self.assertLess(a0_export, ctf_preflight)
+        self.assertLess(ctf_preflight, a1_changes)
+        self.assertIn('A0_TREE = "572a49a1f6603b0f3b3d0505800638da48401ef6"', stage)
+        self.assertIn('CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"', stage)
+        self.assertIn('generator_rel="usr/src/tools/build/gen-flags.sh"', stage)
+        self.assertIn('uts_rel="usr/src/uts/Makefile.uts"', stage)
+        self.assertIn('compile_tu=[line for line in uts_text.splitlines() if line.startswith("COMPILE.tu = ")]', stage)
+        self.assertIn('verify_legacy_root_with_common_overlay', stage)
+        self.assertIn('reverse_index(tmp,a1_changes,common_patch)', stage)
+        self.assertIn('"negative control"', stage)
+        self.assertIn('"host_smoke":"PASS_NON_NATIVE"', stage)
+        self.assertIn('ctf_flags_validation=ctf_validation', stage)
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertEqual(STAGE_PAIR_TREES[-1], "292fe8aa08455f31e5641fce7ca18dc7aed7b0b7")
-        self.assertEqual(STAGE_PAIR_SHA256, "b01c5704119f674200f8987433ec9da4aa14c22b1561d50c4612bcead5989c04")
-        self.assertEqual(STAGE_PAIR_MANIFESTS["A0"][0], 1579)
+        self.assertEqual(STAGE_PAIR_A0_TREE, "572a49a1f6603b0f3b3d0505800638da48401ef6")
+        self.assertEqual(STAGE_PAIR_SHA256, "f4ee8fefc4bddf11dffcb5cbe616542d8e793e07925746fd74efb316543bed25")
+        self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
+                         (1579, "46fd405a2fa4a42ef7c7ae55f3617b53c3bcf4de8f5d34ae92704b6dd905caf1"))
         self.assertEqual(STAGE_PAIR_MANIFESTS["A1"][0], 1594)
 
 
