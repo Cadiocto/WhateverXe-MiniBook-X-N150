@@ -1,5 +1,17 @@
 # GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
 
+## LIVE CHECKPOINT — Bus Master model implementation commit and reproducible host test result · 2026-12-25
+
+- **Implementation commit:** `9367494e4549e96ff8ba30ed1ad769552b232a43` (parent `c11ff531fc804375148e83213937703214c63102`). Files are committed on `agent/oi-intel-n150-gpu`; upstream `isoriano1968/illumos-drm` remains unchanged.
+- **Reproduction:** from repository root run `gpu-n150/tests/run-adln-busmaster-owner-tests.sh`. Exact compiler flags: `-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined`. Output: `adln_busmaster_owner: 19/19 PASS`.
+- **File SHA-256:** `gpu-n150/memory/adln_busmaster_owner.c` = `cb0b67705ea232f84ae3cc07320020e209c7701b7268f6e8b3f19988072efbc6`; `.h` = `038b697534071b8b4bf8da878330cab5bd6213179bea8f5152e7e20164d84dc6`; test = `5dc7fa33720ee629c6985a1f8428e9ea1431fd057c2ff462b4678f7f714c93b5`; runner = `1c1b0399cec8895f91d4a243ccd183bc84f4dbc19cfe17f170ea6655c717451a`.
+- **Coverage:** successful claim/release and preservation of non-MASTER bits; firmware/pre-existing MASTER not adopted or cleared; foreign wrapper rejected without I/O; read/write/access-check/readback errors in claim and release; MASTER and non-MASTER readback mismatch; idempotence; permanent quarantine; already-cleared MASTER during release.
+- **Boundary:** isolated pure-C ownership primitive only. It is not in A1 `tus.txt`, not wired to LinuxKPI/i915, not a native OpenIndiana build, and does not close PCI/FMA/lifetime P0. Next source change: DDI FMA initialization and central FLAGERR config-access contract; replace the two direct reads at `lkpi_pci_new()` lines 1003 and 1009; add per-instance config-fault latch and then integrate checked claim/release with i915 teardown/quarantine.
+
+---
+
+# GPU-RUN012 — CURRENT TECHNICAL STATE · 2026-12-25
+
 ## LIVE CHECKPOINT — P0 Bus Master ownership model implemented; host fault injection PASS
 
 - Added target-independent five-state PCI Bus Master ownership primitive, 19-case fault-injection test and GCC/UBSan runner. Host result 19/19 PASS.
