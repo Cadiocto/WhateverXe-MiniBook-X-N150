@@ -1,3 +1,12 @@
+## LIVE CHECKPOINT — Run #35 test-selector FAIL recorded; host test selectors corrected · 2026-12-25
+
+- Failed host run: [51680180794](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51680180794), source commit `6b9ce1dc478fbe379c946df38fb7b67e837d2ca7`. Failure occurred in step 5 before `git apply --check` and source-pair replay.
+- Eight of ten new FMA/config static tests passed. Two failed because tests looked for function names not included in the unified-diff context; test selectors now use actual added call sites / ID mismatch hunk. Source review patch itself was unchanged.
+- Historical Run #35 FAIL retained in [Run #35 report](gpu-n150/docs/GPU-RUN012-LKPI-FMA-REVIEW-RUN35-TEST-HARNESS-FAIL-2026-12-25-RU.md). Run #36 will validate corrected tests and pinned upstream `git apply --check`.
+- FMA/config and Bus Master teardown P0 remain OPEN; no native compile or physical attach/probe. 
+
+---
+
 ## LIVE CHECKPOINT — LinuxKPI FMA/checked-config review patch staged; host runner pending · 2026-12-25
 
 - Parent HEAD: `faa84bd72d8018a50d30e195488e7ad0a75a8a3e`; upstream remains read-only at `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`.

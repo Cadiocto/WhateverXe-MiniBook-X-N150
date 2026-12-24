@@ -20,9 +20,9 @@ class LkpiFmaConfigPatchTests(unittest.TestCase):
         self.assertIn(f"diff --git a/{TARGET} b/{TARGET}", self.patch)
 
     def test_fma_setup_precedes_owned_config_setup(self):
-        new_region = self.patch[self.patch.index("lkpi_pci_new"):]
-        self.assertLess(new_region.index("lkpi_pci_fm_init(lp, dip, foreign)"),
-                        new_region.index("pci_config_setup(dip, &pdev->lkpi_cfg)"))
+        fma_call = self.patch.index("lkpi_pci_fm_init(lp, dip, foreign)")
+        config_setup = self.patch.index("pci_config_setup(dip, &pdev->lkpi_cfg)")
+        self.assertLess(fma_call, config_setup)
 
     def test_parent_and_child_accchk_are_verified(self):
         self.assertIn("ddi_fm_capable(parent) & DDI_FM_ACCCHK_CAPABLE", self.added)
@@ -59,8 +59,7 @@ class LkpiFmaConfigPatchTests(unittest.TestCase):
 
     def test_id_mismatch_path_tears_down_config_before_fma_fini(self):
         id_start = self.patch.index("if (id == NULL)")
-        id_end = self.patch.index("lkpi_intel_stolen(pdev);", id_start)
-        block = self.patch[id_start:id_end]
+        block = self.patch[id_start:]
         self.assertLess(block.index("pci_config_teardown"), block.index("lkpi_pci_fm_fini(lp)"))
 
 
