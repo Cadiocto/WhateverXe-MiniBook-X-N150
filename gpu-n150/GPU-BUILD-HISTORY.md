@@ -1,3 +1,27 @@
+## GPU-RUN012 · Host source-pair candidate 0011 · 25 декабря 2026
+
+Последние host runs после строгого Run #43:
+
+### Run #43 — SUCCESS / INPUTS_ONLY baseline for 0010
+[Run 51766052586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51766052586) · run #43 · attempt 1 · job 160032142998 · head 2dd089b33b26dc7dfc1f650e458d4f5b0a95ef60.
+Strict INPUTS_ONLY; production FMA checked-config 15/15, standalone Bus Master model 19/19, A01 contracts 29/29, CTF flags 5/5 and auxiliary host suites passed. Artifact 17840838308, 154,658 bytes, SHA-256 f3f1e7524bdf56c880ac5fc3a0ca078be4f100fbe9abd9516b401a0b162cee9c, expiry 2027-01-24T09:52:33Z. This accepted run qualifies patch 0010 and the #43 source pair only; it does not qualify 0011.
+
+### Run #44 — FAILURE, retained
+[Run 51823159695](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823159695) · run #44 · attempt 1 · job 160214581665 · head d1f6a847ab034b9a63b8a093061eef8568bb8b2a.
+Step 5 Validate YAML, exact native CTF command replay and host-only negative-control shim: git apply --check of 0011-linuxkpi-pci-busmaster-owner-teardown.patch failed at usr/src/uts/common/io/linuxkpi/private.d/pci.txt:6, exit code 1. Step 6 skipped; no artifact. Failure was corrected in the next commit; this historical FAIL is not erased.
+
+### Run #45 — SUCCESS / DISCOVERY_ONLY, not strict
+[Run 51823981691](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823981691) · run #45 · attempt 1 · job 160217200419 · head b659cf561f85ed407162fbe4592a029c61b8e30c.
+The patch-order and source replay succeeded; stage DISCOVERY_ONLY. Common overlay execution order before A0: 0008 → 0009 → 0010 → 0011. A0 tree d82c70b5ba53dfaba70f5d5c983448a154b3a554, 1579 paths, manifest SHA-256 6d12b5d31f35332bfad4064905117c5ec7ceea6085182fe94bbda2432d561fe6. A1 tree aa97d4fe63b8226402c1a35d44535b156e5b3ab4, 1594 paths, manifest SHA-256 eec0e0a403ceb19eb11c6ad7cdac1afc5286d9f84291a357100b6c2e54760e26. Reverse proof returned the pinned base tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21.
+CTF flags validation PASS; host GCC smoke is explicitly PASS_NON_NATIVE; native compiler not run. The Bus Master production-function harness reports 6 unittest methods, 21 nested C scenarios and 97 nested assertions, all passing. These are nested counts, not 124 independent tests; test harness uses extracted functions and deterministic host stubs, not a full native LKPI/i915 runtime. Artifact 17863572448, 156,009 bytes, SHA-256 8f04d249a318fc798be4c624ac47ee51c949846c3c5dda0151a1d1a2c640964f, expiry 2027-01-24T17:45:30Z.
+
+### Native history is a separate axis
+RETRY-16 native A0/A1 Run 51654331012 / attempt 1 / job 159667841653 remains SUCCESS for an older source input containing common CTF patches 0008/0009, before 0010 and 0011. It is not a native qualification of the candidate. Evidence artifact 17798652918 (7,894,598 bytes, SHA-256 bfbb75e6bf19518ac5f14cd61ad1eeda4f9ec8a60111b899859bbfed608658fc); outputs artifact 17797773771 (210,952,943 bytes, SHA-256 918ecae8019ef6df3c482820d8450af2c7954cb3d14d0a48aad550c6decf6ff0); both expire 2027-03-24T19:37:52Z. Scope is isolated compile/link/static inspection only; runtime ABI UNVERIFIED, load/attach/probe/hardware NOT AUTHORIZED / NOT RUN.
+
+See [ACTIONS reconciliation](docs/GPU-RUN012-ACTIONS-RECONCILIATION-2026-12-26.json) and [full technical review](docs/GPU-RUN012-MASTER-SNAPSHOT-2026-12-26-RU.md).
+
+---
+
 # OI-Intel-N150 · История GitHub Actions
 
 ## GPU-RUN012 · OpenIndiana amd64 в изолированной VM

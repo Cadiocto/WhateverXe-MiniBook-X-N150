@@ -1,3 +1,17 @@
+## LIVE CHECKPOINT — MASTER SNAPSHOT / Run #45 и P0-аудит · 2026-12-25T19:51:00Z
+
+- **Verified code HEAD:** b659cf561f85ed407162fbe4592a029c61b8e30c; tree a57c1cdb0c3e11840825c2e28ea566301bcbc531. Code commit remains current. Last journal-only commit before this checkpoint: bc06193a63c84b99192ad590b92dbef335f11bfc; last code commit: b659cf56. The branch has no commits after b659cf56 as of this capture.
+- **Last validated operation:** host Run #45 51823981691, attempt 1, job 160217200419, SUCCESS, **DISCOVERY_ONLY**. It applies/reverses candidate 0011 and exports A0/A1 trees; this is not strict INPUTS_ONLY and not native qualification.
+- **Last accepted strict baseline remains Run #43** 51766052586, attempt 1, job 160032142998, INPUTS_ONLY PASS for 0010 only. Run #44 51823159695 / job 160214581665 is retained FAIL (step 5, patch check exit 1, private.d/pci.txt:6).
+- **P0-A confirmed by static source analysis:** successful cleanup overwrites the original negative return in i915_driver_hw_probe() and i915_driver_probe(); positive probe values are accepted as success by LKPI attach. Duplicate claim can unwind resources before late quarantine.
+- **P0-B unresolved:** helper GSC flush + wedge + wait_for_idle does not prove completion of i915_gem_suspend_late()/intel_gt_suspend_late() before Bus Master release. Previous teardown acceptance criterion has not been superseded.
+- 0011 SHA-256: fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133. P0 remains OPEN. Runtime ABI, module load, hardware and Published remain HOLD.
+- No local git worktree/status or external agent process state was available; these are UNKNOWN, not claimed clean. No source, patch, test, workflow, request or pin was changed by this documentation checkpoint.
+- Full review: [GPU-RUN012 Master Snapshot](gpu-n150/docs/GPU-RUN012-MASTER-SNAPSHOT-2026-12-26-RU.md). Action identities/expiry: [ACTIONS snapshot](gpu-n150/docs/GPU-RUN012-ACTIONS-RECONCILIATION-2026-12-26.json).
+- Next engineering gate after separate Owner authorization: preserve primary errno/cleanup errno separately and test actual probe/unwind flow; then settle GT late-suspend-before-MASTER-off safety criterion. No new build, CI, VM or hardware activity is authorized by this checkpoint.
+
+---
+
 ## LIVE CHECKPOINT — OWNER RESUME DIRECTIVE · 2026-12-25T09:39:34.366Z
 
 - **OWNER RESUME DIRECTIVE:** Project Owner cancelled the previous intention to transfer this project to another coding agent. The current Coding Agent remains the active executor and must continue the unfinished implementation on this existing branch and project. No handoff, new agent, or project restart is authorized.

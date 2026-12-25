@@ -1,5 +1,16 @@
 # История изменений OI-Intel-N150
 
+## GPU-RUN012 · Candidate 0011 host discovery and P0 review · 25–26 декабря 2026
+
+- Production patch 0011 published in gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch (SHA-256 fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133) and integrated into stage-pair inventory. It changes LinuxKPI PCI ownership/config, PCI header API, i915 driver teardown, VGA I/O decode and LinuxKPI private symbol dependencies. This is a patch overlay, not a native-compiled source commit.
+- Added host integration test harness gpu-n150/tests/test_lkpi_busmaster_integration_patch.py and runner. Run #45 reports 6 unittest methods and nested 21 C scenarios / 97 assertions. Test classification: extracted production functions + host stubs; not full kernel attach/remove/runtime.
+- Run #44 failed patch apply at private.d/pci.txt:6 (step 5 rc=1). Commit b659 fixed the hunk. Run #45 applied/reversed and discovered A0/A1 trees; retained as DISCOVERY_ONLY.
+- Static P0 re-review confirms error-value overwrite in i915 probe/unwind and unresolved teardown order before GEM late suspend. Duplicate claim + delayed quarantine and module-hold failure handling also require hardening.
+- No strict qualification for 0011, native build, ABI/runtime load or hardware qualification. Published HOLD; physical attach/probe not run.
+- Full details and exact evidence: [MASTER SNAPSHOT](docs/GPU-RUN012-MASTER-SNAPSHOT-2026-12-26-RU.md), [ACTIONS](docs/GPU-RUN012-ACTIONS-RECONCILIATION-2026-12-26.json).
+
+## GPU-RUN011 · OFFLINE ONLY
+
 ## GPU-RUN011 · OFFLINE ONLY
 
 - Владелец передал условное принятие RUN010 на f57833f1. По запросу TL воспроизведены и исправлены в моделях TL-GPU-003 и TL-GPU-004. Журнал возврата требует одноразового ответа. Критерий времени разделяет строгое сравнение, разрешение в одну микросекунду и накопление сдвига.

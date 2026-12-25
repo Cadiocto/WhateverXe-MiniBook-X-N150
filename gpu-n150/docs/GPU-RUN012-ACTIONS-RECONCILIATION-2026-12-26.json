@@ -1,0 +1,182 @@
+{
+  "schema": "oi-intel-n150-master-actions-snapshot/v1",
+  "captured_at_local": "2026-12-26T00:51:00+05:00",
+  "captured_at_utc": "2026-12-25T19:51:00Z",
+  "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
+  "branch": "agent/oi-intel-n150-gpu",
+  "code_head": "b659cf561f85ed407162fbe4592a029c61b8e30c",
+  "code_tree": "a57c1cdb0c3e11840825c2e28ea566301bcbc531",
+  "workflows": [
+    {
+      "name": "oi-n150-stage-pair-discovery.yml",
+      "path": ".github/workflows/oi-n150-stage-pair-discovery.yml",
+      "run_number": 43,
+      "run_id": 51766052586,
+      "run_attempt": 1,
+      "head_sha": "2dd089b33b26dc7dfc1f650e458d4f5b0a95ef60",
+      "event": "push",
+      "job_id": 160032142998,
+      "job_name": "host-source-pair",
+      "conclusion": "success",
+      "stage": "INPUTS_ONLY",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51766052586",
+      "artifact": {
+        "id": 17840838308,
+        "name": "oi-n150-pinned-source-pair-host-2dd089b33b26dc7dfc1f650e458d4f5b0a95ef60-51766052586",
+        "bytes": 154658,
+        "sha256": "f3f1e7524bdf56c880ac5fc3a0ca078be4f100fbe9abd9516b401a0b162cee9c",
+        "expires_at": "2027-01-24T09:52:33Z",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51766052586/artifacts/17840838308"
+      },
+      "steps": [
+        {
+          "number": 5,
+          "name": "Validate YAML, exact native CTF command replay and host-only negative-control shim",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Qualify checked LinuxKPI FMA overlay, CTF argv and strict A0/A1 source-pair replay (host only; no VM)",
+          "conclusion": "success"
+        }
+      ],
+      "result": "Accepted strict host baseline for 0010 only. Does not qualify patch0011."
+    },
+    {
+      "name": "oi-n150-stage-pair-discovery.yml",
+      "path": ".github/workflows/oi-n150-stage-pair-discovery.yml",
+      "run_number": 44,
+      "run_id": 51823159695,
+      "run_attempt": 1,
+      "head_sha": "d1f6a847ab034b9a63b8a093061eef8568bb8b2a",
+      "event": "push",
+      "job_id": 160214581665,
+      "job_name": "host-source-pair",
+      "conclusion": "failure",
+      "stage": "not reached",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823159695",
+      "failure": {
+        "step_number": 5,
+        "step": "Validate YAML, exact native CTF command replay and host-only negative-control shim",
+        "command": "git apply --check gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch",
+        "file": "usr/src/uts/common/io/linuxkpi/private.d/pci.txt",
+        "exit_code": 1,
+        "diagnostic": "patch failed: usr/src/uts/common/io/linuxkpi/private.d/pci.txt:6"
+      },
+      "artifact": null,
+      "result": "Retained historical FAIL. Step 6 skipped."
+    },
+    {
+      "name": "oi-n150-stage-pair-discovery.yml",
+      "path": ".github/workflows/oi-n150-stage-pair-discovery.yml",
+      "run_number": 45,
+      "run_id": 51823981691,
+      "run_attempt": 1,
+      "head_sha": "b659cf561f85ed407162fbe4592a029c61b8e30c",
+      "event": "push",
+      "job_id": 160217200419,
+      "job_name": "host-source-pair",
+      "conclusion": "success",
+      "stage": "DISCOVERY_ONLY",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823981691",
+      "artifact": {
+        "id": 17863572448,
+        "name": "oi-n150-pinned-source-pair-host-b659cf561f85ed407162fbe4592a029c61b8e30c-51823981691",
+        "bytes": 156009,
+        "sha256": "8f04d249a318fc798be4c624ac47ee51c949846c3c5dda0151a1d1a2c640964f",
+        "expires_at": "2027-01-24T17:45:30Z",
+        "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823981691/artifacts/17863572448"
+      },
+      "stages": {
+        "patch_order_before_A0": [
+          "0008",
+          "0009",
+          "0010",
+          "0011"
+        ],
+        "A0": {
+          "tree": "d82c70b5ba53dfaba70f5d5c983448a154b3a554",
+          "files": 1579,
+          "manifest_sha256": "6d12b5d31f35332bfad4064905117c5ec7ceea6085182fe94bbda2432d561fe6"
+        },
+        "A1": {
+          "tree": "aa97d4fe63b8226402c1a35d44535b156e5b3ab4",
+          "files": 1594,
+          "manifest_sha256": "eec0e0a403ceb19eb11c6ad7cdac1afc5286d9f84291a357100b6c2e54760e26"
+        },
+        "reverse_proof": "returned to upstream base tree 5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
+      },
+      "host_tests": {
+        "python_unittest_methods": 6,
+        "compiled_C_scenarios": 21,
+        "assertions": 97,
+        "failures": 0,
+        "interpretation": "Nested counts; do not sum. Production functions extracted with deterministic host stubs; not full LKPI attach/i915 runtime."
+      },
+      "ctf_flags_validation": "PASS; gcc host smoke PASS_NON_NATIVE; no native compiler",
+      "steps": [
+        {
+          "number": 5,
+          "name": "Validate YAML, exact native CTF command replay and host-only negative-control shim",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Qualify checked LinuxKPI FMA overlay, CTF argv and strict A0/A1 source-pair replay (host only; no VM)",
+          "conclusion": "success"
+        }
+      ],
+      "result": "Successful patch application/discovery and reverse proof only; not strict INPUTS_ONLY and not native qualification."
+    },
+    {
+      "name": "oi-intel-n150-gpu-a0-a1.yml",
+      "path": ".github/workflows/oi-intel-n150-gpu-a0-a1.yml",
+      "run_number": 16,
+      "run_id": 51654331012,
+      "run_attempt": 1,
+      "head_sha": "4b744524663df3d6158b2b886872a5ccf244623b",
+      "event": "push",
+      "job_id": 159667841653,
+      "job_name": "native-a01",
+      "conclusion": "success",
+      "stage": "NATIVE_BUILD (A0/A1 compile/link; older source set)",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51654331012",
+      "artifacts": [
+        {
+          "id": 17798652918,
+          "name": "gpu-RUN012-A0-A1-evidence-4b744524663df3d6158b2b886872a5ccf244623b-51654331012-1",
+          "bytes": 7894598,
+          "sha256": "bfbb75e6bf19518ac5f14cd61ad1eeda4f9ec8a60111b899859bbfed608658fc",
+          "expires_at": "2027-03-24T19:37:52Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51654331012/artifacts/17798652918"
+        },
+        {
+          "id": 17797773771,
+          "name": "gpu-RUN012-A0-A1-outputs-4b744524663df3d6158b2b886872a5ccf244623b-51654331012-1",
+          "bytes": 210952943,
+          "sha256": "918ecae8019ef6df3c482820d8450af2c7954cb3d14d0a48aad550c6decf6ff0",
+          "expires_at": "2027-03-24T19:37:52Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51654331012/artifacts/17797773771"
+        }
+      ],
+      "evidence": {
+        "scope": "A0/A1 isolated native compile and link only",
+        "kvm": "verified",
+        "runtime_abi": "UNVERIFIED",
+        "driver_load": "NOT AUTHORIZED / NOT RUN",
+        "probe_attach": "NOT AUTHORIZED / NOT RUN",
+        "gpu_hardware": "NOT PASSTHROUGH / NOT TESTED",
+        "display": "NOT TESTED",
+        "mesa_vaapi": "NOT TESTED",
+        "headless_i915_objects_A0": 158,
+        "display_i915_objects_A0": 292,
+        "headless_i915_objects_A1": 165,
+        "display_i915_objects_A1": 299,
+        "internal_sha_entries_evidence": 327,
+        "internal_sha_entries_outputs": 2383
+      },
+      "result": "Native build PASS for pre-0010/0011 input set. Not evidence of current candidate compatibility."
+    }
+  ],
+  "retention": "Before 2027-01-24 save artifacts 17840838308 and 17863572448; before 2027-03-24 save 17798652918 and 17797773771. Run44 has no artifact."
+}
