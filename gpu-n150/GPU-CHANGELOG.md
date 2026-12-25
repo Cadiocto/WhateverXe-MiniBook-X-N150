@@ -1,3 +1,10 @@
+## GPU-RUN012 · Independent candidate 0011 P0 review · 26 December 2026
+
+- Re-read the exact #45 post-patch i915/LKPI source files and pinned upstream call graph. Confirmed primary errno overwrite in hardware-probe and probe cleanup; positive probe return accepted as LKPI attach success; duplicate Bus Master claim can reach resource unwind before late quarantine; current helper does not prove late GT/GEM/UC suspend before MASTER clear.
+- Found an additional candidate 0011 lifecycle defect: `lkpi_pci_free()` destroys `lp_cmd_lock` twice although it is initialized once; pinned upstream baseline has only one `lp_lock` destroy. Host harness does not extract this function or full attach/free/probe control flow.
+- Quarantine helper's module-hold failure is logged but does not prove driver-text lifetime. P0 remains OPEN. This documentation entry changes no source or patch and is not qualification.
+- Full review: [0011 Independent P0 Review Addendum](docs/GPU-RUN012-0011-INDEPENDENT-P0-REVIEW-ADDENDUM-2026-12-26-RU.md).
+
 # История изменений OI-Intel-N150
 
 ## GPU-RUN012 · Candidate 0011 host discovery and P0 review · 25–26 декабря 2026

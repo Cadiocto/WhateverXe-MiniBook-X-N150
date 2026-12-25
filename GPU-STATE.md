@@ -1,3 +1,15 @@
+## LIVE CHECKPOINT — MASTER SNAPSHOT supplement / source review 0011 · 2026-12-25T20:45:00Z
+
+- **Current remote HEAD before this documentation commit:** 344918629f290d34568e307bdfcf3e35cdeb0990; tree `72b3cfafc53befaa209664f00c1e3d8fdbf2aa8c`. This is a documentation-only commit `[skip ci]` over code HEAD `b659cf561f85ed407162fbe4592a029c61b8e30c`, code tree `a57c1cdb0c3e11840825c2e28ea566301bcbc531`.
+- Re-read and reconciled Run #43/#44/#45. #43 is strict INPUTS_ONLY for 0010 only; #44 historical FAIL (patch apply, private.d/pci.txt:6, step 5 rc=1); #45 SUCCESS is DISCOVERY_ONLY for candidate 0011 and not native qualification. No new builds, Actions, VM, replay or hardware operations were launched for this snapshot task.
+- Independent static review confirms: (1) i915 primary probe errno can be overwritten by successful Bus Master/hardware cleanup; (2) positive `drv->probe()` values are accepted as DDI_SUCCESS; (3) current GT/GSC helper does not prove the prior late-suspend quiescence criterion; (4) duplicate claim can unwind DMA-capable resources before late quarantine; (5) `lkpi_pci_free()` destroys `lp_cmd_lock` twice; (6) quarantine module-hold failure logs but does not establish a driver-text hold.
+- Run #45 harness: 6 unittest methods; nested 21 C scenarios/97 assertions, not additive. It does not execute full i915 probe/unwind, LKPI attach or free/destructor paths.
+- Strict stage-pair remains DISCOVERY_ONLY in workflow. Code constants/tests still hold #43 A0/A1 tree/manifest pins; #45 discovered new values are not strict pins and are not to be adopted automatically, especially if 0011 changes.
+- Agent-local worktree, unpublished changes and active process state remain UNKNOWN. No local cleanliness claim is made. P0 OPEN; Published HOLD; native/runtime/hardware NOT QUALIFIED.
+- Full addendum: [0011 Independent P0 Review](gpu-n150/docs/GPU-RUN012-0011-INDEPENDENT-P0-REVIEW-ADDENDUM-2026-12-26-RU.md).
+
+---
+
 ## LIVE CHECKPOINT — MASTER SNAPSHOT / Run #45 и P0-аудит · 2026-12-25T19:51:00Z
 
 - **Verified code HEAD:** b659cf561f85ed407162fbe4592a029c61b8e30c; tree a57c1cdb0c3e11840825c2e28ea566301bcbc531. Code commit remains current. Last journal-only commit before this checkpoint: bc06193a63c84b99192ad590b92dbef335f11bfc; last code commit: b659cf56. The branch has no commits after b659cf56 as of this capture.

@@ -1,7 +1,7 @@
 {
   "schema": "oi-intel-n150-master-actions-snapshot/v1",
-  "captured_at_local": "2026-12-26T00:51:00+05:00",
-  "captured_at_utc": "2026-12-25T19:51:00Z",
+  "captured_at_local": "2026-12-26T01:45:00+05:00",
+  "captured_at_utc": "2026-12-25T20:45:00Z",
   "repository": "Cadiocto/WhateverXe-MiniBook-X-N150",
   "branch": "agent/oi-intel-n150-gpu",
   "code_head": "b659cf561f85ed407162fbe4592a029c61b8e30c",
@@ -178,5 +178,48 @@
       "result": "Native build PASS for pre-0010/0011 input set. Not evidence of current candidate compatibility."
     }
   ],
-  "retention": "Before 2027-01-24 save artifacts 17840838308 and 17863572448; before 2027-03-24 save 17798652918 and 17797773771. Run44 has no artifact."
+  "retention": "Before 2027-01-24 save artifacts 17840838308 and 17863572448; before 2027-03-24 save 17798652918 and 17797773771. Run44 has no artifact.",
+  "documentation_head_before_this_update": "344918629f290d34568e307bdfcf3e35cdeb0990",
+  "remote_head_before_this_update": "344918629f290d34568e307bdfcf3e35cdeb0990",
+  "snapshot_task": {
+    "scope": "documentation/journal/evidence reconciliation only",
+    "new_actions_launched": false,
+    "new_builds": false,
+    "replay_or_vm": false,
+    "hardware_operations": false,
+    "code_patch_test_workflow_request_pin_changes": false,
+    "note": "Run #45 remains DISCOVERY_ONLY. No later Actions runs were found on current code HEAD."
+  },
+  "independent_p0_review": {
+    "patch_0011_sha256": "fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133",
+    "postpatch_i915_driver_sha256": "a4a4d94ee541ae587f2ed688b527fd6e10dab821f13a553046609a30ccf54e74",
+    "postpatch_lkpi_pci_sha256": "0da992c31c8b06d8cabae80b1cec5867c4abe6fdbe9d412b0e1d15e72d0745a7",
+    "findings": [
+      "P0-A: i915_driver_hw_probe and i915_driver_probe overwrite primary negative errno with successful cleanup result.",
+      "Positive drv->probe result is accepted as DDI_SUCCESS by lkpi_pci_attach.",
+      "P0-B: helper GSC flush + wedge + wait_for_idle does not prove pinned late GEM/GT/UC suspend completion before MASTER clear.",
+      "Duplicate claim can unwind memory-region/GGTT resources before late quarantine gate.",
+      "lkpi_pci_free destroys lp_cmd_lock twice; upstream baseline only destroys lp_lock and candidate initializes lp_cmd_lock once.",
+      "Quarantine module-hold failure is logged but driver text lifetime remains unproven.",
+      "Run #45 harness has 6 Python test methods and nested 21 C scenarios / 97 assertions; full i915/LKPI attach/free control-flow paths are not executed."
+    ],
+    "strict_source_pair": {
+      "workflow_mode": "DISCOVERY_ONLY",
+      "stage_pair_sha256": "a16a387dfbb44c9bc78215d563f73147b6bfb82c80626d9f0fa4c21982a637ea",
+      "still_pinned_a0_tree_from_run43": "16ccd96dff936c97b258690c33a2453c8400f9ed",
+      "still_pinned_a1_final_tree_from_run43": "bf86a620e7bdea3e45cdf5bca846d790825b8cd4",
+      "run45_discovered_a0": [
+        "d82c70b5ba53dfaba70f5d5c983448a154b3a554",
+        1579,
+        "6d12b5d31f35332bfad4064905117c5ec7ceea6085182fe94bbda2432d561fe6"
+      ],
+      "run45_discovered_a1": [
+        "aa97d4fe63b8226402c1a35d44535b156e5b3ab4",
+        1594,
+        "eec0e0a403ceb19eb11c6ad7cdac1afc5286d9f84291a357100b6c2e54760e26"
+      ],
+      "interpretation": "Discovery values apply only to exact 0011 bytes used by Run #45. Do not copy these pins if source changes."
+    },
+    "disposition": "P0 OPEN; Published HOLD; native/runtime/hardware NOT QUALIFIED"
+  }
 }

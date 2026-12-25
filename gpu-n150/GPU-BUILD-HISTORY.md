@@ -1,3 +1,13 @@
+## GPU-RUN012 snapshot rescan — 26 December 2026 (no new build)
+
+- Current remote documentation HEAD before this entry: `344918629f290d34568e307bdfcf3e35cdeb0990`; last code HEAD: `b659cf561f85ed407162fbe4592a029c61b8e30c`.
+- Last host run remains #45 / 51823981691 / attempt 1 / job 160217200419 / SUCCESS / DISCOVERY_ONLY. It applied and reverse-applied 0010→0011, discovered A0/A1 trees and passed the extracted-function host harness. It is not a strict INPUTS_ONLY qualification.
+- #44 / 51823159695 remains FAIL: step 5 `git apply --check` for 0011 at `usr/src/uts/common/io/linuxkpi/private.d/pci.txt:6`, exit 1; step 6 skipped; no artifact. #45 fixed patch application but did not erase this record.
+- No new build, Actions, replay, VM or hardware test was run during this snapshot task. Native RETRY-16 remains for the older source set only.
+- #43 artifact 17840838308 expires 2027-01-24T09:52:33Z; #45 artifact 17863572448 expires 2027-01-24T17:45:30Z; native RETRY-16 evidence/output artifacts 17798652918 and 17797773771 expire 2027-03-24T19:37:52Z. Save before expiry if raw evidence is still required.
+
+---
+
 ## GPU-RUN012 · Host source-pair candidate 0011 · 25 декабря 2026
 
 Последние host runs после строгого Run #43:
