@@ -425,11 +425,11 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
         self.assertIn('A0_TREE = "0cefb013b91cc703946deb72f2cb728a4b12ad0d"', stage)
-        self.assertIn('common_patches=numbered[7:9]', stage)
+        self.assertIn('common_patches=numbered[7:10]', stage)
         self.assertIn('ordered=a1_changes+common_patches', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
-        self.assertIn('len(names)==22', stage)
+        self.assertIn('len(names)==23', stage)
         self.assertIn('FINAL_ROOT = "49b829033e45d0e4f57ee7e46ce5496e286ada82"', stage)
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
@@ -446,10 +446,10 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual([p.name[:4] for p in a1_changes[:-1]],
                          [f"{i:04d}" for i in range(1, 8)])
         self.assertEqual(a1_changes[-1].name, "A1-inventory.diff")
-        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009"])
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010"])
         self.assertEqual(ordered, a1_changes + common_patches)
-        self.assertEqual(len(ordered), 10)
-        self.assertEqual(len(STAGE_PAIR_HASHES), 10)
+        self.assertEqual(len(ordered), 11)
+        self.assertEqual(len(STAGE_PAIR_HASHES), 11)
         self.assertEqual(
             [hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered],
             STAGE_PAIR_HASHES,

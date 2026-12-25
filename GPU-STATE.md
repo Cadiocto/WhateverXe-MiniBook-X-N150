@@ -9,6 +9,17 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — Run #39 isolated stale A0/A1 series contract assertions · 2026-12-25T09:47:23.983Z
+
+- Run [#39 / 51765327059](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765327059) reached the A01 contract suite after the FMA test correction.
+- **15/15 production FMA contract tests PASS**; pinned upstream patch application in the workflow step PASS; **6/6** QEMU/KVM host-control tests PASS. The A01 contract suite ran 29 tests: 27 PASS, 2 FAIL.
+- Both failures were stale test expectations, not patch-application errors: the contract test still expected `common_patches=numbered[7:9]`, common patch names `0008/0009`, a 10-element patch/hash inventory, and 22 changed source paths. The actual production sequence now correctly has common overlays `0008/0009/0010`, 11 ordered patch/inventory inputs, and 23 A1 changed paths including the new checked LinuxKPI PCI source.
+- Corrective change in this commit updates those exact contract expectations. Source patch 0010 and the staging implementation are unchanged.
+- Host replay did not run because the A01 contract suite stops the workflow under `set -e`; no new tree/manifest receipt was produced. Run #39 is preserved as FAIL, not PASS; native build remains NOT RUN.
+- Next: rerun the same host-only discovery workflow. It must pass the full contract set, then apply/reverse all production overlays and export A0/A1 to calculate new pinned trees/manifests.
+
+---
+
 ## LIVE CHECKPOINT — Run #38 caught and isolated a host-test assertion defect · 2026-12-25T09:46:13.138Z
 
 - Run [#38 / 51765128143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765128143) failed in step `Validate YAML, exact native CTF command replay and host-only negative-control shim`.
