@@ -425,11 +425,11 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
         self.assertIn('A0_TREE = "16ccd96dff936c97b258690c33a2453c8400f9ed"', stage)
-        self.assertIn('common_patches=numbered[7:10]', stage)
+        self.assertIn('common_patches=numbered[7:11]', stage)
         self.assertIn('ordered=a1_changes+common_patches', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
-        self.assertIn('len(names)==23', stage)
+        self.assertIn('len(names)==27', stage)
         self.assertIn('FINAL_ROOT = "bf86a620e7bdea3e45cdf5bca846d790825b8cd4"', stage)
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
@@ -446,10 +446,10 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual([p.name[:4] for p in a1_changes[:-1]],
                          [f"{i:04d}" for i in range(1, 8)])
         self.assertEqual(a1_changes[-1].name, "A1-inventory.diff")
-        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010"])
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011"])
         self.assertEqual(ordered, a1_changes + common_patches)
-        self.assertEqual(len(ordered), 11)
-        self.assertEqual(len(STAGE_PAIR_HASHES), 11)
+        self.assertEqual(len(ordered), 12)
+        self.assertEqual(len(STAGE_PAIR_HASHES), 12)
         self.assertEqual(
             [hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered],
             STAGE_PAIR_HASHES,
@@ -485,7 +485,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
         self.assertEqual(STAGE_PAIR_A0_TREE, "16ccd96dff936c97b258690c33a2453c8400f9ed")
-        self.assertEqual(STAGE_PAIR_SHA256, "a049a4312e0cbbf0cde19c0882dc8dcf5295ada9029be9e1e9669ec3d8ccd54d")
+        self.assertEqual(STAGE_PAIR_SHA256, "8e6a34e1d1a85e3f800139d247330a0055d570d3be308ba5b4e4713167c4c462")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
                          (1579, "418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c"))
         self.assertEqual(STAGE_PAIR_MANIFESTS["A1"], (1594, "bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1"))

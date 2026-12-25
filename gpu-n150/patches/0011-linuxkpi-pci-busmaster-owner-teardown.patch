@@ -1,0 +1,733 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -60,6 +60,7 @@
+ #include <linux/slab.h>
+ #include <linux/string.h>
+ #include <linux/bug.h>
++#include <sys/modctl.h>
+ #include "lkpi_internal.h"
+ #include <sys/ddifm.h>
+ 
+@@ -83,6 +84,14 @@
+ 	.flags = IORESOURCE_MEM
+ };
+ 
++enum lkpi_master_state {
++	LKPI_MASTER_UNCLAIMED,
++	LKPI_MASTER_CLAIM_IN_PROGRESS,
++	LKPI_MASTER_CLAIMED,
++	LKPI_MASTER_RELEASE_PENDING,
++	LKPI_MASTER_QUARANTINED
++};
++
+ /* A layer PCI device and its illumos state. */
+ struct lkpi_pdev {
+ 	struct pci_dev lp_pdev;
+@@ -95,6 +104,10 @@
+ 	bool lp_fm_initialized;	/* owned ddi_fm_init() handle */
+ 	bool lp_cfg_fma;		/* config handle uses FLAGERR access */
+ 	uint32_t lp_cfg_fault;	/* sticky after checked config access fault */
++	kmutex_t lp_cmd_lock;		/* serializes PCI_COMMAND ownership */
++	enum lkpi_master_state lp_master_state;
++	bool lp_master_preexisting;
++	bool lp_driver_held;		/* module reference retained through quarantine */
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+ };
+ 
+@@ -296,7 +309,7 @@
+ }
+ 
+ static int
+-lkpi_cfg_write(const struct pci_dev *dev, int where, int size, u32 val)
++lkpi_cfg_write_raw(const struct pci_dev *dev, int where, int size, u32 val)
+ {
+ 	struct lkpi_pdev *lp;
+ 	int ret;
+@@ -339,7 +352,282 @@
+ 	return (0);
+ }
+ 
++
++/* PCI_COMMAND writes are serialized; only owner APIs can alter its bits. */
++static int
++lkpi_cfg_write(const struct pci_dev *dev, int where, int size, u32 val)
++{
++	if (where < PCI_COMMAND + sizeof (u16) &&
++	    where + size > PCI_COMMAND)
++		return (-EPERM);
++	return (lkpi_cfg_write_raw(dev, where, size, val));
++}
++
++/* Caller holds lp_cmd_lock. */
++static int
++lkpi_pci_master_quarantine_locked(struct lkpi_pdev *lp, int error,
++    const char *reason)
++{
++	lp->lp_master_state = LKPI_MASTER_QUARANTINED;
++	dev_err(&lp->lp_pdev.dev, "Bus Master quarantine: %s (%d)\n",
++	    reason, error);
++	return (error != 0 ? error : -EIO);
++}
++
++static int
++lkpi_pci_master_hold_locked(struct lkpi_pdev *lp)
++{
++	if (lp->lp_driver_held)
++		return (0);
++	if (mod_hold_dev_by_devi(lp->lp_pdev.dev.lkpi_dip) == NULL)
++		return (-ENODEV);
++	lp->lp_driver_held = true;
++	return (0);
++}
++
+ int
++lkpi_pci_busmaster_claim(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp;
++	u16 command, verify;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (-EPERM);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
++		ret = lp->lp_master_state == LKPI_MASTER_CLAIMED ?
++		    -EALREADY : -EIO;
++		goto out;
++	}
++	ret = lkpi_pci_master_hold_locked(lp);
++	if (ret != 0)
++		goto out;
++	lp->lp_master_state = LKPI_MASTER_CLAIM_IN_PROGRESS;
++	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
++	if (ret != 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret,
++		    "checked command read failed before claim");
++		goto out;
++	}
++	if ((command & PCI_COMMAND_MASTER) != 0) {
++		lp->lp_master_preexisting = true;
++		ret = lkpi_pci_master_quarantine_locked(lp, -EBUSY,
++		    "MASTER was already set by a foreign owner");
++		goto out;
++	}
++	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (command),
++	    command | PCI_COMMAND_MASTER);
++	if (ret != 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret,
++		    "checked command write failed during claim");
++		goto out;
++	}
++	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
++	if (ret != 0 || (verify & PCI_COMMAND_MASTER) == 0 ||
++	    (verify & ~PCI_COMMAND_MASTER) != (command & ~PCI_COMMAND_MASTER)) {
++		ret = lkpi_pci_master_quarantine_locked(lp,
++		    ret != 0 ? ret : -EIO, "claim readback did not verify");
++		goto out;
++	}
++	lp->lp_master_state = LKPI_MASTER_CLAIMED;
++	ret = 0;
++out:
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
++}
++
++int
++lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
++{
++	struct lkpi_pdev *lp;
++	u16 command, verify, next;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (-EPERM);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state == LKPI_MASTER_UNCLAIMED) {
++		ret = 0;
++		goto out;
++	}
++	if (lp->lp_master_state == LKPI_MASTER_QUARANTINED) {
++		ret = -EIO;
++		goto out;
++	}
++	if (lp->lp_master_state != LKPI_MASTER_CLAIMED) {
++		ret = lkpi_pci_master_quarantine_locked(lp, -EBUSY,
++		    "release observed an invalid ownership state");
++		goto out;
++	}
++	if (!quiesced) {
++		ret = lkpi_pci_master_quarantine_locked(lp, -EPERM,
++		    "release refused without completed GT quiesce");
++		goto out;
++	}
++	lp->lp_master_state = LKPI_MASTER_RELEASE_PENDING;
++	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
++	if (ret != 0 || (command & PCI_COMMAND_MASTER) == 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp,
++		    ret != 0 ? ret : -EIO, "release precondition/read failed");
++		goto out;
++	}
++	next = command & ~PCI_COMMAND_MASTER;
++	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (next), next);
++	if (ret != 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret,
++		    "checked command write failed during release");
++		goto out;
++	}
++	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
++	if (ret != 0 || (verify & PCI_COMMAND_MASTER) != 0 ||
++	    (verify & ~PCI_COMMAND_MASTER) != (command & ~PCI_COMMAND_MASTER)) {
++		ret = lkpi_pci_master_quarantine_locked(lp,
++		    ret != 0 ? ret : -EIO, "release readback did not verify");
++		goto out;
++	}
++	lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
++	ret = 0;
++out:
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
++}
++
++/* Only VGA legacy I/O decode may be changed outside the MASTER owner API. */
++int
++lkpi_pci_command_update(struct pci_dev *dev, u16 clear, u16 set,
++    u16 *old_command)
++{
++	struct lkpi_pdev *lp;
++	u16 command, next, verify;
++	bool temporary_hold, drop_hold = false;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign || old_command == NULL)
++		return (-EINVAL);
++	if (clear != PCI_COMMAND_IO || (set & ~PCI_COMMAND_IO) != 0)
++		return (-EPERM);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state == LKPI_MASTER_QUARANTINED ||
++	    lp->lp_master_state == LKPI_MASTER_CLAIM_IN_PROGRESS ||
++	    lp->lp_master_state == LKPI_MASTER_RELEASE_PENDING) {
++		ret = -EIO;
++		goto out;
++	}
++	temporary_hold = !lp->lp_driver_held;
++	ret = lkpi_pci_master_hold_locked(lp);
++	if (ret != 0)
++		goto out;
++	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
++	if (ret != 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret,
++		    "VGA command read failed");
++		goto out;
++	}
++	*old_command = command;
++	next = (command & ~clear) | set;
++	if (next == command) {
++		ret = 0;
++		goto drop_temporary;
++	}
++	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (next), next);
++	if (ret != 0) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret,
++		    "VGA command write failed");
++		goto out;
++	}
++	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
++	if (ret != 0 || (verify & PCI_COMMAND_IO) != (next & PCI_COMMAND_IO) ||
++	    (verify & ~PCI_COMMAND_IO) != (command & ~PCI_COMMAND_IO)) {
++		ret = lkpi_pci_master_quarantine_locked(lp,
++		    ret != 0 ? ret : -EIO, "VGA command readback failed");
++		goto out;
++	}
++	ret = 0;
++drop_temporary:
++	if (temporary_hold && lp->lp_master_state == LKPI_MASTER_UNCLAIMED) {
++		lp->lp_driver_held = false;
++		drop_hold = true;
++	}
++out:
++	mutex_exit(&lp->lp_cmd_lock);
++	if (drop_hold)
++		mod_rele_dev_by_devi(dev->dev.lkpi_dip);
++	return (ret);
++}
++
++bool
++lkpi_pci_busmaster_owned(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp;
++	bool owned;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (false);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	owned = lp->lp_master_state == LKPI_MASTER_CLAIMED ||
++	    lp->lp_master_state == LKPI_MASTER_RELEASE_PENDING;
++	mutex_exit(&lp->lp_cmd_lock);
++	return (owned);
++}
++
++bool
++lkpi_pci_busmaster_quarantined(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp;
++	bool quarantined;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (false);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0 &&
++	    lp->lp_master_state != LKPI_MASTER_QUARANTINED) {
++		ret = lkpi_pci_master_hold_locked(lp);
++		if (ret != 0)
++			dev_err(&dev->dev, "FMA quarantine could not pin driver: %d\\n",
++			    ret);
++		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
++		    "sticky FMA configuration fault");
++	}
++	quarantined = lp->lp_master_state == LKPI_MASTER_QUARANTINED;
++	mutex_exit(&lp->lp_cmd_lock);
++	return (quarantined);
++}
++
++
++bool
++lkpi_pci_busmaster_quarantine_if_active(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp;
++	bool retain;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (false);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	retain = lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
++	    __atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0;
++	if (retain && lp->lp_master_state != LKPI_MASTER_QUARANTINED) {
++		ret = lkpi_pci_master_hold_locked(lp);
++		if (ret != 0)
++			dev_err(&dev->dev, "quarantine could not pin driver: %d\\n",
++			    ret);
++		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
++		    "resource release attempted with unresolved Bus Master/FMA state");
++	}
++	mutex_exit(&lp->lp_cmd_lock);
++	return (retain);
++}
++
++
++int
+ pci_read_config_byte(const struct pci_dev *dev, int where, u8 *val)
+ {
+ 	u32 v;
+@@ -518,30 +806,22 @@
+ 	pci_clear_master(dev);
+ }
+ 
+-static void
+-lkpi_pci_command(struct pci_dev *dev, u16 clear, u16 set)
+-{
+-	u16 cmd, ncmd;
+-
+-	if (dev == NULL || dev->lkpi_foreign)
+-		return;
+-	if (pci_read_config_word(dev, PCI_COMMAND, &cmd) != 0)
+-		return;
+-	ncmd = (cmd & ~clear) | set;
+-	if (ncmd != cmd)
+-		(void) pci_write_config_word(dev, PCI_COMMAND, ncmd);
+-}
+-
+ void
+ pci_set_master(struct pci_dev *dev)
+ {
+-	lkpi_pci_command(dev, 0, PCI_COMMAND_MASTER);
++	int ret = lkpi_pci_busmaster_claim(dev);
++
++	if (ret != 0 && dev != NULL)
++		dev_warn(&dev->dev, "checked Bus Master claim failed: %d\n", ret);
+ }
+ 
+ void
+ pci_clear_master(struct pci_dev *dev)
+ {
+-	lkpi_pci_command(dev, PCI_COMMAND_MASTER, 0);
++	int ret = lkpi_pci_busmaster_release(dev, false);
++
++	if (ret != 0 && dev != NULL)
++		dev_warn(&dev->dev, "pci_clear_master refused: %d\n", ret);
+ }
+ 
+ /*
+@@ -1010,6 +1290,8 @@
+ 	lkpi_device_fini(&pdev->dev);
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
++	(mutex_destroy)(&lp->lp_cmd_lock);
++	(mutex_destroy)(&lp->lp_cmd_lock);
+ 	(mutex_destroy)(&lp->lp_lock);
+ 	if (lp->lp_held)
+ 		ndi_rele_devi(dip);
+@@ -1044,6 +1326,8 @@
+ 
+ 	lp = kmem_zalloc(sizeof (*lp), KM_SLEEP);
+ 	(mutex_init)(&lp->lp_lock, NULL, MUTEX_DRIVER, NULL);
++	(mutex_init)(&lp->lp_cmd_lock, NULL, MUTEX_DRIVER, NULL);
++	lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
+ 	INIT_LIST_HEAD(&lp->lp_maps);
+ 	INIT_LIST_HEAD(&lp->lp_link);
+ 	pdev = &lp->lp_pdev;
+@@ -1328,6 +1612,19 @@
+ 	struct pci_dev *pdev = &lp->lp_pdev;
+ 	bool last;
+ 
++	if (lkpi_pci_busmaster_quarantine_if_active(pdev))
++		return;
++
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
++		if (lp->lp_master_state != LKPI_MASTER_QUARANTINED)
++			(void) lkpi_pci_master_quarantine_locked(lp, -EBUSY,
++			    "wrapper release attempted with unresolved MASTER");
++		mutex_exit(&lp->lp_cmd_lock);
++		return;
++	}
++	mutex_exit(&lp->lp_cmd_lock);
++
+ 	pci_free_irq_vectors(pdev);
+ 	lkpi_pci_unmap_all(lp);
+ 	ddi_set_driver_private(pdev->dev.lkpi_dip, NULL);
+@@ -1350,6 +1647,10 @@
+ 	pdev->driver = NULL;
+ 	if (last)
+ 		lkpi_pci_uncache_all();
++	if (lp->lp_driver_held) {
++		mod_rele_dev_by_devi(pdev->dev.lkpi_dip);
++		lp->lp_driver_held = false;
++	}
+ 	put_device(&pdev->dev);
+ }
+ 
+@@ -1409,6 +1710,11 @@
+ 	lkpi_pci_set_busy(lp, NULL);
+ 	if (ret < 0) {
+ 		dev_err(&pdev->dev, "probe failed: %d\n", ret);
++		if (lkpi_pci_busmaster_quarantine_if_active(pdev)) {
++			dev_warn(&pdev->dev, "quarantine retains devres, BARs, "
++			    "config handle and PCI wrapper\n");
++			return (DDI_FAILURE);
++		}
+ 		lkpi_devres_release_all(&pdev->dev);
+ 		lkpi_pci_release(lp);
+ 		return (DDI_FAILURE);
+@@ -1440,6 +1746,8 @@
+ 	pdev = lkpi_pci_dev_of(dip);
+ 	if (pdev == NULL)
+ 		return (DDI_FAILURE);
++	if (lkpi_pci_busmaster_quarantined(pdev))
++		return (DDI_FAILURE);
+ 	lp = lkpi_pdev(pdev);
+ 	if (drv != NULL && pdev->driver != drv)
+ 		dev_warn(&pdev->dev, "detach with another driver than "
+@@ -1451,6 +1759,12 @@
+ 		if (pdev->driver != NULL && pdev->driver->remove != NULL)
+ 			pdev->driver->remove(pdev);
+ 		lkpi_pci_set_busy(lp, NULL);
++		if (lkpi_pci_busmaster_quarantine_if_active(pdev)) {
++			lp->lp_removed = true;
++			dev_warn(&pdev->dev, "quarantine retains devres, BARs, "
++			    "config handle and PCI wrapper\n");
++			return (DDI_FAILURE);
++		}
+ 		lkpi_devres_release_all(&pdev->dev);
+ 		lp->lp_removed = true;
+ 	}
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -168,6 +168,15 @@
+ extern void pci_disable_device(struct pci_dev *dev);
+ extern void pci_set_master(struct pci_dev *dev);
+ extern void pci_clear_master(struct pci_dev *dev);
++#ifdef __illumos__
++int lkpi_pci_busmaster_claim(struct pci_dev *dev);
++int lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced);
++bool lkpi_pci_busmaster_owned(struct pci_dev *dev);
++bool lkpi_pci_busmaster_quarantined(struct pci_dev *dev);
++bool lkpi_pci_busmaster_quarantine_if_active(struct pci_dev *dev);
++int lkpi_pci_command_update(struct pci_dev *dev, u16 clear, u16 set,
++    u16 *old_command);
++#endif
+ extern int pci_set_power_state(struct pci_dev *dev, pci_power_t state);
+ extern int pci_save_state(struct pci_dev *dev);
+ extern void pci_restore_state(struct pci_dev *dev);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -83,6 +83,8 @@
+ #include "gt/intel_gt.h"
+ #include "gt/intel_gt_pm.h"
+ #include "gt/intel_gt_print.h"
++#include "gt/intel_reset.h"
++#include "gt/uc/intel_gsc_uc.h"
+ #include "gt/intel_rc6.h"
+ #include "gt/intel_rps.h"
+ 
+@@ -472,6 +474,51 @@
+  * Setup state that requires accessing the device, but doesn't require
+  * exposing the driver via kernel internal or userspace interfaces.
+  */
++
++#ifdef __illumos__
++static int
++i915n_quiesce_gt_for_busmaster(struct drm_i915_private *i915)
++{
++	struct intel_gt *gt;
++	unsigned int i;
++	int ret;
++
++	for_each_gt(gt, i915, i) {
++		intel_gsc_uc_flush_work(&gt->uc.gsc);
++		intel_gt_set_wedged(gt);
++		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
++		if (ret != 0) {
++			drm_err(&i915->drm, "GT %u did not quiesce for PCI "
++			    "Bus Master release: %d\n", i, ret);
++			return (ret);
++		}
++	}
++	return (0);
++}
++
++static int
++i915n_release_busmaster(struct drm_i915_private *i915)
++{
++	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++	int ret;
++
++	if (lkpi_pci_busmaster_quarantined(pdev))
++		return (-EIO);
++	if (!lkpi_pci_busmaster_owned(pdev))
++		return (0);
++	ret = i915n_quiesce_gt_for_busmaster(i915);
++	if (ret != 0) {
++		(void) lkpi_pci_busmaster_release(pdev, false);
++		return (ret);
++	}
++	ret = lkpi_pci_busmaster_release(pdev, true);
++	if (ret != 0)
++		drm_err(&i915->drm, "checked PCI Bus Master release failed: %d\n",
++		    ret);
++	return (ret);
++}
++#endif
++
+ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ {
+ 	struct intel_display *display = dev_priv->display;
+@@ -542,7 +589,16 @@
+ 		goto err_mem_regions;
+ 	}
+ 
++#ifdef __illumos__
++	ret = lkpi_pci_busmaster_claim(pdev);
++	if (ret != 0) {
++		if (lkpi_pci_busmaster_quarantined(pdev))
++			return (ret);
++		goto err_mem_regions;
++	}
++#else
+ 	pci_set_master(pdev);
++#endif
+ 
+ 	/* On the 945G/GM, the chipset reports the MSI capability on the
+ 	 * integrated graphics even though the support isn't actually there
+@@ -590,6 +646,13 @@
+ 	intel_opregion_cleanup(display);
+ 	if (pdev->msi_enabled)
+ 		pci_disable_msi(pdev);
++#ifdef __illumos__
++	ret = i915n_release_busmaster(dev_priv);
++	if (ret != 0)
++		return (ret);
++#else
++	pci_clear_master(pdev);
++#endif
+ err_mem_regions:
+ 	intel_memory_regions_driver_release(dev_priv);
+ err_ggtt:
+@@ -606,17 +669,24 @@
+  * i915_driver_hw_remove - cleanup the setup done in i915_driver_hw_probe()
+  * @dev_priv: device private
+  */
+-static void i915_driver_hw_remove(struct drm_i915_private *dev_priv)
++static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ {
+ 	struct intel_display *display = dev_priv->display;
+ 	struct pci_dev *pdev = to_pci_dev(dev_priv->drm.dev);
++#ifdef __illumos__
++	int ret;
+ 
++	ret = i915n_release_busmaster(dev_priv);
++	if (ret != 0)
++		return (ret);
++#endif
+ 	i915_perf_fini(dev_priv);
+ 
+ 	intel_opregion_cleanup(display);
+ 
+ 	if (pdev->msi_enabled)
+ 		pci_disable_msi(pdev);
++	return (0);
+ }
+ 
+ /**
+@@ -899,8 +969,13 @@
+ 		goto out_runtime_pm_put;
+ 
+ 	ret = i915_driver_hw_probe(i915);
+-	if (ret < 0)
++	if (ret < 0) {
++#ifdef __illumos__
++		if (lkpi_pci_busmaster_quarantined(pdev))
++			return (ret);
++#endif
+ 		goto out_cleanup_mmio;
++	}
+ 
+ 	ret = intel_gvt_init(i915);
+ 	if (ret)
+@@ -949,6 +1024,13 @@
+ 	return 0;
+ 
+ out_cleanup_gem:
++#ifdef __illumos__
++	ret = i915n_release_busmaster(i915);
++	if (ret != 0) {
++		i915->do_release = false;
++		return (ret);
++	}
++#endif
+ 	intel_pxp_fini(i915);
+ 	i915_gem_suspend(i915);
+ 	i915_gem_driver_remove(i915);
+@@ -969,7 +1051,9 @@
+ #ifdef I915N_DISPLAY
+ 	i915n_headless_fb_release(i915);
+ #endif
+-	i915_driver_hw_remove(i915);
++	ret = i915_driver_hw_remove(i915);
++	if (ret != 0)
++		return (ret);
+ 	intel_memory_regions_driver_release(i915);
+ 	i915_ggtt_driver_release(i915);
+ 	i915_gem_drain_freed_objects(i915);
+@@ -1009,11 +1093,21 @@
+ 	intel_display_driver_remove_noirq(display);
+ 
+ 	i915_reset_error_state(i915);
++#ifdef __illumos__
++	if (i915n_release_busmaster(i915) != 0) {
++		/* Keep the final DRM release callback from freeing quarantined state. */
++		i915->do_release = false;
++		return;
++	}
++#endif
+ 	i915_gem_driver_remove(i915);
+ 
+ 	intel_display_driver_remove_nogem(display);
+ 
+-	i915_driver_hw_remove(i915);
++	if (i915_driver_hw_remove(i915) != 0) {
++		i915->do_release = false;
++		return;
++	}
+ 
+ 	intel_runtime_pm_put(&i915->runtime_pm, wakeref);
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
+@@ -86,17 +86,30 @@
+ 	return true;
+ }
+ 
+-static bool intel_pci_set_io_decode(struct pci_dev *pdev, bool enable)
++static int intel_pci_set_io_decode(struct pci_dev *pdev, bool enable,
++				       bool *was_enabled)
+ {
+-	u16 old = 0, cmd;
++	u16 old = 0;
++	int ret;
+ 
+-	pci_read_config_word(pdev, PCI_COMMAND, &old);
++#ifdef __illumos__
++	ret = lkpi_pci_command_update(pdev, PCI_COMMAND_IO,
++	    enable ? PCI_COMMAND_IO : 0, &old);
++#else
++	u16 cmd;
++
++	ret = pci_read_config_word(pdev, PCI_COMMAND, &old);
++	if (ret)
++		return ret;
+ 	cmd = old & ~PCI_COMMAND_IO;
+ 	if (enable)
+ 		cmd |= PCI_COMMAND_IO;
+-	pci_write_config_word(pdev, PCI_COMMAND, cmd);
+-
+-	return old & PCI_COMMAND_IO;
++	ret = pci_write_config_word(pdev, PCI_COMMAND, cmd);
++#endif
++	if (ret)
++		return ret;
++	*was_enabled = (old & PCI_COMMAND_IO) != 0;
++	return 0;
+ }
+ 
+ static bool intel_pci_bridge_set_vga(struct pci_dev *pdev, bool enable)
+@@ -140,7 +153,9 @@
+ 			return err;
+ 	}
+ 
+-	*old_io_decode = intel_pci_set_io_decode(pdev, true);
++	err = intel_pci_set_io_decode(pdev, true, old_io_decode);
++	if (err)
++		return err;
+ 
+ 	return 0;
+ }
+@@ -153,8 +168,16 @@
+ 		return;
+ 
+ 	/* see intel_vga_get() */
+-	intel_pci_set_io_decode(pdev, io_decode);
++	{
++		bool old_io_decode;
++		int ret = intel_pci_set_io_decode(pdev, io_decode,
++		    &old_io_decode);
+ 
++		if (ret)
++			drm_err(display->drm,
++			    "failed to restore VGA PCI I/O decode: %d\n", ret);
++	}
++
+ 	if (display->platform.dgfx)
+ 		vga_put(pdev, VGA_RSRC_LEGACY_IO);
+ }
+diff --git a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
+--- a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
++++ b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
+@@ -6,4 +6,6 @@
+ ndi_rele_devi	# non-DDI kernel interface (NDI): releases the hold of ndi_hold_devi when the wrapper is put
+ ddi_get_child	# non-DDI kernel interface (<sys/sunddi.h>): while a layer device attaches or detaches, its parent is held busy by the framework, and the host/ISA bridge are found among the parent's children instead of with ddi_walk_devs(9F), which must not run then
+ ddi_get_next_sibling	# non-DDI kernel interface (<sys/sunddi.h>): the sibling scan of ddi_get_child above
++mod_hold_dev_by_devi	# non-DDI kernel module hold: retain the owning driver text while a PCI Bus Master claim or quarantine keeps device resources alive
++mod_rele_dev_by_devi	# paired release of mod_hold_dev_by_devi after checked Bus Master release and final wrapper teardown
+ 
