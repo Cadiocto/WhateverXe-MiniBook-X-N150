@@ -97,8 +97,9 @@ class LkpiFmaConfigPatchTests(unittest.TestCase):
         self.assertLess(config_teardown, config_fini)
         id_mismatch = self.patch.index("if (id == NULL)")
         self.assertGreater(self.patch.index("lkpi_pci_fm_fini(lp);", id_mismatch), id_mismatch)
-        release = self.patch.index("lkpi_pci_fm_fini(lp);", self.patch.index("static void\nlkpi_pci_release"))
-        self.assertGreater(release, 0)
+        release_hunk = self.patch.index("@@ -1242,8 +1345,9 @@")
+        release_fini = self.patch.index("+\tlkpi_pci_fm_fini(lp);", release_hunk)
+        self.assertGreater(release_fini, release_hunk)
 
     def test_checked_config_fault_is_sticky_and_blocks_future_io(self):
         self.assertEqual(self.added.count("ddi_check_acc_handle(dev->lkpi_cfg)"), 2)

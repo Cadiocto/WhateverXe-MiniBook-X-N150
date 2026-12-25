@@ -9,6 +9,16 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — Run #38 caught and isolated a host-test assertion defect · 2026-12-25T09:46:13.138Z
+
+- Run [#38 / 51765128143](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765128143) failed in step `Validate YAML, exact native CTF command replay and host-only negative-control shim`.
+- The pinned illumos-drm checkout and pinned illumos Gate mapfile checks both passed. The new production FMA contract suite ran 15 tests: **14 PASS, 1 ERROR**. The error was in test navigation only: it searched the patch text for the full `static void lkpi_pci_release()` declaration, which is not present in that unified-diff hunk, instead of anchoring on the exact `@@ -1242,8 +1345,9 @@` release hunk. No source compile or runtime test was reached; Bus Master tests and source-pair replay were skipped.
+- Corrective test change in this commit: anchor the release-cleanup assertion on that exact diff hunk and require the added `lkpi_pci_fm_fini(lp)` call there. The production patch bytes and source-pair logic are unchanged by this correction.
+- This is a preserved historical FAIL, not a qualification PASS. The corrected test is pending the next host Run #39.
+- Next: verify all FMA tests pass, then let the same run proceed through the 19-case Bus Master model and discovery replay to obtain the updated A0/A1 tree and manifest hashes. Native A0/A1 remains untriggered.
+
+---
+
 ## LIVE CHECKPOINT — FMA checked-config patch promoted to production overlay · 2026-12-25T09:45:15.910Z
 
 - Source implementation commit: `27c87b2e18876487a6749d4361da02835cbe1535`.
@@ -20,9 +30,6 @@
 - Accepted baselines are unchanged: RETRY-16 native Run `51654331012` PASS; previous Run #37 host Run `51681215008` PASS (61/61 suite, 19/19 Bus Master model, 10/10 old FMA review contract tests). The prior Run #37 does not validate production patch 0010 or the new tests.
 - P0 remains OPEN: real LinuxKPI PCI_COMMAND ownership integration, checked MASTER release and quarantine lifetime, i915 quiesce/error propagation before devres release, native qualification of the new source pair, ABI/runtime load/attach, and hardware CHUWI qualification.
 - Next action: inspect Run #38 jobs/logs/artifact; use its discovered A0/A1 tree/manifests and stage-pair SHA to pin strict replay, run a strict host qualification, then implement Bus Master state inside the real owned LinuxKPI wrapper.
-
----
-
 
 ---
 
