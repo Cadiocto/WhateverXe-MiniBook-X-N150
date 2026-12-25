@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 
 PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
 BASE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
-A0_TREE = "0cefb013b91cc703946deb72f2cb728a4b12ad0d"
+A0_TREE = "16ccd96dff936c97b258690c33a2453c8400f9ed"
 CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
 LKPI_FLAGS = "usr/src/uts/common/io/linuxkpi/flags.sh"
 HELPERS_FLAGS = "usr/src/uts/common/io/drm_helpers/flags.sh"
@@ -36,7 +36,7 @@ ROOTS = [
 ]
 # Pinned after the one-time discovery-only staging run. Normal qualification fails closed
 # until this exact final tree is populated; discovery never counts as native qualification.
-FINAL_ROOT = "49b829033e45d0e4f57ee7e46ce5496e286ada82"
+FINAL_ROOT = "bf86a620e7bdea3e45cdf5bca846d790825b8cd4"
 HASHES = [
     "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
     "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
@@ -51,8 +51,8 @@ HASHES = [
     "6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9"
 ]
 MANIFESTS = {
-    "A0": (1579,"6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"),
-    "A1": (1594,"1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c")
+    "A0": (1579,"418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c"),
+    "A1": (1594,"bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1")
 }
 
 def require(ok, message):

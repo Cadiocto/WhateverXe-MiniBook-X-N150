@@ -9,6 +9,17 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — FMA overlay A0/A1 tree and manifest pins discovered; strict replay restored · 2026-12-25T09:49:18.365Z
+
+- Run [#40 / 51765474336](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765474336) completed the substantive host checks before failing its final receipt assertion. Pinned DRM checkout and Gate DDI mapfile passed; FMA contract tests **15/15 PASS**; Bus Master model **19/19 PASS**; QEMU/KVM controls **6/6 PASS**; A01 contracts **29/29 PASS**; CTF flags validation **5/5 PASS**; collection **1/1**, linker capture **3/3**, Rust trace **2/2**, object-dependency **9/9**, independent object-dependency inspection **4/4**, and seal **2/2** PASS.
+- Source-pair replay applied all production overlays including 0010; exported A0 and A1; ran CTF argv smoke for all three targets as PASS_NON_NATIVE; checked each legacy A1 tree transition and completed reverse proof back to base `5b76c9ffaa7515e765dc6e778c56b5c35d144f21`. The final failure was only the receipt wrapper expecting 1580/1595 files. The checked patch modifies the existing `lkpi_pci.c`, so actual counts correctly remain 1579/1594. The replay itself did not report a patch/tree failure.
+- Discovered exact source pins: A0 tree `16ccd96dff936c97b258690c33a2453c8400f9ed`; A1 final tree `bf86a620e7bdea3e45cdf5bca846d790825b8cd4`; A0 manifest SHA-256 `418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c` (1579 files); A1 manifest SHA-256 `bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1` (1594 files).
+- The staging script's pre-pin discovery SHA-256 was `6bec00270917eafe0c54fc9c585bfeac1e43def505afa341da6fe4e5bee39bae`; this commit updates its embedded tree/manifest pins and recalculates the new strict script hash `a049a4312e0cbbf0cde19c0882dc8dcf5295ada9029be9e1e9669ec3d8ccd54d`. The historic RETRY-16 request-template hash is retained separately and unchanged; it is not reused for the new source state.
+- The one-time discovery mode is removed from the workflow. The next host run returns to strict `INPUTS_ONLY`, checks exact 0010 patch SHA, new tree and manifest pins, and the recomputed stage-pair script digest. No native guest was run; this is still host/source qualification only.
+- P0 remains OPEN. Next after strict source-pair acceptance: implement the Bus Master ownership state in the real owned LinuxKPI wrapper and wire checked release/quarantine before i915 devres cleanup.
+
+---
+
 ## LIVE CHECKPOINT — Run #39 isolated stale A0/A1 series contract assertions · 2026-12-25T09:47:23.983Z
 
 - Run [#39 / 51765327059](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765327059) reached the A01 contract suite after the FMA test correction.

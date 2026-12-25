@@ -14,7 +14,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
+from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256, HISTORICAL_RETRY16_STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_A0_TREE, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
@@ -304,7 +304,7 @@ class RequestTemplateTests(unittest.TestCase):
         request = json.loads(REQUEST_TEMPLATE.read_text(encoding="utf-8"))
         expected = {k: v for k, v in EXPECTED.items() if k != "stage_pair_sha256"}
         self.assertEqual(request["pins"], expected)
-        self.assertEqual(request["stage_pair_sha256"], STAGE_PAIR_SHA256)
+        self.assertEqual(request["stage_pair_sha256"], HISTORICAL_RETRY16_STAGE_PAIR_SHA256)
         self.assertEqual(request["attempt"], 1)
         self.assertEqual(request["approved_head"], "REPLACE_WITH_EXPERT_APPROVED_CODE_HEAD")
         self.assertEqual(request["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
@@ -327,7 +327,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
         self.assertEqual(retry["approved_head"], "REPLACE_WITH_EXPERT_APPROVED_CODE_HEAD")
         self.assertEqual(retry["pins"], expected)
-        self.assertEqual(retry["stage_pair_sha256"], STAGE_PAIR_SHA256)
+        self.assertEqual(retry["stage_pair_sha256"], HISTORICAL_RETRY16_STAGE_PAIR_SHA256)
         self.assertEqual(retry["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
         self.assertEqual(retry["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
         self.assertEqual(retry["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
@@ -424,13 +424,13 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
-        self.assertIn('A0_TREE = "0cefb013b91cc703946deb72f2cb728a4b12ad0d"', stage)
+        self.assertIn('A0_TREE = "16ccd96dff936c97b258690c33a2453c8400f9ed"', stage)
         self.assertIn('common_patches=numbered[7:10]', stage)
         self.assertIn('ordered=a1_changes+common_patches', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
         self.assertIn('len(names)==23', stage)
-        self.assertIn('FINAL_ROOT = "49b829033e45d0e4f57ee7e46ce5496e286ada82"', stage)
+        self.assertIn('FINAL_ROOT = "bf86a620e7bdea3e45cdf5bca846d790825b8cd4"', stage)
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
         for module in ("drm_core", "linuxkpi", "drm_helpers"):
@@ -485,7 +485,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertEqual(STAGE_PAIR_TREES[-1], "49b829033e45d0e4f57ee7e46ce5496e286ada82")
         self.assertEqual(STAGE_PAIR_A0_TREE, "0cefb013b91cc703946deb72f2cb728a4b12ad0d")
-        # Refreshed stage-pair SHA is sealed after the discovery replay.
+        self.assertEqual(STAGE_PAIR_SHA256, "a049a4312e0cbbf0cde19c0882dc8dcf5295ada9029be9e1e9669ec3d8ccd54d")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
                          (1579, "6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"))
         self.assertEqual(STAGE_PAIR_MANIFESTS["A1"], (1594, "1ec1b9d3e001b041c1e8a78e341081a2faaf9acebafeaf9af84d7ed2c601a42c"))
