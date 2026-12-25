@@ -483,7 +483,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
-        self.assertEqual(STAGE_PAIR_TREES[-1], "49b829033e45d0e4f57ee7e46ce5496e286ada82")
+        self.assertEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
         self.assertEqual(STAGE_PAIR_A0_TREE, "0cefb013b91cc703946deb72f2cb728a4b12ad0d")
         self.assertEqual(STAGE_PAIR_SHA256, "a049a4312e0cbbf0cde19c0882dc8dcf5295ada9029be9e1e9669ec3d8ccd54d")
         self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],

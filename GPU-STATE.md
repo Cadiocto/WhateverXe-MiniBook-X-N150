@@ -9,6 +9,15 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — Run #41 stale A1 tree assertion corrected · 2026-12-25T09:50:35.583Z
+
+- Run [#41 / 51765716309](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765716309) reached the A01 contract suite after the production FMA and overlay pins were updated. The complete validation step passed through the pinned source-pair replay and all exports/reverse checks, but the A01 contract suite failed **1/29** on a single leftover expected final tree literal `49b829...` from the pre-0010 series. All other 28 A01 contract tests passed; the preceding FMA/static/host suites in the same step passed.
+- This commit updates only that stale test literal to the discovered A1 tree `bf86a620e7bdea3e45cdf5bca846d790825b8cd4`. Production patch, A0/A1 pins, manifest hashes and source-pair script are unchanged.
+- Run #41 is retained as FAIL, not re-labelled. The corrected test is pending strict host Run #42.
+- Next: confirm strict host qualification success; then implement per-device Bus Master ownership in the real LinuxKPI PCI wrapper and checked quarantine-aware teardown.
+
+---
+
 ## LIVE CHECKPOINT — FMA overlay A0/A1 tree and manifest pins discovered; strict replay restored · 2026-12-25T09:49:18.365Z
 
 - Run [#40 / 51765474336](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765474336) completed the substantive host checks before failing its final receipt assertion. Pinned DRM checkout and Gate DDI mapfile passed; FMA contract tests **15/15 PASS**; Bus Master model **19/19 PASS**; QEMU/KVM controls **6/6 PASS**; A01 contracts **29/29 PASS**; CTF flags validation **5/5 PASS**; collection **1/1**, linker capture **3/3**, Rust trace **2/2**, object-dependency **9/9**, independent object-dependency inspection **4/4**, and seal **2/2** PASS.
