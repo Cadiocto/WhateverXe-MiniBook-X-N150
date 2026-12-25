@@ -1,3 +1,15 @@
+## LIVE CHECKPOINT — OWNER RESUME DIRECTIVE · 2026-12-25T09:39:34.366Z
+
+- **OWNER RESUME DIRECTIVE:** Project Owner cancelled the previous intention to transfer this project to another coding agent. The current Coding Agent remains the active executor and must continue the unfinished implementation on this existing branch and project. No handoff, new agent, or project restart is authorized.
+- Authorized repository/branch: `Cadiocto/WhateverXe-MiniBook-X-N150` / `agent/oi-intel-n150-gpu`. Remote HEAD at the start of this continuation: `d4bca0d7234a562cd287ab21b5f9610ba04b850b`.
+- The earlier 2026-12-25 “Owner stop / switching to new session/agent” checkpoint remains below unchanged as historical context. This new owner directive supersedes its transfer/stop interpretation.
+- Accepted baselines remain accepted: RETRY-16 native qualification Run `51654331012` PASS; Run #37 host qualification `51681215008` PASS (61/61 existing host cases, 19/19 Bus Master standalone-model cases, 10/10 FMA candidate contract cases). Run #37 was INPUTS_ONLY; native build was NOT RUN in that run.
+- Current engineering phase is implementation, beginning with LinuxKPI FMA/checked PCI config and continuing into in-wrapper PCI Bus Master ownership, i915 quiesce/release, and quarantine. These P0 items remain OPEN; hardware attach/probe remains BLOCKED.
+- Pinned source references remain `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710` and `illumos/illumos-gate@c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`.
+- At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
+
+---
+
 ## LIVE CHECKPOINT — Owner stop / independent source audit of FMA + Bus Master teardown · 2026-12-25
 
 - Project Owner explicitly stopped the current work and requested journal publication before switching to a new session/agent. No new coding-agent handoff or implementation commit was created by this review.
