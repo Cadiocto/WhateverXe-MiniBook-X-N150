@@ -9,6 +9,15 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — Run #42 isolated remaining stale A0/manifest expectations · 2026-12-25T09:52:06.636Z
+
+- Run [#42 / 51765866803](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765866803) passed pinned source preparation and all preceding host suites, then failed **1/29** A01 contract tests. The remaining assertion compared active A0 tree `16ccd96d...` with the old pre-0010 A0 tree `0cefb013...`; the same test still contained old A0/A1 manifest digests.
+- The A1 final-tree assertion was already refreshed, so the exact next stale values are now updated: A0 tree `16ccd96dff936c97b258690c33a2453c8400f9ed`; A0 manifest `418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c` (1579 files); A1 manifest `bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1` (1594 files).
+- Production source and source-pair code are unchanged. Run #42 remains FAIL; corrected contract test is pending Run #43. No native build is claimed.
+- Next: strict host pass, then implement Bus Master state inside the real LinuxKPI PCI wrapper.
+
+---
+
 ## LIVE CHECKPOINT — Run #41 stale A1 tree assertion corrected · 2026-12-25T09:50:35.583Z
 
 - Run [#41 / 51765716309](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765716309) reached the A01 contract suite after the production FMA and overlay pins were updated. The complete validation step passed through the pinned source-pair replay and all exports/reverse checks, but the A01 contract suite failed **1/29** on a single leftover expected final tree literal `49b829...` from the pre-0010 series. All other 28 A01 contract tests passed; the preceding FMA/static/host suites in the same step passed.
