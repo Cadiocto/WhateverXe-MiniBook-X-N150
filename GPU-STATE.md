@@ -1,3 +1,18 @@
+## LIVE CHECKPOINT — Owner stop / independent source audit of FMA + Bus Master teardown · 2026-12-25
+
+- Project Owner explicitly stopped the current work and requested journal publication before switching to a new session/agent. No new coding-agent handoff or implementation commit was created by this review.
+- Authorized branch remains `agent/oi-intel-n150-gpu`; upstream source remains read-only at `isoriano1968/illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`; illumos-gate pin remains `c893fd03ad8b8be59f62b9f3a1573835ff5b1b67`.
+- Revalidated review evidence package: all 12 manifest-listed files match their SHA-256 digests; standalone Bus Master model tests **19/19 PASS**; FMA/config patch static contract tests **10/10 PASS**. These are host/static/model results only, not native OpenIndiana build or DDI runtime qualification.
+- Independently reread review patch `gpu-n150/patches/review/0010-linuxkpi-ddi-fma-checked-pci-config.patch` against pinned LinuxKPI and DDI sources. Correction to an initial review note: the extended-config all-ones branch already resets `cfg_size` to `LKPI_PCI_CFG_SIZE` (256 bytes); the earlier suspicion that it remained 4096 bytes was a misread and is withdrawn. No source change was made for that false alarm.
+- Confirmed the FMA candidate is still review-only: owned wrapper negotiates ACCCHK before `pci_config_setup()`, central config accessors perform FLAGERR checks and latch `lp_cfg_fault`, and the two direct config reads in `lkpi_pci_new()` are routed through checked accessors. The patch has not been native-compiled or integrated into A1.
+- Pinned i915 source audit: `i915_driver_remove()` unregisters, synchronizes RCU, calls `i915_gem_suspend()`, removes GVT/display/IRQ/HPD state, calls `i915_gem_driver_remove()`, then `i915_driver_hw_remove()`. The GEM remove path calls `i915_gem_suspend_late()` and `intel_gt_driver_remove()`; GT suspend logic waits for idle and wedges/retires requests on timeout. This source sequence is relevant but does NOT itself prove a safe Bus Master release, nor does it provide the required error propagation for the existing Linux void `pci_clear_master()/pci_disable_device()` APIs.
+- The P0 acceptance requirement remains: stop submissions and prove GT/DMA quiescence; checked Bus Master clear plus readback; on any config/FMA/ownership uncertainty, keep device resources, wrapper and module lifetime pinned in quarantine; only then allow BAR/DMA/devres/config teardown. The pure-C ownership model is not yet wired to LinuxKPI.
+- No native build, driver load, PCI config write, BAR/MMIO, DMA, GPU submission, attach/detach or physical CHUWI operation was performed during this review. Hardware attach/probe remains **BLOCKED**.
+- Detailed review note: `gpu-n150/docs/GPU-RUN012-OWNER-STOP-SOURCE-AUDIT-2026-12-25-RU.md`.
+- Next-session entry point: read this checkpoint and the linked source-audit note first; continue the same project/branch and close integration gaps without weakening VT-d, DMA, PCI ownership, or quarantine invariants.
+
+---
+
 ## LIVE CHECKPOINT — Run #37 strict host PASS: FMA patch apply + Bus Master model + A0/A1 source replay · 2026-12-25
 
 - Run [#37 / 51681215008](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51681215008) SUCCESS on `6dbab31ffb7f380c6b4417b53022aca77670c4b2`; strict INPUTS_ONLY, no VM/native build.
