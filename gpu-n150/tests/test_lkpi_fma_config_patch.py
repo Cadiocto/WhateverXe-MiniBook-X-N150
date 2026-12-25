@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Static contract tests for review patch 0010; not a native DDI test."""
+"""Static contract tests for production patch 0010; not a native DDI test."""
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-PATCH = ROOT / "patches/review/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
+PATCH = ROOT / "patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
 TARGET = "usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c"
 
 
@@ -62,6 +62,49 @@ class LkpiFmaConfigPatchTests(unittest.TestCase):
         block = self.patch[id_start:]
         self.assertLess(block.index("pci_config_teardown"), block.index("lkpi_pci_fm_fini(lp)"))
 
+
+    def test_ddi_init_uses_void_api_and_inout_capability_mask(self):
+        call = self.added.index("ddi_fm_init(dip, &fmcap, NULL);")
+        requested = self.added.index("fmcap = DDI_FM_ACCCHK_CAPABLE;")
+        accepted = self.added.index("if ((fmcap & DDI_FM_ACCCHK_CAPABLE) == 0)")
+        self.assertLess(requested, call)
+        self.assertLess(call, accepted)
+        self.assertNotIn("fmcap = ddi_fm_init", self.added)
+
+    def test_parent_accchk_is_checked_before_child_initialization(self):
+        parent = self.added.index("parent = ddi_get_parent(dip);")
+        parent_cap = self.added.index("ddi_fm_capable(parent) & DDI_FM_ACCCHK_CAPABLE")
+        init = self.added.index("ddi_fm_init(dip, &fmcap, NULL);")
+        self.assertLess(parent, parent_cap)
+        self.assertLess(parent_cap, init)
+
+    def test_fma_finalization_is_guarded_and_not_in_final_put_context(self):
+        guard = self.added.index("if (!lp->lp_fm_initialized)")
+        fini = self.added.index("ddi_fm_fini(lp->lp_pdev.dev.lkpi_dip)")
+        clear = self.added.index("lp->lp_fm_initialized = false;", fini)
+        destructor = self.patch.index("lkpi_pci_free(struct lkpi_pdev *lp)")
+        self.assertLess(guard, fini)
+        self.assertLess(fini, clear)
+        self.assertLess(fini, destructor)
+        self.assertIn("+\tASSERT(!lp->lp_fm_initialized);", self.patch)
+
+    def test_config_error_setup_error_and_id_mismatch_release_fma(self):
+        setup = self.patch.index("if (pci_config_setup(dip, &pdev->lkpi_cfg) != DDI_SUCCESS)")
+        self.assertGreater(self.patch.index("lkpi_pci_fm_fini(lp);", setup), setup)
+        config_error = self.patch.index("+config_error:")
+        config_teardown = self.patch.index("pci_config_teardown(&pdev->lkpi_cfg);", config_error)
+        config_fini = self.patch.index("lkpi_pci_fm_fini(lp);", config_error)
+        self.assertLess(config_teardown, config_fini)
+        id_mismatch = self.patch.index("if (id == NULL)")
+        self.assertGreater(self.patch.index("lkpi_pci_fm_fini(lp);", id_mismatch), id_mismatch)
+        release = self.patch.index("lkpi_pci_fm_fini(lp);", self.patch.index("static void\nlkpi_pci_release"))
+        self.assertGreater(release, 0)
+
+    def test_checked_config_fault_is_sticky_and_blocks_future_io(self):
+        self.assertEqual(self.added.count("ddi_check_acc_handle(dev->lkpi_cfg)"), 2)
+        self.assertEqual(self.added.count("__atomic_store_n(&lp->lp_cfg_fault, 1"), 2)
+        self.assertGreaterEqual(self.added.count("__atomic_load_n(&lp->lp_cfg_fault"), 2)
+        self.assertIn("return (-EIO);", self.added)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

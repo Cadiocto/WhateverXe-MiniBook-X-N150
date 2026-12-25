@@ -1,14 +1,14 @@
 # OI-Intel-N150 production-source patch series
 
-## Current status · GPU-RUN012 · 24 December 2026
+## Current status · GPU-RUN012 · 25 December 2026
 
-The original 0001–0007 source series and A1 inventory delta remain pinned and independently tree-checked. Patch 0008 fixes the `drm_core` CTF translation-unit flag contract proven by RETRY-12 native `drm_core` compilation. Patch 0009 fixes the same common `COMPILE.tu` basename contract in LinuxKPI and drm_helpers, both of which are explicitly built in A0. The full qualification sequence is now A1-specific patches 0001–0007 plus `A1-inventory.diff`, followed by common overlays 0008 and 0009 before A0 export; `gpu-n150/ci/stage_pair.py` enforces this order and reverse proof. Neither patch removes translation units, CTF targets, `ctfconvert`, or ELF/CTF inspections.
+The original 0001–0007 source series and A1 inventory delta remain pinned and independently tree-checked. Patch 0008 fixes the `drm_core` CTF translation-unit flag contract proven by RETRY-12 native `drm_core` compilation. Patch 0009 fixes the same common `COMPILE.tu` basename contract in LinuxKPI and drm_helpers, both of which are explicitly built in A0. Patch 0010 promotes the LinuxKPI FMA/checked-PCI-config implementation from review into the production common overlay sequence. The full qualification sequence is now A1-specific patches 0001–0007 plus `A1-inventory.diff`, followed by common overlays 0008–0010 before A0 export; `gpu-n150/ci/stage_pair.py` enforces this order and reverse proof. Patch 0010 is pinned to `illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`. Updated A0/A1 source trees and manifest hashes await the discovery replay; no new native qualification is claimed.
 
 - 0006 parses the [archived Chuwi npe properties](../docs/RUN012-CHUWI-NPE-RU.md).
 - 0007 corrects bridge translation provenance and overlap checks.
 - 0008 restores `BASENAME_CPPFLAG='-DKBUILD_BASENAME='` and `DEPFLAGS='-MD -MF'` in `usr/src/uts/common/io/drm/drm_core/ctf/flags.sh`. The missing basename prefix caused GCC to receive a naked `"drm_facade_ctf"` argument; missing depfile settings are also corrected at the source fragment, not injected as a build-only workaround.
-- The [review-only drafts](review/README.md) are not part of this production source sequence.
-- Only top-level numbered patches 0001–0009 plus the exact A1 inventory diff are included; do not recurse into `patches/review/`. Patches 0008 and 0009 are common overlays applied before A0 export; patches 0001–0007 and A1 inventory remain the A1-specific transition sequence.
+- The [review-only drafts](review/README.md) are not part of this production source sequence; the review copy of 0010 is retained as historical provenance.
+- Only top-level numbered patches 0001–0010 plus the exact A1 inventory diff are included; do not recurse into `patches/review/`. Patches 0008–0010 are common overlays applied before A0 export; patches 0001–0007 and A1 inventory remain the A1-specific transition sequence.
 - The CTF flags patch has a host argv regression: it checks the exact `COMPILE.tu` expansion, the absence of the naked basename token, real command construction for the `.c` source, and nonempty test fixture `.o/.d` outputs. Those fake outputs exist only inside the isolated unit test; production `.d` files must be emitted by the native compiler.
 - Final native acceptance still requires the OpenIndiana guest to compile `drm_facade_ctf.c`, run `ctfconvert -l drm`, produce `.SUNW_ctf`, and pass subsequent Solaris `ld` link and independent inspectors. The host regression is not native CTF qualification.
 
@@ -120,3 +120,13 @@ The final audit pass also tightened two input edges in patch 0005:
 - prefetchable=-1 is now accepted only when the translation provenance explicitly says ADLN_TRANSLATION_NATIVE_X86_ROOTNEX. It is rejected for ordinary RANGES provenance and is never silently treated as false.
 
 New negative/positive host regression cases are in adln_pci_resources_test.c. Final patch 0005 is now 49,008 bytes, blob e13e5c5bc166d8cc3d5277a007b3b6888645711e. All six production-file bodies were compared to mirrors byte-for-byte, 6/6 exact. No host test or patch apply command was run after this last refinement; host regression status remains BLOCKED / NOT RUN.
+
+
+## Patch 0010 — LinuxKPI DDI FMA and checked PCI configuration
+
+- Production patch: `0010-linuxkpi-ddi-fma-checked-pci-config.patch`; SHA-256 `6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9`.
+- Applies only to `usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c` at pinned illumos-drm commit `f65a9df3079f57a8479cd1d966bcd400e5def710`.
+- Owned wrappers request `DDI_FM_ACCCHK_CAPABLE` during DDI attach before `pci_config_setup()`; the returned output capability mask is checked. Foreign wrappers only observe an existing capability and never initialize or finalize another driver's FMA state.
+- Pinned illumos Gate contract: `ddi_fm_init()` is `void` with an in/out capability-mask argument; `ddi_fm_capable()` returns the capability mask; `ddi_fm_fini()` is attach/detach-context cleanup. `pci_config_setup()` selects `DDI_FLAGERR_ACC` from the device ACCCHK capability. Every checked config read/write tests `ddi_check_acc_handle()`, latches a sticky fault, and rejects subsequent config I/O.
+- Cleanup covers config-setup failure, initialization failure, early config-read fault, ID mismatch, probe-failure release and normal detach. The FMA helper is not called from the final `put_device()` destructor context.
+- Host contract tests target this production patch. The one-time discovery replay recalculates A0/A1 tree and manifest hashes after adding this common overlay; no native build or DDI runtime is claimed here.

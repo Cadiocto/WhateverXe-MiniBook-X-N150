@@ -1,5 +1,7 @@
 # RUN012 · Транзакция GEM и проверка двух устройств
 
+**Обновление 2026-12-25:** `0010-linuxkpi-ddi-fma-checked-pci-config.patch` теперь включён в production common overlay как `gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch`. Копия в `review/` сохранена как исторический provenance; новые тесты и qualification применяют production-путь.
+
 **Только для независимого ревью.** Оба файла лежат вне основной серии. В A0/A1 автоматически не включать. Первичный источник — [illumos-drm f65a9df3](https://github.com/isoriano1968/illumos-drm/tree/f65a9df3079f57a8479cd1d966bcd400e5def710/usr/src/uts/common/io/drm). Применять для чтения в порядке 0001–0007, 0008, 0009. [Проверены](../../evidence/run012/adln-review-0008-0009.txt) прямой и обратный ход, состав и деревья. Rust и FFI не запускались. На хосте нет cargo и rustc.
 
 ## Что меняет 0008

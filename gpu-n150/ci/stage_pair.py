@@ -47,7 +47,8 @@ HASHES = [
     "7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5",
     "09794f976af0874694b0b19578a8aa37ac44582a99dac5c6aa0c5204c6ba7383",
     "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48",
-    "e57fc83de5e94094757c26d8ab5c312e8833ae46604c6471ad671e5612a33d3a"
+    "e57fc83de5e94094757c26d8ab5c312e8833ae46604c6471ad671e5612a33d3a",
+    "6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9"
 ]
 MANIFESTS = {
     "A0": (1579,"6507ba15bcd5cc2055a44a6e537efd292ec5aa758f082cddd84416c145ba4c4b"),
@@ -72,12 +73,12 @@ def oid(path,*args):
 
 def inputs(gpu):
     numbered=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
-    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,10)],
-            "expected numbered patches 0001-0009")
+    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,11)],
+            "expected numbered patches 0001-0010")
     a1_changes=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff"]
-    common_patches=numbered[7:9]
+    common_patches=numbered[7:10]
     ordered=a1_changes+common_patches
-    require(len(ordered)==len(HASHES)==10,"patch/hash inventory length")
+    require(len(ordered)==len(HASHES)==11,"patch/hash inventory length")
     for p,digest in zip(ordered,HASHES):
         require(not p.is_symlink() and sha(p.read_bytes())==digest,"pin mismatch "+str(p))
     return a1_changes,common_patches,ordered
@@ -91,8 +92,9 @@ def apply_common_overlay(repo,common_patches,discover=False):
     if not discover:
         require(tree==A0_TREE,"unexpected A0 tree after common CTF overlays")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(names==sorted([CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS]),
-            "common CTF overlays must change only the three flags fragments")
+    require(names==sorted([CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS,
+                            "usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c"]),
+            "common overlays must change only CTF flags and checked LinuxKPI PCI source")
     for path in (CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS):
         flags=git(repo,"show",":"+path).decode("utf-8")
         require("BASENAME_CPPFLAG='-DKBUILD_BASENAME='" in flags and
@@ -125,7 +127,7 @@ def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=F
     else:
         require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlays")
     names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(len(names)==22 and TUS in names and
+    require(len(names)==23 and TUS in names and
             {CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS}.issubset(names) and
             not set(GUARDS).intersection(names),"changed input set")
     for name in GUARDS:
