@@ -159,7 +159,7 @@ jobs:
           assert d["trees"][:-1] == expected_trees[:-1], d.get("trees")
           assert len(d["a0_tree"]) == 40
           assert d["patches"]["0010-linuxkpi-ddi-fma-checked-pci-config.patch"] == "6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9"
-          assert d["patches"]["0011-linuxkpi-pci-busmaster-owner-teardown.patch"] == "9dd67c4998053e25193c897ccbe3d18b36cce1ef419fb1a07f046af3c539f48c"
+          assert d["patches"]["0011-linuxkpi-pci-busmaster-owner-teardown.patch"] == "fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133"
           assert d["ctf_flags_validation"]["result"] == "PASS"
           assert d["ctf_flags_validation"]["host_smoke"] == "PASS_NON_NATIVE"
           assert d["ctf_flags_validation"]["native"] == "NOT RUN"

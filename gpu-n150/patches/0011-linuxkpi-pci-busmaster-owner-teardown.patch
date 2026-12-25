@@ -724,10 +724,9 @@ diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c b/us
 diff --git a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
 --- a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
 +++ b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
-@@ -6,4 +6,6 @@
+@@ -6,3 +6,5 @@
  ndi_rele_devi	# non-DDI kernel interface (NDI): releases the hold of ndi_hold_devi when the wrapper is put
  ddi_get_child	# non-DDI kernel interface (<sys/sunddi.h>): while a layer device attaches or detaches, its parent is held busy by the framework, and the host/ISA bridge are found among the parent's children instead of with ddi_walk_devs(9F), which must not run then
  ddi_get_next_sibling	# non-DDI kernel interface (<sys/sunddi.h>): the sibling scan of ddi_get_child above
 +mod_hold_dev_by_devi	# non-DDI kernel module hold: retain the owning driver text while a PCI Bus Master claim or quarantine keeps device resources alive
 +mod_rele_dev_by_devi	# paired release of mod_hold_dev_by_devi after checked Bus Master release and final wrapper teardown
- 
