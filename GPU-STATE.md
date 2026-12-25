@@ -9,6 +9,18 @@
 - At this checkpoint, this resume directive changes project governance/status only. No native build, DDI runtime, PCI write, DMA, GPU submission, or physical hardware operation is claimed.
 
 
+## LIVE CHECKPOINT — Run #43 strict host/source-pair qualification PASS · 2026-12-25T09:55:32.923Z
+
+- Run [#43 / 51766052586](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51766052586) **SUCCESS** on source commit `2dd089b33b26dc7dfc1f650e458d4f5b0a95ef60`. Strict `INPUTS_ONLY`; no OpenIndiana guest/native A0/A1 build was launched.
+- Pinned illumos DRM checkout and illumos Gate DDI mapfile PASS. Production LinuxKPI FMA checked-config static suite **15/15 PASS**; standalone Bus Master owner regression **19/19 PASS**; QEMU/KVM host controls **6/6 PASS**; A0/A1 request/source contracts **29/29 PASS**; CTF flags validation **5/5 PASS**; partial collection **1/1**, linker capture **3/3**, Rust trace **2/2**, object dependency **9/9**, independent object inspector **4/4**, and seal **2/2** PASS.
+- Production patch application and strict source-pair replay PASS. The stage script SHA-256 is `a049a4312e0cbbf0cde19c0882dc8dcf5295ada9029be9e1e9669ec3d8ccd54d`; A0 tree `16ccd96dff936c97b258690c33a2453c8400f9ed`; A1 final tree `bf86a620e7bdea3e45cdf5bca846d790825b8cd4`; manifests A0 1579 / `418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c`, A1 1594 / `bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1`.
+- Artifact [17840838308](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51766052586/artifacts/17840838308), SHA-256 `f3f1e7524bdf56c880ac5fc3a0ca078be4f100fbe9abd9516b401a0b162cee9c`. This is a host evidence package, not a native binary qualification.
+- Historical host workflow failures #38–#42 remain recorded above; their isolated test-contract mismatches are corrected, and Run #43 is the first strict INPUTS_ONLY PASS with production patch 0010 and refreshed pins.
+- Current phase: production LinuxKPI FMA/checked-config overlay is now host-qualified; **real in-wrapper Bus Master ownership and teardown quarantine remain P0 OPEN**. i915 hardware attach, ABI/runtime load, physical CHUWI and native OpenIndiana build remain NOT QUALIFIED.
+- Next: add per-owned-device Bus Master state and a serialized, FMA-checked PCI_COMMAND API to the actual `lkpi_pdev`; route i915's unique master claim and its probe/remove unwind through checked result handling; retain devres/config/BAR/wrapper/module on quarantine.
+
+---
+
 ## LIVE CHECKPOINT — Run #42 isolated remaining stale A0/manifest expectations · 2026-12-25T09:52:06.636Z
 
 - Run [#42 / 51765866803](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51765866803) passed pinned source preparation and all preceding host suites, then failed **1/29** A01 contract tests. The remaining assertion compared active A0 tree `16ccd96d...` with the old pre-0010 A0 tree `0cefb013...`; the same test still contained old A0/A1 manifest digests.
