@@ -1,0 +1,3167 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c
+index b2afe0ce2e272ff52f1bd9aab1c78b9eba820478..b5ed76c867adce353052bd9d252685c33a0d68e4 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_bios.c
+@@ -27,6 +27,7 @@
+ 
+ #include <linux/debugfs.h>
+ #include <linux/firmware.h>
++#include <linux/unaligned.h>
+ 
+ #include <drm/display/drm_dp_helper.h>
+ #include <drm/display/drm_dsc_helper.h>
+@@ -80,14 +81,19 @@ struct intel_bios_encoder_data {
+ #define	TARGET_ADDR1	0x70
+ #define	TARGET_ADDR2	0x72
+ 
++/* The extended length excludes the version and the length itself. */
++static u32 bdb_extra_header(enum bdb_block_id id, const u8 *payload)
++{
++	return id == BDB_MIPI_SEQUENCE && payload[0] >= 3 ? 5 : 0;
++}
++
+ /* Get BDB block size given a pointer to Block ID. */
+ static u32 _get_blocksize(const u8 *block_base)
+ {
+-	/* The MIPI Sequence Block v3+ has a separate size field. */
+-	if (*block_base == BDB_MIPI_SEQUENCE && *(block_base + 3) >= 3)
+-		return *((const u32 *)(block_base + 4));
+-	else
+-		return *((const u16 *)(block_base + 1));
++	if (bdb_extra_header(*block_base, block_base + 3))
++		return get_unaligned_le32(block_base + 4);
++
++	return get_unaligned_le16(block_base + 1);
+ }
+ 
+ /* Get BDB block size give a pointer to data after Block ID and Block Size. */
+@@ -101,27 +107,28 @@ find_raw_section(const void *_bdb, enum bdb_block_id section_id)
+ {
+ 	const struct bdb_header *bdb = _bdb;
+ 	const u8 *base = _bdb;
+-	int index = 0;
+-	u32 total, current_size;
+-	enum bdb_block_id current_id;
++	u32 index = bdb->header_size;
++	u32 total = bdb->bdb_size;
+ 
+-	/* skip to first section */
+-	index += bdb->header_size;
+-	total = bdb->bdb_size;
++	/* A non-empty section contains at least one byte after the header. */
++	while (index < total && total - index > 3) {
++		enum bdb_block_id id = base[index];
++		u32 extra = bdb_extra_header(id, base + index + 3);
++		u32 size;
+ 
+-	/* walk the sections looking for section_id */
+-	while (index + 3 < total) {
+-		current_id = *(base + index);
+-		current_size = _get_blocksize(base + index);
+-		index += 3;
++		if (extra > total - index - 3)
++			return NULL;
+ 
+-		if (index + current_size > total)
++		size = _get_blocksize(base + index);
++		index += 3;
++		if (size > total - index - extra)
+ 			return NULL;
+ 
+-		if (current_id == section_id)
++		if (id == section_id)
+ 			return base + index;
+ 
+-		index += current_size;
++		/* Keep the walk and the copy in init_bdb_block() in sync. */
++		index += extra + size;
+ 	}
+ 
+ 	return NULL;
+@@ -478,14 +485,7 @@ init_bdb_block(struct intel_display *display,
+ 	drm_WARN(display->drm, min_size == 0,
+ 		 "Block %d min_size is zero\n", section_id);
+ 
+-	block_size = get_blocksize(block);
+-
+-	/*
+-	 * Version number and new block size are considered
+-	 * part of the header for MIPI sequenece block v3+.
+-	 */
+-	if (section_id == BDB_MIPI_SEQUENCE && *(const u8 *)block >= 3)
+-		block_size += 5;
++	block_size = get_blocksize(block) + bdb_extra_header(section_id, block);
+ 
+ 	entry = kzalloc_flex(*entry, data, max(min_size, block_size) + 3);
+ 	if (!entry) {
+@@ -963,7 +963,7 @@ parse_generic_dtd(struct intel_display *display,
+ 		return;
+ 
+ 	generic_dtd = bdb_find_section(display, BDB_GENERIC_DTD);
+-	if (!generic_dtd)
++	if (!generic_dtd || get_blocksize(generic_dtd) < sizeof(*generic_dtd))
+ 		return;
+ 
+ 	if (generic_dtd->gdtd_size < sizeof(struct generic_dtd_entry)) {
+@@ -979,14 +979,16 @@ parse_generic_dtd(struct intel_display *display,
+ 
+ 	num_dtd = (get_blocksize(generic_dtd) -
+ 		   sizeof(struct bdb_generic_dtd)) / generic_dtd->gdtd_size;
+-	if (panel->vbt.panel_type >= num_dtd) {
++	if (panel->vbt.panel_type < 0 || panel->vbt.panel_type >= num_dtd) {
+ 		drm_err(display->drm,
+ 			"Panel type %d not found in table of %d DTD's\n",
+ 			panel->vbt.panel_type, num_dtd);
+ 		return;
+ 	}
+ 
+-	dtd = &generic_dtd->dtd[panel->vbt.panel_type];
++	/* The unknown tail of each extended record is part of the stride. */
++	dtd = (const void *)((const u8 *)generic_dtd->dtd +
++			     panel->vbt.panel_type * generic_dtd->gdtd_size);
+ 
+ 	panel_fixed_mode = kzalloc_obj(*panel_fixed_mode);
+ 	if (!panel_fixed_mode)
+@@ -1718,8 +1720,8 @@ parse_mipi_config(struct intel_display *display,
+ 		  struct intel_panel *panel)
+ {
+ 	const struct bdb_mipi_config *start;
+-	const struct mipi_config *config;
+-	const struct mipi_pps_data *pps;
++	struct mipi_config *config;
++	struct mipi_pps_data *pps;
+ 	int panel_type = panel->vbt.panel_type;
+ 	enum port port;
+ 
+@@ -1729,6 +1731,10 @@ parse_mipi_config(struct intel_display *display,
+ 
+ 	/* Initialize this to undefined indicating no generic MIPI support */
+ 	panel->vbt.dsi.panel_id = MIPI_DSI_UNDEFINED_PANEL_ID;
++	panel->vbt.dsi.orientation = DRM_MODE_PANEL_ORIENTATION_UNKNOWN;
++	/* Unlike the LFP tables, BDB 52 has only six slots. */
++	if (panel_type < 0 || panel_type >= MAX_MIPI_CONFIGURATIONS)
++		return;
+ 
+ 	start = bdb_find_section(display, BDB_MIPI_CONFIG);
+ 	if (!start) {
+@@ -1739,24 +1745,27 @@ parse_mipi_config(struct intel_display *display,
+ 	drm_dbg_kms(display->drm, "Found MIPI Config block, panel index = %d\n",
+ 		    panel_type);
+ 
+-	/*
+-	 * get hold of the correct configuration block and pps data as per
+-	 * the panel_type as index
+-	 */
+-	config = &start->config[panel_type];
+-	pps = &start->pps[panel_type];
++	/* Padding in init_bdb_block() is not firmware-provided panel data. */
++	if (get_blocksize(start) < offsetofend(struct bdb_mipi_config,
++					      config[panel_type]) ||
++	    (display->vbt.version >= 177 &&
++	     get_blocksize(start) < offsetofend(struct bdb_mipi_config,
++					       pps[panel_type])))
++		return;
+ 
+-	/* store as of now full data. Trim when we realise all is not needed */
+-	panel->vbt.dsi.config = kmemdup(config, sizeof(struct mipi_config), GFP_KERNEL);
+-	if (!panel->vbt.dsi.config)
++	config = kmemdup(&start->config[panel_type], sizeof(*config), GFP_KERNEL);
++	if (!config)
+ 		return;
+ 
+-	panel->vbt.dsi.pps = kmemdup(pps, sizeof(struct mipi_pps_data), GFP_KERNEL);
+-	if (!panel->vbt.dsi.pps) {
+-		kfree(panel->vbt.dsi.config);
++	pps = kmemdup(&start->pps[panel_type], sizeof(*pps), GFP_KERNEL);
++	if (!pps) {
++		kfree(config);
+ 		return;
+ 	}
+ 
++	/* Publish the pair only when both allocations succeeded. */
++	panel->vbt.dsi.config = config;
++	panel->vbt.dsi.pps = pps;
+ 	parse_dsi_backlight_ports(display, panel, port);
+ 
+ 	/* FIXME is the 90 vs. 270 correct? */
+@@ -1797,16 +1806,20 @@ find_panel_sequence_block(struct intel_display *display,
+ 	const u8 *data = &sequence->data[0];
+ 	u8 current_id;
+ 	u32 current_size;
+-	int header_size = sequence->version >= 3 ? 5 : 3;
+-	int index = 0;
++	u32 header_size = sequence->version >= 3 ? 5 : 3;
++	u32 index = 0;
+ 	int i;
+ 
+-	/* skip new block size */
++	/* Legacy sizes include the version byte, extended lengths do not. */
++	if (!total)
++		return NULL;
+ 	if (sequence->version >= 3)
+ 		data += 4;
++	else
++		total--;
+ 
+ 	for (i = 0; i < MAX_MIPI_CONFIGURATIONS && index < total; i++) {
+-		if (index + header_size > total) {
++		if (header_size > total - index) {
+ 			drm_err(display->drm,
+ 				"Invalid sequence block (header)\n");
+ 			return NULL;
+@@ -1814,13 +1827,13 @@ find_panel_sequence_block(struct intel_display *display,
+ 
+ 		current_id = *(data + index);
+ 		if (sequence->version >= 3)
+-			current_size = *((const u32 *)(data + index + 1));
++			current_size = get_unaligned_le32(data + index + 1);
+ 		else
+-			current_size = *((const u16 *)(data + index + 1));
++			current_size = get_unaligned_le16(data + index + 1);
+ 
+ 		index += header_size;
+ 
+-		if (index + current_size > total) {
++		if (current_size > total - index) {
+ 			drm_err(display->drm, "Invalid sequence block\n");
+ 			return NULL;
+ 		}
+@@ -1842,7 +1855,7 @@ find_panel_sequence_block(struct intel_display *display,
+ static int goto_next_sequence(struct intel_display *display,
+ 			      const u8 *data, int index, int total)
+ {
+-	u16 len;
++	u32 len;
+ 
+ 	/* Skip Sequence Byte. */
+ 	for (index = index + 1; index < total; index += len) {
+@@ -1856,7 +1869,7 @@ static int goto_next_sequence(struct intel_display *display,
+ 			if (index + 4 > total)
+ 				return 0;
+ 
+-			len = *((const u16 *)(data + index + 2)) + 4;
++			len = get_unaligned_le16(data + index + 2) + 4;
+ 			break;
+ 		case MIPI_SEQ_ELEM_DELAY:
+ 			len = 4;
+@@ -1889,7 +1902,7 @@ static int goto_next_sequence_v3(struct intel_display *display,
+ 	 * Could skip sequence based on Size of Sequence alone, but also do some
+ 	 * checking on the structure.
+ 	 */
+-	if (total < 5) {
++	if (index < 0 || index > total || total - index < 5) {
+ 		drm_err(display->drm, "Too small sequence size\n");
+ 		return 0;
+ 	}
+@@ -1902,16 +1915,16 @@ static int goto_next_sequence_v3(struct intel_display *display,
+ 	 * includes MIPI_SEQ_ELEM_END byte, excludes the final MIPI_SEQ_END
+ 	 * byte.
+ 	 */
+-	size_of_sequence = *((const u32 *)(data + index));
++	size_of_sequence = get_unaligned_le32(data + index);
+ 	index += 4;
+ 
+-	seq_end = index + size_of_sequence;
+-	if (seq_end > total) {
++	if (size_of_sequence > (u32)(total - index)) {
+ 		drm_err(display->drm, "Invalid sequence size\n");
+ 		return 0;
+ 	}
+ 
+-	for (; index < total; index += len) {
++	seq_end = index + size_of_sequence;
++	for (; index < seq_end; index += len) {
+ 		u8 operation_byte = *(data + index);
+ 		index++;
+ 
+@@ -1924,8 +1937,12 @@ static int goto_next_sequence_v3(struct intel_display *display,
+ 			return index;
+ 		}
+ 
+-		len = *(data + index);
+-		index++;
++		if (index >= seq_end)
++			return 0;
++		len = data[index++];
++		/* Leave room for MIPI_SEQ_ELEM_END in this sequence. */
++		if (len >= seq_end - index)
++			return 0;
+ 
+ 		/*
+ 		 * FIXME: Would be nice to check elements like for v1/v2 in
+@@ -2108,7 +2125,11 @@ parse_mipi_sequence(struct intel_display *display,
+ 
+ 	/* Parse the sequences, store pointers to each sequence. */
+ 	for (;;) {
+-		u8 seq_id = *(data + index);
++		u8 seq_id;
++
++		if ((u32)index >= seq_size)
++			goto err;
++		seq_id = data[index];
+ 		if (seq_id == MIPI_SEQ_END)
+ 			break;
+ 
+@@ -3398,13 +3419,12 @@ void intel_bios_fini_panel(struct intel_panel *panel)
+ 	kfree(panel->vbt.lfp_vbt_mode);
+ 	panel->vbt.lfp_vbt_mode = NULL;
+ 	kfree(panel->vbt.dsi.data);
+-	panel->vbt.dsi.data = NULL;
+ 	kfree(panel->vbt.dsi.pps);
+-	panel->vbt.dsi.pps = NULL;
+ 	kfree(panel->vbt.dsi.config);
+-	panel->vbt.dsi.config = NULL;
+ 	kfree(panel->vbt.dsi.deassert_seq);
+-	panel->vbt.dsi.deassert_seq = NULL;
++	/* Sequence pointers borrow storage from data and deassert_seq. */
++	memset(&panel->vbt.dsi, 0, sizeof(panel->vbt.dsi));
++	panel->vbt.dsi.orientation = DRM_MODE_PANEL_ORIENTATION_UNKNOWN;
+ }
+ 
+ /**
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
+index f0da923ed5e614ebd5cac434f8ed03fa4c541cfe..8ea8567a48ff1022a5ab18ecb317d5bbaa6483dc 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
+@@ -28,6 +28,10 @@
+ 
+ #include <drm/drm_cache.h>
+ #include <drm/drm_print.h>
++#ifdef __illumos__
++#include <drm/drm_gem.h>
++#include <drm/drm_illumos.h>
++#endif
+ 
+ #include "display/intel_frontbuffer.h"
+ #include "pxp/intel_pxp.h"
+@@ -445,11 +449,17 @@ static void __i915_gem_free_objects(struct drm_i915_private *i915,
+ 	struct drm_i915_gem_object *obj, *on;
+ 
+ 	llist_for_each_entry_safe(obj, on, freed, freed) {
++#ifdef __illumos__
++		struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++		bool held = lkpi_pci_unbind_enter(pdev) == 0;
++#endif
+ 		might_sleep();
+ #ifdef __illumos__
+-		/* No delayed backend in this port can report a failed unbind
++		/* The worker is an IO user until handoff to RCU. The separate
++		 * private BO count pins DRM until the RCU callback itself.
++		 * No delayed backend in this port can report a failed unbind
+ 		 * to this owner. Never hand off the last reference in that case. */
+-		if (i915n_release_blocked(i915) || obj->ops->delayed_free ||
++		if (!held || i915n_release_blocked(i915) || obj->ops->delayed_free ||
+ 		    drm_illumos_gem_private_ready(&obj->base) ||
+ 		    __i915_gem_object_pages_fini(obj) || i915n_release_blocked(i915)) {
+ retain:
+@@ -458,6 +468,8 @@ retain:
+ 			atomic_set(&i915->i915n.tlb_failed, 1);
+ 			i915n_memory_fault(i915);
+ 			llist_add(&obj->freed, &i915->i915n.tlb_held);
++			if (held)
++				lkpi_pci_io_exit(pdev);
+ 			atomic_dec(&i915->mm.free_count);
+ 			continue;
+ 		}
+@@ -473,12 +485,17 @@ retain:
+ 		/* The Rust reservation and exporter stay live until the last
+ 		 * backend callback has returned, including all VMA use. */
+ 		if (i915n_release_blocked(i915) ||
+-		    drm_illumos_gem_private_finish(&obj->base))
++		    drm_illumos_gem_private_finish(&obj->base) ||
++		    i915n_release_blocked(i915))
+ 			goto retain;
+ #endif
+ 
+ 		/* But keep the pointer alive for RCU-protected lookups */
+ 		call_rcu(&obj->rcu, __i915_gem_free_object_rcu);
++#ifdef __illumos__
++		/* May have completed already. No more accesses through obj. */
++		lkpi_pci_io_exit(pdev);
++#endif
+ 		cond_resched();
+ 	}
+ }
+@@ -963,8 +980,39 @@ extern ddi_umem_cookie_t i915_illumos_gem_umem(struct drm_gem_object *obj);
+ static int i915_illumos_gem_mapped(struct drm_gem_object *obj,
+ 				  struct drm_illumos_mapping *map)
+ {
++	struct drm_i915_private *i915 = to_i915(obj->dev);
++	int err;
++
+ 	(void)map;
+-	return i915n_memory_closed(to_i915(obj->dev)) ? -EIO : 0;
++	if (!i915n_submission_enter(i915))
++		return -EIO;
++	/* The piece already owns a GEM reference and is in the locked
++	 * list. Admission grants no PTE. Each load takes its own ticket. */
++	err = i915n_memory_closed(i915) ? -EIO : 0;
++	i915n_submission_exit(i915);
++	return err;
++}
++
++/*
++ * Called even for a fixed shmem object. A fault can come from an ioctl
++ * copying user data while holding an object lock. Take no reservation,
++ * ww or driver mutex here. DEVMAP_UNLOCK is drained by the Rust core.
++ * The framework expects positive errno and the original load result.
++ */
++static int i915_illumos_gem_access(struct drm_gem_object *obj,
++				  struct drm_illumos_mapping *map,
++				  struct drm_illumos_fault *fault)
++{
++	struct drm_i915_private *i915 = to_i915(obj->dev);
++	int err;
++
++	if (!drm_illumos_mapping_is_settled(map) ||
++	    !i915n_submission_enter(i915))
++		return EIO;
++	err = i915n_memory_closed(i915) ? EIO :
++		drm_illumos_fault_default_access(fault);
++	i915n_submission_exit(i915);
++	return err;
+ }
+ #endif
+ 
+@@ -978,6 +1026,7 @@ static const struct drm_gem_object_funcs i915_gem_object_funcs = {
+ 	 */
+ 	.illumos_umem = i915_illumos_gem_umem,
+ 	.illumos_mapped = i915_illumos_gem_mapped,
++	.illumos_access = i915_illumos_gem_access,
+ 	/* i915_gem_close_object() drops the file's lookup tables (LUTs). */
+ 	.illumos_close_every_handle = true,
+ #endif
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+index 662dc9e012b05dff91af2183cd89b3cd6e49d482..e029edbff96879c8b18252c34b97d2d6d33a31e4 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+@@ -126,6 +126,10 @@ int i915_ggtt_init_hw(struct drm_i915_private *i915)
+ 	return 0;
+ }
+ 
++#ifdef __illumos__
++static void nop_clear_range(struct i915_address_space *, u64, u64);
++#endif
++
+ /**
+  * i915_ggtt_suspend_vm - Suspend the memory mappings for a GGTT or DPT VM
+  * @vm: The VM to suspend the mappings for
+@@ -151,8 +155,10 @@ retry:
+ #ifdef __illumos__
+ 	/* evict_all is the DPT API. Neither the void DPT detacher nor the
+ 	 * GGTT nop_clear_range path can vouch for retired translations. */
+-	if (atomic_read(&vm->i915->i915n.tlb_failed) ||
+-	    (evict_all && !list_empty(&vm->bound_list))) {
++	if (i915n_memory_closed(vm->i915) ||
++	    (evict_all != !!vm->is_dpt) || (!!vm->is_ggtt == !!vm->is_dpt) ||
++	    (!list_empty(&vm->bound_list) &&
++	    (evict_all || vm->clear_range == nop_clear_range))) {
+ 		atomic_set(&vm->i915->i915n.tlb_failed, 1);
+ 		mutex_unlock(&vm->mutex);
+ 		i915n_memory_fault(vm->i915);
+@@ -241,6 +247,10 @@ void i915_ggtt_suspend(struct i915_ggtt *ggtt)
+ 		return;
+ #endif
+ 	ggtt->invalidate(ggtt);
++#ifdef __illumos__
++	if (i915n_memory_closed(ggtt->vm.i915))
++		return;
++#endif
+ 
+ 	list_for_each_entry(gt, &ggtt->gt_list, ggtt_link)
+ 		intel_gt_check_and_clear_faults(gt);
+@@ -291,8 +301,19 @@ static void guc_ggtt_ct_invalidate(struct intel_gt *gt)
+ 	struct intel_uncore *uncore = gt->uncore;
+ 	intel_wakeref_t wakeref;
+ 
++#ifdef __illumos__
++	int err = -EAGAIN;
++
++	/* No wakeref means no CT command was sent. Never retire a VMA
++	 * on the assumption that an inactive GuC acknowledged the flush. */
++	with_intel_runtime_pm_if_active(uncore->rpm, wakeref)
++		err = intel_guc_invalidate_tlb_guc(gt_to_guc(gt));
++	if (err)
++		i915n_memory_fault(gt->i915);
++#else
+ 	with_intel_runtime_pm_if_active(uncore->rpm, wakeref)
+ 		intel_guc_invalidate_tlb_guc(gt_to_guc(gt));
++#endif
+ }
+ 
+ static void guc_ggtt_invalidate(struct i915_ggtt *ggtt)
+@@ -300,9 +321,17 @@ static void guc_ggtt_invalidate(struct i915_ggtt *ggtt)
+ 	struct drm_i915_private *i915 = ggtt->vm.i915;
+ 	struct intel_gt *gt;
+ 
++#ifdef __illumos__
++	if (i915n_memory_closed(i915))
++		return;
++#endif
+ 	gen8_ggtt_invalidate(ggtt);
+ 
+ 	list_for_each_entry(gt, &ggtt->gt_list, ggtt_link) {
++#ifdef __illumos__
++		if (i915n_memory_closed(i915))
++			return;
++#endif
+ 		if (intel_guc_tlb_invalidation_is_available(gt_to_guc(gt)))
+ 			guc_ggtt_ct_invalidate(gt);
+ 		else if (GRAPHICS_VER(i915) >= 12)
+@@ -1146,6 +1175,15 @@ int i915_init_ggtt(struct drm_i915_private *i915)
+ }
+ 
+ #ifdef __illumos__
++/* READY is valid for normal BO retirement, never for discarding the
++ * one GGTT scratch owner. No assertion about a PPGTT proves this. */
++static bool i915n_ggtt_releasable(struct drm_i915_private *i915)
++{
++	return i915->i915n.phase == I915N_MASTER &&
++	       lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
++	       !i915n_release_blocked(i915);
++}
++
+ /* GEM free callbacks may requeue through RCU. Never spin on a leak. */
+ bool i915n_ggtt_drain_freed(struct drm_i915_private *i915)
+ {
+@@ -1177,9 +1215,10 @@ int i915n_ggtt_close_maps(struct drm_i915_private *i915)
+ 	bool idle;
+ 	int ret;
+ 
+-	if (life->phase != I915N_MASTER || life->hw < I915N_GGTT ||
++	if (!i915n_ggtt_releasable(i915) || life->hw < I915N_GGTT ||
+ 	    !ggtt || ggtt->vm.i915 != i915 || ggtt->vm.gt != to_gt(i915) ||
+ 	    !ggtt->gsm || ggtt->alias || !ggtt->vm.scratch[0] ||
++	    ggtt->vm.top || ggtt->vm.is_dpt ||
+ 	    !ggtt->vm.cleanup || !i915->wq ||
+ 	    lkpi_pci_busmaster_quarantined(pdev) || lkpi_pci_busmaster_owned(pdev))
+ 		return -EIO;
+@@ -1214,6 +1253,8 @@ int i915n_ggtt_close_maps(struct drm_i915_private *i915)
+ 				return -EBUSY;
+ 		}
+ 	}
++	if (!i915n_ggtt_releasable(i915))
++		return -EIO;
+ 	if (life->wc_ready) {
+ 		if (!life->vm_initialized || !ggtt->iomap.size ||
+ 		    ggtt->iomap.size != ggtt->mappable_end ||
+@@ -1222,13 +1263,18 @@ int i915n_ggtt_close_maps(struct drm_i915_private *i915)
+ 		ret = lkpi_ggtt_iounmap(&i915->drm, &ggtt->iomap.iomem);
+ 		if (ret)
+ 			return ret;
++		if (!i915n_ggtt_releasable(i915))
++			return -EIO;
+ 		arch_phys_wc_del(ggtt->mtrr);
+ 		ggtt->iomap.size = 0;
+ 		life->wc_ready = false;
+ 	} else if (ggtt->iomap.iomem || ggtt->iomap.size) {
+ 		return -EBUSY;
+ 	}
+-	return lkpi_ggtt_iounmap(&i915->drm, &ggtt->gsm);
++	if (!i915n_ggtt_releasable(i915))
++		return -EIO;
++	ret = lkpi_ggtt_iounmap(&i915->drm, &ggtt->gsm);
++	return ret ?: (i915n_ggtt_releasable(i915) ? 0 : -EIO);
+ }
+ #endif
+ 
+@@ -1281,7 +1327,13 @@ static void ggtt_cleanup_hw(struct i915_ggtt *ggtt)
+ 	intel_vgt_deballoon(ggtt);
+ 
+ 	ggtt->vm.cleanup(&ggtt->vm);
+-
++#ifdef __illumos__
++	if (ggtt->vm.scratch[0] || !i915n_ggtt_releasable(ggtt->vm.i915)) {
++		mutex_unlock(&ggtt->vm.mutex);
++		i915n_memory_fault(ggtt->vm.i915);
++		return;
++	}
++#endif
+ 	mutex_unlock(&ggtt->vm.mutex);
+ 	i915_address_space_fini(&ggtt->vm);
+ 
+@@ -1302,7 +1354,8 @@ void i915_ggtt_driver_release(struct drm_i915_private *i915)
+ 	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
+ 
+ #ifdef __illumos__
+-	if (ggtt->gsm || ggtt->iomap.iomem || i915->i915n.wc_ready) {
++	if (!i915n_ggtt_releasable(i915) ||
++	    ggtt->gsm || ggtt->iomap.iomem || i915->i915n.wc_ready) {
+ 		lkpi_pci_teardown_block(to_pci_dev(i915->drm.dev));
+ 		return;
+ 	}
+@@ -1333,7 +1386,8 @@ void i915_ggtt_driver_late_release(struct drm_i915_private *i915)
+ 
+ #ifdef __illumos__
+ 	/* ggtt_probe_hw initialized _resv before ggtt_init_hw and vm.mutex. */
+-	if (ggtt->gsm || ggtt->iomap.iomem ||
++	if (!i915n_ggtt_releasable(i915) || ggtt->vm.scratch[0] ||
++	    ggtt->gsm || ggtt->iomap.iomem ||
+ 	    kref_read(&ggtt->vm.resv_ref) != 1) {
+ 		lkpi_pci_teardown_block(to_pci_dev(i915->drm.dev));
+ 		return;
+@@ -1464,10 +1518,26 @@ static void gen6_gmch_remove(struct i915_address_space *vm)
+ 	struct i915_ggtt *ggtt = i915_vm_to_ggtt(vm);
+ 
+ 	iounmap(ggtt->gsm);
+-#endif
+ 	free_scratch(vm);
+-#ifdef __illumos__
+-	vm->scratch[0] = NULL;
++#else
++	struct drm_i915_private *i915 = vm->i915;
++	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++
++	if (!i915n_ggtt_releasable(i915) || vm->is_dpt || vm->top ||
++	    !vm->scratch[0] || !to_gt(i915)->ggtt ||
++	    &to_gt(i915)->ggtt->vm != vm || lkpi_pci_unbind_enter(pdev)) {
++		i915n_memory_fault(i915);
++		return;
++	}
++	if (i915n_ggtt_releasable(i915)) {
++		free_scratch(vm);
++		/* Last put transfers ownership to the GEM worker. Never
++		 * repeat it, even if a concurrent fault retains the BO. */
++		vm->scratch[0] = NULL;
++	} else {
++		i915n_memory_fault(i915);
++	}
++	lkpi_pci_io_exit(pdev);
+ #endif
+ }
+ 
+@@ -1923,6 +1993,10 @@ void i915_ggtt_resume(struct i915_ggtt *ggtt)
+ 		intel_uc_resume_mappings(&gt->uc);
+ 
+ 	ggtt->invalidate(ggtt);
++#ifdef __illumos__
++	if (i915n_memory_closed(ggtt->vm.i915))
++		return;
++#endif
+ 
+ 	if (flush)
+ 		wbinvd_on_all_cpus();
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+index 6071f2ce6c38d22eadb330ea0eb03846e1412fa0..37dfbf8abdacd0a778691c3fd55445315a1a6727 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+@@ -695,35 +695,55 @@ int intel_gt_wait_for_idle(struct intel_gt *gt, long timeout)
+ 	long remaining_timeout;
+ #ifdef __illumos__
+ 	unsigned long deadline = jiffies + timeout;
+-#endif
++	bool waiting = timeout > 0;
++	long budget;
++	int err;
+ 
++	if (timeout < 0)
++		return -EINVAL;
++	/* A sleeping GT cannot satisfy a pending host GuC reply. */
++	if (!intel_gt_pm_is_awake(gt))
++		return intel_uc_wait_for_idle(&gt->uc, 0);
++#else
+ 	/* If the device is asleep, we have no requests outstanding */
+ 	if (!intel_gt_pm_is_awake(gt))
+ 		return 0;
++#endif
+ 
+ 	while ((timeout = intel_gt_retire_requests_timeout(gt, timeout,
+ 							   &remaining_timeout)) > 0) {
++		cond_resched();
++		if (signal_pending(current))
++			return -EINTR;
+ #ifdef __illumos__
+-		/* A contended timeline can return the same timeout forever. */
+-		long budget = (long)(deadline - jiffies);
+-
++		/* Include the yield in this retry's budget. */
++		budget = (long)(deadline - jiffies);
+ 		if (budget <= 0)
+ 			return -ETIME;
+-		if (timeout > budget)
+-			timeout = budget;
++		timeout = min(timeout, budget);
+ #endif
+-		cond_resched();
+-		if (signal_pending(current))
+-			return -EINTR;
+ 	}
+ 
+ 	if (timeout)
+ 		return timeout;
+ 
++#ifdef __illumos__
++	if (remaining_timeout < 0)
++		return remaining_timeout;
++	budget = (long)(deadline - jiffies);
++	if (waiting && (budget <= 0 || !remaining_timeout))
++		return -ETIME;
++	err = intel_uc_wait_for_idle(&gt->uc,
++				     waiting ? min(remaining_timeout, budget) : 0);
++	if (!err && waiting && (long)(deadline - jiffies) <= 0)
++		return -ETIME;
++	return err;
++#else
+ 	if (remaining_timeout < 0)
+ 		remaining_timeout = 0;
+ 
+ 	return intel_uc_wait_for_idle(&gt->uc, remaining_timeout);
++#endif
+ }
+ 
+ int intel_gt_init(struct intel_gt *gt)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
+index 08d66211d9f74bc948541037da0154e81e6522f7..13de6d871676194b485f76cdf323f46c667bafdb 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
+@@ -388,12 +388,14 @@ void intel_gt_suspend_late(struct intel_gt *gt)
+ 	GT_TRACE(gt, "\n");
+ }
+ 
+-void intel_gt_runtime_suspend(struct intel_gt *gt)
++int intel_gt_runtime_suspend(struct intel_gt *gt)
+ {
+-	intel_gt_bind_context_set_unready(gt);
+-	intel_uc_runtime_suspend(&gt->uc);
++	int err;
+ 
++	intel_gt_bind_context_set_unready(gt);
++	err = intel_uc_runtime_suspend(&gt->uc);
+ 	GT_TRACE(gt, "\n");
++	return err;
+ }
+ 
+ int intel_gt_runtime_resume(struct intel_gt *gt)
+@@ -409,6 +411,11 @@ int intel_gt_runtime_resume(struct intel_gt *gt)
+ 	intel_ggtt_restore_fences(gt->ggtt);
+ 
+ 	ret = intel_uc_runtime_resume(&gt->uc);
++#ifdef __illumos__
++	ret = i915n_owner_status(gt->i915, ret);
++	if (!ret && i915n_memory_closed(gt->i915))
++		ret = -EIO;
++#endif
+ 	if (ret)
+ 		return ret;
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.h
+index 6f25c747bc29b1c4be0760859fb83f6610d6f615..09dee7c4409a7ff709bc97b96a8ecf453195fbdd 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.h
+@@ -100,7 +100,7 @@ void intel_gt_suspend_late(struct intel_gt *gt);
+ int intel_gt_resume(struct intel_gt *gt);
+ void intel_gt_resume_early(struct intel_gt *gt);
+ 
+-void intel_gt_runtime_suspend(struct intel_gt *gt);
++int intel_gt_runtime_suspend(struct intel_gt *gt);
+ int intel_gt_runtime_resume(struct intel_gt *gt);
+ 
+ ktime_t intel_gt_get_awake_time(const struct intel_gt *gt);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+index 96a6e8de070eaf13b72675fc96441f50343cd1da..cbf2bf12742afed24f54a16218a65f9ce3b16e1c 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+@@ -130,6 +130,20 @@ void intel_engine_fini_retire(struct intel_engine_cs *engine)
+ 	GEM_BUG_ON(engine->retire);
+ }
+ 
++#ifdef __illumos__
++/* Account for workqueue flushes, lock contention and time spent retiring
++ * other timelines. A negative wait result is an error, never a budget.
++ */
++static long i915n_retire_left(long budget, unsigned long deadline)
++{
++	long left = (long)(deadline - jiffies);
++
++	if (budget <= 0)
++		return budget;
++	return left > 0 ? min(left, budget) : 0;
++}
++#endif
++
+ long intel_gt_retire_requests_timeout(struct intel_gt *gt, long timeout,
+ 				      long *remaining_timeout)
+ {
+@@ -137,6 +151,15 @@ long intel_gt_retire_requests_timeout(struct intel_gt *gt, long timeout,
+ 	struct intel_timeline *tl, *tn;
+ 	unsigned long active_count = 0;
+ 	LIST_HEAD(free);
++#ifdef __illumos__
++	const bool waiting = timeout > 0;
++	unsigned long deadline = jiffies + timeout;
++
++	if (remaining_timeout)
++		*remaining_timeout = 0;
++	if (timeout < 0)
++		return -EINVAL;
++#endif
+ 
+ 	flush_submission(gt, timeout); /* kick the ksoftirqd tasklets */
+ 	spin_lock(&timelines->lock);
+@@ -158,9 +181,12 @@ long intel_gt_retire_requests_timeout(struct intel_gt *gt, long timeout,
+ 			if (fence) {
+ 				mutex_unlock(&tl->mutex);
+ 
+-				timeout = dma_fence_wait_timeout(fence,
+-								 true,
+-								 timeout);
++#ifdef __illumos__
++				timeout = i915n_retire_left(timeout, deadline);
++				if (timeout > 0)
++#endif
++					timeout = dma_fence_wait_timeout(fence, true,
++									 timeout);
+ 				dma_fence_put(fence);
+ 
+ 				/* Retirement is best effort */
+@@ -193,8 +219,22 @@ out_active:	spin_lock(&timelines->lock);
+ 	list_for_each_entry_safe(tl, tn, &free, link)
+ 		__intel_timeline_free(&tl->kref);
+ 
++#ifdef __illumos__
++	/* The last fence can retire concurrently with an interrupted wait.
++	 * Finish all unpins above, then report that wait failure even if the
++	 * list is now empty. Zero-budget callers are best-effort polls.
++	 */
++	timeout = i915n_retire_left(timeout, deadline);
++	if (waiting && timeout <= 0)
++		return timeout ?: -ETIME;
++#endif
+ 	if (flush_submission(gt, timeout)) /* Wait, there's more! */
+ 		active_count++;
++#ifdef __illumos__
++	timeout = i915n_retire_left(timeout, deadline);
++	if (waiting && !timeout)
++		return -ETIME;
++#endif
+ 
+ 	if (remaining_timeout)
+ 		*remaining_timeout = timeout;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.h
+index 0a85fe3a55d5b1b80b55fb88a28118f54fa70a04..f0d4602e8bb681cf2f82e1f80d20550585015e8e 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.h
+@@ -375,6 +375,10 @@ static inline int intel_guc_send_busy_loop(struct intel_guc *guc,
+ 	int err;
+ 	unsigned int sleep_period_ms = 1;
+ 	bool not_atomic = !in_atomic() && !irqs_disabled();
++#ifdef __illumos__
++	u32 epoch = READ_ONCE(guc->ct.rpm_epoch);
++	unsigned long deadline = jiffies + intel_guc_ct_max_queue_time_jiffies();
++#endif
+ 
+ 	/*
+ 	 * FIXME: Have caller pass in if we are in an atomic context to avoid
+@@ -387,12 +391,22 @@ static inline int intel_guc_send_busy_loop(struct intel_guc *guc,
+ 	might_sleep_if(loop && not_atomic);
+ 
+ retry:
++#ifdef __illumos__
++	/* Keep the original epoch even for sends without an expected G2H.
++	 * Those do not hold an outstanding_submission_g2h reference.
++	 */
++	if ((long)(deadline - jiffies) <= 0)
++		return -ETIME;
++	err = intel_guc_ct_send_nb_epoch(&guc->ct, epoch, action, len,
++					 MAKE_SEND_FLAGS(g2h_len_dw));
++#else
+ 	err = intel_guc_send_nb(guc, action, len, g2h_len_dw);
++#endif
+ 	if (unlikely(err == -EBUSY && loop)) {
+ 		if (likely(not_atomic)) {
+ 			if (msleep_interruptible(sleep_period_ms))
+ 				return -EINTR;
+-			sleep_period_ms = sleep_period_ms << 1;
++			sleep_period_ms = min(sleep_period_ms << 1, 32U);
+ 		} else {
+ 			cpu_relax();
+ 		}
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+index 1c455d84bf9d880de5f5d355d83e4ad4107c337c..f7ab26594efa069f4f9355ee1a9c5c6b4fc490a5 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+@@ -140,6 +140,10 @@ static void ct_incoming_request_worker_func(struct work_struct *w);
+  */
+ void intel_guc_ct_init_early(struct intel_guc_ct *ct)
+ {
++#ifdef __illumos__
++	ct->rpm_epoch = 0;
++	atomic_set(&ct->requests.dispatching, 0);
++#endif
+ 	spin_lock_init(&ct->ctbs.send.lock);
+ 	spin_lock_init(&ct->ctbs.recv.lock);
+ 	spin_lock_init(&ct->requests.lock);
+@@ -331,6 +335,9 @@ int intel_guc_ct_enable(struct intel_guc_ct *ct)
+ 	u32 base, desc, cmds, size;
+ 	void *blob;
+ 	int err;
++#ifdef __illumos__
++	unsigned long flags;
++#endif
+ 
+ 	GEM_BUG_ON(ct->enabled);
+ 
+@@ -369,8 +376,17 @@ int intel_guc_ct_enable(struct intel_guc_ct *ct)
+ 	if (unlikely(err))
+ 		goto err_out;
+ 
+-	ct->enabled = true;
+ 	ct->stall_time = KTIME_MAX;
++#ifdef __illumos__
++	/* Only publish a new channel after CTB registration and enable ACK. */
++	spin_lock_irqsave(&ct->ctbs.send.lock, flags);
++	if (ct->rpm_epoch & 1)
++		WRITE_ONCE(ct->rpm_epoch, ct->rpm_epoch + 1);
++	WRITE_ONCE(ct->enabled, true);
++	spin_unlock_irqrestore(&ct->ctbs.send.lock, flags);
++#else
++	ct->enabled = true;
++#endif
+ #if IS_ENABLED(CONFIG_DRM_I915_DEBUG)
+ 	ct->dead_ct_reported = false;
+ 	ct->dead_ct_reason = CT_DEAD_ALIVE;
+@@ -384,21 +400,84 @@ err_out:
+ 	return err;
+ }
+ 
++#ifdef __illumos__
++/* Inspect host queues and credits with the same lock order as ct_send.
++ * The receiver releases recv.lock before taking requests.lock, so count
++ * that interval explicitly. This is a PM interlock, not a DMA drain.
++ */
++int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit)
++{
++	struct intel_guc_ct_buffer *tx = &ct->ctbs.send;
++	struct intel_guc_ct_buffer *rx = &ct->ctbs.recv;
++	unsigned long flags;
++	int ret = 0;
++
++	spin_lock_irqsave(&tx->lock, flags);
++	spin_lock(&rx->lock);
++	spin_lock(&ct->requests.lock);
++	if (!ct->enabled || (ct->rpm_epoch & 1) ||
++	    ct->rpm_epoch == (u32)-2 || !tx->desc || !rx->desc ||
++	    tx->broken || rx->broken || READ_ONCE(tx->desc->status) ||
++	    READ_ONCE(rx->desc->status) || tx->tail >= tx->size ||
++	    rx->head >= rx->size || rx->resv_space >= rx->size ||
++	    READ_ONCE(tx->desc->tail) != tx->tail ||
++	    READ_ONCE(rx->desc->head) != rx->head)
++		ret = -EIO;
++	else if (atomic_read(&ct_to_guc(ct)->outstanding_submission_g2h) ||
++		 atomic_read(&ct->requests.dispatching) ||
++		 !list_empty(&ct->requests.pending) ||
++		 !list_empty(&ct->requests.incoming) ||
++		 READ_ONCE(tx->desc->head) != tx->tail ||
++		 READ_ONCE(rx->desc->tail) != rx->head ||
++		 atomic_read(&rx->space) != rx->size - 1 - rx->resv_space)
++		ret = -EBUSY;
++	else if (commit)
++		WRITE_ONCE(ct->rpm_epoch, ct->rpm_epoch + 1);
++	spin_unlock(&ct->requests.lock);
++	spin_unlock(&rx->lock);
++	spin_unlock_irqrestore(&tx->lock, flags);
++	return ret;
++}
++#endif
++
+ /**
+  * intel_guc_ct_disable - Disable buffer based command transport.
+  * @ct: pointer to CT struct
+  */
+-void intel_guc_ct_disable(struct intel_guc_ct *ct)
++int intel_guc_ct_disable(struct intel_guc_ct *ct)
+ {
+ 	struct intel_guc *guc = ct_to_guc(ct);
+ 
++#ifdef __illumos__
++	if (!READ_ONCE(ct->enabled) || !(READ_ONCE(ct->rpm_epoch) & 1) ||
++	    !intel_guc_is_fw_running(guc))
++		return -EIO;
++#else
+ 	GEM_BUG_ON(!ct->enabled);
+-
+-	ct->enabled = false;
+-
+-	if (intel_guc_is_fw_running(guc)) {
+-		ct_control_enable(ct, false);
++#endif
++	WRITE_ONCE(ct->enabled, false);
++#ifdef __illumos__
++	{
++		int err = ct_control_enable(ct, false);
++
++		/* Do not silently drop a late G2H posted between the empty
++		 * check and the GuC's disable acknowledgement. Keep the
++		 * channel closed if the descriptors need investigation.
++		 */
++		if (err)
++			return err;
++		if (READ_ONCE(ct->ctbs.recv.desc->tail) != ct->ctbs.recv.head ||
++		    READ_ONCE(ct->ctbs.send.desc->head) != ct->ctbs.send.tail ||
++		    (READ_ONCE(ct->ctbs.recv.desc->status) & ~GUC_CTB_STATUS_UNUSED) ||
++		    (READ_ONCE(ct->ctbs.send.desc->status) & ~GUC_CTB_STATUS_UNUSED))
++			return -EIO;
++		return 0;
+ 	}
++#else
++	if (intel_guc_is_fw_running(guc))
++		ct_control_enable(ct, false);
++	return 0;
++#endif
+ }
+ 
+ #if IS_ENABLED(CONFIG_DRM_I915_DEBUG_GEM)
+@@ -571,7 +650,7 @@ static inline bool ct_deadlocked(struct intel_guc_ct *ct)
+ 
+ 	if (unlikely(ret)) {
+ 		struct guc_ct_buffer_desc *send = ct->ctbs.send.desc;
+-		struct guc_ct_buffer_desc *recv = ct->ctbs.send.desc;
++		struct guc_ct_buffer_desc *recv = ct->ctbs.recv.desc;
+ 
+ 		CT_ERROR(ct, "Communication stalled for %lld ms, desc status=%#x,%#x\n",
+ 			 ktime_ms_delta(ktime_get(), ct->stall_time),
+@@ -629,7 +708,7 @@ static inline bool h2g_has_room(struct intel_guc_ct *ct, u32 len_dw)
+ 		return true;
+ 
+ 	head = READ_ONCE(desc->head);
+-	if (unlikely(head > ctb->size)) {
++	if (unlikely(head >= ctb->size)) {
+ 		CT_ERROR(ct, "Invalid head offset %u >= %u)\n",
+ 			 head, ctb->size);
+ 		desc->status |= GUC_CTB_STATUS_OVERFLOW;
+@@ -675,10 +754,8 @@ static int has_room_nb(struct intel_guc_ct *ct, u32 h2g_dw, u32 g2h_dw)
+ 	FIELD_GET(INTEL_GUC_CT_SEND_G2H_DW_MASK, f_) + \
+ 	GUC_CTB_HXG_MSG_MIN_LEN : 0; \
+ })
+-static int ct_send_nb(struct intel_guc_ct *ct,
+-		      const u32 *action,
+-		      u32 len,
+-		      u32 flags)
++int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
++			       const u32 *action, u32 len, u32 flags)
+ {
+ 	struct intel_guc_ct_buffer *ctb = &ct->ctbs.send;
+ 	unsigned long spin_flags;
+@@ -687,7 +764,12 @@ static int ct_send_nb(struct intel_guc_ct *ct,
+ 	int ret;
+ 
+ 	spin_lock_irqsave(&ctb->lock, spin_flags);
+-
++#ifdef __illumos__
++	if (!ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch || ctb->broken) {
++		ret = ctb->broken ? -EPIPE : -ENODEV;
++		goto out;
++	}
++#endif
+ 	ret = has_room_nb(ct, len + GUC_CTB_HDR_LEN, g2h_len_dw);
+ 	if (unlikely(ret))
+ 		goto out;
+@@ -706,7 +788,7 @@ out:
+ 	return ret;
+ }
+ 
+-static int ct_send(struct intel_guc_ct *ct,
++static int ct_send(struct intel_guc_ct *ct, u32 epoch,
+ 		   const u32 *action,
+ 		   u32 len,
+ 		   u32 *response_buf,
+@@ -721,7 +803,11 @@ static int ct_send(struct intel_guc_ct *ct,
+ 	u32 fence;
+ 	int err;
+ 
++#ifdef __illumos__
++	unsigned long deadline = jiffies + intel_guc_ct_max_queue_time_jiffies();
++#else
+ 	GEM_BUG_ON(!ct->enabled);
++#endif
+ 	GEM_BUG_ON(!len);
+ 	GEM_BUG_ON(len > GUC_CTB_HXG_MSG_MAX_LEN - GUC_CTB_HDR_LEN);
+ 	GEM_BUG_ON(!response_buf && response_buf_size);
+@@ -738,6 +824,16 @@ resend:
+ 	 */
+ retry:
+ 	spin_lock_irqsave(&ctb->lock, flags);
++#ifdef __illumos__
++	/* Never post a stalled or firmware-retried send on a resumed CTB. */
++	if (!ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch ||
++	    ctb->broken || (long)(deadline - jiffies) <= 0) {
++		err = !ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch ?
++		      -ENODEV : ctb->broken ? -EPIPE : -ETIME;
++		spin_unlock_irqrestore(&ctb->lock, flags);
++		return err;
++	}
++#endif
+ 	if (unlikely(!h2g_has_room(ct, len + GUC_CTB_HDR_LEN) ||
+ 		     !g2h_has_room(ct, GUC_CTB_HXG_MSG_MAX_LEN))) {
+ 		if (ct->stall_time == KTIME_MAX)
+@@ -749,7 +845,7 @@ retry:
+ 
+ 		if (msleep_interruptible(sleep_period_ms))
+ 			return -EINTR;
+-		sleep_period_ms = sleep_period_ms << 1;
++		sleep_period_ms = min(sleep_period_ms << 1, 32U);
+ 
+ 		goto retry;
+ 	}
+@@ -767,7 +863,8 @@ retry:
+ 	spin_unlock(&ct->requests.lock);
+ 
+ 	err = ct_write(ct, action, len, fence, 0);
+-	g2h_reserve_space(ct, GUC_CTB_HXG_MSG_MAX_LEN);
++	if (!err)
++		g2h_reserve_space(ct, GUC_CTB_HXG_MSG_MAX_LEN);
+ 
+ 	spin_unlock_irqrestore(&ctb->lock, flags);
+ 
+@@ -833,6 +930,11 @@ int intel_guc_ct_send(struct intel_guc_ct *ct, const u32 *action, u32 len,
+ 		      u32 *response_buf, u32 response_buf_size, u32 flags)
+ {
+ 	u32 status = ~0; /* undefined */
++#ifdef __illumos__
++	u32 epoch = READ_ONCE(ct->rpm_epoch);
++#else
++	u32 epoch = 0;
++#endif
+ 	int ret;
+ 
+ 	if (unlikely(!ct->enabled)) {
+@@ -847,9 +949,9 @@ int intel_guc_ct_send(struct intel_guc_ct *ct, const u32 *action, u32 len,
+ 		return -EPIPE;
+ 
+ 	if (flags & INTEL_GUC_CT_SEND_NB)
+-		return ct_send_nb(ct, action, len, flags);
++		return intel_guc_ct_send_nb_epoch(ct, epoch, action, len, flags);
+ 
+-	ret = ct_send(ct, action, len, response_buf, response_buf_size, &status);
++	ret = ct_send(ct, epoch, action, len, response_buf, response_buf_size, &status);
+ 	if (unlikely(ret < 0)) {
+ 		if (ret != -ENODEV)
+ 			CT_ERROR(ct, "Sending action %#x failed (%pe) status=%#X\n",
+@@ -1177,8 +1279,12 @@ static bool ct_process_incoming_requests(struct intel_guc_ct *ct)
+ 	spin_lock_irqsave(&ct->requests.lock, flags);
+ 	request = list_first_entry_or_null(&ct->requests.incoming,
+ 					   struct ct_incoming_msg, link);
+-	if (request)
++	if (request) {
++#ifdef __illumos__
++		atomic_inc(&ct->requests.dispatching);
++#endif
+ 		list_del(&request->link);
++	}
+ 	done = !!list_empty(&ct->requests.incoming);
+ 	spin_unlock_irqrestore(&ct->requests.lock, flags);
+ 
+@@ -1192,7 +1298,9 @@ static bool ct_process_incoming_requests(struct intel_guc_ct *ct)
+ 		CT_DEAD(ct, PROCESS_FAILED);
+ 		ct_free_msg(request);
+ 	}
+-
++#ifdef __illumos__
++	atomic_dec(&ct->requests.dispatching);
++#endif
+ 	return done;
+ }
+ 
+@@ -1309,13 +1417,27 @@ static int ct_receive(struct intel_guc_ct *ct)
+ 	int ret;
+ 
+ 	spin_lock_irqsave(&ct->ctbs.recv.lock, flags);
++#ifdef __illumos__
++	if (!READ_ONCE(ct->enabled) || (READ_ONCE(ct->rpm_epoch) & 1)) {
++		spin_unlock_irqrestore(&ct->ctbs.recv.lock, flags);
++		return -ENODEV;
++	}
++#endif
+ 	ret = ct_read(ct, &msg);
++#ifdef __illumos__
++	if (ret >= 0 && msg)
++		atomic_inc(&ct->requests.dispatching);
++#endif
+ 	spin_unlock_irqrestore(&ct->ctbs.recv.lock, flags);
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	if (msg)
++	if (msg) {
+ 		ct_handle_msg(ct, msg);
++#ifdef __illumos__
++		atomic_dec(&ct->requests.dispatching);
++#endif
++	}
+ 
+ 	return ret;
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
+index e9a6ec4e6d387c2205259dbf53a6c047ce8d74a4..caf965807a528035c671299aca4cbe72aabc1679 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
+@@ -62,6 +62,10 @@ struct intel_guc_ct_buffer {
+ struct intel_guc_ct {
+ 	struct i915_vma *vma;
+ 	bool enabled;
++#ifdef __illumos__
++	/* Odd while runtime suspend has closed admission to this channel. */
++	u32 rpm_epoch;
++#endif
+ 
+ 	/* buffers for sending and receiving commands */
+ 	struct {
+@@ -76,6 +80,9 @@ struct intel_guc_ct {
+ 
+ 	struct {
+ 		u16 last_fence; /* last fence used to send request */
++#ifdef __illumos__
++		atomic_t dispatching; /* dequeued, handler not finished */
++#endif
+ 
+ 		spinlock_t lock; /* protects pending requests list */
+ 		struct list_head pending; /* requests waiting for response */
+@@ -110,7 +117,10 @@ void intel_guc_ct_init_early(struct intel_guc_ct *ct);
+ int intel_guc_ct_init(struct intel_guc_ct *ct);
+ void intel_guc_ct_fini(struct intel_guc_ct *ct);
+ int intel_guc_ct_enable(struct intel_guc_ct *ct);
+-void intel_guc_ct_disable(struct intel_guc_ct *ct);
++int intel_guc_ct_disable(struct intel_guc_ct *ct);
++#ifdef __illumos__
++int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit);
++#endif
+ 
+ static inline void intel_guc_ct_sanitize(struct intel_guc_ct *ct)
+ {
+@@ -130,6 +140,8 @@ static inline bool intel_guc_ct_enabled(struct intel_guc_ct *ct)
+ 	GEM_BUG_ON(!FIELD_FIT(INTEL_GUC_CT_SEND_G2H_DW_MASK, len_)); \
+ 	(FIELD_PREP(INTEL_GUC_CT_SEND_G2H_DW_MASK, len_) | INTEL_GUC_CT_SEND_NB); \
+ })
++int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
++			       const u32 *action, u32 len, u32 flags);
+ int intel_guc_ct_send(struct intel_guc_ct *ct, const u32 *action, u32 len,
+ 		      u32 *response_buf, u32 response_buf_size, u32 flags);
+ void intel_guc_ct_event_handler(struct intel_guc_ct *ct);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+index 7832d2e8c572e32ee218a54b3083b1d7151e27f1..26580ae19de66be5b57cf5a507dd02b23115d4bf 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+@@ -634,7 +634,7 @@ static int guc_submission_send_busy_loop(struct intel_guc *guc,
+ 
+ 	ret = intel_guc_send_busy_loop(guc, action, len, g2h_len_dw, loop);
+ 	if (ret && g2h_len_dw)
+-		atomic_dec(&guc->outstanding_submission_g2h);
++		decr_outstanding_submission_g2h(guc);
+ 
+ 	return ret;
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.c
+index c35ec42e9a7b49f35b0cdb984c648acd5ad836b9..723a82c45166f63bf2ed5734d0deb227458e9834 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.c
+@@ -240,8 +240,10 @@ static int guc_enable_communication(struct intel_guc *guc)
+ 	return 0;
+ }
+ 
+-static void guc_disable_communication(struct intel_guc *guc)
++static int guc_disable_communication(struct intel_guc *guc)
+ {
++	int err;
++
+ 	/*
+ 	 * Events generated during or after CT disable are logged by guc in
+ 	 * via mmio. Make sure the register is clear before disabling CT since
+@@ -251,7 +253,9 @@ static void guc_disable_communication(struct intel_guc *guc)
+ 
+ 	intel_guc_disable_interrupts(guc);
+ 
+-	intel_guc_ct_disable(&guc->ct);
++	err = intel_guc_ct_disable(&guc->ct);
++	if (err)
++		return err;
+ 
+ 	/*
+ 	 * Check for messages received during/after the CT disable. We do not
+@@ -262,6 +266,7 @@ static void guc_disable_communication(struct intel_guc *guc)
+ 	guc_get_mmio_msg(guc);
+ 
+ 	guc_dbg(guc, "communication disabled\n");
++	return 0;
+ }
+ 
+ static void __uc_fetch_firmwares(struct intel_uc *uc)
+@@ -639,25 +644,51 @@ void intel_uc_cancel_requests(struct intel_uc *uc)
+ 		intel_guc_submission_cancel_requests(guc);
+ }
+ 
+-void intel_uc_runtime_suspend(struct intel_uc *uc)
++#ifdef __illumos__
++/* Preflight while IRQs, GEM and PXP are untouched. A timeout is not
++ * permission to discard a reply or to turn off its delivery mechanism.
++ */
++int intel_uc_runtime_suspend_check(struct intel_uc *uc)
+ {
+ 	struct intel_guc *guc = &uc->guc;
++	int err;
++
++	if (!intel_guc_is_ready(guc))
++		return intel_uc_uses_guc(uc) || intel_guc_ct_enabled(&guc->ct) ||
++		       atomic_read(&guc->outstanding_submission_g2h) ? -EIO : 0;
++	err = intel_guc_wait_for_pending_msg(guc, &guc->outstanding_submission_g2h,
++					     false, HZ / 5);
++	return err ?: intel_guc_ct_rpm_check(&guc->ct, false);
++}
++#endif
++
++int intel_uc_runtime_suspend(struct intel_uc *uc)
++{
++	struct intel_guc *guc = &uc->guc;
++#ifdef __illumos__
++	int err;
++#endif
+ 
+ 	if (!intel_guc_is_ready(guc)) {
++#ifdef __illumos__
++		if (intel_uc_uses_guc(uc) || intel_guc_ct_enabled(&guc->ct) ||
++		    atomic_read(&guc->outstanding_submission_g2h))
++			return -EIO;
++#endif
+ 		guc->interrupts.enabled = false;
+-		return;
++		return 0;
+ 	}
+ 
+-	/*
+-	 * Wait for any outstanding CTB before tearing down communication /w the
+-	 * GuC.
+-	 */
+-#define OUTSTANDING_CTB_TIMEOUT_PERIOD	(HZ / 5)
++#ifdef __illumos__
++	err = intel_guc_ct_rpm_check(&guc->ct, true);
++	if (err)
++		return err;
++#else
+ 	intel_guc_wait_for_pending_msg(guc, &guc->outstanding_submission_g2h,
+-				       false, OUTSTANDING_CTB_TIMEOUT_PERIOD);
++				       false, HZ / 5);
+ 	GEM_WARN_ON(atomic_read(&guc->outstanding_submission_g2h));
+-
+-	guc_disable_communication(guc);
++#endif
++	return guc_disable_communication(guc);
+ }
+ 
+ void intel_uc_suspend(struct intel_uc *uc)
+@@ -697,14 +728,24 @@ static int __uc_resume(struct intel_uc *uc, bool enable_communication)
+ 	struct intel_gt *gt = guc_to_gt(guc);
+ 	int err;
+ 
++#ifdef __illumos__
++	if (!intel_guc_is_fw_running(guc))
++		return intel_uc_uses_guc(uc) || intel_guc_ct_enabled(&guc->ct) ? -EIO : 0;
++	if (enable_communication == intel_guc_ct_enabled(&guc->ct))
++		return -EIO;
++#else
+ 	if (!intel_guc_is_fw_running(guc))
+ 		return 0;
+ 
+ 	/* Make sure we enable communication if and only if it's disabled */
+ 	GEM_BUG_ON(enable_communication == intel_guc_ct_enabled(&guc->ct));
++#endif
+ 
+-	if (enable_communication)
+-		guc_enable_communication(guc);
++	if (enable_communication) {
++		err = guc_enable_communication(guc);
++		if (err)
++			return err;
++	}
+ 
+ 	/* If we are only resuming GuC communication but not reloading
+ 	 * GuC, we need to ensure the ARAT timer interrupt is enabled
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.h
+index 014bb7d83689a9e1d9391f41348704eda16fc9dd..032a9dff9b14d842dd358d4c8d2f6ce48a84c21d 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.h
+@@ -50,7 +50,10 @@ void intel_uc_reset(struct intel_uc *uc, intel_engine_mask_t stalled);
+ void intel_uc_reset_finish(struct intel_uc *uc);
+ void intel_uc_cancel_requests(struct intel_uc *uc);
+ void intel_uc_suspend(struct intel_uc *uc);
+-void intel_uc_runtime_suspend(struct intel_uc *uc);
++int intel_uc_runtime_suspend(struct intel_uc *uc);
++#ifdef __illumos__
++int intel_uc_runtime_suspend_check(struct intel_uc *uc);
++#endif
+ int intel_uc_resume(struct intel_uc *uc);
+ int intel_uc_runtime_resume(struct intel_uc *uc);
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 37910a3348cc1c4f3101d156b13158a3b32676f9..a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -715,8 +715,20 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ 	int ret;
+ 
+ 	/* Only this prefix predates display setup, IRQs and GEM submission. */
+-	if (life->phase != I915N_MASTER || i915n_owner_status(dev_priv, 0))
++	if (life->phase != I915N_MASTER || i915n_owner_status(dev_priv, 0) ||
++	    life->irq_ready || life->irq_error || life->display_ready ||
++	    life->gem_registered || life->pm_enabled || life->closed ||
++	    atomic_read(&life->tlb_failed))
+ 		return -EIO;
++	/* A prefix with a live submission owner cannot be rolled back as
++	 * early setup. In particular do not reuse GT scratch or GuC state. */
++	for (unsigned int g = 0; g < I915_MAX_GT; g++) {
++		if (life->gt[g] != I915N_GT_NONE || life->scratch[g])
++			return -EBUSY;
++		for (unsigned int e = 0; e < I915_NUM_ENGINES; e++)
++			if (life->requests[g][e])
++				return -EBUSY;
++	}
+ 	/* No MSI, MMIO or MASTER transition before the provider has
+ 	 * established independent exclusion with scratch still pinned. */
+ 	ret = lkpi_pci_stop_begin(pdev);
+@@ -735,16 +747,24 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ 		return -EBUSY;
+ 	if (life->hw >= I915N_OPREGION)
+ 		intel_opregion_cleanup(display);
++	if (i915n_release_blocked(dev_priv))
++		return -EIO;
+ 	if (life->mmio_ready)
+ 		i915_driver_mmio_release(dev_priv);
++	if (i915n_release_blocked(dev_priv))
++		return -EIO;
+ 
+ 	if (life->hw >= I915N_GGTT) {
+ 		ret = i915n_ggtt_close_maps(dev_priv);
+ 		if (ret)
+ 			return ret;
+ 	}
++	if (i915n_release_blocked(dev_priv))
++		return -EIO;
+ 	if (life->hw >= I915N_REGIONS)
+ 		intel_memory_regions_driver_release(dev_priv);
++	if (i915n_release_blocked(dev_priv))
++		return -EIO;
+ 	if (life->hw >= I915N_GGTT) {
+ 		i915_ggtt_driver_release(dev_priv);
+ 		if (lkpi_pci_busmaster_quarantined(pdev) ||
+@@ -951,7 +971,11 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+ 	struct i915n_lifetime *life = &i915->i915n;
+ 	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+ 
+-	if (!stop && life->phase >= I915N_MASTER)
++	/* Active devices have no checked GuC/display/work drain. Do not
++	 * reserve the prefix-only release phase for a live engine. */
++	if (!stop && life->phase >= I915N_ACTIVE)
++		stop = -EOPNOTSUPP;
++	else if (!stop && life->phase == I915N_MASTER)
+ 		stop = lkpi_pci_stop_begin(pdev);
+ 	if (stop) {
+ 		/* No proven drain. Cut off new work in software, keep both
+@@ -2048,6 +2072,20 @@ static int i915_pm_restore(struct device *kdev)
+ 	return i915_pm_resume(kdev);
+ }
+ 
++#ifdef __illumos__
++/* A partially committed PM transition has no proven rollback. Do not
++ * restart submissions or release memory after an uncertain CT/IRQ state.
++ * Called from serialized PM callbacks, after disabling wakeref asserts.
++ */
++static int i915n_rpm_fault(struct drm_i915_private *i915, int err)
++{
++	i915n_memory_fault(i915);
++	WRITE_ONCE(i915->i915n.closed, true);
++	enable_rpm_wakeref_asserts(&i915->runtime_pm);
++	return err < 0 ? err : -EIO;
++}
++#endif
++
+ static int i915_pm_runtime_suspend(struct device *kdev)
+ {
+ 	struct drm_i915_private *dev_priv = kdev_to_i915(kdev);
+@@ -2068,7 +2106,14 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 	drm_dbg(&dev_priv->drm, "Suspending device\n");
+ 
+ #ifdef __illumos__
+-	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++	if (i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++	for_each_gt(gt, dev_priv, i) {
++		ret = intel_uc_runtime_suspend_check(&gt->uc);
++		if (ret)
++			return ret;
++	}
++	if (i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
+ 		return -EIO;
+ #endif
+ 	disable_rpm_wakeref_asserts(rpm);
+@@ -2081,12 +2126,25 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 
+ 	intel_pxp_runtime_suspend(dev_priv->pxp);
+ 
+-	for_each_gt(gt, dev_priv, i)
++	for_each_gt(gt, dev_priv, i) {
++#ifdef __illumos__
++		if (i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++			return i915n_rpm_fault(dev_priv, -EIO);
++		ret = intel_gt_runtime_suspend(gt);
++		if (ret || i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++			return i915n_rpm_fault(dev_priv, ret);
++#else
+ 		intel_gt_runtime_suspend(gt);
++#endif
++	}
+ 
+ 	if (intel_irq_suspend(dev_priv)) {
++#ifdef __illumos__
++		return i915n_rpm_fault(dev_priv, -EIO);
++#else
+ 		enable_rpm_wakeref_asserts(rpm);
+ 		return -EIO;
++#endif
+ 	}
+ 
+ 	for_each_gt(gt, dev_priv, i)
+@@ -2098,6 +2156,12 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 	if (ret) {
+ 		drm_err(&dev_priv->drm,
+ 			"Runtime suspend failed, disabling it (%d)\n", ret);
++#ifdef __illumos__
++		/* Do not unmask IRQs or resume a subset of GTs on a failed
++		 * platform transition. The N150 is not a VLV/CHV device.
++		 */
++		return i915n_rpm_fault(dev_priv, ret);
++#else
+ 		intel_uncore_runtime_resume(&dev_priv->uncore);
+ 
+ 		if (intel_irq_resume(dev_priv)) {
+@@ -2111,6 +2175,7 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 		enable_rpm_wakeref_asserts(rpm);
+ 
+ 		return ret;
++#endif
+ 	}
+ 
+ 	enable_rpm_wakeref_asserts(rpm);
+@@ -2182,7 +2247,7 @@ static int i915_pm_runtime_resume(struct device *kdev)
+ 
+ 	drm_WARN_ON_ONCE(&dev_priv->drm, atomic_read(&rpm->wakeref_count));
+ #ifdef __illumos__
+-	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++	if (i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
+ 		return -EIO;
+ #endif
+ 	disable_rpm_wakeref_asserts(rpm);
+@@ -2200,22 +2265,34 @@ static int i915_pm_runtime_resume(struct device *kdev)
+ 	intel_display_power_runtime_resume(display);
+ 
+ 	ret = vlv_resume_prepare(dev_priv, true);
+-
++#ifdef __illumos__
++	if (ret || i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++		return i915n_rpm_fault(dev_priv, ret);
++#endif
+ 	for_each_gt(gt, dev_priv, i)
+ 		intel_uncore_runtime_resume(gt->uncore);
+ 
+ 	if (intel_irq_resume(dev_priv)) {
++#ifdef __illumos__
++		return i915n_rpm_fault(dev_priv, -EIO);
++#else
+ 		enable_rpm_wakeref_asserts(rpm);
+ 		return -EIO;
++#endif
+ 	}
+ 
+-	/*
+-	 * No point of rolling back things in case of an error, as the best
+-	 * we can do is to hope that things will still work (and disable RPM).
+-	 */
++#ifdef __illumos__
++	for_each_gt(gt, dev_priv, i) {
++		if (i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++			return i915n_rpm_fault(dev_priv, -EIO);
++		ret = intel_gt_runtime_resume(gt);
++		if (ret || i915n_memory_closed(dev_priv) || i915n_owner_status(dev_priv, 0))
++			return i915n_rpm_fault(dev_priv, ret);
++	}
++#else
+ 	for_each_gt(gt, dev_priv, i)
+ 		intel_gt_runtime_resume(gt);
+-
++#endif
+ 	intel_pxp_runtime_resume(dev_priv->pxp);
+ 
+ 	/*
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index 2a55a7034b1ce8ea42a40ab020b31b15b5a0be46..04726311509fadbc9fd58d0d58d8a94e60f49de9 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -871,6 +871,11 @@ impl Fault {
+     /// Loads the translations with `devmap_default_access(9F)` and returns
+     /// its result, which the callback returns to the framework.
+     pub fn default_access(&self) -> c_int {
++        // A driver may have slept since access_cb admitted the fault.
++        // Never retroactively reject an accepted softlock after DDI.
++        if self.type_ != sys::DEVMAP_UNLOCK && dma_quarantined() {
++            return sys::errno::EIO;
++        }
+         // SAFETY: called from devmap_access(9E) with its unmodified
+         // arguments, as the manual requires.
+         unsafe { sys::devmap_default_access(self.dhp, self.pvtp, self.off, self.len, self.type_, self.rw) }
+@@ -879,6 +884,11 @@ impl Fault {
+     /// (the faulting process's own mapping, as the manual requires) and
+     /// returns its result.
+     pub fn load(&self) -> c_int {
++        // A driver may have slept since access_cb admitted the fault.
++        // Never retroactively reject an accepted softlock after DDI.
++        if self.type_ != sys::DEVMAP_UNLOCK && dma_quarantined() {
++            return sys::errno::EIO;
++        }
+         // SAFETY: as for default_access; devmap_load may be called from the
+         // devmap_access(9E) of the faulting process.
+         unsafe { sys::devmap_load(self.dhp, self.off, self.len, self.type_, self.rw) }
+@@ -1027,6 +1037,10 @@ impl GemObject for SysMem {
+ /// One mapping piece; the devmap private data (`pvtp`). Every piece holds
+ /// a reference to its object for as long as the framework has the pointer.
+ struct MapPriv<O: GemObject> {
++    // Intrusive link, only accessed under the object's maps lock. A
++    // partial munmap cannot report failure to Gate, so no second allocation
++    // for a growable index is permitted after creating the pieces.
++    next: core::sync::atomic::AtomicPtr<MapPriv<O>>,
+     /// The piece's reference; `None` only while it is being torn down.
+     obj: Option<GemRef<O>>,
+     dhp: sys::devmap_cookie_t,
+@@ -1052,7 +1066,55 @@ impl<O: GemObject> MapPriv<O> {
+ }
+ 
+ /// The mapping pieces of an object.
+-struct MapList<O: GemObject>(KVec<NonNull<MapPriv<O>>>);
++struct MapList<O: GemObject> {
++    pieces: Option<NonNull<MapPriv<O>>>,
++    // Sticky DMA veto during an otherwise successful driver callback.
++    // Keep exactly one owning GEM reference. Never retain a dead dhp.
++    veto_hold: Option<GemRef<O>>,
++}
++
++impl<O: GemObject> MapList<O> {
++    fn iter(&self) -> impl Iterator<Item = &MapPriv<O>> {
++        let mut current = self.pieces;
++        core::iter::from_fn(move || {
++            // SAFETY: every node is allocated until removed under this
++            // mutex. An iterator borrows the list for its whole lifetime.
++            let m = unsafe { current?.as_ref() };
++            current = NonNull::new(m.next.load(Ordering::Relaxed));
++            Some(m)
++        })
++    }
++
++    /// # Safety
++    /// The node is new, belongs to this object, and stays allocated until
++    /// removed while holding the same list lock.
++    unsafe fn insert(&mut self, p: NonNull<MapPriv<O>>) {
++        // SAFETY: the caller owns the unpublished node.
++        let head = self.pieces.map_or(ptr::null_mut(), NonNull::as_ptr);
++        unsafe { p.as_ref() }.next.store(head, Ordering::Relaxed);
++        self.pieces = Some(p);
++    }
++
++    fn remove(&mut self, p: NonNull<MapPriv<O>>) {
++        let mut prev: Option<&MapPriv<O>> = None;
++        let mut current = self.pieces;
++        while let Some(q) = current {
++            // SAFETY: linked nodes are alive while this lock is held.
++            let m = unsafe { q.as_ref() };
++            let next = m.next.load(Ordering::Relaxed);
++            if q == p {
++                if let Some(prev) = prev {
++                    prev.next.store(next, Ordering::Relaxed);
++                } else {
++                    self.pieces = NonNull::new(next);
++                }
++                return;
++            }
++            prev = Some(m);
++            current = NonNull::new(next);
++        }
++    }
++}
+ 
+ // SAFETY: the pointers are owned by the devmap framework (as pvtp) and only
+ // dereferenced with the list's mutex held or by the callbacks that own them.
+@@ -1277,18 +1339,13 @@ impl<O: GemObject> GemRef<O> {
+     /// handles stay valid. A movable object changes its memory in here.
+     pub fn with_mappings<R>(&self, f: impl FnOnce(&O, &mut dyn Iterator<Item = Mapping>) -> R) -> R {
+         let maps = self.inner().maps.lock();
+-        let mut it = maps.0.iter().map(|p| {
+-            // SAFETY: recorded pieces stay allocated until unrecorded, which
+-            // needs this lock.
+-            let m = unsafe { p.as_ref() };
+-            m.mapping(self)
+-        });
++        let mut it = maps.iter().map(|m| m.mapping(self));
+         f(&self.inner().obj, &mut it)
+     }
+ 
+     /// Returns the number of recorded mapping pieces.
+     pub fn mapping_count(&self) -> usize {
+-        self.inner().maps.lock().0.len()
++        self.inner().maps.lock().iter().count()
+     }
+ }
+ 
+@@ -1928,7 +1985,7 @@ impl<O: GemObject> GemCore<O> {
+         let inner = GemInner {
+             common: ObjCommon::new(size),
+             core: KArc::clone(this),
+-            maps: Mutex::new(MapList(KVec::new())),
++            maps: Mutex::new(MapList { pieces: None, veto_hold: None }),
+             resv: Resv::new(),
+             dmabuf: AtomicU32::new(0),
+             obj: ManuallyDrop::new(obj),
+@@ -2388,12 +2445,25 @@ impl<O: GemObject> GemCore<O> {
+ // Setup and map are separate callbacks. Fork and split can reuse a
+ // cookie without setup. Refuse registration if DMA was quarantined in
+ // the meantime, including while a driver was preparing the new piece.
+-fn admit_piece<O: GemObject>(obj: &O, mapping: &Mapping, ctx: &Sleepable) -> Result<(), Errno> {
++fn admit_piece<O: GemObject>(
++    maps: &mut MapList<O>, obj: &GemRef<O>, mapping: &Mapping, ctx: &Sleepable,
++) -> Result<(), Errno> {
+     if dma_quarantined() {
+         return Err(Errno::EIO);
+     }
+-    obj.mapped(mapping, ctx)?;
+-    if dma_quarantined() { Err(Errno::EIO) } else { Ok(()) }
++    obj.object().mapped(mapping, ctx)?;
++    if !dma_quarantined() {
++        return Ok(());
++    }
++    // A successful driver callback may have changed backing. Gate
++    // discards a rejected map/dup without unmap. The sticky fault has
++    // no recovery protocol, so pin the object, imports and GEM owner,
++    // not the handle or a dangling entry in the public mapping list.
++    if maps.veto_hold.is_none() {
++        maps.veto_hold = Some(obj.clone());
++        obj.inner().core.dev.warn(format_args!("DMA veto after mapped: GEM owner retained"));
++    }
++    Err(Errno::EIO)
+ }
+ 
+ /// Records a mapping piece set up by `mmap(2)` or `fork(2)` and returns
+@@ -2413,54 +2483,40 @@ fn record<O: GemObject>(
+     let res = match m.obj.as_ref() {
+         Some(obj) => {
+             let mut maps = obj.inner().maps.lock();
+-            match maps.0.push(p, ctx) {
+-                Ok(()) => {
+-                    let r = admit_piece(obj.object(), &m.mapping(obj), ctx);
+-                    if r.is_err() {
+-                        let i = maps.0.iter().position(|q| *q == p);
+-                        i.and_then(|i| maps.0.swap_remove(i));
+-                    }
+-                    r
+-                }
+-                Err(e) => Err(e),
++            let r = admit_piece(&mut maps, obj, &m.mapping(obj), ctx);
++            if r.is_ok() {
++                // SAFETY: ownership passes to Gate, which calls unmap once.
++                unsafe { maps.insert(p) };
+             }
++            r
+         }
+         None => Err(Errno::EINVAL),
+     };
+     if let Err(e) = res {
+         // SAFETY: not recorded; we still own the box.
+-        free_piece(unsafe { KBox::from_raw(p.as_ptr()) }, false, ctx);
++        free_piece(unsafe { KBox::from_raw(p.as_ptr()) }, ctx);
+         return Err(e);
+     }
+     count_piece(m, 1, ctx);
+     Ok(p)
+ }
+ 
+-/// Records a piece that a partial `munmap(2)` split off. This cannot fail:
+-/// the framework keeps the piece whatever the callback does, so the piece
+-/// must hold a reference and have private data. It starts unsettled (see
+-/// [`Mapping::is_settled`]); if it cannot be listed, it keeps its reference
+-/// but no movable-object move can redirect it, which is logged.
++/// Prepare both survivors before taking the mapping lock. Gate calls
++/// devmap_handle_reduce_len only after unmap returns. Neither piece is
++/// settled yet. No driver callback is permitted here.
+ fn record_split<O: GemObject>(
+-    obj: GemRef<O>,
++    obj: &GemRef<O>,
+     dhp: sys::devmap_cookie_t,
++    slot: *mut *mut c_void,
+     uoff: u64,
+     base: u64,
+     len: usize,
+     ctx: &Sleepable,
+-) -> NonNull<MapPriv<O>> {
+-    let p = alloc_piece(obj, dhp, uoff, base, len, false, ctx);
+-    // SAFETY: we own the box until the pointer is handed to the framework.
+-    let m = unsafe { p.as_ref() };
+-    if let Some(obj) = m.obj.as_ref() {
+-        let listed = obj.inner().maps.lock().0.push(p, ctx);
+-        if let Err(e) = listed {
+-            let dev = obj.inner().core.dev;
+-            dev.warn(format_args!("mapping piece at {uoff:#x} not listed: {e:?}"));
+-        }
++) -> Option<NonNull<MapPriv<O>>> {
++    if dhp.is_null() || slot.is_null() {
++        return None;
+     }
+-    count_piece(m, 1, ctx);
+-    p
++    Some(alloc_piece(obj.clone(), dhp, uoff, base, len, false, ctx))
+ }
+ 
+ fn alloc_piece<O: GemObject>(
+@@ -2472,7 +2528,10 @@ fn alloc_piece<O: GemObject>(
+     settled: bool,
+     ctx: &Sleepable,
+ ) -> NonNull<MapPriv<O>> {
+-    let b = KBox::new(MapPriv { obj: Some(obj), dhp, uoff, base, len, settled: AtomicBool::new(settled) }, ctx);
++    let b = KBox::new(MapPriv {
++        next: core::sync::atomic::AtomicPtr::new(ptr::null_mut()),
++        obj: Some(obj), dhp, uoff, base, len, settled: AtomicBool::new(settled),
++    }, ctx);
+     // SAFETY: into_raw never returns null.
+     unsafe { NonNull::new_unchecked(KBox::into_raw(b)) }
+ }
+@@ -2489,28 +2548,38 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64, ctx: &Sleepable) {
+     }
+ }
+ 
+-/// Frees a piece and drops its reference; `counted` pieces also leave the
+-/// statistics.
+-fn free_piece<O: GemObject>(mut b: KBox<MapPriv<O>>, counted: bool, ctx: &Sleepable) {
+-    if counted {
+-        count_piece(&b, -1, ctx);
+-    }
++/// Free an unlinked piece after adjusting the count for the whole change.
++fn free_piece<O: GemObject>(mut b: KBox<MapPriv<O>>, ctx: &Sleepable) {
+     put_opt(b.obj.take(), ctx);
+     drop(b);
+ }
+ 
+-/// Removes a piece from its object's list and frees it, dropping its
+-/// reference.
+-fn unrecord<O: GemObject>(p: NonNull<MapPriv<O>>, ctx: &Sleepable) {
+-    // SAFETY: a piece from `record` or `record_split`, owned by the
+-    // framework until now; devmap_unmap(9E) hands it back exactly once.
+-    let b = unsafe { KBox::from_raw(p.as_ptr()) };
+-    if let Some(obj) = b.obj.as_ref() {
++/// Replace the old range in one critical section. Gate reuses its dhp
++/// for one survivor. A concurrent with_mappings must never observe both.
++fn unrecord<O: GemObject>(
++    p: NonNull<MapPriv<O>>,
++    old: &MapPriv<O>,
++    obj: &GemRef<O>,
++    replacements: [Option<NonNull<MapPriv<O>>>; 2],
++    publish_slots: impl FnOnce(),
++    ctx: &Sleepable,
++) {
++    let mut delta = -1;
++    {
+         let mut maps = obj.inner().maps.lock();
+-        let i = maps.0.iter().position(|q| *q == p);
+-        i.and_then(|i| maps.0.swap_remove(i));
++        maps.remove(p);
++        // Only writes the two Gate slots. No callbacks or allocation.
++        publish_slots();
++        for q in replacements.into_iter().flatten() {
++            // SAFETY: a fresh unsettled piece handed to Gate by unmap.
++            unsafe { maps.insert(q) };
++            delta += 1;
++        }
++    }
++    // Never call kstat publication or a last put with maps locked.
++    if delta != 0 {
++        count_piece(old, delta, ctx);
+     }
+-    free_piece(b, true, ctx);
+ }
+ 
+ // --- devmap callbacks -------------------------------------------------------------
+@@ -2588,6 +2657,11 @@ unsafe extern "C" fn map_cb<O: GemObject>(
+     len: sys::size_t,
+     pvtp: *mut *mut c_void,
+ ) -> c_int {
++    if dhp.is_null() || pvtp.is_null() {
++        return sys::errno::ENXIO;
++    }
++    // SAFETY: Gate supplies the writable private pointer of this handle.
++    unsafe { *pvtp = ptr::null_mut() };
+     // SAFETY: devmap_map(9E) runs in user context, in mmap(2).
+     let ctx = unsafe { Sleepable::assume() };
+     // SAFETY: a device number from the framework.
+@@ -2611,17 +2685,26 @@ unsafe extern "C" fn map_cb<O: GemObject>(
+ 
+ /// `devmap_dup(9E)`: runs in the thread that called `fork(2)`.
+ unsafe extern "C" fn dup_cb<O: GemObject>(
+-    _dhp: sys::devmap_cookie_t,
++    dhp: sys::devmap_cookie_t,
+     pvtp: *mut c_void,
+     new_dhp: sys::devmap_cookie_t,
+     new_pvtp: *mut *mut c_void,
+ ) -> c_int {
++    if new_pvtp.is_null() || new_dhp.is_null() || new_dhp == dhp {
++        return sys::errno::ENXIO;
++    }
++    // SAFETY: seg_dev copied the parent pvtp into the child's slot.
++    // Do not leave a borrowed parent pointer on a failed duplication.
++    unsafe { *new_pvtp = ptr::null_mut() };
+     // SAFETY: devmap_dup(9E) runs in user context, in fork(2).
+     let ctx = unsafe { Sleepable::assume() };
+     let Some(p) = NonNull::new(pvtp.cast::<MapPriv<O>>()) else { return sys::errno::ENXIO };
+     // SAFETY: our private data, recorded and alive while its mapping is.
+     let m = unsafe { p.as_ref() };
+     let Some(obj) = m.obj.as_ref() else { return sys::errno::ENXIO };
++    if m.dhp != dhp {
++        return sys::errno::ENXIO;
++    }
+     match record(obj.clone(), new_dhp, m.uoff, m.base, m.len, &ctx) {
+         Ok(q) => {
+             // SAFETY: the framework passes a writable pointer.
+@@ -2653,24 +2736,23 @@ unsafe extern "C" fn unmap_cb<O: GemObject>(
+     let off = off as u64;
+     let end = off.saturating_add(len as u64);
+     if let Some(obj) = m.obj.as_ref() {
+-        // The pieces that remain when the middle or one end is unmapped.
+-        // The framework keeps them whatever happens here (new_dhp1 is the
+-        // old handle itself, new_dhp2 a copy that still points at `p`), so
+-        // each gets private data with its own reference before `p` goes.
+-        let pieces = [
+-            (new_dhp1, new_pvtp1, uoff, off.saturating_sub(uoff)),
+-            (new_dhp2, new_pvtp2, end, uoff.saturating_add(mlen).saturating_sub(end)),
+-        ];
+-        for (ndhp, npvtp, start, plen) in pieces {
+-            if ndhp.is_null() || npvtp.is_null() {
+-                continue;
++        let left_len = off.saturating_sub(uoff) as usize;
++        let left = record_split(obj, new_dhp1, new_pvtp1, uoff, base, left_len, &ctx);
++        let right_len = uoff.saturating_add(mlen).saturating_sub(end) as usize;
++        let right = record_split(obj, new_dhp2, new_pvtp2, end, base, right_len, &ctx);
++        unrecord(p, m, obj, [left, right], || {
++            for (q, slot) in [(left, new_pvtp1), (right, new_pvtp2)] {
++                if let Some(q) = q {
++                    // SAFETY: Gate supplies a writable slot for each survivor
++                    // and keeps the address space write locked during unmap.
++                    unsafe { *slot = q.as_ptr().cast() };
++                }
+             }
+-            let q = record_split(obj.clone(), ndhp, start, base, plen as usize, &ctx);
+-            // SAFETY: the framework passes a writable pointer.
+-            unsafe { *npvtp = q.as_ptr().cast() };
+-        }
++        }, &ctx);
+     }
+-    unrecord(p, &ctx);
++    // SAFETY: the original node is no longer reachable through any
++    // handle or the mapping list. The net count has already been applied.
++    free_piece(unsafe { KBox::from_raw(p.as_ptr()) }, &ctx);
+ }
+ 
+ /// `devmap_access(9E)`: runs in the faulting thread.
+@@ -2683,10 +2765,30 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+     rw: sys::uint_t,
+ ) -> c_int {
+     let f = Fault { dhp, pvtp, off, len, type_, rw };
+-    let Some(p) = NonNull::new(pvtp.cast::<MapPriv<O>>()) else { return f.default_access() };
+-    // SAFETY: our private data, alive while its mapping is.
++    if dhp.is_null() {
++        return sys::errno::ENXIO;
++    }
++    // segdev_fault also calls us for F_SOFTUNLOCK during rollback.
++    // It releases an old lock, never loads pages. Do not strand it on
++    // STOP, a DMA veto or a refusal of a later fault in the same range.
++    if type_ == sys::DEVMAP_UNLOCK {
++        return f.default_access();
++    }
++    // A fault can race the initial map. Never load a page on behalf
++    // of an as-yet unpublished, mismatched or unowned mapping.
++    let Some(p) = NonNull::new(pvtp.cast::<MapPriv<O>>()) else { return sys::errno::ENXIO };
++    // SAFETY: seg_dev holds the AS lock across access and excludes unmap.
+     let m = unsafe { p.as_ref() };
+-    let Some(obj) = m.obj.as_ref() else { return f.default_access() };
++    let Some(obj) = m.obj.as_ref() else { return sys::errno::ENXIO };
++    let start = u64::try_from(off).ok().and_then(|u| u.checked_sub(m.uoff));
++    if dhp != m.dhp || len == 0 || !matches!(type_, sys::DEVMAP_ACCESS | sys::DEVMAP_LOCK)
++        || !start.and_then(|s| s.checked_add(len as u64)).is_some_and(|end| end <= m.len as u64)
++    {
++        return sys::errno::ENXIO;
++    }
++    if dma_quarantined() {
++        return sys::errno::EIO;
++    }
+     let core = &obj.inner().core;
+     // SAFETY: devmap_access(9E) runs in the faulting user thread, which may block.
+     let ctx = unsafe { Sleepable::assume() };
+@@ -2695,9 +2797,9 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+         // The first fault of a piece split off by munmap(2): the framework
+         // has finished it (the fault holds the address space lock that the
+         // munmap held), so its geometry is final. See Mapping::is_settled.
+-        let maps = obj.inner().maps.lock();
++        let mut maps = obj.inner().maps.lock();
+         if !m.settled.load(Ordering::Acquire) {
+-            let r = admit_piece(obj.object(), &Mapping { settled: true, ..m.mapping(obj) }, &ctx);
++            let r = admit_piece(&mut maps, obj, &Mapping { settled: true, ..m.mapping(obj) }, &ctx);
+             if let Err(e) = r {
+                 drop(maps);
+                 core.dev.warn(format_args!("mapping piece at {:#x} not settled: {e:?}", m.uoff));
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/syncobj_ioctl.rs b/usr/src/uts/common/io/drm/drm-core/src/syncobj_ioctl.rs
+index 898c13574c45942e131fcd1b74f2e872f5287444..3592e05c933a0d50e85b5e25e2b29ad2a3305696 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/syncobj_ioctl.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/syncobj_ioctl.rs
+@@ -39,11 +39,9 @@
+ //! `drm_syncobj_timeline_wait` by `deadline_nsec`), which gives
+ //! `HANDLE_TO_FD`, `FD_TO_HANDLE`, `WAIT` and `TIMELINE_WAIT` new command
+ //! values; they reach these handlers through Linux's size rule
+-//! ([`crate::ioctl`]): the added fields are copied in and back unchanged
+-//! and never read, as on a Linux kernel from before them, and the flags
+-//! that would give them a meaning (`HANDLE_TO_FD_FLAGS_TIMELINE`,
+-//! `FD_TO_HANDLE_FLAGS_TIMELINE`, `WAIT_FLAGS_WAIT_DEADLINE`) are unknown
+-//! flags, `EINVAL`.
++//! ([`crate::ioctl`]). A flagged sync_file import/export consumes the
++//! full-width point from that snapshot. Unflagged tails remain opaque for
++//! existing 16/24-byte clients. WAIT_FLAGS_WAIT_DEADLINE remains EINVAL.
+ 
+ use ddi::prelude::*;
+ use ddi::private::fd::FdFlags;
+@@ -84,6 +82,29 @@ const EXPORT_SYNC_FILE: u32 = uapi::DRM_SYNCOBJ_HANDLE_TO_FD_FLAGS_EXPORT_SYNC_F
+ const IMPORT_SYNC_FILE: u32 = uapi::DRM_SYNCOBJ_FD_TO_HANDLE_FLAGS_IMPORT_SYNC_FILE;
+ const LAST_SUBMITTED: u32 = uapi::DRM_SYNCOBJ_QUERY_FLAGS_LAST_SUBMITTED;
+ 
++// Bit 1 in both HANDLE_TO_FD and FD_TO_HANDLE, after libdrm 2.4.109.
++// Binding drift must not silently change which eight bytes we read.
++const _: () = assert!(core::mem::size_of::<uapi::drm_syncobj_handle>() == 16);
++const HANDLE_TIMELINE: u32 = 1 << 1;
++
++fn sync_file_point(flags: u32, file: u32, timeline: bool, extra: &[u8]) -> Result<u64, Errno> {
++    if flags & !(file | HANDLE_TIMELINE) != 0 {
++        return Err(Errno::EINVAL);
++    }
++    if flags & HANDLE_TIMELINE == 0 {
++        return Ok(0);
++    }
++    let bytes = extra.get(..8).ok_or(Errno::EINVAL)?;
++    let point = u64::from_ne_bytes(bytes.try_into().map_err(|_| Errno::EINVAL)?);
++    if flags & file == 0 && point != 0 {
++        return Err(Errno::EINVAL);
++    }
++    if !timeline {
++        return Err(EOPNOTSUPP);
++    }
++    Ok(point)
++}
++
+ /// The arguments `WAIT` and `TIMELINE_WAIT` share.
+ struct WaitArgs {
+     handles: u64,
+@@ -108,15 +129,16 @@ impl<O: GemObject> SyncCore<O> {
+         }
+         let timeline =
+             matches!(op, Op::SyncobjTimelineWait | Op::SyncobjQuery | Op::SyncobjTransfer | Op::SyncobjTimelineSignal);
+-        if timeline && !features.contains(Features::SYNCOBJ_TIMELINE) {
++        let has_timeline = features.contains(Features::SYNCOBJ_TIMELINE);
++        if timeline && !has_timeline {
+             return Err(EOPNOTSUPP);
+         }
+         self.housekeeping(ctx);
+         let r = match op {
+             Op::SyncobjCreate => self.so_create(c, arg, ctx),
+             Op::SyncobjDestroy => self.so_destroy(c, arg),
+-            Op::SyncobjHandleToFd => self.so_handle_to_fd(c, arg, ctx),
+-            Op::SyncobjFdToHandle => self.so_fd_to_handle(c, arg, ctx),
++            Op::SyncobjHandleToFd => self.so_handle_to_fd(c, arg, has_timeline, ctx),
++            Op::SyncobjFdToHandle => self.so_fd_to_handle(c, arg, has_timeline, ctx),
+             Op::SyncobjWait => self.so_wait(c, arg, ctx),
+             Op::SyncobjTimelineWait => self.so_timeline_wait(c, arg, ctx),
+             Op::SyncobjReset => self.so_array(c, arg, ctx, |s, ctx| {
+@@ -193,23 +215,30 @@ impl<O: GemObject> SyncCore<O> {
+         Ok(())
+     }
+ 
+-    fn so_handle_to_fd(&self, c: CloneId, arg: &CoreArg<'_>, ctx: &Sleepable) -> Result<(), Errno> {
++    fn so_handle_to_fd(
++        &self,
++        c: CloneId,
++        arg: &CoreArg<'_>,
++        timeline: bool,
++        ctx: &Sleepable,
++    ) -> Result<(), Errno> {
+         let mut a = UserArg::<uapi::drm_syncobj_handle>::read(arg)?;
+         let (flags, handle) = (a.get().flags, a.get().handle);
+-        if a.get().pad != 0 || (flags != 0 && flags != EXPORT_SYNC_FILE) {
++        if a.get().pad != 0 {
+             return Err(Errno::EINVAL);
+         }
++        let point = sync_file_point(flags, EXPORT_SYNC_FILE, timeline, arg.extension()?)?;
+         // Linux: an unknown handle is ENOENT for EXPORT_SYNC_FILE
+         // (drm_syncobj_find_fence) and EINVAL for a sync object file.
+-        let unknown = if flags == EXPORT_SYNC_FILE { Errno::ENOENT } else { Errno::EINVAL };
++        let unknown = if flags & EXPORT_SYNC_FILE != 0 { Errno::ENOENT } else { Errno::EINVAL };
+         let s = self.so_find(c, handle)?.ok_or(unknown)?;
+         let write = |fd: i32| {
+             // SAFETY: a field assignment.
+             unsafe { a.get_mut() }.fd = fd;
+             a.write(arg)
+         };
+-        if flags == EXPORT_SYNC_FILE {
+-            let f = s.find_fence(0, false, ctx);
++        if flags & EXPORT_SYNC_FILE != 0 {
++            let f = s.find_fence(point, false, ctx);
+             drop(s);
+             return self.export_sync_file(f?, b"", true, arg.io(), write, ctx);
+         }
+@@ -217,22 +246,30 @@ impl<O: GemObject> SyncCore<O> {
+         self.anon.export(&self.dev, AnonObj::Syncobj(s), flags, arg.io(), write, &self.domain.stats, ctx)
+     }
+ 
+-    fn so_fd_to_handle(&self, c: CloneId, arg: &CoreArg<'_>, ctx: &Sleepable) -> Result<(), Errno> {
++    fn so_fd_to_handle(
++        &self,
++        c: CloneId,
++        arg: &CoreArg<'_>,
++        timeline: bool,
++        ctx: &Sleepable,
++    ) -> Result<(), Errno> {
+         let mut a = UserArg::<uapi::drm_syncobj_handle>::read(arg)?;
+         let (flags, fd) = (a.get().flags, a.get().fd);
+-        if a.get().pad != 0 || (flags != 0 && flags != IMPORT_SYNC_FILE) {
++        if a.get().pad != 0 {
+             return Err(Errno::EINVAL);
+         }
+-        if flags == IMPORT_SYNC_FILE {
++        let point = sync_file_point(flags, IMPORT_SYNC_FILE, timeline, arg.extension()?)?;
++        if flags & IMPORT_SYNC_FILE != 0 {
+             let fence = self
+                 .sync_file_fence(fd, arg.io(), ctx)
+                 .map_err(|e| if e == Errno::EBADF { Errno::EINVAL } else { e })?;
+-            let Some(s) = self.so_find(c, a.get().handle)? else {
+-                fence.put(Ctx::Sleep(ctx));
+-                return Err(Errno::ENOENT);
++            return match self.so_find(c, a.get().handle).and_then(|v| v.ok_or(Errno::ENOENT)) {
++                Ok(s) => s.add_point(fence, point, ctx),
++                Err(e) => {
++                    fence.put(Ctx::Sleep(ctx));
++                    Err(e)
++                }
+             };
+-            s.replace_fence(Some(fence), ctx);
+-            return Ok(());
+         }
+         let s = match self
+             .lookup(fd, arg.io(), false, ctx)
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/uaccess.rs b/usr/src/uts/common/io/drm/drm-core/src/uaccess.rs
+index 858d58a71c04a0fc248ce23900d2476f6e58bb1f..1999b72ca4576904ac3751cb4f668d0ef62ebb26 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/uaccess.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/uaccess.rs
+@@ -117,6 +117,12 @@ impl<'a> CoreArg<'a> {
+         Ok(CoreArg { io, plan, tail })
+     }
+ 
++    /// Bytes already copied from the caller beyond the kernel's fixed ABI.
++    /// Never reread user memory when parsing an optional extension.
++    pub(crate) fn extension(&self) -> Result<&[u8], Errno> {
++        self.tail.get(..self.plan.tail_in()).ok_or(Errno::EINVAL)
++    }
++
+     /// The size plan of the call.
+     pub fn plan(&self) -> &SizePlan {
+         &self.plan
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+index 39292e1ea10991a0ea969ee5f469247486a2f83b..5bcc991599cb5a761c6f211e7b78294d328da696 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+@@ -259,12 +259,24 @@ impl GemObject for FObj {
+             return Ok(c);
+         }
+         if let Some(e) = self.exporter() {
++            // The import owns a distinct map list. A movable exporter
++            // cannot move or invalidate those mappings through its own
++            // list. Keep the import usable, decline that mmap.
++            if e.object().movable() {
++                return Err(Errno::ENODEV);
++            }
+             return e.object().umem();
+         }
+         Err(Errno::ENODEV)
+     }
+ 
+-    fn mapped(&self, m: &Mapping, _ctx: &Sleepable) -> Result<(), Errno> {
++    fn mapped(&self, m: &Mapping, ctx: &Sleepable) -> Result<(), Errno> {
++        // Core imports borrow a fixed exporter's cookie. They must
++        // also run that owner's admission and fault callbacks.
++        if ptr::eq(self.funcs, &IMPORT_FUNCS) {
++            let e = self.exporter().ok_or(Errno::ENODEV)?;
++            return e.object().mapped(m, ctx);
++        }
+         let Some(cb) = self.funcs.illumos_mapped else { return Ok(()) };
+         let map = m as *const Mapping as *mut f::drm_illumos_mapping;
+         // SAFETY: the callback gets the live object and the mapping, valid
+@@ -274,6 +286,10 @@ impl GemObject for FObj {
+     }
+ 
+     fn access(&self, m: &Mapping, fault: &Fault) -> c_int {
++        if ptr::eq(self.funcs, &IMPORT_FUNCS) {
++            let Some(e) = self.exporter() else { return Errno::ENODEV.get() };
++            return e.object().access(m, fault);
++        }
+         let Some(cb) = self.funcs.illumos_access else { return fault.default_access() };
+         let map = m as *const Mapping as *mut f::drm_illumos_mapping;
+         let flt = fault as *const Fault as *mut f::drm_illumos_fault;
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 23c2be939b34b3e7c0266ac3f8c18e59befefe7e..b375ceb6ffbc157997cc34d59ed534286e5f9a71 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -183,6 +183,8 @@ int lkpi_pci_io_enter(struct pci_dev *);
+ void lkpi_pci_io_exit(struct pci_dev *);
+ bool lkpi_pci_io_closed(struct pci_dev *);
+ bool lkpi_pci_unbind_ok(struct pci_dev *);
++/* Existing LinuxKPI primitive. Pair with io_exit, never admits new IO. */
++int lkpi_pci_unbind_enter(struct pci_dev *);
+ void lkpi_pci_memory_fault(struct pci_dev *);
+ /* Sleepable, serialized PCI callback only. No release on failure. */
+ int lkpi_pci_stop_begin(struct pci_dev *);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+index 72efafe6ba32117573b23782165c16a59d8057a0..3cc04701355a9261650cb12b7a25bbdf7a31b602 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+@@ -65,6 +65,7 @@ enum lkpi_dma_phase {
+ };
+ 
+ struct lkpi_dma_lease {
++	uint64_t		dl_frozen;	/* nonzero for sealed leases */
+ 	enum lkpi_dma_phase	dl_phase;	/* lkpi_dma_lock */
+ 	struct list_head	dl_link;
+ 	struct device		*dl_dev;
+@@ -193,6 +194,19 @@ lkpi_dma_release_begin(struct lkpi_dma_lease *lease)
+ 	if (lease->dl_phase != LKPI_DMA_ACTIVE ||
+ 	    !lkpi_dma_enter(lease->dl_dev, true))
+ 		return (false);
++	if (dev_is_pci(lease->dl_dev)) {
++		struct pci_dev *pci = to_pci_dev(lease->dl_dev);
++		uint64_t generation = lkpi_pci_unbind_generation(pci);
++
++		/* A READY lease cannot be spent as a frozen one. In the
++		 * terminal phase only the exact pre-revoke set is eligible. */
++		if (generation != lease->dl_frozen ||
++		    (!generation && lkpi_pci_io_closed(pci))) {
++			lkpi_pci_memory_fault(pci);
++			lkpi_dma_exit(lease->dl_dev);
++			return (false);
++		}
++	}
+ 	lease->dl_phase = LKPI_DMA_RELEASING;
+ 	return (true);
+ }
+@@ -235,6 +249,46 @@ lkpi_dma_stop_status(struct device *dev, uint_t *active)
+ 	return (ret);
+ }
+ 
++/*
++ * No provider operations or memory allocation while holding this lock.
++ * A per-lease mark is essential: a count alone does not identify a
++ * mapping. A failed sealing attempt cannot be resumed or reissued.
++ */
++int
++lkpi_dma_freeze(struct device *dev, uint_t expected, uint64_t generation)
++{
++	struct lkpi_dma_lease *lease;
++	uint_t left = expected;
++	int ret = -EIO;
++
++	if (!generation || !dev || !lkpi_dma_ready || !dev_is_pci(dev) ||
++	    !lkpi_pci_io_closed(to_pci_dev(dev)) ||
++	    lkpi_pci_unbind_ok(to_pci_dev(dev)))
++		return (-EINVAL);
++	if (!mutex_tryenter(&lkpi_dma_lock))
++		return (-EBUSY);
++	if (dev->lkpi_dma_attr.dma_attr_sgllen != 0)
++		goto out;
++	list_for_each_entry(lease, &lkpi_dma_leases, dl_link) {
++		if (lease->dl_dev != dev)
++			continue;
++		if (lease->dl_phase != LKPI_DMA_ACTIVE || lease->dl_frozen ||
++		    !left)
++			goto out;
++		left--;
++	}
++	if (left)
++		goto out;
++	list_for_each_entry(lease, &lkpi_dma_leases, dl_link) {
++		if (lease->dl_dev == dev)
++			lease->dl_frozen = generation;
++	}
++	ret = 0;
++out:
++	mutex_exit(&lkpi_dma_lock);
++	return (ret);
++}
++
+ /* Caller holds lkpi_dma_lock. */
+ static bool
+ lkpi_dma_busy(struct device *dev)
+@@ -324,6 +378,7 @@ lkpi_dma_begin(struct lkpi_dma_lease *lease, struct device *dev,
+ 	    (a->dma_attr_align & (a->dma_attr_align - 1)) != 0 ||
+ 	    (dip = lkpi_dev_dip(dev)) == NULL)
+ 		goto out;
++	lease->dl_frozen = 0;
+ 	lease->dl_phase = LKPI_DMA_SETUP;
+ 	lease->dl_dev = get_device(dev);
+ 	lease->dl_dir = dir;
+@@ -511,12 +566,44 @@ lkpi_dma_unbind(struct lkpi_dma_run *run)
+ 	return (true);
+ }
+ 
+-static void
+-lkpi_dma_run_free(struct lkpi_dma_run *run)
++#ifdef LKPI_NPE_CHECKED_FREE
++/* Paired Gate experiment. Absent from the stock c893 driver ABI. */
++extern int i_ddi_npe_dma_free_checked(dev_info_t *, ddi_dma_handle_t *);
++#endif
++
++static bool
++lkpi_dma_handle_finish(struct device *dev, struct lkpi_dma_run *run)
+ {
+ 	ASSERT(!run->dr_bound && !run->dr_uncertain);
+-	if (run->dr_handle != NULL)
++	if (!lkpi_dma_release_ok(dev))
++		return (false);
++	if (run->dr_handle != NULL) {
++#ifdef LKPI_NPE_CHECKED_FREE
++		/* Never fall back to void release after dispatch. The
++		 * provider may have consumed this handle even on a veto. */
++		if (i_ddi_npe_dma_free_checked(lkpi_dev_dip(dev),
++		    &run->dr_handle) != DDI_SUCCESS || run->dr_handle) {
++			run->dr_uncertain = true;
++			return (false);
++		}
++#else
++		/* c893 free_handle is void, and does not clear the handle.
++		 * Keep the reservation permanently on a concurrent fault. */
+ 		ddi_dma_free_handle(&run->dr_handle);
++#endif
++		if (!lkpi_dma_release_ok(dev)) {
++			run->dr_uncertain = true;
++			return (false);
++		}
++		run->dr_handle = NULL;
++	}
++	return (true);
++}
++
++static void
++lkpi_dma_run_free(struct lkpi_dma_run *run)
++{
++	ASSERT(!run->dr_bound && !run->dr_uncertain && !run->dr_handle);
+ 	while (run->dr_pinned != 0)
+ 		put_page(run->dr_pages[--run->dr_pinned]);
+ 	if (run->dr_pages != NULL)
+@@ -560,6 +647,9 @@ lkpi_dma_sg_free(struct lkpi_dma_sg *ds)
+ 		}
+ 	}
+ 	/* A stop or fatal fault can arrive inside a DDI callback. */
++	/* Keep all pages until the last handle has been processed. */
++	for (i = 0; safe && i < ds->ds_nhandles; i++)
++		safe = lkpi_dma_handle_finish(dev, &ds->ds_runs[i]);
+ 	safe = safe && lkpi_dma_release_ok(dev);
+ 	if (!safe && dev_is_pci(dev))
+ 		lkpi_pci_memory_fault(to_pci_dev(dev));
+@@ -889,6 +979,7 @@ lkpi_dma_one_free(struct lkpi_dma_one *one)
+ {
+ 	if (!lkpi_dma_release_ok(one->do_lease.dl_dev) ||
+ 	    !lkpi_dma_unbind(&one->do_run) ||
++	    !lkpi_dma_handle_finish(one->do_lease.dl_dev, &one->do_run) ||
+ 	    !lkpi_dma_release_ok(one->do_lease.dl_dev)) {
+ 		lkpi_dma_retain(&one->do_lease);
+ 		return;
+@@ -1064,6 +1155,10 @@ lkpi_dma_coherent_free(struct lkpi_dma_coherent *dc)
+ 			return (-EIO);
+ 		}
+ 	}
++	if (!lkpi_dma_handle_finish(dc->dc_lease.dl_dev, &dc->dc_run)) {
++		lkpi_dma_retain(&dc->dc_lease);
++		return (-EIO);
++	}
+ 	lkpi_dma_run_free(&dc->dc_run);
+ 	lkpi_dma_end(&dc->dc_lease);
+ 	kmem_free(dc, sizeof (*dc));
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+index df729cb067156c97b2fe249f8ea28336eaca87d4..00cea78ecbad14e09d1692470914184959e7cbd7 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+@@ -140,6 +140,8 @@ extern uint_t lkpi_irq_stuck(void);
+ /* Terminal DMA admission barrier before PCI or module teardown. */
+ extern bool lkpi_dma_device_close(struct device *);
+ extern int lkpi_dma_stop_status(struct device *, uint_t *);
++extern int lkpi_dma_freeze(struct device *, uint_t, uint64_t);
++extern uint64_t lkpi_pci_unbind_generation(struct pci_dev *);
+ extern bool lkpi_io_pending(void *, unsigned int);
+ extern int lkpi_pci_unbind_enter(struct pci_dev *);
+ extern bool lkpi_dma_drain_begin(void);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+index 0684247ba6e4db7b8ecd06ba84b9022e56bdd040..0f5fcfb252597ffe1f88bc3101b45ae2e069c16d 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include <linux/io.h>
++#include <sys/ddifm.h>
+ #include <drm/drm_device.h>
+ #include <drm/drm_managed.h>
+ #include <linux/slab.h>
+@@ -158,6 +159,24 @@ lkpi_io_quarantine(void)
+ 	}
+ }
+ 
++/* NPE inserts only non-default mappings into its access-handle cache.
++ * Check both channels outside the registry and command locks, while
++ * exclusive setup/close still pins this handle. A clean status is not a
++ * successful register read, nor evidence of an engine drain. */
++static bool
++lkpi_io_healthy(ddi_acc_handle_t h)
++{
++	ddi_fm_error_t error = { .fme_version = DDI_FME_VERSION,
++	    .fme_status = DDI_FM_UNKNOWN };
++	int rc;
++
++	if (!h)
++		return (false);
++	rc = ddi_check_acc_handle(h);
++	ddi_fm_acc_err_get(h, &error, DDI_FME_VERSION);
++	return (rc == DDI_SUCCESS && error.fme_status == DDI_FM_OK);
++}
++
+ /* im_closing gives this thread exclusive teardown. */
+ static int
+ lkpi_io_free(struct lkpi_iomap *im)
+@@ -166,6 +185,13 @@ lkpi_io_free(struct lkpi_iomap *im)
+ 	ddi_acc_handle_t h = im->im_handle;
+ 	void *owner = im->im_owner;
+ 
++	if (!lkpi_io_healthy(h)) {
++		mutex_enter(&lkpi_io_lock);
++		im->im_broken = true;
++		mutex_exit(&lkpi_io_lock);
++		lkpi_io_quarantine();
++		return (-EIO);
++	}
+ 	ddi_regs_map_free(&h);
+ 	mutex_enter(&lkpi_io_lock);
+ 	if (h != NULL || im->im_broken) {
+@@ -258,7 +284,8 @@ lkpi_io_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
+     struct drm_device *drm, void **out)
+ {
+ 	ddi_device_acc_attr_t acc = {
+-		.devacc_attr_version = DDI_DEVICE_ATTR_V0,
++		.devacc_attr_version = DDI_DEVICE_ATTR_V1,
++		.devacc_attr_access = DDI_FLAGERR_ACC,
+ 		.devacc_attr_endian_flags = kind == LKPI_IO_PCI ?
+ 		    DDI_STRUCTURE_LE_ACC : DDI_NEVERSWAP_ACC,
+ 		.devacc_attr_dataorder = order
+@@ -273,6 +300,11 @@ lkpi_io_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
+ 		return (-EPERM);
+ 	}
+ 	lkpi_bar_exit(owner);
++	if (!dip || !(ddi_fm_capable(dip) & DDI_FM_ACCCHK_CAPABLE)) {
++		lkpi_bar_fail(owner);
++		lkpi_bar_unpin(owner);
++		return (-EIO);
++	}
+ 	im = kmem_zalloc(sizeof (*im), KM_SLEEP);
+ 	im->im_owner = owner;
+ 	im->im_size = size;
+@@ -287,6 +319,8 @@ lkpi_io_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
+ 		return (-EIO);
+ 	}
+ 
++	if (!lkpi_io_healthy(im->im_handle))
++		im->im_broken = true;
+ 	admitted = lkpi_bar_enter(owner, drm ? drm->dev : NULL);
+ 	mutex_enter(&lkpi_io_lock);
+ 	unique = lkpi_io_unique(im);
+@@ -317,6 +351,15 @@ lkpi_io_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
+ 	err = drmm_add_action_or_reset(drm, lkpi_drmm_unmap, im);
+ 	if (err)
+ 		return (err);
++	/* The DRMM action is already armed. A late FMA failure must leave
++	 * both action and map owned, never publish or blindly undo them. */
++	if (!lkpi_io_healthy(im->im_handle)) {
++		mutex_enter(&lkpi_io_lock);
++		im->im_broken = true;
++		mutex_exit(&lkpi_io_lock);
++		lkpi_io_quarantine();
++		return (-EIO);
++	}
+ 	err = -EBUSY;
+ 	if (lkpi_drm_is_owner(drm) && lkpi_bar_enter(owner, drm->dev)) {
+ 		mutex_enter(&lkpi_io_lock);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_irq.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_irq.c
+index e570f6b4bd515903d1c960bd6493149119d2a637..e7a919bfa8281b7254bf5cb8f732ddaa855c0687 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_irq.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_irq.c
+@@ -64,6 +64,8 @@ struct lkpi_irq_vec {
+ 	void *lv_dev_id;
+ 	const char *lv_name;
+ 	bool lv_requested;
++	bool lv_removing;		/* held to the end of cancel_work_sync */
++	uint_t lv_users;		/* public lookups, lkpi_irq_lock */
+ 	bool lv_hw_enabled;
+ 	volatile bool lv_masked;	/* lv_depth != 0 */
+ 	volatile bool lv_stuck;		/* handler could not be removed */
+@@ -84,6 +86,7 @@ struct lkpi_pci_irq {
+ 	int li_type;			/* DDI_INTR_TYPE_* */
+ 	int li_alloc;			/* size of the arrays */
+ 	int li_count;			/* allocated vectors */
++	bool li_closing;		/* one owner across provider calls */
+ 	bool li_lost;			/* sticky, including partial rollback */
+ 	bool li_implicit;		/* INTx after a failed pci_enable_msi */
+ 	ddi_intr_handle_t *li_h;
+@@ -124,10 +127,25 @@ lkpi_irq_get(unsigned int irq)
+ 		return (NULL);
+ 	mutex_enter(&lkpi_irq_lock);
+ 	v = lkpi_irq_table[irq - 1];
++	if (v != NULL) {
++		if (v->lv_users == ~0U)
++			v = NULL;
++		else
++			v->lv_users++;
++	}
+ 	mutex_exit(&lkpi_irq_lock);
+ 	return (v);
+ }
+ 
++static void
++lkpi_irq_put(struct lkpi_irq_vec *v)
++{
++	mutex_enter(&lkpi_irq_lock);
++	ASSERT(v->lv_users != 0);
++	v->lv_users--;
++	mutex_exit(&lkpi_irq_lock);
++}
++
+ /* --- the DDI handler and the handler thread ------------------------------ */
+ 
+ /* Wakes the vector's thread for one (more) run of the thread function. */
+@@ -290,7 +308,9 @@ lkpi_irq_hw_disable(struct lkpi_irq_vec *v)
+ {
+ 	int rc;
+ 
+-	ASSERT(MUTEX_HELD(&v->lv_lock));
++	/* Removal has already excluded request, mask and worker changes.
++	 * Do not hold lv_lock while waiting for an interrupt to finish. */
++	ASSERT(v->lv_removing || MUTEX_HELD(&v->lv_lock));
+ 	if (!v->lv_hw_enabled)
+ 		return (0);
+ 	if (v->lv_block)
+@@ -386,15 +406,19 @@ request_threaded_irq(unsigned int irq, irq_handler_t handler,
+ 	if (v->lv_pri >= lkpi_irq_hilevel) {
+ 		cmn_err(CE_WARN, "linuxkpi: irq %u has high-level priority %u, "
+ 		    "refused", irq, v->lv_pri);
++		lkpi_irq_put(v);
+ 		return (-EINVAL);
+ 	}
+ 
+-	if (lkpi_pci_io_enter(v->lv_pdev))
++	if (lkpi_pci_io_enter(v->lv_pdev)) {
++		lkpi_irq_put(v);
+ 		return (-EIO);
++	}
+ 	mutex_enter(&v->lv_lock);
+-	if (v->lv_requested || v->lv_stuck) {
++	if (v->lv_requested || v->lv_stuck || v->lv_removing) {
+ 		mutex_exit(&v->lv_lock);
+ 		lkpi_pci_io_exit(v->lv_pdev);
++		lkpi_irq_put(v);
+ 		return (-EBUSY);
+ 	}
+ 	v->lv_handler = handler;
+@@ -415,9 +439,13 @@ request_threaded_irq(unsigned int irq, irq_handler_t handler,
+ 		goto fail_thread;
+ 	}
+ 	ret = lkpi_irq_hw_enable(v);
+-	if (ret != 0) {
+-		if (!lkpi_pci_unbind_ok(v->lv_pdev) ||
+-		    ddi_intr_remove_handler(v->lv_h) != DDI_SUCCESS) {
++	if (ret != 0 || lkpi_pci_io_closed(v->lv_pdev)) {
++		ret = -EIO;
++		/* A late stop can leave an enabled vector. Never attempt
++		 * removal on it or issue a second DDI call after a fault. */
++		if (v->lv_hw_enabled || !lkpi_pci_unbind_ok(v->lv_pdev) ||
++		    ddi_intr_remove_handler(v->lv_h) != DDI_SUCCESS ||
++		    !lkpi_pci_unbind_ok(v->lv_pdev)) {
+ 			v->lv_stuck = true;
+ 			(void) __atomic_add_fetch(&lkpi_irq_nstuck, 1,
+ 			    __ATOMIC_SEQ_CST);
+@@ -428,21 +456,30 @@ request_threaded_irq(unsigned int irq, irq_handler_t handler,
+ 	v->lv_requested = true;
+ 	mutex_exit(&v->lv_lock);
+ 	lkpi_pci_io_exit(v->lv_pdev);
++	lkpi_irq_put(v);
+ 	return (0);
+ 
+ fail_thread:
+-	if (v->lv_tq != NULL) {
+-		mutex_exit(&v->lv_lock);
+-		lkpi_irq_thread_stop(v);
+-		mutex_enter(&v->lv_lock);
+-	}
+ fail:
++	/* enable may have succeeded immediately before STOP. A primary
++	 * handler already in flight still owns lv_dev_id until lv_run is
++	 * released. Do not join it while holding lv_lock. No replacement
++	 * handler may be installed during the handoff. */
++	v->lv_removing = true;
++	mutex_exit(&v->lv_lock);
++	if (v->lv_tq != NULL)
++		lkpi_irq_thread_stop(v);
++	mutex_enter(&v->lv_run);
++	mutex_enter(&v->lv_lock);
+ 	v->lv_handler = NULL;
+ 	v->lv_thread_fn = NULL;
+ 	v->lv_dev_id = NULL;
+ 	v->lv_name = NULL;
++	v->lv_removing = false;
+ 	mutex_exit(&v->lv_lock);
++	mutex_exit(&v->lv_run);
+ 	lkpi_pci_io_exit(v->lv_pdev);
++	lkpi_irq_put(v);
+ 	return (ret);
+ }
+ 
+@@ -475,12 +512,14 @@ free_irq(unsigned int irq, void *dev_id)
+ 	    v->lv_thr_thread == curthread) {
+ 		WARN(1, "free_irq: irq %u freed from interrupt context or its "
+ 		    "own handler", irq);
++		lkpi_irq_put(v);
+ 		return (NULL);
+ 	}
+ 	mutex_enter(&v->lv_lock);
+-	if (!v->lv_requested || v->lv_dev_id != dev_id) {
++	if (!v->lv_requested || v->lv_removing || v->lv_dev_id != dev_id) {
+ 		mutex_exit(&v->lv_lock);
+ 		WARN(1, "free_irq: irq %u not requested by this dev_id", irq);
++		lkpi_irq_put(v);
+ 		return (NULL);
+ 	}
+ 	/*
+@@ -489,34 +528,40 @@ free_irq(unsigned int irq, void *dev_id)
+ 	 * the Linux callback and retain the registered DDI trampoline.
+ 	 */
+ 	admitted = lkpi_pci_unbind_enter(v->lv_pdev) == 0;
+-	if (!admitted || lkpi_irq_hw_disable(v) != 0)
+-		stuck = true;
++	v->lv_removing = true;
+ 	v->lv_requested = false;
+ 	name = v->lv_name;
+ 	mutex_exit(&v->lv_lock);
+ 
+-	/* Outside lv_lock: removal may wait for a running handler. */
+-	if (!stuck && (!lkpi_pci_unbind_ok(v->lv_pdev) ||
+-	    ddi_intr_remove_handler(v->lv_h) != DDI_SUCCESS)) {
++	/* A successful DDI return consumes the registration, even when
++	 * STOP races it. Never repeat an ambiguous removal or report a
++	 * clean result while the owner is closed. */
++	if (!admitted || !lkpi_pci_unbind_ok(v->lv_pdev) ||
++	    lkpi_irq_hw_disable(v) != 0 || !lkpi_pci_unbind_ok(v->lv_pdev) ||
++	    ddi_intr_remove_handler(v->lv_h) != DDI_SUCCESS ||
++	    !lkpi_pci_unbind_ok(v->lv_pdev)) {
+ 		cmn_err(CE_WARN, "linuxkpi: cannot remove the handler of "
+ 		    "irq %u", irq);
+ 		stuck = true;
+ 	}
+-	if (stuck) {
+-		/* The trampoline stays registered and ignores interrupts. */
++	if (stuck)
+ 		lkpi_pci_memory_fault(v->lv_pdev);
+-		v->lv_stuck = true;
+-		(void) __atomic_add_fetch(&lkpi_irq_nstuck, 1,
+-		    __ATOMIC_SEQ_CST);
+-		WARN(1, "free_irq: irq %u stays registered; the layer cannot "
+-		    "unload", irq);
+-	}
+ 	lkpi_irq_wait_idle(v);
+ 	lkpi_irq_thread_stop(v);
+ 	(void) cancel_work_sync(&v->lv_work);
+ 
+ 	mutex_enter(&v->lv_run);
+ 	mutex_enter(&v->lv_lock);
++	if (stuck || !lkpi_pci_unbind_ok(v->lv_pdev)) {
++		/* The trampoline may still be registered. Keep its storage. */
++		stuck = true;
++		lkpi_pci_memory_fault(v->lv_pdev);
++		v->lv_stuck = true;
++		(void) __atomic_add_fetch(&lkpi_irq_nstuck, 1,
++		    __ATOMIC_SEQ_CST);
++		WARN(1, "free_irq: irq %u retained after uncertain teardown", irq);
++	}
++	v->lv_removing = false;
+ 	v->lv_handler = NULL;
+ 	v->lv_thread_fn = NULL;
+ 	v->lv_dev_id = NULL;
+@@ -528,6 +573,7 @@ free_irq(unsigned int irq, void *dev_id)
+ 	mutex_exit(&v->lv_run);
+ 	if (admitted)
+ 		lkpi_pci_io_exit(v->lv_pdev);
++	lkpi_irq_put(v);
+ 	return (stuck ? NULL : name);
+ }
+ 
+@@ -543,9 +589,11 @@ synchronize_irq(unsigned int irq)
+ 	    v->lv_thr_thread == curthread) {
+ 		WARN(1, "synchronize_irq: irq %u from interrupt context or its "
+ 		    "own handler", irq);
++		lkpi_irq_put(v);
+ 		return;
+ 	}
+ 	lkpi_irq_wait_idle(v);
++	lkpi_irq_put(v);
+ }
+ 
+ void
+@@ -554,10 +602,15 @@ synchronize_hardirq(unsigned int irq)
+ 	struct lkpi_irq_vec *v;
+ 
+ 	v = lkpi_irq_get(irq);
+-	if (v == NULL || mutex_owned(&v->lv_run) || servicing_interrupt())
++	if (v == NULL)
+ 		return;
++	if (mutex_owned(&v->lv_run) || servicing_interrupt()) {
++		lkpi_irq_put(v);
++		return;
++	}
+ 	mutex_enter(&v->lv_run);
+ 	mutex_exit(&v->lv_run);
++	lkpi_irq_put(v);
+ }
+ 
+ void
+@@ -586,6 +639,7 @@ disable_irq_nosync(unsigned int irq)
+ 		}
+ 	}
+ 	mutex_exit(&v->lv_lock);
++	lkpi_irq_put(v);
+ }
+ 
+ void
+@@ -609,6 +663,7 @@ enable_irq(unsigned int irq)
+ 	if (v->lv_depth == 0) {
+ 		mutex_exit(&v->lv_lock);
+ 		WARN(1, "enable_irq: irq %u not disabled", irq);
++		lkpi_irq_put(v);
+ 		return;
+ 	}
+ 	if (--v->lv_depth == 0 && v->lv_requested) {
+@@ -628,6 +683,7 @@ enable_irq(unsigned int irq)
+ 	if (kick)
+ 		(void) queue_work(system_highpri_wq, &v->lv_work);
+ 	mutex_exit(&v->lv_lock);
++	lkpi_irq_put(v);
+ }
+ 
+ /* --- vectors ----------------------------------------------------------- */
+@@ -644,14 +700,19 @@ lkpi_irq_free_li(struct pci_dev *pdev, struct lkpi_pci_irq *li, int nvec)
+ 
+ 	if (li->li_lost)
+ 		return (-EIO);
++	/* Reject a concurrent public lookup under the same lock that
++	 * detaches the table entries. Never wait for it with a lock held. */
++	mutex_enter(&lkpi_irq_lock);
+ 	for (i = 0; i < nvec; i++) {
+ 		struct lkpi_irq_vec *v = li->li_vec[i];
+ 
+-		if (v != NULL && (v->lv_stuck || v->lv_requested ||
+-		    v->lv_hw_enabled))
++		if (v != NULL && (v->lv_users || v->lv_removing ||
++		    v->lv_stuck || v->lv_requested || v->lv_hw_enabled ||
++		    (v->lv_irq != 0 && lkpi_irq_table[v->lv_irq - 1] != v))) {
++			mutex_exit(&lkpi_irq_lock);
+ 			goto retain;
++		}
+ 	}
+-	mutex_enter(&lkpi_irq_lock);
+ 	for (i = 0; i < nvec; i++) {
+ 		struct lkpi_irq_vec *v = li->li_vec[i];
+ 
+@@ -666,6 +727,8 @@ lkpi_irq_free_li(struct pci_dev *pdev, struct lkpi_pci_irq *li, int nvec)
+ 		li->li_h[i] = NULL;
+ 		if (li->li_vec[i])
+ 			li->li_vec[i]->lv_h = NULL;
++		if (!lkpi_pci_unbind_ok(pdev))
++			goto retain;
+ 	}
+ 	for (i = 0; i < nvec; i++) {
+ 		struct lkpi_irq_vec *v = li->li_vec[i];
+@@ -777,6 +840,12 @@ lkpi_irq_alloc(struct pci_dev *pdev, int type, unsigned int min,
+ 	}
+ 
+ 	pdev->lkpi_irq = li;
++	if (lkpi_pci_io_closed(pdev)) {
++		li->li_lost = true;
++		lkpi_pci_memory_fault(pdev);
++		(void) __atomic_add_fetch(&lkpi_irq_nstuck, 1, __ATOMIC_SEQ_CST);
++		return (-EIO);
++	}
+ 	pdev->irq = (int)li->li_vec[0]->lv_irq;
+ 	pdev->msi_enabled = (type == DDI_INTR_TYPE_MSI);
+ 	pdev->msix_enabled = (type == DDI_INTR_TYPE_MSIX);
+@@ -804,6 +873,12 @@ lkpi_irq_release(struct pci_dev *pdev)
+ 
+ 	if (li == NULL || li->li_lost)
+ 		return;
++	/* PCI serialization pins li. Reject recursion from provider code
++	 * before attempting a second free of a partly consumed handle. */
++	if (__atomic_exchange_n(&li->li_closing, true, __ATOMIC_ACQ_REL)) {
++		lkpi_pci_memory_fault(pdev);
++		return;
++	}
+ 	for (i = 0; i < li->li_count; i++) {
+ 		struct lkpi_irq_vec *v = li->li_vec[i];
+ 
+@@ -851,15 +926,21 @@ lkpi_irq_alloc_vectors(struct pci_dev *dev, unsigned int min_vecs,
+ 	if (ddi_intr_get_supported_types(dev->dev.lkpi_dip, &types) !=
+ 	    DDI_SUCCESS)
+ 		return (-ENODEV);
++	if (lkpi_pci_io_closed(dev))
++		return (-EIO);
+ 	if ((flags & PCI_IRQ_MSIX) != 0 && (types & DDI_INTR_TYPE_MSIX) != 0) {
+ 		ret = lkpi_irq_alloc(dev, DDI_INTR_TYPE_MSIX, min_vecs,
+ 		    max_vecs);
++		if (lkpi_pci_io_closed(dev) || (ret <= 0 && dev->lkpi_irq))
++			return (-EIO);
+ 		if (ret > 0)
+ 			return (ret);
+ 	}
+ 	if ((flags & PCI_IRQ_MSI) != 0 && (types & DDI_INTR_TYPE_MSI) != 0) {
+ 		ret = lkpi_irq_alloc(dev, DDI_INTR_TYPE_MSI, min_vecs,
+ 		    max_vecs);
++		if (lkpi_pci_io_closed(dev) || (ret <= 0 && dev->lkpi_irq))
++			return (-EIO);
+ 		if (ret > 0)
+ 			return (ret);
+ 	}
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 951c113bf67c5851ec1860700846a0f292c4093e..7ed5c90063dd2d2f9de2a97f1c402194975b3268 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -94,6 +94,7 @@ enum lkpi_master_state {
+ struct lkpi_pci_grant {
+ 	dev_info_t *dip;
+ 	u16 command;
++	uint64_t generation;	/* immutable throughout the owner's hold */
+ };
+ 
+ /*
+@@ -129,6 +130,8 @@ struct lkpi_pdev {
+ 	struct list_head lp_link;	/* lkpi_pci_devs or lkpi_pci_foreign */
+ 	unsigned int lp_map_users;	/* protected by lp_cmd_lock */
+ 	uint32_t lp_io;			/* atomic ticket count and sticky stop */
++	uint64_t lp_generation;	/* captured before MASTER, never recycled */
++	const struct lkpi_pci_grant *lp_owner;
+ 	bool lp_maps_closed;
+ 	bool lp_draining;
+ 	bool lp_devres_started;
+@@ -303,13 +306,155 @@ lkpi_io_final(struct lkpi_pdev *lp)
+  * all aliases before probe. A separate stop-time receipt must then cover
+  * the same generation through IOTLB invalidation and transaction drain.
+  */
++#ifdef LKPI_NPE_RETIRE
++/* Deliberately unresolved on unmodified kernels. No weak fallback,
++ * function-pointer provider, or receipt furnished by the caller. */
++extern int i_ddi_npe_retire_v2(dev_info_t *, const void *, uint64_t,
++    uint_t, uint64_t *);
++#endif
+ static int
+ lkpi_pci_revoke_capability(struct lkpi_pdev *lp)
+ {
+ 	if (lp->lp_grant == NULL ||
+ 	    lp->lp_grant->dip != lp->lp_pdev.dev.lkpi_dip)
+ 		return (-EPERM);
++#ifdef LKPI_NPE_RETIRE
++	/* Admission cannot use a retired lease. Release consumes a
++	 * terminal receipt exactly once, under the command lock. */
++	uint64_t gen = lp->lp_grant->generation, receipt = 0;
++	uint_t op;
++	int err;
++
++	if (!gen || lp->lp_closed || lp->lp_cfg_fault)
++		return (-EIO);
++	if (lp->lp_master_state == LKPI_MASTER_RELEASE_PENDING) {
++		if (!lp->lp_claim_done || lp->lp_owner != lp->lp_grant ||
++		    lp->lp_generation != gen)
++			return (-EPERM);
++		op = 5;
++	} else if (lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
++	    !lp->lp_claim_done && !lp->lp_owner && !lp->lp_generation) {
++		op = 0;
++	} else {
++		return (-EPERM);
++	}
++	err = i_ddi_npe_retire_v2(lp->lp_grant->dip, lp->lp_grant,
++	    gen, op, &receipt);
++	if (err || receipt != (op == 0 ? 0 : gen))
++		return (err > 0 ? -err : -EIO);
++	return (0);
++#else
++	return (-EOPNOTSUPP);
++#endif
++}
++
++/*
++ * The grant and generation are captured before admission and immutable
++ * until all tickets and frozen leases have gone. No locks in unbind.
++ */
++uint64_t
++lkpi_pci_unbind_generation(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp = lkpi_pdev(dev);
++
++	if ((lkpi_io_read(lp) & ~LKPI_IO_USERS) !=
++	    (LKPI_IO_STOP | LKPI_IO_UNBIND) ||
++	    !lp->lp_owner || lp->lp_owner != lp->lp_grant ||
++	    lp->lp_owner->dip != dev->dev.lkpi_dip ||
++	    lp->lp_owner->generation != lp->lp_generation)
++		return (0);
++	return (lp->lp_generation);
++}
++
++/*
++ * Only a pinned nexus can perform these operations. No hardware backend
++ * on c893. No function pointer, module parameter or caller-supplied receipt.
++ * A future provider must enforce a deadline internally and keep exclusion
++ * across failure, module teardown and any delayed RCU release.
++ */
++enum lkpi_stop_op {
++	LKPI_STOP_SEAL,		/* all requester IDs and new binds */
++	LKPI_STOP_QUIESCE,	/* engines, display, firmware, IRQ producers */
++	LKPI_STOP_REVOKE,	/* context, IOTLB and device translations */
++	LKPI_STOP_DRAIN		/* completion of earlier reads and writes */
++};
++
++static int
++lkpi_pci_owner_step(const struct lkpi_pci_grant *owner,
++    enum lkpi_stop_op step, uint64_t generation, uint64_t *completed)
++{
++#ifdef LKPI_NPE_RETIRE
++	int err;
++
++	*completed = 0;
++	if (!owner || !generation || generation != owner->generation ||
++	    !owner->dip || (uint_t)step > LKPI_STOP_DRAIN)
++		return (-EINVAL);
++	err = i_ddi_npe_retire_v2(owner->dip, owner, generation,
++	    1 + (uint_t)step, completed);
++	if (err || *completed != generation) {
++		*completed = 0;
++		return (err > 0 ? -err : -EIO);
++	}
++	return (0);
++#else
++	(void) owner;
++	(void) step;
++	(void) generation;
++	*completed = 0;
+ 	return (-EOPNOTSUPP);
++#endif
++}
++
++static int
++lkpi_pci_revoke_frozen(struct lkpi_pdev *lp, uint_t active, hrtime_t start)
++{
++	const struct lkpi_pci_grant *owner = lp->lp_owner;
++	struct device *dev = &lp->lp_pdev.dev;
++	uint64_t generation = lp->lp_generation, completed;
++	enum lkpi_stop_op step;
++	int ret;
++
++	if (!owner || !generation)
++		return (-EOPNOTSUPP);
++	if (owner != lp->lp_grant || owner->dip != dev->lkpi_dip ||
++	    owner->generation != generation || !lp->lp_claim_done ||
++	    lkpi_io_read(lp) != (LKPI_IO_READY | LKPI_IO_STOP))
++		return (-EIO);
++	ret = lkpi_dma_freeze(dev, active, generation);
++	if (ret)
++		return (ret);
++	/* PCI callback reservation, not lp_cmd_lock, pins the owner. Never
++	 * call a sleeping provider with the DMA or command mutex held. */
++	for (step = LKPI_STOP_SEAL; step <= LKPI_STOP_DRAIN; step++) {
++		if (lkpi_io_read(lp) != (LKPI_IO_READY | LKPI_IO_STOP) ||
++		    owner != lp->lp_grant || owner != lp->lp_owner ||
++		    generation != lp->lp_generation ||
++		    owner->generation != generation || owner->dip != dev->lkpi_dip)
++			return (-EIO);
++		if ((uint64_t)gethrtime() - (uint64_t)start >= 100000000ULL)
++			return (-ETIMEDOUT);
++		completed = 0;
++		ret = lkpi_pci_owner_step(owner, step, generation, &completed);
++		if (ret || completed != generation)
++			return (ret < 0 ? ret : -EIO);
++	}
++	if (!mutex_tryenter(&lp->lp_cmd_lock))
++		return (-EBUSY);
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !lp->lp_driver_held || lp->lp_closed || !lp->lp_maps_closed ||
++	    lp->lp_cfg_fault || lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lkpi_io_read(lp) != (LKPI_IO_READY | LKPI_IO_STOP) ||
++	    lp->lp_owner != owner || lp->lp_grant != owner ||
++	    owner->dip != dev->lkpi_dip || owner->generation != generation ||
++	    lp->lp_generation != generation)
++		ret = -EIO;
++	else if ((uint64_t)gethrtime() - (uint64_t)start >= 100000000ULL)
++		ret = -ETIMEDOUT;
++	else
++		lp->lp_master_state = LKPI_MASTER_RELEASE_PENDING;
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
+ }
+ 
+ int
+@@ -728,6 +873,12 @@ lkpi_pci_busmaster_claim(struct pci_dev *dev)
+ 		ret = ret ? ret : -EIO;
+ 		goto out;
+ 	}
++	if (lp->lp_grant->generation == 0) {
++		ret = -EPERM;
++		goto out;
++	}
++	lp->lp_owner = lp->lp_grant;
++	lp->lp_generation = lp->lp_grant->generation;
+ 	lp->lp_claim_done = true;
+ 	lp->lp_master_state = LKPI_MASTER_CLAIM_IN_PROGRESS;
+ 	ret = lkpi_command_read_locked(dev, &command);
+@@ -819,17 +970,14 @@ lkpi_pci_stop_begin(struct pci_dev *dev)
+ 				ret = -EIO;
+ 			else if (!lkpi_io_pending(lp, lp->lp_map_users))
+ 				ret = lkpi_dma_stop_status(&dev->dev, &active);
+-			if (ret == 0) {
+-				/*
+-				 * An active lease count (including scratch) is
+-				 * deliberately not an idle predicate. A future
+-				 * backend must attest IRQ and engine stop, revoke
+-				 * and drain while all these leases remain held.
+-				 * No c893 issuer of RELEASE_PENDING.
+-				 */
+-				ret = -EOPNOTSUPP;
+-			}
+ 			mutex_exit(&lp->lp_cmd_lock);
++			if (!ret) {
++				ret = lkpi_pci_revoke_frozen(lp, active, start);
++				if (!ret)
++					return (0);
++				/* No retries after sealing, including EBUSY. */
++				break;
++			}
+ 		}
+ 		if (ret != -EBUSY)
+ 			break;
+@@ -884,7 +1032,10 @@ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ 	 */
+ 	if (lp->lp_master_state != LKPI_MASTER_RELEASE_PENDING ||
+ 	    lkpi_io_read(lp) != (LKPI_IO_READY | LKPI_IO_STOP) ||
+-	    !lp->lp_maps_closed || lkpi_pci_revoke_capability(lp) != 0) {
++	    !lp->lp_maps_closed || !lp->lp_owner ||
++	    lp->lp_owner != lp->lp_grant || !lp->lp_generation ||
++	    lp->lp_owner->generation != lp->lp_generation ||
++	    lkpi_pci_revoke_capability(lp) != 0) {
+ 		ret = lkpi_pci_master_quarantine_locked(lp, -EOPNOTSUPP,
+ 		    "release without verified DMA revocation");
+ 		goto out;
+diff --git a/usr/src/uts/intel/io/i915n/illumos/i915_illumos_con_kms.c b/usr/src/uts/intel/io/i915n/illumos/i915_illumos_con_kms.c
+index 550dcd1ff0aac41b220a7c3c4d7055fddcb227fe..b15ad71f0197d7fd7f14bafed670ecad126543c5 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/i915_illumos_con_kms.c
++++ b/usr/src/uts/intel/io/i915n/illumos/i915_illumos_con_kms.c
+@@ -189,6 +189,15 @@ i915n_headless_fb_release(struct drm_i915_private *i915)
+ 	memset(&boot_fb, 0, sizeof (boot_fb));
+ }
+ 
++/* The loader describes physical scanout, not the rotated desktop. */
++static bool
++con_valid_surface(const struct i915n_con_fb *fb)
++{
++	return (fb->width != 0 && fb->height != 0 && fb->bpp == 4 &&
++	    (u64)fb->width * fb->bpp <= fb->pitch &&
++	    (u64)fb->pitch * fb->height <= fb->size);
++}
++
+ int
+ i915n_headless_fb_reserve(struct drm_i915_private *i915)
+ {
+@@ -204,8 +213,8 @@ i915n_headless_fb_reserve(struct drm_i915_private *i915)
+ 		return (0);
+ 	/* Refuse before GEM clears the mapping if it cannot be protected. */
+ 	if (boot_fb.i915 || !mem || !drm_mm_initialized(&i915->mm.stolen) ||
+-	    fb.paddr < ggtt->gmadr.start || !fb.size || !fb.pitch ||
+-	    !fb.height || fb.size < (u64)fb.pitch * fb.height)
++	    !ggtt || ggtt->vm.total <= PAGE_SIZE ||
++	    fb.paddr < ggtt->gmadr.start || !con_valid_surface(&fb))
+ 		return (-EINVAL);
+ 	start = fb.paddr - ggtt->gmadr.start;
+ 	if (!IS_ALIGNED(start, PAGE_SIZE) || !IS_ALIGNED(fb.size, PAGE_SIZE) ||
+@@ -258,6 +267,9 @@ con_fb_matches(struct drm_device *drm, struct drm_framebuffer *fb,
+ {
+ 	u64 addr = aperture + i915_ggtt_offset(vma);
+ 
++	if (!con_valid_surface(want) || fb->format == NULL ||
++	    fb->offsets[0] != 0 || addr < aperture)
++		return (false);
+ 	if (addr != want->paddr) {
+ 		drm_dbg_kms(drm, "console: plane at 0x%llx, firmware "
+ 		    "framebuffer at 0x%llx\n", addr, want->paddr);
+@@ -289,7 +301,7 @@ con_fb_matches(struct drm_device *drm, struct drm_framebuffer *fb,
+ 	}
+ 	if ((fb->modifier != DRM_FORMAT_MOD_LINEAR &&
+ 	    fb->modifier != I915_FORMAT_MOD_X_TILED) ||
+-	    fb->pitches[0] != want->pitch || want->bpp != 4 ||
++	    fb->pitches[0] != want->pitch ||
+ 	    fb->width < want->width || fb->height < want->height ||
+ 	    vma->size < (u64)want->pitch * want->height) {
+ 		drm_info(drm, "console: firmware framebuffer %ux%u pitch %u "
+@@ -301,6 +313,24 @@ con_fb_matches(struct drm_device *drm, struct drm_framebuffer *fb,
+ 	return (true);
+ }
+ 
++/*
++ * Match the exact transform that con_commit() restores. ROTFB has already
++ * rotated pixels in the boot surface. Applying a KMS transform as well would
++ * rotate them twice. A userspace plane may reuse the FB with a different
++ * source rectangle or destination, even when the CRTC mode still matches.
++ */
++static bool
++con_primary_matches(const struct drm_plane_state *ps,
++    const struct drm_crtc *crtc, const struct drm_display_mode *mode)
++{
++	return (ps->crtc == crtc && ps->rotation == DRM_MODE_ROTATE_0 &&
++	    ps->crtc_x == 0 && ps->crtc_y == 0 &&
++	    ps->crtc_w == mode->hdisplay && ps->crtc_h == mode->vdisplay &&
++	    ps->src_x == 0 && ps->src_y == 0 &&
++	    ps->src_w == ((u32)mode->hdisplay << 16) &&
++	    ps->src_h == ((u32)mode->vdisplay << 16));
++}
++
+ int
+ i915n_con_kms_takeover(dev_info_t *dip, const struct i915n_con_fb *want)
+ {
+@@ -326,7 +356,10 @@ i915n_con_kms_takeover(dev_info_t *dip, const struct i915n_con_fb *want)
+ 		struct drm_plane_state *ps = crtc->primary->state;
+ 
+ 		if (crtc->state == NULL || !crtc->state->active ||
+-		    ps == NULL || ps->fb == NULL)
++		    ps == NULL || ps->fb == NULL ||
++		    want->width != crtc->state->mode.hdisplay ||
++		    want->height != crtc->state->mode.vdisplay ||
++		    !con_primary_matches(ps, crtc, &crtc->state->mode))
+ 			continue;
+ 		vma = to_intel_plane_state(ps)->ggtt_vma;
+ 		if (vma != NULL &&
+@@ -514,7 +547,8 @@ con_shown(void)
+ 	struct drm_plane_state *ps = crtc->primary->state;
+ 
+ 	return (crtc->state != NULL && crtc->state->active &&
+-	    ps != NULL && ps->fb == i915n_con.fb && ps->crtc == crtc &&
++	    ps != NULL && ps->fb == i915n_con.fb &&
++	    con_primary_matches(ps, crtc, &i915n_con.mode) &&
+ 	    drm_mode_equal(&crtc->state->mode, &i915n_con.mode));
+ }
+ 
