@@ -524,8 +524,8 @@ class RequestTemplateTests(unittest.TestCase):
                     stage_pair.check_a1_delta(root, tree)
 
     def test_consumed_request_not_reusable(self):
-        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 20), \
-                self.assertRaisesRegex(RuntimeError, "RETRY-19 already consumed"):
+        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 21), \
+                self.assertRaisesRegex(RuntimeError, "RETRY-20 already consumed"):
             read_request()
 
     def test_native_push_has_one_eligible_path(self):

@@ -6,7 +6,7 @@ on:
     branches: [agent/oi-intel-n150-gpu]
     # Deliberately separate from the retained REPLAY trigger.
     paths:
-      - 'gpu-n150/ci/requests/run012-a01-retry-20.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-21.json'
 
 permissions:
   contents: read
@@ -52,6 +52,7 @@ jobs:
           set -euo pipefail
           python3 -B gpu-n150/ci/test_kvm_preflight.py 2>&1 | tee evidence/host-control-tests.log
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_a01_contracts.py' -v 2>&1 | tee evidence/a01-contract-tests.log
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_tl05_linkage.py' -v 2>&1 | tee evidence/a01-pci-linkage-tests.log
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_collect_a01.py' -v 2>&1 | tee evidence/a01-partial-collection-tests.log
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_ld_capture.py' -v 2>&1 | tee evidence/a01-link-map-tests.log
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_trace_rust_a01.py' -v 2>&1 | tee evidence/a01-rust-trace-tests.log

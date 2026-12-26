@@ -364,9 +364,11 @@ def main() -> None:
                     sha(path) == modules[name].get("sha256"),
                     f"{label}: missing or mismatched module {name}")
         check_linuxkpi_family(O / label / "modules")
-        tl01_linkage.check(O / label / "modules/linuxkpi",
-                           {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
-                           evidence / f"{label}-pci-linkage.tsv")
+        tl01_linkage.check_tl05(
+            O / label / "modules/linuxkpi",
+            O / label / "objects/linuxkpi/obj64/obj/lkpi_pci.o",
+            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
+            evidence / f"{label}-pci-linkage.tsv", label, O / label / f"{label}.sha256")
         require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
                 f"{label}: Rust drm_module.a is missing")
         require(modules.get("rust_trace", {}).get("result") == "PASS",

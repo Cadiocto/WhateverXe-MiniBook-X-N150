@@ -258,10 +258,11 @@ def main() -> int:
     attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
     attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
     proto = work / "input/gate/proto/root_i386"
-    attempt("tl01_pci_linkage", lambda: tl01_linkage.check(
-        intel / ELFS["linuxkpi"], {"unix": proto / "platform/i86pc/kernel/amd64/unix",
-                                   "genunix": proto / "kernel/amd64/genunix"},
-        evidence / "A0-guest-pci-linkage.tsv"))
+    attempt("tl01_pci_linkage", lambda: tl01_linkage.check_tl05(
+        intel / ELFS["linuxkpi"], intel / "linuxkpi/obj64/obj/lkpi_pci.o",
+        {"unix": proto / "platform/i86pc/kernel/amd64/unix",
+         "genunix": proto / "kernel/amd64/genunix"},
+        evidence / "A0-guest-pci-linkage.tsv", "A0", work / "input/pair/A0.sha256"))
     attempt("rust_source_archive_link", lambda: verify_rust(intel, work, evidence))
 
     report = {
