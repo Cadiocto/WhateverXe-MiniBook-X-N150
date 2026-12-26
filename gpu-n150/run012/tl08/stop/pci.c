@@ -11,6 +11,7 @@ extern int host_printf(const char *, ...) __asm__("printf");
 extern void host_exit(int) __asm__("exit") __attribute__((noreturn));
 #define CHECK(x) do { if (!(x)) { host_printf("PCI case %d, line %u: %s\n", test, __LINE__, #x); host_exit(1); } } while (0)
 extern bool check_submission(struct pci_dev *);
+extern bool check_retention(struct pci_dev *, bool, int);
 static enum scenario test;
 static struct lkpi_pdev lp;
 static struct lkpi_pci_grant grant;
@@ -126,6 +127,15 @@ void exercise_pci(void)
     bind_fixture(&buffer, &d->dev);
     if (test == HELD) buffer.dl_phase = LKPI_DMA_HELD;
     if (test == STALLED_BIND) buffer.dl_phase = LKPI_DMA_SETUP;
+    if (test == ACTIVE || test == LIVE) {
+        CHECK(check_retention(d, test == LIVE, test == LIVE ? 0 : -EIO));
+        CHECK(!check_submission(d) && !lkpi_pci_unbind_ok(d));
+        CHECK(!begin_unbind(&scratch) && !begin_unbind(&buffer));
+        CHECK(!scratch.dl_frozen && !buffer.dl_frozen && !other.dl_frozen);
+        CHECK(lp.lp_driver_held && writes == 1 && (command & PCI_COMMAND_MASTER));
+        CHECK(lkpi_pci_busmaster_quarantined(d));
+        return;
+    }
     err = lkpi_pci_stop_begin(d);
     CHECK(!other.dl_frozen && !check_submission(d));
     if (test == HELD || test == STALLED_BIND) {

@@ -62,7 +62,7 @@ int main(void)
         switch (i) {
         case NO_NEXUS: case NO_GRANT: CHECK(!calls && !posts); break;
         case UNITY: CHECK(calls == 1 && !posts); break;
-        case HELD: case STALLED_BIND: CHECK(calls == 2 && !posts); break;
+        case ACTIVE: case LIVE: case HELD: case STALLED_BIND: CHECK(calls == 2 && !posts); break;
         case NO_IDLE: case OLD_IDLE: CHECK(calls == 4 && !posts); break;
         case WAIT_TIMEOUT: CHECK(calls == 5 && posts == 1); break;
         case NO_DRAIN: case OLD_DRAIN: CHECK(calls == 6 && posts == 1); break;

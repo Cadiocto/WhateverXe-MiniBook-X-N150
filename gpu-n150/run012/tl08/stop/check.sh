@@ -21,7 +21,7 @@ for a in A0 A1; do
     ccargs=("${base[@]:1}" "${end[@]}" "${flags[@]}" --param=asan-globals=0 -Wno-format -Wno-unused-variable -Wno-unused-value -Wno-parentheses)
     gcc "${ccargs[@]}" -DI915 '-DKBUILD_MODNAME="i915"' '-DKBUILD_BASENAME="i915_driver"' \
       -I"$src/contrib/linux/include" -I"$src/contrib/linux/include/uapi" -I"$i" \
-      -I"$u/illumos" -include "$u/config.h" -c "$here/../../tl07/pci/submission.c" -o i915.o
+      -I"$u/illumos" -include "$u/config.h" -c "$here/active.c" -o i915.o
     for mode in stock private; do
       pci=(); control=()
       if [[ $mode == private ]]; then
