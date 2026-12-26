@@ -43,6 +43,10 @@ class PartialCollectionTests(unittest.TestCase):
             self.assertTrue(collection_path.is_file(), result.stderr)
             collected = json.loads(collection_path.read_text())
             self.assertEqual(set(collected["sets"]), {"A0", "A1"})
+            errors = " ".join(collected["collection_errors"])
+            self.assertIn("invalid source proof", errors)
+            self.assertIn("0012-i915-lkpi-pci-lifecycle.patch", errors)
+            self.assertTrue((workspace / "outputs/source-proof/INPUTS.json").is_file())
             for label in ("A0", "A1"):
                 pairs = collected["sets"][label]["object_depfile_pairs"]
                 self.assertEqual(pairs["result"], "FAIL")

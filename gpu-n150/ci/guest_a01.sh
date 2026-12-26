@@ -119,23 +119,13 @@ python3 "$C/verify.py" "$E/transfer.sha256"
 /usr/gnu/bin/tar --no-same-owner -xf "$work/gpu-inputs.tar" -C "$work"
 rm -f "$work/gpu-inputs.tar"
 # Verify every source byte in both pair exports before running any build tool.
-python3 - "$work/input/pair" <<'PY'
-import hashlib, pathlib, sys
-root=pathlib.Path(sys.argv[1])
-for label in ('A0','A1'):
-    manifest=root/(label+'.sha256')
-    if not manifest.is_file(): raise SystemExit('missing '+label+' manifest')
-    seen=set()
-    for line in manifest.read_text().splitlines():
-        digest, rel=line.split('  ',1)
-        p=root/label/rel
-        if not p.is_file() or p.is_symlink(): raise SystemExit('missing/non-regular '+label+'/'+rel)
-        h=hashlib.sha256(p.read_bytes()).hexdigest()
-        if h != digest: raise SystemExit('hash mismatch '+label+'/'+rel)
-        seen.add(rel)
-    files={p.relative_to(root/label).as_posix() for p in (root/label).rglob('*') if p.is_file()}
-    if files != seen: raise SystemExit('extra/missing paths in '+label)
-    print(label, len(seen), 'files verified')
+python3 -I -B - "$C" "$work/input/pair" <<'PY'
+import pathlib, sys
+sys.path.insert(0,sys.argv[1])
+from stage_pair import read_receipt, verify_exports
+root=pathlib.Path(sys.argv[2])
+verify_exports(root,read_receipt(root/'INPUTS.json'))
+print('Strict A0/A1 trees, source modes and manifest hashes verified')
 PY
 ln -s "$work/input/vendor" "$work/vendor"
 
@@ -356,7 +346,7 @@ MAPCHECK
 phase_start guest-adln-a1-inspection
 for variant in headless display; do
     step "adln-$variant" python3 -I -B "$W/gpu-n150/tools/adln_a1_elf.py" \
-        --variant "$variant" --plan "$W/gpu-n150/evidence/run012/adln-plan" \
+        --tl01-deny-attach --variant "$variant" --plan "$W/gpu-n150/evidence/run012/adln-plan" \
         --base "$work/input/pair/A0/usr/src/uts/intel/i915n/${variant}64" \
         --candidate "$work/input/pair/A1/usr/src/uts/intel/i915n/${variant}64"
 done

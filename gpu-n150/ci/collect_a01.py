@@ -10,6 +10,10 @@ import subprocess as sp
 import sys
 
 from object_dep_pairs import scan_tree
+from a01_contracts import (STAGE_PAIR_SHA256, STAGE_PAIR_TREES, STAGE_PAIR_A0_TREE,
+                           EXPECTED, PATCHES, COMMON_CHANGES, A1_CHANGES,
+                           strict_pins_ready, stage_pair_manifests_match)
+from stage_pair import verify_ctf_receipt, read_receipt
 
 work, workspace = map(Path, sys.argv[1:3])
 E = workspace / "evidence"
@@ -70,26 +74,48 @@ def main() -> None:
     O.mkdir(parents=True, exist_ok=True)
     proof = O / "source-proof"
     proof.mkdir(exist_ok=True)
-    for name in ("INPUTS.json", "A0.sha256", "A1.sha256"):
-        src = input_root / "pair" / name
-        if not src.is_file():
-            raise RuntimeError("missing stage_pair receipt: " + name)
+    failed_tools: list[str] = []
+    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256"):
+        src = (input_root if name == "original.sha256" else input_root / "pair") / name
+        if not src.is_file() or src.is_symlink():
+            failed_tools.append("missing or linked source receipt: " + name)
+            continue
         shutil.copyfile(src, proof / name)
-    original = input_root / "original.sha256"
-    if not original.is_file():
-        raise RuntimeError("missing pinned source hash inventory")
-    shutil.copyfile(original, proof / "original.sha256")
     for rel in (
         "gpu-n150/ci/stage_pair.py",
+        "gpu-n150/ci/a01_contracts.py",
+        "gpu-n150/ci/ctf_flags_validation.py",
         "gpu-n150/evidence/run012/adln-plan/A1-inventory.diff",
         "gpu-n150/evidence/run012/adln-plan/candidate.tus",
+        *("gpu-n150/patches/" + name for name in PATCHES if name.endswith(".patch")),
     ):
         src = workspace / rel
-        if not src.is_file():
-            raise RuntimeError("missing reviewed source proof: " + rel)
+        if not src.is_file() or src.is_symlink():
+            failed_tools.append("missing or linked reviewed source proof: " + rel)
+            continue
         target = proof / Path(rel).name
         shutil.copyfile(src, target)
-    failed_tools: list[str] = []
+    # Native builds add generated files. The full trees are checked before
+    # transfer in prepare_a01. Here retain and authenticate their input evidence.
+    try:
+        receipt = read_receipt(proof / "INPUTS.json")
+        manifests = {}
+        for label in ("A0", "A1"):
+            manifest = proof / (label + ".sha256")
+            manifests[label] = [len(manifest.read_bytes().splitlines()), digest(manifest)]
+        if not (strict_pins_ready() and isinstance(receipt, dict)
+                and receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN"
+                and receipt.get("pin") == EXPECTED["drm"] and receipt.get("trees") == STAGE_PAIR_TREES
+                and receipt.get("a0_tree") == STAGE_PAIR_A0_TREE
+                and receipt.get("common_changes") == COMMON_CHANGES and receipt.get("changes") == A1_CHANGES
+                and receipt.get("patches") == PATCHES and receipt.get("manifests") == manifests
+                and stage_pair_manifests_match(manifests)
+                and digest(proof / "stage_pair.py") == STAGE_PAIR_SHA256
+                and all(digest(proof / name) == expected for name, expected in PATCHES.items())):
+            raise ValueError("strict source-pair receipt mismatch")
+        verify_ctf_receipt(receipt.get("ctf_flags_validation"))
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        failed_tools.append("invalid source proof: " + str(exc))
     report = {"schema": "OI-N150-GPU-RUN012-A01-COLLECT-1", "sets": {}, "native_hardware": "NOT TESTED"}
     for label in ("A0", "A1"):
         src = input_root / "pair" / label
@@ -164,7 +190,8 @@ def main() -> None:
                 dest = dst / "generated" / generated.relative_to(tree)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(generated, dest)
-        shutil.copyfile(input_root / "pair" / (label + ".sha256"), dst / (label + ".sha256"))
+        if (proof / (label + ".sha256")).is_file():
+            shutil.copyfile(proof / (label + ".sha256"), dst / (label + ".sha256"))
         for name in ("headless", "display"):
             tus = E / f"{label}-{name}.tus"
             if tus.is_file(): shutil.copyfile(tus, dst / f"{name}.tus")

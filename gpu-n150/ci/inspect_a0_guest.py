@@ -12,6 +12,7 @@ import sys
 CI = Path(__file__).resolve().parent
 sys.path.insert(0, str(CI))
 from object_dep_pairs import scan_tree, check_link_object_inputs
+import tl01_linkage
 
 NEEDED = {
     "drm_core": ["fs/specfs"],
@@ -180,6 +181,9 @@ def verify_elfs(intel: Path, evidence: Path) -> dict:
         require(needed == sorted(NEEDED[suffix]),
                 f"A0 {rel} NEEDED mismatch: {needed!r}")
         symbols = command("readelf", "-Ws", str(elf))
+        if suffix.endswith("/i915n"):
+            require("lkpi_pci_attach" not in tl01_linkage.selected(symbols),
+                    "A0 unexpected TL01 attach symbol: " + rel)
         definitions = set()
         for line in symbols.splitlines():
             parts = line.split()
@@ -253,6 +257,11 @@ def main() -> int:
     attempt("objects_and_depfiles", lambda: verify_objects(intel, evidence))
     attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
     attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
+    proto = work / "input/gate/proto/root_i386"
+    attempt("tl01_pci_linkage", lambda: tl01_linkage.check(
+        intel / ELFS["linuxkpi"], {"unix": proto / "platform/i86pc/kernel/amd64/unix",
+                                   "genunix": proto / "kernel/amd64/genunix"},
+        evidence / "A0-guest-pci-linkage.tsv"))
     attempt("rust_source_archive_link", lambda: verify_rust(intel, work, evidence))
 
     report = {

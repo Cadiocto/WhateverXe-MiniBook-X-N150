@@ -23,7 +23,9 @@ sys.path.insert(0, str(CI))
 from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, STAGE_PAIR_SHA256,
                            STAGE_PAIR_TREES, STAGE_PAIR_A0_TREE, STAGE_PAIR_MANIFESTS, regular_request_blob,
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
-                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match)
+                           ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
+                           strict_pins_ready)
+from stage_pair import verify_exports
 
 REPO = "Cadiocto/WhateverXe-MiniBook-X-N150"
 BRANCH = "agent/oi-intel-n150-gpu"
@@ -56,6 +58,10 @@ def unique_pairs(pairs):
 
 
 def read_request() -> dict:
+    require(strict_pins_ready(), "pending strict source-pair pins")
+    require(REQUEST_ATTEMPT == 18 and REQUEST_ID == "RUN012-A01-OWNER-GO-RETRY-17"
+            and REQUEST_PATH == "gpu-n150/ci/requests/run012-a01-retry-17.json",
+            "only RETRY-17 is eligible. RETRY-16 already consumed.")
     import prepare as common  # base-HEAD helper; imported only when full request validation runs
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
@@ -106,6 +112,10 @@ def read_request() -> dict:
     absent = sp.run(["git", "cat-file", "-e", parent + ":" + REQUEST_PATH], cwd=WORKSPACE,
                     stdout=sp.DEVNULL, stderr=sp.DEVNULL)
     require(absent.returncode != 0, "request path already existed at parent")
+    require(git("rev-parse", "--is-shallow-repository") == "false",
+            "complete history required for one-shot request")
+    require(not git("rev-list", "--full-history", "-1", parent, "--", REQUEST_PATH),
+            "request path already used in parent history")
     previous_request = git("rev-parse", parent + ":gpu-n150/ci/request.json")
     current_request = git("rev-parse", head + ":gpu-n150/ci/request.json")
     require(previous_request == "e7178cc6425da1f333ecab381a3562a550268ef4" == current_request,
@@ -208,7 +218,7 @@ def prepare() -> None:
            check=True, env=stage_env)
     receipt_path = pair_dir / "INPUTS.json"
     require(receipt_path.is_file(), "stage_pair did not produce INPUTS.json")
-    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"), object_pairs_hook=unique_pairs)
     require(receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN",
             "stage_pair receipt is not a completed input-only proof")
     require(receipt.get("trees") == STAGE_PAIR_TREES,
@@ -232,8 +242,7 @@ def prepare() -> None:
                 "CTF positive/negative host control incomplete for " + target_name)
     require(stage_pair_manifests_match(receipt.get("manifests")),
             "stage_pair full-export file counts or manifest hashes differ from expert proof")
-    require(len(receipt.get("changes", [])) == 22,
-            "stage_pair changed-path inventory differs from the expert proof")
+    verify_exports(pair_dir, receipt)
 
     headers = B / "headers"
     for name, digest in [

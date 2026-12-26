@@ -17,6 +17,7 @@ E = Path("evidence")
 O = Path("outputs")
 sys.path.insert(0, str(CI))
 import inspect_elf
+import tl01_linkage
 from object_dep_pairs import check_link_object_inputs, check_pair_names
 
 
@@ -252,6 +253,22 @@ def inspect_rust_trace(label: str) -> dict:
     return report
 
 
+def verify_source_proof(inputs: Path, proof: Path, evidence: Path) -> None:
+    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256"):
+        src = (inputs if name == "original.sha256" else inputs / "pair") / name
+        dst = proof / name
+        require(all(p.is_file() and not p.is_symlink() for p in (src, dst))
+                and sha(src) == sha(dst), "guest/host source proof mismatch: " + name)
+        shutil.copyfile(src, evidence / name)
+
+
+def check_adln_rows(text, variant, counts, sets):
+    rows = [line for line in text.splitlines() if line.startswith(variant + " objects ")]
+    expected = [f"{variant} objects {counts[label, variant]} module SHA256 "
+                + sets[label][variant]["sha256"] for label in ("A0", "A1")]
+    require(rows == expected, "ADL-N ELF hashes/counts mismatch: " + variant)
+
+
 def main() -> None:
     evidence = E / "a01-static-review"
     evidence.mkdir(parents=True, exist_ok=True)
@@ -259,6 +276,7 @@ def main() -> None:
     require((E / "guest-a01.exit").read_text().split("\t")[1] == "0", "guest exit code was not zero")
     require((E / "collect-a01.exit").read_text().strip() == "0", "guest collection failed")
     require((E / "gate-mode.txt").read_text().strip() == "non-DEBUG", "target SDK is not non-DEBUG")
+    verify_source_proof(ROOT / "inputs", O / "source-proof", evidence)
     a0_gate_path = E / "A0-independent-acceptance.json"
     require(a0_gate_path.is_file() and not a0_gate_path.is_symlink(),
             "missing independent A0 acceptance receipt from the OpenIndiana guest")
@@ -286,8 +304,14 @@ def main() -> None:
     for label in ("A0", "A1"):
         modules = collection["sets"][label]
         require(required_modules <= set(modules), f"{label}: native module inventory incomplete")
-        require(all("sha256" in modules[name] for name in required_modules),
-                f"{label}: one or more native module ELFs are missing")
+        for name in sorted(required_modules):
+            path = O / label / "modules" / name
+            require(path.is_file() and not path.is_symlink() and
+                    sha(path) == modules[name].get("sha256"),
+                    f"{label}: missing or mismatched module {name}")
+        tl01_linkage.check(O / label / "modules/linuxkpi",
+                           {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
+                           evidence / f"{label}-pci-linkage.tsv")
         require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
                 f"{label}: Rust drm_module.a is missing")
         require(modules.get("rust_trace", {}).get("result") == "PASS",
@@ -314,7 +338,11 @@ def main() -> None:
             scratch = temp / label
             scratch.mkdir()
             copy_inspection_inputs(label, scratch)
-            summaries[label] = inspect_elf_set(label, scratch)
+            try:
+                summaries[label] = inspect_elf_set(label, scratch)
+            finally:
+                for tsv in (scratch / "evidence").glob("*/resolution.tsv"):
+                    shutil.copyfile(tsv, evidence / f"{label}-{tsv.parent.name}-resolution.tsv")
             # Keep the generated checks as small textual reports, not a second copy of inputs.
             shutil.copyfile(scratch / "evidence/inspection.json", evidence / f"{label}-inspection.json")
             for name in summaries[label]:
@@ -347,6 +375,7 @@ def main() -> None:
         require(out.is_file() and
                 "Static inventory and named symbols match" in out.read_text(errors="replace"),
                 f"missing ADL-N {variant} success receipt")
+        check_adln_rows(out.read_text(errors="replace"), variant, expected, collection["sets"])
         err = E / f"adln-{variant}.stderr"
         if err.is_file():
             shutil.copyfile(err, evidence / f"adln-{variant}.stderr")
@@ -361,12 +390,6 @@ def main() -> None:
             "pairs": verify_object_dep_pairs(label),
         }
 
-    # The input stager independently verified full Git trees, unchanged device guard/aliases,
-    # all patch tree IDs and reverse application. Preserve its exact receipt in the evidence.
-    for name in ("INPUTS.json", "A0.sha256", "A1.sha256"):
-        src = ROOT / "inputs/pair" / name
-        # On the hosted runner the original staging folder is under inputs/.
-        if src.is_file(): shutil.copyfile(src, evidence / name)
     report = {
         "schema": "OI-N150-GPU-RUN012-A01-STATIC-ACCEPT-1",
         "result": "PASS",

@@ -1,0 +1,3094 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
+index b447f2f8803d54bbd53d969e18fffbda490bb27b..d78c46d47290c9f4813db8d7537c5c81db5ea854 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c
+@@ -23,14 +23,15 @@ static unsigned int intel_gmch_ctrl_reg(struct intel_display *display)
+ 	return DISPLAY_VER(display) >= 6 ? SNB_GMCH_CTRL : I830_GMCH_CTRL;
+ }
+ 
+-static bool intel_vga_decode_is_enabled(struct intel_display *display)
++static int intel_vga_decode_state(struct intel_display *display)
+ {
+ 	struct pci_dev *pdev = to_pci_dev(display->drm->dev);
+ 	u16 gmch_ctrl = 0;
+ 
+ 	if (pci_bus_read_config_word(pdev->bus, PCI_DEVFN(0, 0),
+-				     intel_gmch_ctrl_reg(display), &gmch_ctrl))
+-		return false;
++				     intel_gmch_ctrl_reg(display), &gmch_ctrl) ||
++	    gmch_ctrl == 0xffff)
++		return -EIO;
+ 
+ 	return !(gmch_ctrl & INTEL_GMCH_VGA_DISABLE);
+ }
+@@ -68,16 +69,16 @@ static bool intel_pci_has_vga_io_decode(struct pci_dev *pdev)
+ {
+ 	u16 cmd = 0;
+ 
+-	pci_read_config_word(pdev, PCI_COMMAND, &cmd);
+-	if ((cmd & PCI_COMMAND_IO) == 0)
++	if (pci_read_config_word(pdev, PCI_COMMAND, &cmd) ||
++	    cmd == 0xffff || (cmd & PCI_COMMAND_IO) == 0)
+ 		return false;
+ 
+ 	pdev = pdev->bus->self;
+ 	while (pdev) {
+ 		u16 ctl = 0;
+ 
+-		pci_read_config_word(pdev, PCI_BRIDGE_CONTROL, &ctl);
+-		if ((ctl & PCI_BRIDGE_CTL_VGA) == 0)
++		if (pci_read_config_word(pdev, PCI_BRIDGE_CONTROL, &ctl) ||
++		    ctl == 0xffff || (ctl & PCI_BRIDGE_CTL_VGA) == 0)
+ 			return false;
+ 
+ 		pdev = pdev->bus->self;
+@@ -154,32 +155,30 @@ static int intel_vga_get(struct intel_display *display, bool mmio,
+ 	}
+ 
+ 	err = intel_pci_set_io_decode(pdev, true, old_io_decode);
+-	if (err)
++	if (err) {
++		if (display->platform.dgfx)
++			vga_put(pdev, VGA_RSRC_LEGACY_IO);
+ 		return err;
++	}
+ 
+ 	return 0;
+ }
+ 
+-static void intel_vga_put(struct intel_display *display, bool io_decode, bool mmio)
++static int intel_vga_put(struct intel_display *display, bool io_decode, bool mmio)
+ {
+ 	struct pci_dev *pdev = to_pci_dev(display->drm->dev);
++	bool old_io_decode;
++	int ret;
+ 
+ 	if (mmio)
+-		return;
+-
+-	/* see intel_vga_get() */
+-	{
+-		bool old_io_decode;
+-		int ret = intel_pci_set_io_decode(pdev, io_decode,
+-		    &old_io_decode);
+-
+-		if (ret)
+-			drm_err(display->drm,
+-			    "failed to restore VGA PCI I/O decode: %d\n", ret);
+-	}
+-
++		return 0;
++	ret = intel_pci_set_io_decode(pdev, io_decode, &old_io_decode);
++	if (ret)
++		drm_err(display->drm,
++		    "failed to restore VGA PCI I/O decode: %d\n", ret);
+ 	if (display->platform.dgfx)
+ 		vga_put(pdev, VGA_RSRC_LEGACY_IO);
++	return ret;
+ }
+ 
+ u8 intel_vga_read(struct intel_display *display, u16 reg, bool mmio)
+@@ -209,7 +208,10 @@ void intel_vga_disable(struct intel_display *display)
+ 	u32 tmp;
+ 	int err;
+ 
+-	if (!intel_vga_decode_is_enabled(display)) {
++	err = intel_vga_decode_state(display);
++	if (err < 0)
++		goto uncertain;
++	if (!err) {
+ 		drm_dbg_kms(display->drm, "VGA decode is disabled\n");
+ 
+ 		/*
+@@ -258,9 +260,11 @@ void intel_vga_disable(struct intel_display *display)
+ 	 */
+ 	err = intel_vga_get(display, mmio, &io_decode);
+ 	if (err)
+-		goto reset_vgacntr;
+-
+-	drm_WARN_ON(display->drm, !mmio && !intel_pci_has_vga_io_decode(pdev));
++		goto uncertain;
++	if (!mmio && !intel_pci_has_vga_io_decode(pdev)) {
++		(void)intel_vga_put(display, io_decode, mmio);
++		goto uncertain;
++	}
+ 
+ 	intel_vga_write(display, VGA_SEQ_I, 0x01, mmio);
+ 	sr1 = intel_vga_read(display, VGA_SEQ_D, mmio);
+@@ -289,7 +293,8 @@ void intel_vga_disable(struct intel_display *display)
+ 	msr &= ~VGA_MIS_COLOR;
+ 	intel_vga_write(display, VGA_MIS_W, msr, mmio);
+ 
+-	intel_vga_put(display, io_decode, mmio);
++	if (intel_vga_put(display, io_decode, mmio))
++		goto uncertain;
+ 
+ 	/*
+ 	 * Inform the arbiter about VGA memory decode being disabled so
+@@ -304,6 +309,14 @@ void intel_vga_disable(struct intel_display *display)
+ reset_vgacntr:
+ 	intel_de_write(display, vga_reg, VGA_DISP_DISABLE);
+ 	intel_de_posting_read(display, vga_reg);
++	return;
++
++uncertain:
++	/* A failed read does not prove that the decode is disabled. */
++#ifdef __illumos__
++	lkpi_pci_teardown_block(pdev);
++#endif
++	drm_err(display->drm, "unconfirmed VGA decode state\n");
+ }
+ 
+ static unsigned int intel_vga_set_decode(struct pci_dev *pdev, bool enable_decode)
+@@ -331,9 +344,11 @@ static unsigned int intel_vga_set_decode(struct pci_dev *pdev, bool enable_decod
+ 		else
+ 			decodes |= VGA_RSRC_LEGACY_IO | VGA_RSRC_LEGACY_MEM;
+ 	} else {
+-		if (!enable_decode)
+-			intel_pci_set_io_decode(pdev, false);
+-		else
++		bool was_enabled;
++
++		/* Do not claim a range was released if the update failed. */
++		if (enable_decode ||
++		    intel_pci_set_io_decode(pdev, false, &was_enabled))
+ 			decodes |= VGA_RSRC_LEGACY_IO;
+ 	}
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
+index c0fd349a4600c638306fec937ecc77538ed23245..a9d9dec94d9f405a4c755dabb0f2882f8e29b5e6 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
+@@ -1293,7 +1293,9 @@ err_cmd_parser:
+ err_sched_engine:
+ 	intel_breadcrumbs_put(engine->breadcrumbs);
+ err_status:
++#ifndef __illumos__
+ 	cleanup_status_page(engine);
++#endif
+ 	return err;
+ }
+ 
+@@ -1511,7 +1513,9 @@ int intel_engines_init(struct intel_gt *gt)
+ 
+ 		err = setup(engine);
+ 		if (err) {
++#ifndef __illumos__
+ 			intel_engine_cleanup_common(engine);
++#endif
+ 			return err;
+ 		}
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+index 64ca5bbc53c686b6c083459216aa30516e39ed83..d68bb8f9c061379fab31ef2e50fd16bd1bfb15c0 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+@@ -58,6 +58,9 @@ static int ggtt_init_hw(struct i915_ggtt *ggtt)
+ 	struct drm_i915_private *i915 = ggtt->vm.i915;
+ 
+ 	i915_address_space_init(&ggtt->vm, VM_CLASS_GGTT);
++#ifdef __illumos__
++	ggtt->vm.i915->i915n.vm_initialized = true;
++#endif
+ 
+ 	ggtt->vm.is_ggtt = true;
+ 
+@@ -71,15 +74,23 @@ static int ggtt_init_hw(struct i915_ggtt *ggtt)
+ 		if (!io_mapping_init_wc(&ggtt->iomap,
+ 					ggtt->gmadr.start,
+ 					ggtt->mappable_end)) {
++#ifndef __illumos__
+ 			ggtt->vm.cleanup(&ggtt->vm);
++#endif
+ 			return -EIO;
+ 		}
+ 
+ 		ggtt->mtrr = arch_phys_wc_add(ggtt->gmadr.start,
+ 					      ggtt->mappable_end);
++#ifdef __illumos__
++		i915->i915n.wc_ready = true;
++#endif
+ 	}
+ 
+ 	intel_ggtt_init_fences(ggtt);
++#ifdef __illumos__
++	ggtt->vm.i915->i915n.fences_ready = true;
++#endif
+ 
+ 	return 0;
+ }
+@@ -855,7 +866,14 @@ static void cleanup_init_ggtt(struct i915_ggtt *ggtt)
+ 	ggtt_release_guc_top(ggtt);
+ 	if (drm_mm_node_allocated(&ggtt->error_capture))
+ 		drm_mm_remove_node(&ggtt->error_capture);
++#ifdef __illumos__
++	if (ggtt->vm.i915->i915n.capture_ready) {
++		ggtt->vm.i915->i915n.capture_ready = false;
++		mutex_destroy(&ggtt->error_mutex);
++	}
++#else
+ 	mutex_destroy(&ggtt->error_mutex);
++#endif
+ }
+ 
+ static int init_ggtt(struct i915_ggtt *ggtt)
+@@ -888,6 +906,9 @@ static int init_ggtt(struct i915_ggtt *ggtt)
+ 		return ret;
+ 
+ 	mutex_init(&ggtt->error_mutex);
++#ifdef __illumos__
++	ggtt->vm.i915->i915n.capture_ready = true;
++#endif
+ 	if (ggtt->mappable_end) {
+ 		/*
+ 		 * Reserve a mappable slot for our lockless error capture.
+@@ -1068,8 +1089,11 @@ int i915_init_ggtt(struct drm_i915_private *i915)
+ 
+ 	if (INTEL_PPGTT(i915) == INTEL_PPGTT_ALIASING) {
+ 		ret = init_aliasing_ppgtt(to_gt(i915)->ggtt);
++#ifndef __illumos__
+ 		if (ret)
+ 			cleanup_init_ggtt(to_gt(i915)->ggtt);
++#endif
++		return ret;
+ 	}
+ 
+ 	return 0;
+@@ -1100,7 +1124,14 @@ static void ggtt_cleanup_hw(struct i915_ggtt *ggtt)
+ 
+ 	if (drm_mm_node_allocated(&ggtt->error_capture))
+ 		drm_mm_remove_node(&ggtt->error_capture);
++#ifdef __illumos__
++	if (ggtt->vm.i915->i915n.capture_ready) {
++		ggtt->vm.i915->i915n.capture_ready = false;
++		mutex_destroy(&ggtt->error_mutex);
++	}
++#else
+ 	mutex_destroy(&ggtt->error_mutex);
++#endif
+ 
+ 	ggtt_release_guc_top(ggtt);
+ 	intel_vgt_deballoon(ggtt);
+@@ -1110,6 +1141,10 @@ static void ggtt_cleanup_hw(struct i915_ggtt *ggtt)
+ 	mutex_unlock(&ggtt->vm.mutex);
+ 	i915_address_space_fini(&ggtt->vm);
+ 
++#ifdef __illumos__
++	if (!ggtt->vm.i915->i915n.wc_ready)
++		return;
++#endif
+ 	arch_phys_wc_del(ggtt->mtrr);
+ 
+ 	if (ggtt->iomap.size)
+@@ -1124,9 +1159,20 @@ void i915_ggtt_driver_release(struct drm_i915_private *i915)
+ {
+ 	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
+ 
++#ifdef __illumos__
++	if (!i915->i915n.vm_initialized) {
++		ggtt->vm.cleanup(&ggtt->vm);
++		return;
++	}
++#endif
+ 	fini_aliasing_ppgtt(ggtt);
+ 
++#ifdef __illumos__
++	if (i915->i915n.fences_ready)
++		intel_ggtt_fini_fences(ggtt);
++#else
+ 	intel_ggtt_fini_fences(ggtt);
++#endif
+ 	ggtt_cleanup_hw(ggtt);
+ }
+ 
+@@ -1139,6 +1185,10 @@ void i915_ggtt_driver_late_release(struct drm_i915_private *i915)
+ {
+ 	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
+ 
++#ifdef __illumos__
++	if (!i915->i915n.vm_initialized)
++		return;
++#endif
+ 	GEM_WARN_ON(kref_read(&ggtt->vm.resv_ref) != 1);
+ 	dma_resv_fini(&ggtt->vm._resv);
+ }
+@@ -1271,11 +1321,17 @@ static int gen8_gmch_probe(struct i915_ggtt *ggtt)
+ 		ggtt->mappable_end = resource_size(&ggtt->gmadr);
+ 	}
+ 
+-	pci_read_config_word(pdev, SNB_GMCH_CTRL, &snb_gmch_ctl);
++	if (pci_read_config_word(pdev, SNB_GMCH_CTRL, &snb_gmch_ctl) ||
++	    snb_gmch_ctl == 0xffff)
++		return -EIO;
+ 	if (IS_CHERRYVIEW(i915))
+ 		size = chv_get_total_gtt_size(snb_gmch_ctl);
+ 	else
+ 		size = gen8_get_total_gtt_size(snb_gmch_ctl);
++#ifdef __illumos__
++	if (!size || size > gen6_gttadr_offset(i915))
++		return -ENXIO;
++#endif
+ 
+ 	ggtt->vm.alloc_pt_dma = alloc_pt_dma;
+ 	ggtt->vm.alloc_scratch_dma = alloc_pt_dma;
+@@ -1468,9 +1524,15 @@ static int gen6_gmch_probe(struct i915_ggtt *ggtt)
+ 		return -ENXIO;
+ 	}
+ 
+-	pci_read_config_word(pdev, SNB_GMCH_CTRL, &snb_gmch_ctl);
++	if (pci_read_config_word(pdev, SNB_GMCH_CTRL, &snb_gmch_ctl) ||
++	    snb_gmch_ctl == 0xffff)
++		return -EIO;
+ 
+ 	size = gen6_get_total_gtt_size(snb_gmch_ctl);
++#ifdef __illumos__
++	if (!size || size > gen6_gttadr_offset(i915))
++		return -ENXIO;
++#endif
+ 	ggtt->vm.total = (size / sizeof(gen6_pte_t)) * I915_GTT_PAGE_SIZE;
+ 
+ 	ggtt->vm.alloc_pt_dma = alloc_pt_dma;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+index 5c7f862f7100a054ed60bd73f9429ec843fe03b1..2c346a992a0f6f3d0f224d74b914ed983af2bde2 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+@@ -487,8 +487,14 @@ static int intel_gt_init_scratch(struct intel_gt *gt, unsigned int size)
+ 	}
+ 
+ 	ret = i915_ggtt_pin(vma, NULL, 0, PIN_HIGH);
+-	if (ret)
++	if (ret) {
++#ifdef __illumos__
++		i915->i915n.scratch[gt->info.id] = vma;
++		return ret;
++#else
+ 		goto err_unref;
++#endif
++	}
+ 
+ 	gt->scratch = i915_vma_make_unshrinkable(vma);
+ 
+@@ -506,10 +512,14 @@ static void intel_gt_fini_scratch(struct intel_gt *gt)
+ 
+ static struct i915_address_space *kernel_vm(struct intel_gt *gt)
+ {
+-	if (INTEL_PPGTT(gt->i915) > INTEL_PPGTT_ALIASING)
+-		return &i915_ppgtt_create(gt, I915_BO_ALLOC_PM_EARLY)->vm;
+-	else
++	struct i915_ppgtt *ppgtt;
++
++	if (INTEL_PPGTT(gt->i915) <= INTEL_PPGTT_ALIASING)
+ 		return i915_vm_get(&gt->ggtt->vm);
++	ppgtt = i915_ppgtt_create(gt, I915_BO_ALLOC_PM_EARLY);
++	if (IS_ERR_OR_NULL(ppgtt))
++		return ERR_CAST(ppgtt);
++	return &ppgtt->vm;
+ }
+ 
+ static int __engines_record_defaults(struct intel_gt *gt)
+@@ -567,16 +577,17 @@ err_fini:
+ 		intel_renderstate_fini(&so, ce);
+ err:
+ 		if (err) {
+-			intel_context_put(ce);
++			/* requests[] carries the creation reference from err_rq. */
++			if (!requests[id])
++				intel_context_put(ce);
+ 			goto out;
+ 		}
+ 	}
+ 
+ 	/* Flush the default context image to memory, and enable powersaving. */
+-	if (intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT) == -ETIME) {
+-		err = -EIO;
++	err = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
++	if (err)
+ 		goto out;
+-	}
+ 
+ 	for (id = 0; id < ARRAY_SIZE(requests); id++) {
+ 		struct i915_request *rq;
+@@ -605,6 +616,13 @@ err:
+ 	}
+ 
+ out:
++#ifdef __illumos__
++	if (err) {
++		memcpy(gt->i915->i915n.requests[gt->info.id], requests,
++		       sizeof(requests));
++		return err < 0 ? err : -EIO;
++	}
++#else
+ 	/*
+ 	 * If we have to abandon now, we expect the engines to be idle
+ 	 * and ready to be torn-down. The quickest way we can accomplish
+@@ -612,6 +630,7 @@ out:
+ 	 */
+ 	if (err)
+ 		intel_gt_set_wedged(gt);
++#endif
+ 
+ 	for (id = 0; id < ARRAY_SIZE(requests); id++) {
+ 		struct intel_context *ce;
+@@ -643,8 +662,12 @@ static int __engines_verify_workarounds(struct intel_gt *gt)
+ 	}
+ 
+ 	/* Flush and restore the kernel context for safety */
+-	if (intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT) == -ETIME)
+-		err = -EIO;
++	{
++		int wait = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
++
++		if (!err)
++			err = wait;
++	}
+ 
+ 	return err;
+ }
+@@ -662,6 +685,9 @@ static void __intel_gt_disable(struct intel_gt *gt)
+ int intel_gt_wait_for_idle(struct intel_gt *gt, long timeout)
+ {
+ 	long remaining_timeout;
++#ifdef __illumos__
++	unsigned long deadline = jiffies + timeout;
++#endif
+ 
+ 	/* If the device is asleep, we have no requests outstanding */
+ 	if (!intel_gt_pm_is_awake(gt))
+@@ -669,6 +695,15 @@ int intel_gt_wait_for_idle(struct intel_gt *gt, long timeout)
+ 
+ 	while ((timeout = intel_gt_retire_requests_timeout(gt, timeout,
+ 							   &remaining_timeout)) > 0) {
++#ifdef __illumos__
++		/* A contended timeline can return the same timeout forever. */
++		long budget = (long)(deadline - jiffies);
++
++		if (budget <= 0)
++			return -ETIME;
++		if (timeout > budget)
++			timeout = budget;
++#endif
+ 		cond_resched();
+ 		if (signal_pending(current))
+ 			return -EINTR;
+@@ -687,6 +722,9 @@ int intel_gt_init(struct intel_gt *gt)
+ {
+ 	int err;
+ 
++#ifdef __illumos__
++	gt->i915->i915n.gt[gt->info.id] = I915N_GT_STARTING;
++#endif
+ 	intel_gt_init_workarounds(gt);
+ 
+ 	/*
+@@ -706,8 +744,9 @@ int intel_gt_init(struct intel_gt *gt)
+ 	intel_gt_pm_init(gt);
+ 
+ 	gt->vm = kernel_vm(gt);
+-	if (!gt->vm) {
+-		err = -ENOMEM;
++	if (IS_ERR_OR_NULL(gt->vm)) {
++		err = gt->vm ? PTR_ERR(gt->vm) : -ENOMEM;
++		gt->vm = NULL;
+ 		goto err_pm;
+ 	}
+ 
+@@ -725,6 +764,9 @@ int intel_gt_init(struct intel_gt *gt)
+ 	if (err)
+ 		goto err_uc_init;
+ 
++#ifdef __illumos__
++	gt->i915->i915n.gt[gt->info.id] = I915N_GT_RESUMED;
++#endif
+ 	err = intel_gt_init_hwconfig(gt);
+ 	if (err)
+ 		gt_err(gt, "Failed to retrieve hwconfig table: %pe\n", ERR_PTR(err));
+@@ -740,9 +782,20 @@ int intel_gt_init(struct intel_gt *gt)
+ 	intel_uc_init_late(&gt->uc);
+ 
+ 	intel_migrate_init(&gt->migrate, gt);
+-
++#ifdef __illumos__
++	gt->i915->i915n.gt[gt->info.id] = I915N_GT_READY;
++#endif
+ 	goto out_fw;
+ err_gt:
++#ifdef __illumos__
++err_uc_init:
++err_engines:
++err_pm:
++out_fw:
++	/* No partial engine, VM or scratch destruction ahead of PCI stop. */
++	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
++	return err > 0 ? -EIO : err;
++#else
+ 	__intel_gt_disable(gt);
+ 	intel_uc_fini_hw(&gt->uc);
+ err_uc_init:
+@@ -758,6 +811,7 @@ out_fw:
+ 		intel_gt_set_wedged_on_init(gt);
+ 	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
+ 	return err;
++#endif
+ }
+ ALLOW_ERROR_INJECTION(intel_gt_init, ERRNO);
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
+index c7f59d60fac6405391314dbf0ff6bd173b286227..08d66211d9f74bc948541037da0154e81e6522f7 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_pm.c
+@@ -244,6 +244,10 @@ int intel_gt_resume(struct intel_gt *gt)
+ 	intel_wakeref_t wakeref;
+ 	int err;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(gt->i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	err = intel_gt_has_unrecoverable_error(gt);
+ 	if (err)
+ 		return err;
+@@ -302,7 +306,10 @@ int intel_gt_resume(struct intel_gt *gt)
+ out_fw:
+ 	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
+ 	intel_gt_pm_put(gt, wakeref);
+-	intel_gt_bind_context_set_ready(gt);
++	if (!err)
++		intel_gt_bind_context_set_ready(gt);
++	else
++		intel_gt_bind_context_set_unready(gt);
+ 	return err;
+ 
+ err_wedged:
+@@ -393,6 +400,10 @@ int intel_gt_runtime_resume(struct intel_gt *gt)
+ {
+ 	int ret;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(gt->i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	GT_TRACE(gt, "\n");
+ 	intel_gt_init_swizzling(gt);
+ 	intel_ggtt_restore_fences(gt->ggtt);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+index 93298820bee2cfdc876c990eff15bf05829a964f..96a6e8de070eaf13b72675fc96441f50343cd1da 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+@@ -207,6 +207,10 @@ static void retire_work_handler(struct work_struct *work)
+ 	struct intel_gt *gt =
+ 		container_of(work, typeof(*gt), requests.retire_work.work);
+ 
++#ifdef __illumos__
++	if (READ_ONCE(gt->i915->i915n.closed))
++		return;
++#endif
+ 	queue_delayed_work(gt->i915->unordered_wq, &gt->requests.retire_work,
+ 			   round_jiffies_up_relative(HZ));
+ 	intel_gt_retire_requests(gt);
+@@ -224,6 +228,10 @@ void intel_gt_park_requests(struct intel_gt *gt)
+ 
+ void intel_gt_unpark_requests(struct intel_gt *gt)
+ {
++#ifdef __illumos__
++	if (READ_ONCE(gt->i915->i915n.closed))
++		return;
++#endif
+ 	queue_delayed_work(gt->i915->unordered_wq, &gt->requests.retire_work,
+ 			   round_jiffies_up_relative(HZ));
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring_submission.c
+index 064e7cce412f5cb79d814b8eab86c70b6e97ac27..7f14b5a073a2a99268fd93504c9ab9e3ff359667 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring_submission.c
+@@ -1450,7 +1450,7 @@ err_ring:
+ err_timeline:
+ 	intel_timeline_put(timeline);
+ err:
+-	intel_engine_cleanup_common(engine);
++	/* intel_engines_init owns common setup, including the HWSP. */
+ 	return err;
+ }
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 0f4574483494710e4f0680a17d2296521528bfce..8a78a9d7c440db14843ffbc1fc530223e1fd1064 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -82,6 +82,7 @@
+ #include "gem/i915_gem_pm.h"
+ #include "gt/intel_gt.h"
+ #include "gt/intel_gt_pm.h"
++#include "gt/intel_gt_requests.h"
+ #include "gt/intel_gt_print.h"
+ #include "gt/intel_reset.h"
+ #include "gt/uc/intel_gsc_uc.h"
+@@ -216,15 +217,20 @@ static void intel_detect_preproduction_hw(struct drm_i915_private *dev_priv)
+ 	}
+ }
+ 
+-static void sanitize_gpu(struct drm_i915_private *i915)
++static int sanitize_gpu(struct drm_i915_private *i915)
+ {
+ 	if (!intel_gt_gpu_reset_clobbers_display(to_gt(i915))) {
+ 		struct intel_gt *gt;
+ 		unsigned int i;
+ 
+-		for_each_gt(gt, i915, i)
+-			intel_gt_reset_all_engines(gt);
++		for_each_gt(gt, i915, i) {
++			int ret = intel_gt_reset_all_engines(gt);
++
++			if (ret)
++				return ret < 0 ? ret : -EIO;
++		}
+ 	}
++	return 0;
+ }
+ 
+ /**
+@@ -258,11 +264,11 @@ static int i915_driver_early_probe(struct drm_i915_private *dev_priv)
+ 	intel_runtime_pm_init_early(&dev_priv->runtime_pm);
+ 
+ 	ret = i915_workqueues_init(dev_priv);
+-	if (ret < 0)
+-		return ret;
++	if (ret)
++		goto err_early;
+ 
+ 	ret = vlv_suspend_init(dev_priv);
+-	if (ret < 0)
++	if (ret)
+ 		goto err_workqueues;
+ 
+ 	ret = intel_region_ttm_device_init(dev_priv);
+@@ -270,7 +276,7 @@ static int i915_driver_early_probe(struct drm_i915_private *dev_priv)
+ 		goto err_ttm;
+ 
+ 	ret = intel_root_gt_init_early(dev_priv);
+-	if (ret < 0)
++	if (ret)
+ 		goto err_rootgt;
+ 
+ 	i915_gem_init_early(dev_priv);
+@@ -289,6 +295,13 @@ err_ttm:
+ 	vlv_suspend_cleanup(dev_priv);
+ err_workqueues:
+ 	i915_workqueues_cleanup(dev_priv);
++err_early:
++#ifdef __illumos__
++	intel_runtime_pm_driver_release(&dev_priv->runtime_pm);
++#endif
++	mutex_destroy(&dev_priv->sb_lock);
++	vlv_iosf_sb_fini(dev_priv);
++	intel_sbi_fini(display);
+ 	return ret;
+ }
+ ALLOW_ERROR_INJECTION(i915_driver_early_probe, ERRNO);
+@@ -336,7 +349,7 @@ static int i915_driver_mmio_probe(struct drm_i915_private *dev_priv)
+ 	int ret, i;
+ 
+ 	ret = i915_gmch_bridge_setup(dev_priv);
+-	if (ret < 0)
++	if (ret)
+ 		return ret;
+ 
+ 	for_each_gt(gt, dev_priv, i) {
+@@ -363,7 +376,13 @@ static int i915_driver_mmio_probe(struct drm_i915_private *dev_priv)
+ 	}
+ 
+ 	/* As early as possible, scrub existing GPU state before clobbering */
+-	sanitize_gpu(dev_priv);
++	ret = sanitize_gpu(dev_priv);
++#ifdef __illumos__
++	if (ret) {
++		lkpi_pci_teardown_block(to_pci_dev(dev_priv->drm.dev));
++		return ret;
++	}
++#endif
+ 
+ 	return 0;
+ 
+@@ -475,50 +494,6 @@ static int i915_pcode_init(struct drm_i915_private *i915)
+  * exposing the driver via kernel internal or userspace interfaces.
+  */
+ 
+-#ifdef __illumos__
+-static int
+-i915n_quiesce_gt_for_busmaster(struct drm_i915_private *i915)
+-{
+-	struct intel_gt *gt;
+-	unsigned int i;
+-	int ret;
+-
+-	for_each_gt(gt, i915, i) {
+-		intel_gsc_uc_flush_work(&gt->uc.gsc);
+-		intel_gt_set_wedged(gt);
+-		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
+-		if (ret != 0) {
+-			drm_err(&i915->drm, "GT %u did not quiesce for PCI "
+-			    "Bus Master release: %d\n", i, ret);
+-			return (ret);
+-		}
+-	}
+-	return (0);
+-}
+-
+-static int
+-i915n_release_busmaster(struct drm_i915_private *i915)
+-{
+-	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+-	int ret;
+-
+-	if (lkpi_pci_busmaster_quarantined(pdev))
+-		return (-EIO);
+-	if (!lkpi_pci_busmaster_owned(pdev))
+-		return (0);
+-	ret = i915n_quiesce_gt_for_busmaster(i915);
+-	if (ret != 0) {
+-		(void) lkpi_pci_busmaster_release(pdev, false);
+-		return (ret);
+-	}
+-	ret = lkpi_pci_busmaster_release(pdev, true);
+-	if (ret != 0)
+-		drm_err(&i915->drm, "checked PCI Bus Master release failed: %d\n",
+-		    ret);
+-	return (ret);
+-}
+-#endif
+-
+ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ {
+ 	struct intel_display *display = dev_priv->display;
+@@ -552,22 +527,33 @@ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ 	i915_edram_detect(dev_priv);
+ 
+ 	ret = i915_set_dma_info(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		return ret;
+ 
+ 	ret = i915_perf_init(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		return ret;
+ 
++#ifdef __illumos__
++	dev_priv->i915n.hw = I915N_PERF;
++#endif
+ 	ret = i915_ggtt_probe_hw(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_perf;
+ 
++#ifdef __illumos__
++	dev_priv->i915n.hw = I915N_GGTT;
++#endif
+ 	ret = aperture_remove_conflicting_pci_devices(pdev, dev_priv->drm.driver->name);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_ggtt;
+ 
+ 	ret = i915_ggtt_init_hw(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_ggtt;
+ 
+@@ -575,28 +561,27 @@ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ 	 * Make sure we probe lmem before we probe stolen-lmem. The BAR size
+ 	 * might be different due to bar resizing.
+ 	 */
++#ifdef __illumos__
++	dev_priv->i915n.hw = I915N_REGIONS;
++#endif
+ 	ret = intel_gt_tiles_init(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_ggtt;
+ 
+ 	ret = intel_memory_regions_hw_probe(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_ggtt;
+ 
+ 	ret = i915_ggtt_enable_hw(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret) {
+ 		drm_err(&dev_priv->drm, "failed to enable GGTT\n");
+ 		goto err_mem_regions;
+ 	}
+ 
+-#ifdef __illumos__
+-	ret = lkpi_pci_busmaster_claim(pdev);
+-	if (ret != 0) {
+-		if (lkpi_pci_busmaster_quarantined(pdev))
+-			return (ret);
+-		goto err_mem_regions;
+-	}
+-#else
++#ifndef __illumos__
+ 	pci_set_master(pdev);
+ #endif
+ 
+@@ -626,7 +611,11 @@ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ 
+ 	intel_opregion_setup(display);
+ 
++#ifdef __illumos__
++	dev_priv->i915n.hw = I915N_OPREGION;
++#endif
+ 	ret = i915_pcode_init(dev_priv);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_opregion;
+ 
+@@ -635,6 +624,7 @@ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ 	 * used for memory latency calculation.
+ 	 */
+ 	ret = intel_dram_detect(display);
++	ret = i915n_owner_status(dev_priv, ret);
+ 	if (ret)
+ 		goto err_opregion;
+ 
+@@ -643,16 +633,16 @@ static int i915_driver_hw_probe(struct drm_i915_private *dev_priv)
+ 	return 0;
+ 
+ err_opregion:
++#ifdef __illumos__
++err_mem_regions:
++err_ggtt:
++err_perf:
++	return ret;
++#else
+ 	intel_opregion_cleanup(display);
+ 	if (pdev->msi_enabled)
+ 		pci_disable_msi(pdev);
+-#ifdef __illumos__
+-	ret = i915n_release_busmaster(dev_priv);
+-	if (ret != 0)
+-		return (ret);
+-#else
+ 	pci_clear_master(pdev);
+-#endif
+ err_mem_regions:
+ 	intel_memory_regions_driver_release(dev_priv);
+ err_ggtt:
+@@ -662,6 +652,7 @@ err_ggtt:
+ err_perf:
+ 	i915_perf_fini(dev_priv);
+ 	return ret;
++#endif
+ }
+ ALLOW_ERROR_INJECTION(i915_driver_hw_probe, ERRNO);
+ 
+@@ -674,18 +665,47 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ 	struct intel_display *display = dev_priv->display;
+ 	struct pci_dev *pdev = to_pci_dev(dev_priv->drm.dev);
+ #ifdef __illumos__
++	struct i915n_lifetime *life = &dev_priv->i915n;
+ 	int ret;
+ 
+-	ret = i915n_release_busmaster(dev_priv);
+-	if (ret != 0)
+-		return (ret);
+-#endif
++	/* Only this prefix predates display setup, IRQs and GEM submission. */
++	if (life->phase != I915N_MASTER || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++	if (life->hw >= I915N_OPREGION) {
++		intel_opregion_cleanup(display);
++		if (pdev->msi_enabled)
++			pci_disable_msi(pdev);
++	}
++	if (life->mmio_ready)
++		i915_driver_mmio_release(dev_priv);
++	ret = lkpi_pci_busmaster_release(pdev, true);
++	if (ret)
++		return ret < 0 ? ret : -EIO;
++	if (lkpi_pci_busmaster_quarantined(pdev) || lkpi_pci_busmaster_owned(pdev))
++		return -EIO;
++
++	if (life->hw >= I915N_REGIONS)
++		intel_memory_regions_driver_release(dev_priv);
++	if (life->hw >= I915N_GGTT) {
++		i915_ggtt_driver_release(dev_priv);
++		i915_gem_drain_freed_objects(dev_priv);
++		if (life->vm_initialized &&
++		    kref_read(&to_gt(dev_priv)->ggtt->vm.resv_ref) != 1)
++			return -EBUSY;
++		i915_ggtt_driver_late_release(dev_priv);
++	}
++	if (life->hw >= I915N_PERF)
++		i915_perf_fini(dev_priv);
++	life->hw = I915N_HW_NONE;
++	life->phase = I915N_EARLY;
++#else
+ 	i915_perf_fini(dev_priv);
+ 
+ 	intel_opregion_cleanup(display);
+ 
+ 	if (pdev->msi_enabled)
+ 		pci_disable_msi(pdev);
++#endif
+ 	return (0);
+ }
+ 
+@@ -704,6 +724,9 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 	int ret;
+ 
+ 	i915_gem_driver_register(dev_priv);
++#ifdef __illumos__
++	dev_priv->i915n.gem_registered = true;
++#endif
+ 	i915_pmu_register(dev_priv);
+ 
+ 	intel_vgpu_register(dev_priv);
+@@ -713,9 +736,11 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 	if (ret) {
+ 		i915_probe_error(dev_priv,
+ 				 "Failed to register driver for userspace access!\n");
++#ifndef __illumos__
+ 		drm_dev_unregister(&dev_priv->drm);
+ 		i915_pmu_unregister(dev_priv);
+ 		i915_gem_driver_unregister(dev_priv);
++#endif
+ 		return ret;
+ 	}
+ 
+@@ -736,6 +761,9 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 
+ 	intel_display_power_enable(display);
+ 	intel_runtime_pm_enable(&dev_priv->runtime_pm);
++#ifdef __illumos__
++	dev_priv->i915n.pm_enabled = true;
++#endif
+ 
+ 	if (i915_switcheroo_register(dev_priv))
+ 		drm_err(&dev_priv->drm, "Failed to register vga switcheroo!\n");
+@@ -743,6 +771,7 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 	return 0;
+ }
+ 
++#ifndef __illumos__
+ /**
+  * i915_driver_unregister - cleanup the registration done in i915_driver_regiser()
+  * @dev_priv: device private
+@@ -776,6 +805,116 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
+ 	i915_gem_driver_unregister(dev_priv);
+ }
+ 
++#else
++/* Stop producers first. Neither software retirement nor forcing a wedge
++ * proves that the last hardware DMA completed. No destruction here.
++ */
++static int i915n_stop_active(struct drm_i915_private *i915)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct intel_gt *gt;
++	unsigned int i;
++	int ret = 0;
++
++	if (life->pm_enabled)
++		intel_runtime_pm_disable(&i915->runtime_pm);
++	synchronize_rcu();
++	for_each_gt(gt, i915, i) {
++		if (life->gt[i] < I915N_GT_RESUMED)
++			continue;
++		intel_gt_bind_context_set_unready(gt);
++		if (life->gt[i] == I915N_GT_READY)
++			intel_gsc_uc_flush_work(&gt->uc.gsc);
++	}
++	/* Keep installed IRQs available while fences and GuC can need them. */
++	for_each_gt(gt, i915, i) {
++		if (life->gt[i] < I915N_GT_RESUMED)
++			continue;
++		if (intel_gt_is_wedged(gt) || i915n_owner_status(i915, 0)) {
++			ret = -EIO;
++			goto mask_irq;
++		}
++		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
++		if (ret)
++			goto mask_irq;
++	}
++	for_each_gt(gt, i915, i) {
++		if (life->gt[i] == I915N_GT_STARTING) {
++			ret = -EIO;
++			goto mask_irq;
++		}
++	}
++	rcu_barrier();
++	flush_workqueue(i915->wq);
++	flush_workqueue(i915->unordered_wq);
++	for_each_gt(gt, i915, i) {
++		if (life->gt[i] < I915N_GT_RESUMED)
++			continue;
++		if (i915n_owner_status(i915, 0))
++			return -EIO;
++		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref)) {
++			ret = -EBUSY;
++			goto mask_irq;
++		}
++		if (life->gt[i] == I915N_GT_READY)
++			intel_uc_suspend(&gt->uc);
++	}
++mask_irq:
++	/* Do not perform new MMIO if ownership or configuration is suspect.
++	 * A failed idle wait still requires masking and synchronizing the IRQ
++	 * when safe. Do not flush potentially stalled work in that case.
++	 */
++	if (i915n_owner_status(i915, 0))
++		return ret < 0 ? ret : -EIO;
++	if (life->irq_ready && i915->irqs_enabled)
++		intel_irq_suspend(i915);
++	if (ret)
++		return ret < 0 ? ret : -EIO;
++	if (i915n_owner_status(i915, 0))
++		return -EIO;
++	if (life->display_ready)
++		intel_hpd_cancel_work(i915->display);
++	for_each_gt(gt, i915, i)
++		if (life->gt[i] >= I915N_GT_RESUMED)
++			intel_gt_fini_requests(gt);
++	/* Drain work queued by the last IRQ after its synchronization. */
++	flush_workqueue(i915->unordered_wq);
++	flush_workqueue(i915->wq);
++	rcu_barrier();
++	/* No checked engine/display/uC DMA drain exists in this port. */
++	return -EOPNOTSUPP;
++}
++
++/* Serialized by the LKPI probe/detach reservation. Preserve the parent,
++ * devres, driver data and one explicit PM reference until cold recovery.
++ */
++static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++
++	if (READ_ONCE(life->closed))
++		return -EBUSY;
++	WRITE_ONCE(life->closed, true);
++	i915->do_release = false;
++	life->stop_wakeref = intel_runtime_pm_get(&i915->runtime_pm);
++	drm_dev_unplug(&i915->drm);
++	/* The shrinker is registered before drm_dev_register can fail. */
++	if (life->gem_registered) {
++		i915_gem_driver_unregister(i915);
++		life->gem_registered = false;
++	}
++	if (!stop && life->phase >= I915N_ACTIVE && !i915n_owner_status(i915, 0))
++		stop = i915n_stop_active(i915);
++	life->primary_error = primary;
++	life->stop_error = stop < 0 ? stop : -EIO;
++	lkpi_pci_teardown_block(pdev);
++	drm_err(&i915->drm, "Retaining device: primary %d, stop %d\n",
++		primary, life->stop_error);
++	return primary < 0 ? primary : -EIO;
++}
++#endif
++
+ void
+ i915_print_iommu_status(struct drm_i915_private *i915, struct drm_printer *p)
+ {
+@@ -912,11 +1051,12 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
+  *   - allocate initial config memory
+  *   - setup the DRM framebuffer with the allocated memory
+  */
+-int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
++static int i915_driver_probe_reserved(struct pci_dev *pdev, const struct pci_device_id *ent)
+ {
+ 	struct drm_i915_private *i915;
+ 	struct intel_display *display;
+ 	int ret;
++	int cleanup_ret;
+ 
+ 	ret = pci_enable_device(pdev);
+ 	if (ret) {
+@@ -953,53 +1093,74 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 	display = i915->display;
+ 
+ 	ret = i915_driver_early_probe(i915);
+-	if (ret < 0)
++	if (ret)
+ 		goto out_pci_disable;
+ 
+ 	disable_rpm_wakeref_asserts(&i915->runtime_pm);
+ 
+-	intel_vgpu_detect(i915);
+-
+-	ret = intel_gt_probe_all(i915);
+-	if (ret < 0)
++#ifdef __illumos__
++	i915->i915n.phase = I915N_EARLY;
++	ret = lkpi_pci_busmaster_claim(pdev);
++	if (ret) {
++		if (lkpi_pci_busmaster_quarantined(pdev)) {
++			cleanup_ret = -EIO;
++			goto out_hold;
++		}
+ 		goto out_runtime_pm_put;
++	}
++	i915->i915n.phase = I915N_MASTER;
++#endif
++	intel_vgpu_detect(i915);
+ 
+-	ret = i915_driver_mmio_probe(i915);
+-	if (ret < 0)
+-		goto out_runtime_pm_put;
++	ret = i915n_owner_status(i915, intel_gt_probe_all(i915));
++	if (ret)
++		goto out_release_claim;
+ 
+-	ret = i915_driver_hw_probe(i915);
+-	if (ret < 0) {
++	ret = i915n_owner_status(i915, i915_driver_mmio_probe(i915));
++	if (ret)
++		goto out_release_claim;
+ #ifdef __illumos__
+-		if (lkpi_pci_busmaster_quarantined(pdev))
+-			return (ret);
++	i915->i915n.mmio_ready = true;
+ #endif
++	ret = i915n_owner_status(i915, i915_driver_hw_probe(i915));
++	if (ret)
+ 		goto out_cleanup_mmio;
+-	}
+ 
+ 	ret = intel_gvt_init(i915);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_hw;
+ 
++#ifdef __illumos__
++	i915->i915n.phase = I915N_ACTIVE;
++#endif
+ 	ret = intel_display_driver_probe_noirq(display);
+-	if (ret < 0)
++	ret = i915n_owner_status(i915, ret);
++	if (ret)
+ 		goto out_cleanup_gvt;
+ 
+ 	ret = intel_irq_install(i915);
++#ifdef __illumos__
++	i915->i915n.irq_ready = !ret;
++#endif
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_modeset;
+ 
+ 	ret = intel_display_driver_probe_nogem(display);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_irq;
+ 
+ #ifdef I915N_DISPLAY
+ 	ret = i915n_headless_fb_reserve(i915);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_modeset2;
+ #endif
+ 
+ 	ret = i915_gem_init(i915);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_modeset2;
+ 
+@@ -1008,10 +1169,15 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 		drm_dbg(&i915->drm, "pxp init failed with %d\n", ret);
+ 
+ 	ret = intel_display_driver_probe(display);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_gem;
+ 
++#ifdef __illumos__
++	i915->i915n.display_ready = true;
++#endif
+ 	ret = i915_driver_register(i915);
++	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_gem;
+ 
+@@ -1019,18 +1185,33 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 
+ 	i915_welcome_messages(i915);
+ 
++#ifdef __illumos__
++	i915->i915n.phase = I915N_LIVE;
++#else
+ 	i915->do_release = true;
++#endif
+ 
+ 	return 0;
+ 
+ out_cleanup_gem:
+ #ifdef __illumos__
+-	ret = i915n_release_busmaster(i915);
+-	if (ret != 0) {
+-		i915->do_release = false;
+-		return (ret);
++out_cleanup_modeset2:
++out_cleanup_irq:
++out_cleanup_modeset:
++out_cleanup_gvt:
++	cleanup_ret = 0;
++	goto out_hold;
++out_cleanup_hw:
++out_cleanup_mmio:
++out_release_claim:
++	cleanup_ret = i915_driver_hw_remove(i915);
++	if (cleanup_ret) {
++out_hold:
++		ret = i915n_retain(i915, ret, cleanup_ret);
++		enable_rpm_wakeref_asserts(&i915->runtime_pm);
++		return ret;
+ 	}
+-#endif
++#else
+ 	intel_pxp_fini(i915);
+ 	i915_gem_suspend(i915);
+ 	i915_gem_driver_remove(i915);
+@@ -1051,26 +1232,76 @@ out_cleanup_hw:
+ #ifdef I915N_DISPLAY
+ 	i915n_headless_fb_release(i915);
+ #endif
+-	ret = i915_driver_hw_remove(i915);
+-	if (ret != 0)
+-		return (ret);
++	cleanup_ret = i915_driver_hw_remove(i915);
++	if (cleanup_ret != 0) {
++		drm_err(&i915->drm, "Probe failed (%d), cleanup failed (%d)\n",
++			ret, cleanup_ret);
++		return ret < 0 ? ret : -EIO;
++	}
+ 	intel_memory_regions_driver_release(i915);
+ 	i915_ggtt_driver_release(i915);
+ 	i915_gem_drain_freed_objects(i915);
+ 	i915_ggtt_driver_late_release(i915);
+ out_cleanup_mmio:
+ 	i915_driver_mmio_release(i915);
++out_release_claim:
++#endif
++#ifdef __illumos__
+ out_runtime_pm_put:
++#endif
+ 	enable_rpm_wakeref_asserts(&i915->runtime_pm);
++#ifdef __illumos__
++	/* Only the fully completed software prefix owns late-release state. */
++	if (i915->i915n.phase != I915N_EARLY || READ_ONCE(i915->i915n.closed))
++		return i915n_retain(i915, ret, -EIO);
++	intel_runtime_pm_driver_release(&i915->runtime_pm);
++#endif
+ 	i915_driver_late_release(i915);
+ out_pci_disable:
+ 	pci_disable_device(pdev);
+ 	i915_probe_error(i915, "Device initialization failed (%d)\n", ret);
++#ifdef __illumos__
++	/* LKPI accepts positive probe returns. This exit is failure only. */
++	if (ret > 0)
++		return -EIO;
++#endif
+ 	return ret;
+ }
+ 
++int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
++{
++#ifdef __illumos__
++	struct drm_i915_private *i915;
++	int ret = lkpi_pci_probe_permitted(pdev);
++
++	if (ret)
++		return ret < 0 ? ret : -EIO;
++	if (pci_get_drvdata(pdev))
++		return -EBUSY;
++	ret = i915_driver_probe_reserved(pdev, ent);
++	if (!ret)
++		return 0;
++	i915 = pdev_to_i915(pdev);
++	if (i915 && !READ_ONCE(i915->i915n.closed)) {
++		if (i915->i915n.phase == I915N_NEW) {
++			if (i915->display)
++				intel_display_device_remove(i915->display);
++			i915->display = NULL;
++			i915_params_free(&i915->params);
++		}
++		pci_set_drvdata(pdev, NULL);
++	}
++	return ret < 0 ? ret : -EIO;
++#else
++	return i915_driver_probe_reserved(pdev, ent);
++#endif
++}
++
+ void i915_driver_remove(struct drm_i915_private *i915)
+ {
++#ifdef __illumos__
++	(void)i915n_retain(i915, 0, 0);
++#else
+ 	struct intel_display *display = i915->display;
+ 	intel_wakeref_t wakeref;
+ 
+@@ -1093,13 +1324,6 @@ void i915_driver_remove(struct drm_i915_private *i915)
+ 	intel_display_driver_remove_noirq(display);
+ 
+ 	i915_reset_error_state(i915);
+-#ifdef __illumos__
+-	if (i915n_release_busmaster(i915) != 0) {
+-		/* Keep the final DRM release callback from freeing quarantined state. */
+-		i915->do_release = false;
+-		return;
+-	}
+-#endif
+ 	i915_gem_driver_remove(i915);
+ 
+ 	intel_display_driver_remove_nogem(display);
+@@ -1110,6 +1334,7 @@ void i915_driver_remove(struct drm_i915_private *i915)
+ 	}
+ 
+ 	intel_runtime_pm_put(&i915->runtime_pm, wakeref);
++#endif
+ }
+ 
+ static void i915_driver_release(struct drm_device *dev)
+@@ -1120,6 +1345,11 @@ static void i915_driver_release(struct drm_device *dev)
+ 
+ 	if (!dev_priv->do_release)
+ 		return;
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed))
++		return;
++	dev_priv->do_release = false;
++#endif
+ 
+ 	wakeref = intel_runtime_pm_get(rpm);
+ 
+@@ -1147,6 +1377,10 @@ static int i915_driver_open(struct drm_device *dev, struct drm_file *file)
+ 	struct drm_i915_private *i915 = to_i915(dev);
+ 	int ret;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	ret = i915_gem_open(i915, file);
+ 	if (ret)
+ 		return ret;
+@@ -1363,6 +1597,10 @@ int i915_driver_suspend_switcheroo(struct drm_i915_private *i915,
+ 			     state.event != PM_EVENT_FREEZE))
+ 		return -EINVAL;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (i915->drm.switch_power_state == DRM_SWITCH_POWER_OFF)
+ 		return 0;
+ 
+@@ -1390,14 +1628,27 @@ static int i915_drm_resume(struct drm_device *dev)
+ 	disable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
+ 
+ 	ret = i915_pcode_init(dev_priv);
+-	if (ret)
+-		return ret;
++	if (ret) {
++		enable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
++		return ret < 0 ? ret : -EIO;
++	}
+ 
+-	sanitize_gpu(dev_priv);
++	ret = sanitize_gpu(dev_priv);
++#ifdef __illumos__
++	if (ret) {
++		enable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
++		return ret;
++	}
++#endif
+ 
+ 	ret = i915_ggtt_enable_hw(dev_priv);
+-	if (ret)
++	if (ret) {
+ 		drm_err(&dev_priv->drm, "failed to re-enable GGTT\n");
++#ifdef __illumos__
++		enable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
++		return ret < 0 ? ret : -EIO;
++#endif
++	}
+ 
+ 	i915_ggtt_resume(to_gt(dev_priv)->ggtt);
+ 
+@@ -1504,6 +1755,10 @@ int i915_driver_resume_switcheroo(struct drm_i915_private *i915)
+ 	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+ 	int ret;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (i915->drm.switch_power_state == DRM_SWITCH_POWER_OFF)
+ 		return 0;
+ 
+@@ -1603,6 +1858,10 @@ static int i915_pm_resume_early(struct device *kdev)
+ {
+ 	struct drm_i915_private *i915 = kdev_to_i915(kdev);
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (i915->drm.switch_power_state == DRM_SWITCH_POWER_OFF)
+ 		return 0;
+ 
+@@ -1613,6 +1872,10 @@ static int i915_pm_resume(struct device *kdev)
+ {
+ 	struct drm_i915_private *i915 = kdev_to_i915(kdev);
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (i915->drm.switch_power_state == DRM_SWITCH_POWER_OFF)
+ 		return 0;
+ 
+@@ -1698,6 +1961,10 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 	struct intel_gt *gt;
+ 	int ret, i;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (drm_WARN_ON_ONCE(&dev_priv->drm, !HAS_RUNTIME_PM(dev_priv)))
+ 		return -ENODEV;
+ 
+@@ -1797,6 +2064,10 @@ static int i915_pm_runtime_resume(struct device *kdev)
+ 	struct intel_gt *gt;
+ 	int ret, i;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed))
++		return -ENODEV;
++#endif
+ 	if (drm_WARN_ON_ONCE(&dev_priv->drm, !HAS_RUNTIME_PM(dev_priv)))
+ 		return -ENODEV;
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+index 844ed79e72114eafc0d6834d9f724ddd92813684..4ed14d3a8b00c5277f7401e368eb431aee26d4b0 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+@@ -166,6 +166,22 @@ struct i915_selftest_stash {
+ 	struct ida mock_region_instances;
+ };
+ 
++#ifdef __illumos__
++/* Written by the reserved PCI probe/remove path. Closed is terminal. */
++struct i915n_lifetime {
++	enum { I915N_NEW, I915N_EARLY, I915N_MASTER, I915N_ACTIVE, I915N_LIVE } phase;
++	enum { I915N_HW_NONE, I915N_PERF, I915N_GGTT, I915N_REGIONS, I915N_OPREGION } hw;
++	enum { I915N_GT_NONE, I915N_GT_STARTING, I915N_GT_RESUMED, I915N_GT_READY } gt[I915_MAX_GT];
++	bool closed, irq_ready, mmio_ready, display_ready;
++	bool gem_registered, pm_enabled;
++	bool vm_initialized, wc_ready, fences_ready, capture_ready;
++	int primary_error, stop_error;
++	intel_wakeref_t stop_wakeref;
++	struct i915_request *requests[I915_MAX_GT][I915_NUM_ENGINES];
++	struct i915_vma *scratch[I915_MAX_GT];
++};
++#endif
++
+ struct drm_i915_private {
+ 	struct drm_device drm;
+ 
+@@ -174,6 +190,9 @@ struct drm_i915_private {
+ 
+ 	/* FIXME: Device release actions should all be moved to drmm_ */
+ 	bool do_release;
++#ifdef __illumos__
++	struct i915n_lifetime i915n;
++#endif
+ 
+ 	/* i915 device parameters */
+ 	struct i915_params params;
+@@ -344,6 +363,18 @@ static inline struct drm_i915_private *pdev_to_i915(struct pci_dev *pdev)
+ 	return drm ? to_i915(drm) : NULL;
+ }
+ 
++static inline int i915n_owner_status(struct drm_i915_private *i915, int ret)
++{
++#ifdef __illumos__
++	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++
++	if (!ret && (lkpi_pci_busmaster_quarantined(pdev) ||
++		     !lkpi_pci_busmaster_owned(pdev)))
++		return -EIO;
++#endif
++	return ret;
++}
++
+ static inline struct intel_gt *to_gt(const struct drm_i915_private *i915)
+ {
+ 	return i915->gt[0];
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem.c
+index a432daf8038a5c2b0b1b34c97bbaf0c059390bac..61c143373f012207bf9f6a8feb92570cd1aa5998 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem.c
+@@ -1171,7 +1171,9 @@ int i915_gem_init(struct drm_i915_private *dev_priv)
+ 
+ 	ret = i915_init_ggtt(dev_priv);
+ 	if (ret) {
++#ifndef __illumos__
+ 		GEM_BUG_ON(ret == -EIO);
++#endif
+ 		goto err_unlock;
+ 	}
+ 
+@@ -1208,6 +1210,12 @@ int i915_gem_init(struct drm_i915_private *dev_priv)
+ 	 * driver doesn't explode during runtime.
+ 	 */
+ err_unlock:
++#ifdef __illumos__
++	/* Retain partial GT state. The outer stop owns the failed probe.
++	 * The upstream KMS-only fallback can hide the original -EIO.
++	 */
++	return ret < 0 ? ret : -EIO;
++#else
+ 	i915_gem_drain_workqueue(dev_priv);
+ 
+ 	if (ret != -EIO) {
+@@ -1241,6 +1249,7 @@ err_unlock:
+ 	i915_gem_drain_freed_objects(dev_priv);
+ 
+ 	return ret;
++#endif
+ }
+ 
+ void i915_gem_driver_register(struct drm_i915_private *i915)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gmch.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gmch.c
+index b0ef6ef577a3e3d359fec7576064872516d84556..139b62aab31f3b43dd2faa952c146bf908a42d7d 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gmch.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gmch.c
+@@ -15,6 +15,30 @@ static void i915_gmch_bridge_release(struct drm_device *dev, void *bridge)
+ 	pci_dev_put(bridge);
+ }
+ 
++#ifdef __illumos__
++/* Never enable or reprogram a foreign bridge. Reject unstable samples. */
++static int i915n_mchbar_check(struct pci_dev *bridge)
++{
++	u32 lo, hi, prev_lo = 0, prev_hi = 0;
++	int ret, i;
++
++	for (i = 0; i < 2; ++i) {
++		ret = pci_read_config_dword(bridge, MCHBAR_I965, &lo);
++		if (!ret)
++			ret = pci_read_config_dword(bridge, MCHBAR_I965 + 4, &hi);
++		if (ret || lo == ~0U || hi == ~0U)
++			return ret < 0 ? ret : -EIO;
++		if (!(lo & 1) || (!hi && !(lo & ~(MCHBAR_SIZE - 1))))
++			return -ENODEV;
++		if (i && (lo != prev_lo || hi != prev_hi))
++			return -EIO;
++		prev_lo = lo;
++		prev_hi = hi;
++	}
++	return 0;
++}
++#endif
++
+ int i915_gmch_bridge_setup(struct drm_i915_private *i915)
+ {
+ 	int domain = pci_domain_nr(to_pci_dev(i915->drm.dev)->bus);
+@@ -25,10 +49,25 @@ int i915_gmch_bridge_setup(struct drm_i915_private *i915)
+ 		return -EIO;
+ 	}
+ 
++#ifdef __illumos__
++	{
++		int ret = i915n_mchbar_check(i915->gmch.pdev);
++
++		if (ret) {
++			pci_dev_put(i915->gmch.pdev);
++			i915->gmch.pdev = NULL;
++			return ret;
++		}
++	}
++#endif
+ 	return drmm_add_action_or_reset(&i915->drm, i915_gmch_bridge_release,
+ 					i915->gmch.pdev);
+ }
+ 
++#ifdef __illumos__
++void i915_gmch_bar_setup(struct drm_i915_private *i915) { (void)i915; }
++void i915_gmch_bar_teardown(struct drm_i915_private *i915) { (void)i915; }
++#else
+ static int mchbar_reg(struct drm_i915_private *i915)
+ {
+ 	return GRAPHICS_VER(i915) >= 4 ? MCHBAR_I965 : MCHBAR_I915;
+@@ -139,3 +178,4 @@ void i915_gmch_bar_teardown(struct drm_i915_private *i915)
+ 	if (i915->gmch.mch_res.start)
+ 		release_resource(&i915->gmch.mch_res);
+ }
++#endif
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+index 99a2ceb18df29c3de586599dc0619e9cb9520838..04f5b89b15d7d7aec2f4a4d8a8ae20f8cb016e08 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+@@ -1151,9 +1151,9 @@ int intel_irq_install(struct drm_i915_private *dev_priv)
+ 
+ 	ret = request_irq(irq, intel_irq_handler(dev_priv),
+ 			  IRQF_SHARED, DRIVER_NAME, dev_priv);
+-	if (ret < 0) {
++	if (ret) {
+ 		dev_priv->irqs_enabled = false;
+-		return ret;
++		return ret < 0 ? ret : -EIO;
+ 	}
+ 
+ 	intel_irq_postinstall(dev_priv);
+@@ -1203,6 +1203,10 @@ void intel_irq_suspend(struct drm_i915_private *i915)
+  */
+ void intel_irq_resume(struct drm_i915_private *i915)
+ {
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed))
++		return;
++#endif
+ 	i915->irqs_enabled = true;
+ 	intel_irq_reset(i915);
+ 	intel_irq_postinstall(i915);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
+index 82415af47d54088bb01e8eafc3079acf1c911dcb..12484572cd32971c8d298f716f76b957172e5dd2 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
+@@ -881,6 +881,10 @@ static void i915_pci_remove(struct pci_dev *pdev)
+ 		return;
+ 
+ 	i915_driver_remove(i915);
++#ifdef __illumos__
++	if (!i915->do_release || READ_ONCE(i915->i915n.closed))
++		return;
++#endif
+ 	pci_set_drvdata(pdev, NULL);
+ }
+ 
+@@ -997,7 +1001,7 @@ static int i915_pci_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 
+ 	err = i915_driver_probe(pdev, ent);
+ 	if (err)
+-		return err;
++		return err < 0 ? err : -EIO;
+ 
+ 	err = i915_live_selftests(pdev);
+ 	if (err) {
+@@ -1011,6 +1015,13 @@ static int i915_pci_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 		return err > 0 ? -ENOTTY : err;
+ 	}
+ 
++#ifdef __illumos__
++	err = i915n_owner_status(pdev_to_i915(pdev), 0);
++	if (err) {
++		i915_pci_remove(pdev);
++		return err;
++	}
++#endif
+ 	return 0;
+ }
+ ALLOW_ERROR_INJECTION(i915_pci_probe, ERRNO);
+@@ -1019,6 +1030,10 @@ static void i915_pci_shutdown(struct pci_dev *pdev)
+ {
+ 	struct drm_i915_private *i915 = pdev_to_i915(pdev);
+ 
++#ifdef __illumos__
++	if (!i915 || READ_ONCE(i915->i915n.closed))
++		return;
++#endif
+ 	i915_driver_shutdown(i915);
+ }
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+index d2c7b1090df0813afd11e34831ad5e49d1bba0e1..42d70c950e12cfc288a54ac4c81dee476a476f6e 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+@@ -900,6 +900,10 @@ __i915_request_create(struct intel_context *ce, gfp_t gfp)
+ 	u32 seqno;
+ 	int ret;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(ce->engine->i915->i915n.closed))
++		return ERR_PTR(-ENODEV);
++#endif
+ 	might_alloc(gfp);
+ 
+ 	/* Check that the caller provided an already pinned context */
+@@ -1023,7 +1027,7 @@ err_free:
+ 	kmem_cache_free(slab_requests, rq);
+ err_unreserve:
+ 	intel_context_unpin(ce);
+-	return ERR_PTR(ret);
++	return ERR_PTR(ret < 0 ? ret : -EIO);
+ }
+ 
+ struct i915_request *
+@@ -1790,6 +1794,13 @@ struct i915_request *__i915_request_commit(struct i915_request *rq)
+ 	struct intel_ring *ring = rq->ring;
+ 	u32 *cs;
+ 
++#ifdef __illumos__
++	/* Already allocated when admission closed. Follow the normal error
++	 * path to skip the payload while preserving fence bookkeeping.
++	 */
++	if (READ_ONCE(rq->i915->i915n.closed))
++		i915_request_set_error_once(rq, -EIO);
++#endif
+ 	RQ_TRACE(rq, "\n");
+ 
+ 	/*
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_memory_region.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_memory_region.c
+index 35f96ce7822f0358084e006ec570666df7bc6a07..be2ba47ba3e8f8e4f2a01a6ec836c64b8a5c2d06 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_memory_region.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_memory_region.c
+@@ -407,7 +407,9 @@ int intel_memory_regions_hw_probe(struct drm_i915_private *i915)
+ 	return 0;
+ 
+ out_cleanup:
++#ifndef __illumos__
+ 	intel_memory_regions_driver_release(i915);
++#endif
+ 	return err;
+ }
+ 
+@@ -419,6 +421,8 @@ void intel_memory_regions_driver_release(struct drm_i915_private *i915)
+ 		struct intel_memory_region *region =
+ 			fetch_and_zero(&i915->mm.regions[i]);
+ 
++		if (region && region == i915->mm.stolen_region)
++			i915->mm.stolen_region = NULL;
+ 		if (region)
+ 			intel_memory_region_destroy(region);
+ 	}
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 79745dd8ddf3a6784a7320b01d447df727478c55..10fb61f5714e31ccebbacc2dfa225e0fdf49097e 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -173,7 +173,8 @@ int lkpi_pci_busmaster_claim(struct pci_dev *dev);
+ int lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced);
+ bool lkpi_pci_busmaster_owned(struct pci_dev *dev);
+ bool lkpi_pci_busmaster_quarantined(struct pci_dev *dev);
+-bool lkpi_pci_busmaster_quarantine_if_active(struct pci_dev *dev);
++int lkpi_pci_probe_permitted(struct pci_dev *dev);
++void lkpi_pci_teardown_block(struct pci_dev *dev);
+ int lkpi_pci_command_update(struct pci_dev *dev, u16 clear, u16 set,
+     u16 *old_command);
+ #endif
+diff --git a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
+index 722139c2be445960d55ba93018ec35da92a7bb80..7c32d07435d9a692ca8173d0b68b2ca839df32db 100644
+--- a/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
++++ b/usr/src/uts/common/io/linuxkpi/private.d/pci.txt
+@@ -8,3 +8,5 @@ ddi_get_child	# non-DDI kernel interface (<sys/sunddi.h>): while a layer device
+ ddi_get_next_sibling	# non-DDI kernel interface (<sys/sunddi.h>): the sibling scan of ddi_get_child above
+ mod_hold_dev_by_devi	# non-DDI kernel module hold: retain the owning driver text while a PCI Bus Master claim or quarantine keeps device resources alive
+ mod_rele_dev_by_devi	# paired release of mod_hold_dev_by_devi after checked Bus Master release and final wrapper teardown
++ddi_check_acc_handle	# private linker import, c893 unix (ddi_i86.o): access handle fault bit
++ddi_fm_capable	# private linker import, c893 genunix (ddifm.o): negotiated capabilities
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+index 76e5103ad39317e8dddd672ba80d29641b460910..e338a147c881b70843a1bcb1de8fbecf7b19255c 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+@@ -163,20 +163,49 @@ static bool
+ lkpi_dma_reachable(const ddi_dma_attr_t *attr, caddr_t kva, size_t len)
+ {
+ 	uintptr_t va = P2ALIGN((uintptr_t)kva, PAGE_SIZE);
+-	uintptr_t end = (uintptr_t)kva + len;
++	uintptr_t last;
+ 	uint64_t pa;
+ 	pfn_t pfn;
+ 
+-	for (; va < end; va += PAGE_SIZE) {
++	if (kva == NULL || len == 0 || len > UINTPTR_MAX - (uintptr_t)kva)
++		return (false);
++	last = P2ALIGN((uintptr_t)kva + len - 1, PAGE_SIZE);
++	for (;;) {
+ 		pfn = hat_getpfnum(kas.a_hat, (caddr_t)va);
+-		if (pfn == PFN_INVALID)
++		if (pfn == PFN_INVALID || pfn > (UINT64_MAX >> PAGE_SHIFT))
+ 			return (false);
+ 		pa = (uint64_t)pfn << PAGE_SHIFT;
+ 		if (pa < attr->dma_attr_addr_lo ||
+-		    pa + PAGE_SIZE > attr->dma_attr_addr_hi)
++		    pa > attr->dma_attr_addr_hi ||
++		    PAGE_SIZE > attr->dma_attr_addr_hi - pa)
+ 			return (false);
++		if (va == last)
++			return (true);
++		va += PAGE_SIZE;
+ 	}
+-	return (true);
++}
++
++/* Device addresses are independent of CPU PFNs. Only full binds here. */
++static bool
++lkpi_dma_cookie_span(ddi_dma_handle_t h, uint_t count, size_t remaining,
++    const ddi_dma_attr_t *attr)
++{
++	const ddi_dma_cookie_t *c = NULL;
++	uint64_t addr;
++
++	if (count == 0 || remaining == 0)
++		return (false);
++	while (count-- != 0) {
++		c = ddi_dma_cookie_iter(h, c);
++		if (c == NULL || c->dmac_size == 0 || c->dmac_size > remaining)
++			return (false);
++		addr = c->dmac_laddress;
++		if (addr < attr->dma_attr_addr_lo || addr > attr->dma_attr_addr_hi ||
++		    c->dmac_size - 1 > attr->dma_attr_addr_hi - addr)
++			return (false);
++		remaining -= c->dmac_size;
++	}
++	return (remaining == 0 && ddi_dma_cookie_iter(h, c) == NULL);
+ }
+ 
+ /* Binds [kva, kva + len) without sleeping and without a copy buffer. */
+@@ -201,6 +230,11 @@ lkpi_dma_bind(dev_info_t *dip, const ddi_dma_attr_t *attr, caddr_t kva,
+ 		ddi_dma_free_handle(&h);
+ 		return (-ENOMEM);
+ 	}
++	if (!lkpi_dma_cookie_span(h, *ccountp, len, attr)) {
++		(void) ddi_dma_unbind_handle(h);
++		ddi_dma_free_handle(&h);
++		return (-EIO);
++	}
+ 	*hp = h;
+ 	return (0);
+ }
+@@ -219,11 +253,16 @@ lkpi_sg_kva(struct scatterlist *sg)
+ {
+ 	struct lx_page *page;
+ 
+-	if (sg->lkpi_buf != NULL)
+-		return ((caddr_t)sg->lkpi_buf + sg->offset);
+-	if ((page = sg_page(sg)) == NULL)
++	uintptr_t base = (uintptr_t)sg->lkpi_buf;
++
++	if (base == 0) {
++		if ((page = sg_page(sg)) == NULL || page->lkpi_kva == NULL)
++			return (NULL);
++		base = (uintptr_t)page->lkpi_kva;
++	}
++	if (sg->offset > UINTPTR_MAX - base)
+ 		return (NULL);
+-	return ((caddr_t)page->lkpi_kva + sg->offset);
++	return ((caddr_t)(base + sg->offset));
+ }
+ 
+ static void
+@@ -280,6 +319,8 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 	flags = lkpi_dma_dirflags(dir) | DDI_DMA_STREAMING;
+ 
+ 	for_each_sg(sgl, sg, nents, i) {
++		if (sg == NULL)
++			return (NULL);
+ 		if (sg->length == 0) {
+ 			/* An empty entry ends a run, as in the binding pass. */
+ 			prev_end = NULL;
+@@ -289,10 +330,14 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 			WARN(1, "dma_map_sg: entry %d has no memory", i);
+ 			return (NULL);
+ 		}
++		if (sg->length > UINTPTR_MAX - (uintptr_t)kva)
++			return (NULL);
+ 		if (kva != prev_end)
+ 			nruns++;
+-		prev_end = kva + sg->length;
++		prev_end = (caddr_t)((uintptr_t)kva + sg->length);
+ 	}
++	if (nruns == 0)
++		return (NULL);
+ 	ds = kmem_zalloc(sizeof (*ds) + nruns * sizeof (ddi_dma_handle_t),
+ 	    KM_NOSLEEP);
+ 	if (ds == NULL)
+@@ -313,14 +358,18 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 		/* The run starting here. */
+ 		first = sg;
+ 		kva = lkpi_sg_kva(sg);
++		if (kva == NULL || ds->ds_nhandles >= ds->ds_cap)
++			goto fail;
+ 		len = 0;
+ 		cnt = 0;
+ 		for (s = sg; ; s = next) {
++			if (s->length > UINTPTR_MAX - (uintptr_t)kva - len)
++				goto fail;
+ 			len += s->length;
+ 			cnt++;
+ 			next = (i + cnt < nents) ? sg_next(s) : NULL;
+ 			if (next == NULL || next->length == 0 ||
+-			    lkpi_sg_kva(next) != kva + len)
++			    (uintptr_t)lkpi_sg_kva(next) != (uintptr_t)kva + len)
+ 				break;
+ 		}
+ 		if (lkpi_dma_bind(dip, attr, kva, len, flags, &h, &cc) != 0)
+@@ -328,6 +377,8 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 		ds->ds_handles[ds->ds_nhandles++] = h;
+ 
+ 		c = ddi_dma_cookie_iter(h, NULL);
++		if (c == NULL)
++			goto fail;
+ 		caddr = c->dmac_laddress;
+ 		cleft = c->dmac_size;
+ 		for (k = 0, s = first; k < cnt; k++, s = sg_next(s)) {
+@@ -351,6 +402,8 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 		i += cnt;
+ 	}
+ 
++	if (i != nents || ds->ds_nhandles != ds->ds_cap)
++		goto fail;
+ 	mutex_enter(&lkpi_dma_lock);
+ 	ds->ds_seq = ++lkpi_dma_seq;
+ 	avl_add(&lkpi_dma_sgs, ds);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+index c669595a5835588fe58a5a216582e959d87e7d4e..a7adf80490b3cc9ded56d9af2a071bc1f3be54b4 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+@@ -56,6 +56,7 @@ struct lkpi_drm_driver {
+ 	struct drm_device *drm;
+ 	bool stuck;			/* the core refused to unregister */
+ 	bool released;
++	kthread_t *put_thread;		/* synchronous final put witness */
+ 	int num_ioctls;
+ 	struct drm_ioctl_desc table[];
+ };
+@@ -70,11 +71,14 @@ lkpi_ioctl_trampoline(struct drm_device *dev, void *data,
+ 	const struct lkpi_drm_driver *ld =
+ 	    container_of(dev->driver, struct lkpi_drm_driver, drv);
+ 	unsigned int cmd = drm_illumos_ioctl_cmd();
+-	int i, ret;
++	int i, ret, idx;
+ 
+ 	for (i = 0; i < ld->num_ioctls; i++) {
+ 		if (ld->orig[i].func != NULL && ld->orig[i].cmd == cmd) {
++			if (!drm_dev_enter(dev, &idx))
++				return (-lkpi_errno(ENODEV));
+ 			ret = ld->orig[i].func(dev, data, file);
++			drm_dev_exit(idx);
+ 			return (ret < 0 ? -lkpi_errno(-ret) : ret);
+ 		}
+ 	}
+@@ -94,6 +98,11 @@ lkpi_drm_release(struct drm_device *dev)
+ 	if (ld->orig_release != NULL)
+ 		ld->orig_release(dev);
+ 	put_device(ld->parent);
++	mutex_enter(&lkpi_drm_lock);
++	ld->drm = NULL;
++	if (ld->put_thread != curthread)
++		ld->stuck = true;
++	mutex_exit(&lkpi_drm_lock);
+ 	/*
+ 	 * The copy is marked released by the put that ends here
+ 	 * (lkpi_drm_dev_put_action()), once the core no longer refers to
+@@ -185,23 +194,27 @@ lkpi_drm_dev_put_action(void *data)
+ 	struct drm_device *drm = data;
+ 	struct lkpi_drm_driver *ld =
+ 	    container_of(drm->driver, struct lkpi_drm_driver, drv);
+-	dev_info_t *dip = lkpi_dev_dip(ld->parent);
+-
+-	if (drm->registered && (drm_dev_illumos_unplug)(drm) != 0)
+-		dev_err(drm->dev, "user space still holds the DRM device\n");
+-	if ((drm_dev_illumos_put)(drm) != 0) {
+-		/* drm is not freed: the core keeps it. */
+-		if (dip != NULL)
+-			(dev_err)(dip, CE_WARN, "the DRM core keeps the device: "
+-			    "fences or objects remain; the device stays "
+-			    "attached");
++	int ret;
++
++	/* A non-final put can return zero without invoking release. */
++	if ((drm->registered && (drm_dev_illumos_unplug)(drm) != 0) ||
++	    kref_read(&drm->ref) != 1) {
+ 		mutex_enter(&lkpi_drm_lock);
+ 		ld->stuck = true;
+ 		mutex_exit(&lkpi_drm_lock);
+ 		return;
+ 	}
+ 	mutex_enter(&lkpi_drm_lock);
+-	ld->released = true;
++	ld->put_thread = curthread;
++	mutex_exit(&lkpi_drm_lock);
++	ret = (drm_dev_illumos_put)(drm);
++	/* drm may be gone. A concurrent put is not a completion witness. */
++	mutex_enter(&lkpi_drm_lock);
++	ld->put_thread = NULL;
++	if (ret == 0 && ld->drm == NULL && !ld->stuck)
++		ld->released = true;
++	else
++		ld->stuck = true;
+ 	mutex_exit(&lkpi_drm_lock);
+ }
+ 
+@@ -215,7 +228,11 @@ lkpi_drm_detach_begin(struct device *dev)
+ {
+ 	struct lkpi_drm_driver *ld = driver_of_parent(dev);
+ 
+-	if (ld == NULL || !ld->drm->registered)
++	if (ld == NULL)
++		return (0);
++	if (kref_read(&ld->drm->ref) != 1)
++		return (-EBUSY);
++	if (!ld->drm->registered)
+ 		return (0);
+ 	return ((drm_dev_illumos_unplug)(ld->drm) != 0 ? -EBUSY : 0);
+ }
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index d49579681d88c2975d0a22aade7193a260180021..9093b7a91984a536c4e56f93221fbe792a6e3ade 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -15,9 +15,7 @@
+  * Other PCI functions (the host bridge, the ISA bridge) are found in the
+  * device tree; they become "foreign" wrappers: read-only config space, no
+  * BARs, no interrupts. Such a wrapper reaches a node the driver does not
+- * own, so writes are refused (-EPERM) except to the host-bridge registers
+- * i915 programs to enable MCHBAR (i915_gmch.c: MCHBAR at 0x44 or
+- * 0x48/0x4c, DEVEN at 0x54); those are logged.
++ * own, so writes are refused (-EPERM), including MCHBAR.
+  *
+  * Finding a node: ddi_walk_devs(9F) holds each ancestor busy while it
+  * descends and must not be called from attach(9E)/detach(9E): the
+@@ -92,6 +90,17 @@ enum lkpi_master_state {
+ 	LKPI_MASTER_QUARANTINED
+ };
+ 
++/* No issuer on c893. Module retention is not a nexus lifetime grant. */
++struct lkpi_pci_grant {
++	dev_info_t *dip;
++	u16 command;
++};
++
++struct lkpi_pci_pending {
++	dev_info_t *dip;
++	struct list_head link;
++};
++
+ /* A layer PCI device and its illumos state. */
+ struct lkpi_pdev {
+ 	struct pci_dev lp_pdev;
+@@ -108,6 +117,13 @@ struct lkpi_pdev {
+ 	enum lkpi_master_state lp_master_state;
+ 	bool lp_master_preexisting;
+ 	bool lp_driver_held;		/* module reference retained through quarantine */
++	const struct lkpi_pci_grant *lp_grant;
++	kthread_t *lp_cmd_thread;
++	u16 lp_expected_command;
++	bool lp_probe_started;
++	bool lp_claim_done;
++	bool lp_closed;
++	bool lp_mutated;
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+ };
+ 
+@@ -122,11 +138,7 @@ struct lkpi_iomap {
+ #define	LKPI_PCI_CFG_SIZE	256	/* conventional config space */
+ #define	LKPI_PCIE_CFG_SIZE	4096	/* PCI Express config space */
+ 
+-/* Host-bridge registers i915_gmch.c writes: MCHBAR (2 dwords), DEVEN. */
+-#define	LKPI_HB_MCHBAR_I915	0x44
+-#define	LKPI_HB_MCHBAR_END	0x50
+-#define	LKPI_HB_DEVEN		0x54
+-
++static struct list_head lkpi_pci_pending;
+ static kmutex_t lkpi_pci_lock;		/* the lists and table below */
+ static struct list_head lkpi_pci_devs;
+ static struct list_head lkpi_pci_foreign;	/* cached foreign wrappers */
+@@ -147,6 +159,7 @@ lkpi_pci_init(void)
+ 
+ 	(mutex_init)(&lkpi_pci_lock, NULL, MUTEX_DRIVER, NULL);
+ 	INIT_LIST_HEAD(&lkpi_pci_devs);
++	INIT_LIST_HEAD(&lkpi_pci_pending);
+ 	INIT_LIST_HEAD(&lkpi_pci_foreign);
+ 	ret = lkpi_irq_init();
+ 	if (ret != 0)
+@@ -255,39 +268,48 @@ pci_match_id(const struct pci_device_id *ids, struct pci_dev *dev)
+ static int
+ lkpi_cfg_check(const struct pci_dev *dev, int where, int size)
+ {
+-	if (dev == NULL || dev->lkpi_cfg == NULL)
++	if (dev == NULL || lkpi_pdev(dev)->lp_closed || dev->lkpi_cfg == NULL)
+ 		return (-ENODEV);
+-	if (where < 0 || where > dev->cfg_size - size ||
++	if ((size != 1 && size != 2 && size != 4) ||
++	    where < 0 || where > dev->cfg_size - size ||
+ 	    (where & (size - 1)) != 0)
+ 		return (-EINVAL);
+ 	return (0);
+ }
+ 
+-/* Whether [where, where + size) lies in the writable host-bridge registers. */
+-static bool
+-lkpi_hb_writable(int where, int size)
++/* Both error channels must be clean. Never reset a preexisting fault. */
++static int
++lkpi_cfg_status(struct lkpi_pdev *lp)
+ {
+-	if (where >= LKPI_HB_MCHBAR_I915 && where + size <= LKPI_HB_MCHBAR_END)
+-		return (true);
+-	return (where >= LKPI_HB_DEVEN && where + size <= LKPI_HB_DEVEN + 4);
++	ddi_fm_error_t err = { .fme_version = DDI_FME_VERSION,
++	    .fme_status = DDI_FM_UNKNOWN };
++	ddi_acc_handle_t h;
++	int status;
++
++	if (lp->lp_closed || (h = lp->lp_pdev.lkpi_cfg) == NULL)
++		return (-ENODEV);
++	if (lp->lp_cfg_fault)
++		return (-EIO);
++	if (!lp->lp_cfg_fma)
++		return (lp->lp_pdev.lkpi_foreign ? 0 : -ENOTSUP);
++	status = ddi_check_acc_handle(h);
++	ddi_fm_acc_err_get(h, &err, DDI_FME_VERSION);
++	if (status != DDI_SUCCESS || err.fme_status != DDI_FM_OK) {
++		lp->lp_cfg_fault = 1;
++		return (-EIO);
++	}
++	return (0);
+ }
+ 
+ static int
+-lkpi_cfg_read(const struct pci_dev *dev, int where, int size, u32 *val)
++lkpi_cfg_read_locked(const struct pci_dev *dev, int where, int size, u32 *val)
+ {
+-	struct lkpi_pdev *lp;
+-	int ret;
++	struct lkpi_pdev *lp = lkpi_pdev(dev);
++	int ret = lkpi_cfg_check(dev, where, size);
+ 
+-	ret = lkpi_cfg_check(dev, where, size);
+-	if (ret != 0) {
+-		*val = ~0U;
++	*val = ~0U;
++	if (ret != 0 || (ret = lkpi_cfg_status(lp)) != 0)
+ 		return (ret);
+-	}
+-	lp = lkpi_pdev(dev);
+-	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0) {
+-		*val = ~0U;
+-		return (-EIO);
+-	}
+ 	switch (size) {
+ 	case 1:
+ 		*val = pci_config_get8(dev->lkpi_cfg, where);
+@@ -299,40 +321,60 @@ lkpi_cfg_read(const struct pci_dev *dev, int where, int size, u32 *val)
+ 		*val = pci_config_get32(dev->lkpi_cfg, where);
+ 		break;
+ 	}
+-	if (lp->lp_cfg_fma &&
+-	    ddi_check_acc_handle(dev->lkpi_cfg) != DDI_SUCCESS) {
+-		__atomic_store_n(&lp->lp_cfg_fault, 1, __ATOMIC_SEQ_CST);
++	ret = lkpi_cfg_status(lp);
++	if (ret)
+ 		*val = ~0U;
+-		return (-EIO);
+-	}
+-	return (0);
++	return (ret);
+ }
+ 
+ static int
+-lkpi_cfg_write_raw(const struct pci_dev *dev, int where, int size, u32 val)
++lkpi_cfg_read(const struct pci_dev *dev, int where, int size, u32 *val)
+ {
+ 	struct lkpi_pdev *lp;
+ 	int ret;
+ 
+-	ret = lkpi_cfg_check(dev, where, size);
++	if (val == NULL)
++		return (-EINVAL);
++	*val = ~0U;
++	if (dev == NULL)
++		return (-ENODEV);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	ret = lkpi_cfg_read_locked(dev, where, size, val);
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
++}
++
++static int
++lkpi_command_read_locked(struct pci_dev *dev, u16 *word)
++{
++	u32 v;
++	int ret = lkpi_cfg_read_locked(dev, PCI_COMMAND, sizeof (u16), &v);
++
+ 	if (ret != 0)
+ 		return (ret);
+-	lp = lkpi_pdev(dev);
+-	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0)
++	if ((u16)v == 0xffff)
+ 		return (-EIO);
+-	if (dev->lkpi_foreign) {
+-		if ((dev->class >> 8) != PCI_CLASS_BRIDGE_HOST ||
+-		    !lkpi_hb_writable(where, size)) {
+-			cmn_err(CE_WARN, "linuxkpi: refused config write "
+-			    "(offset 0x%x, %d bytes, value 0x%x) to %s, a "
+-			    "device the driver does not own", where, size, val,
+-			    pci_name(dev));
+-			return (-EPERM);
+-		}
+-		cmn_err(CE_NOTE, "!linuxkpi: config write (offset 0x%x, "
+-		    "%d bytes, value 0x%x) to host bridge %s", where, size, val,
+-		    pci_name(dev));
+-	}
++	*word = (u16)v;
++	return (0);
++}
++
++static int
++lkpi_cfg_write_raw(const struct pci_dev *dev, int where, int size, u32 val)
++{
++	struct lkpi_pdev *lp = lkpi_pdev(dev);
++	int ret = lkpi_cfg_check(dev, where, size);
++
++	if (ret)
++		return (ret);
++	if (dev->lkpi_foreign || lp->lp_grant == NULL ||
++	    lp->lp_grant->dip != dev->dev.lkpi_dip ||
++	    !lp->lp_driver_held || lp->lp_cmd_thread != curthread ||
++	    lp->lp_master_state == LKPI_MASTER_QUARANTINED)
++		return (-EPERM);
++	if ((ret = lkpi_cfg_status(lp)) != 0)
++		return (ret);
++	lp->lp_mutated = true;
+ 	switch (size) {
+ 	case 1:
+ 		pci_config_put8(dev->lkpi_cfg, where, (uint8_t)val);
+@@ -344,23 +386,29 @@ lkpi_cfg_write_raw(const struct pci_dev *dev, int where, int size, u32 val)
+ 		pci_config_put32(dev->lkpi_cfg, where, val);
+ 		break;
+ 	}
+-	if (lp->lp_cfg_fma &&
+-	    ddi_check_acc_handle(dev->lkpi_cfg) != DDI_SUCCESS) {
+-		__atomic_store_n(&lp->lp_cfg_fault, 1, __ATOMIC_SEQ_CST);
+-		return (-EIO);
+-	}
+-	return (0);
++	return (lkpi_cfg_status(lp));
+ }
+ 
+-
+-/* PCI_COMMAND writes are serialized; only owner APIs can alter its bits. */
+ static int
+ lkpi_cfg_write(const struct pci_dev *dev, int where, int size, u32 val)
+ {
+-	if (where < PCI_COMMAND + sizeof (u16) &&
+-	    where + size > PCI_COMMAND)
++	struct lkpi_pdev *lp;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
+ 		return (-EPERM);
+-	return (lkpi_cfg_write_raw(dev, where, size, val));
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	ret = lkpi_cfg_check(dev, where, size);
++	if (ret == 0) {
++		if ((where < PCI_COMMAND + 2 && where + size > PCI_COMMAND) ||
++		    lp->lp_master_state != LKPI_MASTER_CLAIMED)
++			ret = -EPERM;
++		else
++			ret = lkpi_cfg_write_raw(dev, where, size, val);
++	}
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
+ }
+ 
+ /* Caller holds lp_cmd_lock. */
+@@ -385,54 +433,109 @@ lkpi_pci_master_hold_locked(struct lkpi_pdev *lp)
+ 	return (0);
+ }
+ 
++/*
++ * Reservation is private to the callback that published the pdev.
++ * The current nexus grants no exclusive diagnostic or lifetime lease.
++ */
+ int
+-lkpi_pci_busmaster_claim(struct pci_dev *dev)
++lkpi_pci_probe_permitted(struct pci_dev *dev)
+ {
+ 	struct lkpi_pdev *lp;
+-	u16 command, verify;
++	u16 command;
+ 	int ret;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign)
+ 		return (-EPERM);
+ 	lp = lkpi_pdev(dev);
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	if (lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
+-		ret = lp->lp_master_state == LKPI_MASTER_CLAIMED ?
+-		    -EALREADY : -EIO;
++	if (lp->lp_cmd_thread != curthread || lp->lp_closed ||
++	    lp->lp_probe_started || lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
++		ret = -EBUSY;
+ 		goto out;
+ 	}
+-	ret = lkpi_pci_master_hold_locked(lp);
++	if (lp->lp_grant == NULL || lp->lp_grant->dip != dev->dev.lkpi_dip ||
++	    !lp->lp_fm_initialized || !lp->lp_cfg_fma) {
++		ret = -EOPNOTSUPP;
++		goto out;
++	}
++	ret = lkpi_command_read_locked(dev, &command);
+ 	if (ret != 0)
+ 		goto out;
+-	lp->lp_master_state = LKPI_MASTER_CLAIM_IN_PROGRESS;
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
+-	if (ret != 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, ret,
+-		    "checked command read failed before claim");
++	if ((command & PCI_COMMAND_MASTER) != 0 ||
++	    (command & PCI_COMMAND_MEMORY) == 0 ||
++	    command != lp->lp_grant->command) {
++		lp->lp_master_preexisting = (command & PCI_COMMAND_MASTER) != 0;
++		ret = -EBUSY;
+ 		goto out;
+ 	}
+-	if ((command & PCI_COMMAND_MASTER) != 0) {
+-		lp->lp_master_preexisting = true;
+-		ret = lkpi_pci_master_quarantine_locked(lp, -EBUSY,
+-		    "MASTER was already set by a foreign owner");
++	ret = lkpi_pci_master_hold_locked(lp);
++	if (ret == 0) {
++		lp->lp_expected_command = command;
++		lp->lp_probe_started = true;
++	}
++out:
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ret);
++}
++
++/* No retry or compensating write after an unconfirmed transition. */
++static int
++lkpi_pci_transition_locked(struct lkpi_pdev *lp, u16 next)
++{
++	struct pci_dev *dev = &lp->lp_pdev;
++	u16 verify;
++	int ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (next), next);
++
++	if (ret && !lp->lp_mutated) {
++		/* No put was attempted. Keep the reservation consumed. */
++		lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
++		return (ret);
++	}
++	if (!ret)
++		ret = lkpi_command_read_locked(dev, &verify);
++	if (ret != 0 || verify != next)
++		return (lkpi_pci_master_quarantine_locked(lp,
++		    ret ? ret : -EIO, "command write/readback failed"));
++	lp->lp_expected_command = verify;
++	return (0);
++}
++
++int
++lkpi_pci_busmaster_claim(struct pci_dev *dev)
++{
++	struct lkpi_pdev *lp;
++	u16 command;
++	int ret;
++
++	if (dev == NULL || dev->lkpi_foreign)
++		return (-EPERM);
++	lp = lkpi_pdev(dev);
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state == LKPI_MASTER_CLAIMED) {
++		ret = -EALREADY;
+ 		goto out;
+ 	}
+-	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (command),
+-	    command | PCI_COMMAND_MASTER);
+-	if (ret != 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, ret,
+-		    "checked command write failed during claim");
++	if (lp->lp_master_state != LKPI_MASTER_UNCLAIMED || lp->lp_closed ||
++	    lp->lp_grant == NULL || !lp->lp_probe_started ||
++	    !lp->lp_driver_held || lp->lp_cmd_thread != curthread ||
++	    lp->lp_claim_done) {
++		ret = -EPERM;
+ 		goto out;
+ 	}
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
+-	if (ret != 0 || (verify & PCI_COMMAND_MASTER) == 0 ||
+-	    (verify & ~PCI_COMMAND_MASTER) != (command & ~PCI_COMMAND_MASTER)) {
+-		ret = lkpi_pci_master_quarantine_locked(lp,
+-		    ret != 0 ? ret : -EIO, "claim readback did not verify");
++	lp->lp_claim_done = true;
++	lp->lp_master_state = LKPI_MASTER_CLAIM_IN_PROGRESS;
++	ret = lkpi_command_read_locked(dev, &command);
++	if (ret || command != lp->lp_expected_command ||
++	    (command & PCI_COMMAND_MASTER) != 0) {
++		/* Before the first write we can just refuse. Never restore
++		 * a bit which changed outside this transaction. */
++		lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
++		ret = ret ? ret : -EBUSY;
+ 		goto out;
+ 	}
+-	lp->lp_master_state = LKPI_MASTER_CLAIMED;
+-	ret = 0;
++	ret = lkpi_pci_transition_locked(lp, command | PCI_COMMAND_MASTER);
++	if (!ret)
++		lp->lp_master_state = LKPI_MASTER_CLAIMED;
+ out:
+ 	mutex_exit(&lp->lp_cmd_lock);
+ 	return (ret);
+@@ -442,7 +545,7 @@ int
+ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ {
+ 	struct lkpi_pdev *lp;
+-	u16 command, verify, next;
++	u16 command;
+ 	int ret;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign)
+@@ -453,56 +556,42 @@ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ 		ret = 0;
+ 		goto out;
+ 	}
+-	if (lp->lp_master_state == LKPI_MASTER_QUARANTINED) {
++	if (lp->lp_master_state != LKPI_MASTER_CLAIMED) {
+ 		ret = -EIO;
+ 		goto out;
+ 	}
+-	if (lp->lp_master_state != LKPI_MASTER_CLAIMED) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, -EBUSY,
+-		    "release observed an invalid ownership state");
++	if (lp->lp_cmd_thread != curthread || lp->lp_closed) {
++		ret = -EPERM;
+ 		goto out;
+ 	}
+ 	if (!quiesced) {
+ 		ret = lkpi_pci_master_quarantine_locked(lp, -EPERM,
+-		    "release refused without completed GT quiesce");
++		    "release refused before quiescence");
+ 		goto out;
+ 	}
+ 	lp->lp_master_state = LKPI_MASTER_RELEASE_PENDING;
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
+-	if (ret != 0 || (command & PCI_COMMAND_MASTER) == 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp,
+-		    ret != 0 ? ret : -EIO, "release precondition/read failed");
+-		goto out;
+-	}
+-	next = command & ~PCI_COMMAND_MASTER;
+-	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (next), next);
+-	if (ret != 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, ret,
+-		    "checked command write failed during release");
++	ret = lkpi_command_read_locked(dev, &command);
++	if (ret || command != lp->lp_expected_command ||
++	    (command & PCI_COMMAND_MASTER) == 0 || lp->lp_grant == NULL ||
++	    (command & ~PCI_COMMAND_MASTER) != lp->lp_grant->command) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret ? ret : -EIO,
++		    "unverified command before release");
+ 		goto out;
+ 	}
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
+-	if (ret != 0 || (verify & PCI_COMMAND_MASTER) != 0 ||
+-	    (verify & ~PCI_COMMAND_MASTER) != (command & ~PCI_COMMAND_MASTER)) {
+-		ret = lkpi_pci_master_quarantine_locked(lp,
+-		    ret != 0 ? ret : -EIO, "release readback did not verify");
+-		goto out;
+-	}
+-	lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
+-	ret = 0;
++	ret = lkpi_pci_transition_locked(lp, command & ~PCI_COMMAND_MASTER);
++	if (!ret)
++		lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
+ out:
+ 	mutex_exit(&lp->lp_cmd_lock);
+ 	return (ret);
+ }
+ 
+-/* Only VGA legacy I/O decode may be changed outside the MASTER owner API. */
+ int
+ lkpi_pci_command_update(struct pci_dev *dev, u16 clear, u16 set,
+     u16 *old_command)
+ {
+ 	struct lkpi_pdev *lp;
+-	u16 command, next, verify;
+-	bool temporary_hold, drop_hold = false;
++	u16 command, next;
+ 	int ret;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign || old_command == NULL)
+@@ -511,51 +600,24 @@ lkpi_pci_command_update(struct pci_dev *dev, u16 clear, u16 set,
+ 		return (-EPERM);
+ 	lp = lkpi_pdev(dev);
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	if (lp->lp_master_state == LKPI_MASTER_QUARANTINED ||
+-	    lp->lp_master_state == LKPI_MASTER_CLAIM_IN_PROGRESS ||
+-	    lp->lp_master_state == LKPI_MASTER_RELEASE_PENDING) {
+-		ret = -EIO;
++	if (lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lp->lp_closed || lp->lp_cmd_thread != curthread) {
++		ret = -EPERM;
+ 		goto out;
+ 	}
+-	temporary_hold = !lp->lp_driver_held;
+-	ret = lkpi_pci_master_hold_locked(lp);
+-	if (ret != 0)
+-		goto out;
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &command);
+-	if (ret != 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, ret,
+-		    "VGA command read failed");
++	ret = lkpi_command_read_locked(dev, &command);
++	if (ret || command != lp->lp_expected_command) {
++		ret = lkpi_pci_master_quarantine_locked(lp, ret ? ret : -EIO,
++		    "unexpected command before VGA update");
+ 		goto out;
+ 	}
+-	*old_command = command;
+ 	next = (command & ~clear) | set;
+-	if (next == command) {
+-		ret = 0;
+-		goto drop_temporary;
+-	}
+-	ret = lkpi_cfg_write_raw(dev, PCI_COMMAND, sizeof (next), next);
+-	if (ret != 0) {
+-		ret = lkpi_pci_master_quarantine_locked(lp, ret,
+-		    "VGA command write failed");
+-		goto out;
+-	}
+-	ret = pci_read_config_word(dev, PCI_COMMAND, &verify);
+-	if (ret != 0 || (verify & PCI_COMMAND_IO) != (next & PCI_COMMAND_IO) ||
+-	    (verify & ~PCI_COMMAND_IO) != (command & ~PCI_COMMAND_IO)) {
+-		ret = lkpi_pci_master_quarantine_locked(lp,
+-		    ret != 0 ? ret : -EIO, "VGA command readback failed");
+-		goto out;
+-	}
+-	ret = 0;
+-drop_temporary:
+-	if (temporary_hold && lp->lp_master_state == LKPI_MASTER_UNCLAIMED) {
+-		lp->lp_driver_held = false;
+-		drop_hold = true;
+-	}
++	if (next != command)
++		ret = lkpi_pci_transition_locked(lp, next);
++	if (!ret)
++		*old_command = command;
+ out:
+ 	mutex_exit(&lp->lp_cmd_lock);
+-	if (drop_hold)
+-		mod_rele_dev_by_devi(dev->dev.lkpi_dip);
+ 	return (ret);
+ }
+ 
+@@ -569,8 +631,8 @@ lkpi_pci_busmaster_owned(struct pci_dev *dev)
+ 		return (false);
+ 	lp = lkpi_pdev(dev);
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	owned = lp->lp_master_state == LKPI_MASTER_CLAIMED ||
+-	    lp->lp_master_state == LKPI_MASTER_RELEASE_PENDING;
++	owned = lp->lp_master_state == LKPI_MASTER_CLAIMED &&
++	    lp->lp_cmd_thread == curthread && !lp->lp_closed;
+ 	mutex_exit(&lp->lp_cmd_lock);
+ 	return (owned);
+ }
+@@ -580,53 +642,36 @@ lkpi_pci_busmaster_quarantined(struct pci_dev *dev)
+ {
+ 	struct lkpi_pdev *lp;
+ 	bool quarantined;
+-	int ret;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign)
+ 		return (false);
+ 	lp = lkpi_pdev(dev);
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0 &&
+-	    lp->lp_master_state != LKPI_MASTER_QUARANTINED) {
+-		ret = lkpi_pci_master_hold_locked(lp);
+-		if (ret != 0)
+-			dev_err(&dev->dev, "FMA quarantine could not pin driver: %d\\n",
+-			    ret);
++	if (lp->lp_mutated && lp->lp_master_state != LKPI_MASTER_QUARANTINED &&
++	    (lp->lp_cfg_fault || (!lp->lp_closed && lkpi_cfg_status(lp))))
+ 		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
+-		    "sticky FMA configuration fault");
+-	}
++		    "post-write FMA fault");
+ 	quarantined = lp->lp_master_state == LKPI_MASTER_QUARANTINED;
+ 	mutex_exit(&lp->lp_cmd_lock);
+ 	return (quarantined);
+ }
+ 
+-
+-bool
+-lkpi_pci_busmaster_quarantine_if_active(struct pci_dev *dev)
++void
++lkpi_pci_teardown_block(struct pci_dev *dev)
+ {
+ 	struct lkpi_pdev *lp;
+-	bool retain;
+-	int ret;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign)
+-		return (false);
++		return;
+ 	lp = lkpi_pdev(dev);
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	retain = lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
+-	    __atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0;
+-	if (retain && lp->lp_master_state != LKPI_MASTER_QUARANTINED) {
+-		ret = lkpi_pci_master_hold_locked(lp);
+-		if (ret != 0)
+-			dev_err(&dev->dev, "quarantine could not pin driver: %d\\n",
+-			    ret);
++	if (lp->lp_cmd_thread == curthread &&
++	    lp->lp_master_state != LKPI_MASTER_QUARANTINED)
+ 		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
+-		    "resource release attempted with unresolved Bus Master/FMA state");
+-	}
++		    "driver could not prove teardown");
+ 	mutex_exit(&lp->lp_cmd_lock);
+-	return (retain);
+ }
+ 
+-
+ int
+ pci_read_config_byte(const struct pci_dev *dev, int where, u8 *val)
+ {
+@@ -790,14 +835,15 @@ pci_enable_device(struct pci_dev *dev)
+ 
+ 	if (dev == NULL || dev->lkpi_foreign)
+ 		return (-EINVAL);
+-	if (pci_read_config_word(dev, PCI_COMMAND, &cmd) != 0)
++	if (pci_read_config_word(dev, PCI_COMMAND, &cmd) != 0 ||
++	    cmd == 0xffff)
+ 		return (-EIO);
+ 	if ((cmd & PCI_COMMAND_MEMORY) == 0)
+-		dev_warn(&dev->dev, "memory decoding is disabled\n");
++		return (-ENODEV);
+ 	return (0);
+ }
+ 
+-/* Stops bus mastering, as Linux does; decoding stays the nexus' business. */
++/* No proof of quiescence here. Never clear a live or inherited grant. */
+ void
+ pci_disable_device(struct pci_dev *dev)
+ {
+@@ -1291,7 +1337,6 @@ lkpi_pci_free(struct lkpi_pdev *lp)
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+ 	(mutex_destroy)(&lp->lp_cmd_lock);
+-	(mutex_destroy)(&lp->lp_cmd_lock);
+ 	(mutex_destroy)(&lp->lp_lock);
+ 	if (lp->lp_held)
+ 		ndi_rele_devi(dip);
+@@ -1387,7 +1432,7 @@ lkpi_pci_new(dev_info_t *dip, bool foreign)
+ 	}
+ 	pdev->msi_cap = pci_find_capability(pdev, PCI_CAP_ID_MSI);
+ 	pdev->msix_cap = pci_find_capability(pdev, PCI_CAP_ID_MSIX);
+-	if (__atomic_load_n(&lp->lp_cfg_fault, __ATOMIC_SEQ_CST) != 0)
++	if (lp->lp_cfg_fault != 0)
+ 		goto config_error;
+ 
+ 	if (!foreign)
+@@ -1584,15 +1629,81 @@ lkpi_pci_dev_of(dev_info_t *dip)
+ 	return (pdev);
+ }
+ 
+-/* Marks the calling thread as running lp's probe() or remove(). */
++/* The stack ticket is valid through publication or cancellation. */
++static bool
++lkpi_pci_reserve_node(dev_info_t *dip, struct lkpi_pci_pending *pending)
++{
++	struct lkpi_pdev *lp;
++	struct lkpi_pci_pending *p;
++
++	mutex_enter(&lkpi_pci_lock);
++	list_for_each_entry(lp, &lkpi_pci_devs, lp_link) {
++		if (lp->lp_pdev.dev.lkpi_dip == dip)
++			goto busy;
++	}
++	list_for_each_entry(p, &lkpi_pci_pending, link) {
++		if (p->dip == dip)
++			goto busy;
++	}
++	pending->dip = dip;
++	list_add_tail(&pending->link, &lkpi_pci_pending);
++	mutex_exit(&lkpi_pci_lock);
++	return (true);
++busy:
++	mutex_exit(&lkpi_pci_lock);
++	return (false);
++}
++
++static struct lkpi_pdev *
++lkpi_pci_detach_take(dev_info_t *dip, struct pci_driver *drv)
++{
++	struct lkpi_pdev *lp;
++
++	mutex_enter(&lkpi_pci_lock);
++	list_for_each_entry(lp, &lkpi_pci_devs, lp_link) {
++		if (lp->lp_pdev.dev.lkpi_dip != dip)
++			continue;
++		if (lp->lp_busy_thread != NULL || lp->lp_pdev.driver != drv)
++			break;
++		lp->lp_busy_thread = curthread;
++		mutex_exit(&lkpi_pci_lock);
++		mutex_enter(&lp->lp_cmd_lock);
++		if (lp->lp_probe_started && !lp->lp_closed)
++			lp->lp_cmd_thread = curthread;
++		mutex_exit(&lp->lp_cmd_lock);
++		return (lp);
++	}
++	mutex_exit(&lkpi_pci_lock);
++	return (NULL);
++}
++
+ static void
+-lkpi_pci_set_busy(struct lkpi_pdev *lp, kthread_t *t)
++lkpi_pci_finish_callback(struct lkpi_pdev *lp)
+ {
++	mutex_enter(&lp->lp_cmd_lock);
++	lp->lp_cmd_thread = NULL;
++	mutex_exit(&lp->lp_cmd_lock);
+ 	mutex_enter(&lkpi_pci_lock);
+-	lp->lp_busy_thread = t;
++	lp->lp_busy_thread = NULL;
+ 	mutex_exit(&lkpi_pci_lock);
+ }
+ 
++static bool
++lkpi_pci_close_config(struct lkpi_pdev *lp)
++{
++	bool safe;
++
++	mutex_enter(&lp->lp_cmd_lock);
++	safe = lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
++	    (!lp->lp_mutated || lkpi_cfg_status(lp) == 0);
++	lp->lp_closed = true;
++	if (!safe && lp->lp_master_state != LKPI_MASTER_QUARANTINED)
++		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
++		    "unresolved PCI ownership at teardown");
++	mutex_exit(&lp->lp_cmd_lock);
++	return (safe);
++}
++
+ /* Whether a layer device is attached (lkpi_pci_lock held). */
+ static bool
+ lkpi_pci_any_attached_locked(void)
+@@ -1612,22 +1723,15 @@ lkpi_pci_release(struct lkpi_pdev *lp)
+ 	struct pci_dev *pdev = &lp->lp_pdev;
+ 	bool last;
+ 
+-	if (lkpi_pci_busmaster_quarantine_if_active(pdev))
+-		return;
+-
+-	mutex_enter(&lp->lp_cmd_lock);
+-	if (lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
+-		if (lp->lp_master_state != LKPI_MASTER_QUARANTINED)
+-			(void) lkpi_pci_master_quarantine_locked(lp, -EBUSY,
+-			    "wrapper release attempted with unresolved MASTER");
+-		mutex_exit(&lp->lp_cmd_lock);
+-		return;
+-	}
+-	mutex_exit(&lp->lp_cmd_lock);
+-
++	ASSERT(lp->lp_closed);
++	ASSERT(lp->lp_master_state == LKPI_MASTER_UNCLAIMED);
+ 	pci_free_irq_vectors(pdev);
+ 	lkpi_pci_unmap_all(lp);
+ 	ddi_set_driver_private(pdev->dev.lkpi_dip, NULL);
++	if (pdev->lkpi_cfg != NULL)
++		pci_config_teardown(&pdev->lkpi_cfg);
++	pdev->lkpi_cfg = NULL;
++	lkpi_pci_fm_fini(lp);
+ 
+ 	mutex_enter(&lkpi_pci_lock);
+ 	list_del_init(&lp->lp_link);
+@@ -1639,11 +1743,7 @@ lkpi_pci_release(struct lkpi_pdev *lp)
+ 	last = !lkpi_pci_any_attached_locked();
+ 	mutex_exit(&lkpi_pci_lock);
+ 
+-	/* The node is detached: no config access through stale references. */
+-	if (pdev->lkpi_cfg != NULL)
+-		pci_config_teardown(&pdev->lkpi_cfg);
+-	pdev->lkpi_cfg = NULL;
+-	lkpi_pci_fm_fini(lp);
++	pdev->dev.driver = NULL;
+ 	pdev->driver = NULL;
+ 	if (last)
+ 		lkpi_pci_uncache_all();
+@@ -1660,19 +1760,20 @@ lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd, struct pci_driver *drv)
+ 	struct lkpi_pdev *lp;
+ 	struct pci_dev *pdev;
+ 	const struct pci_device_id *id;
++	struct lkpi_pci_pending pending;
+ 	int ret;
+ 
+ 	if (cmd != DDI_ATTACH || dip == NULL || drv == NULL ||
+ 	    drv->probe == NULL)
+ 		return (DDI_FAILURE);
+-	if (lkpi_pci_dev_of(dip) != NULL) {
++	if (!lkpi_pci_reserve_node(dip, &pending)) {
+ 		(dev_err)(dip, CE_WARN, "linuxkpi: node already attached");
+ 		return (DDI_FAILURE);
+ 	}
+ 	lp = lkpi_pci_new(dip, false);
+ 	if (lp == NULL) {
+ 		(dev_err)(dip, CE_WARN, "linuxkpi: not a usable PCI function");
+-		return (DDI_FAILURE);
++		goto cancel;
+ 	}
+ 	pdev = &lp->lp_pdev;
+ 	if (drv->driver.name == NULL)
+@@ -1691,7 +1792,7 @@ lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd, struct pci_driver *drv)
+ 		pdev->driver = NULL;
+ 		pdev->dev.driver = NULL;
+ 		put_device(&pdev->dev);
+-		return (DDI_FAILURE);
++		goto cancel;
+ 	}
+ 
+ 	lkpi_intel_stolen(pdev);
+@@ -1701,80 +1802,75 @@ lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd, struct pci_driver *drv)
+ 	 * device searches see the attach in progress.
+ 	 */
+ 	mutex_enter(&lkpi_pci_lock);
++	list_del_init(&pending.link);
+ 	lp->lp_busy_thread = curthread;
++	lp->lp_cmd_thread = curthread;
+ 	list_add_tail(&lp->lp_link, &lkpi_pci_devs);
+ 	mutex_exit(&lkpi_pci_lock);
+ 	ddi_set_driver_private(dip, pdev);
+ 
+ 	ret = drv->probe(pdev, id);
+-	lkpi_pci_set_busy(lp, NULL);
+ 	if (ret < 0) {
+ 		dev_err(&pdev->dev, "probe failed: %d\n", ret);
+-		if (lkpi_pci_busmaster_quarantine_if_active(pdev)) {
+-			dev_warn(&pdev->dev, "quarantine retains devres, BARs, "
+-			    "config handle and PCI wrapper\n");
+-			return (DDI_FAILURE);
+-		}
++		if (!lkpi_pci_close_config(lp))
++			goto blocked;
+ 		lkpi_devres_release_all(&pdev->dev);
++		if (lkpi_drm_detach_end(&pdev->dev) != 0) {
++			lkpi_pci_teardown_block(pdev);
++			goto blocked;
++		}
+ 		lkpi_pci_release(lp);
+ 		return (DDI_FAILURE);
+ 	}
+ 	if (ret > 0)
+-		dev_warn(&pdev->dev, "probe returned %d, taken as success\n",
+-		    ret);
++		dev_warn(&pdev->dev, "probe returned %d, taken as success\n", ret);
++	lkpi_pci_finish_callback(lp);
+ 	return (DDI_SUCCESS);
++
++blocked:
++	/* No such retention is legal on c893. Admission must precede I/O. */
++	dev_warn(&pdev->dev, "probe teardown blocked, recovery required\n");
++	lp->lp_removed = true;
++	lkpi_pci_finish_callback(lp);
++	return (DDI_FAILURE);
++cancel:
++	mutex_enter(&lkpi_pci_lock);
++	list_del_init(&pending.link);
++	mutex_exit(&lkpi_pci_lock);
++	return (DDI_FAILURE);
+ }
+ 
+-/*
+- * Detach: the DRM glue may veto it before the driver is told
+- * (lkpi_drm_detach_begin()); then remove() and the managed resources;
+- * then the DRM glue must have let go of the device
+- * (lkpi_drm_detach_end()). If the DRM core kept it (its state did not go
+- * within the core's wait after the driver's release), the node stays
+- * attached with the driver torn down, keeping the attach reference, and
+- * every later detach fails the same way (lkpi_drm_detach_end() reports the
+- * kept device), so the driver's text stays loaded until the reboot.
+- */
+ int
+ lkpi_pci_detach(dev_info_t *dip, ddi_detach_cmd_t cmd, struct pci_driver *drv)
+ {
+ 	struct pci_dev *pdev;
+ 	struct lkpi_pdev *lp;
+ 
+-	if (cmd != DDI_DETACH)
++	if (cmd != DDI_DETACH || dip == NULL || drv == NULL)
+ 		return (DDI_FAILURE);
+-	pdev = lkpi_pci_dev_of(dip);
+-	if (pdev == NULL)
++	lp = lkpi_pci_detach_take(dip, drv);
++	if (lp == NULL)
+ 		return (DDI_FAILURE);
++	pdev = &lp->lp_pdev;
+ 	if (lkpi_pci_busmaster_quarantined(pdev))
+-		return (DDI_FAILURE);
+-	lp = lkpi_pdev(pdev);
+-	if (drv != NULL && pdev->driver != drv)
+-		dev_warn(&pdev->dev, "detach with another driver than "
+-		    "attach\n");
++		goto veto;
+ 	if (!lp->lp_removed) {
+ 		if (lkpi_drm_detach_begin(&pdev->dev) != 0)
+-			return (DDI_FAILURE);
+-		lkpi_pci_set_busy(lp, curthread);
+-		if (pdev->driver != NULL && pdev->driver->remove != NULL)
+-			pdev->driver->remove(pdev);
+-		lkpi_pci_set_busy(lp, NULL);
+-		if (lkpi_pci_busmaster_quarantine_if_active(pdev)) {
+-			lp->lp_removed = true;
+-			dev_warn(&pdev->dev, "quarantine retains devres, BARs, "
+-			    "config handle and PCI wrapper\n");
+-			return (DDI_FAILURE);
+-		}
+-		lkpi_devres_release_all(&pdev->dev);
++			goto veto;
++		if (drv->remove != NULL)
++			drv->remove(pdev);
+ 		lp->lp_removed = true;
++		if (!lkpi_pci_close_config(lp))
++			goto veto;
++		lkpi_devres_release_all(&pdev->dev);
+ 	}
+-	if (lkpi_drm_detach_end(&pdev->dev) != 0) {
+-		dev_warn(&pdev->dev, "the DRM device is still in use; the "
+-		    "node stays attached without its driver\n");
+-		return (DDI_FAILURE);
+-	}
++	if (lkpi_drm_detach_end(&pdev->dev) != 0)
++		goto veto;
+ 	lkpi_pci_release(lp);
+ 	return (DDI_SUCCESS);
++veto:
++	lkpi_pci_finish_callback(lp);
++	return (DDI_FAILURE);
+ }
+ 
+ /* --- other functions: device tree lookups ------------------------------ */
+diff --git a/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c b/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+index 1b96236486302c0df37add72dff3647023f117cb..e2b0521e62b64d0a2b2cf6efcd0043253e54daa0 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
++++ b/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+@@ -27,6 +27,7 @@
+ #include <linux/shmem_fs.h>
+ #include <lkpi/version.h>
+ #include <drm/drm_facade.h>
++#include <drm/intel/pciids.h>
+ 
+ #include "i915_drv.h"
+ #include "i915_irq.h"
+@@ -87,12 +88,113 @@ i915_illumos_force_no_display(struct pci_dev *pdev)
+ 	    GRAPHICS_VER(i915)));
+ }
+ 
++/*
++ * Use only node-local properties before the console and LinuxKPI callbacks.
++ * The family list mirrors gen-aliases.sh. This is a rejection filter, not
++ * proof of hardware identity or ownership. Keep all later probe checks.
++ */
++static int
++i915n_node_integer(dev_info_t *dip, const char *name)
++{
++	int *values;
++	uint_t count;
++	int value;
++
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    (char *)name, &values, &count) != DDI_PROP_SUCCESS)
++		return (-1);
++	value = count == 1 ? values[0] : -1;
++	ddi_prop_free(values);
++	return (value);
++}
++
++static bool
++i915n_node_supported(dev_info_t *dip)
++{
++#define	I915N_NODE_ID(id, ...)	id
++	static const uint16_t ids[] = {
++		INTEL_SNB_IDS(I915N_NODE_ID),
++		INTEL_IVB_IDS(I915N_NODE_ID),
++		INTEL_HSW_IDS(I915N_NODE_ID),
++		INTEL_BDW_IDS(I915N_NODE_ID),
++		INTEL_SKL_IDS(I915N_NODE_ID),
++		INTEL_KBL_IDS(I915N_NODE_ID),
++		INTEL_CFL_IDS(I915N_NODE_ID),
++		INTEL_WHL_IDS(I915N_NODE_ID),
++		INTEL_CML_IDS(I915N_NODE_ID)
++	};
++#undef I915N_NODE_ID
++	int devid, *cells;
++	uint_t count, hi;
++	size_t i;
++
++	if (i915n_node_integer(dip, "vendor-id") != PCI_VENDOR_ID_INTEL ||
++	    ((uint_t)i915n_node_integer(dip, "class-code") >> 16) !=
++	    PCI_BASE_CLASS_DISPLAY)
++		return (false);
++	devid = i915n_node_integer(dip, "device-id");
++	/* Compare the complete property before any 16-bit conversion. */
++	for (i = 0; i < sizeof (ids) / sizeof (ids[0]); ++i)
++		if (ids[i] == devid)
++			break;
++	if (i == sizeof (ids) / sizeof (ids[0]))
++		return (false);
++
++	/* Match the PCI config regspec used by LKPI and i915 function 0. */
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "reg", &cells, &count) != DDI_PROP_SUCCESS)
++		return (false);
++	/*
++	 * pci_boot.c:add_reg_props() builds at most 16 regspecs.
++	 * The first is only devloc (BDFR, function and register zero).
++	 * The remaining entries describe resources of that same function.
++	 * This only verifies form. Properties can have software origins.
++	 */
++	if (count < 5 || count > 16 * 5 || count % 5 != 0)
++		goto invalid;
++	hi = (uint_t)cells[0];
++	if ((hi & ~(PCI_REG_BUS_M | PCI_REG_DEV_M)) != 0 ||
++	    cells[1] != 0 || cells[2] != 0 || cells[3] != 0 || cells[4] != 0)
++		goto invalid;
++	for (i = 5; i < count; i += 5) {
++		uint_t h = (uint_t)cells[i];
++
++		if ((h & (PCI_REG_BUS_M | PCI_REG_DEV_M | PCI_REG_FUNC_M)) != hi ||
++		    (h & PCI_ADDR_MASK) == PCI_ADDR_CONFIG ||
++		    (h & ~(PCI_REG_BDFR_M | PCI_ADDR_MASK | PCI_ALIAS_B |
++		    PCI_PREFETCH_B | PCI_RELOCAT_B)) != 0 ||
++		    (cells[i + 3] == 0 && cells[i + 4] == 0))
++			goto invalid;
++	}
++	ddi_prop_free(cells);
++	return (true);
++invalid:
++	ddi_prop_free(cells);
++	return (false);
++}
++
++/*
++ * c893 NPE has no checked, exclusive handoff of the firmware console,
++ * original COMMAND, error delivery and backing lifetime through a failed
++ * attach. Neither a property nor MASTER nor a module hold grants any of
++ * these. Do not start a transaction inside DDI_ATTACH on this port.
++ * A future parent-owned activation protocol needs its own review.
++ */
++static bool
++i915n_attach_contract_supported(void)
++{
++	return (false);
++}
++
+ static int
+ i915n_attach(dev_info_t *dip, ddi_attach_cmd_t cmd)
+ {
+ 	int ret;
+ 
+-	if (i915n_pci_driver == NULL)
++	if (i915n_pci_driver == NULL || dip == NULL)
++		return (DDI_FAILURE);
++	if (cmd != DDI_ATTACH || !i915n_node_supported(dip) ||
++	    !i915n_attach_contract_supported())
+ 		return (DDI_FAILURE);
+ #ifdef I915N_DISPLAY
+ 	/*

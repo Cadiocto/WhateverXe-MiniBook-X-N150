@@ -312,7 +312,9 @@ def validate(ev):
         if trial['result']=='PASS':
             handoff11.controls(txt)
             handoff11.bindings(txt,trial)
-        trial['present']=client11.events(txt) if 'PRESENT_RC 0' in txt.splitlines() else 'FAIL'
+        from jointgate12 import present_fields
+        status=[line for line in txt.splitlines() if line.startswith('PRESENT_RC ')]
+        trial['present']=client11.events(txt) if status==['PRESENT_RC 0'] and present_fields(txt) else 'FAIL'
     v['ddx']='PASS' if all(all(t['loaded'].values()) for t in v['desktop']) else 'FAIL'
     if 'fixture' in r:
         import seat12

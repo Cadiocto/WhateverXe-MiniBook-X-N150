@@ -1,0 +1,25 @@
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -1564,10 +1564,18 @@
+     /// [`GemCore::create_reserved`] turns it into an object's.
+     pub fn reserve(&self, bytes: usize, _ctx: &Sleepable) -> Result<Reservation<'_, O>, Errno> {
+         let bytes = bytes as u64;
+-        let before = self.stats.memory.fetch_add(bytes, Ordering::Relaxed);
+-        if before.checked_add(bytes).is_none_or(|total| total > self.max_memory) {
+-            self.stats.memory.fetch_sub(bytes, Ordering::Relaxed);
+-            return Err(Errno::ENOMEM);
++        // A tentative fetch_add followed by rollback can transiently
++        // wrap the budget. Publish only a checked, in-budget total.
++        let memory = &self.stats.memory;
++        let mut before = memory.load(Ordering::Relaxed);
++        loop {
++            let Some(total) = before.checked_add(bytes).filter(|n| *n <= self.max_memory) else {
++                return Err(Errno::ENOMEM);
++            };
++            match memory.compare_exchange_weak(before, total, Ordering::Relaxed, Ordering::Relaxed) {
++                Ok(_) => break,
++                Err(observed) => before = observed,
++            }
+         }
+         Ok(Reservation { core: self, bytes })
+     }

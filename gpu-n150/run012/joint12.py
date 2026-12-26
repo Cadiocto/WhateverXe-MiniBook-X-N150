@@ -159,6 +159,8 @@ def check(text,mode,trace=True):
     exact('RENDERER=','RENDERER=softpipe version=3.3 (Compatibility Profile) Mesa 26.2.7 direct=1')
     exact('EXT DRI3 ','EXT DRI3 0')
     exact('CLOSE ','CLOSE PASS')
+    from jointgate12 import present_fields
+    require(present_fields(text),'Present fields')
     stats=client11.raster(text)
     require(stats['scissor_mismatch']==([10,0] if mode=='reference' else [0,0]),'unexpected mismatch')
     if mode=='reference':

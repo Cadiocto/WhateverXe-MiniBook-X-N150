@@ -1,5 +1,5 @@
-name: OI-N150 pinned dual-overlay A0/A1 source-pair host qualification (no VM)
-# One-time DISCOVERY_ONLY host gate for overlay 0011; derives the new A0/A1 tree and manifest pins and never launches a VM.
+name: OI-N150 strict A0/A1 source-pair host qualification (no VM)
+# Only reviewed INPUTS_ONLY pins are accepted. Discovery is local and separate.
 
 on:
   push:
@@ -21,6 +21,8 @@ on:
       - gpu-n150/patches/0008-drm-core-ctf-basename-depfile-flags.patch
       - gpu-n150/evidence/run012/adln-plan/A1-inventory.diff
       - .github/workflows/oi-n150-stage-pair-discovery.yml
+      # An approvals-only push must not start a parallel host job.
+      - '!gpu-n150/ci/requests/**'
   workflow_dispatch:
 
 permissions:
@@ -85,20 +87,28 @@ jobs:
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/oi-n150-stage-pair-discovery.yml")'
           patch_check="$RUNNER_TEMP/oi-n150-patch-check"
           git -C "$RUNNER_TEMP/oi-n150-pinned-drm" worktree add --detach "$patch_check" f65a9df3079f57a8479cd1d966bcd400e5def710
-          git -C "$patch_check" apply --check "$GITHUB_WORKSPACE/gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
-          git -C "$patch_check" apply "$GITHUB_WORKSPACE/gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
-          git -C "$patch_check" apply --check "$GITHUB_WORKSPACE/gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch"
-          git -C "$patch_check" apply "$GITHUB_WORKSPACE/gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch"
-          git -C "$patch_check" diff --check
-          python3 -B gpu-n150/tests/test_lkpi_busmaster_integration_patch.py "$patch_check" -v 2>&1 | tee "$RUNNER_TEMP/busmaster-production-tests.log"
-          git -C "$patch_check" apply --reverse --check "$GITHUB_WORKSPACE/gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch"
-          git -C "$patch_check" apply --reverse "$GITHUB_WORKSPACE/gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch"
-          git -C "$patch_check" apply --reverse --check "$GITHUB_WORKSPACE/gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
-          git -C "$patch_check" apply --reverse "$GITHUB_WORKSPACE/gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch"
+          python3 -I -B - "$patch_check" <<'PY' 2>&1 | tee "$RUNNER_TEMP/busmaster-production-tests.log"
+          from pathlib import Path
+          import subprocess, sys
+          gpu = Path("gpu-n150").resolve()
+          sys.path.insert(0, str(gpu / "ci"))
+          from stage_pair import BASE, inputs, git, oid, require
+          repo = Path(sys.argv[1])
+          _, common, _ = inputs(gpu)
+          for patch in common:
+              git(repo, "apply", "--index", "--check", patch)
+              git(repo, "apply", "--index", patch)
+          git(repo, "diff", "--cached", "--check")
+          subprocess.run([sys.executable, "-B", gpu / "tests/test_lkpi_busmaster_integration_patch.py",
+                          repo, "-v"], check=True)
+          for patch in reversed(common):
+              git(repo, "apply", "--index", "--reverse", "--check", patch)
+              git(repo, "apply", "--index", "--reverse", patch)
+          require(oid(repo, "write-tree") == BASE, "patch-check reverse")
+          PY
           test -z "$(git -C "$patch_check" status --porcelain --untracked-files=all)"
-          git -C "$RUNNER_TEMP/oi-n150-pinned-drm" worktree remove --force "$patch_check"
-          sha256sum gpu-n150/patches/0010-linuxkpi-ddi-fma-checked-pci-config.patch | tee "$RUNNER_TEMP/lkpi-fma-production-patch.sha256"
-          sha256sum gpu-n150/patches/0011-linuxkpi-pci-busmaster-owner-teardown.patch | tee "$RUNNER_TEMP/lkpi-busmaster-production-patch.sha256"
+          git -C "$RUNNER_TEMP/oi-n150-pinned-drm" worktree remove "$patch_check"
+          sha256sum gpu-n150/patches/{0008,0009,0010,0011,0012}-*.patch | tee "$RUNNER_TEMP/common-patches.sha256"
 
       - name: Qualify checked LinuxKPI FMA overlay, CTF argv and strict A0/A1 source-pair replay (host only; no VM)
         shell: bash
@@ -133,56 +143,18 @@ jobs:
           sha256sum gpu-n150/ci/stage_pair.py | tee "$RUNNER_TEMP/stage-pair-source.sha256"
           python3 -u gpu-n150/ci/stage_pair.py \
             gpu-n150 "$RUNNER_TEMP/oi-n150-pinned-drm" \
-            "$RUNNER_TEMP/stage-pair-host" --discover-final-tree \
+            "$RUNNER_TEMP/stage-pair-host" \
             2>&1 | tee "$RUNNER_TEMP/stage-pair-host.log"
-          python3 - "$RUNNER_TEMP/stage-pair-host/INPUTS.json" <<'PY'
-          import hashlib, json, pathlib, sys
-          sys.path.insert(0, "gpu-n150/ci")
-          from a01_contracts import STAGE_PAIR_SHA256
-          p = pathlib.Path(sys.argv[1])
-          d = json.loads(p.read_text())
-          assert d["stage"] == "DISCOVERY_ONLY", d
-          assert d["native"] == "NOT RUN", d
-          expected_trees = [
-              "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
-              "0a64577e4177858d390e2d61b11ef7bd40f58322",
-              "465eb316a8847892cc1f0c3ce44438408d2b0600",
-              "c3b4fe26e2ce95b94808282b280cd7cc0891171e",
-              "4d7297a233e6c37b858c21b43e6f19cc5ca35bd4",
-              "bb240cae31e91f04d8466b520394fd85aa716b9b",
-              "05de4d77dd428793c7afe9a1b7f758fd90e852db",
-              "616990e90b3dba97f582dc8a593c1400e183b276",
-              "ee8cd81a8dc79747a0c4893eb556ff1a697ce125",
-              "bf86a620e7bdea3e45cdf5bca846d790825b8cd4",
-          ]
-          assert len(d["trees"]) == len(expected_trees), d.get("trees")
-          assert d["trees"][:-1] == expected_trees[:-1], d.get("trees")
-          assert len(d["a0_tree"]) == 40
-          assert d["patches"]["0010-linuxkpi-ddi-fma-checked-pci-config.patch"] == "6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9"
-          assert d["patches"]["0011-linuxkpi-pci-busmaster-owner-teardown.patch"] == "fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133"
-          assert d["ctf_flags_validation"]["result"] == "PASS"
-          assert d["ctf_flags_validation"]["host_smoke"] == "PASS_NON_NATIVE"
-          assert d["ctf_flags_validation"]["native"] == "NOT RUN"
-          assert d["ctf_flags_validation"]["negative_control"].startswith("original naked")
-          assert set(d["ctf_flags_validation"]["targets"]) == {"drm_core", "linuxkpi", "drm_helpers"}
-          for target in d["ctf_flags_validation"]["targets"].values():
-              assert target["host_smoke"] == "PASS_NON_NATIVE"
-              assert target["negative_control"].startswith("original naked")
-          assert len(d["changes"]) == 27
-          assert d["manifests"]["A0"][0] == 1579
-          assert d["manifests"]["A1"][0] == 1594
-          assert len(d["manifests"]["A0"][1]) == 64
-          assert len(d["manifests"]["A1"][1]) == 64
-          actual_stage_pair_sha256 = hashlib.sha256(
-              pathlib.Path("gpu-n150/ci/stage_pair.py").read_bytes()).hexdigest()
-          assert actual_stage_pair_sha256 == STAGE_PAIR_SHA256, (
-              actual_stage_pair_sha256, STAGE_PAIR_SHA256)
-          print("DISCOVERY_ONLY SOURCE-PAIR REPLAY PASS")
-          print("STAGE_PAIR_SHA256", actual_stage_pair_sha256)
-          print("A0_TREE", d["a0_tree"])
-          print("FINAL_TREE", d["trees"][-1])
-          print("A0_MANIFEST", d["manifests"]["A0"])
-          print("A1_MANIFEST", d["manifests"]["A1"])
+          python3 -I -B - "$RUNNER_TEMP/stage-pair-host" <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, str(pathlib.Path("gpu-n150/ci").resolve()))
+          from stage_pair import verify_exports, require, sha, STAGE_PAIR_SHA256, read_receipt
+          out = pathlib.Path(sys.argv[1])
+          require(sha(pathlib.Path("gpu-n150/ci/stage_pair.py").read_bytes()) == STAGE_PAIR_SHA256,
+                  "stage_pair.py digest")
+          receipt = read_receipt(out / "INPUTS.json")
+          verify_exports(out, receipt)
+          print("INPUTS_ONLY", receipt["a0_tree"], receipt["trees"][-1], receipt["manifests"])
           PY
 
       - name: Archive pinned host source-pair evidence (no binaries)
@@ -198,8 +170,7 @@ jobs:
             ${{ runner.temp }}/stage-pair-host.log
             ${{ runner.temp }}/stage-pair-source.sha256
             ${{ runner.temp }}/busmaster-production-tests.log
-            ${{ runner.temp }}/lkpi-fma-production-patch.sha256
-            ${{ runner.temp }}/lkpi-busmaster-production-patch.sha256
+            ${{ runner.temp }}/common-patches.sha256
             ${{ runner.temp }}/ctf-validation-tests.log
             ${{ runner.temp }}/host-control-tests.log
             ${{ runner.temp }}/a01-contract-tests.log

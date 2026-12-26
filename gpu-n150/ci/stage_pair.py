@@ -17,46 +17,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ctf_flags_validation import verify_ctf_flags_pipeline
 from tempfile import TemporaryDirectory
 
-PIN = "f65a9df3079f57a8479cd1d966bcd400e5def710"
-BASE = "5b76c9ffaa7515e765dc6e778c56b5c35d144f21"
-A0_TREE = "16ccd96dff936c97b258690c33a2453c8400f9ed"
-CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
-LKPI_FLAGS = "usr/src/uts/common/io/linuxkpi/flags.sh"
-HELPERS_FLAGS = "usr/src/uts/common/io/drm_helpers/flags.sh"
-PORT = "usr/src/uts/intel/io/i915n/"
-TUS = PORT + "tus.txt"
-DRIVER = "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c"
-VGA = "usr/src/contrib/linux/drivers/gpu/drm/i915/display/intel_vga.c"
-LINUXKPI_PRIVATE_PCI = "usr/src/uts/common/io/linuxkpi/private.d/pci.txt"
-GUARDS = [DRIVER, VGA, LINUXKPI_PRIVATE_PCI, PORT+"i915n.aliases", PORT+"display-tus.txt", "Cargo.lock"]
-ROOTS = [
-    BASE, "0a64577e4177858d390e2d61b11ef7bd40f58322",
-    "465eb316a8847892cc1f0c3ce44438408d2b0600", "c3b4fe26e2ce95b94808282b280cd7cc0891171e",
-    "4d7297a233e6c37b858c21b43e6f19cc5ca35bd4", "bb240cae31e91f04d8466b520394fd85aa716b9b",
-    "05de4d77dd428793c7afe9a1b7f758fd90e852db", "616990e90b3dba97f582dc8a593c1400e183b276",
-    "ee8cd81a8dc79747a0c4893eb556ff1a697ce125"
-]
-# Pinned after the one-time discovery-only staging run. Normal qualification fails closed
-# until this exact final tree is populated; discovery never counts as native qualification.
-FINAL_ROOT = "bf86a620e7bdea3e45cdf5bca846d790825b8cd4"
-HASHES = [
-    "3b2107e1add7a7970f8c1f4ea7f5c01b597c545dc714d1b23f6b8131dd527874",
-    "33a32a789b6ab6ba5cbe91159f9d693adc1d38296e72c3fae30de148b1d6b70f",
-    "da924cfca89824ef3c863d8d9c408ad6d73088b8a37179db17378c2fd18eec74",
-    "18d5982d25298da33d9b1570014e55063b6469f0b2d8bdef97ca80be072779e1",
-    "67a4ab6eb0a275fc570c355d5971a8b4ed7171710c6213cfeb2429019dfd7dfa",
-    "152d508865af09d455a1f626a4bf0cbe5ee4318b845565bbc6691eb92340727d",
-    "7b8538aaeed9a118a860b3d466a217ae7008bad88037ccb3ae571e284ec26de5",
-    "09794f976af0874694b0b19578a8aa37ac44582a99dac5c6aa0c5204c6ba7383",
-    "de7eeded01e0c03599ecc626b8bd714ee17ef9a52bff167804872a1340440c48",
-    "e57fc83de5e94094757c26d8ab5c312e8833ae46604c6471ad671e5612a33d3a",
-    "6c9afa901b24463aa999b635d28f9290343bf97143eb9216641c6eca75496df9",
-    "fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133"
-]
-MANIFESTS = {
-    "A0": (1579,"418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c"),
-    "A1": (1594,"bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1")
-}
+from a01_contracts import (
+    EXPECTED, STAGE_PAIR_SHA256, STAGE_PAIR_A0_TREE as A0_TREE,
+    STAGE_PAIR_FINAL_TREE as FINAL_ROOT, STAGE_PAIR_MANIFESTS as MANIFESTS,
+    LEGACY_ROOTS as ROOTS, COMMON_PATCHES, A1_PATCHES, PATCHES, INVENTORY,
+    COMMON_CHANGES, PATCH_0012_PATHS, A1_ONLY, A1_CHANGES, MIRRORS, CTF_FLAGS,
+    LKPI_FLAGS, HELPERS_FLAGS, DRIVER, PORT, TUS, strict_pins_ready, stage_pair_manifests_match,
+)
+from ctf_flags_validation import TARGETS
+
+PIN = EXPECTED["drm"]
+BASE = EXPECTED["drm_tree"]
 
 def require(ok, message):
     if not ok:
@@ -75,32 +46,51 @@ def oid(path,*args):
     return git(path,*args).decode("ascii").strip()
 
 def inputs(gpu):
-    numbered=sorted((gpu/"patches").glob("[0-9][0-9][0-9][0-9]-*.patch"))
-    require([p.name[:4] for p in numbered]==[f"{i:04d}" for i in range(1,12)],
-            "expected numbered patches 0001-0011")
-    a1_changes=numbered[:7]+[gpu/"evidence/run012/adln-plan/A1-inventory.diff"]
-    common_patches=numbered[7:11]
-    ordered=a1_changes+common_patches
-    require(len(ordered)==len(HASHES)==12,"patch/hash inventory length")
-    for p,digest in zip(ordered,HASHES):
-        require(not p.is_symlink() and sha(p.read_bytes())==digest,"pin mismatch "+str(p))
+    folder=gpu/"patches"
+    numbered=sorted(p.name for p in folder.glob("[0-9][0-9][0-9][0-9]-*.patch"))
+    require(numbered==sorted(name for name in PATCHES if name.endswith(".patch")),
+            "expected exact production patches 0001-0012")
+    common_patches=[folder/name for name in COMMON_PATCHES]
+    a1_changes=[gpu/INVENTORY if name==Path(INVENTORY).name else folder/name for name in A1_PATCHES]
+    ordered=common_patches+a1_changes
+    require(len(ordered)==len(PATCHES)==13 and len(ROOTS)==len(a1_changes)+1,"patch inventory")
+    for p in ordered:
+        require(p.is_file() and not p.is_symlink() and sha(p.read_bytes())==PATCHES[p.name],
+                "pin mismatch "+str(p))
     return a1_changes,common_patches,ordered
 
+def changed_paths(repo,base):
+    return git(repo,"diff","--cached","--no-renames","--name-only",base).decode().splitlines()
+
+def check_a1_delta(repo,a0_tree,complete=False):
+    # Comparing modes and blobs at each transition also rejects a temporary overwrite.
+    names=changed_paths(repo,a0_tree)
+    require(set(names)<=set(A1_ONLY),"A1 touched protected A0 paths: "+str(sorted(set(names)-set(A1_ONLY))))
+    if complete:
+        require(names==A1_ONLY,"incomplete A1-specific delta")
+
+def check_generation_guard(repo):
+    original=git(repo,"show",BASE+":"+DRIVER)
+    marker=b"if (GRAPHICS_VER(i915) < 6 || GRAPHICS_VER(i915) > 9 ||"
+    start=original.rindex(b"#ifdef __illumos__",0,original.index(marker))
+    stop=original.index(b"#endif",original.index(marker))+len(b"#endif")
+    require(git(repo,"show",":"+DRIVER).count(original[start:stop])==1,"generation guard")
+    require(b"46d4" not in git(repo,"show",":"+PORT+"i915n.aliases").lower(),"active alias")
+
 def apply_common_overlay(repo,common_patches,discover=False):
-    require(oid(repo,"write-tree")==BASE,"common CTF overlays must start from pristine base")
+    require(oid(repo,"write-tree")==BASE,"common overlays must start from pristine base")
     for patch in common_patches:
+        before=oid(repo,"write-tree")
         git(repo,"apply","--cached","--check",patch)
         git(repo,"apply","--cached",patch)
+        if patch.name.startswith("0012-"):
+            require(changed_paths(repo,before)==sorted(PATCH_0012_PATHS),"0012 changed input set")
     tree=oid(repo,"write-tree")
     if not discover:
-        require(tree==A0_TREE,"unexpected A0 tree after common CTF overlays")
-    names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(names==sorted([CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS,
-                            "usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c",
-                            "usr/src/uts/common/io/linuxkpi/include/linux/pci.h",
-                            "usr/src/uts/common/io/linuxkpi/private.d/pci.txt",
-                            DRIVER, VGA]),
-            "common overlays must change only CTF flags and checked LinuxKPI/i915 PCI source")
+        require(tree==A0_TREE,"unexpected A0 tree after common overlays")
+    require(changed_paths(repo,BASE)==COMMON_CHANGES,"common changed input set")
+    require(not set(COMMON_CHANGES).intersection(A1_ONLY),"common and A1-specific patches overlap")
+    check_generation_guard(repo)
     for path in (CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS):
         flags=git(repo,"show",":"+path).decode("utf-8")
         require("BASENAME_CPPFLAG='-DKBUILD_BASENAME='" in flags and
@@ -122,11 +112,11 @@ def verify_legacy_root_with_common_overlay(repo,common_patches,expected,label):
     return before
 
 def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=False):
-    # Capture post-common-overlay blobs; A1-specific patches may not alter them.
-    guarded_blobs = {name: oid(repo, "rev-parse", ":"+name) for name in GUARDS}
+    require(oid(repo,"write-tree")==a0_tree,"A1 patches must start from A0")
     for i,p in enumerate(a1_changes,1):
         git(repo,"apply","--cached","--check",p)
         git(repo,"apply","--cached",p)
+        check_a1_delta(repo,a0_tree,complete=i==len(a1_changes))
         tree=verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],p.name)
         print(p.name,"legacy",ROOTS[i],"overlay",tree,flush=True)
     final_tree=oid(repo,"write-tree")
@@ -134,26 +124,24 @@ def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=F
         print("DISCOVERED_FINAL_TREE",final_tree,flush=True)
     else:
         require(final_tree==FINAL_ROOT,"unexpected final A1 tree with common CTF overlays")
-    names=git(repo,"diff","--cached","--name-only",BASE).decode().splitlines()
-    require(len(names)==27 and TUS in names and
-            {CTF_FLAGS,LKPI_FLAGS,HELPERS_FLAGS}.issubset(names) and
-            not set(GUARDS[3:]).intersection(names),"changed input set")
-    for name in GUARDS:
-        require(oid(repo,"rev-parse",":"+name)==guarded_blobs[name],name)
-    require(b"GRAPHICS_VER(i915) > 9" in git(repo,"show",":"+DRIVER),"generation guard")
-    require(b"46d4" not in git(repo,"show",":"+PORT+"i915n.aliases").lower(),"active alias")
+    names=changed_paths(repo,BASE)
+    require(names==A1_CHANGES,"A1 changed input set")
+    check_generation_guard(repo)
     mirrors=sorted((gpu/"memory").glob("adln_*.[ch]"))
-    require(len(mirrors)==14,"C/H mirrors")
+    require([m.name for m in mirrors]==MIRRORS,"C/H mirrors")
     for m in mirrors:
-        require(m.read_bytes()==git(repo,"show",":"+PORT+"illumos/"+m.name),"mirror "+m.name)
-    require(git(repo,"show",":"+TUS)==(gpu/"evidence/run012/adln-plan/candidate.tus").read_bytes(),
-            "candidate inventory")
+        require(m.is_file() and not m.is_symlink() and
+                m.read_bytes()==git(repo,"show",":"+PORT+"illumos/"+m.name),"mirror "+m.name)
+    candidate=gpu/"evidence/run012/adln-plan/candidate.tus"
+    require(candidate.is_file() and not candidate.is_symlink() and
+            git(repo,"show",":"+TUS)==candidate.read_bytes(),"candidate inventory")
     return names,final_tree
 
 def reverse_index(repo,a1_changes,common_patches,a0_tree):
     for i in range(len(a1_changes)-1,-1,-1):
         git(repo,"apply","--cached","--reverse","--check",a1_changes[i])
         git(repo,"apply","--cached","--reverse",a1_changes[i])
+        check_a1_delta(repo,a0_tree)
         verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],
                                                "reverse "+a1_changes[i].name)
     require(oid(repo,"write-tree")==a0_tree,
@@ -167,6 +155,7 @@ def reverse_index(repo,a1_changes,common_patches,a0_tree):
 def manifest(entries,label,discover=False):
     text="".join(entries[k]+"  "+k+"\n" for k in sorted(entries,key=Path)).encode("utf-8")
     digest=sha(text)
+    require(len(entries)==MANIFESTS[label][0],"export count differs for "+label)
     if discover:
         print("DISCOVERED_MANIFEST",label,len(entries),digest,flush=True)
     else:
@@ -199,6 +188,106 @@ def export(repo,out,label,tree,discover=False):
     print(label,len(entries),tree,sha(text))
     return root
 
+def measure_export(root):
+    """Rebuild Git tree including modes. Do not rely on ls-files after export."""
+    entries={}
+    def object_id(kind,data):
+        return hashlib.sha1(kind+b" %d\0"%len(data)+data).digest()
+
+    def directory(path):
+        require(path.is_dir() and not path.is_symlink(),"not a directory "+str(path))
+        names={}
+        for p in path.iterdir():
+            require(not p.is_symlink(),"symlink "+str(p))
+            key=p.name.encode()
+            if p.is_dir():
+                mode=b"40000"
+                name=key+b"/"
+                digest=directory(p)
+            else:
+                require(p.is_file(),"special file "+str(p))
+                mode=b"100755" if p.stat().st_mode & 0o111 else b"100644"
+                name=key
+                data=p.read_bytes()
+                entries[p.relative_to(root).as_posix()]=sha(data)
+                digest=object_id(b"blob",data)
+            names[name]=mode+b" "+key+b"\0"+digest
+        require(names,"empty directory "+str(path))
+        return object_id(b"tree",b"".join(names[k] for k in sorted(names)))
+
+    tree=directory(root).hex()
+    text="".join(entries[k]+"  "+k+"\n" for k in sorted(entries,key=Path)).encode("utf-8")
+    return tree,len(entries),text
+
+def read_receipt(path):
+    def unique(rows):
+        result=dict(rows)
+        require(len(result)==len(rows),"duplicate source receipt key")
+        return result
+    return json.loads(path.read_bytes(),object_pairs_hook=unique)
+
+def verify_ctf_receipt(ctf):
+    require(isinstance(ctf,dict) and ctf.get("ddi_mapfile_sha256")==EXPECTED["ddi_map_sha256"]
+            and ctf.get("result")=="PASS" and ctf.get("native")=="NOT RUN"
+            and ctf.get("host_smoke")=="PASS_NON_NATIVE","CTF mode or mapfile")
+    targets=ctf.get("targets")
+    require(isinstance(targets,dict) and targets.keys()==TARGETS.keys(),"CTF targets")
+    for name,spec in TARGETS.items():
+        found=targets[name]
+        basename=spec["basename"]
+        require(isinstance(found,dict) and found.get("host_smoke")=="PASS_NON_NATIVE"
+                and all(found.get(k)==spec[k] for k in ("basename","flags_fragment","makefile","object_rel"))
+                and found.get("source_origin")==spec["source_rel"]
+                and all(type(found.get(k)) is int and found[k]>0 for k in
+                        ("host_object_bytes","host_depfile_bytes","negative_gcc_returncode"))
+                and found.get("negative_control")=="original naked "+basename+" GCC missing-input diagnostic reproduced"
+                and isinstance(found.get("negative_gcc_stderr"),str)
+                and basename in found["negative_gcc_stderr"],"CTF controls "+name)
+        # Match the actual pinned COMPILE.tu tail. The input directory changes
+        # on each host. Each target, mode and object suffix must still agree.
+        for mode in ("positive","negative"):
+            args=found.get(mode+"_argv")
+            source,obj,dep=[found.get(mode+"_"+k) for k in ("source","object","depfile")]
+            require(all(isinstance(f,str) and Path(f).is_absolute() for f in (source,obj,dep))
+                    and obj.endswith("/"+name+"/"+mode+"/"+spec["object_rel"])
+                    and dep==obj[:-2]+".d"
+                    and source.endswith("/"+spec.get("staged_source_rel",spec["source_rel"])),
+                    "CTF paths "+name)
+            naked='"'+basename+'"'
+            token=("-DKBUILD_BASENAME=" if mode=="positive" else "")+naked
+            require(isinstance(args,list) and all(isinstance(t,str) for t in args) and
+                    args[-8:]==[token,"-MD","-MF",dep,"-c",source,"-o",obj] and
+                    not any(t in (naked,basename,"-MD","-MF","-c","-o") or
+                            t.startswith("-DKBUILD_BASENAME") for t in args[:-8]),
+                    "CTF argv "+mode+" "+name)
+        require(found["positive_source"]!=found["negative_source"],"CTF identical sources "+name)
+
+def verify_exports(out,receipt,discover=False):
+    """Fail closed in both consumers, even if an export changed after staging."""
+    stage="DISCOVERY_ONLY" if discover else "INPUTS_ONLY"
+    require(isinstance(receipt,dict) and receipt.get("stage")==stage and
+            receipt.get("native")=="NOT RUN" and receipt.get("pin")==PIN,"source-pair stage")
+    require(receipt.get("patches")==PATCHES and receipt.get("common_changes")==COMMON_CHANGES
+            and receipt.get("changes")==A1_CHANGES,"source-pair patch or path inventory")
+    if not discover:
+        require(strict_pins_ready() and receipt.get("a0_tree")==A0_TREE and
+                receipt.get("trees")==ROOTS+[FINAL_ROOT] and
+                stage_pair_manifests_match(receipt.get("manifests")),"strict pair pins")
+    verify_ctf_receipt(receipt.get("ctf_flags_validation"))
+    observed={}
+    for label in ("A0","A1"):
+        tree,count,text=measure_export(out/label)
+        expected=out/(label+".sha256")
+        require(expected.is_file() and not expected.is_symlink() and text==expected.read_bytes(),
+                label+" export manifest bytes")
+        require(count==MANIFESTS[label][0],label+" export count")
+        observed[label]=[count,sha(text)]
+        if label=="A0":
+            require(receipt.get("a0_tree")==tree,"A0 exported tree")
+        else:
+            require(receipt.get("trees")==ROOTS+[tree],"A1 exported tree or legacy roots")
+    require(observed==receipt.get("manifests"),"measured full manifest mismatch")
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gpu_n150",type=Path)
@@ -216,10 +305,9 @@ def main():
     require(oid(source,"rev-parse","HEAD")==PIN and oid(source,"rev-parse","HEAD^{tree}")==BASE,
             "wrong upstream revision")
     a1_changes,common_patches,ordered=inputs(gpu)
-    require(args.discover_final_tree or
-            (FINAL_ROOT != "PENDING-RETRY13-COMMON-CTF-FINAL-TREE" and
-             A0_TREE != "PENDING-RETRY13-COMMON-CTF-A0-TREE"),
-            "RETRY-13 common CTF source tree pins are pending; run --discover-final-tree first")
+    require(args.discover_final_tree or strict_pins_ready(),
+            "strict pins pending full discovery and independent verification")
+    require(sha(Path(__file__).read_bytes())==STAGE_PAIR_SHA256,"stage_pair.py digest")
     require(not git(source,"status","--porcelain","-uall"),"dirty pinned checkout")
     out.mkdir()
     with TemporaryDirectory() as td:
@@ -239,14 +327,14 @@ def main():
     # This completion file is written only after both full exports, CTF recipe proof,
     # every legacy transition check and the complete reverse proof.
     trees=ROOTS+[final_tree]
-    (out/"INPUTS.json").write_text(json.dumps(dict(
-        stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
+    receipt=dict(stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
         pin=PIN,trees=trees,a0_tree=a0_tree,changes=changes,
-        patches={p.name:d for p,d in zip(ordered,HASHES)},
-        manifests=({k:[sum(1 for _ in (out/k).rglob("*") if _.is_file()),
-                       sha((out/(k+".sha256")).read_bytes())] for k in ("A0","A1")}
-                   if args.discover_final_tree else MANIFESTS),
-        ctf_flags_validation=ctf_validation,native="NOT RUN"),indent=2)+"\n")
+        common_changes=COMMON_CHANGES,patches={p.name:PATCHES[p.name] for p in ordered},
+        manifests={k:[len((out/(k+".sha256")).read_bytes().splitlines()),
+                      sha((out/(k+".sha256")).read_bytes())] for k in ("A0","A1")},
+        ctf_flags_validation=ctf_validation,native="NOT RUN")
+    verify_exports(out,receipt,args.discover_final_tree)
+    (out/"INPUTS.json").write_text(json.dumps(receipt,indent=2)+"\n")
 
 if __name__=="__main__":
     try:

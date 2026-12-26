@@ -2,6 +2,30 @@
 import re
 
 
+def present_fields(text):
+    """Check X Present wire widths before RUN011 checks ordering and pixels."""
+    version=[]
+    kinds={'SUBMIT':3,'COMPLETE':5,'IDLE':3,'RELEASE':4}
+    count=0
+    for line in text.splitlines():
+        fields=line.split()
+        if not fields:continue
+        kind=fields[0]
+        if kind=='PRESENT':
+            version.append(line)
+            continue
+        if kind not in kinds:continue
+        if len(fields)!=kinds[kind] or ' '.join(fields)!=line:return False
+        for index,bits in enumerate((32,32,64,64) if kind=='COMPLETE' else (32,32),1):
+            word=fields[index]
+            if not re.fullmatch(r'0|[1-9][0-9]{0,19}',word) or int(word)>=1<<bits:return False
+            if index==2 and word=='0':return False
+        count+=1
+    return (count==32 and len(version)==1 and
+            re.fullmatch(r'PRESENT version=1\.(0|[1-9][0-9]{0,9})',version[0]) is not None and
+            int(version[0].split('.')[-1])<1<<32)
+
+
 def thread_errno(imports):
     symbols={s.split()[-1].split('@')[0] for s in imports.splitlines() if s.split()}
     return '___errno' in symbols and 'errno' not in symbols

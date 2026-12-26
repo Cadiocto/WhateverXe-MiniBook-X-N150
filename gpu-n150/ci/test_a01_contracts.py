@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -19,7 +20,9 @@ from a01_contracts import (EXPECTED, REQUEST_PATH, REQUEST_ID, REQUEST_ATTEMPT, 
                            OWNER_AUTHORIZATION, PRIVATE_GATE_PROTO_AUTHORIZATION,
                            ARTIFACT_ACCESS_AUTHORIZATION, is_full_commit_sha, stage_pair_manifests_match,
                            GUEST_ONBLD_FMRI_PREFIX)
-from stage_pair import inputs as stage_pair_inputs, HASHES as STAGE_PAIR_HASHES
+import a01_contracts as contract
+import stage_pair
+from prepare_a01 import read_request
 from prepare_a01 import stage_pair_environment
 REQUEST_TEMPLATE = HERE / "request-templates/RUN012-A0-A1-ONE-SHOT.json"
 RETRY_NUMBER = REQUEST_ATTEMPT - 1
@@ -327,7 +330,7 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(retry["attempt"], REQUEST_ATTEMPT)
         self.assertEqual(retry["approved_head"], "REPLACE_WITH_EXPERT_APPROVED_CODE_HEAD")
         self.assertEqual(retry["pins"], expected)
-        self.assertEqual(retry["stage_pair_sha256"], HISTORICAL_RETRY16_STAGE_PAIR_SHA256)
+        self.assertEqual(retry["stage_pair_sha256"], STAGE_PAIR_SHA256)
         self.assertEqual(retry["owner_authorization"], "PENDING-SEPARATE-OWNER-GO")
         self.assertEqual(retry["private_gate_proto_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
         self.assertEqual(retry["artifact_access_authorization"], "PENDING-EXPLICIT-OWNER-APPROVAL")
@@ -424,13 +427,10 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
         self.assertLess(ctf_preflight, a1_changes)
-        self.assertIn('A0_TREE = "16ccd96dff936c97b258690c33a2453c8400f9ed"', stage)
-        self.assertIn('common_patches=numbered[7:11]', stage)
-        self.assertIn('ordered=a1_changes+common_patches', stage)
+        self.assertIn('ordered=common_patches+a1_changes', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
         self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
-        self.assertIn('len(names)==27', stage)
-        self.assertIn('FINAL_ROOT = "bf86a620e7bdea3e45cdf5bca846d790825b8cd4"', stage)
+        self.assertIn('verify_exports(pair_dir, receipt)', (HERE / "prepare_a01.py").read_text())
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
         for module in ("drm_core", "linuxkpi", "drm_helpers"):
@@ -442,20 +442,105 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn('original naked ', validation)
 
     def test_stage_pair_patch_series_order_and_exact_hashes(self):
-        a1_changes, common_patches, ordered = stage_pair_inputs(HERE.parent)
+        a1_changes, common_patches, ordered = stage_pair.inputs(HERE.parent)
         self.assertEqual([p.name[:4] for p in a1_changes[:-1]],
                          [f"{i:04d}" for i in range(1, 8)])
         self.assertEqual(a1_changes[-1].name, "A1-inventory.diff")
-        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011"])
-        self.assertEqual(ordered, a1_changes + common_patches)
-        self.assertEqual(len(ordered), 12)
-        self.assertEqual(len(STAGE_PAIR_HASHES), 12)
-        self.assertEqual(
-            [hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered],
-            STAGE_PAIR_HASHES,
-        )
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011", "0012"])
+        self.assertEqual(ordered, common_patches + a1_changes)
+        self.assertEqual(len(ordered), 13)
+        self.assertEqual([p.name for p in ordered], list(contract.PATCHES))
+        self.assertEqual({p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered},
+                         contract.PATCHES)
+        self.assertEqual(len(contract.A1_ONLY), 19)
+        self.assertFalse(set(contract.COMMON_CHANGES) & set(contract.A1_ONLY))
+        self.assertIn("usr/src/uts/intel/io/i915n/illumos/i915_illumos.c", contract.PATCH_0012_PATHS)
 
+    def test_patch_check_rejects_modified_0012_and_extra_patch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for original in stage_pair.inputs(HERE.parent)[2]:
+                path = root / original.relative_to(HERE.parent)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(original, path)
+            rogue = root / "patches/0013-not-approved.patch"
+            rogue.touch()
+            with self.assertRaisesRegex(ValueError, "exact production"):
+                stage_pair.inputs(root)
+            rogue.unlink()
+            stage_pair.inputs(root)[1][-1].write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "pin mismatch"):
+                stage_pair.inputs(root)
 
+    def test_export_rebuild_detects_mode_bytes_extras_and_symlink(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            root = Path(td) / "export"
+            repo.mkdir()
+            (root / "nested").mkdir(parents=True)
+            file = root / "nested/tool"
+            file.write_bytes(b"payload")
+            file.chmod(0o644)
+            (root / "nested.txt").write_bytes(b"sort order")
+            stage_pair.git(repo, "init", "-q", "--object-format=sha1")
+            stage_pair.git(repo, "--work-tree=" + str(root), "add", "-A")
+            tree, count, text = stage_pair.measure_export(root)
+            self.assertEqual(tree, stage_pair.oid(repo, "write-tree"))
+            self.assertEqual(count, 2)
+            file.chmod(0o755)
+            self.assertNotEqual(stage_pair.measure_export(root)[0], tree)
+            file.chmod(0o644)
+            file.write_bytes(b"changed")
+            self.assertNotEqual(stage_pair.measure_export(root)[2], text)
+            (root / "unexpected").touch()
+            self.assertEqual(stage_pair.measure_export(root)[1], 3)
+            (root / "link").symlink_to(file)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                stage_pair.measure_export(root)
+
+    def test_a1_cannot_change_common_mode_or_contents(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            file = root / contract.ILLUMOS
+            file.parent.mkdir(parents=True)
+            file.write_bytes(b"common")
+            file.chmod(0o644)
+            stage_pair.git(root, "init", "-q", "--object-format=sha1")
+            stage_pair.git(root, "add", "-A")
+            tree = stage_pair.oid(root, "write-tree")
+            stage_pair.check_a1_delta(root, tree)
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                stage_pair.check_a1_delta(root, tree, complete=True)
+            for mode, data in ((0o755, b"common"), (0o644, b"modified")):
+                file.chmod(mode)
+                file.write_bytes(data)
+                stage_pair.git(root, "add", "-A")
+                with self.assertRaisesRegex(ValueError, "protected A0"):
+                    stage_pair.check_a1_delta(root, tree)
+
+    def test_consumed_request_not_reusable(self):
+        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 17), \
+                self.assertRaisesRegex(RuntimeError, "RETRY-16 already consumed"):
+            read_request()
+
+    def test_native_push_has_one_eligible_path(self):
+        workflows = HERE.parents[1] / ".github/workflows"
+        native = (workflows / "oi-intel-n150-gpu-a0-a1.yml").read_text()
+        self.assertEqual(native.split("    paths:", 1)[1].split("permissions:", 1)[0].strip(),
+                         "- '" + REQUEST_PATH + "'")
+        host = (workflows / "oi-n150-stage-pair-discovery.yml").read_text()
+        self.assertGreater(host.index("'!gpu-n150/ci/requests/**'"), host.index(" - gpu-n150/ci/**"))
+        self.assertIn("fetch-depth: 0", native)
+
+    def test_pending_template_refused_before_git(self):
+        with tempfile.TemporaryDirectory() as d:
+            event = Path(d) / "event"
+            event.write_text("{}")
+            with mock.patch.dict(os.environ, {"GITHUB_EVENT_PATH": str(event)}), \
+                    mock.patch("prepare_a01.REQUEST", RETRY_TEMPLATE), \
+                    mock.patch("prepare_a01.git", side_effect=AssertionError), \
+                    self.assertRaisesRegex(RuntimeError, "approved_head"):
+                read_request()
 
     def test_prepare_passes_pinned_ddi_mapfile_to_isolated_stage_pair(self):
         original_ddi_mapfile = os.environ.get("DDI_MAPFILE")
@@ -483,12 +568,11 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertEqual(len(STAGE_PAIR_TREES), 10)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
         self.assertEqual(STAGE_PAIR_TREES[-2], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
-        self.assertEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
-        self.assertEqual(STAGE_PAIR_A0_TREE, "16ccd96dff936c97b258690c33a2453c8400f9ed")
-        self.assertEqual(STAGE_PAIR_SHA256, "a16a387dfbb44c9bc78215d563f73147b6bfb82c80626d9f0fa4c21982a637ea")
-        self.assertEqual(STAGE_PAIR_MANIFESTS["A0"],
-                         (1579, "418ed1688597f4e917332959812ee4a21651f60347d1bc246c27b6b336f3550c"))
-        self.assertEqual(STAGE_PAIR_MANIFESTS["A1"], (1594, "bdb4636dcc2f90b67953d39f833671831dbee1761274257b0d7ed914923400d1"))
+        self.assertTrue(contract.strict_pins_ready())
+        self.assertNotEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
+        self.assertNotEqual(STAGE_PAIR_A0_TREE, "16ccd96dff936c97b258690c33a2453c8400f9ed")
+        self.assertEqual(STAGE_PAIR_SHA256, hashlib.sha256((HERE / "stage_pair.py").read_bytes()).hexdigest())
+        self.assertEqual({k: v[0] for k, v in STAGE_PAIR_MANIFESTS.items()}, {"A0": 1579, "A1": 1594})
 
 
 if __name__ == "__main__":

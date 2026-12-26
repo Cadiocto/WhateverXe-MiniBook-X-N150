@@ -1,0 +1,129 @@
+static int probe(struct pci_dev *p,const struct pci_device_id *match) {
+    if(!busy) return rc;
+    return lkpi_pci_probe_permitted(p) ?: lkpi_pci_busmaster_claim(p);
+}
+static void *contend(void *arg) {
+    struct pci_dev *p=arg;
+    assert(lkpi_pci_busmaster_claim(p)==-EALREADY);
+    assert(!lkpi_pci_busmaster_owned(p));
+    assert(lkpi_pci_busmaster_release(p,true)==-EPERM);
+    pci_disable_device(p);
+    lkpi_pci_teardown_block(p);
+    assert(!lkpi_pci_busmaster_quarantined(p));
+    assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
+    return NULL;
+}
+static void race(struct pci_dev *p) {
+    pthread_t th[8];
+    for(int i=0;i<8;i++) assert(!pthread_create(&th[i],NULL,contend,p));
+    for(int i=0;i<8;i++) assert(!pthread_join(th[i],NULL));
+}
+static void remove_cb(struct pci_dev *p) {
+    removals++;
+    if (busy) {
+        assert(lkpi_pci_busmaster_owned(p));
+        race(p);
+        if (lost) assert(lkpi_pci_busmaster_release(p,true)==-EIO);
+        else assert(!lkpi_pci_busmaster_release(p,true));
+    }
+}
+static struct pci_dev *fresh(void) {
+    cmd=2; nohold=reads=writes=faulty=post=lost=status=holds=nofm=0;
+    struct lkpi_pdev *l=lkpi_pci_new(&node,false);
+    l->lp_cmd_thread=curthread;
+    return &l->lp_pdev;
+}
+static void discard(void) {
+    mutex_destroy(&lp0->lp_lock);mutex_destroy(&lp0->lp_cmd_lock);
+    free(lp0); /* End synthetic scenario, outside the tested release path. */
+}
+int main(void) {
+    drv=(struct pci_driver){.name="mock",.probe=probe,.remove=remove_cb};
+    for(int i=0;i<10;i++) {
+        struct pci_dev *p=fresh();
+        switch(i) {
+        case 0:lp0->lp_grant=NULL;break;
+        case 1:cmd=6;break;
+        case 2:cmd=0xffff;break;
+        case 3:cmd=0;break;
+        case 4:status=1;break;
+        case 5:faulty=1;break;
+        case 6:post=1;break;
+        case 7:nohold=1;break;
+        case 8:lp0->lp_cfg_fma=false;break;
+        case 9:p->lkpi_foreign=true;break;
+        }
+        assert(lkpi_pci_probe_permitted(p)<0 && !holds && !writes);
+        if(i==2 || i==3)assert(pci_enable_device(p)<0);
+        if(i==4||i==5||i==6) {
+            u16 w=0;status=faulty=0;
+            assert(pci_read_config_word(p,4,&w)==-EIO && w==0xffff && reads==(i==6));
+        }
+        assert(!lkpi_pci_busmaster_quarantined(p));
+        discard();
+    }
+    puts("PASS admission, existing MASTER, pre/post FMA, sticky sentinel, module and foreign");
+    for(int i=0;i<10;i++) {
+        u16 old;
+        struct pci_dev *p=fresh();
+        assert(!lkpi_pci_probe_permitted(p) && holds==1);
+        assert(lkpi_pci_probe_permitted(p)==-EBUSY);
+        if(i==0)lost=1;
+        if(i==1)post=2;
+        if(i==2)cmd=6;
+        if(i<3) {
+            assert(lkpi_pci_busmaster_claim(p)<0);
+            if(i==2) {
+                assert(!writes && cmd==6 && !lkpi_pci_busmaster_quarantined(p));
+                assert(lkpi_pci_busmaster_claim(p)<0 && lkpi_pci_close_config(lp0));
+                discard();continue;
+            }
+        }
+        else {
+            assert(!lkpi_pci_busmaster_claim(p) && cmd==6);
+            assert(lkpi_cfg_write(p,4,4,0)==-EPERM && lkpi_cfg_write(p,5,1,0)==-EPERM);
+            switch(i){
+            case 3:assert(lkpi_pci_busmaster_release(p,false)<0);break;
+            case 4:cmd=7;assert(lkpi_pci_busmaster_release(p,true)<0);break;
+            case 5:lost=1;assert(lkpi_pci_busmaster_release(p,true)<0);break;
+            case 6:post=2;assert(lkpi_pci_busmaster_release(p,true)<0);break;
+            case 7:status=1;break;
+            case 8:lkpi_pci_teardown_block(p);break;
+            case 9:
+                race(p);
+                assert(lkpi_pci_busmaster_owned(p) && writes==1);
+                assert(!lkpi_pci_command_update(p,1,1,&old) && old==6 && cmd==7);
+                assert(!lkpi_pci_command_update(p,1,0,&old) && old==7 && cmd==6);
+                assert(!lkpi_pci_busmaster_release(p,true) && cmd==2);
+                assert(!lkpi_pci_busmaster_release(p,true) && writes==4);
+                assert(lkpi_pci_busmaster_claim(p)<0);
+                assert(lkpi_pci_close_config(lp0));discard();continue;
+            }
+        }
+        assert(lkpi_pci_busmaster_quarantined(p));
+        int n=writes;
+        assert(!lkpi_pci_close_config(lp0) && lkpi_pci_busmaster_release(p,true)<0);
+        assert(writes==n && holds==1);
+        discard();
+    }
+    puts("PASS claim, contenders, VGA, uncertainty, release and terminal states");
+    cmd=2;holds=0;nonew=nested=1;
+    assert(lkpi_pci_attach(&node,DDI_ATTACH,&drv)==-1 && list_empty(&lkpi_pci_pending));
+    nonew=0;noid=1;
+    assert(lkpi_pci_attach(&node,DDI_ATTACH,&drv)==-1 && nfree==1);
+    noid=0;rc=-EIO;
+    assert(lkpi_pci_attach(&node,DDI_ATTACH,&drv)==-1 && nfree==2 && releases==1);
+    rc=1;
+    assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
+    veto=1;assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1 && !removals);
+    veto=0;blocked=1;
+    assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1 && removals==1 && releases==2);
+    blocked=0;assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv));
+    assert(nfree==3 && removals==1 && releases==2);
+    busy=1;assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
+    assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv) && !holds && nfree==4 && cmd==2);
+    assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));lost=1;
+    for(int i=0;i<2;i++)assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1);
+    assert(nfree==4 && puts_n==4 && removals==3 && releases==3 && unmap==3 && holds==1);
+    puts("PASS reservation, generic +1, detach retry, devres re-entry, final put, retained owner");
+}

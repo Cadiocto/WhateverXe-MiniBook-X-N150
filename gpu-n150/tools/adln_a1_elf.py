@@ -55,15 +55,20 @@ def check_defs(rows, want):
             'ADL-N external functions differ: ' + str(sorted(set(found) ^ want)))
 
 
-def check_module(rows, dyn, label, want):
+def check_module(rows, dyn, label, want, *, deny_attach=False):
     deps = {'misc/drm_core', 'misc/linuxkpi', 'misc/drm_helpers'}
     if label == 'display':
         deps.update({'misc/drm_kms', 'misc/gfx_private'})
     actual = [line.split()[-1] for line in dyn.splitlines() if ' NEEDED ' in line]
     require('SUNW_KMOD' in dyn and len(actual) == len(deps) and set(actual) == deps,
             'kernel tag or dependency change')
-    require({'pci_read_config_word', 'pci_read_config_dword', 'lkpi_pci_attach'} <= imports(rows),
-            'missing expected i915n imports')
+    require({'pci_read_config_word', 'pci_read_config_dword'} <= imports(rows),
+            'missing expected i915n PCI reads')
+    if deny_attach:
+        require(not any(s[7] == 'lkpi_pci_attach' for s in rows),
+                'TL01 requires an i915n ELF without lkpi_pci_attach')
+    else:
+        require('lkpi_pci_attach' in imports(rows), 'missing expected i915n attach import')
     require(not any(s.startswith('adln_') for s in imports(rows)), 'unresolved ADL-N function')
     require(any(s[7] == 'i915_driver_probe' and s[3] == 'FUNC' and s[6].isdigit()
                 for s in rows), 'missing i915 driver')
@@ -103,7 +108,7 @@ def symbols(path, kmod=False):
     return table(dump('readelf', '-W', '-s', path))
 
 
-def inspect(out, label, inventory, units):
+def inspect(out, label, inventory, units, *, deny_attach=False):
     require(out.is_dir(), 'missing build output')
     files = {f.relative_to(out).as_posix() for f in (out / 'obj').rglob('*.o')}
     require(files == inventory, 'wrong object set: ' + str(sorted(files ^ inventory)))
@@ -114,6 +119,9 @@ def inspect(out, label, inventory, units):
         text = deps.read_text()
         rows = symbols(path)
         check_defs(rows, units.get(name, set()))
+        if deny_attach:
+            require(not any(s[7] == 'lkpi_pci_attach' for s in rows),
+                    'unexpected TL01 attach symbol in ' + name)
         if name in units:
             source = 'illumos/' + path.stem + '.c'
             require(any(t == source or t.endswith('/' + source) for t in text.split()),
@@ -124,7 +132,8 @@ def inspect(out, label, inventory, units):
                     'unexpected consumer or inclusion ' + name)
     elf = out / 'i915n'
     rows = symbols(elf, True)
-    check_module(rows, dump('elfdump', '-d', elf), label, set().union(*units.values()))
+    check_module(rows, dump('elfdump', '-d', elf), label, set().union(*units.values()),
+                 deny_attach=deny_attach)
     print(label, 'objects', len(files), 'module SHA256', sha(elf))
     return imports(rows)
 
@@ -136,9 +145,11 @@ def main():
     mode.add_argument('--variant', choices=PLAN)
     for k in ('plan', 'base', 'candidate'):
         parser.add_argument('--' + k, type=Path)
+    parser.add_argument('--tl01-deny-attach', action='store_true',
+                        help='require TL01 deny-all objects and final i915n for both source trees')
     opt = parser.parse_args()
     if opt.historical:
-        require(not any([opt.plan, opt.base, opt.candidate]), 'mixed modes')
+        require(not any([opt.plan, opt.base, opt.candidate, opt.tl01_deny_attach]), 'mixed modes')
         baseline(opt.historical)
         return
     require(all([opt.plan, opt.base, opt.candidate]), 'need --plan --base --candidate')
@@ -148,8 +159,8 @@ def main():
     files = set(listing.read_text().splitlines())
     units = expected()
     require(units.keys() <= files, 'inventory missing ADL-N units')
-    old = inspect(opt.base, opt.variant, files - units.keys(), {})
-    new = inspect(opt.candidate, opt.variant, files, units)
+    old = inspect(opt.base, opt.variant, files - units.keys(), {}, deny_attach=opt.tl01_deny_attach)
+    new = inspect(opt.candidate, opt.variant, files, units, deny_attach=opt.tl01_deny_attach)
     require(old == new, 'review changed imports: ' + str(sorted(old ^ new)))
     print('Static inventory and named symbols match. Review link map, relocations, ABI and guards separately.')
 
