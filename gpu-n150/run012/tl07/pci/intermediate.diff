@@ -1,0 +1,18 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 7ed5c90063dd2d2f9de2a97f1c402194975b3268..c4d208315c2bd4770e912435f5515d5110e83ef6 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -624,6 +624,13 @@ lkpi_cfg_handle_status(struct lkpi_pdev *lp)
+ 	status = ddi_check_acc_handle(h);
+ 	ddi_fm_acc_err_get(h, &err, DDI_FME_VERSION);
+ 	if (status != DDI_SUCCESS || err.fme_status != DDI_FM_OK) {
++		/*
++		 * After the first config write, admission may be live.
++		 * Stop new I/O and unbind tickets before reporting the
++		 * fault. The admission paths do not poll lp_cfg_fault.
++		 */
++		if (lp->lp_mutated)
++			lkpi_pci_memory_fault(&lp->lp_pdev);
+ 		lp->lp_cfg_fault = 1;
+ 		return (-EIO);
+ 	}

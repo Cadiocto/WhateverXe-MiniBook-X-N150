@@ -1,0 +1,17 @@
+ 0x0000000000000001 (NEEDED)             Shared library: [libEGL.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGLESv2.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgbm.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libxcb.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libxcb-dri3.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libxcb-present.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+libxcb Present socketpair: BadMatch discard, accepted IdleNotify, lost connection HOLD PASS
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+PASS reject alias, swapped dimensions, swizzle, second initialization
+Resized source discarded after fence, foreign context blocked PASS
+desktop_top=0 output_top=0 exact RGBA8 2304000/2304000
+desktop_top=0 output_top=1 exact RGBA8 2304000/2304000
+desktop_top=1 output_top=0 exact RGBA8 2304000/2304000
+desktop_top=1 output_top=1 exact RGBA8 2304000/2304000
+Shared EGL contexts, producer wait, GLsync cancellation, redraw and teardown PASS
+Present IdleNotify correlation only PASS

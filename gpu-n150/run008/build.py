@@ -175,8 +175,19 @@ class Suite(Focus):
         self.record['getparam']=media_abi.getparam(
             sp.check_output(symbols,text=True,env=self.env))
 
+    def prepare_media_capabilities(self):
+        return False
+
     def media(self):
+        # Unified's capabilities probe requires the original Intel source.
+        after_cap9 = self.prepare_media_capabilities()
         with (self.evidence/'media-edits.diff').open('w') as log:
+            import fences06
+            self.record['media_sync'] = fences06.media(self.base/'media', log, port.edit,
+                                                       after_cap9=after_cap9)
+            import va06
+            self.record['media_va06'] = va06.apply(self.base/'media', log, port.edit,
+                                                 after_cap9=after_cap9)
             port.media(self.base/'media',self.include,log)
         import pat
         header=pat.sha((self.base/'media'/pat.REL).read_bytes())
@@ -303,6 +314,10 @@ class Suite(Focus):
 
     def patches(self,src,folder,count,level):
         if folder=='portmesa/components/x11/mesa/patches':
+            import fences06
+            self.record['iris_sync'] = fences06.iris(src, self.log, port.edit)
+            self.record['private_bo'] = fences06.private_bo(src, self.log, port.edit)
+            self.record['external_bo'] = fences06.external_bo(src, self.log, port.edit)
             port.mesa(self,src)
         else:
             super().patches(src,folder,count,level)

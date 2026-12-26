@@ -1,0 +1,23 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 7ed5c90063dd2d2f9de2a97f1c402194975b3268..a553deffd13d0fd9640b2499e6f7640f42b13d12 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -621,8 +621,18 @@ lkpi_cfg_handle_status(struct lkpi_pdev *lp)
+ 		return (-EIO);
+ 	if (!lp->lp_cfg_fma)
+ 		return (lp->lp_pdev.lkpi_foreign ? 0 : -ENOTSUP);
++	/*
++	 * I/O and unbind admission do not take lp_cmd_lock or check
++	 * lp_cfg_fault. Once a write has been attempted, close admission
++	 * on the first failed check, before calling the other provider.
++	 * The sticky fault preserves tickets already in flight.
++	 */
+ 	status = ddi_check_acc_handle(h);
++	if (status != DDI_SUCCESS && lp->lp_mutated)
++		lkpi_pci_memory_fault(&lp->lp_pdev);
+ 	ddi_fm_acc_err_get(h, &err, DDI_FME_VERSION);
++	if (err.fme_status != DDI_FM_OK && lp->lp_mutated)
++		lkpi_pci_memory_fault(&lp->lp_pdev);
+ 	if (status != DDI_SUCCESS || err.fme_status != DDI_FM_OK) {
+ 		lp->lp_cfg_fault = 1;
+ 		return (-EIO);

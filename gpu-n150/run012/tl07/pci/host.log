@@ -1,0 +1,33 @@
+gcc (Debian 14.2.0-19) 14.2.0
+A0 801b9378f6f612857f31b184dc1ed0bf034a2c3b
+before: fresh submission or unbind after failed status 18/18, between FMA calls 12/12
+intermediate: fresh submission or unbind after failed status 0/18, between FMA calls 12/12
+fixed: fresh submission or unbind after failed status 0/18, between FMA calls 0/12
+PASS host compile without LKPI_NPE_RETIRE, no private NPE import
+PASS admission, existing MASTER, pre/post FMA, sticky sentinel, module and foreign
+PASS c893 denies stale grant, claim and release without COMMAND access
+PASS reservation, generic detach, denied probe and final put
+PASS post-remove veto irreversible, retained owner
+PASS generic +1 refused teardown with map-pin
+PASS generic +1 refused teardown with mutated
+PASS generic +1 refused teardown with unused-grant
+PASS generic +1 refused teardown with pending-dma
+PASS generic +1 without grant, no command access in remove
+PASS generic +1 refused teardown with pending-irq
+PASS forward and reverse source compare
+A1 f9dece2110f9489470b6dbfe9519c53df9303592
+before: fresh submission or unbind after failed status 18/18, between FMA calls 12/12
+intermediate: fresh submission or unbind after failed status 0/18, between FMA calls 12/12
+fixed: fresh submission or unbind after failed status 0/18, between FMA calls 0/12
+PASS host compile without LKPI_NPE_RETIRE, no private NPE import
+PASS admission, existing MASTER, pre/post FMA, sticky sentinel, module and foreign
+PASS c893 denies stale grant, claim and release without COMMAND access
+PASS reservation, generic detach, denied probe and final put
+PASS post-remove veto irreversible, retained owner
+PASS generic +1 refused teardown with map-pin
+PASS generic +1 refused teardown with mutated
+PASS generic +1 refused teardown with unused-grant
+PASS generic +1 refused teardown with pending-dma
+PASS generic +1 without grant, no command access in remove
+PASS generic +1 refused teardown with pending-irq
+PASS forward and reverse source compare

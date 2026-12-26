@@ -110,12 +110,16 @@ class Unified(build.Suite):
         self.pc_check(c.PC)
         super().va_x11()
 
+    def prepare_media_capabilities(self):
+        if self.stage=='R9-U01':
+            return False
+        import cap9
+        with (self.evidence/'r9-capabilities.diff').open('w') as f:
+            self.record['capabilities']=cap9.apply(self.base/'media',build.port.edit,f,self.env)
+        print('Intel capabilities',self.record['capabilities'],file=self.log)
+        return True
+
     def cmake(self,name,*opts):
-        if name=='media' and self.stage!='R9-U01':
-            import cap9
-            with (self.evidence/'r9-capabilities.diff').open('w') as f:
-                self.record['capabilities']=cap9.apply(self.base/name,build.port.edit,f,self.env)
-            print('Intel capabilities',self.record['capabilities'],file=self.log)
         if name=='media':
             with (self.evidence/'r9-provider.diff').open('w') as f:
                 provider.adapt(self.base/name,build.port.edit,f)
