@@ -1,0 +1,136 @@
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 833d4bb5d42ed5f501560a1993670d3fe744da9b..99d49b8188562e85b6f7b8d504cb30ae4a1513f4 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1561,7 +1561,7 @@ immu_audit_single_sid(const pgtable_t *root, const domain_t *dom,
+  * active hardware translation, other SIDs, mappings or DMA completion.
+  */
+ static inline boolean_t
+-immu_audit_context_locked(immu_t *immu, const domain_t *dom,
++immu_audit_slot_locked(immu_t *immu, const domain_t *dom,
+     const dev_info_t *rdip, int bus, int devfunc, boolean_t present)
+ {
+ 	const pgtable_t *root, *context, *asr, *unity;
+@@ -1609,7 +1609,10 @@ immu_audit_context_locked(immu_t *immu, const domain_t *dom,
+ 	rent = (const hw_rce_t *)root->hwpg_vaddr + bus;
+ 	if (context == NULL || context->hwpg_vaddr == NULL ||
+ 	    context->hwpg_paddr == 0 || context->hwpg_paddr == asr->hwpg_paddr ||
+-	    !ROOT_GET_P(rent) || ROOT_GET_CONT(rent) != context->hwpg_paddr)
++	    (context->hwpg_paddr & IMMU_PAGEOFFSET) ||
++	    context->hwpg_paddr == unity->hwpg_paddr ||
++	    context->hwpg_paddr == root->hwpg_paddr ||
++	    rent->hi != 0 || rent->lo != (context->hwpg_paddr | 1))
+ 		goto out;
+ 
+ 	cent = (const hw_rce_t *)context->hwpg_vaddr + devfunc;
+@@ -1620,11 +1623,20 @@ immu_audit_context_locked(immu_t *immu, const domain_t *dom,
+ 	    CONT_GET_DID(cent) == dom->dom_did &&
+ 	    CONT_GET_ASR(cent) == asr->hwpg_paddr &&
+ 	    CONT_GET_AW(cent) == (uint_t)aw)
+-		match = immu_audit_single_sid(root, dom, bus, devfunc);
++		match = B_TRUE;
+ out:
+ 	return (match);
+ }
+ 
++/* Full inventory remains mandatory for SEAL, REVOKE and DRAIN. */
++static inline boolean_t
++immu_audit_context_locked(immu_t *immu, const domain_t *dom,
++    const dev_info_t *rdip, int bus, int devfunc, boolean_t present)
++{
++	return (immu_audit_slot_locked(immu, dom, rdip, bus, devfunc, present) &&
++	    immu_audit_single_sid(immu->immu_ctx_root, dom, bus, devfunc));
++}
++
+ static inline boolean_t
+ immu_audit_context_matches(immu_t *immu, const domain_t *dom,
+     const dev_info_t *rdip, int bus, int devfunc)
+@@ -1825,7 +1837,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+ 			    it->immu_retired_gen == r->nr_gen &&
+ 			    it->immu_retired_did == r->nr_did &&
+ 			    it->immu_retired_asr == r->nr_asr &&
+-			    immu_retire_confirm(it)) {
++			    immu_retire_confirm(it, B_TRUE)) {
+ 				result = IMMU_RETIRE_STILL_BLOCKED;
+ 			}
+ 		}
+@@ -2024,7 +2036,9 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+ 		ok = it->immu_ctx_root != NULL &&
+ 		    it->immu_ctx_root->hwpg_paddr == r->nr_root &&
+ 		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
+-		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY;
++		    immu_audit_slot_locked(it, dom, dip, 0, 0x10, !terminal) &&
++		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
++		    (!terminal || immu_retire_confirm(it, B_FALSE));
+ 		rw_exit(&it->immu_ctx_rwlock);
+ 	}
+ 	mutex_exit(&it->immu_lock);
+diff --git a/usr/src/uts/i86pc/io/immu_qinv.c b/usr/src/uts/i86pc/io/immu_qinv.c
+index 5a5de49f68f4cf267b67ad660ffa3ad1a076a451..dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5 100644
+--- a/usr/src/uts/i86pc/io/immu_qinv.c
++++ b/usr/src/uts/i86pc/io/immu_qinv.c
+@@ -846,15 +846,17 @@ immu_retire_live(immu_t *u, uint_t cursor)
+ 
+ /* Re-read the terminal word and the live unit at DRAIN. Do not
+  * require the queue cursor to stay at our own descriptor: an unrelated
+- * client may have used the unit since then. Still require an idle ring. */
++ * client may have used the unit since then. DRAIN requires an idle ring.
++ * At final consumption only recheck the pinned word in RAM. This veto
++ * cannot replace the earlier full hardware check or prove DMA idle. */
+ boolean_t
+-immu_retire_confirm(immu_t *u)
++immu_retire_confirm(immu_t *u, boolean_t live)
+ {
+ 	qinv_t *q;
+ 	boolean_t ok = B_FALSE;
+ 
+ 	ASSERT(MUTEX_HELD(&u->immu_lock));
+-	ASSERT(RW_WRITE_HELD(&u->immu_ctx_rwlock));
++	ASSERT(RW_LOCK_HELD(&u->immu_ctx_rwlock));
+ 	if (!u->immu_retired_gen || !u->immu_retired_wait ||
+ 	    !mutex_tryenter(&u->immu_regs_lock))
+ 		return (B_FALSE);
+@@ -866,11 +868,13 @@ immu_retire_confirm(immu_t *u)
+ 		if (immu_audit_ring(q, u->immu_qinv_reg_value) ==
+ 		    NPE_DMA_CPU_ONLY &&
+ 		    q->qinv_sync.qinv_mem_paddr == u->immu_retired_wait &&
++		    q->qinv_sync.qinv_mem_vaddr == u->immu_retired_wait_va &&
+ 		    !((uintptr_t)q->qinv_sync.qinv_mem_vaddr & IMMU_PAGEOFFSET) &&
+ 		    *(volatile uint32_t *)q->qinv_sync.qinv_mem_vaddr ==
+ 		    IMMU_INV_DATA_DONE) {
+ 			membar_consumer();
+-			ok = immu_retire_live(u, q->qinv_table.qinv_mem_tail);
++			ok = !live || immu_retire_live(u,
++			    q->qinv_table.qinv_mem_tail);
+ 		}
+ 		mutex_exit(&q->qinv_table.qinv_mem_lock);
+ 	}
+@@ -933,6 +937,7 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+ 	u->immu_retired_did = did;
+ 	u->immu_retired_asr = CONT_GET_ASR(entry);
+ 	u->immu_retired_wait = q->qinv_sync.qinv_mem_paddr;
++	u->immu_retired_wait_va = q->qinv_sync.qinv_mem_vaddr;
+ 	old = entry->lo;
+ 	high = entry->hi;
+ 	*word = IMMU_INV_DATA_PENDING;
+diff --git a/usr/src/uts/i86pc/sys/immu.h b/usr/src/uts/i86pc/sys/immu.h
+index bcd345ba0fddc875c89bf49fe3fad7e1c401120b..f64c3ab0546c59e6d99be61e4892151de62ed3db 100644
+--- a/usr/src/uts/i86pc/sys/immu.h
++++ b/usr/src/uts/i86pc/sys/immu.h
+@@ -587,6 +587,7 @@ typedef struct immu {
+ 	uint64_t		immu_retiring_gen;	/* under immu_lock */
+ 	uint64_t		immu_retired_gen;
+ 	uint64_t		immu_retired_wait;
++	caddr_t			immu_retired_wait_va;
+ 	uint64_t		immu_retired_asr;
+ 	uint_t			immu_retired_did;
+ #endif
+@@ -904,7 +905,7 @@ uint_t immu_audit_qinv(immu_t *);
+ /* Private results must be disjoint from all public audit results. */
+ enum { IMMU_RETIRE_MATCHED = 0x200, IMMU_RETIRE_QI_DONE,
+     IMMU_RETIRE_STILL_BLOCKED };
+-boolean_t immu_retire_confirm(immu_t *);
++boolean_t immu_retire_confirm(immu_t *, boolean_t);
+ boolean_t immu_retire_batch(immu_t *, hw_rce_t *, uint_t, uint64_t);
+ #endif
+ #endif
