@@ -420,16 +420,18 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_stage_pair_applies_common_ctf_flags_before_a0_export(self):
         stage = (HERE / "stage_pair.py").read_text(encoding="utf-8")
-        common = stage.index("a0_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)")
+        common = stage.index("shared_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)")
         a0_export = stage.index('a0_root=export(tmp,out,"A0",a0_tree,args.discover_final_tree)')
         ctf_preflight = stage.index("ctf_validation=verify_ctf_flags_pipeline(")
-        a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,a0_tree,")
+        a1_changes = stage.index("changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,shared_tree,")
         self.assertLess(common, a0_export)
         self.assertLess(a0_export, ctf_preflight)
-        self.assertLess(ctf_preflight, a1_changes)
-        self.assertIn('ordered=common_patches+a1_changes', stage)
+        undo = stage.index("0018 reverse changed shared tree")
+        self.assertLess(ctf_preflight, undo)
+        self.assertLess(undo, a1_changes)
+        self.assertIn('ordered=common_patches+[folder/name for name in A0_FINAL_PATCHES]+a1_changes', stage)
         self.assertIn('for patch in reversed(common_patches)', stage)
-        self.assertIn('reverse_index(tmp,a1_changes,common_patches,a0_tree)', stage)
+        self.assertIn('reverse_index(tmp,a1_changes,common_patches,shared_tree)', stage)
         self.assertIn('verify_exports(pair_dir, receipt)', (HERE / "prepare_a01.py").read_text())
         self.assertIn('a0_tree=a0_tree', stage)
         validation = (HERE / "ctf_flags_validation.py").read_text(encoding="utf-8")
@@ -443,14 +445,15 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_stage_pair_patch_series_order_and_exact_hashes(self):
         a1_changes, common_patches, ordered = stage_pair.inputs(HERE.parent)
-        self.assertEqual([p.name[:4] for p in a1_changes[:-3]],
+        self.assertEqual([p.name[:4] for p in a1_changes[:-4]],
                          [f"{i:04d}" for i in range(1, 8)])
-        self.assertEqual(a1_changes[-3].name, "A1-inventory.diff")
-        self.assertEqual(a1_changes[-2].name, "0014-gem-reservation-commit.patch")
-        self.assertEqual(a1_changes[-1].name, "0016-drm-sysmem-owned-ddi.patch")
-        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011", "0012", "0013", "0015"])
-        self.assertEqual(ordered, common_patches + a1_changes)
-        self.assertEqual(len(ordered), 17)
+        self.assertEqual(a1_changes[-4].name, "A1-inventory.diff")
+        self.assertEqual(a1_changes[-3].name, "0014-gem-reservation-commit.patch")
+        self.assertEqual(a1_changes[-2].name, "0016-drm-sysmem-owned-ddi.patch")
+        self.assertEqual(a1_changes[-1].name, "0019-a1-drm-private-bo-stop.patch")
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011", "0012", "0013", "0015", "0017"])
+        self.assertEqual(ordered, common_patches + [HERE.parent / "patches" / next(iter(contract.A0_FINAL_PATCHES))] + a1_changes)
+        self.assertEqual(len(ordered), 20)
         self.assertEqual([p.name for p in ordered], list(contract.PATCHES))
         self.assertEqual({p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered},
                          contract.PATCHES)
@@ -465,7 +468,7 @@ class RequestTemplateTests(unittest.TestCase):
                 path = root / original.relative_to(HERE.parent)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(original, path)
-            rogue = root / "patches/0017-not-approved.patch"
+            rogue = root / "patches/0020-not-approved.patch"
             rogue.touch()
             with self.assertRaisesRegex(ValueError, "exact production"):
                 stage_pair.inputs(root)
@@ -521,8 +524,8 @@ class RequestTemplateTests(unittest.TestCase):
                     stage_pair.check_a1_delta(root, tree)
 
     def test_consumed_request_not_reusable(self):
-        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 19), \
-                self.assertRaisesRegex(RuntimeError, "RETRY-18 already consumed"):
+        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 20), \
+                self.assertRaisesRegex(RuntimeError, "RETRY-19 already consumed"):
             read_request()
 
     def test_native_push_has_one_eligible_path(self):
@@ -567,11 +570,12 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn("--discover-final-tree", result.stdout)
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
-        self.assertEqual(len(STAGE_PAIR_TREES), 12)
+        self.assertEqual(len(STAGE_PAIR_TREES), 13)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
-        self.assertEqual(STAGE_PAIR_TREES[-2], "affe0c97ada4c14fbf7772c9752f7d5495a3603d")
-        self.assertEqual(STAGE_PAIR_TREES[-3], "b5ce05e211a853d3014d652edd9ea3c824abfb47")
-        self.assertEqual(STAGE_PAIR_TREES[-4], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
+        self.assertEqual(STAGE_PAIR_TREES[-2], "1ccc05bcd0364a47797103d414b5f3a0a1dfc248")
+        self.assertEqual(STAGE_PAIR_TREES[-3], "affe0c97ada4c14fbf7772c9752f7d5495a3603d")
+        self.assertEqual(STAGE_PAIR_TREES[-4], "b5ce05e211a853d3014d652edd9ea3c824abfb47")
+        self.assertEqual(STAGE_PAIR_TREES[-5], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertTrue(contract.strict_pins_ready())
         self.assertNotEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
         self.assertNotEqual(STAGE_PAIR_A0_TREE, "16ccd96dff936c97b258690c33a2453c8400f9ed")

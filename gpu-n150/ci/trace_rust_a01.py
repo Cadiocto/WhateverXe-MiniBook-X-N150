@@ -10,6 +10,7 @@ import subprocess as sp
 import sys
 
 REQUIRED = {
+    "drm-facade-sys/src/bindings.rs": "drm-facade-sys",
     "drm-core/src/device.rs": "drm-core",
     "drm_core/src/fobj.rs": "drm-module",
     "drm_core/src/lib.rs": "drm-module",
@@ -58,7 +59,7 @@ def main() -> None:
     for depfile in depfiles:
         text = normalise_depfile(depfile.read_text(encoding="utf-8", errors="replace"))
         for suffix, crate in REQUIRED.items():
-            expected_prefix = "drm_core-" if crate == "drm-core" else "drm_module-"
+            expected_prefix = crate.replace("-", "_") + "-"
             if depfile.name.startswith(expected_prefix) and re.search(
                     r"(?:^|[\\/])" + re.escape(suffix) + r"(?:\s|$)", text):
                 found[suffix].append(str(depfile.relative_to(target)))

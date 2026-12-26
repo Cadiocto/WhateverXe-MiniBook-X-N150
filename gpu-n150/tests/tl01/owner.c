@@ -68,13 +68,20 @@ int main(int argc,char **argv) {
     if(argc==2) {
         cmd=2;
         if(!strcmp(argv[1],"post-remove")) {
+#ifdef LKPI_REVOKE_REQUIRED
+            /* c893 can exercise the post-remove veto only via generic attach. */
+            generic=no_grant=true;
+            const int expected_holds=0;
+#else
+            const int expected_holds=1;
+#endif
             rc=1;
             assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
             blocked=1;
             assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
             blocked=0;
             assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
-            assert(removals==1 && releases==1 && !puts_n && !nfree && holds==1);
+            assert(removals==1 && releases==1 && !puts_n && !nfree && holds==expected_holds);
             assert(lp0->lp_removed && lkpi_pci_busmaster_quarantined(&lp0->lp_pdev));
             puts("PASS post-remove veto irreversible, retained owner");
             return 0;
@@ -88,13 +95,16 @@ int main(int argc,char **argv) {
         if(!strcmp(argv[1],"generic")) {
             assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_SUCCESS);
             assert(removals==1 && releases==1 && nfree==1 && puts_n==1);
-            assert(!holds && !reads && !writes && list_empty(&lkpi_pci_devs));
+            assert(!unmap && !holds && !reads && !writes && list_empty(&lkpi_pci_devs));
             puts("PASS generic +1 without grant, no command access in remove");
             return 0;
         }
         if(!strcmp(argv[1],"map-pin")) lp0->lp_map_users=1;
         else if(!strcmp(argv[1],"mutated")) lp0->lp_mutated=true;
         else if(!strcmp(argv[1],"pending-dma")) dma_idle=false;
+#ifdef LKPI_REVOKE_REQUIRED
+        else if(!strcmp(argv[1],"pending-irq")) lp0->lp_pdev.lkpi_irq=&node;
+#endif
         else assert(!no_grant);
         assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
         assert(removals==1 && !releases && !nfree && !puts_n && !holds);
@@ -120,6 +130,15 @@ int main(int argc,char **argv) {
         case 9:p->lkpi_foreign=true;break;
         }
         assert(lkpi_pci_probe_permitted(p)<0 && !holds && !writes);
+#ifdef LKPI_REVOKE_REQUIRED
+        /* No provider implies refusal before even the first COMMAND read.
+         * Trigger the independent pre/post FMA path explicitly. */
+        assert(!reads && !lp0->lp_probe_started && !lkpi_io_read(lp0));
+        if(i==4||i==5||i==6) {
+            u16 w=0;
+            assert(pci_read_config_word(p,4,&w)==-EIO && w==0xffff);
+        }
+#endif
         if(i==2 || i==3)assert(pci_enable_device(p)<0);
         if(i==4||i==5||i==6) {
             u16 w=0;status=faulty=0;
@@ -129,6 +148,34 @@ int main(int argc,char **argv) {
         discard();
     }
     puts("PASS admission, existing MASTER, pre/post FMA, sticky sentinel, module and foreign");
+#ifdef LKPI_REVOKE_REQUIRED
+    /* Neither the old grant nor an injected stale phase can authorize BME. */
+    for(int pending=0;pending<2;pending++) {
+        struct pci_dev *p=fresh();
+        assert(lkpi_pci_probe_permitted(p)==-EOPNOTSUPP);
+        assert(lkpi_pci_busmaster_claim(p)==-EPERM && !holds && !writes && !reads);
+        lp0->lp_probe_started=lp0->lp_driver_held=true;
+        holds=1;
+        assert(lkpi_pci_busmaster_claim(p)==-EOPNOTSUPP && !lp0->lp_claim_done);
+        assert(lkpi_cfg_write(p,4,4,0)==-EPERM && lkpi_cfg_write(p,5,1,0)==-EPERM);
+        cmd=lp0->lp_expected_command=6;
+        lp0->lp_master_state=LKPI_MASTER_CLAIMED;
+        lp0->lp_io=LKPI_IO_READY;
+        race(p);
+        if(pending) {
+            lp0->lp_master_state=LKPI_MASTER_RELEASE_PENDING;
+            lp0->lp_maps_closed=true;
+            lp0->lp_io|=LKPI_IO_STOP;
+        }
+        assert(lkpi_pci_busmaster_release(p,true)==-EOPNOTSUPP);
+        assert(lkpi_pci_busmaster_quarantined(p) && !close_once(lp0));
+        assert(lkpi_pci_busmaster_release(p,true)==-EIO);
+        assert(!reads && !writes && cmd==6 && holds==1);
+        discard();
+    }
+    puts("PASS c893 denies stale grant, claim and release without COMMAND access");
+    generic=no_grant=true;
+#else
     for(int i=0;i<11;i++) {
         u16 old;
         struct pci_dev *p=fresh();
@@ -179,6 +226,7 @@ int main(int argc,char **argv) {
         discard();
     }
     puts("PASS claim, contenders, VGA, uncertainty, release and terminal states");
+#endif
     cmd=2;holds=0;nonew=nested=1;
     assert(lkpi_pci_attach(&node,DDI_ATTACH,&drv)==-1 && list_empty(&lkpi_pci_pending));
     nonew=0;noid=1;
@@ -196,6 +244,14 @@ int main(int argc,char **argv) {
 #endif
     assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv));
     assert(nfree==3 && removals==1 && releases==2);
+#ifdef LKPI_REVOKE_REQUIRED
+    generic=no_grant=false;
+    busy=1;
+    assert(lkpi_pci_attach(&node,DDI_ATTACH,&drv)==DDI_FAILURE);
+    assert(nfree==4 && puts_n==4 && removals==1 && releases==3);
+    assert(!unmap && !holds && !reads && !writes && list_empty(&lkpi_pci_devs));
+    puts("PASS reservation, generic detach, denied probe and final put");
+#else
     busy=1;assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
     assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv) && !holds && nfree==4 && cmd==2);
     assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));lost=1;
@@ -207,4 +263,5 @@ int main(int argc,char **argv) {
     assert(unmap==3);
 #endif
     puts("PASS reservation, generic +1, detach retry, devres re-entry, final put, retained owner");
+#endif
 }

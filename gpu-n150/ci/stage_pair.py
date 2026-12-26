@@ -22,7 +22,8 @@ from a01_contracts import (
     STAGE_PAIR_FINAL_TREE as FINAL_ROOT, STAGE_PAIR_MANIFESTS as MANIFESTS,
     LEGACY_ROOTS as ROOTS, COMMON_PATCHES, A1_PATCHES, PATCHES, INVENTORY,
     COMMON_CHANGES, PATCH_0012_PATHS, PATCH_0013_PATHS, PATCH_0014_PATHS,
-    PATCH_0015_PATHS, PATCH_0016_PATHS, A1_ONLY, A1_CHANGES, MIRRORS, CTF_FLAGS,
+    PATCH_0015_PATHS, PATCH_0016_PATHS, PATCH_0017_PATHS,
+    A0_FINAL_PATCHES, A0_FINAL_PATHS, SHARED_TREE, A1_ONLY, A1_CHANGES, MIRRORS, CTF_FLAGS,
     LKPI_FLAGS, HELPERS_FLAGS, DRIVER, PORT, TUS, strict_pins_ready, stage_pair_manifests_match,
 )
 from ctf_flags_validation import TARGETS
@@ -50,11 +51,11 @@ def inputs(gpu):
     folder=gpu/"patches"
     numbered=sorted(p.name for p in folder.glob("[0-9][0-9][0-9][0-9]-*.patch"))
     require(numbered==sorted(name for name in PATCHES if name.endswith(".patch")),
-            "expected exact production patches 0001-0016")
+            "expected exact production patches 0001-0019")
     common_patches=[folder/name for name in COMMON_PATCHES]
     a1_changes=[gpu/INVENTORY if name==Path(INVENTORY).name else folder/name for name in A1_PATCHES]
-    ordered=common_patches+a1_changes
-    require(len(ordered)==len(PATCHES)==17 and len(ROOTS)==len(a1_changes)+1,"patch inventory")
+    ordered=common_patches+[folder/name for name in A0_FINAL_PATCHES]+a1_changes
+    require(len(ordered)==len(PATCHES)==20 and len(ROOTS)==len(a1_changes)+1,"patch inventory")
     for p in ordered:
         require(p.is_file() and not p.is_symlink() and sha(p.read_bytes())==PATCHES[p.name],
                 "pin mismatch "+str(p))
@@ -90,9 +91,11 @@ def apply_common_overlay(repo,common_patches,discover=False):
             require(changed_paths(repo,before)==sorted(PATCH_0013_PATHS),"0013 changed input set")
         if patch.name.startswith("0015-"):
             require(changed_paths(repo,before)==sorted(PATCH_0015_PATHS),"0015 changed input set")
+        if patch.name.startswith("0017-"):
+            require(changed_paths(repo,before)==sorted(PATCH_0017_PATHS),"0017 changed input set")
     tree=oid(repo,"write-tree")
     if not discover:
-        require(tree==A0_TREE,"unexpected A0 tree after common overlays")
+        require(tree==SHARED_TREE,"unexpected shared overlay tree")
     require(changed_paths(repo,BASE)==COMMON_CHANGES,"common changed input set")
     require(not set(COMMON_CHANGES).intersection(A1_ONLY),"common and A1-specific patches overlap")
     check_generation_guard(repo)
@@ -117,7 +120,7 @@ def verify_legacy_root_with_common_overlay(repo,common_patches,expected,label):
     return before
 
 def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=False):
-    require(oid(repo,"write-tree")==a0_tree,"A1 patches must start from A0")
+    require(oid(repo,"write-tree")==a0_tree,"A1 patches must start from shared overlay")
     for i,p in enumerate(a1_changes,1):
         before=oid(repo,"write-tree")
         git(repo,"apply","--cached","--check",p)
@@ -126,6 +129,8 @@ def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=F
             require(changed_paths(repo,before)==sorted(PATCH_0014_PATHS),"0014 changed input set")
         if p.name.startswith("0016-"):
             require(changed_paths(repo,before)==sorted(PATCH_0016_PATHS),"0016 changed input set")
+        if p.name.startswith("0019-"):
+            require(changed_paths(repo,before)==sorted(A0_FINAL_PATHS),"0019 changed input set")
         check_a1_delta(repo,a0_tree,complete=i==len(a1_changes))
         tree=verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],p.name)
         print(p.name,"legacy",ROOTS[i],"overlay",tree,flush=True)
@@ -160,7 +165,7 @@ def reverse_index(repo,a1_changes,common_patches,a0_tree):
         git(repo,"apply","--cached","--reverse","--check",patch)
         git(repo,"apply","--cached","--reverse",patch)
     require(oid(repo,"write-tree")==BASE,"common CTF overlays reverse did not return to pristine base")
-    print("Reverse OK",BASE,"via A0 common tree",a0_tree)
+    print("Reverse OK",BASE,"via shared tree",a0_tree)
 
 def manifest(entries,label,discover=False):
     text="".join(entries[k]+"  "+k+"\n" for k in sorted(entries,key=Path)).encode("utf-8")
@@ -277,10 +282,11 @@ def verify_exports(out,receipt,discover=False):
     stage="DISCOVERY_ONLY" if discover else "INPUTS_ONLY"
     require(isinstance(receipt,dict) and receipt.get("stage")==stage and
             receipt.get("native")=="NOT RUN" and receipt.get("pin")==PIN,"source-pair stage")
-    require(receipt.get("patches")==PATCHES and receipt.get("common_changes")==COMMON_CHANGES
+    require(receipt.get("a0_final_paths")==sorted(A0_FINAL_PATHS) and
+            receipt.get("patches")==PATCHES and receipt.get("common_changes")==COMMON_CHANGES
             and receipt.get("changes")==A1_CHANGES,"source-pair patch or path inventory")
     if not discover:
-        require(strict_pins_ready() and receipt.get("a0_tree")==A0_TREE and
+        require(strict_pins_ready() and receipt.get("shared_tree")==SHARED_TREE and receipt.get("a0_tree")==A0_TREE and
                 receipt.get("trees")==ROOTS+[FINAL_ROOT] and
                 stage_pair_manifests_match(receipt.get("manifests")),"strict pair pins")
     verify_ctf_receipt(receipt.get("ctf_flags_validation"))
@@ -325,20 +331,35 @@ def main():
         git(tmp,"init","-q","--object-format=sha1")
         git(tmp,"fetch","-q","--no-tags","--no-recurse-submodules","--depth=1",source,PIN)
         git(tmp,"read-tree",BASE)
-        a0_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)
+        shared_tree=apply_common_overlay(tmp,common_patches,args.discover_final_tree)
+        # These Rust sources already diverge in 0001, 0014 and 0016.
+        # Export A0 separately, then undo only its leaf before starting A1.
+        (leaf,)=A0_FINAL_PATCHES
+        patch=gpu/"patches"/leaf
+        git(tmp,"apply","--cached","--check","--whitespace=error",patch)
+        git(tmp,"apply","--cached","--whitespace=error",patch)
+        require(changed_paths(tmp,shared_tree)==sorted(A0_FINAL_PATHS)
+                and set(A0_FINAL_PATHS)<=set(A1_ONLY),"0018 changed input set")
+        a0_tree=oid(tmp,"write-tree")
+        require(args.discover_final_tree or a0_tree==A0_TREE,"A0 final tree")
         a0_root=export(tmp,out,"A0",a0_tree,args.discover_final_tree)
         ctf_validation=verify_ctf_flags_pipeline(
             a0_root,source,out.parent/"ctf-flags-validation")
         print("drm_core/linuxkpi/drm_helpers generated-flags and COMPILE.tu host argv preflight PASS_NON_NATIVE",flush=True)
-        changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,a0_tree,
+        git(tmp,"apply","--cached","--reverse","--check",patch)
+        git(tmp,"apply","--cached","--reverse",patch)
+        require(oid(tmp,"write-tree")==shared_tree,"0018 reverse changed shared tree")
+        changes,final_tree=apply_index(tmp,gpu,a1_changes,common_patches,shared_tree,
                                        args.discover_final_tree)
+        check_a1_delta(tmp,a0_tree,complete=True)
         export(tmp,out,"A1",final_tree,args.discover_final_tree)
-        reverse_index(tmp,a1_changes,common_patches,a0_tree)
+        reverse_index(tmp,a1_changes,common_patches,shared_tree)
     # This completion file is written only after both full exports, CTF recipe proof,
     # every legacy transition check and the complete reverse proof.
     trees=ROOTS+[final_tree]
     receipt=dict(stage="DISCOVERY_ONLY" if args.discover_final_tree else "INPUTS_ONLY",
         pin=PIN,trees=trees,a0_tree=a0_tree,changes=changes,
+        shared_tree=shared_tree,a0_final_paths=sorted(A0_FINAL_PATHS),
         common_changes=COMMON_CHANGES,patches={p.name:PATCHES[p.name] for p in ordered},
         manifests={k:[len((out/(k+".sha256")).read_bytes().splitlines()),
                       sha((out/(k+".sha256")).read_bytes())] for k in ("A0","A1")},

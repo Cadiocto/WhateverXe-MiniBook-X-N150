@@ -18,6 +18,7 @@ O = Path("outputs")
 sys.path.insert(0, str(CI))
 import inspect_elf
 import tl01_linkage
+import lkpi_abi
 from object_dep_pairs import check_link_object_inputs, check_pair_names
 
 
@@ -193,12 +194,19 @@ def inspect_link_maps(label: str) -> dict:
 
 
 def check_linuxkpi_family(directory: Path) -> None:
-    """Reject an ABI-3 provider or consumer even when its other imports resolve."""
+    """Require ABI 5 and the new private buffer and DMA interfaces."""
     old = {"lkpi_rb_insert", "lkpi_rb_erase"}
-    versioned = {n + "_n150_4" for n in old}
+    versioned = {n + "_n150_5" for n in old}
+    old |= {n + "_n150_4" for n in old}
+    methods = {"drm_illumos_gem_private_" + kind for kind in ("init", "ready", "finish")}
+    rust_init = {"drm_illumos_gem_private_init"}
+    lifecycle = {"lkpi_pci_memory_fault", "lkpi_pci_io_closed", "lkpi_pci_io_enter",
+                 "lkpi_pci_io_exit", "lkpi_pci_unbind_ok", "lkpi_pci_stop_begin",
+                 "lkpi_dma_unmap_sg_checked", "lkpi_dma_free_coherent_checked",
+                 "lkpi_drm_private_init", "lkpi_drm_private_done"}
     bar = {"lkpi_drmm_ioremap", "lkpi_ggtt_ioremap", "lkpi_ggtt_iounmap"}
-    relevant = old | versioned | bar | {"linuxkpi_check"}
-    for name in ("linuxkpi", "drm_helpers", "drm_kms", "headless", "display"):
+    relevant = old | versioned | bar | lifecycle | methods | {"linuxkpi_check"}
+    for name in ("drm_core", "linuxkpi", "drm_helpers", "drm_kms", "headless", "display"):
         raw = sp.check_output(["readelf", "-Ws", str(directory / name)], text=True, errors="replace")
         rows = {}
         for line in raw.splitlines():
@@ -206,14 +214,21 @@ def check_linuxkpi_family(directory: Path) -> None:
             if len(p) >= 8 and p[0].endswith(":") and p[0][:-1].isdigit() and p[7] in relevant:
                 rows.setdefault(p[7], set()).add(tuple(p[1:7]))
         require(not old.intersection(rows), f"{name}: legacy LinuxKPI rbtree symbols")
+        if name == "drm_core":
+            require(rows.keys() == methods and all(tl01_linkage.strong_func(v) for v in rows.values()),
+                    "drm_core: expected the three private methods, no LinuxKPI back edge")
+            continue
+        actual = lkpi_abi.version(directory / name, name == "linuxkpi")
+        require(actual == lkpi_abi.ABI, f"{name}: LinuxKPI ABI {actual:#x}")
         required = {"linuxkpi_check"}
         if name in ("headless", "display", "linuxkpi"):
-            required |= bar
+            required |= bar | lifecycle
+            required |= rust_init if name == "linuxkpi" else methods - rust_init
         if name != "drm_kms":
             required |= versioned
         require(required <= rows.keys(), f"{name}: incomplete LinuxKPI ABI markers")
         for symbol, entries in rows.items():
-            if name == "linuxkpi":
+            if name == "linuxkpi" and symbol not in methods:
                 require(tl01_linkage.strong_func(entries), f"weak or missing provider for {symbol}")
             else:
                 require(len(entries) == 1 and all(r[2] in ("NOTYPE", "FUNC") and
@@ -243,6 +258,7 @@ def inspect_rust_trace(label: str) -> dict:
     import tl04_ddi
     tl04_ddi.verify_deps(label, dep_root / "deps")
     source_owners = {
+        "drm-facade-sys/src/bindings.rs": "drm_facade_sys-",
         "drm-core/src/device.rs": "drm_core-",
         "drm_core/src/fobj.rs": "drm_module-",
         "drm_core/src/lib.rs": "drm_module-",
@@ -263,7 +279,7 @@ def inspect_rust_trace(label: str) -> dict:
     else:
         require(not reservation_hits, "A0: negative control unexpectedly includes gem_reservation_owner.rs")
     sources = report.get("patched_sources", {})
-    common = {"drm-core/src/device.rs", "drm_core/src/fobj.rs", "drm_core/src/lib.rs", "drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"}
+    common = {"drm-facade-sys/src/bindings.rs", "drm-core/src/device.rs", "drm_core/src/fobj.rs", "drm_core/src/lib.rs", "drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"}
     require(common <= set(sources), f"{label}: Rust trace does not cover all expected common source files")
     if label == "A1":
         require("drm-core/src/gem_reservation_owner.rs" in sources,
@@ -312,9 +328,9 @@ def main() -> None:
     require((E / "collect-a01.exit").read_text().strip() == "0", "guest collection failed")
     require((E / "gate-mode.txt").read_text().strip() == "non-DEBUG", "target SDK is not non-DEBUG")
     verify_source_proof(ROOT / "inputs", O / "source-proof", evidence)
-    for name in ("tl04_ddi.py", "ddi-into-raw.diff"):
+    for name in ("lkpi_abi.py", "tl04_ddi.py", "ddi-into-raw.diff", "ddi-private-c893.diff"):
         require(sha(O / "source-proof" / name) == sha(CI / name),
-                "paired DDI proof mismatch: " + name)
+                "reviewed source proof mismatch: " + name)
     a0_gate_path = E / "A0-independent-acceptance.json"
     require(a0_gate_path.is_file() and not a0_gate_path.is_symlink(),
             "missing independent A0 acceptance receipt from the OpenIndiana guest")

@@ -3,9 +3,9 @@
 
 import re
 
-REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-19.json"
-REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-19"
-REQUEST_ATTEMPT = 20
+REQUEST_PATH = "gpu-n150/ci/requests/run012-a01-retry-20.json"
+REQUEST_ID = "RUN012-A01-OWNER-GO-RETRY-20"
+REQUEST_ATTEMPT = 21
 EXPECTED = {
     "drm": "f65a9df3079f57a8479cd1d966bcd400e5def710",
     "gate": "c893fd03ad8b8be59f62b9f3a1573835ff5b1b67",
@@ -16,7 +16,7 @@ EXPECTED = {
     "drm_tree": "5b76c9ffaa7515e765dc6e778c56b5c35d144f21",
     "headers": "d109414c4f014aa86b6b6c5d15f5d53aa24c3edb",
 }
-STAGE_PAIR_SHA256 = "bd5c67f3acfdd3a9cec519000c5e844d642d2c67db62132767059fbc2a772c04"
+STAGE_PAIR_SHA256 = "053a6232aa1dcfad43e04f4ac70f4f224886af0411bc4da6efd4de1ee5f0a2e7"
 HISTORICAL_RETRY16_STAGE_PAIR_SHA256 = "77187606da2076c32014d2ffb196663508d524da299afdadcff3d31b0250adca"
 OWNER_AUTHORIZATION = "GO-A0-A1-CI-ONE-SHOT"
 PRIVATE_GATE_PROTO_AUTHORIZATION = "GO-PRIVATE-GATE-UTS-PROTO-INSTALL"
@@ -34,14 +34,16 @@ LEGACY_ROOTS = [
     "ee8cd81a8dc79747a0c4893eb556ff1a697ce125",
     "b5ce05e211a853d3014d652edd9ea3c824abfb47",
     "affe0c97ada4c14fbf7772c9752f7d5495a3603d",
+    "1ccc05bcd0364a47797103d414b5f3a0a1dfc248",
 ]
 # Frozen after complete local discovery and independent export comparison.
-STAGE_PAIR_A0_TREE = "1a6256723001788964ec245a8fa33259c3a0e371"
-STAGE_PAIR_FINAL_TREE = "f4221a628bad18849726eb3f01a955f4cb965d18"
+SHARED_TREE = "5ea54096a9e56f7e96f7152dda31df0e73fa1faf"
+STAGE_PAIR_A0_TREE = "2d58822c3dd5d1eeb0098988ea56d4e0cf2455c7"
+STAGE_PAIR_FINAL_TREE = "4e5712ab1ef05081b571e06b5b77eb79de073f6f"
 STAGE_PAIR_TREES = LEGACY_ROOTS + [STAGE_PAIR_FINAL_TREE]
 STAGE_PAIR_MANIFESTS = {
-    "A0": (1579, "2ba0d8bdea2577720e6bbbd048c80f976767d926eddfba8ff321e9d93fc0d2f3"),
-    "A1": (1594, "3c95e949d7b26b86e1c0b789dd5694300841d55b5bc65b8ca5672885325bc3a6"),
+    "A0": (1579, "f01e8ce14b45c81340f71afcdc264881834fbba9b3bf1d0c1da7159171ef315d"),
+    "A1": (1594, "f68e9cebc5ef35d74cf33ad9ee360cebb5a793f57e1ece4811147bac2a1daff0"),
 }
 COMMON_PATCHES = {
     "0008-drm-core-ctf-basename-depfile-flags.patch":
@@ -58,6 +60,12 @@ COMMON_PATCHES = {
         "511f9c514c01d0d27834a1af451ac2cc0a79ec3a4eacb8b247758e270f74a01a",
     "0015-i915-bar-ggtt-lifecycle.patch":
         "c90bcca8ec605b083664b807ca5fe8b6a1bba70c579f4ba6e951c821fa05203f",
+    "0017-i915-dma-quarantine-irq-ggtt.patch":
+        "33a04488610d5c7158efcab6ad0c9dd7582af787dcbbe4f814230be769c380de",
+}
+A0_FINAL_PATCHES = {
+    "0018-a0-drm-private-bo-stop.patch":
+        "5a43e6b9ff2e58fd6014c778feec35becad569a721aea86d78fbb87b4adf7d18",
 }
 A1_PATCHES = {
     "0001-gem-reservation-owner-guard.patch":
@@ -80,8 +88,10 @@ A1_PATCHES = {
         "19c399724a42a950298be148c8f57177fa9660b4ec266e1364571d2a055c0a7b",
     "0016-drm-sysmem-owned-ddi.patch":
         "80bcf37d3343132940882f9b5d53964ab6b36f963491f4c437183eb4f5b5cb0d",
+    "0019-a1-drm-private-bo-stop.patch":
+        "211ff30cca66890523122385223da923d75544810655597499886e854f2e9efd",
 }
-PATCHES = {**COMMON_PATCHES, **A1_PATCHES}
+PATCHES = {**COMMON_PATCHES, **A0_FINAL_PATCHES, **A1_PATCHES}
 INVENTORY = "evidence/run012/adln-plan/A1-inventory.diff"
 CTF_FLAGS = "usr/src/uts/common/io/drm/drm_core/ctf/flags.sh"
 LKPI = "usr/src/uts/common/io/linuxkpi/"
@@ -164,10 +174,67 @@ PATCH_0016_PATHS = (
     "usr/src/uts/common/io/drm/drm_core/src/fobj.rs",
     "usr/src/uts/common/io/drm/drm_core/src/lib.rs",
 )
+PATCH_0017_PATHS = (
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_dmabuf.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_domain.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_internal.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object_types.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_pages.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_shmem.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_userptr.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/gen8_ppgtt.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring_submission.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_uc.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem_gtt.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_gem_gtt.h",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.c",
+    "usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.h",
+    "usr/src/uts/common/drm/drm_facade.mapfile",
+    "usr/src/uts/common/drm/drm_facade_version.h",
+    "usr/src/uts/common/drm/drm_gem.h",
+    "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
+    "usr/src/uts/common/io/drm/drm_core/drm_core.mapfile",
+    "usr/src/uts/common/io/linuxkpi/include/drm/drm_gem.h",
+    "usr/src/uts/common/io/linuxkpi/include/linux/dma-mapping.h",
+    "usr/src/uts/common/io/linuxkpi/include/linux/pci.h",
+    "usr/src/uts/common/io/linuxkpi/include/linux/rbtree.h",
+    "usr/src/uts/common/io/linuxkpi/include/lkpi/version.h",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_io.c",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_irq.c",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_mem.h",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c",
+    "usr/src/uts/common/io/linuxkpi/src/lkpi_scatterlist.c",
+    "usr/src/uts/intel/io/i915n/illumos/i915_illumos.c",
+)
+A0_FINAL_PATHS = (
+    "usr/src/uts/common/io/drm/drm-core/src/gem.rs",
+    "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+    "usr/src/uts/common/io/drm/drm_core/src/fobj.rs",
+)
 COMMON_CHANGES = sorted({
     CTF_FLAGS, LKPI_FLAGS, HELPERS_FLAGS, PCI, LKPI + "include/linux/pci.h",
     LKPI + "private.d/pci.txt", DRIVER, I915 + "display/intel_vga.c",
-    *PATCH_0012_PATHS, *PATCH_0013_PATHS, *PATCH_0015_PATHS,
+    *PATCH_0012_PATHS, *PATCH_0013_PATHS, *PATCH_0015_PATHS, *PATCH_0017_PATHS,
 })
 MIRRORS = sorted("adln_" + unit + suffix for unit in (
     "amd64_pa", "bar_inventory", "framebuffer_preserve", "illumos_pci_config_adapter",
@@ -185,7 +252,7 @@ A1_CHANGES = sorted(COMMON_CHANGES + A1_ONLY)
 
 
 def strict_pins_ready() -> bool:
-    return (is_full_commit_sha(STAGE_PAIR_A0_TREE) and
+    return (is_full_commit_sha(SHARED_TREE) and is_full_commit_sha(STAGE_PAIR_A0_TREE) and
             is_full_commit_sha(STAGE_PAIR_FINAL_TREE) and
             STAGE_PAIR_TREES == LEGACY_ROOTS + [STAGE_PAIR_FINAL_TREE] and
             set(STAGE_PAIR_MANIFESTS) == {"A0", "A1"} and

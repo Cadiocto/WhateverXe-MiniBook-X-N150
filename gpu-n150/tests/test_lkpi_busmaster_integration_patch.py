@@ -11,7 +11,7 @@ def match(s, pattern):
     return m[0] + "\n"
 
 def functions(s, names):
-    return "".join(match(s, r"^(?:static )?(?:bool|void|int|struct lkpi_pdev \*)\n" +
+    return "".join(match(s, r"^(?:static )?(?:bool|void|int|uint32_t|struct lkpi_pdev \*)\n" +
                          name + r"\([^;{}]*?\)\n\{.*?^\}\n") for name in names.split())
 
 def run(src, scenarios=("",)):
@@ -35,8 +35,16 @@ def pci_code(root):
     if dual:
         decls='#define LKPI_TWO_PHASE 1\n'+decls
     prod=functions(s,"lkpi_cfg_handle_status" if dual else "lkpi_maps_close")
+    prod+=functions(s,"lkpi_pdev")
+    if "lkpi_pci_revoke_capability(" in s:
+        # Use the actual admission and final-close checks, including the c893 refusal.
+        decls+="#define LKPI_REVOKE_REQUIRED 1\n#define B_FALSE false\n"
+        for flag in ("READY","STOP","FAULT","UNBIND","USERS"):
+            decls+=match(s,r"^#define[ \t]+LKPI_IO_"+flag+r"[ \t]+[^\n]+$")
+        prod+=functions(s,"lkpi_io_owner lkpi_io_read lkpi_pci_memory_fault "
+                          "lkpi_io_final lkpi_pci_revoke_capability")
     prod+=functions(s,"""
-        lkpi_pdev lkpi_cfg_check lkpi_cfg_status lkpi_cfg_read_locked lkpi_cfg_read
+        lkpi_cfg_check lkpi_cfg_status lkpi_cfg_read_locked lkpi_cfg_read
         lkpi_command_read_locked lkpi_cfg_write_raw lkpi_cfg_write lkpi_pci_master_quarantine_locked
         lkpi_pci_master_hold_locked lkpi_pci_probe_permitted lkpi_pci_transition_locked
         lkpi_pci_busmaster_claim lkpi_pci_busmaster_release lkpi_pci_command_update
@@ -55,5 +63,7 @@ if __name__=="__main__":
     cases=("",)
     if "LKPI_TWO_PHASE" in decls:
         cases+=("post-remove", "map-pin", "mutated", "unused-grant", "pending-dma", "generic")
+    if "LKPI_REVOKE_REQUIRED" in decls:
+        cases+=("pending-irq",)
     run('#include "ddi.h"\n'+decls+'#include "fixture.h"\nstatic bool dma_idle=true;\n'
         '#define lkpi_dma_device_close(d) dma_idle\n'+prod+'#include "owner.c"\n', cases)

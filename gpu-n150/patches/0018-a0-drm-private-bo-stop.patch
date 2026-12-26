@@ -1,0 +1,329 @@
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index a9900014008b043fa19cebfb3797577cc1e796a9..5571b4dfc662bf953a16c0a5823830091fda3d71 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -720,6 +720,12 @@ impl Fault {
+ 
+ /// A driver's buffer object: what the core needs from it.
+ pub trait GemObject: Send + Sync + Sized + 'static {
++    /// The count is zero. Only a sleepable caller or the deferred drain
++    /// hands over this unique destructor. No GEM reference can be revived.
++    fn retire(last: KArcLast<GemInner<Self>>, _ctx: &Sleepable) {
++        drop(last);
++    }
++
+     /// Whether the memory behind the object can change while it is mapped.
+     /// Mappings of such objects are set up with `DEVMAP_ALLOW_REMAP`, which
+     /// the devmap framework needs for `devmap_umem_remap`; the framework
+@@ -742,8 +748,8 @@ pub trait GemObject: Send + Sync + Sized + 'static {
+     }
+     /// The memory that user mappings show now. For a movable object this
+     /// is read with the mapping list locked (see
+-    /// [`GemRef::with_mappings`]).
+-    fn umem(&self) -> UmemCookie;
++    /// [`GemRef::with_mappings`]). Refuse missing backing before devmap setup.
++    fn umem(&self) -> Result<UmemCookie, Errno>;
+     /// Called with the mapping list locked once a mapping piece is set up:
+     /// in `mmap(2)` and `fork(2)`, and for a piece split off by a partial
+     /// `munmap(2)` at its first fault afterwards (see
+@@ -819,8 +825,8 @@ impl GemObject for SysMem {
+     fn dma_segments(&self) -> usize {
+         self.sg_len()
+     }
+-    fn umem(&self) -> UmemCookie {
+-        self.umem_cookie()
++    fn umem(&self) -> Result<UmemCookie, Errno> {
++        Ok(self.umem_cookie())
+     }
+ }
+ 
+@@ -880,6 +886,18 @@ impl<O: GemObject> crate::refcount::ExtCounted for GemInner<O> {
+     }
+ }
+ 
++impl<O: GemObject> GemInner<O> {
++    /// Object accessible to the sole owner of the last allocation.
++    pub fn retiring_object(&self) -> &O {
++        &self.obj
++    }
++
++    /// The embedded reservation cannot outlive this allocation.
++    pub fn retirement_busy(&self) -> bool {
++        self.resv.lock().is_locked()
++    }
++}
++
+ impl<O: GemObject> Deferrable for GemInner<O> {
+     fn defer_link(&self) -> &defer::DeferLink {
+         &self.common.link
+@@ -970,7 +988,7 @@ impl<O: GemObject> GemRef<O> {
+     /// if it was the last one.
+     pub fn put(self, _ctx: &Sleepable) {
+         if let Some(last) = Self::release(self.into_arc()) {
+-            drop(last);
++            O::retire(last, _ctx);
+         }
+     }
+ 
+@@ -1457,7 +1475,9 @@ impl<O: GemObject> GemCore<O> {
+         if self.deferred.is_empty() {
+             return;
+         }
+-        drop(self.deferred.take_all(ctx));
++        for last in self.deferred.take_all(ctx) {
++            O::retire(last, ctx);
++        }
+         self.publish();
+     }
+ 
+@@ -1902,6 +1922,15 @@ impl<O: GemObject> GemCore<O> {
+             let _maps = obj.inner().maps.lock();
+             obj.object().umem()
+         };
++        // Never retire a last reference under the mapping-list lock.
++        // Do not register or park a mapping after a failed cookie lookup.
++        let cookie = match cookie {
++            Ok(c) => c,
++            Err(err) => {
++                obj.put(ctx);
++                return Err(err);
++            }
++        };
+         let mut cb = sys::devmap_callback_ctl {
+             devmap_rev: sys::DEVMAP_OPS_REV,
+             devmap_map: Some(map_cb::<O>),
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+index 6c576847c782628b03a7696a16d4c4d5ee304aaa..11a9b18fd73c735a75cab2b96f8c32698bf70d3d 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+@@ -21,7 +21,7 @@ use crate::fobj::{FObj, gem_ref, init_public};
+ ///
+ /// # Safety
+ /// `dev` and `obj` are the caller's live structures; `obj` is not in use.
+-unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize, with_memory: bool) -> i32 {
++unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize, with_memory: bool, worker: bool) -> i32 {
+     // SAFETY: documented for thread context (ioctl handlers).
+     let ctx = unsafe { super::sleepable() };
+     // SAFETY: the caller's device.
+@@ -36,7 +36,8 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+     let funcs: &'static f::drm_gem_object_funcs = unsafe { &*funcs };
+     // An object without its own memory must say where its mappings go;
+     // otherwise a mapping would have nothing to show.
+-    if funcs.free.is_none() || (!with_memory && funcs.illumos_umem.is_none()) {
++    if funcs.free.is_none() || (!with_memory && funcs.illumos_umem.is_none())
++        || (worker && (with_memory || funcs.illumos_release.is_some())) {
+         return neg(Errno::EINVAL);
+     }
+     let Some(gem) = core.device().and_then(|d| d.gem().cloned()) else { return neg(Errno::ENODEV) };
+@@ -50,7 +51,8 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+         } else {
+             (None, None)
+         };
+-        let fobj = FObj::new(obj_nn, NonNull::from(core), funcs, size, mem, None, &ctx)?;
++        let mut fobj = FObj::new(obj_nn, NonNull::from(core), funcs, size, mem, None, &ctx)?;
++        fobj.worker = worker;
+         match reservation {
+             Some(res) => GemCore::create_reserved(&gem, fobj, res, &ctx),
+             None => GemCore::create(&gem, fobj, &ctx),
+@@ -72,7 +74,7 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn drm_gem_object_init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize) -> i32 {
+     // SAFETY: the caller's structures.
+-    unsafe { init(dev, obj, size, true) }
++    unsafe { init(dev, obj, size, true, false) }
+ }
+ 
+ #[unsafe(no_mangle)]
+@@ -82,7 +84,66 @@ pub unsafe extern "C" fn drm_gem_private_object_init(
+     size: usize,
+ ) -> i32 {
+     // SAFETY: the caller's structures.
+-    unsafe { init(dev, obj, size, false) }
++    unsafe { init(dev, obj, size, false, false) }
++}
++
++/// The driver pins its DRM parent before allocation. Its free callback
++/// only queues retirement. No put or new reference after that callback.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn drm_illumos_gem_private_init(
++    dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize,
++) -> i32 {
++    // SAFETY: pinned owner, private structure, sleepable context.
++    unsafe { init(dev, obj, size, false, true) }
++}
++
++/// Only the exclusive worker owning the queued C allocation may call
++/// this function. Do not consume the token on busy or invalid state.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn drm_illumos_gem_private_ready(obj: *mut f::drm_gem_object) -> i32 {
++    use drm_core::gem::GemInner;
++    if obj.is_null() {
++        return neg(Errno::EINVAL);
++    }
++    // SAFETY: worker owns the live C allocation. A synchronous GEM, a
++    // normal reference or an already consumed token must never pass.
++    let (p, tag) = unsafe { ((*obj).__core[0], (*obj).__core[1]) };
++    if p == 0 || tag != p ^ !crate::MAGIC_GEM ^ obj as u64 {
++        return neg(Errno::EINVAL);
++    }
++    let Some(ptr) = NonNull::new(p as *mut GemInner<FObj>) else { return neg(Errno::EINVAL) };
++    // SAFETY: this is the allocation transferred by FObj::retire.
++    let inner = unsafe { ptr.as_ref() };
++    if inner.retiring_object().base() != obj || !inner.retiring_object().worker || inner.retirement_busy() {
++        return neg(Errno::EBUSY);
++    }
++    0
++}
++
++/// Called once in thread context by the exclusive C worker after all
++/// users of the object and its reservation have quiesced, before RCU.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn drm_illumos_gem_private_finish(obj: *mut f::drm_gem_object) -> i32 {
++    use drm_core::gem::GemInner;
++    use drm_core::karc::KArcLast;
++    // SAFETY: same exclusive worker and live C allocation as above.
++    let status = unsafe { drm_illumos_gem_private_ready(obj) };
++    if status != 0 {
++        return status;
++    }
++    let Some(ptr) = NonNull::new(unsafe { (*obj).__core[0] } as *mut GemInner<FObj>) else {
++        return neg(Errno::EINVAL);
++    };
++    // SAFETY: the worker is serialized by unique list ownership. No
++    // reference, external reservation user or C callback may remain.
++    unsafe {
++        (*obj).__core[0] = 0;
++        (*obj).__core[1] = 0;
++        (*obj)._resv.__core[0] = 0;
++        (*obj)._resv.__core[1] = 0;
++        drop(KArcLast::from_raw(ptr));
++    }
++    0
+ }
+ 
+ #[unsafe(no_mangle)]
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+index 8c06da98f0fad26d24080fdf9f46a4af3e012681..d47b221be4881a61f0df5e45f84c5b863bd14c77 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+@@ -23,7 +23,6 @@ use core::ffi::{c_int, c_void};
+ use core::ptr::{self, NonNull};
+ use core::sync::atomic::{AtomicPtr, Ordering};
+ 
+-use ddi::sys;
+ use ddi::{Errno, Sleepable};
+ use drm_core::gem::{Fault, GemObject, GemRef, Mapping, SysMem, UmemCookie};
+ use drm_core::ksync::KMutex;
+@@ -61,6 +60,9 @@ pub(crate) struct FObj {
+     /// The driver's release said its device may still use the memory:
+     /// the backings are never freed.
+     leak: bool,
++    /// Opt in only through the private worker ABI. The ordinary free
++    /// callbacks retain their synchronous semantics.
++    pub(crate) worker: bool,
+ }
+ 
+ // SAFETY: the C structure is only touched through the facade's functions
+@@ -70,33 +72,6 @@ unsafe impl Send for FObj {}
+ // SAFETY: as above.
+ unsafe impl Sync for FObj {}
+ 
+-/// A fallback page for a mapping whose object has no memory to show (a
+-/// driver bug: `illumos_umem` returned NULL). Mapping it shows zeros or
+-/// fails, instead of following a NULL cookie.
+-static FALLBACK: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+-
+-fn fallback_cookie() -> UmemCookie {
+-    let mut p = FALLBACK.load(Ordering::Acquire);
+-    if p.is_null() {
+-        let mut cookie: sys::ddi_umem_cookie_t = ptr::null_mut();
+-        // SAFETY: one zeroed page; the cookie is kept for the module's life
+-        // (it is never freed: a mapping may still refer to it).
+-        unsafe {
+-            sys::ddi_umem_alloc(sys::ptob(1) as usize, sys::DDI_UMEM_SLEEP, &mut cookie);
+-        }
+-        p = match FALLBACK.compare_exchange(ptr::null_mut(), cookie, Ordering::AcqRel, Ordering::Acquire) {
+-            Ok(_) => cookie,
+-            Err(other) => {
+-                // SAFETY: the cookie just allocated, unused.
+-                unsafe { sys::ddi_umem_free(cookie) };
+-                other
+-            }
+-        };
+-    }
+-    // SAFETY: a live cookie from ddi_umem_alloc.
+-    unsafe { UmemCookie::from_raw(NonNull::new_unchecked(p)) }
+-}
+-
+ impl FObj {
+     /// A new core object for the C structure `base` of device `core`.
+     pub(crate) fn new(
+@@ -132,6 +107,7 @@ impl FObj {
+             imported: AtomicPtr::new(imported),
+             armed: core::sync::atomic::AtomicBool::new(false),
+             leak: false,
++            worker: false,
+         })
+     }
+ 
+@@ -219,6 +195,27 @@ impl Drop for FObj {
+ }
+ 
+ impl GemObject for FObj {
++    fn retire(last: drm_core::karc::KArcLast<drm_core::gem::GemInner<Self>>, _ctx: &Sleepable) {
++        let o = last.retiring_object();
++        if !o.worker || !o.armed.swap(false, Ordering::AcqRel) {
++            return;
++        }
++        let base = o.base();
++        let free = o.funcs.free;
++        // Transfer the allocation, not a counted GemRef. Until finish
++        // this retains the reservation, core, imports and any backing.
++        let p = drm_core::karc::KArcLast::into_raw(last).as_ptr() as u64;
++        // SAFETY: sole retiring owner. Publish the distinct marker before
++        // calling C. A worker may finish even before free() returns.
++        unsafe {
++            (*base).__core[0] = p;
++            (*base).__core[1] = p ^ !crate::MAGIC_GEM ^ base as u64;
++            if let Some(callback) = free {
++                callback(base);
++            }
++        }
++    }
++
+     fn movable(&self) -> bool {
+         self.funcs.illumos_movable
+     }
+@@ -235,26 +232,20 @@ impl GemObject for FObj {
+         self.segments.load(Ordering::Relaxed)
+     }
+ 
+-    fn umem(&self) -> UmemCookie {
++    fn umem(&self) -> Result<UmemCookie, Errno> {
+         if let Some(cb) = self.funcs.illumos_umem {
+             // SAFETY: the driver's callback with its live object.
+-            let c = unsafe { cb(self.base()) };
+-            return match NonNull::new(c) {
+-                // SAFETY: the driver promises a live cookie of the object.
+-                Some(p) => unsafe { UmemCookie::from_raw(p) },
+-                None => {
+-                    self.core().dip.warn(format_args!("illumos_umem returned NULL; mapping a fallback page"));
+-                    fallback_cookie()
+-                }
+-            };
++            let p = NonNull::new(unsafe { cb(self.base()) }).ok_or(Errno::EIO)?;
++            // SAFETY: a non-NULL callback result belongs to this object.
++            return Ok(unsafe { UmemCookie::from_raw(p) });
+         }
+         if let Some(c) = self.with_backing(0, |m| m.umem_cookie()) {
+-            return c;
++            return Ok(c);
+         }
+         if let Some(e) = self.exporter() {
+             return e.object().umem();
+         }
+-        fallback_cookie()
++        Err(Errno::ENODEV)
+     }
+ 
+     fn mapped(&self, m: &Mapping, _ctx: &Sleepable) -> Result<(), Errno> {

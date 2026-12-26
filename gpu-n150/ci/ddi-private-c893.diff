@@ -1,0 +1,66 @@
+diff --git a/crates/illumos-kernel-private-sys/Cargo.toml b/crates/illumos-kernel-private-sys/Cargo.toml
+index 93ce80c26b45ff42416191a21eea31d230a94859..fb47a942f6d92076ea6394af22aa7fff85dfbf8f 100644
+--- a/crates/illumos-kernel-private-sys/Cargo.toml
++++ b/crates/illumos-kernel-private-sys/Cargo.toml
+@@ -18,7 +18,7 @@ unstable-gate-cda5b9a49f = []
+ ddi-sys.workspace = true
+ 
+ [package.metadata.kmod]
+-# makespecvp lives in the specfs file system module, which the kernel loads
+-# before the root file system is mounted; everything else is in genunix.
++# makespecvp and specfind have implementations in the specfs file system
++# module. The remaining symbols are supplied by unix and genunix.
+ depends = ["fs/specfs"]
+ mapfiles = []
+diff --git a/crates/illumos-kernel-private-sys/src/lib.rs b/crates/illumos-kernel-private-sys/src/lib.rs
+index d5a5a23ebe34258646215a96c611b1e0f027c219..b642246b9791ad48c485320a4dd9614ab28c7450 100644
+--- a/crates/illumos-kernel-private-sys/src/lib.rs
++++ b/crates/illumos-kernel-private-sys/src/lib.rs
+@@ -51,8 +51,11 @@
+ //! interface does (`ddi_modopen(9F)` loads); illumos-drm's `misc/drm_core`
+ //! refuses to load next to the legacy `misc/drm` with it. The safe wrapper
+ //! is `ddi::private::module_loaded`. The three were added on 3 October 2026
+-//! (one size, 25 offsets, two symbols in `genunix`) and have not yet been
+-//! through `xtask kernel-check`; the counts above predate them.
++//! (one size, 25 offsets, two symbols) and have not yet been
++//! through `xtask kernel-check`. The counts above predate them.
++//! In the c893fd03ad8b amd64 SDK, `mod_lock` is defined in `genunix`
++//! and `modules` in `unix`. This observation alone does not retarget
++//! this crate or validate a running kernel.
+ #![no_std]
+ #![allow(non_camel_case_types, non_upper_case_globals, non_snake_case)]
+ #![deny(improper_ctypes, improper_ctypes_definitions)]
+diff --git a/crates/illumos-kernel-private-sys/src/vnode.rs b/crates/illumos-kernel-private-sys/src/vnode.rs
+index 5badd8f46a2bc5c068c1630bdbc5ef3281dbac5a..1f58acec6d0c713246b5b639b916e479d1d43df4 100644
+--- a/crates/illumos-kernel-private-sys/src/vnode.rs
++++ b/crates/illumos-kernel-private-sys/src/vnode.rs
+@@ -4,7 +4,7 @@
+ //! later field "PRIVATE FIELDS BELOW - DO NOT USE"); a Rust value of the
+ //! type never exists, only pointers the kernel hands out.
+ 
+-use ddi_sys::{c_int, c_void, cred_t, dev_t, kmutex_t, longlong_t, offset_t, uint_t, ulong_t};
++use ddi_sys::{c_int, c_uint, c_void, cred_t, dev_t, kmutex_t, u_longlong_t, offset_t, uint_t, ulong_t};
+ 
+ ddi_sys::opaque! {
+     /// A mounted file system, `struct vfs`.
+@@ -15,8 +15,9 @@ ddi_sys::opaque! {
+ 
+ /// `vtype_t`. Private, `uts/common/sys/vnode.h:161`.
+ ///
+-/// The type of a vnode, an `enum vtype` (4 bytes).
+-pub type vtype_t = c_int;
++/// The kernel uses nonnegative discriminants through VBAD (11).
++/// GCC on amd64 represents this four-byte enum as unsigned int.
++pub type vtype_t = c_uint;
+ /// `VCHR`. Private, `uts/common/sys/vnode.h:166`.
+ ///
+ /// A character special file.
+@@ -69,7 +70,7 @@ pub struct caller_context {
+     /// System ID, used for remote calls.
+     pub cc_sysid: c_int,
+     /// Identifier for a set of callers.
+-    pub cc_caller_id: longlong_t,
++    pub cc_caller_id: u_longlong_t,
+     /// Flags.
+     pub cc_flags: ulong_t,
+ }

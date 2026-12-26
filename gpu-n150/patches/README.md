@@ -1,5 +1,16 @@
 # OI-Intel-N150 production-source patch series
 
+## TL05 · 26 December 2026 · isolated build inputs
+
+Use the pinned stage_pair.py. The numeric filenames identify revisions across two branches. Applying all numbered files as one chain is invalid.
+
+- Both variants start with 0008–0013, 0015 and 0017. This includes the VMA, private BO, IRQ and DMA changes, LinuxKPI ABI 5 and DRM facade 2.2.
+- A0 applies 0018 on the shared tree. The exporter checks and reverses the leaf before starting A1.
+- A1 applies 0001–0007, the ADL-N inventory, 0014, 0016 and 0019 on the shared tree. This preserves the reservation and owned SysMem paths. The two leaves touch the same three diverging Rust paths. Final A0 and A1 differ at exactly the 25 pinned paths.
+- The separate A1 DDI checkout takes ddi-into-raw.diff followed by ddi-private-c893.diff. Verify both trees, the reverse, Cargo locks and target dep-info. No new lock changes since RETRY-19.
+
+No approved device operations. Both variants keep the i915n attach refusal. No experimental Gate patch is part of these inputs.
+
 ## TL04 · 26 December 2026 · isolated build inputs
 
 Both trees take 0008–0013 and 0015. A1 then takes 0001–0007, the temporary A1 inventory, 0014 and 0016. The common patch covers PCI, DRM, GGTT, GEM, request retirement, GuC and fence failure paths. Rebuild the entire LinuxKPI family including the export map. Neither build admits attach.

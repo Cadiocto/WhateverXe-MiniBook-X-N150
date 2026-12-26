@@ -11,7 +11,7 @@ import sys
 
 from object_dep_pairs import scan_tree
 from a01_contracts import (STAGE_PAIR_SHA256, STAGE_PAIR_TREES, STAGE_PAIR_A0_TREE,
-                           EXPECTED, PATCHES, COMMON_CHANGES, A1_CHANGES,
+                           SHARED_TREE, A0_FINAL_PATHS, EXPECTED, PATCHES, COMMON_CHANGES, A1_CHANGES,
                            strict_pins_ready, stage_pair_manifests_match)
 from stage_pair import verify_ctf_receipt, read_receipt
 
@@ -84,7 +84,9 @@ def main() -> None:
     for rel in (
         "gpu-n150/ci/stage_pair.py",
         "gpu-n150/ci/tl04_ddi.py",
+        "gpu-n150/ci/lkpi_abi.py",
         "gpu-n150/ci/ddi-into-raw.diff",
+        "gpu-n150/ci/ddi-private-c893.diff",
         "gpu-n150/ci/a01_contracts.py",
         "gpu-n150/ci/ctf_flags_validation.py",
         "gpu-n150/evidence/run012/adln-plan/A1-inventory.diff",
@@ -108,6 +110,8 @@ def main() -> None:
         if not (strict_pins_ready() and isinstance(receipt, dict)
                 and receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN"
                 and receipt.get("pin") == EXPECTED["drm"] and receipt.get("trees") == STAGE_PAIR_TREES
+                and receipt.get("shared_tree") == SHARED_TREE
+                and receipt.get("a0_final_paths") == sorted(A0_FINAL_PATHS)
                 and receipt.get("a0_tree") == STAGE_PAIR_A0_TREE
                 and receipt.get("common_changes") == COMMON_CHANGES and receipt.get("changes") == A1_CHANGES
                 and receipt.get("patches") == PATCHES and receipt.get("manifests") == manifests

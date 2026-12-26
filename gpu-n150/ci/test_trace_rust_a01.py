@@ -13,7 +13,7 @@ SCRIPT = HERE / "trace_rust_a01.py"
 
 
 class RustTraceTests(unittest.TestCase):
-    def test_a1_requires_eight_sources_and_final_link_chain(self):
+    def test_a1_requires_nine_sources_and_final_link_chain(self):
         with tempfile.TemporaryDirectory(prefix="gpu-a01-rust-trace-") as temp:
             root = Path(temp)
             src = root / "src"
@@ -26,6 +26,7 @@ class RustTraceTests(unittest.TestCase):
                 "usr/src/uts/common/io/drm/drm_core/src/lib.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+                "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
             ]
             for rel in paths:
                 file = src / rel
@@ -35,7 +36,8 @@ class RustTraceTests(unittest.TestCase):
             deps = target / "deps"
             deps.mkdir(parents=True)
             (deps / "drm_core-abc.d").write_text("target: " + " ".join(str(src / x) for x in paths[:4]) + "\n")
-            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[4:]) + "\n")
+            (deps / "drm_facade_sys-aaa.d").write_text("target: " + str(src / paths[-1]) + "\n")
+            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[4:-1]) + "\n")
             build = root / "build"
             build.mkdir()
             c_source = build / "member.c"
@@ -59,7 +61,7 @@ class RustTraceTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             report = json.loads(out.read_text())
             self.assertEqual(report["result"], "PASS")
-            self.assertEqual(len(report["patched_sources"]), 8)
+            self.assertEqual(len(report["patched_sources"]), 9)
 
     def test_a0_negative_control_omits_reservation_owner(self):
         with tempfile.TemporaryDirectory(prefix="gpu-a01-rust-a0-") as temp:
@@ -73,6 +75,7 @@ class RustTraceTests(unittest.TestCase):
                 "usr/src/uts/common/io/drm/drm_core/src/lib.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
+                "usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs",
             ]
             for rel in paths:
                 file = src / rel
@@ -82,7 +85,8 @@ class RustTraceTests(unittest.TestCase):
             deps = target / "deps"
             deps.mkdir(parents=True)
             (deps / "drm_core-abc.d").write_text("target: " + " ".join(str(src / x) for x in paths[:3]) + "\n")
-            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[3:]) + "\n")
+            (deps / "drm_facade_sys-aaa.d").write_text("target: " + str(src / paths[-1]) + "\n")
+            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[3:-1]) + "\n")
             c_source = root / "member.c"
             c_source.write_text("int synthetic_member(void) { return 7; }\n")
             obj = root / "member.o"
