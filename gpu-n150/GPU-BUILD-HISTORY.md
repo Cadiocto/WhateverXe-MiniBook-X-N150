@@ -1,3 +1,39 @@
+## GPU-RUN012 · TL02 · 2026-12-26T12:20:46+05:00 · RETRY-17 завершён
+
+Ветка `agent/oi-intel-n150-gpu`. Код [8069851bf12415c2fe21fdbe1b6195ff06b23b70](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/8069851bf12415c2fe21fdbe1b6195ff06b23b70), дерево `9ad4b9cc6794e0e635296bd07ee838747e8ac3b3`. Следующий коммит [26c5c2a31dda211a051213b788ab37f0d7fe5890](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/26c5c2a31dda211a051213b788ab37f0d7fe5890) добавил только `gpu-n150/ci/requests/run012-a01-retry-17.json` (attempt 18). [Run 51907555212](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212), run_attempt 1, [job 160485069122](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212/job/160485069122) **SUCCESS**. Отказов в RETRY-17 нет. Одноразовый GO исчерпан.
+
+Workflow `.github/workflows/oi-intel-n150-gpu-a0-a1.yml`, push, 26.12.2026 11:12:06–11:51:25 +05. QMP подтвердил KVM. Одна VM Hipster 2026.10 amd64 (b566148705), 4 vCPU, 8192 MiB, без passthrough. Один временный non-DEBUG SDK Gate c893fd03ad в private gate/proto/root_i386. GCC 14.3.0-oi-4, Solaris ld, Rust nightly-2026-04-16, locked. DDI map `3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b`. Деревья A0 `1390247b0c8127912305225443f16abed5c9492c`, A1 `44f0cae79e95a90a41344fe1b30bcb4b695d6789`.
+
+В изолированной OpenIndiana A0 → A1 успешно прошли сборку и линковку drm_core с Rust, linuxkpi, drm_helpers, drm_kms и i915n headless/display. A0 дал 158/292 объекта i915n и 0 функций ADL-N, A1 дал 165/299 и по 7 объектов с 17 функциями ADL-N. В 914 объектах и четырёх i915n отсутствует ссылка на lkpi_pci_attach. В обоих linuxkpi есть сильное определение. Проверены 12 ELF, карты линковки, DDI-провайдеры, CTF drm_core и 2740 внутренних SHA-256 двух скачанных ZIP.
+
+Артефакты доступны до 2027-03-26 06:12:07 UTC по сведениям GitHub. Размер в байтах и SHA-256 приведены для исходных ZIP.
+
+- [evidence 17898055565](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212/artifacts/17898055565) · 7995193 · `f59f5ce9f36f28659743ceed5eb8a2644f81dadc5a9b3d5ff729c89c4661cbfc`
+- [outputs 17897567199](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212/artifacts/17897567199) · 211332833 · `f1bd72b42d30a2617a421e9ebe008508d17b5cc18cd8ad963c5fcfe5a4d0a701`
+
+SHA-256 нативных файлов по результатам повторного чтения.
+
+| Пара | Модуль или архив | SHA-256 |
+|---|---|---|
+| A0 | drm_core | `c5c30163d26c556b265af233fa61395542632c0ba6baa8e69cefa80a327700fc` |
+| A0 | linuxkpi | `5b676444d3f18794d6cc920ba64036302acb566f69411125ed7a9444e9c9615d` |
+| A0 | drm_helpers | `b4bcd551aba40270170e4b840ee0d4d09b1b3018ee22ed2ada1dc87a9970911b` |
+| A0 | drm_kms | `aaf0a5bdc92d694b6345de3300770fdc18834e37b81bb1755c47c751258e2d74` |
+| A0 | headless | `07267de985819769f81e6cd977c395bee88e9270af1cc3fe1d571b79e14aac57` |
+| A0 | display | `cd6c2a4b96f84f1f9b5ee29d8ed85a2613e71ab5943224a721ed69e2d2877ab7` |
+| A0 | drm_module.a | `e1a2d938561f1aa307752437f1a8a7af6e7f79238d5f33ecc6c4198ed0018d82` |
+| A1 | drm_core | `df7a5a9bb298b3802c7d65927f211ad519f2c068d09988ac5aa769e4cee98e36` |
+| A1 | linuxkpi | `cd2d948dd0cbce3cd2ecfb727af291bd7379583e80626d12cdff85b853cdda8e` |
+| A1 | drm_helpers | `4d5504f47619938e57864ccb20e74e70e416b37712584b5d52f9734318114df4` |
+| A1 | drm_kms | `117bbd924c0e45de9a82899a7ac4a8797df8e93087cc640bf009ab95f7f8e42e` |
+| A1 | headless | `c1cd480d1e1690daaf396c4e5121cc856d30772e877b492c58ce0d48941dfca0` |
+| A1 | display | `e907fe556fa32c2e863294296efc0a476790e05c68ff5cc3e57c83999daa63ef` |
+| A1 | drm_module.a | `df63703f1fc1242f5a9baf89a62285d70f6d376b37199b02650e57a5e8c0f083` |
+
+Других активных запусков при сверке нет. Предыдущий нативный отказ [RETRY-15](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51653126549) на шаге 8 связан с отсутствием /usr/gnu/bin/ln, [RETRY-16](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51654331012) прошёл. В отдельной серии подготовки [№44](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823159695) отказал на шаге 5 при наложении патча private.d/pci.txt:6 (exit 1), [№45](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51823981691) прошёл. Локальный запрет AF_UNIX не помешал проверке QMP на runner. После потери временного каталога восстановлены копии, повторены скачивание и локальные проверки без запуска Actions. Часть ранних логов настройки локальных стендов утрачена.
+
+P0 открыт. У родительского NPE нет доказанного контракта удержания и отзыва с независимой изоляцией DMA для 8086:46D4. Attach закрыт. Gen12, aliases, ROTFB и консоль сохранены. C/FFI и runtime ABI целевого ядра не подтверждены. На Chuwi драйвер не устанавливался и не загружался, аппаратное ускорение, KMS/DSI и видео не испытывались. C08 BLOCKED, C13 RELRO FAIL, C15 runtime UNVERIFIED. Published HOLD, REPLAY и RUN013 запрещены.
+
 ## GPU-RUN012 · TL02 · 2026-12-26T10:56:35+05:00 · приёмка исходников и подготовка RETRY-17
 
 Новый native A0/A1 NOT RUN. Из архивов RETRY-16 (run 51654331012, artifacts 17797773771 и 17798652918) перепроверены 12 исторических ELF. Семь новых импортов объектов lkpi_pci.o GCC Linux соответствуют сильным определениям в прежнем SDK. В четырёх оптимизированных объектах i915_illumos.o прежней ссылки на lkpi_pci_attach нет. Дополнительно сопоставлены 64 объекта затронутых TU и их исторические аналоги. 61 проверка скриптов прошла, 5 из 6 тестов предварительной проверки KVM прошли, обмен QMP локально остановлен EPERM при создании AF_UNIX. На runner оставить все проверки. Один запрос допустим только после GO.
