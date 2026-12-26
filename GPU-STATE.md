@@ -1,3 +1,18 @@
+## GPU-RUN012 · TL03 · 26.12.2026 14:31 +05 · RETRY-18 завершён
+
+Ветка `agent/oi-intel-n150-gpu`. От `9da6063ea3a0c4751b9ab913ebb4d6794202e122` опубликован [код TL03](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/a91864c3498df091b5e528d294f37b82efbd73f5) `a91864c3498df091b5e528d294f37b82efbd73f5`, дерево `6b7f73c5c289a7110400f9d2dc1aba608ad6affd`. Отдельный [запрос](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/7d8633372ff6b278a4a1dc95f85e37c07ef73e3d) `7d8633372ff6b278a4a1dc95f85e37c07ef73e3d` добавил только `gpu-n150/ci/requests/run012-a01-retry-18.json`, attempt 19. [Run 51923223044](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51923223044) · [job 160535191774](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51923223044/job/160535191774) · push · run_attempt 1 · 16/16 success. Время с 13:41:23 до 14:22:23 +05. Единственный GO на CI израсходован.
+
+Нативная сборка и статический инспектор CI прошли для A0 и A1. В одной OpenIndiana Hipster 2026.10 amd64, ядро illumos-b566148705, KVM, 4 vCPU, 8192 МиБ, Gate c893fd03ad в private proto. Для A0 и затем A1 собраны и слинкованы drm_core с Rust, linuxkpi, drm_helpers, drm_kms, i915n headless и display. Инвентари i915n составляют 158/292 и 165/299. В каждом варианте A1 добавлены семь объектов ADL-N. LinuxKPI ABI `0x4e150004U` должен сохраняться во всём комплекте.
+
+Оба оригинальных ZIP скачаны. Сверены размеры и SHA-256 по API запуска. Указанный GitHub срок хранения до 26.03.2027 08:41:23 UTC.
+
+- [evidence 17903694653](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51923223044/artifacts/17903694653) · 7996128 байт · `680cc58afef0beb9c3cc03a0e97d8f675acde1bc00be4ece4d741bc415b7bbbb`
+- [outputs 17903484250](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51923223044/artifacts/17903484250) · 211511607 байт · `941cf5d7526cabb3630d04b13aa615749fb70b65cb0cfd87f7e175287aa65423`
+
+Отдельная локальная разработка P0 не входит в RETRY-18. Испытана доработка освобождения BAR, GGTT и DRM с подтверждением финального Rust put, удержания SysMem и бюджета GEM при отказе unbind, обработки ошибок fence, shmem, VMA и stolen. На Linux собраны 546 и 560 объектных файлов. Сценарии с отказами DDI проверялись на стенде. В отключённом варианте Gate проверена блокировка до очистки DMA. Для дисплея c893 выбирает UNITY, а обычный unbind не доказывает независимого завершения транзакций. Владение GPU, изоляция DMA и передача консоли остаются открытыми.
+
+Статус PASS относится к CI. При передаче TL отдельно проверить окончание `checks/verify18.py` по исходным ZIP в пустом каталоге, включая ABI потребителей, SDK, dep-info и ELF. Во время чтения локального результата оборвалась связь со средой. Для восстановления проверить `git fetch origin refs/heads/agent/oi-intel-n150-gpu` и `git log -3 --oneline FETCH_HEAD`. Новую сборку не запускать. Установка, загрузка, probe/attach, аппаратная проверка и REPLAY не выполнялись. Target runtime ABI UNVERIFIED, Published HOLD, RUN013 PROHIBITED. Все защиты, ROTFB и резервное восстановление сохранены.
+
 ## GPU-RUN012 · TL03 · 26.12.2026 13:16 +05 · подготовка к отдельной сборке
 
 Ветка `agent/oi-intel-n150-gpu`. На базе `9da6063ea3a0c4751b9ab913ebb4d6794202e122` проверен [RETRY-17](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212) для исходного кода `8069851bf12415c2fe21fdbe1b6195ff06b23b70`. Принята нативная сборка и статическая проверка TL02. Результат ограничен предыдущей парой. Запуск RETRY-18 ещё не выполнен. Активного запроса TL03 в этом изменении нет. Установка, загрузка, attach и доступ к GPU закрыты. Published HOLD, RUN013 PROHIBITED.
