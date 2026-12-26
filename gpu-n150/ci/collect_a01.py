@@ -83,6 +83,8 @@ def main() -> None:
         shutil.copyfile(src, proof / name)
     for rel in (
         "gpu-n150/ci/stage_pair.py",
+        "gpu-n150/ci/tl04_ddi.py",
+        "gpu-n150/ci/ddi-into-raw.diff",
         "gpu-n150/ci/a01_contracts.py",
         "gpu-n150/ci/ctf_flags_validation.py",
         "gpu-n150/evidence/run012/adln-plan/A1-inventory.diff",
@@ -144,7 +146,7 @@ def main() -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(cargo, target)
             # Preserve the dep-info and crate fingerprint receipts needed to trace
-            # the four patch-0001 Rust sources into this archive.
+            # the reviewed Rust and DDI sources into this archive.
             dep_target = dst / "rust/cargo-target"
             for source in sorted(cargo_root.rglob("*.d")):
                 relative = source.relative_to(cargo_root)

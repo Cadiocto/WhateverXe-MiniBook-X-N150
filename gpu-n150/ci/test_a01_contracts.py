@@ -443,17 +443,18 @@ class RequestTemplateTests(unittest.TestCase):
 
     def test_stage_pair_patch_series_order_and_exact_hashes(self):
         a1_changes, common_patches, ordered = stage_pair.inputs(HERE.parent)
-        self.assertEqual([p.name[:4] for p in a1_changes[:-2]],
+        self.assertEqual([p.name[:4] for p in a1_changes[:-3]],
                          [f"{i:04d}" for i in range(1, 8)])
-        self.assertEqual(a1_changes[-2].name, "A1-inventory.diff")
-        self.assertEqual(a1_changes[-1].name, "0014-gem-reservation-commit.patch")
-        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011", "0012", "0013"])
+        self.assertEqual(a1_changes[-3].name, "A1-inventory.diff")
+        self.assertEqual(a1_changes[-2].name, "0014-gem-reservation-commit.patch")
+        self.assertEqual(a1_changes[-1].name, "0016-drm-sysmem-owned-ddi.patch")
+        self.assertEqual([p.name[:4] for p in common_patches], ["0008", "0009", "0010", "0011", "0012", "0013", "0015"])
         self.assertEqual(ordered, common_patches + a1_changes)
-        self.assertEqual(len(ordered), 15)
+        self.assertEqual(len(ordered), 17)
         self.assertEqual([p.name for p in ordered], list(contract.PATCHES))
         self.assertEqual({p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in ordered},
                          contract.PATCHES)
-        self.assertEqual(len(contract.A1_ONLY), 20)
+        self.assertEqual(len(contract.A1_ONLY), 25)
         self.assertFalse(set(contract.COMMON_CHANGES) & set(contract.A1_ONLY))
         self.assertIn("usr/src/uts/intel/io/i915n/illumos/i915_illumos.c", contract.PATCH_0012_PATHS)
 
@@ -464,7 +465,7 @@ class RequestTemplateTests(unittest.TestCase):
                 path = root / original.relative_to(HERE.parent)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(original, path)
-            rogue = root / "patches/0015-not-approved.patch"
+            rogue = root / "patches/0017-not-approved.patch"
             rogue.touch()
             with self.assertRaisesRegex(ValueError, "exact production"):
                 stage_pair.inputs(root)
@@ -520,8 +521,8 @@ class RequestTemplateTests(unittest.TestCase):
                     stage_pair.check_a1_delta(root, tree)
 
     def test_consumed_request_not_reusable(self):
-        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 18), \
-                self.assertRaisesRegex(RuntimeError, "RETRY-17 already consumed"):
+        with mock.patch("prepare_a01.REQUEST_ATTEMPT", 19), \
+                self.assertRaisesRegex(RuntimeError, "RETRY-18 already consumed"):
             read_request()
 
     def test_native_push_has_one_eligible_path(self):
@@ -566,10 +567,11 @@ class RequestTemplateTests(unittest.TestCase):
         self.assertIn("--discover-final-tree", result.stdout)
 
     def test_stage_pair_constants_match_expert_tree_and_manifest_proof(self):
-        self.assertEqual(len(STAGE_PAIR_TREES), 11)
+        self.assertEqual(len(STAGE_PAIR_TREES), 12)
         self.assertEqual(STAGE_PAIR_TREES[0], EXPECTED["drm_tree"])
-        self.assertEqual(STAGE_PAIR_TREES[-2], "b5ce05e211a853d3014d652edd9ea3c824abfb47")
-        self.assertEqual(STAGE_PAIR_TREES[-3], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
+        self.assertEqual(STAGE_PAIR_TREES[-2], "affe0c97ada4c14fbf7772c9752f7d5495a3603d")
+        self.assertEqual(STAGE_PAIR_TREES[-3], "b5ce05e211a853d3014d652edd9ea3c824abfb47")
+        self.assertEqual(STAGE_PAIR_TREES[-4], "ee8cd81a8dc79747a0c4893eb556ff1a697ce125")
         self.assertTrue(contract.strict_pins_ready())
         self.assertNotEqual(STAGE_PAIR_TREES[-1], "bf86a620e7bdea3e45cdf5bca846d790825b8cd4")
         self.assertNotEqual(STAGE_PAIR_A0_TREE, "16ccd96dff936c97b258690c33a2453c8400f9ed")

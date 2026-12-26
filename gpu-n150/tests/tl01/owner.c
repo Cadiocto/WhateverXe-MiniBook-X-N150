@@ -1,4 +1,7 @@
 static int probe(struct pci_dev *p,const struct pci_device_id *match) {
+#ifdef LKPI_TWO_PHASE
+    if(!generic && !busy && rc==1) return lkpi_pci_probe_permitted(p) ?: rc;
+#endif
     if(!busy) return rc;
     return lkpi_pci_probe_permitted(p) ?: lkpi_pci_busmaster_claim(p);
 }
@@ -20,6 +23,14 @@ static void race(struct pci_dev *p) {
 }
 static void remove_cb(struct pci_dev *p) {
     removals++;
+#ifdef LKPI_TWO_PHASE
+    if(generic) {
+        assert(!lp0->lp_probe_started && !lp0->lp_cmd_thread);
+        assert(lkpi_pci_probe_permitted(p)==-EBUSY);
+        assert(lkpi_pci_busmaster_claim(p)==-EPERM);
+        assert(!reads && !writes && !holds);
+    }
+#endif
     if (busy) {
         assert(lkpi_pci_busmaster_owned(p));
         race(p);
@@ -34,11 +45,66 @@ static struct pci_dev *fresh(void) {
     return &l->lp_pdev;
 }
 static void discard(void) {
-    mutex_destroy(&lp0->lp_lock);mutex_destroy(&lp0->lp_cmd_lock);
+#ifndef LKPI_TWO_PHASE
+    mutex_destroy(&lp0->lp_lock);
+#endif
+    mutex_destroy(&lp0->lp_cmd_lock);
     free(lp0); /* End synthetic scenario, outside the tested release path. */
 }
-int main(void) {
+static bool close_once(struct lkpi_pdev *lp) {
+#ifdef LKPI_TWO_PHASE
+    struct drm_device *drm=NULL;
+    lp->lp_busy_thread=curthread;
+    lp->lp_removed=true;
+    return lkpi_pci_close_config(lp,&drm);
+#else
+    return lkpi_pci_close_config(lp);
+#endif
+}
+int main(int argc,char **argv) {
     drv=(struct pci_driver){.name="mock",.probe=probe,.remove=remove_cb};
+#ifdef LKPI_TWO_PHASE
+    /* Separate processes: a quarantined wrapper is terminal. */
+    if(argc==2) {
+        cmd=2;
+        if(!strcmp(argv[1],"post-remove")) {
+            rc=1;
+            assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
+            blocked=1;
+            assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
+            blocked=0;
+            assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
+            assert(removals==1 && releases==1 && !puts_n && !nfree && holds==1);
+            assert(lp0->lp_removed && lkpi_pci_busmaster_quarantined(&lp0->lp_pdev));
+            puts("PASS post-remove veto irreversible, retained owner");
+            return 0;
+        }
+        generic=true;
+        no_grant=strcmp(argv[1],"unused-grant")!=0;
+        rc=1;
+        assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
+        assert(!lp0->lp_probe_started && !holds && !reads && !writes);
+        assert((lp0->lp_grant==NULL)==no_grant);
+        if(!strcmp(argv[1],"generic")) {
+            assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_SUCCESS);
+            assert(removals==1 && releases==1 && nfree==1 && puts_n==1);
+            assert(!holds && !reads && !writes && list_empty(&lkpi_pci_devs));
+            puts("PASS generic +1 without grant, no command access in remove");
+            return 0;
+        }
+        if(!strcmp(argv[1],"map-pin")) lp0->lp_map_users=1;
+        else if(!strcmp(argv[1],"mutated")) lp0->lp_mutated=true;
+        else if(!strcmp(argv[1],"pending-dma")) dma_idle=false;
+        else assert(!no_grant);
+        assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==DDI_FAILURE);
+        assert(removals==1 && !releases && !nfree && !puts_n && !holds);
+        assert(!reads && !writes && lp0->lp_removed && lp0->lp_closed);
+        assert(!lp0->lp_devres_started && !lp0->lp_releasable);
+        assert(lkpi_pci_busmaster_quarantined(&lp0->lp_pdev));
+        printf("PASS generic +1 refused teardown with %s\n",argv[1]);
+        return 0;
+    }
+#endif
     for(int i=0;i<10;i++) {
         struct pci_dev *p=fresh();
         switch(i) {
@@ -75,7 +141,7 @@ int main(void) {
             assert(lkpi_pci_busmaster_claim(p)<0);
             if(i==2) {
                 assert(!writes && cmd==6 && !lkpi_pci_busmaster_quarantined(p));
-                assert(lkpi_pci_busmaster_claim(p)<0 && lkpi_pci_close_config(lp0));
+                assert(lkpi_pci_busmaster_claim(p)<0 && close_once(lp0));
                 discard();continue;
             }
         }
@@ -92,7 +158,7 @@ int main(void) {
             case 10:
                 dma_idle=false;
                 assert(lkpi_pci_busmaster_release(p,true)==-EBUSY && cmd==6 && writes==1);
-                assert(!lkpi_pci_close_config(lp0));
+                assert(!close_once(lp0));
                 dma_idle=true;
                 break;
             case 9:
@@ -103,12 +169,12 @@ int main(void) {
                 assert(!lkpi_pci_busmaster_release(p,true) && cmd==2);
                 assert(!lkpi_pci_busmaster_release(p,true) && writes==4);
                 assert(lkpi_pci_busmaster_claim(p)<0);
-                assert(lkpi_pci_close_config(lp0));discard();continue;
+                assert(close_once(lp0));discard();continue;
             }
         }
         assert(lkpi_pci_busmaster_quarantined(p));
         int n=writes;
-        assert(!lkpi_pci_close_config(lp0) && lkpi_pci_busmaster_release(p,true)<0);
+        assert(!close_once(lp0) && lkpi_pci_busmaster_release(p,true)<0);
         assert(writes==n && holds==1);
         discard();
     }
@@ -122,14 +188,23 @@ int main(void) {
     rc=1;
     assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
     veto=1;assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1 && !removals);
-    veto=0;blocked=1;
+    veto=0;
+#ifndef LKPI_TWO_PHASE
+    blocked=1;
     assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1 && removals==1 && releases==2);
-    blocked=0;assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv));
+    blocked=0;
+#endif
+    assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv));
     assert(nfree==3 && removals==1 && releases==2);
     busy=1;assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));
     assert(!lkpi_pci_detach(&node,DDI_DETACH,&drv) && !holds && nfree==4 && cmd==2);
     assert(!lkpi_pci_attach(&node,DDI_ATTACH,&drv));lost=1;
     for(int i=0;i<2;i++)assert(lkpi_pci_detach(&node,DDI_DETACH,&drv)==-1);
-    assert(nfree==4 && puts_n==4 && removals==3 && releases==3 && unmap==3 && holds==1);
+    assert(nfree==4 && puts_n==4 && removals==3 && releases==3 && holds==1);
+#ifdef LKPI_TWO_PHASE
+    assert(!unmap && !lp0->lp_releasable);
+#else
+    assert(unmap==3);
+#endif
     puts("PASS reservation, generic +1, detach retry, devres re-entry, final put, retained owner");
 }

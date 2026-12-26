@@ -10,6 +10,9 @@ import subprocess as sp
 import sys
 
 REQUIRED = {
+    "drm-core/src/device.rs": "drm-core",
+    "drm_core/src/fobj.rs": "drm-module",
+    "drm_core/src/lib.rs": "drm-module",
     "drm-core/src/gem.rs": "drm-core",
     "drm-core/src/gem_reservation_owner.rs": "drm-core",
     "drm-core/src/lib.rs": "drm-core",

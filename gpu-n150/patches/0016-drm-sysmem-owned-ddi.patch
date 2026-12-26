@@ -1,0 +1,1077 @@
+diff --git a/.cargo/config.toml b/.cargo/config.toml
+index 5592118f6c54bf8b53b16848e04ece896dd56384..c7b042c0fa7009a0f2aeb75a938a2103b5f230be 100644
+--- a/.cargo/config.toml
++++ b/.cargo/config.toml
+@@ -1,2 +1,6 @@
+ [alias]
+ xtask = "run -p xtask --"
++
++[patch."https://code.aopc.cloud/illumos/illumos-ddi.git"]
++ddi = { path = "../ddi/crates/ddi" }
++ddi-sys = { path = "../ddi/crates/ddi-sys" }
+diff --git a/Cargo.lock b/Cargo.lock
+index d1257e04d703972114664d6b0f415fa69c755423..d49ba32195e1a3d115ee91977beda3f12bb2fc85 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -5,7 +5,6 @@ version = 4
+ [[package]]
+ name = "ddi"
+ version = "0.0.1"
+-source = "git+https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d406275cb4a0bf5c23e294d87c37a9a96c"
+ dependencies = [
+  "ddi-sys",
+  "illumos-kernel-private-sys",
+@@ -16,7 +15,6 @@ dependencies = [
+ [[package]]
+ name = "ddi-sys"
+ version = "0.0.1"
+-source = "git+https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d406275cb4a0bf5c23e294d87c37a9a96c"
+ 
+ [[package]]
+ name = "drm-core"
+@@ -58,7 +56,6 @@ version = "0.0.2"
+ [[package]]
+ name = "illumos-kernel-private-sys"
+ version = "0.0.1"
+-source = "git+https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d406275cb4a0bf5c23e294d87c37a9a96c"
+ dependencies = [
+  "ddi-sys",
+ ]
+@@ -66,7 +63,6 @@ dependencies = [
+ [[package]]
+ name = "illumos-kernel-private-virtio-sys"
+ version = "0.0.1"
+-source = "git+https://code.aopc.cloud/illumos/illumos-ddi.git?rev=e82e75d406275cb4a0bf5c23e294d87c37a9a96c#e82e75d406275cb4a0bf5c23e294d87c37a9a96c"
+ dependencies = [
+  "ddi-sys",
+ ]
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/device.rs b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+index 5b13572b8b59a43676b733e51e28a020e7c66c78..cb1687388135999acc9c3d58cd4ad189bb5251f0 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/device.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+@@ -305,6 +305,9 @@ impl<D: Driver> Device<D> {
+     /// (a Linux driver's remove, which frees its GEM objects) asks this
+     /// first: `Err` with a warning while user space holds the device.
+     pub fn user_check(&self) -> Result<(), DdiError> {
++        if crate::gem::dma_quarantined() {
++            return Err(DdiError);
++        }
+         let open = self.state.lock().open_files();
+         if open != 0 {
+             self.dev.warn(format_args!("detach refused: {open} files open"));
+@@ -312,11 +315,14 @@ impl<D: Driver> Device<D> {
+         }
+         if let Some(g) = &self.gem {
+             let s = g.stats();
+-            if s.mappings + s.pending_maps != 0 {
+-                self.dev.warn(format_args!("detach refused: {} user mappings remain", s.mappings + s.pending_maps));
++            if s.mappings != 0 || s.pending_maps != 0 {
++                self.dev.warn(format_args!("detach refused: {} mappings, {} pending", s.mappings, s.pending_maps));
+                 return Err(DdiError);
+             }
+         }
++        if crate::gem::dma_quarantined() {
++            return Err(DdiError);
++        }
+         Ok(())
+     }
+ 
+@@ -328,6 +334,9 @@ impl<D: Driver> Device<D> {
+     /// knows the detach succeeds (`misc/drm_core`, whose device other
+     /// threads may be using).
+     pub fn detach_check(&self, ctx: &Sleepable) -> Result<(), DdiError> {
++        if crate::gem::dma_quarantined() {
++            return Err(DdiError);
++        }
+         let open = self.state.lock().open_files();
+         if open != 0 {
+             self.dev.warn(format_args!("detach refused: {open} files open"));
+@@ -354,6 +363,9 @@ impl<D: Driver> Device<D> {
+             self.dev.warn(format_args!("detach refused: fences or sync objects remain: {s:?}"));
+             return Err(DdiError);
+         }
++        if crate::gem::dma_quarantined() {
++            return Err(DdiError);
++        }
+         Ok(())
+     }
+ 
+@@ -421,10 +433,12 @@ impl<D: Driver> Device<D> {
+         }
+         // Charged before the locked allocation, so that concurrent
+         // requests cannot allocate past the device's budget.
+-        let reservation = g.reserve(size, ctx)?;
+-        let mem = g.sys_mem(size, ctx)?;
+-        let obj = self.driver.dumb_object(self, mem, req, &layout, ctx)?;
+-        let obj = GemCore::create_reserved(g, obj, reservation, ctx)?;
++        let create = || {
++            let (reservation, mem) = GemCore::sys_mem(g, size, ctx)?;
++            let obj = self.driver.dumb_object(self, mem, req, &layout, ctx)?;
++            GemCore::create_reserved(g, obj, reservation, ctx)
++        };
++        let obj = create().inspect_err(|_| g.publish(ctx))?;
+         let size = obj.size() as u64;
+         let handle = g.handle_create(file, obj, ctx)?;
+         Ok(DumbCreated { handle, pitch: layout.pitch, size })
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index a72820c53d57638768f34f3b511577764655f0b3..7ad018e8a2a74f63c855f7faa4cbf91c9197ca76 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -293,42 +293,120 @@ pub struct SysMem {
+     kaddr: NonNull<u8>,
+     size: usize,
+     sg: Option<SgTable>,
++    slot: NonNull<HeldBinding>,
++    lease: Option<KArc<BackingLease>>,
++    checked_segments: usize,
++}
++
++// One charge per physical backing. A reference lives in SysMem (or in
++// HeldBinding on failure) and another in its reservation until insertion.
++// SysMem is shared by all drivers. Erase O, but keep the *owning* reference
++// and its matching monomorphized destructor together and private.
++struct BackingLease {
++    owner: NonNull<c_void>,
++    put: unsafe fn(NonNull<c_void>),
++    stats: NonNull<Stats>,
++    bytes: u64,
++    segments: AtomicU64,
++}
++
++// SAFETY: new retains a Send + Sync GemCore<O> for every access to stats.
++// Only the last KArc releases that reference. All mutable fields are atomic.
++unsafe impl Send for BackingLease {}
++// SAFETY: as above.
++unsafe impl Sync for BackingLease {}
++
++impl BackingLease {
++    fn new<O: GemObject>(owner: &KArc<GemCore<O>>, bytes: u64) -> Self {
++        fn assert_shared<T: Send + Sync>() {}
++        assert_shared::<GemCore<O>>();
++        unsafe fn put<O: GemObject>(ptr: NonNull<c_void>) {
++            // SAFETY: the unique matching into_raw below, consumed by Drop.
++            drop(unsafe { KArc::<GemCore<O>>::from_raw(ptr.cast()) });
++        }
++        Self {
++            owner: KArc::into_raw(owner.clone()).cast(),
++            put: put::<O>,
++            stats: NonNull::from(&owner.stats),
++            bytes,
++            segments: AtomicU64::new(0),
++        }
++    }
++
++    // Count only a committed backing, or a verified binding retained
++    // after failed insertion. Quarantine of a committed backing is idempotent.
++    fn account(&self, count: usize) {
++        let n = count as u64;
++        if n != 0 && self.segments.compare_exchange(0, n, Ordering::Relaxed, Ordering::Relaxed).is_ok() {
++            // SAFETY: the stats live in the GemCore retained above.
++            unsafe { self.stats.as_ref() }.segments.fetch_add(n, Ordering::Relaxed);
++        }
++    }
++}
++
++impl Drop for BackingLease {
++    fn drop(&mut self) {
++        // SAFETY: this is the last reference. The allocation containing
++        // stats stays live until put. Never take the kstat lock here.
++        let stats = unsafe { self.stats.as_ref() };
++        stats.segments.fetch_sub(*self.segments.get_mut(), Ordering::Relaxed);
++        stats.memory.fetch_sub(self.bytes, Ordering::Relaxed);
++        // SAFETY: new paired the erased KArc with exactly this put.
++        unsafe { (self.put)(self.owner) };
++    }
+ }
+ 
+ struct SgTable {
+     handle: SgHandle,
+     ncookies: usize,
++    bind_status: c_int,
+ }
+ 
+-/// The DMA handle of a binding.
+-enum SgHandle {
+-    /// Allocated through illumos-ddi against the device's own node.
+-    Own(ddi::DmaHandle),
+-    /// Allocated with a raw `ddi_dma_alloc_handle(9F)` against a foreign
+-    /// node, for the DMA drill only (`GemDma::against`); freed with
+-    /// `ddi_dma_free_handle(9F)` when dropped.
+-    #[cfg(feature = "panic-drill")]
+-    Raw(sys::ddi_dma_handle_t),
++// Reserve a tombstone before a bind can transfer ownership to the DDI.
++// No teardown path allocates. The list is append-only, with no attempt to
++// unbind a second time or recycle pages without a nexus containment proof.
++struct HeldBinding {
++    next: *mut HeldBinding,
++    _cookie: NonNull<c_void>,
++    _kaddr: NonNull<u8>,
++    _size: usize,
++    _sg: Option<SgTable>,
++    _unbind_status: Option<c_int>,
++    _lease: Option<KArc<BackingLease>>,
+ }
+ 
++const _: () = assert!(core::mem::align_of::<HeldBinding>() <= 8);
++const HELD_SIZE: usize = core::mem::size_of::<HeldBinding>();
++static HELD: core::sync::atomic::AtomicPtr<HeldBinding> = core::sync::atomic::AtomicPtr::new(ptr::null_mut());
++
++static DMA_VETO: AtomicBool = AtomicBool::new(false);
++
++/// A driver's release hook could not establish that DMA had stopped.
++/// This is sticky even for an import with no local scatter/gather table.
++pub fn quarantine_dma() {
++    DMA_VETO.store(true, Ordering::Release);
++}
++
++/// A failed DMA teardown blocks new bindings and module removal globally.
++pub fn dma_quarantined() -> bool {
++    DMA_VETO.load(Ordering::Acquire) || !HELD.load(Ordering::Acquire).is_null()
++}
++
++/// Owns the handle transferred by DmaHandle::into_raw. The checked
++/// allocation still goes through illumos-ddi and its own-node guard.
++struct SgHandle(sys::ddi_dma_handle_t);
++
+ impl SgHandle {
+     fn as_raw(&self) -> sys::ddi_dma_handle_t {
+-        match self {
+-            SgHandle::Own(h) => h.as_raw(),
+-            #[cfg(feature = "panic-drill")]
+-            SgHandle::Raw(h) => *h,
+-        }
++        self.0
+     }
+ }
+ 
+-#[cfg(feature = "panic-drill")]
+ impl Drop for SgHandle {
+     fn drop(&mut self) {
+-        if let SgHandle::Raw(h) = self {
+-            // SAFETY: allocated in SysMem::bind, unbound by SysMem's Drop
+-            // before the table is dropped, and freed only here.
+-            unsafe { sys::ddi_dma_free_handle(h) }
+-        }
++        // SAFETY: sole owner. Either bind did not transfer ownership or
++        // SysMem completed unbind. A held handle never reaches this drop.
++        unsafe { sys::ddi_dma_free_handle(&mut self.0) }
+     }
+ }
+ 
+@@ -350,26 +428,23 @@ unsafe impl Send for SysMem {}
+ unsafe impl Sync for SysMem {}
+ 
+ impl SysMem {
+-    /// Allocates `size` bytes, rounded up to whole pages, and binds them for
+-    /// DMA with `dma` if given, against `node`, the device's own node that
+-    /// the driver received in attach (the DMA handle "must only be used by
+-    /// the device for which it was allocated", `ddi_dma_alloc_handle(9F)`).
+-    /// Fails with `EINVAL` for a zero size, `ENOMEM` if memory is short, and
+-    /// with the errno [`dmaerr::object_errno`]
+-    /// gives for a failed DMA allocation or binding: `ENOMEM` when DMA
+-    /// resources are short or the memory cannot be mapped for the device,
+-    /// `EINVAL` for attributes the framework can never satisfy (which is what
+-    /// a pseudo node gets), `ENXIO` for a node the own-node guard refuses.
++    /// Standalone CPU memory, rounded up to whole pages. An OwnNode
++    /// borrow cannot pin the GEM owner on failed unbind. DMA therefore
++    /// requires [`GemCore::sys_mem`] and returns EINVAL here.
+     pub fn new(node: &OwnNode, size: usize, dma: Option<&DmaAttr>, ctx: &Sleepable) -> Result<SysMem, Errno> {
+-        Self::alloc(DmaTarget::Own(node), size, dma, ctx)
++        Self::alloc(DmaTarget::Own(node), size, dma, None, ctx)
+     }
+ 
+-    pub(crate) fn alloc(
++    fn alloc(
+         target: DmaTarget<'_>,
+         size: usize,
+         dma: Option<&DmaAttr>,
++        lease: Option<KArc<BackingLease>>,
+         ctx: &Sleepable,
+     ) -> Result<SysMem, Errno> {
++        if dma.is_some() && lease.is_none() {
++            return Err(Errno::EINVAL);
++        }
+         let size = offsets::page_round(size as u64).and_then(|s| usize::try_from(s).ok()).ok_or(Errno::EINVAL)?;
+         let mut cookie: sys::ddi_umem_cookie_t = ptr::null_mut();
+         // SAFETY: DDI_UMEM_SLEEP from thread context, which the token
+@@ -385,26 +460,121 @@ impl SysMem {
+                 return Err(Errno::ENOMEM);
+             }
+         };
+-        let mut mem = SysMem { cookie, kaddr, size, sg: None };
++        // Reserve a record even for CPU memory: the driver may refuse
++        // release after exposing that backing through another interface.
++        let Some(slot) = NonNull::new(crate::kmem::alloc(HELD_SIZE, crate::kmem::Flag::Sleep)) else {
++            // SAFETY: no handle, mapping or publication yet.
++            unsafe { sys::ddi_umem_free(cookie.as_ptr()) };
++            return Err(Errno::ENOMEM);
++        };
++        let mut mem = SysMem { cookie, kaddr, size, sg: None, slot: slot.cast(), lease, checked_segments: 0 };
+         if let Some(attr) = dma {
+-            // On failure `mem` is dropped, which frees the memory.
+-            mem.sg = Some(mem.bind(target, attr, ctx)?);
+-            // The table must describe exactly the object: a binding that
+-            // covered less (or more) would be a framework bug that a device
+-            // would turn into memory corruption.
+-            let n = mem.sg_iter().len();
+-            let total = mem.sg_iter().try_fold(0usize, |t, c| t.checked_add(c.size));
+-            if n != mem.sg_len() || total != Some(size) {
+-                target.dev().warn(format_args!("DMA binding of {size} bytes has {n} cookies totalling {total:?}"));
++            if dma_quarantined() {
++                return Err(Errno::EIO);
++            }
++            if let Err(e) = mem.bind(target, attr, ctx) {
++                drop(mem);
++                return Err(if dma_quarantined() { Errno::EIO } else { e });
++            }
++            let valid = mem.valid_cookies(attr);
++            if valid {
++                mem.checked_segments = mem.sg_len();
++            }
++            if !valid || dma_quarantined() {
++                target.dev().warn(format_args!("DMA binding rejected for {size} bytes"));
+                 return Err(Errno::EIO);
+             }
+         }
+         Ok(mem)
+     }
+ 
+-    fn bind(&self, target: DmaTarget<'_>, attr: &DmaAttr, ctx: &Sleepable) -> Result<SgTable, Errno> {
++    /// Driver refused release. Retain the binding without issuing an
++    /// unbind while the device might still be using it.
++    pub fn quarantine(self) {
++        // hold transfers the backing even without a DDI DMA handle.
++        ManuallyDrop::new(self).hold(None);
++    }
++
++    // Only called from Drop or on a ManuallyDrop. Ownership passes to
++    // this preallocated record exactly once, with no possible retry.
++    fn hold(&mut self, unbind_status: Option<c_int>) {
++        quarantine_dma();
++        if let Some(lease) = &self.lease {
++            lease.account(self.checked_segments);
++        }
++        let slot = self.slot.as_ptr();
++        let mut next = HELD.load(Ordering::Acquire);
++        // SAFETY: a private, aligned slot of the exact size.
++        unsafe {
++            slot.write(HeldBinding {
++                next,
++                _cookie: self.cookie,
++                _kaddr: self.kaddr,
++                _size: self.size,
++                _sg: self.sg.take(),
++                _unbind_status: unbind_status,
++                _lease: self.lease.take(),
++            });
++        }
++        loop {
++            match HELD.compare_exchange_weak(next, slot, Ordering::AcqRel, Ordering::Acquire) {
++                Ok(_) => return,
++                Err(head) => {
++                    next = head;
++                    // SAFETY: CAS failed, the slot is still private.
++                    unsafe { (*slot).next = next }
++                }
++            }
++        }
++    }
++
++    /// True only when both backings pin the same issuing GEM core.
++    pub fn same_owner(&self, other: &Self) -> bool {
++        matches!((&self.lease, &other.lease), (Some(a), Some(b)) if a.owner == b.owner)
++    }
++
++    fn valid_cookies(&self, attr: &DmaAttr) -> bool {
++        let a = attr.as_raw();
++        let n = self.sg_len();
++        // illumos-ddi DmaAttr::unlimited_cookies sets sgllen to -1.
++        if n == 0 || n > self.size || a.dma_attr_sgllen == 0
++            || (a.dma_attr_sgllen > 0 && n > a.dma_attr_sgllen as usize)
++            || a.dma_attr_granular == 0 || !a.dma_attr_minxfer.is_power_of_two()
++            || a.dma_attr_seg & a.dma_attr_seg.wrapping_add(1) != 0
++            || self.size as u64 > a.dma_attr_maxxfer || !a.dma_attr_align.is_power_of_two()
++        {
++            return false;
++        }
++        let mut left = self.size;
++        let mut it = self.sg_iter();
++        for _ in 0..n {
++            let Some(c) = it.next() else { return false };
++            if c.size == 0 || c.size > left || c.size % a.dma_attr_granular as usize != 0
++                || c.address < a.dma_attr_addr_lo
++                || c.address > a.dma_attr_addr_hi || c.address & (a.dma_attr_align - 1) != 0
++            {
++                return false;
++            }
++            let last = (c.size - 1) as u64;
++            if last > a.dma_attr_addr_hi - c.address || last > a.dma_attr_count_max
++                || last > a.dma_attr_seg - (c.address & a.dma_attr_seg)
++            {
++                return false;
++            }
++            left -= c.size;
++        }
++        // The iterator stops after ncookies by construction. Check the
++        // actual terminator using the last cookie of this live handle.
++        // SAFETY: n > 0 and cur was returned by this handle's iterator.
++        left == 0 && unsafe { sys::ddi_dma_cookie_iter(it.handle, it.cur) }.is_null()
++    }
++
++    fn bind(&mut self, target: DmaTarget<'_>, attr: &DmaAttr, ctx: &Sleepable) -> Result<(), Errno> {
+         let handle = match target {
+-            DmaTarget::Own(node) => SgHandle::Own(ddi::DmaHandle::new(node, attr, ctx).map_err(dmaerr::object_errno)?),
++            DmaTarget::Own(node) => {
++                let handle = ddi::DmaHandle::new(node, attr, ctx).map_err(dmaerr::object_errno)?;
++                SgHandle(handle.into_raw())
++            },
+             #[cfg(feature = "panic-drill")]
+             DmaTarget::Foreign(dev) => {
+                 // The drill bypasses illumos-ddi, whose guard would refuse
+@@ -427,9 +597,13 @@ impl SysMem {
+                 if raw.is_null() || r != sys::DDI_SUCCESS {
+                     return Err(dmaerr::code_errno(r));
+                 }
+-                SgHandle::Raw(raw)
++                SgHandle(raw)
+             }
+         };
++        // Handle allocation may have slept while another binding failed.
++        if dma_quarantined() {
++            return Err(Errno::EIO);
++        }
+         // SAFETY: a fresh handle; the address and length describe memory we
+         // own in the kernel address space (NULL `as`); DDI_DMA_SLEEP from
+         // thread context; NULL cookie and count pointers as the manual asks
+@@ -448,21 +622,20 @@ impl SysMem {
+             )
+         };
+         match r {
+-            sys::DDI_DMA_MAPPED => {}
+-            sys::DDI_DMA_PARTIAL_MAP => {
+-                // Never requested (no DDI_DMA_PARTIAL); release and refuse.
+-                // SAFETY: the handle was bound by the call above.
+-                unsafe { sys::ddi_dma_unbind_handle(handle.as_raw()) };
+-                return Err(dmaerr::object_errno(DmaError::PartialMap));
++            sys::DDI_DMA_MAPPED => {
++                // SAFETY: this handle is fully bound.
++                let n = unsafe { sys::ddi_dma_ncookies(handle.as_raw()) };
++                self.sg = Some(SgTable { handle, ncookies: usize::try_from(n).unwrap_or(0), bind_status: r });
++                Ok(())
++            }
++            sys::DDI_DMA_PARTIAL_MAP | sys::DDI_DMA_INUSE => {
++                // A partial map is ours to unwind once. INUSE on a fresh
++                // handle does not let us unbind someone else's mapping.
++                self.sg = Some(SgTable { handle, ncookies: 0, bind_status: r });
++                Err(dmaerr::code_errno(r))
+             }
+-            // ENOMEM for a shortage or no mapping (not EFAULT, which in a
+-            // create ioctl reads as a bad user pointer), EIO for codes a
+-            // fresh handle cannot return.
+-            _ => return Err(dmaerr::code_errno(r)),
++            _ => Err(dmaerr::code_errno(r)),
+         }
+-        // SAFETY: the handle is bound.
+-        let n = unsafe { sys::ddi_dma_ncookies(handle.as_raw()) };
+-        Ok(SgTable { handle, ncookies: usize::try_from(n).unwrap_or(0) })
+     }
+ 
+     /// Returns the size in bytes, a multiple of the page size.
+@@ -503,12 +676,22 @@ impl SysMem {
+ 
+ impl Drop for SysMem {
+     fn drop(&mut self) {
+-        if let Some(sg) = self.sg.take() {
+-            // SAFETY: bound in `bind`, unbound once, before the handle is
+-            // freed by its own Drop and before the memory goes.
+-            unsafe { sys::ddi_dma_unbind_handle(sg.handle.as_raw()) };
+-            drop(sg);
++        if let Some(sg) = &self.sg {
++            if sg.bind_status == sys::DDI_DMA_INUSE {
++                self.hold(None);
++                return;
++            }
++            // SAFETY: this owner obtained a full or partial mapping.
++            // One attempt. No path out of hold calls Drop a second time.
++            let rc = unsafe { sys::ddi_dma_unbind_handle(sg.handle.as_raw()) };
++            if rc != sys::DDI_SUCCESS {
++                self.hold(Some(rc));
++                return;
++            }
+         }
++        drop(self.sg.take());
++        // SAFETY: the slot was never published and has the exact size.
++        unsafe { crate::kmem::free(self.slot.as_ptr().cast(), HELD_SIZE) }
+         // SAFETY: the cookie came from ddi_umem_alloc and is freed once; no
+         // mapping refers to it any more, because every mapping holds a
+         // reference to the object that owns this memory.
+@@ -732,6 +915,11 @@ pub trait GemObject: Send + Sync + Sized + 'static {
+     /// The size in bytes: a non-zero multiple of the page size, fixed for
+     /// the object's life.
+     fn size(&self) -> usize;
++    /// A driver wrapping a SysMem must check the same primary backing
++    /// that it was given. Prevent pairing a valid charge with other pages.
++    fn backing_matches(&self, reservation: &Reservation<'_, Self>) -> bool {
++        reservation.matches(None)
++    }
+     /// The kernel memory the object holds, for the statistics.
+     fn memory_bytes(&self) -> usize {
+         self.size()
+@@ -814,6 +1002,9 @@ pub trait GemObject: Send + Sync + Sized + 'static {
+ }
+ 
+ impl GemObject for SysMem {
++    fn backing_matches(&self, reservation: &Reservation<'_, Self>) -> bool {
++        reservation.matches(Some(self))
++    }
+     fn size(&self) -> usize {
+         self.size
+     }
+@@ -872,7 +1063,8 @@ pub struct GemInner<O: GemObject> {
+     /// and cleared with the device's dma-buf table locked
+     /// ([`crate::anon_fd`]).
+     dmabuf: AtomicU32,
+-    obj: O,
++    obj: ManuallyDrop<O>,
++    backing_owned: bool,
+ }
+ 
+ impl<O: GemObject> crate::refcount::ExtCounted for GemInner<O> {
+@@ -900,10 +1092,9 @@ impl<O: GemObject> Drop for GemInner<O> {
+                 self.core.stats.offsets.fetch_sub(1, Ordering::Relaxed);
+             }
+         }
+-        self.core.stats.objects.fetch_sub(1, Ordering::Relaxed);
+-        self.core.stats.memory.fetch_sub(self.obj.memory_bytes() as u64, Ordering::Relaxed);
+-        self.core.stats.segments.fetch_sub(self.obj.dma_segments() as u64, Ordering::Relaxed);
+-        self.core.publish();
++        // The release hook may invalidate the driver's C structure.
++        let bytes = self.obj.memory_bytes() as u64;
++        let segments = self.obj.dma_segments() as u64;
+         // SAFETY: objects are destroyed in thread context only: the last
+         // reference goes through GemRef::put (Sleepable), or is parked and
+         // destroyed by the task queue or another thread-context entry point
+@@ -911,7 +1102,15 @@ impl<O: GemObject> Drop for GemInner<O> {
+         // new object in its creator's thread context.
+         let ctx = unsafe { Sleepable::assume() };
+         self.obj.release(&ctx);
+-        // `obj` is dropped after this, which frees its memory.
++        // SAFETY: release ran exactly once. Drop the driver and its
++        // SysMem while the core and its accounting are still live.
++        unsafe { ManuallyDrop::drop(&mut self.obj) };
++        if !self.backing_owned {
++            self.core.stats.memory.fetch_sub(bytes, Ordering::Relaxed);
++            self.core.stats.segments.fetch_sub(segments, Ordering::Relaxed);
++        }
++        self.core.stats.objects.fetch_sub(1, Ordering::Relaxed);
++        self.core.publish(&ctx);
+     }
+ }
+ 
+@@ -1117,9 +1316,9 @@ ddi::named_kstat! {
+     pub struct GemKstat {
+         /// Live objects.
+         pub objects: u64,
+-        /// Bytes of object memory (`ddi_umem_alloc`).
++        /// Bytes reserved, allocated or retained after teardown failure.
+         pub umem_bytes: u64,
+-        /// DMA cookies (scatter/gather entries) of the live objects.
++        /// Verified DMA cookies of live objects and retained backings.
+         pub dma_segments: u64,
+         /// Handles in all files.
+         pub handles: u64,
+@@ -1292,6 +1491,8 @@ pub struct GemCore<O: GemObject> {
+ pub struct Reservation<'a, O: GemObject> {
+     core: &'a GemCore<O>,
+     bytes: u64,
++    lease: Option<KArc<BackingLease>>,
++    verified: usize,
+ }
+ 
+ impl<O: GemObject> Reservation<'_, O> {
+@@ -1299,11 +1500,35 @@ impl<O: GemObject> Reservation<'_, O> {
+     pub fn bytes(&self) -> usize {
+         self.bytes as usize
+     }
++
++    /// The same allocation, not just another backing of the same size.
++    pub fn matches(&self, primary: Option<&SysMem>) -> bool {
++        match (&self.lease, primary.and_then(|m| m.lease.as_ref())) {
++            (Some(a), Some(b)) => KArc::ptr_eq(a, b),
++            (None, None) => true,
++            _ => false,
++        }
++    }
++
++    // For ordinary driver objects GemInner returns the charge. For
++    // system memory the last backing lease does, after actual teardown.
++    fn commit(mut self, segments: usize) -> bool {
++        if let Some(lease) = &self.lease {
++            lease.account(segments);
++            true
++        } else {
++            self.core.stats.segments.fetch_add(segments as u64, Ordering::Relaxed);
++            self.bytes = 0;
++            false
++        }
++    }
+ }
+ 
+ impl<O: GemObject> Drop for Reservation<'_, O> {
+     fn drop(&mut self) {
+-        self.core.stats.memory.fetch_sub(self.bytes, Ordering::Relaxed);
++        if self.lease.is_none() {
++            self.core.stats.memory.fetch_sub(self.bytes, Ordering::Relaxed);
++        }
+     }
+ }
+ 
+@@ -1370,10 +1595,28 @@ impl<O: GemObject> GemCore<O> {
+         self.dma.as_ref()
+     }
+ 
+-    /// Allocates system memory for an object of this device, bound for DMA
+-    /// if the driver asked for it ([`SysMem::new`]).
+-    pub fn sys_mem(&self, size: usize, ctx: &Sleepable) -> Result<SysMem, Errno> {
+-        SysMem::alloc(self.dma_target(), size, self.dma.as_ref(), ctx)
++    /// Reserve whole pages and pin this exact owner before binding.
++    /// On any error, refund only after the backing has actually gone.
++    pub fn sys_mem<'a>(
++        this: &'a KArc<GemCore<O>>,
++        size: usize,
++        ctx: &Sleepable,
++    ) -> Result<(Reservation<'a, O>, SysMem), Errno> {
++        if dma_quarantined() {
++            return Err(Errno::EIO);
++        }
++        if size == 0 || !(size as u64).is_multiple_of(PAGE_SIZE) {
++            return Err(Errno::EINVAL);
++        }
++        let mut r = this.reserve(size, ctx)?;
++        // KArc::new drops its input on failure, including the charge.
++        let bytes = core::mem::take(&mut r.bytes);
++        let lease = KArc::new(BackingLease::new(this, bytes), ctx)?;
++        r.bytes = bytes;
++        r.lease = Some(lease.clone());
++        let mem = SysMem::alloc(this.dma_target(), size, this.dma.as_ref(), Some(lease), ctx)?;
++        r.verified = mem.sg_len();
++        Ok((r, mem))
+     }
+ 
+     fn dma_target(&self) -> DmaTarget<'_> {
+@@ -1407,10 +1650,12 @@ impl<O: GemObject> GemCore<O> {
+ 
+     /// Copies the counters to the kstat. Thread context only (the kstat
+     /// mutex is adaptive).
+-    fn publish(&self) {
++    pub fn publish(&self, _ctx: &Sleepable) {
+         let Some(k) = &self.kstat else { return };
+-        let s = self.stats();
+         let mut g = k.lock();
++        // Serialize the snapshot too, so a delayed publisher cannot
++        // overwrite a later rollback with an earlier budget value.
++        let s = self.stats();
+         g.objects.set(s.objects);
+         g.umem_bytes.set(s.umem_bytes);
+         g.dma_segments.set(s.dma_segments);
+@@ -1459,7 +1704,7 @@ impl<O: GemObject> GemCore<O> {
+             return;
+         }
+         drop(self.deferred.take_all(ctx));
+-        self.publish();
++        self.publish(ctx);
+     }
+ 
+     /// The work every thread-context entry point does first: destroys
+@@ -1477,7 +1722,7 @@ impl<O: GemObject> GemCore<O> {
+             let Some(p) = p else { break };
+             self.stats.pending.fetch_sub(1, Ordering::Relaxed);
+             p.obj.put(ctx);
+-            self.publish();
++            self.publish(ctx);
+         }
+     }
+ 
+@@ -1491,9 +1736,8 @@ impl<O: GemObject> GemCore<O> {
+         this.drain(ctx);
+         let s = this.stats();
+         let busy =
+-            s.objects + s.umem_bytes + s.dma_segments + s.handles + s.names + s.mappings + s.pending_maps + s.offsets
+-                != 0;
+-        if busy || KArc::strong_count(this) != 1 {
++            s.objects | s.umem_bytes | s.dma_segments | s.handles | s.names | s.mappings | s.pending_maps | s.offsets;
++        if busy != 0 || dma_quarantined() || KArc::strong_count(this) != 1 {
+             return Err(s);
+         }
+         Ok(())
+@@ -1547,7 +1791,7 @@ impl<O: GemObject> GemCore<O> {
+             }
+             drop(fg);
+         }
+-        self.publish();
++        self.publish(ctx);
+     }
+ 
+     fn file(&self, clone: CloneId) -> Result<KArc<FileGem<O>>, Errno> {
+@@ -1577,7 +1821,7 @@ impl<O: GemObject> GemCore<O> {
+                 Err(observed) => before = observed,
+             }
+         }
+-        Ok(Reservation { core: self, bytes })
++        Ok(Reservation { core: self, bytes, lease: None, verified: 0 })
+     }
+ 
+     /// Turns `reservation` into the charge of memory a driver added to an
+@@ -1603,10 +1847,16 @@ impl<O: GemObject> GemCore<O> {
+         if !reservation_owner_matches(reservation.core, self) {
+             return Err(Errno::EINVAL);
+         }
++        if reservation.lease.is_some() {
++            if dma_quarantined() {
++                return Err(Errno::EIO);
++            }
++            if segments != reservation.verified {
++                return Err(Errno::EINVAL);
++            }
++        }
+         let value = insert()?;
+-        core::mem::forget(reservation);
+-        self.stats.segments.fetch_add(segments as u64, Ordering::Relaxed);
+-        self.publish();
++        reservation.commit(segments);
+         Ok(value)
+     }
+ 
+@@ -1636,25 +1886,36 @@ impl<O: GemObject> GemCore<O> {
+         this.housekeeping(ctx);
+         let size = obj.size();
+         let bytes = obj.memory_bytes() as u64;
+-        if size == 0 || !(size as u64).is_multiple_of(PAGE_SIZE) || bytes != reservation.bytes {
++        if size == 0 || !(size as u64).is_multiple_of(PAGE_SIZE) || bytes != reservation.bytes
++            || !obj.backing_matches(&reservation)
++        {
+             return Err(Errno::EINVAL);
+         }
++        let segments = obj.dma_segments();
++        if reservation.lease.is_some() {
++            if dma_quarantined() {
++                return Err(Errno::EIO);
++            }
++            if segments != reservation.verified {
++                return Err(Errno::EINVAL);
++            }
++        }
+         // The charge now belongs to the object; its destructor, which also
+         // runs if the allocation below fails, returns it and balances the
+         // other counters.
+-        core::mem::forget(reservation);
++        let backing_owned = reservation.commit(segments);
+         this.stats.objects.fetch_add(1, Ordering::Relaxed);
+-        this.stats.segments.fetch_add(obj.dma_segments() as u64, Ordering::Relaxed);
+         let inner = GemInner {
+             common: ObjCommon::new(size),
+             core: KArc::clone(this),
+             maps: Mutex::new(MapList(KVec::new())),
+             resv: Resv::new(),
+             dmabuf: AtomicU32::new(0),
+-            obj,
++            obj: ManuallyDrop::new(obj),
++            backing_owned,
+         };
+         let r = KArc::new(inner, ctx).map(GemRef::from_arc);
+-        this.publish();
++        this.publish(ctx);
+         r
+     }
+ 
+@@ -1677,7 +1938,7 @@ impl<O: GemObject> GemCore<O> {
+         let r = l.add(&self.names, obj, &self.hooks(clone, ctx), ctx);
+         if r.is_ok() {
+             self.stats.handles.fetch_add(1, Ordering::Relaxed);
+-            self.publish();
++            self.publish(ctx);
+         }
+         r
+     }
+@@ -1758,7 +2019,7 @@ impl<O: GemObject> GemCore<O> {
+         let fg = self.file(clone)?;
+         let (r, name_ref) = fg.table.lock().remove(&self.names, handle, &self.hooks(clone, ctx))?;
+         self.handle_released(r, name_ref, ctx);
+-        self.publish();
++        self.publish(ctx);
+         Ok(())
+     }
+ 
+@@ -1788,7 +2049,7 @@ impl<O: GemObject> GemCore<O> {
+             n
+         };
+         r.put(ctx);
+-        self.publish();
++        self.publish(ctx);
+         res
+     }
+ 
+@@ -1857,7 +2118,7 @@ impl<O: GemObject> GemCore<O> {
+         obj.common().set_offset(start);
+         drop(offs);
+         self.stats.offsets.fetch_add(1, Ordering::Relaxed);
+-        self.publish();
++        self.publish(ctx);
+         Ok(start)
+     }
+ 
+@@ -2007,7 +2268,7 @@ impl<O: GemObject> GemCore<O> {
+             self.stats.pending.fetch_sub(1, Ordering::Relaxed);
+             p.obj.put(ctx);
+         }
+-        self.publish();
++        self.publish(ctx);
+     }
+ 
+     fn park(&self, dhp: usize, owner: MapOwner, obj: GemRef<O>, ctx: &Sleepable) -> Result<(), Errno> {
+@@ -2033,18 +2294,18 @@ impl<O: GemObject> GemCore<O> {
+                 self.stats.pending.fetch_add(1, Ordering::Relaxed);
+             }
+         }
+-        self.publish();
++        self.publish(ctx);
+         Ok(())
+     }
+ 
+-    fn unpark(&self, dhp: usize) -> Option<(MapOwner, GemRef<O>)> {
++    fn unpark(&self, dhp: usize, ctx: &Sleepable) -> Option<(MapOwner, GemRef<O>)> {
+         let p = {
+             let mut l = self.pending.lock();
+             let i = l.iter().position(|p| p.dhp == dhp)?;
+             l.swap_remove(i)?
+         };
+         self.stats.pending.fetch_sub(1, Ordering::Relaxed);
+-        self.publish();
++        self.publish(ctx);
+         Some((p.owner, p.obj))
+     }
+ 
+@@ -2064,7 +2325,7 @@ impl<O: GemObject> GemCore<O> {
+         len: usize,
+         ctx: &Sleepable,
+     ) -> Result<NonNull<MapPriv<O>>, Errno> {
+-        let (owner, obj) = self.unpark(dhp as usize).ok_or(Errno::ENXIO)?;
++        let (owner, obj) = self.unpark(dhp as usize, ctx).ok_or(Errno::ENXIO)?;
+         let refuse = if owner != via {
+             Some(Errno::ENXIO)
+         } else if flags & MAP_TYPE != MAP_SHARED {
+@@ -2131,7 +2392,7 @@ fn record<O: GemObject>(
+         free_piece(unsafe { KBox::from_raw(p.as_ptr()) }, false, ctx);
+         return Err(e);
+     }
+-    count_piece(m, 1);
++    count_piece(m, 1, ctx);
+     Ok(p)
+ }
+ 
+@@ -2158,7 +2419,7 @@ fn record_split<O: GemObject>(
+             dev.warn(format_args!("mapping piece at {uoff:#x} not listed: {e:?}"));
+         }
+     }
+-    count_piece(m, 1);
++    count_piece(m, 1, ctx);
+     p
+ }
+ 
+@@ -2176,7 +2437,7 @@ fn alloc_piece<O: GemObject>(
+     unsafe { NonNull::new_unchecked(KBox::into_raw(b)) }
+ }
+ 
+-fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64) {
++fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64, ctx: &Sleepable) {
+     if let Some(obj) = m.obj.as_ref() {
+         let core = &obj.inner().core;
+         if n > 0 {
+@@ -2184,7 +2445,7 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64) {
+         } else {
+             core.stats.mappings.fetch_sub(n.unsigned_abs(), Ordering::Relaxed);
+         }
+-        core.publish();
++        core.publish(ctx);
+     }
+ }
+ 
+@@ -2192,7 +2453,7 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64) {
+ /// statistics.
+ fn free_piece<O: GemObject>(mut b: KBox<MapPriv<O>>, counted: bool, ctx: &Sleepable) {
+     if counted {
+-        count_piece(&b, -1);
++        count_piece(&b, -1, ctx);
+     }
+     put_opt(b.obj.take(), ctx);
+     drop(b);
+@@ -2387,21 +2648,20 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+     let m = unsafe { p.as_ref() };
+     let Some(obj) = m.obj.as_ref() else { return f.default_access() };
+     let core = &obj.inner().core;
++    // SAFETY: devmap_access(9E) runs in the faulting user thread, which may block.
++    let ctx = unsafe { Sleepable::assume() };
+     core.stats.faults.fetch_add(1, Ordering::Relaxed);
+     if !m.settled.load(Ordering::Acquire) {
+         // The first fault of a piece split off by munmap(2): the framework
+         // has finished it (the fault holds the address space lock that the
+         // munmap held), so its geometry is final. See Mapping::is_settled.
+-        // SAFETY: devmap_access(9E) runs in the faulting user thread, which
+-        // may block.
+-        let ctx = unsafe { Sleepable::assume() };
+         let maps = obj.inner().maps.lock();
+         if !m.settled.load(Ordering::Acquire) {
+             let r = obj.object().mapped(&Mapping { settled: true, ..m.mapping(obj) }, &ctx);
+             if let Err(e) = r {
+                 drop(maps);
+                 core.dev.warn(format_args!("mapping piece at {:#x} not settled: {e:?}", m.uoff));
+-                core.publish();
++                core.publish(&ctx);
+                 return sys::errno::EIO;
+             }
+             m.settled.store(true, Ordering::Release);
+@@ -2411,6 +2671,6 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+     let r = obj.object().access(&m.mapping(obj), &f);
+     // devmap_access(9E) runs in the faulting thread, where the kstat's
+     // adaptive mutex may be taken.
+-    core.publish();
++    core.publish(&ctx);
+     r
+ }
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+index 32e7e358d4a0934bf90409948cd0d2d8b8b8e9fd..e901f76ee3dad9762ade1d5f7100ebbe9e5cea93 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+@@ -46,8 +46,8 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+             return Err(Errno::ENOMEM);
+         }
+         let (reservation, mem) = if with_memory {
+-            let res = gem.reserve(size, &ctx)?;
+-            (Some(res), Some(gem.sys_mem(size, &ctx)?))
++            let (res, mem) = GemCore::sys_mem(&gem, size, &ctx)?;
++            (Some(res), Some(mem))
+         } else {
+             (None, None)
+         };
+@@ -57,6 +57,9 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+             None => GemCore::create(&gem, fobj, &ctx),
+         }
+     })();
++    if r.is_err() {
++        gem.publish(&ctx);
++    }
+     match r {
+         Ok(r) => {
+             // SAFETY: the object is not in use yet.
+@@ -303,11 +306,13 @@ pub(crate) fn new_backing(r: &GemRef<FObj>, ctx: &ddi::Sleepable) -> Result<usiz
+     if !KArc::ptr_eq(&gem, r.core()) {
+         return Err(Errno::EINVAL);
+     }
+-    let size = r.object().size();
+-    let res = gem.reserve(size, ctx)?;
+-    let mem = gem.sys_mem(size, ctx)?;
+-    let segs = mem.sg_len();
+-    // add_backing checks capacity under the object's lock. An early
+-    // capacity check in the FFI cannot reserve a slot for this caller.
+-    r.core().try_charge_reserved(res, segs, || r.object().add_backing(mem, ctx))
++    let result = (|| {
++        let (res, mem) = GemCore::sys_mem(&gem, r.object().size(), ctx)?;
++        let segs = mem.sg_len();
++        // Only add_backing can reserve the slot under the object's lock.
++        r.core().try_charge_reserved(res, segs, || r.object().add_backing(mem, ctx))
++    })();
++    // Include a rollback or retained backing, after every local drop.
++    gem.publish(ctx);
++    result
+ }
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+index 8c06da98f0fad26d24080fdf9f46a4af3e012681..6e39487918e61c11708c8b68b592d9051a6e2d1b 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/fobj.rs
+@@ -111,6 +111,7 @@ impl FObj {
+         let (bytes, segments) = mem.as_ref().map(|m| (m.size(), m.sg_len())).unwrap_or((0, 0));
+         let mut list = KVec::new();
+         if let Some(m) = mem {
++            list.reserve(MAX_BACKINGS, ctx)?;
+             list.push(m, ctx)?;
+         }
+         let imported = match imported {
+@@ -171,13 +172,22 @@ impl FObj {
+ 
+     /// Adds a backing of the object's size (`drm_illumos_gem_add_backing`)
+     /// and returns its index.
+-    pub(crate) fn add_backing(&self, mem: SysMem, ctx: &Sleepable) -> Result<usize, Errno> {
++    pub(crate) fn add_backing(&self, mem: SysMem, _ctx: &Sleepable) -> Result<usize, Errno> {
+         let (b, s) = (mem.size(), mem.sg_len());
+         let mut l = self.mem.lock();
+-        if l.is_empty() || l.len() >= MAX_BACKINGS {
++        if l.len() >= MAX_BACKINGS || b != self.size || !l.first().is_some_and(|m| m.same_owner(&mem)) {
+             return Err(Errno::EINVAL);
+         }
+-        l.push(mem, ctx)?;
++        if drm_core::gem::dma_quarantined() {
++            return Err(Errno::EIO);
++        }
++        // FObj::new reserved all four slots. No allocation under the
++        // lock. Even on unexpected failure, release the lock before DMA.
++        if let Err(mem) = l.try_push(mem) {
++            drop(l);
++            drop(mem);
++            return Err(Errno::ENOMEM);
++        }
+         self.bytes.fetch_add(b, Ordering::Relaxed);
+         self.segments.fetch_add(s, Ordering::Relaxed);
+         Ok(l.len() - 1)
+@@ -200,7 +210,7 @@ impl Drop for FObj {
+             // The device may still write into the memory: never free it.
+             let mut l = self.mem.lock();
+             while let Some(m) = l.swap_remove(0) {
+-                core::mem::forget(m);
++                m.quarantine();
+             }
+         }
+         if !self.armed.load(Ordering::Acquire) && ptr::eq(self.funcs, &IMPORT_FUNCS) {
+@@ -210,7 +220,9 @@ impl Drop for FObj {
+             drop(unsafe { Box::from_raw(self.base.as_ptr() as *mut ImportBox) });
+         }
+         let p = self.imported.swap(ptr::null_mut(), Ordering::AcqRel);
+-        if !p.is_null() {
++        // A driver refusing release might still use its imported pages.
++        // Leave the boxed exporter reference pinned in that case.
++        if !self.leak && !p.is_null() {
+             // SAFETY: the box set by new or set_imported; dropped in thread
+             // context (objects are destroyed there).
+             drop(unsafe { Box::from_raw(p) });
+@@ -227,6 +239,10 @@ impl GemObject for FObj {
+         self.size
+     }
+ 
++    fn backing_matches(&self, reservation: &drm_core::gem::Reservation<'_, Self>) -> bool {
++        reservation.matches(self.mem.lock().first())
++    }
++
+     fn memory_bytes(&self) -> usize {
+         self.bytes.load(Ordering::Relaxed)
+     }
+@@ -303,6 +319,7 @@ impl GemObject for FObj {
+             // SAFETY: the driver's callback with its object, whose last
+             // reference is gone; thread context.
+             if !unsafe { rel(self.base()) } {
++                drm_core::gem::quarantine_dma();
+                 self.leak = true;
+                 self.core().dip.warn(format_args!(
+                     "a GEM object of {} bytes is never freed: its device may still use it",
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/lib.rs b/usr/src/uts/common/io/drm/drm_core/src/lib.rs
+index e64de2e2ea37ce65b670b357f9bdd8d9a65e53b8..b22a58c9b9505f86d781bb1887551c9362f32700 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/lib.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/lib.rs
+@@ -178,6 +178,9 @@ mod kernel {
+     pub unsafe extern "C" fn _fini() -> c_int {
+         // SAFETY: _fini(9E) runs in kernel context and may block.
+         let ctx = unsafe { Sleepable::assume() };
++        if drm_core::gem::dma_quarantined() {
++            return sys::errno::EBUSY;
++        }
+         let taken = drm_core::numbers_taken();
+         if taken != 0 {
+             // SAFETY: a constant format with one int argument.

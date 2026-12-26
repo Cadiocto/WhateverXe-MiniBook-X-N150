@@ -196,7 +196,8 @@ def check_linuxkpi_family(directory: Path) -> None:
     """Reject an ABI-3 provider or consumer even when its other imports resolve."""
     old = {"lkpi_rb_insert", "lkpi_rb_erase"}
     versioned = {n + "_n150_4" for n in old}
-    relevant = old | versioned | {"linuxkpi_check"}
+    bar = {"lkpi_drmm_ioremap", "lkpi_ggtt_ioremap", "lkpi_ggtt_iounmap"}
+    relevant = old | versioned | bar | {"linuxkpi_check"}
     for name in ("linuxkpi", "drm_helpers", "drm_kms", "headless", "display"):
         raw = sp.check_output(["readelf", "-Ws", str(directory / name)], text=True, errors="replace")
         rows = {}
@@ -206,6 +207,8 @@ def check_linuxkpi_family(directory: Path) -> None:
                 rows.setdefault(p[7], set()).add(tuple(p[1:7]))
         require(not old.intersection(rows), f"{name}: legacy LinuxKPI rbtree symbols")
         required = {"linuxkpi_check"}
+        if name in ("headless", "display", "linuxkpi"):
+            required |= bar
         if name != "drm_kms":
             required |= versioned
         require(required <= rows.keys(), f"{name}: incomplete LinuxKPI ABI markers")
@@ -237,7 +240,12 @@ def inspect_rust_trace(label: str) -> dict:
     require(depfiles, f"{label}: Cargo dependency files were not collected")
     dep_text = "\n".join(p.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
                           for p in depfiles)
+    import tl04_ddi
+    tl04_ddi.verify_deps(label, dep_root / "deps")
     source_owners = {
+        "drm-core/src/device.rs": "drm_core-",
+        "drm_core/src/fobj.rs": "drm_module-",
+        "drm_core/src/lib.rs": "drm_module-",
         "drm-core/src/gem.rs": "drm_core-",
         "drm-core/src/lib.rs": "drm_core-",
         "drm_core/src/ffi/gem.rs": "drm_module-",
@@ -255,7 +263,7 @@ def inspect_rust_trace(label: str) -> dict:
     else:
         require(not reservation_hits, "A0: negative control unexpectedly includes gem_reservation_owner.rs")
     sources = report.get("patched_sources", {})
-    common = {"drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"}
+    common = {"drm-core/src/device.rs", "drm_core/src/fobj.rs", "drm_core/src/lib.rs", "drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"}
     require(common <= set(sources), f"{label}: Rust trace does not cover all expected common source files")
     if label == "A1":
         require("drm-core/src/gem_reservation_owner.rs" in sources,
@@ -304,6 +312,9 @@ def main() -> None:
     require((E / "collect-a01.exit").read_text().strip() == "0", "guest collection failed")
     require((E / "gate-mode.txt").read_text().strip() == "non-DEBUG", "target SDK is not non-DEBUG")
     verify_source_proof(ROOT / "inputs", O / "source-proof", evidence)
+    for name in ("tl04_ddi.py", "ddi-into-raw.diff"):
+        require(sha(O / "source-proof" / name) == sha(CI / name),
+                "paired DDI proof mismatch: " + name)
     a0_gate_path = E / "A0-independent-acceptance.json"
     require(a0_gate_path.is_file() and not a0_gate_path.is_symlink(),
             "missing independent A0 acceptance receipt from the OpenIndiana guest")

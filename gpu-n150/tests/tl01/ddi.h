@@ -46,8 +46,9 @@ static void list_add_tail(struct list_head *l, struct list_head *h) {
 static void list_del_init(struct list_head *l) {
     l->prev->next=l->next; l->next->prev=l->prev; l->prev=l->next=l;
 }
+#define to_pci_dev(d) container_of(d,struct pci_dev,dev)
 struct pci_device_id { int dummy; };
-struct device { dev_info_t *lkpi_dip; void *driver; };
+struct device { dev_info_t *lkpi_dip; void *driver; unsigned lkpi_refs; void (*release)(struct device *); };
 struct pci_dev { struct device dev; bool lkpi_foreign; int cfg_size; void *lkpi_cfg;
     struct pci_driver *driver; };
 struct pci_driver { const char *name; struct { const char *name; } driver;

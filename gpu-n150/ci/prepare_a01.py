@@ -59,9 +59,9 @@ def unique_pairs(pairs):
 
 def read_request() -> dict:
     require(strict_pins_ready(), "pending strict source-pair pins")
-    require(REQUEST_ATTEMPT == 19 and REQUEST_ID == "RUN012-A01-OWNER-GO-RETRY-18"
-            and REQUEST_PATH == "gpu-n150/ci/requests/run012-a01-retry-18.json",
-            "only RETRY-18 is eligible. RETRY-17 already consumed.")
+    require(REQUEST_ATTEMPT == 20 and REQUEST_ID == "RUN012-A01-OWNER-GO-RETRY-19"
+            and REQUEST_PATH == "gpu-n150/ci/requests/run012-a01-retry-19.json",
+            "only RETRY-19 is eligible. RETRY-18 already consumed.")
     import prepare as common  # base-HEAD helper; imported only when full request validation runs
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
@@ -243,6 +243,8 @@ def prepare() -> None:
     require(stage_pair_manifests_match(receipt.get("manifests")),
             "stage_pair full-export file counts or manifest hashes differ from expert proof")
     verify_exports(pair_dir, receipt)
+    import tl04_ddi
+    ddi_pair = tl04_ddi.prepare(cargo_home, pair_dir)
 
     headers = B / "headers"
     for name, digest in [
@@ -276,6 +278,7 @@ def prepare() -> None:
             "rust_distribution_pins": common.P["rust"],
             "drm_headers_commit": common.P["headers"],
         },
+        "tl04_ddi": ddi_pair,
         "stage_pair": json.loads((pair_dir / "INPUTS.json").read_text()),
         "gate_sha": EXPECTED["gate"],
         "gate_tree": EXPECTED["gate_tree"],

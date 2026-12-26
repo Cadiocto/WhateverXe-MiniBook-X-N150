@@ -1,0 +1,2562 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_clflush.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_clflush.c
+index 7782ba44fabd8316392c2dc2eecf2e3ab8c3ed25..caeb58fbd80ed8e4e216d98f03dc484ee681f597 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_clflush.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_clflush.c
+@@ -62,6 +62,15 @@ static struct clflush *clflush_work_create(struct drm_i915_gem_object *obj)
+ 	}
+ 
+ 	dma_fence_work_init(&clflush->base, &clflush_ops);
++#ifdef __illumos__
++	/* No callback or obj reference yet. Undo the page pin, drop the
++	 * private fence and let the existing synchronous fallback run. */
++	if (unlikely(dma_fence_test_signaled_flag(&clflush->base.dma))) {
++		i915_gem_object_unpin_pages(obj);
++		dma_fence_put(&clflush->base.dma);
++		return NULL;
++	}
++#endif
+ 	clflush->obj = i915_gem_object_get(obj); /* obj <-> clflush cycle */
+ 
+ 	return clflush;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_create.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_create.c
+index e12ec59afb8d0d3cf9f1934e0a461903ad30e62c..8244c7dfced921f1e9484009269867ceb69dc2d9 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_create.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_create.c
+@@ -13,6 +13,9 @@
+ #include "pxp/intel_pxp.h"
+ 
+ #include "i915_drv.h"
++#ifdef __illumos__
++#include "gem/i915_gem_stolen.h"
++#endif
+ #include "i915_gem_create.h"
+ #include "i915_trace.h"
+ #include "i915_user_extensions.h"
+@@ -136,6 +139,13 @@ __i915_gem_object_create_user_ext(struct drm_i915_private *i915, u64 size,
+ 	return obj;
+ 
+ object_free:
++#ifdef __illumos__
++	/* The stolen ops were installed only after GEM took ownership. */
++	if (i915_gem_object_is_stolen(obj)) {
++		i915_gem_object_put(obj);
++		return ERR_PTR(ret);
++	}
++#endif
+ 	if (obj->mm.n_placements > 1)
+ 		kfree(obj->mm.placements);
+ 	i915_gem_object_free(obj);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_dmabuf.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_dmabuf.c
+index b43d34c7d6419e1d09071f5e042e600b3892d828..6c09b1b423f3407fc9b39d6b69e2cfb30c604197 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_dmabuf.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_dmabuf.c
+@@ -316,7 +316,15 @@ struct drm_gem_object *i915_gem_prime_import(struct drm_device *dev,
+ 		goto fail_detach;
+ 	}
+ 
++#ifdef __illumos__
++	ret = drm_gem_private_object_init(dev, &obj->base, dma_buf->size);
++	if (ret) {
++		i915_gem_object_free(obj);
++		goto fail_detach;
++	}
++#else
+ 	drm_gem_private_object_init(dev, &obj->base, dma_buf->size);
++#endif
+ 	i915_gem_object_init(obj, &i915_gem_object_dmabuf_ops, &lock_class,
+ 			     I915_BO_ALLOC_USER);
+ 	obj->base.import_attach = attach;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+index 84271b53a82a6ad418d01dcdd172f0c1195a8c75..aaf6b154678510886a74e9d456f96c3fc8578383 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -3239,6 +3239,10 @@ eb_composite_fence_create(struct i915_execbuffer *eb, int out_fence_fd)
+ 					     eb->context->parallel.fence_context,
+ 					     eb->context->parallel.seqno++);
+ 	if (!fence_array) {
++#ifdef __illumos__
++		for_each_batch_create_order(eb, i)
++			__clear_bit(I915_FENCE_FLAG_COMPOSITE, &fences[i]->flags);
++#endif
+ 		kfree(fences);
+ 		return ERR_PTR(-ENOMEM);
+ 	}
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_internal.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_internal.c
+index 37d286ecb99bfe350880777847ca4becaff08548..525f6d6965ab2a630f47c95ea0becd0f55c6792d 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_internal.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_internal.c
+@@ -153,7 +153,15 @@ __i915_gem_object_create_internal(struct drm_i915_private *i915,
+ 	if (!obj)
+ 		return ERR_PTR(-ENOMEM);
+ 
++#ifdef __illumos__
++	int err = drm_gem_private_object_init(&i915->drm, &obj->base, size);
++	if (err) {
++		i915_gem_object_free(obj);
++		return ERR_PTR(err);
++	}
++#else
+ 	drm_gem_private_object_init(&i915->drm, &obj->base, size);
++#endif
+ 	i915_gem_object_init(obj, ops, &lock_class, 0);
+ 	obj->mem_flags |= I915_BO_FLAG_STRUCT_PAGE;
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
+index a8e6c242cfb8c333328882fd197ad342e86a219c..bef22473027f19e78942c3fbfbd85cfb7710d863 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
+@@ -29,11 +29,23 @@ static inline void *__get_phys_vaddr(struct scatterlist *sg)
+ 	return (void *)sg_page(sg);
+ }
+ 
++/*
++ * Physical objects stay pinned until release. Keep the references returned
++ * by shmem_read_mapping_page() until put_pages_phys(): that callback cannot
++ * return an error if acquiring a writeback page fails. Only physical pages
++ * use this private wrapper, never the ordinary shmem scatterlist.
++ */
++struct i915_phys_pages {
++	struct sg_table table;
++	struct page *backing[];
++};
++
+ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ {
+ 	struct address_space *mapping = obj->base.filp->f_mapping;
+ 	struct drm_i915_private *i915 = to_i915(obj->base.dev);
+ 	struct scatterlist *sg;
++	struct i915_phys_pages *phys;
+ 	struct sg_table *st;
+ 	dma_addr_t dma;
+ 	void *vaddr;
+@@ -41,6 +53,9 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 	int err = -ENOMEM;
+ 	int i;
+ 
++	if (!obj->base.size || obj->base.size % PAGE_SIZE)
++		return -EINVAL;
++
+ 	/* Contiguous chunk, with a single scatterlist element */
+ 	if (overflows_type(obj->base.size, sg->length))
+ 		return -E2BIG;
+@@ -59,9 +74,10 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 	if (!vaddr)
+ 		return -ENOMEM;
+ 
+-	st = kmalloc_obj(*st);
+-	if (!st)
++	phys = kvmalloc_flex(*phys, backing, obj->base.size / PAGE_SIZE);
++	if (!phys)
+ 		goto err_pci;
++	st = &phys->table;
+ 
+ 	if (sg_alloc_table(st, 1, GFP_KERNEL))
+ 		goto err_st;
+@@ -87,7 +103,7 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 		memcpy_from_page(dst, page, 0, PAGE_SIZE);
+ 		drm_clflush_virt_range(dst, PAGE_SIZE);
+ 
+-		put_page(page);
++		phys->backing[i] = page;
+ 		dst += PAGE_SIZE;
+ 	}
+ 
+@@ -100,9 +116,11 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 	return 0;
+ 
+ err_sg:
++	while (i > 0)
++		put_page(phys->backing[--i]);
+ 	sg_free_table(st);
+ err_st:
+-	kfree(st);
++	kvfree(phys);
+ err_pci:
+ 	dma_free_coherent(obj->base.dev->dev,
+ 			  roundup_pow_of_two(obj->base.size),
+@@ -114,26 +132,18 @@ void
+ i915_gem_object_put_pages_phys(struct drm_i915_gem_object *obj,
+ 			       struct sg_table *pages)
+ {
++	struct i915_phys_pages *phys = container_of(pages, struct i915_phys_pages, table);
+ 	dma_addr_t dma = sg_dma_address(pages->sgl);
+ 	void *vaddr = __get_phys_vaddr(pages->sgl);
++	int i;
+ 
+ 	__i915_gem_object_release_shmem(obj, pages, false);
+ 
+-	if (obj->mm.dirty) {
+-		struct address_space *mapping = obj->base.filp->f_mapping;
+-		int err = 0;
+-		int i;
++	for (i = 0; i < obj->base.size / PAGE_SIZE; i++) {
++		struct page *page = phys->backing[i];
+ 
+-		for (i = 0; i < obj->base.size / PAGE_SIZE; i++) {
++		if (obj->mm.dirty) {
+ 			void *src = (char *)vaddr + (size_t)i * PAGE_SIZE;
+-			struct page *page;
+-
+-			page = shmem_read_mapping_page(mapping, i);
+-			if (IS_ERR(page)) {
+-				if (!err)
+-					err = PTR_ERR(page);
+-				continue;
+-			}
+ 
+ 			drm_clflush_virt_range(src, PAGE_SIZE);
+ 			memcpy_to_page(page, 0, src, PAGE_SIZE);
+@@ -141,16 +151,13 @@ i915_gem_object_put_pages_phys(struct drm_i915_gem_object *obj,
+ 			set_page_dirty(page);
+ 			if (obj->mm.madv == I915_MADV_WILLNEED)
+ 				mark_page_accessed(page);
+-			put_page(page);
+ 		}
+-		if (err)
+-			drm_err(obj->base.dev, "Physical GEM writeback incomplete (%d)\n",
+-				err);
+-		obj->mm.dirty = false;
++		put_page(page);
+ 	}
++	obj->mm.dirty = false;
+ 
+ 	sg_free_table(pages);
+-	kfree(pages);
++	kvfree(phys);
+ 
+ 	dma_free_coherent(obj->base.dev->dev,
+ 			  roundup_pow_of_two(obj->base.size),
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_region.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_region.c
+index 636768d0f57eb5a70b832885f9aae6c16f46a024..ab6d9ee1403eadbb755004e40992b31fb40a29aa 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_region.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_region.c
+@@ -8,6 +8,9 @@
+ #include "intel_memory_region.h"
+ #include "i915_gem_region.h"
+ #include "i915_drv.h"
++#ifdef __illumos__
++#include "gem/i915_gem_stolen.h"
++#endif
+ #include "i915_trace.h"
+ 
+ void i915_gem_object_init_memory_region(struct drm_i915_gem_object *obj,
+@@ -99,6 +102,13 @@ __i915_gem_object_create_region(struct intel_memory_region *mem,
+ 	return obj;
+ 
+ err_object_free:
++#ifdef __illumos__
++	/* The stolen ops were installed only after GEM took ownership. */
++	if (i915_gem_object_is_stolen(obj)) {
++		i915_gem_object_put(obj);
++		return ERR_PTR(err);
++	}
++#endif
+ 	i915_gem_object_free(obj);
+ 	return ERR_PTR(err);
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_shmem.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_shmem.c
+index 06543ae60706ea7c9f177aad105ee67d56014428..6a3561829c86e571d12c881f4b19d454befeac23 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_shmem.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_shmem.c
+@@ -509,7 +509,9 @@ static int __create_shmem(struct drm_i915_private *i915,
+ 	struct vfsmount *huge_mnt;
+ 	struct file *filp;
+ 
++#ifndef __illumos__
+ 	drm_gem_private_object_init(&i915->drm, obj, size);
++#endif
+ 
+ 	/* XXX: The __shmem_file_setup() function returns -EINVAL if size is
+ 	 * greater than MAX_LFS_FILESIZE.
+@@ -534,6 +536,15 @@ static int __create_shmem(struct drm_i915_private *i915,
+ 	if (IS_ERR(filp))
+ 		return PTR_ERR(filp);
+ 
++#ifdef __illumos__
++	/* Acquire the facade reference only after all fallible file setup. */
++	int err = drm_gem_private_object_init(&i915->drm, obj, size);
++	if (err) {
++		fput(filp);
++		return err;
++	}
++#endif
++
+ 	/*
+ 	 * Prevent -EFBIG by allowing large writes beyond MAX_NON_LFS on shmem
+ 	 * objects by setting O_LARGEFILE.
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
+index 1cfdcf5c11186a97bf10d52d11db74748128b23f..e29e753b49eda1d7a7b20f8f7c279bf3ec128054 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
+@@ -712,6 +712,11 @@ i915_gem_object_release_stolen(struct drm_i915_gem_object *obj)
+ 	__i915_gem_stolen_remove_node(i915, stolen);
+ 	kfree(stolen);
+ 
++#ifdef __illumos__
++	/* trylock may have failed before insertion on the region list. */
++	if (!obj->mm.region)
++		return;
++#endif
+ 	i915_gem_object_release_memory_region(obj);
+ }
+ 
+@@ -737,7 +742,13 @@ static int __i915_gem_object_create_stolen(struct intel_memory_region *mem,
+ 	 */
+ 	flags = I915_BO_ALLOC_CONTIGUOUS;
+ 
++#ifdef __illumos__
++	err = drm_gem_private_object_init(&mem->i915->drm, &obj->base, stolen->size);
++	if (err)
++		return err;
++#else
+ 	drm_gem_private_object_init(&mem->i915->drm, &obj->base, stolen->size);
++#endif
+ 	i915_gem_object_init(obj, &i915_gem_object_stolen_ops, &lock_class, flags);
+ 
+ 	obj->stolen = stolen;
+@@ -751,8 +762,10 @@ static int __i915_gem_object_create_stolen(struct intel_memory_region *mem,
+ 	i915_gem_object_init_memory_region(obj, mem);
+ 
+ 	err = i915_gem_object_pin_pages(obj);
++#ifndef __illumos__
+ 	if (err)
+ 		i915_gem_object_release_memory_region(obj);
++#endif
+ 	i915_gem_object_unlock(obj);
+ 
+ 	return err;
+@@ -805,6 +818,12 @@ static int _i915_gem_object_stolen_init(struct intel_memory_region *mem,
+ 		goto err_free;
+ 
+ 	ret = __i915_gem_object_create_stolen(mem, obj, stolen);
++#ifdef __illumos__
++	/* The caller drops a registered object via put, including on error.
++	 * Only release_stolen may then dispose of the node and region. */
++	if (i915_gem_object_is_stolen(obj))
++		return ret;
++#endif
+ 	if (ret)
+ 		goto err_remove;
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_userptr.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_userptr.c
+index 043095f93ac605129fdc3ae2a7184a716189eade..3aea103ef3cfa12ddcf648778b20a802f5cd5439 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_userptr.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_userptr.c
+@@ -521,7 +521,15 @@ i915_gem_userptr_ioctl(struct drm_device *dev,
+ 	if (obj == NULL)
+ 		return -ENOMEM;
+ 
++#ifdef __illumos__
++	ret = drm_gem_private_object_init(dev, &obj->base, args->user_size);
++	if (ret) {
++		i915_gem_object_free(obj);
++		return ret;
++	}
++#else
+ 	drm_gem_private_object_init(dev, &obj->base, args->user_size);
++#endif
+ 	i915_gem_object_init(obj, &i915_gem_userptr_ops, &lock_class,
+ 			     I915_BO_ALLOC_USER);
+ 	obj->mem_flags = I915_BO_FLAG_STRUCT_PAGE;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+index d68bb8f9c061379fab31ef2e50fd16bd1bfb15c0..f51d3f79a7f96f6ea7f0557257e48f15b777aa3d 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
+@@ -71,14 +71,24 @@ static int ggtt_init_hw(struct i915_ggtt *ggtt)
+ 		ggtt->vm.mm.color_adjust = i915_ggtt_color_adjust;
+ 
+ 	if (ggtt->mappable_end) {
++#ifdef __illumos__
++		int ret = lkpi_ggtt_ioremap(&i915->drm, ggtt->gmadr.start,
++					    ggtt->mappable_end, true,
++					    &ggtt->iomap.iomem);
++
++		if (ret)
++			return ret;
++		ggtt->iomap.base = ggtt->gmadr.start;
++		ggtt->iomap.size = ggtt->mappable_end;
++		ggtt->iomap.prot = pgprot_writecombine(PAGE_KERNEL);
++#else
+ 		if (!io_mapping_init_wc(&ggtt->iomap,
+ 					ggtt->gmadr.start,
+ 					ggtt->mappable_end)) {
+-#ifndef __illumos__
+ 			ggtt->vm.cleanup(&ggtt->vm);
+-#endif
+ 			return -EIO;
+ 		}
++#endif
+ 
+ 		ggtt->mtrr = arch_phys_wc_add(ggtt->gmadr.start,
+ 					      ggtt->mappable_end);
+@@ -1099,15 +1109,110 @@ int i915_init_ggtt(struct drm_i915_private *i915)
+ 	return 0;
+ }
+ 
++#ifdef __illumos__
++/* GEM free callbacks may requeue through RCU. Never spin on a leak. */
++bool i915n_ggtt_drain_freed(struct drm_i915_private *i915)
++{
++	unsigned int pass;
++
++	for (pass = 0; pass < 3 && atomic_read(&i915->mm.free_count); pass++) {
++		flush_work(&i915->mm.free_work);
++		if (i915->bdev.wq)
++			drain_workqueue(i915->bdev.wq);
++		rcu_barrier();
++	}
++	return !atomic_read(&i915->mm.free_count);
++}
++
++/*
++ * Only the serialized, pre-submission prefix reaches this point. The
++ * caller has stopped admission and verified BME release with no DMA
++ * leases. Never force-unbind VMAs, aliasing tables or a busy fence here.
++ */
++int i915n_ggtt_close_maps(struct drm_i915_private *i915)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
++	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++	unsigned int i;
++	bool idle;
++	int ret;
++
++	if (life->phase != I915N_MASTER || life->hw < I915N_GGTT ||
++	    !ggtt || ggtt->vm.i915 != i915 || ggtt->vm.gt != to_gt(i915) ||
++	    !ggtt->gsm || ggtt->alias || !ggtt->vm.scratch[0] ||
++	    !ggtt->vm.cleanup || !i915->wq ||
++	    lkpi_pci_busmaster_quarantined(pdev) || lkpi_pci_busmaster_owned(pdev))
++		return -EIO;
++
++	flush_workqueue(i915->wq);
++	/* alloc_pt_dma shares exactly one reservation with the GGTT. */
++	if (!i915n_ggtt_drain_freed(i915) ||
++	    kref_read(&ggtt->vm.resv_ref) != 2 ||
++	    ggtt->vm.scratch[0]->shares_resv_from != &ggtt->vm ||
++	    ggtt->vm.scratch[0]->base.resv != &ggtt->vm._resv ||
++	    kref_read(&ggtt->vm.scratch[0]->base.refcount) != 1)
++		return -EBUSY;
++	if (life->vm_initialized) {
++		mutex_lock(&ggtt->vm.mutex);
++		idle = kref_read(&ggtt->vm.ref) == 1 &&
++		       list_empty(&ggtt->vm.bound_list) &&
++		       list_empty(&ggtt->vm.unbound_list) &&
++		       RB_EMPTY_ROOT(&ggtt->vm.pending_unbind.rb_root);
++		mutex_unlock(&ggtt->vm.mutex);
++		if (!idle)
++			return -EBUSY;
++	}
++	if (life->fences_ready) {
++		if (!life->vm_initialized || !list_empty(&ggtt->userfault_list) ||
++		    (ggtt->num_fences && !ggtt->fence_regs))
++			return -EBUSY;
++		for (i = 0; i < ggtt->num_fences; i++) {
++			struct i915_fence_reg *f = &ggtt->fence_regs[i];
++
++			if (f->ggtt != ggtt || f->vma || atomic_read(&f->pin_count) ||
++			    !i915_active_is_idle(&f->active))
++				return -EBUSY;
++		}
++	}
++	if (life->wc_ready) {
++		if (!life->vm_initialized || !ggtt->iomap.size ||
++		    ggtt->iomap.size != ggtt->mappable_end ||
++		    ggtt->iomap.base != ggtt->gmadr.start)
++			return -EIO;
++		ret = lkpi_ggtt_iounmap(&i915->drm, &ggtt->iomap.iomem);
++		if (ret)
++			return ret;
++		arch_phys_wc_del(ggtt->mtrr);
++		ggtt->iomap.size = 0;
++		life->wc_ready = false;
++	} else if (ggtt->iomap.iomem || ggtt->iomap.size) {
++		return -EBUSY;
++	}
++	return lkpi_ggtt_iounmap(&i915->drm, &ggtt->gsm);
++}
++#endif
++
+ static void ggtt_cleanup_hw(struct i915_ggtt *ggtt)
+ {
+ 	struct i915_vma *vma, *vn;
+ 
++#ifdef __illumos__
++	/* The prefix drained work before releasing the two address ranges. */
++	mutex_lock(&ggtt->vm.mutex);
++	if (!list_empty(&ggtt->vm.bound_list) ||
++	    !list_empty(&ggtt->vm.unbound_list) ||
++	    !RB_EMPTY_ROOT(&ggtt->vm.pending_unbind.rb_root)) {
++		mutex_unlock(&ggtt->vm.mutex);
++		lkpi_pci_teardown_block(to_pci_dev(ggtt->vm.i915->drm.dev));
++		return;
++	}
++#else
+ 	flush_workqueue(ggtt->vm.i915->wq);
+ 	i915_gem_drain_freed_objects(ggtt->vm.i915);
+ 
+ 	mutex_lock(&ggtt->vm.mutex);
+-
++#endif
+ 	ggtt->vm.skip_pte_rewrite = true;
+ 
+ 	list_for_each_entry_safe(vma, vn, &ggtt->vm.bound_list, vm_link) {
+@@ -1141,14 +1246,12 @@ static void ggtt_cleanup_hw(struct i915_ggtt *ggtt)
+ 	mutex_unlock(&ggtt->vm.mutex);
+ 	i915_address_space_fini(&ggtt->vm);
+ 
+-#ifdef __illumos__
+-	if (!ggtt->vm.i915->i915n.wc_ready)
+-		return;
+-#endif
++#ifndef __illumos__
+ 	arch_phys_wc_del(ggtt->mtrr);
+ 
+ 	if (ggtt->iomap.size)
+ 		io_mapping_fini(&ggtt->iomap);
++#endif
+ }
+ 
+ /**
+@@ -1160,6 +1263,10 @@ void i915_ggtt_driver_release(struct drm_i915_private *i915)
+ 	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
+ 
+ #ifdef __illumos__
++	if (ggtt->gsm || ggtt->iomap.iomem || i915->i915n.wc_ready) {
++		lkpi_pci_teardown_block(to_pci_dev(i915->drm.dev));
++		return;
++	}
+ 	if (!i915->i915n.vm_initialized) {
+ 		ggtt->vm.cleanup(&ggtt->vm);
+ 		return;
+@@ -1186,10 +1293,19 @@ void i915_ggtt_driver_late_release(struct drm_i915_private *i915)
+ 	struct i915_ggtt *ggtt = to_gt(i915)->ggtt;
+ 
+ #ifdef __illumos__
+-	if (!i915->i915n.vm_initialized)
++	/* ggtt_probe_hw initialized _resv before ggtt_init_hw and vm.mutex. */
++	if (ggtt->gsm || ggtt->iomap.iomem ||
++	    kref_read(&ggtt->vm.resv_ref) != 1) {
++		lkpi_pci_teardown_block(to_pci_dev(i915->drm.dev));
+ 		return;
+-#endif
++	}
++	if (i915->i915n.vm_initialized) {
++		mutex_destroy(&ggtt->vm.mutex);
++		i915->i915n.vm_initialized = false;
++	}
++#else
+ 	GEM_WARN_ON(kref_read(&ggtt->vm.resv_ref) != 1);
++#endif
+ 	dma_resv_fini(&ggtt->vm._resv);
+ }
+ 
+@@ -1260,6 +1376,12 @@ static int ggtt_probe_common(struct i915_ggtt *ggtt, u64 size)
+ 		phys_addr = pci_resource_start(pdev, GEN4_GTTMMADR_BAR) + gen6_gttadr_offset(i915);
+ 	}
+ 
++#ifdef __illumos__
++	ret = lkpi_ggtt_ioremap(&i915->drm, phys_addr, size,
++				needs_wc_ggtt_mapping(i915), &ggtt->gsm);
++	if (ret)
++		return ret;
++#else
+ 	if (needs_wc_ggtt_mapping(i915))
+ 		ggtt->gsm = ioremap_wc(phys_addr, size);
+ 	else
+@@ -1269,13 +1391,18 @@ static int ggtt_probe_common(struct i915_ggtt *ggtt, u64 size)
+ 		drm_err(&i915->drm, "Failed to map the ggtt page table\n");
+ 		return -ENOMEM;
+ 	}
++#endif
+ 
+ 	kref_init(&ggtt->vm.resv_ref);
+ 	ret = setup_scratch_page(&ggtt->vm);
+ 	if (ret) {
+ 		drm_err(&i915->drm, "Scratch setup failed\n");
+-		/* iounmap will also get called at remove, but meh */
++#ifdef __illumos__
++		if (lkpi_ggtt_iounmap(&i915->drm, &ggtt->gsm))
++			lkpi_pci_teardown_block(pdev);
++#else
+ 		iounmap(ggtt->gsm);
++#endif
+ 		return ret;
+ 	}
+ 
+@@ -1294,10 +1421,15 @@ static int ggtt_probe_common(struct i915_ggtt *ggtt, u64 size)
+ 
+ static void gen6_gmch_remove(struct i915_address_space *vm)
+ {
++#ifndef __illumos__
+ 	struct i915_ggtt *ggtt = i915_vm_to_ggtt(vm);
+ 
+ 	iounmap(ggtt->gsm);
++#endif
+ 	free_scratch(vm);
++#ifdef __illumos__
++	vm->scratch[0] = NULL;
++#endif
+ }
+ 
+ static struct resource pci_resource(struct pci_dev *pdev, int bar)
+@@ -1586,6 +1718,22 @@ static int ggtt_probe_hw(struct i915_ggtt *ggtt, struct intel_gt *gt)
+ 		ret = intel_ggtt_gmch_probe(ggtt);
+ 
+ 	if (ret) {
++#ifdef __illumos__
++		struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
++
++		/* Failed scratch allocations may still share vm->_resv. */
++		if (ggtt->gsm || lkpi_pci_busmaster_quarantined(pdev)) {
++			lkpi_pci_teardown_block(pdev);
++			return ret;
++		}
++		if (kref_read(&ggtt->vm.resv_ref) > 1) {
++			if (!i915n_ggtt_drain_freed(i915) ||
++			    kref_read(&ggtt->vm.resv_ref) != 1) {
++				lkpi_pci_teardown_block(pdev);
++				return ret;
++			}
++		}
++#endif
+ 		dma_resv_fini(&ggtt->vm._resv);
+ 		return ret;
+ 	}
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.h
+index b54ee4f25af1024952210a42b46f400142ff0d46..2abf7904513091fb5cc2512e5226faf2d6574026 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gtt.h
+@@ -600,6 +600,10 @@ int i915_ggtt_probe_hw(struct drm_i915_private *i915);
+ int i915_ggtt_init_hw(struct drm_i915_private *i915);
+ int i915_ggtt_enable_hw(struct drm_i915_private *i915);
+ int i915_init_ggtt(struct drm_i915_private *i915);
++#ifdef __illumos__
++bool i915n_ggtt_drain_freed(struct drm_i915_private *i915);
++int i915n_ggtt_close_maps(struct drm_i915_private *i915);
++#endif
+ void i915_ggtt_driver_release(struct drm_i915_private *i915);
+ void i915_ggtt_driver_late_release(struct drm_i915_private *i915);
+ struct i915_ggtt *i915_ggtt_create(struct drm_i915_private *i915);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+index 788e59cdfac9b80706acb722855b1413fe1f4ff3..cceb50f5cd7e59b8a7ed011eaae28eb605b338c2 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+@@ -960,7 +960,16 @@ static int guc_dequeue_one_context(struct intel_guc *guc)
+ 
+ 			list_del_init(&rq->sched.link);
+ 
++#ifdef __illumos__
++			/* A completed single-LRC request was consumed but did not
++			 * emit a new breadcrumb. Never replay its old ring tail.
++			 * Keep parallel grouping and its final WQ marker intact.
++			 */
++			if (!__i915_request_submit(rq) && !is_multi_lrc_rq(rq))
++				continue;
++#else
+ 			__i915_request_submit(rq);
++#endif
+ 
+ 			trace_i915_request_in(rq, 0);
+ 			last = rq;
+@@ -2214,7 +2223,16 @@ static int guc_bypass_tasklet_submit(struct intel_guc *guc,
+ {
+ 	int ret = 0;
+ 
++#ifdef __illumos__
++	/* A completed single-LRC request was consumed but did not
++	 * emit a new breadcrumb. Never replay its old ring tail.
++	 * Keep parallel grouping and its final WQ marker intact.
++	 */
++	if (!__i915_request_submit(rq) && !is_multi_lrc_rq(rq))
++		return 0;
++#else
+ 	__i915_request_submit(rq);
++#endif
+ 
+ 	trace_i915_request_in(rq, 0);
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 602c897d3be03b67d0fce797da8d0f81244d394a..2c6045ab498301ac0cf76824c2bae1a327a287c0 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -684,15 +684,22 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ 	if (lkpi_pci_busmaster_quarantined(pdev) || lkpi_pci_busmaster_owned(pdev))
+ 		return -EIO;
+ 
++	if (life->hw >= I915N_GGTT) {
++		ret = i915n_ggtt_close_maps(dev_priv);
++		if (ret)
++			return ret;
++	}
+ 	if (life->hw >= I915N_REGIONS)
+ 		intel_memory_regions_driver_release(dev_priv);
+ 	if (life->hw >= I915N_GGTT) {
+ 		i915_ggtt_driver_release(dev_priv);
+-		i915_gem_drain_freed_objects(dev_priv);
+-		if (life->vm_initialized &&
++		if (lkpi_pci_busmaster_quarantined(pdev) ||
++		    !i915n_ggtt_drain_freed(dev_priv) ||
+ 		    kref_read(&to_gt(dev_priv)->ggtt->vm.resv_ref) != 1)
+ 			return -EBUSY;
+ 		i915_ggtt_driver_late_release(dev_priv);
++		if (lkpi_pci_busmaster_quarantined(pdev))
++			return -EIO;
+ 	}
+ 	if (life->hw >= I915N_PERF)
+ 		i915_perf_fini(dev_priv);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+index 42d70c950e12cfc288a54ac4c81dee476a476f6e..712b150bde80ed3f5f02537f6474b31a2fcd26df 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+@@ -860,6 +860,10 @@ request_alloc_slow(struct intel_timeline *tl,
+ 	if (rq)
+ 		return rq;
+ 
++	/* Retirement may have removed the only request on this timeline. */
++	if (list_empty(&tl->requests))
++		goto out;
++
+ 	/* Ratelimit ourselves to prevent oom from malicious clients */
+ 	rq = list_last_entry(&tl->requests, typeof(*rq), link);
+ 	cond_synchronize_rcu(rq->rcustate);
+@@ -1005,6 +1009,17 @@ __i915_request_create(struct intel_context *ce, gfp_t gfp)
+ 	 */
+ 	rq->head = rq->ring->emit;
+ 
++#ifdef __illumos__
++	/*
++	 * cfence::init has a void ABI. Without a shadow it publishes a
++	 * signalled -ENOMEM fence. No engine work may be queued for it.
++	 * The request is still private, with both software refs in hand.
++	 */
++	if (unlikely(i915_request_signaled(rq))) {
++		ret = READ_ONCE(rq->fence.error);
++		goto err_unwind;
++	}
++#endif
+ 	ret = rq->engine->request_alloc(rq);
+ 	if (ret)
+ 		goto err_unwind;
+@@ -1023,6 +1038,21 @@ err_unwind:
+ 	GEM_BUG_ON(!list_empty(&rq->sched.signalers_list));
+ 	GEM_BUG_ON(!list_empty(&rq->sched.waiters_list));
+ 
++#ifdef __illumos__
++	/*
++	 * No SW fence was committed. Do not commit here: submit_notify
++	 * would queue the failed request. The two chain references and
++	 * creator's reference must go through the Rust last-put path.
++	 * A delayed release must not dereference a former engine for
++	 * request_pool. An unpublished request is never a pool candidate.
++	 */
++	rq->execution_mask = 0;
++	i915_request_put(rq); /* submit */
++	i915_request_put(rq); /* semaphore */
++	i915_request_put(rq); /* creator */
++	goto err_unreserve;
++#endif
++
+ err_free:
+ 	kmem_cache_free(slab_requests, rq);
+ err_unreserve:
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.c
+index afc192d9931b887c7fb1964151062436b10320bd..529b032d738e19e4020dfa040737c34f2f778522 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_vma.c
+@@ -350,6 +350,11 @@ struct i915_vma_work {
+ 	struct i915_vma_resource *vma_res;
+ 	struct drm_i915_gem_object *obj;
+ 	struct i915_sw_dma_fence_cb cb;
++#ifdef __illumos__
++	/* The reservation returns a referenced singleton, possibly an array.
++	 * The chain callback borrows it until completion. */
++	struct dma_fence *moving;
++#endif
+ 	unsigned int pat_index;
+ 	unsigned int flags;
+ };
+@@ -376,6 +381,10 @@ static void __vma_release(struct dma_fence_work *work)
+ {
+ 	struct i915_vma_work *vw = container_of(work, typeof(*vw), base);
+ 
++#ifdef __illumos__
++	if (vw->moving)
++		dma_fence_put(vw->moving);
++#endif
+ 	if (vw->obj)
+ 		i915_gem_object_put(vw->obj);
+ 
+@@ -399,6 +408,13 @@ struct i915_vma_work *i915_vma_work(void)
+ 		return NULL;
+ 
+ 	dma_fence_work_init(&vw->base, &bind_ops);
++#ifdef __illumos__
++	/* A failed cfence::init has already published SIGNALED/-ENOMEM. */
++	if (unlikely(dma_fence_test_signaled_flag(&vw->base.dma))) {
++		dma_fence_put(&vw->base.dma);
++		return NULL;
++	}
++#endif
+ 	vw->base.dma.error = -EAGAIN; /* disable the worker by default */
+ 
+ 	return vw;
+@@ -458,6 +474,17 @@ i915_vma_resource_init_from_vma(struct i915_vma_resource *vma_res,
+ 			       __i915_vma_size(vma), vma->size, vma->guard);
+ }
+ 
++#ifdef __illumos__
++/* Only for an initialized, unpublished resource, with no pending unbind.
++ * The fence release path owns chain cleanup and the final slab free. */
++static void i915_vma_discard_private(struct i915_vma_resource *res)
++{
++	if (res->bi.pages_rsgt)
++		i915_refct_sgt_put(res->bi.pages_rsgt);
++	i915_vma_resource_put(res);
++}
++#endif
++
+ /**
+  * i915_vma_bind - Sets up PTEs for an VMA in it's corresponding address space.
+  * @vma: VMA to map
+@@ -479,6 +506,9 @@ int i915_vma_bind(struct i915_vma *vma,
+ {
+ 	u32 bind_flags;
+ 	u32 vma_flags;
++#ifdef __illumos__
++	bool installed = false;
++#endif
+ 	int ret;
+ 
+ 	lockdep_assert_held(&vma->vm->mutex);
+@@ -535,6 +565,13 @@ int i915_vma_bind(struct i915_vma *vma,
+ 		i915_vma_resource_free(vma_res);
+ 	} else {
+ 		i915_vma_resource_init_from_vma(vma_res, vma);
++#ifdef __illumos__
++		if (unlikely(dma_fence_test_signaled_flag(&vma_res->unbind_fence))) {
++			i915_vma_discard_private(vma_res);
++			return -ENOMEM;
++		}
++		installed = true;
++#endif
+ 		vma->resource = vma_res;
+ 	}
+ 	trace_i915_vma_bind(vma, bind_flags);
+@@ -567,8 +604,16 @@ int i915_vma_bind(struct i915_vma *vma,
+ 	} else {
+ 		ret = i915_gem_object_wait_moving_fence(vma->obj, true);
+ 		if (ret) {
++#ifdef __illumos__
++			/* A failed rebind does not own the original binding. */
++			if (installed) {
++				vma->resource = NULL;
++				i915_vma_discard_private(vma_res);
++			}
++#else
+ 			i915_vma_resource_free(vma->resource);
+ 			vma->resource = NULL;
++#endif
+ 
+ 			return ret;
+ 		}
+@@ -1481,8 +1526,14 @@ int i915_vma_pin_ww(struct i915_vma *vma, struct i915_gem_ww_ctx *ww,
+ 		work->vm = vma->vm;
+ 
+ 		err = i915_gem_object_get_moving_fence(vma->obj, &moving);
++#ifdef __illumos__
++		if (err)
++			goto err_fence;
++		work->moving = moving;
++#else
+ 		if (err)
+ 			goto err_rpm;
++#endif
+ 
+ 		dma_fence_work_chain(&work->base, moving);
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_uncore.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_uncore.c
+index 170e83a8c9fc3ad5ad3406790134416328b85cf6..6515a4652fd512b39c78f7269b64f136fdaf5fb3 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_uncore.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_uncore.c
+@@ -2361,10 +2361,12 @@ static int i915_pmic_bus_access_notifier(struct notifier_block *nb,
+ 	return NOTIFY_OK;
+ }
+ 
++#ifndef __illumos__
+ static void uncore_unmap_mmio(struct drm_device *drm, void *regs)
+ {
+ 	iounmap((void __iomem *)regs);
+ }
++#endif
+ 
+ int intel_uncore_setup_mmio(struct intel_uncore *uncore, phys_addr_t phys_addr)
+ {
+@@ -2388,6 +2390,10 @@ int intel_uncore_setup_mmio(struct intel_uncore *uncore, phys_addr_t phys_addr)
+ 	else
+ 		mmio_size = 512 * 1024;
+ 
++#ifdef __illumos__
++	return lkpi_drmm_ioremap(&i915->drm, phys_addr, mmio_size,
++				 &uncore->regs);
++#else
+ 	uncore->regs = ioremap(phys_addr, mmio_size);
+ 	if (uncore->regs == NULL) {
+ 		drm_err(&i915->drm, "failed to map registers\n");
+@@ -2396,6 +2402,7 @@ int intel_uncore_setup_mmio(struct intel_uncore *uncore, phys_addr_t phys_addr)
+ 
+ 	return drmm_add_action_or_reset(&i915->drm, uncore_unmap_mmio,
+ 					(void __force *)uncore->regs);
++#endif
+ }
+ 
+ void intel_uncore_init_early(struct intel_uncore *uncore,
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/io.h b/usr/src/uts/common/io/linuxkpi/include/linux/io.h
+index 158dfcc6c25b872406926b9599c2d9793d9ddc21..9863bf9f52c2094f6a45d0e5e6ac82698b669883 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/io.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/io.h
+@@ -72,6 +72,13 @@ memset_io(volatile void __iomem *a, int c, size_t n)
+ 
+ #define	IOMEM_ERR_PTR(err)	((void __iomem *)ERR_PTR(err))
+ 
++struct drm_device;
++/* Stable empty slots. DRMM lives through final put, GGTT closes earlier. */
++extern int lkpi_ggtt_ioremap(struct drm_device *, resource_size_t,
++    unsigned long, bool, void __iomem **);
++extern int lkpi_ggtt_iounmap(struct drm_device *, void __iomem **);
++extern int lkpi_drmm_ioremap(struct drm_device *, resource_size_t,
++    unsigned long, void __iomem **);
+ extern void __iomem *ioremap(resource_size_t offset, unsigned long size);
+ extern void __iomem *ioremap_wc(resource_size_t offset, unsigned long size);
+ extern void __iomem *ioremap_uc(resource_size_t offset, unsigned long size);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_device.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_device.c
+index 1f9de2d9db672eef7215945ae9ccab960f8412a1..ecac289c126317d41dbffd49d733174ee22c70d6 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_device.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_device.c
+@@ -295,12 +295,42 @@ lkpi_devres_free(struct lkpi_devres *dr)
+ 	kmem_free(dr, sizeof (*dr) + dr->lr_size);
+ }
+ 
+-static void
++static bool
+ lkpi_devres_add(struct device *dev, struct lkpi_devres *dr)
+ {
++	bool ok;
++
++	mutex_enter(&dev->lkpi_devres_lock);
++	ok = lkpi_pci_devres_open(dev);
++	if (ok)
++		list_add(&dr->lr_link, &dev->lkpi_devres);
++	mutex_exit(&dev->lkpi_devres_lock);
++	if (!ok)
++		lkpi_devres_free(dr);
++	return (ok);
++}
++
++/* Exact action cardinality after PCI admission has been sealed. */
++bool
++lkpi_devres_matches(struct device *dev, void (*action)(void *), void *data)
++{
++	struct list_head *link;
++	struct lkpi_devres *dr;
++	bool found = false, ok = true;
++
+ 	mutex_enter(&dev->lkpi_devres_lock);
+-	list_add(&dr->lr_link, &dev->lkpi_devres);
++	list_for_each(link, &dev->lkpi_devres) {
++		dr = list_entry(link, struct lkpi_devres, lr_link);
++		if (dr->lr_action != action)
++			continue;
++		if (found || !data || dr->lr_data != data) {
++			ok = false;
++			break;
++		}
++		found = true;
++	}
+ 	mutex_exit(&dev->lkpi_devres_lock);
++	return (ok && found == (data != NULL));
+ }
+ 
+ /* Unlinks the newest action entry (action, data); NULL if there is none. */
+@@ -308,10 +338,16 @@ static struct lkpi_devres *
+ lkpi_devres_unlink_action(struct device *dev, void (*action)(void *),
+     void *data)
+ {
++	struct list_head *link;
+ 	struct lkpi_devres *dr, *found = NULL;
+ 
+ 	mutex_enter(&dev->lkpi_devres_lock);
+-	list_for_each_entry(dr, &dev->lkpi_devres, lr_link) {
++	if (!lkpi_pci_devres_open(dev)) {
++		mutex_exit(&dev->lkpi_devres_lock);
++		return (NULL);
++	}
++	list_for_each(link, &dev->lkpi_devres) {
++		dr = list_entry(link, struct lkpi_devres, lr_link);
+ 		if (dr->lr_action == action && dr->lr_data == data) {
+ 			list_del(&dr->lr_link);
+ 			found = dr;
+@@ -333,8 +369,7 @@ devm_add_action(struct device *dev, void (*action)(void *), void *data)
+ 	dr = kmem_zalloc(sizeof (*dr), KM_SLEEP);
+ 	dr->lr_action = action;
+ 	dr->lr_data = data;
+-	lkpi_devres_add(dev, dr);
+-	return (0);
++	return (lkpi_devres_add(dev, dr) ? 0 : -EBUSY);
+ }
+ 
+ int
+@@ -397,19 +432,24 @@ devm_kmalloc(struct device *dev, size_t size, gfp_t gfp)
+ 	dr->lr_action = NULL;
+ 	dr->lr_size = size;
+ 	dr->lr_data = dr + 1;
+-	lkpi_devres_add(dev, dr);
+-	return (dr->lr_data);
++	return (lkpi_devres_add(dev, dr) ? dr->lr_data : NULL);
+ }
+ 
+ void
+ devm_kfree(struct device *dev, const void *p)
+ {
++	struct list_head *link;
+ 	struct lkpi_devres *dr, *found = NULL;
+ 
+ 	if (ZERO_OR_NULL_PTR(p) || !lkpi_devres_ready(dev))
+ 		return;
+ 	mutex_enter(&dev->lkpi_devres_lock);
+-	list_for_each_entry(dr, &dev->lkpi_devres, lr_link) {
++	if (!lkpi_pci_devres_open(dev)) {
++		mutex_exit(&dev->lkpi_devres_lock);
++		return;
++	}
++	list_for_each(link, &dev->lkpi_devres) {
++		dr = list_entry(link, struct lkpi_devres, lr_link);
+ 		if (dr->lr_action == NULL && dr->lr_data == p) {
+ 			list_del(&dr->lr_link);
+ 			found = dr;
+@@ -442,14 +482,17 @@ devm_kstrdup(struct device *dev, const char *s, gfp_t gfp)
+  * Releases every managed resource of the device, newest first. Each entry
+  * is unlinked under the lock and released without it.
+  */
+-void
+-lkpi_devres_release_all(struct device *dev)
++bool
++lkpi_devres_drain(struct device *dev, bool checked)
+ {
+ 	struct lkpi_devres *dr;
+ 
+-	if (dev == NULL || dev->lkpi_devres.next == NULL)
+-		return;
++	if (!dev || !dev->lkpi_devres.next || !lkpi_pci_devres_begin(dev, checked))
++		return (false);
+ 	for (;;) {
++		if (checked && (!lkpi_drm_drain_ok(dev) ||
++		    lkpi_pci_busmaster_quarantined(to_pci_dev(dev))))
++			return (false);
+ 		mutex_enter(&dev->lkpi_devres_lock);
+ 		if (list_empty(&dev->lkpi_devres)) {
+ 			mutex_exit(&dev->lkpi_devres_lock);
+@@ -464,4 +507,11 @@ lkpi_devres_release_all(struct device *dev)
+ 			dr->lr_action(dr->lr_data);
+ 		lkpi_devres_free(dr);
+ 	}
++	return (true);
++}
++
++void
++lkpi_devres_release_all(struct device *dev)
++{
++	(void) lkpi_devres_drain(dev, false);
+ }
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+index a7adf80490b3cc9ded56d9af2a071bc1f3be54b4..c492c0f9e9c45eaf04b5d6d93386f018cefcf83f 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+@@ -57,6 +57,9 @@ struct lkpi_drm_driver {
+ 	bool stuck;			/* the core refused to unregister */
+ 	bool released;
+ 	kthread_t *put_thread;		/* synchronous final put witness */
++	kthread_t *drain_thread;	/* holds this copy through checked devres */
++	struct drm_device *witness;	/* release returned, Rust put still active */
++	bool action_live;
+ 	int num_ioctls;
+ 	struct drm_ioctl_desc table[];
+ };
+@@ -86,8 +89,8 @@ lkpi_ioctl_trampoline(struct drm_device *dev, void *data,
+ }
+ 
+ /*
+- * The device's release (its last drm_dev_put()): the driver's release,
+- * then the reference on the parent device the allocation took.
++ * Record the callback during the last put. Keep the parent through Rust
++ * unregister, managed callbacks and fini, including a failed unregister.
+  */
+ static void
+ lkpi_drm_release(struct drm_device *dev)
+@@ -95,19 +98,22 @@ lkpi_drm_release(struct drm_device *dev)
+ 	struct lkpi_drm_driver *ld =
+ 	    container_of(dev->driver, struct lkpi_drm_driver, drv);
+ 
++	mutex_enter(&lkpi_drm_lock);
++	if (ld->put_thread != curthread || ld->drm != dev ||
++	    ld->parent != dev->dev || ld->stuck || ld->released) {
++		/* Do not run driver teardown from an unexpected final put. */
++		ld->stuck = true;
++		ld->drm = NULL;
++		mutex_exit(&lkpi_drm_lock);
++		return;
++	}
++	mutex_exit(&lkpi_drm_lock);
+ 	if (ld->orig_release != NULL)
+ 		ld->orig_release(dev);
+-	put_device(ld->parent);
+ 	mutex_enter(&lkpi_drm_lock);
+ 	ld->drm = NULL;
+-	if (ld->put_thread != curthread)
+-		ld->stuck = true;
++	ld->witness = dev;
+ 	mutex_exit(&lkpi_drm_lock);
+-	/*
+-	 * The copy is marked released by the put that ends here
+-	 * (lkpi_drm_dev_put_action()), once the core no longer refers to
+-	 * dev->driver.
+-	 */
+ }
+ 
+ /* Frees the copies of released devices; lkpi_drm_lock held. */
+@@ -117,7 +123,7 @@ driver_reap_locked(void)
+ 	struct lkpi_drm_driver *ld, *n;
+ 
+ 	list_for_each_entry_safe(ld, n, &lkpi_drm_drivers, link) {
+-		if (ld->released) {
++		if (ld->released && !ld->drain_thread) {
+ 			list_del(&ld->link);
+ 			kfree(ld);
+ 		}
+@@ -136,7 +142,7 @@ driver_free(struct lkpi_drm_driver *ld)
+ static struct lkpi_drm_driver *
+ driver_copy(const struct drm_driver *driver, struct device *parent)
+ {
+-	struct lkpi_drm_driver *ld;
++	struct lkpi_drm_driver *ld, *other;
+ 	int i, n = driver->num_ioctls;
+ 
+ 	ld = kzalloc(struct_size(ld, table, n), GFP_KERNEL);
+@@ -156,6 +162,13 @@ driver_copy(const struct drm_driver *driver, struct device *parent)
+ 	ld->drv.ioctls = n > 0 ? ld->table : NULL;
+ 	mutex_enter(&lkpi_drm_lock);
+ 	driver_reap_locked();
++	list_for_each_entry(other, &lkpi_drm_drivers, link) {
++		if (other->parent == parent) {
++			mutex_exit(&lkpi_drm_lock);
++			kfree(ld);
++			return (NULL);
++		}
++	}
+ 	list_add(&ld->link, &lkpi_drm_drivers);
+ 	mutex_exit(&lkpi_drm_lock);
+ 	return (ld);
+@@ -178,6 +191,137 @@ driver_of_parent(struct device *parent)
+ 	return (found);
+ }
+ 
++/* Caller holds the live device through probe. */
++bool
++lkpi_drm_is_owner(struct drm_device *drm)
++{
++	struct lkpi_drm_driver *ld;
++	bool found = false;
++
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (drm && ld->drm == drm && !ld->stuck && !ld->released &&
++		    !ld->drain_thread && !ld->put_thread && ld->action_live &&
++		    ld->parent == drm->dev && drm->driver == &ld->drv) {
++			found = true;
++			break;
++		}
++	}
++	mutex_exit(&lkpi_drm_lock);
++	return (found);
++}
++
++/*
++ * Called under the serialized PCI callback. Reserve the exact driver copy
++ * through the last put, including Rust managed::release_all and return.
++ * A failed devm registration already reset its unregistered DRM device.
++ */
++bool
++lkpi_drm_arm(struct device *parent, struct drm_device **drm)
++{
++	struct lkpi_drm_driver *ld, *live = NULL;
++	bool ok = false;
++
++	*drm = NULL;
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (ld->parent != parent)
++			continue;
++		if (ld->stuck || ld->put_thread || ld->drain_thread)
++			goto out;
++		if (ld->released)
++			continue;
++		if (live || !ld->action_live || !ld->drm ||
++		    ld->drm->dev != parent || ld->drm->driver != &ld->drv ||
++		    kref_read(&ld->drm->ref) != 1)
++			goto out;
++		live = ld;
++	}
++	if (live) {
++		live->drain_thread = curthread;
++		*drm = live->drm;
++	}
++	ok = true;
++out:
++	mutex_exit(&lkpi_drm_lock);
++	return (ok);
++}
++
++/* No table lookup via a potentially stale action data pointer. */
++bool
++lkpi_drm_finalizing(struct drm_device *drm)
++{
++	struct lkpi_drm_driver *ld;
++	bool ok = false;
++
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (drm && ld->witness == drm && !ld->drm &&
++		    ld->put_thread == curthread && ld->drain_thread == curthread &&
++		    !ld->stuck && !ld->released) {
++			ok = true;
++			break;
++		}
++	}
++	mutex_exit(&lkpi_drm_lock);
++	return (ok);
++}
++
++/* Recheck after each devres callback, before consuming an older entry. */
++bool
++lkpi_drm_drain_ok(struct device *parent)
++{
++	struct lkpi_drm_driver *ld;
++	bool ok = true;
++	uint32_t expected = 1;
++
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (ld->parent != parent)
++			continue;
++		if (!ld->released)
++			++expected;
++		if (ld->stuck || ld->put_thread ||
++		    (!ld->released && (ld->drain_thread != curthread ||
++		    !ld->drm || kref_read(&ld->drm->ref) != 1))) {
++			ok = false;
++			break;
++		}
++	}
++	mutex_exit(&lkpi_drm_lock);
++	return (ok && __atomic_load_n(&parent->lkpi_refs,
++	    __ATOMIC_SEQ_CST) == expected);
++}
++
++bool
++lkpi_drm_finish(struct device *parent, bool had_drm)
++{
++	struct lkpi_drm_driver *ld, *done = NULL;
++	bool ok = false;
++
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (ld->parent != parent)
++			continue;
++		if (!ld->released || ld->stuck || ld->drm ||
++		    ld->witness || ld->put_thread)
++			goto out;
++		if (!ld->drain_thread)
++			continue;
++		if (done || ld->drain_thread != curthread)
++			goto out;
++		done = ld;
++	}
++	if (had_drm != (done != NULL))
++		goto out;
++	if (done)
++		done->drain_thread = NULL;
++	ok = true;
++out:
++	mutex_exit(&lkpi_drm_lock);
++	return (ok);
++}
++
+ /*
+  * The devres action of devm_drm_dev_alloc(), after the driver's remove()
+  * (or a failed probe): the driver's reference goes. The device was
+@@ -192,30 +336,61 @@ static void
+ lkpi_drm_dev_put_action(void *data)
+ {
+ 	struct drm_device *drm = data;
+-	struct lkpi_drm_driver *ld =
+-	    container_of(drm->driver, struct lkpi_drm_driver, drv);
++	struct lkpi_drm_driver *ld, *copy = NULL;
++	struct device *parent = NULL;
+ 	int ret;
+ 
+-	/* A non-final put can return zero without invoking release. */
+-	if ((drm->registered && (drm_dev_illumos_unplug)(drm) != 0) ||
+-	    kref_read(&drm->ref) != 1) {
+-		mutex_enter(&lkpi_drm_lock);
++	mutex_enter(&lkpi_drm_lock);
++	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
++		if (drm && ld->drm == drm) {
++			copy = ld;
++			break;
++		}
++	}
++	if (!copy) {
++		mutex_exit(&lkpi_drm_lock);
++		return;
++	}
++	ld = copy;
++	/* Only devm registration failure can reset before PCI arm. */
++	if (ld->stuck || ld->put_thread || ld->released ||
++	    ld->parent != drm->dev || drm->driver != &ld->drv ||
++	    (ld->action_live ? ld->drain_thread != curthread :
++	    ld->drain_thread != NULL)) {
+ 		ld->stuck = true;
+ 		mutex_exit(&lkpi_drm_lock);
+ 		return;
+ 	}
+-	mutex_enter(&lkpi_drm_lock);
+ 	ld->put_thread = curthread;
+ 	mutex_exit(&lkpi_drm_lock);
+-	ret = (drm_dev_illumos_put)(drm);
+-	/* drm may be gone. A concurrent put is not a completion witness. */
++	if ((drm->registered && (drm_dev_illumos_unplug)(drm) != 0) ||
++	    kref_read(&drm->ref) != 1)
++		ret = -EBUSY;
++	else
++		ret = (drm_dev_illumos_put)(drm);
++	/* Do not release the parent on a lost action or incomplete DDI free. */
++	if (ret == 0 && ld->action_live && !lkpi_pci_drm_complete(ld->parent))
++		ret = -EBUSY;
++	/* Never dereference drm after put. A non-final put can return zero. */
+ 	mutex_enter(&lkpi_drm_lock);
+-	ld->put_thread = NULL;
+-	if (ret == 0 && ld->drm == NULL && !ld->stuck)
++	if (ret == 0 && ld->witness && ld->drm == NULL && !ld->stuck &&
++	    ld->put_thread == curthread) {
++		parent = ld->parent;
+ 		ld->released = true;
+-	else
++	} else {
+ 		ld->stuck = true;
++	}
++	ld->put_thread = NULL;
++	ld->witness = NULL;
+ 	mutex_exit(&lkpi_drm_lock);
++	if (parent)
++		put_device(parent);
++}
++
++bool
++lkpi_drm_action_present(struct device *dev, struct drm_device *drm)
++{
++	return (lkpi_devres_matches(dev, lkpi_drm_dev_put_action, drm));
+ }
+ 
+ /*
+@@ -229,8 +404,10 @@ lkpi_drm_detach_begin(struct device *dev)
+ 	struct lkpi_drm_driver *ld = driver_of_parent(dev);
+ 
+ 	if (ld == NULL)
+-		return (0);
+-	if (kref_read(&ld->drm->ref) != 1)
++		return (lkpi_drm_detach_end(dev));
++	if (ld->stuck || ld->drain_thread || ld->put_thread ||
++	    !ld->action_live || ld->drm->dev != dev ||
++	    ld->drm->driver != &ld->drv || kref_read(&ld->drm->ref) != 1)
+ 		return (-EBUSY);
+ 	if (!ld->drm->registered)
+ 		return (0);
+@@ -246,7 +423,7 @@ lkpi_drm_detach_end(struct device *dev)
+ 
+ 	mutex_enter(&lkpi_drm_lock);
+ 	list_for_each_entry(ld, &lkpi_drm_drivers, link) {
+-		if (ld->parent == dev && ld->stuck && !ld->released)
++		if (ld->parent == dev && !ld->released)
+ 			ret = -EBUSY;
+ 	}
+ 	mutex_exit(&lkpi_drm_lock);
+@@ -265,7 +442,8 @@ lkpi_devm_drm_dev_alloc(struct device *parent,
+ 	void *p;
+ 	int ret;
+ 
+-	if (parent == NULL || lkpi_dev_dip(parent) == NULL)
++	if (parent == NULL || lkpi_dev_dip(parent) == NULL ||
++	    !lkpi_pci_devres_open(parent))
+ 		return (ERR_PTR(-EINVAL));
+ 	ld = driver_copy(driver, parent);
+ 	if (ld == NULL)
+@@ -278,9 +456,11 @@ lkpi_devm_drm_dev_alloc(struct device *parent,
+ 	/* The device structure may outlive detach: it holds its parent. */
+ 	get_device(parent);
+ 	drm = (struct drm_device *)((char *)p + offset);
+-	ld->drm = drm;
+ 	drm->dev = parent;
+ 	drm->dma_dev = parent;
++	mutex_enter(&lkpi_drm_lock);
++	ld->drm = drm;
++	mutex_exit(&lkpi_drm_lock);
+ 	/*
+ 	 * Linux drivers reach the device's user mappings through
+ 	 * anon_inode->i_mapping (to revoke them); the mappings are the
+@@ -295,6 +475,9 @@ lkpi_devm_drm_dev_alloc(struct device *parent,
+ 	}
+ 	if (devm_add_action_or_reset(parent, lkpi_drm_dev_put_action, drm) != 0)
+ 		return (ERR_PTR(-ENOMEM));
++	mutex_enter(&lkpi_drm_lock);
++	ld->action_live = true;
++	mutex_exit(&lkpi_drm_lock);
+ 	/*
+ 	 * The core's GEM, fence and reservation state exists from
+ 	 * registration on, and Linux drivers make GEM objects long before
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_fence.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_fence.c
+index 8ffb838d118b236b3bea70caa0e89a55c4fb0131..22488ae9b3850f3b9429bd2eb0ce8e764f221c65 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_fence.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_fence.c
+@@ -169,6 +169,17 @@ dma_fence_array_create(int num_fences, struct dma_fence **fences,
+ 	if (array == NULL)
+ 		return (NULL);
+ 	dma_fence_array_init(array, num_fences, fences, context, seqno);
++	/*
++	 * cfence::init may fail after array allocation. The child references
++	 * and storage still belong to the caller until create succeeds.
++	 * No callback has been installed on this private array.
++	 */
++	if (dma_fence_test_signaled_flag(&array->base)) {
++		array->num_fences = 0;
++		array->fences = NULL;
++		dma_fence_put(&array->base);
++		return (NULL);
++	}
+ 	return (array);
+ }
+ 
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+index 85282395d91fe72764611a14429ce201c5a42269..46a27bea731e98522b43afaf0e1567434c06faac 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+@@ -149,7 +149,30 @@ extern void lkpi_dma_drain_cancel(void);
+  */
+ extern int lkpi_pci_phys_lookup(resource_size_t phys, size_t size,
+     dev_info_t **dipp, uint_t *regnump, off_t *offp, void **owner, uint64_t *span);
+-extern void lkpi_bar_unpin(void *owner);
++struct drm_device;
++extern bool lkpi_drm_is_owner(struct drm_device *);
++extern bool lkpi_drm_finalizing(struct drm_device *);
++extern bool lkpi_drm_arm(struct device *, struct drm_device **);
++extern bool lkpi_drm_finish(struct device *, bool);
++extern bool lkpi_drm_drain_ok(struct device *);
++extern bool lkpi_devres_drain(struct device *, bool);
++extern bool lkpi_pci_devres_open(struct device *);
++extern bool lkpi_pci_devres_begin(struct device *, bool);
++extern bool lkpi_pci_drm_complete(struct device *);
++extern bool lkpi_pci_drain_begin(void);
++extern void lkpi_pci_drain_cancel(void);
++extern bool lkpi_drm_action_present(struct device *, struct drm_device *);
++extern bool lkpi_devres_matches(struct device *, void (*)(void *), void *);
++extern bool lkpi_bar_enter(void *, struct device *);
++extern void lkpi_bar_exit(void *);
++extern void lkpi_bar_fail(void *);
++extern bool lkpi_bar_unmap_allowed(void *, bool, bool);
++extern void lkpi_bar_unpin(void *);
++extern bool lkpi_io_idle(void);
++extern bool lkpi_io_sealed(void *, struct drm_device *, unsigned int);
++extern void *lkpi_io_pci_map(void *, dev_info_t *, uint_t, off_t,
++    unsigned long, uchar_t);
++extern void lkpi_io_pci_unmap(void *, void *);
+ 
+ /*
+  * The DMA attributes of a layer device (dma_set_mask() changes the
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+index e26832252ce018abb1e84975df1df6983d893063..44e8d6349d00eea3d2f9011b192660956cca160b 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+@@ -18,61 +18,371 @@
+  */
+ 
+ #include <linux/io.h>
++#include <drm/drm_device.h>
++#include <drm/drm_managed.h>
+ #include <linux/slab.h>
+ #include <linux/list.h>
+ #include <linux/bug.h>
+ #include "lkpi_internal.h"
+ #include "lkpi_mem.h"
+ 
++enum lkpi_map_class {
++	LKPI_IO_GENERIC,
++	LKPI_IO_PCI,
++	LKPI_IO_GGTT,
++	LKPI_IO_DRMM
++};
++
++/*
++ * All BAR users share one registry. Preserve the handle and the occupied
++ * virtual interval while DDI free sleeps. The PCI pin covers setup before
++ * insertion and the gap between removal of the record and unpin.
++ */
+ struct lkpi_iomap {
+ 	struct list_head	im_link;
+ 	caddr_t			im_kva;
+ 	ddi_acc_handle_t	im_handle;
+ 	void			*im_owner;
++	unsigned long		im_size;
++	enum lkpi_map_class	im_class;
++	struct drm_device	*im_drm;
++	void			**im_slot;
++	kthread_t		*im_setup;
++	bool			im_closing;
++	bool			im_broken;
++	bool			im_reported;
+ };
+ 
+-/* A driver has a handful of register mappings: a list is enough. */
+ static kmutex_t lkpi_io_lock;
+ static struct list_head lkpi_iomaps;
+ static bool lkpi_io_ready;
+ 
+-static void __iomem *
+-lkpi_ioremap(resource_size_t phys, unsigned long size, uchar_t order)
++/* Caller holds lp_cmd_lock, then lkpi_io_lock. No DDI calls under either. */
++bool
++lkpi_io_sealed(void *owner, struct drm_device *drm, unsigned int pins)
++{
++	struct lkpi_iomap *im;
++	bool ok = true;
++
++	mutex_enter(&lkpi_io_lock);
++	list_for_each_entry(im, &lkpi_iomaps, im_link) {
++		if (im->im_owner != owner)
++			continue;
++		if (!pins || !drm || im->im_class != LKPI_IO_DRMM ||
++		    im->im_drm != drm || im->im_setup || im->im_closing ||
++		    im->im_broken || !im->im_handle || !im->im_slot ||
++		    *im->im_slot != im->im_kva) {
++			ok = false;
++			break;
++		}
++		--pins;
++	}
++	mutex_exit(&lkpi_io_lock);
++	return (ok && !pins);
++}
++
++static bool
++lkpi_io_unique(struct lkpi_iomap *im)
++{
++	struct lkpi_iomap *other;
++	uintptr_t a = (uintptr_t)im->im_kva;
++
++	if (!a || !im->im_handle || im->im_size - 1 > ~(uintptr_t)0 - a)
++		im->im_broken = true;
++	list_for_each_entry(other, &lkpi_iomaps, im_link) {
++		uintptr_t b = (uintptr_t)other->im_kva;
++
++		if ((im->im_slot && im->im_slot == other->im_slot) ||
++		    im->im_handle == other->im_handle ||
++		    (a <= b ? b - a < im->im_size : a - b < other->im_size)) {
++			/* A slot, address or handle must have a single owner. */
++			im->im_broken = true;
++			other->im_broken = true;
++		}
++	}
++	list_add(&im->im_link, &lkpi_iomaps);
++	return (!im->im_broken);
++}
++
++/*
++ * A conflict can span two PCI functions. Broken records keep their pins
++ * permanently. Report each outside lkpi_io_lock to preserve lock order.
++ */
++static void
++lkpi_io_quarantine(void)
++{
++	struct lkpi_iomap *im;
++	void *owner;
++
++	for (;;) {
++		owner = NULL;
++		mutex_enter(&lkpi_io_lock);
++		list_for_each_entry(im, &lkpi_iomaps, im_link) {
++			if (im->im_broken && !im->im_reported) {
++				im->im_reported = true;
++				owner = im->im_owner;
++				break;
++			}
++		}
++		mutex_exit(&lkpi_io_lock);
++		if (!owner)
++			break;
++		lkpi_bar_fail(owner);
++	}
++}
++
++/* im_closing gives this thread exclusive teardown. */
++static int
++lkpi_io_free(struct lkpi_iomap *im)
++{
++	bool changed = false;
++	ddi_acc_handle_t h = im->im_handle;
++	void *owner = im->im_owner;
++
++	ddi_regs_map_free(&h);
++	mutex_enter(&lkpi_io_lock);
++	if (h != NULL || im->im_broken) {
++		im->im_broken = true;
++		mutex_exit(&lkpi_io_lock);
++		lkpi_bar_fail(owner);
++		return (-EIO);
++	}
++	/* DDI may sleep. Never erase a replacement in the published slot. */
++	if (!im->im_setup && im->im_slot) {
++		changed = *im->im_slot != im->im_kva;
++		if (!changed)
++			*im->im_slot = NULL;
++	}
++	list_del(&im->im_link);
++	mutex_exit(&lkpi_io_lock);
++	kmem_free(im, sizeof (*im));
++	/* DDI released the old mapping. Keep its PCI pin until failure latches. */
++	if (changed)
++		lkpi_bar_fail(owner);
++	lkpi_bar_unpin(owner);
++	return (changed ? -EIO : 0);
++}
++
++/*
++ * PCI and generic callers have separate namespaces. GGTT needs the live
++ * device and the actual slot. DRMM callbacks match the object itself,
++ * including registration failure before publication.
++ */
++static int
++lkpi_io_unmap(enum lkpi_map_class kind, void *owner, void *addr,
++    struct drm_device *drm, void **slot, void *action)
++{
++	struct lkpi_iomap *im, *found = NULL;
++	bool final = kind == LKPI_IO_DRMM && lkpi_drm_finalizing(drm);
++	bool reject = false;
++
++	if (!lkpi_io_ready)
++		return (-EINVAL);
++	mutex_enter(&lkpi_io_lock);
++	list_for_each_entry(im, &lkpi_iomaps, im_link) {
++		if (im->im_class != kind || (action ? (void *)im != action :
++		    ((void *)im->im_kva != addr || im->im_slot != slot)))
++			continue;
++		if (kind == LKPI_IO_PCI && im->im_owner != owner)
++			continue;
++		if (im->im_closing || im->im_broken)
++			break;
++		if (kind == LKPI_IO_DRMM) {
++			if (im->im_drm != drm ||
++			    (im->im_setup ? im->im_setup != curthread : !final))
++				reject = true;
++		} else if (im->im_setup || im->im_drm != drm) {
++			break;
++		}
++		if (!reject && !im->im_setup && im->im_slot &&
++		    *im->im_slot != im->im_kva)
++			reject = true;
++		im->im_closing = true;
++		found = im;
++		break;
++	}
++	mutex_exit(&lkpi_io_lock);
++	if (!found)
++		return (-ENOENT);
++	if (reject || (!found->im_setup &&
++	    !lkpi_bar_unmap_allowed(found->im_owner, kind == LKPI_IO_DRMM,
++	    kind == LKPI_IO_GGTT))) {
++		lkpi_bar_fail(found->im_owner);
++		return (-EPERM);
++	}
++	return (lkpi_io_free(found));
++}
++
++static void
++lkpi_drmm_unmap(struct drm_device *drm, void *data)
++{
++	if (data && lkpi_io_unmap(LKPI_IO_DRMM, NULL, NULL, drm, NULL, data))
++		WARN(1, "managed BAR action did not complete");
++}
++
++/*
++ * Caller transfers its setup pin. Match the PCI parent before setup and
++ * again at publication. Only the serialized probe thread may register or
++ * cancel a pending action. The slot lives until its exact unmap.
++ */
++static int
++lkpi_io_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
++    unsigned long size, uchar_t order, enum lkpi_map_class kind,
++    struct drm_device *drm, void **out)
+ {
+ 	ddi_device_acc_attr_t acc = {
+ 		.devacc_attr_version = DDI_DEVICE_ATTR_V0,
+-		.devacc_attr_endian_flags = DDI_NEVERSWAP_ACC,
++		.devacc_attr_endian_flags = kind == LKPI_IO_PCI ?
++		    DDI_STRUCTURE_LE_ACC : DDI_NEVERSWAP_ACC,
+ 		.devacc_attr_dataorder = order
+ 	};
+ 	struct lkpi_iomap *im;
++	bool admitted, occupied, unique;
++	int err;
++
++	if (!lkpi_io_ready || !size ||
++	    !lkpi_bar_enter(owner, drm ? drm->dev : NULL)) {
++		lkpi_bar_unpin(owner);
++		return (-EPERM);
++	}
++	lkpi_bar_exit(owner);
++	im = kmem_zalloc(sizeof (*im), KM_SLEEP);
++	im->im_owner = owner;
++	im->im_size = size;
++	im->im_class = kind;
++	im->im_drm = drm;
++	im->im_slot = drm ? out : NULL;
++	im->im_setup = curthread;
++	if (ddi_regs_map_setup(dip, regnum, &im->im_kva, (offset_t)off,
++	    (offset_t)size, &acc, &im->im_handle) != DDI_SUCCESS) {
++		kmem_free(im, sizeof (*im));
++		lkpi_bar_unpin(owner);
++		return (-EIO);
++	}
++
++	admitted = lkpi_bar_enter(owner, drm ? drm->dev : NULL);
++	mutex_enter(&lkpi_io_lock);
++	unique = lkpi_io_unique(im);
++	/* Revalidate the caller slot after the sleeping DDI setup. */
++	occupied = admitted && unique && im->im_slot && *im->im_slot;
++	if (!admitted || !unique || occupied)
++		im->im_closing = true;
++	else if (kind != LKPI_IO_DRMM) {
++		im->im_setup = NULL;
++		*out = im->im_kva;
++	}
++	mutex_exit(&lkpi_io_lock);
++	if (admitted)
++		lkpi_bar_exit(owner);
++	if (!unique) {
++		lkpi_io_quarantine();
++		return (-EIO);
++	}
++	if (!admitted || occupied) {
++		if (occupied)
++			lkpi_bar_fail(owner);
++		(void) lkpi_io_free(im);
++		return (-EBUSY);
++	}
++	if (kind != LKPI_IO_DRMM)
++		return (0);
++
++	err = drmm_add_action_or_reset(drm, lkpi_drmm_unmap, im);
++	if (err)
++		return (err);
++	err = -EBUSY;
++	if (lkpi_drm_is_owner(drm) && lkpi_bar_enter(owner, drm->dev)) {
++		mutex_enter(&lkpi_io_lock);
++		if (im->im_setup == curthread && !im->im_closing &&
++		    !im->im_broken && !*out) {
++			im->im_setup = NULL;
++			*out = im->im_kva;
++			err = 0;
++		}
++		mutex_exit(&lkpi_io_lock);
++		lkpi_bar_exit(owner);
++	}
++	if (err)
++		drmm_release_action(drm, lkpi_drmm_unmap, im);
++	return (err);
++}
++
++void *
++lkpi_io_pci_map(void *owner, dev_info_t *dip, uint_t regnum, off_t off,
++    unsigned long size, uchar_t order)
++{
++	void *addr = NULL;
++
++	(void) lkpi_io_map(owner, dip, regnum, off, size, order, LKPI_IO_PCI,
++	    NULL, &addr);
++	return (addr);
++}
++
++void
++lkpi_io_pci_unmap(void *owner, void *addr)
++{
++	if (lkpi_io_unmap(LKPI_IO_PCI, owner, addr, NULL, NULL, NULL))
++		WARN(1, "pci_iounmap: no matching live BAR for %p", addr);
++}
++
++static int
++lkpi_ioremap_setup(resource_size_t phys, unsigned long size, uchar_t order,
++    enum lkpi_map_class kind, struct drm_device *drm, void **out)
++{
+ 	dev_info_t *dip;
+ 	uint_t regnum;
+ 	off_t off, actual;
+ 	uint64_t span;
+ 	void *owner;
+ 
+-	if (!lkpi_io_ready || size == 0)
+-		return (NULL);
++	if (!lkpi_io_ready || !size || !out || *out ||
++	    ((kind == LKPI_IO_DRMM || kind == LKPI_IO_GGTT) &&
++	    (!drm || !lkpi_drm_is_owner(drm) || !drm->dev)))
++		return (-EINVAL);
+ 	if (lkpi_pci_phys_lookup(phys, size, &dip, &regnum, &off, &owner,
+ 	    &span) != 0)
+-		return (NULL);
++		return (-ENXIO);
+ 	if (ddi_dev_regsize(dip, regnum, &actual) != DDI_SUCCESS ||
+ 	    actual <= 0 || (uint64_t)actual != span) {
+ 		lkpi_bar_unpin(owner);
+-		return (NULL);
++		return (-EIO);
+ 	}
+-	im = kmem_zalloc(sizeof (*im), KM_SLEEP);
+-	im->im_owner = owner;
+-	if (ddi_regs_map_setup(dip, regnum, &im->im_kva, (offset_t)off,
+-	    (offset_t)size, &acc, &im->im_handle) != DDI_SUCCESS) {
+-		lkpi_bar_unpin(owner);
+-		kmem_free(im, sizeof (*im));
+-		return (NULL);
+-	}
+-	mutex_enter(&lkpi_io_lock);
+-	list_add(&im->im_link, &lkpi_iomaps);
+-	mutex_exit(&lkpi_io_lock);
+-	return (im->im_kva);
++	return (lkpi_io_map(owner, dip, regnum, off, size, order, kind, drm, out));
++}
++
++int
++lkpi_drmm_ioremap(struct drm_device *drm, resource_size_t phys,
++    unsigned long size, void __iomem **out)
++{
++	return (lkpi_ioremap_setup(phys, size, DDI_STRICTORDER_ACC,
++	    LKPI_IO_DRMM, drm, out));
++}
++
++int
++lkpi_ggtt_ioremap(struct drm_device *drm, resource_size_t phys,
++    unsigned long size, bool wc, void __iomem **out)
++{
++	return (lkpi_ioremap_setup(phys, size,
++	    wc ? DDI_MERGING_OK_ACC : DDI_STRICTORDER_ACC,
++	    LKPI_IO_GGTT, drm, out));
++}
++
++int
++lkpi_ggtt_iounmap(struct drm_device *drm, void __iomem **slot)
++{
++	if (!slot || !*slot || !lkpi_drm_is_owner(drm))
++		return (-EINVAL);
++	return (lkpi_io_unmap(LKPI_IO_GGTT, NULL, *slot, drm, slot, NULL));
++}
++
++static void __iomem *
++lkpi_ioremap(resource_size_t phys, unsigned long size, uchar_t order)
++{
++	void *addr = NULL;
++
++	(void) lkpi_ioremap_setup(phys, size, order, LKPI_IO_GENERIC, NULL,
++	    &addr);
++	return (addr);
+ }
+ 
+ void __iomem *
+@@ -96,27 +406,10 @@ ioremap_wc(resource_size_t offset, unsigned long size)
+ void
+ iounmap(volatile void __iomem *addr)
+ {
+-	struct lkpi_iomap *im, *found = NULL;
+-
+-	if (addr == NULL || !lkpi_io_ready)
+-		return;
+-	mutex_enter(&lkpi_io_lock);
+-	list_for_each_entry(im, &lkpi_iomaps, im_link) {
+-		if (im->im_kva == (caddr_t)(uintptr_t)addr) {
+-			list_del(&im->im_link);
+-			found = im;
+-			break;
+-		}
+-	}
+-	mutex_exit(&lkpi_io_lock);
+-	if (found == NULL) {
+-		WARN(1, "iounmap: %p is not an ioremap() address",
++	if (addr && lkpi_io_unmap(LKPI_IO_GENERIC, NULL,
++	    (void *)(uintptr_t)addr, NULL, NULL, NULL))
++		WARN(1, "iounmap: no matching live generic mapping for %p",
+ 		    (void *)(uintptr_t)addr);
+-		return;
+-	}
+-	ddi_regs_map_free(&found->im_handle);
+-	lkpi_bar_unpin(found->im_owner);
+-	kmem_free(found, sizeof (*found));
+ }
+ 
+ int
+@@ -150,21 +443,22 @@ lkpi_io_init(void)
+ 	lkpi_io_ready = true;
+ }
+ 
++bool
++lkpi_io_idle(void)
++{
++	bool idle;
++
++	mutex_enter(&lkpi_io_lock);
++	idle = list_empty(&lkpi_iomaps);
++	mutex_exit(&lkpi_io_lock);
++	return (idle);
++}
++
+ void
+ lkpi_io_fini(void)
+ {
+-	struct lkpi_iomap *im, *tmp;
+-	unsigned long n = 0;
+-
++	/* Module removal is vetoed while any BAR is still owned. */
++	ASSERT(list_empty(&lkpi_iomaps));
+ 	lkpi_io_ready = false;
+-	list_for_each_entry_safe(im, tmp, &lkpi_iomaps, im_link) {
+-		list_del(&im->im_link);
+-		ddi_regs_map_free(&im->im_handle);
+-		lkpi_bar_unpin(im->im_owner);
+-		kmem_free(im, sizeof (*im));
+-		n++;
+-	}
+-	if (n != 0)
+-		cmn_err(CE_WARN, "linuxkpi: %lu ioremap() mappings left", n);
+ 	(mutex_destroy)(&lkpi_io_lock);
+ }
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
+index 81283a07e6034e6bfdc8eef7b7a30add5672b0bf..feab90d2777d600d08fe6022dcf84365dc7a7fd5 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
+@@ -101,8 +101,13 @@ _fini(void)
+ 		cmn_err(CE_WARN, "linuxkpi: DMA mappings still held");
+ 		return (EBUSY);
+ 	}
++	if (!lkpi_pci_drain_begin()) {
++		lkpi_dma_drain_cancel();
++		return (EBUSY);
++	}
+ 	ret = mod_remove(&lkpi_modlinkage);
+ 	if (ret != 0) {
++		lkpi_pci_drain_cancel();
+ 		lkpi_dma_drain_cancel();
+ 		return (ret);
+ 	}
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index faa3dd1263eb37818fd0027e1b2968da03dad4f6..7bc1a0d837937f8203a87364d76c1fca66064ebf 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -127,11 +127,13 @@ struct lkpi_pci_pending {
+ struct lkpi_pdev {
+ 	struct pci_dev lp_pdev;
+ 	struct list_head lp_link;	/* lkpi_pci_devs or lkpi_pci_foreign */
+-	kmutex_t lp_lock;		/* maps, outstanding pins and admission */
+-	unsigned int lp_map_users;
++	unsigned int lp_map_users;	/* protected by lp_cmd_lock */
+ 	bool lp_maps_closed;
++	bool lp_draining;
++	bool lp_devres_started;
++	bool lp_had_drm;
++	bool lp_releasable;
+ 	const struct lkpi_bar_translation *lp_translation;
+-	struct list_head lp_maps;	/* struct lkpi_iomap */
+ 	bool lp_held;			/* foreign: ndi_hold_devi() */
+ 	bool lp_cached;			/* foreign: on lkpi_pci_foreign */
+ 	bool lp_removed;		/* attached: remove() has run */
+@@ -146,19 +148,13 @@ struct lkpi_pdev {
+ 	kthread_t *lp_cmd_thread;
+ 	u16 lp_expected_command;
+ 	bool lp_probe_started;
++	bool lp_probe_active;
+ 	bool lp_claim_done;
+ 	bool lp_closed;
+ 	bool lp_mutated;
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+ };
+ 
+-/* One pci_iomap() mapping. */
+-struct lkpi_iomap {
+-	struct list_head lm_link;
+-	void *lm_addr;
+-	ddi_acc_handle_t lm_h;
+-};
+-
+ #define	LKPI_PCI_MAX_DRIVERS	8
+ #define	LKPI_PCI_CFG_SIZE	256	/* conventional config space */
+ #define	LKPI_PCIE_CFG_SIZE	4096	/* PCI Express config space */
+@@ -170,6 +166,7 @@ static struct list_head lkpi_pci_foreign;	/* cached foreign wrappers */
+ static struct pci_driver *lkpi_pci_drivers[LKPI_PCI_MAX_DRIVERS];
+ static struct pci_dev *lkpi_stolen_owner;
+ static bool lkpi_pci_power_logged;
++static bool lkpi_pci_draining;
+ 
+ static struct lkpi_pdev *
+ lkpi_pdev(const struct pci_dev *pdev)
+@@ -183,6 +180,7 @@ lkpi_pci_init(void)
+ 	int ret;
+ 
+ 	(mutex_init)(&lkpi_pci_lock, NULL, MUTEX_DRIVER, NULL);
++	lkpi_pci_draining = false;
+ 	INIT_LIST_HEAD(&lkpi_pci_devs);
+ 	INIT_LIST_HEAD(&lkpi_pci_pending);
+ 	INIT_LIST_HEAD(&lkpi_pci_foreign);
+@@ -192,6 +190,28 @@ lkpi_pci_init(void)
+ 	return (ret);
+ }
+ 
++bool
++lkpi_pci_drain_begin(void)
++{
++	bool ok;
++
++	mutex_enter(&lkpi_pci_lock);
++	ok = !lkpi_pci_draining && list_empty(&lkpi_pci_devs) &&
++	    list_empty(&lkpi_pci_pending) && lkpi_io_idle();
++	if (ok)
++		lkpi_pci_draining = true;
++	mutex_exit(&lkpi_pci_lock);
++	return (ok);
++}
++
++void
++lkpi_pci_drain_cancel(void)
++{
++	mutex_enter(&lkpi_pci_lock);
++	lkpi_pci_draining = false;
++	mutex_exit(&lkpi_pci_lock);
++}
++
+ static void lkpi_pci_uncache_all(void);
+ 
+ void
+@@ -303,15 +323,16 @@ lkpi_cfg_check(const struct pci_dev *dev, int where, int size)
+ }
+ 
+ /* Both error channels must be clean. Never reset a preexisting fault. */
++/* Only inspect the live FMA handle. No config transaction. */
+ static int
+-lkpi_cfg_status(struct lkpi_pdev *lp)
++lkpi_cfg_handle_status(struct lkpi_pdev *lp)
+ {
+ 	ddi_fm_error_t err = { .fme_version = DDI_FME_VERSION,
+ 	    .fme_status = DDI_FM_UNKNOWN };
+ 	ddi_acc_handle_t h;
+ 	int status;
+ 
+-	if (lp->lp_closed || (h = lp->lp_pdev.lkpi_cfg) == NULL)
++	if ((h = lp->lp_pdev.lkpi_cfg) == NULL)
+ 		return (-ENODEV);
+ 	if (lp->lp_cfg_fault)
+ 		return (-EIO);
+@@ -326,6 +347,14 @@ lkpi_cfg_status(struct lkpi_pdev *lp)
+ 	return (0);
+ }
+ 
++static int
++lkpi_cfg_status(struct lkpi_pdev *lp)
++{
++	if (lp->lp_closed)
++		return (-ENODEV);
++	return (lkpi_cfg_handle_status(lp));
++}
++
+ static int
+ lkpi_cfg_read_locked(const struct pci_dev *dev, int where, int size, u32 *val)
+ {
+@@ -566,19 +595,6 @@ out:
+ 	return (ret);
+ }
+ 
+-/* A physical mapping outlives lookup and a DDI setup may sleep. */
+-static bool
+-lkpi_maps_close(struct lkpi_pdev *lp)
+-{
+-	bool idle;
+-
+-	mutex_enter(&lp->lp_lock);
+-	lp->lp_maps_closed = true;
+-	idle = lp->lp_map_users == 0;
+-	mutex_exit(&lp->lp_lock);
+-	return (idle);
+-}
+-
+ int
+ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ {
+@@ -1040,31 +1056,97 @@ pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar)
+ 
+ /* --- BAR mappings ------------------------------------------------------ */
+ 
++/*
++ * Lock order: PCI registry (physical lookup), lp_cmd_lock, IO registry.
++ * Setup and free may sleep. They hold a pin, never one of these locks.
++ */
++static bool
++lkpi_bar_open_locked(struct lkpi_pdev *lp)
++{
++	return (!lp->lp_closed && !lp->lp_maps_closed && lp->lp_probe_started &&
++	    lp->lp_driver_held && lp->lp_translation && lp->lp_grant &&
++	    lp->lp_translation->owner == lp->lp_grant &&
++	    lp->lp_grant->dip == lp->lp_pdev.dev.lkpi_dip &&
++	    !lp->lp_cfg_fault &&
++	    ((lp->lp_probe_active && lp->lp_cmd_thread == curthread &&
++	    !lp->lp_claim_done && lp->lp_master_state == LKPI_MASTER_UNCLAIMED) ||
++	    lp->lp_master_state == LKPI_MASTER_CLAIMED));
++}
++
+ static bool
+ lkpi_bar_pin(struct lkpi_pdev *lp)
+ {
+ 	bool ok;
+ 
+-	mutex_enter(&lp->lp_lock);
+-	ok = !lp->lp_maps_closed && lp->lp_map_users != ~0U &&
+-	    lp->lp_translation && lp->lp_grant &&
+-	    lp->lp_translation->owner == lp->lp_grant &&
+-	    lp->lp_grant->dip == lp->lp_pdev.dev.lkpi_dip;
++	mutex_enter(&lp->lp_cmd_lock);
++	ok = lkpi_bar_open_locked(lp) && lp->lp_map_users != ~0U;
+ 	if (ok)
+ 		++lp->lp_map_users;
+-	mutex_exit(&lp->lp_lock);
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ok);
++}
++
++/* On success the caller must drop lp_cmd_lock with lkpi_bar_exit. */
++bool
++lkpi_bar_enter(void *owner, struct device *parent)
++{
++	struct lkpi_pdev *lp = owner;
++
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_map_users && lkpi_bar_open_locked(lp) &&
++	    (!parent || (parent == &lp->lp_pdev.dev &&
++	    lp->lp_cmd_thread == curthread && lp->lp_probe_active &&
++	    lp->lp_master_state == LKPI_MASTER_CLAIMED)))
++		return (true);
++	mutex_exit(&lp->lp_cmd_lock);
++	return (false);
++}
++
++void
++lkpi_bar_exit(void *owner)
++{
++	struct lkpi_pdev *lp = owner;
++
++	mutex_exit(&lp->lp_cmd_lock);
++}
++
++bool
++lkpi_bar_unmap_allowed(void *owner, bool managed, bool ggtt)
++{
++	struct lkpi_pdev *lp = owner;
++	bool ok;
++
++	mutex_enter(&lp->lp_cmd_lock);
++	ok = lp->lp_map_users && lp->lp_driver_held && !lp->lp_cfg_fault &&
++	    lp->lp_master_state != LKPI_MASTER_QUARANTINED &&
++	    (managed ? (lp->lp_closed && lp->lp_draining && lp->lp_had_drm &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED) : !lp->lp_closed) &&
++	    (!(managed || ggtt) || lp->lp_cmd_thread == curthread);
++	mutex_exit(&lp->lp_cmd_lock);
+ 	return (ok);
+ }
+ 
++void
++lkpi_bar_fail(void *owner)
++{
++	struct lkpi_pdev *lp = owner;
++
++	mutex_enter(&lp->lp_cmd_lock);
++	if (lp->lp_master_state != LKPI_MASTER_QUARANTINED)
++		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
++		    "unresolved BAR mapping");
++	mutex_exit(&lp->lp_cmd_lock);
++}
++
+ void
+ lkpi_bar_unpin(void *owner)
+ {
+ 	struct lkpi_pdev *lp = owner;
+ 
+-	mutex_enter(&lp->lp_lock);
++	mutex_enter(&lp->lp_cmd_lock);
+ 	ASSERT(lp->lp_map_users);
+ 	--lp->lp_map_users;
+-	mutex_exit(&lp->lp_lock);
++	mutex_exit(&lp->lp_cmd_lock);
+ }
+ 
+ static void __iomem *
+@@ -1072,10 +1154,6 @@ lkpi_pci_map(struct pci_dev *dev, int bar, unsigned long offset,
+     unsigned long maxlen, uint8_t order)
+ {
+ 	struct lkpi_pdev *lp;
+-	struct lkpi_iomap *m;
+-	ddi_device_acc_attr_t attr;
+-	ddi_acc_handle_t h;
+-	caddr_t addr;
+ 	off_t size, len;
+ 	const struct lkpi_bar_slot *slot;
+ 	int regnum;
+@@ -1098,27 +1176,8 @@ lkpi_pci_map(struct pci_dev *dev, int bar, unsigned long offset,
+ 	if (maxlen != 0 && maxlen < (unsigned long)len)
+ 		len = (off_t)maxlen;
+ 
+-	bzero(&attr, sizeof (attr));
+-	attr.devacc_attr_version = DDI_DEVICE_ATTR_V0;
+-	attr.devacc_attr_endian_flags = DDI_STRUCTURE_LE_ACC;
+-	attr.devacc_attr_dataorder = order;
+-	if (ddi_regs_map_setup(dev->dev.lkpi_dip, regnum, &addr,
+-	    (offset_t)offset, (offset_t)len, &attr, &h) != DDI_SUCCESS) {
+-		dev_err(&dev->dev, "cannot map BAR %d (offset 0x%lx, "
+-		    "length 0x%lx)\n", bar, offset, (unsigned long)len);
+-		lkpi_bar_unpin(lp);
+-		return (NULL);
+-	}
+-
+-	m = kmem_alloc(sizeof (*m), KM_SLEEP);
+-	m->lm_addr = addr;
+-	m->lm_h = h;
+-	mutex_enter(&lp->lp_lock);
+-	list_add(&m->lm_link, &lp->lp_maps);
+-	ASSERT(lp->lp_map_users);
+-	--lp->lp_map_users;
+-	mutex_exit(&lp->lp_lock);
+-	return ((void __iomem *)addr);
++	return (lkpi_io_pci_map(lp, dev->dev.lkpi_dip, regnum, offset, len,
++	    order));
+ }
+ 
+ void __iomem *
+@@ -1140,55 +1199,12 @@ pci_iomap_wc(struct pci_dev *dev, int bar, unsigned long maxlen)
+ 	return (lkpi_pci_map(dev, bar, 0, maxlen, DDI_MERGING_OK_ACC));
+ }
+ 
+-/*
+- * Unmaps a pci_iomap() mapping; any other address is passed to iounmap(),
+- * as Linux's pci_iounmap() does for MMIO.
+- */
++/* A wrong device or wrong class cannot consume another mapping. */
+ void
+ pci_iounmap(struct pci_dev *dev, void __iomem *addr)
+ {
+-	struct lkpi_pdev *lp;
+-	struct lkpi_iomap *m, *found = NULL;
+-
+-	if (addr == NULL)
+-		return;
+-	if (dev != NULL && !dev->lkpi_foreign) {
+-		lp = lkpi_pdev(dev);
+-		mutex_enter(&lp->lp_lock);
+-		list_for_each_entry(m, &lp->lp_maps, lm_link) {
+-			if (m->lm_addr == (void *)addr) {
+-				list_del(&m->lm_link);
+-				found = m;
+-				break;
+-			}
+-		}
+-		mutex_exit(&lp->lp_lock);
+-	}
+-	if (found == NULL) {
+-		iounmap(addr);
+-		return;
+-	}
+-	ddi_regs_map_free(&found->lm_h);
+-	kmem_free(found, sizeof (*found));
+-}
+-
+-static void
+-lkpi_pci_unmap_all(struct lkpi_pdev *lp)
+-{
+-	struct lkpi_iomap *m;
+-
+-	for (;;) {
+-		mutex_enter(&lp->lp_lock);
+-		if (list_empty(&lp->lp_maps)) {
+-			mutex_exit(&lp->lp_lock);
+-			return;
+-		}
+-		m = list_first_entry(&lp->lp_maps, struct lkpi_iomap, lm_link);
+-		list_del(&m->lm_link);
+-		mutex_exit(&lp->lp_lock);
+-		ddi_regs_map_free(&m->lm_h);
+-		kmem_free(m, sizeof (*m));
+-	}
++	if (addr && dev && !dev->lkpi_foreign)
++		lkpi_io_pci_unmap(lkpi_pdev(dev), addr);
+ }
+ 
+ int
+@@ -1543,7 +1559,6 @@ lkpi_pci_free(struct lkpi_pdev *lp)
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+ 	(mutex_destroy)(&lp->lp_cmd_lock);
+-	(mutex_destroy)(&lp->lp_lock);
+ 	if (lp->lp_held)
+ 		ndi_rele_devi(dip);
+ 	kmem_free(lp, sizeof (*lp));
+@@ -1555,6 +1570,50 @@ lkpi_pci_dev_release(struct device *dev)
+ 	lkpi_pci_free(lkpi_pdev(to_pci_dev(dev)));
+ }
+ 
++/*
++ * The generic release helper cannot bypass an active PCI callback.
++ * Only the reserved thread may consume the armed devres list, once.
++ */
++bool
++lkpi_pci_devres_begin(struct device *dev, bool checked)
++{
++	struct lkpi_pdev *lp;
++	bool ok;
++
++	if (dev->release != lkpi_pci_dev_release)
++		return (!checked);
++	lp = lkpi_pdev(to_pci_dev(dev));
++	mutex_enter(&lp->lp_cmd_lock);
++	if (checked) {
++		ok = lp->lp_closed && lp->lp_draining && !lp->lp_devres_started &&
++		    lp->lp_busy_thread == curthread && lp->lp_cmd_thread == curthread;
++		if (ok)
++			lp->lp_devres_started = true;
++	} else {
++		/* Foreign wrappers or failures before a callback started. */
++		ok = !lp->lp_probe_started && !lp->lp_probe_active &&
++		    !lp->lp_closed && !lp->lp_cmd_thread;
++	}
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ok);
++}
++
++/* Called with devres_lock, never the other way round. */
++bool
++lkpi_pci_devres_open(struct device *dev)
++{
++	struct lkpi_pdev *lp;
++	bool ok;
++
++	if (dev->release != lkpi_pci_dev_release)
++		return (true);
++	lp = lkpi_pdev(to_pci_dev(dev));
++	mutex_enter(&lp->lp_cmd_lock);
++	ok = !lp->lp_closed && lp->lp_master_state != LKPI_MASTER_QUARANTINED;
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ok);
++}
++
+ /*
+  * A struct pci_dev for a PCI node: identity, config space, capabilities
+  * and (for the driver's own node) BARs. NULL if the node is not a PCI
+@@ -1576,10 +1635,8 @@ lkpi_pci_new(dev_info_t *dip, bool foreign)
+ 		return (NULL);
+ 
+ 	lp = kmem_zalloc(sizeof (*lp), KM_SLEEP);
+-	(mutex_init)(&lp->lp_lock, NULL, MUTEX_DRIVER, NULL);
+ 	(mutex_init)(&lp->lp_cmd_lock, NULL, MUTEX_DRIVER, NULL);
+ 	lp->lp_master_state = LKPI_MASTER_UNCLAIMED;
+-	INIT_LIST_HEAD(&lp->lp_maps);
+ 	INIT_LIST_HEAD(&lp->lp_link);
+ 	pdev = &lp->lp_pdev;
+ 
+@@ -1843,6 +1900,8 @@ lkpi_pci_reserve_node(dev_info_t *dip, struct lkpi_pci_pending *pending)
+ 	struct lkpi_pci_pending *p;
+ 
+ 	mutex_enter(&lkpi_pci_lock);
++	if (lkpi_pci_draining)
++		goto busy;
+ 	list_for_each_entry(lp, &lkpi_pci_devs, lp_link) {
+ 		if (lp->lp_pdev.dev.lkpi_dip == dip)
+ 			goto busy;
+@@ -1894,20 +1953,103 @@ lkpi_pci_finish_callback(struct lkpi_pdev *lp)
+ 	mutex_exit(&lkpi_pci_lock);
+ }
+ 
++/* Phase one. Seal admission; validate the exact surviving DRM actions. */
+ static bool
+-lkpi_pci_close_config(struct lkpi_pdev *lp)
++lkpi_pci_close_config(struct lkpi_pdev *lp, struct drm_device **drm)
+ {
++	struct device *dev = &lp->lp_pdev.dev;
+ 	bool safe;
+ 
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	safe = lkpi_maps_close(lp);
+-	safe = lkpi_dma_device_close(&lp->lp_pdev.dev) && safe &&
++	/*
++	 * A generic driver can complete probe without asking for a grant.
++	 * detach_take deliberately gives remove no command authority in
++	 * this case. Establish the closing thread only here, after remove,
++	 * under the lock that seals config before any external callback.
++	 * All DMA, DRM, reference and BAR drain checks below still apply.
++	 */
++	if (lp->lp_removed && !lp->lp_probe_active && !lp->lp_probe_started &&
++	    !lp->lp_closed && lp->lp_busy_thread == curthread &&
++	    lp->lp_cmd_thread == NULL && lp->lp_grant == NULL &&
++	    !lp->lp_mutated && lp->lp_map_users == 0 &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED)
++		lp->lp_cmd_thread = curthread;
++	lp->lp_maps_closed = true;
++	safe = lkpi_dma_device_close(dev) && !lp->lp_closed &&
++	    lp->lp_removed && !lp->lp_probe_active &&
++	    lp->lp_busy_thread == curthread && lp->lp_cmd_thread == curthread &&
+ 	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
+-	    (!lp->lp_mutated || lkpi_cfg_status(lp) == 0);
++	    (!lp->lp_mutated || lkpi_cfg_status(lp) == 0) &&
++	    lkpi_drm_arm(dev, drm) &&
++	    __atomic_load_n(&dev->lkpi_refs, __ATOMIC_SEQ_CST) ==
++	    (*drm ? 2U : 1U) &&
++	    lkpi_io_sealed(lp, *drm, lp->lp_map_users);
+ 	lp->lp_closed = true;
+-	if (!safe && lp->lp_master_state != LKPI_MASTER_QUARANTINED)
++	if (safe) {
++		lp->lp_draining = true;
++		lp->lp_had_drm = *drm != NULL;
++	} else if (lp->lp_master_state != LKPI_MASTER_QUARANTINED) {
+ 		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
+ 		    "unresolved PCI ownership at teardown");
++	}
++	mutex_exit(&lp->lp_cmd_lock);
++	return (safe);
++}
++
++/* Repeated after the Rust put and after the last devres callback. */
++static bool
++lkpi_pci_drained_locked(struct lkpi_pdev *lp)
++{
++	return (lp->lp_draining && lp->lp_devres_started &&
++	    lp->lp_closed && lp->lp_maps_closed &&
++	    lp->lp_busy_thread == curthread && lp->lp_cmd_thread == curthread &&
++	    lp->lp_map_users == 0 && lkpi_io_sealed(lp, NULL, 0) &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
++	    lkpi_dma_device_close(&lp->lp_pdev.dev) &&
++	    (!lp->lp_mutated || (!lp->lp_cfg_fault &&
++	    !lkpi_cfg_handle_status(lp))));
++}
++
++bool
++lkpi_pci_drm_complete(struct device *dev)
++{
++	struct lkpi_pdev *lp;
++	bool ok;
++
++	if (!dev || dev->release != lkpi_pci_dev_release)
++		return (false);
++	lp = lkpi_pdev(to_pci_dev(dev));
++	mutex_enter(&lp->lp_cmd_lock);
++	ok = lp->lp_had_drm && lkpi_pci_drained_locked(lp) &&
++	    __atomic_load_n(&dev->lkpi_refs, __ATOMIC_SEQ_CST) == 2;
++	mutex_exit(&lp->lp_cmd_lock);
++	return (ok);
++}
++
++/* The caller is the serialized PCI callback, past remove or failed probe. */
++static bool
++lkpi_pci_release_ready(struct lkpi_pdev *lp)
++{
++	struct device *dev = &lp->lp_pdev.dev;
++	struct drm_device *drm = NULL;
++	bool safe;
++
++	if (!lkpi_pci_close_config(lp, &drm))
++		return (false);
++	safe = lkpi_drm_action_present(dev, drm) &&
++	    lkpi_devres_drain(dev, true) && lkpi_drm_detach_end(dev) == 0;
++
++	/* Phase two: no pending setup, BAR, DMA, DRM or FMA fault. */
++	mutex_enter(&lp->lp_cmd_lock);
++	safe = safe && lkpi_pci_drained_locked(lp) &&
++	    __atomic_load_n(&dev->lkpi_refs, __ATOMIC_SEQ_CST) == 1 &&
++	    lkpi_drm_finish(dev, lp->lp_had_drm);
++	lp->lp_draining = false;
++	if (safe)
++		lp->lp_releasable = true;
++	else if (lp->lp_master_state != LKPI_MASTER_QUARANTINED)
++		(void) lkpi_pci_master_quarantine_locked(lp, -EIO,
++		    "unresolved PCI ownership after DRM release");
+ 	mutex_exit(&lp->lp_cmd_lock);
+ 	return (safe);
+ }
+@@ -1931,10 +2073,9 @@ lkpi_pci_release(struct lkpi_pdev *lp)
+ 	struct pci_dev *pdev = &lp->lp_pdev;
+ 	bool last;
+ 
+-	ASSERT(lp->lp_closed);
++	ASSERT(lp->lp_closed && lp->lp_releasable);
+ 	ASSERT(lp->lp_master_state == LKPI_MASTER_UNCLAIMED);
+ 	pci_free_irq_vectors(pdev);
+-	lkpi_pci_unmap_all(lp);
+ 	ddi_set_driver_private(pdev->dev.lkpi_dip, NULL);
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+@@ -2017,16 +2158,18 @@ lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd, struct pci_driver *drv)
+ 	mutex_exit(&lkpi_pci_lock);
+ 	ddi_set_driver_private(dip, pdev);
+ 
++	mutex_enter(&lp->lp_cmd_lock);
++	lp->lp_probe_active = true;
++	mutex_exit(&lp->lp_cmd_lock);
+ 	ret = drv->probe(pdev, id);
++	mutex_enter(&lp->lp_cmd_lock);
++	lp->lp_probe_active = false;
++	mutex_exit(&lp->lp_cmd_lock);
+ 	if (ret < 0) {
+ 		dev_err(&pdev->dev, "probe failed: %d\n", ret);
+-		if (!lkpi_pci_close_config(lp))
+-			goto blocked;
+-		lkpi_devres_release_all(&pdev->dev);
+-		if (lkpi_drm_detach_end(&pdev->dev) != 0) {
+-			lkpi_pci_teardown_block(pdev);
++		lp->lp_removed = true;
++		if (!lkpi_pci_release_ready(lp))
+ 			goto blocked;
+-		}
+ 		lkpi_pci_release(lp);
+ 		return (DDI_FAILURE);
+ 	}
+@@ -2060,19 +2203,14 @@ lkpi_pci_detach(dev_info_t *dip, ddi_detach_cmd_t cmd, struct pci_driver *drv)
+ 	if (lp == NULL)
+ 		return (DDI_FAILURE);
+ 	pdev = &lp->lp_pdev;
+-	if (lkpi_pci_busmaster_quarantined(pdev))
++	/* Only a pre-remove veto is retryable. */
++	if (lp->lp_removed || lkpi_pci_busmaster_quarantined(pdev) ||
++	    lkpi_drm_detach_begin(&pdev->dev) != 0)
+ 		goto veto;
+-	if (!lp->lp_removed) {
+-		if (lkpi_drm_detach_begin(&pdev->dev) != 0)
+-			goto veto;
+-		if (drv->remove != NULL)
+-			drv->remove(pdev);
+-		lp->lp_removed = true;
+-		if (!lkpi_pci_close_config(lp))
+-			goto veto;
+-		lkpi_devres_release_all(&pdev->dev);
+-	}
+-	if (lkpi_drm_detach_end(&pdev->dev) != 0)
++	if (drv->remove != NULL)
++		drv->remove(pdev);
++	lp->lp_removed = true;
++	if (!lkpi_pci_release_ready(lp))
+ 		goto veto;
+ 	lkpi_pci_release(lp);
+ 	return (DDI_SUCCESS);

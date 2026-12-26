@@ -1,5 +1,13 @@
 # OI-Intel-N150 production-source patch series
 
+## TL04 · 26 December 2026 · isolated build inputs
+
+Both trees take 0008–0013 and 0015. A1 then takes 0001–0007, the temporary A1 inventory, 0014 and 0016. The common patch covers PCI, DRM, GGTT, GEM, request retirement, GuC and fence failure paths. Rebuild the entire LinuxKPI family including the export map. Neither build admits attach.
+
+Only A1 uses an owned DDI handle for the SysMem path. After unchanged pinned vendoring, `ci/tl04_ddi.py` stages the DDI checkout at e82e75d4 with `ci/ddi-into-raw.diff` as a separate sibling of A1. Check the original and modified DDI trees, full manifest, lock hashes and dep-info. Patch 0016 changes the A1 copy of `.cargo/config.toml` and removes exactly four git source lines from that copy of Cargo.lock. Package names and versions are unchanged. Keep locked, offline builds. Do not patch the shared vendor or use the borrowed raw handle for binding.
+
+The review-only Gate and TLB experiments remain outside this series. The native result of RETRY-18 only covers the previous TL03 inputs.
+
 ## TL03 · 26 December 2026 · isolated build inputs
 
 Use the order in `ci/a01_contracts.py`. Both trees take 0008–0013. A1 then takes 0001–0007, `A1-inventory.diff` and 0014, in that order. Keep the 0013 LinuxKPI private ABI and all consumers together. The A1-only Rust patch uses checked budget reservation and commits accounting after successful insertion. Trace `drm_core/src/ffi/illumos.rs` in both Cargo depfile sets. RETRY-17 predates these patches. Device attachment remains disabled. The Gate and lifetime experiments are separate.

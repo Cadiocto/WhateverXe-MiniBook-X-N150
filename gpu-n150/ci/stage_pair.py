@@ -21,7 +21,8 @@ from a01_contracts import (
     EXPECTED, STAGE_PAIR_SHA256, STAGE_PAIR_A0_TREE as A0_TREE,
     STAGE_PAIR_FINAL_TREE as FINAL_ROOT, STAGE_PAIR_MANIFESTS as MANIFESTS,
     LEGACY_ROOTS as ROOTS, COMMON_PATCHES, A1_PATCHES, PATCHES, INVENTORY,
-    COMMON_CHANGES, PATCH_0012_PATHS, PATCH_0013_PATHS, PATCH_0014_PATHS, A1_ONLY, A1_CHANGES, MIRRORS, CTF_FLAGS,
+    COMMON_CHANGES, PATCH_0012_PATHS, PATCH_0013_PATHS, PATCH_0014_PATHS,
+    PATCH_0015_PATHS, PATCH_0016_PATHS, A1_ONLY, A1_CHANGES, MIRRORS, CTF_FLAGS,
     LKPI_FLAGS, HELPERS_FLAGS, DRIVER, PORT, TUS, strict_pins_ready, stage_pair_manifests_match,
 )
 from ctf_flags_validation import TARGETS
@@ -49,11 +50,11 @@ def inputs(gpu):
     folder=gpu/"patches"
     numbered=sorted(p.name for p in folder.glob("[0-9][0-9][0-9][0-9]-*.patch"))
     require(numbered==sorted(name for name in PATCHES if name.endswith(".patch")),
-            "expected exact production patches 0001-0014")
+            "expected exact production patches 0001-0016")
     common_patches=[folder/name for name in COMMON_PATCHES]
     a1_changes=[gpu/INVENTORY if name==Path(INVENTORY).name else folder/name for name in A1_PATCHES]
     ordered=common_patches+a1_changes
-    require(len(ordered)==len(PATCHES)==15 and len(ROOTS)==len(a1_changes)+1,"patch inventory")
+    require(len(ordered)==len(PATCHES)==17 and len(ROOTS)==len(a1_changes)+1,"patch inventory")
     for p in ordered:
         require(p.is_file() and not p.is_symlink() and sha(p.read_bytes())==PATCHES[p.name],
                 "pin mismatch "+str(p))
@@ -87,6 +88,8 @@ def apply_common_overlay(repo,common_patches,discover=False):
             require(changed_paths(repo,before)==sorted(PATCH_0012_PATHS),"0012 changed input set")
         if patch.name.startswith("0013-"):
             require(changed_paths(repo,before)==sorted(PATCH_0013_PATHS),"0013 changed input set")
+        if patch.name.startswith("0015-"):
+            require(changed_paths(repo,before)==sorted(PATCH_0015_PATHS),"0015 changed input set")
     tree=oid(repo,"write-tree")
     if not discover:
         require(tree==A0_TREE,"unexpected A0 tree after common overlays")
@@ -121,6 +124,8 @@ def apply_index(repo,gpu,a1_changes,common_patches,a0_tree,discover_final_tree=F
         git(repo,"apply","--cached",p)
         if p.name.startswith("0014-"):
             require(changed_paths(repo,before)==sorted(PATCH_0014_PATHS),"0014 changed input set")
+        if p.name.startswith("0016-"):
+            require(changed_paths(repo,before)==sorted(PATCH_0016_PATHS),"0016 changed input set")
         check_a1_delta(repo,a0_tree,complete=i==len(a1_changes))
         tree=verify_legacy_root_with_common_overlay(repo,common_patches,ROOTS[i],p.name)
         print(p.name,"legacy",ROOTS[i],"overlay",tree,flush=True)

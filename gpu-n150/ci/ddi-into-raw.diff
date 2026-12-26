@@ -1,0 +1,24 @@
+diff --git a/crates/ddi/src/dma.rs b/crates/ddi/src/dma.rs
+index 4e1f22354661a4278704f38f12813bf410d37902..9be724c6f2944ef69c79b14b03d7f60d00aacbb6 100644
+--- a/crates/ddi/src/dma.rs
++++ b/crates/ddi/src/dma.rs
+@@ -641,6 +641,19 @@ impl DmaHandle {
+         Ok(DmaHandle { raw })
+     }
+ 
++    /// Consumes this unbound handle and transfers ownership to a caller
++    /// that must bind externally allocated memory, such as ddi_umem_alloc
++    /// pages. The own-node and attribute checks in [`DmaHandle::new`]
++    /// still apply. The returned pointer is no longer owned by DmaHandle.
++    ///
++    /// The caller must keep the issuing device and any backing alive until
++    /// unbind succeeds and then free the handle exactly once. An uncertain
++    /// binding must be retained together with the device and backing.
++    #[must_use = "the caller now owns this DDI handle"]
++    pub fn into_raw(self) -> sys::ddi_dma_handle_t {
++        core::mem::ManuallyDrop::new(self).raw
++    }
++
+     /// Returns the raw handle, for `9F` functions that are not wrapped yet.
+     /// It must not be freed, bound or unbound through the pointer.
+     pub fn as_raw(&self) -> sys::ddi_dma_handle_t {

@@ -127,6 +127,7 @@ root=pathlib.Path(sys.argv[2])
 verify_exports(root,read_receipt(root/'INPUTS.json'))
 print('Strict A0/A1 trees, source modes and manifest hashes verified')
 PY
+python3 -I -B "$C/tl04_ddi.py" "$work/input/pair" > "$E/ddi-initial.txt"
 ln -s "$work/input/vendor" "$work/vendor"
 
 phase_start toolchain
@@ -318,6 +319,7 @@ RUSTTRACE
     step "$label-rust-source-archive-link-trace" python3 -I -B "$C/trace_rust_a01.py" \
         "$label" "$src" "$rust_target" "$rust_archive" "$rust_argv" "$rust_map" \
         "$src/usr/src/uts/intel/drm_core/obj64/drm_core" "$E/$label-rust-trace.json"
+    python3 -I -B "$C/tl04_ddi.py" "$work/input/pair" "$label" "$rust_target/deps" > "$E/$label-ddi.txt"
     phase_start "$label-build-complete"
 }
 
