@@ -63,7 +63,7 @@ int main(void) {
         discard();
     }
     puts("PASS admission, existing MASTER, pre/post FMA, sticky sentinel, module and foreign");
-    for(int i=0;i<10;i++) {
+    for(int i=0;i<11;i++) {
         u16 old;
         struct pci_dev *p=fresh();
         assert(!lkpi_pci_probe_permitted(p) && holds==1);
@@ -89,6 +89,12 @@ int main(void) {
             case 6:post=2;assert(lkpi_pci_busmaster_release(p,true)<0);break;
             case 7:status=1;break;
             case 8:lkpi_pci_teardown_block(p);break;
+            case 10:
+                dma_idle=false;
+                assert(lkpi_pci_busmaster_release(p,true)==-EBUSY && cmd==6 && writes==1);
+                assert(!lkpi_pci_close_config(lp0));
+                dma_idle=true;
+                break;
             case 9:
                 race(p);
                 assert(lkpi_pci_busmaster_owned(p) && writes==1);

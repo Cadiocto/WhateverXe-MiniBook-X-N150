@@ -1,6 +1,10 @@
 # OI-Intel-N150 production-source patch series
 
-## Current status · GPU-RUN012 · 25 December 2026
+## TL03 · 26 December 2026 · isolated build inputs
+
+Use the order in `ci/a01_contracts.py`. Both trees take 0008–0013. A1 then takes 0001–0007, `A1-inventory.diff` and 0014, in that order. Keep the 0013 LinuxKPI private ABI and all consumers together. The A1-only Rust patch uses checked budget reservation and commits accounting after successful insertion. Trace `drm_core/src/ffi/illumos.rs` in both Cargo depfile sets. RETRY-17 predates these patches. Device attachment remains disabled. The Gate and lifetime experiments are separate.
+
+## Earlier status · GPU-RUN012 · 25 December 2026
 
 The original 0001–0007 source series and A1 inventory delta remain pinned and independently tree-checked. Patch 0008 fixes the `drm_core` CTF translation-unit flag contract proven by RETRY-12 native `drm_core` compilation. Patch 0009 fixes the same common `COMPILE.tu` basename contract in LinuxKPI and drm_helpers, both of which are explicitly built in A0. Patch 0010 promotes the LinuxKPI FMA/checked-PCI-config implementation from review into the production common overlay sequence. Patch 0011 is incremental after 0010; SHA-256 `fa1480476cbf7a6635ed14bf82708e16b93acb572adf31caf92e781834ce5133`. The full qualification sequence is now A1-specific patches 0001–0007 plus `A1-inventory.diff`, followed by common overlays 0008–0011 before A0 export; `gpu-n150/ci/stage_pair.py` enforces this order and reverse proof. Patch 0010 is pinned to `illumos-drm@f65a9df3079f57a8479cd1d966bcd400e5def710`. Updated A0/A1 source trees and manifest hashes await the discovery replay; no new native qualification is claimed. Patch 0011 remains unaccepted until apply/reverse and host fault-injection checks complete.
 

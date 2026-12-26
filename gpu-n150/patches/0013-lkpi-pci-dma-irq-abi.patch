@@ -1,0 +1,2476 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
+index d53129eb56030da6e1129c864cd7f30ec4a34d46..a8e6c242cfb8c333328882fd197ad342e86a219c 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_phys.c
+@@ -38,6 +38,7 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 	dma_addr_t dma;
+ 	void *vaddr;
+ 	void *dst;
++	int err = -ENOMEM;
+ 	int i;
+ 
+ 	/* Contiguous chunk, with a single scatterlist element */
+@@ -78,8 +79,10 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 		struct page *page;
+ 
+ 		page = shmem_read_mapping_page(mapping, i);
+-		if (IS_ERR(page))
+-			goto err_st;
++		if (IS_ERR(page)) {
++			err = PTR_ERR(page);
++			goto err_sg;
++		}
+ 
+ 		memcpy_from_page(dst, page, 0, PAGE_SIZE);
+ 		drm_clflush_virt_range(dst, PAGE_SIZE);
+@@ -96,13 +99,15 @@ static int i915_gem_object_get_pages_phys(struct drm_i915_gem_object *obj)
+ 
+ 	return 0;
+ 
++err_sg:
++	sg_free_table(st);
+ err_st:
+ 	kfree(st);
+ err_pci:
+ 	dma_free_coherent(obj->base.dev->dev,
+ 			  roundup_pow_of_two(obj->base.size),
+ 			  vaddr, dma);
+-	return -ENOMEM;
++	return err;
+ }
+ 
+ void
+@@ -116,15 +121,19 @@ i915_gem_object_put_pages_phys(struct drm_i915_gem_object *obj,
+ 
+ 	if (obj->mm.dirty) {
+ 		struct address_space *mapping = obj->base.filp->f_mapping;
+-		void *src = vaddr;
++		int err = 0;
+ 		int i;
+ 
+ 		for (i = 0; i < obj->base.size / PAGE_SIZE; i++) {
++			void *src = (char *)vaddr + (size_t)i * PAGE_SIZE;
+ 			struct page *page;
+ 
+ 			page = shmem_read_mapping_page(mapping, i);
+-			if (IS_ERR(page))
++			if (IS_ERR(page)) {
++				if (!err)
++					err = PTR_ERR(page);
+ 				continue;
++			}
+ 
+ 			drm_clflush_virt_range(src, PAGE_SIZE);
+ 			memcpy_to_page(page, 0, src, PAGE_SIZE);
+@@ -133,9 +142,10 @@ i915_gem_object_put_pages_phys(struct drm_i915_gem_object *obj,
+ 			if (obj->mm.madv == I915_MADV_WILLNEED)
+ 				mark_page_accessed(page);
+ 			put_page(page);
+-
+-			src += PAGE_SIZE;
+ 		}
++		if (err)
++			drm_err(obj->base.dev, "Physical GEM writeback incomplete (%d)\n",
++				err);
+ 		obj->mm.dirty = false;
+ 	}
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+index 2c346a992a0f6f3d0f224d74b914ed983af2bde2..6071f2ce6c38d22eadb330ea0eb03846e1412fa0 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+@@ -571,6 +571,14 @@ static int __engines_record_defaults(struct intel_gt *gt)
+ 			goto err_rq;
+ 
+ err_rq:
++#ifdef __illumos__
++		/* Skip a partial payload, but keep the breadcrumb and the
++		 * caller's errno. -EAGAIN and -ETIMEDOUT are not fatal
++		 * fence errors in __i915_request_submit().
++		 */
++		if (err)
++			i915_request_set_error_once(rq, -EIO);
++#endif
+ 		requests[id] = i915_request_get(rq);
+ 		i915_request_add(rq);
+ err_fini:
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_reset.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_reset.c
+index b2cf672564dd9c0db94a3e70147c67d064aa6773..000980a6611454f7df566e0bcd6f9d944bcf73b7 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_reset.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_reset.c
+@@ -1241,16 +1241,18 @@ void intel_gt_reset(struct intel_gt *gt,
+ 		goto error;
+ 	}
+ 
+-	if (intel_gt_gpu_reset_clobbers_display(gt))
+-		intel_irq_suspend(gt->i915);
++	if (intel_gt_gpu_reset_clobbers_display(gt) &&
++	    intel_irq_suspend(gt->i915))
++		goto error;
+ 
+ 	if (do_reset(gt, stalled_mask)) {
+ 		gt_err(gt, "Failed to reset chip\n");
+ 		goto taint;
+ 	}
+ 
+-	if (intel_gt_gpu_reset_clobbers_display(gt))
+-		intel_irq_resume(gt->i915);
++	if (intel_gt_gpu_reset_clobbers_display(gt) &&
++	    intel_irq_resume(gt->i915))
++		goto error;
+ 
+ 	intel_overlay_reset(display);
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 8a78a9d7c440db14843ffbc1fc530223e1fd1064..602c897d3be03b67d0fce797da8d0f81244d394a 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -850,8 +850,10 @@ static int i915n_stop_active(struct drm_i915_private *i915)
+ 	for_each_gt(gt, i915, i) {
+ 		if (life->gt[i] < I915N_GT_RESUMED)
+ 			continue;
+-		if (i915n_owner_status(i915, 0))
+-			return -EIO;
++		if (i915n_owner_status(i915, 0)) {
++			ret = -EIO;
++			goto mask_irq;
++		}
+ 		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref)) {
+ 			ret = -EBUSY;
+ 			goto mask_irq;
+@@ -860,14 +862,9 @@ static int i915n_stop_active(struct drm_i915_private *i915)
+ 			intel_uc_suspend(&gt->uc);
+ 	}
+ mask_irq:
+-	/* Do not perform new MMIO if ownership or configuration is suspect.
+-	 * A failed idle wait still requires masking and synchronizing the IRQ
+-	 * when safe. Do not flush potentially stalled work in that case.
+-	 */
+-	if (i915n_owner_status(i915, 0))
+-		return ret < 0 ? ret : -EIO;
+-	if (life->irq_ready && i915->irqs_enabled)
+-		intel_irq_suspend(i915);
++	/* Always drain the vector. Preserve the earlier wait/owner failure. */
++	if (i915n_irq_stop(i915) && !ret)
++		ret = life->irq_error ?: -EIO;
+ 	if (ret)
+ 		return ret < 0 ? ret : -EIO;
+ 	if (i915n_owner_status(i915, 0))
+@@ -893,9 +890,8 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+ 	struct i915n_lifetime *life = &i915->i915n;
+ 	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+ 
+-	if (READ_ONCE(life->closed))
++	if (!i915n_irq_close(i915))
+ 		return -EBUSY;
+-	WRITE_ONCE(life->closed, true);
+ 	i915->do_release = false;
+ 	life->stop_wakeref = intel_runtime_pm_get(&i915->runtime_pm);
+ 	drm_dev_unplug(&i915->drm);
+@@ -906,6 +902,12 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+ 	}
+ 	if (!stop && life->phase >= I915N_ACTIVE && !i915n_owner_status(i915, 0))
+ 		stop = i915n_stop_active(i915);
++	else if (life->irq_ready) {
++		int irq_ret = i915n_irq_stop(i915);
++
++		if (!stop)
++			stop = irq_ret ?: -EIO;
++	}
+ 	life->primary_error = primary;
+ 	life->stop_error = stop < 0 ? stop : -EIO;
+ 	lkpi_pci_teardown_block(pdev);
+@@ -1140,9 +1142,6 @@ static int i915_driver_probe_reserved(struct pci_dev *pdev, const struct pci_dev
+ 		goto out_cleanup_gvt;
+ 
+ 	ret = intel_irq_install(i915);
+-#ifdef __illumos__
+-	i915->i915n.irq_ready = !ret;
+-#endif
+ 	ret = i915n_owner_status(i915, ret);
+ 	if (ret)
+ 		goto out_cleanup_modeset;
+@@ -1405,6 +1404,11 @@ void i915_driver_shutdown(struct drm_i915_private *i915)
+ {
+ 	struct intel_display *display = i915->display;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(i915->i915n.closed) || i915n_owner_status(i915, 0))
++		return;
++#endif
++
+ 	disable_rpm_wakeref_asserts(&i915->runtime_pm);
+ 	intel_runtime_pm_disable(&i915->runtime_pm);
+ 	intel_display_power_disable(display);
+@@ -1419,7 +1423,10 @@ void i915_driver_shutdown(struct drm_i915_private *i915)
+ 
+ 	intel_dp_mst_suspend(display);
+ 
+-	intel_irq_suspend(i915);
++	if (intel_irq_suspend(i915)) {
++		enable_rpm_wakeref_asserts(&i915->runtime_pm);
++		return;
++	}
+ 	intel_hpd_cancel_work(display);
+ 
+ 	if (intel_display_device_present(display))
+@@ -1486,6 +1493,10 @@ static int i915_drm_suspend(struct drm_device *dev)
+ 	struct intel_display *display = dev_priv->display;
+ 	pci_power_t opregion_target_state;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++#endif
+ 	disable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
+ 
+ 	/* We do a lot of poking in a lot of registers, make sure they work
+@@ -1499,7 +1510,10 @@ static int i915_drm_suspend(struct drm_device *dev)
+ 
+ 	intel_display_driver_suspend(display);
+ 
+-	intel_irq_suspend(dev_priv);
++	if (intel_irq_suspend(dev_priv)) {
++		enable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
++		return -EIO;
++	}
+ 	intel_hpd_cancel_work(display);
+ 
+ 	if (intel_display_device_present(display))
+@@ -1625,6 +1639,10 @@ static int i915_drm_resume(struct drm_device *dev)
+ 	struct intel_gt *gt;
+ 	int ret, i;
+ 
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++#endif
+ 	disable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
+ 
+ 	ret = i915_pcode_init(dev_priv);
+@@ -1679,7 +1697,10 @@ static int i915_drm_resume(struct drm_device *dev)
+ 	 * Modeset enabling in intel_display_driver_init_hw() also needs working
+ 	 * interrupts.
+ 	 */
+-	intel_irq_resume(dev_priv);
++	if (intel_irq_resume(dev_priv)) {
++		enable_rpm_wakeref_asserts(&dev_priv->runtime_pm);
++		return -EIO;
++	}
+ 
+ 	if (intel_display_device_present(display))
+ 		drm_mode_config_reset(dev);
+@@ -1970,6 +1991,10 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 
+ 	drm_dbg(&dev_priv->drm, "Suspending device\n");
+ 
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++#endif
+ 	disable_rpm_wakeref_asserts(rpm);
+ 
+ 	/*
+@@ -1983,7 +2008,10 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 	for_each_gt(gt, dev_priv, i)
+ 		intel_gt_runtime_suspend(gt);
+ 
+-	intel_irq_suspend(dev_priv);
++	if (intel_irq_suspend(dev_priv)) {
++		enable_rpm_wakeref_asserts(rpm);
++		return -EIO;
++	}
+ 
+ 	for_each_gt(gt, dev_priv, i)
+ 		intel_uncore_suspend(gt->uncore);
+@@ -1996,7 +2024,10 @@ static int i915_pm_runtime_suspend(struct device *kdev)
+ 			"Runtime suspend failed, disabling it (%d)\n", ret);
+ 		intel_uncore_runtime_resume(&dev_priv->uncore);
+ 
+-		intel_irq_resume(dev_priv);
++		if (intel_irq_resume(dev_priv)) {
++			enable_rpm_wakeref_asserts(rpm);
++			return ret < 0 ? ret : -EIO;
++		}
+ 
+ 		for_each_gt(gt, dev_priv, i)
+ 			intel_gt_runtime_resume(gt);
+@@ -2074,6 +2105,10 @@ static int i915_pm_runtime_resume(struct device *kdev)
+ 	drm_dbg(&dev_priv->drm, "Resuming device\n");
+ 
+ 	drm_WARN_ON_ONCE(&dev_priv->drm, atomic_read(&rpm->wakeref_count));
++#ifdef __illumos__
++	if (READ_ONCE(dev_priv->i915n.closed) || i915n_owner_status(dev_priv, 0))
++		return -EIO;
++#endif
+ 	disable_rpm_wakeref_asserts(rpm);
+ 
+ 	intel_opregion_notify_adapter(display, PCI_D0);
+@@ -2093,7 +2128,10 @@ static int i915_pm_runtime_resume(struct device *kdev)
+ 	for_each_gt(gt, dev_priv, i)
+ 		intel_uncore_runtime_resume(gt->uncore);
+ 
+-	intel_irq_resume(dev_priv);
++	if (intel_irq_resume(dev_priv)) {
++		enable_rpm_wakeref_asserts(rpm);
++		return -EIO;
++	}
+ 
+ 	/*
+ 	 * No point of rolling back things in case of an error, as the best
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+index 4ed14d3a8b00c5277f7401e368eb431aee26d4b0..a34a57f382ce12a25bf69c179870feb0edd314e1 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+@@ -175,7 +175,7 @@ struct i915n_lifetime {
+ 	bool closed, irq_ready, mmio_ready, display_ready;
+ 	bool gem_registered, pm_enabled;
+ 	bool vm_initialized, wc_ready, fences_ready, capture_ready;
+-	int primary_error, stop_error;
++	int primary_error, stop_error, irq_error;
+ 	intel_wakeref_t stop_wakeref;
+ 	struct i915_request *requests[I915_MAX_GT][I915_NUM_ENGINES];
+ 	struct i915_vma *scratch[I915_MAX_GT];
+@@ -235,6 +235,10 @@ struct drm_i915_private {
+ 	unsigned int engine_uabi_class_count[I915_LAST_UABI_ENGINE_CLASS + 1];
+ 
+ 	bool irqs_enabled;
++#ifdef __illumos__
++	struct mutex irq_transition;
++	atomic_t irq_gate;
++#endif
+ 
+ 	/* LPT/WPT IOSF sideband protection */
+ 	struct mutex sbi_lock;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+index 04f5b89b15d7d7aec2f4a4d8a8ae20f8cb016e08..839367e8f4907f509c665003b7dfa87aa8ae4d3b 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+@@ -1041,6 +1041,10 @@ void intel_irq_init(struct drm_i915_private *dev_priv)
+ {
+ 	int i;
+ 
++#ifdef __illumos__
++	mutex_init(&dev_priv->irq_transition);
++	atomic_set(&dev_priv->irq_gate, 0);
++#endif
+ 	INIT_WORK(&dev_priv->l3_parity.error_work, ivb_parity_work);
+ 	for (i = 0; i < MAX_L3_SLICES; ++i)
+ 		dev_priv->l3_parity.remap_info[i] = NULL;
+@@ -1062,6 +1066,9 @@ void intel_irq_fini(struct drm_i915_private *i915)
+ 
+ 	for (i = 0; i < MAX_L3_SLICES; ++i)
+ 		kfree(i915->l3_parity.remap_info[i]);
++#ifdef __illumos__
++	mutex_destroy(&i915->irq_transition);
++#endif
+ }
+ 
+ static irq_handler_t intel_irq_handler(struct drm_i915_private *dev_priv)
+@@ -1124,6 +1131,157 @@ static void intel_irq_postinstall(struct drm_i915_private *dev_priv)
+ 		i915_irq_postinstall(dev_priv);
+ }
+ 
++#ifdef __illumos__
++/*
++ * One plain request_irq vector per device. LKPI serializes callbacks under
++ * lv_run. The interrupt side must never acquire irq_transition (the owner
++ * may be waiting in synchronize_irq). Clearing OPEN leaves an admitted
++ * handler visible until its final register access has completed.
++ */
++enum { I915N_IRQ_OPEN = 1, I915N_IRQ_RUNNING = 2 };
++
++static irqreturn_t i915n_irq_dispatch(int irq, void *arg)
++{
++	struct drm_i915_private *i915 = arg;
++	irqreturn_t ret;
++
++	if (atomic_cmpxchg(&i915->irq_gate, I915N_IRQ_OPEN,
++			   I915N_IRQ_OPEN | I915N_IRQ_RUNNING) != I915N_IRQ_OPEN)
++		return IRQ_NONE;
++	ret = intel_irq_handler(i915)(irq, arg);
++	atomic_andnot(I915N_IRQ_RUNNING, &i915->irq_gate);
++	return ret;
++}
++
++/* Probe/remove only. The fence drain still needs IRQs after this point. */
++bool i915n_irq_close(struct drm_i915_private *i915)
++{
++	bool first;
++
++	mutex_lock(&i915->irq_transition);
++	first = !READ_ONCE(i915->i915n.closed);
++	WRITE_ONCE(i915->i915n.closed, true);
++	mutex_unlock(&i915->irq_transition);
++	return first;
++}
++
++static int i915n_irq_drain(struct drm_i915_private *i915)
++{
++	atomic_andnot(I915N_IRQ_OPEN, &i915->irq_gate);
++	WRITE_ONCE(i915->irqs_enabled, false);
++	if (i915->i915n.irq_ready)
++		intel_synchronize_irq(i915);
++	return atomic_read_acquire(&i915->irq_gate) ? -EBUSY : 0;
++}
++
++/* Master enable is distinct from pending, read-only level indications. */
++static int i915n_irq_verify_mask(struct drm_i915_private *i915)
++{
++	void __iomem *regs = intel_uncore_regs(&i915->uncore);
++	u32 val, enable;
++
++	if (GRAPHICS_VER_FULL(i915) >= IP_VER(12, 10)) {
++		val = raw_reg_read(regs, DG1_MSTR_TILE_INTR);
++		enable = DG1_MSTR_IRQ;
++	} else if (GRAPHICS_VER(i915) >= 11) {
++		val = raw_reg_read(regs, GEN11_GFX_MSTR_IRQ);
++		enable = GEN11_MASTER_IRQ;
++	} else if (GRAPHICS_VER(i915) >= 8) {
++		val = raw_reg_read(regs, GEN8_MASTER_IRQ);
++		enable = GEN8_MASTER_IRQ_CONTROL;
++	} else {
++		return -EOPNOTSUPP;
++	}
++	return (val & enable) ? -EIO : 0;
++}
++
++/*
++ * Process context, reserved PCI owner only. A config fault forbids further
++ * controller MMIO, but never skips software cutoff and synchronization.
++ * Neither a successful readback nor this drain proves DMA containment.
++ */
++int i915n_irq_stop(struct drm_i915_private *i915)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	int ret;
++
++	if (in_interrupt())
++		return -EWOULDBLOCK;
++	mutex_lock(&i915->irq_transition);
++	ret = i915n_irq_drain(i915);
++	if (!ret && life->irq_ready) {
++		ret = i915n_owner_status(i915, 0);
++		if (!ret) {
++			intel_irq_reset(i915);
++			ret = i915n_owner_status(i915, 0);
++		}
++		if (!ret) {
++			ret = i915n_irq_verify_mask(i915);
++			if (i915n_owner_status(i915, 0))
++				ret = -EIO;
++		}
++	}
++	if (ret && !life->irq_error)
++		life->irq_error = ret;
++	ret = life->irq_error;
++	mutex_unlock(&i915->irq_transition);
++	return ret;
++}
++
++/* Keep admission closed until the reset has succeeded. Publish the
++ * installed vector even when postinstall subsequently loses ownership.
++ */
++static int i915n_irq_enable(struct drm_i915_private *i915, bool install)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	int ret;
++
++	if (in_interrupt())
++		return -EWOULDBLOCK;
++	mutex_lock(&i915->irq_transition);
++	if (READ_ONCE(life->closed) || life->irq_error) {
++		ret = life->irq_error ?: -ENODEV;
++		goto out;
++	}
++	if (install == life->irq_ready || atomic_read(&i915->irq_gate)) {
++		ret = -EBUSY;
++		goto out;
++	}
++	ret = i915n_owner_status(i915, 0);
++	if (ret)
++		goto fail;
++	WRITE_ONCE(i915->irqs_enabled, true);
++	intel_irq_reset(i915);
++	ret = i915n_owner_status(i915, 0);
++	if (ret)
++		goto fail;
++	if (install) {
++		int irq = to_pci_dev(i915->drm.dev)->irq;
++
++		ret = request_irq(irq, i915n_irq_dispatch, IRQF_SHARED,
++				  DRIVER_NAME, i915);
++		if (ret) {
++			ret = ret < 0 ? ret : -EIO;
++			goto fail;
++		}
++		life->irq_ready = true;
++		ret = i915n_owner_status(i915, 0);
++		if (ret)
++			goto fail;
++	}
++	atomic_set_release(&i915->irq_gate, I915N_IRQ_OPEN);
++	intel_irq_postinstall(i915);
++	ret = i915n_owner_status(i915, 0);
++	if (!ret)
++		goto out;
++fail:
++	life->irq_error = i915n_irq_drain(i915) ?: ret;
++out:
++	mutex_unlock(&i915->irq_transition);
++	return ret;
++}
++#endif
++
+ /**
+  * intel_irq_install - enables the hardware interrupt
+  * @dev_priv: i915 device instance
+@@ -1137,6 +1295,9 @@ static void intel_irq_postinstall(struct drm_i915_private *dev_priv)
+  */
+ int intel_irq_install(struct drm_i915_private *dev_priv)
+ {
++#ifdef __illumos__
++	return i915n_irq_enable(dev_priv, true);
++#else
+ 	int irq = to_pci_dev(dev_priv->drm.dev)->irq;
+ 	int ret;
+ 
+@@ -1159,6 +1320,7 @@ int intel_irq_install(struct drm_i915_private *dev_priv)
+ 	intel_irq_postinstall(dev_priv);
+ 
+ 	return ret;
++#endif
+ }
+ 
+ /**
+@@ -1170,6 +1332,11 @@ int intel_irq_install(struct drm_i915_private *dev_priv)
+  */
+ void intel_irq_uninstall(struct drm_i915_private *dev_priv)
+ {
++#ifdef __illumos__
++	/* The vector is retained with the device pending independent DMA proof. */
++	i915n_irq_close(dev_priv);
++	(void)i915n_irq_stop(dev_priv);
++#else
+ 	int irq = to_pci_dev(dev_priv->drm.dev)->irq;
+ 
+ 	if (drm_WARN_ON(&dev_priv->drm, !dev_priv->irqs_enabled))
+@@ -1180,6 +1347,7 @@ void intel_irq_uninstall(struct drm_i915_private *dev_priv)
+ 	free_irq(irq, dev_priv);
+ 
+ 	dev_priv->irqs_enabled = false;
++#endif
+ }
+ 
+ /**
+@@ -1188,11 +1356,16 @@ void intel_irq_uninstall(struct drm_i915_private *dev_priv)
+  *
+  * This function is used to disable interrupts at runtime.
+  */
+-void intel_irq_suspend(struct drm_i915_private *i915)
++int intel_irq_suspend(struct drm_i915_private *i915)
+ {
++#ifdef __illumos__
++	return i915n_irq_stop(i915);
++#else
+ 	intel_irq_reset(i915);
+ 	i915->irqs_enabled = false;
+ 	intel_synchronize_irq(i915);
++	return 0;
++#endif
+ }
+ 
+ /**
+@@ -1201,20 +1374,21 @@ void intel_irq_suspend(struct drm_i915_private *i915)
+  *
+  * This function is used to enable interrupts at runtime.
+  */
+-void intel_irq_resume(struct drm_i915_private *i915)
++int intel_irq_resume(struct drm_i915_private *i915)
+ {
+ #ifdef __illumos__
+-	if (READ_ONCE(i915->i915n.closed))
+-		return;
+-#endif
++	return i915n_irq_enable(i915, false);
++#else
+ 	i915->irqs_enabled = true;
+ 	intel_irq_reset(i915);
+ 	intel_irq_postinstall(i915);
++	return 0;
++#endif
+ }
+ 
+ bool intel_irqs_enabled(struct drm_i915_private *dev_priv)
+ {
+-	return dev_priv->irqs_enabled;
++	return READ_ONCE(dev_priv->irqs_enabled);
+ }
+ 
+ void intel_synchronize_irq(struct drm_i915_private *i915)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.h
+index 108a187618de2c609cf5ef7f79603e94292d5613..9b7ece83de121600210061ce3bd0b050d915108b 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.h
+@@ -27,8 +27,12 @@ void gen6_disable_rps_interrupts(struct drm_i915_private *dev_priv);
+ void gen6_rps_reset_ei(struct drm_i915_private *dev_priv);
+ u32 gen6_sanitize_rps_pm_mask(const struct drm_i915_private *i915, u32 mask);
+ 
+-void intel_irq_suspend(struct drm_i915_private *i915);
+-void intel_irq_resume(struct drm_i915_private *i915);
++#ifdef __illumos__
++bool i915n_irq_close(struct drm_i915_private *i915);
++int i915n_irq_stop(struct drm_i915_private *i915);
++#endif
++int intel_irq_suspend(struct drm_i915_private *i915);
++int intel_irq_resume(struct drm_i915_private *i915);
+ bool intel_irqs_enabled(struct drm_i915_private *dev_priv);
+ void intel_synchronize_irq(struct drm_i915_private *i915);
+ void intel_synchronize_hardirq(struct drm_i915_private *i915);
+diff --git a/usr/src/uts/common/io/drm_helpers/drm_helpers/drm_helpers_mod.c b/usr/src/uts/common/io/drm_helpers/drm_helpers/drm_helpers_mod.c
+index ab408507a2b80d9e7f178fc3f3de2513a494dc56..62865156e21fe43dbb18b9ae7feb5205e48c5310 100644
+--- a/usr/src/uts/common/io/drm_helpers/drm_helpers/drm_helpers_mod.c
++++ b/usr/src/uts/common/io/drm_helpers/drm_helpers/drm_helpers_mod.c
+@@ -27,6 +27,7 @@
+  * mix.
+  */
+ 
++#include <lkpi/version.h>
+ #include <asm/processor.h>
+ #include <asm/cpufeature.h>
+ 
+@@ -43,6 +44,10 @@ static struct modlinkage drm_helpers_modlinkage = {
+ int
+ _init(void)
+ {
++	int ret;
++
++	if ((ret = linuxkpi_check("drm_helpers", LINUXKPI_ABI)) != 0)
++		return (ret);
+ 	if (!boot_cpu_has(X86_FEATURE_CLFLUSH) ||
+ 	    boot_cpu_data.x86_clflush_size == 0) {
+ 		cmn_err(CE_WARN, "drm_helpers: the processor lacks CLFLUSH "
+diff --git a/usr/src/uts/common/io/drm_helpers/test/drm_helpers_test.c b/usr/src/uts/common/io/drm_helpers/test/drm_helpers_test.c
+index a293a59da2c2ade869e2820720d4191a155d2136..a3577f57bedcb57f0f42f02a4fc784602f88fd9f 100644
+--- a/usr/src/uts/common/io/drm_helpers/test/drm_helpers_test.c
++++ b/usr/src/uts/common/io/drm_helpers/test/drm_helpers_test.c
+@@ -28,6 +28,7 @@
+  * for production systems. tools/test/run-r5e-test.sh drives it.
+  */
+ 
++#include <lkpi/version.h>
+ #include <sys/types.h>
+ #include <sys/conf.h>
+ #include <sys/ddi.h>
+@@ -243,6 +244,10 @@ static struct modlinkage drm_helpers_test_modlinkage = {
+ int
+ _init(void)
+ {
++	int ret;
++
++	if ((ret = linuxkpi_check("drm_helpers_test", LINUXKPI_ABI)) != 0)
++		return (ret);
+ 	return (mod_install(&drm_helpers_test_modlinkage));
+ }
+ 
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/rbtree.h b/usr/src/uts/common/io/linuxkpi/include/linux/rbtree.h
+index 96aace9fc87c89c2b39c8693fadcac53907e3cd8..1eff900660c5b18bd3d82df63097a69912c98047 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/rbtree.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/rbtree.h
+@@ -36,6 +36,13 @@ struct rb_augment_callbacks {
+ 	void (*rotate)(struct rb_node *old, struct rb_node *new_n);
+ };
+ 
++/*
++ * The ABI-3 drm_helpers has no linuxkpi_check call. Bind both of its
++ * private tree mutators to this ABI line so an old helpers object cannot
++ * silently resolve against a new provider, or vice versa.
++ */
++#define	lkpi_rb_insert	lkpi_rb_insert_n150_4
++#define	lkpi_rb_erase	lkpi_rb_erase_n150_4
+ extern void lkpi_rb_insert(struct rb_node *node, struct rb_root *root,
+     const struct rb_augment_callbacks *aug);
+ extern void lkpi_rb_erase(struct rb_node *node, struct rb_root *root,
+diff --git a/usr/src/uts/common/io/linuxkpi/include/lkpi/version.h b/usr/src/uts/common/io/linuxkpi/include/lkpi/version.h
+index 57287cba367f2b1d21d491926d52efa86b54d525..5430482c970b04c81f2d34367fffb2d47ef0dc83 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/lkpi/version.h
++++ b/usr/src/uts/common/io/linuxkpi/include/lkpi/version.h
+@@ -12,7 +12,8 @@
+ #ifndef _LKPI_VERSION_H
+ #define	_LKPI_VERSION_H
+ 
+-#define	LINUXKPI_ABI	3
++/* Project-local line, independent of upstream ABI 3 and its successors. */
++#define	LINUXKPI_ABI	0x4e150004U
+ 
+ extern int linuxkpi_check(const char *driver, unsigned int abi);
+ 
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+index e338a147c881b70843a1bcb1de8fbecf7b19255c..43804b9023f3758f2ad08db74e97514ba14a9e47 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+@@ -27,7 +27,7 @@
+  * lie outside the device's address range through one, and only
+  * ddi_dma_sync(9F) moves data between the two; i915 does not sync its
+  * GEM objects (it expects the device to see the pages themselves), so a
+- * bounced binding would lose data silently. lkpi_dma_bind() therefore
++ * bounced binding would lose data silently. lkpi_dma_stream() therefore
+  * checks every page's frame against dma_attr_addr_lo/hi first, with
+  * rootnex's own test, and refuses the binding (the layer's default
+  * attributes give no other reason to bounce: no segment bounce flag,
+@@ -35,9 +35,8 @@
+  * bouncing; the check is then stricter than needed.
+  *
+  * dma_map_page()/dma_map_single() bind one range that must give one
+- * cookie (a physically contiguous range); dma_map_resource() first maps
+- * the physical range into the kernel (vmap_pfn(), uncached) and binds
+- * that. dma_alloc_coherent() is ddi_dma_mem_alloc(9F) with
++ * cookie. A raw resource has no retainable provider here and is refused.
++ * dma_alloc_coherent() is ddi_dma_mem_alloc(9F) with
+  * DDI_DMA_CONSISTENT and a one-cookie attribute (physically contiguous,
+  * page-aligned, below the coherent mask), zeroed; dma_alloc_wc() asks for
+  * IOMEM_DATA_UC_WR_COMBINE memory. dma_sync_*() are ddi_dma_sync(9F).
+@@ -45,41 +44,66 @@
+ 
+ #include <linux/dma-mapping.h>
+ #include <linux/scatterlist.h>
+-#include <linux/vmalloc.h>
++#include <linux/list.h>
++#include <linux/mm.h>
+ #include <linux/slab.h>
+ #include <linux/bug.h>
+ #include "lkpi_internal.h"
+ #include "lkpi_mem.h"
+ 
+-/* A dma_map_sg(): the handles of its runs. */
++/*
++ * Every operation owns a lease from before the first DDI call until after
++ * the last backing release. On failed unbind the lease and its enclosing
++ * record stay on this list permanently, even for an unpublished bind.
++ * Bind, unbind, put_page() and put_device() run outside the lock.
++ */
++struct lkpi_dma_lease {
++	struct list_head	dl_link;
++	struct device		*dl_dev;
++	enum dma_data_direction	dl_dir;
++};
++
++struct lkpi_dma_run {
++	ddi_dma_handle_t	dr_handle;
++	struct lx_page		**dr_pages;
++	size_t			dr_capacity;
++	size_t			dr_pinned;
++	bool			dr_bound;
++	bool			dr_uncertain;
++};
++
+ struct lkpi_dma_sg {
+ 	avl_node_t		ds_node;
+ 	const struct scatterlist *ds_sgl;
+-	uint64_t		ds_seq;
++	struct lkpi_dma_lease	ds_lease;
++	int			ds_nents;
++	bool			ds_active;
+ 	uint_t			ds_cap;
+ 	uint_t			ds_nhandles;
+-	ddi_dma_handle_t	ds_handles[];
++	struct lkpi_dma_run	ds_runs[];
+ };
+ 
+-/* A dma_map_page() or dma_map_resource(). */
+ struct lkpi_dma_one {
+ 	avl_node_t		do_node;
++	struct lkpi_dma_lease	do_lease;
+ 	dma_addr_t		do_addr;
+ 	uint64_t		do_seq;
+ 	size_t			do_size;
+-	ddi_dma_handle_t	do_handle;
+-	void			*do_va;		/* dma_map_resource()'s mapping */
++	struct lkpi_dma_run	do_run;
+ };
+ 
+-/* A dma_alloc_attrs(). */
+ struct lkpi_dma_coherent {
+ 	avl_node_t		dc_node;
++	struct lkpi_dma_lease	dc_lease;
++	struct lkpi_dma_run	dc_run;
+ 	caddr_t			dc_kva;
+ 	size_t			dc_size;
+-	ddi_dma_handle_t	dc_handle;
++	dma_addr_t		dc_addr;
+ 	ddi_acc_handle_t	dc_acc;
+ };
+ 
++static LIST_HEAD(lkpi_dma_leases);
++static bool lkpi_dma_draining;
+ static kmutex_t lkpi_dma_lock;
+ static avl_tree_t lkpi_dma_sgs;
+ static avl_tree_t lkpi_dma_ones;
+@@ -94,8 +118,6 @@ lkpi_dma_sg_cmp(const void *a, const void *b)
+ 
+ 	if ((uintptr_t)x->ds_sgl != (uintptr_t)y->ds_sgl)
+ 		return ((uintptr_t)x->ds_sgl < (uintptr_t)y->ds_sgl ? -1 : 1);
+-	if (x->ds_seq != y->ds_seq)
+-		return (x->ds_seq < y->ds_seq ? -1 : 1);
+ 	return (0);
+ }
+ 
+@@ -104,6 +126,9 @@ lkpi_dma_one_cmp(const void *a, const void *b)
+ {
+ 	const struct lkpi_dma_one *x = a, *y = b;
+ 
++	if (x->do_lease.dl_dev != y->do_lease.dl_dev)
++		return ((uintptr_t)x->do_lease.dl_dev <
++		    (uintptr_t)y->do_lease.dl_dev ? -1 : 1);
+ 	if (x->do_addr != y->do_addr)
+ 		return (x->do_addr < y->do_addr ? -1 : 1);
+ 	if (x->do_seq != y->do_seq)
+@@ -120,22 +145,125 @@ lkpi_dma_coherent_cmp(const void *a, const void *b)
+ 	return (x < y ? -1 : (x > y ? 1 : 0));
+ }
+ 
+-/* The device's node and DMA attributes, or NULL for a device without DMA. */
++static bool
++lkpi_dma_mask_ok(u64 mask)
++{
++	return (mask != 0 && (mask & (mask + 1)) == 0);
++}
++
++/* Caller holds lkpi_dma_lock. */
++static bool
++lkpi_dma_busy(struct device *dev)
++{
++	struct lkpi_dma_lease *lease;
++
++	list_for_each_entry(lease, &lkpi_dma_leases, dl_link)
++		if (lease->dl_dev == dev)
++			return (true);
++	return (false);
++}
++
++/*
++ * PCI close takes lp_cmd_lock then this lock. A zero sgllen is never
++ * accepted by admission or changed by the mask setters. Close is terminal
++ * and idempotent. A device reference alone cannot preserve a DDI node.
++ */
++bool
++lkpi_dma_device_close(struct device *dev)
++{
++	bool idle;
++
++	if (dev == NULL || !lkpi_dma_ready)
++		return (false);
++	mutex_enter(&lkpi_dma_lock);
++	dev->lkpi_dma_attr.dma_attr_sgllen = 0;
++	idle = !lkpi_dma_busy(dev);
++	mutex_exit(&lkpi_dma_lock);
++	return (idle);
++}
++
++bool
++lkpi_dma_drain_begin(void)
++{
++	bool idle;
++
++	mutex_enter(&lkpi_dma_lock);
++	idle = list_empty(&lkpi_dma_leases) && !lkpi_dma_draining;
++	if (idle)
++		lkpi_dma_draining = true;
++	mutex_exit(&lkpi_dma_lock);
++	return (idle);
++}
++
++void
++lkpi_dma_drain_cancel(void)
++{
++	mutex_enter(&lkpi_dma_lock);
++	lkpi_dma_draining = false;
++	mutex_exit(&lkpi_dma_lock);
++}
++
++static bool
++lkpi_dma_open(struct device *dev)
++{
++	return (!lkpi_dma_draining && dev->lkpi_dma_attr.dma_attr_sgllen > 0);
++}
++
++/* Snapshot both masks under the same lock as close and the mask setters. */
+ static dev_info_t *
+-lkpi_dma_dev(struct device *dev, ddi_dma_attr_t **attrp)
++lkpi_dma_begin(struct lkpi_dma_lease *lease, struct device *dev,
++    enum dma_data_direction dir, bool coherent, ddi_dma_attr_t *a)
+ {
+ 	ddi_dma_attr_t *attr;
+-	dev_info_t *dip;
++	dev_info_t *dip = NULL;
++	u64 mask;
+ 
+-	if (dev == NULL || (attr = lkpi_dev_dma_attr(dev)) == NULL ||
+-	    (dip = lkpi_dev_dip(dev)) == NULL) {
+-		WARN_ONCE(1, "DMA on a device without DMA attributes");
++	if (!lkpi_dma_ready || dev == NULL ||
++	    (dir != DMA_BIDIRECTIONAL && dir != DMA_TO_DEVICE &&
++	    dir != DMA_FROM_DEVICE))
+ 		return (NULL);
++	mutex_enter(&lkpi_dma_lock);
++	if (!lkpi_dma_open(dev) || (attr = lkpi_dev_dma_attr(dev)) == NULL ||
++	    dev->dma_mask == NULL || !lkpi_dma_mask_ok(*dev->dma_mask))
++		goto out;
++	mask = *dev->dma_mask;
++	if (coherent) {
++		if (!lkpi_dma_mask_ok(dev->coherent_dma_mask))
++			goto out;
++		mask = MIN(mask, dev->coherent_dma_mask);
+ 	}
+-	*attrp = attr;
++	*a = *attr;
++	a->dma_attr_addr_hi = MIN(mask, a->dma_attr_addr_hi);
++	if (a->dma_attr_addr_lo > a->dma_attr_addr_hi ||
++	    a->dma_attr_align == 0 ||
++	    (a->dma_attr_align & (a->dma_attr_align - 1)) != 0 ||
++	    (dip = lkpi_dev_dip(dev)) == NULL)
++		goto out;
++	lease->dl_dev = get_device(dev);
++	lease->dl_dir = dir;
++	list_add(&lease->dl_link, &lkpi_dma_leases);
++out:
++	mutex_exit(&lkpi_dma_lock);
+ 	return (dip);
+ }
+ 
++static void
++lkpi_dma_end(struct lkpi_dma_lease *lease)
++{
++	mutex_enter(&lkpi_dma_lock);
++	list_del(&lease->dl_link);
++	mutex_exit(&lkpi_dma_lock);
++	put_device(lease->dl_dev);
++}
++
++static void
++lkpi_dma_retain(struct lkpi_dma_lease *lease)
++{
++	(void) lkpi_dma_device_close(lease->dl_dev);
++	cmn_err(CE_WARN, "linuxkpi: DMA unbind uncertain, retaining "
++	    "mapping and backing, device closed");
++}
++
+ static uint_t
+ lkpi_dma_dirflags(enum dma_data_direction dir)
+ {
+@@ -188,19 +316,29 @@ lkpi_dma_reachable(const ddi_dma_attr_t *attr, caddr_t kva, size_t len)
+ /* Device addresses are independent of CPU PFNs. Only full binds here. */
+ static bool
+ lkpi_dma_cookie_span(ddi_dma_handle_t h, uint_t count, size_t remaining,
+-    const ddi_dma_attr_t *attr)
++    const ddi_dma_attr_t *attr, const ddi_dma_cookie_t *first)
+ {
+ 	const ddi_dma_cookie_t *c = NULL;
+ 	uint64_t addr;
+ 
+-	if (count == 0 || remaining == 0)
++	if (count == 0 || count > (uint_t)attr->dma_attr_sgllen ||
++	    remaining == 0 || remaining > attr->dma_attr_maxxfer)
+ 		return (false);
+ 	while (count-- != 0) {
+ 		c = ddi_dma_cookie_iter(h, c);
+ 		if (c == NULL || c->dmac_size == 0 || c->dmac_size > remaining)
+ 			return (false);
+ 		addr = c->dmac_laddress;
+-		if (addr < attr->dma_attr_addr_lo || addr > attr->dma_attr_addr_hi ||
++		if (first != NULL && (addr != first->dmac_laddress ||
++		    c->dmac_size != first->dmac_size))
++			return (false);
++		first = NULL;
++		if (addr == DMA_MAPPING_ERROR ||
++		    (addr & (attr->dma_attr_align - 1)) != 0 ||
++		    c->dmac_size - 1 > attr->dma_attr_count_max ||
++		    c->dmac_size - 1 > attr->dma_attr_seg -
++		    (addr & attr->dma_attr_seg) ||
++		    addr < attr->dma_attr_addr_lo || addr > attr->dma_attr_addr_hi ||
+ 		    c->dmac_size - 1 > attr->dma_attr_addr_hi - addr)
+ 			return (false);
+ 		remaining -= c->dmac_size;
+@@ -208,42 +346,80 @@ lkpi_dma_cookie_span(ddi_dma_handle_t h, uint_t count, size_t remaining,
+ 	return (remaining == 0 && ddi_dma_cookie_iter(h, c) == NULL);
+ }
+ 
+-/* Binds [kva, kva + len) without sleeping and without a copy buffer. */
+-static int
+-lkpi_dma_bind(dev_info_t *dip, const ddi_dma_attr_t *attr, caddr_t kva,
+-    size_t len, uint_t flags, ddi_dma_handle_t *hp, uint_t *ccountp)
++/* The caller disposes of even a failed, unpublished run. */
++static bool
++lkpi_dma_bind(struct lkpi_dma_run *run, const ddi_dma_attr_t *a,
++    caddr_t kva, size_t len, uint_t flags, int (*wait)(caddr_t),
++    ddi_dma_cookie_t *first, uint_t *count)
+ {
+-	ddi_dma_handle_t h;
+-	ddi_dma_cookie_t c;
++	int rc;
++
++	*count = 0;
++	rc = ddi_dma_addr_bind_handle(run->dr_handle, NULL, kva, len,
++	    flags, wait, NULL, first, count);
++	if (rc == DDI_DMA_INUSE)
++		run->dr_uncertain = true;
++	run->dr_bound = rc == DDI_DMA_MAPPED || rc == DDI_DMA_PARTIAL_MAP;
++	return (rc == DDI_DMA_MAPPED && lkpi_dma_cookie_span(run->dr_handle,
++	    *count, len, a, first));
++}
+ 
+-	if (!lkpi_dma_reachable(attr, kva, len)) {
+-		WARN_ONCE(1, "DMA: memory at %p is outside the device's "
+-		    "address range (mask %llx); not using a copy buffer",
+-		    (void *)kva, (unsigned long long)attr->dma_attr_addr_hi);
+-		return (-EIO);
+-	}
+-	if (ddi_dma_alloc_handle(dip, attr, DDI_DMA_DONTWAIT, NULL, &h) !=
+-	    DDI_SUCCESS)
+-		return (-ENOMEM);
+-	if (ddi_dma_addr_bind_handle(h, NULL, kva, len, flags,
+-	    DDI_DMA_DONTWAIT, NULL, &c, ccountp) != DDI_DMA_MAPPED) {
+-		ddi_dma_free_handle(&h);
+-		return (-ENOMEM);
++static bool
++lkpi_dma_stream(struct lkpi_dma_run *run, dev_info_t *dip,
++    const ddi_dma_attr_t *a, caddr_t kva, size_t len, uint_t flags,
++    ddi_dma_cookie_t *first, uint_t *count)
++{
++	uintptr_t va = P2ALIGN((uintptr_t)kva, PAGE_SIZE);
++	size_t n, i;
++	ddi_dma_handle_t handle;
++
++	if (kva == NULL || len == 0 || len > UINTPTR_MAX - (uintptr_t)kva ||
++	    len > a->dma_attr_maxxfer)
++		return (false);
++	n = 1 + (((uintptr_t)kva + len - 1 - va) >> PAGE_SHIFT);
++	run->dr_pages = kmem_alloc(n * sizeof (*run->dr_pages), KM_NOSLEEP);
++	if (run->dr_pages == NULL)
++		return (false);
++	run->dr_capacity = n;
++	for (i = 0; i < n; i++, va += PAGE_SIZE) {
++		run->dr_pages[i] = lkpi_dma_page_hold((void *)va);
++		if (run->dr_pages[i] == NULL)
++			return (false);
++		run->dr_pinned++;
+ 	}
+-	if (!lkpi_dma_cookie_span(h, *ccountp, len, attr)) {
+-		(void) ddi_dma_unbind_handle(h);
+-		ddi_dma_free_handle(&h);
+-		return (-EIO);
++	if (!lkpi_dma_reachable(a, kva, len) ||
++	    ddi_dma_alloc_handle(dip, a, DDI_DMA_DONTWAIT, NULL,
++	    &handle) != DDI_SUCCESS)
++		return (false);
++	run->dr_handle = handle;
++	return (lkpi_dma_bind(run, a, kva, len, flags, DDI_DMA_DONTWAIT,
++	    first, count));
++}
++
++static bool
++lkpi_dma_unbind(struct lkpi_dma_run *run)
++{
++	if (run->dr_uncertain)
++		return (false);
++	if (run->dr_bound) {
++		if (ddi_dma_unbind_handle(run->dr_handle) != DDI_SUCCESS)
++			return (false);
++		run->dr_bound = false;
+ 	}
+-	*hp = h;
+-	return (0);
++	return (true);
+ }
+ 
+ static void
+-lkpi_dma_unbind(ddi_dma_handle_t *hp)
++lkpi_dma_run_free(struct lkpi_dma_run *run)
+ {
+-	(void) ddi_dma_unbind_handle(*hp);
+-	ddi_dma_free_handle(hp);
++	ASSERT(!run->dr_bound && !run->dr_uncertain);
++	if (run->dr_handle != NULL)
++		ddi_dma_free_handle(&run->dr_handle);
++	while (run->dr_pinned != 0)
++		put_page(run->dr_pages[--run->dr_pinned]);
++	if (run->dr_pages != NULL)
++		kmem_free(run->dr_pages,
++		    run->dr_capacity * sizeof (*run->dr_pages));
+ }
+ 
+ /* --- scatterlists ------------------------------------------------------ */
+@@ -265,34 +441,57 @@ lkpi_sg_kva(struct scatterlist *sg)
+ 	return ((caddr_t)(base + sg->offset));
+ }
+ 
++/* The AVL reservation excludes both duplicate maps and racing unmaps. */
+ static void
+ lkpi_dma_sg_free(struct lkpi_dma_sg *ds)
+ {
+ 	uint_t i;
++	bool safe = true;
+ 
+ 	for (i = 0; i < ds->ds_nhandles; i++)
+-		lkpi_dma_unbind(&ds->ds_handles[i]);
+-	kmem_free(ds, sizeof (*ds) + ds->ds_cap * sizeof (ddi_dma_handle_t));
++		if (!lkpi_dma_unbind(&ds->ds_runs[i]))
++			safe = false;
++	if (!safe)
++		lkpi_dma_retain(&ds->ds_lease);
++	mutex_enter(&lkpi_dma_lock);
++	avl_remove(&lkpi_dma_sgs, ds);
++	mutex_exit(&lkpi_dma_lock);
++	if (!safe)
++		return;
++	for (i = 0; i < ds->ds_nhandles; i++)
++		lkpi_dma_run_free(&ds->ds_runs[i]);
++	lkpi_dma_end(&ds->ds_lease);
++	kmem_free(ds, sizeof (*ds) + ds->ds_cap * sizeof (*ds->ds_runs));
+ }
+ 
+-/* Removes and returns the newest mapping of the list, or NULL. */
+ static struct lkpi_dma_sg *
+-lkpi_dma_sg_take(const struct scatterlist *sgl)
++lkpi_dma_sg_find(const struct scatterlist *sgl, struct device *dev,
++    int nents, enum dma_data_direction dir, bool forced)
+ {
+ 	struct lkpi_dma_sg key, *ds;
+-	avl_index_t where;
++
++	ASSERT(MUTEX_HELD(&lkpi_dma_lock));
++	key.ds_sgl = sgl;
++	ds = avl_find(&lkpi_dma_sgs, &key, NULL);
++	if (ds == NULL || !ds->ds_active || (!forced &&
++	    (ds->ds_lease.dl_dev != dev || ds->ds_nents != nents ||
++	    ds->ds_lease.dl_dir != dir)))
++		return (NULL);
++	return (ds);
++}
++
++static struct lkpi_dma_sg *
++lkpi_dma_sg_take(const struct scatterlist *sgl, struct device *dev,
++    int nents, enum dma_data_direction dir, bool forced)
++{
++	struct lkpi_dma_sg *ds;
+ 
+ 	if (!lkpi_dma_ready || sgl == NULL)
+ 		return (NULL);
+-	key.ds_sgl = sgl;
+-	key.ds_seq = UINT64_MAX;
+ 	mutex_enter(&lkpi_dma_lock);
+-	(void) avl_find(&lkpi_dma_sgs, &key, &where);
+-	ds = avl_nearest(&lkpi_dma_sgs, where, AVL_BEFORE);
+-	if (ds != NULL && ds->ds_sgl == sgl)
+-		avl_remove(&lkpi_dma_sgs, ds);
+-	else
+-		ds = NULL;
++	ds = lkpi_dma_sg_find(sgl, dev, nents, dir, forced);
++	if (ds != NULL)
++		ds->ds_active = false;
+ 	mutex_exit(&lkpi_dma_lock);
+ 	return (ds);
+ }
+@@ -303,9 +502,10 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ {
+ 	struct scatterlist *sg, *s, *next, *first;
+ 	const ddi_dma_cookie_t *c;
+-	ddi_dma_attr_t *attr;
++	ddi_dma_attr_t attr;
+ 	struct lkpi_dma_sg *ds;
+-	ddi_dma_handle_t h;
++	struct lkpi_dma_run *run;
++	ddi_dma_cookie_t cookie;
+ 	dev_info_t *dip;
+ 	caddr_t kva, prev_end = NULL;
+ 	uint64_t caddr, cleft;
+@@ -313,8 +513,7 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 	size_t len;
+ 	int i, k, cnt;
+ 
+-	if (sgl == NULL || nents <= 0 || (dip = lkpi_dma_dev(dev, &attr)) ==
+-	    NULL)
++	if (sgl == NULL || nents <= 0)
+ 		return (NULL);
+ 	flags = lkpi_dma_dirflags(dir) | DDI_DMA_STREAMING;
+ 
+@@ -338,12 +537,24 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 	}
+ 	if (nruns == 0)
+ 		return (NULL);
+-	ds = kmem_zalloc(sizeof (*ds) + nruns * sizeof (ddi_dma_handle_t),
++	ds = kmem_zalloc(sizeof (*ds) + nruns * sizeof (*ds->ds_runs),
+ 	    KM_NOSLEEP);
+ 	if (ds == NULL)
+ 		return (NULL);
+ 	ds->ds_sgl = sgl;
+ 	ds->ds_cap = nruns;
++	ds->ds_nents = nents;
++	dip = lkpi_dma_begin(&ds->ds_lease, dev, dir, false, &attr);
++	if (dip == NULL)
++		goto discard;
++	mutex_enter(&lkpi_dma_lock);
++	if (avl_find(&lkpi_dma_sgs, ds, NULL) != NULL) {
++		mutex_exit(&lkpi_dma_lock);
++		lkpi_dma_end(&ds->ds_lease);
++		goto discard;
++	}
++	avl_add(&lkpi_dma_sgs, ds);
++	mutex_exit(&lkpi_dma_lock);
+ 
+ 	sg = sgl;
+ 	i = 0;
+@@ -372,18 +583,19 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 			    (uintptr_t)lkpi_sg_kva(next) != (uintptr_t)kva + len)
+ 				break;
+ 		}
+-		if (lkpi_dma_bind(dip, attr, kva, len, flags, &h, &cc) != 0)
++		run = &ds->ds_runs[ds->ds_nhandles++];
++		if (!lkpi_dma_stream(run, dip, &attr, kva, len, flags,
++		    &cookie, &cc))
+ 			goto fail;
+-		ds->ds_handles[ds->ds_nhandles++] = h;
+-
+-		c = ddi_dma_cookie_iter(h, NULL);
++		c = ddi_dma_cookie_iter(run->dr_handle, NULL);
+ 		if (c == NULL)
+ 			goto fail;
+ 		caddr = c->dmac_laddress;
+ 		cleft = c->dmac_size;
+ 		for (k = 0, s = first; k < cnt; k++, s = sg_next(s)) {
+ 			while (cleft == 0 && c != NULL) {
+-				if ((c = ddi_dma_cookie_iter(h, c)) != NULL) {
++				if ((c = ddi_dma_cookie_iter(run->dr_handle,
++				    c)) != NULL) {
+ 					caddr = c->dmac_laddress;
+ 					cleft = c->dmac_size;
+ 				}
+@@ -405,13 +617,25 @@ lkpi_dma_map_sg(struct device *dev, struct scatterlist *sgl, int nents,
+ 	if (i != nents || ds->ds_nhandles != ds->ds_cap)
+ 		goto fail;
+ 	mutex_enter(&lkpi_dma_lock);
+-	ds->ds_seq = ++lkpi_dma_seq;
+-	avl_add(&lkpi_dma_sgs, ds);
++	if (!lkpi_dma_open(dev)) {
++		mutex_exit(&lkpi_dma_lock);
++		goto fail;
++	}
++	ds->ds_active = true;
+ 	mutex_exit(&lkpi_dma_lock);
+ 	return (ds);
+ fail:
++	for_each_sg(sgl, sg, nents, i) {
++		if (sg == NULL)
++			break;
++		sg->dma_address = 0;
++		sg->dma_length = 0;
++	}
+ 	lkpi_dma_sg_free(ds);
+ 	return (NULL);
++discard:
++	kmem_free(ds, sizeof (*ds) + nruns * sizeof (*ds->ds_runs));
++	return (NULL);
+ }
+ 
+ int
+@@ -425,7 +649,7 @@ void
+ dma_unmap_sg_attrs(struct device *dev, struct scatterlist *sg, int nents,
+     enum dma_data_direction dir, unsigned long attrs)
+ {
+-	struct lkpi_dma_sg *ds = lkpi_dma_sg_take(sg);
++	struct lkpi_dma_sg *ds = lkpi_dma_sg_take(sg, dev, nents, dir, false);
+ 
+ 	if (ds == NULL) {
+ 		WARN_ONCE(1, "dma_unmap_sg: %p is not mapped", sg);
+@@ -454,10 +678,15 @@ void
+ dma_unmap_sgtable(struct device *dev, struct sg_table *sgt,
+     enum dma_data_direction dir, unsigned long attrs)
+ {
++	struct lkpi_dma_sg *ds;
++
+ 	if (sgt == NULL)
+ 		return;
+-	dma_unmap_sg_attrs(dev, sgt->sgl, (int)sgt->orig_nents, dir, attrs);
+-	sgt->lkpi_dma = NULL;
++	ds = lkpi_dma_sg_take(sgt->sgl, dev, (int)sgt->orig_nents, dir, false);
++	if (ds != NULL) {
++		sgt->lkpi_dma = NULL;
++		lkpi_dma_sg_free(ds);
++	}
+ }
+ 
+ void
+@@ -465,29 +694,26 @@ lkpi_dma_sgl_release(struct scatterlist *sgl)
+ {
+ 	struct lkpi_dma_sg *ds;
+ 
+-	while ((ds = lkpi_dma_sg_take(sgl)) != NULL) {
++	if ((ds = lkpi_dma_sg_take(sgl, NULL, 0, DMA_NONE, true)) != NULL) {
+ 		WARN_ONCE(1, "sg_free_table: %p is still DMA-mapped", sgl);
+ 		lkpi_dma_sg_free(ds);
+ 	}
+ }
+ 
+ static void
+-lkpi_dma_sync_sg(struct scatterlist *sg, bool for_cpu)
++lkpi_dma_sync_sg(struct device *dev, struct scatterlist *sg, int nents,
++    enum dma_data_direction dir, bool for_cpu)
+ {
+-	struct lkpi_dma_sg key, *ds;
+-	avl_index_t where;
++	struct lkpi_dma_sg *ds;
+ 	uint_t i;
+ 
+ 	if (!lkpi_dma_ready || sg == NULL)
+ 		return;
+-	key.ds_sgl = sg;
+-	key.ds_seq = UINT64_MAX;
+ 	mutex_enter(&lkpi_dma_lock);
+-	(void) avl_find(&lkpi_dma_sgs, &key, &where);
+-	ds = avl_nearest(&lkpi_dma_sgs, where, AVL_BEFORE);
+-	if (ds != NULL && ds->ds_sgl == sg) {
++	ds = lkpi_dma_sg_find(sg, dev, nents, dir, false);
++	if (ds != NULL) {
+ 		for (i = 0; i < ds->ds_nhandles; i++)
+-			(void) ddi_dma_sync(ds->ds_handles[i], 0, 0,
++			(void) ddi_dma_sync(ds->ds_runs[i].dr_handle, 0, 0,
+ 			    lkpi_dma_syncflag(for_cpu));
+ 	}
+ 	mutex_exit(&lkpi_dma_lock);
+@@ -497,67 +723,87 @@ void
+ dma_sync_sg_for_cpu(struct device *dev, struct scatterlist *sg, int nelems,
+     enum dma_data_direction dir)
+ {
+-	lkpi_dma_sync_sg(sg, true);
++	lkpi_dma_sync_sg(dev, sg, nelems, dir, true);
+ }
+ 
+ void
+ dma_sync_sg_for_device(struct device *dev, struct scatterlist *sg,
+     int nelems, enum dma_data_direction dir)
+ {
+-	lkpi_dma_sync_sg(sg, false);
++	lkpi_dma_sync_sg(dev, sg, nelems, dir, false);
+ }
+ 
+ /* --- single ranges ----------------------------------------------------- */
+ 
++static void
++lkpi_dma_one_free(struct lkpi_dma_one *one)
++{
++	if (!lkpi_dma_unbind(&one->do_run)) {
++		lkpi_dma_retain(&one->do_lease);
++		return;
++	}
++	lkpi_dma_run_free(&one->do_run);
++	lkpi_dma_end(&one->do_lease);
++	kmem_free(one, sizeof (*one));
++}
++
+ static dma_addr_t
+ lkpi_dma_map_one(struct device *dev, caddr_t kva, size_t size,
+-    enum dma_data_direction dir, void *va)
++    enum dma_data_direction dir)
+ {
+ 	struct lkpi_dma_one *one;
+-	ddi_dma_attr_t *attr;
+-	ddi_dma_handle_t h;
++	ddi_dma_attr_t attr;
++	ddi_dma_cookie_t first;
+ 	dev_info_t *dip;
+ 	uint_t cc;
+ 
+-	if (size == 0 || (dip = lkpi_dma_dev(dev, &attr)) == NULL)
++	if (size == 0 || (one = kmem_zalloc(sizeof (*one),
++	    KM_NOSLEEP)) == NULL)
+ 		return (DMA_MAPPING_ERROR);
+-	if (lkpi_dma_bind(dip, attr, kva, size,
+-	    lkpi_dma_dirflags(dir) | DDI_DMA_STREAMING, &h, &cc) != 0)
+-		return (DMA_MAPPING_ERROR);
+-	if (cc != 1) {
+-		/* Not physically contiguous: Linux's caller expects one address. */
+-		lkpi_dma_unbind(&h);
+-		return (DMA_MAPPING_ERROR);
+-	}
+-	if ((one = kmem_zalloc(sizeof (*one), KM_NOSLEEP)) == NULL) {
+-		lkpi_dma_unbind(&h);
++	dip = lkpi_dma_begin(&one->do_lease, dev, dir, false, &attr);
++	if (dip == NULL) {
++		kmem_free(one, sizeof (*one));
+ 		return (DMA_MAPPING_ERROR);
+ 	}
+-	one->do_addr = ddi_dma_cookie_one(h)->dmac_laddress;
++	if (!lkpi_dma_stream(&one->do_run, dip, &attr, kva, size,
++	    lkpi_dma_dirflags(dir) | DDI_DMA_STREAMING, &first, &cc) ||
++	    cc != 1)
++		goto fail;
++	one->do_addr = first.dmac_laddress;
+ 	one->do_size = size;
+-	one->do_handle = h;
+-	one->do_va = va;
+ 	mutex_enter(&lkpi_dma_lock);
++	if (!lkpi_dma_open(dev) || lkpi_dma_seq >= UINT64_MAX - 1) {
++		mutex_exit(&lkpi_dma_lock);
++		goto fail;
++	}
+ 	one->do_seq = ++lkpi_dma_seq;
+ 	avl_add(&lkpi_dma_ones, one);
+ 	mutex_exit(&lkpi_dma_lock);
+-	return (one->do_addr);
++	return (first.dmac_laddress);
++fail:
++	lkpi_dma_one_free(one);
++	return (DMA_MAPPING_ERROR);
+ }
+ 
+ /* The newest single mapping containing addr (exactly at it if `exact`). */
+ static struct lkpi_dma_one *
+-lkpi_dma_one_find(dma_addr_t addr, bool exact)
++lkpi_dma_one_find(struct device *dev, dma_addr_t addr, size_t size,
++    enum dma_data_direction dir, bool exact)
+ {
+ 	struct lkpi_dma_one key, *one;
+ 	avl_index_t where;
+ 
+ 	ASSERT(MUTEX_HELD(&lkpi_dma_lock));
++	key.do_lease.dl_dev = dev;
+ 	key.do_addr = addr;
+ 	key.do_seq = UINT64_MAX;
+ 	(void) avl_find(&lkpi_dma_ones, &key, &where);
+ 	one = avl_nearest(&lkpi_dma_ones, where, AVL_BEFORE);
+-	if (one == NULL || (exact && one->do_addr != addr) ||
+-	    addr >= one->do_addr + one->do_size)
++	if (one == NULL || one->do_lease.dl_dev != dev ||
++	    one->do_lease.dl_dir != dir || size == 0 ||
++	    (exact && (one->do_addr != addr || one->do_size != size)) ||
++	    addr < one->do_addr || addr - one->do_addr >= one->do_size ||
++	    size > one->do_size - (addr - one->do_addr))
+ 		return (NULL);
+ 	return (one);
+ }
+@@ -566,10 +812,11 @@ dma_addr_t
+ dma_map_page_attrs(struct device *dev, struct lx_page *page, size_t offset,
+     size_t size, enum dma_data_direction dir, unsigned long attrs)
+ {
+-	if (page == NULL)
++	if (page == NULL || page->lkpi_kva == NULL ||
++	    offset > UINTPTR_MAX - (uintptr_t)page->lkpi_kva)
+ 		return (DMA_MAPPING_ERROR);
+-	return (lkpi_dma_map_one(dev, (caddr_t)page->lkpi_kva + offset, size,
+-	    dir, NULL));
++	return (lkpi_dma_map_one(dev,
++	    (caddr_t)((uintptr_t)page->lkpi_kva + offset), size, dir));
+ }
+ 
+ void
+@@ -580,7 +827,7 @@ dma_unmap_page_attrs(struct device *dev, dma_addr_t addr, size_t size,
+ 
+ 	if (lkpi_dma_ready) {
+ 		mutex_enter(&lkpi_dma_lock);
+-		if ((one = lkpi_dma_one_find(addr, true)) != NULL)
++		if ((one = lkpi_dma_one_find(dev, addr, size, dir, true)) != NULL)
+ 			avl_remove(&lkpi_dma_ones, one);
+ 		mutex_exit(&lkpi_dma_lock);
+ 	}
+@@ -589,55 +836,35 @@ dma_unmap_page_attrs(struct device *dev, dma_addr_t addr, size_t size,
+ 		    (unsigned long long)addr);
+ 		return;
+ 	}
+-	lkpi_dma_unbind(&one->do_handle);
+-	if (one->do_va != NULL)
+-		vunmap(one->do_va);
+-	kmem_free(one, sizeof (*one));
++	lkpi_dma_one_free(one);
+ }
+ 
+ dma_addr_t
+ dma_map_resource(struct device *dev, phys_addr_t phys, size_t size,
+     enum dma_data_direction dir, unsigned long attrs)
+ {
+-	size_t off = phys & (PAGE_SIZE - 1);
+-	unsigned long *pfns, n, i;
+-	dma_addr_t addr;
+-	caddr_t va;
+-
+-	if (size == 0 || size > SIZE_MAX - PAGE_SIZE)
+-		return (DMA_MAPPING_ERROR);
+-	n = LKPI_BTOPR(off + size);
+-	if ((pfns = kmem_alloc(n * sizeof (*pfns), KM_NOSLEEP)) == NULL)
+-		return (DMA_MAPPING_ERROR);
+-	for (i = 0; i < n; i++)
+-		pfns[i] = (unsigned long)LKPI_BTOP(phys) + i;
+-	va = vmap_pfn(pfns, (unsigned int)n, PAGE_KERNEL_IO);
+-	kmem_free(pfns, n * sizeof (*pfns));
+-	if (va == NULL)
+-		return (DMA_MAPPING_ERROR);
+-	addr = lkpi_dma_map_one(dev, va + off, size, dir, va);
+-	if (addr == DMA_MAPPING_ERROR)
+-		vunmap(va);
+-	return (addr);
++	/* A vmap_pfn alias would retain neither the provider nor its BAR. */
++	return (DMA_MAPPING_ERROR);
+ }
+ 
+ void
+ dma_unmap_resource(struct device *dev, dma_addr_t addr, size_t size,
+     enum dma_data_direction dir, unsigned long attrs)
+ {
+-	dma_unmap_page_attrs(dev, addr, size, dir, attrs);
++	WARN_ONCE(1, "dma_unmap_resource: no retained resource provider");
+ }
+ 
+ static void
+-lkpi_dma_sync_one(dma_addr_t addr, size_t size, bool for_cpu)
++lkpi_dma_sync_one(struct device *dev, dma_addr_t addr, size_t size,
++    enum dma_data_direction dir, bool for_cpu)
+ {
+ 	struct lkpi_dma_one *one;
+ 
+ 	if (!lkpi_dma_ready)
+ 		return;
+ 	mutex_enter(&lkpi_dma_lock);
+-	if ((one = lkpi_dma_one_find(addr, false)) != NULL) {
+-		(void) ddi_dma_sync(one->do_handle,
++	if ((one = lkpi_dma_one_find(dev, addr, size, dir, false)) != NULL) {
++		(void) ddi_dma_sync(one->do_run.dr_handle,
+ 		    (off_t)(addr - one->do_addr),
+ 		    MIN(size, one->do_size - (size_t)(addr - one->do_addr)),
+ 		    lkpi_dma_syncflag(for_cpu));
+@@ -649,14 +876,14 @@ void
+ dma_sync_single_for_cpu(struct device *dev, dma_addr_t addr, size_t size,
+     enum dma_data_direction dir)
+ {
+-	lkpi_dma_sync_one(addr, size, true);
++	lkpi_dma_sync_one(dev, addr, size, dir, true);
+ }
+ 
+ void
+ dma_sync_single_for_device(struct device *dev, dma_addr_t addr, size_t size,
+     enum dma_data_direction dir)
+ {
+-	lkpi_dma_sync_one(addr, size, false);
++	lkpi_dma_sync_one(dev, addr, size, dir, false);
+ }
+ 
+ /* --- coherent memory --------------------------------------------------- */
+@@ -664,8 +891,14 @@ dma_sync_single_for_device(struct device *dev, dma_addr_t addr, size_t size,
+ static void
+ lkpi_dma_coherent_free(struct lkpi_dma_coherent *dc)
+ {
+-	lkpi_dma_unbind(&dc->dc_handle);
+-	ddi_dma_mem_free(&dc->dc_acc);
++	if (!lkpi_dma_unbind(&dc->dc_run)) {
++		lkpi_dma_retain(&dc->dc_lease);
++		return;
++	}
++	if (dc->dc_acc != NULL)
++		ddi_dma_mem_free(&dc->dc_acc);
++	lkpi_dma_run_free(&dc->dc_run);
++	lkpi_dma_end(&dc->dc_lease);
+ 	kmem_free(dc, sizeof (*dc));
+ }
+ 
+@@ -680,57 +913,63 @@ dma_alloc_attrs(struct device *dev, size_t size, dma_addr_t *dma_handle,
+ 	};
+ 	struct lkpi_dma_coherent *dc;
+ 	int (*wait)(caddr_t);
+-	ddi_dma_attr_t *attr, a;
++	ddi_dma_attr_t a;
+ 	ddi_dma_cookie_t c;
++	ddi_dma_handle_t handle;
++	ddi_acc_handle_t access;
+ 	dev_info_t *dip;
+ 	size_t real;
+ 	uint_t cc, xfer;
+ 
+-	if (size == 0 || dma_handle == NULL ||
+-	    (dip = lkpi_dma_dev(dev, &attr)) == NULL)
++	if (size == 0 || dma_handle == NULL)
++		return (NULL);
++	if ((dc = kmem_zalloc(sizeof (*dc), lkpi_kmflag(gfp))) == NULL)
++		return (NULL);
++	dip = lkpi_dma_begin(&dc->dc_lease, dev, DMA_BIDIRECTIONAL,
++	    true, &a);
++	if (dip == NULL) {
++		kmem_free(dc, sizeof (*dc));
+ 		return (NULL);
+-	a = *attr;
++	}
+ 	a.dma_attr_sgllen = 1;
+ 	a.dma_attr_align = MAX(a.dma_attr_align, PAGE_SIZE);
+-	if (dev->coherent_dma_mask != 0)
+-		a.dma_attr_addr_hi = MIN(a.dma_attr_addr_hi,
+-		    dev->coherent_dma_mask);
++	if (size > a.dma_attr_maxxfer ||
++	    size - 1 > a.dma_attr_addr_hi - a.dma_attr_addr_lo)
++		goto fail;
+ 	wait = lkpi_gfp_may_wait(gfp) ? DDI_DMA_SLEEP : DDI_DMA_DONTWAIT;
+ 	xfer = DDI_DMA_CONSISTENT;
+ 	if (attrs & DMA_ATTR_WRITE_COMBINE)
+ 		xfer |= IOMEM_DATA_UC_WR_COMBINE;
+ 
+-	if ((dc = kmem_zalloc(sizeof (*dc), lkpi_kmflag(gfp))) == NULL)
+-		return (NULL);
+-	if (ddi_dma_alloc_handle(dip, &a, wait, NULL, &dc->dc_handle) !=
+-	    DDI_SUCCESS)
++	if (ddi_dma_alloc_handle(dip, &a, wait, NULL, &handle) != DDI_SUCCESS)
++		goto fail;
++	dc->dc_run.dr_handle = handle;
++	if (ddi_dma_mem_alloc(handle, size, &acc, xfer, wait, NULL,
++	    &dc->dc_kva, &real, &access) != DDI_SUCCESS)
++		goto fail;
++	dc->dc_acc = access;
++	if (real < size || real > a.dma_attr_maxxfer ||
++	    real - 1 > a.dma_attr_addr_hi - a.dma_attr_addr_lo ||
++	    ((uintptr_t)dc->dc_kva & (a.dma_attr_align - 1)) != 0 ||
++	    !lkpi_dma_reachable(&a, dc->dc_kva, real))
++		goto fail;
++	if (!lkpi_dma_bind(&dc->dc_run, &a, dc->dc_kva, real,
++	    DDI_DMA_RDWR | DDI_DMA_CONSISTENT, wait, &c, &cc) || cc != 1)
+ 		goto fail;
+-	if (ddi_dma_mem_alloc(dc->dc_handle, size, &acc, xfer, wait, NULL,
+-	    &dc->dc_kva, &real, &dc->dc_acc) != DDI_SUCCESS)
+-		goto fail_handle;
+-	if (ddi_dma_addr_bind_handle(dc->dc_handle, NULL, dc->dc_kva, real,
+-	    DDI_DMA_RDWR | DDI_DMA_CONSISTENT, wait, NULL, &c, &cc) !=
+-	    DDI_DMA_MAPPED)
+-		goto fail_mem;
+-	if (cc != 1) {
+-		(void) ddi_dma_unbind_handle(dc->dc_handle);
+-		goto fail_mem;
+-	}
+ 	bzero(dc->dc_kva, real);
+-	dc->dc_size = real;
+-
++	dc->dc_size = size;
++	dc->dc_addr = c.dmac_laddress;
+ 	mutex_enter(&lkpi_dma_lock);
++	if (!lkpi_dma_open(dev)) {
++		mutex_exit(&lkpi_dma_lock);
++		goto fail;
++	}
+ 	avl_add(&lkpi_dma_coherents, dc);
+ 	mutex_exit(&lkpi_dma_lock);
+ 	*dma_handle = c.dmac_laddress;
+ 	return (dc->dc_kva);
+-
+-fail_mem:
+-	ddi_dma_mem_free(&dc->dc_acc);
+-fail_handle:
+-	ddi_dma_free_handle(&dc->dc_handle);
+ fail:
+-	kmem_free(dc, sizeof (*dc));
++	lkpi_dma_coherent_free(dc);
+ 	return (NULL);
+ }
+ 
+@@ -745,8 +984,12 @@ dma_free_attrs(struct device *dev, size_t size, void *cpu_addr,
+ 	if (lkpi_dma_ready) {
+ 		key.dc_kva = cpu_addr;
+ 		mutex_enter(&lkpi_dma_lock);
+-		if ((dc = avl_find(&lkpi_dma_coherents, &key, NULL)) != NULL)
++		dc = avl_find(&lkpi_dma_coherents, &key, NULL);
++		if (dc != NULL && dc->dc_lease.dl_dev == dev &&
++		    dc->dc_size == size && dc->dc_addr == dma_handle)
+ 			avl_remove(&lkpi_dma_coherents, dc);
++		else
++			dc = NULL;
+ 		mutex_exit(&lkpi_dma_lock);
+ 	}
+ 	if (dc == NULL) {
+@@ -758,50 +1001,61 @@ dma_free_attrs(struct device *dev, size_t size, void *cpu_addr,
+ 
+ /* --- masks ------------------------------------------------------------- */
+ 
+-int
+-dma_set_mask(struct device *dev, u64 mask)
++static int
++lkpi_dma_set_masks(struct device *dev, u64 mask, bool stream, bool coherent)
+ {
+ 	ddi_dma_attr_t *attr;
++	int ret = -EIO;
+ 
+-	if (dev == NULL || mask == 0 || (attr = lkpi_dev_dma_attr(dev)) == NULL)
+-		return (-EIO);
+-	attr->dma_attr_addr_hi = mask;
+-	if (dev->dma_mask != NULL)
++	if (dev == NULL || !lkpi_dma_ready || !lkpi_dma_mask_ok(mask))
++		return (ret);
++	mutex_enter(&lkpi_dma_lock);
++	if (!lkpi_dma_open(dev) || (attr = lkpi_dev_dma_attr(dev)) == NULL ||
++	    dev->dma_mask == NULL || mask < attr->dma_attr_addr_lo ||
++	    lkpi_dma_busy(dev))
++		goto out;
++	if (stream) {
++		attr->dma_attr_addr_hi = mask;
+ 		*dev->dma_mask = mask;
+-	return (0);
++	}
++	if (coherent)
++		dev->coherent_dma_mask = mask;
++	ret = 0;
++out:
++	mutex_exit(&lkpi_dma_lock);
++	return (ret);
++}
++
++int
++dma_set_mask(struct device *dev, u64 mask)
++{
++	return (lkpi_dma_set_masks(dev, mask, true, false));
+ }
+ 
+ int
+ dma_set_coherent_mask(struct device *dev, u64 mask)
+ {
+-	if (dev == NULL || mask == 0 || lkpi_dev_dma_attr(dev) == NULL)
+-		return (-EIO);
+-	dev->coherent_dma_mask = mask;
+-	return (0);
++	return (lkpi_dma_set_masks(dev, mask, false, true));
+ }
+ 
+ int
+ dma_set_mask_and_coherent(struct device *dev, u64 mask)
+ {
+-	int err;
+-
+-	if ((err = dma_set_mask(dev, mask)) != 0)
+-		return (err);
+-	return (dma_set_coherent_mask(dev, mask));
++	return (lkpi_dma_set_masks(dev, mask, true, true));
+ }
+ 
+ u64
+ dma_get_mask(struct device *dev)
+ {
+-	ddi_dma_attr_t *attr;
++	u64 mask = DMA_BIT_MASK(32);
+ 
+-	if (dev == NULL)
+-		return (DMA_BIT_MASK(32));
++	if (dev == NULL || !lkpi_dma_ready)
++		return (mask);
++	mutex_enter(&lkpi_dma_lock);
+ 	if (dev->dma_mask != NULL && *dev->dma_mask != 0)
+-		return (*dev->dma_mask);
+-	if ((attr = lkpi_dev_dma_attr(dev)) != NULL)
+-		return (attr->dma_attr_addr_hi);
+-	return (DMA_BIT_MASK(32));
++		mask = *dev->dma_mask;
++	mutex_exit(&lkpi_dma_lock);
++	return (mask);
+ }
+ 
+ /* i915 uses this as its scatterlist segment size: one page per entry. */
+@@ -824,39 +1078,16 @@ lkpi_dma_init(void)
+ 	avl_create(&lkpi_dma_coherents, lkpi_dma_coherent_cmp,
+ 	    sizeof (struct lkpi_dma_coherent),
+ 	    offsetof(struct lkpi_dma_coherent, dc_node));
++	lkpi_dma_draining = false;
+ 	lkpi_dma_ready = true;
+ }
+ 
+-/* Releases what the driver left mapped (it has detached). */
++/* _fini must refuse removal before any module or page teardown. */
+ void
+ lkpi_dma_fini(void)
+ {
+-	struct lkpi_dma_coherent *dc;
+-	struct lkpi_dma_one *one;
+-	struct lkpi_dma_sg *ds;
+-	unsigned long n = 0;
+-
++	ASSERT(list_empty(&lkpi_dma_leases));
+ 	lkpi_dma_ready = false;
+-	while ((ds = avl_first(&lkpi_dma_sgs)) != NULL) {
+-		avl_remove(&lkpi_dma_sgs, ds);
+-		lkpi_dma_sg_free(ds);
+-		n++;
+-	}
+-	while ((one = avl_first(&lkpi_dma_ones)) != NULL) {
+-		avl_remove(&lkpi_dma_ones, one);
+-		lkpi_dma_unbind(&one->do_handle);
+-		if (one->do_va != NULL)
+-			vunmap(one->do_va);
+-		kmem_free(one, sizeof (*one));
+-		n++;
+-	}
+-	while ((dc = avl_first(&lkpi_dma_coherents)) != NULL) {
+-		avl_remove(&lkpi_dma_coherents, dc);
+-		lkpi_dma_coherent_free(dc);
+-		n++;
+-	}
+-	if (n != 0)
+-		cmn_err(CE_WARN, "linuxkpi: %lu DMA mappings left", n);
+ 	avl_destroy(&lkpi_dma_sgs);
+ 	avl_destroy(&lkpi_dma_ones);
+ 	avl_destroy(&lkpi_dma_coherents);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+index 647c25e6c053873cda3ee100cae5e79115d19763..85282395d91fe72764611a14429ce201c5a42269 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+@@ -137,13 +137,19 @@ extern void lkpi_irq_fini(void);
+  */
+ extern uint_t lkpi_irq_stuck(void);
+ 
++/* Terminal DMA admission barrier before PCI or module teardown. */
++extern bool lkpi_dma_device_close(struct device *);
++extern bool lkpi_dma_drain_begin(void);
++extern void lkpi_dma_drain_cancel(void);
++
+ /*
+  * The BAR of an attached layer PCI device that contains the physical range
+  * [phys, phys + size): its node, its "reg" index (for
+  * ddi_regs_map_setup(9F)) and the offset of phys in it. 0 or ENXIO.
+  */
+ extern int lkpi_pci_phys_lookup(resource_size_t phys, size_t size,
+-    dev_info_t **dipp, uint_t *regnump, off_t *offp);
++    dev_info_t **dipp, uint_t *regnump, off_t *offp, void **owner, uint64_t *span);
++extern void lkpi_bar_unpin(void *owner);
+ 
+ /*
+  * The DMA attributes of a layer device (dma_set_mask() changes the
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+index 890180b0978f7a958b40f2a68f4f35a2cb435d76..e26832252ce018abb1e84975df1df6983d893063 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_io.c
+@@ -28,6 +28,7 @@ struct lkpi_iomap {
+ 	struct list_head	im_link;
+ 	caddr_t			im_kva;
+ 	ddi_acc_handle_t	im_handle;
++	void			*im_owner;
+ };
+ 
+ /* A driver has a handful of register mappings: a list is enough. */
+@@ -46,15 +47,25 @@ lkpi_ioremap(resource_size_t phys, unsigned long size, uchar_t order)
+ 	struct lkpi_iomap *im;
+ 	dev_info_t *dip;
+ 	uint_t regnum;
+-	off_t off;
++	off_t off, actual;
++	uint64_t span;
++	void *owner;
+ 
+ 	if (!lkpi_io_ready || size == 0)
+ 		return (NULL);
+-	if (lkpi_pci_phys_lookup(phys, size, &dip, &regnum, &off) != 0)
++	if (lkpi_pci_phys_lookup(phys, size, &dip, &regnum, &off, &owner,
++	    &span) != 0)
+ 		return (NULL);
++	if (ddi_dev_regsize(dip, regnum, &actual) != DDI_SUCCESS ||
++	    actual <= 0 || (uint64_t)actual != span) {
++		lkpi_bar_unpin(owner);
++		return (NULL);
++	}
+ 	im = kmem_zalloc(sizeof (*im), KM_SLEEP);
++	im->im_owner = owner;
+ 	if (ddi_regs_map_setup(dip, regnum, &im->im_kva, (offset_t)off,
+ 	    (offset_t)size, &acc, &im->im_handle) != DDI_SUCCESS) {
++		lkpi_bar_unpin(owner);
+ 		kmem_free(im, sizeof (*im));
+ 		return (NULL);
+ 	}
+@@ -104,6 +115,7 @@ iounmap(volatile void __iomem *addr)
+ 		return;
+ 	}
+ 	ddi_regs_map_free(&found->im_handle);
++	lkpi_bar_unpin(found->im_owner);
+ 	kmem_free(found, sizeof (*found));
+ }
+ 
+@@ -148,6 +160,7 @@ lkpi_io_fini(void)
+ 	list_for_each_entry_safe(im, tmp, &lkpi_iomaps, im_link) {
+ 		list_del(&im->im_link);
+ 		ddi_regs_map_free(&im->im_handle);
++		lkpi_bar_unpin(im->im_owner);
+ 		kmem_free(im, sizeof (*im));
+ 		n++;
+ 	}
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_mem.h b/usr/src/uts/common/io/linuxkpi/src/lkpi_mem.h
+index 07fb34de4349d408ea0c8b972c482fb1ca79609c..b2e8f815f420ec72128c29c6cf0ac36228e4ab39 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_mem.h
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_mem.h
+@@ -56,6 +56,7 @@ extern struct lx_page *lkpi_page_create(void *kva,
+ /* Removes the descriptor from the index and frees it (not the memory). */
+ extern void lkpi_page_destroy(struct lx_page *page);
+ /* The registered descriptor of a page-aligned address, or NULL. */
++extern struct lx_page *lkpi_dma_page_hold(const void *kva);
+ extern struct lx_page *lkpi_page_lookup(const void *kva);
+ /*
+  * Memory [addr, addr + len) is being freed: drops the index's reference
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
+index 2cdf85fa6276a8c002dd53150fd748f0aaf65678..81283a07e6034e6bfdc8eef7b7a30add5672b0bf 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_module.c
+@@ -97,9 +97,15 @@ _fini(void)
+ 		    "removed; not unloading", lkpi_irq_stuck());
+ 		return (EBUSY);
+ 	}
++	if (!lkpi_dma_drain_begin()) {
++		cmn_err(CE_WARN, "linuxkpi: DMA mappings still held");
++		return (EBUSY);
++	}
+ 	ret = mod_remove(&lkpi_modlinkage);
+-	if (ret != 0)
++	if (ret != 0) {
++		lkpi_dma_drain_cancel();
+ 		return (ret);
++	}
+ 	lkpi_parts_fini((int)ARRAY_SIZE(lkpi_parts));
+ 	return (0);
+ }
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_page.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_page.c
+index 502e723c0c638053790ad66fc6673cc719ecf145..100bc430c08df9015471a7a6eebf171fb35b472f 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_page.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_page.c
+@@ -260,6 +260,37 @@ lkpi_page_lookup(const void *kva)
+ 	return (pg != NULL ? &pg->lp_page : NULL);
+ }
+ 
++/*
++ * Pin while the index still protects the descriptor. Foreign descriptors
++ * (e.g. virt_to_page(kmalloc(...))) do not own their backing memory. Only
++ * alloc_pages, shmem and pinned user pages have a last-put release here.
++ */
++struct lx_page *
++lkpi_dma_page_hold(const void *kva)
++{
++	struct lkpi_pg key, *pg;
++	struct lx_page *page = NULL;
++	int refs;
++
++	key.lp_page.lkpi_kva = (void *)P2ALIGN((uintptr_t)kva, PAGE_SIZE);
++	rw_enter(&lkpi_pg_lock, RW_READER);
++	pg = avl_find(&lkpi_pg_index, &key, NULL);
++	if (pg != NULL && pg->lp_page.lkpi_owner != NULL &&
++	    pg->lp_page.lkpi_owner != &lkpi_foreign_owner &&
++	    pg->lp_page.lkpi_owner->lpo_release != NULL) {
++		refs = atomic_read(&pg->lp_page._refcount);
++		while (refs > 0 && refs < INT_MAX) {
++			if (atomic_try_cmpxchg(&pg->lp_page._refcount,
++			    &refs, refs + 1)) {
++				page = &pg->lp_page;
++				break;
++			}
++		}
++	}
++	rw_exit(&lkpi_pg_lock);
++	return (page);
++}
++
+ void
+ lkpi_page_release(struct lx_page *page)
+ {
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 9093b7a91984a536c4e56f93221fbe792a6e3ade..faa3dd1263eb37818fd0027e1b2968da03dad4f6 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -96,6 +96,28 @@ struct lkpi_pci_grant {
+ 	u16 command;
+ };
+ 
++/*
++ * No CPU address is inferred from a bus address. A prospective nexus
++ * owner must freeze the translation through the lifetime of the wrapper.
++ * No issuer on c893. This structure is private, not a LinuxKPI ABI.
++ */
++struct lkpi_bar_slot {
++	uint64_t bus, length;
++	uint_t hi, rnumber;
++};
++
++struct lkpi_bar_image {
++	uint_t bdf, vga;
++	struct lkpi_bar_slot slot[PCI_NUM_RESOURCES + 1];
++};
++
++struct lkpi_bar_translation {
++	const struct lkpi_pci_grant *owner;
++	struct lkpi_bar_image image;
++	uint64_t cpu[PCI_NUM_RESOURCES + 1];
++	uint64_t cpu_limit;
++};
++
+ struct lkpi_pci_pending {
+ 	dev_info_t *dip;
+ 	struct list_head link;
+@@ -105,7 +127,10 @@ struct lkpi_pci_pending {
+ struct lkpi_pdev {
+ 	struct pci_dev lp_pdev;
+ 	struct list_head lp_link;	/* lkpi_pci_devs or lkpi_pci_foreign */
+-	kmutex_t lp_lock;		/* lp_maps */
++	kmutex_t lp_lock;		/* maps, outstanding pins and admission */
++	unsigned int lp_map_users;
++	bool lp_maps_closed;
++	const struct lkpi_bar_translation *lp_translation;
+ 	struct list_head lp_maps;	/* struct lkpi_iomap */
+ 	bool lp_held;			/* foreign: ndi_hold_devi() */
+ 	bool lp_cached;			/* foreign: on lkpi_pci_foreign */
+@@ -541,6 +566,19 @@ out:
+ 	return (ret);
+ }
+ 
++/* A physical mapping outlives lookup and a DDI setup may sleep. */
++static bool
++lkpi_maps_close(struct lkpi_pdev *lp)
++{
++	bool idle;
++
++	mutex_enter(&lp->lp_lock);
++	lp->lp_maps_closed = true;
++	idle = lp->lp_map_users == 0;
++	mutex_exit(&lp->lp_lock);
++	return (idle);
++}
++
+ int
+ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ {
+@@ -569,6 +607,11 @@ lkpi_pci_busmaster_release(struct pci_dev *dev, bool quiesced)
+ 		    "release refused before quiescence");
+ 		goto out;
+ 	}
++	if (!lkpi_dma_device_close(&dev->dev)) {
++		ret = lkpi_pci_master_quarantine_locked(lp, -EBUSY,
++		    "release refused with pending DMA leases");
++		goto out;
++	}
+ 	lp->lp_master_state = LKPI_MASTER_RELEASE_PENDING;
+ 	ret = lkpi_command_read_locked(dev, &command);
+ 	if (ret || command != lp->lp_expected_command ||
+@@ -903,12 +946,14 @@ pci_restore_state(struct pci_dev *dev)
+ 	(void) dev;
+ }
+ 
+-/* The nexus owns the address space: regions are always "available". */
++/* Only the nexus can reserve and freeze the address space. */
+ int
+ pci_request_regions(struct pci_dev *dev, const char *name)
+ {
+ 	(void) name;
+-	return (dev == NULL || dev->lkpi_foreign ? -EINVAL : 0);
++	if (dev == NULL || dev->lkpi_foreign)
++		return (-EINVAL);
++	return (lkpi_pdev(dev)->lp_translation == NULL ? -ENODEV : 0);
+ }
+ 
+ void
+@@ -995,6 +1040,33 @@ pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar)
+ 
+ /* --- BAR mappings ------------------------------------------------------ */
+ 
++static bool
++lkpi_bar_pin(struct lkpi_pdev *lp)
++{
++	bool ok;
++
++	mutex_enter(&lp->lp_lock);
++	ok = !lp->lp_maps_closed && lp->lp_map_users != ~0U &&
++	    lp->lp_translation && lp->lp_grant &&
++	    lp->lp_translation->owner == lp->lp_grant &&
++	    lp->lp_grant->dip == lp->lp_pdev.dev.lkpi_dip;
++	if (ok)
++		++lp->lp_map_users;
++	mutex_exit(&lp->lp_lock);
++	return (ok);
++}
++
++void
++lkpi_bar_unpin(void *owner)
++{
++	struct lkpi_pdev *lp = owner;
++
++	mutex_enter(&lp->lp_lock);
++	ASSERT(lp->lp_map_users);
++	--lp->lp_map_users;
++	mutex_exit(&lp->lp_lock);
++}
++
+ static void __iomem *
+ lkpi_pci_map(struct pci_dev *dev, int bar, unsigned long offset,
+     unsigned long maxlen, uint8_t order)
+@@ -1005,22 +1077,23 @@ lkpi_pci_map(struct pci_dev *dev, int bar, unsigned long offset,
+ 	ddi_acc_handle_t h;
+ 	caddr_t addr;
+ 	off_t size, len;
++	const struct lkpi_bar_slot *slot;
+ 	int regnum;
+ 
+ 	if (dev == NULL || dev->lkpi_foreign || bar < 0 ||
+ 	    bar >= PCI_STD_NUM_BARS)
+ 		return (NULL);
+-	regnum = dev->lkpi_regnum[bar];
+-	if (regnum < 0)
++	lp = lkpi_pdev(dev);
++	if (!lkpi_bar_pin(lp))
+ 		return (NULL);
+-	/* I/O space has no CPU mapping that readl()/writel() could use. */
+-	if ((dev->resource[bar].flags & IORESOURCE_IO) != 0) {
+-		dev_warn(&dev->dev, "BAR %d is I/O space, not mapped\n", bar);
++	slot = &lp->lp_translation->image.slot[bar];
++	regnum = (int)slot->rnumber;
++	if (!slot->length || (slot->hi & PCI_ADDR_MASK) == PCI_ADDR_IO ||
++	    ddi_dev_regsize(dev->dev.lkpi_dip, regnum, &size) != DDI_SUCCESS ||
++	    size <= 0 || (uint64_t)size != slot->length || offset >= slot->length) {
++		lkpi_bar_unpin(lp);
+ 		return (NULL);
+ 	}
+-	if (ddi_dev_regsize(dev->dev.lkpi_dip, regnum, &size) != DDI_SUCCESS ||
+-	    size <= 0 || offset >= (unsigned long)size)
+-		return (NULL);
+ 	len = size - (off_t)offset;
+ 	if (maxlen != 0 && maxlen < (unsigned long)len)
+ 		len = (off_t)maxlen;
+@@ -1033,15 +1106,17 @@ lkpi_pci_map(struct pci_dev *dev, int bar, unsigned long offset,
+ 	    (offset_t)offset, (offset_t)len, &attr, &h) != DDI_SUCCESS) {
+ 		dev_err(&dev->dev, "cannot map BAR %d (offset 0x%lx, "
+ 		    "length 0x%lx)\n", bar, offset, (unsigned long)len);
++		lkpi_bar_unpin(lp);
+ 		return (NULL);
+ 	}
+ 
+-	lp = lkpi_pdev(dev);
+ 	m = kmem_alloc(sizeof (*m), KM_SLEEP);
+ 	m->lm_addr = addr;
+ 	m->lm_h = h;
+ 	mutex_enter(&lp->lp_lock);
+ 	list_add(&m->lm_link, &lp->lp_maps);
++	ASSERT(lp->lp_map_users);
++	--lp->lp_map_users;
+ 	mutex_exit(&lp->lp_lock);
+ 	return ((void __iomem *)addr);
+ }
+@@ -1118,36 +1193,43 @@ lkpi_pci_unmap_all(struct lkpi_pdev *lp)
+ 
+ int
+ lkpi_pci_phys_lookup(resource_size_t phys, size_t size, dev_info_t **dipp,
+-    uint_t *regnump, off_t *offp)
++    uint_t *regnump, off_t *offp, void **owner, uint64_t *span)
+ {
+-	struct lkpi_pdev *lp;
+-	resource_size_t last;
++	struct lkpi_pdev *lp, *found = NULL;
++	resource_size_t last, base = 0;
++	const struct lkpi_bar_slot *slot = NULL;
+ 	int bar, ret = ENXIO;
+ 
+-	if (size == 0)
+-		size = 1;
+-	if (phys + (size - 1) < phys)
++	if (size == 0 || phys > ~(resource_size_t)0 - (size - 1))
+ 		return (ENXIO);
+ 	last = phys + (size - 1);
+ 	mutex_enter(&lkpi_pci_lock);
+ 	list_for_each_entry(lp, &lkpi_pci_devs, lp_link) {
+-		struct pci_dev *pdev = &lp->lp_pdev;
+-
++		const struct lkpi_bar_translation *t = lp->lp_translation;
++		if (!t)
++			continue;
+ 		for (bar = 0; bar < PCI_STD_NUM_BARS; bar++) {
+-			struct resource *r = &pdev->resource[bar];
++			const struct lkpi_bar_slot *s = &t->image.slot[bar];
++			uint64_t b = t->cpu[bar];
+ 
+-			if ((r->flags & IORESOURCE_MEM) == 0 ||
+-			    pdev->lkpi_regnum[bar] < 0 || r->end <= r->start)
+-				continue;
+-			if (phys < r->start || last > r->end)
++			if (!s->length || (s->hi & PCI_ADDR_MASK) == PCI_ADDR_IO ||
++			    last < b || phys > b + (s->length - 1))
+ 				continue;
+-			*dipp = pdev->dev.lkpi_dip;
+-			*regnump = (uint_t)pdev->lkpi_regnum[bar];
+-			*offp = (off_t)(phys - r->start);
+-			ret = 0;
+-			goto out;
++			if (found || phys < b || last > b + (s->length - 1))
++				goto out;
++			found = lp;
++			base = b;
++			slot = s;
+ 		}
+ 	}
++	if (found && lkpi_bar_pin(found)) {
++		*dipp = found->lp_pdev.dev.lkpi_dip;
++		*regnump = slot->rnumber;
++		*offp = (off_t)(phys - base);
++		*owner = found;
++		*span = slot->length;
++		ret = 0;
++	}
+ out:
+ 	mutex_exit(&lkpi_pci_lock);
+ 	return (ret);
+@@ -1209,68 +1291,192 @@ lkpi_pci_reg_bar(uint_t reg)
+ }
+ 
+ /*
+- * The BARs: "reg" gives each BAR's register-set index (for
+- * ddi_regs_map_setup()), "assigned-addresses" its bus address and size.
++ * Decode c893 pci_boot properties into one canonical image. Counts are
++ * records, not cells. Do not mix the first rnumber with a later duplicate.
++ * Retain VGA aliases only for validation, never as allocatable BARs.
+  */
+-static void
+-lkpi_pci_bars(struct pci_dev *pdev, dev_info_t *dip)
++static int
++lkpi_vga_slot(const pci_regspec_t *r, uint_t bdf)
+ {
+-	pci_regspec_t *rs;
+-	int *data;
+-	uint_t n, i;
+-	int bar;
++	uint_t hi = bdf | PCI_ALIAS_B | PCI_RELOCAT_B;
+ 
+-	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
+-	    "reg", &data, &n) == DDI_PROP_SUCCESS) {
+-		rs = (pci_regspec_t *)(void *)data;
+-		for (i = 1; i < n / 5; i++) {
+-			if ((rs[i].pci_phys_hi & PCI_ADDR_MASK) ==
+-			    PCI_ADDR_CONFIG)
++	if (r->pci_phys_mid || r->pci_size_hi)
++		return (-1);
++	if (r->pci_phys_hi == (hi | PCI_ADDR_IO)) {
++		if (r->pci_phys_low == 0x3b0 && r->pci_size_low == 12)
++			return (0);
++		if (r->pci_phys_low == 0x3c0 && r->pci_size_low == 32)
++			return (1);
++	}
++	if (r->pci_phys_hi == (hi | PCI_ADDR_MEM32) &&
++	    r->pci_phys_low == 0xa0000 && r->pci_size_low == 0x20000)
++		return (2);
++	return (-1);
++}
++
++/* Inclusive bounds, after both endpoints have been validated. */
++static bool
++lkpi_bar_disjoint(const struct lkpi_bar_image *im, const uint64_t *cpu)
++{
++	uint_t i, j;
++	for (i = 0; i <= PCI_NUM_RESOURCES; ++i) {
++		const struct lkpi_bar_slot *a = &im->slot[i];
++		bool io = (a->hi & PCI_ADDR_MASK) == PCI_ADDR_IO;
++		uint64_t x = cpu && !io ? cpu[i] : a->bus;
++
++		if (!a->length)
++			continue;
++		if (im->vga && (io ? (x <= 0x3df && x + (a->length - 1) >= 0x3b0) :
++		    (x <= 0xbffff && x + (a->length - 1) >= 0xa0000)))
++			return (false);
++		for (j = 0; j < i; ++j) {
++			const struct lkpi_bar_slot *b = &im->slot[j];
++			uint64_t y = cpu && !io ? cpu[j] : b->bus;
++
++			if (!b->length || io != ((b->hi & PCI_ADDR_MASK) == PCI_ADDR_IO))
+ 				continue;
+-			bar = lkpi_pci_reg_bar(PCI_REG_REG_G(rs[i].pci_phys_hi));
+-			if (bar >= 0 && pdev->lkpi_regnum[bar] < 0)
+-				pdev->lkpi_regnum[bar] = (int)i;
++			if (x <= y + (b->length - 1) && y <= x + (a->length - 1))
++				return (false);
+ 		}
+-		ddi_prop_free(data);
+ 	}
++	return (true);
++}
+ 
+-	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
+-	    "assigned-addresses", &data, &n) != DDI_PROP_SUCCESS)
+-		return;
+-	rs = (pci_regspec_t *)(void *)data;
+-	for (i = 0; i < n / 5; i++) {
+-		uint_t hi = rs[i].pci_phys_hi;
+-		uint64_t start, size;
+-		struct resource *r;
+-
+-		bar = lkpi_pci_reg_bar(PCI_REG_REG_G(hi));
+-		if (bar < 0)
++static bool
++lkpi_bar_decode(uint_t bdf, const pci_regspec_t *r, uint_t nr,
++    const pci_regspec_t *a, uint_t na, struct lkpi_bar_image *im)
++{
++	uint_t i, j, used = 0, occupied = 0;
++
++	if (!r || !a || nr < 2 || nr > 11 || na != nr - 1 ||
++	    r[0].pci_phys_hi != bdf || r[0].pci_phys_mid || r[0].pci_phys_low ||
++	    r[0].pci_size_hi || r[0].pci_size_low)
++		return (false);
++	bzero(im, sizeof (*im));
++	im->bdf = bdf;
++	for (i = 1; i < nr; ++i) {
++		uint_t hi = r[i].pci_phys_hi, type = hi & PCI_ADDR_MASK;
++		uint_t off = PCI_REG_REG_G(hi);
++		int bar = lkpi_pci_reg_bar(off);
++		uint64_t bus, len;
++		uint_t mask;
++
++		for (j = 0; j < na; ++j)
++			if ((used & (1U << j)) == 0 &&
++			    a[j].pci_phys_hi == (hi | PCI_RELOCAT_B) &&
++			    a[j].pci_size_low == r[i].pci_size_low &&
++			    a[j].pci_size_hi == r[i].pci_size_hi &&
++			    (off || (a[j].pci_phys_low == r[i].pci_phys_low &&
++			    a[j].pci_phys_mid == r[i].pci_phys_mid)))
++				break;
++		if (j == na)
++			return (false);
++		used |= 1U << j;
++		if (off == 0) {
++			int k = lkpi_vga_slot(&r[i], bdf);
++			if (k < 0 || (im->vga & (1U << k)))
++				return (false);
++			im->vga |= 1U << k;
+ 			continue;
+-		start = ((uint64_t)rs[i].pci_phys_mid << 32) |
+-		    rs[i].pci_phys_low;
+-		size = ((uint64_t)rs[i].pci_size_hi << 32) |
+-		    rs[i].pci_size_low;
+-		if (size == 0)
++		}
++		if (bar < 0 || hi != (bdf | off | type | (hi & PCI_PREFETCH_B)) ||
++		    type == PCI_ADDR_CONFIG || r[i].pci_phys_mid || r[i].pci_phys_low ||
++		    (type == PCI_ADDR_IO && (hi & PCI_PREFETCH_B)) ||
++		    (bar == PCI_ROM_RESOURCE && (type != PCI_ADDR_MEM32 ||
++		    (hi & PCI_PREFETCH_B))) ||
++		    (type == PCI_ADDR_MEM64 && bar >= PCI_STD_NUM_BARS - 1))
++			return (false);
++		mask = (type == PCI_ADDR_MEM64 ? 3U : 1U) << bar;
++		if (occupied & mask)
++			return (false);
++		occupied |= mask;
++		bus = ((uint64_t)a[j].pci_phys_mid << 32) | a[j].pci_phys_low;
++		len = ((uint64_t)a[j].pci_size_hi << 32) | a[j].pci_size_low;
++		if (!bus || len < (bar == PCI_ROM_RESOURCE ? 2048 :
++		    type == PCI_ADDR_IO ? 4 : 16) || (len & (len - 1)) ||
++		    (bus & (len - 1)) || len > 0x7fffffffffffffffULL ||
++		    bus > ~(uint64_t)0 - (len - 1) ||
++		    (type != PCI_ADDR_MEM64 && bus + (len - 1) > 0xffffffffULL))
++			return (false);
++		im->slot[bar].hi = hi;
++		im->slot[bar].rnumber = i;
++		im->slot[bar].bus = bus;
++		im->slot[bar].length = len;
++	}
++	return (occupied && (!im->vga || im->vga == 7) && lkpi_bar_disjoint(im, NULL));
++}
++
++static bool
++lkpi_bar_read(dev_info_t *dip, uint_t bdf, struct lkpi_bar_image *im)
++{
++	int *r, *a;
++	uint_t nr, na;
++	bool ok = false;
++
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "reg", &r, &nr) != DDI_PROP_SUCCESS)
++		return (false);
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "assigned-addresses", &a, &na) == DDI_PROP_SUCCESS) {
++		ok = nr % 5 == 0 && na % 5 == 0 && lkpi_bar_decode(bdf,
++		    (const pci_regspec_t *)(void *)r, nr / 5,
++		    (const pci_regspec_t *)(void *)a, na / 5, im);
++		ddi_prop_free(a);
++	}
++	ddi_prop_free(r);
++	return (ok);
++}
++
++static bool
++lkpi_pci_bars(struct pci_dev *pdev, dev_info_t *dip)
++{
++	struct lkpi_pdev *lp = lkpi_pdev(pdev);
++	const struct lkpi_bar_translation *t = lp->lp_translation;
++	struct lkpi_bar_image first, second;
++	uint_t i, bdf = PCI_REG_MAKE_BDFR(pdev->bus->number,
++	    PCI_SLOT(pdev->devfn), PCI_FUNC(pdev->devfn), 0);
++
++	/* Detect drift. Two equal reads cannot replace an exclusive grant. */
++	if (!lkpi_bar_read(dip, bdf, &first) ||
++	    !lkpi_bar_read(dip, bdf, &second) ||
++	    bcmp(&first, &second, sizeof (first)) != 0 ||
++	    !lp->lp_grant || lp->lp_grant->dip != dip || !t ||
++	    t->owner != lp->lp_grant || !t->cpu_limit ||
++	    bcmp(&first, &t->image, sizeof (first)) != 0)
++		return (false);
++	for (i = 0; i <= PCI_NUM_RESOURCES; ++i) {
++		const struct lkpi_bar_slot *s = &first.slot[i];
++		if (!s->length || (s->hi & PCI_ADDR_MASK) == PCI_ADDR_IO) {
++			if (t->cpu[i])
++				return (false);
+ 			continue;
+-		r = &pdev->resource[bar];
+-		r->start = start;
+-		r->end = start + size - 1;
+-		r->name = pdev->dev.lkpi_name;
+-		switch (hi & PCI_ADDR_MASK) {
+-		case PCI_ADDR_IO:
+-			r->flags = IORESOURCE_IO;
+-			break;
+-		case PCI_ADDR_MEM64:
+-			r->flags = IORESOURCE_MEM | IORESOURCE_MEM_64;
+-			break;
+-		default:
+-			r->flags = IORESOURCE_MEM;
+-			break;
+ 		}
+-		if ((hi & PCI_PREFETCH_B) != 0)
+-			r->flags |= IORESOURCE_PREFETCH;
++		if (!t->cpu[i] || (t->cpu[i] & (s->length - 1)) ||
++		    t->cpu[i] > t->cpu_limit ||
++		    s->length - 1 > t->cpu_limit - t->cpu[i])
++			return (false);
+ 	}
+-	ddi_prop_free(data);
++	if (!lkpi_bar_disjoint(&first, t->cpu))
++		return (false);
++	/* Wrapper still private. Publish all resources or none. */
++	for (i = 0; i <= PCI_NUM_RESOURCES; ++i) {
++		const struct lkpi_bar_slot *s = &first.slot[i];
++		struct resource *res = &pdev->resource[i];
++		bool io = (s->hi & PCI_ADDR_MASK) == PCI_ADDR_IO;
++
++		if (!s->length)
++			continue;
++		pdev->lkpi_regnum[i] = (int)s->rnumber;
++		res->name = pdev->dev.lkpi_name;
++		res->start = io ? s->bus : t->cpu[i];
++		res->end = res->start + (s->length - 1);
++		res->flags = io ? IORESOURCE_IO : IORESOURCE_MEM;
++		if ((s->hi & PCI_ADDR_MASK) == PCI_ADDR_MEM64)
++			res->flags |= IORESOURCE_MEM_64;
++		if (s->hi & PCI_PREFETCH_B)
++			res->flags |= IORESOURCE_PREFETCH;
++	}
++	return (true);
+ }
+ 
+ /*
+@@ -1435,12 +1641,12 @@ lkpi_pci_new(dev_info_t *dip, bool foreign)
+ 	if (lp->lp_cfg_fault != 0)
+ 		goto config_error;
+ 
+-	if (!foreign)
+-		lkpi_pci_bars(pdev, dip);
++	if (!foreign && !lkpi_pci_bars(pdev, dip))
++		goto config_error;
+ 	return (lp);
+ 
+ config_error:
+-	dev_err(&pdev->dev, "PCI config access fault during wrapper creation\n");
++	dev_err(&pdev->dev, "PCI config or frozen BAR inventory unavailable\n");
+ 	if (pdev->lkpi_cfg != NULL)
+ 		pci_config_teardown(&pdev->lkpi_cfg);
+ 	lkpi_pci_fm_fini(lp);
+@@ -1694,7 +1900,9 @@ lkpi_pci_close_config(struct lkpi_pdev *lp)
+ 	bool safe;
+ 
+ 	mutex_enter(&lp->lp_cmd_lock);
+-	safe = lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
++	safe = lkpi_maps_close(lp);
++	safe = lkpi_dma_device_close(&lp->lp_pdev.dev) && safe &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
+ 	    (!lp->lp_mutated || lkpi_cfg_status(lp) == 0);
+ 	lp->lp_closed = true;
+ 	if (!safe && lp->lp_master_state != LKPI_MASTER_QUARANTINED)

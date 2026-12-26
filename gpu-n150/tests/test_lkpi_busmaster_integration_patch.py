@@ -42,4 +42,6 @@ def pci_code(root):
 
 if __name__=="__main__":
     decls,prod=pci_code(sys.argv[1])
-    run('#include "ddi.h"\n'+decls+'#include "fixture.h"\n'+prod+'#include "owner.c"\n')
+    src=(Path(sys.argv[1])/"usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c").read_text()
+    prod=functions(src,"lkpi_maps_close")+prod
+    run('#include "ddi.h"\n'+decls+'#include "fixture.h"\nstatic bool dma_idle=true;\n#define lkpi_dma_device_close(d) dma_idle\n'+prod+'#include "owner.c"\n')

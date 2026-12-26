@@ -192,6 +192,32 @@ def inspect_link_maps(label: str) -> dict:
     return result
 
 
+def check_linuxkpi_family(directory: Path) -> None:
+    """Reject an ABI-3 provider or consumer even when its other imports resolve."""
+    old = {"lkpi_rb_insert", "lkpi_rb_erase"}
+    versioned = {n + "_n150_4" for n in old}
+    relevant = old | versioned | {"linuxkpi_check"}
+    for name in ("linuxkpi", "drm_helpers", "drm_kms", "headless", "display"):
+        raw = sp.check_output(["readelf", "-Ws", str(directory / name)], text=True, errors="replace")
+        rows = {}
+        for line in raw.splitlines():
+            p = line.split()
+            if len(p) >= 8 and p[0].endswith(":") and p[0][:-1].isdigit() and p[7] in relevant:
+                rows.setdefault(p[7], set()).add(tuple(p[1:7]))
+        require(not old.intersection(rows), f"{name}: legacy LinuxKPI rbtree symbols")
+        required = {"linuxkpi_check"}
+        if name != "drm_kms":
+            required |= versioned
+        require(required <= rows.keys(), f"{name}: incomplete LinuxKPI ABI markers")
+        for symbol, entries in rows.items():
+            if name == "linuxkpi":
+                require(tl01_linkage.strong_func(entries), f"weak or missing provider for {symbol}")
+            else:
+                require(len(entries) == 1 and all(r[2] in ("NOTYPE", "FUNC") and
+                        r[3:] == ("GLOBAL", "DEFAULT", "UND") for r in entries),
+                        f"{name}: invalid LinuxKPI import {symbol}")
+
+
 def inspect_rust_trace(label: str) -> dict:
     trace = O / label / "rust/rust-trace.json"
     archive = O / label / "rust/drm_module.a"
@@ -215,6 +241,7 @@ def inspect_rust_trace(label: str) -> dict:
         "drm-core/src/gem.rs": "drm_core-",
         "drm-core/src/lib.rs": "drm_core-",
         "drm_core/src/ffi/gem.rs": "drm_module-",
+        "drm_core/src/ffi/illumos.rs": "drm_module-",
     }
     for suffix, prefix in source_owners.items():
         hits = [p for p in depfiles if p.name.startswith(prefix) and
@@ -228,7 +255,7 @@ def inspect_rust_trace(label: str) -> dict:
     else:
         require(not reservation_hits, "A0: negative control unexpectedly includes gem_reservation_owner.rs")
     sources = report.get("patched_sources", {})
-    common = {"drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs"}
+    common = {"drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"}
     require(common <= set(sources), f"{label}: Rust trace does not cover all expected common source files")
     if label == "A1":
         require("drm-core/src/gem_reservation_owner.rs" in sources,
@@ -309,6 +336,7 @@ def main() -> None:
             require(path.is_file() and not path.is_symlink() and
                     sha(path) == modules[name].get("sha256"),
                     f"{label}: missing or mismatched module {name}")
+        check_linuxkpi_family(O / label / "modules")
         tl01_linkage.check(O / label / "modules/linuxkpi",
                            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
                            evidence / f"{label}-pci-linkage.tsv")

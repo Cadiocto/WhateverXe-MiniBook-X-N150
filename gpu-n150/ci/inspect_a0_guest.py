@@ -229,7 +229,7 @@ def verify_rust(intel: Path, work: Path, evidence: Path) -> dict:
     patched = trace.get("patched_sources", {})
     require("drm-core/src/gem_reservation_owner.rs" not in patched,
             "A0 negative control unexpectedly compiled A1-only Rust source")
-    require({"drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs"} <= set(patched),
+    require({"drm-core/src/gem.rs", "drm-core/src/lib.rs", "drm_core/src/ffi/gem.rs", "drm_core/src/ffi/illumos.rs"} <= set(patched),
             "A0 Rust trace omits required baseline Rust sources")
     return {"archive_sha256": sha(archive), "trace_sha256": sha(trace_path),
             "negative_control": "gem_reservation_owner.rs absent"}

@@ -6,7 +6,7 @@ on:
     branches: [agent/oi-intel-n150-gpu]
     # Deliberately separate from the retained REPLAY trigger.
     paths:
-      - 'gpu-n150/ci/requests/run012-a01-retry-17.json'
+      - 'gpu-n150/ci/requests/run012-a01-retry-18.json'
 
 permissions:
   contents: read

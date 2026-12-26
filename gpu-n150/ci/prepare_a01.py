@@ -59,9 +59,9 @@ def unique_pairs(pairs):
 
 def read_request() -> dict:
     require(strict_pins_ready(), "pending strict source-pair pins")
-    require(REQUEST_ATTEMPT == 18 and REQUEST_ID == "RUN012-A01-OWNER-GO-RETRY-17"
-            and REQUEST_PATH == "gpu-n150/ci/requests/run012-a01-retry-17.json",
-            "only RETRY-17 is eligible. RETRY-16 already consumed.")
+    require(REQUEST_ATTEMPT == 19 and REQUEST_ID == "RUN012-A01-OWNER-GO-RETRY-18"
+            and REQUEST_PATH == "gpu-n150/ci/requests/run012-a01-retry-18.json",
+            "only RETRY-18 is eligible. RETRY-17 already consumed.")
     import prepare as common  # base-HEAD helper; imported only when full request validation runs
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())

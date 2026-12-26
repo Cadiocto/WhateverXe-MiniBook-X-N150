@@ -14,6 +14,7 @@ REQUIRED = {
     "drm-core/src/gem_reservation_owner.rs": "drm-core",
     "drm-core/src/lib.rs": "drm-core",
     "drm_core/src/ffi/gem.rs": "drm-module",
+    "drm_core/src/ffi/illumos.rs": "drm-module",
 }
 
 

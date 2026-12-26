@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL03 · 26.12.2026 13:16 +05 · подготовка к отдельной сборке
+
+`gpu-n150/patches/0013-lkpi-pci-dma-irq-abi.patch` применяется последним общим для A0 и A1. `0014-gem-reservation-commit.patch` применяется только к A1 после инвентаря. Сохранять единый комплект LinuxKPI ABI `0x4e150004U`, смешивание с ABI 3 недопустимо. Изменены `gpu-n150/ci`, тест PCI, описание серии и фильтр push в `.github/workflows/oi-intel-n150-gpu-a0-a1.yml`. Старые запросы и REPLAY сохранены.
+
+Хост Linux. Строгий INPUTS_ONLY и полный reverse прошли. A0 `0307958b34f7c01ca257a639857ec86caa6ccba8` и A1 `09eccf6e160e8f6af8c1fd5d3857419c601fdf5b` совпали с индексами локальной разработки TL02 по всем 3173 файлам. После нормализации абсолютного пути исходников совпали SHA-256 всех 546 + 560 объектов GCC. 61 проверка скриптов и 3 Cargo check на Linux успешны, включая отдельный SysMem. Это подготовка входов. Нативная совместимость нового состава не проверена.
+
+При конфликте вставки в GEM оставалось списание до 4096 байт и двух сегментов в проверенном случае. Патч 0014 переносит фиксацию после успешной вставки, резервирует бюджет через checked_add и CAS. Обновлены проверки входов 0013/0014, Rust dep-info для ffi/illumos.rs и семейства символов LinuxKPI. Тест PCI учитывает отказ закрытия DMA. Защитный запрет attach сохраняется.
+
 ## GPU-RUN012 · TL02 · 2026-12-26T12:20:46+05:00 · RETRY-17 завершён
 
 Ветка `agent/oi-intel-n150-gpu`. Код [8069851bf12415c2fe21fdbe1b6195ff06b23b70](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/8069851bf12415c2fe21fdbe1b6195ff06b23b70), дерево `9ad4b9cc6794e0e635296bd07ee838747e8ac3b3`. Следующий коммит [26c5c2a31dda211a051213b788ab37f0d7fe5890](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/26c5c2a31dda211a051213b788ab37f0d7fe5890) добавил только `gpu-n150/ci/requests/run012-a01-retry-17.json` (attempt 18). [Run 51907555212](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212), run_attempt 1, [job 160485069122](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/51907555212/job/160485069122) **SUCCESS**. Отказов в RETRY-17 нет. Одноразовый GO исчерпан.

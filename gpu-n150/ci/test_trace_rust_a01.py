@@ -22,6 +22,7 @@ class RustTraceTests(unittest.TestCase):
                 "usr/src/uts/common/io/drm/drm-core/src/gem_reservation_owner.rs",
                 "usr/src/uts/common/io/drm/drm-core/src/lib.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+                "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
             ]
             for rel in paths:
                 file = src / rel
@@ -31,7 +32,7 @@ class RustTraceTests(unittest.TestCase):
             deps = target / "deps"
             deps.mkdir(parents=True)
             (deps / "drm_core-abc.d").write_text("target: " + " ".join(str(src / x) for x in paths[:3]) + "\n")
-            (deps / "drm_module-def.d").write_text("target: " + str(src / paths[3]) + "\n")
+            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[3:]) + "\n")
             build = root / "build"
             build.mkdir()
             c_source = build / "member.c"
@@ -55,7 +56,7 @@ class RustTraceTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             report = json.loads(out.read_text())
             self.assertEqual(report["result"], "PASS")
-            self.assertEqual(len(report["patched_sources"]), 4)
+            self.assertEqual(len(report["patched_sources"]), 5)
 
     def test_a0_negative_control_omits_reservation_owner(self):
         with tempfile.TemporaryDirectory(prefix="gpu-a01-rust-a0-") as temp:
@@ -65,6 +66,7 @@ class RustTraceTests(unittest.TestCase):
                 "usr/src/uts/common/io/drm/drm-core/src/gem.rs",
                 "usr/src/uts/common/io/drm/drm-core/src/lib.rs",
                 "usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs",
+                "usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs",
             ]
             for rel in paths:
                 file = src / rel
@@ -74,7 +76,7 @@ class RustTraceTests(unittest.TestCase):
             deps = target / "deps"
             deps.mkdir(parents=True)
             (deps / "drm_core-abc.d").write_text("target: " + " ".join(str(src / x) for x in paths[:2]) + "\n")
-            (deps / "drm_module-def.d").write_text("target: " + str(src / paths[2]) + "\n")
+            (deps / "drm_module-def.d").write_text("target: " + " ".join(str(src / x) for x in paths[2:]) + "\n")
             c_source = root / "member.c"
             c_source.write_text("int synthetic_member(void) { return 7; }\n")
             obj = root / "member.o"

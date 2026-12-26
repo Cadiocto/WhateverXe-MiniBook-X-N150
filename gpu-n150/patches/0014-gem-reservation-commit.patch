@@ -1,0 +1,113 @@
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index 66aab2f5e2fd636a9e17820b86521905186b3591..a72820c53d57638768f34f3b511577764655f0b3 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -1564,10 +1564,18 @@ impl<O: GemObject> GemCore<O> {
+     /// [`GemCore::create_reserved`] turns it into an object's.
+     pub fn reserve(&self, bytes: usize, _ctx: &Sleepable) -> Result<Reservation<'_, O>, Errno> {
+         let bytes = bytes as u64;
+-        let before = self.stats.memory.fetch_add(bytes, Ordering::Relaxed);
+-        if before.checked_add(bytes).is_none_or(|total| total > self.max_memory) {
+-            self.stats.memory.fetch_sub(bytes, Ordering::Relaxed);
+-            return Err(Errno::ENOMEM);
++        // A tentative fetch_add followed by rollback can transiently
++        // wrap the budget. Publish only a checked, in-budget total.
++        let memory = &self.stats.memory;
++        let mut before = memory.load(Ordering::Relaxed);
++        loop {
++            let Some(total) = before.checked_add(bytes).filter(|n| *n <= self.max_memory) else {
++                return Err(Errno::ENOMEM);
++            };
++            match memory.compare_exchange_weak(before, total, Ordering::Relaxed, Ordering::Relaxed) {
++                Ok(_) => break,
++                Err(observed) => before = observed,
++            }
+         }
+         Ok(Reservation { core: self, bytes })
+     }
+@@ -1579,13 +1587,27 @@ impl<O: GemObject> GemCore<O> {
+     /// them from now on, and its destructor returns them. `EINVAL` if the
+     /// reservation came from a different device.
+     pub fn charge_reserved(&self, reservation: Reservation<'_, O>, segments: usize) -> Result<(), Errno> {
++        self.try_charge_reserved(reservation, segments, || Ok(()))
++    }
++
++    /// Check the issuing device before a fallible backing insertion. Only
++    /// commit the charge after insertion succeeds. The caller must keep
++    /// the object alive throughout, and leave its accounting unchanged on
++    /// error. No core lock is held across `insert`.
++    pub fn try_charge_reserved<T>(
++        &self,
++        reservation: Reservation<'_, O>,
++        segments: usize,
++        insert: impl FnOnce() -> Result<T, Errno>,
++    ) -> Result<T, Errno> {
+         if !reservation_owner_matches(reservation.core, self) {
+             return Err(Errno::EINVAL);
+         }
++        let value = insert()?;
+         core::mem::forget(reservation);
+         self.stats.segments.fetch_add(segments as u64, Ordering::Relaxed);
+         self.publish();
+-        Ok(())
++        Ok(value)
+     }
+ 
+     /// Makes `obj` a GEM object of this device and returns the first
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+index 9c48cf9cf2aca26a2cbd6e4af1cdae00fe9b3d53..32e7e358d4a0934bf90409948cd0d2d8b8b8e9fd 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+@@ -8,7 +8,8 @@ use core::ptr::NonNull;
+ 
+ use ddi::Errno;
+ use drm_core::dumb::{self, DumbRequest};
+-use drm_core::gem::{GemCore, GemObject, GemRef, SysMem};
++use drm_core::gem::{GemCore, GemObject, GemRef};
++use drm_core::karc::KArc;
+ use drm_core::offsets::PAGE_SIZE;
+ use drm_facade_sys as f;
+ use drm_uapi as uapi;
+@@ -294,17 +295,19 @@ pub unsafe extern "C" fn drm_mode_size_dumb(
+     0
+ }
+ 
+-/// Allocates a backing for an object, as `drm_gem_object_init` did for
+-/// backing 0, and charges it to the device.
+-pub(crate) fn new_backing(r: &GemRef<FObj>) -> Result<SysMem, (Errno, ())> {
+-    // SAFETY: documented for thread context.
+-    let ctx = unsafe { super::sleepable() };
++/// Allocate and install the backing before committing the device charge.
++/// Keep the object reference live until the counters are published.
++pub(crate) fn new_backing(r: &GemRef<FObj>, ctx: &ddi::Sleepable) -> Result<usize, Errno> {
+     let core = r.object().core();
+-    let gem = core.device().and_then(|d| d.gem().cloned()).ok_or((Errno::ENODEV, ()))?;
++    let gem = core.device().and_then(|d| d.gem().cloned()).ok_or(Errno::ENODEV)?;
++    if !KArc::ptr_eq(&gem, r.core()) {
++        return Err(Errno::EINVAL);
++    }
+     let size = r.object().size();
+-    let res = gem.reserve(size, &ctx).map_err(|e| (e, ()))?;
+-    let mem = gem.sys_mem(size, &ctx).map_err(|e| (e, ()))?;
++    let res = gem.reserve(size, ctx)?;
++    let mem = gem.sys_mem(size, ctx)?;
+     let segs = mem.sg_len();
+-    gem.charge_reserved(res, segs).map_err(|e| (e, ()))?;
+-    Ok(mem)
++    // add_backing checks capacity under the object's lock. An early
++    // capacity check in the FFI cannot reserve a slot for this caller.
++    r.core().try_charge_reserved(res, segs, || r.object().add_backing(mem, ctx))
+ }
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs
+index 982333dbc414ecd1e7a27257b14c5fb616377c4e..428cbedd41aca072d650e79b0ed491d931524553 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/illumos.rs
+@@ -27,7 +27,7 @@ pub unsafe extern "C" fn drm_illumos_gem_add_backing(obj: *mut f::drm_gem_object
+     let res = if full || none {
+         Err(Errno::EINVAL)
+     } else {
+-        super::gem::new_backing(&r).map_err(|(e, ())| e).and_then(|m| r.object().add_backing(m, &ctx))
++        super::gem::new_backing(&r, &ctx)
+     };
+     r.put(&ctx);
+     match res {
