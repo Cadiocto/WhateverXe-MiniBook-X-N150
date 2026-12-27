@@ -52,6 +52,7 @@ def stage(src, out):
                     probe=[here/'iommu/probe.diff',here/'iommu'/('private-'+name+'.diff')]
                     git(d,'apply','--index','--whitespace=error-all',*probe)
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/service.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/quiesce.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/scheduler.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/halt.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/rust-private.diff')
@@ -60,6 +61,7 @@ def stage(src, out):
                     git(d,'apply','--cached','-R',here/'iommu/rust-private.diff')
                     git(d,'apply','--cached','-R',here/'kernel/halt.diff')
                     git(d,'apply','--cached','-R',here/'kernel/scheduler.diff')
+                    git(d,'apply','--cached','-R',here/'iommu/quiesce.diff')
                     git(d,'apply','--cached','-R',here/'iommu/service.diff')
                     git(d,'apply','--cached','-R',*probe)
                     git(d,'apply','--cached','-R',here/'iommu/data.diff')

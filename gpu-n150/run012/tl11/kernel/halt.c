@@ -29,6 +29,7 @@ typedef int intel_wakeref_t;
 #define GS_MIA_IN_RESET 1
 #define GS_MIA_MASK (7u << 16)
 #define READ_ONCE(v) (v)
+#define WRITE_ONCE(v,x) ((v) = (x))
 #define atomic_read(p) (*(p))
 #define atomic_read_acquire(p) (*(p))
 #define to_pci_dev(p) (p)
@@ -42,6 +43,14 @@ typedef int intel_wakeref_t;
 #define ENGINE_READ_FW(e,r) read_register(e,r)
 struct drm_i915_private;
 struct intel_gt;
+struct guc_ct_buffer_desc { u32 head, tail, status; };
+struct intel_guc_ct_buffer {
+	int lock;
+	struct guc_ct_buffer_desc *desc;
+	u32 head, tail, size, resv_space, space;
+	bool broken;
+};
+struct intel_uc_fw { bool running; };
 struct intel_engine_cs {
 	unsigned id, mmio_base;
 	struct intel_gt *gt;
@@ -58,10 +67,12 @@ struct intel_gt {
 	struct {
 		bool active, huc, submission, rc;
 		struct intel_guc {
+			struct intel_uc_fw fw;
 			int tlb_pending, stalled_request;
 			struct { bool enabled; void (*disable)(struct intel_guc *); } interrupts;
 			struct intel_guc_ct { bool enabled, opening; unsigned rpm_epoch;
-				struct { int dispatching; } requests;
+				struct { struct intel_guc_ct_buffer send, recv; } ctbs;
+				struct { int dispatching, lock, pending, incoming; } requests;
 			} ct;
 			int outstanding_submission_g2h;
 		} guc;
@@ -90,6 +101,7 @@ static struct drm_i915_private gpu;
 static struct intel_gt gt;
 static struct intel_engine_cs rings[3];
 static struct i915n_check3 trial;
+static struct guc_ct_buffer_desc tx_desc, rx_desc;
 static int scenario, owned, pending, core, fault, rpm, forced, writes, reads;
 static bool lkpi_pci_busmaster_owned(void *d) { assert(d == &gpu); return owned; }
 static bool lkpi_pci_io_closed(void *d) { assert(d == &gpu); return fault; }
@@ -148,24 +160,55 @@ static int intel_engine_stop_cs(struct intel_engine_cs *e)
 }
 #define intel_uc_uses_guc_submission(u) ((u)->submission)
 #define intel_uc_uses_guc_rc(u) ((u)->rc)
-static int resets, commits, disabled, sanitized;
+static int resets, commits, disabled, sanitized, fw_changes, lock_depth;
 static bool check3_workers_idle(struct intel_gt *g)
 { return g == &gt && scenario != 37 && !(scenario == 38 && commits); }
 static bool intel_guc_is_fw_running(struct intel_guc *g)
-{ return g == &gt.uc.guc && scenario != 39; }
+{ assert(g == &gt.uc.guc); return g->fw.running; }
+static void check_lock(int *p, bool acquire)
+{
+	struct intel_guc_ct *ct = &gt.uc.guc.ct;
+	int *locks[] = { &ct->ctbs.send.lock, &ct->ctbs.recv.lock, &ct->requests.lock };
+	if (!acquire) --lock_depth;
+	assert(lock_depth >= 0 && lock_depth < 3 && locks[lock_depth] == p);
+	if (acquire) ++lock_depth;
+}
+#define spin_lock(p) check_lock(p, true)
+#define spin_unlock(p) check_lock(p, false)
+#define spin_lock_irqsave(p,f) do { (f) = 1; spin_lock(p); } while (0)
+#define spin_unlock_irqrestore(p,f) do { assert(f); spin_unlock(p); } while (0)
+#define list_empty(p) (!*(p))
+#define ct_to_guc(ct) (&gt.uc.guc)
+#define INTEL_UC_FIRMWARE_LOADABLE 1
+#define intel_uc_fw_is_loaded(fw) ((fw)->running)
+static void intel_uc_fw_change_status(struct intel_uc_fw *fw, int status)
+{
+	assert(fw == &gt.uc.guc.fw && status == INTEL_UC_FIRMWARE_LOADABLE);
+	assert(resets == 1 && !fw_changes && !lock_depth);
+	fw_changes++;
+	if (scenario != 54) fw->running = false;
+}
+#define intel_guc_ct_rpm_check actual_ct_check
+#include "ct.h"
+#undef intel_guc_ct_rpm_check
 static int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit)
 {
 	assert(forced && rpm && commit && !commits && ct == &gt.uc.guc.ct);
 	commits++;
-	if (scenario == 40) return -EBUSY;
-	if (scenario != 41) ++ct->rpm_epoch;
-	return 0;
+	if (scenario == 40) ++rx_desc.tail;
+	int ret = actual_ct_check(ct, commit);
+	if (scenario == 41) --ct->rpm_epoch;
+	return ret;
 }
 static void intel_guc_disable_interrupts(struct intel_guc *g)
 {
 	assert(forced && !disabled && commits == 1 && g == &gt.uc.guc);
 	disabled++;
 	if (scenario != 42) g->interrupts.enabled = false;
+	if (scenario == 52) ++rx_desc.tail;
+	if (scenario == 55) ++tx_desc.head;
+	if (scenario == 56) g->ct.ctbs.recv.space--;
+	if (scenario == 57) g->ct.enabled = false;
 }
 static int intel_reset_guc(struct intel_gt *g)
 {
@@ -173,6 +216,11 @@ static int intel_reset_guc(struct intel_gt *g)
 	resets++;
 	if (scenario == 43) return -ETIMEDOUT;
 	if (scenario == 44) owned = 0;
+	if (scenario == 53) ++rx_desc.tail;
+	if (scenario == 58) ++rx_desc.status;
+	if (scenario == 59) ++tx_desc.tail;
+	if (scenario == 60) ++g->uc.guc.ct.requests.incoming;
+	if (scenario == 61) ++g->uc.guc.ct.rpm_epoch;
 	return 0;
 }
 static void intel_guc_ct_sanitize(struct intel_guc_ct *ct)
@@ -185,7 +233,8 @@ static void intel_guc_ct_sanitize(struct intel_guc_ct *ct)
 static void setup(int n)
 {
 	scenario = n;
-	resets = commits = disabled = sanitized = 0;
+	assert(!lock_depth);
+	resets = commits = disabled = sanitized = fw_changes = 0;
 	writes = reads = fault = pending = rpm = forced = 0;
 	owned = 1;
 	memset(&gpu, 0, sizeof(gpu));
@@ -211,6 +260,14 @@ static void setup(int n)
 	trial.session.live = true;
 	trial.session.last.grant.generation = 1;
 	if (n >= 37) {
+		struct intel_guc_ct *ct = &gt.uc.guc.ct;
+		tx_desc = (struct guc_ct_buffer_desc){ .head = 3, .tail = 3 };
+		rx_desc = (struct guc_ct_buffer_desc){ .head = 5, .tail = 5 };
+		ct->ctbs.send = (struct intel_guc_ct_buffer){
+		    .desc = &tx_desc, .size = 32, .tail = 3 };
+		ct->ctbs.recv = (struct intel_guc_ct_buffer){
+		    .desc = &rx_desc, .size = 64, .head = 5, .resv_space = 4, .space = 59 };
+		gt.uc.guc.fw.running = n != 39;
 		gt.uc.active = gt.uc.guc.ct.enabled = gt.uc.guc.interrupts.enabled = true;
 		gt.uc.guc.interrupts.disable = intel_guc_disable_interrupts;
 	}
@@ -247,7 +304,8 @@ int main(void)
 	rings[1].reg[0] = 0;
 	assert(check3_halt(&trial) == -EIO && fault && writes == 3);
 	assert(!rpm && !forced);
-	for (int n = 1; n <= 50; ++n) {
+	for (int n = 1; n <= 61; ++n) {
+		if (n == 51) continue;
 		setup(n);
 		int rc = check3_halt(&trial);
 		assert(rc < 0 && !trial.halted && !rpm && !forced);
@@ -256,12 +314,22 @@ int main(void)
 		if (n == 20) assert(rc == -ETIMEDOUT && writes == 2);
 		if (n == 23) assert(writes == 2 && reads == 3);
 		if (n == 1 || n == 10) assert(rc == -EBUSY);
+		if (n == 52 || (n >= 55 && n <= 57))
+			assert(disabled && !resets && !fw_changes && !sanitized);
+		if (n == 53 || n == 54 || n >= 58)
+			assert(resets && fw_changes && sanitized && !trial.aux_stopped);
+		if (n == 54) assert(gt.uc.guc.fw.running);
 	}
 	setup(51);
 	assert(!check3_halt(&trial) && trial.halted && trial.aux_stopped);
 	assert(!check3_halt(&trial) && writes == 3 && reads == 36 && !fault);
 	assert(commits == 1 && disabled == 1 && resets == 1 && sanitized == 1);
-	puts("Auxiliary GuC: CT epoch, disable, domain reset and dual MIA read verified once on retry. RAM only.");
-	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 50 refusals, wake references balanced. RAM only.");
+	assert(fw_changes == 1 && !gt.uc.guc.fw.running);
+	++rx_desc.tail;
+	assert(check3_halt(&trial) == -EIO && fault && writes == 3 && reads == 36);
+	assert(commits == 1 && resets == 1 && fw_changes == 1 && !lock_depth);
+	assert(!rpm && !forced);
+	puts("Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.");
+	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 60 refusals, wake references balanced. RAM only.");
 	return 0;
 }

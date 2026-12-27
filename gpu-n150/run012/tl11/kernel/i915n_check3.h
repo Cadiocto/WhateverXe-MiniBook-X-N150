@@ -36,7 +36,6 @@ struct i915n_check3_owner {
 		      u32, u64 *);
 	int (*observe)(struct i915_request *, struct drm_i915_gem_object *,
 		       struct n150_c3_engine *);
-	int (*stop)(struct drm_i915_private *, struct n150_c3_stop *);
 };
 struct i915n_check3 {
 	struct mutex lock;

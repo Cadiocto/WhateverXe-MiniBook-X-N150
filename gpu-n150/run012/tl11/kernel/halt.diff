@@ -18,7 +18,7 @@ diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/
 index 00ddda5..31e664e 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-@@ -1523,6 +1523,16 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+@@ -1523,6 +1523,19 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
  void i915_driver_remove(struct drm_i915_private *i915)
  {
  #ifdef __illumos__
@@ -29,6 +29,9 @@ index 00ddda5..31e664e 100644
 +
 +		if (stop && !i915->i915n.stop_error)
 +			i915->i915n.stop_error = stop;
++#ifndef I915N_DISPLAY
++		lkpi_npe_remove_result(&i915->drm, stop);
++#endif
 +		return;
 +	}
 +#endif

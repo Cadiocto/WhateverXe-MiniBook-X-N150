@@ -1,0 +1,47 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 6798d5b56afb964066f1bb277876683415ed84f3 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> a36a59267fa4d0c12cd3db5f7032dea67382a978 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 60 refusals, wake references balanced. RAM only.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+paired A0 8 ELF and depfile pairs
+linuxkpi 2 4024ed683f2b3fe6f7dd437190b0ac4a4014eeb5f5a8ac57b69feb73518e4bb6
+headless 3 8caae784bf2d4c6f13cd26f2aaeb6cf86cd7bfe6235a55e3255105d42edb7bec
+display 3 79187bb38f4578366a504e11b8102a13e65916d9243e366cd2b28c4d8b1907f3
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 60 refusals, wake references balanced. RAM only.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+paired A1 8 ELF and depfile pairs
+linuxkpi 2 955da26fa8568ce03e410d0aeb11843e255425a58ad89f5ab37674c752e76f73
+headless 3 621ccf3097e4758232c0abf9975c2199e5dbc53a6dd031f4cdfc0b5bb55f2d8f
+display 3 f2c6e7fd61c160fb62d9a364da3359eecec051e61c794abf8e5df3c71d858caf
+A0 d0c1d6f42eddd0f1233d582d42ac59c4cfafee13
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 34 driver lifecycle cases with mock driver and DRM
+A1 d0c1d6f42eddd0f1233d582d42ac59c4cfafee13
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 34 driver lifecycle cases with mock driver and DRM
+CHECK-3 active, pending, held and virtual requests veto idle
+CPU scheduler scenarios verified: 34
+CHECK-3 active, pending, held and virtual requests veto idle
+CPU scheduler scenarios verified: 34

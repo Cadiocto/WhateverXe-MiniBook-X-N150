@@ -12,7 +12,7 @@ int i915n_check3_reserve(struct drm_i915_private *i915,
 	struct i915n_check3 *c = &i915->i915n.check3;
 
 	if (!o || !o->begin || !o->valid || !o->arm || !o->verify ||
-	    !o->observe || !o->stop || d->vendor != 0x8086 ||
+	    !o->observe || d->vendor != 0x8086 ||
 	    d->device != 0x46d4 || d->subsystem_vendor != 0x1e50 ||
 	    d->subsystem_device != 0x8039 || d->revision || !d->bus ||
 	    pci_dev_id(d) != 0x10 || i915->i915n.phase != I915N_ACTIVE ||
@@ -168,13 +168,50 @@ static bool check3_mia_reset(struct intel_gt *gt)
 	       !(status & GS_MIA_MASK);
 }
 
+/* The odd epoch blocks host admission. GuC can still update the
+ * descriptors until MIA is in reset. Inspect them again under the
+ * rpm_check lock order, including on each later owner retry.
+ */
+static bool check3_ct_idle_closed(struct intel_guc_ct *ct)
+{
+	struct intel_guc_ct_buffer *tx = &ct->ctbs.send;
+	struct intel_guc_ct_buffer *rx = &ct->ctbs.recv;
+	unsigned long flags;
+	bool idle;
+
+	spin_lock_irqsave(&tx->lock, flags);
+	spin_lock(&rx->lock);
+	spin_lock(&ct->requests.lock);
+	idle = (ct->rpm_epoch & 1) && !ct->opening &&
+	       tx->desc && rx->desc && !tx->broken && !rx->broken &&
+	       tx->tail < tx->size && rx->head < rx->size &&
+	       rx->resv_space < rx->size &&
+	       !READ_ONCE(tx->desc->status) && !READ_ONCE(rx->desc->status) &&
+	       READ_ONCE(tx->desc->tail) == tx->tail &&
+	       READ_ONCE(tx->desc->head) == tx->tail &&
+	       READ_ONCE(rx->desc->head) == rx->head &&
+	       READ_ONCE(rx->desc->tail) == rx->head &&
+	       (u32)atomic_read(&rx->space) == rx->size - 1 - rx->resv_space &&
+	       !atomic_read(&ct->requests.dispatching) &&
+	       list_empty(&ct->requests.pending) &&
+	       list_empty(&ct->requests.incoming);
+	spin_unlock(&ct->requests.lock);
+	spin_unlock(&rx->lock);
+	spin_unlock_irqrestore(&tx->lock, flags);
+	return idle;
+}
+
 static bool check3_uc_held(struct intel_gt *gt)
 {
 	return check3_mia_reset(gt) &&
+	       !intel_guc_is_fw_running(&gt->uc.guc) &&
+	       !READ_ONCE(gt->uc.guc.interrupts.enabled) &&
 	       !READ_ONCE(gt->uc.guc.ct.enabled) &&
 	       !READ_ONCE(gt->uc.guc.ct.opening) &&
 	       !atomic_read(&gt->uc.guc.ct.requests.dispatching) &&
-	       !atomic_read(&gt->uc.guc.outstanding_submission_g2h);
+	       !atomic_read(&gt->uc.guc.outstanding_submission_g2h) &&
+	       (!intel_uc_uses_guc(&gt->uc) ||
+		check3_ct_idle_closed(&gt->uc.guc.ct));
 }
 
 static bool check3_workers_idle(struct intel_gt *gt)
@@ -203,13 +240,30 @@ static bool check3_workers_idle(struct intel_gt *gt)
 	for (i = 0; i < I915_NUM_ENGINES; i++) {
 		struct intel_engine_cs *engine = gt->engine[i];
 		struct intel_breadcrumbs *b;
+		struct intel_engine_execlists *el;
+		struct i915_request * const *active;
 		struct i915_sched_engine *sched;
 
 		if (!engine)
 			continue;
 		sched = READ_ONCE(engine->sched_engine);
 		b = READ_ONCE(engine->breadcrumbs);
+		el = &engine->execlists;
+		active = READ_ONCE(el->active);
+		/* CSB completion advances active, leaving stale pointers
+		 * behind that cursor. Promotion clears only pending[0].
+		 * A cursor into pending marks a transition, never idle.
+		 */
+		for (p = 0; p < ARRAY_SIZE(el->inflight); p++)
+			if (active == &el->inflight[p])
+				break;
+		if (p == ARRAY_SIZE(el->inflight) || READ_ONCE(el->inflight[p]) ||
+		    READ_ONCE(el->pending[0]) || READ_ONCE(el->active) != active ||
+		    READ_ONCE(el->error_interrupt) || READ_ONCE(el->virtual.rb_root.rb_node))
+			return false;
 		if (!sched || i915n_tasklet_in_flight(&sched->tasklet) ||
+		    READ_ONCE(sched->requests.next) != &sched->requests ||
+		    READ_ONCE(sched->hold.next) != &sched->hold ||
 		    READ_ONCE(engine->retire) ||
 		    i915n_work_in_flight(&engine->retire_work) ||
 		    (b && (READ_ONCE(b->irq_armed) ||
@@ -257,7 +311,8 @@ static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
 	intel_guc_disable_interrupts(guc);
 	if (READ_ONCE(guc->interrupts.enabled) ||
 	    i915n_owner_status(gt->i915, 0) || READ_ONCE(gt->reset.flags) ||
-	    !check3_workers_idle(gt))
+	    !READ_ONCE(guc->ct.enabled) || !check3_workers_idle(gt) ||
+	    !check3_ct_idle_closed(&guc->ct))
 		return -EIO;
 	err = intel_reset_guc(gt);
 	if (err)
@@ -268,6 +323,7 @@ static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
 	 * discard any request, mapping, CT storage or firmware object. */
 	if (!check3_mia_reset(gt))
 		return -EIO;
+	intel_uc_fw_sanitize(&guc->fw);
 	intel_guc_ct_sanitize(&guc->ct);
 	if (!check3_uc_held(gt))
 		return -EIO;
@@ -407,10 +463,24 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 		c->cpu_revoked = true;
 	}
 	/* Only the serialized PCI owner can revoke and release master. */
+#ifndef I915N_DISPLAY
+	err = -EBUSY;
+	if (!lkpi_npe_removing(&i915->drm, c->session.last.grant.generation))
+		goto out;
+#endif
 	err = check3_halt(c);
 	if (err)
 		goto out;
-	err = c->owner->stop(i915, stop);
+#ifdef I915N_DISPLAY
+	err = -EOPNOTSUPP;
+#else
+	/* Only the nexus may vouch for idle and drain. No owner-supplied
+	 * flags, and never let this call cross a generation boundary. */
+	err = lkpi_npe_quiesce(&i915->drm, c->session.last.grant.generation,
+			       &stop->idle_generation, &stop->drain_generation);
+	if (!err)
+		stop->flags = N150_C3_STOP_OK;
+#endif
 	if (!err && (!lkpi_pci_io_closed(d) || !lkpi_pci_unbind_ok(d) ||
 		     lkpi_pci_busmaster_quarantined(d) || lkpi_pci_busmaster_owned(d) ||
 		     i915n_release_blocked(i915))) {

@@ -1,0 +1,10 @@
+2026-12-27T15:44:48.4819213Z Present 1.2, 1920x1200 XRender, 120 Complete, 120 Idle, flips=0 skips=0 MSC gaps=0
+2026-12-27T15:44:48.4819696Z submit-to-event us p50=16752 p95=16894 p99=17299 client_cpu_us=4956 wall_us=2011143
+2026-12-27T15:44:48.4820597Z 25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=31470 p95=42014 p99=49031
+2026-12-27T15:44:48.4821086Z X server input-to-output UST delta us p50=16225 p95=18284 p99=33762
+2026-12-27T15:44:48.9452288Z 120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+2026-12-27T15:44:48.9460294Z A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified
+2026-12-27T15:44:49.0967283Z H.264 CPU demux and decode, audio track, 10 h PTS, simulated VA: 36 synced, 3 dropped, 33 dispatched through EOF
+2026-12-27T15:44:49.5703929Z SHA256 digest of uploaded artifact zip is 58202e3625eb71a91730f7459d30a8563e64f3598033ad381da5b29bd1c1a3eb
+2026-12-27T15:44:49.9052627Z Artifact TL11-present-52132199678-1.zip successfully finalized. Artifact ID 17985445605
+2026-12-27T15:44:49.9053538Z Artifact TL11-present-52132199678-1 has been successfully uploaded! Final size is 1240 bytes. Artifact ID is 17985445605

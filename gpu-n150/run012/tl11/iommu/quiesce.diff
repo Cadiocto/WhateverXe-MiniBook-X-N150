@@ -1,0 +1,200 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 9906c59549c23fab8c3f1bcd94b1bd1588294823..eb305e55d0097185dda2a8368eafdabb0bbd3120 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -263,6 +263,11 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+  */
+ #if defined(LKPI_NPE_RETIRE) || defined(IMMU_NPE_RETIRE)
+ struct dev_ops;
++struct drm_device;
++extern bool lkpi_npe_removing(struct drm_device *, uint64_t);
++extern void lkpi_npe_remove_result(struct drm_device *, int);
++extern int lkpi_npe_quiesce(struct drm_device *, uint64_t, uint64_t *,
++    uint64_t *);
+ extern int lkpi_npe_bind(struct dev_ops *, struct pci_driver *);
+ extern void lkpi_npe_unbind(struct dev_ops *, struct pci_driver *);
+ #endif
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4cfafee13 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -163,6 +163,7 @@ struct lkpi_pdev {
+ 	bool lp_closed;
+ 	bool lp_mutated;
+ #ifdef LKPI_NPE_RETIRE
++	uint64_t lp_idle_done, lp_drain_done; /* STOP callback only */
+ 	struct lkpi_npe_stage *lp_stage; /* never a normal DDI attachment */
+ #endif
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+@@ -456,6 +457,14 @@ lkpi_pci_revoke_frozen(struct lkpi_pdev *lp, uint_t active, hrtime_t start)
+ 		ret = lkpi_pci_owner_step(owner, step, generation, &completed);
+ 		if (ret || completed != generation)
+ 			return (ret < 0 ? ret : -EIO);
++#ifdef LKPI_NPE_RETIRE
++		/* Separate provider completions, kept private even when the
++		 * subsequent master release or final identity check fails. */
++		if (step == LKPI_STOP_QUIESCE)
++			lp->lp_idle_done = completed;
++		if (step == LKPI_STOP_DRAIN)
++			lp->lp_drain_done = completed;
++#endif
+ 	}
+ 	if (!mutex_tryenter(&lp->lp_cmd_lock))
+ 		return (-EBUSY);
+@@ -2520,7 +2529,8 @@ struct lkpi_npe_stage {
+ 	major_t major;
+ 	void *console;
+ 	struct drm_device *drm;
+-	bool visited;
++	bool visited, removing, reported;
++	int remove_error;
+ 	unsigned int last;
+ };
+ enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
+@@ -3013,6 +3023,101 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
+ 	    !s->drm->primary && !s->drm->render && lkpi_npe_same_owner(s, lp));
+ }
+ 
++/* No hardware STOP outside the reserved remove callback. Recheck
++ * after the driver's engine halt, before crossing the SEAL boundary. */
++bool
++lkpi_npe_removing(struct drm_device *drm, uint64_t generation)
++{
++	struct lkpi_npe_stage *s;
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    !generation || servicing_interrupt())
++		return (false);
++	d = to_pci_dev(drm->dev);
++	lp = lkpi_pdev(d);
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    lp->lp_removed || lp->lp_probe_active || !(s = lp->lp_stage) ||
++	    !s->removing || s->lp != lp || s->gen != generation ||
++	    s->drm != drm || !drm->registered || pci_get_drvdata(d) != drm ||
++	    (s->state != LKPI_ACTIVE && s->state != LKPI_GEM) ||
++	    !lkpi_npe_bound(s, lp) || lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lp->lp_idle_done || lp->lp_drain_done || lp->lp_maps_closed ||
++	    lkpi_pci_io_closed(d))
++		return (false);
++	return (true);
++}
++
++/* void pci_driver::remove cannot return an error. Accept the negative
++ * Linux errno only from the reserved callback. It cannot grant UNBIND. */
++void
++lkpi_npe_remove_result(struct drm_device *drm, int error)
++{
++	struct lkpi_pdev *lp;
++	struct lkpi_npe_stage *s;
++
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    servicing_interrupt())
++		return;
++	lp = lkpi_pdev(to_pci_dev(drm->dev));
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !(s = lp->lp_stage) || !s->removing || s->lp != lp || s->drm != drm)
++		return;
++	s->remove_error = s->reported || error > 0 || error < -4095 ? EIO : -error;
++	s->reported = true;
++}
++
++/* Only a reserved PCI remove, never the submit callback, owns STOP.
++ * Do not accept receipts from i915n. Return both nexus observations only
++ * after CONSUMED, clearing MASTER and checking UNBIND. Linux errno. */
++int
++lkpi_npe_quiesce(struct drm_device *drm, uint64_t generation, uint64_t *idle,
++    uint64_t *drain)
++{
++	struct lkpi_npe_stage *s;
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++	uint16_t command;
++	int err;
++
++	if (!idle || !drain || idle == drain)
++		return (-EINVAL);
++	*idle = *drain = 0;
++	if (!lkpi_npe_removing(drm, generation))
++		return (-EPERM);
++	d = to_pci_dev(drm->dev);
++	lp = lkpi_pdev(d);
++	s = lp->lp_stage;
++	err = lkpi_pci_stop_begin(d);
++	if (err)
++		return (err);
++	if (lp->lp_idle_done != generation || lp->lp_drain_done != generation ||
++	    !lkpi_npe_bound(s, lp) || pci_get_drvdata(d) != drm)
++		goto fault;
++	err = lkpi_pci_busmaster_release(d, true);
++	if (err)
++		return (err);
++	mutex_enter(&lp->lp_cmd_lock);
++	err = lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
++	    lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !lp->lp_maps_closed || lp->lp_expected_command != PCI_COMMAND_MEMORY ||
++	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND) ||
++	    lkpi_command_read_locked(d, &command) || command != PCI_COMMAND_MEMORY;
++	mutex_exit(&lp->lp_cmd_lock);
++	if (err || !s->removing || s->gen != generation || s->drm != drm ||
++	    !lkpi_npe_bound(s, lp) || pci_get_drvdata(d) != drm ||
++	    !drm->registered || lkpi_pci_unbind_generation(d) != generation ||
++	    lp->lp_idle_done != generation || lp->lp_drain_done != generation)
++		goto fault;
++	*idle = lp->lp_idle_done;
++	*drain = lp->lp_drain_done;
++	return (0);
++fault:
++	lkpi_pci_memory_fault(d);
++	return (-EIO);
++}
++
+ /* The driver's remove must have closed its own sources, detached the
+  * instance and obtained the nexus receipt. Never infer STOP from return
+  * of the void callback. There must be no BAR, MSI or IRQ consumer left. */
+@@ -3054,7 +3159,7 @@ lkpi_npe_take_active(struct lkpi_npe_stage *s, dev_info_t *dip, bool stop)
+ 	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
+ 	if ((state != LKPI_ACTIVE && state != LKPI_GEM) || s != lkpi_i915_reserved ||
+ 	    lp->lp_busy_thread || lkpi_pci_draining ||
+-	    (!stop && (lp->lp_removed || s->visited))) {
++	    (!stop && (lp->lp_removed || s->visited || s->reported))) {
+ 		mutex_exit(&lkpi_pci_lock);
+ 		return (EBUSY);
+ 	}
+@@ -3124,10 +3229,24 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+ 	lp = s->lp;
+ 	d = &lp->lp_pdev;
+ 	if (!lp->lp_removed) {
++		s->reported = false;
++		s->remove_error = 0;
++		s->removing = true;
+ 		d->driver->remove(d);
++		if (s->reported && s->remove_error == EBUSY &&
++		    lkpi_npe_removing(s->drm, s->gen)) {
++			/* No PCI stop ticket or nexus step consumed. Only a
++			 * new serialized shutdown may retry this callback. */
++			s->removing = false;
++			lkpi_pci_finish_callback(lp);
++			return (EBUSY);
++		}
++		s->removing = false;
+ 		lp->lp_removed = true;
+ 	}
+-	if (lkpi_npe_stopped(s, lp))
++	if (!s->reported || s->remove_error)
++		err = EIO;
++	else if (lkpi_npe_stopped(s, lp))
+ 		err = lkpi_npe_gem_collect(s, s->drm, words, count);
+ 	else
+ 		err = EIO;
+@@ -3136,7 +3255,8 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+ 	    lkpi_npe_stopped(s, lp))) {
+ 		lkpi_pci_memory_fault(d);
+ 		(void) atomic_swap_uint(&s->state, LKPI_HELD);
+-		err = EIO;
++		err = s->reported && s->remove_error && s->remove_error != EBUSY ?
++		    s->remove_error : EIO;
+ 	}
+ 	lkpi_pci_finish_callback(lp);
+ 	return (err);

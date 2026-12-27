@@ -21,7 +21,6 @@ struct drm_i915_private;
 struct owner {
 	bool (*valid)(struct drm_file *, const struct n150_c3_grant *);
 	int (*arm)(struct drm_i915_gem_object *, struct n150_c3_binding *);
-	int (*stop)(struct drm_i915_private *, struct n150_c3_stop *);
 };
 struct i915n_check3 {
 	int lock;
@@ -120,22 +119,31 @@ static int arm(struct drm_i915_gem_object *o, struct n150_c3_binding *b)
 	b->arm = ++arms;
 	return -ERANGE; /* partial arm still owns the object */
 }
-static int stop(struct drm_i915_private *d, struct n150_c3_stop *s)
+static bool removing;
+static bool lkpi_npe_removing(struct drm_device *drm, uint64_t gen)
 {
+	assert(drm == &dev.drm && gen == 70);
+	return removing;
+}
+static int lkpi_npe_quiesce(struct drm_device *drm, uint64_t gen, uint64_t *idle,
+			     uint64_t *drain)
+{
+	struct drm_i915_private *d = &dev;
+	assert(drm == &dev.drm && gen == 70);
 	struct i915n_check3 *c = &d->i915n.check3;
 	assert(d == &dev && !c->lock && c->stopping && c->cpu_revoked && revokes);
 	assert(pins && references && contexts && d->i915n.closed);
 	stops++;
-	*s = (struct n150_c3_stop){ .flags = N150_C3_STOP_OK, .idle_generation = 70,
-	    .drain_generation = late == 6 ? 71 : 70 };
+	*idle = 70;
+	*drain = late == 6 ? 71 : 70;
 	return stop_status;
 }
-static const struct owner authority = { valid, arm, stop };
+static const struct owner authority = { valid, arm };
 static const struct n150_check3_ops check3_ops;
 /* The engine controller has its own register-level fixture. */
 static int check3_halt(struct i915n_check3 *c)
 {
-	assert(c->stopping && c->cpu_revoked);
+	assert(removing && c->stopping && c->cpu_revoked);
 	return 0;
 }
 #include "consumed.h"
@@ -183,6 +191,9 @@ int main(void)
 	revoke_status = -EBUSY;
 	assert(i915n_check3_cancel(&dev) == -EBUSY && !stops && revokes == 1);
 	revoke_status = 0;
+	removing = false;
+	assert(i915n_check3_cancel(&dev) == -EBUSY && !stops && revokes);
+	removing = true;
 	stop_status = -EBUSY;
 	assert(i915n_check3_cancel(&dev) == -EBUSY && stops == 1 && revokes == 2);
 	stop_status = 0;

@@ -62,23 +62,49 @@ static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
 {
     CHECK_ACTIVE(lkpi_npe_submit(&stage,stage.pending.dip,visit,arg)==EBUSY);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,stage.pending.dip,(void*)&token,3072)==EBUSY);
+    uint64_t idle=1,drain=2;
+    CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen,&idle,&drain)==-EPERM &&
+        !idle && !drain && !lkpi_pci_io_closed(&lp.lp_pdev));
     CHECK_ACTIVE(holds==1 && !removed && !releases);
     return visit(arg,r,bus,count);
 }
 static void driver_remove(struct pci_dev *d)
 {
     int err;
-    CHECK_ACTIVE(fault>=12 && holds==1 && !removed++ && command==6);
+    CHECK_ACTIVE(fault>=12 && holds==1 && removed++ <= (fault==40) && command==6);
     CHECK_ACTIVE(lp.lp_cmd_thread==curthread && lp.lp_busy_thread==curthread);
     CHECK_ACTIVE(!lp.lp_probe_active && pci_get_drvdata(d)==&drm);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,stage.pending.dip,(void*)&token,3072)==EBUSY);
     if(fault==19) return;
-    err=lkpi_pci_stop_begin(d);
-    if(fault==20) { CHECK_ACTIVE(err); return; }
-    CHECK_ACTIVE(!err && command==6);
-    err=lkpi_pci_busmaster_release(d,true);
-    if(fault==21) { CHECK_ACTIVE(err); return; }
-    CHECK_ACTIVE(!err && command==2);
+    if(fault==40 && removed==1) {
+        lkpi_npe_remove_result(&drm,-EBUSY);
+        return;
+    }
+    if(fault==41) {
+        lkpi_npe_remove_result(&drm,-ETIMEDOUT);
+        return;
+    }
+    uint64_t idle=1, drain=2;
+    CHECK_ACTIVE(stage.removing && lkpi_npe_quiesce(&drm,stage.gen,&idle,&idle)==-EINVAL);
+    CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen+1,&idle,&drain)==-EPERM && !idle && !drain);
+    if(fault==32) lp.lp_idle_done=stage.gen;
+    if(fault==33) lp.lp_drain_done=stage.gen;
+    if(fault==34) stage.removing=false;
+    if(fault==35) drm.registered=false;
+    if(fault==36) lp.lp_maps_closed=true;
+    if(fault==37) lp.lp_bar_generation++;
+    if(fault==38) stage.gen++;
+    if(fault==39) lp.lp_probe_active=true;
+    err=lkpi_npe_quiesce(&drm,stage.gen,&idle,&drain);
+    if(fault==20 || fault==21 || (fault>=32 && fault<=39)) {
+        CHECK_ACTIVE(err && !idle && !drain);
+        return;
+    }
+    CHECK_ACTIVE(!err && command==2 && idle==stage.gen && drain==stage.gen);
+    CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen,&idle,&drain)==-EPERM && !idle && !drain);
+    if(fault!=42)
+        lkpi_npe_remove_result(&drm,fault==44 ? -EBUSY : fault==45 ? EINVAL : 0);
+    if(fault==43) lkpi_npe_remove_result(&drm,0);
     if(fault==22) return;
     pci_set_drvdata(d,NULL);
     if(fault==23) d->lkpi_irq=(void*)&token;
@@ -106,6 +132,14 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     if(fault==26) pci_set_drvdata(d,&token);
     if(fault==27) stage.console=NULL;
     err=lkpi_npe_shutdown(&stage,dip,words,3072);
+    if(fault==40) {
+        CHECK_ACTIVE(err==EBUSY && stage.reported && !stage.removing && !lp.lp_removed);
+        CHECK_ACTIVE(!lkpi_pci_io_closed(d) && !puts_called && command==6);
+        CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY);
+        err=lkpi_npe_shutdown(&stage,dip,words,3072);
+    }
+    if(fault==41) CHECK_ACTIVE(err==ETIMEDOUT);
+    if(fault>=42) CHECK_ACTIVE(err==EIO && lp.lp_removed && !puts_called);
     if(fault==14 || fault==15) {
         CHECK_ACTIVE(err==EBUSY && !puts_called && removed==1 && command==2);
         fails=0;
@@ -113,8 +147,8 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     }
     CHECK_ACTIVE(holds==1 && !releases && !lp.lp_busy_thread && !lp.lp_cmd_thread);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3072));
-    CHECK_ACTIVE(removed==!(fault>=25 && fault<=27));
-    if(fault>=19) {
+    CHECK_ACTIVE(removed==(fault==40 ? 2 : !(fault>=25 && fault<=27)));
+    if(fault>=19 && fault!=40) {
         CHECK_ACTIVE(err && !done && lkpi_pci_io_closed(d));
         return -1;
     }

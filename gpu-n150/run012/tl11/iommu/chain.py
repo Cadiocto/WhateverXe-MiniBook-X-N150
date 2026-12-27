@@ -188,16 +188,16 @@ int main(void)
         for(int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
     }
     outprint("PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI\\n");
-    for (int i=0;i<32;i++) {
+    for (int i=0;i<46;i++) {
         extern int run_probe(uint32_t *, int);
         alloc_fault=handles=frees=memory=0;
         CHECK(!start(i==11 || i==20 ? 68 : (i&1 ? 83 : 0)));
         int e=run_probe(words,i);
         CHECK(!depth && !locks && !refs && !rw);
-        if ((i>=8 && i<12) || i>=19) CHECK(e && !returned && !disposals && memory && !frees);
+        if ((i>=8 && i<12) || (i>=19 && i!=40)) CHECK(e && !returned && !disposals && memory && !frees);
         else CHECK(!e && returned==1 && posts==5 && !memory && frees==1);
     }
-    outprint("PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM\\n");
+    outprint("PASS RAM held driver probe: 12 probe and 34 driver lifecycle cases with mock driver and DRM\\n");
     return 0;
 }
 '''

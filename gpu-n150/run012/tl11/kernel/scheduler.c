@@ -165,6 +165,8 @@ static void prepare(enum point p)
 	live.i915n.requests[0][0] = NULL;
 	memset(&engine, 0, sizeof(engine));
 	memset(&sched, 0, sizeof(sched));
+	INIT_LIST_HEAD(&sched.requests);
+	INIT_LIST_HEAD(&sched.hold);
 	memset(&guc_sched, 0, sizeof(guc_sched));
 	memset(ctx, 0, sizeof(ctx));
 	memset(tl, 0, sizeof(tl));
@@ -388,6 +390,10 @@ static void check_pending(void)
 #ifndef BEFORE
 	for (int p = 0; p < 6; p++) {
 		prepare(NONE);
+#ifdef HAVE_CHECK3_WORKERS
+		el->active = &el->inflight[EXECLIST_MAX_PORTS];
+		CHECK(check3_workers_idle(&instance));
+#endif
 		switch (p) {
 		case 0: ct->receive_tasklet.state = BIT(TASKLET_STATE_SCHED); break;
 		case 1: ct->receive_tasklet.state = BIT(TASKLET_STATE_RUN); break;
@@ -407,6 +413,40 @@ static void check_pending(void)
 		CHECK(!!(live.i915n.stop_observed & I915N_STOP_REQUEST) == (p == 5));
 		verify();
 	}
+#ifdef HAVE_CHECK3_WORKERS
+	/* Already retired ports and old pending[1] can retain stale
+	 * values. Only the current cursor and pending[0] own requests.
+	 */
+	prepare(NONE);
+	CHECK(!check3_workers_idle(&instance));
+	el->active = &el->inflight[1];
+	CHECK(!check3_workers_idle(&instance));
+	el->active = &el->inflight[EXECLIST_MAX_PORTS];
+	el->pending[1] = &rq[3];
+	CHECK(check3_workers_idle(&instance));
+	el->pending[0] = &rq[2];
+	CHECK(!check3_workers_idle(&instance));
+	el->pending[0] = NULL;
+	el->active = el->pending;
+	CHECK(!check3_workers_idle(&instance));
+	el->active = NULL;
+	CHECK(!check3_workers_idle(&instance));
+	el->active = &el->inflight[EXECLIST_MAX_PORTS];
+	el->error_interrupt = ERROR_CSB;
+	CHECK(!check3_workers_idle(&instance));
+	el->error_interrupt = 0;
+	el->virtual.rb_root.rb_node = &sched.default_priolist.node;
+	CHECK(!check3_workers_idle(&instance));
+	el->virtual.rb_root.rb_node = NULL;
+	sched.hold.next = &rq[0].sched.link;
+	CHECK(!check3_workers_idle(&instance));
+	INIT_LIST_HEAD(&sched.hold);
+	sched.requests.next = &rq[1].sched.link;
+	CHECK(!check3_workers_idle(&instance));
+	INIT_LIST_HEAD(&sched.requests);
+	CHECK(check3_workers_idle(&instance));
+	host_printf("CHECK-3 active, pending, held and virtual requests veto idle\n");
+#endif
 #endif
 }
 
