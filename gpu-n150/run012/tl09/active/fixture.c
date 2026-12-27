@@ -190,6 +190,20 @@ static void check_cutoff(void)
     life->irq_error = -ENXIO;
     CHECK(retain(false,-EIO)==-EIO && life->stop_error==-ENXIO && unloads==1);
     CHECK(life->revoke_error==-EBUSY && life->stop_observed & I915N_STOP_PTE);
+    cpu_err = 0;
+    CHECK(retain(false,-ENOMEM)==-EIO);
+    host_printf("CPU busy to clear: calls=%d, first errors=%d/%d/%d\n",
+        unloads,life->primary_error,life->stop_error,life->revoke_error);
+    CHECK(unloads == 2 && life->revoke_error == -EBUSY && life->stop_error == -ENXIO);
+    CHECK(retain(false,0)==-EIO && unloads==2 && !live.do_release && fault);
+    setup();
+    cpu_err = -EBUSY;
+    CHECK(retain(true,0)==-EBUSY);
+    CHECK(retain(true,0)==-EBUSY && unloads==2);
+    cpu_err = -EIO;
+    CHECK(retain(true,0)==-EBUSY && unloads==3);
+    CHECK(retain(true,0)==-EBUSY && unloads==3 && life->revoke_error==-EBUSY);
+    CHECK(!i915n_submission_enter(&live) && i915n_release_blocked(&live));
     setup();
     cpu_err = 1;
     CHECK(retain(true,0)==-EIO && life->revoke_error==-EIO && unloads==1);

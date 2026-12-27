@@ -110,7 +110,7 @@ index e59d304eb4654a1e60f0727b44aeab3c268f0c1e..507ac9090f0b686e48dce5ec5008791b
  		busy = B_TRUE;
  	}
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..b616f9715c8f2972d99bb26786e8f8ef3d00f283 100644
+index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..089419e048596d249ccc8edd98a372a62090d3aa 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
 @@ -1959,8 +1959,7 @@ immu_retire_exit(dev_info_t *dip, dev_info_t *pdip)
@@ -163,7 +163,22 @@ index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..b616f9715c8f2972d99bb26786e8f8ef
  static boolean_t
  immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
      boolean_t terminal)
-@@ -2036,7 +2046,7 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+@@ -2022,8 +2032,13 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+ 	}
+ 	if (!it || !mutex_tryenter(&it->immu_lock))
+ 		goto out;
+-	if (it->immu_iommulib_handle == r->nr_handle &&
++	/* Recheck ACPI ownership both between BAR preview and commit
++	 * and after DRAIN. A matching unit and page table do not by
++	 * themselves prove that this requester is still in scope.
++	 * Same lock order as immu_audit_unit, before the context lock. */
++	if (it->immu_iommulib_handle == r->nr_handle && it->immu_dip &&
+ 	    it->immu_dvma_setup && it->immu_dvma_running &&
++	    immu_audit_dmar(it) == NPE_DMA_EXPLICIT &&
+ 	    it->immu_unity_domain && it->immu_unity_domain != dom &&
+ 	    immu_audit_domain(it, dom) && dom->dom_dip == dip &&
+ 	    dom->dom_maptype == IMMU_MAPTYPE_XLATE &&
+@@ -2036,7 +2051,7 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
  		ok = it->immu_ctx_root != NULL &&
  		    it->immu_ctx_root->hwpg_paddr == r->nr_root &&
  		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
@@ -172,7 +187,7 @@ index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..b616f9715c8f2972d99bb26786e8f8ef
  		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
  		rw_exit(&it->immu_ctx_rwlock);
-@@ -2047,6 +2057,63 @@ out:
+@@ -2047,6 +2062,63 @@ out:
  	return (ok);
  }
  

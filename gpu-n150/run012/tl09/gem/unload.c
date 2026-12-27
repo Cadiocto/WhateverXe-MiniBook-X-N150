@@ -19,12 +19,20 @@ void rw_exit(krwlock_t *l) {
     VERIFY_TEST(writer && l == &spaces[writer-1].a_lock);
     writer = 0;
 }
+static int translated;
+void hat_unload(struct hat *hat, caddr_t addr, size_t n, uint_t flags) {
+    VERIFY_TEST(writer && hat == spaces[writer-1].a_hat);
+    VERIFY_TEST(addr == handles[writer-1].dh_uvaddr &&
+        n == handles[writer-1].dh_len && flags == HAT_UNLOAD_OTHER);
+    translated++;
+}
 int devmap_unload(devmap_cookie_t h, offset_t off, size_t len) {
     devmap_handle_t *dh = h;
     VERIFY_TEST(writer && dh == &handles[writer-1] &&
         off == dh->dh_uoff && len == dh->dh_len);
     attempts++;
     if (fail == writer) return 1;
+    VERIFY_TEST(c893_unload(h, off, len) == 0 && translated == calls+1);
     calls++;
     return 0;
 }
@@ -73,7 +81,10 @@ int fixture_run(void) {
         VERIFY_TEST(RUN() == (i == 14 ? 5 : 16) && calls == 1 && !writer);
     }
     VERIFY_TEST(i_ddi_npe_unload_v1(a,h,owner,1,4096) == 22 && attempts == 2);
-    calls = attempts = fail = 0;
+    fail = 0;
+    h->dh_flags |= DEVMAP_FLAG_LARGE;
+    VERIFY_TEST(!RUN() && calls == 2 && translated == 2 && !writer);
+    translated = calls = attempts = 0;
     return 0;
 }
 #ifdef STANDALONE_TEST

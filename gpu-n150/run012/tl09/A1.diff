@@ -367,7 +367,7 @@ index f7ab26594efa069f4f9355ee1a9c5c6b4fc490a5..fdeeb6f3f7efd23ecf280b9a95e12db3
  	if (unlikely(send_again))
  		goto resend;
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49865edd63 100644
+index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..0c8f9f1d85cde7ae90af1c44ad8a89199d136b5e 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 @@ -664,9 +664,16 @@ void i915n_memory_fault(struct drm_i915_private *i915)
@@ -439,7 +439,7 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
  	dev_priv->i915n.gem_registered = true;
  #endif
  	i915_pmu_register(dev_priv);
-@@ -887,95 +919,119 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
+@@ -887,95 +919,134 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
  }
  
  #else
@@ -482,18 +482,16 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
 +	/* The PCI reservation serializes remove/probe failure. Preserve the
 +	 * first outcome, including a failed callback, across repeated entry. */
 +	prev = atomic_fetch_or(I915N_SUBMIT_STOP, &life->submission_gate);
-+	if (prev & I915N_SUBMIT_STOP)
-+		return life->primary_error ?: life->stop_error ?: -EBUSY;
-+	life->primary_error = primary > 0 ? -EIO : primary;
-+	WRITE_ONCE(life->closed, true);
-+	i915->do_release = false;
-+	i915n_memory_fault(i915);
-+	if (prev & I915N_SUBMIT_USERS)
-+		seen |= I915N_STOP_SUBMIT;
-+	if (atomic_read_acquire(&i915->irq_gate) || life->irq_error)
-+		seen |= I915N_STOP_IRQ;
-+	if (life->display_ready)
-+		seen |= I915N_STOP_DISPLAY;
++	if (prev & I915N_SUBMIT_STOP) {
++		/* If a fault, AS writer or pinned page delayed the first
++		 * attempt, a later serialized owner may retry the CPU walk.
++		 * Never retry the GT teardown, overwrite the first errors
++		 * or infer a release right from this auxiliary result.
++		 */
++		if (atomic_cmpxchg(&life->revoke_retry, -EBUSY, -EINPROGRESS)
++		    == -EBUSY) {
++			int err = life->gem_registered && life->revoke_mappings ?
++				life->revoke_mappings(&i915->drm) : -EOPNOTSUPP;
  
 -	if (life->pm_enabled)
 -		intel_runtime_pm_disable(&i915->runtime_pm);
@@ -504,6 +502,37 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
 -		intel_gt_bind_context_set_unready(gt);
 -		if (life->gt[i] == I915N_GT_READY)
 -			intel_gsc_uc_flush_work(&gt->uc.gsc);
+-	}
+-	/* Keep installed IRQs available while fences and GuC can need them. */
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] < I915N_GT_RESUMED)
+-			continue;
+-		if (intel_gt_is_wedged(gt) || i915n_owner_status(i915, 0)) {
+-			ret = -EIO;
+-			goto mask_irq;
++			atomic_set_release(&life->revoke_retry, err > 0 ? -EIO : err);
+ 		}
+-		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
+-		if (ret)
+-			goto mask_irq;
++		return life->primary_error ?: life->stop_error ?: -EBUSY;
+ 	}
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] == I915N_GT_STARTING) {
+-			ret = -EIO;
+-			goto mask_irq;
+-		}
++	life->primary_error = primary > 0 ? -EIO : primary;
++	WRITE_ONCE(life->closed, true);
++	i915->do_release = false;
++	i915n_memory_fault(i915);
++	if (prev & I915N_SUBMIT_USERS)
++		seen |= I915N_STOP_SUBMIT;
++	if (atomic_read_acquire(&i915->irq_gate) || life->irq_error)
++		seen |= I915N_STOP_IRQ;
++	if (life->display_ready)
++		seen |= I915N_STOP_DISPLAY;
++
 +	/* Serialized process context. No GT, PCI, irq_transition or GEM lock
 +	 * is held here. Revoke CPU translations separately from device DMA.
 +	 * Live maps keep their own references, including on callback error. */
@@ -515,7 +544,9 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
 +		if (err)
 +			seen |= I915N_STOP_PTE;
  	}
--	/* Keep installed IRQs available while fences and GuC can need them. */
+-	rcu_barrier();
+-	flush_workqueue(i915->wq);
+-	flush_workqueue(i915->unordered_wq);
 -	for_each_gt(gt, i915, i) {
 -		if (life->gt[i] < I915N_GT_RESUMED)
 +	for (i = 0; i < I915_MAX_GT; i++) {
@@ -523,26 +554,7 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
 +			if (life->requests[i][e])
 +				seen |= I915N_STOP_REQUEST;
 +		if (life->gt[i] == I915N_GT_NONE)
- 			continue;
--		if (intel_gt_is_wedged(gt) || i915n_owner_status(i915, 0)) {
--			ret = -EIO;
--			goto mask_irq;
--		}
--		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
--		if (ret)
--			goto mask_irq;
--	}
--	for_each_gt(gt, i915, i) {
--		if (life->gt[i] == I915N_GT_STARTING) {
--			ret = -EIO;
--			goto mask_irq;
--		}
--	}
--	rcu_barrier();
--	flush_workqueue(i915->wq);
--	flush_workqueue(i915->unordered_wq);
--	for_each_gt(gt, i915, i) {
--		if (life->gt[i] < I915N_GT_RESUMED)
++			continue;
 +		gt = i915->gt[i];
 +		if (!gt || gt->i915 != i915 || gt->info.id != i ||
 +		    life->gt[i] < I915N_GT_RESUMED) {
@@ -612,6 +624,8 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
 +			      I915N_STOP_PM | I915N_STOP_GUC | I915N_STOP_WORK)))
 +		stop = -EBUSY;
 +	life->stop_error = !stop ? -EOPNOTSUPP : stop < 0 ? stop : -EIO;
++	if (life->revoke_error == -EBUSY)
++		atomic_set_release(&life->revoke_retry, -EBUSY);
 +	return life->primary_error ?: life->stop_error;
 +}
 +
@@ -632,7 +646,7 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
  		stop = lkpi_pci_stop_begin(pdev);
  	if (stop) {
  		/* No proven drain. Cut off new work in software, keep both
-@@ -1000,9 +1056,7 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+@@ -1000,9 +1071,7 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
  		i915_gem_driver_unregister(i915);
  		life->gem_registered = false;
  	}
@@ -644,10 +658,10 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49
  
  		if (!stop)
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
-index dcb1b3a3cfc40d62a1ba33ea58cc000220c311aa..fa705f97dd5da4173ff40dd878f340642e1993a5 100644
+index dcb1b3a3cfc40d62a1ba33ea58cc000220c311aa..6f5e56e062dcedfa886e5db2a0d1d82b7d4701ae 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
-@@ -183,6 +183,12 @@ struct i915n_lifetime {
+@@ -183,6 +183,14 @@ struct i915n_lifetime {
  	intel_wakeref_t stop_wakeref;
  	struct i915_request *requests[I915_MAX_GT][I915_NUM_ENGINES];
  	struct i915_vma *scratch[I915_MAX_GT];
@@ -657,6 +671,8 @@ index dcb1b3a3cfc40d62a1ba33ea58cc000220c311aa..fa705f97dd5da4173ff40dd878f34064
 +	unsigned int stop_observed;
 +	int (*revoke_mappings)(struct drm_device *);
 +	int revoke_error;
++	/* CPU-only follow-up on serialized remove. Zero is not DMA proof. */
++	atomic_t revoke_retry;
  };
  #endif
  
@@ -749,14 +765,128 @@ index 5499e57a50eddc19f2d47848d05db85218198d8d..5a601b09a16b43b51d05fd89bc3cf8e1
  
  extern void drm_gem_object_get(struct drm_gem_object *obj);
  
+diff --git a/usr/src/uts/common/io/drm/drm-core/Cargo.toml b/usr/src/uts/common/io/drm/drm-core/Cargo.toml
+index 73315e2e03bfe82e272a0b5655fbd111b2dccf89..1f1735a9ad823ef5a8d12d4c740c92932b7c085a 100644
+--- a/usr/src/uts/common/io/drm/drm-core/Cargo.toml
++++ b/usr/src/uts/common/io/drm/drm-core/Cargo.toml
+@@ -15,6 +15,7 @@ default = ["kernel"]
+ # layouts, display modes and formats, EDID, KArc/KVec/ksync, the software
+ # vblank), which drivers may compile in: they hold no state of the core.
+ kernel = []
++npe-revoke = []
+ # Test aid, off by default: lets GemDma::against name a device node other
+ # than the driver's own, bypassing illumos-ddi's own-node rule with raw
+ # ddi_dma_alloc_handle(9F) calls. It exists only so that the rdrmnull DMA
 diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
-index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc077fbaf366 100644
+index 04726311509fadbc9fd58d0d58d8a94e60f49de9..4806a5ae1b48c63a6f0275ec1d0b7e879f2ea0fb 100644
 --- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
 +++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
-@@ -1536,6 +1536,37 @@ unsafe impl<O: GemObject> Send for ObjPtr<O> {}
+@@ -1041,6 +1041,10 @@ struct MapPriv<O: GemObject> {
+     // partial munmap cannot report failure to Gate, so no second allocation
+     // for a growable index is permitted after creating the pieces.
+     next: core::sync::atomic::AtomicPtr<MapPriv<O>>,
++    #[cfg(feature = "npe-revoke")]
++    global_next: core::sync::atomic::AtomicPtr<MapPriv<O>>,
++    #[cfg(feature = "npe-revoke")]
++    space: core::sync::atomic::AtomicPtr<c_void>,
+     /// The piece's reference; `None` only while it is being torn down.
+     obj: Option<GemRef<O>>,
+     dhp: sys::devmap_cookie_t,
+@@ -1536,6 +1540,128 @@ unsafe impl<O: GemObject> Send for ObjPtr<O> {}
  
  // --- the device's GEM state -------------------------------------------------------
  
++// Device-wide second index. No allocation during split. The order for
++// writers is AS (if held), object maps, device index. STOP takes only the
++// last lock and tries the AS writer without waiting for any callback.
++#[cfg(feature = "npe-revoke")]
++unsafe extern "C" {
++    fn i_ddi_npe_map_as_v1(cookie: *mut c_void) -> *mut c_void;
++    fn i_ddi_npe_unload_v1(space: *mut c_void, cookie: *mut c_void, piece: *mut c_void,
++        off: sys::offset_t, len: sys::size_t) -> c_int;
++}
++
++#[cfg(feature = "npe-revoke")]
++struct LiveMaps<O: GemObject> {
++    head: Option<NonNull<MapPriv<O>>>,
++}
++
++// SAFETY: the device index mutex protects both membership and lifetime.
++// Dropping the piece requires removal under this mutex in unrecord.
++#[cfg(feature = "npe-revoke")]
++unsafe impl<O: GemObject> Send for LiveMaps<O> {}
++
++#[cfg(feature = "npe-revoke")]
++impl<O: GemObject> LiveMaps<O> {
++    // SAFETY: caller is in access, dup or split under Gate's AS lock.
++    unsafe fn remember(m: &MapPriv<O>) -> bool {
++        let space = unsafe { i_ddi_npe_map_as_v1(m.dhp.cast()) };
++        !space.is_null() && match m.space.compare_exchange(ptr::null_mut(), space,
++                Ordering::AcqRel, Ordering::Acquire) {
++            Ok(_) => true,
++            Err(old) => old == space,
++        }
++    }
++
++    // SAFETY: the caller holds both indices and publishes a fresh piece.
++    unsafe fn insert(&mut self, p: NonNull<MapPriv<O>>) {
++        let m = unsafe { p.as_ref() };
++        m.global_next.store(self.head.map_or(ptr::null_mut(), NonNull::as_ptr), Ordering::Relaxed);
++        self.head = Some(p);
++    }
++
++    fn remove(&mut self, p: NonNull<MapPriv<O>>) {
++        let mut prev: Option<&MapPriv<O>> = None;
++        let mut current = self.head;
++        while let Some(q) = current {
++            // SAFETY: unmap cannot drop any linked piece under this guard.
++            let m = unsafe { q.as_ref() };
++            let next = m.global_next.load(Ordering::Relaxed);
++            if q == p {
++                if let Some(prev) = prev {
++                    prev.global_next.store(next, Ordering::Relaxed);
++                } else {
++                    self.head = NonNull::new(next);
++                }
++                return;
++            }
++            prev = Some(m);
++            current = NonNull::new(next);
++        }
++    }
++
++    fn invalidate(&self, mut left: u64) -> Result<(), Errno> {
++        let mut current = self.head;
++        let mut first = Ok(());
++        while let Some(q) = current {
++            // A concurrent split can publish a second piece just before
++            // updating the count. Never claim completion on a short walk.
++            if left == 0 { return first.and(Err(Errno::EBUSY)); }
++            left -= 1;
++            // SAFETY: the index is locked. The AS cannot be freed before
++            // its unmap callback unlinks this piece. Gate validates the
++            // cookie and private pointer under the AS writer before use.
++            let m = unsafe { q.as_ref() };
++            let space = m.space.load(Ordering::Acquire);
++            let rc = if space.is_null() {
++                sys::errno::EBUSY
++            } else {
++                unsafe { i_ddi_npe_unload_v1(space, m.dhp.cast(), q.as_ptr().cast(),
++                    m.uoff as sys::offset_t, m.len) }
++            };
++            // Continue with other address spaces even on failure. A busy
++            // piece must not mask an actual unload failure elsewhere.
++            if rc != 0 && rc != sys::errno::EBUSY {
++                first = Err(Errno::EIO);
++            } else if rc != 0 && first.is_ok() {
++                first = Err(Errno::EBUSY);
++            }
++            current = NonNull::new(m.global_next.load(Ordering::Relaxed));
++        }
++        first
++    }
++}
++
 +// Admission and STOP share one modification order. Never spin in STOP:
 +// the faulting thread can be waiting for a lock held by the caller.
 +struct MapGate(AtomicU32);
@@ -791,37 +921,49 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
  /// The GEM state of one device. See the module documentation.
  pub struct GemCore<O: GemObject> {
      // Declared first so that it is dropped first: destroying the queue
-@@ -1553,6 +1584,7 @@ pub struct GemCore<O: GemObject> {
+@@ -1553,6 +1679,9 @@ pub struct GemCore<O: GemObject> {
      names: KMutex<IdMap<GemRef<O>, KIdSpace>>,
      offsets: Mutex<OffsetMap<ObjPtr<O>, VmemArena>>,
      files: Mutex<KVec<Option<KArc<FileGem<O>>>>>,
 +    map_gate: MapGate,
++    #[cfg(feature = "npe-revoke")]
++    live: Mutex<LiveMaps<O>>,
      pending: Mutex<KVec<Pending<O>>>,
      deferred: DeferList<GemInner<O>>,
      drain_scheduled: AtomicBool,
-@@ -1614,6 +1646,13 @@ struct CorePtr<O: GemObject>(*const GemCore<O>);
+@@ -1614,6 +1743,21 @@ struct CorePtr<O: GemObject>(*const GemCore<O>);
  unsafe impl<O: GemObject> Send for CorePtr<O> {}
  
  impl<O: GemObject> GemCore<O> {
 +    /// Permanently refuse new user translations. True means no registered
 +    /// pieces, parked maps or in-flight creators remain on this device.
 +    /// No promise about GPU fences, object destruction or DMA retirement.
-+    pub fn revoke_mappings(&self) -> bool {
-+        self.map_gate.seal(&self.stats.pending, &self.stats.mappings)
++    pub fn revoke_mappings(&self) -> Result<bool, Errno> {
++        let empty = self.map_gate.seal(&self.stats.pending, &self.stats.mappings);
++        #[cfg(feature = "npe-revoke")]
++        if !empty && self.map_gate.0.load(Ordering::Acquire) == MapGate::CLOSED {
++            let index = self.live.try_lock().ok_or(Errno::EBUSY)?;
++            index.invalidate(self.stats.mappings.load(Ordering::Acquire))?;
++        }
++        // Even a successful unload leaves the handle, object and backing
++        // live until all of Gate's unmap callbacks have finished.
++        Ok(empty)
 +    }
 +
      /// Creates the GEM state of a device: the deferred-release task
      /// queue, the name space, the offset arena and the `gem` kstat. `node`
      /// is the device's own node from attach. `dma` says how every object's
-@@ -1650,6 +1689,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -1650,6 +1794,9 @@ impl<O: GemObject> GemCore<O> {
                  names: KMutex::new(IdMap::new(names)),
                  offsets: Mutex::new(OffsetMap::new(arena)),
                  files: Mutex::new(KVec::new()),
 +                map_gate: MapGate(AtomicU32::new(0)),
++                #[cfg(feature = "npe-revoke")]
++                live: Mutex::new(LiveMaps { head: None }),
                  pending: Mutex::new(KVec::new()),
                  deferred: DeferList::new(),
                  drain_scheduled: AtomicBool::new(false),
-@@ -1797,7 +1837,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -1797,7 +1944,7 @@ impl<O: GemObject> GemCore<O> {
                  i.and_then(|i| l.swap_remove(i))
              };
              let Some(p) = p else { break };
@@ -830,7 +972,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
              p.obj.put(ctx);
              self.publish(ctx);
          }
-@@ -1854,7 +1894,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -1854,7 +2001,7 @@ impl<O: GemObject> GemCore<O> {
                  i.and_then(|i| l.swap_remove(i))
              };
              let Some(p) = p else { break };
@@ -839,7 +981,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
              p.obj.put(ctx);
          }
          if let Some(fg) = fg {
-@@ -2266,6 +2306,10 @@ impl<O: GemObject> GemCore<O> {
+@@ -2266,6 +2413,10 @@ impl<O: GemObject> GemCore<O> {
          maplen: usize,
          ctx: &Sleepable,
      ) -> Result<(), Errno> {
@@ -850,7 +992,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          // A movable object changes its memory with the mapping list locked.
          let cookie = {
              let _maps = obj.inner().maps.lock();
-@@ -2325,6 +2369,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -2325,6 +2476,7 @@ impl<O: GemObject> GemCore<O> {
      /// Refusing only in `devmap_map(9E)` would leave the segment in the
      /// process until it exits (see `ddi::CharDevice::segmap_check`).
      pub(crate) fn map_check(&self, clone: CloneId, off: u64, len: usize, shared: bool) -> Result<(), Errno> {
@@ -858,7 +1000,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          if !shared {
              return Err(Errno::EINVAL);
          }
-@@ -2351,7 +2396,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -2351,7 +2503,7 @@ impl<O: GemObject> GemCore<O> {
                  i.and_then(|i| l.swap_remove(i))
              };
              let Some(p) = p else { break };
@@ -867,7 +1009,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
              p.obj.put(ctx);
          }
          self.publish(ctx);
-@@ -2377,7 +2422,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -2377,7 +2529,7 @@ impl<O: GemObject> GemCore<O> {
          match stale {
              Some(p) => p.obj.put(ctx),
              None => {
@@ -876,7 +1018,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
              }
          }
          self.publish(ctx);
-@@ -2390,7 +2435,7 @@ impl<O: GemObject> GemCore<O> {
+@@ -2390,7 +2542,7 @@ impl<O: GemObject> GemCore<O> {
              let i = l.iter().position(|p| p.dhp == dhp)?;
              l.swap_remove(i)?
          };
@@ -885,7 +1027,7 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          self.publish(ctx);
          Some((p.owner, p.obj))
      }
-@@ -2411,7 +2456,14 @@ impl<O: GemObject> GemCore<O> {
+@@ -2411,7 +2563,14 @@ impl<O: GemObject> GemCore<O> {
          len: usize,
          ctx: &Sleepable,
      ) -> Result<NonNull<MapPriv<O>>, Errno> {
@@ -900,7 +1042,41 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          let refuse = if owner != via {
              Some(Errno::ENXIO)
          } else if flags & MAP_TYPE != MAP_SHARED {
-@@ -2540,9 +2592,9 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64, ctx: &Sleepable) {
+@@ -2487,6 +2646,8 @@ fn record<O: GemObject>(
+             if r.is_ok() {
+                 // SAFETY: ownership passes to Gate, which calls unmap once.
+                 unsafe { maps.insert(p) };
++                #[cfg(feature = "npe-revoke")]
++                unsafe { obj.inner().core.live.lock().insert(p) };
+             }
+             r
+         }
+@@ -2516,7 +2677,12 @@ fn record_split<O: GemObject>(
+     if dhp.is_null() || slot.is_null() {
+         return None;
+     }
+-    Some(alloc_piece(obj.clone(), dhp, uoff, base, len, false, ctx))
++    let q = alloc_piece(obj.clone(), dhp, uoff, base, len, false, ctx);
++    // SAFETY: both survivors have a segment under the AS writer. Unknown
++    // geometry or AS remains busy until unmap or a valid first fault.
++    #[cfg(feature = "npe-revoke")]
++    unsafe { LiveMaps::remember(q.as_ref()) };
++    Some(q)
+ }
+ 
+ fn alloc_piece<O: GemObject>(
+@@ -2530,6 +2696,10 @@ fn alloc_piece<O: GemObject>(
+ ) -> NonNull<MapPriv<O>> {
+     let b = KBox::new(MapPriv {
+         next: core::sync::atomic::AtomicPtr::new(ptr::null_mut()),
++        #[cfg(feature = "npe-revoke")]
++        global_next: core::sync::atomic::AtomicPtr::new(ptr::null_mut()),
++        #[cfg(feature = "npe-revoke")]
++        space: core::sync::atomic::AtomicPtr::new(ptr::null_mut()),
+         obj: Some(obj), dhp, uoff, base, len, settled: AtomicBool::new(settled),
+     }, ctx);
+     // SAFETY: into_raw never returns null.
+@@ -2540,9 +2710,9 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64, ctx: &Sleepable) {
      if let Some(obj) = m.obj.as_ref() {
          let core = &obj.inner().core;
          if n > 0 {
@@ -912,7 +1088,26 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          }
          core.publish(ctx);
      }
-@@ -2705,6 +2757,7 @@ unsafe extern "C" fn dup_cb<O: GemObject>(
+@@ -2567,12 +2737,18 @@ fn unrecord<O: GemObject>(
+     let mut delta = -1;
+     {
+         let mut maps = obj.inner().maps.lock();
++        #[cfg(feature = "npe-revoke")]
++        let mut index = obj.inner().core.live.lock();
++        #[cfg(feature = "npe-revoke")]
++        index.remove(p);
+         maps.remove(p);
+         // Only writes the two Gate slots. No callbacks or allocation.
+         publish_slots();
+         for q in replacements.into_iter().flatten() {
+             // SAFETY: a fresh unsettled piece handed to Gate by unmap.
+             unsafe { maps.insert(q) };
++            #[cfg(feature = "npe-revoke")]
++            unsafe { index.insert(q) };
+             delta += 1;
+         }
+     }
+@@ -2705,9 +2881,13 @@ unsafe extern "C" fn dup_cb<O: GemObject>(
      if m.dhp != dhp {
          return sys::errno::ENXIO;
      }
@@ -920,7 +1115,13 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
      match record(obj.clone(), new_dhp, m.uoff, m.base, m.len, &ctx) {
          Ok(q) => {
              // SAFETY: the framework passes a writable pointer.
-@@ -2736,6 +2789,16 @@ unsafe extern "C" fn unmap_cb<O: GemObject>(
++            // The child has its own AS. Never copy the parent's identity.
++            #[cfg(feature = "npe-revoke")]
++            unsafe { LiveMaps::remember(q.as_ref()) };
+             unsafe { *new_pvtp = q.as_ptr().cast() };
+             0
+         }
+@@ -2736,6 +2916,16 @@ unsafe extern "C" fn unmap_cb<O: GemObject>(
      let off = off as u64;
      let end = off.saturating_add(len as u64);
      if let Some(obj) = m.obj.as_ref() {
@@ -937,11 +1138,15 @@ index 04726311509fadbc9fd58d0d58d8a94e60f49de9..a1ec322ab2c0bf9db58b0469b051fc07
          let left_len = off.saturating_sub(uoff) as usize;
          let left = record_split(obj, new_dhp1, new_pvtp1, uoff, base, left_len, &ctx);
          let right_len = uoff.saturating_add(mlen).saturating_sub(end) as usize;
-@@ -2792,6 +2855,7 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+@@ -2792,6 +2982,11 @@ unsafe extern "C" fn access_cb<O: GemObject>(
      let core = &obj.inner().core;
      // SAFETY: devmap_access(9E) runs in the faulting user thread, which may block.
      let ctx = unsafe { Sleepable::assume() };
 +    let Some(_permit) = core.map_gate.enter() else { return sys::errno::EIO };
++    // SAFETY: the AS lock is held for access. Publish the AS before
++    // permitting any PTE load, including the first after a split.
++    #[cfg(feature = "npe-revoke")]
++    if !unsafe { LiveMaps::remember(m) } { return sys::errno::EIO; }
      core.stats.faults.fetch_add(1, Ordering::Relaxed);
      if !m.settled.load(Ordering::Acquire) {
          // The first fault of a piece split off by munmap(2): the framework
@@ -957,6 +1162,20 @@ index 2e4e14a37b52bfaf514efdcc6cc1ce1cb1a1093b..262dfb83db3ea460ee1975a0c8c25cc2
  }
  unsafe extern "C" {
      pub fn drm_gem_object_get(obj: *mut drm_gem_object);
+diff --git a/usr/src/uts/common/io/drm/drm_core/Cargo.toml b/usr/src/uts/common/io/drm/drm_core/Cargo.toml
+index 4805b1379244ed9128cfae6cd996fafb3e126f0d..2bbbde1edd15f70640eb8ddf95034fa17d475d0b 100644
+--- a/usr/src/uts/common/io/drm/drm_core/Cargo.toml
++++ b/usr/src/uts/common/io/drm/drm_core/Cargo.toml
+@@ -11,6 +11,9 @@ publish = false
+ # The archive drm_module.a, linked as the module drm_core.
+ crate-type = ["staticlib"]
+ 
++[features]
++npe-revoke = ["drm-core/npe-revoke"]
++
+ [dependencies]
+ # global-alloc-sleep: the core keeps its handle and name tables in
+ # alloc::collections::BTreeMap and inserts only with the Sleepable token.
 diff --git a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile b/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
 index 747c257424abcafa8a3c7a6a55fb224c99ac5987..e28a0cbef1453a71b0c9be7ed8e8e48d21095d05 100644
 --- a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
@@ -970,10 +1189,10 @@ index 747c257424abcafa8a3c7a6a55fb224c99ac5987..e28a0cbef1453a71b0c9be7ed8e8e48d
  		drm_illumos_gem_private_ready;
  		drm_illumos_gem_sg_cookie;
 diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
-index 7580fb99b283e049692d5bba3bcf38187cc7f8e7..54c4325d0f621fb3d85df0672af2e8055ab460b1 100644
+index 7580fb99b283e049692d5bba3bcf38187cc7f8e7..cabda2b124d923cbf45cd4a60307a48f95a37bfc 100644
 --- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
 +++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
-@@ -377,3 +377,14 @@ pub(crate) fn new_backing(r: &GemRef<FObj>, ctx: &ddi::Sleepable) -> Result<usiz
+@@ -377,3 +377,18 @@ pub(crate) fn new_backing(r: &GemRef<FObj>, ctx: &ddi::Sleepable) -> Result<usiz
      gem.publish(ctx);
      result
  }
@@ -986,7 +1205,11 @@ index 7580fb99b283e049692d5bba3bcf38187cc7f8e7..54c4325d0f621fb3d85df0672af2e805
 +    // SAFETY: i915 keeps its device reference until retirement completes.
 +    let Some(core) = (unsafe { DevCore::of(dev) }) else { return neg(Errno::EINVAL) };
 +    let Some(gem) = core.device().and_then(|d| d.gem().cloned()) else { return neg(Errno::ENODEV) };
-+    if gem.revoke_mappings() { 0 } else { neg(Errno::EBUSY) }
++    match gem.revoke_mappings() {
++        Ok(true) => 0,
++        Ok(false) => neg(Errno::EBUSY),
++        Err(e) => neg(e),
++    }
 +}
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
 index 3cc04701355a9261650cb12b7a25bbdf7a31b602..778d43a15dfc8341bef156c0527fe8e9927cf27b 100644

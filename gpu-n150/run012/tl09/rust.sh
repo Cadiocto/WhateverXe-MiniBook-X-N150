@@ -23,6 +23,16 @@ for m in A0 A1; do
   export CARGO_TARGET_DIR="$out/$m"
   cargo build --frozen --target x86_64-unknown-linux-gnu -p drm-module
   sha256sum "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/debug/libdrm_module.a"
+  nm -u "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/debug/libdrm_module.a" >"$out/$m.stock" 2>"$out/$m.stock.diag"
+  if grep 'i_ddi_npe_' "$out/$m.stock"; then exit 1;fi
+  export CARGO_TARGET_DIR="$out/$m-private"
+  cargo build --frozen --target x86_64-unknown-linux-gnu -p drm-module --features npe-revoke
+  private=$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+  sha256sum "$private"
+  nm -u "$private" >"$out/$m.private" 2>"$out/$m.private.diag"
+  for f in i_ddi_npe_map_as_v1 i_ddi_npe_unload_v1;do
+    grep " U $f$" "$out/$m.private"
+  done
   cmp Cargo.lock "$root/inputs/pair/$m/Cargo.lock"
   cmp .cargo/config.toml "$root/inputs/pair/$m/.cargo/config.toml"
 done
