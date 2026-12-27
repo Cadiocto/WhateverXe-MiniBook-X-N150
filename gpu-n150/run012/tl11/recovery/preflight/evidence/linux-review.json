@@ -1,0 +1,26 @@
+{
+  "run": 52154149541,
+  "artifact": 17993708931,
+  "sha256": "bd36c6bf160f342139d09d20acf49632b6ea7c85dfe891e5c3892f269024a424",
+  "files_checked_crc": 87,
+  "request": "a32d6cd9a579640bea44b4b7baf87f5fc8ac3f68",
+  "source": "4ad66d6975ee134137e1326662482415d8a220ac",
+  "counts": {
+    "paired-A0": {
+      "objects_listed": 546,
+      "nm_map_pairs": 7
+    },
+    "paired-A1": {
+      "objects_listed": 560,
+      "nm_map_pairs": 7
+    },
+    "stock-A0": {
+      "objects_listed": 546,
+      "nm_map_pairs": 7
+    },
+    "stock-A1": {
+      "objects_listed": 560,
+      "nm_map_pairs": 7
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "base_unchanged": true,
+  "candidate_installed": false,
+  "efi_partition": true,
+  "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+  "network": false,
+  "physical_gpu": false,
+  "runs": [
+    {
+      "firmware": "OVMF",
+      "id": "stock-control",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "login",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 23.57,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-0",
+      "mode": "early",
+      "observations": [],
+      "ok": true,
+      "seconds": 0.15,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "return-0",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "login",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 23.43,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-1",
+      "mode": "at-loader",
+      "observations": [
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 2.39,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "return-1",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "login",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 23.44,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-2",
+      "mode": "after-kernel",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 13.12,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "return-2",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "login",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 23.8,
+      "single_overlay": true
+    },
+    {
+      "firmware": "OVMF",
+      "id": "repeat-cold",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "login",
+        "os"
+      ],
+      "ok": true,
+      "seconds": 23.13,
+      "single_overlay": true
+    }
+  ],
+  "status": "independent-disk rehearsal only",
+  "uefi_path": true
+}

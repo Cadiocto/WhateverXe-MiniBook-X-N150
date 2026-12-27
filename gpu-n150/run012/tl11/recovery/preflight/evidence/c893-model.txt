@@ -1,0 +1,8 @@
+Setting currdev to existing-default
+RAM only: cold reset discards selection before and after assumed handoff
+HOST ONLY. No firmware, controller flush, loader config, reset or BE qualified.
+injected save/cancel error
+c893 RAM: 65536 schedules, 9920 repeat, 10880 delayed, 4096 clean volatile returns
+c893 RAM: 21 interrupted probes, 19 stale keys, 42 isolated selections, 0 fallback writes
+c893 RAM: 4 delayed choices after two normal selections, 2 unknown states rejected
+c893 RAM: invalid first payload hides later bootonce until next read, no fallback on import failure
