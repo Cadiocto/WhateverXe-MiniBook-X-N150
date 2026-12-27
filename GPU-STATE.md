@@ -1,3 +1,15 @@
+## GPU-RUN012 · TL11 · 2026-12-27T21:19:44+05:00 · Передача после частной регистрации DRM
+
+Ветка `agent/oi-intel-n150-gpu`. Код `8562d3a223a997d377174eaa26acc34f51e47178`, запрос Linux `d1238e1511c5e516381eedde1383f32ddeae0f1a`. [Поручение](gpu-n150/run012/tl11/handoff-8562d3a2/00-PROMPT-RU.txt) · [Состояние и следующий шаг](gpu-n150/run012/tl11/handoff-8562d3a2/02-STATE-RU.md) · [SHA, задачи и артефакты](gpu-n150/run012/tl11/handoff-8562d3a2/evidence/ci.json).
+
+[Linux №12](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52134181923) PASS, job 161207808615, 2212/2212 пар ELF и depfile в A0/A1 stock и paired. [OpenIndiana №2](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553) stock PASS, paired FAIL на sys/framebuffer.h при сборке vgatext.o. [OpenIndiana №3](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514) проверяет исправление 185465e3. На момент записи native (stock) 161207419852 queued, native (paired) 161207420167 in_progress. №3 предшествует коду 8562d3a2.
+
+На чистом d1238e15 [integrate.sh full](gpu-n150/run012/tl11/handoff-8562d3a2/evidence/linux-full.txt) завершился с кодом 0. Пройдены стендовые проверки GEM, IRQ/MSI, пяти функций CHECK-3 и программное декодирование четырёх форматов. [Восстановленные изменения](gpu-n150/run012/tl11/handoff-8562d3a2/recovered/TL11-lkpi-maps.patch) сохранены отдельным патчем, без изменения исходников в ветке. Проверены прямое и обратное применение, 244 отрицательных сценария mapfile и 4 частичные линковки на сохранённых объектах. Валидация paired на нативном кандидате ещё нужна.
+
+Работа над кодом TL11 продолжается. Полный комплект для восстановления доступен в [инструкции](gpu-n150/run012/tl11/handoff-8562d3a2/03-RESTORE-RU.md). Папка передачи и четыре журнала — единственные изменения этого коммита. Аппаратные 2D, 3D, композиция MATE, поворот и VA-API требуют подтверждения на 46D4.
+
+Из корня свежего checkout выполни `python3 -IB gpu-n150/run012/tl11/handoff-8562d3a2/04-VERIFY.py .`. Проверь обе задачи №3, затем сравни и интегрируй патч. Старый запрос Linux уже исполнен. Свяжи частный GEM и проверенный GPU-адрес с одной отправкой и конкретным fence. Заверши остановку GT, MMIO и GGTT. До доказательства IDLE, DRAIN, сохранения консоли и возврата BE физический запуск остаётся HOLD. Новый CI этим коммитом не запускался.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T20:59:41+05:00 · Частная регистрация и проверка эпохи до и после CLAIM
 
 База 38df5b629796d3e1ec77e323455056b913e0c3c4. Предыдущий Linux #11 52132980910 job 161203941795 PASS 2212/2212. SHA256 архива 8765eaf34824da95aa906e5ec3b4ab9bac115618382d7ea02bbcefc88490bedc. Native #2 52122133553 stock работает, #3 52129015514 в очереди.

@@ -1,0 +1,8 @@
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.262s
+
+OK

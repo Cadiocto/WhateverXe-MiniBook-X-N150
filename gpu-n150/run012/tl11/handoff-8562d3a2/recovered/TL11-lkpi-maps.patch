@@ -1,0 +1,163 @@
+diff --git a/gpu-n150/run012/tl11/ci/linkage.py b/gpu-n150/run012/tl11/ci/linkage.py
+index d4e0a8a972c1d657c5792ab7bf0b2a1ef48c5b0e..af5a85f5d13ad265529cb871de4ba61a5d35a9b1 100644
+--- a/gpu-n150/run012/tl11/ci/linkage.py
++++ b/gpu-n150/run012/tl11/ci/linkage.py
+@@ -174,7 +174,43 @@ def drm_abi(name, table):
+     return exports, imports
+ 
+ 
++def lkpi_maps(root):
++    """Match the two generated maps with the profile and actual Solaris ld arguments."""
++    lkpi = Path('linuxkpi/obj64')
++    symbols = ENTRY if PAIRED else set()
++    private = LKPI | {'mod_hold_dev_by_major', 'mod_rele_dev_by_major'} if PAIRED else set()
++    for name, expected in (('linuxkpi.mapfile', symbols), ('private.mapfile', private)):
++        p = root/'generated'/lkpi/name
++        copy = root/'objects'/lkpi/name
++        require(all(f.is_file() and not f.is_symlink() for f in (p, copy)) and
++                p.read_bytes() == copy.read_bytes(), 'inconsistent '+name)
++        actual = []
++        public = False
++        for line in p.read_text().splitlines():
++            if line.strip() in ('global:', 'local:', '};'):
++                public = line.strip() == 'global:'
++                continue
++            fields = line.split()
++            if fields and fields[0].startswith(('lkpi_npe_', 'i_ddi_npe_',
++                                                'mod_hold_dev_by_major', 'mod_rele_dev_by_major')):
++                require(public and fields[1:] == ['{', 'FLAGS', '=', 'EXTERN', '};'], 'scope '+line)
++                actual.append(fields[0])
++        require(sorted(actual) == sorted(expected), PROFILE+' '+name+' symbols '+repr(actual))
++    rows = [json.loads(line) for line in (root/'link-maps/invocations.jsonl').read_text().splitlines()
++            if line.strip()]
++    for output in ('linuxkpi/obj64/linuxkpi', 'i915n/headless64/i915n', 'i915n/display64/i915n'):
++        hits = [r for r in rows if r['output'].endswith('/'+root.name+'/usr/src/uts/intel/'+output)]
++        require(len(hits) == 1, 'link output '+output)
++        args = hits[0]['argv']
++        pairs = list(zip(args, args[1:]))
++        m = 'private.mapfile' if output.startswith('linuxkpi/') else 'linuxkpi.mapfile'
++        path = Path(hits[0]['output']).parents[2]/lkpi/m
++        require(pairs.count(('-M', str(path))) == 1 and pairs.count(('-z', 'defs')) == 1,
++                'wrong map or missing -z defs for '+output)
++
++
+ def modules(directory):
++    lkpi_maps(directory.parent)
+     for name in ('linuxkpi', 'drm_core', 'drm_helpers', 'drm_kms', 'headless', 'display'):
+         drm_abi(name, symbols(directory/name))
+ 
+diff --git a/gpu-n150/run012/tl11/evidence/lkpi-maps.log b/gpu-n150/run012/tl11/evidence/lkpi-maps.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..ff69ab61f7a2b11523f673c11297f2849cb0b227
+--- /dev/null
++++ b/gpu-n150/run012/tl11/evidence/lkpi-maps.log
+@@ -0,0 +1,63 @@
++TL11 focused ABI check. Linux x86_64. No installation or hardware run.
++Baseline 38df5b629796d3e1ec77e323455056b913e0c3c4
++A0 ea2ecea8628376874573228dd712504071ae275c A1 dee01de4761e20e5057667f0e4232dbb8fa56665
++18 paired lkpi_npe_* exports, 6 paired headless imports, none in stock or display.
++Four PCI/DRM/Rust partial links passed. C groups rejected 568 row and 16 ELF controls.
++Map fixture refused 236 mutations.
++
++With probe_epoch
++A0 5f07aaca1c0061c7407b81994c395ded51b40955 A1 9fff174b3a595c9575fc8ea264001df07a8f60f3
++Gate 7e4ca3d5cac929b93661fbbb394a06741b722ea0
++Each revision has 20 pinned paired objects, 10 additional paired and 30 stock.
++The LinuxKPI group includes lkpi_pci, lkpi_drm and lkpi_dma.
++The i915n groups include i915_driver, i915_pci, i915_illumos,
++i915_gem_execbuffer, i915_gem_object and i915_gem_shmem.
++Existing drm_helpers and drm_kms groups reused. Rust sources compared with
++the four previously qualified archives. Not a complete C or native rebuild.
++19 paired lkpi_npe_* exports, 7 paired headless imports, none in stock or display.
++A0 paired
++paired linuxkpi 23 exports, 11 imports, 138 row and 1 ELF negative controls passed
++paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
++paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
++paired headless 2 exports, 12 imports, 58 row and 1 ELF negative controls passed
++paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
++A0 stock
++stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
++stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
++stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
++stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
++stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
++A1 paired
++paired linuxkpi 23 exports, 11 imports, 138 row and 1 ELF negative controls passed
++paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
++paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
++paired headless 2 exports, 12 imports, 58 row and 1 ELF negative controls passed
++paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
++A1 stock
++stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
++stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
++stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
++stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
++stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
++stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
++PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
++paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
++PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
++stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
++PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
++paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
++PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
++
++OpenIndiana stock #1 archive 17981349166, run 52116929092.
++Preserved pairs of generated/objects mapfiles and captured ld argv checked directly.
++The separate fixture uses actual Linux symbol rows rendered as Solaris nm columns
++for linuxkpi/gates.sh, and the invocation shape from stock #1 for both profiles.
++It does not represent a paired Solaris link. Mutations include missing, duplicate,
++wrong-scope, wrong-kind and unexpected declarations, inconsistent copies, foreign
++map paths and missing -z defs.
++A0 preserved OI stock #1 mapfiles and captured ld argv PASS
++A0 stock Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 34 negative map controls
++A0 paired Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 88 negative map controls
++A1 preserved OI stock #1 mapfiles and captured ld argv PASS
++A1 stock Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 34 negative map controls
++A1 paired Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 88 negative map controls
+diff --git a/gpu-n150/run012/tl11/iommu/linked.sh b/gpu-n150/run012/tl11/iommu/linked.sh
+index e2a4ccab796d1cba6113a0708e07a3b0e2e04351..4305cbeb94b278407a3e261450c80152ae668987 100755
+--- a/gpu-n150/run012/tl11/iommu/linked.sh
++++ b/gpu-n150/run012/tl11/iommu/linked.sh
+@@ -46,11 +46,15 @@ for a in A0 A1; do
+         done
+         for mode in headless display; do
+             nm -g "$root/$mode/uts/intel/io/i915n/illumos/i915_illumos.o" > "$base.$mode"
++            nm -g "$root/$mode/contrib/linux/drivers/gpu/drm/i915/i915_driver.o" > "$base.$mode.driver"
+             expected=0
+             if [[ $mode == headless ]]; then expected=$need; fi
+             for sym in lkpi_npe_bind lkpi_npe_unbind; do
+                 check "$base.$mode" "$sym" U "$expected"
+             done
++            for sym in lkpi_npe_{cutoff,quiesce,probe_epoch,unbinding,remove_result}; do
++                check "$base.$mode.driver" "$sym" U "$expected"
++            done
+         done
+         echo "PASS Linux $a $variant PCI + DRM + Rust partial link and i915n bindings"
+     done
+diff --git a/gpu-n150/run012/tl11/linux/README-RU.md b/gpu-n150/run012/tl11/linux/README-RU.md
+index 300e6d4d5d1deb7aec0ef218849ebd6045ebada2..741064f238e1ad96a87f5541d4be6e17ebbbc221 100644
+--- a/gpu-n150/run012/tl11/linux/README-RU.md
++++ b/gpu-n150/run012/tl11/linux/README-RU.md
+@@ -21,3 +21,21 @@ python3 -IB "$v/linux/drm_abi.py" paired --objects "$paired/A1" \
+ ```
+ 
+ Для stock укажите `stock --objects "$stock/A1"` и архив без суффикса `-private`. Для A0 замените обе метки A1. Каждая группа проверяется самостоятельно. У Rust обоих профилей есть функция `drm_illumos_npe_register`. Только paired разрешает импорт из LinuxKPI. Только headless paired импортирует `lkpi_npe_bind` и `lkpi_npe_unbind`. Обе сборки i915n paired определяют `i915n_check3_reserve` и `i915n_check3_cancel`. Тест учитывает видимость и тип ELF, меняет профиль, удаляет обязательные символы, подставляет лишнего поставщика и проверяет слабые и скрытые определения на временных копиях. Проверка не исполняет модули.
++
++В `iommu/linked.sh` для узкой проверки нужны `lkpi_pci.o`, `lkpi_drm.o`, а для каждого из headless и display также `i915_illumos.o` и `i915_driver.o`. У headless paired первый объект i915n должен импортировать bind и unbind, второй — cutoff, quiesce, probe_epoch, unbinding и remove_result. В stock и display эти импорты запрещены.
++
++В нативных результатах `ci/linkage.py` сопоставляет обе копии `linuxkpi.mapfile` и `private.mapfile`. У первой проверяется перечень экспортов NPE для потребителей LinuxKPI. У второй проверяются объявления импортов Gate и загрузчика модулей. Для трёх вызовов Solaris ld сверяются переданные карты, метка A0 или A1 и `-z defs`. Повтор на распакованных нативных результатах с каталогами A0 и A1 выполняется без загрузки модулей
++
++```bash
++python3 -IB - "$v/ci" "$profile" "$outputs" <<'PY'
++from pathlib import Path
++import sys, tempfile
++sys.path.insert(0,sys.argv[1])
++from host_console import profile
++with tempfile.TemporaryDirectory() as tmp:
++    l = profile(Path(tmp), sys.argv[2])
++    for label in ('A0', 'A1'):
++        l.lkpi_maps(Path(sys.argv[3])/label)
++        print(label, l.PROFILE, 'mapfiles PASS')
++PY
++```

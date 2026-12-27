@@ -1,0 +1,16 @@
+A0
+Private remove: MSI, INTx, block MSI, 48 refusals, retry before STOP, no repeated DDI release, drvdata held. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+A1
+Private remove: MSI, INTx, block MSI, 48 refusals, retry before STOP, no repeated DDI release, drvdata held. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: open visitor gate
+rejected: missed fault between DDI calls

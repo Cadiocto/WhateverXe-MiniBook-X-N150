@@ -1,0 +1,192 @@
+{
+  "observed_at": "2026-12-27T21:19:44+05:00",
+  "repo": "Cadiocto/WhateverXe-MiniBook-X-N150",
+  "ref": "agent/oi-intel-n150-gpu",
+  "commit": "d1238e1511c5e516381eedde1383f32ddeae0f1a",
+  "source_tree": "e3392d17c41a0704dc40bd91e92bab5162c4832a",
+  "runs": [
+    {
+      "run_id": 52129015514,
+      "number": 3,
+      "attempt": 1,
+      "head_sha": "98a370a2cc025f9fd0d9e2ac6d1f3b24a0607df7",
+      "branch": "agent/oi-intel-n150-gpu",
+      "workflow": ".github/workflows/oi-intel-n150-tl11.yml",
+      "title": "OI N150 TL11 · 98a370a2cc025f9fd0d9e2ac6d1f3b24a0607df7",
+      "status": "queued",
+      "result": null,
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514",
+      "jobs": [
+        {
+          "id": 161207419852,
+          "name": "native (stock)",
+          "status": "queued",
+          "result": null,
+          "phase": [],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514/job/161207419852",
+          "finished": null
+        },
+        {
+          "id": 161207420167,
+          "name": "native (paired)",
+          "status": "in_progress",
+          "result": null,
+          "phase": [
+            "Build full private UTS SDK, Rust and C modules in OpenIndiana"
+          ],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514/job/161207420167",
+          "finished": null
+        }
+      ],
+      "artifacts": [],
+      "source_commit": "185465e367c63f598e2e082e552f24b62d3c905a",
+      "request_path": "gpu-n150/run012/tl11/ci/request.txt"
+    },
+    {
+      "run_id": 52134181923,
+      "number": 12,
+      "attempt": 1,
+      "head_sha": "d1238e1511c5e516381eedde1383f32ddeae0f1a",
+      "branch": "agent/oi-intel-n150-gpu",
+      "workflow": ".github/workflows/oi-n150-tl11-linux.yml",
+      "title": "GPU-RUN012 TL11 rebuild C objects and maps on Linux",
+      "status": "completed",
+      "result": "success",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52134181923",
+      "jobs": [
+        {
+          "id": 161207808615,
+          "name": "objects",
+          "status": "completed",
+          "result": "success",
+          "phase": [],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52134181923/job/161207808615",
+          "finished": "2026-12-27T16:05:26Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17985019140,
+          "name": "TL11-Linux-52134181923-1",
+          "bytes": 1236271,
+          "expired": false,
+          "digest": "sha256:eae631f8445d1b0962147dac3fe0ecfeed7b47761c5487c57a4eaae11ef9b3d2",
+          "expires_at": "2027-01-26T16:05:22Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52134181923/artifacts/17985019140"
+        }
+      ],
+      "source_commit": "8562d3a223a997d377174eaa26acc34f51e47178",
+      "request_path": "gpu-n150/run012/tl11/linux/request.txt"
+    },
+    {
+      "run_id": 52122133553,
+      "number": 2,
+      "attempt": 1,
+      "head_sha": "b4876b8d1536c88f8b9be91641c031ce67f3b259",
+      "branch": "agent/oi-intel-n150-gpu",
+      "workflow": ".github/workflows/oi-intel-n150-tl11.yml",
+      "title": "OI N150 TL11 · b4876b8d1536c88f8b9be91641c031ce67f3b259",
+      "status": "completed",
+      "result": "failure",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553",
+      "jobs": [
+        {
+          "id": 161176743768,
+          "name": "native (stock)",
+          "status": "completed",
+          "result": "success",
+          "phase": [],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/job/161176743768",
+          "finished": "2026-12-27T15:59:26Z"
+        },
+        {
+          "id": 161176744066,
+          "name": "native (paired)",
+          "status": "completed",
+          "result": "failure",
+          "phase": [
+            "Build full private UTS SDK, Rust and C modules in OpenIndiana"
+          ],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/job/161176744066",
+          "finished": "2026-12-27T15:14:40Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17985912557,
+          "name": "TL11-stock-evidence-52122133553-1",
+          "bytes": 8762036,
+          "expired": false,
+          "digest": "sha256:15e072ace575a3b5bd1904dbe9ab74db54b000073ea9ba6164305c9d81364f2e",
+          "expires_at": "2027-01-26T15:59:14Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/artifacts/17985912557"
+        },
+        {
+          "id": 17985602555,
+          "name": "TL11-stock-native-52122133553-1",
+          "bytes": 41768796,
+          "expired": false,
+          "digest": "sha256:0cd2f22092f0dfbe678d14e569ab16c72a0a9d6a58bc4ebc0572f4a18eb4098f",
+          "expires_at": "2027-01-26T15:59:17Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/artifacts/17985602555"
+        },
+        {
+          "id": 17983742345,
+          "name": "TL11-paired-evidence-52122133553-1",
+          "bytes": 774738,
+          "expired": false,
+          "digest": "sha256:d0f70ca53ec4ada3bbd9f67370fc1006014b4e56ae88ebcc74128df2e5b16487",
+          "expires_at": "2027-01-26T15:14:34Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/artifacts/17983742345"
+        },
+        {
+          "id": 17983193482,
+          "name": "TL11-paired-native-52122133553-1",
+          "bytes": 3492524,
+          "expired": false,
+          "digest": "sha256:c462ad42e1ff866138224a1d3f69bbfac89fa267626fe692620aeec97d0794c1",
+          "expires_at": "2027-01-26T15:14:35Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52122133553/artifacts/17983193482"
+        }
+      ],
+      "source_commit": "a80451c280b60562dc2b240663feac080a4a6f50",
+      "request_path": "gpu-n150/run012/tl11/ci/request.txt"
+    },
+    {
+      "run_id": 52132199678,
+      "number": 4,
+      "attempt": 1,
+      "head_sha": "0a49a38a4c61c6101178972ca0277d2a4e54d396",
+      "branch": "agent/oi-intel-n150-gpu",
+      "workflow": ".github/workflows/oi-n150-tl11-present.yml",
+      "title": "GPU-RUN012 TL11 exercise Marco and XPresent against private Xvfb",
+      "status": "completed",
+      "result": "success",
+      "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52132199678",
+      "jobs": [
+        {
+          "id": 161201456738,
+          "name": "present",
+          "status": "completed",
+          "result": "success",
+          "phase": [],
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52132199678/job/161201456738",
+          "finished": "2026-12-27T15:44:51Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17985445605,
+          "name": "TL11-present-52132199678-1",
+          "bytes": 1240,
+          "expired": false,
+          "digest": "sha256:58202e3625eb71a91730f7459d30a8563e64f3598033ad381da5b29bd1c1a3eb",
+          "expires_at": "2027-01-26T15:44:49Z",
+          "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52132199678/artifacts/17985445605"
+        }
+      ],
+      "source_commit": "fe3c80b8467363d865dede44382e1f65a2d7b400",
+      "request_path": "gpu-n150/run012/tl11/marco/request.txt"
+    }
+  ]
+}

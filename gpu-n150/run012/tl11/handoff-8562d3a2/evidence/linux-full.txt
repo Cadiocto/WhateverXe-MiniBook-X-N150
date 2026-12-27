@@ -1,0 +1,46 @@
+TL11 integrated Linux-only run. Selected output. Return code 0.
+Input commit d1238e1511c5e516381eedde1383f32ddeae0f1a
+Command: bash "$v/integrate.sh" "$work/basekit/base" "$work/candidate" "$output" "$kit/input/inputs" full
+SHA-256 of local complete stdout/stderr (not bundled): a16ca4f3bf3e6dfe0bf709e7807364d2825764e3725ed2fb3af37b8cb2154920
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 5f07aaca1c0061c7407b81994c395ded51b40955 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 9fff174b3a595c9575fc8ea264001df07a8f60f3 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Ran 13 tests in 0.066s
+OK
+Ran 22 tests in 1.587s
+OK
+Ran 20 tests in 0.887s
+OK
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU scheduler scenarios verified: 34
+Private remove: MSI, INTx, block MSI, 48 refusals, retry before STOP, no repeated DDI release, drvdata held. RAM only.
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU scheduler scenarios verified: 34
+Private remove: MSI, INTx, block MSI, 48 refusals, retry before STOP, no repeated DDI release, drvdata held. RAM only.
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Client CPU regressions and five-provider link complete. Hardware HOLD.
+A0 kernel does not export client providers
+A1 kernel does not export client providers
+Ran 13 tests in 0.073s
+OK
+Ran 22 tests in 2.755s
+OK
+GL_FRONT map/unmap, array loader upstream case=0 gets=11 puts=0 overwritten=10/10
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+TL11 desktop Linux CPU-only regressions PASS
+TL11 Linux-only tests complete. HOLD.

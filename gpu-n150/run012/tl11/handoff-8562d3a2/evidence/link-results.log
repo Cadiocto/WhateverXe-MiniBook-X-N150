@@ -1,0 +1,8 @@
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
