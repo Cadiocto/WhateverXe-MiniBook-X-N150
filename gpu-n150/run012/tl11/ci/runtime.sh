@@ -7,8 +7,9 @@ sha256sum -c "$d/base.sha256"
 mkdir oi-tl11
 cp -R gpu-n150/ci oi-tl11/ci
 git apply --whitespace=error-all --directory=oi-tl11 "$d/native.diff"
-cp "$d"/{linkage,overlay,diagnose}.py oi-tl11/ci/
+cp "$d"/{linkage,overlay,diagnose,i86pc}.py oi-tl11/ci/
 printf '%s\n' "$1" > oi-tl11/ci/profile.txt
+python3 -IB oi-tl11/ci/i86pc.py --test
 bash -n oi-tl11/ci/guest_a01.sh
 bash -n oi-tl11/ci/gate_sdk_a01.sh
 python3 -IB - "$d" "$1" <<'PY'

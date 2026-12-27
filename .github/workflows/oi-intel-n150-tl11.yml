@@ -86,6 +86,7 @@ jobs:
           sha256sum --quiet -c evidence/scripts.sha256
           python3 -u gpu-n150/ci/kvm_preflight.py verify-vm 2>&1 | tee evidence/qemu-verify-vm.log
           python3 -IBu oi-tl11/ci/inspect_a01.py 2>&1 | tee evidence/inspect.log
+          python3 -IBu oi-tl11/ci/i86pc.py "$PROFILE" outputs
       - name: Hash available outputs and record first failure
         if: always()
         shell: bash
