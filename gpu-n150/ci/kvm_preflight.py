@@ -77,11 +77,32 @@ def qemu_is_read_only_query(args: list[str]) -> bool:
     return tuple(args) in allowed
 
 
-def wrapper_source() -> str:
+def check_device() -> dict:
+    """Check the device as the runner user. A retry may see a new device node."""
+    device = "/dev/kvm"
+    require(Path(device).is_char_device(), "KVM device missing or invalid")
+    refreshed = False
+    if not os.access(device, os.R_OK | os.W_OK):
+        # Same per-user ACL as the initial preflight. Never elevate the VM.
+        sp.run(["sudo", "-n", "/usr/bin/setfacl", "-m", f"u:{os.getuid()}:rw", device],
+               check=True, timeout=10)
+        refreshed = True
+    require(os.access(device, os.R_OK | os.W_OK), "runner cannot access KVM")
+    fd = os.open(device, os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW)
+    try:
+        version = fcntl.ioctl(fd, KVM_GET_API_VERSION, 0)
+    finally:
+        os.close(fd)
+    require(version == EXPECTED_KVM_API, f"unexpected KVM API version: {version}")
+    return {"kvm_api": version, "acl_refreshed": refreshed}
+
+
+def wrapper_source(recheck: Path | None = None) -> str:
     # AnyVM probes QEMU before launch. Only exact read-only queries may omit
     # an accelerator. Every actual machine invocation must explicitly be KVM.
     return r"""#!/usr/bin/env python3
 import json, os, sys
+recheck = """ + repr(str(recheck) if recheck is not None else None) + r"""
 args = sys.argv[1:]
 queries = {
     ("-version",), ("--version",),
@@ -120,8 +141,24 @@ elif ok:
 else:
     decision = "REJECT_NON_KVM"
 entry = {"decision": decision, "phase": phase, "argv": args}
-with open(os.environ["RUN012_QEMU_GUARD_LOG"], "a", encoding="utf-8") as f:
-    f.write(json.dumps(entry, sort_keys=True) + "\n")
+def record():
+    with open(os.environ["RUN012_QEMU_GUARD_LOG"], "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, sort_keys=True) + "\n")
+
+if recheck is not None and ok and not query:
+    # AnyVM's first boot and its internal CPU-model retry run this same path.
+    import subprocess
+    try:
+        info = json.loads(subprocess.check_output(
+            [sys.executable, "-IB", recheck, "check-device"], text=True, timeout=18))
+        if info.get("kvm_api") != 12 or type(info.get("acl_refreshed")) is not bool:
+            raise RuntimeError("unverified KVM device")
+        entry["device"] = info
+    except Exception:
+        entry["decision"] = "KVM_DEVICE_UNAVAILABLE"
+        record()
+        raise
+record()
 if not (query or ok):
     raise SystemExit(97)
 real = os.environ["RUN012_QEMU_REAL"]
@@ -129,24 +166,13 @@ os.execv(real, [real, *args])
 """
 
 
-def preflight() -> None:
+def preflight(check_each_launch: bool = False) -> None:
     workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
     evidence = workspace / "evidence"
     evidence.mkdir(exist_ok=True)
     record = {"device": "/dev/kvm", "tcg": "FORBIDDEN", "status": "STARTED"}
     try:
-        require(Path("/dev/kvm").exists(), "/dev/kvm is absent; do not fall back to TCG")
-        if not os.access("/dev/kvm", os.R_OK | os.W_OK):
-            setfacl = shutil.which("setfacl")
-            require(setfacl is not None, "setfacl unavailable while /dev/kvm is not writable")
-            sp.run(["sudo", setfacl, "-m", f"u:{os.getuid()}:rw", "/dev/kvm"], check=True)
-        require(os.access("/dev/kvm", os.R_OK | os.W_OK), "/dev/kvm still not readable/writable")
-        fd = os.open("/dev/kvm", os.O_RDWR | getattr(os, "O_CLOEXEC", 0))
-        try:
-            version = fcntl.ioctl(fd, KVM_GET_API_VERSION, 0)
-        finally:
-            os.close(fd)
-        require(version == EXPECTED_KVM_API, f"unexpected KVM API version: {version}")
+        version = check_device()["kvm_api"]
         qemu = shutil.which("qemu-system-x86_64")
         require(qemu is not None, "qemu-system-x86_64 is unavailable")
         record.update(kvm_api=version, qemu=str(Path(qemu).resolve()))
@@ -156,7 +182,8 @@ def preflight() -> None:
         real_qemu = str(Path(qemu).resolve())
         guard_log = evidence / "qemu-guard.jsonl"
         wrapper = guard_dir / "qemu-system-x86_64"
-        wrapper.write_text(wrapper_source(), encoding="utf-8")
+        checker = Path(__file__).resolve(strict=True) if check_each_launch else None
+        wrapper.write_text(wrapper_source(checker), encoding="utf-8")
         wrapper.chmod(0o755)
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
             f.write(f"RUN012_QEMU_REAL={real_qemu}\n")
@@ -275,7 +302,7 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_vm() -> None:
+def verify_vm(check_each_launch: bool = False) -> None:
     path = Path(os.environ["RUN012_QEMU_GUARD_LOG"])
     require(path.is_file(), "QEMU guard log is missing; the VM did not use the guarded PATH binary")
     real_qemu = Path(os.environ["RUN012_QEMU_REAL"]).resolve(strict=True)
@@ -293,6 +320,9 @@ def verify_vm() -> None:
                   ("ACCEPT_KVM", "ALLOW_READ_ONLY_QUERY")]
     require(not rejected and not unexpected, "QEMU attempted a non-KVM or unrecognized invocation")
     require(launches, "No actual OpenIndiana VM QEMU launch was proven to use KVM")
+    if check_each_launch:
+        require(all(row.get("device", {}).get("kvm_api") == EXPECTED_KVM_API
+                    for row in launches), "missing per-launch KVM proof")
     evidence = Path("evidence")
     (evidence / "qemu-vm-acceleration.json").write_text(json.dumps(
         {"status": "PASS", "actual_vm_qemu_launches": len(launches),
@@ -305,9 +335,12 @@ def verify_vm() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=("preflight", "verify-vm"))
+    ap.add_argument("mode", choices=("preflight", "verify-vm", "check-device"))
+    ap.add_argument("--check-each-launch", action="store_true")
     ns = ap.parse_args()
     if ns.mode == "preflight":
-        preflight()
+        preflight(ns.check_each_launch)
+    elif ns.mode == "check-device":
+        print(json.dumps(check_device()))
     else:
-        verify_vm()
+        verify_vm(ns.check_each_launch)

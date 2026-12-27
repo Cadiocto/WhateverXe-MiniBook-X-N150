@@ -44,7 +44,7 @@ jobs:
           python3 -B gpu-n150/ci/test_kvm_preflight.py
           python3 -B -m unittest discover -s gpu-n150/ci -p 'test_object_dep_pairs.py'
           sha256sum oi-tl11/ci/*.{py,sh} > evidence/scripts.sha256
-      - name: Prepare isolated QEMU and validate KVM
+      - name: Install isolated QEMU build prerequisites
         timeout-minutes: 12
         shell: bash
         run: |
@@ -53,14 +53,19 @@ jobs:
           sudo apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends qemu-utils qemu-system-x86 ovmf zstd acl
           sudo install -d /usr/gnu/bin
           sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln
-          sha256sum "$(command -v qemu-system-x86_64)" | tee evidence/qemu-binary.sha256
-          python3 -u gpu-n150/ci/kvm_preflight.py preflight 2>&1 | tee evidence/kvm-preflight.log
       - name: Rebuild pinned TL05 through TL11 and stage the verified VM
         timeout-minutes: 45
         shell: bash
         run: |
           set -euo pipefail
           python3 -IBu "$TL11/host.py" "$PROFILE" 2>&1 | tee evidence/host.log
+      - name: Validate KVM after staging and check each VM launch
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum "$(command -v qemu-system-x86_64)" | tee evidence/qemu-binary.sha256
+          python3 -u gpu-n150/ci/kvm_preflight.py preflight --check-each-launch 2>&1 | tee evidence/kvm-preflight.log
       - name: Build full private UTS SDK, Rust and C modules in OpenIndiana
         id: vm
         timeout-minutes: 260
@@ -84,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --quiet -c evidence/scripts.sha256
-          python3 -u gpu-n150/ci/kvm_preflight.py verify-vm 2>&1 | tee evidence/qemu-verify-vm.log
+          python3 -u gpu-n150/ci/kvm_preflight.py verify-vm --check-each-launch 2>&1 | tee evidence/qemu-verify-vm.log
           python3 -IBu oi-tl11/ci/inspect_a01.py 2>&1 | tee evidence/inspect.log
           python3 -IBu oi-tl11/ci/i86pc.py "$PROFILE" outputs
       - name: Hash available outputs and record first failure

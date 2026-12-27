@@ -11,6 +11,7 @@ import threading
 import subprocess as sp
 import tempfile
 import unittest
+from unittest.mock import patch
 
 MODULE = Path(__file__).with_name("kvm_preflight.py")
 spec = importlib.util.spec_from_file_location("kvm_preflight", MODULE)
@@ -20,6 +21,96 @@ spec.loader.exec_module(kvm)
 
 
 class QemuAccelerationTests(unittest.TestCase):
+    def test_device_access_healthy_then_lost_on_retry(self):
+        with patch.object(Path, "is_char_device", return_value=True), \
+                patch.object(os, "access", side_effect=[True, True, False, True]), \
+                patch.object(os, "open", return_value=42), patch.object(os, "close") as close, \
+                patch.object(kvm.fcntl, "ioctl", return_value=12) as api, \
+                patch.object(sp, "run") as command:
+            self.assertEqual(kvm.check_device(), {"kvm_api": 12, "acl_refreshed": False})
+            command.assert_not_called()
+            self.assertEqual(kvm.check_device(), {"kvm_api": 12, "acl_refreshed": True})
+            command.assert_called_once_with(["sudo", "-n", "/usr/bin/setfacl", "-m",
+                                             f"u:{os.getuid()}:rw", "/dev/kvm"],
+                                            check=True, timeout=10)
+            self.assertEqual(close.call_count, 2)
+            self.assertEqual(api.call_count, 2)
+
+    def test_device_denial_or_wrong_api_stops_launch(self):
+        with patch.object(Path, "is_char_device", return_value=True), \
+                patch.object(os, "access", return_value=False), \
+                patch.object(os, "open") as opened, patch.object(sp, "run"):
+            with self.assertRaises(RuntimeError):
+                kvm.check_device()
+            opened.assert_not_called()
+        with patch.object(Path, "is_char_device", return_value=True), \
+                patch.object(os, "access", return_value=True), \
+                patch.object(os, "open", return_value=42), patch.object(os, "close") as close, \
+                patch.object(kvm.fcntl, "ioctl", return_value=11):
+            with self.assertRaises(RuntimeError):
+                kvm.check_device()
+            close.assert_called_once_with(42)
+
+    def test_anyvm_retries_recheck_and_keep_queries_read_only(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            checker, calls = root / "probe.py", root / "calls"
+            checker.write_text(
+                "from pathlib import Path\nimport sys,json\n"
+                "assert sys.argv[1:] == ['check-device']\n"
+                "c=Path(__file__).with_name('calls')\n"
+                "with c.open('a') as f: f.write('x')\n"
+                "n=c.stat().st_size\n"
+                "print(json.dumps(dict(kvm_api=12 if n<=2 else 11,acl_refreshed=n==2)))\n")
+            log = root / "log.jsonl"
+            env = dict(os.environ, RUN012_QEMU_REAL="/bin/echo",
+                       RUN012_QEMU_GUARD_LOG=str(log), RUN012_A01_VM_PHASE="vm")
+            wrapper = root / "qemu-system-x86_64"
+            wrapper.write_text(kvm.wrapper_source(checker))
+            wrapper.chmod(0o755)
+            def run(*args):
+                return sp.run([str(wrapper), *args], env=env, text=True, capture_output=True)
+            self.assertEqual(run("--version").returncode, 0)
+            self.assertEqual(run("-accel", "tcg").returncode, 97)
+            self.assertFalse(calls.exists())
+            for cpu in ("host", "qemu64"):
+                r = run("-accel", "kvm", "-cpu", cpu)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn(cpu, r.stdout)
+            self.assertEqual(calls.read_text(), "xx")
+            refused = run("-accel", "kvm")
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual(refused.stdout, "")
+            rows = [json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual([x["device"]["acl_refreshed"] for x in rows if "device" in x],
+                             [False, True])
+            self.assertEqual(rows[-1]["decision"], "KVM_DEVICE_UNAVAILABLE")
+
+    def test_verify_requires_evidence_for_both_vm_launches(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            evidence = root / "evidence"
+            evidence.mkdir()
+            qemu = root / "qemu"
+            qemu.write_bytes(b"fixture")
+            (evidence / "qemu-binary.sha256").write_text(kvm.file_sha256(qemu) + "  qemu\n")
+            log = evidence / "qemu-guard.jsonl"
+            launch = {"phase": "vm", "decision": "ACCEPT_KVM"}
+            checked = dict(launch, device={"kvm_api": 12, "acl_refreshed": False})
+            with patch.dict(os.environ, RUN012_QEMU_GUARD_LOG=str(log), RUN012_QEMU_REAL=str(qemu)):
+                prev = Path.cwd()
+                try:
+                    os.chdir(root)
+                    log.write_text(json.dumps(checked) + "\n" + json.dumps(launch) + "\n")
+                    with self.assertRaisesRegex(RuntimeError, "per-launch KVM proof"):
+                        kvm.verify_vm(True)
+                    log.write_text((json.dumps(checked) + "\n") * 2)
+                    kvm.verify_vm(True)
+                    proof = json.loads((evidence / "qemu-vm-acceleration.json").read_text())
+                    self.assertEqual(proof["actual_vm_qemu_launches"], 2)
+                finally:
+                    os.chdir(prev)
+
     def test_explicit_kvm_forms(self):
         cases = [
             ["-machine", "q35,accel=kvm"],
