@@ -1,0 +1,21 @@
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+test_sdk_and_maps (__main__.Offline.test_sdk_and_maps) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 22.686s
+
+OK
+A1/generated/linuxkpi/obj64/linuxkpi.mapfile accepted
+A0/objects/linuxkpi/obj64/private.mapfile accepted
+shared/sdk/gate-generated.sha256 accepted
+shared/sdk/sdk-provider-sha256.txt accepted
+A1/generated/linuxkpi/obj64/linuxkpi.mapfile rejected ValueError('mapfile copies A1 linuxkpi.mapfile')
+A0/objects/linuxkpi/obj64/private.mapfile rejected ValueError('mapfile copies A0 private.mapfile')
+shared/sdk/gate-generated.sha256 rejected ValueError('SDK collection gate-generated.sha256')
+shared/sdk/sdk-provider-sha256.txt rejected ValueError('SDK collection sdk-provider-sha256.txt')

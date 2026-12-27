@@ -18,6 +18,7 @@ BRANCH = 'agent/oi-intel-n150-gpu'
 REPO_ID = 1455406919
 TL = 'gpu-n150/run012/tl11'
 GATE = 'c893fd03ad8b8be59f62b9f3a1573835ff5b1b67'
+GATE_TREE = '9d4100ed5e07833d4ccabb21341749c11dbfb6ee'
 DDI = '3a0f12db6967fad72feaef4f7b7117a86d889461abeae93f39f7116ec7f6a75b'
 PROFILES = ('paired', 'stock')
 LABELS = ('A0', 'A1')
@@ -392,7 +393,71 @@ def resolve(profile, tables, linkage, owners, resolution=None):
             'sdk_imports_without_packaged_provider':gaps, 'strong_resolution':rows}
 
 
-def native_links(label, groups, report, ev, output, tables):
+def sdk_inputs(ev, output, plan, manifest, target):
+    """Reconcile the VM's original SDK with the copies saved by the collector."""
+    for key,expected in (('sdk-gate-commit.txt',GATE),('sdk-gate-tree.txt',GATE_TREE),
+                         ('sdk-ddi-map-sha256.txt',DDI),('gate-mode.txt','non-DEBUG')):
+        require(ev(key).decode().splitlines()==[expected], 'SDK pin '+key)
+    receipts = {}
+    for key in ('gate-generated.sha256','sdk-provider-sha256.txt'):
+        data = ev(key)
+        require(data and data==output('shared/sdk/'+key), 'SDK collection '+key)
+        receipts[key] = sha(data)
+    require(all(p.startswith('usr/src/uts/') and p.endswith(('.h','.inc'))
+                for p in checksums(ev('gate-generated.sha256'))), 'generated SDK inventory')
+    # gate_sdk_a01.sh takes an early snapshot of these four providers.
+    # providers.tsv later records all eight including the console and nexus.
+    base = '/var/tmp/oi-gpu-a01/input/gate/proto/root_i386/'
+    entries = [line.split('  ',1) for line in ev('sdk-provider-sha256.txt').decode().splitlines()]
+    require(sorted(entries)==sorted([target['providers'][n]['sha256'],base+PROVIDERS[n]]
+                for n in ('unix','genunix','specfs','gfx_private')), 'original SDK providers')
+    headers = checksums(ev('sdk-files.sha256'))
+    require(set(manifest['headers'])=={'drm.h','drm_mode.h'} and
+            all(headers['drm/'+k]==v for k,v in manifest['headers'].items()) and
+            {'sys/ddi.h','sys/sunddi.h','sys/conf.h','sys/ddi_impldefs.h'} <= headers.keys(),
+            'SDK headers')
+    if plan['profile']=='paired':
+        require(headers['sys/ddi_impldefs.h']==plan['overlay']['usr/src/uts/common/sys/ddi_impldefs.h'][1],
+                'paired SDK ddi_impldefs.h')
+    return receipts
+
+
+def lkpi_inputs(label, output, tables, symbols):
+    # Derive the ABI from this run's staged source plan. The earlier TL11
+    # builds predate gem_current and must not be evaluated against today's ABI.
+    entries = set(symbols['linuxkpi'])
+    require(len(entries)==len(symbols['linuxkpi']) and
+            all(s.startswith('lkpi_npe_') for s in entries) and
+            entries=={s for s in tables['linuxkpi']['exports'] if s.startswith('lkpi_npe_')} and
+            entries <= tables['linuxkpi']['functions'], 'LinuxKPI export plan '+label)
+    for mode in ('headless','display'):
+        imports = {s for s in tables[mode]['imports'] if s.startswith('lkpi_npe_')}
+        require(('lkpi_npe_gem_current' in imports)==
+                (mode=='headless' and 'lkpi_npe_gem_current' in entries),
+                'GEM visitor import '+label+' '+mode)
+    private = NEXUS | {'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
+                       'mod_rele_dev_by_major'} if entries else set()
+    result = {}
+    for name,expected in (('linuxkpi.mapfile',entries),('private.mapfile',private)):
+        file = '/linuxkpi/obj64/'+name
+        data = output(label+'/generated'+file)
+        require(data and data==output(label+'/objects'+file), 'mapfile copies '+label+' '+name)
+        actual = []
+        public = False
+        for line in data.decode().splitlines():
+            if line.strip() in ('global:', 'local:', '};'):
+                public = line.strip()=='global:'
+            fields = line.split()
+            if fields and fields[0].startswith(('lkpi_npe_','i_ddi_npe_',
+                    'mod_hold_dev_by_major','mod_rele_dev_by_major')):
+                require(public and fields[1:]==['{','FLAGS','=','EXTERN','};'], 'scope '+name)
+                actual.append(fields[0])
+        require(sorted(actual)==sorted(expected), 'mapfile entries '+label+' '+name)
+        result[name] = sha(data)
+    return result
+
+
+def native_links(label, groups, report, ev, output, tables, symbols):
     """Match the two original archives with ld's inputs and the actual ELF."""
     root = label+'/link-maps/'
     records = [obj(line) for line in output(root+'invocations.jsonl').splitlines() if line.strip()]
@@ -409,6 +474,7 @@ def native_links(label, groups, report, ev, output, tables):
             entry['sha256']==rust['archive']['sha256']==sha(archive), 'Rust archive '+label)
     del archive
     maps = {}
+    mapfiles = lkpi_inputs(label,output,tables,symbols)
     for name in MODULES:
         variant = name in ('headless','display')
         tag = name+'64/i915n' if variant else name
@@ -424,6 +490,12 @@ def native_links(label, groups, report, ev, output, tables):
         providers = [b for a,b in zip(args,args[1:]) if a=='-N']
         require(providers==tables[name]['deps'] and
                 len(providers)==sum(a.startswith('-N') for a in args), 'ld dependencies '+name)
+        if name != 'drm_core':
+            file = 'private.mapfile' if name=='linuxkpi' else 'linuxkpi.mapfile'
+            path = PurePosixPath(record['output']).parents[2]/'linuxkpi/obj64'/file
+            pairs = list(zip(args,args[1:]))
+            require(pairs.count(('-M',str(path)))==1 and pairs.count(('-z','defs'))==1,
+                    'ld LinuxKPI mapfile '+label+' '+name)
         basename = PurePosixPath(record['map']).name
         link_map = output(root+'maps/'+basename)
         require(accepted['map']=='link-maps/maps/'+basename and
@@ -439,7 +511,7 @@ def native_links(label, groups, report, ev, output, tables):
                     rust['final_drm_core']['sha256']==groups[name]['sha256'] and
                     [s for s in args if s.endswith('/drm_module.a')]==[rust['archive']['path']] and
                     b'drm_module.a' in link_map, 'Rust input linkage '+label)
-    return {'drm_module.a':entry['sha256'], 'link_maps':maps}
+    return {'drm_module.a':entry['sha256'], 'link_maps':maps, 'mapfiles':mapfiles}
 
 
 def provider_check(tsv, target):
@@ -474,6 +546,9 @@ def extract(src, profile, run, attempt, evidence, native):
             'native SDK mismatch')
     independent = report['independent_a0_guest_acceptance']
     require(independent==obj(ev('A0-independent-acceptance.json')) and
+            independent['schema']=='OI-N150-GPU-RUN012-A0-INDEPENDENT-GUEST-ACCEPT-1' and
+            independent['source_set']=='A0' and independent['target_gate']==GATE and
+            independent['target_gate_tree']==GATE_TREE and
             independent['result']=='PASS' and not independent['failures'], 'guest A0 independence')
     overlay = ev('gate-after.diff')
     require(overlay==ev('gate-tl11.diff') and bool(overlay)==(profile=='paired') and
@@ -509,6 +584,7 @@ def extract(src, profile, run, attempt, evidence, native):
     target = obj(output('TARGET.json'))
     target_check(profile,target)
     proof = {'native_counts':report['native_counts'],'gate_overlay':sha(overlay),
+             'sdk_inputs':sdk_inputs(ev,output,plan,manifest,target),
              'acceptance_sha256':sha(ev(report_path)), 'sdk_sha256':sha(sdk),
              'guest_sha256':sha(ev('A0-independent-acceptance.json')),
              'original_inventory_sha256':sha(ev('SHA256SUMS.txt')),
@@ -556,7 +632,8 @@ def extract(src, profile, run, attempt, evidence, native):
             files[label+'/'+name+'.elf']=data
         proof['dependencies'][label] = resolve(profile,tables,linkage,owners,
                                                lambda name:ev(base+name+'-resolution.tsv'))
-        proof['link_inputs'][label] = native_links(label,groups,report,ev,output,tables)
+        proof['link_inputs'][label] = native_links(label,groups,report,ev,output,tables,
+                                                  plan['symbols'])
     files['static.json'] = encode(proof)
     return {'profiles/'+profile+'/'+name:value for name,value in files.items()}
 
@@ -632,8 +709,11 @@ def audit(files):
                     'dependency report '+label)
             original = proof['link_inputs'][label]
             require(set(original['link_maps'])==set(MODULES) and
+                    set(original['mapfiles'])=={'linuxkpi.mapfile','private.mapfile'} and
+                    set(proof['sdk_inputs'])=={'gate-generated.sha256','sdk-provider-sha256.txt'} and
                     all(re.fullmatch('[a-f0-9]{64}', value)
-                        for value in (original['drm_module.a'], *original['link_maps'].values())),
+                        for value in (original['drm_module.a'], *original['link_maps'].values(),
+                                      *original['mapfiles'].values(), *proof['sdk_inputs'].values())),
                     'link receipt '+label)
     require(set(files)==expected,'unexpected package content')
     manifest = checksums(files['SHA256SUMS.txt'])

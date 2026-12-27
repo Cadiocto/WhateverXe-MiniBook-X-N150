@@ -1,0 +1,9 @@
+HOLD. Single-profile static check only. No package or driver execution.
+paired 98a370a2cc025f9fd0d9e2ac6d1f3b24a0607df7 185465e367c63f598e2e082e552f24b62d3c905a run 52129015514 attempt 1
+paired/evidence 17988158563 sha256:d6932e314b55f7e81365269e27893113345d4af9cc632eddae6d069c595cfade
+paired/native 17989455250 sha256:3a1a62248f5415e9e8689fa47cae34bf9243060b6b66f632f4128aec3b4d377d
+A0 verified 14 ELF roles, 1835 module imports, 70 console imports, 20 private SDK definitions. drm_module.a 21e1934adcd85b65d5d5f15208ec4f1a9532d854d66a5598a6d74d7a4c97af7e
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1835 module imports, 70 console imports, 20 private SDK definitions. drm_module.a 54e5f5dab05327e552af1291da8a0195b69ac105289ade21c7dc957bea58ede5
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie

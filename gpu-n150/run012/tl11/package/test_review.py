@@ -52,7 +52,7 @@ HOST ONLY.
 DOCS={'BOOT/'+n:LOG for n in r.BOOT}
 
 
-def inputs(profile, override=None, lost=None, extra=None):
+def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer='headless'):
     paired=profile=='paired'
     edges={n:list(deps + (r.PAIRED_ADDS.get(n,()) if paired else ())) for n,deps in r.NEEDED.items()}
     edges.update(override or {})
@@ -69,6 +69,10 @@ def inputs(profile, override=None, lost=None, extra=None):
     imports['linuxkpi']['test_symbol']=['drm_core']
     if paired:
         exports['linuxkpi'].update(r.CONSOLE)
+        if visitor:
+            exports['linuxkpi'].add('lkpi_npe_gem_current')
+            if consumer:
+                imports[consumer]['lkpi_npe_gem_current']=['linuxkpi']
         imports['vgatext'].update({s:['linuxkpi'] for s in r.CONSOLE})
         imports['vgatext']['npe_display_isolate']=['npe']
         imports['linuxkpi'].update({s:[n] for s,n in owners.items() if s.startswith('i_ddi_npe_')})
@@ -77,7 +81,8 @@ def inputs(profile, override=None, lost=None, extra=None):
     if extra:
         exports[extra[0]].add(extra[1])
     run='\n'.join([SRC['commit'],'12','1',profile,SRC['tree'],SRC['parent']])+'\n'
-    trial={'result':'PASS','failures':[]}
+    trial={'result':'PASS','failures':[],'source_set':'A0','target_gate':r.GATE,
+           'target_gate_tree':r.GATE_TREE,'schema':'OI-N150-GPU-RUN012-A0-INDEPENDENT-GUEST-ACCEPT-1'}
     sdk={'gate':r.GATE,'profile':'non-DEBUG','ddi_map_sha256':r.DDI}
     overlay=b'test' if paired else b''
     report={'schema':'OI-N150-GPU-RUN012-TL11-STATIC-ACCEPT-1','result':'PASS',
@@ -96,15 +101,25 @@ def inputs(profile, override=None, lost=None, extra=None):
           'units':{'A0':[158,292],'A1':[165,299]}}
     if paired:
         for label in r.LABELS:plan['module_trees'][label]='6'*40
+    plan['symbols']['linuxkpi']=sorted(exports['linuxkpi'] & (r.CONSOLE|{'lkpi_npe_gem_current'}))
+    plan['overlay']={'usr/src/uts/common/sys/ddi_impldefs.h':['test','a'*64]}
     plan['units_checked']=plan['units']
     manifest={'schema':'OI-N150-GPU-RUN012-TL11-INPUTS-1','head':SRC['commit'],
               'profile':profile,'pins':{'gate':r.GATE},'provenance':{}}
     e={'run.txt':run.encode(),'STATUS.txt':b'Job success\nGuest success\nHardware NOT TESTED\n',
        'GUEST-A01-STATUS.txt':b'PASS','guest-a01.exit':b'guest-a01-complete\t0\ttest',
        'collect-a01.exit':b'0','A0-independent-acceptance.json':r.encode(trial),
-       'gate-after.diff':overlay,'gate-tl11.diff':overlay,'sdk-files.sha256':b'test',
-       'a0-sdk-files.sha256':b'test','a1-sdk-files.sha256':b'test','profile.json':r.encode(plan)}
-    o={'shared/sdk/sdk-files.sha256':b'test'}
+       'gate-after.diff':overlay,'gate-tl11.diff':overlay,'profile.json':r.encode(plan)}
+    manifest['headers']={'drm.h':'a'*64,'drm_mode.h':'a'*64}
+    sdk_files=''.join('a'*64+'  '+name+'\n' for name in ('sys/ddi.h','sys/conf.h','sys/sunddi.h',
+            'sys/ddi_impldefs.h','drm/drm.h','drm/drm_mode.h')).encode()
+    e['sdk-files.sha256']=e['a0-sdk-files.sha256']=e['a1-sdk-files.sha256']=sdk_files
+    e['gate-mode.txt']=b'non-DEBUG\n'
+    e['sdk-gate-commit.txt']=r.GATE.encode()+b'\n'
+    e['sdk-gate-tree.txt']=r.GATE_TREE.encode()+b'\n'
+    e['sdk-ddi-map-sha256.txt']=r.DDI.encode()+b'\n'
+    o={'shared/sdk/sdk-files.sha256':sdk_files}
+    o['shared/sdk/gate-generated.sha256']=e['gate-generated.sha256']=b'a'*64+b'  usr/src/uts/a.h\n'
     for n in ('profile.json','inputs.sha256','A0.sha256','A1.sha256','INPUTS.json',
               'baseline-A0.sha256','baseline-A1.sha256'):
         val=e.setdefault(n,n.encode())
@@ -117,9 +132,18 @@ def inputs(profile, override=None, lost=None, extra=None):
         target['providers'][n]={'path':path,'sha256':r.sha(data)}
         rows.append(f'{n}\t{path}\t{r.sha(data)}\n')
     o['shared/sdk/providers.tsv']=''.join(rows).encode()
+    o['shared/sdk/sdk-provider-sha256.txt']=e['sdk-provider-sha256.txt']=''.join(
+        target['providers'][n]['sha256']+'  /var/tmp/oi-gpu-a01/input/gate/proto/root_i386/'+
+        r.PROVIDERS[n]+'\n' for n in ('unix','genunix','specfs','gfx_private')).encode()
     report['link_maps']={}
     report['rust_source_archive_link_traces']={}
     for label in r.LABELS:
+        private_map=r.NEXUS|{'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
+                            'mod_rele_dev_by_major'} if paired else set()
+        for key, names in [('linuxkpi.mapfile',plan['symbols']['linuxkpi']),('private.mapfile',private_map)]:
+            raw=('global:\n'+''.join(s+'  { FLAGS = EXTERN };\n' for s in sorted(names))+'};\n').encode()
+            for dest in ('generated','objects'):
+                o[label+'/'+dest+'/linuxkpi/obj64/'+key]=raw
         archive=b'!<arch>\nfixture'
         rust={'result':'PASS','source_set':label,'archive':{'path':'/test/'+label+'/drm_module.a',
               'sha256':r.sha(archive),'size':len(archive)}}
@@ -160,6 +184,9 @@ def inputs(profile, override=None, lost=None, extra=None):
                 argv+=['-N',dep]
             if n=='drm_core':
                 argv.append(rust['archive']['path'])
+            else:
+                scope='private.mapfile' if n=='linuxkpi' else 'linuxkpi.mapfile'
+                argv+=['-z','defs','-M','/test/'+label+'/usr/src/uts/intel/linuxkpi/obj64/'+scope]
             argv+=['-o',output]
             filename=n+'-link.txt'
             raw=(n+' links '+('drm_module.a' if n=='drm_core' else 'fixture')).encode()
@@ -328,6 +355,54 @@ class Offline(unittest.TestCase):
                 (e if side=='e' else o)[key]=b'{}'
                 inventory(e,o)
                 with self.assertRaises((ValueError, KeyError)):
+                    extract(e,o)
+
+    def test_sdk_and_maps(self):
+        for profile in r.PROFILES:
+            for key in ('A1/generated/linuxkpi/obj64/linuxkpi.mapfile',
+                        'A0/objects/linuxkpi/obj64/private.mapfile',
+                        'shared/sdk/gate-generated.sha256','shared/sdk/sdk-provider-sha256.txt'):
+                with self.subTest(profile=profile,path=key):
+                    e,o=inputs(profile)
+                    o[key]=b'edited'
+                    inventory(e,o)
+                    with self.assertRaises(ValueError):
+                        extract(e,o,profile)
+            for key in ('gate-mode.txt','sdk-gate-tree.txt','sdk-ddi-map-sha256.txt','sdk-gate-commit.txt'):
+                e,o=inputs(profile)
+                e[key]=b'edited'
+                inventory(e,o)
+                with self.assertRaises(ValueError):
+                    extract(e,o,profile)
+        # A previous build lacks the new export. It still has to match its own plan.
+        e,o=inputs('paired',visitor=False)
+        inventory(e,o)
+        extract(e,o)
+        for mode in ('display',None):
+            e,o=inputs('paired',consumer=mode)
+            inventory(e,o)
+            with self.assertRaisesRegex(ValueError,'GEM visitor import'):
+                extract(e,o)
+        for edit in ('local','duplicate','missing','consumer','header'):
+            with self.subTest(change=edit):
+                e,o=inputs('paired')
+                if edit=='consumer':
+                    for data,path in [(o,'A0/link-maps/invocations.jsonl'),
+                                      (e,'a01-static-review/acceptance.json')]:
+                        data[path]=data[path].replace(b'/obj64/linuxkpi.mapfile',b'/obj64/other.mapfile')
+                elif edit=='header':
+                    changed=e['sdk-files.sha256'].replace(b'a'*64+b'  sys/ddi_impldefs.h',
+                                                         b'b'*64+b'  sys/ddi_impldefs.h')
+                    e['sdk-files.sha256']=e['a0-sdk-files.sha256']=e['a1-sdk-files.sha256']=changed
+                    o['shared/sdk/sdk-files.sha256']=changed
+                else:
+                    for dest in ('generated','objects'):
+                        path='A0/'+dest+'/linuxkpi/obj64/linuxkpi.mapfile'
+                        row=b'lkpi_npe_gem_current  { FLAGS = EXTERN };\n'
+                        o[path]=o[path].replace(row,{'local':b'local:\n'+row,'duplicate':row*2,
+                                                     'missing':b''}[edit])
+                inventory(e,o)
+                with self.assertRaises(ValueError):
                     extract(e,o)
 
     def test_malformed(self):
