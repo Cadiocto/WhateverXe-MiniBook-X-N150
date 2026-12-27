@@ -17,6 +17,10 @@ int n150_video_clip(int render_fd, const char *path, const char *codec,
 /* Single video stream. No readback. The consumer owns presentation timing. */
 int n150_video_play(int render_fd, const char *path, const char *codec,
     n150_video_output *, void *opaque);
+/* Fresh playback session at or after an absolute video PTS (microseconds).
+ * Drain the old screen and reset the external audio clock before seeking. */
+int n150_video_play_from(int render_fd, const char *path, const char *codec,
+    int64_t first_pts_us, n150_video_output *, void *opaque);
 int n150_video_device(int);
 int n150_output_valid(const VADRMPRIMESurfaceDescriptor *);
 

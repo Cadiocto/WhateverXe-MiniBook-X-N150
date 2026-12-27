@@ -17,4 +17,11 @@ for n in {1..300}; do
 done
 read -r id < "$out/display"
 [[ $id =~ ^[0-9]+$ ]]
-DISPLAY=:$id timeout 120 "$out/run" --private-x
+# Real H.264 CPU decode in presentation order. Keep the stream separate
+# from iHD tests, which require an authorized render descriptor.
+ffmpeg -v error -nostdin -xerror -f lavfi -i 'testsrc2=size=320x192:rate=25:duration=1.44' \
+    -c:v libx264 -pix_fmt yuv420p -g 12 -bf 2 -threads 1 -n "$out/movie.mkv"
+ffmpeg -v error -nostdin -xerror -hwaccel none -c:v h264 -i "$out/movie.mkv" \
+    -pix_fmt rgb24 -threads 1 -f rawvideo -n "$out/movie.rgb"
+test "$(wc -c < "$out/movie.rgb")" -eq 6635520
+DISPLAY=:$id timeout 120 "$out/run" --private-x "$out/movie.rgb"

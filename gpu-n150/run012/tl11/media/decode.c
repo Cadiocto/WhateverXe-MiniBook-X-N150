@@ -9,6 +9,8 @@
 #include <libavutil/hwcontext_vaapi.h>
 #include <libavutil/sha.h>
 #include <stdio.h>
+#include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <limits.h>
 
@@ -34,9 +36,9 @@ struct decoder {
     AVBufferRef *device;
     n150_video_output *consume;
     void *opaque;
-    unsigned count;
+    unsigned count,preroll;
     int playback,stream;
-    int64_t last_pts;
+    int64_t last_pts,first_pts;
     AVFrame *queued;
     struct n150_source source;
     int64_t queued_pts;
@@ -235,18 +237,26 @@ picture(struct decoder *s, AVFrame *f)
         return -1;
     s->last_pts=pts;
     s->count++;
+    if (s->va) {
+        if (f->format!=AV_PIX_FMT_VAAPI || !f->hw_frames_ctx)
+            return -1;
+        AVHWFramesContext *pool=(AVHWFramesContext *)f->hw_frames_ctx->data;
+        if (!pool->device_ref || pool->device_ref->data!=s->device->data ||
+            pool->format!=AV_PIX_FMT_VAAPI || pool->sw_format!=AV_PIX_FMT_NV12)
+            return -1;
+        VASurfaceID id=(VASurfaceID)(uintptr_t)f->data[3];
+        if (id==VA_INVALID_SURFACE || vaSyncSurface2(s->va,id,2000000000ULL)!=VA_STATUS_SUCCESS)
+            return -1;
+        src.surface=id;
+    }
+    /* Seek lands at a random-access point. Validate and synchronize every
+     * reference picture, but never queue or present one before the cut. */
+    if (pts<s->first_pts) {
+        s->preroll++;
+        return 0;
+    }
     if (!s->va)
         return digest(f,pts,0);
-    if (f->format!=AV_PIX_FMT_VAAPI || !f->hw_frames_ctx)
-        return -1;
-    AVHWFramesContext *pool=(AVHWFramesContext *)f->hw_frames_ctx->data;
-    if (!pool->device_ref || pool->device_ref->data!=s->device->data ||
-        pool->format!=AV_PIX_FMT_VAAPI || pool->sw_format!=AV_PIX_FMT_NV12)
-        return -1;
-    VASurfaceID id=(VASurfaceID)(uintptr_t)f->data[3];
-    if (id==VA_INVALID_SURFACE || vaSyncSurface2(s->va,id,2000000000ULL)!=VA_STATUS_SUCCESS)
-        return -1;
-    src.surface=id;
     if (s->queued) {
         if (output_queued(s,pts))
             return -1;
@@ -312,6 +322,16 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
         avcodec_open2(s->ctx,codec,NULL)<0 ||
         !(pkt=av_packet_alloc()) || !(frame=av_frame_alloc()))
         goto done;
+    if (s->first_pts) {
+        AVRational time_base=s->fmt->streams[s->stream]->time_base;
+        int64_t cut=av_rescale_q_rnd(s->first_pts,AV_TIME_BASE_Q,time_base,AV_ROUND_DOWN);
+        /* A new decoder and an empty lookahead for every seek. Do not mix
+         * frames, audio history or VA pool references across timelines. */
+        if (!s->playback || cut<0 ||
+            av_seek_frame(s->fmt,s->stream,cut,AVSEEK_FLAG_BACKWARD)<0)
+            goto done;
+        avcodec_flush_buffers(s->ctx);
+    }
     for (;;) {
         int input=av_read_frame(s->fmt,pkt);
         int eof=input==AVERROR_EOF;
@@ -329,7 +349,7 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
             if (got==AVERROR(EAGAIN) && !eof)
                 break;
             if (got==AVERROR_EOF && eof) {
-                int complete=s->playback ? s->count>0 && !output_queued(s,AV_NOPTS_VALUE) :
+                int complete=s->playback ? s->count>s->preroll && !output_queued(s,AV_NOPTS_VALUE) :
                     (s->count==12 && !fflush(stdout));
                 rc=complete ? 0 : -1;
                 goto done;
@@ -363,8 +383,23 @@ int
 n150_video_play(int fd, const char *path, const char *codec,
                 n150_video_output *consume, void *arg)
 {
-    struct decoder s={.playback=1,.consume=consume,.opaque=arg};
-    return fd<0 || !path || !codec || !consume ? -1 : decode(&s,fd,path,codec,1);
+    return n150_video_play_from(fd,path,codec,0,consume,arg);
+}
+
+int
+n150_video_play_from(int fd, const char *path, const char *codec, int64_t first_pts_us,
+                     n150_video_output *consume, void *arg)
+{
+    struct decoder s={.playback=1,.consume=consume,.opaque=arg,.first_pts=first_pts_us};
+    if (fd<0 || !path || !codec || !consume || first_pts_us<0)
+        return -1;
+    if (first_pts_us && consume==n150_video_screen) {
+        struct n150_screen *screen=arg;
+        if (!screen || !screen->events || screen->submitted || screen->dropped ||
+            screen->input || !screen->frame || screen->frame->phase!=N150_FREE)
+            return -1;
+    }
+    return decode(&s,fd,path,codec,1);
 }
 
 #ifdef N150_MEDIA_TEST
@@ -405,6 +440,15 @@ main(int argc, char **argv)
             return 1;
         puts("Active crop, BT.709 full range, chroma siting and HDR refusals verified");
         return 0;
+    }
+    if (argc==5 && !strcmp(argv[1],"--cpu-seek")) {
+        char *end=NULL;
+        errno=0;
+        s.first_pts=strtoll(argv[4],&end,10);
+        if (errno || !*argv[4] || *end || s.first_pts<0)
+            return 2;
+        s.playback=1;
+        return decode(&s,-1,argv[3],argv[2],0)!=0;
     }
     if (argc!=4)
         return 2;

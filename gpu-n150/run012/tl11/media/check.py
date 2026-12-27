@@ -16,6 +16,21 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def seek(exe, path, codec, hashes, base=0):
+    # Between timestamps, at a random access point, backwards, exactly
+    # at the last frame and one microsecond beyond it.
+    stamps = [base+40000*i for i in range(len(hashes))]
+    for cut in (stamps[len(stamps)//2]+1, stamps[len(stamps)//3], stamps[0]+1,
+                stamps[-1], stamps[-1]+1):
+        wanted = [f'CPU {stamp} {digest}' for stamp,digest in zip(stamps,hashes)
+                  if stamp >= cut]
+        result = sp.run([exe,'--cpu-seek',codec,path,str(cut)],timeout=30,
+                        text=True,capture_output=True)
+        require(result.returncode == int(not wanted) and result.stdout.splitlines() == wanted,
+                f'{codec} seek to {cut}, expected {len(wanted)} pictures: {result.stderr}')
+    print(f'{codec} CPU seek, preroll and EOF verified, base PTS {base}')
+
+
 def playback(exe, path, hashes, tmp, avsync):
     # Remux at a ten-hour PTS offset. Video is the second stream, with
     # reordered frames, three GOPs and a separate audio track to skip.
@@ -29,6 +44,7 @@ def playback(exe, path, hashes, tmp, avsync):
     require(result.stdout.splitlines() ==
             [f'CPU {36000000000+40000*i} {h}' for i,h in enumerate(hashes*3)],
             'playback PTS or final frames')
+    seek(exe, movie, 'h264', hashes*3, 36000000000)
     if avsync:
         sp.run([avsync, movie], timeout=30, check=True)
     print('H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified')
@@ -58,6 +74,7 @@ def validate(exe, clips, hardware, avsync=None):
         else:
             # Closed fd 3, not an actual render node. The open input file may
             # receive descriptor 3 in the child and must also be rejected.
+            seek(exe, path, codec, hashes)
             wrong = 'h264' if codec != 'h264' else 'hevc'
             with tempfile.TemporaryDirectory() as tmp:
                 if codec == 'h264':

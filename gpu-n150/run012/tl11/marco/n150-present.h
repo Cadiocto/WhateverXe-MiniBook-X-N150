@@ -35,6 +35,8 @@ n150_complete(struct n150_present_pair *q, XID eid, Window window,
 {
     if (!ce || !eid || !window || ce->send_event || ce->eid != eid ||
         ce->window != window || ce->kind != PresentCompleteKindPixmap ||
+        (ce->mode != PresentCompleteModeCopy && ce->mode != PresentCompleteModeFlip &&
+         ce->mode != PresentCompleteModeSkip && ce->mode != PresentCompleteModeSuboptimalCopy) ||
         !q->pending || ce->serial_number != q->pending)
         return 0;
     q->pending = 0;

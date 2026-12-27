@@ -21,6 +21,9 @@ static void reorder(void)
     c.kind=PresentCompleteKindNotifyMSC;
     assert(!n150_complete(&q,4,8,&c));
     c.kind=PresentCompleteKindPixmap;
+    c.mode=255;
+    assert(!n150_complete(&q,4,8,&c) && q.pending==1);
+    c.mode=PresentCompleteModeCopy;
     assert(n150_complete(&q,4,8,&c) && !n150_available(&q,0));
     assert(!n150_reserve(&q,1,10) && n150_reserve(&q,1,11)==2);
     assert(!n150_complete(&q,4,8,&c));
@@ -93,7 +96,13 @@ static uint64_t copy_frame(Display *d,int op,struct stage *s,unsigned b,unsigned
     return ust;
 }
 
-static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt)
+static unsigned rgb(const uint8_t *raw,int x,int y)
+{
+    const uint8_t *p=raw+3*(y*320+x);
+    return ((unsigned)p[0]<<16)|((unsigned)p[1]<<8)|p[2];
+}
+
+static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt,FILE *frames)
 {
     enum { W=320,H=192,N=36 };
     struct stage s[2]={0};
@@ -110,12 +119,29 @@ static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt)
     XSync(d,False);
     Picture source=XRenderCreatePicture(d,s[0].window,fmt,0,NULL);
     uint64_t delay[N],ust_delta[N],valid=0;
-    uint64_t start=usec(CLOCK_MONOTONIC);
+    uint8_t raw[W*H*3];
+    XImage *upload=NULL;
+    GC gc=NULL;
+    if(frames) {
+        upload=XCreateImage(d,DefaultVisual(d,screen),24,ZPixmap,0,NULL,W,H,32,0);
+        assert(upload && upload->bytes_per_line>0);
+        upload->data=calloc(H,upload->bytes_per_line);
+        gc=XCreateGC(d,s[0].pixmap[0],0,NULL);
+        assert(upload->data && gc);
+    }
+    uint64_t start=usec(CLOCK_MONOTONIC),cpu=usec(CLOCK_PROCESS_CPUTIME_ID);
     for(unsigned j=0;j<N;j++) {
         unsigned b=j&1;
         assert(n150_available(&s[0].q,0) && n150_available(&s[1].q,b));
-        XRenderColor color={(j+1)*257,0,65535,65535};
-        XRenderFillRectangle(d,PictOpSrc,s[0].picture[0],&color,0,0,W,H);
+        if(frames) {
+            assert(fread(raw,1,sizeof(raw),frames)==sizeof(raw));
+            for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+                XPutPixel(upload,x,y,rgb(raw,x,y));
+            XPutImage(d,s[0].pixmap[0],gc,upload,0,0,0,0,W,H);
+        } else {
+            XRenderColor color={(j+1)*257,0,65535,65535};
+            XRenderFillRectangle(d,PictOpSrc,s[0].picture[0],&color,0,0,W,H);
+        }
         uint64_t goal=start+40000ULL*j;
         struct timespec deadline={goal/1000000,goal%1000000*1000};
         int rc;
@@ -124,15 +150,40 @@ static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt)
         } while(rc==EINTR);
         assert(!rc);
         uint64_t input=copy_frame(d,op,&s[0],0,j);
-        XRenderComposite(d,PictOpSrc,source,None,s[1].picture[b],0,0,0,0,0,0,W,H);
+        int sx=0,sy=0,dx=0,dy=0,w=W,h=H;
+        if(frames) {
+            /* Emulate a scrolling 16-pixel stripe pattern behind a moving
+             * and resized video viewport. Check both the old and new areas. */
+            XRenderColor bg[2]={{0,0,0x4444,65535},{0,0x8888,0,65535}};
+            for(int y=0;y<H;y++)
+                XRenderFillRectangle(d,PictOpSrc,s[1].picture[b],
+                                     &bg[((y+3*j)/16)%2],0,y,W,1);
+            sx=3*j%64; sy=5*j%48; dx=17*j%64; dy=11*j%48;
+            w=W-64-8*(j%5); h=H-48-8*(j%4);
+        }
+        XRenderComposite(d,PictOpSrc,source,None,s[1].picture[b],sx,sy,0,0,dx,dy,w,h);
         uint64_t output=copy_frame(d,op,&s[1],b,j);
         delay[j]=usec(CLOCK_MONOTONIC)-goal;
         if(input && output>=input) ust_delta[valid++]=output-input;
         XImage *image=XGetImage(d,s[1].window,0,0,W,H,~0UL,ZPixmap);
         assert(image);
-        for(int y=0;y<H;y++) for(int x=0;x<W;x++)
-            assert((XGetPixel(image,x,y)&0xffffff)==(((j+1)<<16)|255));
+        for(int y=0;y<H;y++) for(int x=0;x<W;x++) {
+            unsigned expected=((j+1)<<16)|255;
+            if(frames)
+                expected=x>=dx && x<dx+w && y>=dy && y<dy+h ?
+                    rgb(raw,sx+x-dx,sy+y-dy) : ((y+3*j)&16) ? 0x008800 : 0x000044;
+            assert((XGetPixel(image,x,y)&0xffffff)==expected);
+        }
         XDestroyImage(image);
+    }
+    if(frames) {
+        assert(fgetc(frames)==EOF && !ferror(frames));
+        printf("CPU-decoded H.264, XRender scroll, moving viewport, resize, 2211840 pixels, "
+               "client_cpu_us=%llu wall_us=%llu (includes readback)\n",
+               (unsigned long long)(usec(CLOCK_PROCESS_CPUTIME_ID)-cpu),
+               (unsigned long long)(usec(CLOCK_MONOTONIC)-start));
+        XDestroyImage(upload);
+        XFreeGC(d,gc);
     }
     qsort(delay,N,sizeof(delay[0]),compare);
     printf("25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. "
@@ -163,7 +214,7 @@ int main(int argc, char **argv)
     enum { W=1920,H=1200,N=120 };
     reorder();
     if(argc==1) return 0;
-    assert(argc==2 && !strcmp(argv[1],"--private-x"));
+    assert((argc==2 || argc==3) && !strcmp(argv[1],"--private-x"));
     Display *d=XOpenDisplay(NULL);
     int op,base,err,major,minor,screen;
     assert(d && XPresentQueryExtension(d,&op,&base,&err));
@@ -239,7 +290,13 @@ int main(int argc, char **argv)
     XPresentFreeInput(d,w,eid);
     for(unsigned b=0;b<2;b++) { XRenderFreePicture(d,pict[b]); XFreePixmap(d,p[b]); }
     XDestroyWindow(d,w);
-    movie(d,op,screen,fmt);
+    movie(d,op,screen,fmt,NULL);
+    if(argc==3) {
+        FILE *frames=fopen(argv[2],"rb");
+        assert(frames);
+        movie(d,op,screen,fmt,frames);
+        assert(!fclose(frames));
+    }
     XCloseDisplay(d);
     return 0;
 }

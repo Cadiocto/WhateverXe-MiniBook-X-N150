@@ -34,7 +34,12 @@ static int receive_cpu(AVCodecContext *ctx,AVFrame *f)
     pool->format=f->format=AV_PIX_FMT_VAAPI;
     pool->sw_format=AV_PIX_FMT_NV12;
     f->data[3]=(void *)(uintptr_t)i;
-    position=i<4 ? pts[3] : pts[i-1];
+    if (fixture->first_pts) {
+        pts[i]=av_rescale_q(f->best_effort_timestamp,ctx->pkt_timebase,AV_TIME_BASE_Q);
+        position=fixture->first_pts;
+    } else {
+        position=i<4 ? pts[3] : pts[i-1];
+    }
     return 0;
 }
 
@@ -177,35 +182,55 @@ static void check(enum scenario test)
     av_buffer_unref(&s.device);
 }
 
-static void movie(const char *path)
+static void movie(const char *path,int64_t cut,int failed_sync)
 {
     struct n150_screen screen={.audio_clock=sample_audio,.audio=&position};
     struct decoder s={.device=av_buffer_alloc(1),.playback=1,.va=&s,
                       .consume=n150_video_screen,.opaque=&screen};
     fixture=&s;
+    syncs=sent=0;
+    sync_error=failed_sync;
+    s.first_pts=cut;
     for (unsigned i=0;i<N;i++) {
         refs[i]=av_buffer_alloc(1);
         assert(refs[i]);
         pts[i]=base+40000*i;
     }
-    assert(s.device && !decode(&s,-1,path,"h264",0));
-    assert(s.stream==1 && syncs==N && sent==N-3 && screen.dropped==3);
+    int past_end=cut>pts[N-1];
+    assert(s.device && (decode(&s,-1,path,"h264",0)!=0)==(failed_sync || past_end));
+    assert(s.stream==1 && syncs);
+    unsigned first=cut ? (unsigned)((cut-base+39999)/40000) : 3;
+    if (failed_sync) {
+        assert(syncs==1 && !sent && !screen.dropped && pts[0]<cut);
+    } else {
+        assert(sent==N-first && screen.dropped==(cut ? 0 : 3));
+        assert(syncs==sent+screen.dropped+s.preroll);
+        for (unsigned i=0;i<sent;i++) {
+            assert(order[i]==i+s.preroll+screen.dropped);
+            assert(pts[order[i]]==base+40000*(first+i));
+        }
+    }
     for (unsigned i=0;i<N;i++) {
-        if (i<sent)
-            assert(order[i]==i+3);
         assert(av_buffer_get_ref_count(refs[i])==1);
         av_buffer_unref(&refs[i]);
     }
     assert(!s.queued && !s.device && !s.ctx && !s.fmt);
     fixture=NULL;
-    puts("H.264 CPU demux and decode, audio track, 10 h PTS, simulated VA: 36 synced, 3 dropped, 33 dispatched through EOF");
+    printf("H.264 CPU with audio, simulated VA, cut=%lld sync_error=%d syncs=%u "
+           "preroll=%u dropped=%llu dispatched=%u\n",(long long)cut,failed_sync,syncs,
+           s.preroll,(unsigned long long)screen.dropped,sent);
 }
 
 int main(int argc,char **argv)
 {
     assert(argc==1 || argc==2);
     if (argc==2) {
-        movie(argv[1]);
+        movie(argv[1],0,0);
+        movie(argv[1],base+19*40000+1,0);
+        movie(argv[1],base+40001,0);
+        movie(argv[1],base+35*40000,0);
+        movie(argv[1],base+35*40000+1,0);
+        movie(argv[1],base+40001,1);
         return 0;
     }
     for (int i=0;i<=BAD_PTS;i++)
