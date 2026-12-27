@@ -1,0 +1,58 @@
+name: OI N150 TL11 Linux C and partial link
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl11/linux/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-tl11-linux
+  cancel-in-progress: false
+jobs:
+  objects:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      V: gpu-n150/run012/tl11
+      CC: gcc-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Reproduce source trees from their public pins
+        run: |
+          set -euo pipefail
+          mkdir results
+          git rev-parse HEAD HEAD^ >results/input
+          test "$(git rev-parse HEAD^)" = "$(cat "$V/linux/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$V/linux/request.txt"
+          "$CC" --version | tee results/gcc
+          python3 -IBu "$V/linux/prepare.py" 2>&1 | tee results/stage.log
+          cp inputs/pair/{profile.json,inputs.sha256,A0.sha256,A1.sha256} results/
+      - name: Request retirement and private Iris contracts
+        run: |
+          set -euo pipefail
+          for label in A0 A1; do
+            bash "$V/first/followup/check.sh" "inputs/pair/$label" | tee "results/$label-contract.log"
+          done
+      - name: Build every paired and stock module from clean sources
+        run: |
+          set -euo pipefail
+          failed=0
+          for profile in paired stock; do
+            for label in A0 A1; do
+              out="$profile-$label"
+              python3 -IBu "$V/linux/matrix.py" "inputs/pair/$label" inputs/gate "$profile" "$out" \
+                2>&1 | tee "results/$out.log" || failed=1
+              cp -r "$out/evidence" "results/$out" || failed=1
+            done
+          done
+          test "$failed" = 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL11-Linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          retention-days: 30

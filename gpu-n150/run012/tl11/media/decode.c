@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: MIT
+/* Decode the TL11 short validation clips in presentation order. The hardware
+ * entry point never asks FFmpeg to choose an alternate software format. */
+#include "media.h"
+#include <xf86drm.h>
+#include <va/va_drm.h>
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/hwcontext_vaapi.h>
+#include <libavutil/sha.h>
+#include <stdio.h>
+#include <string.h>
+#include <limits.h>
+
+struct codec {
+    const char *name;
+    enum AVCodecID id;
+    int profile;
+    VAProfile va;
+};
+
+static const struct codec formats[]={
+    {"h264",AV_CODEC_ID_H264,AV_PROFILE_H264_HIGH,VAProfileH264High},
+    {"hevc",AV_CODEC_ID_HEVC,AV_PROFILE_HEVC_MAIN,VAProfileHEVCMain},
+    {"vp9",AV_CODEC_ID_VP9,AV_PROFILE_VP9_0,VAProfileVP9Profile0},
+    {"av1",AV_CODEC_ID_AV1,AV_PROFILE_AV1_MAIN,VAProfileAV1Profile0}
+};
+
+struct decoder {
+    AVFormatContext *fmt;
+    AVCodecContext *ctx;
+    const struct codec *type;
+    VADisplay va;
+    AVBufferRef *device;
+    n150_video_output *consume;
+    void *opaque;
+    unsigned count;
+    int playback,stream;
+    int64_t last_pts;
+};
+
+int
+n150_video_device(int fd)
+{
+    drmDevicePtr d=NULL;
+    if (fd<0 || drmGetNodeTypeFromFd(fd)!=DRM_NODE_RENDER ||
+        drmGetDevice2(fd,DRM_DEVICE_GET_PCI_REVISION,&d) || !d)
+        return -1;
+    const drmPciDeviceInfo *info=d->deviceinfo.pci;
+    const drmPciBusInfo *bus=d->businfo.pci;
+    int ok=d->bustype==DRM_BUS_PCI && bus && info &&
+        bus->domain==0 && bus->bus==0 && bus->dev==2 && bus->func==0 &&
+        info->vendor_id==0x8086 && info->device_id==0x46d4 &&
+        info->subvendor_id==0x1e50 && info->subdevice_id==0x8039 && !info->revision_id;
+    drmFreeDevice(&d);
+    return ok ? 0 : -1;
+}
+
+static enum AVPixelFormat
+select_va(AVCodecContext *ctx, const enum AVPixelFormat *choices)
+{
+    if (ctx->hw_device_ctx)
+        for (; *choices!=AV_PIX_FMT_NONE; choices++)
+            if (*choices==AV_PIX_FMT_VAAPI)
+                return *choices;
+    return AV_PIX_FMT_NONE;
+}
+
+static int
+start_va(struct decoder *s, int fd)
+{
+    int major=0,minor=0;
+    char name[]="iHD";
+    if (n150_video_device(fd) || !(s->va=vaGetDisplayDRM(fd)) ||
+        vaSetDriverName(s->va,name)!=VA_STATUS_SUCCESS ||
+        vaInitialize(s->va,&major,&minor)!=VA_STATUS_SUCCESS)
+        return -1;
+    const char *vendor=vaQueryVendorString(s->va);
+    if (!vendor || !strstr(vendor,"Intel iHD driver") || major!=1 || minor<22)
+        return -1;
+    VAConfigAttrib fmt={ .type=VAConfigAttribRTFormat };
+    if (vaGetConfigAttributes(s->va,s->type->va,VAEntrypointVLD,&fmt,1)!=VA_STATUS_SUCCESS ||
+        fmt.value==VA_ATTRIB_NOT_SUPPORTED || !(fmt.value&VA_RT_FORMAT_YUV420))
+        return -1;
+    s->device=av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_VAAPI);
+    if (!s->device)
+        return -1;
+    AVHWDeviceContext *dev=(AVHWDeviceContext *)s->device->data;
+    ((AVVAAPIDeviceContext *)dev->hwctx)->display=s->va;
+    if (av_hwdevice_ctx_init(s->device)<0)
+        return -1;
+    s->ctx->get_format=select_va;
+    s->ctx->hw_device_ctx=av_buffer_ref(s->device);
+    if (!s->ctx->hw_device_ctx)
+        return -1;
+    fprintf(stderr,"VA %d.%d %s VLD profile %d, 8086:46d4\n",major,minor,vendor,s->type->va);
+    return 0;
+}
+
+/* Hash only the active bytes. Canonical output is 8-bit Y, Cb, Cr. */
+static int
+digest(const AVFrame *f, int64_t pts, int hardware)
+{
+    int nv=f->format==AV_PIX_FMT_NV12;
+    if ((!nv && f->format!=AV_PIX_FMT_YUV420P) || f->width!=320 || f->height!=192 ||
+        !f->data[0] || !f->data[1] || f->linesize[0]<320 ||
+        f->linesize[1]<(nv?320:160) || (!nv && (!f->data[2] || f->linesize[2]<160)))
+        return -1;
+    struct AVSHA *sha=av_sha_alloc();
+    if (!sha)
+        return -1;
+    av_sha_init(sha,256);
+    for (int p=0;p<3;p++) {
+        int idx=nv && p ? 1 : p;
+        for (int y=0;y<(p?96:192);y++) {
+            const uint8_t *row=f->data[idx]+(ptrdiff_t)y*f->linesize[idx];
+            uint8_t chroma[160];
+            if (nv && p) {
+                for (int x=0;x<160;x++)
+                    chroma[x]=row[2*x+p-1];
+                row=chroma;
+            }
+            av_sha_update(sha,row,p?160:320);
+        }
+    }
+    uint8_t hash[32];
+    av_sha_final(sha,hash);
+    av_free(sha);
+    printf("%s %lld ",hardware?"iHD":"CPU",(long long)pts);
+    for (unsigned i=0;i<32;i++)
+        printf("%02x",hash[i]);
+    return putchar('\n')==EOF ? -1 : 0;
+}
+
+static int
+picture(struct decoder *s, AVFrame *f)
+{
+    if (f->width<=0 || f->width>8192 || f->height<=0 || f->height>8192 ||
+        (f->width|f->height)&1 || (f->flags&AV_FRAME_FLAG_INTERLACED) ||
+        (f->sample_aspect_ratio.num && f->sample_aspect_ratio.num!=f->sample_aspect_ratio.den) ||
+        (!s->playback && (f->width!=320 || f->height!=192 || s->count>=12)) ||
+        f->best_effort_timestamp==AV_NOPTS_VALUE ||
+        f->decode_error_flags || (f->flags&AV_FRAME_FLAG_CORRUPT) ||
+        s->ctx->profile!=s->type->profile)
+        return -1;
+    int64_t pts=av_rescale_q(f->best_effort_timestamp,s->fmt->streams[s->stream]->time_base,
+                             (AVRational){1,1000000});
+    if (pts<0 || (s->count && pts<=s->last_pts) || s->count==UINT_MAX ||
+        (!s->playback && pts!=40000LL*s->count))
+        return -1;
+    s->last_pts=pts;
+    s->count++;
+    if (!s->va)
+        return digest(f,pts,0);
+    if (f->format!=AV_PIX_FMT_VAAPI || !f->hw_frames_ctx)
+        return -1;
+    AVHWFramesContext *pool=(AVHWFramesContext *)f->hw_frames_ctx->data;
+    if (!pool->device_ref || pool->device_ref->data!=s->device->data ||
+        pool->format!=AV_PIX_FMT_VAAPI || pool->sw_format!=AV_PIX_FMT_NV12)
+        return -1;
+    VASurfaceID id=(VASurfaceID)(uintptr_t)f->data[3];
+    if (id==VA_INVALID_SURFACE || vaSyncSurface2(s->va,id,2000000000ULL)!=VA_STATUS_SUCCESS)
+        return -1;
+    struct n150_source src={
+        .surface=id,.width=f->width,.height=f->height,
+        .range=f->color_range==AVCOL_RANGE_JPEG?VA_SOURCE_RANGE_FULL:VA_SOURCE_RANGE_REDUCED
+    };
+    switch (f->colorspace) {
+    case AVCOL_SPC_SMPTE170M: case AVCOL_SPC_BT470BG:
+        src.standard=VAProcColorStandardBT601;
+        break;
+    case AVCOL_SPC_BT709:
+        src.standard=VAProcColorStandardBT709;
+        break;
+    case AVCOL_SPC_UNSPECIFIED:
+        src.standard=f->height>576?VAProcColorStandardBT709:VAProcColorStandardBT601;
+        break;
+    default:
+        return -1;
+    }
+    if (s->playback)
+        return n150_video_process(s->va,&src,pts,s->consume,s->opaque);
+    if (src.standard!=VAProcColorStandardBT601 || src.range!=VA_SOURCE_RANGE_REDUCED)
+        return -1;
+    AVFrame *copy=av_frame_alloc();
+    if (!copy)
+        return -1;
+    copy->format=AV_PIX_FMT_NV12;
+    int rc=av_hwframe_transfer_data(copy,f,0);
+    if (!rc)
+        rc=digest(copy,pts,1);
+    if (!rc && copy->format==AV_PIX_FMT_NV12) {
+        struct n150_nv12 nv={copy->data[0],copy->data[1],
+                              copy->linesize[0],copy->linesize[1]};
+        src.reference=&nv;
+        rc=n150_video_process(s->va,&src,pts,s->consume,s->opaque);
+    } else {
+        rc=-1;
+    }
+    av_frame_free(&copy);
+    return rc;
+}
+
+static int
+decode(struct decoder *s, int fd, const char *path, const char *name, int hardware)
+{
+    AVPacket *pkt=NULL;
+    AVFrame *frame=NULL;
+    int rc=-1;
+    for (size_t i=0;i<sizeof(formats)/sizeof(formats[0]);i++)
+        if (!strcmp(name,formats[i].name))
+            s->type=&formats[i];
+    if (!s->type || avformat_open_input(&s->fmt,path,NULL,NULL)<0 ||
+        (!s->playback && s->fmt->nb_streams!=1))
+        goto done;
+    s->stream=-1;
+    for (unsigned i=0;i<s->fmt->nb_streams;i++) {
+        const AVStream *stream=s->fmt->streams[i];
+        if (stream->codecpar->codec_type!=AVMEDIA_TYPE_VIDEO)
+            continue;
+        if (s->stream!=-1 || i>INT_MAX || stream->codecpar->codec_id!=s->type->id ||
+            stream->time_base.num<=0 || stream->time_base.den<=0)
+            goto done;
+        s->stream=(int)i;
+    }
+    if (s->stream<0)
+        goto done;
+    const AVCodec *codec=hardware ? avcodec_find_decoder_by_name(name) :
+                                    avcodec_find_decoder(s->type->id);
+    if (!codec || codec->id!=s->type->id || !(s->ctx=avcodec_alloc_context3(codec)) ||
+        avcodec_parameters_to_context(s->ctx,s->fmt->streams[s->stream]->codecpar)<0)
+        goto done;
+    s->ctx->thread_count=1;
+    s->ctx->err_recognition=AV_EF_EXPLODE;
+    s->ctx->pkt_timebase=s->fmt->streams[s->stream]->time_base;
+    if ((hardware && start_va(s,fd)) || avcodec_open2(s->ctx,codec,NULL)<0 ||
+        !(pkt=av_packet_alloc()) || !(frame=av_frame_alloc()))
+        goto done;
+    for (;;) {
+        int input=av_read_frame(s->fmt,pkt);
+        int eof=input==AVERROR_EOF;
+        /* Audio belongs to the caller's independent clock and decoder. */
+        if (!input && s->playback && pkt->stream_index!=s->stream) {
+            av_packet_unref(pkt);
+            continue;
+        }
+        if ((!eof && (input<0 || pkt->stream_index!=s->stream || (pkt->flags&AV_PKT_FLAG_CORRUPT))) ||
+            avcodec_send_packet(s->ctx,eof?NULL:pkt)<0)
+            goto done;
+        av_packet_unref(pkt);
+        for (;;) {
+            int got=avcodec_receive_frame(s->ctx,frame);
+            if (got==AVERROR(EAGAIN) && !eof)
+                break;
+            if (got==AVERROR_EOF && eof) {
+                int complete=s->playback?s->count>0:(s->count==12 && !fflush(stdout));
+                rc=complete ? 0 : -1;
+                goto done;
+            }
+            if (got<0 || picture(s,frame))
+                goto done;
+            av_frame_unref(frame);
+        }
+    }
+done:
+    av_frame_free(&frame);
+    av_packet_free(&pkt);
+    avcodec_free_context(&s->ctx);
+    av_buffer_unref(&s->device);
+    if (s->va && vaTerminate(s->va)!=VA_STATUS_SUCCESS)
+        rc=-1;
+    avformat_close_input(&s->fmt);
+    return rc;
+}
+
+int
+n150_video_clip(int fd, const char *path, const char *codec,
+                n150_video_output *consume, void *arg)
+{
+    struct decoder s={.consume=consume,.opaque=arg};
+    return fd<0 || !path || !codec || !consume ? -1 : decode(&s,fd,path,codec,1);
+}
+
+int
+n150_video_play(int fd, const char *path, const char *codec,
+                n150_video_output *consume, void *arg)
+{
+    struct decoder s={.playback=1,.consume=consume,.opaque=arg};
+    return fd<0 || !path || !codec || !consume ? -1 : decode(&s,fd,path,codec,1);
+}
+
+#ifdef N150_MEDIA_TEST
+static int
+receipt(void *arg, const VADRMPRIMESurfaceDescriptor *p, int64_t pts)
+{
+    (void)arg;
+    fprintf(stderr,"VPP BGRA PRIME %lld %ux%u\n",(long long)pts,p->width,p->height);
+    return 0;
+}
+
+int
+main(int argc, char **argv)
+{
+    struct decoder s={0};
+    if (argc!=4)
+        return 2;
+    if (!strcmp(argv[1],"--cpu-reference"))
+        return decode(&s,-1,argv[3],argv[2],0)!=0;
+    if (!strcmp(argv[1],"--ihd-fd3"))
+        return n150_video_clip(3,argv[3],argv[2],receipt,NULL)!=0;
+    return 2;
+}
+#endif

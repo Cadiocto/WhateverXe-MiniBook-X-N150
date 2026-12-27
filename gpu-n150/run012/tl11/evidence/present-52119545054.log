@@ -1,0 +1,9 @@
+2026-12-27T14:02:28.6814028Z 7322965015921ef5f6669021008104f81584fe0bfef104de0d678b8e7b39805f  HAVE_PRESENT.o
+2026-12-27T14:02:29.1869071Z 72d51d2f97a0535d8b0279b70a631a0846ca0300f445e57f1e9f5749380518aa  WITHOUT_PRESENT.o
+2026-12-27T14:02:29.1877720Z                  U XPresentPixmap
+2026-12-27T14:02:29.1895379Z                  U XPresentSelectInput
+2026-12-27T14:02:29.1912272Z                  U XPresentFreeInput
+2026-12-27T14:02:29.4372156Z reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+2026-12-27T14:02:36.6368410Z reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+2026-12-27T14:02:36.6368915Z Present 1.2, 1920x1200 XRender, 120 Complete, 120 Idle, flips=0 skips=0 MSC gaps=0
+2026-12-27T14:02:36.6370129Z 2,304,000 final pixels correct. X protocol path only.

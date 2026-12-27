@@ -1,0 +1,24 @@
+715b38bb paired, Linux host
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 158, 'display': 292} 546 errors 0
+0000000000014490 T lkpi_npe_prepare
+0000000000014570 T lkpi_npe_accept
+0000000000014860 T lkpi_npe_cancel
+                 U i_ddi_npe_bar_v1
+                 U i_ddi_npe_retire_v2
+                 U i_ddi_npe_dma_free_checked
+                 U drm_illumos_gem_revoke_mappings
+                 U drm_illumos_gem_revoke_mappings
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 165, 'display': 299} 560 errors 0
+0000000000014490 T lkpi_npe_prepare
+0000000000014570 T lkpi_npe_accept
+0000000000014860 T lkpi_npe_cancel
+                 U i_ddi_npe_bar_v1
+                 U i_ddi_npe_retire_v2
+                 U i_ddi_npe_dma_free_checked
+                 U drm_illumos_gem_revoke_mappings
+                 U drm_illumos_gem_revoke_mappings
+689d4906 paired A1 subset, Linux host
+paired A1 8 ELF and depfile pairs
+linuxkpi 2 4796d429e88fac7d5f5f6aa98140f8c451e7274f4c2edc99fdbde1411539514d
+headless 3 18a931293d53956ec20181cb8fb33a7628d9f110c3ebd6c00b74239118de1b04
+display 3 16637d24587775d33c8d9ad5f001614c3149961d8e0ee391fec6049447592aae
