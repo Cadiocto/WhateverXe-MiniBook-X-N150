@@ -2,6 +2,7 @@
 /* Decode the TL11 short validation clips in presentation order. The hardware
  * entry point never asks FFmpeg to choose an alternate software format. */
 #include "present.h"
+#include "vpp.h"
 #include <xf86drm.h>
 #include <va/va_drm.h>
 #include <libavcodec/avcodec.h>
@@ -33,6 +34,7 @@ struct decoder {
     AVCodecContext *ctx;
     const struct codec *type;
     VADisplay va;
+    struct n150_vpp vpp;
     AVBufferRef *device;
     n150_video_output *consume;
     void *opaque;
@@ -200,6 +202,16 @@ prepare_queue(struct decoder *s)
 }
 
 static int
+dispatch(struct decoder *s,const struct n150_source *src,int64_t pts)
+{
+    /* The screen has waited for the consumer GLsync and destroyed the input
+     * EGLImage before success. X still owns only a separate rotated BO. */
+    if (s->consume==n150_video_screen)
+        return n150_vpp_frame(&s->vpp,s->va,src,pts,s->consume,s->opaque);
+    return n150_video_process(s->va,src,pts,s->consume,s->opaque);
+}
+
+static int
 output_queued(struct decoder *s, int64_t next_pts)
 {
     if (!s->queued || !s->queued->hw_frames_ctx)
@@ -211,7 +223,7 @@ output_queued(struct decoder *s, int64_t next_pts)
     /* Never drop the final frame. Its duration may be unknown. */
     if (next_pts!=AV_NOPTS_VALUE && clock>=next_pts)
         screen->dropped++;
-    else if (n150_video_process(s->va,&s->source,s->queued_pts,s->consume,s->opaque))
+    else if (dispatch(s,&s->source,s->queued_pts))
         return -1;
     av_frame_unref(s->queued);
     return 0;
@@ -266,7 +278,7 @@ picture(struct decoder *s, AVFrame *f)
         return 0;
     }
     if (s->playback)
-        return n150_video_process(s->va,&src,pts,s->consume,s->opaque);
+        return dispatch(s,&src,pts);
     AVFrame *copy=av_frame_alloc();
     if (!copy)
         return -1;
@@ -360,6 +372,8 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
         }
     }
 done:
+    if (n150_vpp_close(&s->vpp))
+        rc=-1;
     av_frame_free(&s->queued);
     av_frame_free(&frame);
     av_packet_free(&pkt);

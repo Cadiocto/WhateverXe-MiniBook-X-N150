@@ -24,6 +24,8 @@ int i915n_check3_reserve(struct drm_i915_private *i915,
 	return 0;
 }
 
+#include "i915n_binding.inc"
+
 static bool check3_current(struct i915n_check3 *c)
 {
 	return c->file && c->ctx && c->i915->i915n.phase == I915N_LIVE &&
@@ -82,7 +84,12 @@ static int check3_bind(void *arg, u32 handle, struct n150_c3_binding *b)
 		return err;
 	}
 	c->obj = obj; /* pinned even on a partial arm, until a verified STOP */
-	return check3_current(c) ? c->owner->arm(obj, b) : -EIO;
+	if (!check3_current(c) || !i915n_check3_backing(c, true))
+		return -EIO;
+	err = c->owner->arm(obj, b);
+	if (err)
+		return err < 0 ? err : -EIO;
+	return check3_current(c) && i915n_check3_backing(c, false) ? 0 : -EIO;
 }
 
 static int check3_job(void *arg, u32 handle, struct n150_c3_job *j)
@@ -98,7 +105,9 @@ static int check3_job(void *arg, u32 handle, struct n150_c3_job *j)
 	if (!s)
 		return -ENOENT;
 	f = drm_syncobj_fence_get(s);
-	same = f == &c->rq->fence;
+	same = c->emitted && f == &c->rq->fence &&
+	       c->fence_ctx == f->context && c->fence_seq == f->seqno &&
+	       i915n_check3_backing(c, false);
 	dma_fence_put(f);
 	drm_syncobj_put(s);
 	if (!same)
@@ -107,6 +116,25 @@ static int check3_job(void *arg, u32 handle, struct n150_c3_job *j)
 	j->seqno = c->rq->fence.seqno;
 	j->fence = c->fence_id;
 	return 0;
+}
+
+/* The last DMA read may finish after a reset or ownership loss. */
+static bool check3_readback_valid(struct i915n_check3 *c, bool complete)
+{
+	struct i915_request *rq = c->rq;
+	struct i915_gpu_error *error = &c->i915->gpu_error;
+
+	if (!i915n_check3_backing(c, false))
+		return false;
+	if (!complete)
+		return !rq && !c->emitted;
+	return rq && c->emitted && rq->engine && rq->engine->gt &&
+	       c->fence_ctx == rq->fence.context && c->fence_seq == rq->fence.seqno &&
+	       !READ_ONCE(rq->fence.error) && !READ_ONCE(rq->engine->gt->reset.flags) &&
+	       c->reset == i915_reset_count(error) &&
+	       c->engine_reset == i915_reset_engine_count(error, rq->engine) &&
+	       atomic_read_acquire(&rq->i915n_hw_retired) &&
+	       dma_fence_get_status(&rq->fence) == 1;
 }
 
 static int check3_retired(void *arg, struct n150_c3_job *j,
@@ -126,6 +154,9 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
 	if (!atomic_read_acquire(&rq->i915n_hw_retired))
 		return -EAGAIN;
 	if (dma_fence_get_status(&rq->fence) != 1)
+		return -EIO;
+	if (!c->emitted || c->fence_ctx != rq->fence.context ||
+	    c->fence_seq != rq->fence.seqno || !i915n_check3_backing(c, false))
 		return -EIO;
 	err = c->owner->observe(rq, c->obj, e);
 	if (err)
@@ -473,7 +504,8 @@ static int check3_halt(struct i915n_check3 *c)
 			engine = gt->engine[i];
 			if (!engine)
 				continue;
-			if (engine->id != i || !(mask & BIT(i)) ||
+			if (engine->id != i || engine->class >= MAX_ENGINE_CLASS ||
+			    !(mask & BIT(i)) ||
 			    engine->gt != gt || engine->i915 != i915 ||
 			    engine->uncore != gt->uncore || !engine->mmio_base ||
 			    !engine->sched_engine ||
@@ -514,7 +546,7 @@ static int check3_halt(struct i915n_check3 *c)
 	if (!i915n_owner_status(i915, 0) && !READ_ONCE(gt->reset.flags) &&
 	    !atomic_read_acquire(&i915->irq_gate) && check3_uc_held(gt) &&
 	    check3_workers_idle(gt) && check3_parked(gt))
-		err = 0;
+		err = i915n_ggtt_restore(i915);
 out:
 	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
 	if (!err && !i915n_owner_status(i915, 0))
@@ -531,6 +563,7 @@ put:
 			engine = gt->engine[i];
 			if (!!engine != !!(mask & BIT(i)) ||
 			    (engine && (engine->id != i || engine->gt != gt ||
+			     engine->class >= MAX_ENGINE_CLASS ||
 			     resets[i] != i915_reset_engine_count(&i915->gpu_error, engine)))) {
 				err = -EIO;
 				break;

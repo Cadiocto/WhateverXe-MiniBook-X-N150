@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* No GPU. Check VPP submission order, crop metadata, ownership and unwind
  * under explicit call failures. A pipe models the lifetime of an export. */
-#include "media.h"
+#include "vpp.h"
 #include <assert.h>
 #include <drm_fourcc.h>
 #include <unistd.h>
@@ -13,10 +13,15 @@ enum step { OK, CONFIG, TARGET, CONTEXT, PARAMS, BEGIN, RENDER, END, SYNC, EXPOR
             INVALID_DESC, CONSUMER, FREE_BUF, FREE_CTX, FREE_TARGET, FREE_CFG };
 static int fail,alive,begun,rendered,synced,fd,producer[2],seen;
 
+static unsigned allocations[5];
+static struct n150_vpp *active;
+static struct n150_source *input;
+
 static int alloc_id(int n,unsigned *out)
 {
     assert(n==alive+1);
     if(fail==n) return VA_STATUS_ERROR_OPERATION_FAILED;
+    allocations[n]++;
     *out=++alive;
     return VA_STATUS_SUCCESS;
 }
@@ -132,6 +137,11 @@ static int take(void *opaque,const VADRMPRIMESurfaceDescriptor *p,int64_t pts)
     assert(synced && p->objects[0].fd==fd && fcntl(fd,F_GETFD)>=0);
     assert(!opaque && pts==36000000000LL && !seen && fail!=INVALID_DESC);
     seen++;
+    if (active) {
+        assert(active->phase==VPP_ACTIVE);
+        assert(n150_vpp_frame(active,input,input,pts,take,NULL)<0);
+        assert(n150_vpp_close(active)<0 && alive==PARAMS);
+    }
     return fail==CONSUMER ? -1 : 0;
 }
 int main(void)
@@ -147,6 +157,31 @@ int main(void)
         assert(!alive && !begun && seen==(fail==OK || fail>=CONSUMER));
         assert(fcntl(producer[0],F_GETFD)>=0 && fcntl(producer[1],F_GETFD)>=0);
     }
+    struct n150_vpp v={0};
+    input=&src;
+    active=&v;
+    fail=OK;
+    for (unsigned i=CONFIG;i<=PARAMS;i++)
+        allocations[i]=0;
+    for (unsigned j=0;j<120;j++) {
+        seen=rendered=synced=0;
+        fd=-1;
+        assert(!n150_vpp_frame(&v,input,input,36000000000LL,take,NULL));
+        assert(alive==CONTEXT && seen==1 && v.phase==VPP_READY);
+        assert(n150_vpp_frame(&v,&v,input,0,take,NULL)<0);
+        assert(n150_vpp_frame(&v,input,input,0,take,input)<0);
+    }
+    assert(allocations[CONFIG]==1 && allocations[TARGET]==1 &&
+           allocations[CONTEXT]==1 && allocations[PARAMS]==120);
+    seen=rendered=synced=0;
+    fd=-1;
+    fail=CONSUMER;
+    assert(n150_vpp_frame(&v,input,input,36000000000LL,take,NULL)<0 && seen==1);
+    assert(v.phase==VPP_FAILED && n150_vpp_frame(&v,input,input,0,take,NULL)<0);
+    assert(!n150_vpp_close(&v) && !alive && n150_vpp_close(&v)<0);
+    assert(n150_vpp_frame(&v,input,input,0,take,NULL)<0);
+    puts("Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, "
+         "reentry, invalid receiver and reuse after failure rejected");
     assert(!close(producer[0]) && !close(producer[1]));
     puts("Simulated VPP crop, matrix, order, export lifetime, one success and 15 failures verified");
 }

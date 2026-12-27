@@ -78,7 +78,7 @@ index 1c183529c1f986d01f028dac65bb4adb14efe50f..ae944709c21aac5b2d962fc68cf3b19a
 +unlock:
 +	i915_gem_object_unlock(obj);
 +leave:
-+	if (!err && !check3_current(c))
++	if (!err && (!check3_current(c) || !check3_readback_valid(c, complete)))
 +		err = -EIO;
 +	i915n_submission_exit(i915);
 +	return err;

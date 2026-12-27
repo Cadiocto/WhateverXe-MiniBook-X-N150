@@ -4,6 +4,8 @@
  * The owner must validate the pinned code, access range and descriptors
  * without sleeping on the execbuffer locks.
  */
+#include "i915n_guard.inc"
+
 static int i915n_check3_capture(struct i915_execbuffer *eb)
 {
 	struct i915n_check3 *c = &eb->i915->i915n.check3;
@@ -12,6 +14,7 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	struct i915_vma *target = NULL;
 	struct intel_engine_cs *engine;
 	struct i915n_check3_span spans[I915N_CHECK3_MAX_OBJECTS];
+	struct i915n_check3_proof proof = {0};
 	unsigned int i, j;
 	int err = -EPERM;
 
@@ -51,6 +54,7 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 		    !(o->flags & EXEC_OBJECT_PINNED) ||
 		    ((o->flags ^ ev->flags) & EXEC_OBJECT_WRITE))
 			goto out;
+		c->objects[i] = v->obj;
 		s->vma = v;
 		s->handle = o->handle;
 		s->write = !!(ev->flags & EXEC_OBJECT_WRITE);
@@ -83,9 +87,18 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 		goto out;
 	c->reset = i915_reset_count(error);
 	c->engine_reset = i915_reset_engine_count(error, engine);
+	c->count = eb->args->buffer_count;
+	c->batch_bytes = eb->batch_len[0];
+	c->fence_ctx = rq->fence.context;
+	c->fence_seq = rq->fence.seqno;
+	memcpy(c->pinned, spans, sizeof(*spans) * c->count);
 	err = c->owner->verify(rq, eb->batches[0]->vma, eb->batch_start_offset,
 			       eb->batch_len[0], target, spans,
-			       eb->args->buffer_count, &c->fence_id);
+			       c->count, &proof);
+	c->fence_id = proof.fence;
+	c->store = proof.store;
+	if (!err && !i915n_check3_match(eb, rq))
+		err = -EIO;
 	if (err || !c->fence_id || i915n_memory_closed(eb->i915) ||
 	    !c->owner->valid(c->file, &c->session.last.grant)) {
 		err = err < 0 ? err : -EIO;

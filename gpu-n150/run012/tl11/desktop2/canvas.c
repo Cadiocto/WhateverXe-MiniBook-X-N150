@@ -258,6 +258,48 @@ static int copy(GLuint read, GLuint write, int x, int y, int w, int h, int u, in
 	return glGetError() == GL_NO_ERROR ? 0 : -1;
 }
 
+static int clear_box(void *arg, struct n150_box r)
+{
+	(void)r; /* n150_paint has already established the scissor. */
+	glClearBufferfv(GL_COLOR, 0, arg);
+	return 0;
+}
+
+int n150_canvas_fill(struct n150_canvas *c, struct n150_box r, uint32_t rgb)
+{
+	if (rgb > 0xffffffu)
+		return -1;
+	GLfloat color[] = {(rgb >> 16) / 255.f, ((rgb >> 8) & 255) / 255.f,
+	    (rgb & 255) / 255.f, 1};
+	return n150_paint(c, r, clear_box, color);
+}
+
+/* Never blit from and to the same image. Both operations are ordered by
+ * the current GLES context and the eventual output fence covers them. */
+static int move_box(struct n150_canvas *c, struct n150_box src, int x, int y)
+{
+	if (copy(c->fb[0], c->fb[1], src.x, src.y, src.w, src.h, 0, 0) ||
+	    copy(c->fb[1], c->fb[0], 0, 0, src.w, src.h, x, y)) {
+		c->phase = CANVAS_HOLD;
+		return -1;
+	}
+	return 0;
+}
+
+int n150_canvas_copy(struct n150_canvas *c, struct n150_box src, int x, int y)
+{
+	struct n150_box dst = {x, y, src.w, src.h};
+	if (!current(c) || c->phase != CANVAS_IDLE || !c->valid ||
+	    !n150_valid_damage(&src, 1) || !n150_valid_damage(&dst, 1))
+		return -1;
+	if (src.x == x && src.y == y)
+		return 0;
+	c->phase = CANVAS_PAINTING;
+	if (move_box(c, src, x, y))
+		return -1;
+	return finish(c, dst, 0);
+}
+
 int n150_scroll(struct n150_canvas *c, struct n150_box r, int dx, int dy,
     n150_painter fn, void *arg)
 {
@@ -275,11 +317,8 @@ int n150_scroll(struct n150_canvas *c, struct n150_box r, int dx, int dy,
 	c->phase = CANVAS_PAINTING;
 	/* Blitting overlapping storage in place is undefined. Copy only the
 	 * surviving area, with the old source and new destination disjoint. */
-	if (copy(c->fb[0], c->fb[1], x - dx, y - dy, w, h, 0, 0) ||
-	    copy(c->fb[1], c->fb[0], 0, 0, w, h, x, y)) {
-		c->phase = CANVAS_HOLD;
+	if (move_box(c, (struct n150_box){x - dx, y - dy, w, h}, x, y))
 		return -1;
-	}
 	/* Horizontal strip spans full width. Vertical strip excludes its corner. */
 	struct n150_box row = {r.x, dy > 0 ? r.y : y + h, r.w, ay};
 	struct n150_box col = {dx > 0 ? r.x : x + w, y, ax, h};

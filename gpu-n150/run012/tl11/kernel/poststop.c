@@ -30,6 +30,7 @@ struct drm_device {
 };
 struct i915n_check3 {
 	int lock;
+	u64 private_epoch;
 	bool halted, stopping, cpu_revoked;
 	void *owner, *ctx, *obj, *rq, *timeline;
 	struct drm_file *file;
@@ -39,16 +40,29 @@ struct i915n_check3 {
 struct i915n_lifetime {
 	int phase, submission_gate, gt[1], tlb_failed, irq_error, stop_error;
 	bool closed, gem_registered, mmio_ready, irq_ready;
+	int hw, scratch[1], pte_count;
+	bool ptes_restored, fences_ready, vm_initialized, display_ready, pm_enabled;
+	void *pte_shadow;
+	u64 teardown_epoch;
 	int (*revoke_mappings)(struct drm_device *);
 	struct i915n_check3 check3;
 };
+struct i915_ggtt { struct { int scratch[1], resv_ref; } vm; };
+struct intel_gt {
+	struct i915_ggtt *ggtt;
+	struct { int flags; } reset;
+	int closed_vma, uncore, uc;
+	struct { int active_list; } timelines;
+};
 struct drm_i915_private {
 	struct drm_device drm;
+	int wq, unordered_wq, display;
+	struct { struct { int list; } contexts; } gem;
 	struct i915n_lifetime i915n;
 	bool do_release, irqs_enabled;
 	int irq_gate, irq_transition;
 };
-enum { I915N_SUBMIT_STOP = 0x40000000, I915N_LIVE = 7, I915N_GT_READY = 8 };
+enum { I915N_GT_NONE, I915N_OPREGION, I915N_HW_NONE, I915N_SUBMIT_STOP = 0x40000000, I915N_LIVE = 7, I915N_GT_READY = 8 };
 enum failure {
 	MSI, INTX, BLOCK, CPU_BUSY, NO_HALT, STALE_IDLE, STALE_DRAIN,
 	BAD_OWNER, OPEN, QUARANTINE, TLB, IRQ_RUNNING, IRQ_ENABLED, IRQ_ERROR,
@@ -58,7 +72,9 @@ enum failure {
 	IO_BUSY, IDLE_CHANGED, DRAIN_CHANGED, STALE_UNBIND, DENY_HANDLER,
 	DISABLE, REMOVE, FAULT_DISABLE, FAULT_REMOVE, LOST_AFTER_HANDLER,
 	CHANGED_MSI, DENY_VECTOR, HELD_VECTOR, FREE, FAULT_FREE, LOST_AFTER_FREE,
-	LOST_UNPLUG, LAST
+	LOST_UNPLUG, LATE_WORK, WAKE, TIMER, PTE_STALE, ACTIVE_UC, RESET,
+	REAP, CONTEXT, TIMELINE, GT_FAIL, AFTER_GT, RETAINED, GSM_FAIL, LOST_GSM,
+	SCRATCH, EXTRA_RESV, LATE, REGIONS, LOST_MMIO, UNCORE, LOST_UNCORE, LAST
 };
 static struct drm_i915_private gpu;
 static struct pci_dev pci;
@@ -100,7 +116,7 @@ static void mutex_destroy(int *p) { assert(!*p); }
 #define atomic_set(p,v) (*(p)=(v))
 #define to_pci_dev(d) (d)
 #define pci_get_drvdata(d) ((d)->data)
-#define pci_set_drvdata(d,val) assert(0)
+#define pci_set_drvdata(d,val) ((d)->data = (val))
 #define pdev_to_i915(d) ((struct drm_i915_private *)(d)->data)
 #define i915n_retain(...) 0
 #define drm_dev_is_unplugged(d) ((d)->unplugged)
@@ -198,7 +214,7 @@ static bool lkpi_pci_busmaster_owned(struct pci_dev *p)
 { assert(p == &pci); return !stopped; }
 static void lkpi_npe_remove_result(struct drm_device *d, int err)
 {
-	assert(d == &gpu.drm && !tickets && err < 0);
+	assert(d == &gpu.drm && !tickets && err <= 0);
 	reports++;
 	status = err;
 }
@@ -253,6 +269,68 @@ static int drm_dev_illumos_unplug(struct drm_device *d)
 { assert(d == &gpu.drm && !tickets && srcu == 1 && !gpu.irq_transition); unplugged++; return 0; }
 #include "owner.h"
 #include "release.h"
+/* Exercise the actual finalizer and epoch checks. No DDI or hardware
+ * runs here. Lower GT, memory-manager, MMIO and firmware services are
+ * controlled boundaries. */
+static struct intel_gt gt;
+static struct i915_ggtt ggtt;
+static int disposed;
+#define smp_load_acquire(p) (*(p))
+static struct intel_gt *to_gt(struct drm_i915_private *i) { assert(i == &gpu); return &gt; }
+#define list_empty(p) (!*(p))
+#define kref_read(p) (*(p))
+#define intel_uc_uses_guc(p) (*(p))
+#define flush_workqueue(q) assert(q)
+#define rcu_barrier() ((void)0)
+static bool check3_workers_idle(struct intel_gt *g) { return g == &gt && fault != LATE_WORK; }
+static bool check3_parked(struct intel_gt *g) { return g == &gt && fault != WAKE; }
+static bool check3_forcewake_idle(int u) { return u == 1 && fault != TIMER; }
+static int i915n_reap(struct drm_i915_private *d, u64 gen)
+{
+	assert(d == &gpu && gen == 70 && !disposed && !d->i915n.teardown_epoch);
+	assert(!tickets && !errors && !pci.lkpi_irq && unplugged && srcu && freed);
+	d->i915n.teardown_epoch = gen;
+	disposed++;
+	return fault == REAP ? -EIO : 0;
+}
+static int i915n_gt_dispose(struct intel_gt *g)
+{
+	assert(g == &gt && disposed++ == 1);
+	gpu.i915n.gt[0] = I915N_GT_NONE;
+	if (fault == AFTER_GT) lp.lp_drain_done++;
+	return fault == GT_FAIL ? -EIO : 0;
+}
+static void i915_gem_drain_workqueue(struct drm_i915_private *i)
+{ assert(i == &gpu && disposed == 2); }
+static bool i915n_ggtt_drain_freed(struct drm_i915_private *i)
+{ assert(i == &gpu); return fault != RETAINED; }
+static int i915n_ggtt_close_maps(struct drm_i915_private *i)
+{
+	assert(i == &gpu && disposed++ == 2 && !gpu.i915n.gt[0]);
+	if (fault == LOST_GSM) lp.lp_idle_done++;
+	return fault == GSM_FAIL ? -EIO : 0;
+}
+static void i915_ggtt_driver_release(struct drm_i915_private *i)
+{
+	assert(i == &gpu && disposed++ == 3);
+	ggtt.vm.scratch[0] = fault == SCRATCH;
+	ggtt.vm.resv_ref = fault == EXTRA_RESV ? 2 : 1;
+}
+static void i915_ggtt_driver_late_release(struct drm_i915_private *i)
+{ assert(i == &gpu && disposed++ == 4); gpu.i915n.vm_initialized = fault == LATE; }
+static void intel_memory_regions_driver_release(struct drm_i915_private *i)
+{ assert(i == &gpu && disposed++ == 5); if (fault == REGIONS) errors++; }
+static void intel_opregion_cleanup(int x) { assert(x == 1 && disposed++ == 6); }
+static void i915_perf_fini(struct drm_i915_private *i) { assert(i == &gpu && disposed++ == 7); }
+static void i915_driver_mmio_release(struct drm_i915_private *i)
+{ assert(i == &gpu && disposed++ == 8); if (fault == LOST_MMIO) stage.gen++; }
+static int i915n_uncore_dispose(struct drm_i915_private *i)
+{
+	assert(i == &gpu && disposed++ == 9 && pci.data == &gpu.drm);
+	if (fault == LOST_UNCORE) lp.lp_idle_done++;
+	return fault == UNCORE ? -EIO : 0;
+}
+static void kvfree(void *p) { assert(p == &gt && disposed++ == 10); }
 #include "path.h"
 static void handler(void) { assert(0); }
 static void setup(int f)
@@ -272,6 +350,18 @@ static void setup(int f)
 		.lp_cmd_thread = curthread, .lp_master_state = LKPI_MASTER_CLAIMED };
 	stage = (struct lkpi_npe_stage){ .lp = &lp, .drm = &gpu.drm, .gen = 70,
 		.state = f == INTX ? LKPI_ACTIVE : LKPI_GEM, .removing = true };
+	disposed = 0;
+	ggtt = (struct i915_ggtt){ .vm = { .scratch = { 1 }, .resv_ref = 2 } };
+	gt = (struct intel_gt){ .ggtt = &ggtt, .uncore = 1, .uc = f == ACTIVE_UC };
+	gt.reset.flags = f == RESET;
+	gt.timelines.active_list = f == TIMELINE;
+	gpu.gem.contexts.list = f == CONTEXT;
+	gpu.wq = gpu.unordered_wq = gpu.display = 1;
+	life->hw = I915N_OPREGION;
+	life->ptes_restored = f != PTE_STALE;
+	life->pte_shadow = &gt;
+	life->fences_ready = life->vm_initialized = life->display_ready = true;
+	c->private_epoch = 70;
 	c->i915 = &gpu;
 	c->owner = c;
 	c->session.last.grant.generation = 70;
@@ -308,17 +398,23 @@ int main(void)
 	for (int f = MSI; f < LAST; ++f) {
 		setup(f);
 		i915_pci_remove(&pci);
-		assert(reports == 1 && pci.data == &gpu.drm && gpu.i915n.closed && !gpu.do_release);
+		assert(reports == 1 && pci.data == (f <= BLOCK ? NULL : &gpu.drm) && gpu.i915n.closed && !gpu.do_release);
 		assert(!tickets && !lkpi_irq_lock && !lp.lp_cmd_lock && !gpu.i915n.check3.lock);
 		assert(!gpu.irq_transition || f == BUSY_LOCK);
 		assert(gpu.i915n.stop_error == status && gpu.drm.registered);
 		if (f <= BLOCK) {
-			assert(status == -EOPNOTSUPP && !errors && !gpu.i915n.irq_ready);
+			assert(!status && disposed == 11 && !errors && !gpu.i915n.irq_ready);
+			assert(!i915n_terminal(&gpu));
 			assert(!pci.irq && !pci.lkpi_irq && !pci.msi_enabled && !pci.msix_enabled);
 			assert(unplugged && srcu && !lkpi_irq_nstuck);
 		} else {
 			assert(status == (f == CPU_BUSY ? -EBUSY : -EIO));
-			assert(!unplugged || f == LOST_UNPLUG);
+			if (f >= LATE_WORK) {
+				assert(unplugged && disposed < 11 && gpu.i915n.pte_shadow);
+				assert(errors && !i915n_terminal(&gpu));
+				if (f <= RESET) assert(!disposed);
+			}
+			assert(!unplugged || f >= LOST_UNPLUG);
 			if (f >= WRONG_GEN && f <= STALE_UNBIND) assert(errors);
 			if (f <= DENY_HANDLER) assert(!disabled && !removed && !freed);
 			if (f >= DENY_HANDLER && f < FREE) assert(!freed);
@@ -336,12 +432,13 @@ int main(void)
 		if (f == CPU_BUSY) {
 			fault = MSI;
 			i915_pci_remove(&pci);
-			assert(reports == 2 && status == -EOPNOTSUPP && gpu.i915n.stop_error == -EBUSY);
+			assert(reports == 2 && !status && disposed == 11 && gpu.i915n.stop_error == -EBUSY);
 		}
-		int seen = disabled + removed + freed + cancelled + unplugged;
+		int seen = disabled + removed + freed + cancelled + unplugged + disposed;
+		struct drm_device *saved = pci.data;
 		i915_pci_remove(&pci);
-		assert(pci.data == &gpu.drm && seen == disabled + removed + freed + cancelled + unplugged);
+		assert(pci.data == saved && seen == disabled + removed + freed + cancelled + unplugged + disposed);
 		assert(stopped == 1 && !tickets);
 	}
-	printf("Private remove: MSI, INTx, block MSI, %d refusals, retry before STOP, no repeated DDI release, drvdata held. RAM only.\n", LAST - 3);
+	printf("Private remove: MSI, INTx, block MSI, %d refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.\n", LAST - 3);
 }

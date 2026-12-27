@@ -436,6 +436,80 @@ static void windows(struct n150_canvas *c, struct content *s, EGLContext produce
 	current(d, c->context);
 }
 
+/* Reuse the readback array as a logical CPU reference after 3D ends.
+ * Apply memmove in row order independently of the GLES scratch blit. */
+static void fill_reference(struct n150_canvas *c, struct n150_box r, unsigned color)
+{
+	poison(c->fb[0]);
+	CHECK(!n150_canvas_fill(c, r, color));
+	const uint8_t rgba[] = {color >> 16, color >> 8, color, 255};
+	for (int y = r.y; y < r.y + r.h; ++y)
+	for (int x = r.x; x < r.x + r.w; ++x)
+		memcpy(resolved[y*N150_W+x], rgba, 4);
+}
+
+static void copy_reference(struct n150_canvas *c, struct n150_box src, int x, int y)
+{
+	poison(c->fb[0]);
+	poison(c->fb[1]);
+	CHECK(!n150_canvas_copy(c, src, x, y));
+	for (int i = 0; i < src.h; ++i) {
+		int row = y > src.y ? src.h - 1 - i : i;
+		memmove(resolved[(y+row)*N150_W+x], resolved[(src.y+row)*N150_W+src.x],
+		    4*(size_t)src.w);
+	}
+}
+
+static void blit_output(struct n150_canvas *c, unsigned slot, bool top)
+{
+	struct n150_frame *f = c->frame[slot];
+	CHECK(!n150_canvas_submit(c, slot, top));
+	CHECK(n150_canvas_fill(c, full, 0) < 0 && n150_canvas_copy(c, pane, 0, 0) < 0);
+	CHECK(drain(c) == N150_COMPLETE);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, f->write_fb);
+	glReadBuffer(GL_COLOR_ATTACHMENT0);
+	glReadPixels(0, 0, N150_H, N150_W, GL_RGBA, GL_UNSIGNED_BYTE, panel);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+	CHECK(glGetError() == GL_NO_ERROR);
+	for (int y = 0; y < N150_H; ++y)
+	for (int x = 0; x < N150_W; ++x) {
+		unsigned pos = (top ? x : N150_W-1-x)*N150_H + N150_H-1-y;
+		if (memcmp(panel[pos], resolved[y*N150_W+x], 4)) {
+			fprintf(stderr, "mismatch frame=%u copy/fill logical=%d,%d\n", frames, x, y);
+			exit(2);
+		}
+	}
+	CHECK(!n150_discard(f));
+	++frames;
+	checked += N150_W*N150_H;
+}
+
+static void rectangles(struct n150_canvas *c)
+{
+	CHECK(!n150_canvas_mode(c, 4, N150_H, N150_W));
+	CHECK(n150_canvas_copy(c, pane, 0, 0) < 0 && n150_canvas_fill(c, pane, 1) < 0);
+	CHECK(n150_canvas_fill(c, full, 0xff000000u) < 0);
+	fill_reference(c, full, 0x0d2751);
+	fill_reference(c, pane, 0x818283);
+	fill_reference(c, (struct n150_box){252,180,3,150}, 0xfd0604);
+	fill_reference(c, (struct n150_box){300,250,420,277}, 0x18b901);
+	fill_reference(c, (struct n150_box){1919,1199,1,1}, 0xef05dc);
+	blit_output(c, 0, true);
+	blit_output(c, 1, false);
+	CHECK(n150_canvas_copy(c, pane, INT_MAX, 0) < 0);
+	CHECK(n150_canvas_copy(c, pane, 0, INT_MIN) < 0);
+	CHECK(n150_canvas_copy(c, pane, pane.x, pane.y) == 0 && !c->dirty[0].count);
+	copy_reference(c, pane, 268, 193);
+	copy_reference(c, (struct n150_box){1919,1199,1,1}, 0, 0);
+	blit_output(c, 0, true);
+	copy_reference(c, (struct n150_box){267,192,721,405}, 111, 28);
+	copy_reference(c, (struct n150_box){0,0,320,192}, 1600, 1008);
+	blit_output(c, 1, false);
+	blit_output(c, 0, true);
+	printf("GLES fill and overlapping copy verified, 5 outputs, %u total frames, "
+	    "%llu total pixels\n", frames, (unsigned long long)checked);
+}
+
 static void require(const char *variable, const char *value)
 {
 	const char *actual = getenv(variable);
@@ -503,6 +577,7 @@ int main(void)
 	CHECK(eglDestroyContext(d, producer));
 	printf("mixed 2D+3D=12 clipped=4 cancelled=1 total_frames=%u total_pixels=%llu\n",
 	    frames, (unsigned long long)checked);
+	rectangles(&c);
 	CHECK(!n150_canvas_fini(&c));
 	glDeleteProgram(s.program);
 	for (int i = 0; i < 2; ++i) {

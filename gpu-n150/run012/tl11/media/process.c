@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* VPP converts the synchronized iHD decode surface to the logical desktop.
  * The existing compositor owns physical rotation and presentation. */
-#include "media.h"
+#include "vpp.h"
 #include <va/va_vpp.h>
 #include <drm_fourcc.h>
 #include <fcntl.h>
@@ -86,12 +86,12 @@ n150_output_rect(uint32_t w, uint32_t h, VARectangle *dst)
 }
 
 int
-n150_video_process(VADisplay va, const struct n150_source *source, int64_t pts,
-    n150_video_output *consumer, void *arg)
+n150_vpp_frame(struct n150_vpp *v, VADisplay va, const struct n150_source *source,
+               int64_t pts, n150_video_output *consumer, void *arg)
 {
-    VAConfigID config=VA_INVALID_ID;
-    VAContextID ctx=VA_INVALID_ID;
-    VASurfaceID out=VA_INVALID_SURFACE;
+    if (!v || (v->phase!=VPP_NEW &&
+        (v->phase!=VPP_READY || v->va!=va || v->consumer!=consumer || v->opaque!=arg)))
+        return -1;
     VABufferID params=VA_INVALID_ID;
     VADRMPRIMESurfaceDescriptor desc={0};
     VASurfaceAttrib attrs[2]={
@@ -123,9 +123,17 @@ n150_video_process(VADisplay va, const struct n150_source *source, int64_t pts,
         .output_color_properties.color_range=VA_SOURCE_RANGE_FULL
     };
     int rc=-1, exported=0;
-    VA(vaCreateConfig(va,VAProfileNone,VAEntrypointVideoProc,NULL,0,&config));
-    VA(vaCreateSurfaces(va,VA_RT_FORMAT_RGB32,WIDTH,HEIGHT,&out,1,attrs,2));
-    VA(vaCreateContext(va,config,WIDTH,HEIGHT,VA_PROGRESSIVE,&out,1,&ctx));
+    if (v->phase==VPP_NEW) {
+        *v=(struct n150_vpp){.phase=VPP_ACTIVE,.va=va,.consumer=consumer,.opaque=arg,
+            .config=VA_INVALID_ID,.ctx=VA_INVALID_ID,.out=VA_INVALID_SURFACE};
+        VA(vaCreateConfig(va,VAProfileNone,VAEntrypointVideoProc,NULL,0,&v->config));
+        VA(vaCreateSurfaces(va,VA_RT_FORMAT_RGB32,WIDTH,HEIGHT,&v->out,1,attrs,2));
+        VA(vaCreateContext(va,v->config,WIDTH,HEIGHT,VA_PROGRESSIVE,&v->out,1,&v->ctx));
+    } else {
+        v->phase=VPP_ACTIVE;
+    }
+    VAContextID ctx=v->ctx;
+    VASurfaceID out=v->out;
     VA(vaCreateBuffer(va,ctx,VAProcPipelineParameterBufferType,sizeof(pipe),1,&pipe,&params));
     VA(vaBeginPicture(va,ctx,out));
     VAStatus submit=vaRenderPicture(va,ctx,&params,1);
@@ -153,11 +161,37 @@ done:
     }
     if (params!=VA_INVALID_ID && vaDestroyBuffer(va,params)!=VA_STATUS_SUCCESS)
         rc=-1;
-    if (ctx!=VA_INVALID_ID && vaDestroyContext(va,ctx)!=VA_STATUS_SUCCESS)
+    v->phase=rc ? VPP_FAILED : VPP_READY;
+    return rc;
+}
+
+int
+n150_vpp_close(struct n150_vpp *v)
+{
+    if (!v || v->phase==VPP_ACTIVE || v->phase==VPP_CLOSED)
+        return -1;
+    if (v->phase==VPP_NEW) {
+        v->phase=VPP_CLOSED;
+        return 0;
+    }
+    v->phase=VPP_CLOSED;
+    int rc=0;
+    if (v->ctx!=VA_INVALID_ID && vaDestroyContext(v->va,v->ctx)!=VA_STATUS_SUCCESS)
         rc=-1;
-    if (out!=VA_INVALID_SURFACE && vaDestroySurfaces(va,&out,1)!=VA_STATUS_SUCCESS)
+    if (v->out!=VA_INVALID_SURFACE && vaDestroySurfaces(v->va,&v->out,1)!=VA_STATUS_SUCCESS)
         rc=-1;
-    if (config!=VA_INVALID_ID && vaDestroyConfig(va,config)!=VA_STATUS_SUCCESS)
+    if (v->config!=VA_INVALID_ID && vaDestroyConfig(v->va,v->config)!=VA_STATUS_SUCCESS)
         rc=-1;
     return rc;
+}
+
+int
+n150_video_process(VADisplay va, const struct n150_source *source, int64_t pts,
+                   n150_video_output *consumer, void *arg)
+{
+    /* External receivers may retain a reference after returning. Give them
+     * independent output storage for every picture, as before. */
+    struct n150_vpp v={0};
+    int rc=n150_vpp_frame(&v,va,source,pts,consumer,arg);
+    return n150_vpp_close(&v) ? -1 : rc;
 }

@@ -134,7 +134,7 @@ index 7cf47915672f096207eca7fcd86760d5435eaba0..1c183529c1f986d01f028dac65bb4adb
 +	}
  	if (dma_fence_get_status(&rq->fence) != 1)
  		return -EIO;
- 	err = c->owner->observe(rq, c->obj, e);
+ 	if (!c->emitted || c->fence_ctx != rq->fence.context ||
 @@ -190,6 +200,9 @@ static int check3_collect(struct i915n_check3 *c)
  		return -EIO;
  	if (c->rq)

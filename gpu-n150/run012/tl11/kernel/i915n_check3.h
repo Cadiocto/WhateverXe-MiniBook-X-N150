@@ -26,6 +26,11 @@ struct i915n_check3_span {
 	u32 handle, write;
 };
 
+/* verify returns the effective byte address decoded from the command
+ * and its indirect data. Do not copy the desired result into this field. */
+struct i915n_check3_proof {
+	u64 fence, store;
+};
 struct i915n_check3_owner {
 	int (*begin)(struct drm_file *, struct i915_gem_context *, const u32 *,
 		     struct n150_c3_grant *);
@@ -33,11 +38,23 @@ struct i915n_check3_owner {
 	int (*arm)(struct drm_i915_gem_object *, struct n150_c3_binding *);
 	int (*verify)(struct i915_request *, struct i915_vma *, u32, u64,
 		      struct i915_vma *, const struct i915n_check3_span *,
-		      u32, u64 *);
+		      u32, struct i915n_check3_proof *);
 	int (*observe)(struct i915_request *, struct drm_i915_gem_object *,
 		       struct n150_c3_engine *);
 };
 struct i915n_check3 {
+	struct drm_gem_object *source;
+	struct dma_resv *reservation;
+	struct sg_table *pages;
+	struct drm_i915_gem_object *view;
+	struct i915_gem_context *bound_ctx;
+	struct drm_file *bound_file;
+	const struct i915n_check3_owner *bound_owner;
+	u64 iova, store, batch_bytes, fence_ctx, fence_seq;
+	struct i915n_check3_span pinned[I915N_CHECK3_MAX_OBJECTS];
+	struct drm_i915_gem_object *objects[I915N_CHECK3_MAX_OBJECTS];
+	u32 count;
+	bool emitted;
 	struct mutex lock;
 	bool halted, aux_stopped;
 	u64 private_epoch;

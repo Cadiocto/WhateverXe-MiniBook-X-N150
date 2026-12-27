@@ -27,7 +27,7 @@ _Static_assert(__GENMASK(15,0) == 65535 && __GENMASK_ULL(63,32) == 0xffffffff000
 #endif
 HDR
 fi
-cp "$src/$i"/{i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
+cp "$src/$i"/{i915n_binding.inc,i915n_guard.inc,i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
 cp "$src/$i/gem/i915_gem_execbuffer.c" "$i/gem/"
 if ! git apply -R --check "$here/exec.diff" 2>/dev/null; then
     git apply --whitespace=error-all "$here/exec.diff"
@@ -47,14 +47,15 @@ def fn(s,name):
     assert len(x)==1, name
     return x[0]+'\n'
 for first,second in [
+    ('i915n_check3_preemit(eb, rq, batch, batch_len)', 'err = rq->context->engine->emit_bb_start(rq,'),
     ('i915n_check3_claim(&eb)', 'eb_select_engine(&eb)'),
     ('eb_select_engine(&eb)', 'eb_relocate_parse(&eb)'),
     ('i915n_check3_capture(&eb)', 'eb_submit(&eb)'),
     ('i915_request_set_error_once(rq, -EIO)', '__i915_request_commit(rq)')]:
     assert s.index(first)<s.index(second)
 Path('extracted.h').write_text(fn(s,'add_fence_array')+
-    fn(b,'i915n_check3_claim')+fn(b,'i915n_check3_capture')+
-    ''.join(fn(a,n) for n in ('check3_current','check3_job','check3_retired','check3_collect')))
+    '#include "i915n_guard.inc"\n'+fn(b,'i915n_check3_claim')+fn(b,'i915n_check3_capture')+
+    ''.join(fn(a,n) for n in ('check3_current','check3_job','check3_readback_valid','check3_retired','check3_collect')))
 PY
 "${CC:-cc}" -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer \
     -fsanitize=undefined -fno-sanitize-recover=all -I. -I"$i" \

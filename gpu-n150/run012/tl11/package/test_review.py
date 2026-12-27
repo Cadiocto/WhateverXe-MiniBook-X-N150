@@ -236,6 +236,28 @@ class Offline(unittest.TestCase):
                 with self.assertRaises(ValueError):r.write({**files,**bad},dst/'blocked')
                 self.assertFalse((dst/'blocked').exists())
 
+    def test_one_profile_is_not_a_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst=Path(tmp)
+            items=[]
+            e,o=inputs('stock')
+            inventory(e,o)
+            for i,(role,data) in enumerate((('evidence',archive(e)),('native',archive(o))),1):
+                (dst/f'{i}.zip').write_bytes(data)
+                items.append({'id':i,'name':f'TL11-stock-{role}-12-1','expired':False,
+                    'size_in_bytes':len(data),'digest':'sha256:'+r.sha(data),
+                    'workflow_run':{'id':12,'repository_id':r.REPO_ID,'head_repository_id':r.REPO_ID,
+                                    'head_branch':r.BRANCH,'head_sha':SRC['commit']}})
+            index={'artifacts':items}
+            records=r.lookup(index,dst,SRC,12,1,('stock',))
+            single=r.profile_files(SRC,12,1,records,dst,'stock')
+            self.assertTrue(all(k.startswith('profiles/stock/') for k in single))
+            with self.assertRaises(ValueError):
+                r.lookup(index,dst,SRC,12,1)
+            with self.assertRaises((ValueError,KeyError)):
+                r.write(single,dst/'rejected')
+            self.assertFalse((dst/'rejected').exists())
+
     def test_refusals(self):
         for kind in ('status','digest','extra','platform','profile','host','sdk','counts',
                      'module','provider','overlay','provenance','archive','linkage','boot'):

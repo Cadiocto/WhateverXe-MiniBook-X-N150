@@ -14,7 +14,7 @@ struct drm_i915_private {
 	struct { int enable_guc; } params;
 	struct {
 		struct i915n_check3 check3;
-		int phase;
+		int phase, defer_lock, deferred_bo, deferred_vm;
 		bool irq_ready, gem_registered, pm_enabled;
 		int (*revoke_mappings)(struct drm_device *);
 	} i915n;
@@ -38,6 +38,8 @@ static int i915n_owner_status(struct drm_i915_private *d, int e)
 { assert(d == &dev && !e); return fault; }
 static int drm_illumos_gem_revoke_mappings(struct drm_device *d)
 { assert(d == &dev.drm); ++revoked; return 0; }
+#define spin_lock_init(p) (*(p) = 1)
+#define init_llist_head(p) (*(p) = 1)
 #include "private.h"
 static void init(void)
 {
@@ -73,6 +75,7 @@ int main(void)
 		init();
 		assert(!i915n_private_prepare(&dev) && !dev.params.enable_guc);
 		assert(dev.i915n.check3.private_epoch == source);
+		assert(dev.i915n.defer_lock && dev.i915n.deferred_bo && dev.i915n.deferred_vm);
 		dev.i915n.check3.owner = dev.i915n.check3.i915 = &dev;
 		switch (k) {
 		case 0: source++; break;

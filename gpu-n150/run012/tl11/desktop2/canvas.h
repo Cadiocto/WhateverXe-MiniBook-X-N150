@@ -50,6 +50,10 @@ int n150_canvas_mode(struct n150_canvas *, uint64_t, int physical_w, int physica
 int n150_pointer(const struct n150_canvas *, uint64_t, enum n150_motion,
     int x, int y, int *logical_x, int *logical_y);
 int n150_paint(struct n150_canvas *, struct n150_box, n150_painter, void *);
+/* 0x00RRGGBB, opaque. Source and destination must be fully visible.
+ * Copy uses source snapshot semantics, including overlapping rectangles. */
+int n150_canvas_fill(struct n150_canvas *, struct n150_box, uint32_t rgb);
+int n150_canvas_copy(struct n150_canvas *, struct n150_box src, int dst_x, int dst_y);
 /* The scroll rectangle must contain only material moving together. Restore
  * obscured pixels before scrolling, repaint overlays afterwards. */
 int n150_scroll(struct n150_canvas *, struct n150_box, int dx, int dy,

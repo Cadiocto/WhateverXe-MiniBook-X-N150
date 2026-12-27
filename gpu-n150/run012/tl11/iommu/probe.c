@@ -104,7 +104,11 @@ static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
     stage.gem.handle_count++; current_gem(0); stage.gem.handle_count--;
     drm.registered=false; current_gem(0); drm.registered=true;
     current_gem(1);
-    return visit(arg,r,bus,count);
+    int ret=visit(arg,r,bus,count);
+    if(fault==53) CHECK_ACTIVE(!lkpi_npe_cutoff(&drm,0));
+    if(fault==54) drm.registered=false;
+    if(fault==55) stage.bus+=4096;
+    return ret;
 }
 static void driver_remove(struct pci_dev *d)
 {
@@ -182,11 +186,16 @@ static int run_service(dev_info_t *dip, uint32_t *words)
         current_gem(0);
         err=lkpi_npe_submit(&stage,dip,consume,&drm);
         current_gem(0);
-        if(fault>=50) {
+        if(fault==54 || fault==55) {
+            CHECK_ACTIVE(err && visits==1 && lkpi_pci_io_closed(d) && !done && !puts_called);
+            return -1;
+        }
+        if(fault==53) CHECK_ACTIVE(err && !lkpi_pci_io_closed(d) && visits==1);
+        if(fault>=50 && fault<=52) {
             CHECK_ACTIVE(err && !visits && lkpi_pci_io_closed(d) && !done && !puts_called);
             return -1;
         }
-        CHECK_ACTIVE((err!=0)==(fault==16 || fault==17 || fault==49));
+        CHECK_ACTIVE((err!=0)==(fault==16 || fault==17 || fault==49 || fault==53));
         CHECK_ACTIVE(visits==(fault!=16 && fault!=49) && command==6 && !lp.lp_cmd_thread);
         CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm) && !removed);
     }

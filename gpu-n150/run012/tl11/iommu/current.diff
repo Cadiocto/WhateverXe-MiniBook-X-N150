@@ -12,7 +12,7 @@ index 9f7fa4946f9eefaa94ca1e1a1f44c3366161dc02..e8021d71c48fd5a91d8cdf68a8c9a866
  extern int lkpi_npe_probe_epoch(struct drm_device *, bool, uint64_t *);
  extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-index 01d76c413f640c67b9b28af5ed8cb82b563c3124..c1b9037930adc0f816cdb68b6df6762ffbd4785c 100644
+index 01d76c413f640c67b9b28af5ed8cb82b563c3124..fcfcaea992950afd78339f551170f79c16338dad 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 +++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 @@ -3043,4 +3043,48 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
@@ -64,3 +64,16 @@ index 01d76c413f640c67b9b28af5ed8cb82b563c3124..c1b9037930adc0f816cdb68b6df6762f
 +
  /* Confirm the role before GT init and again before publication. No
   * ordinary device may inherit a private generation, or vice versa. */
+@@ -3320,5 +3364,11 @@ lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *dip,
+ 	s->visited = true;
+ 	err = lkpi_npe_gem_visit(s, s->drm, visit, arg);
+-	if (!lkpi_npe_bound(s, lp) || pci_get_drvdata(&lp->lp_pdev) != s->drm ||
++	/* A watchdog may close admission inside the callback. Let the
++	 * reserved remover finish STOP, but never report this as success.
++	 * Lost registration or a changed domain instead require quarantine. */
++	if (!err && __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) != 1)
++		err = EIO;
++	if (!lkpi_npe_bound(s, lp) || !s->drm->registered ||
++	    pci_get_drvdata(&lp->lp_pdev) != s->drm ||
+ 	    lkpi_pci_io_closed(&lp->lp_pdev)) {
+ 		lkpi_pci_memory_fault(&lp->lp_pdev);

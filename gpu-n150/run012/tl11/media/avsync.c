@@ -75,6 +75,21 @@ VAStatus vaSyncSurface2(VADisplay d,VASurfaceID id,uint64_t timeout)
 int n150_video_process(VADisplay d,const struct n150_source *src,int64_t stamp,
                        n150_video_output *consumer,void *opaque)
 {
+    (void)d; (void)src; (void)stamp; (void)consumer; (void)opaque;
+    abort(); /* The built-in screen must use the decoder's VPP session. */
+}
+
+int n150_vpp_close(struct n150_vpp *v)
+{
+    assert(fixture && v==&fixture->vpp && v->phase!=VPP_CLOSED);
+    v->phase=VPP_CLOSED;
+    return 0;
+}
+
+int n150_vpp_frame(struct n150_vpp *v,VADisplay d,const struct n150_source *src,
+                   int64_t stamp,n150_video_output *consumer,void *opaque)
+{
+    assert(v && (!fixture || v==&fixture->vpp));
     unsigned i=src->surface;
     assert(d && consumer==n150_video_screen && opaque && i<syncs && sent<N);
     assert(stamp==pts[i] && av_buffer_get_ref_count(refs[i])==2);
@@ -214,7 +229,7 @@ static void movie(const char *path,int64_t cut,int failed_sync)
         assert(av_buffer_get_ref_count(refs[i])==1);
         av_buffer_unref(&refs[i]);
     }
-    assert(!s.queued && !s.device && !s.ctx && !s.fmt);
+    assert(!s.queued && !s.device && !s.ctx && !s.fmt && s.vpp.phase==VPP_CLOSED);
     fixture=NULL;
     printf("H.264 CPU with audio, simulated VA, cut=%lld sync_error=%d syncs=%u "
            "preroll=%u dropped=%llu dispatched=%u\n",(long long)cut,failed_sync,syncs,

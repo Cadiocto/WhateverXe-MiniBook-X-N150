@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Usage: build.sh TL11_PATCHED_TL06 FRESH_OUT [LINUX_HEADER_CHECKOUT]
+# Usage: build.sh TL11_PATCHED_TL06 FRESH_OUT [LINUX_HEADER_CHECKOUT [MESA XCB_INCLUDE]]
 set -euo pipefail
+[[ $# == 2 || $# == 3 || $# == 5 ]]
 m=$(cd "$(dirname "$0")" && pwd)
 tl=$(cd "$1" && pwd)
 mkdir "$2"
 out=$(cd "$2" && pwd)
 cc=${CC:-gcc}
 flags=(-std=gnu11 -O2 -Wall -Wextra -Werror -fPIC -I"$tl/composition")
-if [[ $# == 3 ]]; then
+if [[ $# -ge 3 ]]; then
     [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]]
     h=$(cd "$3" && pwd)
-    flags+=(-DN150_HOST_ADAPTER -I"$h/ffmpeg" -I"$h/va" -I"$h/libdrm" -I"$h/libdrm/include/drm")
+    flags+=(-I"$h/ffmpeg" -I"$h/va" -I"$h/libdrm" -I"$h/libdrm/include/drm")
+    if [[ $# == 5 ]]; then
+        mesa=$(cd "$4" && pwd)
+        xcb=$(cd "$5" && pwd)
+        [[ -f $mesa/include/GLES3/gl31.h && -f $mesa/src/gbm/main/gbm.h && -f $xcb/xcb/present.h ]]
+        flags+=(-I"$mesa/include" -I"$mesa/src/gbm/main" -I"$xcb")
+    else
+        flags+=(-DN150_HOST_ADAPTER)
+    fi
     libs=(-l:libavformat.so.61 -l:libavcodec.so.61 -l:libavutil.so.59 -l:libva-drm.so.2
         -l:libva.so.2 -l:libdrm.so.2 -l:libGLESv2.so.2 -l:libEGL.so.1 -l:libgbm.so.1
         -l:libxcb.so.1 -l:libxcb-dri3.so.0 -l:libxcb-present.so.0)

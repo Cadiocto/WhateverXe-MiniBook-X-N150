@@ -39,7 +39,7 @@ def stage(src, out):
                 files=[]
                 if name!='gate':
                     target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
-                    for f in ('kernel/i915n_check3.h','kernel/i915n_check3.inc',
+                    for f in ('kernel/i915n_guard.inc','kernel/i915n_binding.inc','kernel/i915n_check3.h','kernel/i915n_check3.inc',
                               'kernel/i915n_exec.inc','first/check3_abi.h','first/check3_session.h'):
                         rel=target/Path(f).name
                         require(not (d/rel).exists(), 'unexpected file '+str(rel))
@@ -59,8 +59,12 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/private.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/rust-private.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/current.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'kernel/preemit.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'kernel/teardown.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'kernel/teardown.diff')
+                    git(d,'apply','--cached','-R',here/'kernel/preemit.diff')
                     git(d,'apply','--cached','-R',here/'iommu/current.diff')
                     git(d,'apply','--cached','-R',here/'iommu/rust-private.diff')
                     git(d,'apply','--cached','-R',here/'kernel/private.diff')

@@ -79,6 +79,11 @@ static int i915_gem_object_read_from_page(void *p, unsigned off, void *b, size_t
 	if (stop == reads) closed = 1;
 	return 0;
 }
+static bool check3_readback_valid(struct i915n_check3 *c, bool complete)
+{
+	assert(c == &client && reads == 96 && for_device && !locked);
+	return !complete || fail != 6;
+}
 #include "words.h"
 
 static int run(bool done)
@@ -125,6 +130,8 @@ int main(void)
 	assert(run(true) == -EIO && for_device == 1);
 	fail = 5;
 	assert(run(true) == -EIO && reads == 1 && for_device == 1);
+	fail = 6;
+	assert(run(true) == -EIO && reads == 96 && for_device == 1);
 	fail = 0;
 	st.nents = 4;
 	assert(run(true) == -EIO && !for_cpu);

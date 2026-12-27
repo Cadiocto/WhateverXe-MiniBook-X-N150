@@ -5,7 +5,7 @@
  * The request and VMA bindings below are fixtures. No hardware commands. */
 static int inspect_ranges(struct i915_request *rq, struct i915_vma *batch,
     u32 start, u64 bytes, struct i915_vma *target,
-    const struct i915n_check3_span *spans, u32 count, u64 *id)
+    const struct i915n_check3_span *spans, u32 count, struct i915n_check3_proof *proof)
 {
 	assert(rq && !start && bytes && batch == spans[0].vma && !spans[0].write);
 	unsigned targets = 0;
@@ -16,7 +16,7 @@ static int inspect_ranges(struct i915_request *rq, struct i915_vma *batch,
 			targets++;
 		}
 	}
-	assert(targets == 1 && !*id);
+	assert(targets == 1 && !proof->fence && !proof->store);
 	printf("CPU shim matched %u pinned VMA ranges, %llu bytes. Emission refused.\n",
 	    count, (unsigned long long)bytes);
 	return -EOPNOTSUPP;

@@ -39,6 +39,7 @@ typedef int intel_wakeref_t;
 #define intel_uc_uses_huc(u) ((u)->huc)
 #define intel_gt_is_wedged(g) ((g)->wedged)
 #define i915_reset_count(e) (*(e))
+#define MAX_ENGINE_CLASS 5
 #define i915_reset_engine_count(e, engine) ((engine)->resets)
 #define i915_sched_engine_is_empty(p) (!*(p))
 #define ENGINE_READ_FW(e,r) read_register(e,r)
@@ -53,7 +54,7 @@ struct intel_guc_ct_buffer {
 };
 struct intel_uc_fw { bool running; };
 struct intel_engine_cs {
-	unsigned id, mmio_base, resets;
+	unsigned id, class, mmio_base, resets;
 	struct intel_gt *gt;
 	struct drm_i915_private *i915;
 	int *uncore, *sched_engine, retire;
@@ -237,6 +238,8 @@ static void intel_uncore_forcewake_flush(int *u, unsigned m)
 { assert(u == &core && m == FORCEWAKE_ALL && rpm && !forced && owned); }
 static bool check3_forcewake_idle(int *u)
 { assert(u == &core && !rpm && !forced); return scenario != 66; }
+static int i915n_ggtt_restore(struct drm_i915_private *d)
+{ assert(d == &gpu && forced && rpm && writes == 3); return scenario == 67 ? -EIO : 0; }
 #include "quiesce.h"
 static void setup(int n)
 {
@@ -280,6 +283,7 @@ static void setup(int n)
 		gt.uc.guc.interrupts.disable = intel_guc_disable_interrupts;
 	}
 	switch (n) {
+	case 68: rings[2].class = MAX_ENGINE_CLASS; break;
 	case 47: gt.uc.submission = true; break;
 	case 48: gt.uc.rc = true; break;
 	case 49: gt.uc.guc.tlb_pending = 1; break;
@@ -312,12 +316,12 @@ int main(void)
 	rings[1].reg[0] = 0;
 	assert(check3_halt(&trial) == -EIO && fault && writes == 3);
 	assert(!rpm && !forced);
-	for (int n = 1; n <= 66; ++n) {
+	for (int n = 1; n <= 68; ++n) {
 		if (n == 51) continue;
 		setup(n);
 		int rc = check3_halt(&trial);
 		assert(rc < 0 && !trial.halted && !rpm && !forced);
-		if (n < 12 || (n >= 13 && n <= 15) || (n > 27 && n < 62) || n == 65)
+		if (n < 12 || (n >= 13 && n <= 15) || (n > 27 && n < 62) || n == 65 || n == 68)
 			assert(!writes);
 		if (n == 20) assert(rc == -ETIMEDOUT && writes == 2);
 		if (n == 23) assert(writes == 2 && reads == 3);
@@ -338,6 +342,6 @@ int main(void)
 	assert(commits == 1 && resets == 1 && fw_changes == 1 && !lock_depth);
 	assert(!rpm && !forced);
 	puts("Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.");
-	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 65 refusals, wake references balanced. RAM only.");
+	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.");
 	return 0;
 }

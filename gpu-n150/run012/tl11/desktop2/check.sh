@@ -48,12 +48,12 @@ fi
 "${cc[@]}" "${obj[@]}" cpu.o "${link[@]}" -o cpu
 timeout 90s ./cpu | tee smoke.log
 wrap=()
-for symbol in glBlitFramebuffer glScissor glFenceSync glClientWaitSync glWaitSync \
+for symbol in glClearBufferfv glBlitFramebuffer glScissor glFenceSync glClientWaitSync glWaitSync \
     n150_draw_damage n150_canvas_submit n150_canvas_poll n150_canvas_window; do
     wrap+=("-Wl,--wrap=$symbol")
 done
 "${cc[@]}" "${obj[@]}" cpu.o "${wrap[@]}" "$here/faults.c" "${link[@]}" -o reject
-for fault in scroll edge age rotation fence wait layer producer_wait layer_wait; do
+for fault in fill scroll edge age rotation fence wait layer producer_wait layer_wait; do
     rc=0
     CANVAS_FAULT="$fault" timeout 90s ./reject > "$fault.log" 2>&1 || rc=$?
     case $fault in

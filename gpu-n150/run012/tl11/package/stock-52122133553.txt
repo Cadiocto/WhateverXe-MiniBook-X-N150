@@ -1,0 +1,46 @@
+TL11 package review on OpenIndiana run 52122133553, attempt 1
+2026-12-27. Offline Linux reader only. No driver execution.
+Review code first checkpoint 1e34292 (review.py below). Tests include a single-profile check.
+
+Before fix, the unchanged synthetic fixtures at b9be0ca were accepted by extract().
+paired 25 accepted with bogus test/dependency for all providers and modules, no Rust archive, no unresolved symbol resolution.tsv, no linker argv
+stock 25 accepted with bogus test/dependency for all providers and modules, no Rust archive, no unresolved symbol resolution.tsv, no linker argv
+
+After fix, test_review.py checks 28 fabricated provider/module links, six profile
+substitutions, one duplicate dependency, four resolution changes and nine link
+evidence changes alongside the earlier tests.
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 11.654s
+
+OK
+
+7a65697d685ebc0de2b7c8720c7512acfedaf97a5e7c5c007116c6918ef330ae  review.py
+487e9ff093d0fe9a37c72e058bc6cd12a5a1d86fa921d8713739b7316cdf4621  test_review.py
+
+Reproduction from this directory. ARCH contains artifacts.json and the four ZIPs
+named by GitHub id as described in README-RU.md.
+args=(--repo ../../../.. --index "$ARCH/artifacts.json" --archives "$ARCH" --head b4876b8d1536c88f8b9be91641c031ce67f3b259 --review-head b9be0cad1333439bf65959887b6ed48f7741b740 --run 52122133553 --attempt 1)
+python3 -IB review.py check-profile "${args[@]}" --profile stock
+HOLD. Single-profile static check only. No package or driver execution.
+stock b4876b8d1536c88f8b9be91641c031ce67f3b259 a80451c280b60562dc2b240663feac080a4a6f50 run 52122133553 attempt 1
+stock/evidence 17985912557 sha256:15e072ace575a3b5bd1904dbe9ab74db54b000073ea9ba6164305c9d81364f2e
+stock/native 17985602555 sha256:0cd2f22092f0dfbe678d14e569ab16c72a0a9d6a58bc4ebc0572f4a18eb4098f
+A0 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 7c4aeb9248663a80d9eff284e77a8324a17bf7d77dcd17d3ad3e31beeb786dc2
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 484969d1556bb148bb5c97e0e7ff48479759ee78a40785384d3b29db895c0da0
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+
+python3 -IB review.py check-profile "${args[@]}" --profile paired
+HOLD: unsuccessful VM or host run
+python3 -IB review.py build "${args[@]}" --out "$OUT"
+HOLD: unsuccessful VM or host run
+Both negative checks exited nonzero. No output ZIP was created.

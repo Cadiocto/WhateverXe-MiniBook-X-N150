@@ -17,8 +17,34 @@ typedef uint64_t u64;
 
 enum { RCS0, RENDER_CLASS, I915_VMA_LOCAL_BIND, I915N_LIVE };
 struct drm_file { bool valid; };
-struct i915_gem_context { bool closed; int refs; };
-struct drm_i915_gem_object { int refs, pins; struct { u64 size; } base; };
+struct i915_gem_context { bool closed; int refs; void *vm; };
+struct dma_resv { int held; };
+struct drm_gem_object { void *dev; u64 size; struct dma_resv *resv; };
+struct scatterlist { u64 addr, bytes; };
+struct sg_table { struct scatterlist *sgl; unsigned int nents; };
+struct i915_vma_resource {
+	void *vm;
+	u64 start, vma_size;
+	struct { bool readonly; struct sg_table *pages; } bi;
+};
+#define i915_gem_object_has_pinned_pages(o) ((o)->pins)
+#define IS_ERR_OR_NULL(s) (!(s))
+#define for_each_sg(head,sg,count,i) for ((sg)=(head),(i)=0;(i)<(count);++(i),++(sg))
+#define sg_dma_len(s) ((s)->bytes)
+#define sg_dma_address(s) ((s)->addr)
+static struct drm_gem_object source;
+static u64 visitor_epoch = 7;
+static int lkpi_npe_gem_current(void *p, struct drm_gem_object **obj, struct dma_resv **r,
+    u64 *dma, size_t *bytes, u64 *epoch)
+{
+	*obj = &source;
+	*r = source.resv;
+	*dma = 0x200000;
+	*bytes = source.size;
+	*epoch = visitor_epoch;
+	return p != source.dev;
+}
+struct drm_i915_gem_object { int refs, pins; struct drm_gem_object base; struct { struct sg_table *pages; } mm; };
 struct intel_timeline { int refs; };
 struct i915_gpu_error { u32 resets, engine_resets; };
 struct intel_gt {
@@ -28,7 +54,7 @@ struct intel_gt {
 struct intel_engine_cs { struct intel_gt *gt; u32 id, class, instance; };
 struct dma_fence { u64 context, seqno; int error, refs, status; };
 struct drm_syncobj { u32 id; int refs; struct dma_fence *f; };
-struct intel_context { void *vm; };
+struct intel_context { void *vm; struct intel_engine_cs *engine; };
 struct i915_request {
 	struct dma_fence fence;
 	struct intel_engine_cs *engine;
@@ -50,7 +76,7 @@ struct eb_fence {
 	u64 value;
 	void *chain_fence;
 };
-struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound, pinned; u64 offset; };
+struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound, pinned; u64 offset; struct i915_vma_resource *resource; struct sg_table *pages; };
 struct eb_vma { struct i915_vma *vma; struct drm_i915_gem_exec_object2 *exec; u32 flags; };
 struct i915_execbuffer {
 	struct drm_i915_private *i915;
@@ -147,14 +173,15 @@ static bool valid(struct drm_file *file, const struct n150_c3_grant *g)
 }
 static int verify(struct i915_request *rq, struct i915_vma *batch, u32 off,
     u64 len, struct i915_vma *target, const struct i915n_check3_span *spans,
-    u32 count, u64 *id)
+    u32 count, struct i915n_check3_proof *proof)
 {
 	assert(rq && !off && len == 64 && target != batch);
 	assert(count == 2 && spans[0].vma == batch && !spans[0].write &&
 	    spans[0].size == 65536 && spans[1].vma == target &&
 	    spans[1].write && spans[1].start == 65536 && spans[1].size == 12288);
 	verifications++;
-	*id = 97;
+	proof->fence = 97;
+	proof->store = 65536 + 1535 * 4;
 	return 0;
 }
 static int observe(struct i915_request *rq, struct drm_i915_gem_object *o,
@@ -221,6 +248,22 @@ int main(int argc, char **argv)
 	};
 	assert(!i915n_check3_claim(&eb)); /* unreserved driver is unchanged */
 	c->owner = &ops;
+	ce.engine = &engine;
+	ctx.vm = &ctx;
+	c->private_epoch = 7;
+	struct dma_resv resv = {0};
+	struct scatterlist sg[] = { {0x200000,4096}, {0x201000,8192} };
+	struct sg_table st = { sg, 2 };
+	struct i915_vma_resource resource = {
+		.vm=&ctx, .start=65536, .vma_size=12288, .bi.pages=&st
+	};
+	source = (struct drm_gem_object){ &d.drm, 12288, &resv };
+	obj.base = source;
+	obj.mm.pages = &st;
+	vma[1].resource = &resource;
+	vma[1].pages = &st;
+	assert(i915n_check3_backing(c, true));
+	assert(!i915n_check3_backing(c, true));
 	assert(argc == 1 || argc == 2);
 	if (argc == 2)
 		replay_iris(argv[1], eb);
@@ -303,6 +346,36 @@ int main(int argc, char **argv)
 	assert(!i915n_check3_capture(&eb));
 	assert(verifications == 1 && timeline.refs == 1 && rq.refs == 1);
 	assert(c->timeline == &timeline && c->rq == &rq);
+	struct drm_i915_gem_object twin = obj;
+#define REFUSE_EMIT(x,y) do { __typeof__(x) saved = (x); (x) = (y); \
+	assert(i915n_check3_preemit(&eb,&rq,vma,64) == -EIO && c->session.failed && !c->emitted); \
+	(x) = saved; c->session.failed = 0; c->session.primary = 0; } while (0)
+	REFUSE_EMIT(visitor_epoch, 8);
+	REFUSE_EMIT(c->private_epoch, 8);
+	REFUSE_EMIT(c->source, &obj.base);
+	REFUSE_EMIT(obj.base.resv, NULL);
+	REFUSE_EMIT(sg[1].addr, 0x200000);
+	REFUSE_EMIT(sg[0].bytes, 8192);
+	REFUSE_EMIT(st.nents, 1);
+	REFUSE_EMIT(vma[1].obj, &twin);
+	REFUSE_EMIT(resource.start, 69632);
+	REFUSE_EMIT(resource.bi.pages, NULL);
+	REFUSE_EMIT(resource.bi.readonly, true);
+	REFUSE_EMIT(resource.vm, &file);
+	REFUSE_EMIT(c->store, 65536+1534*4);
+	REFUSE_EMIT(c->store, 0x200000+1535*4);
+	REFUSE_EMIT(ce.vm, &file);
+	REFUSE_EMIT(c->fence_seq, 19);
+	REFUSE_EMIT(vma[0].offset, 4096);
+	REFUSE_EMIT(bo[1].offset, 69632);
+	REFUSE_EMIT(d.gpu_error.engine_resets, 1);
+	REFUSE_EMIT(d.closed, true);
+	REFUSE_EMIT(c->bound_owner, NULL);
+#undef REFUSE_EMIT
+	assert(!i915n_check3_preemit(&eb,&rq,vma,64));
+	assert(i915n_check3_preemit(&eb,&rq,vma,64) == -EIO && c->session.failed);
+	c->session.failed=0; c->session.primary=0;
+	puts("CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused");
 	rq.timeline = NULL; /* outside construction it must never be touched */
 	struct n150_c3_job j = {0};
 	struct n150_c3_engine e = {0};
@@ -330,7 +403,9 @@ int main(int argc, char **argv)
 	assert(check3_retired(c, &j, &e) == -EIO && kicks == 2);
 	rq.fence.error = 0;
 	rq.i915n_hw_retired = 1;
+	assert(check3_readback_valid(c, true));
 	d.gpu_error.engine_resets++;
+	assert(!check3_readback_valid(c, true));
 	assert(check3_retired(c, &j, &e) == -EIO && !observations);
 	d.gpu_error.engine_resets--;
 	assert(check3_retired(c, &j, &e) == -ENODATA && observations == 1);

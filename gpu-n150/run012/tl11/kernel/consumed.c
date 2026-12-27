@@ -146,6 +146,12 @@ static int check3_halt(struct i915n_check3 *c)
 	assert(removing && c->stopping && c->cpu_revoked);
 	return 0;
 }
+/* The partial-arm fixture supplies only the visit boundary. The real
+ * SG and identity checks run in first/followup and iommu/chain.sh. */
+static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
+{
+	return c->obj == &obj && pins == 1 && bind;
+}
 #include "consumed.h"
 static int begin(void *a, const u32 *b, u32 ctx, struct n150_c3_grant *g)
 { (void)a; (void)b; (void)ctx; (void)g; assert(0); }

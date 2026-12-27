@@ -21,6 +21,13 @@ void __wrap_glBlitFramebuffer(GLint x0, GLint y0, GLint x1, GLint y1,
 		__real_glBlitFramebuffer(x0,y0,x1,y1,x2,y2,x3,y3,mask,filter);
 }
 
+void __real_glClearBufferfv(GLenum, GLint, const GLfloat *);
+void __wrap_glClearBufferfv(GLenum buffer, GLint index, const GLfloat *value)
+{
+	if (!fault("fill"))
+		__real_glClearBufferfv(buffer, index, value);
+}
+
 static bool rotating;
 void __real_glScissor(GLint, GLint, GLsizei, GLsizei);
 void __wrap_glScissor(GLint x, GLint y, GLsizei w, GLsizei h)
@@ -47,11 +54,14 @@ int __wrap_n150_draw_damage(struct n150_frame *f, struct n150_rotate *p, unsigne
 	return rc;
 }
 
+static bool fence_failed;
 GLsync __real_glFenceSync(GLenum, GLbitfield);
 GLsync __wrap_glFenceSync(GLenum target, GLbitfield flags)
 {
-	if (fault("fence"))
+	if (fault("fence")) {
+		fence_failed = true;
 		return NULL;
+	}
 	return __real_glFenceSync(target, flags);
 }
 
@@ -89,7 +99,7 @@ int __real_n150_canvas_submit(struct n150_canvas *, unsigned, bool);
 int __wrap_n150_canvas_submit(struct n150_canvas *c, unsigned slot, bool top)
 {
 	int rc = __real_n150_canvas_submit(c, slot, top);
-	if (fault("fence") && c->valid)
+	if (fence_failed && c->valid)
 		held(c, c->frame[slot], rc);
 	return rc;
 }

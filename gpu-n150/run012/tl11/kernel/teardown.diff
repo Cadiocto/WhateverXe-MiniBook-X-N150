@@ -27,10 +27,10 @@ index 8ea8567a48ff1022a5ab18ecb317d5bbaa6483dc..aaec9852b381ae69c304eafaba358db8
  
  	/*
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
-index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f729844bb5c12 100644
+index e029edbff96879c8b18252c34b97d2d6d33a31e4..1b7abe104f5039f667cf8300b318f29dd2003023 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ggtt.c
-@@ -535,6 +535,93 @@ static gen8_pte_t gen8_get_pte(void __iomem *addr)
+@@ -535,6 +535,94 @@ static gen8_pte_t gen8_get_pte(void __iomem *addr)
  	return readq(addr);
  }
  
@@ -99,7 +99,7 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
 +
 +			if (!expected)
 +				continue;
-+			if (atomic_read(&life->tlb_failed) || READ_ONCE(gt->reset.flags) ||
++			if (i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags) ||
 +			    base != ggtt->gsm || gen8_get_pte(base + i) !=
 +			    ((pass == 2 || life->ptes_restored) ? 0 : expected))
 +				goto out;
@@ -110,7 +110,8 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
 +		}
 +	}
 +	if (!touched || i915n_owner_status(i915, 0) ||
-+	    !i915n_ggtt_flush_stopped(gt) || i915n_owner_status(i915, 0))
++	    (!life->ptes_restored && !i915n_ggtt_flush_stopped(gt)) ||
++	    i915n_owner_status(i915, 0))
 +		goto out;
 +	life->ptes_restored = true;
 +	ret = 0;
@@ -124,7 +125,7 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  static void gen8_ggtt_insert_page(struct i915_address_space *vm,
  				  dma_addr_t addr,
  				  u64 offset,
-@@ -545,7 +632,7 @@ static void gen8_ggtt_insert_page(struct i915_address_space *vm,
+@@ -545,7 +633,7 @@ static void gen8_ggtt_insert_page(struct i915_address_space *vm,
  	gen8_pte_t __iomem *pte =
  		(gen8_pte_t __iomem *)ggtt->gsm + offset / I915_GTT_PAGE_SIZE;
  
@@ -133,7 +134,30 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  
  	ggtt->invalidate(ggtt);
  }
-@@ -596,16 +683,16 @@ static void gen8_ggtt_insert_entries(struct i915_address_space *vm,
+@@ -592,20 +680,39 @@ static void gen8_ggtt_insert_entries(struct i915_address_space *vm,
+ 	 * not to allow the user to override access to a read only page.
+ 	 */
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	if (vm->i915->i915n.check3.private_epoch) {
++		u64 start = vma_res->start, size = vma_res->node_size;
++		u64 guard = vma_res->guard, bytes = 0;
++
++		if (!ggtt->gsm || !size || !vma_res->bi.pages ||
++		    !IS_ALIGNED(start | size | guard, I915_GTT_PAGE_SIZE) ||
++		    start < guard || start >= vm->total ||
++		    size > vm->total - start || guard > vm->total - start - size)
++			return i915n_memory_fault(vm->i915);
++		for_each_sgt_daddr(addr, iter, vma_res->bi.pages) {
++			if (!IS_ALIGNED(addr, I915_GTT_PAGE_SIZE) || bytes >= size)
++				return i915n_memory_fault(vm->i915);
++			bytes += I915_GTT_PAGE_SIZE;
++		}
++		if (!bytes)
++			return i915n_memory_fault(vm->i915);
++	}
++#endif
+ 	gte = (gen8_pte_t __iomem *)ggtt->gsm;
  	gte += (vma_res->start - vma_res->guard) / I915_GTT_PAGE_SIZE;
  	end = gte + vma_res->guard / I915_GTT_PAGE_SIZE;
  	while (gte < end)
@@ -153,7 +177,7 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  
  	/*
  	 * We want to flush the TLBs only after we're certain all the PTE
-@@ -676,7 +763,7 @@ static void gen8_ggtt_clear_range(struct i915_address_space *vm,
+@@ -676,7 +783,7 @@ static void gen8_ggtt_clear_range(struct i915_address_space *vm,
  		num_entries = max_entries;
  
  	for (i = 0; i < num_entries; i++)
@@ -162,7 +186,7 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  }
  
  static void gen8_ggtt_scratch_range_bind(struct i915_address_space *vm,
-@@ -983,6 +1070,11 @@ static int init_ggtt(struct i915_ggtt *ggtt)
+@@ -983,6 +1090,11 @@ static int init_ggtt(struct i915_ggtt *ggtt)
  	mutex_init(&ggtt->error_mutex);
  #ifdef __illumos__
  	ggtt->vm.i915->i915n.capture_ready = true;
@@ -174,15 +198,12 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  #endif
  	if (ggtt->mappable_end) {
  		/*
-@@ -1179,6 +1271,15 @@ int i915_init_ggtt(struct drm_i915_private *i915)
+@@ -1179,6 +1291,12 @@ int i915_init_ggtt(struct drm_i915_private *i915)
   * one GGTT scratch owner. No assertion about a PPGTT proves this. */
  static bool i915n_ggtt_releasable(struct drm_i915_private *i915)
  {
 +#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
 +	if (i915->i915n.check3.private_epoch) {
-+		if (i915->i915n.phase == I915N_MASTER && !i915->i915n.pte_shadow)
-+			return lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
-+			       !i915n_release_blocked(i915);
 +		return i915n_terminal(i915) &&
 +		       i915->i915n.gt[0] == I915N_GT_NONE;
 +	}
@@ -190,7 +211,18 @@ index e029edbff96879c8b18252c34b97d2d6d33a31e4..a381422f33f52a079933ea89b55f7298
  	return i915->i915n.phase == I915N_MASTER &&
  	       lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
  	       !i915n_release_blocked(i915);
-@@ -1634,6 +1735,22 @@ static int gen8_gmch_probe(struct i915_ggtt *ggtt)
+@@ -1202,8 +1320,8 @@ bool i915n_ggtt_drain_freed(struct drm_i915_private *i915)
+ }
+ 
+ /*
+- * Only the serialized, pre-submission prefix reaches this point. The
+- * caller has stopped admission and verified BME release. Scratch
++ * Only the serialized pre-submission prefix or the terminal owner
++ * with no GT can reach this point after BME release. Scratch
+  * remains pinned until the authorized unbind phase. Never force-unbind VMAs, aliasing tables or a busy fence here.
+  */
+ int i915n_ggtt_close_maps(struct drm_i915_private *i915)
+@@ -1634,6 +1752,22 @@ static int gen8_gmch_probe(struct i915_ggtt *ggtt)
  
  	ggtt->vm.pte_decode = gen8_ggtt_pte_decode;
  
@@ -349,10 +381,10 @@ index 000980a6611454f7df566e0bcd6f9d944bcf73b7..cd2222d5bbf2811da1d814da35712031
  		va_list args;
  
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.c
-index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..28f5f604a722269d3a23065e0d2e77ee47394f71 100644
+index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..b3f9d9b3a98886e434be9ec281e313ec5f5531f3 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_tlb.c
-@@ -121,6 +121,49 @@ static int mmio_invalidate_full(struct intel_gt *gt)
+@@ -121,6 +121,51 @@ static int mmio_invalidate_full(struct intel_gt *gt)
  #ifdef __illumos__
  /* Hold the awake set across issue AND completion. A sleeping engine or a
   * reset-induced zero read cannot stand in for TLB invalidation here. */
@@ -373,12 +405,13 @@ index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..28f5f604a722269d3a23065e0d2e77ee
 +		return false;
 +	for_each_engine(engine, gt, id) {
 +		if (engine->mask != BIT(id) || engine->id != id ||
++		    engine->uncore != u || engine->i915 != gt->i915 ||
 +		    engine->gt != gt || !engine->tlb_inv.request ||
 +		    !engine->tlb_inv.done)
 +			return false;
 +		seen |= engine->mask;
 +	}
-+	if (seen != mask)
++	if (seen != mask || i915n_owner_status(gt->i915, 0))
 +		return false;
 +	intel_gt_mcr_lock(gt, &flags);
 +	spin_lock(&u->lock);
@@ -395,7 +428,8 @@ index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..28f5f604a722269d3a23065e0d2e77ee
 +	for_each_engine(engine, gt, id)
 +		if (wait_for_invalidate(engine))
 +			return false;
-+	return !READ_ONCE(gt->reset.flags) && mask == READ_ONCE(gt->info.engine_mask);
++	return !READ_ONCE(gt->reset.flags) && !i915n_owner_status(gt->i915, 0) &&
++	       mask == READ_ONCE(gt->info.engine_mask);
 +}
 +
 +#endif
@@ -403,7 +437,7 @@ index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..28f5f604a722269d3a23065e0d2e77ee
  {
  	struct i915_gpu_error *error = &gt->i915->gpu_error;
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..7a7c941ac4d16ca3f543a9bfbee0791d25c01ff3 100644
+index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bceadad9bfd2d 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 @@ -360,6 +360,12 @@ static int i915_driver_mmio_probe(struct drm_i915_private *dev_priv)
@@ -419,7 +453,20 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..7a7c941ac4d16ca3f543a9bfbee0791d
  		ret = drmm_add_action_or_reset(&dev_priv->drm,
  					       intel_uncore_fini_mmio,
  					       gt->uncore);
-@@ -1319,6 +1325,9 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
+@@ -744,6 +750,12 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+ 	struct i915n_lifetime *life = &dev_priv->i915n;
+ 	int ret;
+ 
++#if defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* A private BAR has no DRMM callback. Retain the whole partial
++	 * probe unless the reserved owner completes the dedicated stop. */
++	if (life->check3.private_epoch && (dev_priv->uncore.regs || life->pte_shadow))
++		return -EIO;
++#endif
+ 	/* Only this prefix predates display setup, IRQs and GEM submission. */
+ 	if (life->phase != I915N_MASTER || i915n_owner_status(dev_priv, 0) ||
+ 	    life->irq_ready || life->irq_error || life->display_ready ||
+@@ -1319,6 +1331,9 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
  	    (i915->params.enable_guc != -1 && i915->params.enable_guc != 0))
  		return -EOPNOTSUPP;
  	i915->params.enable_guc = 0;
@@ -429,8 +476,168 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..7a7c941ac4d16ca3f543a9bfbee0791d
  	c->private_epoch = epoch;
  	return 0;
  }
+@@ -1647,6 +1662,142 @@ out:
+ 	return ret;
+ }
+ 
++/* Published to the GEM and VM workers only after unplug, IRQ removal
++ * and both independent receipts. No worker may re-open normal IO. */
++bool i915n_terminal(struct drm_i915_private *i915)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct i915n_check3 *c = &life->check3;
++	u64 gen = smp_load_acquire(&life->teardown_epoch);
++
++	return gen && c->i915 == i915 && c->private_epoch == gen &&
++	       c->owner && !c->stopping && life->phase == I915N_LIVE &&
++	       READ_ONCE(life->mmio_ready) && !READ_ONCE(i915->irqs_enabled) &&
++	       !atomic_read_acquire(&i915->irq_gate) &&
++	       c->session.last.grant.generation == gen &&
++	       c->session.last.stop.idle_generation == gen &&
++	       c->session.last.stop.drain_generation == gen &&
++	       c->session.last.stop.flags == N150_C3_STOP_OK &&
++	       !c->session.last.stop.reserved && c->cpu_revoked && c->halted &&
++	       !c->session.live && c->session.spent && life->ptes_restored &&
++	       READ_ONCE(life->closed) && !life->irq_ready && !life->irq_error &&
++	       atomic_read_acquire(&life->submission_gate) == I915N_SUBMIT_STOP &&
++	       lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
++	       !i915n_release_blocked(i915);
++}
++
++static bool check3_workers_idle(struct intel_gt *);
++static bool check3_parked(struct intel_gt *);
++static bool check3_forcewake_idle(struct intel_uncore *);
++
++static bool i915n_terminal_owner(struct drm_i915_private *i915, u64 gen)
++{
++	return i915n_terminal(i915) && i915->i915n.teardown_epoch == gen &&
++	       lkpi_npe_unbinding(&i915->drm, gen);
++}
++
++static int i915n_reap(struct drm_i915_private *i915, u64 gen)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct llist_node *bos, *vms, *node, *next;
++	unsigned long flags;
++
++	spin_lock_irqsave(&life->defer_lock, flags);
++	if (life->teardown_epoch || !gen) {
++		spin_unlock_irqrestore(&life->defer_lock, flags);
++		return -EIO;
++	}
++	smp_store_release(&life->teardown_epoch, gen);
++	bos = llist_del_all(&life->deferred_bo);
++	vms = llist_del_all(&life->deferred_vm);
++	spin_unlock_irqrestore(&life->defer_lock, flags);
++	/* As in i915_vm_release and i915_gem_free_object. The zero-ref
++	 * owner is transferred once. Never resurrect a kref or DMA map. */
++	llist_for_each_safe(node, next, vms) {
++		struct i915_address_space *vm =
++			llist_entry(node, struct i915_address_space, i915n_held);
++
++		queue_work(i915->wq, &vm->release_work);
++	}
++	llist_for_each_safe(node, next, bos) {
++		struct drm_i915_gem_object *obj =
++			llist_entry(node, struct drm_i915_gem_object, freed);
++
++		atomic_inc(&i915->mm.free_count);
++		if (llist_add(&obj->freed, &i915->mm.free_list))
++			queue_work(i915->wq, &i915->mm.free_work);
++	}
++	i915_gem_drain_workqueue(i915);
++	return i915n_terminal_owner(i915, gen) ? 0 : -EIO;
++}
++
++static int i915n_private_release(struct drm_i915_private *i915, u64 gen)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct intel_gt *gt = to_gt(i915);
++	struct pci_dev *d = to_pci_dev(i915->drm.dev);
++	int ret;
++
++	if (!gt || !gt->ggtt || !life->ptes_restored || !life->pte_shadow ||
++	    !life->vm_initialized || !life->fences_ready || !life->gem_registered ||
++	    life->hw != I915N_OPREGION || life->pm_enabled || !life->display_ready ||
++	    life->check3.private_epoch != gen || life->scratch[0] ||
++	    !i915->wq || !i915->unordered_wq || life->irq_ready || d->lkpi_irq ||
++	    intel_uc_uses_guc(&gt->uc) || READ_ONCE(gt->reset.flags) ||
++	    !check3_workers_idle(gt) || !check3_parked(gt) ||
++	    !check3_forcewake_idle(gt->uncore) || !i915n_unbinding(i915, gen))
++		return -EIO;
++
++	ret = i915n_reap(i915, gen);
++	if (ret)
++		return ret;
++	if (!list_empty(&i915->gem.contexts.list) ||
++	    !list_empty(&gt->timelines.active_list) ||
++	    !check3_parked(gt) || !check3_workers_idle(gt))
++		return -EBUSY;
++	ret = i915n_gt_dispose(gt);
++	if (ret)
++		return ret;
++	i915_gem_drain_workqueue(i915);
++	flush_workqueue(i915->unordered_wq);
++	rcu_barrier();
++	if (!i915n_ggtt_drain_freed(i915) || !i915n_terminal_owner(i915, gen) ||
++	    !list_empty(&gt->closed_vma) || !list_empty(&i915->gem.contexts.list) ||
++	    !list_empty(&gt->timelines.active_list))
++		return -EIO;
++
++	ret = i915n_ggtt_close_maps(i915);
++	if (ret || !i915n_terminal_owner(i915, gen))
++		return ret ?: -EIO;
++	i915_ggtt_driver_release(i915);
++	if (!i915n_ggtt_drain_freed(i915) || gt->ggtt->vm.scratch[0] ||
++	    kref_read(&gt->ggtt->vm.resv_ref) != 1 || !i915n_terminal_owner(i915, gen))
++		return -EIO;
++	i915_ggtt_driver_late_release(i915);
++	if (life->vm_initialized || !i915n_terminal_owner(i915, gen))
++		return -EIO;
++	intel_memory_regions_driver_release(i915);
++	if (!i915n_ggtt_drain_freed(i915) || !i915n_terminal_owner(i915, gen))
++		return -EIO;
++	intel_opregion_cleanup(i915->display);
++	i915_perf_fini(i915);
++	i915_driver_mmio_release(i915);
++	if (!check3_forcewake_idle(gt->uncore) || !i915n_terminal_owner(i915, gen))
++		return -EIO;
++	ret = i915n_uncore_dispose(i915);
++	if (ret || !i915n_terminal_owner(i915, gen))
++		return ret ?: -EIO;
++	kvfree(life->pte_shadow);
++	life->pte_shadow = NULL;
++	life->pte_count = 0;
++	life->mmio_ready = life->gem_registered = life->display_ready = false;
++	life->hw = I915N_HW_NONE;
++	/* The reserved parent still owns DRM and its data object. Do not
++	 * issue drm_dev_put, free the wrapper or replay normal remove. */
++	pci_set_drvdata(d, NULL);
++	return pci_get_drvdata(d) ? -EIO : 0;
++}
++
+ static int i915n_check3_unbind(struct drm_i915_private *i915)
+ {
+ 	struct i915n_lifetime *life = &i915->i915n;
+@@ -1678,9 +1829,13 @@ static int i915n_check3_unbind(struct drm_i915_private *i915)
+ 	    !i915n_unbinding(i915, generation))
+ 		return -EIO;
+ 
+-	/* No general GT/MMIO/GGTT teardown yet. In particular do not reuse
+-	 * MASTER rollback or let the PCI wrapper collect the owner's BO. */
+-	return -EOPNOTSUPP;
++	/* No retry after the first irreversible release. Mark any failure
++	 * terminal even if a lower layer reported ordinary contention. */
++	if (i915n_private_release(i915, generation)) {
++		i915n_memory_fault(i915);
++		return -EIO;
++	}
++	return 0;
+ }
+ #endif
+ 
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
-index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..3d920b6e153a2ed407b24150488db73b2d3a59c8 100644
+index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..9c2c2d92472406dbd8c0c086c93b71f77b95cc53 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
 @@ -174,6 +174,15 @@ struct i915_selftest_stash {
@@ -449,14 +656,12 @@ index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..3d920b6e153a2ed407b24150488db73b
  #endif
  	enum { I915N_NEW, I915N_EARLY, I915N_MASTER, I915N_ACTIVE, I915N_LIVE } phase;
  	enum { I915N_HW_NONE, I915N_PERF, I915N_GGTT, I915N_REGIONS, I915N_OPREGION } hw;
-@@ -393,6 +402,15 @@ bool i915n_submission_enter(struct drm_i915_private *i915);
+@@ -393,6 +402,13 @@ bool i915n_submission_enter(struct drm_i915_private *i915);
  void i915n_submission_exit(struct drm_i915_private *i915);
  #endif
  
 +#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
-+#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
 +bool i915n_ggtt_flush_stopped(struct intel_gt *gt);
-+#endif
 +int i915n_ggtt_restore(struct drm_i915_private *i915);
 +int i915n_uncore_dispose(struct drm_i915_private *i915);
 +bool i915n_terminal(struct drm_i915_private *i915);

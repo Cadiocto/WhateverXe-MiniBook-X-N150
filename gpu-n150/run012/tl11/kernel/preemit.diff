@@ -1,0 +1,28 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+index 08f1a18398f23d011262c1b10937ecfd6477c841..f63ef0a6af1bd89013c88f408cbb4060e4b7d155 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -2373,6 +2373,11 @@ secure_batch:
+ 	return 0;
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++static int i915n_check3_preemit(struct i915_execbuffer *, struct i915_request *,
++			       struct i915_vma *, u64);
++#endif
++
+ static int eb_request_submit(struct i915_execbuffer *eb,
+ 			     struct i915_request *rq,
+ 			     struct i915_vma *batch,
+@@ -2401,6 +2406,11 @@ static int eb_request_submit(struct i915_execbuffer *eb,
+ 			return err;
+ 	}
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	err = i915n_check3_preemit(eb, rq, batch, batch_len);
++	if (err)
++		return err;
++#endif
+ 	err = rq->context->engine->emit_bb_start(rq,
+ 						 i915_vma_offset(batch) +
+ 						 eb->batch_start_offset,

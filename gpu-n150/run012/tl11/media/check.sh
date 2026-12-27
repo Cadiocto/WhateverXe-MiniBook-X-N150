@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Usage: check.sh DESKTOP_CHECK_OUT NEW_OUT [LINUX_HEADER_CHECKOUT]
+# Usage: check.sh DESKTOP_CHECK_OUT NEW_OUT [LINUX_HEADER_CHECKOUT [MESA XCB_INCLUDE]]
 set -euo pipefail
 m=$(cd "$(dirname "$0")" && pwd)
 desktop=$(cd "$1" && pwd)
