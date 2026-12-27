@@ -84,6 +84,21 @@ def markers(text):
     return m
 
 
+def screen_markers(ppm, data):
+    # Avoid OCR oversubscription on the two-vCPU runner. Missed observations
+    # are counted and never converted to a milestone.
+    try:
+        result=sp.run(['tesseract',ppm,'stdout','--psm','6'],
+                      env=dict(os.environ,OMP_THREAD_LIMIT='1',OMP_NUM_THREADS='1'),
+                      capture_output=True,timeout=4)
+        if result.returncode==0:
+            return markers(result.stdout.decode(errors='replace'))
+    except sp.TimeoutExpired:
+        pass
+    data['missing_frames']=data.get('missing_frames',0)+1
+    return set()
+
+
 def goal(mode, seen):
     if 'panic' in seen:
         return False
@@ -170,9 +185,7 @@ def run_vm(root, tag, mode, uefi):
                         last=elapsed
                         ppm=str(d/'visible.ppm')
                         qmp(p,'screendump',filename=ppm)
-                        result=sp.run(['tesseract',ppm,'stdout','--psm','6'],capture_output=True,timeout=10)
-                        if result.returncode==0:
-                            seen.update(markers(result.stdout.decode(errors='replace')))
+                        seen.update(screen_markers(ppm, data))
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):

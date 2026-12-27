@@ -8,6 +8,16 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_timeout_does_not_confirm_kernel(self):
+        from unittest.mock import patch
+        data={}
+        with patch.object(vm.sp,'run',side_effect=vm.sp.TimeoutExpired('ocr',4)):
+            missed=vm.screen_markers('image',data)
+        self.assertEqual(missed,set())
+        self.assertEqual(data,{'missing_frames':1})
+        self.assertFalse(vm.goal('after-kernel',{'loader'}|missed))
+        self.assertFalse(vm.goal('cold',{'os'}|missed))
+
     def test_isolation(self):
         for efi in (False,True):
             args=vm.vm_args(Path('/case-one'),efi)
