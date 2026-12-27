@@ -92,7 +92,7 @@ index 77ea8f15231e876c758ca6a1d26d0fa9c3a2c788..ed3d187de223c89c3e67d3a4015606dc
  			return (DDI_FAILURE);
  		}
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a30288fc27124 100644
+index 089419e048596d249ccc8edd98a372a62090d3aa..eafa59de635014c7a5224542d03620681ae8af05 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
 @@ -1680,11 +1680,25 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
@@ -123,7 +123,18 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  		a->na_reader = B_FALSE;
  	}
  	mutex_exit(&DEVI(dip)->devi_lock);
-@@ -1815,7 +1829,10 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+@@ -1762,6 +1776,10 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
+ 	return (hits == 1);
+ }
+ 
++#ifdef IMMU_NPE_RETIRE
++static boolean_t immu_offer_empty(pgtable_t *);
++#endif
++
+ static uint_t
+ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+     dev_info_t *rdip, const void *reservation, uint_t op)
+@@ -1815,12 +1833,16 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
  		hw_rce_t *entry;
  
  		result = NPE_DMA_CONTEXT;
@@ -135,7 +146,13 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  		    r->nr_did != dom->dom_did ||
  		    r->nr_asr != dom->dom_pgtable_root->hwpg_paddr ||
  		    !rw_tryenter(&it->immu_ctx_rwlock, RW_WRITER))
-@@ -1875,10 +1892,8 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+ 			goto unit_out;
+ 		if (r->nr_gen != 0 &&
++		    (!r->nr_screen || immu_offer_empty(dom->dom_pgtable_root)) &&
+ 		    immu_audit_context_locked(it, dom, rdip, 0, 0x10,
+ 		    op != 4) && r->nr_root == it->immu_ctx_root->hwpg_paddr) {
+ 			ct = *(pgtable_t **)it->immu_ctx_root->swpg_next_array;
+@@ -1875,10 +1897,8 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
  	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(parent) ||
  	    !ndi_dev_is_persistent_node(rdip))
  		return (result);
@@ -147,7 +164,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  	if (!immu_audit_reader(rdip, B_TRUE))
  		goto end_child;
  	mutex_enter(&DEVI(rdip)->devi_lock);
-@@ -1911,11 +1926,8 @@ done:
+@@ -1911,11 +1931,8 @@ done:
  	if (!immu_audit_reader(rdip, B_FALSE))
  		result = NPE_DMA_STALE;
  end_child:
@@ -159,7 +176,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  	return (result);
  }
  
-@@ -2010,9 +2022,33 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+@@ -2010,9 +2027,33 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
   * domain pointer until membership in the pinned lists has been checked.
   * Recheck all legacy slots even on a repeated claim and on consumption.
   * Neither the target entry nor a previous DRAIN rules out another alias. */
@@ -191,11 +208,16 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +
 +static boolean_t
 +immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
-+    boolean_t terminal, int reserve)
++    boolean_t terminal, boolean_t sealed, int reserve)
  {
  	const domain_t *dom = r->nr_domain;
  	immu_t *it;
-@@ -2047,13 +2083,33 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+@@ -2043,17 +2084,37 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+ 	    immu_audit_domain(it, dom) && dom->dom_dip == dip &&
+ 	    dom->dom_maptype == IMMU_MAPTYPE_XLATE &&
+ 	    dom->dom_did == r->nr_did &&
+-	    it->immu_retiring_gen == (terminal ? r->nr_gen : 0) &&
++	    it->immu_retiring_gen == (sealed ? r->nr_gen : 0) &&
  	    it->immu_retired_gen == (terminal ? r->nr_gen : 0) &&
  	    (!terminal || (it->immu_retired_did == r->nr_did &&
  	    it->immu_retired_asr == r->nr_asr && it->immu_retired_wait)) &&
@@ -208,7 +230,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
  		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
-+		if (ok && r->nr_screen && !terminal)
++		if (ok && r->nr_screen)
 +			ok = immu_offer_empty(dom->dom_pgtable_root);
 +		if (ok && reserve == 1) {
 +			ok = it->immu_offer == NULL;
@@ -230,7 +252,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  		rw_exit(&it->immu_ctx_rwlock);
  	}
  	mutex_exit(&it->immu_lock);
-@@ -2062,6 +2118,182 @@ out:
+@@ -2062,6 +2123,184 @@ out:
  	return (ok);
  }
  
@@ -238,7 +260,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
 +    boolean_t terminal)
 +{
-+	return (immu_offer_check(dip, r, terminal, 0));
++	return (immu_offer_check(dip, r, terminal, terminal, 0));
 +}
 +
 +/* Only the two MEM64 BAR profile is understood. No identity-mapping
@@ -312,13 +334,15 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +	if (!take || !dip || !pdip || dip == pdip || servicing_interrupt() ||
 +	    ddi_get_parent(dip) != pdip || !(root = ddi_get_parent(pdip)) ||
 +	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(pdip) ||
-+	    !immu_console_valid(s))
++	    s == NULL)
++		return (EINVAL);
++	bcopy(s, &frozen, sizeof (frozen));
++	if (!immu_console_valid(&frozen))
 +		return (EINVAL);
 +	/* This first scan includes the BDF hash under both tree holds.
 +	 * The locked scan below then binds the actual domain and ASR. */
 +	if (immu_audit_inventory(dip) != NPE_DMA_CPU_ONLY)
 +		return (ENOTSUP);
-+	bcopy(s, &frozen, sizeof (frozen));
 +	a = &DEVI(dip)->devi_npe_audit;
 +	r = &a->na_retire;
 +	if (!immu_retire_enter(dip, pdip))
@@ -351,27 +375,27 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +	r->nr_did = d->dom_did;
 +	r->nr_token.dip = dip;
 +	r->nr_token.generation = gen;
-+	r->nr_token.command = s->command;
++	r->nr_token.command = frozen.command;
 +	r->nr_thread = curthread;
-+	r->nr_screen = s->screen;
-+	r->nr_idle = s->engine;
-+	r->nr_drain = s->fabric;
++	r->nr_screen = frozen.screen;
++	r->nr_idle = frozen.engine;
++	r->nr_drain = frozen.fabric;
 +	if (!immu_retire_identity(dip, pdip, gen) ||
-+	    !immu_offer_check(dip, r, B_FALSE, 1)) {
++	    !immu_offer_check(dip, r, B_FALSE, B_FALSE, 1)) {
 +		bzero(r, sizeof (*r));
 +		goto done;
 +	}
 +	r->nr_window.owner = &r->nr_token;
-+	r->nr_window.cpu_limit = s->limit;
++	r->nr_window.cpu_limit = frozen.limit;
 +	r->nr_window.image.bdf = PCI_REG_MAKE_BDFR(0, 2, 0, 0);
 +	for (i = 0; i < 2; ++i) {
 +		npe_slot_t *b = &r->nr_window.image.slot[i * 2];
 +		b->hi = r->nr_window.image.bdf | PCI_ADDR_MEM64 |
 +		    (i ? PCI_PREFETCH_B | 0x18 : 0x10);
-+		b->bus = s->bus[i];
-+		b->length = s->size[i];
++		b->bus = frozen.bus[i];
++		b->length = frozen.size[i];
 +		b->rnumber = i + 1;
-+		r->nr_window.cpu[i * 2] = s->cpu[i];
++		r->nr_window.cpu[i * 2] = frozen.cpu[i];
 +	}
 +	r->nr_bar_image = &r->nr_window;
 +	r->nr_bar_bytes = sizeof (r->nr_window);
@@ -389,7 +413,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +	    bcmp(s, &frozen, sizeof (frozen)) || !immu_console_valid(s))
 +		goto retain;
 +	if (!r->nr_grant) {
-+		if (!immu_offer_check(dip, r, B_FALSE, -1))
++		if (!immu_offer_check(dip, r, B_FALSE, B_FALSE, -1))
 +			goto retain;
 +		bzero(r, sizeof (*r));
 +		if (!error)
@@ -413,7 +437,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  /*
   * Private, paired NPE/LinuxKPI ABI. Acquire a COPY for validation without
   * pinning anything. A second call commits only the same frozen bytes and
-@@ -2089,6 +2321,8 @@ i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
+@@ -2089,6 +2328,8 @@ i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
  		return (EBUSY);
  	r = &DEVI(dip)->devi_npe_audit.na_retire;
  	if (!r->nr_offer || r->nr_grant || r->nr_stage ||
@@ -422,7 +446,15 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  	    !r->nr_bar_image || r->nr_bar_bytes != bytes ||
  	    r->nr_child_ops || r->nr_parent_ops || r->nr_idle_gen ||
  	    r->nr_qi_gen || r->nr_drain_gen ||
-@@ -2166,7 +2400,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2155,6 +2396,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	dev_info_t *pdip;
+ 	boolean_t ok;
+ 	uint_t status, expect;
++	uint64_t pending_drain = 0;
+ 
+ 	if (receipt == NULL)
+ 		return (EINVAL);
+@@ -2166,7 +2408,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -431,7 +463,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
  		immu_retire_exit(dip, pdip);
  		return (ENOTSUP);
  	}
-@@ -2182,6 +2416,63 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2182,10 +2424,68 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  		immu_retire_exit(dip, pdip);
  		return (ok ? 0 : EBUSY);
  	}
@@ -481,21 +513,49 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a3028
 +		    watermark.screen != r->nr_screen || did != r->nr_did ||
 +		    event.serial <= watermark.serial || event.did != did ||
 +		    event.sid != 0x10 || event.completed != bits ||
-+		    event.kind != (op == IDLE ? NPE_ENGINE : NPE_FABRIC))
++		    event.kind != kind ||
++		    !immu_offer_check(dip, r, op == DRAIN, B_TRUE, 0))
 +			goto fault;
 +		if (op == IDLE) {
 +			r->nr_idle_serial = event.serial;
 +			r->nr_idle_gen = gen;
 +		} else {
-+			r->nr_drain_serial = event.serial;
-+			r->nr_drain_gen = gen;
++			/* The live fabric walk below can still veto DRAIN. */
++			pending_drain = event.serial;
 +		}
 +		r->nr_stage = op - 1;
 +	}
  	if (!immu_retire_pinned(dip, pdip) || r->nr_stage != op - 1 ||
  	    r->nr_idle_gen != (op >= IDLE ? gen : 0) ||
  	    r->nr_qi_gen != (op >= DRAIN ? gen : 0) ||
-@@ -2254,6 +2545,12 @@ again:
+-	    r->nr_drain_gen != (op >= DRAIN ? gen : 0))
++	    r->nr_drain_gen != (op >= DRAIN && !pending_drain ? gen : 0))
+ 		goto fault;
+ 	if (op == CONSUMED && !immu_retire_current(dip, r, B_TRUE))
+ 		goto fault;
+@@ -2201,7 +2501,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 			return (EBUSY);
+ 		}
+ 		if (status != expect || r->nr_stage != IN_PROGRESS ||
+-		    r->nr_drain_gen != (op == DRAIN ? gen : 0) ||
++		    r->nr_drain_gen != (op == DRAIN && !pending_drain ? gen : 0) ||
+ 		    r->nr_qi_gen != (op == DRAIN ? gen : 0) ||
+ 		    r->nr_idle_gen != (op == SEAL ? 0 : gen) ||
+ 		    !immu_retire_pinned(dip, pdip) ||
+@@ -2209,6 +2509,12 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 			goto fault;
+ 		if (op == REVOKE)
+ 			r->nr_qi_gen = gen;
++		if (pending_drain) {
++			if (!immu_retire_current(dip, r, B_TRUE))
++				goto fault;
++			r->nr_drain_serial = pending_drain;
++			r->nr_drain_gen = gen;
++		}
+ 	}
+ 	r->nr_stage = op;
+ 	*receipt = gen;
+@@ -2254,6 +2560,12 @@ again:
  #if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
      defined(IMMU_NPE_RETIRE)
  	/* Also recheck after abandoning a reader for a writer. */

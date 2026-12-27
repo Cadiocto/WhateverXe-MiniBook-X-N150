@@ -24,6 +24,9 @@ static int sample(const void *p,npe_sample_t *s,unsigned kind)
         return 0;
 #endif
     }
+    if ((scenario==56 && kind==1) || (scenario==58 && kind==2))
+        second_level[511]=0x6003;
+    if (scenario==57 && kind==2) entries[255][255].lo=0x4001;
     if (scenario>=30 && (unsigned)((scenario-30)/10+1)==kind) {
         switch(scenario%10){
         case 0: return 5;
@@ -103,7 +106,12 @@ static int attempt(int i){
 int main(void)
 {
     uint64_t last=0;
-    for (int i=0;i<56;i++){
+    #ifdef BEFORE_WATERMARK
+    int limit=56;
+#else
+    int limit=60;
+#endif
+    for (int i=0;i<limit;i++){
         int err=attempt(i);
         CHECK(!locks && !depth && !rw && !posts && !refs);
         if(i>=50 && i<54){
@@ -138,6 +146,22 @@ int main(void)
             continue;
         }
 #endif
+        if (i>=56) {
+            unsigned phase=i==56?2:i==59?5:4;
+            for (unsigned j=2;j<phase;j++) CHECK(!advance(j,last));
+            if (i==59) links[511]=&unity;
+            int rc=advance(phase,last);
+#ifdef BEFORE_LATE
+            outprint("Before late recheck: case %d rc %d idle %d drain %d\n",
+                i,rc,rec->nr_idle_gen!=0,rec->nr_drain_gen!=0);
+#else
+            CHECK(rc && dev.devi_npe_audit.na_quarantine);
+            CHECK(i!=56 || (!rec->nr_idle_gen && !posts));
+            CHECK(i==59 || (!rec->nr_drain_gen && !rec->nr_drain_serial));
+#endif
+            CHECK(!depth && !refs && !locks && !rw);
+            continue;
+        }
         if((i>=30 && i<40) || i==54){
             CHECK(advance(2,last) && !rec->nr_idle_gen && !posts);
         } else {
@@ -153,6 +177,9 @@ int main(void)
 #endif
 #ifndef BEFORE_WATERMARK
     outprint("IDLE and DRAIN stale same-generation refusals PASS.\n");
+#ifndef BEFORE_LATE
+    outprint("Four late table/alias changes refused, no premature stamps.\n");
+#endif
 #endif
     outprint("NPE -> LKPI -> IMMU: 50 base RAM schedules. 27 refusals/cancels, 2 retained post-commit, 20 independent event failures, one terminal path. No hardware evidence.\n");
     return 0;

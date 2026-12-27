@@ -11,6 +11,7 @@ echo 'struct dev_ops *ddi_get_driver(dev_info_t *d){return ((struct dev_info*)d)
 echo 'int' >> "$out/test.c"
 sed -n '/^npe_display_transfer(/,/^}/p' "$out/npe.i" >> "$out/test.c"
 if [[ ${3:-} == before-root ]]; then echo "#define BEFORE_ROOT" >> "$out/test.c"; fi
-if [[ ${3:-} == before-* ]]; then echo "#define BEFORE_WATERMARK" >> "$out/test.c"; fi
+if [[ ${3:-} == before-late ]]; then echo "#define BEFORE_LATE" >> "$out/test.c"; fi
+if [[ ${3:-} == before-root || ${3:-} == before-watermark ]]; then echo "#define BEFORE_WATERMARK" >> "$out/test.c"; fi
 cat "$v/transfer.c" >> "$out/test.c"
 bash "$v/link.sh" "$root" "$out" "$v/recipient.c"

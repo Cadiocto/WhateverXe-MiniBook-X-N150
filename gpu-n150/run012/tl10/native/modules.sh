@@ -36,8 +36,8 @@ for f,(_,sha) in json.load(open('profile.json'))['overlay'].items():
     if hashlib.sha256((pathlib.Path(sys.argv[1])/f).read_bytes()).hexdigest()!=sha:
         raise SystemExit('mismatched provider source '+f)
 PY
-    nm -g --defined-only "$GPU_PROVIDER_ROOT"/platform/i86pc/kernel/amd64/unix         "$GPU_PROVIDER_ROOT"/kernel/amd64/genunix > "$out/kernel.nm"
-    nm -g --defined-only "$GPU_PROVIDER_ROOT/platform/i86pc/kernel/drv/amd64/npe" > "$out/npe.nm"
+    /usr/gnu/bin/nm -g --defined-only "$GPU_PROVIDER_ROOT"/platform/i86pc/kernel/amd64/unix         "$GPU_PROVIDER_ROOT"/kernel/amd64/genunix > "$out/kernel.nm"
+    /usr/gnu/bin/nm -g --defined-only "$GPU_PROVIDER_ROOT/platform/i86pc/kernel/drv/amd64/npe" > "$out/npe.nm"
     for s in i_ddi_npe_{retire_v2,dma_free_checked,bar_v1,offer_v1,retire_pin_locked,map_as_v1,unload_v1} immu_retire_batch immu_retire_confirm; do
         [[ $(grep -c " T $s$" "$out/kernel.nm") == 1 ]]
     done
@@ -65,8 +65,8 @@ for a in A0 A1; do
             build_module
             test -s "obj64/$m"
         done
-        nm -g "$intel/linuxkpi/obj64/linuxkpi" > "$out/$a/lkpi.nm"
-        nm -g "$intel/drm_core/obj64/drm_core" > "$out/$a/drm.nm"
+        /usr/gnu/bin/nm -g "$intel/linuxkpi/obj64/linuxkpi" > "$out/$a/lkpi.nm"
+        /usr/gnu/bin/nm -g "$intel/drm_core/obj64/drm_core" > "$out/$a/drm.nm"
         grep ' T drm_illumos_gem_revoke_mappings$' "$out/$a/drm.nm"
         if [[ $profile == paired ]]; then
             for s in prepare accept cancel; do grep " T lkpi_npe_$s$" "$out/$a/lkpi.nm"; done
@@ -81,7 +81,7 @@ for a in A0 A1; do
             expected=158
             if [[ $a == A1 ]]; then expected=165; fi
             [[ $(find "${variant}64/obj" -name '*.o' | wc -l) == $((expected+134*display)) ]]
-            nm -g "${variant}64/i915n" > "$out/$a/$variant.nm"
+            /usr/gnu/bin/nm -g "${variant}64/i915n" > "$out/$a/$variant.nm"
             grep ' U drm_illumos_gem_revoke_mappings$' "$out/$a/$variant.nm"
         done
     ) 2>&1 | tee "$out/$a.log"
