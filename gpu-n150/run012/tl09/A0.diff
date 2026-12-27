@@ -813,3 +813,132 @@ index 11a9b18fd73c735a75cab2b96f8c32698bf70d3d..4d357cbc2932a53fadbab935079edb2c
 +    let Some(gem) = core.device().and_then(|d| d.gem().cloned()) else { return neg(Errno::ENODEV) };
 +    if gem.revoke_mappings() { 0 } else { neg(Errno::EBUSY) }
 +}
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index a553deffd13d0fd9640b2499e6f7640f42b13d12..311485151dd6972f2979f744c26df27c71330f63 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -137,6 +137,8 @@ struct lkpi_pdev {
+ 	bool lp_devres_started;
+ 	bool lp_had_drm;
+ 	bool lp_releasable;
++	struct lkpi_bar_translation lp_frozen;
++	uint64_t lp_bar_generation;
+ 	const struct lkpi_bar_translation *lp_translation;
+ 	bool lp_held;			/* foreign: ndi_hold_devi() */
+ 	bool lp_cached;			/* foreign: on lkpi_pci_foreign */
+@@ -309,6 +311,8 @@ lkpi_io_final(struct lkpi_pdev *lp)
+ #ifdef LKPI_NPE_RETIRE
+ /* Deliberately unresolved on unmodified kernels. No weak fallback,
+  * function-pointer provider, or receipt furnished by the caller. */
++extern int i_ddi_npe_bar_v1(dev_info_t *, void *, size_t, const void **,
++    uint64_t *, boolean_t);
+ extern int i_ddi_npe_retire_v2(dev_info_t *, const void *, uint64_t,
+     uint_t, uint64_t *);
+ #endif
+@@ -1500,12 +1504,16 @@ lkpi_bar_open_locked(struct lkpi_pdev *lp)
+ 	return (!(lkpi_io_read(lp) & LKPI_IO_STOP) &&
+ 	    !lp->lp_closed && !lp->lp_maps_closed && lp->lp_probe_started &&
+ 	    lp->lp_driver_held && lp->lp_translation && lp->lp_grant &&
++	    lp->lp_translation == &lp->lp_frozen && lp->lp_bar_generation &&
++	    lp->lp_bar_generation == lp->lp_grant->generation &&
+ 	    lp->lp_translation->owner == lp->lp_grant &&
+ 	    lp->lp_grant->dip == lp->lp_pdev.dev.lkpi_dip &&
+ 	    !lp->lp_cfg_fault &&
+ 	    ((lp->lp_probe_active && lp->lp_cmd_thread == curthread &&
+ 	    !lp->lp_claim_done && lp->lp_master_state == LKPI_MASTER_UNCLAIMED) ||
+-	    lp->lp_master_state == LKPI_MASTER_CLAIMED));
++	    (lp->lp_master_state == LKPI_MASTER_CLAIMED && lp->lp_claim_done &&
++	    lp->lp_owner == lp->lp_grant &&
++	    lp->lp_generation == lp->lp_bar_generation)));
+ }
+ 
+ static bool
+@@ -1881,21 +1889,59 @@ lkpi_bar_read(dev_info_t *dip, uint_t bdf, struct lkpi_bar_image *im)
+ 	return (ok);
+ }
+ 
++#ifdef LKPI_NPE_RETIRE
++/* The wrapper is still private. No config writes or bus master changes.
++ * Recheck on both sides of the sleeping property lookups. */
++static bool
++lkpi_bar_eligible(struct lkpi_pdev *lp, dev_info_t *dip)
++{
++	struct pci_dev *d = &lp->lp_pdev;
++
++	return (dip && d->dev.lkpi_dip == dip && !d->lkpi_foreign &&
++	    d->bus == &d->lkpi_bus && !d->bus->domain_nr && !d->bus->number &&
++	    d->devfn == 0x10 && d->vendor == 0x8086 && d->device == 0x46d4 &&
++	    d->subsystem_vendor == 0x1e50 && d->subsystem_device == 0x8039 &&
++	    !d->revision && !d->hdr_type && d->lkpi_cfg &&
++	    lp->lp_fm_initialized && lp->lp_cfg_fma && !lp->lp_cfg_fault &&
++	    !lp->lp_closed && !lp->lp_maps_closed && !lp->lp_removed &&
++	    !lp->lp_probe_started && !lp->lp_claim_done && !lp->lp_owner &&
++	    !lp->lp_generation && !lp->lp_grant && !lp->lp_translation &&
++	    !lp->lp_bar_generation && !lkpi_io_read(lp) &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED);
++}
++#endif
++
+ static bool
+ lkpi_pci_bars(struct pci_dev *pdev, dev_info_t *dip)
+ {
+ 	struct lkpi_pdev *lp = lkpi_pdev(pdev);
+-	const struct lkpi_bar_translation *t = lp->lp_translation;
++#ifndef LKPI_NPE_RETIRE
++	(void) lp;
++	(void) dip;
++	return (false);
++#else
++	struct lkpi_bar_translation frozen;
++	const struct lkpi_bar_translation *t = &frozen;
++	const void *owner = NULL;
++	uint64_t gen = 0;
+ 	struct lkpi_bar_image first, second;
+-	uint_t i, bdf = PCI_REG_MAKE_BDFR(pdev->bus->number,
++	uint_t i, bdf;
++
++	if (!lkpi_bar_eligible(lp, dip) ||
++	    i_ddi_npe_bar_v1(dip, &frozen, sizeof (frozen), &owner, &gen,
++	    B_FALSE) || !owner || !gen || t->owner != owner ||
++	    t->owner->dip != dip || t->owner->generation != gen ||
++	    (t->owner->command & (PCI_COMMAND_MASTER | PCI_COMMAND_MEMORY)) !=
++	    PCI_COMMAND_MEMORY)
++		return (false);
++	bdf = PCI_REG_MAKE_BDFR(pdev->bus->number,
+ 	    PCI_SLOT(pdev->devfn), PCI_FUNC(pdev->devfn), 0);
+ 
+ 	/* Detect drift. Two equal reads cannot replace an exclusive grant. */
+ 	if (!lkpi_bar_read(dip, bdf, &first) ||
+ 	    !lkpi_bar_read(dip, bdf, &second) ||
+ 	    bcmp(&first, &second, sizeof (first)) != 0 ||
+-	    !lp->lp_grant || lp->lp_grant->dip != dip || !t ||
+-	    t->owner != lp->lp_grant || !t->cpu_limit ||
++	    !t->cpu_limit ||
+ 	    bcmp(&first, &t->image, sizeof (first)) != 0)
+ 		return (false);
+ 	for (i = 0; i <= PCI_NUM_RESOURCES; ++i) {
+@@ -1910,8 +1956,15 @@ lkpi_pci_bars(struct pci_dev *pdev, dev_info_t *dip)
+ 		    s->length - 1 > t->cpu_limit - t->cpu[i])
+ 			return (false);
+ 	}
+-	if (!lkpi_bar_disjoint(&first, t->cpu))
++	if (!lkpi_bar_disjoint(&first, t->cpu) ||
++	    !lkpi_bar_eligible(lp, dip) || t->owner->generation != gen ||
++	    t->owner->dip != dip ||
++	    i_ddi_npe_bar_v1(dip, &frozen, sizeof (frozen), &owner, &gen, B_TRUE))
+ 		return (false);
++	lp->lp_frozen = frozen;
++	lp->lp_translation = &lp->lp_frozen;
++	lp->lp_bar_generation = gen;
++	lp->lp_grant = owner;
+ 	/* Wrapper still private. Publish all resources or none. */
+ 	for (i = 0; i <= PCI_NUM_RESOURCES; ++i) {
+ 		const struct lkpi_bar_slot *s = &first.slot[i];
+@@ -1931,6 +1984,7 @@ lkpi_pci_bars(struct pci_dev *pdev, dev_info_t *dip)
+ 			res->flags |= IORESOURCE_PREFETCH;
+ 	}
+ 	return (true);
++#endif
+ }
+ 
+ /*

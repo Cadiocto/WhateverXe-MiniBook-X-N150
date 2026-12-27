@@ -1,8 +1,78 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index e59d304eb4654a1e60f0727b44aeab3c268f0c1e..cafca9386d7130dbaab000d91db53e28859931fe 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -158,6 +158,11 @@ enum { NPE_CFG_IDLE, NPE_CFG_ACTIVE, NPE_CFG_FAULT };
+  * Immutable through retirement, except for stage and completion stamps
+  * serialized by devi_lock. Relinquishing the child requires a new boot. */
+ typedef struct npe_retire {
++	/* NPE-owned immutable boot-lifetime objects. Only a platform owner
++	 * that has frozen the console, translations and requester set can
++	 * stage these fields. An audit snapshot never populates them. */
++	const void	*nr_offer, *nr_bar_image;
++	size_t		nr_bar_bytes;
+ 	const void	*nr_grant;
+ 	struct dev_ops	*nr_child_ops, *nr_parent_ops;
+ 	major_t		nr_child_major, nr_parent_major;
+@@ -170,6 +175,8 @@ typedef struct npe_retire {
+ 	uint64_t	nr_idle_gen, nr_qi_gen, nr_drain_gen;
+ } npe_retire_t;
+ extern boolean_t i_ddi_npe_retire_pin_locked(dev_info_t *, dev_info_t *);
++extern int i_ddi_npe_bar_v1(dev_info_t *, void *, size_t, const void **,
++    uint64_t *, boolean_t);
+ extern int i_ddi_npe_retire_v2(dev_info_t *, const void *, uint64_t,
+     uint_t, uint64_t *);
+ #endif
+@@ -390,7 +397,7 @@ i_ddi_npe_revoke(dev_info_t *dip)
+ #ifdef IMMU_PCI_CONTEXT_AUDIT
+ #ifdef IMMU_NPE_RETIRE
+ 	/* No detach/unconfigure while late DMA could still reference a lease. */
+-	if (a->na_retire.nr_grant != NULL) {
++	if (a->na_retire.nr_grant != NULL || a->na_retire.nr_offer != NULL) {
+ 		(void) atomic_swap_uint(&a->na_quarantine, 1);
+ 		busy = B_TRUE;
+ 	}
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..ba146a4ce703b4bee8bc500c23474f6df2a1a879 100644
+index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..b616f9715c8f2972d99bb26786e8f8ef3d00f283 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
-@@ -1996,10 +1996,11 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+@@ -1959,8 +1959,7 @@ immu_retire_exit(dev_info_t *dip, dev_info_t *pdip)
+ }
+ 
+ static boolean_t
+-immu_retire_owner(dev_info_t *dip, dev_info_t *pdip,
+-    const void *grant, uint64_t gen)
++immu_retire_identity(dev_info_t *dip, dev_info_t *pdip, uint64_t gen)
+ {
+ 	npe_audit_t *a = &DEVI(dip)->devi_npe_audit;
+ 	npe_audit_t *pa = &DEVI(pdip)->devi_npe_audit;
+@@ -1968,7 +1967,7 @@ immu_retire_owner(dev_info_t *dip, dev_info_t *pdip,
+ 
+ 	ASSERT(MUTEX_HELD(&DEVI(dip)->devi_lock));
+ 	ASSERT(MUTEX_HELD(&DEVI(pdip)->devi_lock));
+-	return (grant != NULL && r->nr_grant == grant && gen != 0 &&
++	return (gen != 0 &&
+ 	    r->nr_gen == gen && r->nr_domain && r->nr_unit &&
+ 	    a->na_sampled && a->na_observed &&
+ 	    a->na_history.nch_id == 0x46d48086 &&
+@@ -1983,6 +1982,16 @@ immu_retire_owner(dev_info_t *dip, dev_info_t *pdip,
+ 	    immu_npe_live_locked(dip) && immu_npe_live_locked(pdip));
+ }
+ 
++static boolean_t
++immu_retire_owner(dev_info_t *dip, dev_info_t *pdip,
++    const void *grant, uint64_t gen)
++{
++	const npe_retire_t *r = &DEVI(dip)->devi_npe_audit.na_retire;
++
++	return (grant != NULL && grant == r->nr_grant &&
++	    immu_retire_identity(dip, pdip, gen));
++}
++
+ static boolean_t
+ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+ {
+@@ -1996,10 +2005,11 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
  	    DEVI(dip)->devi_ref > 0 && DEVI(pdip)->devi_ref > 0);
  }
  
@@ -16,7 +86,7 @@ index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..ba146a4ce703b4bee8bc500c23474f6d
  static boolean_t
  immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
      boolean_t terminal)
-@@ -2036,7 +2037,7 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+@@ -2036,7 +2046,7 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
  		ok = it->immu_ctx_root != NULL &&
  		    it->immu_ctx_root->hwpg_paddr == r->nr_root &&
  		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
@@ -25,3 +95,67 @@ index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..ba146a4ce703b4bee8bc500c23474f6d
  		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
  		rw_exit(&it->immu_ctx_rwlock);
+@@ -2047,6 +2057,63 @@ out:
+ 	return (ok);
+ }
+ 
++/*
++ * Private, paired NPE/LinuxKPI ABI. Acquire a COPY for validation without
++ * pinning anything. A second call commits only the same frozen bytes and
++ * the same boot-lifetime owner. The nexus supplies both, never the caller.
++ * A stock c893 display cannot furnish an offer. In particular, do not
++ * derive one from PCI properties, the console address or the audit cache.
++ */
++int
++i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
++    const void **owner, uint64_t *gen, boolean_t commit)
++{
++	dev_info_t *pdip;
++	npe_retire_t *r;
++	int error = ENOTSUP;
++
++	if (!image || !bytes || bytes > 4096 || !owner || !gen ||
++	    !dip || servicing_interrupt() ||
++	    (pdip = ddi_get_parent(dip)) == NULL || pdip == dip)
++		return (EINVAL);
++	if (!commit) {
++		*owner = NULL;
++		*gen = 0;
++	}
++	if (!immu_retire_enter(dip, pdip))
++		return (EBUSY);
++	r = &DEVI(dip)->devi_npe_audit.na_retire;
++	if (!r->nr_offer || r->nr_grant || r->nr_stage ||
++	    !r->nr_bar_image || r->nr_bar_bytes != bytes ||
++	    r->nr_child_ops || r->nr_parent_ops || r->nr_idle_gen ||
++	    r->nr_qi_gen || r->nr_drain_gen ||
++	    !immu_retire_identity(dip, pdip, r->nr_gen) ||
++	    !immu_retire_current(dip, r, B_FALSE))
++		goto done;
++	if (!commit) {
++		bcopy(r->nr_bar_image, image, bytes);
++		*owner = r->nr_offer;
++		*gen = r->nr_gen;
++		error = 0;
++		goto done;
++	}
++	if (*gen != r->nr_gen || *owner != r->nr_offer ||
++	    bcmp(r->nr_bar_image, image, bytes) != 0)
++		goto done;
++	/* Both devi locks exclude observations of a tentative grant.
++	 * The four pins are all-or-none. No fallible work follows them. */
++	r->nr_grant = r->nr_offer;
++	if (!i_ddi_npe_retire_pin_locked(dip, pdip)) {
++		r->nr_grant = NULL;
++		error = EBUSY;
++		goto done;
++	}
++	error = 0;
++done:
++	immu_retire_exit(dip, pdip);
++	return (error);
++}
++
+ /* The nexus holds live references independently of the tree locks.
+  * Refuse a bottom-up invocation. Undo a partial reservation in reverse. */
+ static uint_t
