@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL11 · 2026-12-28T01:52:48+05:00 · Контрольная точка после Linux №16 и отказа репетиции №4
+
+На [78c4d1dc](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/78c4d1dcfca7c5311ff7f791bdac3dc02fdf1c10) сверены [Linux №16](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52168987431/job/161319358229) и [возврат №4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52169020086/job/161319459268), по одной попытке. [Linux](../run012/tl11/evidence/linux-16.txt) прошёл на ec41a0ef. У архива 17999641538 совпали SHA-256 и CRC. Локально совпали 3372 контрольные суммы входов, в том числе profile.json. В четырёх вариантах 2212 записей об объектах, 28 карт и 28 отчётов nm. В обоих Paired headless есть импорт lkpi_npe_probe_owner. Для проверки вызова в OpenIndiana нужны новые ELF.
+
+[Репетиция №4](../run012/tl11/evidence/return-4.json) остановилась на контрольной загрузке. Архив 17998614925, SHA-256 1037cd00f47e77ba60d1764aef388a04e7aff42ce5e44b99b3c8c55da3f44312. За 125 секунд OVMF и SeaBIOS показали признаки ОС, загрузчика и ядра. Последняя строка login не подтверждена. Исходный диск не изменился. Для отличия ошибки распознавания от незавершённой загрузки нужны дополнительные наблюдения. CHECK-1A+ не повторять.
+
+[OpenIndiana №6](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52161415718) на a0220c12 остаётся единственной нативной сборкой. Paired прошёл, Stock ещё выполняется. Следующий шаг — проверить отказ последней сверки владельца, сохранение ссылок при STOP до BEGIN, сверить частные импорты и вложенные структуры CTF. Путь END из процесса не владеет remove. Запуск на Chuwi остаётся HOLD.
+
 ## GPU-RUN012 · TL11 · 2026-12-28T01:46:13+05:00 · Локальная интеграция прошла, запущены Linux №16 и репетиция возврата №4
 
 Драйвер [ec41a0ef55dad6cc25852243666ab9ebbec1c347](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/ec41a0ef55dad6cc25852243666ab9ebbec1c347), A0 f4b922d1, A1 e2afbbce. [Локальный прогон](../run012/tl11/evidence/controller-full-linux.txt) 05-LINUX.sh full с проверенными входами TL10 завершён, exit 0. Пройдены контроли памяти, GEM, teardown, CHECK-3, Iris, iHD, GL_FRONT и программное декодирование. В 32 контрольных кадрах llvmpipe после исправления нет ошибочных пикселей. Результат ограничен Linux.
