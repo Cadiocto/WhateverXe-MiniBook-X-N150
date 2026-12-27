@@ -397,6 +397,8 @@ n150_video_clip(int fd, const char *path, const char *codec,
                 n150_video_output *consume, void *arg)
 {
     struct decoder s={.consume=consume,.opaque=arg};
+    if (consume==n150_video_screen && !n150_screen_bound(arg))
+        return -1;
     return fd<0 || !path || !codec || !consume ? -1 : decode(&s,fd,path,codec,1);
 }
 
@@ -414,9 +416,9 @@ n150_video_play_from(int fd, const char *path, const char *codec, int64_t first_
     struct decoder s={.playback=1,.consume=consume,.opaque=arg,.first_pts=first_pts_us};
     if (fd<0 || !path || !codec || !consume || first_pts_us<0)
         return -1;
-    if (first_pts_us && consume==n150_video_screen) {
+    if (consume==n150_video_screen) {
         struct n150_screen *screen=arg;
-        if (!screen || !screen->events || screen->submitted || screen->dropped ||
+        if (!n150_screen_bound(screen) || screen->submitted || screen->dropped ||
             screen->next_pts || screen->dropped_ready ||
             screen->input || !screen->frame || screen->frame->phase!=N150_FREE)
             return -1;

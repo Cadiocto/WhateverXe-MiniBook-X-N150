@@ -1,0 +1,10 @@
+A0 fbe4176f9c241f2a43d31111abfe9cc2ac8373a7
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 61 driver lifecycle cases with mock driver and DRM
+A1 fbe4176f9c241f2a43d31111abfe9cc2ac8373a7
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 61 driver lifecycle cases with mock driver and DRM

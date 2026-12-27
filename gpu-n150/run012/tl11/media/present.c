@@ -95,6 +95,21 @@ current(struct n150_frame *f)
         f->display && f->display==eglGetCurrentDisplay();
 }
 
+static void
+bind_screen(struct n150_screen *s)
+{
+    struct n150_frame *f=s->frame;
+    struct n150_rotate *p=s->pass;
+    s->bound=(struct n150_video_binding){
+        .owner=s,.frame=f,.pass=p,.events=s->events,.opcode=s->opcode,
+        .connection=f->connection,.selector=f->selector,.window=f->window,
+        .pixmap=f->pixmap,.serial=f->serial,.bo=f->bo,.display=f->display,
+        .context=f->context,.target=f->target,.staging=f->staging,.read_fb=f->read_fb,
+        .write_fb=f->write_fb,.rb=f->rb,.program=p->program,.fbo=p->fbo,
+        .orientation=p->orientation,.audio_clock=s->audio_clock,.audio=s->audio
+    };
+}
+
 static int
 select_events(struct n150_frame *f, int complete)
 {
@@ -115,8 +130,11 @@ int
 n150_video_begin(struct n150_screen *s, struct n150_frame *f, struct n150_rotate *pass,
     int (*audio_clock)(void *,int64_t *), void *audio)
 {
-    if (!s || s->events || s->input || !current(f) || f->phase!=N150_FREE ||
-        !f->bo || !f->selector || !pass || !pass->program || !pass->fbo)
+    if (!s || s->sampling || s->bound.owner || s->events || s->input || !current(f) ||
+        f->phase!=N150_FREE || f->fence || !f->bo || !f->selector || !f->window ||
+        !f->pixmap || f->serial==UINT32_MAX || !f->image || f->image!=f->target ||
+        !f->staging || !f->read_fb || !f->write_fb || !f->rb ||
+        !pass || !pass->program || !pass->fbo)
         return -1;
     struct gbm_device *bo_device=gbm_bo_get_device(f->bo);
     if (!bo_device || n150_video_device(gbm_device_get_fd(bo_device)))
@@ -151,6 +169,7 @@ n150_video_begin(struct n150_screen *s, struct n150_frame *f, struct n150_rotate
         s->events=NULL;
         return -1;
     }
+    bind_screen(s);
     return 0;
 }
 
@@ -204,10 +223,10 @@ observe(struct n150_screen *s, const void *event)
 static int
 drain(struct n150_screen *s)
 {
+    if (!n150_screen_bound(s) || !current(s->frame))
+        return -1;
     struct n150_frame *f=s->frame;
     int64_t start=now_us();
-    if (!current(f) || !s->events)
-        return -1;
     if (f->phase==N150_RENDERING || f->phase==N150_READY)
         if (n150_discard(f)<0)
             return -1;
@@ -244,6 +263,7 @@ n150_video_finish(struct n150_screen *s)
         return -1;
     xcb_unregister_for_special_event(s->frame->connection,s->events);
     s->events=NULL;
+    s->bound=(struct n150_video_binding){0};
     s->wall_us=now-s->wall_us;
     s->cpu_us=cpu-s->cpu_us;
     return 0;
@@ -302,6 +322,8 @@ pace(struct n150_screen *s, int64_t pts)
 static int
 present_copy(struct n150_screen *s, int64_t pts)
 {
+    if (!n150_screen_bound(s) || !current(s->frame))
+        return -1;
     struct n150_frame *f=s->frame;
     xcb_connection_t *c=f->connection;
     if (f->phase!=N150_READY || !c || !f->selector || !f->window || !f->pixmap ||
@@ -318,20 +340,27 @@ present_copy(struct n150_screen *s, int64_t pts)
     /* VPP, the GL fence and XGetGeometry can outlast the current
      * picture. Cancel only a completed local frame, never a pixmap
      * already owned by X. Keep the final frame even if it is late. */
-    if (s->next_pts) {
+    if (s->audio_clock) {
         int64_t clock;
-        if (s->next_pts<=pts || n150_audio_sample(s,&clock) || f->phase!=N150_READY)
+        if ((s->next_pts && s->next_pts<=pts) || n150_audio_sample(s,&clock) ||
+            clock<pts || !n150_screen_bound(s) || !current(f) ||
+            f->phase!=N150_READY || f->fence)
             return -1;
-        if (clock>=s->next_pts) {
+        if (clock-pts>s->max_late_us)
+            s->max_late_us=clock-pts;
+        if (s->next_pts && clock>=s->next_pts) {
             if (n150_discard(f))
                 return -1;
             s->dropped_ready++;
             return 0;
         }
-    }
+    } else if (s->next_pts)
+        return -1;
     f->phase=N150_HOLD;
+    /* A rejected request still consumes this serial. Never reuse it. */
+    s->bound.serial=++f->serial;
     xcb_void_cookie_t cookie=xcb_present_pixmap_checked(c,f->window,f->pixmap,
-        ++f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
+        f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
     if (!cookie.sequence || xcb_connection_has_error(c))
         return -1;
     error=xcb_request_check(c,cookie);

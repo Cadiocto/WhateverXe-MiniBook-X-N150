@@ -10,6 +10,8 @@ static int64_t tick;
 static unsigned sleeps;
 static int rejected,disconnected,resize;
 static uint32_t selected_mask,options,requests;
+static int context_token,display_token,other_token;
+static EGLContext active_context=(EGLContext)&context_token;
 
 static int sample(clockid_t id,struct timespec *t)
 {
@@ -54,12 +56,35 @@ static xcb_void_cookie_t send_copy(uint32_t value)
 
 #define clock_gettime sample
 #define nanosleep advance
+#define eglGetCurrentContext() active_context
+#define eglGetCurrentDisplay() ((EGLDisplay)&display_token)
 #define xcb_connection_has_error(c) ((c)==NULL)
 #define xcb_get_geometry_reply(c,cookie,error) geometry()
 #define xcb_request_check(c,cookie) reply()
 #define xcb_present_select_input_checked(c,id,w,bits) ((xcb_void_cookie_t){selected_mask=(bits)})
 #define xcb_present_pixmap_checked(c,w,p,s,v,u,x,y,t,f,i,o,...) ((void)(s),send_copy(o))
 #include "present.c"
+
+/* Model the bound objects after the PCI and Iris checks, without a display. */
+static void fixture(struct n150_screen *s)
+{
+    static struct n150_rotate rotation={.program=10,.fbo=11};
+    struct n150_frame *f=s->frame;
+    f->connection=(xcb_connection_t *)f;
+    f->bo=(struct gbm_bo *)s;
+    f->display=eglGetCurrentDisplay();
+    f->context=eglGetCurrentContext();
+    f->image=f->target=(EGLImageKHR)&other_token;
+    f->staging=12;
+    f->read_fb=13;
+    f->write_fb=14;
+    f->rb=15;
+    s->pass=&rotation;
+    s->events=&s->event_stamp;
+    s->opcode=150;
+    bind_screen(s);
+    assert(n150_screen_bound(s));
+}
 
 static void check_pacing(void)
 {
@@ -87,11 +112,11 @@ static void check_pacing(void)
 static void check_late(void)
 {
     struct n150_frame f={.phase=N150_READY,.selector=6,.window=7,.pixmap=8};
-    f.connection=(xcb_connection_t *)&f;
     const int64_t pts=INT64_C(36000000000);
     int64_t position=pts;
     struct n150_screen s={.frame=&f,.audio_clock=audio,.audio=&position,
                           .next_pts=pts+40000};
+    fixture(&s);
     assert(!pace(&s,pts));
     position=s.next_pts;
     assert(!present_copy(&s,pts) && f.phase==N150_FREE && !requests && !f.serial);
@@ -107,17 +132,74 @@ static void check_late(void)
     f.phase=N150_READY;
     position+=500000;
     s.next_pts=0;
+    int64_t last=position;
+    position=s.last_audio_us-1;
+    assert(present_copy(&s,pts+40000)<0 && requests==1 && f.serial==1 && f.phase==N150_READY);
+    position=last;
     assert(!present_copy(&s,pts+40000) && requests==2 && f.serial==2 && f.phase==N150_PRESENT);
-    assert(s.dropped_ready==1 && s.submitted==2);
+    assert(s.dropped_ready==1 && s.submitted==2 && s.max_late_us==position-pts-40000);
     requests=0;
     puts("A/V late-at-Present, backward clock, next PTS minus 1 us and EOF verified");
+}
+
+enum substitution { PIXMAP, WINDOW, SELECTOR, SERIAL, BO, IMAGE, RENDERBUFFER, CONTEXT,
+                    CONNECTION, QUEUE, DEADLINE, REENTER };
+static enum substitution change;
+static int replace(void *arg,int64_t *us)
+{
+    struct n150_screen *s=arg;
+    struct n150_frame *f=s->frame;
+    *us=36000000000LL;
+    switch (change) {
+    case PIXMAP: f->pixmap=99; break;
+    case WINDOW: f->window++; break;
+    case SELECTOR: f->selector++; break;
+    case SERIAL: f->serial=UINT32_MAX; break;
+    case BO: f->bo=(struct gbm_bo *)f; break;
+    case IMAGE: f->target=f->image=(EGLImageKHR)f; break;
+    case RENDERBUFFER: f->rb++; break;
+    case CONTEXT: active_context=(EGLContext)&other_token; break;
+    case CONNECTION: f->connection=(xcb_connection_t *)s; break;
+    case QUEUE: s->events=f; break;
+    case DEADLINE: s->next_pts=0; break;
+    case REENTER:
+        assert(n150_audio_sample(s,us)<0 && n150_video_finish(s)<0 &&
+               present_copy(s,*us)<0 && f->phase==N150_READY);
+        break;
+    }
+    return 0;
+}
+
+static void check_binding(void)
+{
+    const int64_t pts=36000000000LL;
+    for (change=PIXMAP;change<=REENTER;change++) {
+        struct n150_frame f={.phase=N150_READY,.selector=6,.window=7,.pixmap=8};
+        struct n150_screen s={.frame=&f,.audio_clock=replace,.audio=&s,.next_pts=pts+40000};
+        fixture(&s);
+        struct n150_screen copy=s;
+        assert(present_copy(&copy,pts)<0 && n150_video_finish(&copy)<0);
+        int rc=present_copy(&s,pts);
+        assert(!s.sampling);
+        if (change==REENTER) {
+            assert(!rc && requests==1 && s.submitted==1 && f.serial==1);
+        } else {
+            assert(rc<0 && !requests && !s.submitted && !s.dropped_ready &&
+                   f.phase==N150_READY && !s.bound.serial);
+            if (change!=DEADLINE)
+                assert(n150_video_finish(&s)<0 && f.phase==N150_READY);
+        }
+        active_context=(EGLContext)&context_token;
+    }
+    requests=0;
+    puts("Screen copy, 11 substitutions during audio sampling and recursive calls rejected");
 }
 
 static void check_present(void)
 {
     struct n150_frame f={.phase=N150_READY,.selector=6,.window=7,.pixmap=8};
-    f.connection=(xcb_connection_t *)&f;
     struct n150_screen s={.frame=&f,.opcode=150};
+    fixture(&s);
     assert(!select_events(&f,1) && selected_mask==6);
     resize=1;
     assert(present_copy(&s,0)<0 && !requests && !f.serial);
@@ -168,6 +250,7 @@ int main(void)
 {
     check_pacing();
     check_late();
+    check_binding();
     check_present();
     puts("Simulated VFR, audio progress/stall, copy, resize, rejection, HOLD, Complete/Idle and skip verified");
 }

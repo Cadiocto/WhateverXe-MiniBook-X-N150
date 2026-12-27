@@ -1,0 +1,105 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..fbe4176f9c241f2a43d31111abfe9cc2ac8373a7 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -2800,6 +2800,8 @@ static const struct drm_gem_object_funcs lkpi_data_funcs = {
+ 	.illumos_umem = lkpi_data_no_mapping
+ };
+ 
++static bool lkpi_npe_release_ok(struct lkpi_npe_stage *, struct lkpi_pdev *,
++    struct drm_device *, uint32_t, bool);
+ static bool lkpi_npe_bound(struct lkpi_npe_stage *, struct lkpi_pdev *);
+ 
+ static bool
+@@ -2902,14 +2904,15 @@ lkpi_npe_gem_collect(struct lkpi_npe_stage *s, struct drm_device *drm,
+ 	struct lkpi_pdev *lp;
+ 	struct pci_dev *d;
+ 	unsigned int before, after;
+-	bool idle;
++	bool idle, reserved;
+ 	int err = EBUSY;
+ 
+ 	if (!s || !drm || !words || count != 3072 || servicing_interrupt() ||
+ 	    !(lp = s->lp) || drm->dev != &lp->lp_pdev.dev)
+ 		return (EINVAL);
+ 	before = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
+-	if ((lp->lp_stage && (lp->lp_busy_thread != curthread ||
++	reserved = lp->lp_stage != NULL || s->drm != NULL || s->ops != NULL;
++	if ((reserved && (lp->lp_busy_thread != curthread ||
+ 	    s->drm != drm || !lp->lp_removed)) ||
+ 	    (before != LKPI_GEM && before != LKPI_DATA && before != LKPI_ACTIVE) ||
+ 	    atomic_cas_uint(&s->state, before, LKPI_RETIRING) != before)
+@@ -2935,6 +2938,11 @@ lkpi_npe_gem_collect(struct lkpi_npe_stage *s, struct drm_device *drm,
+ 	}
+ 	after = LKPI_HELD;
+ 	err = EIO;
++	/* Do not spend the last GEM reference on a stale UNBIND or if
++	 * another handle or mapping appeared during fence inspection. */
++	if (!lkpi_npe_release_ok(s, lp, drm, 1, reserved) ||
++	    (before == LKPI_GEM && !lkpi_data_ready(s, drm)))
++		goto leave;
+ 	if (before == LKPI_GEM) {
+ 		drm_gem_object_put(&s->gem);
+ 		if (!__atomic_load_n(&s->last, __ATOMIC_ACQUIRE) ||
+@@ -2942,9 +2950,9 @@ lkpi_npe_gem_collect(struct lkpi_npe_stage *s, struct drm_device *drm,
+ 		    drm_illumos_gem_private_finish(&s->gem))
+ 			goto leave;
+ 	}
+-	if (!lkpi_npe_same_owner(s, lp) ||
+-	    lkpi_pci_unbind_generation(d) != s->gen ||
+-	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND | 1))
++	/* The Rust worker has finished. The DDI lease remains live until
++	 * the same generation and stopped controller are checked again. */
++	if (!lkpi_npe_release_ok(s, lp, drm, 1, reserved))
+ 		goto leave;
+ 	err = i_ddi_npe_data_v1(s->pending.dip, s->owner, s->gen, words,
+ 	    count, B_TRUE, s, &s->bus);
+@@ -3287,24 +3295,43 @@ fault:
+  * instance and obtained the nexus receipt. Never infer STOP from return
+  * of the void callback. There must be no BAR, MSI or IRQ consumer left. */
+ static bool
+-lkpi_npe_stopped(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
++lkpi_npe_release_ok(struct lkpi_npe_stage *s, struct lkpi_pdev *lp,
++    struct drm_device *drm, uint32_t users, bool reserved)
+ {
+ 	struct pci_dev *d = &lp->lp_pdev;
+ 	uint16_t command;
+ 	bool ok;
+ 
+-	if (!lp->lp_removed || !lkpi_npe_bound(s, lp) || pci_get_drvdata(d))
++	if (!drm || !lkpi_npe_same_owner(s, lp) || !lkpi_drm_is_owner(drm) ||
++	    drm->dev != &d->dev || lkpi_pci_unbind_generation(d) != s->gen ||
++	    lp->lp_idle_done != s->gen || lp->lp_drain_done != s->gen)
++		return (false);
++	if (reserved && (!lp->lp_removed || !lkpi_npe_bound(s, lp) ||
++	    pci_get_drvdata(d) || s->drm != drm || !drm->registered ||
++	    !READ_ONCE(drm->unplugged) || !s->reported || s->remove_error ||
++	    s->removing || lp->lp_probe_active ||
++	    !(__atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) & 2U)))
+ 		return (false);
+ 	mutex_enter(&lp->lp_cmd_lock);
+ 	ok = lp->lp_busy_thread == curthread && lp->lp_cmd_thread == curthread &&
+ 	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED && lp->lp_maps_closed &&
+-	    !lp->lp_map_users && !d->lkpi_irq && !d->msi_enabled &&
++	    !lp->lp_map_users && !d->irq && !d->lkpi_irq && !d->msi_enabled &&
+ 	    !d->msix_enabled &&
+-	    lkpi_io_read(lp) == (LKPI_IO_STOP | LKPI_IO_UNBIND) &&
++	    lkpi_io_read(lp) == (LKPI_IO_STOP | LKPI_IO_UNBIND | users) &&
+ 	    lp->lp_expected_command == PCI_COMMAND_MEMORY &&
+ 	    !lkpi_command_read_locked(d, &command) && command == PCI_COMMAND_MEMORY;
+ 	mutex_exit(&lp->lp_cmd_lock);
+-	return (ok);
++	return (ok && lp->lp_idle_done == s->gen && lp->lp_drain_done == s->gen &&
++	    lkpi_pci_unbind_generation(d) == s->gen &&
++	    lkpi_io_read(lp) == (LKPI_IO_STOP | LKPI_IO_UNBIND | users) &&
++	    (!reserved || (s->drm == drm && lkpi_npe_bound(s, lp) &&
++	    !pci_get_drvdata(d) && drm->registered && READ_ONCE(drm->unplugged))));
++}
++
++static bool
++lkpi_npe_stopped(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
++{
++	return (lkpi_npe_release_ok(s, lp, s->drm, 0, true));
+ }
+ 
+ /* No PCI lock during command checks or entry to the driver. This is the

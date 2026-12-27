@@ -60,6 +60,12 @@ void lkpi_dma_resv_unlock(struct dma_resv *r)
 {
     CHECK_ACTIVE(locked && r==stage.gem.resv);
     locked--;
+    /* Simulate changes after fence inspection, before the final put. */
+    if(fails==22) stage.console=NULL;
+    if(fails==23) lp.lp_drain_done=0;
+    if(fails==24) command=6;
+    if(fails==25) stage.gem.handle_count++;
+    if(fails==26) drm.unplugged=false;
 }
 void drm_gem_object_put(struct drm_gem_object *o)
 {
@@ -74,6 +80,13 @@ int drm_illumos_gem_private_ready(struct drm_gem_object *o)
 int drm_illumos_gem_private_finish(struct drm_gem_object *o)
 {
     CHECK_ACTIVE(puts_called==1 && o==&stage.gem && !finished++);
+    /* The Rust worker is finished. The data lease still belongs to Gate. */
+    if(fails==27) lp.lp_idle_done=0;
+    if(fails==28) stage.console=NULL;
+    if(fails==29) command=6;
+    if(fails==30) lp.lp_pdev.irq=17;
+    if(fails==31) drm.registered=false;
+    if(fails==32) stage.submit_gate=1;
     return fails==6 ? -EIO : 0;
 }
 void lkpi_drm_private_done(struct drm_device *d)
