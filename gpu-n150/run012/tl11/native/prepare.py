@@ -53,6 +53,14 @@ def prepare(base,out,profile,source=None):
                 require(s.count(marker)==1,'native flag generator')
                 flags.write_text(s.replace(marker,marker+'\nCPPFLAGS="${CPPFLAGS:-} '+defines+
                     '"\ncase $module in linuxkpi*) CPPFLAGS="$CPPFLAGS '+pci+'";; esac'))
+                # immu_dvma.o is a member of drv/rootnex, not unix or genunix.
+                # A private extern declaration alone cannot load the provider.
+                link=priv/'flags.sh'
+                ld=link.read_text()
+                marker='LDFLAGS="-ztype=kmod -N misc/drm_core -z defs'
+                require(ld.count(marker)==1,'native linuxkpi link command')
+                link.write_text(ld.replace(marker,marker+' -N drv/rootnex'))
+                sp.run(['sh','-n',link],check=True)
                 (priv/'private.d/npe.txt').write_text(''.join(n+'\t# TL11 paired Gate only\n' for n in lkpi))
                 sp.run(['sh','-n',flags],check=True)
             outdir=Path(tmp)/a

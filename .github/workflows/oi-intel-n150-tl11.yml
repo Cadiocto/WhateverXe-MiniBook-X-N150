@@ -1,0 +1,118 @@
+name: OI N150 TL11 native SDK and A0/A1
+run-name: OI N150 TL11 · ${{ github.sha }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths:
+      - gpu-n150/run012/tl11/ci/request.txt
+permissions:
+  contents: read
+concurrency:
+  group: oi-intel-n150-gpu-native
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150' && github.ref == 'refs/heads/agent/oi-intel-n150-gpu'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        profile: [paired, stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      TL11: gpu-n150/run012/tl11/ci
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate source commit and generate isolated build scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          printf '%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$PROFILE" > evidence/run.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$(cat "$TL11/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$TL11/request.txt"
+          git rev-parse HEAD^{tree} HEAD^ >> evidence/run.txt
+          bash "$TL11/runtime.sh" "$PROFILE"
+          python3 -B gpu-n150/ci/test_kvm_preflight.py
+          python3 -B -m unittest discover -s gpu-n150/ci -p 'test_object_dep_pairs.py'
+          sha256sum oi-tl11/ci/*.{py,sh} > evidence/scripts.sha256
+      - name: Prepare isolated QEMU and validate KVM
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y -q -o Acquire::Retries=3 -o Acquire::Languages=none
+          sudo apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends qemu-utils qemu-system-x86 ovmf zstd acl
+          sudo install -d /usr/gnu/bin
+          sudo ln -sfn "$(command -v ln)" /usr/gnu/bin/ln
+          sha256sum "$(command -v qemu-system-x86_64)" | tee evidence/qemu-binary.sha256
+          python3 -u gpu-n150/ci/kvm_preflight.py preflight 2>&1 | tee evidence/kvm-preflight.log
+      - name: Rebuild pinned TL05 through TL11 and stage the verified VM
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -IBu "$TL11/host.py" "$PROFILE" 2>&1 | tee evidence/host.log
+      - name: Build full private UTS SDK, Rust and C modules in OpenIndiana
+        id: vm
+        timeout-minutes: 260
+        uses: ./.gpu-vm
+        env:
+          RUN012_A01_VM_PHASE: vm
+        with:
+          release: '202610-build'
+          arch: x86_64
+          cpu: '4'
+          mem: '8192'
+          sync: sshfs
+          data-dir: ${{ runner.temp }}/oi-image
+          disable-cache: 'true'
+          token: ''
+          run: |
+            exec /usr/bin/bash "$GITHUB_WORKSPACE/oi-tl11/ci/guest_a01.sh"
+      - name: Verify VM and independently inspect ELF, CTF, ABI and provider placement
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --quiet -c evidence/scripts.sha256
+          python3 -u gpu-n150/ci/kvm_preflight.py verify-vm 2>&1 | tee evidence/qemu-verify-vm.log
+          python3 -IBu oi-tl11/ci/inspect_a01.py 2>&1 | tee evidence/inspect.log
+      - name: Hash available outputs and record first failure
+        if: always()
+        shell: bash
+        env:
+          PRIOR_STATUS: ${{ job.status }}
+          VM_STATUS: ${{ steps.vm.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence outputs
+          printf 'Job %s\nGuest %s\nHardware NOT TESTED\n' "$PRIOR_STATUS" "$VM_STATUS" > evidence/STATUS.txt
+          find evidence outputs -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > sums
+          mv sums evidence/SHA256SUMS.txt
+          for f in evidence/guest-a01.exit evidence/collect-a01.exit evidence/a01-static-review/FAILURE.txt; do
+            if [[ -f $f ]]; then cat "$f"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL11-${{ matrix.profile }}-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.vm.outcome != 'skipped'
+        with:
+          name: TL11-${{ matrix.profile }}-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: outputs/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 30

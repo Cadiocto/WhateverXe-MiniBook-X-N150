@@ -1,0 +1,217 @@
+--- a/ci/guest_a01.sh
++++ b/ci/guest_a01.sh
+@@ -7,7 +7,9 @@
+ W=$GITHUB_WORKSPACE
+ E=$W/evidence
+ O=$W/outputs
+-C=$W/gpu-n150/ci
++C=$W/oi-tl11/ci
++TL11_PROFILE=$(cat "$C/profile.txt")
++[[ $TL11_PROFILE == stock || $TL11_PROFILE == paired ]] || exit 2
+ work=/var/tmp/oi-gpu-a01
+ phase=bootstrap
+ mkdir -p "$E" "$O"
+@@ -119,14 +121,16 @@
+ /usr/gnu/bin/tar --no-same-owner -xf "$work/gpu-inputs.tar" -C "$work"
+ rm -f "$work/gpu-inputs.tar"
+ # Verify every source byte in both pair exports before running any build tool.
+-python3 -I -B - "$C" "$work/input/pair" <<'PY'
+-import pathlib, sys
+-sys.path.insert(0,sys.argv[1])
+-from stage_pair import read_receipt, verify_exports
+-root=pathlib.Path(sys.argv[2])
+-verify_exports(root,read_receipt(root/'INPUTS.json'))
+-print('Strict A0/A1 trees, source modes and manifest hashes verified')
+-PY
++(
++    cd "$work/input/pair"
++    cmp profile.json "$E/profile.json"
++    cmp inputs.sha256 "$E/inputs.sha256"
++    python3 "$C/verify.py" inputs.sha256
++    for a in A0 A1; do
++        cmp "$a.sha256" "$E/$a.sha256"
++        (cd "$a" && python3 "$C/verify.py" "../$a.sha256")
++    done
++)
+ python3 -I -B "$C/tl04_ddi.py" "$work/input/pair" > "$E/ddi-initial.txt"
+ ln -s "$work/input/vendor" "$work/vendor"
+
+@@ -192,7 +196,7 @@
+ sed "s|directory = \"../vendor\"|directory = \"$work/input/vendor\"|" \
+     "$work/input/cargo-config" > "$CARGO_HOME/config.toml"
+ grep -F "$work/input/vendor" "$CARGO_HOME/config.toml"
+-export CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked CARGO_BUILD_JOBS=2 DMAKE_MAX_JOBS=2
++export CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked CARGO_BUILD_JOBS=1 DMAKE_MAX_JOBS=2
+
+ phase_start shared-target-sdk
+ . "$C/gate_sdk_a01.sh" "$work" "$E"
+@@ -244,13 +248,14 @@
+     export CARGO_TARGET_DIR=$work/out/$label/cargo-target
+     export PKGREPO=$work/out/$label/packages/repo.redist
+     export REPO=$src LINUX=$src/usr/src/contrib/linux
+-    export VERSION="gpu-run012-a01-${label,,}-f65a9df3"
++    export VERSION="gpu-run012-tl11-$TL11_PROFILE-${label,,}-f65a9df3"
+     export SYSINC=$work/sdk DDI_MAPFILE=$work/input/gate/usr/src/uts/common/mapfiles/ddi.mapfile
+     export GPU_PROVIDER_ROOT=$work/input/gate/proto/root_i386
+     export CC=/usr/gcc/14/bin/gcc
+     export CTFCONVERT=/opt/onbld/bin/i386/ctfconvert
+     export CARGO_HOME=$work/cargo CARGO_NET_OFFLINE=true CARGO_FLAGS=--locked
+-    export RUST_TOOLCHAIN=nightly-2026-04-16 DMAKE_MAX_JOBS=2 CARGO_BUILD_JOBS=2
++    export RUST_TOOLCHAIN=nightly-2026-04-16 DMAKE_MAX_JOBS=1 CARGO_BUILD_JOBS=1
++    if [[ $TL11_PROFILE == paired ]]; then export CARGO_FLAGS="--locked --features npe-revoke"; fi
+     mkdir -p "$work/bin" "$E/link-maps/$label"
+     export RUN012_REAL_LD=/usr/bin/ld
+     export RUN012_LINK_MAP_DIR=$E/link-maps/$label
+@@ -367,4 +372,7 @@
+ cmp "$E/a0-sdk-files.sha256" "$E/a1-sdk-files.sha256"
+ pkg list -Hv > "$E/packages-after-a01.txt"
+ cmp "$E/packages-before-a01.txt" "$E/packages-after-a01.txt"
++if [[ $TL11_PROFILE == paired ]]; then
++    cmp "$work/input/pair/gate/usr/src/uts/common/sys/ddi_impldefs.h" "$SYSINC/sys/ddi_impldefs.h"
++fi
+ phase_start guest-a01-complete
+--- a/ci/gate_sdk_a01.sh
++++ b/ci/gate_sdk_a01.sh
+@@ -51,6 +51,8 @@
+ test "$(git -C "$gate" rev-parse HEAD^{tree})" = "$expected_tree"
+ test "$(sha256sum "$gate/usr/src/uts/common/mapfiles/ddi.mapfile" | awk '{print $1}')" = "$expected_map"
+ git -C "$gate" diff --exit-code HEAD -- > "$E/gate-before.diff"
++python3 -IB "$C/overlay.py" "$gate" "$input/pair" "$TL11_PROFILE"
++git -C "$gate" diff --binary HEAD -- > "$E/gate-tl11.diff"
+
+ test -x /usr/gcc/10/bin/gcc
+ test "$(/usr/gcc/14/bin/gcc -dumpfullversion)" = 14.3.0
+@@ -105,7 +107,8 @@
+     grep -Fq 'Build type   is  non-DEBUG' "$E/$label.stdout"
+ done
+ echo non-DEBUG > "$E/gate-mode.txt"
+-git -C "$gate" diff --exit-code HEAD -- > "$E/gate-after.diff"
++git -C "$gate" diff --binary HEAD -- > "$E/gate-after.diff"
++cmp "$E/gate-tl11.diff" "$E/gate-after.diff"
+ # Record generated Gate headers that do not exist in the pinned source tree.
+ python3 - "$gate" "$E/gate-generated.sha256" <<'GATEGENERATED'
+ import hashlib, pathlib, subprocess, sys
+--- a/ci/collect_a01.py
++++ b/ci/collect_a01.py
+@@ -75,7 +75,8 @@
+     proof = O / "source-proof"
+     proof.mkdir(exist_ok=True)
+     failed_tools: list[str] = []
+-    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256"):
++    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256",
++                 "baseline-A0.sha256", "baseline-A1.sha256", "profile.json", "inputs.sha256"):
+         src = (input_root if name == "original.sha256" else input_root / "pair") / name
+         if not src.is_file() or src.is_symlink():
+             failed_tools.append("missing or linked source receipt: " + name)
+@@ -105,7 +106,7 @@
+         receipt = read_receipt(proof / "INPUTS.json")
+         manifests = {}
+         for label in ("A0", "A1"):
+-            manifest = proof / (label + ".sha256")
++            manifest = proof / ("baseline-" + label + ".sha256")
+             manifests[label] = [len(manifest.read_bytes().splitlines()), digest(manifest)]
+         if not (strict_pins_ready() and isinstance(receipt, dict)
+                 and receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN"
+@@ -278,6 +279,8 @@
+     providers = O / "shared/sdk/providers"
+     providers.mkdir(parents=True, exist_ok=True)
+     candidates = {
++        "rootnex": ["platform/i86pc/kernel/drv/amd64/rootnex"],
++        "npe": ["platform/i86pc/kernel/drv/amd64/npe"],
+         "unix": ["platform/i86pc/kernel/amd64/unix"],
+         "genunix": ["kernel/amd64/genunix"],
+         "specfs": ["kernel/fs/amd64/specfs"],
+--- a/ci/inspect_a0_guest.py
++++ b/ci/inspect_a0_guest.py
+@@ -13,6 +13,7 @@
+ sys.path.insert(0, str(CI))
+ from object_dep_pairs import scan_tree, check_link_object_inputs
+ import tl01_linkage
++import linkage
+
+ NEEDED = {
+     "drm_core": ["fs/specfs"],
+@@ -23,6 +24,8 @@
+     "display64/i915n": ["misc/drm_core", "misc/linuxkpi", "misc/drm_helpers",
+                         "misc/drm_kms", "misc/gfx_private"],
+ }
++if linkage.PAIRED:
++    NEEDED["linuxkpi"].append("drv/rootnex")
+ ELFS = {
+     "drm_core": "drm_core/obj64/drm_core",
+     "linuxkpi": "linuxkpi/obj64/linuxkpi",
+@@ -258,11 +261,13 @@
+     attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
+     attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
+     proto = work / "input/gate/proto/root_i386"
+-    attempt("tl01_pci_linkage", lambda: tl01_linkage.check_tl05(
++    attempt("tl11_pci_linkage", lambda: linkage.check(
+         intel / ELFS["linuxkpi"], intel / "linuxkpi/obj64/obj/lkpi_pci.o",
+         {"unix": proto / "platform/i86pc/kernel/amd64/unix",
++         "rootnex": proto / "platform/i86pc/kernel/drv/amd64/rootnex",
++         "npe": proto / "platform/i86pc/kernel/drv/amd64/npe",
+          "genunix": proto / "kernel/amd64/genunix"},
+-        evidence / "A0-guest-pci-linkage.tsv", "A0", work / "input/pair/A0.sha256"))
++        evidence / "A0-guest-pci-linkage.json", "A0", work / "input/pair/A0.sha256"))
+     attempt("rust_source_archive_link", lambda: verify_rust(intel, work, evidence))
+
+     report = {
+--- a/ci/inspect_a01.py
++++ b/ci/inspect_a01.py
+@@ -18,6 +18,9 @@
+ sys.path.insert(0, str(CI))
+ import inspect_elf
+ import tl01_linkage
++import linkage
++if linkage.PAIRED:
++    inspect_elf.NEED["linuxkpi"].append("drv/rootnex")
+ import lkpi_abi
+ from object_dep_pairs import check_link_object_inputs, check_pair_names
+
+@@ -55,7 +58,7 @@
+         for filename in ("elfdump-d.txt", "elfdump-r.txt", "nm.txt", "ctf.txt"):
+             p = src_e / filename
+             if p.is_file(): shutil.copyfile(p, dst_e / filename)
+-    for name in ("unix", "genunix", "specfs", "gfx_private"):
++    for name in ("unix", "genunix", "specfs", "gfx_private", "rootnex", "npe"):
+         src = O / "shared/sdk/providers" / name
+         if src.is_file(): shutil.copyfile(src, providers / name)
+
+@@ -305,7 +308,8 @@
+
+
+ def verify_source_proof(inputs: Path, proof: Path, evidence: Path) -> None:
+-    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256"):
++    for name in ("INPUTS.json", "A0.sha256", "A1.sha256", "original.sha256",
++                 "baseline-A0.sha256", "baseline-A1.sha256", "profile.json", "inputs.sha256"):
+         src = (inputs if name == "original.sha256" else inputs / "pair") / name
+         dst = proof / name
+         require(all(p.is_file() and not p.is_symlink() for p in (src, dst))
+@@ -364,11 +368,12 @@
+                     sha(path) == modules[name].get("sha256"),
+                     f"{label}: missing or mismatched module {name}")
+         check_linuxkpi_family(O / label / "modules")
+-        tl01_linkage.check_tl05(
++        linkage.modules(O / label / "modules")
++        linkage.check(
+             O / label / "modules/linuxkpi",
+             O / label / "objects/linuxkpi/obj64/obj/lkpi_pci.o",
+-            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
+-            evidence / f"{label}-pci-linkage.tsv", label, O / label / f"{label}.sha256")
++            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe")},
++            evidence / f"{label}-pci-linkage.json", label, O / label / f"{label}.sha256")
+         require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
+                 f"{label}: Rust drm_module.a is missing")
+         require(modules.get("rust_trace", {}).get("result") == "PASS",
+@@ -448,7 +453,10 @@
+         }
+
+     report = {
+-        "schema": "OI-N150-GPU-RUN012-A01-STATIC-ACCEPT-1",
++        "schema": "OI-N150-GPU-RUN012-TL11-STATIC-ACCEPT-1",
++        "profile": linkage.PROFILE,
++        "head": os.environ["GITHUB_SHA"],
++        "gate_overlay": sha(E/"gate-after.diff"),
+         "result": "PASS",
+         "independent_a0_guest_acceptance": a0_gate,
+         "sets": summaries,
