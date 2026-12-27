@@ -1,0 +1,118 @@
+TL11. Independent static ELF and CTF checks on Linux. No kernel module executed.
+Driver source for each run is listed below, independently of this reader.
+Reader changed from 06809bf0 in review.py. Run with Python 3.11+ as documented in README-RU.
+Tests use copied bytes in memory. Original native and evidence ZIPs are unchanged.
+OLDEST DATA: stock job from run 2 only. It cannot be combined with the paired run 3.
+
+Before: inspect_elf on a single changed field per copy. Hash checks outside the parser
+were intentionally excluded from this isolated reproduction.
+magic = CTF byte 0 altered, compressed = CTF byte 40 altered.
+relocation = first RELA type changed to 127.
+init-out-of-text = _init offset changed to section size + 8.
+A0/modules/drm_core magic ACCEPTED
+A0/modules/drm_core compressed ACCEPTED
+A0/modules/drm_core relocation ACCEPTED
+A0/modules/drm_core init-out-of-text ACCEPTED
+A1/modules/drm_core magic ACCEPTED
+A1/modules/drm_core compressed ACCEPTED
+A1/modules/drm_core relocation ACCEPTED
+A1/modules/drm_core init-out-of-text ACCEPTED
+shared/sdk/providers/rootnex magic ACCEPTED
+shared/sdk/providers/rootnex compressed ACCEPTED
+shared/sdk/providers/rootnex relocation ACCEPTED
+shared/sdk/providers/rootnex init-out-of-text ACCEPTED
+shared/sdk/providers/vgatext magic ACCEPTED
+shared/sdk/providers/vgatext compressed ACCEPTED
+shared/sdk/providers/vgatext relocation ACCEPTED
+shared/sdk/providers/vgatext init-out-of-text ACCEPTED
+
+After: identical changes and inputs.
+A0/modules/drm_core magic rejected CTF offsets or format drm_core
+A0/modules/drm_core compressed rejected CTF compression drm_core
+A0/modules/drm_core relocation rejected RELA type or symbol drm_core
+A0/modules/drm_core init-out-of-text rejected function range drm_core _init
+A1/modules/drm_core magic rejected CTF offsets or format drm_core
+A1/modules/drm_core compressed rejected CTF compression drm_core
+A1/modules/drm_core relocation rejected RELA type or symbol drm_core
+A1/modules/drm_core init-out-of-text rejected function range drm_core _init
+shared/sdk/providers/rootnex magic rejected CTF offsets or format rootnex
+shared/sdk/providers/rootnex compressed rejected CTF compression rootnex
+shared/sdk/providers/rootnex relocation rejected RELA type or symbol rootnex
+shared/sdk/providers/rootnex init-out-of-text rejected function range rootnex _init
+shared/sdk/providers/vgatext magic rejected CTF offsets or format vgatext
+shared/sdk/providers/vgatext compressed rejected CTF compression vgatext
+shared/sdk/providers/vgatext relocation rejected RELA type or symbol vgatext
+shared/sdk/providers/vgatext init-out-of-text rejected function range vgatext _init
+
+python3 -IB test_review.py -v
+test_ctf_layout_crosscheck (__main__.Offline.test_ctf_layout_crosscheck) ... ok
+test_ctf_payload (__main__.Offline.test_ctf_payload) ... ok
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_hidden_link_arguments (__main__.Offline.test_hidden_link_arguments) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_old_stock_only (__main__.Offline.test_old_stock_only) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_relocations_and_entry (__main__.Offline.test_relocations_and_entry) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+test_sdk_and_maps (__main__.Offline.test_sdk_and_maps) ... ok
+test_view_and_nexus_provider (__main__.Offline.test_view_and_nexus_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 6.668s
+
+OK
+
+check-profile --profile paired --run 52129015514 --attempt 1
+HOLD. Single-profile static check only. No package or driver execution.
+paired 98a370a2cc025f9fd0d9e2ac6d1f3b24a0607df7 185465e367c63f598e2e082e552f24b62d3c905a run 52129015514 attempt 1
+paired/evidence 17988158563 sha256:d6932e314b55f7e81365269e27893113345d4af9cc632eddae6d069c595cfade
+paired/native 17989455250 sha256:3a1a62248f5415e9e8689fa47cae34bf9243060b6b66f632f4128aec3b4d377d
+A0 verified 14 ELF roles, 1835 module imports, 70 console imports, 20 private SDK definitions. drm_module.a 21e1934adcd85b65d5d5f15208ec4f1a9532d854d66a5598a6d74d7a4c97af7e
+A0 CTF v2 12 DDI layouts matched genunix, dev_info 1304 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1835 module imports, 70 console imports, 20 private SDK definitions. drm_module.a 54e5f5dab05327e552af1291da8a0195b69ac105289ade21c7dc957bea58ede5
+A1 CTF v2 12 DDI layouts matched genunix, dev_info 1304 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+
+check-profile --profile stock --run 52122133553 --attempt 1
+HOLD. Single-profile static check only. No package or driver execution.
+stock b4876b8d1536c88f8b9be91641c031ce67f3b259 a80451c280b60562dc2b240663feac080a4a6f50 run 52122133553 attempt 1
+stock/evidence 17985912557 sha256:15e072ace575a3b5bd1904dbe9ab74db54b000073ea9ba6164305c9d81364f2e
+stock/native 17985602555 sha256:0cd2f22092f0dfbe678d14e569ab16c72a0a9d6a58bc4ebc0572f4a18eb4098f
+A0 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 7c4aeb9248663a80d9eff284e77a8324a17bf7d77dcd17d3ad3e31beeb786dc2
+A0 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 484969d1556bb148bb5c97e0e7ff48479759ee78a40785384d3b29db895c0da0
+A1 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+
+Follow-up: exact private symbol import and export directions, A0 and A1.
+Before the additional check, synthetic paired extract() accepted extra exports
+drm_core:lkpi_npe_illegal, headless:i915n_check3_unused and display:npe_display_orphan
+with matching checksums and reports. test_private_abi now rejects each of them.
+Repeated both commands above after the additional checks. Their outputs are identical.
+test_ctf_layout_crosscheck (__main__.Offline.test_ctf_layout_crosscheck) ... ok
+test_ctf_payload (__main__.Offline.test_ctf_payload) ... ok
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_hidden_link_arguments (__main__.Offline.test_hidden_link_arguments) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_old_stock_only (__main__.Offline.test_old_stock_only) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_private_abi (__main__.Offline.test_private_abi) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_relocations_and_entry (__main__.Offline.test_relocations_and_entry) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+test_sdk_and_maps (__main__.Offline.test_sdk_and_maps) ... ok
+test_view_and_nexus_provider (__main__.Offline.test_view_and_nexus_provider) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 7.817s
+
+OK

@@ -13,6 +13,7 @@ import struct
 import subprocess as sp
 import tempfile
 import zipfile
+import zlib
 
 REPO = 'Cadiocto/WhateverXe-MiniBook-X-N150'
 BRANCH = 'agent/oi-intel-n150-gpu'
@@ -193,7 +194,18 @@ def git(repo, *args):
             env={**os.environ,'GIT_ALLOW_PROTOCOL':'file','GIT_NO_LAZY_FETCH':'1'})
 
 
-def source(repo, commit, review):
+def source_abi(rows,profile):
+    allowed = [NEXUS|{FREE},NEXUS|{FREE,VIEW}]
+    if profile=='stock':
+        # The stock half of run 2 predates data_v1. Only a separate stock
+        # review is valid for this source. No package can use this exception.
+        allowed.append((NEXUS-{'i_ddi_npe_data_v1'})|{FREE})
+    require(len(rows)==1 and set(rows[0]) in allowed and
+            len(rows[0])==len(set(rows[0])), 'unknown source nexus ABI')
+    return VIEW in rows[0]
+
+
+def source(repo, commit, review, profile=None):
     for pin in (commit,review):
         require(re.fullmatch('[0-9a-f]{40}',pin), 'exact Git SHA required')
         require(git(repo,'rev-parse',pin+'^{commit}').decode().strip()==pin,'Git commit')
@@ -211,12 +223,18 @@ def source(repo, commit, review):
     body = ast.parse(git(repo,'show',commit+':'+TL+'/native/prepare.py')).body
     rows = [ast.literal_eval(node.value) for node in body if isinstance(node,ast.Assign)
             and any(isinstance(t,ast.Name) and t.id=='lkpi' for t in node.targets)]
-    require(len(rows)==1 and set(rows[0]) in (NEXUS|{FREE},NEXUS|{FREE,VIEW}) and
-            len(rows[0])==len(set(rows[0])), 'unknown source nexus ABI')
+    view_v1 = source_abi(rows,profile)
+    exports = [ast.literal_eval(node.value) for node in body if isinstance(node,ast.Assign)
+               and any(isinstance(t,ast.Name) and t.id=='private' for t in node.targets)]
+    require(len(exports)==1 and isinstance(exports[0],list) and
+            len(set(exports[0]))==len(exports[0]) and
+            all(isinstance(k,str) and k.startswith('lkpi_npe_') for k in exports[0]),
+            'source LinuxKPI ABI')
     docs = {'BOOT/'+name:git(repo,'show',review+':'+TL+'/'+name) for name in BOOT}
     boot_check(docs)
     return {'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
-            'source_trees':trees, 'view_v1':VIEW in rows[0]},docs
+            'source_trees':trees, 'view_v1':view_v1, 'data_v1':'i_ddi_npe_data_v1' in rows[0],
+            'lkpi_exports':sorted(exports[0])},docs
 
 
 def boot_check(files):
@@ -264,6 +282,144 @@ def target_check(profile, target):
         require(set(target['modules'][label])==set(MODULES), 'module set '+label)
 
 
+# The TL11 SDK uses CTF v2 (c893 usr/src/uts/common/sys/ctf.h). Type
+# identifiers are container-local. Compare sizes and member bit positions
+# directly, including the 64-bit offsets in the large drm_device struct.
+DDI_TYPES = frozenset(('mutex _kthread proc uio iovec ddi_device_acc_attr '
+                       'ddi_dma_attr cb_ops dev_ops modldrv modlinkage dev_info').split())
+
+
+def ctf_layout(section, external, name):
+    fmt = struct.Struct('<HBB8I')
+    require(len(section)>=fmt.size, 'CTF header '+name)
+    magic,version,flags,label,parent,labels,objects,funcs,types,strings,length = fmt.unpack_from(section)
+    require((magic,version)==(0xcff1,2) and flags in (0,1) and
+            labels<=objects<=funcs<=types<strings and labels%4==types%4==strings%4==0 and
+            (objects-labels)%8==funcs%2==0 and length and strings+length<=16*1024**2,
+            'CTF offsets or format '+name)
+    body = section[fmt.size:]
+    if flags:
+        stream = zlib.decompressobj()
+        try:
+            body = stream.decompress(body,strings+length+1)
+        except zlib.error as exc:
+            raise ValueError('CTF compression '+name) from exc
+        # unix reserves exactly the uncompressed size in the image.
+        padding = stream.unused_data
+        require(stream.eof and not stream.unconsumed_tail and (not padding or
+                (name=='unix' and len(section)==fmt.size+strings+length and not any(padding))),
+                'CTF stream '+name)
+    require(len(body)==strings+length and body[strings]==body[-1]==0,'CTF extent '+name)
+
+    def text(ref):
+        table,start = (external,ref & 0x7fffffff) if ref>>31 else (body,strings+ref)
+        end = table.find(b'\0',start)
+        require(end>=start,'CTF string '+name)
+        return table[start:end].decode('ascii')
+
+    if name in PROVIDERS and name!='genunix':
+        require(text(parent)=='genunix' and text(label)=='5.11','CTF parent '+name)
+    else:
+        require(not parent and not label,'CTF standalone '+name)
+    result = {}
+    pos = types
+    while pos<strings:
+        require(pos+8<=strings,'CTF type header '+name)
+        ref,info,size = struct.unpack_from('<IHH',body,pos)
+        kind,count = info>>11,info&1023
+        pos+=8
+        if size==0xffff:
+            require(pos+8<=strings,'CTF long size '+name)
+            hi,lo = struct.unpack_from('<II',body,pos)
+            size = (hi<<32)|lo
+            pos+=8
+        require(kind<=13 and (kind in (5,6,7,8) or not count),'CTF type '+name)
+        if kind in (1,2):
+            pos+=4
+        elif kind==4:
+            pos+=8
+        elif kind==5:
+            pos+=2*(count+(count&1))
+        elif kind==8:
+            pos+=8*count
+        elif kind in (6,7):
+            stride = 8 if size<8192 else 16
+            stop = pos+count*stride
+            require(stop<=strings,'CTF members '+name)
+            tag = text(ref)
+            if kind==6 and (tag in DDI_TYPES or tag=='drm_device'):
+                require(tag not in result and size and count,'CTF structure '+name+' '+tag)
+                members = []
+                for off in range(pos,stop,stride):
+                    field,_,bits = struct.unpack_from('<IHH',body,off)
+                    if stride==16:
+                        hi,lo = struct.unpack_from('<II',body,off+8)
+                        bits = (hi<<32)|lo
+                    require(bits<=size*8,'CTF bit offset '+tag)
+                    members.append([text(field),bits])
+                result[tag] = [size,members]
+            pos=stop
+    require(pos==strings,'CTF records '+name)
+    return result
+
+
+def compare_layouts(profile, tables):
+    base = tables['genunix']['layout']
+    drm = tables['drm_core']['layout']
+    require(DDI_TYPES<=base.keys() and 'drm_device' in drm, 'CTF DDI coverage')
+    audit = [offset for field,offset in base['dev_info'][1] if field=='devi_npe_audit']
+    # c893 stock dev_info is 720 bytes. The paired overlay appends
+    # devi_npe_audit without shifting the OS prefix.
+    size = base['dev_info'][0]
+    require((audit==[720*8] and size>720) if profile=='paired' else (not audit and size==720),
+            'CTF dev_info profile')
+    for owner,t in tables.items():
+        fields = t['layout']
+        for tag in DDI_TYPES:
+            if owner=='drm_core' or tag in fields:
+                require(fields.get(tag)==base[tag],'CTF layout '+owner+' '+tag)
+    return {tag:{'size':size,'members':len(fields),'sha256':sha(encode(fields))}
+            for tag,(size,fields) in drm.items()}
+
+
+# Match the amd64 contract enforced by ci/inspect_elf.py. ET_REL offsets
+# are relative to sh_info. The unix kernel uses VA and .dynsym instead.
+RELOCS = {0:'NONE',1:'64',2:'PC32',4:'PLT32',10:'32',11:'32S',24:'PC64'}
+
+
+def relocations(headers, section, index, name):
+    kinds = set()
+    for i,h in enumerate(headers):
+        require(h[1]!=9,'unexpected SHT_REL '+name)
+        if h[1]!=4:
+            continue
+        link,dest = h[6:8]
+        require(h[9]==24 and h[5]%24==0 and 0<link<len(headers) and
+                headers[link][9]==24 and headers[link][5]%24==0,'RELA header '+name)
+        if name=='unix':
+            require(not dest and headers[link][1]==11,'kernel RELA link')
+            targets = [(r[3],r[3]+r[5]) for r in headers if r[2]&2]
+        else:
+            require(link==index['.symtab'] and 0<dest<len(headers) and
+                    headers[dest][1]!=4,'module RELA link '+name)
+            limit = headers[dest][5]
+        count = headers[link][5]//24
+        for offset,info,_ in struct.iter_unpack('<QQq',section(i)):
+            symbol,kind = info>>32,info&0xffffffff
+            if kind not in RELOCS or symbol>=count:
+                raise ValueError('RELA type or symbol '+name)
+            kinds.add(kind)
+            if not kind:
+                continue
+            end = offset+(8 if kind in (1,24) else 4)
+            if name=='unix':
+                require(any(lo<=offset and end<=hi for lo,hi in targets),'kernel RELA address')
+            elif end>limit:
+                raise ValueError('RELA offset '+name)
+    require(kinds-{0},'missing RELA '+name)
+    return sorted('R_X86_64_'+RELOCS[k] for k in kinds)
+
+
 def inspect_elf(data, name):
     """Parse amd64 section tables directly. ET_REL has no PT_DYNAMIC for readelf -d."""
     require(len(data)>=64 and data[:7]==b'\x7fELF\x02\x01\x01' and data[7] in (0,6),
@@ -293,8 +449,11 @@ def inspect_elf(data, name):
             index[key] = i
     require({'.text','.symtab','.dynamic'}<=index.keys() and
             headers[index['.text']][2]&4 and section(index['.text']),'kernel sections '+name)
-    if name=='drm_core':
-        require('.SUNW_ctf' in index and section(index['.SUNW_ctf']),'drm_core CTF')
+    ctf = index.get('.SUNW_ctf')
+    require(ctf or (name not in PROVIDERS and name!='drm_core'),'missing CTF '+name)
+    if ctf:
+        require(headers[ctf][1]==1 and headers[ctf][6] in (0,index['.symtab']),
+                'CTF section '+name)
     i = index['.dynamic']
     require(headers[i][1]==6 and headers[i][9]==16, 'dynamic section header')
     def linked_strings(i):
@@ -322,7 +481,7 @@ def inspect_elf(data, name):
     table = linked_strings(i)
     require(symbols and len(symbols)%24 == 0, 'ELF symbol table '+name)
     imports, exports, weak, functions = set(), set(), set(), set()
-    for pos, info, other, shndx, _, _ in struct.iter_unpack('<IBBHQQ', symbols):
+    for pos, info, other, shndx, value, size in struct.iter_unpack('<IBBHQQ', symbols):
         binding, kind = info >> 4, info & 15
         if binding not in (1, 2):
             continue
@@ -331,12 +490,20 @@ def inspect_elf(data, name):
             (imports if binding == 1 else weak).add(sym)
         elif other & 3 in (0, 3):
             require(sym not in exports, 'duplicate global symbol '+name+' '+sym)
+            require(shndx<count or shndx in (0xfff1,0xfff2),'symbol section '+name)
             exports.add(sym)
-            if binding == 1 and kind == 2 and 0 < shndx < count and headers[shndx][2] & 4:
+            if binding == 1 and kind == 2:
+                require(shndx<count,'function section '+name)
+                h = headers[shndx]
+                base = h[3] if name=='unix' else 0
+                require(h[1]==1 and h[2]&4 and base<=value and
+                        value+max(1,size)<=base+h[5], 'function range '+name+' '+sym)
                 functions.add(sym)
     require(not imports & exports, 'conflicting ELF symbols '+name)
     return {'deps': deps, 'imports': imports, 'exports': exports, 'weak': weak,
-            'functions': functions, 'ctf': '.SUNW_ctf' in index}
+            'functions': functions, 'ctf': bool(ctf),
+            'layout': ctf_layout(section(ctf),table,name) if ctf else {},
+            'relocations': relocations(headers,section,index,name)}
 
 
 def elf(data, name):
@@ -355,17 +522,63 @@ def module_check(name, data, table, accepted):
     require(required <= accepted['checks'].keys() and accepted['result'] == 'PASS' and
             all(v is True for v in accepted['checks'].values()) and not accepted['unresolved'] and
             accepted['size'] == len(data) and accepted['sha256'] == sha(data) and
-            accepted['ctf_section'] is table['ctf'] and accepted['deps'] == table['deps'] and
+            accepted['ctf_section'] is table['ctf'] and
+            accepted['relocations']==table['relocations'] and accepted['deps'] == table['deps'] and
             all(accepted[k] == len(table[k]) for k in ('imports','exports','weak')) and
             {'_init','_info','_fini'} <= table['functions'], 'module acceptance '+name)
 
 
-def resolve(profile, tables, linkage, owners, view_v1, resolution=None):
+def module_abi(profile, tables, src):
+    """Match both directions of private DRM links to the trigger, even when
+    a staged profile and two identical mapfiles both omit the same export.
+    """
+    paired = profile=='paired'
+    entries = set(src['lkpi_exports']) if paired else set()
+    gem = {'drm_illumos_gem_private_ready','drm_illumos_gem_private_finish'}
+    init = {'drm_illumos_gem_private_init'}
+    register = {'drm_illumos_npe_register'} if src['data_v1'] else set()
+    revoke = {'drm_illumos_gem_revoke_mappings'}
+    wrappers = {'lkpi_drm_private_init','lkpi_drm_private_done'}
+    publish = {'lkpi_pci_private_drm','lkpi_pci_publish_private'}
+    holds = {'mod_hold_dev_by_major','mod_rele_dev_by_major'}
+    imports = {m:set() for m in MODULES}
+    exports = {m:set() for m in MODULES}
+    # Stock also exports the refusal entry when present in the source.
+    exports['drm_core'] = gem | init | register | revoke
+    exports['linuxkpi'] = wrappers | entries
+    imports['linuxkpi'] = init
+    for mode in ('headless','display'):
+        imports[mode] = wrappers | gem | revoke
+        if paired:
+            exports[mode] = {'i915n_check3_reserve','i915n_check3_cancel'}
+    if paired:
+        require(src['data_v1'],'unsupported paired ABI')
+        imports['drm_core'] = {'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
+        exports['linuxkpi'] |= publish
+        imports['linuxkpi'] |= gem | register | holds | NEXUS | {FREE}
+        if src['view_v1']:
+            imports['linuxkpi'].add(VIEW)
+        imports['headless'] |= entries & {'lkpi_npe_'+op for op in (
+            'bind','unbind','gem_current','quiesce','probe_epoch','unbinding','cutoff','remove_result')}
+    prefixes = PRIVATE+('drm_illumos_gem_private_','drm_illumos_npe_','lkpi_drm_private_')
+    for name in MODULES:
+        t = tables[name]
+        for kind,expected in [('imports',imports[name]),('exports',exports[name]),('weak',set())]:
+            actual = {s for s in t[kind] if s.startswith(prefixes) or s in holds|publish|revoke}
+            if kind=='imports' and name in ('headless','display'):
+                require(('lkpi_npe_gem_current' in actual)==('lkpi_npe_gem_current' in expected),
+                        'GEM visitor import '+name)
+            require(actual==expected, 'module ABI '+name+' '+kind+' '+repr(sorted(actual^expected)))
+        require(exports[name]<=t['functions'],'private functions '+name)
+
+
+def resolve(profile, tables, linkage, owners, src, resolution=None):
     """Match each module only with the kernel and its own direct DT_NEEDED links.
     Providers in the base OS can depend on components outside the SDK.
     Record these gaps, but never exempt a private symbol or the console.
     """
     require(tables.keys() == NEEDED.keys(), 'dependency inventory')
+    view_v1 = src['view_v1']
     paired = profile == 'paired'
     edges, gaps, rows = {}, {}, {}
     for name,t in tables.items():
@@ -416,7 +629,9 @@ def resolve(profile, tables, linkage, owners, view_v1, resolution=None):
     require(linkage['consumers'] == expected and
             sorted(s for s in tables['linuxkpi']['imports'] if s.startswith('i_ddi_npe_')) ==
             expected['linuxkpi'], 'private consumers')
+    module_abi(profile,tables,src)
     return {'needed':edges, 'external_modules':list(EXTERNAL),
+            'ctf_layouts': compare_layouts(profile,tables),
             'sdk_imports_without_packaged_provider':gaps, 'strong_resolution':rows}
 
 
@@ -667,10 +882,12 @@ def extract(src, profile, run, attempt, evidence, native):
                     accepted['sha256']==groups[name]['sha256']==target['modules'][label][name],
                     'collection mismatch '+label+'/'+name)
             files[label+'/'+name+'.elf']=data
-        proof['dependencies'][label] = resolve(profile,tables,linkage,owners,src['view_v1'],
+        proof['dependencies'][label] = resolve(profile,tables,linkage,owners,src,
                                                lambda name:ev(base+name+'-resolution.tsv'))
         proof['link_inputs'][label] = native_links(label,groups,report,ev,output,tables,
                                                   plan['symbols'])
+    require(proof['dependencies']['A0']['ctf_layouts']==proof['dependencies']['A1']['ctf_layouts'],
+            'CTF A0/A1 mismatch')
     files['static.json'] = encode(proof)
     return {'profiles/'+profile+'/'+name:value for name,value in files.items()}
 
@@ -698,7 +915,8 @@ def package_files(src,run,attempt,records,docs,archives):
 
 def audit(files):
     meta = obj(files['TARGET.json'])
-    require(meta['schema']=='TL11-NATIVE-REVIEW-1' and meta['state']=='HOLD' and
+    require(meta['schema']=='TL11-NATIVE-REVIEW-1' and meta['source']['data_v1'] is True and
+            meta['state']=='HOLD' and
             meta['installable'] is False and meta['platform']=='i86pc' and meta['isa']=='amd64' and
             meta['vm_driver']==meta['physical_gpu']=='NOT_TESTED' and
             meta['boot']=='HOST_ONLY_REPEAT_AND_DELAY_OBSERVED' and
@@ -742,7 +960,7 @@ def audit(files):
                 tables[name] = inspect_elf(files[path],name)
                 module_check(name,files[path],tables[name],proof['sets'][label][name])
                 require(sha(files[path])==target['modules'][label][name],'module mismatch '+path)
-            require(proof['dependencies'][label]==resolve(profile,tables,linkage,proof['providers'],meta['source']['view_v1']),
+            require(proof['dependencies'][label]==resolve(profile,tables,linkage,proof['providers'],meta['source']),
                     'dependency report '+label)
             original = proof['link_inputs'][label]
             require(set(original['link_maps'])==set(MODULES) and
@@ -752,6 +970,8 @@ def audit(files):
                         for value in (original['drm_module.a'], *original['link_maps'].values(),
                                       *original['mapfiles'].values(), *proof['sdk_inputs'].values())),
                     'link receipt '+label)
+        require(proof['dependencies']['A0']['ctf_layouts']==proof['dependencies']['A1']['ctf_layouts'],
+                'CTF A0/A1 mismatch')
     require(set(files)==expected,'unexpected package content')
     manifest = checksums(files['SHA256SUMS.txt'])
     require(manifest.keys()==expected-{'SHA256SUMS.txt'},'package checksum inventory')
@@ -813,7 +1033,7 @@ def main():
         print('Verified offline review, HOLD',result['source']['commit'],result['run'])
         return
     require(args.run>0 and args.attempt>0,'run/attempt')
-    src,docs=source(args.repo,args.head,args.review_head)
+    src,docs=source(args.repo,args.head,args.review_head,getattr(args,'profile',None))
     index=obj(args.index.read_bytes())
     if args.mode=='check-profile':
         p=args.profile
@@ -831,6 +1051,9 @@ def main():
             print(label,'verified',len(result['needed']),'ELF roles,',count,
                   'module imports,',len(link['console']),'console imports,',len(link['providers']),
                   'private SDK definitions. drm_module.a',proof['link_inputs'][label]['drm_module.a'])
+            layout=result['ctf_layouts']
+            print(label,'CTF v2',len(DDI_TYPES),'DDI layouts matched genunix, dev_info',
+                  layout['dev_info']['size'],'bytes, drm_device',layout['drm_device']['size'],'bytes')
             print('SDK imports outside direct packaged owners',label,
                   {name:len(missing) for name,missing in result['sdk_imports_without_packaged_provider'].items()})
         print('External OS components',', '.join(EXTERNAL))
