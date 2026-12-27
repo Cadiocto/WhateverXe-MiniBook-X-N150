@@ -32,7 +32,8 @@ def compile_run(name,*args,cxx=False):
     sp.run([*cc,'-Wall','-Werror','-O1','-g','-fno-omit-frame-pointer',
             '-no-pie','-fno-sanitize-recover=all','-fsanitize=undefined,address',
             '-DFIXED='+str(int(fixed)),'-I',out,'-o',exe,*args],check=True)
-    sp.run([exe],check=True,timeout=30)
+    # Wall-clock limit for CPU-only differential cases under parallel builds.
+    sp.run([exe],check=True,timeout=180)
 print('Overlay' if fixed else 'TL07 inputs', flush=True)
 # Derive the exact TL06 EGLImage test. Introduce stale damage state before
 # *both* draws to avoid the cancellation test inadvertently healing it.

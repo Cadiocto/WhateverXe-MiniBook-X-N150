@@ -1,0 +1,15 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> a83a5b68b30c5b24fb061997dafac100703d99e4 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 07cac4cb9442aaf168552b3cdb5923169f0b64a0 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 4f0df1da71378d6167cce0e8def445d961e392ef verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+paired A0 8 ELF and depfile pairs
+linuxkpi 2 a152322d83eaeba41dc88b71fce3fce5bb8d29b496af46ed157c154e22ef2b66
+headless 3 fb2e7aff6db341239e4b2af221ffd837ae24dc314d1d3d30c2749e24ae47c1f3
+display 3 ae9651df05117712c3a7955f8f64ee17762f8f5e113a4d211da5e9463bcd4547
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+paired A1 8 ELF and depfile pairs
+linuxkpi 2 4796d429e88fac7d5f5f6aa98140f8c451e7274f4c2edc99fdbde1411539514d
+headless 3 ac4776e27bf9fa2c0c574eeea5e5571993bd18feb59c1197779608279695a5a5
+display 3 0f8d32e7e189b2619f1e0263ab943af1dfd07e628e6c5dfa0cebf7ea302d6caa

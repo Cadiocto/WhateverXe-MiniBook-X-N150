@@ -11,6 +11,19 @@ cd "$t"
 git init -q
 i=usr/src/contrib/linux/drivers/gpu/drm/i915
 mkdir -p "$i/gem" linux
+# Older amd64 Linux UAPI packages predate linux/bits.h. drm_mode.h
+# includes it for its ARGB64 macros. Keep all i915 types from the tree.
+if ! printf '#include <linux/bits.h>\n' | "${CC:-cc}" -E -x c - >/dev/null 2>&1; then
+    cat >linux/bits.h <<'HDR'
+#ifndef _LINUX_BITS_H
+#define _LINUX_BITS_H
+#include <limits.h>
+#define __GENMASK(h,l) ((~0UL << (l)) & (~0UL >> (sizeof(long)*CHAR_BIT-1-(h))))
+#define __GENMASK_ULL(h,l) ((~0ULL << (l)) & (~0ULL >> (sizeof(long long)*CHAR_BIT-1-(h))))
+_Static_assert(__GENMASK(15,0) == 65535 && __GENMASK_ULL(63,32) == 0xffffffff00000000ULL, "bit ranges");
+#endif
+HDR
+fi
 cp "$src/$i"/{i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
 cp "$src/$i/gem/i915_gem_execbuffer.c" "$i/gem/"
 if ! git apply -R --check "$here/exec.diff" 2>/dev/null; then

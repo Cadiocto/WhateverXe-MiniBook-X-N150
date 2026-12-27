@@ -22,6 +22,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Reproduce source trees from their public pins
+        id: pins
         run: |
           set -euo pipefail
           mkdir results
@@ -40,6 +41,7 @@ jobs:
             bash "$V/first/followup/check.sh" "inputs/pair/$label" | tee "results/$label-contract.log"
           done
       - name: Build every paired and stock module from clean sources
+        if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
         run: |
           set -euo pipefail
           failed=0
