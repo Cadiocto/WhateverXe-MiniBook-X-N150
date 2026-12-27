@@ -39,6 +39,10 @@ def apply(gate, pair, profile):
         shutil.copyfile(src,dst)
     uts=gate/'usr/src/uts'
     replace(uts/'Makefile.uts','-Dsun -D__sun -D__SVR4','-Dsun -D__sun -D__SVR4 '+FLAGS)
+    require({'usr/src/uts/intel/vgatext/Makefile','usr/src/uts/intel/io/vgatext/vgatext.c'}
+            <=set(data['overlay']),'paired console')
+    with (uts/'Makefile.uts').open('a') as f:
+        f.write('\nNPE_VGATEXT_OWNER = yes\n')
     replace(uts/'i86pc/npe/Makefile','-Nmisc/pcie','-Nmisc/pcie -Ndrv/rootnex')
     changes=set(sp.check_output(git+['diff','--name-only','HEAD'],text=True).splitlines())
     require(changes==set(data['overlay'])|{'usr/src/uts/Makefile.uts','usr/src/uts/i86pc/npe/Makefile'},

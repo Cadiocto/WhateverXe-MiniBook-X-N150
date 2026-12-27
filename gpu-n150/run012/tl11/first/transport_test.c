@@ -21,7 +21,7 @@ static const char *test;
 
 static int begin(void *owner, const uint32_t nonce[4], uint32_t ctx, struct n150_c3_grant *g)
 {
-    assert(owner == &marker && nonce[0] + nonce[1] + nonce[2] + nonce[3] && ctx == 88);
+    assert(owner == &marker && (nonce[0] | nonce[1] | nonce[2] | nonce[3]) && ctx == 88);
     if (IS("refusal"))
         return -EPERM;
     *g = (struct n150_c3_grant){

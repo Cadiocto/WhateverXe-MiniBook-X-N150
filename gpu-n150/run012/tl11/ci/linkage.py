@@ -15,6 +15,7 @@ OWNERS={
                     'immu_retire_confirm','immu_isolate_batch'},
     'genunix': DRM|{'i_ddi_npe_dma_free_checked','i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held'},
     'npe': {'npe_display_transfer','npe_display_isolate'},
+    'vgatext': {'vgatext_npe_transfer'},
     'iommulib': {'iommulib_npe_pin','iommulib_npe_unpin'},
 }
 if PROFILE not in ('stock','paired'):
@@ -50,16 +51,26 @@ def private_refs(table, allowed):
     require(all(imported(table,s) for s in found),'weak or defined nexus reference')
 
 
+def console(table):
+    required=(ENTRY-{'lkpi_npe_dormant'})|{'npe_display_isolate'}
+    found={s for s in table if s.startswith(('lkpi_npe_', 'npe_display_'))}
+    require(found==(required if PAIRED else set()),'vgatext imports '+repr(found))
+    require(all(imported(table,s) for s in found),'vgatext import binding')
+
+
 def check(lkpi,pci,providers,report,label,manifest):
     require(label in ('A0','A1') and manifest.is_file(), 'source manifest')
     tables={k:symbols(p) for k,p in providers.items()}
     require(set(tables)=={'unix'}|set(OWNERS),'provider set')
     result={'profile':PROFILE,'manifest':hashlib.sha256(manifest.read_bytes()).hexdigest(),
             'providers':{},'consumers':{}}
+    console(tables['vgatext'])
     for owner,names in OWNERS.items():
         for name in sorted(names):
             candidates=[k for k,t in tables.items() if any(r[5]!='UND' for r in t.get(name,()))]
             require(candidates==([owner] if PAIRED else []), name+' owners '+repr(candidates))
+            if not PAIRED:
+                require(not any(name in t for t in tables.values()),'stock reference '+name)
             if PAIRED:
                 require(old.strong_func(tables[owner][name]),'provider '+name)
                 result['providers'][name]=owner

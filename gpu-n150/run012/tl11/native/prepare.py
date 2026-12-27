@@ -1,6 +1,6 @@
 """Generate verified profile inputs. No build, activation, runner or installation."""
 from pathlib import Path
-import argparse, sys, tempfile, subprocess as sp, hashlib, json
+import argparse, sys, tempfile, subprocess as sp, hashlib, json, shutil
 v=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(v))
 from stage import stage, require, measure_export, git, check_ddi
@@ -16,6 +16,40 @@ private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cance
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
+# These files are outside the small TL06 Gate manifest. Only the full paired
+# input gains the owner. A source-less draft cannot be used to build the SDK.
+CONSOLE={
+    'usr/src/uts/intel/io/vgatext/vgatext.c':'b18a3707176034e42837f041bd0702fdf3ac3a65',
+    'usr/src/uts/intel/vgatext/Makefile':'a5da63654f4df5982b5b9679b98efffd2dfc7cf2',
+}
+
+
+def stage_console(source,dst,overlay):
+    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
+        tmp=Path(tmp)
+        git(tmp,'init','-q')
+        for path,sha in CONSOLE.items():
+            src=source/path
+            require(src.is_file() and not src.is_symlink() and src.resolve().is_relative_to(source)
+                    and git(source,'hash-object','--no-filters',src)==sha,'pinned console '+path)
+            (tmp/path).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(src,tmp/path)
+        git(tmp,'add','-f','.')
+        before=git(tmp,'write-tree')
+        patch=v/'iommu/console.diff'
+        git(tmp,'apply','--index','--whitespace=error-all',patch)
+        require(set(git(tmp,'diff','--cached','--name-only',before).splitlines())==set(CONSOLE),
+                'console paths')
+        git(tmp,'apply','--cached','-R',patch)
+        require(git(tmp,'write-tree')==before,'console reverse')
+        for path,sha in CONSOLE.items():
+            target=dst/path
+            require(not target.exists() and not (tmp/path).is_symlink(),'console target')
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(tmp/path,target)
+            overlay[path]=[sha,digest(target)]
+
+
 def prepare(base,out,profile,source=None):
     require(not out.exists() and not out.is_symlink() and not out.is_relative_to(base),'new output directory')
     rows=[line.split() for line in (v/'trees.txt').read_text().splitlines()]
@@ -29,6 +63,7 @@ def prepare(base,out,profile,source=None):
         'rootnex':rootnex if special else [],
         'iommulib':['iommulib_npe_pin','iommulib_npe_unpin'] if special else [],
         'i915n':['i915n_check3_reserve','i915n_check3_cancel'] if special else [],
+        'vgatext':['vgatext_npe_transfer'] if special else [],
         'npe':['npe_display_transfer','npe_display_isolate'] if special else []}
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dst=Path(tmp)/'payload'
@@ -45,6 +80,8 @@ def prepare(base,out,profile,source=None):
             if git(dst,'hash-object','--no-filters',p)!=sha:
                 result['overlay'][name]=[sha,digest(p)]
         result['gate_files_checked']=bool(source)
+        if source and special:
+            stage_console(source,dst/'gate',result['overlay'])
         result['units_checked']={}
         for a in ('A0','A1'):
             root=dst/a

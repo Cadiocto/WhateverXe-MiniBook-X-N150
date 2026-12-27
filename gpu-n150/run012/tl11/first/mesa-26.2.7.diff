@@ -1,3 +1,64 @@
+diff --git a/src/gallium/drivers/iris/i915/iris_kmd_backend.c b/src/gallium/drivers/iris/i915/iris_kmd_backend.c
+index b593392..9677694 100644
+--- a/src/gallium/drivers/iris/i915/iris_kmd_backend.c
++++ b/src/gallium/drivers/iris/i915/iris_kmd_backend.c
+@@ -397,7 +397,10 @@ i915_batch_submit(struct iris_batch *batch)
+          (uintptr_t)util_dynarray_begin(&batch->exec_fences);
+    }
+
+-   int ret = i915_gem_execbuf_ioctl(screen->fd, screen->devinfo, &execbuf);
++   /* CHECK-3 must not replay even an interrupted or ambiguous operation. */
++   int ret = batch->ice->check3.active ?
++      ioctl(screen->fd, DRM_IOCTL_I915_GEM_EXECBUFFER2, &execbuf) :
++      i915_gem_execbuf_ioctl(screen->fd, screen->devinfo, &execbuf);
+    if (ret)
+       ret = -errno;
+
+diff --git a/src/gallium/drivers/iris/iris_batch.c b/src/gallium/drivers/iris/iris_batch.c
+index 0829b0a..7c9509a 100644
+--- a/src/gallium/drivers/iris/iris_batch.c
++++ b/src/gallium/drivers/iris/iris_batch.c
+@@ -902,6 +902,17 @@ _iris_batch_flush(struct iris_batch *batch, const char *file, int line)
+    if (iris_batch_bytes_used(batch) == 0 && !batch->contains_fence_signal)
+       return;
+
++   if (screen->devinfo->pci_device_id == 0x46d4 &&
++       screen->devinfo->kmd_type == INTEL_KMD_TYPE_I915) {
++      if (!ice->check3.active || ice->check3.failed || ice->check3.submitted ||
++          batch->name != IRIS_BATCH_COMPUTE || !ice->check3.signal ||
++          iris_batch_get_signal_syncobj(batch)->handle != ice->check3.signal) {
++         ice->check3.failed = true;
++         return;
++      }
++      ice->check3.submitted = true;
++   }
++
+    iris_measure_batch_end(ice, batch);
+
+    iris_finish_batch(batch);
+@@ -943,7 +954,9 @@ _iris_batch_flush(struct iris_batch *batch, const char *file, int line)
+     * the failing batch's syncobj to try and allow further progress to be
+     * made, knowing we may have broken our dependency tracking.
+     */
+-   if (ret < 0)
++   if (ret < 0 && ice->check3.active)
++      ice->check3.failed = true;
++   else if (ret < 0)
+       iris_syncobj_signal(screen->bufmgr, iris_batch_get_signal_syncobj(batch));
+
+    batch->exec_count = 0;
+@@ -956,6 +969,11 @@ _iris_batch_flush(struct iris_batch *batch, const char *file, int line)
+
+    util_dynarray_clear(&batch->exec_fences);
+
++   /* Preserve a failed one-shot for STOP. Do not synthesize a fence,
++    * reset the context, submit another batch, or abort before cleanup. */
++   if (ice->check3.failed)
++      return;
++
+    if (INTEL_DEBUG(DEBUG_SYNC)) {
+       dbg_printf("waiting for idle\n");
+       iris_bo_wait_rendering(batch->bo); /* if execbuf failed; this is a nop */
 diff --git a/src/gallium/drivers/iris/iris_bufmgr.c b/src/gallium/drivers/iris/iris_bufmgr.c
 index 29df0c7..3d9b967 100644
 --- a/src/gallium/drivers/iris/iris_bufmgr.c
@@ -17,22 +78,27 @@ index 29df0c7..3d9b967 100644
        flags |= BO_ALLOC_NO_SUBALLOC;
 
 diff --git a/src/gallium/drivers/iris/iris_context.c b/src/gallium/drivers/iris/iris_context.c
-index 2cb4f4c..80c4c72 100644
+index 2cb4f4c..2809e5e 100644
 --- a/src/gallium/drivers/iris/iris_context.c
 +++ b/src/gallium/drivers/iris/iris_context.c
-@@ -346,6 +346,10 @@ iris_create_context(struct pipe_screen *pscreen, void *priv, unsigned flags)
+@@ -342,6 +342,15 @@ iris_create_context(struct pipe_screen *pscreen, void *priv, unsigned flags)
+
+    iris_init_batches(ice);
+
++   /* Private CHECK-3 DSO. Do not enqueue render or blitter init commands:
++    * glFlush would submit them alongside (or ahead of) the compute batch.
++    * The observer reads the owning context directly on its GL thread. */
++   if (devinfo->pci_device_id == 0x46d4 &&
++       devinfo->kmd_type == INTEL_KMD_TYPE_I915) {
++      screen->vtbl.init_compute_context(&ice->batches[IRIS_BATCH_COMPUTE]);
++      return ctx;
++   }
++
+    screen->vtbl.init_render_context(&ice->batches[IRIS_BATCH_RENDER]);
     screen->vtbl.init_compute_context(&ice->batches[IRIS_BATCH_COMPUTE]);
     screen->vtbl.init_copy_context(&ice->batches[IRIS_BATCH_BLITTER]);
-
-+   /* The observer reads the owning context on its GL thread. */
-+   if (devinfo->pci_device_id == 0x46d4)
-+      return ctx;
-+
-    if (!(flags & PIPE_CONTEXT_PREFER_THREADED))
-       return ctx;
-
 diff --git a/src/gallium/drivers/iris/iris_context.h b/src/gallium/drivers/iris/iris_context.h
-index f7022ca..94377f0 100644
+index f7022ca..1229e9e 100644
 --- a/src/gallium/drivers/iris/iris_context.h
 +++ b/src/gallium/drivers/iris/iris_context.h
 @@ -852,6 +852,12 @@ struct iris_context {
@@ -41,7 +107,7 @@ index f7022ca..94377f0 100644
 
 +   /* Dedicated CHECK-3 build. All access on the unshared GL thread. */
 +   struct {
-+      bool active, failed;
++      bool active, failed, submitted;
 +      uint32_t program, object, gem, signal;
 +   } check3;
 +
@@ -82,10 +148,20 @@ index d1e971a..2851739 100644
 
     iris_handle_always_flush_cache(batch);
 diff --git a/src/gallium/drivers/iris/iris_fence.c b/src/gallium/drivers/iris/iris_fence.c
-index aa32e22..9a655e0 100644
+index aa32e22..068b479 100644
 --- a/src/gallium/drivers/iris/iris_fence.c
 +++ b/src/gallium/drivers/iris/iris_fence.c
-@@ -277,7 +277,11 @@ iris_fence_flush(struct pipe_context *ctx,
+@@ -221,6 +221,9 @@ iris_fence_flush(struct pipe_context *ctx,
+    struct iris_screen *screen = (void *) ctx->screen;
+    struct iris_context *ice = (struct iris_context *)ctx;
+
++   if (ice->check3.failed)
++      return;
++
+    /* We require DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT (kernel 5.2+) for
+     * deferred flushes.  Just ignore the request to defer on older kernels.
+     */
+@@ -277,7 +280,11 @@ iris_fence_flush(struct pipe_context *ctx,
            * or all the commands are on the other batch).  Wait for the last
            * syncobj on this engine - unless it's already finished by now.
            */
@@ -98,7 +174,7 @@ index aa32e22..9a655e0 100644
              continue;
 
           iris_fine_fence_reference(screen, &fence->fine[b], batch->last_fence);
-@@ -633,3 +637,96 @@ iris_init_context_fence_functions(struct pipe_context *ctx)
+@@ -633,3 +640,97 @@ iris_init_context_fence_functions(struct pipe_context *ctx)
     ctx->fence_server_sync = iris_fence_await;
     ctx->fence_server_signal = iris_fence_signal;
  }
@@ -129,7 +205,7 @@ index aa32e22..9a655e0 100644
 +   const struct intel_device_info *dev = screen->devinfo;
 +   if (dev->kmd_type != INTEL_KMD_TYPE_I915 || dev->pci_device_id != 0x46d4 ||
 +       dev->pci_domain || dev->pci_bus || dev->pci_dev != 2 || dev->pci_func ||
-+       dev->pci_revision_id || ice->thrctx || ice->protected ||
++       dev->pci_revision_id || dev->no_hw || ice->thrctx || ice->protected ||
 +       ice->check3.failed || batch->noop_enabled || !batch->i915.ctx_id ||
 +       screen->fd != iris_bufmgr_get_fd(screen->bufmgr))
 +      return EPERM;
@@ -172,7 +248,8 @@ index aa32e22..9a655e0 100644
 +   }
 +
 +   if (program != ice->check3.program || name != ice->check3.object ||
-+       bo->gem_handle != ice->check3.gem || !ice->check3.signal)
++       bo->gem_handle != ice->check3.gem || !ice->check3.signal ||
++       !ice->check3.submitted)
 +      return EINVAL;
 +   struct gl_sync_object *so = _mesa_get_and_ref_sync(ctx, (GLsync)sync, true);
 +   if (!so)

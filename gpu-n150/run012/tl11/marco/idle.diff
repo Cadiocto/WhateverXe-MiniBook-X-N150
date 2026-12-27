@@ -1,0 +1,205 @@
+diff --git a/src/compositor/compositor-xrender.c b/src/compositor/compositor-xrender.c
+index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076262684d7 100644
+--- a/src/compositor/compositor-xrender.c
++++ b/src/compositor/compositor-xrender.c
+@@ -60,7 +60,7 @@
+ #include <X11/extensions/Xrender.h>
+ 
+ #ifdef HAVE_PRESENT
+-#include <X11/extensions/Xpresent.h>
++#include "n150-present.h"
+ #endif
+ 
+ #define USE_IDLE_REPAINT 1
+@@ -160,7 +160,7 @@ typedef struct _MetaCompScreen
+ 
+   XID present_eid;
+   gboolean use_present;
+-  gboolean present_pending;
++  struct n150_present_pair present;
+ #endif /* HAVE_PRESENT */
+ 
+   guint overlays;
+@@ -801,7 +801,7 @@ find_screen_from_output(MetaDisplay *display, Window output)
+                                                             ScreenOfDisplay(xdisplay, i));
+       MetaCompScreen *info = meta_screen_get_compositor_data(screen);
+ 
+-      if (info->output == output)
++      if (info && info->output == output)
+         return screen;
+     }
+   return NULL;
+@@ -1304,13 +1304,20 @@ paint_dock_shadows (MetaScreen   *screen,
+ static gboolean
+ present_flip (MetaScreen *screen, XserverRegion region, Pixmap pixmap)
+ {
+-  static uint32_t present_serial;
++  uint32_t present_serial;
+   gboolean debug;
+ 
+   MetaCompScreen *info = meta_screen_get_compositor_data (screen);
+   MetaDisplay *display = meta_screen_get_display (screen);
+   Display *xdisplay = meta_display_get_xdisplay (display);
+ 
++  present_serial = n150_reserve (&info->present, info->root_current, pixmap);
++  if (!present_serial)
++    {
++      info->use_present = FALSE;
++      return FALSE;
++    }
++
+   meta_error_trap_push (display);
+   XPresentPixmap(xdisplay,
+                  info->output,
+@@ -1340,7 +1347,7 @@ present_flip (MetaScreen *screen, XserverRegion region, Pixmap pixmap)
+       return FALSE;
+     }
+ 
+-  present_serial++;
++
+ 
+   return TRUE;
+ }
+@@ -1556,9 +1563,9 @@ paint_windows (MetaScreen   *screen,
+ 
+ #ifdef HAVE_PRESENT
+   if (info->use_present)
+-    info->present_pending = present_flip (screen, region, root_pixmap);
++    present_flip (screen, region, root_pixmap);
+ 
+-  if (!info->use_present || !info->present_pending)
++  if (!info->use_present)
+ #endif /* HAVE_PRESENT */
+     {
+       XRenderComposite (xdisplay, PictOpSrc, root_buffer, None,
+@@ -1627,7 +1634,10 @@ repair_screen (MetaScreen *screen)
+ #ifdef HAVE_PRESENT
+       if (info->use_present)
+         {
+-          if (!info->present_pending)
++          if (info->present.serial == UINT32_MAX && !info->present.pending &&
++              !info->present.busy[info->root_current])
++            info->use_present = FALSE;
++          else if (n150_available (&info->present, info->root_current))
+             {
+               XserverRegion damage = info->all_damage;
+               meta_error_trap_push (display);
+@@ -1639,7 +1649,8 @@ repair_screen (MetaScreen *screen)
+ 
+               paint_all (screen, damage, info->root_current);
+ 
+-              if (++info->root_current >= NUM_BUFFER)
++              /* On X error stay on this safe slot for XRender. */
++              if (info->use_present && ++info->root_current >= NUM_BUFFER)
+                 info->root_current = 0;
+ 
+               if (info->prev_damage)
+@@ -1651,7 +1662,7 @@ repair_screen (MetaScreen *screen)
+               meta_error_trap_pop (display, FALSE);
+             }
+         }
+-      else
++      if (!info->use_present && info->all_damage != None)
+ #endif /* HAVE_PRESENT */
+         {
+           meta_error_trap_push (display);
+@@ -2530,6 +2541,12 @@ process_configure_notify (MetaCompositorXRender  *compositor,
+       if (info != NULL)
+         {
+           int b;
++#ifdef HAVE_PRESENT
++          n150_resize (&info->present);
++          if (info->prev_damage)
++            XFixesDestroyRegion (xdisplay, info->prev_damage);
++          info->prev_damage = None;
++#endif
+           for (b = 0; b < NUM_BUFFER; b++)
+             {
+               if (info->root_buffers[b]) {
+@@ -2820,7 +2837,11 @@ xrender_present_complete(MetaScreen *screen,
+ {
+   MetaCompScreen *info = meta_screen_get_compositor_data (screen);
+ 
+-  info->present_pending = False;
++  if (!info || !info->use_present ||
++      !n150_complete (&info->present, info->present_eid, info->output, ce))
++    return;
++  if (ce->mode == PresentCompleteModeSkip)
++    damage_screen (screen);
+   repair_screen(screen);
+ }
+ #endif /* HAVE_PRESENT */
+@@ -2831,13 +2852,28 @@ process_generic(MetaCompositorXRender   *compositor,
+ {
+   XGenericEventCookie *ge = (XGenericEventCookie *) event;
+   Display *xdisplay = meta_display_get_xdisplay (compositor->display);
+-  XGetEventData(xdisplay, ge);
++  gboolean borrowed = ge->data != NULL;
++  if (!borrowed && !XGetEventData (xdisplay, ge))
++    return;
++  if (!ge->data)
++    return;
+ 
+   switch (ge->evtype)
+     {
+ #ifdef HAVE_PRESENT
+     case PresentConfigureNotify:
+       break;
++    case PresentIdleNotify:
++      if (ge->extension == compositor->present_major)
++        {
++          XPresentIdleNotifyEvent *ie = ge->data;
++          MetaScreen *screen = find_screen_from_output (compositor->display, ie->window);
++          MetaCompScreen *info = screen ? meta_screen_get_compositor_data (screen) : NULL;
++          if (info && info->use_present &&
++              n150_idle_pixmap (&info->present, info->present_eid, info->output, ie))
++            repair_screen (screen);
++        }
++      break;
+     case PresentCompleteNotify:
+       {
+         if (ge->extension == compositor->present_major)
+@@ -2851,7 +2887,8 @@ process_generic(MetaCompositorXRender   *compositor,
+       break;
+ #endif /* HAVE_PRESENT */
+     }
+-  XFreeEventData(xdisplay, ge);
++  if (!borrowed)
++    XFreeEventData (xdisplay, ge);
+ }
+ 
+ static int
+@@ -3020,9 +3057,8 @@ xrender_manage_screen (MetaCompositor *compositor,
+   if (xrc->has_present)
+     {
+       info->present_eid = XPresentSelectInput(xdisplay, info->output,
+-                                              PresentCompleteNotifyMask);
+-      info->use_present = TRUE;
+-      info->present_pending = FALSE;
++                                              PresentCompleteNotifyMask | PresentIdleNotifyMask);
++      info->use_present = info->present_eid != None;
+     }
+   else
+     {
+@@ -3057,6 +3093,21 @@ xrender_unmanage_screen (MetaCompositor *compositor,
+   if (info == NULL)
+     return;
+ 
++#ifdef HAVE_PRESENT
++  if (info->present_eid)
++    XPresentFreeInput (xdisplay, info->output, info->present_eid);
++  if (info->prev_damage)
++    XFixesDestroyRegion (xdisplay, info->prev_damage);
++#endif
++  if (info->all_damage)
++    XFixesDestroyRegion (xdisplay, info->all_damage);
++  for (int b = 0; b < NUM_BUFFER; b++)
++    {
++      if (info->root_buffers[b])
++        XRenderFreePicture (xdisplay, info->root_buffers[b]);
++      if (info->root_pixmaps[b])
++        XFreePixmap (xdisplay, info->root_pixmaps[b]);
++    }
+   hide_overlay_window (screen, info->output);
+ 
+   /* Destroy the windows */

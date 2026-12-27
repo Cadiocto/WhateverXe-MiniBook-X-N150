@@ -1,0 +1,7 @@
+94a204a582ba789e15bfdeed2e0323404c389976e7101702e7a9c0ecf66e9b4f  xorg/HAVE_PRESENT.o
+940cbbdf0ff396a3c2a1023ff1a5c06b4f07765e577d32a45142b1f78ea51db9  xorg/WITHOUT_PRESENT.o
+{'headless': 3, 'display': 3} 6 errors 0
+{'headless': 3, 'display': 3} 6 errors 0
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Fatal server error:
+(EE) Failed to find a socket to listen on(EE) 

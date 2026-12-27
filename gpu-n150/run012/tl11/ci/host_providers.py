@@ -11,7 +11,7 @@ def partial(out, *objects):
     return out
 
 
-def test(d):
+def test(d,console):
     root=d/'gate/retire'
     with tempfile.TemporaryDirectory() as td:
         tmp=Path(td)
@@ -25,7 +25,20 @@ def test(d):
             'npe':l.symbols(root/'npe.o'),
             'iommulib':l.symbols(root/'iommulib.o')
         }
+        if console is not None:
+            tables['vgatext']=l.symbols(console)
+            l.console(tables['vgatext'])
+            for name in l.ENTRY-{'lkpi_npe_dormant'}|{'npe_display_isolate'}:
+                try:
+                    l.console({k:v for k,v in tables['vgatext'].items() if k!=name})
+                except ValueError:
+                    continue
+                raise RuntimeError('missing console import accepted '+name)
+            print('vgatext 4 imports and 4 missing-import controls')
         for owner,names in l.OWNERS.items():
+            if owner=='vgatext' and console is None:
+                print('Console object not supplied for partial link. Native profile always verifies it.')
+                continue
             for n in sorted(names):
                 actual=[k for k,t in tables.items() if any(r[5]!='UND' for r in t.get(n,()))]
                 l.require(actual==[owner] and l.old.strong_func(tables[owner][n]),n)
@@ -56,4 +69,4 @@ def test(d):
 
 
 if __name__=='__main__':
-    test(Path(sys.argv[1]).resolve())
+    test(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None)

@@ -101,7 +101,7 @@
  # Record generated Gate headers that do not exist in the pinned source tree.
  python3 - "$gate" "$E/gate-generated.sha256" <<'GATEGENERATED'
  import hashlib, pathlib, subprocess, sys
-@@ -124,6 +127,21 @@
+@@ -124,6 +127,24 @@
  out.write_text('\n'.join(rows)+'\n')
  print('Gate generated header inventory',len(rows))
  GATEGENERATED
@@ -113,11 +113,14 @@
 +for name,path,required in (
 +    ('npe','platform/i86pc/kernel/drv/amd64/npe','drv/rootnex'),
 +    ('rootnex','platform/i86pc/kernel/drv/amd64/rootnex','misc/iommulib'),
-+    ('iommulib','kernel/misc/amd64/iommulib',None)):
++    ('iommulib','kernel/misc/amd64/iommulib',None),
++    ('vgatext','kernel/drv/amd64/vgatext','drv/npe')):
 +    text=sp.check_output(['elfdump','-d',str(proto/path)],text=True)
 +    (e/(name+'-dynamic.txt')).write_text(text)
 +    needs=[p[3] for p in (l.split() for l in text.splitlines()) if len(p)>=4 and p[1]=='NEEDED']
 +    if required and needs.count(required)!=int(name=='rootnex' or paired):
++        raise ValueError(name+' '+repr(needs))
++    if name=='vgatext' and needs.count('misc/linuxkpi')!=int(paired):
 +        raise ValueError(name+' '+repr(needs))
 +PROVIDERS
  for f in usr/include/sys/ddi.h usr/include/sys/sunddi.h usr/include/sys/conf.h \
@@ -144,10 +147,11 @@
              manifests[label] = [len(manifest.read_bytes().splitlines()), digest(manifest)]
          if not (strict_pins_ready() and isinstance(receipt, dict)
                  and receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN"
-@@ -278,6 +279,9 @@
+@@ -278,6 +279,10 @@
      providers = O / "shared/sdk/providers"
      providers.mkdir(parents=True, exist_ok=True)
      candidates = {
++        "vgatext": ["kernel/drv/amd64/vgatext"],
 +        "iommulib": ["kernel/misc/amd64/iommulib"],
 +        "rootnex": ["platform/i86pc/kernel/drv/amd64/rootnex"],
 +        "npe": ["platform/i86pc/kernel/drv/amd64/npe"],
@@ -173,7 +177,7 @@
  ELFS = {
      "drm_core": "drm_core/obj64/drm_core",
      "linuxkpi": "linuxkpi/obj64/linuxkpi",
-@@ -258,11 +261,14 @@
+@@ -258,11 +261,15 @@
      attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
      attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
      proto = work / "input/gate/proto/root_i386"
@@ -181,6 +185,7 @@
 +    attempt("tl11_pci_linkage", lambda: linkage.check(
          intel / ELFS["linuxkpi"], intel / "linuxkpi/obj64/obj/lkpi_pci.o",
          {"unix": proto / "platform/i86pc/kernel/amd64/unix",
++         "vgatext": proto / "kernel/drv/amd64/vgatext",
 +         "iommulib": proto / "kernel/misc/amd64/iommulib",
 +         "rootnex": proto / "platform/i86pc/kernel/drv/amd64/rootnex",
 +         "npe": proto / "platform/i86pc/kernel/drv/amd64/npe",
@@ -207,7 +212,7 @@
              p = src_e / filename
              if p.is_file(): shutil.copyfile(p, dst_e / filename)
 -    for name in ("unix", "genunix", "specfs", "gfx_private"):
-+    for name in ("unix", "genunix", "specfs", "gfx_private", "rootnex", "npe"):
++    for name in ("unix", "genunix", "specfs", "gfx_private", "rootnex", "npe", "iommulib", "vgatext"):
          src = O / "shared/sdk/providers" / name
          if src.is_file(): shutil.copyfile(src, providers / name)
 
@@ -232,7 +237,7 @@
              O / label / "objects/linuxkpi/obj64/obj/lkpi_pci.o",
 -            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
 -            evidence / f"{label}-pci-linkage.tsv", label, O / label / f"{label}.sha256")
-+            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe", "iommulib")},
++            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe", "iommulib", "vgatext")},
 +            evidence / f"{label}-pci-linkage.json", label, O / label / f"{label}.sha256")
          require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
                  f"{label}: Rust drm_module.a is missing")

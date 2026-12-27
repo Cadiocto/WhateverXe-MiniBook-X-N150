@@ -1,0 +1,297 @@
+/*
+ * RAM-only DDI fixture for the actual preprocessed owner callbacks.
+ * The mock nexus deliberately does NOT exercise real NPE publication.
+ * See check.sh for the separate real Gate path through A0/A1.
+ */
+extern int puts(const char *);
+extern void abort(void);
+#define CHECK(x) do { if (!(x)) { puts(#x); abort(); } } while (0)
+static struct vgatext_softc sc;
+static struct gfxp_fb_softc gfx;
+static struct dev_info dev, parent, root;
+static npe_panel_t panel;
+static uint32_t mmio[1024];
+static uint64_t ggtt[65536], shadow[2250], aux[128];
+static pci_regspec_t regs[3], assigned[2];
+static int refs, depth, lock, cfg, maps, props, fault, observe_calls;
+static uint64_t serial;
+static hrtime_t now;
+static uint8_t buffers[2];
+fb_info_t fb_info;
+#define DIP ((dev_info_t *)&dev)
+#define CFG ((ddi_acc_handle_t)&cfg)
+#define BAR ((ddi_acc_handle_t)mmio)
+#define GTT ((ddi_acc_handle_t)ggtt)
+enum {
+	BAD_GFX = 1, BAD_FM, BAD_RANGE, BAD_CFG, BAD_PROPERTY, BAD_COMMAND,
+	BAD_VID, BAD_SUB, BAD_REV, BAD_HEADER, BAD_BAR0, BAD_BAR2, BAD_BAR4,
+	BAD_MAP1, BAD_MAP2, BAD_HANDLE, BAD_FMA, BAD_PLANE, BAD_FRAME,
+	BAD_SERIAL, BAD_AUX, BAD_LATE_PITCH, BAD_FAST_FRAME, BAD_STALE,
+	BAD_LATE_MMIO, BAD_IDENTITY, BAD_GTT, BAD_MAPPED, BAD_ACTIVE, BAD_RETURN,
+	RETAIN_FAILED, RETAIN_OK
+};
+int servicing_interrupt(void) { return (0); }
+void membar_enter(void) { }
+void membar_exit(void) { }
+int mutex_tryenter(kmutex_t *m)
+{
+	CHECK(m == &gfx.lock && !lock);
+	if (fault == BAD_GFX)
+		return (0);
+	return (++lock);
+}
+void mutex_exit(kmutex_t *m) { CHECK(m == &gfx.lock && lock-- == 1); }
+dev_info_t *ddi_get_parent(dev_info_t *dip)
+{
+	return (dev_info_t *)(dip == DIP ? &parent : &root);
+}
+int ndi_devi_tryenter(dev_info_t *dip)
+{
+	CHECK(dip == (dev_info_t *)(depth ? &parent : &root));
+	return (++depth > 0);
+}
+void ndi_devi_exit(dev_info_t *dip)
+{
+	CHECK(dip == (dev_info_t *)(--depth ? &parent : &root));
+}
+void ndi_hold_devi(dev_info_t *dip)
+{
+	CHECK(depth == 2 && dip == DIP && ++refs == 1);
+}
+void ndi_rele_devi(dev_info_t *dip)
+{
+	CHECK(!depth && dip == DIP && --refs == 0);
+}
+int ddi_get_instance(dev_info_t *dip) { CHECK(dip == DIP); return (0); }
+void *ddi_get_soft_state(void *v, int i) { CHECK(!i); return (&sc); }
+struct dev_ops *ddi_get_driver(dev_info_t *dip) { return (&vgatext_ops); }
+void *ddi_get_driver_private(dev_info_t *dip) { return (&sc); }
+int ddi_prop_lookup_int_array(dev_t d, dev_info_t *dip, uint_t flags,
+    char *name, int **result, uint_t *n)
+{
+	CHECK(dip == DIP && flags == 1);
+	if (*name == 'r') {
+		*result = (int *)regs;
+		*n = sizeof (regs) / sizeof (int);
+	} else {
+		if (fault == BAD_PROPERTY)
+			return (-1);
+		*result = (int *)assigned;
+		*n = sizeof (assigned) / sizeof (int);
+	}
+	props++;
+	return (0);
+}
+void ddi_prop_free(void *p) { CHECK(--props >= 0); }
+int ddi_dev_regsize(dev_info_t *dip, uint_t idx, off_t *result)
+{
+	CHECK(idx == 1 && dip == DIP);
+	*result = fault == BAD_RANGE ? 4096 : 0x1000000;
+	return (0);
+}
+int ddi_fm_capable(dev_info_t *dip) { return (fault == BAD_FM ? 0 : 2); }
+int pci_config_setup(dev_info_t *dip, ddi_acc_handle_t *h)
+{
+	if (fault == BAD_CFG)
+		return (-1);
+	CHECK(dip == DIP && ++cfg == 1);
+	*h = CFG;
+	return (0);
+}
+void pci_config_teardown(ddi_acc_handle_t *h)
+{
+	CHECK(*h == CFG && cfg-- == 1 && !maps);
+	*h = 0;
+}
+int ddi_check_acc_handle(ddi_acc_handle_t h)
+{
+	CHECK(cfg && (h == CFG || h == BAR || h == GTT));
+	return (fault == BAD_HANDLE && h == GTT ? -1 : 0);
+}
+void ddi_fm_acc_err_get(ddi_acc_handle_t h, ddi_fm_error_t *e, int version)
+{
+	CHECK(version == 1);
+	e->fme_status = fault == BAD_FMA && h == GTT ? -1 : 0;
+}
+uint8_t pci_config_get8(ddi_acc_handle_t h, off_t off)
+{
+	CHECK(h == CFG && (off == 8 || off == 14));
+	return (fault == (off == 8 ? BAD_REV : BAD_HEADER));
+}
+uint16_t pci_config_get16(ddi_acc_handle_t h, off_t off)
+{
+	CHECK(h == CFG && off == 4);
+	return (fault == BAD_COMMAND ? 6 : 2);
+}
+uint32_t pci_config_get32(ddi_acc_handle_t h, off_t off)
+{
+	CHECK(h == CFG);
+	switch (off) {
+	case 0: return (0x46d48086U ^ (fault == BAD_VID));
+	case 0x2c: return (0x80391e50U ^ (fault == BAD_SUB));
+	case 0x10: return (0x40000004U ^ (fault == BAD_BAR0));
+	case 0x18: return (0x8000000cU ^ (fault == BAD_BAR2));
+	case 0x20: return (fault == BAD_BAR4);
+	}
+	return (0);
+}
+int ddi_regs_map_setup(dev_info_t *dip, uint_t idx, caddr_t *addr,
+    offset_t off, offset_t len, const ddi_device_acc_attr_t *attr,
+    ddi_acc_handle_t *h)
+{
+	CHECK(dip == DIP && idx == 1 && cfg && !lock && !depth);
+	CHECK(attr->devacc_attr_version == 2 &&
+	    attr->devacc_attr_access == 2 && attr->devacc_attr_endian_flags == 1 &&
+	    attr->devacc_attr_dataorder == 0);
+	if (!maps) {
+		CHECK(off == 0x73000 && len == sizeof (mmio));
+		if (fault == BAD_MAP1)
+			return (-1);
+		*h = BAR;
+		*addr = (caddr_t)mmio;
+	} else {
+		CHECK(maps == 1 && off == 0x800000 && len == sizeof (ggtt));
+		if (fault == BAD_MAP2)
+			return (-1);
+		*h = GTT;
+		*addr = (caddr_t)ggtt;
+	}
+	maps++;
+	return (0);
+}
+void ddi_regs_map_free(ddi_acc_handle_t *h)
+{
+	CHECK(--maps >= 0 && *h == (maps ? GTT : BAR));
+	*h = 0;
+}
+uint32_t ddi_get32(ddi_acc_handle_t h, uint32_t *p)
+{
+	CHECK(h == BAR && p >= mmio && p < mmio + 1024);
+	return (*p);
+}
+uint64_t ddi_get64(ddi_acc_handle_t h, uint64_t *p)
+{
+	CHECK(h == GTT && p >= ggtt && p < ggtt + 65536);
+	return (*p);
+}
+hrtime_t gethrtime(void) { return (now); }
+clock_t drv_usectohz(clock_t n) { CHECK(n == 1000); return (1); }
+void delay(clock_t ticks)
+{
+	CHECK(ticks == 1 && !lock);
+	now += 1000000;
+	if (fault != BAD_STALE)
+		mmio[0x40/4] += fault == BAD_FAST_FRAME ? 5 : 1;
+	if (fault == BAD_LATE_MMIO)
+		mmio[0x188/4] = 0;
+	if (fault == BAD_LATE_PITCH)
+		fb_info.pitch++;
+}
+int lkpi_npe_accept(dev_info_t *dip, void *arg) { abort(); return (-1); }
+static int observer(dev_info_t *dip, const npe_panel_t *p, uint64_t *s)
+{
+	CHECK(dip == DIP && p == &panel && !lock && !vgt_enter(&sc));
+	observe_calls++;
+	*s = fault == BAD_SERIAL ? 0 : ++serial;
+	return (0);
+}
+int npe_display_isolate(dev_info_t *pdip, dev_info_t *dip, const npe_panel_t *p,
+    npe_recipient_t recipient, void *arg)
+{
+	uint64_t f = 0;
+	CHECK(pdip == (dev_info_t *)&parent && dip == DIP && p == &panel &&
+	    p->driver == &vgatext_ops && p->observe == vgt_observe &&
+	    arg == sc.npe_stage && recipient == lkpi_npe_accept && refs &&
+	    !depth && maps == 2);
+	if (p->observe(dip, p, &f))
+		return (5);
+	CHECK(f == serial && fault >= BAD_RETURN);
+	if (fault >= RETAIN_FAILED)
+		dev.devi_npe_audit.na_isolation = (void *)&sc;
+	return (fault == RETAIN_FAILED ? 5 : 0);
+}
+static void setup(void)
+{
+	uint_t i;
+	dev = (struct dev_info){ .devi_node_state = DS_READY };
+	sc = (struct vgatext_softc){ .devi = DIP, .gfxp_state = (void *)&gfx,
+	    .npe_stage = (void *)&sc };
+	gfx = (struct gfxp_fb_softc){ .devi = DIP, .flags = 1,
+	    .fb_type = GFXP_BITMAP, .console = (union gfx_console *)&fb_info };
+	panel = (npe_panel_t){ .observe = observer, .naux = 1,
+	    .aux = { { .ggtt = aux, .pages = 128, .offset = 0xff80000 } },
+	    .display = { .command = 2, .pages = 2250,
+	    .cpu = { 0x40000000, 0x80000000 }, .bus = { 0x40000000, 0x80000000 },
+	    .size = { 0x1000000, 0x10000000 }, .ggtt = shadow,
+	    .aperture_offset = 4096 } };
+	fb_info = (fb_info_t){ .pitch = 4800, .depth = 32, .bpp = 4,
+	    .screen = { .x = 1200, .y = 1920 }, .fb_type = FB_TYPE_RGB,
+	    .fb_size = 2250 * 4096, .fb = buffers, .shadow_fb = buffers + 1,
+	    .paddr = 0x80001000 };
+	regs[0].pci_phys_hi = 0x1000;
+	regs[1].pci_phys_hi = 0x03001010;
+	regs[2].pci_phys_hi = 0x43001018;
+	for (i = 0; i < 2; i++) {
+		regs[i + 1].pci_size_low = panel.display.size[i];
+		assigned[i] = regs[i + 1];
+		assigned[i].pci_phys_hi |= 0x80000000U;
+		assigned[i].pci_phys_low = panel.display.bus[i];
+	}
+	for (i = 0; i < 2250; i++)
+		ggtt[1 + i] = shadow[i] = 0x10000001 + i * 4096;
+	for (i = 0; i < 128; i++)
+		ggtt[65408 + i] = aux[i] = 0x20000001 + i * 4096;
+	mmio[0x180/4] = 0x84000000U;
+	mmio[0x188/4] = 75;
+	mmio[0x190/4] = (1919U << 16) | 1199U;
+	mmio[0x19c/4] = 4096;
+	mmio[0x40/4] = fault == BAD_FRAME ? 0xffffffffU : 7;
+	if (fault == BAD_PLANE)
+		mmio[0x180/4] |= 1024;
+	if (fault == BAD_AUX)
+		ggtt[65535] ^= 4096;
+	if (fault == BAD_GTT)
+		ggtt[2250] ^= 4096;
+	if (fault == BAD_IDENTITY)
+		assigned[0].pci_phys_low ^= 4096;
+	if (fault == BAD_ACTIVE || fault == BAD_MAPPED) {
+		CHECK(vgt_enter(&sc));
+		if (fault == BAD_MAPPED)
+			vgt_exit(&sc, B_TRUE);
+	}
+	now = observe_calls = 0;
+}
+int main(void)
+{
+	uint_t i;
+	for (fault = 1; fault <= RETAIN_OK; fault++) {
+		int error;
+		setup();
+		error = vgatext_npe_transfer(DIP, &panel, 3);
+		CHECK((error == 0) == (fault == RETAIN_OK));
+		CHECK(!props && !depth && !lock && now <= 50000000);
+		if (fault < RETAIN_FAILED) {
+			CHECK(!refs && !cfg && !maps && !panel.driver &&
+			    panel.observe == observer && !sc.npe_panel &&
+			    sc.npe_busy == (fault == BAD_ACTIVE ? 1 :
+			    fault == BAD_MAPPED ? 1U << 30 : 0));
+			continue;
+		}
+		CHECK(refs == 1 && cfg == 1 && maps == 2 && !vgt_enter(&sc) &&
+		    observe_calls == 1 && vgatext_npe_transfer(DIP, &panel, 3) != 0);
+		/* New RAM fixture; no production unpin exists after publication. */
+		refs = cfg = maps = 0;
+	}
+	cfg = 1;
+	for (i = 1; i <= 2250; i++) {
+		ggtt[i] ^= 1;
+		CHECK(!vgt_ptes(&sc, 4096, shadow, 2250));
+		ggtt[i] ^= 1;
+	}
+	CHECK(!vgt_ptes(&sc, 4096, shadow, 65536));
+	CHECK(!vgt_ptes(&sc, 0x10000000, shadow, 1));
+	CHECK(!vgt_ptes(&sc, 1, shadow, 1));
+	CHECK(vgt_ptes(&sc, 4096, shadow, 2250));
+	puts("PASS c893 vgatext RAM transfer: 30 refusals, 2 retained, 2250 PTE mutations");
+	return (0);
+}

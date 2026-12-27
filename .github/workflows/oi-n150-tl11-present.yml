@@ -1,0 +1,48 @@
+name: OI N150 TL11 Marco Present
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl11/marco/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-tl11-xpresent
+  cancel-in-progress: false
+jobs:
+  present:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      V: gpu-n150/run012/tl11/marco
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate request and prepare private X server
+        run: |
+          set -euo pipefail
+          mkdir results
+          git rev-parse HEAD HEAD^ >results/input
+          test "$(git rev-parse HEAD^)" = "$(cat "$V/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$V/request.txt"
+          sudo apt-get -q update -o Acquire::Retries=3
+          sudo apt-get -y install --no-install-recommends xvfb libxpresent-dev libxrender-dev libgtk-3-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libcanberra-gtk3-dev libmate-desktop-dev
+      - name: Compile Marco v1.28.1 in both configurations
+        id: compile
+        run: |
+          set -euo pipefail
+          git clone -q --depth=1 --branch v1.28.1 --single-branch https://github.com/mate-desktop/marco.git marco
+          bash "$V/build.sh" marco build | tee results/compile.log
+      - name: Match each real CompleteNotify and IdleNotify and verify the resulting image
+        if: ${{ !cancelled() && steps.compile.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          bash "$V/check.sh" display-test 2>&1 | tee results/present.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL11-present-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          retention-days: 30

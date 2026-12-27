@@ -1,0 +1,247 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+index 74ebb6103d5d711087195d2f9f606ab73739f76a..08f1a18398f23d011262c1b10937ecfd6477c841 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -312,6 +312,9 @@ struct i915_execbuffer {
+
+ 	struct eb_fence *fences;
+ 	unsigned long num_fences;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	u32 i915n_signal_handle;
++#endif
+ #if IS_ENABLED(CONFIG_DRM_I915_CAPTURE_ERROR)
+ 	struct i915_capture_list *capture_lists[MAX_ENGINE_INSTANCE + 1];
+ #endif
+@@ -3018,6 +3021,10 @@ static int add_fence_array(struct i915_execbuffer *eb)
+
+ 		f->syncobj = ptr_pack_bits(syncobj, user_fence.flags, 2);
+ 		f->dma_fence = fence;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++		if (user_fence.flags == I915_EXEC_FENCE_SIGNAL)
++			eb->i915n_signal_handle = user_fence.handle;
++#endif
+ 		f->value = 0;
+ 		f->chain_fence = NULL;
+ 		f++;
+@@ -3114,6 +3121,12 @@ static int eb_request_add(struct i915_execbuffer *eb, struct i915_request *rq,
+
+ 	trace_i915_request_add(rq);
+
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	/* Preserve timeline bookkeeping, but never publish a successful
++	 * breadcrumb for a rejected or partially emitted trial. */
++	if (err && eb->i915->i915n.check3.owner)
++		i915_request_set_error_once(rq, -EIO);
++#endif
+ 	prev = __i915_request_commit(rq);
+
+ 	/* Check that the context wasn't destroyed before submission */
+@@ -3413,6 +3426,15 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+
+ 	eb.fences = NULL;
+ 	eb.num_fences = 0;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	eb.i915n_signal_handle = 0;
++	if (i915->i915n.check3.owner &&
++	    (!(args->flags & I915_EXEC_FENCE_ARRAY) ||
++	     args->flags & (I915_EXEC_USE_EXTENSIONS | I915_EXEC_FENCE_IN |
++			    I915_EXEC_FENCE_OUT | I915_EXEC_FENCE_SUBMIT) ||
++	     args->num_cliprects != 1))
++		return -EPERM;
++#endif
+
+ 	eb_capture_list_clear(&eb);
+
+@@ -3484,6 +3506,11 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+ 	if (unlikely(err))
+ 		goto err_destroy;
+
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	err = i915n_check3_claim(&eb);
++	if (err)
++		goto err_context;
++#endif
+ 	err = eb_select_engine(&eb);
+ 	if (unlikely(err))
+ 		goto err_context;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
+index 8a85d56a00163cc50520e69de298fe2708da88b0..5f83b2b34da96228851cff4b4ee416cfe91843e3 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
+@@ -8,6 +8,7 @@ struct drm_i915_private;
+ struct drm_i915_gem_object;
+ struct i915_gem_context;
+ struct i915_request;
++struct intel_timeline;
+ struct i915_vma;
+
+ /*
+@@ -36,9 +37,11 @@ struct i915n_check3 {
+ 	struct i915_gem_context *ctx;
+ 	struct drm_i915_gem_object *obj;
+ 	struct i915_request *rq;
++	struct intel_timeline *timeline;
+ 	u64 fence_id;
+ 	u32 reset, engine_reset;
+ 	bool stopping, cpu_revoked;
++	u32 signal_handle;
+ };
+ int i915n_check3_reserve(struct drm_i915_private *, const struct i915n_check3_owner *);
+ int i915n_check3_cancel(struct drm_i915_private *);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
+index 7cf47915672f096207eca7fcd86760d5435eaba0..20c7f5dcd1587774680c9191c82079015b4bae59 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
+@@ -3,6 +3,8 @@
+ #include "gem/i915_gem_context.h"
+ #include "gem/i915_gem_object.h"
+ #include <drm/drm_syncobj.h>
++#include "gt/intel_gt_requests.h"
++#include "gt/intel_timeline.h"
+
+ /* Bind once, under the exclusive PCI reservation, before drm_dev_register. */
+ int i915n_check3_reserve(struct drm_i915_private *i915,
+@@ -88,7 +90,8 @@ static int check3_job(void *arg, u32 handle, struct n150_c3_job *j)
+ 	struct dma_fence *f;
+ 	bool same;
+
+-	if (!c->rq || !check3_current(c))
++	if (!c->rq || !c->timeline || handle != c->signal_handle ||
++	    READ_ONCE(c->rq->fence.error) || !check3_current(c))
+ 		return -EIO;
+ 	s = drm_syncobj_find(c->file, handle);
+ 	if (!s)
+@@ -113,14 +116,21 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
+ 	struct i915_gpu_error *error = &c->i915->gpu_error;
+ 	int err;
+
+-	if (!rq || !check3_current(c) ||
++	if (!rq || !c->timeline || !check3_current(c) ||
+ 	    c->reset != i915_reset_count(error) ||
+ 	    c->engine_reset != i915_reset_engine_count(error, rq->engine) ||
+ 	    READ_ONCE(rq->engine->gt->reset.flags) || READ_ONCE(rq->fence.error))
+ 		return -EIO;
+ 	/* GLsync may signal before the retirement callback has unpinned. */
+-	if (!atomic_read_acquire(&rq->i915n_hw_retired))
++	if (!atomic_read_acquire(&rq->i915n_hw_retired)) {
++		/* engine_retire drops its entry if the timeline trylock
++		 * loses. The periodic retry runs after HZ. Queue only this
++		 * referenced timeline and let the normal worker recheck
++		 * completion and STOP. No workqueue flush under c->lock. */
++		if (i915_request_signaled(rq))
++			intel_engine_add_retire(rq->engine, c->timeline);
+ 		return -EAGAIN;
++	}
+ 	if (dma_fence_get_status(&rq->fence) != 1)
+ 		return -EIO;
+ 	err = c->owner->observe(rq, c->obj, e);
+@@ -190,6 +200,9 @@ static int check3_collect(struct i915n_check3 *c)
+ 		return -EIO;
+ 	if (c->rq)
+ 		i915_request_put(c->rq);
++	if (c->timeline)
++		intel_timeline_put(c->timeline);
++	c->timeline = NULL;
+ 	if (c->obj) {
+ 		i915_gem_object_unpin_pages(c->obj);
+ 		i915_gem_object_put(c->obj);
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_exec.inc b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_exec.inc
+index e087372eac0f6918429f0b42fd27d8db7eb57235..92c46d8fd50e52617947f1d73476952286647bbd 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_exec.inc
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_exec.inc
+@@ -1,5 +1,65 @@
+-/* SPDX-License-Identifier: MIT
+- * Run before emission. eb retains the context, VMAs and request. Never
++/* SPDX-License-Identifier: MIT */
++#include "gt/intel_timeline.h"
++
++/* The reserved trial accepts just the first private Iris compute submit.
++ * No waits, extensions, secure batches, relocation or implicit replay.
++ * Match the kernel's copies only. Never fetch the user's fence twice.
++ */
++static int i915n_check3_claim(struct i915_execbuffer *eb)
++{
++	struct i915n_check3 *c = &eb->i915->i915n.check3;
++	const struct drm_i915_gem_execbuffer2 *a = eb->args;
++	const u64 required = EXEC_OBJECT_PINNED | EXEC_OBJECT_SUPPORTS_48B_ADDRESS;
++	bool found = false;
++	unsigned int i;
++	int err = -EPERM;
++
++	if (!c->owner)
++		return 0;
++	if (!mutex_trylock(&c->lock))
++		return -EBUSY;
++	if (c->stopping || c->file != eb->file || !c->session.live ||
++	    c->session.failed || !c->ctx || c->ctx != eb->gem_context ||
++	    !c->obj || c->session.last.op != N150_C3_BIND || c->rq ||
++	    c->signal_handle || !eb->i915n_signal_handle || !eb->fences ||
++	    eb->num_fences != 1 || eb->fences->dma_fence ||
++	    eb->fences->chain_fence || eb->fences->value ||
++	    a->rsvd1 != c->session.last.ctx_id || a->rsvd2 ||
++	    a->batch_start_offset || !a->batch_len ||
++	    a->flags != (I915_EXEC_NO_RELOC | I915_EXEC_BATCH_FIRST |
++			 I915_EXEC_HANDLE_LUT | I915_EXEC_FENCE_ARRAY |
++			 I915_EXEC_RENDER) ||
++	    i915n_memory_closed(eb->i915) ||
++	    !c->owner->valid(c->file, &c->session.last.grant))
++		goto out;
++	for (i = 0; i < a->buffer_count; i++) {
++		const struct drm_i915_gem_exec_object2 *o = &eb->exec[i];
++
++		if (!o->handle || o->relocation_count || o->relocs_ptr ||
++		    (o->flags & required) != required ||
++		    o->flags & ~(required | EXEC_OBJECT_WRITE |
++				 EXEC_OBJECT_CAPTURE | EXEC_OBJECT_ASYNC) ||
++		    (!i && o->flags & EXEC_OBJECT_WRITE))
++			goto out;
++		if (o->handle != c->session.last.handle)
++			continue;
++		if (!i || found || !(o->flags & EXEC_OBJECT_WRITE) ||
++		    !(o->flags & EXEC_OBJECT_ASYNC))
++			goto out;
++		found = true;
++	}
++	if (found) {
++		/* Spend this slot before engine pinning or request allocation.
++		 * Any subsequent error requires STOP, never a second submit. */
++		c->signal_handle = eb->i915n_signal_handle;
++		err = 0;
++	}
++out:
++	mutex_unlock(&c->lock);
++	return err;
++}
++
++/* Run before emission. eb retains the context, VMAs and request. Never
+  * accept a GL name, scalar seqno or userspace-provided address as proof.
+  * The owner must validate the pinned code, access range and descriptors
+  * without sleeping on the execbuffer locks.
+@@ -21,6 +81,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
+ 	if (c->stopping || !c->session.live || c->session.failed || c->file != eb->file ||
+ 	    c->session.last.op != N150_C3_BIND || c->ctx != eb->gem_context ||
+ 	    !c->obj || c->rq || !rq || eb->num_batches != 1 ||
++	    !c->signal_handle || c->signal_handle != eb->i915n_signal_handle ||
++	    eb->batches[0] != &eb->vma[0] || eb->trampoline ||
+ 	    !eb->batches[0] || !eb->batches[0]->vma || eb->composite_fence ||
+ 	    !c->owner->valid(c->file, &c->session.last.grant))
+ 		goto out;
+@@ -43,7 +105,7 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
+ 			goto out;
+ 		target = ev->vma;
+ 	}
+-	if (!target)
++	if (!target || !i915_request_timeline(rq) || READ_ONCE(rq->fence.error))
+ 		goto out;
+ 	c->reset = i915_reset_count(error);
+ 	c->engine_reset = i915_reset_engine_count(error, engine);
+@@ -54,6 +116,9 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
+ 		err = err < 0 ? err : -EIO;
+ 		goto out;
+ 	}
++	/* rq->timeline cannot be dereferenced after leaving construction.
++	 * The worker may race this ioctl or drop a busy timeline. */
++	c->timeline = intel_timeline_get(i915_request_timeline(rq));
+ 	c->rq = i915_request_get(rq);
+ out:
+ 	if (err && c->file == eb->file && c->session.live) {

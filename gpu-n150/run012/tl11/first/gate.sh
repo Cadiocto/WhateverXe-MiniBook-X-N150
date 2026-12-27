@@ -17,5 +17,5 @@ for a in A0 A1; do
     missing=$(comm -23 <(echo "$imports") <(echo "$exports"))
     [[ -n "$exports" && "$imports" == "$missing" && $(wc -l <<< "$missing") == 5 ]]
     sha256sum "$npe" "$dvma" "$pci"
-    printf "%s missing user imports\n%s\n" "$a" "$missing"
+    printf "%s kernel does not export client providers\n%s\n" "$a" "$missing"
 done

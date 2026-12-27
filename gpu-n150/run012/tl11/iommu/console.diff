@@ -1,0 +1,458 @@
+diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
+index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdbab230519 100644
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -49,6 +49,19 @@
+ #include <sys/ddi_impldefs.h>
+ #include <sys/sunldi.h>
+ #include <sys/gfx_private.h>
++#ifdef NPE_VGATEXT_OWNER
++#include <sys/ddifm.h>
++#include <sys/disp.h>
++#include <sys/atomic.h>
++#include <sys/sunndi.h>
++#include "gfxp_fb.h"
++
++struct lkpi_npe_stage;
++extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
++extern int lkpi_npe_accept(dev_info_t *, void *);
++extern int lkpi_npe_cancel(struct lkpi_npe_stage **);
++int vgatext_npe_transfer(dev_info_t *, npe_panel_t *, uint_t);
++#endif
+ 
+ #define	MYNAME	"vgatext"
+ 
+@@ -121,6 +134,14 @@ static struct dev_ops vgatext_ops = {
+ 
+ struct vgatext_softc {
+ 	gfxp_fb_softc_ptr_t gfxp_state;
++#ifdef NPE_VGATEXT_OWNER
++	struct lkpi_npe_stage	*npe_stage;
++	volatile uint_t		npe_busy;
++	npe_panel_t		*npe_panel;
++	int (*npe_observe)(dev_info_t *, const npe_panel_t *, uint64_t *);
++	ddi_acc_handle_t	npe_cfg, npe_mmio, npe_gtt;
++	caddr_t			npe_page, npe_entries;
++#endif
+ 	dev_info_t		*devi;
+ };
+ 
+@@ -184,6 +205,318 @@ _info(struct modinfo *modinfop)
+ 
+ #define	STREQ(a, b)	(strcmp((a), (b)) == 0)
+ 
++#ifdef NPE_VGATEXT_OWNER
++/*
++ * Sole cold handoff from the installed c893 bitmap-console instance.
++ * The caller is a platform driver with a live dip hold, a pinned panel
++ * record and independent witnesses. No ioctls, NVRAM switches or driver
++ * aliases select this path. A prior devmap permanently bars takeover:
++ * vgatext cannot prove that all descendants were unmapped.
++ */
++#define	VGT_FROZEN	(1U << 31)
++#define	VGT_MAPPED	(1U << 30)
++
++static boolean_t
++vgt_enter(struct vgatext_softc *s)
++{
++	uint_t old;
++
++	do {
++		old = s->npe_busy;
++		if ((old & VGT_FROZEN) || (old & (VGT_MAPPED - 1)) ==
++		    VGT_MAPPED - 1)
++			return (B_FALSE);
++	} while (atomic_cas_uint(&s->npe_busy, old, old + 1) != old);
++	membar_enter();
++	return (B_TRUE);
++}
++
++static void
++vgt_exit(struct vgatext_softc *s, boolean_t mapped)
++{
++	if (mapped)
++		atomic_or_uint(&s->npe_busy, VGT_MAPPED);
++	membar_exit();
++	atomic_dec_uint(&s->npe_busy);
++}
++
++static boolean_t
++vgt_bitmap(struct vgatext_softc *s)
++{
++	const npe_display_t *d = &s->npe_panel->display;
++	struct gfxp_fb_softc *g = (struct gfxp_fb_softc *)s->gfxp_state;
++	boolean_t ok;
++
++	if (!g || !mutex_tryenter(&g->lock))
++		return (B_FALSE);
++	ok = g->devi == s->devi && GFXP_IS_CONSOLE(g) &&
++	    g->mode == KD_TEXT && g->fb_type == GFXP_BITMAP && g->console &&
++	    &g->console->fb == &fb_info && fb_info.fb_type == FB_TYPE_RGB &&
++	    !g->blt_ops.blt && !g->blt_ops.copy && !g->blt_ops.clear &&
++	    !g->blt_ops.setmode && fb_info.fb && fb_info.shadow_fb &&
++	    fb_info.fb != fb_info.shadow_fb &&
++	    fb_info.screen.x == 1200 && fb_info.screen.y == 1920 &&
++	    fb_info.bpp == 4 && fb_info.depth == 32 && fb_info.pitch == 4800 &&
++	    fb_info.fb_size == 2250 * 4096 &&
++	    fb_info.paddr && fb_info.paddr >= d->cpu[1] &&
++	    fb_info.paddr - d->cpu[1] == d->aperture_offset;
++	mutex_exit(&g->lock);
++	return (ok);
++}
++
++static boolean_t
++vgt_clean(ddi_acc_handle_t h)
++{
++	ddi_fm_error_t e = { .fme_version = DDI_FME_VERSION,
++	    .fme_status = DDI_FM_UNKNOWN };
++
++	if (!h || ddi_check_acc_handle(h) != DDI_SUCCESS)
++		return (B_FALSE);
++	ddi_fm_acc_err_get(h, &e, DDI_FME_VERSION);
++	return (e.fme_status == DDI_FM_OK);
++}
++
++/* npe_bus_map translates a relocatable regspec via assigned-addresses.
++ * Check both images before mapping and again on each observation. */
++static boolean_t
++vgt_regs(dev_info_t *dip, const npe_display_t *d)
++{
++	pci_regspec_t *r = NULL, *a = NULL;
++	uint_t bdf = PCI_REG_MAKE_BDFR(0, 2, 0, 0), nr, na, i;
++	uint_t one = sizeof (*r) / sizeof (int);
++	boolean_t ok = B_FALSE;
++
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "reg", (int **)&r, &nr) != DDI_PROP_SUCCESS)
++		return (B_FALSE);
++	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "assigned-addresses", (int **)&a, &na) != DDI_PROP_SUCCESS)
++		goto out;
++	if (nr < 3 * one || nr > 11 * one || nr % one || nr != na + one ||
++	    r[0].pci_phys_hi != bdf || r[0].pci_phys_mid || r[0].pci_phys_low ||
++	    r[0].pci_size_hi || r[0].pci_size_low)
++		goto out;
++	for (i = 0; i < 2; i++) {
++		uint_t hi = bdf | PCI_ADDR_MEM64 |
++		    (i ? PCI_CONF_BASE2 | PCI_PREFETCH_B : PCI_CONF_BASE0);
++		uint_t j, found = 0;
++
++		if (r[i + 1].pci_phys_hi != hi || r[i + 1].pci_phys_mid ||
++		    r[i + 1].pci_phys_low || r[i + 1].pci_size_hi ||
++		    r[i + 1].pci_size_low != d->size[i])
++			goto out;
++		for (j = 0; j < na / one; j++) {
++			if (PCI_REG_REG_G(a[j].pci_phys_hi) != PCI_REG_REG_G(hi))
++				continue;
++			if (++found != 1 || a[j].pci_phys_hi != (hi | PCI_RELOCAT_B) ||
++			    a[j].pci_size_hi || a[j].pci_size_low != d->size[i] ||
++			    a[j].pci_phys_low != (uint32_t)d->bus[i] ||
++			    a[j].pci_phys_mid != d->bus[i] >> 32)
++				goto out;
++		}
++		if (!found)
++			goto out;
++	}
++	ok = B_TRUE;
++out:
++	if (a)
++		ddi_prop_free(a);
++	ddi_prop_free(r);
++	return (ok);
++}
++
++/* Exact two-BAR, direct x86 host window. Refuse non-identity windows
++ * until a matching rootnex translation source is available. */
++static boolean_t
++vgt_config(struct vgatext_softc *s)
++{
++	ddi_acc_handle_t h = s->npe_cfg;
++	const npe_display_t *d = &s->npe_panel->display;
++
++	if (!(ddi_fm_capable(s->devi) & DDI_FM_ACCCHK_CAPABLE) ||
++	    !vgt_regs(s->devi, d) || !vgt_clean(h) || d->command != PCI_COMM_MAE ||
++	    d->cpu[0] != d->bus[0] || d->cpu[1] != d->bus[1] ||
++	    d->size[0] != 0x1000000 || d->size[1] != 0x10000000 ||
++	    pci_config_get16(h, PCI_CONF_COMM) != PCI_COMM_MAE ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_VENID) != 0x46d48086 ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_SUBVENID) != 0x80391e50 ||
++	    !vgt_clean(h) || pci_config_get8(h, PCI_CONF_REVID) != 0 ||
++	    !vgt_clean(h) || pci_config_get8(h, PCI_CONF_HEADER) != 0 ||
++	    !vgt_clean(h) ||
++	    pci_config_get32(h, PCI_CONF_BASE0) != ((uint32_t)d->bus[0] | 4) ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE1) != d->bus[0] >> 32 ||
++	    !vgt_clean(h) ||
++	    pci_config_get32(h, PCI_CONF_BASE2) != ((uint32_t)d->bus[1] | 12) ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE3) != d->bus[1] >> 32 ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE4) != 0 ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE5) != 0 ||
++	    !vgt_clean(h) || pci_config_get16(h, PCI_CONF_COMM) != PCI_COMM_MAE)
++		return (B_FALSE);
++	return (vgt_clean(h));
++}
++
++/* Gen12 primary plane, uncompressed linear XRGB8888. Offsets relative
++ * to each PIPE page. Same registers as intel_display_regs.h and
++ * skl_universal_plane_regs.h in the pinned i915. Never write MMIO. */
++static boolean_t
++vgt_read(struct vgatext_softc *s, uint_t offset, uint32_t *value)
++{
++	if (offset > 4092 || (offset & 3) || !vgt_clean(s->npe_mmio))
++		return (B_FALSE);
++	*value = ddi_get32(s->npe_mmio, (uint32_t *)(s->npe_page + offset));
++	return (vgt_clean(s->npe_mmio) && *value != 0xffffffffU);
++}
++
++static boolean_t
++vgt_plane(struct vgatext_softc *s)
++{
++	uint32_t ctl, stride, size, surf, offset, pos;
++
++	return (vgt_read(s, 0x180, &ctl) &&
++	    (ctl & 0x8f809f13U) == 0x84000000U &&
++	    vgt_read(s, 0x188, &stride) && stride == 4800 / 64 &&
++	    vgt_read(s, 0x18c, &pos) && !pos &&
++	    vgt_read(s, 0x190, &size) && size == ((1919U << 16) | 1199U) &&
++	    vgt_read(s, 0x19c, &surf) &&
++	    surf == s->npe_panel->display.aperture_offset &&
++	    vgt_read(s, 0x1a4, &offset) && !offset);
++}
++
++static boolean_t
++vgt_ptes(struct vgatext_softc *s, uint64_t offset, const uint64_t *shadow,
++    size_t count)
++{
++	size_t i;
++	uint64_t index = offset / 4096;
++
++	if (!shadow || !count || (offset & 4095) || index >= 65536 ||
++	    count > 65536 - index || !vgt_clean(s->npe_gtt))
++		return (B_FALSE);
++	for (i = 0; i < count; i++) {
++		uint64_t pte = ddi_get64(s->npe_gtt,
++		    (uint64_t *)s->npe_entries + index + i);
++		if (!vgt_clean(s->npe_gtt) || pte != shadow[i])
++			return (B_FALSE);
++	}
++	return (B_TRUE);
++}
++
++/* Neither a frame count nor a matching GGTT proves independence from
++ * a VT-d context. Require the platform observer as well. */
++static int
++vgt_observe(dev_info_t *dip, const npe_panel_t *p, uint64_t *frame)
++{
++	struct vgatext_softc *s = getsoftc(ddi_get_instance(dip));
++	uint32_t first, next;
++	hrtime_t start;
++	uint64_t serial = 0;
++	uint_t i;
++
++	if (!s || s->devi != dip || s->npe_busy != VGT_FROZEN ||
++	    !p || p != s->npe_panel || !frame || !s->npe_observe ||
++	    !vgt_bitmap(s) || !vgt_config(s) || !vgt_plane(s) ||
++	    !vgt_read(s, 0x40, &first) ||
++	    s->npe_observe(dip, p, &serial) != 0 || !serial ||
++	    p->display.pages != 2250 || p->naux > 8 ||
++	    !vgt_ptes(s, p->display.aperture_offset, p->display.ggtt, 2250))
++		return (EIO);
++	for (i = 0; i < p->naux; i++)
++		if (p->aux[i].pages > 128 ||
++		    !vgt_ptes(s, p->aux[i].offset, p->aux[i].ggtt, p->aux[i].pages))
++			return (EIO);
++	start = gethrtime();
++	for (i = 0; i < 64; i++) {
++		if (!vgt_read(s, 0x40, &next) ||
++		    (uint64_t)gethrtime() - (uint64_t)start >= 50000000ULL)
++			return (EIO);
++		if (next != first) {
++			if ((uint32_t)(next - first) > 4 || !vgt_plane(s) ||
++			    !vgt_config(s) || !vgt_bitmap(s))
++				return (EIO);
++			*frame = serial;
++			return (0);
++		}
++		delay(drv_usectohz(1000));
++	}
++	return (ETIMEDOUT);
++}
++
++/* The trusted provider pins the power domain for the selected pipe,
++ * confirms the complete service inventory and excludes competing GGTT
++ * writers, ATS and other consumers until reboot after publication.
++ * The supplied record is exclusively owned by this transaction.
++ */
++int
++vgatext_npe_transfer(dev_info_t *dip, npe_panel_t *p, uint_t pipe)
++{
++	ddi_device_acc_attr_t attr = { DDI_DEVICE_ATTR_V1, DDI_STRUCTURE_LE_ACC,
++	    DDI_STRICTORDER_ACC, DDI_FLAGERR_ACC };
++	struct vgatext_softc *s;
++	dev_info_t *root, *parent;
++	off_t bytes;
++	int err = EBUSY;
++
++	if (!dip || !p || !p->observe || p->observe == vgt_observe ||
++	    p->driver || pipe > 3 || servicing_interrupt() ||
++	    !(parent = ddi_get_parent(dip)) || !(root = ddi_get_parent(parent)) ||
++	    DEVI_BUSY_OWNED(root) || DEVI_BUSY_OWNED(parent) ||
++	    !ndi_devi_tryenter(root))
++		return (EINVAL);
++	if (!ndi_devi_tryenter(parent)) {
++		ndi_devi_exit(root);
++		return (EBUSY);
++	}
++	s = getsoftc(ddi_get_instance(dip));
++	if (!s || s->devi != dip || ddi_get_driver(dip) != &vgatext_ops ||
++	    DEVI(dip)->devi_node_state != DS_READY ||
++	    ddi_get_driver_private(dip) != s || !s->npe_stage ||
++	    ddi_get_parent(dip) != parent || ddi_get_parent(parent) != root ||
++	    atomic_cas_uint(&s->npe_busy, 0, VGT_FROZEN) != 0) {
++		ndi_devi_exit(parent);
++		ndi_devi_exit(root);
++		return (EBUSY);
++	}
++	ndi_hold_devi(dip);
++	ndi_devi_exit(parent);
++	ndi_devi_exit(root);
++	s->npe_panel = p;
++	s->npe_observe = p->observe;
++	p->driver = &vgatext_ops;
++	p->observe = vgt_observe;
++	if (!vgt_bitmap(s) || !vgt_regs(dip, &p->display) ||
++	    !(ddi_fm_capable(dip) & DDI_FM_ACCCHK_CAPABLE) ||
++	    ddi_dev_regsize(dip, 1, &bytes) != DDI_SUCCESS || bytes != 0x1000000 ||
++	    pci_config_setup(dip, &s->npe_cfg) != DDI_SUCCESS)
++		goto out;
++	if (!vgt_config(s) ||
++	    ddi_regs_map_setup(dip, 1, &s->npe_page, 0x70000 + 4096 * pipe,
++	    4096, &attr, &s->npe_mmio) != DDI_SUCCESS)
++		goto unconfig;
++	if (ddi_regs_map_setup(dip, 1, &s->npe_entries, 0x800000,
++	    65536 * 8, &attr, &s->npe_gtt) != DDI_SUCCESS)
++		goto unmap;
++	err = npe_display_isolate(parent, dip, p, lkpi_npe_accept, s->npe_stage);
++	/* Always retain the provider, publication state and display on
++	 * uncertainty. The console remains usable in its existing mode. */
++	if (DEVI(dip)->devi_npe_audit.na_isolation)
++		return (err);
++	ddi_regs_map_free(&s->npe_gtt);
++unmap:
++	ddi_regs_map_free(&s->npe_mmio);
++unconfig:
++	pci_config_teardown(&s->npe_cfg);
++out:
++	p->driver = NULL;
++	p->observe = s->npe_observe;
++	s->npe_panel = NULL;
++	s->npe_observe = NULL;
++	membar_exit();
++	(void) atomic_swap_uint(&s->npe_busy, 0);
++	ndi_rele_devi(dip);
++	return (err ? err : EIO);
++}
++#endif
++
+ static int
+ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
+ {
+@@ -236,8 +569,21 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
+ 	(void) snprintf(name, sizeof (name), "text-%d", unit);
+ 	error = ddi_create_minor_node(devi, name, S_IFCHR,
+ 	    INST2NODE1(unit), DDI_NT_DISPLAY, 0);
+-	if (error == DDI_SUCCESS)
++	if (error == DDI_SUCCESS) {
++#ifdef NPE_VGATEXT_OWNER
++		npe_audit_t *a = &DEVI(devi)->devi_npe_audit;
++		if (a->na_sampled && a->na_observed && a->na_dma_blocked &&
++		    !a->na_revoked && !i_ddi_npe_quarantined(devi) &&
++		    a->na_history.nch_id == 0x46d48086 &&
++		    a->na_history.nch_bdf == 0x10 && !a->na_history.nch_revision &&
++		    ddi_prop_get_int(DDI_DEV_T_ANY, devi, DDI_PROP_DONTPASS,
++		    "subsystem-vendor-id", -1) == 0x1e50 &&
++		    ddi_prop_get_int(DDI_DEV_T_ANY, devi, DDI_PROP_DONTPASS,
++		    "subsystem-id", -1) == 0x8039)
++			(void) lkpi_npe_prepare(devi, &softc->npe_stage);
++#endif
+ 		return (DDI_SUCCESS);
++	}
+ 
+ 	(void) vgatext_detach(devi, DDI_DETACH);
+ 	return (error);
+@@ -252,6 +598,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+ 
+ 	switch (cmd) {
+ 	case DDI_DETACH:
++#ifdef NPE_VGATEXT_OWNER
++		if ((softc->npe_busy & VGT_FROZEN) ||
++		    (softc->npe_stage && lkpi_npe_cancel(&softc->npe_stage)))
++			return (DDI_FAILURE);
++#endif
+ 		(void) gfxp_fb_detach(devi, cmd, softc->gfxp_state);
+ 
+ 		if (softc->gfxp_state != NULL)
+@@ -261,6 +612,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+ 		return (DDI_SUCCESS);
+ 
+ 	case DDI_SUSPEND:
++#ifdef NPE_VGATEXT_OWNER
++		if (softc->npe_stage)
++			return (DDI_FAILURE);
++#endif
+ 		/*
+ 		 * This is a generic VGA file, and therefore, cannot
+ 		 * understand how to deal with suspend and resume on
+@@ -360,8 +715,17 @@ vgatext_ioctl(
+ 
+ 	switch (DEV2MINOR(dev)) {
+ 	case GFX_MINOR:
++#ifdef NPE_VGATEXT_OWNER
++		if ((cmd == KDSETMODE || cmd == VIS_DEVINIT) &&
++		    !vgt_enter(softc))
++			return (EBUSY);
++#endif
+ 		err = gfxp_fb_ioctl(dev, cmd, data, mode, cred, rval,
+ 		    softc->gfxp_state);
++#ifdef NPE_VGATEXT_OWNER
++		if (cmd == KDSETMODE || cmd == VIS_DEVINIT)
++			vgt_exit(softc, B_FALSE);
++#endif
+ 		break;
+ 
+ 	case AGPMASTER_MINOR:
+@@ -395,6 +759,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
+ 		return (-1);
+ 	}
+ 
++#ifdef NPE_VGATEXT_OWNER
++	int error;
++
++	if (!vgt_enter(softc))
++		return (EBUSY);
++	error = gfxp_fb_devmap(dev, dhp, off, len, maplen, model,
++	    softc->gfxp_state);
++	vgt_exit(softc, error == 0);
++	return (error);
++#else
+ 	return (gfxp_fb_devmap(dev, dhp, off, len, maplen, model,
+ 	    softc->gfxp_state));
++#endif
+ }
+diff --git a/usr/src/uts/intel/vgatext/Makefile b/usr/src/uts/intel/vgatext/Makefile
+index a5da63654f4df5982b5b9679b98efffd2dfc7cf2..45296cb6b0f2a4b474b1e17da333ac60eee66df5 100644
+--- a/usr/src/uts/intel/vgatext/Makefile
++++ b/usr/src/uts/intel/vgatext/Makefile
+@@ -52,6 +52,13 @@ LDFLAGS +=	-Nmisc/gfx_private
+ #
+ include $(UTSBASE)/intel/Makefile.intel
+ 
++# Separate paired build only. A stock console has no driver dependencies
++# on the test owner or its private NPE interfaces.
++VGATEXT_FLAGS_yes = -DNPE_VGATEXT_OWNER
++VGATEXT_DEPS_yes = -Ndrv/npe -Nmisc/linuxkpi
++CPPFLAGS +=	$(VGATEXT_FLAGS_$(NPE_VGATEXT_OWNER))
++LDFLAGS +=	$(VGATEXT_DEPS_$(NPE_VGATEXT_OWNER))
++
+ #
+ #	Define targets
+ #
