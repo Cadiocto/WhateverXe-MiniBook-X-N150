@@ -34,6 +34,9 @@ int lkpi_drm_private_init(struct drm_device *d,struct drm_gem_object *o,size_t s
         o->funcs && !o->funcs->illumos_umem(o));
     if(fails==1) return -ENOMEM;
     if(fails==11) CHECK_ACTIVE(!lkpi_npe_cutoff(d,0));
+    if(fails==12) stage.console=NULL;
+    if(fails==13) pci_set_drvdata(&lp.lp_pdev,NULL);
+    if(fails==14) drm.registered=false;
     initialized++;
     o->resv=&o->_resv;
     o->dev=d;

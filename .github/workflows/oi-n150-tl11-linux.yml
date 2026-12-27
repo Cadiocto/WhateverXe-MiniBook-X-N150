@@ -43,6 +43,7 @@ jobs:
             bash "$V/kernel/words.sh" "inputs/pair/$label" | tee "results/$label-words.log"
             bash "$V/kernel/consumed.sh" "inputs/pair/$label" | tee "results/$label-consumed.log"
             bash "$V/kernel/halt.sh" "inputs/pair/$label" | tee "results/$label-halt.log"
+            bash "$V/kernel/poststop.sh" "inputs/pair/$label" | tee "results/$label-poststop.log"
             bash "$V/kernel/cancel.sh" "inputs/pair/$label" | tee "results/$label-cancel.log"
           done
       - name: Build every paired and stock module from clean sources

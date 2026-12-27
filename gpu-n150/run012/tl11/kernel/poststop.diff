@@ -1,0 +1,137 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1520,6 +1520,107 @@
+ #endif
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++/* Only the original remove callback can spend a CHECK-3 receipt.
++ * unbind_ok alone would also accept the ordinary READY phase. */
++static bool i915n_unbinding(struct drm_i915_private *i915, u64 generation)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct pci_dev *d = to_pci_dev(i915->drm.dev);
++
++	return generation && life->phase == I915N_LIVE && life->mmio_ready &&
++	       life->gt[0] == I915N_GT_READY && READ_ONCE(life->closed) &&
++	       !READ_ONCE(i915->do_release) && !READ_ONCE(i915->irqs_enabled) &&
++	       !life->irq_error && !atomic_read_acquire(&i915->irq_gate) &&
++	       atomic_read_acquire(&life->submission_gate) == I915N_SUBMIT_STOP &&
++	       !i915->drm.primary && !i915->drm.render && i915->drm.registered &&
++	       pci_get_drvdata(d) == &i915->drm && lkpi_pci_io_closed(d) &&
++	       !i915n_release_blocked(i915) && !lkpi_pci_busmaster_quarantined(d) &&
++	       lkpi_npe_unbinding(&i915->drm, generation);
++}
++
++/* check3_halt has already drained the handler and read back the IRQ
++ * mask. Never run intel_irq_uninstall here: it would reset the controller
++ * after the nexus consumed STOP. LKPI free_irq returns the non-NULL name
++ * installed by i915n_irq_enable only after the handler has been removed. */
++static int i915n_unbind_irq(struct drm_i915_private *i915, u64 generation)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct pci_dev *d = to_pci_dev(i915->drm.dev);
++	struct lkpi_pci_irq *vectors;
++	bool msi;
++	int irq, ret = -EIO;
++
++	if (!mutex_trylock(&i915->irq_transition))
++		return -EIO;
++	irq = d->irq;
++	vectors = d->lkpi_irq;
++	msi = d->msi_enabled;
++	if (!life->irq_ready || !vectors || irq <= 0 || d->msix_enabled ||
++	    pci_irq_vector(d, 0) != irq || pci_irq_vector(d, 1) != -EINVAL ||
++	    !i915n_unbinding(i915, generation))
++		goto out;
++
++	if (!free_irq(irq, i915))
++		goto out;
++	/* Irreversible even if a later readback or vector release fails. */
++	life->irq_ready = false;
++	if (d->lkpi_irq != vectors || d->irq != irq || d->msix_enabled ||
++	    d->msi_enabled != msi || pci_irq_vector(d, 0) != irq ||
++	    !i915n_unbinding(i915, generation))
++		goto out;
++
++	/* pci_enable_msi may have installed a single implicit INTx instead.
++	 * The void API leaves its allocation reachable on provider failure. */
++	pci_free_irq_vectors(d);
++	if (d->lkpi_irq || d->irq || d->msi_enabled || d->msix_enabled ||
++	    !i915n_unbinding(i915, generation))
++		goto out;
++	ret = 0;
++out:
++	if (ret && !life->irq_error)
++		life->irq_error = ret;
++	mutex_unlock(&i915->irq_transition);
++	return ret;
++}
++
++static int i915n_check3_unbind(struct drm_i915_private *i915)
++{
++	struct i915n_lifetime *life = &i915->i915n;
++	struct i915n_check3 *c = &life->check3;
++	u64 generation;
++
++	/* cancel has verified both receipts and dropped its references.
++	 * Snapshot the sealed session before taking any provider locks. */
++	if (!mutex_trylock(&c->lock))
++		return -EIO;
++	generation = c->session.last.grant.generation;
++	if (c->i915 != i915 || !c->halted || !c->cpu_revoked || c->stopping ||
++	    !c->session.spent || c->session.live || c->file ||
++	    c->ctx || c->rq || c->obj || c->timeline)
++		generation = 0;
++	mutex_unlock(&c->lock);
++	if (!i915n_unbinding(i915, generation))
++		return -EIO;
++	if (i915n_unbind_irq(i915, generation)) {
++		i915n_memory_fault(i915);
++		return -EIO;
++	}
++
++	/* Close drm_dev_enter and wait out the old SRCU readers. The
++	 * private device has no minors. This void API is not evidence that
++	 * user references, GEM, GT or memory mappings have been released. */
++	drm_dev_unplug(&i915->drm);
++	if (!drm_dev_is_unplugged(&i915->drm) ||
++	    !i915n_unbinding(i915, generation))
++		return -EIO;
++
++	/* No general GT/MMIO/GGTT teardown yet. In particular do not reuse
++	 * MASTER rollback or let the PCI wrapper collect the owner's BO. */
++	return -EOPNOTSUPP;
++}
++#endif
++
+ void i915_driver_remove(struct drm_i915_private *i915)
+ {
+ #ifdef __illumos__
+@@ -1528,6 +1629,10 @@
+ 		/* Only the PCI owner can finish a reserved STOP. */
+ 		int stop = i915n_check3_cancel(i915);
+ 
++#ifndef I915N_DISPLAY
++		if (!stop)
++			stop = i915n_check3_unbind(i915);
++#endif
+ 		if (stop && !i915->i915n.stop_error)
+ 			i915->i915n.stop_error = stop;
+ #ifndef I915N_DISPLAY
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_pci.c
+@@ -882,6 +882,11 @@
+ 
+ 	i915_driver_remove(i915);
+ #ifdef __illumos__
++#if defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* A partial CHECK-3 unbind must keep the original DRM reference. */
++	if (READ_ONCE(i915->i915n.check3.owner))
++		return;
++#endif
+ 	if (!i915->do_release || READ_ONCE(i915->i915n.closed))
+ 		return;
+ #endif

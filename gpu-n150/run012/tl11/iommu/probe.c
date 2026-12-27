@@ -93,6 +93,7 @@ static void driver_remove(struct pci_dev *d)
         return;
     }
     uint64_t idle=1, drain=2;
+    CHECK_ACTIVE(!lkpi_npe_unbinding(&drm,stage.gen));
     CHECK_ACTIVE(stage.removing && lkpi_npe_quiesce(&drm,stage.gen,&idle,&idle)==-EINVAL);
     CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen+1,&idle,&drain)==-EPERM && !idle && !drain);
     if(fault==32) lp.lp_idle_done=stage.gen;
@@ -109,6 +110,15 @@ static void driver_remove(struct pci_dev *d)
         return;
     }
     CHECK_ACTIVE(!err && command==2 && idle==stage.gen && drain==stage.gen);
+    CHECK_ACTIVE(lkpi_npe_unbinding(&drm,stage.gen));
+    CHECK_ACTIVE(!lkpi_npe_unbinding(&drm,stage.gen+1));
+    lp.lp_busy_thread=NULL;
+    CHECK_ACTIVE(!lkpi_npe_unbinding(&drm,stage.gen));
+    lp.lp_busy_thread=curthread;
+    lp.lp_drain_done=0;
+    CHECK_ACTIVE(!lkpi_npe_unbinding(&drm,stage.gen));
+    lp.lp_drain_done=stage.gen;
+    CHECK_ACTIVE(lkpi_npe_unbinding(&drm,stage.gen));
     CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen,&idle,&drain)==-EPERM && !idle && !drain);
     if(fault!=42)
         lkpi_npe_remove_result(&drm,fault==44 ? -EBUSY : fault==45 ? EINVAL : 0);
@@ -132,6 +142,10 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3071) && !removed);
     if(fault!=13 && fault!=46 && fault!=47) {
         err=lkpi_npe_submit(&stage,dip,consume,&drm);
+        if(fault>=50) {
+            CHECK_ACTIVE(err && !visits && lkpi_pci_io_closed(d) && !done && !puts_called);
+            return -1;
+        }
         CHECK_ACTIVE((err!=0)==(fault==16 || fault==17 || fault==49));
         CHECK_ACTIVE(visits==(fault!=16 && fault!=49) && command==6 && !lp.lp_cmd_thread);
         CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm) && !removed);
@@ -184,7 +198,7 @@ int run_probe(uint32_t *words, int which)
     holds=releases=called=removed=0;
     initialized=puts_called=done=finished=locked=visits=0;
     fails=which==14 ? 2 : which==15 ? 3 : which==16 ? 1 :
-        which==49 ? 11 : which==17 ? 7 : which==21 ? 8 : which==28 ? 4 : 0;
+        which>=50 ? which-38 : which==49 ? 11 : which==17 ? 7 : which==21 ? 8 : which==28 ? 4 : 0;
     lkpi_dma_ready=true;
     INIT_LIST_HEAD(&lkpi_dma_leases);
     /* Reset the loader only between independent RAM boots. */

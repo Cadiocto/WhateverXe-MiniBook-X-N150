@@ -1,12 +1,13 @@
 diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
-index 9906c59549c23fab8c3f1bcd94b1bd1588294823..3f727a5291614e224a1ff43841f533becde2b848 100644
+index 9906c59549c23fab8c3f1bcd94b1bd1588294823..c614ed10aa318613883519f4246fb9b306050b5c 100644
 --- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
 +++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
-@@ -263,6 +263,11 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+@@ -263,6 +263,12 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
   */
  #if defined(LKPI_NPE_RETIRE) || defined(IMMU_NPE_RETIRE)
  struct dev_ops;
 +struct drm_device;
++extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
 +extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
 +extern void lkpi_npe_remove_result(struct drm_device *, int);
 +extern int lkpi_npe_quiesce(struct drm_device *, uint64_t, uint64_t *,
@@ -15,7 +16,7 @@ index 9906c59549c23fab8c3f1bcd94b1bd1588294823..3f727a5291614e224a1ff43841f533be
  extern void lkpi_npe_unbind(struct dev_ops *, struct pci_driver *);
  #endif
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002e1f7205c 100644
+index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..50323999c478013ade385c2de947bbad6a26a909 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 +++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 @@ -163,6 +163,7 @@ struct lkpi_pdev {
@@ -52,7 +53,16 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  	unsigned int last;
  };
  enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
-@@ -2815,7 +2826,8 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
+@@ -2787,6 +2798,8 @@ static const struct drm_gem_object_funcs lkpi_data_funcs = {
+ 	.illumos_umem = lkpi_data_no_mapping
+ };
+ 
++static bool lkpi_npe_bound(struct lkpi_npe_stage *, struct lkpi_pdev *);
++
+ static bool
+ lkpi_data_ready(struct lkpi_npe_stage *s, struct drm_device *drm)
+ {
+@@ -2815,7 +2828,8 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
  	if (!s || !drm || !visit || servicing_interrupt() || !(lp = s->lp) ||
  	    drm->dev != &lp->lp_pdev.dev ||
  	    (lp->lp_stage && (lp->lp_busy_thread != curthread || s->drm != drm ||
@@ -62,10 +72,20 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  		return (EINVAL);
  	state = lp->lp_stage ? LKPI_ACTIVE : LKPI_DATA;
  	if (atomic_cas_uint(&s->state, state, LKPI_TAKING) != state)
-@@ -2842,6 +2854,11 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
+@@ -2842,6 +2856,21 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
  		err = EIO;
  		goto leave;
  	}
++	/* Registration and console identity may change while the private
++	 * BO allocation sleeps. Recheck before admitting any consumer. */
++	if ((s->drm || lp->lp_stage) &&
++	    (lp->lp_stage != s || s->drm != drm || !drm->registered ||
++	    pci_get_drvdata(d) != drm || lp->lp_busy_thread != curthread ||
++	    lp->lp_cmd_thread != curthread || !lkpi_npe_bound(s, lp))) {
++		lkpi_pci_memory_fault(d);
++		err = EIO;
++		goto leave;
++	}
 +	if (lp->lp_stage && (s->removing ||
 +	    atomic_cas_uint(&s->submit_gate, 0, 1) != 0)) {
 +		err = EBUSY;
@@ -74,7 +94,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  	err = visit(arg, s->gem.resv, s->bus, s->gem.size);
  	if (err < 0)
  		err = EIO;
-@@ -3013,6 +3030,130 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
+@@ -3013,6 +3042,159 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
  	    !s->drm->primary && !s->drm->render && lkpi_npe_same_owner(s, lp));
  }
  
@@ -152,6 +172,46 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
 +	s->reported = true;
 +}
 +
++/* Post-STOP cleanup is restricted to the same reserved removal.
++ * The generation identifies a completed revoke, not a future request.
++ * No use outside the serialized callback or after driver-data detach. */
++bool
++lkpi_npe_unbinding(struct drm_device *drm, uint64_t generation)
++{
++	struct lkpi_npe_stage *s;
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++	uint16_t command;
++	int err;
++
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    !generation || servicing_interrupt())
++		return (false);
++	d = to_pci_dev(drm->dev);
++	lp = lkpi_pdev(d);
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    lp->lp_removed || lp->lp_probe_active || !(s = lp->lp_stage) ||
++	    !s->removing || s->lp != lp || s->drm != drm || s->gen != generation ||
++	    (s->state != LKPI_ACTIVE && s->state != LKPI_GEM) ||
++	    lp->lp_idle_done != generation || lp->lp_drain_done != generation ||
++	    !(__atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) & 2U) ||
++	    !lkpi_npe_bound(s, lp) || pci_get_drvdata(d) != drm)
++		return (false);
++	mutex_enter(&lp->lp_cmd_lock);
++	err = lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
++	    lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !lp->lp_maps_closed || lp->lp_expected_command != PCI_COMMAND_MEMORY ||
++	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND) ||
++	    lkpi_command_read_locked(d, &command) || command != PCI_COMMAND_MEMORY;
++	mutex_exit(&lp->lp_cmd_lock);
++	if (err || !s->removing || s->gen != generation || s->drm != drm ||
++	    !lkpi_npe_bound(s, lp) || pci_get_drvdata(d) != drm ||
++	    !drm->registered || lkpi_pci_unbind_generation(d) != generation ||
++	    lp->lp_idle_done != generation || lp->lp_drain_done != generation)
++		return (false);
++	return (true);
++}
++
 +/* Only a reserved PCI remove, never the submit callback, owns STOP.
 + * Do not accept receipts from i915n. Return both nexus observations only
 + * after CONSUMED, clearing MASTER and checking UNBIND. Linux errno. */
@@ -162,7 +222,6 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
 +	struct lkpi_npe_stage *s;
 +	struct lkpi_pdev *lp;
 +	struct pci_dev *d;
-+	uint16_t command;
 +	int err;
 +
 +	if (!idle || !drain || idle == drain)
@@ -182,17 +241,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
 +	err = lkpi_pci_busmaster_release(d, true);
 +	if (err)
 +		return (err);
-+	mutex_enter(&lp->lp_cmd_lock);
-+	err = lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
-+	    lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
-+	    !lp->lp_maps_closed || lp->lp_expected_command != PCI_COMMAND_MEMORY ||
-+	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND) ||
-+	    lkpi_command_read_locked(d, &command) || command != PCI_COMMAND_MEMORY;
-+	mutex_exit(&lp->lp_cmd_lock);
-+	if (err || !s->removing || s->gen != generation || s->drm != drm ||
-+	    !lkpi_npe_bound(s, lp) || pci_get_drvdata(d) != drm ||
-+	    !drm->registered || lkpi_pci_unbind_generation(d) != generation ||
-+	    lp->lp_idle_done != generation || lp->lp_drain_done != generation)
++	if (!lkpi_npe_unbinding(drm, generation))
 +		goto fault;
 +	*idle = lp->lp_idle_done;
 +	*drain = lp->lp_drain_done;
@@ -205,7 +254,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  /* The driver's remove must have closed its own sources, detached the
   * instance and obtained the nexus receipt. Never infer STOP from return
   * of the void callback. There must be no BAR, MSI or IRQ consumer left. */
-@@ -3054,7 +3195,8 @@ lkpi_npe_take_active(struct lkpi_npe_stage *s, dev_info_t *dip, bool stop)
+@@ -3054,7 +3236,8 @@ lkpi_npe_take_active(struct lkpi_npe_stage *s, dev_info_t *dip, bool stop)
  	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
  	if ((state != LKPI_ACTIVE && state != LKPI_GEM) || s != lkpi_i915_reserved ||
  	    lp->lp_busy_thread || lkpi_pci_draining ||
@@ -215,7 +264,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  		mutex_exit(&lkpi_pci_lock);
  		return (EBUSY);
  	}
-@@ -3124,10 +3266,25 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+@@ -3124,10 +3307,25 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
  	lp = s->lp;
  	d = &lp->lp_pdev;
  	if (!lp->lp_removed) {
@@ -242,7 +291,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002
  		err = lkpi_npe_gem_collect(s, s->drm, words, count);
  	else
  		err = EIO;
-@@ -3136,7 +3293,8 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+@@ -3136,7 +3334,8 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
  	    lkpi_npe_stopped(s, lp))) {
  		lkpi_pci_memory_fault(d);
  		(void) atomic_swap_uint(&s->state, LKPI_HELD);

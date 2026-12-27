@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Negative controls. Mutate only disposable copies of staged sources."""
+from pathlib import Path
+import resource
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+
+here = Path(__file__).resolve().parent
+tree = Path(sys.argv[1]).resolve(strict=True)
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+with tempfile.TemporaryDirectory() as tmp:
+    base = Path(tmp)
+    d = base/'usr/src/contrib/linux/drivers/gpu/drm/i915'
+    k = base/'usr/src/uts/common/io/linuxkpi/src'
+    for folder, files in (
+        (d, ('check3_abi.h','check3_session.h','i915n_check3.inc','i915_driver.c','i915_pci.c')),
+        (k, ('lkpi_irq.c','lkpi_pci.c','lkpi_drm.c')),
+    ):
+        folder.mkdir(parents=True)
+        for name in files:
+            shutil.copyfile(tree/folder.relative_to(base)/name, folder/name)
+    sp.run(['bash', here/'poststop.sh', base], check=True)
+    for f,old,new,name in [
+        (d/'i915_driver.c', 'if (!free_irq(irq, i915))', 'if (!free_irq(irq, i915) && false)', 'ignore handler error'),
+        (d/'i915_driver.c','d->msi_enabled != msi || pci_irq_vector(d, 0) != irq ||\n\t    !i915n_unbinding(i915, generation)', 'd->msi_enabled != msi || pci_irq_vector(d, 0) != irq', 'missed late generation check'),
+        (d/'i915_driver.c','pci_irq_vector(d, 0) != irq || pci_irq_vector(d, 1) != -EINVAL ||', 'pci_irq_vector(d, 0) != irq ||', 'extra vector allowed'),
+        (d/'i915_driver.c','return -EOPNOTSUPP;\n}\n#endif\n\nvoid i915_driver_remove', 'return 0;\n}\n#endif\n\nvoid i915_driver_remove','premature success'),
+        (k/'lkpi_pci.c','lp->lp_idle_done != generation || lp->lp_drain_done != generation ||\n\t    !(__atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) & 2U) ||','lp->lp_idle_done != generation || lp->lp_drain_done != generation ||', 'open visitor gate'),
+        (k/'lkpi_irq.c', 'lkpi_irq_hw_disable(v) != 0 || !lkpi_pci_unbind_ok(v->lv_pdev) ||','lkpi_irq_hw_disable(v) != 0 ||','missed fault between DDI calls')
+    ]:
+        orig=f.read_text()
+        if orig.count(old) != 1:
+            raise RuntimeError('source mismatch: '+name)
+        try:
+            f.write_text(orig.replace(old,new))
+            p=sp.run(['bash', here/'poststop.sh', base],text=True,capture_output=True)
+            if p.returncode != 134 or 'Assertion' not in p.stderr:
+                raise RuntimeError('control failed: '+name+' '+p.stderr)
+            print('rejected:', name, flush=True)
+        finally:
+            f.write_text(orig)
