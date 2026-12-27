@@ -1,0 +1,27 @@
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 99d49b8188562e85b6f7b8d504cb30ae4a1513f4..ba146a4ce703b4bee8bc500c23474f6df2a1a879 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1996,10 +1996,11 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+ 	    DEVI(dip)->devi_ref > 0 && DEVI(pdip)->devi_ref > 0);
+ }
+ 
+-/* Short, CPU-only revalidation under the command lock. No MMIO, no
++/* Bounded CPU-only revalidation under the command lock. No MMIO, no
+  * tree walk, no blocking acquisition. Do not follow a cached unit or
+  * domain pointer until membership in the pinned lists has been checked.
+- * This is a veto, not an issuer or a substitute for the full SID scan. */
++ * Recheck all legacy slots even on a repeated claim and on consumption.
++ * Neither the target entry nor a previous DRAIN rules out another alias. */
+ static boolean_t
+ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+     boolean_t terminal)
+@@ -2036,7 +2037,7 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+ 		ok = it->immu_ctx_root != NULL &&
+ 		    it->immu_ctx_root->hwpg_paddr == r->nr_root &&
+ 		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
+-		    immu_audit_slot_locked(it, dom, dip, 0, 0x10, !terminal) &&
++		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
+ 		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
+ 		    (!terminal || immu_retire_confirm(it, B_FALSE));
+ 		rw_exit(&it->immu_ctx_rwlock);

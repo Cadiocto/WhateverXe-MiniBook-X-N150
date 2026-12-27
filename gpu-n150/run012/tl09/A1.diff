@@ -1,0 +1,551 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+index 37dfbf8abdacd0a778691c3fd55445315a1a6727..a1feacfed102516064cb0267590b889849f2eb50 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+@@ -1103,7 +1103,7 @@ static void __intel_gt_bind_context_set_ready(struct intel_gt *gt, bool ready)
+ 	struct intel_engine_cs *engine = gt->engine[BCS0];
+ 
+ 	if (engine && engine->bind_context)
+-		engine->bind_context_ready = ready;
++		WRITE_ONCE(engine->bind_context_ready, ready);
+ }
+ 
+ /**
+@@ -1141,8 +1141,13 @@ bool intel_gt_is_bind_context_ready(struct intel_gt *gt)
+ {
+ 	struct intel_engine_cs *engine = gt->engine[BCS0];
+ 
++#ifdef __illumos__
++	/* Preserve the current context, refuse new binds after cutoff. */
++	if (i915n_memory_closed(gt->i915))
++		return false;
++#endif
+ 	if (engine)
+-		return engine->bind_context_ready;
++		return READ_ONCE(engine->bind_context_ready);
+ 
+ 	return false;
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+index cbf2bf12742afed24f54a16218a65f9ce3b16e1c..940825d5e56a2e5ec1f39972535a427ebb4f122f 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+@@ -248,12 +248,15 @@ static void retire_work_handler(struct work_struct *work)
+ 		container_of(work, typeof(*gt), requests.retire_work.work);
+ 
+ #ifdef __illumos__
+-	if (READ_ONCE(gt->i915->i915n.closed))
++	if (!i915n_submission_enter(gt->i915))
+ 		return;
+ #endif
+ 	queue_delayed_work(gt->i915->unordered_wq, &gt->requests.retire_work,
+ 			   round_jiffies_up_relative(HZ));
+ 	intel_gt_retire_requests(gt);
++#ifdef __illumos__
++	i915n_submission_exit(gt->i915);
++#endif
+ }
+ 
+ void intel_gt_init_requests(struct intel_gt *gt)
+@@ -269,11 +272,14 @@ void intel_gt_park_requests(struct intel_gt *gt)
+ void intel_gt_unpark_requests(struct intel_gt *gt)
+ {
+ #ifdef __illumos__
+-	if (READ_ONCE(gt->i915->i915n.closed))
++	if (!i915n_submission_enter(gt->i915))
+ 		return;
+ #endif
+ 	queue_delayed_work(gt->i915->unordered_wq, &gt->requests.retire_work,
+ 			   round_jiffies_up_relative(HZ));
++#ifdef __illumos__
++	i915n_submission_exit(gt->i915);
++#endif
+ }
+ 
+ void intel_gt_fini_requests(struct intel_gt *gt)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c
+index be7eeb95ff12bb1e872b5d81fc63d7159d51b280..eafacdade054079333541084b394f5507ee65def 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c
+@@ -214,15 +214,32 @@ wait_for_space(struct intel_ring *ring,
+ 	if (GEM_WARN_ON(&target->link == &tl->requests))
+ 		return -ENOSPC;
+ 
++#ifdef __illumos__
++	/* IRQ delivery may cease during quarantine without signalling a
++	 * pending fence. Poll for STOP between interruptible wait slices.
++	 * Expiry of a slice never authorizes reuse of ring storage. */
++	do {
++		if (i915n_memory_closed(target->i915))
++			return -ENODEV;
++		timeout = i915_request_wait(target, I915_WAIT_INTERRUPTIBLE,
++					    msecs_to_jiffies(100));
++	} while (timeout == -ETIME);
++#else
+ 	timeout = i915_request_wait(target,
+ 				    I915_WAIT_INTERRUPTIBLE,
+ 				    MAX_SCHEDULE_TIMEOUT);
++#endif
+ 	if (timeout < 0)
+ 		return timeout;
+ 
+ 	i915_request_retire_upto(target);
+ 
+ 	intel_ring_update_space(ring);
++#ifdef __illumos__
++	/* STOP may have denied retirement even after a successful wait. */
++	if (ring->space < bytes)
++		return -EIO;
++#endif
+ 	GEM_BUG_ON(ring->space < bytes);
+ 	return 0;
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
+index 1c276444032368f6ebd93a372a66215a29dcf4a0..98e6a2e852e45d0c263c7627b56cdc1670ca547e 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
+@@ -522,10 +522,37 @@ int intel_guc_send_mmio(struct intel_guc *guc, const u32 *request, u32 len,
+ 	GEM_BUG_ON(FIELD_GET(GUC_HXG_MSG_0_ORIGIN, request[0]) != GUC_HXG_ORIGIN_HOST);
+ 	GEM_BUG_ON(FIELD_GET(GUC_HXG_MSG_0_TYPE, request[0]) != GUC_HXG_TYPE_REQUEST);
+ 
++#ifdef __illumos__
++	struct drm_i915_private *i915 = guc_to_i915(guc);
++	unsigned int attempts = 0;
++	unsigned long deadline;
++
++	if (i915n_memory_closed(i915))
++		return -ENODEV;
++#endif
+ 	mutex_lock(&guc->send_mutex);
++#ifdef __illumos__
++	if (!i915n_submission_enter(i915)) {
++		mutex_unlock(&guc->send_mutex);
++		return -ENODEV;
++	}
++	deadline = jiffies + msecs_to_jiffies(1500);
++#endif
+ 	intel_uncore_forcewake_get(uncore, guc->send_regs.fw_domains);
+ 
+ retry:
++#ifdef __illumos__
++	/* A RETRY is a fresh post. Never retry indefinitely under forcewake
++	 * or turn the deadline into evidence that the hardware is idle. */
++	if (i915n_memory_closed(i915)) {
++		ret = -ENODEV;
++		goto out;
++	}
++	if (++attempts > 16 || time_after_eq(jiffies, deadline)) {
++		ret = -ETIME;
++		goto out;
++	}
++#endif
+ 	for (i = 0; i < len; i++)
+ 		intel_uncore_write(uncore, guc_send_reg(guc, i), request[i]);
+ 
+@@ -611,6 +638,9 @@ proto:
+ out:
+ 	intel_uncore_forcewake_put(uncore, guc->send_regs.fw_domains);
+ 	mutex_unlock(&guc->send_mutex);
++#ifdef __illumos__
++	i915n_submission_exit(i915);
++#endif
+ 
+ 	return ret;
+ }
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+index f7ab26594efa069f4f9355ee1a9c5c6b4fc490a5..fdeeb6f3f7efd23ecf280b9a95e12db33db9d29a 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+@@ -762,6 +762,13 @@ int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
+ 	u32 g2h_len_dw = G2H_LEN_DW(flags);
+ 	u32 fence;
+ 	int ret;
++#ifdef __illumos__
++	struct drm_i915_private *i915 = guc_to_i915(ct_to_guc(ct));
++
++	/* Covers direct H2G callers outside the submission tasklet. */
++	if (!i915n_submission_enter(i915))
++		return -ENODEV;
++#endif
+ 
+ 	spin_lock_irqsave(&ctb->lock, spin_flags);
+ #ifdef __illumos__
+@@ -784,7 +791,9 @@ int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
+ 
+ out:
+ 	spin_unlock_irqrestore(&ctb->lock, spin_flags);
+-
++#ifdef __illumos__
++	i915n_submission_exit(i915);
++#endif
+ 	return ret;
+ }
+ 
+@@ -804,6 +813,7 @@ static int ct_send(struct intel_guc_ct *ct, u32 epoch,
+ 	int err;
+ 
+ #ifdef __illumos__
++	struct drm_i915_private *i915 = guc_to_i915(ct_to_guc(ct));
+ 	unsigned long deadline = jiffies + intel_guc_ct_max_queue_time_jiffies();
+ #else
+ 	GEM_BUG_ON(!ct->enabled);
+@@ -826,6 +836,10 @@ retry:
+ 	spin_lock_irqsave(&ctb->lock, flags);
+ #ifdef __illumos__
+ 	/* Never post a stalled or firmware-retried send on a resumed CTB. */
++	if (i915n_memory_closed(i915)) {
++		spin_unlock_irqrestore(&ctb->lock, flags);
++		return -ENODEV;
++	}
+ 	if (!ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch ||
+ 	    ctb->broken || (long)(deadline - jiffies) <= 0) {
+ 		err = !ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch ?
+@@ -850,6 +864,14 @@ retry:
+ 		goto retry;
+ 	}
+ 
++#ifdef __illumos__
++	/* The atomic ticket covers pending publication through final unlink.
++	 * Drop it before retry so STOP can reject the next transaction. */
++	if (!i915n_submission_enter(i915)) {
++		spin_unlock_irqrestore(&ctb->lock, flags);
++		return -ENODEV;
++	}
++#endif
+ 	ct->stall_time = KTIME_MAX;
+ 
+ 	fence = ct_get_next_fence(ct);
+@@ -916,6 +938,9 @@ unlink:
+ 	spin_lock_irqsave(&ct->requests.lock, flags);
+ 	list_del(&request.link);
+ 	spin_unlock_irqrestore(&ct->requests.lock, flags);
++#ifdef __illumos__
++	i915n_submission_exit(i915);
++#endif
+ 
+ 	if (unlikely(send_again))
+ 		goto resend;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf0496463ff9 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -664,9 +664,16 @@ void i915n_memory_fault(struct drm_i915_private *i915)
+ 	atomic_set(&i915->i915n.tlb_failed, 1);
+ }
+ 
++enum {
++	I915N_SUBMIT_STOP = 1U << 30,
++	I915N_SUBMIT_USERS = I915N_SUBMIT_STOP - 1
++};
++
+ bool i915n_memory_closed(struct drm_i915_private *i915)
+ {
+-	return READ_ONCE(i915->i915n.closed) ||
++	return (atomic_read_acquire(&i915->i915n.submission_gate) &
++		I915N_SUBMIT_STOP) ||
++	       READ_ONCE(i915->i915n.closed) ||
+ 	       atomic_read(&i915->i915n.tlb_failed) ||
+ 	       lkpi_pci_io_closed(to_pci_dev(i915->drm.dev));
+ }
+@@ -687,10 +694,20 @@ bool i915n_submission_enter(struct drm_i915_private *i915)
+ {
+ 	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+ 
++	atomic_t *gate = &i915->i915n.submission_gate;
++	int old;
++
+ 	if (i915n_memory_closed(i915) || lkpi_pci_io_enter(pdev))
+ 		return false;
++	old = atomic_read_acquire(gate);
++	do {
++		if ((unsigned int)old >= I915N_SUBMIT_USERS) {
++			lkpi_pci_io_exit(pdev);
++			return false;
++		}
++	} while (!atomic_try_cmpxchg(gate, &old, old + 1));
+ 	if (i915n_memory_closed(i915)) {
+-		lkpi_pci_io_exit(pdev);
++		i915n_submission_exit(i915);
+ 		return false;
+ 	}
+ 	return true;
+@@ -698,6 +715,16 @@ bool i915n_submission_enter(struct drm_i915_private *i915)
+ 
+ void i915n_submission_exit(struct drm_i915_private *i915)
+ {
++	atomic_t *gate = &i915->i915n.submission_gate;
++	int old = atomic_read_acquire(gate);
++
++	do {
++		if (!(old & I915N_SUBMIT_USERS)) {
++			/* Never debit an unrelated PCI user on a duplicate exit. */
++			i915n_memory_fault(i915);
++			return;
++		}
++	} while (!atomic_try_cmpxchg(gate, &old, old - 1));
+ 	lkpi_pci_io_exit(to_pci_dev(i915->drm.dev));
+ }
+ #endif
+@@ -806,6 +833,11 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 
+ 	i915_gem_driver_register(dev_priv);
+ #ifdef __illumos__
++	/* Install before the first possible user mapping. Also retained on
++	 * a partial failure of drm_dev_register(). */
++#ifdef DRM_ILLUMOS_HAS_GEM_REVOKE_MAPPINGS
++	dev_priv->i915n.revoke_mappings = drm_illumos_gem_revoke_mappings;
++#endif
+ 	dev_priv->i915n.gem_registered = true;
+ #endif
+ 	i915_pmu_register(dev_priv);
+@@ -887,95 +919,110 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
+ }
+ 
+ #else
+-/* Stop producers first. Neither software retirement nor forcing a wedge
+- * proves that the last hardware DMA completed. No destruction here.
++/*
++ * This is the terminal software half of ACTIVE/LIVE stop, never MASTER
++ * rollback. Capture vetoes without waiting on a possibly wedged worker,
++ * touching MMIO or manufacturing an idle result by retiring the requests.
++ * Even zero observations cannot authorize IRQ, PM or DMA teardown.
+  */
+-static int i915n_stop_active(struct drm_i915_private *i915)
++enum {
++	I915N_STOP_SUBMIT = BIT(0),
++	I915N_STOP_IRQ = BIT(1),
++	I915N_STOP_GT = BIT(2),
++	I915N_STOP_PM = BIT(3),
++	I915N_STOP_REQUEST = BIT(4),
++	I915N_STOP_GUC = BIT(5),
++	I915N_STOP_WORK = BIT(6),
++	I915N_STOP_DISPLAY = BIT(7),
++	I915N_STOP_PTE = BIT(8),
++};
++
++static bool i915n_work_in_flight(const struct work_struct *work)
++{
++	return atomic_long_read_acquire(&work->data) &
++		(BIT(WORK_STRUCT_PENDING_BIT) | BIT(WORK_STRUCT_RUNNING_BIT));
++}
++
++static int i915n_stop_active(struct drm_i915_private *i915, int primary, int stop)
+ {
+ 	struct i915n_lifetime *life = &i915->i915n;
+ 	struct intel_gt *gt;
+-	unsigned int i;
+-	int ret = 0;
++	unsigned int i, e, seen = 0;
++	int prev;
++
++	/* The PCI reservation serializes remove/probe failure. Preserve the
++	 * first outcome, including a failed callback, across repeated entry. */
++	prev = atomic_fetch_or(I915N_SUBMIT_STOP, &life->submission_gate);
++	if (prev & I915N_SUBMIT_STOP)
++		return life->primary_error ?: life->stop_error ?: -EBUSY;
++	life->primary_error = primary > 0 ? -EIO : primary;
++	WRITE_ONCE(life->closed, true);
++	i915->do_release = false;
++	i915n_memory_fault(i915);
++	if (prev & I915N_SUBMIT_USERS)
++		seen |= I915N_STOP_SUBMIT;
++	if (atomic_read_acquire(&i915->irq_gate) || life->irq_error)
++		seen |= I915N_STOP_IRQ;
++	if (life->display_ready)
++		seen |= I915N_STOP_DISPLAY;
+ 
+-	if (life->pm_enabled)
+-		intel_runtime_pm_disable(&i915->runtime_pm);
+-	synchronize_rcu();
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] < I915N_GT_RESUMED)
+-			continue;
+-		intel_gt_bind_context_set_unready(gt);
+-		if (life->gt[i] == I915N_GT_READY)
+-			intel_gsc_uc_flush_work(&gt->uc.gsc);
++	/* Serialized process context. No GT, PCI, irq_transition or GEM lock
++	 * is held here. Revoke CPU translations separately from device DMA.
++	 * Live maps keep their own references, including on callback error. */
++	if (life->gem_registered) {
++		int err = life->revoke_mappings ?
++			life->revoke_mappings(&i915->drm) : -EOPNOTSUPP;
++
++		life->revoke_error = err > 0 ? -EIO : err;
++		if (err)
++			seen |= I915N_STOP_PTE;
+ 	}
+-	/* Keep installed IRQs available while fences and GuC can need them. */
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] < I915N_GT_RESUMED)
++	for (i = 0; i < I915_MAX_GT; i++) {
++		for (e = 0; e < I915_NUM_ENGINES; e++)
++			if (life->requests[i][e])
++				seen |= I915N_STOP_REQUEST;
++		if (life->gt[i] == I915N_GT_NONE)
+ 			continue;
+-		if (intel_gt_is_wedged(gt) || i915n_owner_status(i915, 0)) {
+-			ret = -EIO;
+-			goto mask_irq;
+-		}
+-		ret = intel_gt_wait_for_idle(gt, I915_GEM_IDLE_TIMEOUT);
+-		if (ret)
+-			goto mask_irq;
+-	}
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] == I915N_GT_STARTING) {
+-			ret = -EIO;
+-			goto mask_irq;
+-		}
+-	}
+-	rcu_barrier();
+-	flush_workqueue(i915->wq);
+-	flush_workqueue(i915->unordered_wq);
+-	for_each_gt(gt, i915, i) {
+-		if (life->gt[i] < I915N_GT_RESUMED)
++		gt = i915->gt[i];
++		if (!gt || gt->i915 != i915 || gt->info.id != i ||
++		    life->gt[i] < I915N_GT_RESUMED) {
++			seen |= I915N_STOP_GT;
+ 			continue;
+-		if (i915n_owner_status(i915, 0)) {
+-			ret = -EIO;
+-			goto mask_irq;
+ 		}
+-		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref)) {
+-			ret = -EBUSY;
+-			goto mask_irq;
+-		}
+-		if (life->gt[i] == I915N_GT_READY)
+-			intel_uc_suspend(&gt->uc);
++		if (intel_gt_is_wedged(gt))
++			seen |= I915N_STOP_GT;
++		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref))
++			seen |= I915N_STOP_PM;
++		if (atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
++		    atomic_read(&gt->uc.guc.ct.requests.dispatching))
++			seen |= I915N_STOP_GUC;
++		if (i915n_work_in_flight(&gt->requests.retire_work.work) ||
++		    i915n_work_in_flight(&gt->watchdog.work) ||
++		    i915n_work_in_flight(&gt->uc.guc.ct.requests.worker) ||
++		    i915n_work_in_flight(&gt->uc.guc.dead_guc_worker))
++			seen |= I915N_STOP_WORK;
+ 	}
+-mask_irq:
+-	/* Always drain the vector. Preserve the earlier wait/owner failure. */
+-	if (i915n_irq_stop(i915) && !ret)
+-		ret = life->irq_error ?: -EIO;
+-	if (ret)
+-		return ret < 0 ? ret : -EIO;
+-	if (i915n_owner_status(i915, 0))
+-		return -EIO;
+-	if (life->display_ready)
+-		intel_hpd_cancel_work(i915->display);
+-	for_each_gt(gt, i915, i)
+-		if (life->gt[i] >= I915N_GT_RESUMED)
+-			intel_gt_fini_requests(gt);
+-	/* Drain work queued by the last IRQ after its synchronization. */
+-	flush_workqueue(i915->unordered_wq);
+-	flush_workqueue(i915->wq);
+-	rcu_barrier();
+-	/* No checked engine/display/uC DMA drain exists in this port. */
+-	return -EOPNOTSUPP;
+-}
+-
+-/* Serialized by the LKPI probe/detach reservation. Preserve the parent,
+- * devres, driver data and one explicit PM reference until cold recovery.
+- */
++	life->stop_observed = seen;
++	/* No source of checked engine/display/uC idle and drain yet. Keep
++	 * IRQ, running jobs, firmware, contexts, PM, mappings and pins. */
++	if (!stop)
++		stop = life->irq_error ?: life->revoke_error;
++	if (!stop && (seen & (I915N_STOP_SUBMIT | I915N_STOP_IRQ |
++			      I915N_STOP_PM | I915N_STOP_GUC | I915N_STOP_WORK)))
++		stop = -EBUSY;
++	life->stop_error = !stop ? -EOPNOTSUPP : stop < 0 ? stop : -EIO;
++	return life->primary_error ?: life->stop_error;
++}
++
++/* Probe rollback and removal run under the PCI owner reservation. */
+ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+ {
+ 	struct i915n_lifetime *life = &i915->i915n;
+ 	struct pci_dev *pdev = to_pci_dev(i915->drm.dev);
+ 
+-	/* Active devices have no checked GuC/display/work drain. Do not
+-	 * reserve the prefix-only release phase for a live engine. */
+-	if (!stop && life->phase >= I915N_ACTIVE)
+-		stop = -EOPNOTSUPP;
+-	else if (!stop && life->phase == I915N_MASTER)
++	if (life->phase >= I915N_ACTIVE)
++		return i915n_stop_active(i915, primary, stop);
++	if (!stop && life->phase == I915N_MASTER)
+ 		stop = lkpi_pci_stop_begin(pdev);
+ 	if (stop) {
+ 		/* No proven drain. Cut off new work in software, keep both
+@@ -1000,9 +1047,7 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+ 		i915_gem_driver_unregister(i915);
+ 		life->gem_registered = false;
+ 	}
+-	if (!stop && life->phase >= I915N_ACTIVE && !i915n_owner_status(i915, 0))
+-		stop = i915n_stop_active(i915);
+-	else if (life->irq_ready) {
++	if (life->irq_ready) {
+ 		int irq_ret = i915n_irq_stop(i915);
+ 
+ 		if (!stop)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+index dcb1b3a3cfc40d62a1ba33ea58cc000220c311aa..fa705f97dd5da4173ff40dd878f340642e1993a5 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+@@ -183,6 +183,12 @@ struct i915n_lifetime {
+ 	intel_wakeref_t stop_wakeref;
+ 	struct i915_request *requests[I915_MAX_GT][I915_NUM_ENGINES];
+ 	struct i915_vma *scratch[I915_MAX_GT];
++	/* One irreversible cutoff shared by submissions and their workers.
++	 * References already in progress may still leave after cutoff. */
++	atomic_t submission_gate;
++	unsigned int stop_observed;
++	int (*revoke_mappings)(struct drm_device *);
++	int revoke_error;
+ };
+ #endif
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+index 330d7e7a5033a0e2c586609f3da6abc25691a47c..e04a54b89d6fe2f68922726a13499c0902e8d6bd 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+@@ -357,8 +357,20 @@ void i915_request_free_capture_list(struct i915_capture_list *capture)
+ 
+ bool i915_request_retire(struct i915_request *rq)
+ {
+-	if (!__i915_request_is_complete(rq))
++#ifdef __illumos__
++	/* Keep the timeline reference and ring space if STOP won. A fence
++	 * alone cannot authorize an unpin after the terminal cutoff. */
++	struct drm_i915_private *i915 = rq->i915;
++
++	if (!i915n_submission_enter(i915))
++		return false;
++#endif
++	if (!__i915_request_is_complete(rq)) {
++#ifdef __illumos__
++		i915n_submission_exit(i915);
++#endif
+ 		return false;
++	}
+ 
+ 	RQ_TRACE(rq, "\n");
+ 
+@@ -413,7 +425,10 @@ bool i915_request_retire(struct i915_request *rq)
+ 
+ 	i915_sched_node_fini(&rq->sched);
+ 	i915_request_put(rq);
+-
++#ifdef __illumos__
++	/* The request may already have been freed. */
++	i915n_submission_exit(i915);
++#endif
+ 	return true;
+ }
+ 
