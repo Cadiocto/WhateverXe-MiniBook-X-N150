@@ -1,0 +1,503 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
+index 98e6a2e852e45d0c263c7627b56cdc1670ca547e..bf3a90f28602f63038f01094a93a7dcefa1ff826 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc.c
+@@ -168,12 +168,19 @@ static void guc_dead_worker_func(struct work_struct *w)
+ 	unsigned long last = guc->last_dead_guc_jiffies;
+ 	unsigned long delta = jiffies_to_msecs(jiffies - last);
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++#endif
+ 	if (delta < 500) {
+ 		intel_gt_set_wedged(gt);
+ 	} else {
+ 		intel_gt_handle_error(gt, ALL_ENGINES, I915_ERROR_CAPTURE, "dead GuC");
+ 		guc->last_dead_guc_jiffies = jiffies;
+ 	}
++#ifdef __illumos__
++	i915n_submission_exit(guc_to_i915(guc));
++#endif
+ }
+ 
+ void intel_guc_init_early(struct intel_guc *guc)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+index fdeeb6f3f7efd23ecf280b9a95e12db33db9d29a..549e1843ac97324a7ab5105841327ecc7f5ef5c6 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+@@ -95,6 +95,10 @@ struct ct_request {
+ };
+ 
+ struct ct_incoming_msg {
++#ifdef __illumos__
++	/* Local channel identity captured under recv.lock, never from firmware. */
++	u32 rx_epoch;
++#endif
+ 	struct list_head link;
+ 	u32 size;
+ 	u32 msg[] __counted_by(size);
+@@ -142,6 +146,7 @@ void intel_guc_ct_init_early(struct intel_guc_ct *ct)
+ {
+ #ifdef __illumos__
+ 	ct->rpm_epoch = 0;
++	ct->opening = false;
+ 	atomic_set(&ct->requests.dispatching, 0);
+ #endif
+ 	spin_lock_init(&ct->ctbs.send.lock);
+@@ -323,6 +328,39 @@ void intel_guc_ct_fini(struct intel_guc_ct *ct)
+ 	memset(ct, 0, sizeof(*ct));
+ }
+ 
++#ifdef __illumos__
++/* Same order as rpm_check. A reset without an intervening suspend
++ * must also invalidate the old channel. Never reinitialize the buffers
++ * while a previous consumer, reply or queued event still owns them.
++ */
++static int i915n_ct_prepare(struct intel_guc_ct *ct)
++{
++	unsigned long flags;
++	int err = 0;
++
++	spin_lock_irqsave(&ct->ctbs.send.lock, flags);
++	spin_lock(&ct->ctbs.recv.lock);
++	spin_lock(&ct->requests.lock);
++	if (ct->enabled || ct->opening ||
++	    atomic_read(&ct->requests.dispatching) ||
++	    !list_empty(&ct->requests.pending) ||
++	    !list_empty(&ct->requests.incoming))
++		err = -EBUSY;
++	else if (ct->rpm_epoch >= (u32)-2)
++		err = -EOVERFLOW;
++	else if (i915n_memory_closed(guc_to_i915(ct_to_guc(ct))))
++		err = -ENODEV;
++	else {
++		ct->opening = true;
++		WRITE_ONCE(ct->rpm_epoch, ct->rpm_epoch | 1);
++	}
++	spin_unlock(&ct->requests.lock);
++	spin_unlock(&ct->ctbs.recv.lock);
++	spin_unlock_irqrestore(&ct->ctbs.send.lock, flags);
++	return err;
++}
++#endif
++
+ /**
+  * intel_guc_ct_enable - Enable buffer based command transport.
+  * @ct: pointer to CT struct
+@@ -337,9 +375,18 @@ int intel_guc_ct_enable(struct intel_guc_ct *ct)
+ 	int err;
+ #ifdef __illumos__
+ 	unsigned long flags;
+-#endif
++	struct drm_i915_private *i915 = guc_to_i915(guc);
+ 
++	if (!i915n_submission_enter(i915))
++		return -ENODEV;
++	err = i915n_ct_prepare(ct);
++	if (err) {
++		i915n_submission_exit(i915);
++		return err;
++	}
++#else
+ 	GEM_BUG_ON(ct->enabled);
++#endif
+ 
+ 	/* vma should be already allocated and map'ed */
+ 	GEM_BUG_ON(!ct->vma);
+@@ -380,10 +427,18 @@ int intel_guc_ct_enable(struct intel_guc_ct *ct)
+ #ifdef __illumos__
+ 	/* Only publish a new channel after CTB registration and enable ACK. */
+ 	spin_lock_irqsave(&ct->ctbs.send.lock, flags);
+-	if (ct->rpm_epoch & 1)
+-		WRITE_ONCE(ct->rpm_epoch, ct->rpm_epoch + 1);
++	if (i915n_memory_closed(i915)) {
++		spin_unlock_irqrestore(&ct->ctbs.send.lock, flags);
++		err = -ENODEV;
++		goto err_out;
++	}
++	spin_lock(&ct->ctbs.recv.lock);
++	WRITE_ONCE(ct->rpm_epoch, ct->rpm_epoch + 1);
+ 	WRITE_ONCE(ct->enabled, true);
++	ct->opening = false;
++	spin_unlock(&ct->ctbs.recv.lock);
+ 	spin_unlock_irqrestore(&ct->ctbs.send.lock, flags);
++	i915n_submission_exit(i915);
+ #else
+ 	ct->enabled = true;
+ #endif
+@@ -395,6 +450,12 @@ int intel_guc_ct_enable(struct intel_guc_ct *ct)
+ 	return 0;
+ 
+ err_out:
++#ifdef __illumos__
++	spin_lock_irqsave(&ct->ctbs.send.lock, flags);
++	ct->opening = false;
++	spin_unlock_irqrestore(&ct->ctbs.send.lock, flags);
++	i915n_submission_exit(i915);
++#endif
+ 	CT_PROBE_ERROR(ct, "Failed to enable CTB (%pe)\n", ERR_PTR(err));
+ 	CT_DEAD(ct, SETUP);
+ 	return err;
+@@ -1306,6 +1367,14 @@ static bool ct_process_incoming_requests(struct intel_guc_ct *ct)
+ 					   struct ct_incoming_msg, link);
+ 	if (request) {
+ #ifdef __illumos__
++		/* Do not consume a late DEREGISTER or schedule completion
++		 * against a replacement context. Leave the old list intact. */
++		if (!READ_ONCE(ct->enabled) || (request->rx_epoch & 1) ||
++		    request->rx_epoch != READ_ONCE(ct->rpm_epoch)) {
++			spin_unlock_irqrestore(&ct->requests.lock, flags);
++			i915n_memory_fault(guc_to_i915(ct_to_guc(ct)));
++			return true;
++		}
+ 		atomic_inc(&ct->requests.dispatching);
+ #endif
+ 		list_del(&request->link);
+@@ -1336,7 +1405,18 @@ static void ct_incoming_request_worker_func(struct work_struct *w)
+ 	bool done;
+ 
+ 	do {
++#ifdef __illumos__
++		struct drm_i915_private *i915 = guc_to_i915(ct_to_guc(ct));
++
++		/* One ticket per message. Closing during dispatch keeps the
++		 * remaining messages and the corresponding context references. */
++		if (!i915n_submission_enter(i915))
++			return;
++#endif
+ 		done = ct_process_incoming_requests(ct);
++#ifdef __illumos__
++		i915n_submission_exit(i915);
++#endif
+ 	} while (!done);
+ }
+ 
+@@ -1450,14 +1530,28 @@ static int ct_receive(struct intel_guc_ct *ct)
+ #endif
+ 	ret = ct_read(ct, &msg);
+ #ifdef __illumos__
+-	if (ret >= 0 && msg)
++	if (ret >= 0 && msg) {
++		msg->rx_epoch = READ_ONCE(ct->rpm_epoch);
+ 		atomic_inc(&ct->requests.dispatching);
++	}
+ #endif
+ 	spin_unlock_irqrestore(&ct->ctbs.recv.lock, flags);
+ 	if (ret < 0)
+ 		return ret;
+ 
+ 	if (msg) {
++#ifdef __illumos__
++		if (i915n_memory_closed(guc_to_i915(ct_to_guc(ct))) ||
++		    !READ_ONCE(ct->enabled) ||
++		    msg->rx_epoch != READ_ONCE(ct->rpm_epoch)) {
++			/* Discard only the kmalloc copy. No response, credit,
++			 * unpin or context release is synthesized here. */
++			i915n_memory_fault(guc_to_i915(ct_to_guc(ct)));
++			ct_free_msg(msg);
++			atomic_dec(&ct->requests.dispatching);
++			return -ENODEV;
++		}
++#endif
+ 		ct_handle_msg(ct, msg);
+ #ifdef __illumos__
+ 		atomic_dec(&ct->requests.dispatching);
+@@ -1481,9 +1575,18 @@ static void ct_try_receive_message(struct intel_guc_ct *ct)
+ 	if (!guc->interrupts.enabled)
+ 		return;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++	ret = ct_receive(ct);
++	if (ret > 0 && !i915n_memory_closed(guc_to_i915(guc)))
++		tasklet_hi_schedule(&ct->receive_tasklet);
++	i915n_submission_exit(guc_to_i915(guc));
++#else
+ 	ret = ct_receive(ct);
+ 	if (ret > 0)
+ 		tasklet_hi_schedule(&ct->receive_tasklet);
++#endif
+ }
+ 
+ static void ct_receive_tasklet_func(struct tasklet_struct *t)
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
+index caf965807a528035c671299aca4cbe72aabc1679..3b702fa09140bd2bca7fb1a54a938fee53c065f8 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.h
+@@ -65,6 +65,8 @@ struct intel_guc_ct {
+ #ifdef __illumos__
+ 	/* Odd while runtime suspend has closed admission to this channel. */
+ 	u32 rpm_epoch;
++	/* Under send.lock. Excludes parallel descriptor reinitialization. */
++	bool opening;
+ #endif
+ 
+ 	/* buffers for sending and receiving commands */
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+index 26580ae19de66be5b57cf5a507dd02b23115d4bf..3f4d658634341458aa4d0b8c0371328c4a80bcc2 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+@@ -1403,7 +1403,14 @@ static ktime_t guc_engine_busyness(struct intel_engine_cs *engine, ktime_t *now)
+ 
+ static void guc_enable_busyness_worker(struct intel_guc *guc)
+ {
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++#endif
+ 	mod_delayed_work(system_highpri_wq, &guc->timestamp.work, guc->timestamp.ping_delay);
++#ifdef __illumos__
++	i915n_submission_exit(guc_to_i915(guc));
++#endif
+ }
+ 
+ static void guc_cancel_busyness_worker(struct intel_guc *guc)
+@@ -3424,6 +3431,10 @@ static void __delay_sched_disable(struct work_struct *wrk)
+ 	struct intel_guc *guc = ce_to_guc(ce);
+ 	unsigned long flags;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++#endif
+ 	spin_lock_irqsave(&ce->guc_state.lock, flags);
+ 
+ 	if (bypass_sched_disable(guc, ce)) {
+@@ -3432,6 +3443,9 @@ static void __delay_sched_disable(struct work_struct *wrk)
+ 	} else {
+ 		do_sched_disable(guc, ce, flags);
+ 	}
++#ifdef __illumos__
++	i915n_submission_exit(guc_to_i915(guc));
++#endif
+ }
+ 
+ static bool guc_id_pressure(struct intel_guc *guc, struct intel_context *ce)
+@@ -3652,8 +3666,15 @@ static void destroyed_worker_func(struct work_struct *w)
+ 	if (!intel_guc_is_ready(guc))
+ 		return;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++#endif
+ 	with_intel_gt_pm(gt, wakeref)
+ 		deregister_destroyed_contexts(guc);
++#ifdef __illumos__
++	i915n_submission_exit(guc_to_i915(guc));
++#endif
+ }
+ 
+ static void guc_context_destroy(struct kref *kref)
+@@ -5444,6 +5465,10 @@ static void reset_fail_worker_func(struct work_struct *w)
+ 	intel_engine_mask_t reset_fail_mask;
+ 	unsigned long flags;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(guc_to_i915(guc)))
++		return;
++#endif
+ 	spin_lock_irqsave(&guc->submission_state.lock, flags);
+ 	reset_fail_mask = guc->submission_state.reset_fail_mask;
+ 	guc->submission_state.reset_fail_mask = 0;
+@@ -5467,6 +5492,9 @@ static void reset_fail_worker_func(struct work_struct *w)
+ 				      "GuC failed to reset engine mask=0x%x",
+ 				      reset_fail_mask);
+ 	}
++#ifdef __illumos__
++	i915n_submission_exit(guc_to_i915(guc));
++#endif
+ }
+ 
+ int intel_guc_engine_failure_process_msg(struct intel_guc *guc,
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 0c8f9f1d85cde7ae90af1c44ad8a89199d136b5e..4c0374e3a8274ccc4aace4f4b1854b757306f937 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1006,7 +1006,12 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
+ 			seen |= I915N_STOP_GT;
+ 		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref))
+ 			seen |= I915N_STOP_PM;
+-		if (atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
++		/* Even a parked list with no queued worker is live. Before
++		 * CT early init do not walk an uninitialized list. An enabled
++		 * or opening channel alone prevents any idle conclusion. */
++		if (READ_ONCE(gt->uc.guc.ct.enabled) ||
++		    READ_ONCE(gt->uc.guc.ct.opening) ||
++		    atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
+ 		    atomic_read(&gt->uc.guc.ct.requests.dispatching))
+ 			seen |= I915N_STOP_GUC;
+ 		/* Work bits alone miss a parked list after a late callback. */
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+index 965f04f9306cdf5746046edcd7b88bf0d31801b9..923262a14651700f5d147ca2cb7cf8c3bb343df4 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+@@ -1152,8 +1152,14 @@ static irqreturn_t i915n_irq_dispatch(int irq, void *arg)
+ 	if (atomic_cmpxchg(&i915->irq_gate, I915N_IRQ_OPEN,
+ 			   I915N_IRQ_OPEN | I915N_IRQ_RUNNING) != I915N_IRQ_OPEN)
+ 		return IRQ_NONE;
++	/* Couple the interrupt to STOP even inside the outer PCI ticket. */
++	if (!i915n_submission_enter(i915)) {
++		atomic_andnot(I915N_IRQ_RUNNING, &i915->irq_gate);
++		return IRQ_NONE;
++	}
+ 	ret = intel_irq_handler(i915)(irq, arg);
+ 	atomic_andnot(I915N_IRQ_RUNNING, &i915->irq_gate);
++	i915n_submission_exit(i915);
+ 	return ret;
+ }
+ 
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index b375ceb6ffbc157997cc34d59ed534286e5f9a71..734469aa09a27ba02ef9b22c32ae1a51a9639701 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -261,6 +261,12 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+  * detach calls remove() and releases the device's managed resources.
+  * DDI_SUSPEND/DDI_RESUME are refused (DDI_FAILURE).
+  */
++#ifdef LKPI_NPE_RETIRE
++struct lkpi_npe_stage;
++extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
++extern int lkpi_npe_accept(dev_info_t *, void *);
++extern int lkpi_npe_cancel(struct lkpi_npe_stage **);
++#endif
+ extern int lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd,
+     struct pci_driver *drv);
+ extern int lkpi_pci_detach(dev_info_t *dip, ddi_detach_cmd_t cmd,
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 311485151dd6972f2979f744c26df27c71330f63..6cc9282cc87039c66fbd7ebea1fbd4273eb7f897 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -2114,7 +2114,7 @@ lkpi_pci_devres_open(struct device *dev)
+  * function or its config space cannot be set up.
+  */
+ static struct lkpi_pdev *
+-lkpi_pci_new(dev_info_t *dip, bool foreign)
++lkpi_pci_new(dev_info_t *dip, bool foreign, bool passive)
+ {
+ 	struct lkpi_pdev *lp;
+ 	struct pci_dev *pdev;
+@@ -2192,7 +2192,11 @@ lkpi_pci_new(dev_info_t *dip, bool foreign)
+ 	if (lp->lp_cfg_fault != 0)
+ 		goto config_error;
+ 
+-	if (!foreign && !lkpi_pci_bars(pdev, dip))
++#ifdef LKPI_NPE_RETIRE
++	if (passive && !foreign && lkpi_bar_eligible(lp, dip))
++		return (lp);
++#endif
++	if (passive || (!foreign && !lkpi_pci_bars(pdev, dip)))
+ 		goto config_error;
+ 	return (lp);
+ 
+@@ -2413,6 +2417,90 @@ busy:
+ 	return (false);
+ }
+ 
++#ifdef LKPI_NPE_RETIRE
++/*
++ * Passive phase. The caller is the held, dormant child driver. Unlike
++ * lkpi_pci_attach this never registers a device, enables DMA, maps a BAR
++ * or calls probe. FMA must be set up in attach context, before DS_READY.
++ * Move the node reservation off the stack until the parent has decided.
++ */
++struct lkpi_npe_stage {
++	struct lkpi_pci_pending pending;
++	struct lkpi_pdev *lp;
++	unsigned int state;
++};
++enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED };
++
++int
++lkpi_npe_prepare(dev_info_t *dip, struct lkpi_npe_stage **out)
++{
++	struct lkpi_npe_stage *s;
++
++	if (!dip || !out || *out)
++		return (EINVAL);
++	s = kmem_zalloc(sizeof (*s), KM_SLEEP);
++	if (!lkpi_pci_reserve_node(dip, &s->pending)) {
++		kmem_free(s, sizeof (*s));
++		return (EBUSY);
++	}
++	s->lp = lkpi_pci_new(dip, false, true);
++	if (!s->lp) {
++		mutex_enter(&lkpi_pci_lock);
++		list_del_init(&s->pending.link);
++		mutex_exit(&lkpi_pci_lock);
++		kmem_free(s, sizeof (*s));
++		return (EIO);
++	}
++	*out = s;
++	return (0);
++}
++
++/* Callback for npe_display_transfer. Called synchronously by the parent,
++ * outside devi and IMMU mutexes. Even after commit the wrapper remains
++ * private, and unavailable to ioremap or PCI callbacks. */
++int
++lkpi_npe_accept(dev_info_t *dip, void *arg)
++{
++	struct lkpi_npe_stage *s = arg;
++	int err;
++
++	if (!s || s->pending.dip != dip || !s->lp ||
++	    atomic_cas_uint(&s->state, LKPI_STAGED, LKPI_TAKING) != LKPI_STAGED)
++		return (EBUSY);
++	err = lkpi_pci_bars(&s->lp->lp_pdev, dip) ? 0 : EIO;
++	(void) atomic_swap_uint(&s->state, err ? LKPI_STAGED : LKPI_RETAINED);
++	return (err);
++}
++
++/* Sole owner, after excluding all calls into the stage. Never cancel
++ * after a transfer with an ambiguous result or an accepted grant. */
++int
++lkpi_npe_cancel(struct lkpi_npe_stage **slot)
++{
++	struct lkpi_npe_stage *s;
++	struct lkpi_pdev *lp;
++
++	if (!slot || !(s = *slot) ||
++	    atomic_cas_uint(&s->state, LKPI_STAGED, LKPI_TAKING) != LKPI_STAGED)
++		return (EBUSY);
++	lp = s->lp;
++	if (!lp || lp->lp_grant || lp->lp_translation || lp->lp_probe_started ||
++	    lp->lp_mutated || lp->lp_map_users || lkpi_io_read(lp)) {
++		(void) atomic_swap_uint(&s->state, LKPI_RETAINED);
++		return (EIO);
++	}
++	pci_config_teardown(&lp->lp_pdev.lkpi_cfg);
++	lkpi_pci_fm_fini(lp);
++	lkpi_pci_free(lp);
++	mutex_enter(&lkpi_pci_lock);
++	list_del_init(&s->pending.link);
++	mutex_exit(&lkpi_pci_lock);
++	*slot = NULL;
++	kmem_free(s, sizeof (*s));
++	return (0);
++}
++#endif
++
+ static struct lkpi_pdev *
+ lkpi_pci_detach_take(dev_info_t *dip, struct pci_driver *drv)
+ {
+@@ -2619,7 +2707,7 @@ lkpi_pci_attach(dev_info_t *dip, ddi_attach_cmd_t cmd, struct pci_driver *drv)
+ 		(dev_err)(dip, CE_WARN, "linuxkpi: node already attached");
+ 		return (DDI_FAILURE);
+ 	}
+-	lp = lkpi_pci_new(dip, false);
++	lp = lkpi_pci_new(dip, false, false);
+ 	if (lp == NULL) {
+ 		(dev_err)(dip, CE_WARN, "linuxkpi: not a usable PCI function");
+ 		goto cancel;
+@@ -2889,7 +2977,7 @@ lkpi_pci_wrap(dev_info_t *dip)
+ 		return (pdev);
+ 	}
+ 
+-	lp = lkpi_pci_new(dip, true);
++	lp = lkpi_pci_new(dip, true, false);
+ 	if (lp == NULL) {
+ 		ndi_rele_devi(dip);
+ 		return (NULL);

@@ -15,6 +15,6 @@ for a in A0 A1;do (
       -I"$l/src" "${end[@]}" -mcmodel=small "${flags[@]}" --param=asan-globals=0 \
       -Wno-format -Wno-unused-variable -Wno-unused-value -Wno-parentheses -c "$bridge" -o "$out/bar.o"
     gcc -O2 -Werror -fno-strict-aliasing -fno-builtin "${flags[@]}" -no-pie -Wl,--gc-sections \
-      "$out/test.c" "$out/bar.o" -o "$out/test"
-    "$out/test"
+      "$out/test.c" "$out/bar.o" -o "$out/transfer"
+    "$out/transfer"
 );done

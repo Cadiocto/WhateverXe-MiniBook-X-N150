@@ -1,0 +1,474 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index 507ac9090f0b686e48dce5ec5008791ba2c913e6..e37a73d3fd5f500cf01641f2f89af9b18886d776 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -154,6 +154,62 @@ enum { NPE_CFG_IDLE, NPE_CFG_ACTIVE, NPE_CFG_FAULT };
+ #endif
+ 
+ #if defined(IMMU_PCI_CONTEXT_AUDIT) && defined(IMMU_NPE_RETIRE)
++/*
++ * Kernel-private, amd64. No device file, property or driver ioctl
++ * provides these inputs. Providers retain locks/refs on the isolated
++ * scanout, translations and observation sources for the whole lease.
++ */
++typedef struct npe_token {
++	dev_info_t *dip;
++	uint16_t command;
++	uint64_t generation;
++} npe_token_t;
++typedef struct npe_slot {
++	uint64_t bus, length;
++	uint_t hi, rnumber;
++} npe_slot_t;
++typedef struct npe_window {
++	const npe_token_t *owner;
++	struct {
++		uint_t bdf, vga;
++		npe_slot_t slot[7];
++	} image;
++	uint64_t cpu[7], cpu_limit;
++} npe_window_t;
++
++typedef struct npe_sample {
++	dev_info_t *dip;
++	const void *owner, *origin;
++	uint64_t gen, serial, screen;
++	uint_t did, sid, kind, completed;
++} npe_sample_t;
++typedef struct npe_source {
++	const void *cookie;
++	int (*read)(const void *, npe_sample_t *);
++	uint64_t baseline;
++} npe_source_t;
++/* The engine witness covers GT, firmware, IRQ/work and DMA clients.
++ * The independent fabric witness covers posted writes AND reads and
++ * the platform ordering point. An IOTLB invalidation is neither. */
++enum { NPE_ENGINE = 1, NPE_FABRIC = 2 };
++enum { NPE_GT = 1, NPE_UC = 2, NPE_IRQ_WORK = 4, NPE_CLIENTS = 8,
++	NPE_WRITES = 16, NPE_READS = 32, NPE_ORDERED = 64 };
++typedef struct npe_display {
++	uint32_t id, subid, bdf, revision, command, command_after;
++	uint64_t bus[2], cpu[2], size[2], limit;
++	uint64_t stolen, stolen_bytes, fb, aperture_offset;
++	uint_t width, height, pitch, bpp;
++	uint64_t screen, next_screen, isolated_screen;
++	const uint64_t *ggtt;
++	size_t pages;
++	npe_source_t engine, fabric;
++} npe_display_t;
++typedef int (*npe_recipient_t)(dev_info_t *, void *);
++extern int i_ddi_npe_offer_v1(dev_info_t *, dev_info_t *,
++    const npe_display_t *, npe_recipient_t, void *);
++extern int npe_display_transfer(dev_info_t *, dev_info_t *,
++    const npe_display_t *, npe_recipient_t, void *);
++
+ /* A terminal lease never migrates. A zeroed record grants nothing.
+  * Immutable through retirement, except for stage and completion stamps
+  * serialized by devi_lock. Relinquishing the child requires a new boot. */
+@@ -173,6 +229,12 @@ typedef struct npe_retire {
+ 	uint64_t	nr_gen, nr_asr, nr_root;
+ 	uint_t		nr_did, nr_stage;
+ 	uint64_t	nr_idle_gen, nr_qi_gen, nr_drain_gen;
++	const void	*nr_thread;
++	npe_token_t	nr_token;
++	npe_window_t	nr_window;
++	npe_source_t	nr_idle, nr_drain;
++	uint64_t	nr_screen;
++	uint64_t	nr_idle_serial, nr_drain_serial;
+ } npe_retire_t;
+ extern boolean_t i_ddi_npe_retire_pin_locked(dev_info_t *, dev_info_t *);
+ extern void *i_ddi_npe_map_as_v1(void *);
+diff --git a/usr/src/uts/i86pc/io/immu.c b/usr/src/uts/i86pc/io/immu.c
+index 77ea8f15231e876c758ca6a1d26d0fa9c3a2c788..ed3d187de223c89c3e67d3a4015606dcbfa0a85f 100644
+--- a/usr/src/uts/i86pc/io/immu.c
++++ b/usr/src/uts/i86pc/io/immu.c
+@@ -1263,7 +1263,7 @@ immu_quiesce(void)
+ 	 * reboot. No live recovery from ambiguous DMA ownership. */
+ 	for (immu = list_head(&immu_list); immu != NULL;
+ 	    immu = list_next(&immu_list, immu)) {
+-		if (immu->immu_retiring_gen != 0) {
++		if (immu->immu_offer || immu->immu_retiring_gen != 0) {
+ 			mutex_exit(&immu_lock);
+ 			return (DDI_FAILURE);
+ 		}
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d0899dffabef 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1815,7 +1815,10 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+ 		hw_rce_t *entry;
+ 
+ 		result = NPE_DMA_CONTEXT;
+-		if (r->nr_unit != it || r->nr_domain != dom ||
++		if ((r->nr_screen && (it->immu_offer != r ||
++		    it->immu_offer_asr != r->nr_asr ||
++		    it->immu_offer_did != r->nr_did)) ||
++		    r->nr_unit != it || r->nr_domain != dom ||
+ 		    r->nr_did != dom->dom_did ||
+ 		    r->nr_asr != dom->dom_pgtable_root->hwpg_paddr ||
+ 		    !rw_tryenter(&it->immu_ctx_rwlock, RW_WRITER))
+@@ -2011,8 +2014,8 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+  * Recheck all legacy slots even on a repeated claim and on consumption.
+  * Neither the target entry nor a previous DRAIN rules out another alias. */
+ static boolean_t
+-immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+-    boolean_t terminal)
++immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
++    boolean_t terminal, int reserve)
+ {
+ 	const domain_t *dom = r->nr_domain;
+ 	immu_t *it;
+@@ -2047,13 +2050,31 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+ 	    it->immu_retired_gen == (terminal ? r->nr_gen : 0) &&
+ 	    (!terminal || (it->immu_retired_did == r->nr_did &&
+ 	    it->immu_retired_asr == r->nr_asr && it->immu_retired_wait)) &&
+-	    rw_tryenter(&it->immu_ctx_rwlock, RW_READER)) {
++	    rw_tryenter(&it->immu_ctx_rwlock,
++	    reserve ? RW_WRITER : RW_READER)) {
+ 		ok = it->immu_ctx_root != NULL &&
+ 		    it->immu_ctx_root->hwpg_paddr == r->nr_root &&
+ 		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
+ 		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
+ 		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
+ 		    (!terminal || immu_retire_confirm(it, B_FALSE));
++		if (ok && reserve == 1) {
++			ok = it->immu_offer == NULL;
++			if (ok) {
++				it->immu_offer = r;
++				it->immu_offer_did = r->nr_did;
++				it->immu_offer_asr = r->nr_asr;
++			}
++		} else if (ok && (it->immu_offer || r->nr_screen || reserve)) {
++			ok = it->immu_offer == r &&
++			    it->immu_offer_did == r->nr_did &&
++			    it->immu_offer_asr == r->nr_asr;
++			if (ok && reserve == -1) {
++				it->immu_offer = NULL;
++				it->immu_offer_did = 0;
++				it->immu_offer_asr = 0;
++			}
++		}
+ 		rw_exit(&it->immu_ctx_rwlock);
+ 	}
+ 	mutex_exit(&it->immu_lock);
+@@ -2062,6 +2083,178 @@ out:
+ 	return (ok);
+ }
+ 
++static boolean_t
++immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
++    boolean_t terminal)
++{
++	return (immu_offer_check(dip, r, terminal, 0));
++}
++
++/* Only the two MEM64 BAR profile is understood. No identity-mapping
++ * fallback. No reads from an unheld PCI window or a live GGTT here.
++ * Reject rather than guess at ROM, VGA, sparse or tiled scanout. */
++static boolean_t
++immu_console_valid(const npe_display_t *s)
++{
++	uint64_t n, span = 1200ULL * 1920 * 4;
++
++	if (!s || s->id != 0x46d48086 || s->subid != 0x80391e50 ||
++	    s->revision || s->bdf != 0x10 || s->command != s->command_after ||
++	    s->command > 0xffff ||
++	    (s->command & (PCI_COMM_ME | PCI_COMM_MAE)) != PCI_COMM_MAE ||
++	    !s->screen || s->screen != s->next_screen ||
++	    s->screen != s->isolated_screen ||
++	    s->width != 1200 || s->height != 1920 || s->pitch != 4800 ||
++	    s->bpp != 32 || !s->ggtt || s->pages != span / 4096 ||
++	    !s->stolen || s->stolen_bytes < span ||
++	    s->stolen_bytes > (1ULL << 46) ||
++	    s->stolen > (1ULL << 46) - s->stolen_bytes ||
++	    s->fb < s->stolen || s->fb - s->stolen > s->stolen_bytes - span ||
++	    ((s->fb | s->stolen | s->stolen_bytes | s->aperture_offset) & 4095) ||
++	    s->size[1] < span || s->aperture_offset > s->size[1] - span ||
++	    !s->engine.read || !s->fabric.read ||
++	    s->engine.read == s->fabric.read ||
++	    !s->engine.cookie || !s->fabric.cookie ||
++	    s->engine.cookie == s->fabric.cookie)
++		return (B_FALSE);
++	for (n = 0; n < 2; n++) {
++		uint64_t m = s->size[n] - 1;
++		if (s->size[n] < 4096 || (s->size[n] & m) ||
++		    !s->bus[n] || !s->cpu[n] || ((s->bus[n] | s->cpu[n]) & m) ||
++		    s->bus[n] > ~(uint64_t)0 - m || s->cpu[n] > s->limit ||
++		    m > s->limit - s->cpu[n] ||
++		    (s->cpu[n] <= s->stolen + (s->stolen_bytes - 1) &&
++		    s->stolen <= s->cpu[n] + m))
++			return (B_FALSE);
++	}
++	if ((s->cpu[0] <= s->cpu[1] + (s->size[1] - 1) &&
++	    s->cpu[1] <= s->cpu[0] + (s->size[0] - 1)) ||
++	    (s->bus[0] <= s->bus[1] + (s->size[1] - 1) &&
++	    s->bus[1] <= s->bus[0] + (s->size[0] - 1)))
++		return (B_FALSE);
++	/* gen8_ggtt_pte_encode on ADL-N. Require exact present system
++	 * pages, with no LM, unknown flags or address truncation. */
++	for (n = 0; n < s->pages; n++)
++		if (s->ggtt[n] != ((s->fb + 4096 * n) | 1))
++			return (B_FALSE);
++	return (B_TRUE);
++}
++
++/* Sequence is global to the boot, even across a replacement dev_info. */
++static uint64_t immu_offer_serial;
++
++int
++i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
++    const npe_display_t *s, npe_recipient_t take, void *arg)
++{
++	dev_info_t *root;
++	npe_audit_t *a;
++	npe_retire_t *r;
++	immu_devi_t *id;
++	immu_t *u;
++	domain_t *d;
++	uint_t i;
++	uint64_t gen;
++	int error = ENOTSUP;
++	npe_display_t frozen;
++
++	if (!take || !dip || !pdip || dip == pdip || servicing_interrupt() ||
++	    ddi_get_parent(dip) != pdip || !(root = ddi_get_parent(pdip)) ||
++	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(pdip) ||
++	    !immu_console_valid(s))
++		return (EINVAL);
++	bcopy(s, &frozen, sizeof (frozen));
++	a = &DEVI(dip)->devi_npe_audit;
++	r = &a->na_retire;
++	if (!immu_retire_enter(dip, pdip))
++		return (EBUSY);
++	if (r->nr_offer || r->nr_grant || r->nr_gen || r->nr_stage ||
++	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
++	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
++	    DEVI(dip)->devi_node_state != DS_READY ||
++	    DEVI(pdip)->devi_node_state != DS_READY ||
++	    !immu_npe_live_locked(dip) || !immu_npe_live_locked(pdip) ||
++	    !a->na_dma_blocked || a->na_parent != pdip ||
++	    DEVI(dip)->devi_ref <= 0 || DEVI(pdip)->devi_ref <= 0 ||
++	    !(id = immu_devi_get(dip)) || !(d = id->imd_domain) ||
++	    !(u = id->imd_immu) || !d->dom_pgtable_root ||
++	    !u->immu_ctx_root || !mutex_tryenter(&immu_lock))
++		goto done;
++	if (immu_offer_serial == ~(uint64_t)0) {
++		mutex_exit(&immu_lock);
++		goto done;
++	}
++	gen = ++immu_offer_serial;
++	mutex_exit(&immu_lock);
++	r->nr_gen = gen;
++	r->nr_endpoint = id;
++	r->nr_handle = DEVI(dip)->devi_iommulib_handle;
++	r->nr_unit = u;
++	r->nr_domain = d;
++	r->nr_asr = d->dom_pgtable_root->hwpg_paddr;
++	r->nr_root = u->immu_ctx_root->hwpg_paddr;
++	r->nr_did = d->dom_did;
++	r->nr_token.dip = dip;
++	r->nr_token.generation = gen;
++	r->nr_token.command = s->command;
++	r->nr_thread = curthread;
++	r->nr_screen = s->screen;
++	r->nr_idle = s->engine;
++	r->nr_drain = s->fabric;
++	if (!immu_retire_identity(dip, pdip, gen) ||
++	    !immu_offer_check(dip, r, B_FALSE, 1)) {
++		bzero(r, sizeof (*r));
++		goto done;
++	}
++	r->nr_window.owner = &r->nr_token;
++	r->nr_window.cpu_limit = s->limit;
++	r->nr_window.image.bdf = PCI_REG_MAKE_BDFR(0, 2, 0, 0);
++	for (i = 0; i < 2; ++i) {
++		npe_slot_t *b = &r->nr_window.image.slot[i * 2];
++		b->hi = r->nr_window.image.bdf | PCI_ADDR_MEM64 |
++		    (i ? PCI_PREFETCH_B | 0x18 : 0x10);
++		b->bus = s->bus[i];
++		b->length = s->size[i];
++		b->rnumber = i + 1;
++		r->nr_window.cpu[i * 2] = s->cpu[i];
++	}
++	r->nr_bar_image = &r->nr_window;
++	r->nr_bar_bytes = sizeof (r->nr_window);
++	r->nr_offer = &r->nr_token;
++	immu_retire_exit(dip, pdip);
++	/* Only the handoff thread can preview or accept. The bounded
++	 * consumer must not enter the device tree or start the GPU. */
++	error = take(dip, arg);
++	if (!immu_retire_enter(dip, pdip)) {
++		(void) atomic_swap_uint(&a->na_quarantine, 1);
++		return (EIO);
++	}
++	if (r->nr_gen != gen || r->nr_thread != curthread ||
++	    !immu_retire_identity(dip, pdip, gen) ||
++	    bcmp(s, &frozen, sizeof (frozen)) || !immu_console_valid(s))
++		goto retain;
++	if (!r->nr_grant) {
++		if (!immu_offer_check(dip, r, B_FALSE, -1))
++			goto retain;
++		bzero(r, sizeof (*r));
++		if (!error)
++			error = EIO;
++		goto done;
++	}
++	if (error || r->nr_grant != &r->nr_token || r->nr_stage ||
++	    !immu_retire_pinned(dip, pdip) ||
++	    !immu_retire_current(dip, r, B_FALSE))
++		goto retain;
++	r->nr_thread = NULL;
++	goto done;
++retain:
++	(void) atomic_swap_uint(&a->na_quarantine, 1);
++	error = EIO;
++done:
++	immu_retire_exit(dip, pdip);
++	return (error);
++}
++
+ /*
+  * Private, paired NPE/LinuxKPI ABI. Acquire a COPY for validation without
+  * pinning anything. A second call commits only the same frozen bytes and
+@@ -2089,6 +2282,8 @@ i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
+ 		return (EBUSY);
+ 	r = &DEVI(dip)->devi_npe_audit.na_retire;
+ 	if (!r->nr_offer || r->nr_grant || r->nr_stage ||
++	    (r->nr_screen && (r->nr_thread != curthread ||
++	    r->nr_offer != &r->nr_token || r->nr_bar_image != &r->nr_window)) ||
+ 	    !r->nr_bar_image || r->nr_bar_bytes != bytes ||
+ 	    r->nr_child_ops || r->nr_parent_ops || r->nr_idle_gen ||
+ 	    r->nr_qi_gen || r->nr_drain_gen ||
+@@ -2166,7 +2361,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	r = &a->na_retire;
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+-	if (!immu_retire_owner(dip, pdip, grant, gen)) {
++	if (r->nr_thread || !immu_retire_owner(dip, pdip, grant, gen)) {
+ 		immu_retire_exit(dip, pdip);
+ 		return (ENOTSUP);
+ 	}
+@@ -2182,6 +2377,51 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 		immu_retire_exit(dip, pdip);
+ 		return (ok ? 0 : EBUSY);
+ 	}
++	/*
++	 * Neither the consumer nor a queued invalidation supplies these
++	 * receipts. Pull from separately pinned observers AFTER SEAL or
++	 * QI. Their read operations must establish a new ordering point
++	 * synchronously, not return cached status from an earlier poll.
++	 */
++	if (r->nr_screen && (op == IDLE || op == DRAIN)) {
++		npe_source_t source = op == IDLE ? r->nr_idle : r->nr_drain;
++		npe_sample_t event = { 0 };
++		uint_t bits = op == IDLE ?
++		    NPE_GT | NPE_UC | NPE_IRQ_WORK | NPE_CLIENTS :
++		    NPE_WRITES | NPE_READS | NPE_ORDERED;
++		int error;
++
++		if (!source.cookie || !source.read ||
++		    !immu_retire_pinned(dip, pdip) ||
++		    r->nr_stage != op - 1 || r->nr_drain_gen ||
++		    r->nr_qi_gen != (op == DRAIN ? gen : 0) ||
++		    r->nr_idle_gen != (op == DRAIN ? gen : 0))
++			goto fault;
++		r->nr_stage = IN_PROGRESS;
++		immu_retire_exit(dip, pdip);
++		error = source.read(source.cookie, &event);
++		if (!immu_retire_enter(dip, pdip)) {
++			(void) atomic_swap_uint(&a->na_quarantine, 1);
++			return (EBUSY);
++		}
++		if (error || r->nr_stage != IN_PROGRESS ||
++		    !immu_retire_owner(dip, pdip, grant, gen) ||
++		    !immu_retire_pinned(dip, pdip) ||
++		    event.gen != gen || event.dip != dip || event.owner != grant ||
++		    event.origin != source.cookie || event.screen != r->nr_screen ||
++		    event.serial <= source.baseline || event.did != r->nr_did ||
++		    event.sid != 0x10 || event.completed != bits ||
++		    event.kind != (op == IDLE ? NPE_ENGINE : NPE_FABRIC))
++			goto fault;
++		if (op == IDLE) {
++			r->nr_idle_serial = event.serial;
++			r->nr_idle_gen = gen;
++		} else {
++			r->nr_drain_serial = event.serial;
++			r->nr_drain_gen = gen;
++		}
++		r->nr_stage = op - 1;
++	}
+ 	if (!immu_retire_pinned(dip, pdip) || r->nr_stage != op - 1 ||
+ 	    r->nr_idle_gen != (op >= IDLE ? gen : 0) ||
+ 	    r->nr_qi_gen != (op >= DRAIN ? gen : 0) ||
+@@ -2254,6 +2494,12 @@ again:
+ #if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
+     defined(IMMU_NPE_RETIRE)
+ 	/* Also recheck after abandoning a reader for a writer. */
++	if (immu->immu_offer && ((bus == 0 && devfunc == 0x10) ||
++	    domain->dom_did == immu->immu_offer_did ||
++	    pgtable_root->hwpg_paddr == immu->immu_offer_asr)) {
++		rw_exit(&immu->immu_ctx_rwlock);
++		return;
++	}
+ 	if (immu->immu_retired_gen && ((bus == 0 && devfunc == 0x10) ||
+ 	    domain->dom_did == immu->immu_retired_did ||
+ 	    pgtable_root->hwpg_paddr == immu->immu_retired_asr)) {
+diff --git a/usr/src/uts/i86pc/io/pciex/npe.c b/usr/src/uts/i86pc/io/pciex/npe.c
+index e142823370bc3671c9405b54afd119d73bf543de..eaacdae3a0461f4b2978712a20e951441f03ff77 100644
+--- a/usr/src/uts/i86pc/io/pciex/npe.c
++++ b/usr/src/uts/i86pc/io/pciex/npe.c
+@@ -307,6 +307,40 @@ release_parent:
+ }
+ #endif
+ 
++#if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
++    defined(IMMU_NPE_RETIRE)
++#include <sys/disp.h>
++/*
++ * Event: handoff by the pinned console owner AFTER DS_READY, not
++ * DDI_CTLOPS_ATTACH/DDI_POST. Caller holds both drivers and nodes
++ * and supplies frozen observations, never a prebuilt grant. A failed
++ * attempt after commit must retain those holds and the console.
++ * No event is generated on a stock, shared c893 console.
++ */
++int
++npe_display_transfer(dev_info_t *pdip, dev_info_t *dip,
++    const npe_display_t *s, npe_recipient_t take, void *arg)
++{
++	dev_info_t *root;
++	int error;
++
++	if (!pdip || !dip || dip == pdip || servicing_interrupt() ||
++	    ddi_get_parent(dip) != pdip || ddi_get_driver(pdip) != &npe_ops ||
++	    !(root = ddi_get_parent(pdip)) || !ndi_dev_is_persistent_node(dip) ||
++	    DEVI_BUSY_OWNED(pdip) || DEVI_BUSY_OWNED(root) ||
++	    !ndi_devi_tryenter(root))
++		return (EBUSY);
++	if (!ndi_devi_tryenter(pdip)) {
++		ndi_devi_exit(root);
++		return (EBUSY);
++	}
++	error = i_ddi_npe_offer_v1(pdip, dip, s, take, arg);
++	ndi_devi_exit(pdip);
++	ndi_devi_exit(root);
++	return (error);
++}
++#endif
++
+ /*
+  * Internal routines in support of particular npe_ctlops.
+  */
+diff --git a/usr/src/uts/i86pc/sys/immu.h b/usr/src/uts/i86pc/sys/immu.h
+index f64c3ab0546c59e6d99be61e4892151de62ed3db..8a22f49395586c9093a5ed2a247b372821366ffb 100644
+--- a/usr/src/uts/i86pc/sys/immu.h
++++ b/usr/src/uts/i86pc/sys/immu.h
+@@ -584,6 +584,9 @@ typedef struct immu {
+ 	uint32_t		immu_audit_fault;
+ 	boolean_t		immu_audit_suspended;
+ #ifdef IMMU_NPE_RETIRE
++	const void		*immu_offer;
++	uint64_t		immu_offer_asr;
++	uint_t			immu_offer_did;
+ 	uint64_t		immu_retiring_gen;	/* under immu_lock */
+ 	uint64_t		immu_retired_gen;
+ 	uint64_t		immu_retired_wait;
