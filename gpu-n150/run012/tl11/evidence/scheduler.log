@@ -1,0 +1,130 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> ad6477420935ff89b20c99c29a90cdef82655094 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 0d837af39957642f00b1c532c6260d665f61a474 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> ad6477420935ff89b20c99c29a90cdef82655094 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 0d837af39957642f00b1c532c6260d665f61a474 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Before A0
+scheduler bodies SHA256 d2192fe678c3082f1f5a1c59e01f9a226a8ffb7ed052bfab7c0daafb07d3bc1d
+late CSB reads=2 resets=1 dequeue=1 puts=2 kicks=2
+late GuC reset=1 PM probes=1 stats=2
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=1
+CT nb=0 phase=13 rc=0 tail=2 ring=1 unguarded=1
+CT nb=0 phase=14 rc=0 tail=2 ring=1 unguarded=1
+CT nb=0 phase=15 rc=0 tail=2 ring=1 unguarded=1
+CT nb=1 phase=12 rc=0 tail=2 ring=1 unguarded=0
+CT nb=1 phase=13 rc=0 tail=2 ring=1 unguarded=0
+CT nb=1 phase=14 rc=0 tail=2 ring=1 unguarded=0
+CPU scheduler scenarios verified: 19
+After A0
+scheduler bodies SHA256 8b85abd7a4526e6a15a86540eb7a7aeed9f0369b73b1a429c2b96978fcc54026
+late CSB reads=0 resets=0 dequeue=0 puts=0 kicks=0
+late GuC reset=0 PM probes=0 stats=0
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CT nb=0 phase=15 rc=-19 tail=2 ring=1 unguarded=0
+CT nb=1 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CPU scheduler scenarios verified: 34
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Before A1
+scheduler bodies SHA256 d2192fe678c3082f1f5a1c59e01f9a226a8ffb7ed052bfab7c0daafb07d3bc1d
+late CSB reads=2 resets=1 dequeue=1 puts=2 kicks=2
+late GuC reset=1 PM probes=1 stats=2
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=1
+CT nb=0 phase=13 rc=0 tail=2 ring=1 unguarded=1
+CT nb=0 phase=14 rc=0 tail=2 ring=1 unguarded=1
+CT nb=0 phase=15 rc=0 tail=2 ring=1 unguarded=1
+CT nb=1 phase=12 rc=0 tail=2 ring=1 unguarded=0
+CT nb=1 phase=13 rc=0 tail=2 ring=1 unguarded=0
+CT nb=1 phase=14 rc=0 tail=2 ring=1 unguarded=0
+CPU scheduler scenarios verified: 19
+After A1
+scheduler bodies SHA256 8b85abd7a4526e6a15a86540eb7a7aeed9f0369b73b1a429c2b96978fcc54026
+late CSB reads=0 resets=0 dequeue=0 puts=0 kicks=0
+late GuC reset=0 PM probes=0 stats=0
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CT nb=0 phase=15 rc=-19 tail=2 ring=1 unguarded=0
+CT nb=1 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CPU scheduler scenarios verified: 34
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+paired A0 14 ELF and depfile pairs
+linuxkpi 2 71b8471fa0ccfa2309372db130490a07b6441223e532d349704e315ba6a12575
+headless 6 0fbd160f91734958eab031e4556555cc11859dee90712ffaa64cadfef561dfc2
+display 6 a83c275f2373ae45d6d625c2578acf3343df7b08d1b2077577c039e84bbb21e7
+stock A0 14 ELF and depfile pairs
+linuxkpi 2 1afac860ad4c6ef7f5f061febf1b991527ee95a8cb5e58f0100febb5c4ce2b15
+headless 6 53136bd6437a007e4c765150a30d5489b8603a7672fa469f38de4c347fd9aebd
+display 6 0fdf303928ce20000279cb04db11dce07936017a104b7330694e71069846fb3f
+paired A1 14 ELF and depfile pairs
+linuxkpi 2 ba4ac4d236e7e2498a976696d24250cb0f373b29b23cc39e1bb4c4bc93cd513c
+headless 6 48425695ef186e162683043276aebd662aa2dc832236f43e9c455d21db1e087c
+display 6 b0b15ee1f5baf67e612fdd3e70e8ce53fa6fbaf9f702852be0dcd6ea95a26ca6
+stock A1 14 ELF and depfile pairs
+linuxkpi 2 af53b48d904af1b345ee97385d49a6c552c448d7559e1a0a092f67f95caa5c85
+headless 6 a9118dd0cdd403f60dcfab209fa42a73c23eeacd9e162629d299273ec97fa327
+display 6 58b7dd969e520efe09117eba21f009fb1fafc24d1b5f8b955e57dad9121fd3d8
+Initializing DRM shim on /dev/dri/renderD128
+Unknown drm_i915_query_item id=5
+Unknown DRM_IOCTL_I915_GET_PARAM 59
+Unknown drm_i915_query_item id=7
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim matched context=1 target=14 signal=3. JOB denied.
+CPU shim op=3 err=-61
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=61 cleanup=61 sent=1 jobs=1 ends=1
+Initializing DRM shim on /dev/dri/renderD128
+Unknown drm_i915_query_item id=5
+Unknown DRM_IOCTL_I915_GET_PARAM 59
+Unknown drm_i915_query_item id=7
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=1 cleanup=61 sent=1 jobs=0 ends=1
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed

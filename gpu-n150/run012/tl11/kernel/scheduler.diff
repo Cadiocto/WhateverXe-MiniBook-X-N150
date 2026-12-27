@@ -1,0 +1,866 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_types.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_types.h
+index 155b6255a63ea83224628e835f429879fb382d46..7b1ffc83cf238bdb59087bfb699434a8bb364c32 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_types.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_types.h
+@@ -253,6 +253,13 @@ struct intel_engine_execlists {
+ 	 * preemption or idle-to-active event.
+ 	 */
+ 	struct i915_request *pending[EXECLIST_MAX_PORTS + 1];
++#ifdef __illumos__
++	/* process_csb transfers one owned reference per retired port.
++	 * STOP is terminal. Keep unclaimed references on the engine, even
++	 * if an error triggers reset synchronously inside the tasklet. */
++	struct i915_request *i915n_post[2 * EXECLIST_MAX_PORTS];
++	struct i915_request *i915n_reset_post[2 * EXECLIST_MAX_PORTS];
++#endif
+ 
+ 	/**
+ 	 * @port_mask: number of execlist ports - 1
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
+index 20a80d6b4a75949f56ce3b13c9413704b8c55a07..10e8cb37ef8be39e24dc089aee62be9c873207f8 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
+@@ -601,6 +601,7 @@ static void __execlists_schedule_out(struct i915_request * const rq,
+ 	if (IS_ENABLED(CONFIG_DRM_I915_DEBUG_GEM))
+ 		lrc_check_regs(ce, engine, "after");
+ 
++#ifndef __illumos__
+ 	/*
+ 	 * If we have just completed this context, the engine may now be
+ 	 * idle and we want to re-enter powersaving.
+@@ -608,6 +609,7 @@ static void __execlists_schedule_out(struct i915_request * const rq,
+ 	if (intel_timeline_is_last(ce->timeline, rq) &&
+ 	    __i915_request_is_complete(rq))
+ 		intel_engine_add_retire(engine, ce->timeline);
++#endif
+ 
+ 	ccid = ce->lrc.ccid;
+ 	if (GRAPHICS_VER_FULL(engine->i915) >= IP_VER(12, 55)) {
+@@ -932,15 +934,28 @@ static void execlists_submit_ports(struct intel_engine_cs *engine)
+ 	for (n = execlists_num_ports(execlists); n--; ) {
+ 		struct i915_request *rq = execlists->pending[n];
+ 
+-		write_desc(execlists,
+-			   rq ? execlists_update_context(rq) : 0,
+-			   n);
++		u64 desc;
++#ifdef __illumos__
++		if (i915n_memory_closed(engine->i915))
++			goto out;
++#endif
++		desc = rq ? execlists_update_context(rq) : 0;
++#ifdef __illumos__
++		if (i915n_memory_closed(engine->i915))
++			goto out;
++#endif
++		write_desc(execlists, desc, n);
+ 	}
+ 
+ 	/* we need to manually load the submit queue */
++#ifdef __illumos__
++	if (i915n_memory_closed(engine->i915))
++		goto out;
++#endif
+ 	if (execlists->ctrl_reg)
+ 		writel(EL_CTRL_LOAD, execlists->ctrl_reg);
+ #ifdef __illumos__
++out:
+ 	i915n_submission_exit(engine->i915);
+ #endif
+ }
+@@ -1308,6 +1323,12 @@ static void execlists_dequeue(struct intel_engine_cs *engine)
+ 	 */
+ 
+ 	spin_lock(&sched_engine->lock);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915))) {
++		spin_unlock(&sched_engine->lock);
++		return;
++	}
++#endif
+ 
+ 	/*
+ 	 * If the queue is higher priority than the last
+@@ -1846,6 +1867,10 @@ process_csb(struct intel_engine_cs *engine, struct i915_request **inactive)
+ 	 */
+ 	head = execlists->csb_head;
+ 	tail = READ_ONCE(*execlists->csb_write);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		return inactive;
++#endif
+ 	if (unlikely(head == tail))
+ 		return inactive;
+ 
+@@ -1907,7 +1932,15 @@ process_csb(struct intel_engine_cs *engine, struct i915_request **inactive)
+ 		 * status notifier.
+ 		 */
+ 
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(engine->i915)))
++			return inactive;
++#endif
+ 		csb = csb_read(engine, buf + head);
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(engine->i915)))
++			return inactive;
++#endif
+ 		ENGINE_TRACE(engine, "csb[%d]: status=0x%08x:0x%08x\n",
+ 			     head, upper_32_bits(csb), lower_32_bits(csb));
+ 
+@@ -2002,6 +2035,10 @@ process_csb(struct intel_engine_cs *engine, struct i915_request **inactive)
+ 				   execlists_num_ports(execlists));
+ 		}
+ 	} while (head != tail);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		return inactive;
++#endif
+ 
+ 	/*
+ 	 * Gen11 has proven to fail wrt global observation point between
+@@ -2053,8 +2090,30 @@ process_csb(struct intel_engine_cs *engine, struct i915_request **inactive)
+ static void post_process_csb(struct i915_request **port,
+ 			     struct i915_request **last)
+ {
+-	while (port != last)
+-		execlists_schedule_out(*port++);
++	while (port != last) {
++#ifdef __illumos__
++		struct i915_request *rq = *port;
++		struct intel_context *ce = rq->context;
++
++		/* Preserve the entire remaining suffix under STOP. Only the
++		 * last port can queue retirement. Do this before dropping the
++		 * inflight count, as the enqueue can race terminal closure.
++		 * Once claimed, finish this one schedule-out under the ticket. */
++		if (i915n_memory_closed(rq->i915))
++			return;
++		if (__intel_context_inflight_count(READ_ONCE(ce->inflight)) == 1 &&
++		    intel_timeline_is_last(ce->timeline, rq) &&
++		    __i915_request_is_complete(rq))
++			intel_engine_add_retire(rq->engine, ce->timeline);
++		if (i915n_memory_closed(rq->i915))
++			return;
++		WRITE_ONCE(*port, NULL);
++		execlists_schedule_out(rq);
++#else
++		execlists_schedule_out(*port);
++#endif
++		port++;
++	}
+ }
+ 
+ static void __execlists_hold(struct i915_request *rq)
+@@ -2436,13 +2495,27 @@ static void execlists_submission_tasklet(struct tasklet_struct *t)
+ 	struct i915_sched_engine *sched_engine =
+ 		from_tasklet(sched_engine, t, tasklet);
+ 	struct intel_engine_cs * const engine = sched_engine->private_data;
+-	struct i915_request *post[2 * EXECLIST_MAX_PORTS];
+ 	struct i915_request **inactive;
++#ifdef __illumos__
++	struct i915_request **post = engine->execlists.i915n_post;
++
++	/* The HWSP read and all resulting callbacks, including post-CSB
++	 * retirement, must be visible to STOP. The ELSP ticket alone covers
++	 * only submission, not the preceding CSB read or the final puts. */
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#else
++	struct i915_request *post[2 * EXECLIST_MAX_PORTS];
++#endif
+ 
+ 	rcu_read_lock();
+ 	inactive = process_csb(engine, post);
+-	GEM_BUG_ON(inactive - post > ARRAY_SIZE(post));
++	GEM_BUG_ON(inactive - post > 2 * EXECLIST_MAX_PORTS);
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 	if (unlikely(preempt_timeout(engine))) {
+ 		const struct i915_request *rq = *engine->execlists.active;
+ 
+@@ -2464,6 +2537,10 @@ static void execlists_submission_tasklet(struct tasklet_struct *t)
+ 				     active_preempt_timeout(engine, rq));
+ 	}
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 	if (unlikely(READ_ONCE(engine->execlists.error_interrupt))) {
+ 		const char *msg;
+ 
+@@ -2481,13 +2558,27 @@ static void execlists_submission_tasklet(struct tasklet_struct *t)
+ 		execlists_reset(engine, msg);
+ 	}
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 	if (!engine->execlists.pending[0]) {
+ 		execlists_dequeue_irq(engine);
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(engine->i915)))
++			goto out;
++#endif
+ 		start_timeslice(engine);
+ 	}
+ 
+ 	post_process_csb(post, inactive);
++#ifdef __illumos__
++out:
++#endif
+ 	rcu_read_unlock();
++#ifdef __illumos__
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ static void execlists_irq_handler(struct intel_engine_cs *engine, u16 iir)
+@@ -2535,7 +2626,14 @@ static void __execlists_kick(struct intel_engine_execlists *execlists)
+ 		container_of(execlists, typeof(*engine), execlists);
+ 
+ 	/* Kick the tasklet for some interrupt coalescing and reset handling */
++#ifdef __illumos__
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
+ 	tasklet_hi_schedule(&engine->sched_engine->tasklet);
++#ifdef __illumos__
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ #define execlists_kick(t, member) \
+@@ -2586,7 +2684,15 @@ static void execlists_submit_request(struct i915_request *request)
+ 	unsigned long flags;
+ 
+ 	/* Will be called from irq-context when using foreign fences. */
++#ifdef __illumos__
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
+ 	spin_lock_irqsave(&engine->sched_engine->lock, flags);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto unlock;
++#endif
+ 
+ 	if (unlikely(ancestor_on_hold(engine, request))) {
+ 		RQ_TRACE(request, "ancestor on hold\n");
+@@ -2603,7 +2709,13 @@ static void execlists_submit_request(struct i915_request *request)
+ 			__execlists_kick(&engine->execlists);
+ 	}
+ 
++#ifdef __illumos__
++unlock:
++#endif
+ 	spin_unlock_irqrestore(&engine->sched_engine->lock, flags);
++#ifdef __illumos__
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ static int
+@@ -3022,6 +3134,10 @@ reset_csb(struct intel_engine_cs *engine, struct i915_request **inactive)
+ 	inactive = process_csb(engine, inactive); /* drain preemption events */
+ 
+ 	/* Following the reset, we need to reload the CSB read/write pointers */
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		return inactive;
++#endif
+ 	reset_csb_pointers(engine);
+ 
+ 	return inactive;
+@@ -3108,16 +3224,31 @@ out_replay:
+ static void execlists_reset_csb(struct intel_engine_cs *engine, bool stalled)
+ {
+ 	struct intel_engine_execlists * const execlists = &engine->execlists;
+-	struct i915_request *post[2 * EXECLIST_MAX_PORTS];
+ 	struct i915_request **inactive;
++#ifdef __illumos__
++	struct i915_request **post = execlists->i915n_reset_post;
++#else
++	struct i915_request *post[2 * EXECLIST_MAX_PORTS];
++#endif
+ 
+ 	rcu_read_lock();
+ 	inactive = reset_csb(engine, post);
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 	execlists_reset_active(engine, true);
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 	inactive = cancel_port_requests(execlists, inactive);
+ 	post_process_csb(post, inactive);
++#ifdef __illumos__
++out:
++#endif
+ 	rcu_read_unlock();
+ }
+ 
+@@ -3125,10 +3256,18 @@ static void execlists_reset_rewind(struct intel_engine_cs *engine, bool stalled)
+ {
+ 	unsigned long flags;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
+ 	ENGINE_TRACE(engine, "\n");
+ 
+ 	/* Process the csb, find the guilty context and throw away */
+ 	execlists_reset_csb(engine, stalled);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 
+ 	/* Push back any incomplete requests for replay after the reset. */
+ 	rcu_read_lock();
+@@ -3136,6 +3275,10 @@ static void execlists_reset_rewind(struct intel_engine_cs *engine, bool stalled)
+ 	__unwind_incomplete_requests(engine);
+ 	spin_unlock_irqrestore(&engine->sched_engine->lock, flags);
+ 	rcu_read_unlock();
++#ifdef __illumos__
++out:
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ static void nop_submission_tasklet(struct tasklet_struct *t)
+@@ -3156,6 +3299,10 @@ static void execlists_reset_cancel(struct intel_engine_cs *engine)
+ 	struct rb_node *rb;
+ 	unsigned long flags;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
+ 	ENGINE_TRACE(engine, "\n");
+ 
+ 	/*
+@@ -3173,6 +3320,10 @@ static void execlists_reset_cancel(struct intel_engine_cs *engine)
+ 	 * it is irq state.)
+ 	 */
+ 	execlists_reset_csb(engine, true);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(engine->i915)))
++		goto out;
++#endif
+ 
+ 	rcu_read_lock();
+ 	spin_lock_irqsave(&engine->sched_engine->lock, flags);
+@@ -3234,6 +3385,10 @@ static void execlists_reset_cancel(struct intel_engine_cs *engine)
+ 
+ 	spin_unlock_irqrestore(&engine->sched_engine->lock, flags);
+ 	rcu_read_unlock();
++#ifdef __illumos__
++out:
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ static void execlists_reset_finish(struct intel_engine_cs *engine)
+@@ -3820,11 +3975,15 @@ static void virtual_submission_tasklet(struct tasklet_struct *t)
+ 	intel_engine_mask_t mask;
+ 	unsigned int n;
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(ve->base.i915))
++		return;
++#endif
+ 	rcu_read_lock();
+ 	mask = virtual_submission_mask(ve);
+ 	rcu_read_unlock();
+ 	if (unlikely(!mask))
+-		return;
++		goto out;
+ 
+ 	for (n = 0; n < ve->num_siblings; n++) {
+ 		struct intel_engine_cs *sibling = READ_ONCE(ve->siblings[n]);
+@@ -3836,6 +3995,12 @@ static void virtual_submission_tasklet(struct tasklet_struct *t)
+ 			break; /* already handled by a sibling's tasklet */
+ 
+ 		spin_lock_irq(&sibling->sched_engine->lock);
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(ve->base.i915))) {
++			spin_unlock_irq(&sibling->sched_engine->lock);
++			break;
++		}
++#endif
+ 
+ 		if (unlikely(!(mask & sibling->mask))) {
+ 			if (!RB_EMPTY_NODE(&node->rb)) {
+@@ -3893,12 +4058,21 @@ unlock_engine:
+ 		if (intel_context_inflight(&ve->context))
+ 			break;
+ 	}
++out:
++#ifdef __illumos__
++	i915n_submission_exit(ve->base.i915);
++#endif
++	return;
+ }
+ 
+ static void virtual_submit_request(struct i915_request *rq)
+ {
+ 	struct virtual_engine *ve = to_virtual_engine(rq->engine);
+ 	unsigned long flags;
++#ifdef __illumos__
++	if (!i915n_submission_enter(ve->base.i915))
++		return;
++#endif
+ 
+ 	ENGINE_TRACE(&ve->base, "rq=%llx:%lld\n",
+ 		     rq->fence.context,
+@@ -3907,6 +4081,10 @@ static void virtual_submit_request(struct i915_request *rq)
+ 	GEM_BUG_ON(ve->base.submit_request != virtual_submit_request);
+ 
+ 	spin_lock_irqsave(&ve->base.sched_engine->lock, flags);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(ve->base.i915)))
++		goto unlock;
++#endif
+ 
+ 	/* By the time we resubmit a request, it may be completed */
+ 	if (__i915_request_is_complete(rq)) {
+@@ -3930,6 +4108,9 @@ static void virtual_submit_request(struct i915_request *rq)
+ 
+ unlock:
+ 	spin_unlock_irqrestore(&ve->base.sched_engine->lock, flags);
++#ifdef __illumos__
++	i915n_submission_exit(ve->base.i915);
++#endif
+ }
+ 
+ static struct intel_context *
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+index 549e1843ac97324a7ab5105841327ecc7f5ef5c6..2a5adaff5c9e0b888b24a86c97e000148510bdfc 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_ct.c
+@@ -640,6 +640,10 @@ static int ct_write(struct intel_guc_ct *ct,
+ 	 * submission) are visible before updating the descriptor tail
+ 	 */
+ 	intel_guc_write_barrier(ct_to_guc(ct));
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(guc_to_i915(ct_to_guc(ct)))))
++		return -ENODEV;
++#endif
+ 
+ 	/* update local copies */
+ 	ctb->tail = tail;
+@@ -795,6 +799,10 @@ static int has_room_nb(struct intel_guc_ct *ct, u32 h2g_dw, u32 g2h_dw)
+ 		if (ct->stall_time == KTIME_MAX)
+ 			ct->stall_time = ktime_get();
+ 
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(guc_to_i915(ct_to_guc(ct)))))
++			return -ENODEV;
++#endif
+ 		/* Be paranoid and kick G2H tasklet to free credits */
+ 		if (!g2h)
+ 			tasklet_hi_schedule(&ct->receive_tasklet);
+@@ -833,7 +841,8 @@ int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
+ 
+ 	spin_lock_irqsave(&ctb->lock, spin_flags);
+ #ifdef __illumos__
+-	if (!ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch || ctb->broken) {
++	if (i915n_memory_closed(i915) || !ct->enabled ||
++	    (epoch & 1) || epoch != ct->rpm_epoch || ctb->broken) {
+ 		ret = ctb->broken ? -EPIPE : -ENODEV;
+ 		goto out;
+ 	}
+@@ -842,12 +851,24 @@ int intel_guc_ct_send_nb_epoch(struct intel_guc_ct *ct, u32 epoch,
+ 	if (unlikely(ret))
+ 		goto out;
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(i915))) {
++		ret = -ENODEV;
++		goto out;
++	}
++#endif
+ 	fence = ct_get_next_fence(ct);
+ 	ret = ct_write(ct, action, len, fence, flags);
+ 	if (unlikely(ret))
+ 		goto out;
+ 
+ 	g2h_reserve_space(ct, g2h_len_dw);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(i915))) {
++		ret = -ENODEV;
++		goto out;
++	}
++#endif
+ 	intel_guc_notify(ct_to_guc(ct));
+ 
+ out:
+@@ -896,8 +917,9 @@ resend:
+ retry:
+ 	spin_lock_irqsave(&ctb->lock, flags);
+ #ifdef __illumos__
+-	/* Never post a stalled or firmware-retried send on a resumed CTB. */
+-	if (i915n_memory_closed(i915)) {
++	/* h2g_has_room may read a DMA descriptor. Cover that read too,
++	 * and release the ticket before sleeping on a full channel. */
++	if (!i915n_submission_enter(i915)) {
+ 		spin_unlock_irqrestore(&ctb->lock, flags);
+ 		return -ENODEV;
+ 	}
+@@ -906,6 +928,7 @@ retry:
+ 		err = !ct->enabled || (epoch & 1) || epoch != ct->rpm_epoch ?
+ 		      -ENODEV : ctb->broken ? -EPIPE : -ETIME;
+ 		spin_unlock_irqrestore(&ctb->lock, flags);
++		i915n_submission_exit(i915);
+ 		return err;
+ 	}
+ #endif
+@@ -915,8 +938,16 @@ retry:
+ 			ct->stall_time = ktime_get();
+ 		spin_unlock_irqrestore(&ctb->lock, flags);
+ 
++#ifdef __illumos__
++		err = i915n_memory_closed(i915) ? -ENODEV :
++		      ct_deadlocked(ct) ? -EPIPE : 0;
++		i915n_submission_exit(i915);
++		if (unlikely(err))
++			return err;
++#else
+ 		if (unlikely(ct_deadlocked(ct)))
+ 			return -EPIPE;
++#endif
+ 
+ 		if (msleep_interruptible(sleep_period_ms))
+ 			return -EINTR;
+@@ -926,10 +957,9 @@ retry:
+ 	}
+ 
+ #ifdef __illumos__
+-	/* The atomic ticket covers pending publication through final unlink.
+-	 * Drop it before retry so STOP can reject the next transaction. */
+-	if (!i915n_submission_enter(i915)) {
++	if (unlikely(i915n_memory_closed(i915))) {
+ 		spin_unlock_irqrestore(&ctb->lock, flags);
++		i915n_submission_exit(i915);
+ 		return -ENODEV;
+ 	}
+ #endif
+@@ -954,9 +984,23 @@ retry:
+ 	if (unlikely(err))
+ 		goto unlink;
+ 
++#ifdef __illumos__
++	/* A descriptor already published retains its reservation. An
++	 * unacknowledged command must not ring or manufacture G2H credit. */
++	if (unlikely(i915n_memory_closed(i915))) {
++		err = -ENODEV;
++		goto unlink;
++	}
++#endif
+ 	intel_guc_notify(ct_to_guc(ct));
+ 
+ 	err = wait_for_ct_request_update(ct, &request, status);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(i915))) {
++		err = err ?: -ENODEV;
++		goto unlink;
++	}
++#endif
+ 	g2h_release_space(ct, GUC_CTB_HXG_MSG_MAX_LEN);
+ 	if (unlikely(err)) {
+ 		if (err == -ENODEV)
+@@ -1369,7 +1413,8 @@ static bool ct_process_incoming_requests(struct intel_guc_ct *ct)
+ #ifdef __illumos__
+ 		/* Do not consume a late DEREGISTER or schedule completion
+ 		 * against a replacement context. Leave the old list intact. */
+-		if (!READ_ONCE(ct->enabled) || (request->rx_epoch & 1) ||
++		if (i915n_memory_closed(guc_to_i915(ct_to_guc(ct))) ||
++		    !READ_ONCE(ct->enabled) || (request->rx_epoch & 1) ||
+ 		    request->rx_epoch != READ_ONCE(ct->rpm_epoch)) {
+ 			spin_unlock_irqrestore(&ct->requests.lock, flags);
+ 			i915n_memory_fault(guc_to_i915(ct_to_guc(ct)));
+@@ -1451,6 +1496,11 @@ static int ct_handle_event(struct intel_guc_ct *ct, struct ct_incoming_msg *requ
+ 	list_add_tail(&request->link, &ct->requests.incoming);
+ 	spin_unlock_irqrestore(&ct->requests.lock, flags);
+ 
++#ifdef __illumos__
++	/* The list, not the worker, now owns the host copy. */
++	if (i915n_memory_closed(guc_to_i915(ct_to_guc(ct))))
++		return 0;
++#endif
+ 	queue_work(system_dfl_wq, &ct->requests.worker);
+ 	return 0;
+ }
+@@ -1523,7 +1573,8 @@ static int ct_receive(struct intel_guc_ct *ct)
+ 
+ 	spin_lock_irqsave(&ct->ctbs.recv.lock, flags);
+ #ifdef __illumos__
+-	if (!READ_ONCE(ct->enabled) || (READ_ONCE(ct->rpm_epoch) & 1)) {
++	if (i915n_memory_closed(guc_to_i915(ct_to_guc(ct))) ||
++	    !READ_ONCE(ct->enabled) || (READ_ONCE(ct->rpm_epoch) & 1)) {
+ 		spin_unlock_irqrestore(&ct->ctbs.recv.lock, flags);
+ 		return -ENODEV;
+ 	}
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+index 3f4d658634341458aa4d0b8c0371328c4a80bcc2..0d4b927114ea9cecdb575570f40131dcc944fe05 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/uc/intel_guc_submission.c
+@@ -955,6 +955,10 @@ static int guc_dequeue_one_context(struct intel_guc *guc)
+ 		struct i915_request *rq, *rn;
+ 
+ 		priolist_for_each_request_consume(rq, rn, p) {
++#ifdef __illumos__
++			if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++				return false;
++#endif
+ 			if (last && !can_merge_rq(rq, last))
+ 				goto register_context;
+ 
+@@ -995,6 +999,10 @@ static int guc_dequeue_one_context(struct intel_guc *guc)
+ 	}
+ 
+ register_context:
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++		return false;
++#endif
+ 	if (submit) {
+ 		struct intel_context *ce = request_to_scheduling_context(last);
+ 
+@@ -1015,6 +1023,10 @@ register_context:
+ 		}
+ 
+ move_lrc_tail:
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++			return false;
++#endif
+ 		if (is_multi_lrc_rq(last)) {
+ 			ret = guc_wq_item_append(guc, last);
+ 			if (ret == -EBUSY) {
+@@ -1028,6 +1040,10 @@ move_lrc_tail:
+ 		}
+ 
+ add_request:
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++			return false;
++#endif
+ 		ret = guc_add_request(guc, last);
+ 		if (unlikely(ret == -EPIPE)) {
+ 			goto deadlk;
+@@ -1049,6 +1065,10 @@ deadlk:
+ 	return false;
+ 
+ schedule_tasklet:
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++		return false;
++#endif
+ 	tasklet_schedule(&sched_engine->tasklet);
+ 	return false;
+ }
+@@ -1069,13 +1089,17 @@ static void guc_submission_tasklet(struct tasklet_struct *t)
+ 		if (!i915n_submission_enter(guc_to_gt(guc)->i915))
+ 			break;
+ 		loop = guc_dequeue_one_context(guc);
++		if (!loop && !i915n_memory_closed(guc_to_i915(guc)))
++			i915_sched_engine_reset_on_empty(sched_engine);
+ 		i915n_submission_exit(guc_to_gt(guc)->i915);
+ #else
+ 		loop = guc_dequeue_one_context(sched_engine->private_data);
+ #endif
+ 	} while (loop);
+ 
++#ifndef __illumos__
+ 	i915_sched_engine_reset_on_empty(sched_engine);
++#endif
+ 
+ 	spin_unlock_irqrestore(&sched_engine->lock, flags);
+ }
+@@ -1579,9 +1603,13 @@ static void guc_timestamp_ping(struct work_struct *wrk)
+ 	 *   where the worker may run. This is acceptable since the worker will
+ 	 *   not find any new data to update busyness.
+ 	 */
++#ifdef __illumos__
++	if (!i915n_submission_enter(gt->i915))
++		return;
++#endif
+ 	wakeref = intel_runtime_pm_get_if_active(&gt->i915->runtime_pm);
+ 	if (!wakeref)
+-		return;
++		goto out;
+ 
+ 	/*
+ 	 * Synchronize with gt reset to make sure the worker does not
+@@ -1593,11 +1621,23 @@ static void guc_timestamp_ping(struct work_struct *wrk)
+ 	if (ret)
+ 		goto err_trylock;
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(gt->i915)))
++		goto unlock;
++#endif
+ 	__update_guc_busyness_stats(guc);
+ 
+ 	/* adjust context stats for overflow */
+-	xa_for_each(&guc->context_lookup, index, ce)
++	xa_for_each(&guc->context_lookup, index, ce) {
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(gt->i915)))
++			break;
++#endif
+ 		guc_context_update_stats(ce);
++	}
++#ifdef __illumos__
++unlock:
++#endif
+ 
+ 	intel_gt_reset_unlock(gt, srcu);
+ 
+@@ -1605,6 +1645,13 @@ static void guc_timestamp_ping(struct work_struct *wrk)
+ 
+ err_trylock:
+ 	intel_runtime_pm_put(&gt->i915->runtime_pm, wakeref);
++#ifdef __illumos__
++out:
++	i915n_submission_exit(gt->i915);
++#else
++out:
++	return;
++#endif
+ }
+ 
+ static int guc_action_enable_usage_stats(struct intel_guc *guc)
+@@ -2295,6 +2342,10 @@ static int guc_bypass_tasklet_submit(struct intel_guc *guc,
+ 	__i915_request_submit(rq);
+ #endif
+ 
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++		return -ENODEV;
++#endif
+ 	trace_i915_request_in(rq, 0);
+ 
+ 	if (is_multi_lrc_rq(rq)) {
+@@ -2336,11 +2387,23 @@ static void guc_submit_request(struct i915_request *rq)
+ 
+ 	/* Will be called from irq-context when using foreign fences. */
+ 	spin_lock_irqsave(&sched_engine->lock, flags);
++#ifdef __illumos__
++	if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++		goto unlock;
++#endif
+ 
+ 	if (need_tasklet(guc, rq))
+ 		queue_request(sched_engine, rq, rq_prio(rq));
+-	else if (guc_bypass_tasklet_submit(guc, rq) == -EBUSY)
++	else if (guc_bypass_tasklet_submit(guc, rq) == -EBUSY) {
++#ifdef __illumos__
++		if (unlikely(i915n_memory_closed(guc_to_i915(guc))))
++			goto unlock;
++#endif
+ 		tasklet_hi_schedule(&sched_engine->tasklet);
++	}
++#ifdef __illumos__
++unlock:
++#endif
+ 
+ 	spin_unlock_irqrestore(&sched_engine->lock, flags);
+ #ifdef __illumos__
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index e97cdde1311d9a7e4f193b2d4fe48fb9d6e30bb2..00ddda52597e87973d4b847248eaada999bb9001 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -946,6 +946,20 @@ static bool i915n_work_in_flight(const struct work_struct *work)
+ 		(BIT(WORK_STRUCT_PENDING_BIT) | BIT(WORK_STRUCT_RUNNING_BIT));
+ }
+ 
++static bool i915n_tasklet_in_flight(const struct tasklet_struct *t)
++{
++	return (READ_ONCE(t->state) &
++		(BIT(TASKLET_STATE_SCHED) | BIT(TASKLET_STATE_RUN))) ||
++	       i915n_work_in_flight(&t->lkpi_work);
++}
++
++static bool i915n_list_occupied(const struct list_head *head)
++{
++	const struct list_head *first = READ_ONCE(head->next);
++
++	return first && first != head;
++}
++
+ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int stop)
+ {
+ 	struct i915n_lifetime *life = &i915->i915n;
+@@ -1012,22 +1026,40 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
+ 		/* A parked message owns its context even after its work
+ 		 * bit clears. Sample the head only, never dereference a
+ 		 * racing list element. An empty channel cannot prove IDLE. */
+-		struct list_head *incoming = &gt->uc.guc.ct.requests.incoming;
+-		struct list_head *first = READ_ONCE(incoming->next);
+-
+-		if ((first && first != incoming) ||
+-		    READ_ONCE(gt->uc.guc.ct.opening) ||
+-		    atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
+-		    atomic_read(&gt->uc.guc.ct.requests.dispatching))
++		struct intel_guc *guc = &gt->uc.guc;
++
++		if (i915n_list_occupied(&guc->ct.requests.incoming) ||
++		    i915n_list_occupied(&guc->ct.requests.pending) ||
++		    i915n_list_occupied(&guc->submission_state.destroyed_contexts) ||
++		    READ_ONCE(guc->submission_state.reset_fail_mask) ||
++		    READ_ONCE(guc->stalled_request) || READ_ONCE(guc->ct.opening) ||
++		    atomic_read(&guc->outstanding_submission_g2h) ||
++		    atomic_read(&guc->ct.requests.dispatching))
+ 			seen |= I915N_STOP_GUC;
++		if (i915n_tasklet_in_flight(&guc->ct.receive_tasklet) ||
++		    i915n_work_in_flight(&guc->ct.requests.worker) ||
++		    i915n_work_in_flight(&guc->timestamp.work.work) ||
++		    i915n_work_in_flight(&guc->submission_state.destroyed_worker) ||
++		    i915n_work_in_flight(&guc->submission_state.reset_fail_worker) ||
++		    i915n_work_in_flight(&guc->dead_guc_worker))
++			seen |= I915N_STOP_GUC | I915N_STOP_WORK;
+ 		/* Work bits alone miss a parked list after a late callback. */
+ 		for (e = 0; e < I915_NUM_ENGINES; e++) {
+ 			struct intel_engine_cs *engine = READ_ONCE(gt->engine[e]);
+ 
++			struct i915_sched_engine *sched;
+ 			struct intel_breadcrumbs *b;
++			unsigned int p;
+ 
+ 			if (!engine)
+ 				continue;
++			sched = READ_ONCE(engine->sched_engine);
++			if (sched && i915n_tasklet_in_flight(&sched->tasklet))
++				seen |= I915N_STOP_WORK;
++			for (p = 0; p < 2 * EXECLIST_MAX_PORTS; p++)
++				if (READ_ONCE(engine->execlists.i915n_post[p]) ||
++				    READ_ONCE(engine->execlists.i915n_reset_post[p]))
++					seen |= I915N_STOP_REQUEST | I915N_STOP_WORK;
+ 			if (READ_ONCE(engine->retire) ||
+ 			    i915n_work_in_flight(&engine->retire_work))
+ 				seen |= I915N_STOP_WORK;
+@@ -1041,9 +1073,7 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
+ 		}
+ 		if (!llist_empty(&gt->watchdog.list) ||
+ 		    i915n_work_in_flight(&gt->requests.retire_work.work) ||
+-		    i915n_work_in_flight(&gt->watchdog.work) ||
+-		    i915n_work_in_flight(&gt->uc.guc.ct.requests.worker) ||
+-		    i915n_work_in_flight(&gt->uc.guc.dead_guc_worker))
++		    i915n_work_in_flight(&gt->watchdog.work))
+ 			seen |= I915N_STOP_WORK;
+ 	}
+ 	life->stop_observed = seen;

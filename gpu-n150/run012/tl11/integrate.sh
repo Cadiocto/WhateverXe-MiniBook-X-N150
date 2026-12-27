@@ -29,6 +29,7 @@ bash "$ten/gem/check.sh" "$check/work" "$out/tests/gate/retire" "$inp/c893" "$ro
 for a in A0 A1; do
     bash "$v/first/followup/check.sh" "$check/work/$a"
     bash "$v/kernel/irq-work.sh" "$check/work/$a"
+    bash "$v/kernel/scheduler.sh" "$root" "$check/work/$a"
     bash "$v/kernel/consumed.sh" "$check/work/$a"
     bash "$v/kernel/cancel.sh" "$check/work/$a"
     bash "$v/kernel/words.sh" "$check/work/$a"

@@ -1,0 +1,13 @@
+2026-12-27T15:14:28.5662989Z gate-uts.stderr:7108  ../../i86pc/io/gfx_private/gfxp_fb.h:27:10: fatal error: sys/framebuffer.h: No such file or directory
+2026-12-27T15:14:28.5667851Z gate-uts.stderr:7117  ../../i86pc/io/gfx_private/gfxp_fb.h:27:10: fatal error: sys/framebuffer.h: No such file or directory
+2026-12-27T15:14:28.5670432Z gate-uts.stderr:7121  dmake: Fatal error: Command failed for target `obj64/vgatext.o'
+2026-12-27T15:14:28.5671717Z gate-uts.stderr:7123  dmake: Fatal error: Command failed for target `install.obj64'
+2026-12-27T15:14:28.5672764Z gate-uts.stderr:7125  dmake: Fatal error: Command failed for target `vgatext'
+2026-12-27T15:14:28.5673785Z gate-uts.stderr:7133  dmake: Fatal error: Command failed for target `intel'
+2026-12-27T15:14:28.5674641Z gate-uts.stdout:8158  *** Error code 1
+2026-12-27T15:14:28.5675301Z gate-uts.stdout:8159  *** Error code 1
+2026-12-27T15:14:28.5676413Z gate-uts.stdout:8160  The following command caused the error:
+2026-12-27T15:14:28.5677266Z gate-uts.stdout:8162  *** Error code 1
+2026-12-27T15:14:28.5677916Z gate-uts.stdout:8174  *** Error code 1
+2026-12-27T15:14:35.3703451Z SHA256 digest of uploaded artifact zip is d0f70ca53ec4ada3bbd9f67370fc1006014b4e56ae88ebcc74128df2e5b16487
+2026-12-27T15:14:37.0965911Z SHA256 digest of uploaded artifact zip is c462ad42e1ff866138224a1d3f69bbfac89fa267626fe692620aeec97d0794c1

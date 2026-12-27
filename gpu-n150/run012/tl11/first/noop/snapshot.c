@@ -5,6 +5,7 @@
 #include <string.h>
 #define C3_SHIM_LIMIT 512
 static unsigned n150_exec_count;
+static uint32_t n150_sizes[C3_SHIM_LIMIT];
 static struct drm_i915_gem_execbuffer2 n150_args;
 static struct drm_i915_gem_exec_object2 n150_bos[C3_SHIM_LIMIT];
 static struct drm_i915_gem_exec_fence n150_fence;
@@ -23,6 +24,16 @@ n150_shim_exec(int fd, unsigned long req, void *arg)
    n150_args.buffers_ptr = n150_args.cliprects_ptr = 0;
    memcpy(n150_bos, (void *)(uintptr_t)a->buffers_ptr, sizeof(*n150_bos) * a->buffer_count);
    memcpy(&n150_fence, (void *)(uintptr_t)a->cliprects_ptr, sizeof(n150_fence));
+   struct shim_fd *sf = drm_shim_fd_lookup(fd);
+   if (!sf)
+      return -EINVAL;
+   for (unsigned i = 0; i < a->buffer_count; ++i) {
+      struct shim_bo *bo = drm_shim_bo_lookup(sf, n150_bos[i].handle);
+      if (!bo)
+         return -EINVAL;
+      n150_sizes[i] = bo->size;
+      drm_shim_bo_put(bo);
+   }
    if (getenv("N150_SHIM_FAIL")) {
       errno = EINTR;
       return -1;
@@ -42,7 +53,8 @@ n150_shim_snapshot(unsigned ctx, unsigned handle, unsigned signal, FILE *save)
    if (fwrite(&handle, sizeof(handle), 1, save) != 1 ||
        fwrite(&n150_args, sizeof(n150_args), 1, save) != 1 ||
        fwrite(&n150_fence, sizeof(n150_fence), 1, save) != 1 ||
-       fwrite(n150_bos, sizeof(*n150_bos), n150_args.buffer_count, save) != n150_args.buffer_count)
+       fwrite(n150_bos, sizeof(*n150_bos), n150_args.buffer_count, save) != n150_args.buffer_count ||
+       fwrite(n150_sizes, sizeof(*n150_sizes), n150_args.buffer_count, save) != n150_args.buffer_count)
       abort();
    return n150_exec_count;
 }

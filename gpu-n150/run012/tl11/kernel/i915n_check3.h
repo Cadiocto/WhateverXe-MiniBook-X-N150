@@ -16,13 +16,24 @@ struct i915_vma;
  * can install an owner or submit a receipt. Verify the pinned batch and
  * its indirect buffers. Completion alone never proves a shader or write.
  */
+/* Only valid during verification, under the execbuffer locks.
+ * GPU addresses have already passed gen8_noncanonical_addr().
+ */
+#define I915N_CHECK3_MAX_OBJECTS 16
+struct i915n_check3_span {
+	struct i915_vma *vma;
+	u64 start, size;
+	u32 handle, write;
+};
+
 struct i915n_check3_owner {
 	int (*begin)(struct drm_file *, struct i915_gem_context *, const u32 *,
 		     struct n150_c3_grant *);
 	bool (*valid)(struct drm_file *, const struct n150_c3_grant *);
 	int (*arm)(struct drm_i915_gem_object *, struct n150_c3_binding *);
 	int (*verify)(struct i915_request *, struct i915_vma *, u32, u64,
-		      struct i915_vma *, u64 *);
+		      struct i915_vma *, const struct i915n_check3_span *,
+		      u32, u64 *);
 	int (*observe)(struct i915_request *, struct drm_i915_gem_object *,
 		       struct n150_c3_engine *);
 	int (*stop)(struct drm_i915_private *, struct n150_c3_stop *);

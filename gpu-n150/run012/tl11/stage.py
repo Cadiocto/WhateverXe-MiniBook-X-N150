@@ -52,8 +52,10 @@ def stage(src, out):
                     probe=[here/'iommu/probe.diff',here/'iommu'/('private-'+name+'.diff')]
                     git(d,'apply','--index','--whitespace=error-all',*probe)
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/service.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'kernel/scheduler.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'kernel/scheduler.diff')
                     git(d,'apply','--cached','-R',here/'iommu/service.diff')
                     git(d,'apply','--cached','-R',*probe)
                     git(d,'apply','--cached','-R',here/'iommu/data.diff')

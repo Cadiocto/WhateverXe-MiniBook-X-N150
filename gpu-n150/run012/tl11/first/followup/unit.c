@@ -18,7 +18,7 @@ typedef uint64_t u64;
 enum { RCS0, RENDER_CLASS, I915_VMA_LOCAL_BIND, I915N_LIVE };
 struct drm_file { bool valid; };
 struct i915_gem_context { bool closed; int refs; };
-struct drm_i915_gem_object { int refs, pins; };
+struct drm_i915_gem_object { int refs, pins; struct { u64 size; } base; };
 struct intel_timeline { int refs; };
 struct i915_gpu_error { u32 resets, engine_resets; };
 struct intel_gt {
@@ -50,7 +50,7 @@ struct eb_fence {
 	u64 value;
 	void *chain_fence;
 };
-struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound; };
+struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound, pinned; u64 offset; };
 struct eb_vma { struct i915_vma *vma; struct drm_i915_gem_exec_object2 *exec; u32 flags; };
 struct i915_execbuffer {
 	struct drm_i915_private *i915;
@@ -85,6 +85,8 @@ struct i915_execbuffer {
 #define i915n_release_blocked(d) ((d)->blocked)
 #define i915_gem_context_is_closed(ctx) ((ctx)->closed)
 #define is_batch_buffer(eb,i) ((i) < (eb)->num_batches)
+#define i915_vma_offset(v) ((v)->offset)
+#define i915_vma_is_pinned(v) ((v)->pinned)
 #define i915_vma_is_bound(v,f) ((v)->bound)
 #define i915_request_timeline(rq) ((rq)->timeline)
 #define i915_reset_count(e) ((e)->resets)
@@ -144,9 +146,13 @@ static bool valid(struct drm_file *file, const struct n150_c3_grant *g)
 	return file->valid && g->generation == 7;
 }
 static int verify(struct i915_request *rq, struct i915_vma *batch, u32 off,
-    u64 len, struct i915_vma *target, u64 *id)
+    u64 len, struct i915_vma *target, const struct i915n_check3_span *spans,
+    u32 count, u64 *id)
 {
 	assert(rq && !off && len == 64 && target != batch);
+	assert(count == 2 && spans[0].vma == batch && !spans[0].write &&
+	    spans[0].size == 65536 && spans[1].vma == target &&
+	    spans[1].write && spans[1].start == 65536 && spans[1].size == 12288);
 	verifications++;
 	*id = 97;
 	return 0;
@@ -170,7 +176,8 @@ int main(int argc, char **argv)
 	struct i915n_check3 *c = &d.i915n.check3;
 	struct drm_file file = { .valid = true };
 	struct i915_gem_context ctx = { .refs = 1 };
-	struct drm_i915_gem_object obj = { .pins = 1, .refs = 1 };
+	struct drm_i915_gem_object obj = { .pins = 1, .refs = 1, .base.size = 12288 };
+	struct drm_i915_gem_object code = { .pins = 1, .refs = 1, .base.size = 65536 };
 	struct i915n_check3_owner ops = { .valid = valid, .verify = verify, .observe = observe };
 	struct intel_gt gt = {0};
 	struct intel_engine_cs engine = { .gt = &gt, .class = RENDER_CLASS };
@@ -196,7 +203,7 @@ int main(int argc, char **argv)
 	const u64 pinned = EXEC_OBJECT_PINNED | EXEC_OBJECT_SUPPORTS_48B_ADDRESS | EXEC_OBJECT_ASYNC;
 	struct drm_i915_gem_exec_object2 bo[2] = {
 		{ .handle = 40, .flags = pinned | EXEC_OBJECT_CAPTURE },
-		{ .handle = 41, .flags = pinned | EXEC_OBJECT_WRITE }
+		{ .handle = 41, .offset = 65536, .flags = pinned | EXEC_OBJECT_WRITE }
 	};
 	struct drm_i915_gem_execbuffer2 a = {
 		.flags = I915_EXEC_NO_RELOC | I915_EXEC_BATCH_FIRST | I915_EXEC_RENDER |
@@ -204,8 +211,8 @@ int main(int argc, char **argv)
 		.buffer_count = 2, .batch_len = 64, .rsvd1 = 88,
 		.num_cliprects = 1, .cliprects_ptr = (uintptr_t)&signal
 	};
-	struct i915_vma vma[2] = {{ .vm = &ctx, .size = 65536, .bound = true },
-	    { .vm = &ctx, .size = 12288, .bound = true, .obj = &obj }};
+	struct i915_vma vma[2] = {{ .vm = &ctx, .size = 65536, .bound = true, .obj = &code, .pinned = true },
+	    { .vm = &ctx, .size = 12288, .bound = true, .obj = &obj, .pinned = true, .offset = 65536 }};
 	struct eb_vma ev[2] = {{ &vma[0], &bo[0], bo[0].flags }, { &vma[1], &bo[1], bo[1].flags }};
 	struct i915_execbuffer eb = {
 		.i915 = &d, .file = &file, .args = &a, .exec = bo, .gem_context = &ctx,
@@ -247,6 +254,8 @@ int main(int argc, char **argv)
 	REFUSE(a.rsvd1, 87);
 	REFUSE(a.batch_start_offset, 8);
 	REFUSE(a.batch_len, 0);
+	REFUSE(a.buffer_count, 1);
+	REFUSE(a.buffer_count, 17);
 	REFUSE(bo[0].flags, pinned | EXEC_OBJECT_WRITE);
 	REFUSE(bo[1].flags, pinned);
 	REFUSE(bo[1].flags, EXEC_OBJECT_WRITE);
@@ -265,6 +274,32 @@ int main(int argc, char **argv)
 	c->session.failed = 0; /* reset only the fixture for a fresh case */
 	c->session.primary = 0;
 	eb.i915n_signal_handle--;
+#define INVALID(expr,val) do { \
+	__typeof__(expr) oldval = (expr); (expr) = (val); \
+	assert(i915n_check3_capture(&eb) == -EPERM); \
+	assert(c->session.failed && !c->timeline && !verifications); \
+	c->session.failed = 0; c->session.primary = 0; (expr) = oldval; \
+} while (0)
+	INVALID(vma[0].bound, false);
+	INVALID(vma[1].pinned, false);
+	INVALID(vma[0].vm, &file);
+	INVALID(vma[0].obj, NULL);
+	INVALID(bo[0].handle, 41);
+	INVALID(bo[0].offset, 4096);
+	INVALID(vma[0].size, 0);
+	INVALID(code.base.size, 4096);
+	INVALID(ev[0].exec, &bo[1]);
+	INVALID(ev[1].flags, pinned);
+	INVALID(eb.batch_len[0], 32);
+	INVALID(eb.batch_start_offset, 8);
+	for (int k = 0; k < 4; ++k) {
+		u64 bad[] = {61440, 65537, (1ULL<<48)-4096, 1ULL<<48};
+		bo[1].offset = bad[k];
+		INVALID(vma[1].offset, bad[k]);
+	}
+	bo[1].offset = 65536;
+	puts("16 CHECK-3 range and VMA changes refused before verification");
+#undef INVALID
 	assert(!i915n_check3_capture(&eb));
 	assert(verifications == 1 && timeline.refs == 1 && rq.refs == 1);
 	assert(c->timeline == &timeline && c->rq == &rq);

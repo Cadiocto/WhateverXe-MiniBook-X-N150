@@ -11,7 +11,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	struct i915_gpu_error *error = &eb->i915->gpu_error;
 	struct i915_vma *target = NULL;
 	struct intel_engine_cs *engine;
-	unsigned int i;
+	struct i915n_check3_span spans[I915N_CHECK3_MAX_OBJECTS];
+	unsigned int i, j;
 	int err = -EPERM;
 
 	if (!c->owner)
@@ -31,10 +32,45 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	    !rq->context || READ_ONCE(engine->gt->reset.flags) ||
 	    rq->i915 != eb->i915 || !rq->fence.context || !rq->fence.seqno)
 		goto out;
+	if (!rq->context->vm || !eb->exec || !eb->args ||
+	    eb->args->buffer_count < 2 ||
+	    eb->args->buffer_count > I915N_CHECK3_MAX_OBJECTS ||
+	    eb->batch_start_offset || !eb->batch_len[0] ||
+	    eb->batch_len[0] != eb->args->batch_len)
+		goto out;
 	for (i = 0; i < eb->args->buffer_count; i++) {
 		struct eb_vma *ev = &eb->vma[i];
 
-		if (!ev->vma || ev->vma->obj != c->obj)
+		struct i915_vma *v = ev->vma;
+		const struct drm_i915_gem_exec_object2 *o = ev->exec;
+		struct i915n_check3_span *s = &spans[i];
+
+		if (!v || !v->obj || !o || o != &eb->exec[i] || !o->handle ||
+		    v->vm != rq->context->vm || !i915_vma_is_pinned(v) ||
+		    !i915_vma_is_bound(v, I915_VMA_LOCAL_BIND) ||
+		    !(o->flags & EXEC_OBJECT_PINNED) ||
+		    ((o->flags ^ ev->flags) & EXEC_OBJECT_WRITE))
+			goto out;
+		s->vma = v;
+		s->handle = o->handle;
+		s->write = !!(ev->flags & EXEC_OBJECT_WRITE);
+		s->start = i915_vma_offset(v);
+		s->size = v->size;
+		if (s->start != o->offset || !s->size ||
+		    s->size != v->obj->base.size ||
+		    ((s->start | s->size) & 4095) ||
+		    s->start >= (1ULL << 48) || s->size > (1ULL << 48) - s->start ||
+		    (!i && (s->write || eb->batch_len[0] > s->size)))
+			goto out;
+		for (j = 0; j < i; ++j) {
+			const struct i915n_check3_span *p = &spans[j];
+
+			if (p->handle == s->handle || p->vma->obj == v->obj ||
+			    (s->start < p->start + p->size &&
+			    p->start < s->start + s->size))
+				goto out;
+		}
+		if (v->obj != c->obj)
 			continue;
 		if (target || !ev->exec || ev->exec->handle != c->session.last.handle ||
 		    !(ev->flags & EXEC_OBJECT_WRITE) || is_batch_buffer(eb, i) ||
@@ -48,7 +84,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	c->reset = i915_reset_count(error);
 	c->engine_reset = i915_reset_engine_count(error, engine);
 	err = c->owner->verify(rq, eb->batches[0]->vma, eb->batch_start_offset,
-			       eb->batch_len[0], target, &c->fence_id);
+			       eb->batch_len[0], target, spans,
+			       eb->args->buffer_count, &c->fence_id);
 	if (err || !c->fence_id || i915n_memory_closed(eb->i915) ||
 	    !c->owner->valid(c->file, &c->session.last.grant)) {
 		err = err < 0 ? err : -EIO;

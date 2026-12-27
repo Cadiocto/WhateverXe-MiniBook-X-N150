@@ -179,7 +179,7 @@ index e087372eac0f6918429f0b42fd27d8db7eb57235..92c46d8fd50e52617947f1d734769522
 +	    eb->num_fences != 1 || eb->fences->dma_fence ||
 +	    eb->fences->chain_fence || eb->fences->value ||
 +	    a->rsvd1 != c->session.last.ctx_id || a->rsvd2 ||
-+	    a->batch_start_offset || !a->batch_len ||
++	    a->batch_start_offset || !a->batch_len || a->buffer_count < 2 || a->buffer_count > I915N_CHECK3_MAX_OBJECTS ||
 +	    a->flags != (I915_EXEC_NO_RELOC | I915_EXEC_BATCH_FIRST |
 +			 I915_EXEC_HANDLE_LUT | I915_EXEC_FENCE_ARRAY |
 +			 I915_EXEC_RENDER) ||
