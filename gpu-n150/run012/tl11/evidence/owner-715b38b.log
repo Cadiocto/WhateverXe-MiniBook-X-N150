@@ -1,0 +1,12 @@
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once

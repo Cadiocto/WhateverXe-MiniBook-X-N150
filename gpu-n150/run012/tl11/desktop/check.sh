@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Private tree, no devices, no X server. Requires TL09 base, Rust, Mesa and FFmpeg.
+# Private tree, no devices, no X server. Requires a staged TL11 view, Rust, Mesa and FFmpeg.
 set -euo pipefail
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 export PYTHONDONTWRITEBYTECODE=1 LC_ALL=C MESA_SHADER_CACHE_DISABLE=true
@@ -9,6 +9,7 @@ unset WAYLAND_DISPLAY DISPLAY
 here=$(dirname "$(realpath "$0")")
 earlier="$here/../../tl09/graphics"
 base=$(realpath "$1")
+python3 -IB "$here/verify.py" "$base"
 out=$(realpath -m "$2")
 mkdir "$out"
 mkdir "$out/tmp"

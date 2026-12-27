@@ -78,7 +78,7 @@ int main(void)
         CHECK(!advance(0,rec->nr_gen));
     }
     outprint("8 unpublished allocation rollbacks, no retained DMA or stale link\n");
-    /* Each of the six phases independently rechecks unknown leaf data,
+    /* Each of the seven boundaries independently rechecks unknown leaf data,
      * dangling software pointers and permissions. Never consume a stamp. */
     for (unsigned step=0;step<7;step++)
         for(int damage=0;damage<12;damage++){

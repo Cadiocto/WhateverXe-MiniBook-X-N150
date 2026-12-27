@@ -27,6 +27,6 @@ bash "$ten/gem/check.sh" "$check/work" "$out/tests/gate/retire" "$inp/c893" "$ro
 bash "$v/first/check.sh" "$out/check3" "$check/work"
 bash "$v/first/gate.sh" "$out/check3" "$out/tests/gate"
 if [[ ${5:-} == full ]]; then
-    bash "$v/desktop/check.sh" "$root" "$out/desktop"
+    bash "$v/desktop/check.sh" "$check" "$out/desktop"
 fi
 echo 'TL11 Linux-only tests complete. HOLD.'

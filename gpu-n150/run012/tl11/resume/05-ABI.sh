@@ -35,10 +35,10 @@ for a in A0 A1; do
     inspect "$paired/$a/linuxkpi.host.o"
     one "$entry" T
     one "$provider" U
-    inspect "$tests/$a/linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o"
+    inspect "$tests/gate/$a/linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o"
     one "$entry" T
     one "$provider" U
-    inspect "$tests/$a-combined.o"
+    inspect "$tests/gate/$a-combined.o"
     one "$entry" T
     one "$provider" T
     echo "$a: TL11 dormant and buffer symbols consistent on Linux"

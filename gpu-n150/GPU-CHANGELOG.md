@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL11 · 2026-12-27T18:36:15+05:00 · 84 сценария на каждом варианте
+
+На коде 715b38bb57d08a5d1dc170ecdfd2d223a1397fab, после d0afc06c9c4e8b34128efdd3e17ff0a762fb3f2f, bash "$v/owner/check.sh" "$repo" "$run/integration" "$run/early-84" завершился с кодом 0. На A0 и A1 по 7 × 12 повреждений, 8 откатов, 5 отказов, 4 вызова обёртки и один цикл в памяти, 3072 слова, единственное изменение от CPU. Журнал gpu-n150/run012/tl11/evidence/owner-715b38b.log. Изменения в retire на 8 расписаниях каждого варианта прошли в общем прогоне до этапа PCI.
+
+Исправлены входы desktop в integrate.sh. Новая проверка desktop/verify.py отвергла устаревшие исходники TL09 и приняла A0, A1 и DDI из TL11. В resume/05-ABI.sh исправлено отсутствие gate/ в двух путях. Снимок ZIP сохранён без изменений. Требуется контроль на полной паре. Продолжается integrate.sh full, первая незавершённая команда tail -n 40 "$run/run.log". Затем bash "$v/desktop/check.sh" "$run/integration/view" "$run/desktop-current" и сборки по 03. Нет нового CI и аппаратного допуска. Открыты консоль, XLATE, остановка GT/GuC, DRAIN и CHECK-3.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T18:32:53+05:00 · Восстановление и запуск проверки
 
 Вход 24cb13fb103e8987396fb20db76010e73194f0ef, дерево 529a3a7edfdd877d69151b776cd4af290515f846, код 715b38bb57d08a5d1dc170ecdfd2d223a1397fab. Снимок TL11 из этой ветки 314e4e57d19b4cdbcf6842838814ed7f7dd470518f05de262687efe9f095b7ad, 45/45, инструкции совпали. Внешний TL10-REVIEW-TL11 fda752409a642732d005f15532b077059e01ac2f09b909ab85d731fb6b2c7699 и вложенный c241f303ea657d02d327cba76361d33bb429c5e5cfb36f5cdaff4dec0233ffce сверены. Получен полный illumos-gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67.
