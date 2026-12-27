@@ -1,0 +1,173 @@
+diff --git a/composition/composition.h b/composition/composition.h
+index 0dda8a31312421b3c0231354539a9ed165ec21ae..287e4cc5fa0a445663ee393afa8a7c57f680bca8 100644
+--- a/composition/composition.h
++++ b/composition/composition.h
+@@ -38,6 +38,10 @@ struct n150_frame {
+ int n150_draw_image(struct n150_frame *, struct n150_rotate *, EGLImageKHR,
+     GLsync producer_done, bool, bool);
+ int n150_draw(struct n150_frame *, struct n150_rotate *, unsigned, bool, bool);
++/* The owner must retain the previous destination contents, repair all damage
++ * since the last use of this particular buffer and invalidate on resize. */
++int n150_draw_damage(struct n150_frame *, struct n150_rotate *, unsigned, bool, bool,
++    const struct n150_box *, unsigned);
+ /* Returns 0 if free, 1 if cancellation needs poll, -1 if disallowed. */
+ int n150_discard(struct n150_frame *);
+ /* -1 on failure. Only N150_COMPLETE authorizes a Present request. */
+diff --git a/composition/frame.c b/composition/frame.c
+index 9400bbfd07e41d3fbf98bc861511de5b500cac2c..bfb3aaa96027fd6f28a889343e152392e98bf5cb 100644
+--- a/composition/frame.c
++++ b/composition/frame.c
+@@ -121,6 +121,20 @@ int n150_draw(struct n150_frame *f, struct n150_rotate *pass,
+ 	return draw_texture(f, pass, source, source_top, target_top);
+ }
+ 
++int n150_draw_damage(struct n150_frame *f, struct n150_rotate *pass,
++    unsigned source, bool source_top, bool target_top,
++    const struct n150_box *dirty, unsigned count)
++{
++	if (!can_draw(f) || !f->rb || !f->target || !pass || !pass->program || !pass->fbo ||
++	    !source || source == f->staging || !n150_valid_damage(dirty, count))
++		return -1;
++	f->phase = N150_HOLD;
++	if (n150_rotate_damage(pass, source, f->write_fb, source_top, target_top,
++	    dirty, count))
++		return -1;
++	return finish_later(f, N150_RENDERING);
++}
++
+ /* Producer and consumer contexts must share a GL object namespace.
+  * Producer retains the EGLImage and GLsync and flushes before handoff.
+  * A raw XSync fence, XID or DMA-BUF fd is NOT a GLsync. */
+diff --git a/display/rotate/hostgl.h b/display/rotate/hostgl.h
+index f9c96163fe0a7f758c8ae8bec7a527b5f1a052db..879c14c0cf01070ba6afcde75d979fdec1e4b891 100644
+--- a/display/rotate/hostgl.h
++++ b/display/rotate/hostgl.h
+@@ -38,6 +38,7 @@ extern void glFramebufferTexture2D(unsigned,unsigned,unsigned,unsigned,int);
+ extern unsigned glCheckFramebufferStatus(unsigned);
+ extern void glDrawBuffers(int, const unsigned *);
+ extern void glReadBuffer(unsigned);
++extern void glScissor(int,int,int,int),glEnable(unsigned);
+ extern void glDisable(unsigned),glUseProgram(unsigned),glUniform2i(int,int,int);
+ extern void glViewport(int,int,int,int),glDrawArrays(unsigned,int,int);
+ #define GL_TEXTURE_IMMUTABLE_FORMAT 0x912F
+diff --git a/display/rotate/rotate.c b/display/rotate/rotate.c
+index 9d4b81ec13b285e421cfcf59f43e3f2673cbe2b4..a80d346ee738d463d7bc2b7212e990da324e3abf 100644
+--- a/display/rotate/rotate.c
++++ b/display/rotate/rotate.c
+@@ -116,29 +116,32 @@ static bool bind_texture(unsigned name, int width, int height)
+ 	return glGetError() == GL_NO_ERROR && w == width && h == height && fmt == GL_RGBA8;
+ }
+ 
+-int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
+-    bool desktop_top, bool output_top)
++/* Keep the existing staging path intact. For a known destination FBO,
++ * repaint only the transformed subset in place and avoid the second blit. */
++static int draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
++    unsigned framebuffer, bool desktop_top, bool output_top,
++    const struct n150_box *dirty, unsigned count)
+ {
+ 	int result = -1;
+-	if (!ctx || !ctx->program || !ctx->fbo || !desktop || !output ||
+-	    desktop == output || glGetError() != GL_NO_ERROR)
++	if (!ctx || !ctx->program || !ctx->fbo || !desktop || desktop == output ||
++	    glGetError() != GL_NO_ERROR)
+ 		return -1;
+ 	glActiveTexture(GL_TEXTURE0);
+ 	glBindSampler(0, 0);
+-	if (!bind_texture(output, 1200, 1920) || !bind_texture(desktop, 1920, 1200)) {
++	if ((output && !bind_texture(output, 1200, 1920)) ||
++	    !bind_texture(desktop, 1920, 1200)) {
+ 		glBindTexture(GL_TEXTURE_2D, 0);
+ 		return -1;
+ 	}
+-	glBindFramebuffer(GL_FRAMEBUFFER, ctx->fbo);
+-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+-	    GL_TEXTURE_2D, output, 0);
++	glBindFramebuffer(GL_FRAMEBUFFER, output ? ctx->fbo : framebuffer);
++	if (output)
++		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++		    GL_TEXTURE_2D, output, 0);
+ 	/* A reused FBO can still be complete with its draw buffer disabled. */
+ 	const unsigned color = GL_COLOR_ATTACHMENT0;
+ 	glDrawBuffers(1, &color);
+ 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+ 		goto done;
+-	/* This dedicated context always produces a complete frame. A stale
+-	 * damage rect or alpha-only mask must not silently preserve old pixels. */
+ 	glDisable(GL_SCISSOR_TEST);
+ 	glDisable(GL_RASTERIZER_DISCARD);
+ 	glDisable(GL_CULL_FACE);
+@@ -152,14 +155,42 @@ int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
+ 	glUniform2i(ctx->orientation, desktop_top, output_top);
+ 	glViewport(0, 0, 1200, 1920);
+ 	if (glGetError() == GL_NO_ERROR) {
+-		glDrawArrays(GL_TRIANGLES, 0, 3);
++		if (!count) {
++			glDrawArrays(GL_TRIANGLES, 0, 3);
++		} else {
++			glEnable(GL_SCISSOR_TEST);
++			for (unsigned i = 0; i < count; ++i) {
++				struct n150_box b = dirty[i];
++				glScissor(1200 - b.y - b.h,
++				    output_top ? b.x : 1920 - b.x - b.w, b.h, b.w);
++				glDrawArrays(GL_TRIANGLES, 0, 3);
++			}
++			glDisable(GL_SCISSOR_TEST);
++		}
+ 		result = 0;
+ 	}
+ done:
+-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+-	    GL_TEXTURE_2D, 0, 0);
++	if (output)
++		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++		    GL_TEXTURE_2D, 0, 0);
+ 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+ 	glBindTexture(GL_TEXTURE_2D, 0);
+ 	glUseProgram(0);
+ 	return glGetError() == GL_NO_ERROR ? result : -1;
+ }
++
++int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
++    bool desktop_top, bool output_top)
++{
++	if (!output)
++		return -1;
++	return draw(ctx, desktop, output, 0, desktop_top, output_top, 0, 0);
++}
++
++int n150_rotate_damage(struct n150_rotate *ctx, unsigned desktop, unsigned framebuffer,
++    bool desktop_top, bool output_top, const struct n150_box *dirty, unsigned count)
++{
++	if (!framebuffer || !n150_valid_damage(dirty, count))
++		return -1;
++	return draw(ctx, desktop, 0, framebuffer, desktop_top, output_top, dirty, count);
++}
+diff --git a/display/rotate/rotate.h b/display/rotate/rotate.h
+index 0ccea8e44728c84dfb7e94a39fe5986ad6f5fa21..73f4defcf23d5649dd727e2689216b397b333322 100644
+--- a/display/rotate/rotate.h
++++ b/display/rotate/rotate.h
+@@ -21,4 +21,23 @@ int n150_rotate_init(struct n150_rotate *ctx);
+ int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
+     bool desktop_top, bool output_top);
+ void n150_rotate_fini(struct n150_rotate *ctx);
++/* Half-open logical rectangles measured from the top left. */
++struct n150_box { int x, y, w, h; };
++enum { N150_DIRTY_MAX = 16 };
++static inline bool n150_valid_damage(const struct n150_box *dirty, unsigned count)
++{
++	if (!dirty || !count || count > N150_DIRTY_MAX)
++		return false;
++	for (unsigned i = 0; i < count; ++i) {
++		struct n150_box b = dirty[i];
++		if (b.x < 0 || b.y < 0 || b.w <= 0 || b.h <= 0 ||
++		    b.x > 1920 - b.w || b.y > 1200 - b.h)
++			return false;
++	}
++	return true;
++}
++/* Internal. Destination is the validated, retained 1200x1920 renderbuffer
++ * in n150_frame.write_fb. The caller guarantees source/destination isolation. */
++int n150_rotate_damage(struct n150_rotate *, unsigned, unsigned, bool, bool,
++    const struct n150_box *, unsigned);
+ #endif

@@ -1,0 +1,34 @@
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+cd3949c419c807d69fbe0c5ae05c7bc070513cfba8b1be0c22cb61024e6abcdb  frame.o
+566b000b894574d8ce0a66599dea01071ab524dd82950c1aea60f56bd18bbedb  rotate.o
+d8469a8848ff95b01cfb6ab740e5154f0f2b9cfead8ef74483fb824f6d3af8b7  canvas.o
+ed3d8ef0ad862a760005172d5fc758a4d130196409873c5f5c518b1aeac8315d  scene.o
+ 0x0000000000000001 (NEEDED)             Shared library: [libEGL.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGLESv2.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+frames=32 pixels=73728000 scroll_kept=10970598 scroll_painted=4847919
+rotate_to_fence_us p50=38997 p95=101927 p99=103387 test_cpu_us=4706866 test_wall_us=4112371
+mixed 2D+3D=8 cancelled=1 total_frames=40 total_pixels=92160000
+Two retained outputs, window moves, clipped cursor and scroll PASS (CPU only)
+rejected=scroll mismatch frame=5 logical=251,901 stored=298,251 rgba=138,154,198,255 expected=135,155,167,255
+rejected=edge mismatch frame=2 logical=1783,981 stored=218,136 rgba=198,107,93,255 expected=118,11,50,255
+rejected=age mismatch frame=4 logical=1517,1104 stored=95,1517 rgba=32,59,103,255 expected=221,237,109,255
+rejected=rotation mismatch frame=0 logical=0,1199 stored=0,0 rgba=140,64,160,255 expected=13,175,49,255
+rejected=fence HOLD verified
+rejected=wait HOLD verified
+rejected=layer mismatch frame=32 logical=578,1162 stored=37,1341 rgba=224,194,24,255 expected=12,25,35,255
+rejected=producer_wait HOLD verified
+rejected=layer_wait HOLD verified
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+CPU reference only. No Iris, Present, Xorg, input device or physical scanout tested.

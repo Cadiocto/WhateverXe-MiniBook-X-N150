@@ -13,7 +13,9 @@ rootnex=lkpi[:3]+[lkpi[4],'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
     'immu_retire_batch','immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude']
 genunix=drm+[lkpi[3],'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held']
 private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel',
-    'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect']
+    'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect',
+    'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe']
+loader=['mod_hold_dev_by_major','mod_rele_dev_by_major']
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -59,7 +61,7 @@ def prepare(base,out,profile,source=None):
     special=profile=='paired'
     result['gate_cppflags']=defines if special else ''
     result['symbols']={'linuxkpi':private if special else [],
-        'drm_core':['drm_illumos_gem_revoke_mappings'],
+        'drm_core':['drm_illumos_gem_revoke_mappings','drm_illumos_npe_register'],
         'genunix':genunix if special else [],
         'rootnex':rootnex if special else [],
         'iommulib':['iommulib_npe_pin','iommulib_npe_unpin'] if special else [],
@@ -104,17 +106,18 @@ def prepare(base,out,profile,source=None):
                 require(ld.count(marker)==1,'native linuxkpi link command')
                 link.write_text(ld.replace(marker,marker+' -N drv/rootnex'))
                 sp.run(['sh','-n',link],check=True)
-                (priv/'private.d/npe.txt').write_text(''.join(n+'\t# TL11 paired Gate only\n' for n in lkpi))
+                (priv/'private.d/npe.txt').write_text(''.join(n+'\t# TL11 paired Gate only\n' for n in lkpi+loader))
                 sp.run(['sh','-n',flags],check=True)
             outdir=Path(tmp)/a
             outdir.mkdir()
             sp.run(['sh',priv/'gates.sh','private',outdir],check=True)
             mp=(outdir/'private.mapfile').read_text().splitlines()
-            for sym in lkpi:
+            for sym in lkpi+loader:
                 require(sum(line.strip().startswith(sym+'\t') for line in mp)==int(special),'private scope '+sym)
             for f in (priv.parent/'drm/drm_core/drm_core.mapfile',
                       priv.parent.parent/'drm/drm_facade.mapfile'):
                 require(f.read_text().count('drm_illumos_gem_revoke_mappings')==1,'revoke scope')
+                require(f.read_text().count('drm_illumos_npe_register')==1,'private DRM scope')
             counts=[]
             for display in ('0','1'):
                 data=sp.check_output(['sh',root/'usr/src/tools/build/tus.sh','i915'],

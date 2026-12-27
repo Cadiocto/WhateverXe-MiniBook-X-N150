@@ -18,7 +18,7 @@ p="$v/../../tl10/platform"
 printf '%s\n' '#undef curthread' 'extern kthread_t *host_current(void);' \
     '#define curthread host_current()' > "$out/peer.c"
 sed '/^int advance(/,$d' "$p/recipient.c" >> "$out/peer.c"
-cat "$v/active.c" >> "$out/peer.c"
+cat "$v/active.c" "$v/probe.c" >> "$out/peer.c"
 # Reuse the pinned two-variant LinuxKPI compile and sanitizer settings.
 test "$(grep -cF '"$out/test.c" "$out/bar.o"' "$p/link.sh")" = 1
 bash -c "$(sed 's|"$out/test.c" "$out/bar.o"|"$out/test.c" "$out/video.c" "$out/pcie.c" "$out/bar.o"|' "$p/link.sh")" \

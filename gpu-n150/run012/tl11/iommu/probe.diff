@@ -1,0 +1,569 @@
+diff --git a/usr/src/uts/common/drm/drm_facade.mapfile b/usr/src/uts/common/drm/drm_facade.mapfile
+index f64736a1f96935adcc8b8e5105a5181b15b91cfb..48b0c2fe1d67418a750fd0ad6604fa645d83b541 100644
+--- a/usr/src/uts/common/drm/drm_facade.mapfile
++++ b/usr/src/uts/common/drm/drm_facade.mapfile
+@@ -101,6 +101,7 @@ SYMBOL_SCOPE {
+ 		drm_illumos_gem_object_put_deferred	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_finish	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_revoke_mappings	{ FLAGS = EXTERN };
++		drm_illumos_npe_register	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_init	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_ready	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_sg_cookie	{ FLAGS = EXTERN };
+diff --git a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile b/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
+index e28a0cbef1453a71b0c9be7ed8e8e48d21095d05..6d129f02d59b9e1d132fa8c2f0220f829ff3eaa3 100644
+--- a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
++++ b/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
+@@ -107,6 +107,7 @@ SYMBOL_SCOPE {
+ 		drm_illumos_gem_object_put_deferred;
+ 		drm_illumos_gem_private_finish;
+ 		drm_illumos_gem_revoke_mappings;
++		drm_illumos_npe_register;
+ 		drm_illumos_gem_private_init;
+ 		drm_illumos_gem_private_ready;
+ 		drm_illumos_gem_sg_cookie;
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
+index 20a452f72b9dcd735cbf5f6c23cb0d218abe3d64..2876493438f457706312b9cdb36b05b1b038cc6c 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
+@@ -161,6 +161,56 @@ pub unsafe extern "C" fn drm_dev_register(dev: *mut f::drm_device, flags: u64) -
+     }
+ }
+ 
++/// Private kernel client on a display node pinned by the nexus. No
++/// OwnNode, public minor, KMS, query table or normal DMA path is created.
++///
++/// # Safety
++/// Caller owns the unpublished allocation and keeps the original node
++/// and both driver modules live until final teardown, including on error.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn drm_illumos_npe_register(dev: *mut f::drm_device, dip: *mut f::dev_info_t) -> i32 {
++    #[cfg(not(feature = "npe-revoke"))]
++    {
++        let _ = (dev, dip);
++        neg(Errno::ENODEV)
++    }
++    #[cfg(feature = "npe-revoke")]
++    {
++        let core = match unregistered(dev) {
++            Ok(c) => c,
++            Err(e) => return neg(e),
++        };
++        if dip.is_null() || core.dip.as_raw().cast::<f::dev_info_t>() != dip || core.kms.is_some()
++            || core.lkms.is_some() || core.setup.lock().dma.is_some() || core.info().name != c"i915"
++        {
++            return neg(Errno::EINVAL);
++        }
++        // SAFETY: exclusive probe callback on a held device in thread context.
++        let ctx = unsafe { super::sleepable() };
++        // SAFETY: the C caller owns this fresh allocation. Limit the
++        // facade capabilities before any GEM or fence user can enter.
++        unsafe {
++            (*dev).driver_features &= f::DRIVER_GEM | f::DRIVER_SYNCOBJ | f::DRIVER_SYNCOBJ_TIMELINE;
++            core.set_features(crate::devcore::features(core.table, (*dev).driver_features));
++        }
++        let d = match Device::attach_private(core.dip, CDriver::new(NonNull::from(core)), &ctx) {
++            Ok(d) => Box::new(d),
++            Err(_) => return neg(Errno::EINVAL),
++        };
++        // SAFETY: no public DDI, KMS or Linux opens can reach the allocation.
++        unsafe {
++            (*dev).primary = ptr::null_mut();
++            (*dev).render = ptr::null_mut();
++            (*dev).unique = unique_ptr(core);
++            (*dev).vma_offset_manager = ptr::null_mut();
++            (*dev).registered = true;
++        }
++        core.publish(Box::into_raw(d));
++        core.setup.lock().registered = true;
++        0
++    }
++}
++
+ /// The registration proper: the core device with its minor nodes,
+ /// published for facade calls and in the device table. Returns the
+ /// published device.
+@@ -248,18 +298,20 @@ pub(crate) unsafe fn unregister(dev: *mut f::drm_device, core: &DevCore) -> i32
+     // The checks run on the published device, which stays where it is and
+     // keeps working if they refuse: nothing moves before the detach is
+     // certain.
+-    let index = {
++    let (index, private) = {
+         let Some(d) = core.device() else { return neg(Errno::EINVAL) };
+         if d.detach_check(&ctx).is_err() {
+             return neg(Errno::EBUSY);
+         }
+-        d.index()
++        (d.index(), d.is_private())
+     };
+     // Out of the device table (no entry point finds it any more), then the
+     // KMS code's unregister_dev (facade 2.0; once, and not again after an
+     // unplug ran it), then out of the facade (waiting for every call that
+     // uses it), then torn down and freed with the minor nodes.
+-    crate::table::withdraw(index);
++    if !private {
++        crate::table::withdraw(index);
++    }
+     lkms_unregister(core, &ctx);
+     let raw = core.withdraw();
+     if raw.is_null() {
+@@ -311,9 +363,13 @@ pub unsafe extern "C" fn drm_dev_illumos_unplug(dev: *mut f::drm_device) -> i32
+     let Some(d) = core.device() else { return 0 };
+     // Out of the table first, so that no open slips in between the check
+     // and the withdrawal; back in if the check refuses.
+-    crate::table::withdraw(d.index());
++    if !d.is_private() {
++        crate::table::withdraw(d.index());
++    }
+     if d.user_check().is_err() {
+-        crate::table::publish(&d);
++        if !d.is_private() {
++            crate::table::publish(&d);
++        }
+         return neg(Errno::EBUSY);
+     }
+     core.setup.lock().unplugged = true;
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index c169408b48601ae1083533379e034592f3c0fcb7..4298b856c241eb6f7658f190e939508c3668e173 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -261,8 +261,15 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+  * detach calls remove() and releases the device's managed resources.
+  * DDI_SUSPEND/DDI_RESUME are refused (DDI_FAILURE).
+  */
++#if defined(LKPI_NPE_RETIRE) || defined(IMMU_NPE_RETIRE)
++struct dev_ops;
++extern int lkpi_npe_bind(struct dev_ops *, struct pci_driver *);
++extern void lkpi_npe_unbind(struct dev_ops *, struct pci_driver *);
++#endif
+ #ifdef LKPI_NPE_RETIRE
+ struct lkpi_npe_stage;
++extern int lkpi_npe_probe(struct lkpi_npe_stage *, dev_info_t *, uint32_t *,
++    size_t, int *);
+ extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
+ struct drm_device;
+ struct dma_resv;
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+index 2819f4b16e70aeccc0779d8b17f0971f53d9a43c..069adf22d0e766d277ff1a812c28f56900a53491 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_drm.c
+@@ -504,10 +504,18 @@ lkpi_devm_drm_dev_alloc(struct device *parent,
+ 	struct inode *inode;
+ 	void *p;
+ 	int ret;
++#ifdef LKPI_NPE_RETIRE
++	int held;
++#endif
+ 
+ 	if (parent == NULL || lkpi_dev_dip(parent) == NULL ||
+ 	    !lkpi_pci_devres_open(parent))
+ 		return (ERR_PTR(-EINVAL));
++#ifdef LKPI_NPE_RETIRE
++	held = lkpi_pci_private_drm(parent);
++	if (held < 0 || (held && (!driver || driver->illumos_lkms)))
++		return (ERR_PTR(-EPERM));
++#endif
+ 	ld = driver_copy(driver, parent);
+ 	if (ld == NULL)
+ 		return (ERR_PTR(-ENOMEM));
+@@ -555,6 +563,18 @@ lkpi_devm_drm_dev_alloc(struct device *parent,
+ 	 * adaptive mutex without an interrupt cookie, which the low-level
+ 	 * handlers request_irq() accepts may take (mutex_init(9F)).
+ 	 */
++#ifdef LKPI_NPE_RETIRE
++	/* The console still owns this dip. Do not publish minor nodes or
++	 * claim an OwnNode for generic DMA outside DDI_ATTACH. */
++	if (held) {
++		if (lkpi_pci_private_drm(parent) != 1)
++			return (ERR_PTR(-EIO));
++		ret = drm_illumos_npe_register(drm, lkpi_dev_dip(parent));
++		if (ret || !drm->registered || drm->primary || drm->render)
++			return (ERR_PTR(ret < 0 ? ret : -EIO));
++		return (p);
++	}
++#endif
+ 	if ((ret = (drm_dev_register)(drm, 0)) != 0)
+ 		return (ERR_PTR(ret));
+ 	lkpi_drm_set_kdev(drm);
+@@ -576,6 +596,11 @@ lkpi_drm_dev_register(struct drm_device *dev, unsigned long flags)
+ {
+ 	int ret;
+ 
++#ifdef LKPI_NPE_RETIRE
++	/* A private device may never be promoted to a user-facing one. */
++	if (lkpi_pci_private_drm(dev->dev) != 0)
++		return (-EPERM);
++#endif
+ 	/* A devm_drm_dev_alloc() device is registered already (above). */
+ 	if (!dev->registered && (ret = (drm_dev_register)(dev, flags)) != 0)
+ 		return (ret);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+index 00cea78ecbad14e09d1692470914184959e7cbd7..5440f20b462ad31ef0915e98b625709cfd1abdae 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_internal.h
+@@ -155,6 +155,10 @@ extern void lkpi_dma_drain_cancel(void);
+ extern int lkpi_pci_phys_lookup(resource_size_t phys, size_t size,
+     dev_info_t **dipp, uint_t *regnump, off_t *offp, void **owner, uint64_t *span);
+ struct drm_device;
++#ifdef LKPI_NPE_RETIRE
++extern int lkpi_pci_private_drm(struct device *);
++extern int drm_illumos_npe_register(struct drm_device *, dev_info_t *);
++#endif
+ extern bool lkpi_drm_is_owner(struct drm_device *);
+ extern bool lkpi_drm_finalizing(struct drm_device *);
+ extern bool lkpi_drm_arm(struct device *, struct drm_device **);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 466e193d584c1a17df5524832de46ca5606a205c..373379cac563a9029784b72f845365b5ada62d43 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -162,6 +162,9 @@ struct lkpi_pdev {
+ 	bool lp_claim_done;
+ 	bool lp_closed;
+ 	bool lp_mutated;
++#ifdef LKPI_NPE_RETIRE
++	struct lkpi_npe_stage *lp_stage; /* never a normal DDI attachment */
++#endif
+ 	kthread_t *lp_busy_thread;	/* (lkpi_pci_lock) in probe/remove */
+ };
+ 
+@@ -519,6 +522,67 @@ lkpi_pci_fini(void)
+ 	(mutex_destroy)(&lkpi_pci_lock);
+ }
+ 
++#ifdef LKPI_NPE_RETIRE
++/*
++ * The headless i915n module pairs its own dev_ops with the PCI table
++ * it registered. mod_install publishes those dev_ops only after this
++ * pairing succeeds. Neither an unverified table nor a callback supplied
++ * by an initiator can act as probe.
++ */
++static struct dev_ops *lkpi_i915_ops;
++static struct pci_driver *lkpi_i915_table;
++static struct lkpi_npe_stage *lkpi_i915_reserved;
++
++static bool
++lkpi_i915_unique(struct pci_driver *drv)
++{
++	int i, count = 0;
++
++	if (!drv || !drv->name || strcmp(drv->name, "i915") ||
++	    !drv->id_table || !drv->probe || !drv->remove)
++		return (false);
++	for (i = 0; i < LKPI_PCI_MAX_DRIVERS; i++) {
++		struct pci_driver *p = lkpi_pci_drivers[i];
++
++		if (p && p->name && !strcmp(p->name, "i915")) {
++			if (p != drv)
++				return (false);
++			count++;
++		}
++	}
++	return (count == 1);
++}
++
++int
++lkpi_npe_bind(struct dev_ops *ops, struct pci_driver *drv)
++{
++	int err = EBUSY;
++
++	mutex_enter(&lkpi_pci_lock);
++	if (ops && !lkpi_pci_draining && !lkpi_i915_ops &&
++	    !lkpi_i915_table && !lkpi_i915_reserved && lkpi_i915_unique(drv)) {
++		lkpi_i915_ops = ops;
++		lkpi_i915_table = drv;
++		err = 0;
++	}
++	mutex_exit(&lkpi_pci_lock);
++	return (err);
++}
++
++/* Only after failed install or successful module removal. A live hold
++ * prevents mod_remove, so a client can never revoke a running callback. */
++void
++lkpi_npe_unbind(struct dev_ops *ops, struct pci_driver *drv)
++{
++	mutex_enter(&lkpi_pci_lock);
++	if (!lkpi_i915_reserved && lkpi_i915_ops == ops && lkpi_i915_table == drv) {
++		lkpi_i915_ops = NULL;
++		lkpi_i915_table = NULL;
++	}
++	mutex_exit(&lkpi_pci_lock);
++}
++#endif
++
+ /* --- drivers ------------------------------------------------------------ */
+ 
+ int
+@@ -552,6 +616,10 @@ pci_unregister_driver(struct pci_driver *drv)
+ 
+ 	mutex_enter(&lkpi_pci_lock);
+ 	for (i = 0; i < LKPI_PCI_MAX_DRIVERS; i++) {
++#ifdef LKPI_NPE_RETIRE
++		if (lkpi_i915_table == drv)
++			break;
++#endif
+ 		if (lkpi_pci_drivers[i] == drv)
+ 			lkpi_pci_drivers[i] = NULL;
+ 	}
+@@ -2439,10 +2507,13 @@ struct lkpi_npe_stage {
+ 	const struct lkpi_pci_grant *owner;
+ 	uint64_t gen, bus;
+ 	struct drm_gem_object gem;
++	struct dev_ops *ops;
++	major_t major;
++	void *console;
+ 	unsigned int last;
+ };
+ enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
+-    LKPI_RETIRING, LKPI_SPENT, LKPI_HELD, LKPI_DATA, LKPI_GEM };
++    LKPI_RETIRING, LKPI_SPENT, LKPI_HELD, LKPI_DATA, LKPI_GEM, LKPI_PROBING };
+ 
+ int
+ lkpi_npe_prepare(dev_info_t *dip, struct lkpi_npe_stage **out)
+@@ -2452,7 +2523,8 @@ lkpi_npe_prepare(dev_info_t *dip, struct lkpi_npe_stage **out)
+ 	if (!dip || !out || *out)
+ 		return (EINVAL);
+ 	s = kmem_zalloc(sizeof (*s), KM_SLEEP);
+-	if (!lkpi_pci_reserve_node(dip, &s->pending)) {
++	s->console = ddi_get_driver_private(dip);
++	if (!s->console || !lkpi_pci_reserve_node(dip, &s->pending)) {
+ 		kmem_free(s, sizeof (*s));
+ 		return (EBUSY);
+ 	}
+@@ -2659,7 +2731,10 @@ lkpi_npe_drain_command(struct lkpi_npe_stage *s, dev_info_t *dip,
+ 	    lp->lp_bar_generation != gen || lp->lp_cfg_fault || lp->lp_closed)
+ 		return (EIO);
+ 	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
+-	if (state == LKPI_RETIRING && !lp->lp_mutated && !lp->lp_probe_started &&
++	if (state == LKPI_RETIRING && !lp->lp_mutated &&
++	    (!lp->lp_probe_started || (lp->lp_stage == s && lp->lp_driver_held &&
++	    lp->lp_cmd_thread == curthread && lp->lp_busy_thread == curthread &&
++	    s->ops && s->ops == lkpi_i915_ops && s == lkpi_i915_reserved)) &&
+ 	    !lp->lp_probe_active && !lp->lp_claim_done && !lp->lp_owner &&
+ 	    !lkpi_io_read(lp) && lp->lp_grant->command == PCI_COMMAND_MEMORY) {
+ 		*value = PCI_COMMAND_MEMORY;
+@@ -2837,6 +2912,188 @@ end:
+ 	return (err);
+ }
+ 
++static void lkpi_pci_finish_callback(struct lkpi_pdev *);
++
++/*
++ * The parent keeps the existing vgatext child. Never enter ordinary
++ * lkpi_pci_attach or publish the wrapper to PCI searches. The pending
++ * node prevents another attach and pins the layer through reboot. Only
++ * the headless driver can participate, including for a refused probe.
++ */
++static bool
++lkpi_npe_callback(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
++{
++	return (s && s->lp == lp && lp->lp_stage == s && lp->lp_probe_active &&
++	    lp->lp_cmd_thread == curthread && lp->lp_busy_thread == curthread &&
++	    s->ops && s->ops == lkpi_i915_ops && s == lkpi_i915_reserved &&
++	    lp->lp_pdev.driver && lp->lp_pdev.driver == lkpi_i915_table &&
++	    s->console && s->console == ddi_get_driver_private(s->pending.dip) &&
++	    s->pending.dip == lp->lp_pdev.dev.lkpi_dip &&
++	    s->owner == lp->lp_grant && s->owner && s->gen &&
++	    s->owner->generation == s->gen && lp->lp_bar_generation == s->gen &&
++	    !lp->lp_closed && !lp->lp_cfg_fault);
++}
++
++/* 0 for normal PCI, 1 for the held child and negative on identity loss.
++ * The caller must never fall back to publishing minors on the console. */
++int
++lkpi_pci_private_drm(struct device *dev)
++{
++	struct lkpi_pdev *lp;
++
++	if (!dev || dev->release != lkpi_pci_dev_release)
++		return (0);
++	lp = lkpi_pdev(to_pci_dev(dev));
++	if (!lp->lp_stage)
++		return (0);
++	if (!lkpi_npe_callback(lp->lp_stage, lp) || !lp->lp_driver_held ||
++	    !lp->lp_probe_started || lp->lp_claim_done || lp->lp_mutated ||
++	    lkpi_io_read(lp) || lp->lp_stage->state != LKPI_PROBING)
++		return (-EIO);
++	return (1);
++}
++
++/* Caller holds no PCI, driver, device-tree, command or IMMU mutex. A
++ * module hold may cause modload and invoke the driver's own _init. */
++static const struct pci_device_id *
++lkpi_npe_reserve_probe(struct lkpi_npe_stage *s)
++{
++	struct lkpi_pdev *lp = s->lp, *other;
++	struct pci_dev *d = &lp->lp_pdev;
++	struct lkpi_pci_pending *pending;
++	const struct pci_device_id *id = NULL;
++	struct dev_ops *ops;
++	major_t major;
++	bool found = false;
++
++	major = ddi_name_to_major("i915n");
++	if (major == (major_t)-1 || !(ops = mod_hold_dev_by_major(major)))
++		return (NULL);
++	mutex_enter(&lkpi_pci_lock);
++	if (lkpi_pci_draining || lkpi_i915_reserved || ops != lkpi_i915_ops ||
++	    !lkpi_i915_unique(lkpi_i915_table) || s->ops || lp->lp_stage ||
++	    lp->lp_busy_thread || lp->lp_cmd_thread || d->driver || d->dev.driver ||
++	    pci_get_drvdata(d) || !lkpi_io_owner(d) || d->dev.bus != &pci_bus_type ||
++	    !s->console || ddi_get_driver_private(s->pending.dip) != s->console ||
++	    d->dev.lkpi_dip != s->pending.dip || !d->bus || d->bus->domain_nr ||
++	    d->bus->number || d->devfn != 0x10 || d->revision ||
++	    d->vendor != 0x8086 || d->device != 0x46d4 ||
++	    d->subsystem_vendor != 0x1e50 || d->subsystem_device != 0x8039 ||
++	    (d->class >> 16) != PCI_BASE_CLASS_DISPLAY)
++		goto out;
++	list_for_each_entry(pending, &lkpi_pci_pending, link) {
++		if (pending->dip != s->pending.dip)
++			continue;
++		if (pending != &s->pending || found)
++			goto out;
++		found = true;
++	}
++	if (!found)
++		goto out;
++	list_for_each_entry(other, &lkpi_pci_devs, lp_link) {
++		if (other->lp_pdev.dev.lkpi_dip == s->pending.dip)
++			goto out;
++	}
++	list_for_each_entry(other, &lkpi_pci_foreign, lp_link) {
++		if (other->lp_pdev.dev.lkpi_dip == s->pending.dip)
++			goto out;
++	}
++	id = pci_match_id(lkpi_i915_table->id_table, d);
++	if (!id || id->vendor != d->vendor || id->device != d->device ||
++	    !id->driver_data) {
++		id = NULL;
++		goto out;
++	}
++	lkpi_i915_reserved = s;
++	s->ops = ops;
++	s->major = major;
++	lp->lp_stage = s;
++	lp->lp_busy_thread = curthread;
++	lp->lp_cmd_thread = curthread;
++	lp->lp_probe_active = true;
++	d->driver = lkpi_i915_table;
++	d->dev.driver = &d->driver->driver;
++out:
++	mutex_exit(&lkpi_pci_lock);
++	if (!id)
++		mod_rele_dev_by_major(major);
++	return (id);
++}
++
++/*
++ * Only the registered driver can admit the GPU. Its normal generation
++ * check still runs. Return the probe result separately from disposal of
++ * a never-claimed data buffer. The console, wrapper, both driver modules
++ * and any devres stay held on every path after callback reservation.
++ */
++int
++lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
++    size_t count, int *cleanup)
++{
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++	const struct pci_device_id *id;
++	unsigned int state = LKPI_HELD;
++	int ret = EIO;
++	uint16_t command;
++	bool same;
++
++	if (!cleanup)
++		return (EINVAL);
++	*cleanup = EBUSY;
++	if (!s || !dip || s->pending.dip != dip || !words || count != 3072 ||
++	    servicing_interrupt() || !(lp = s->lp) ||
++	    atomic_cas_uint(&s->state, LKPI_DATA, LKPI_PROBING) != LKPI_DATA)
++		return (EINVAL);
++	if (!lkpi_npe_preflight(s) || s->owner != lp->lp_grant ||
++	    s->gen != lp->lp_grant->generation || s->bus != 0x200000)
++		goto end;
++	id = lkpi_npe_reserve_probe(s);
++	if (!id) {
++		state = LKPI_DATA;
++		ret = ENODEV;
++		goto end;
++	}
++	d = &lp->lp_pdev;
++	if (lkpi_npe_callback(s, lp) && !lp->lp_mutated && !lp->lp_claim_done &&
++	    !lp->lp_probe_started && !lp->lp_map_users && !lkpi_io_read(lp) &&
++	    !lkpi_pci_revoke_capability(lp)) {
++		ret = d->driver->probe(d, id);
++		if (ret < 0 && ret >= -4095)
++			ret = -ret;
++		else if (ret)
++			ret = EIO;
++	}
++	same = lkpi_npe_callback(s, lp);
++	mutex_enter(&lp->lp_cmd_lock);
++	lp->lp_probe_active = false;
++	if (same && ret && !lp->lp_mutated && !lp->lp_claim_done &&
++	    !lp->lp_owner && !lp->lp_master_preexisting && !lp->lp_map_users &&
++	    !d->lkpi_irq && !pci_get_drvdata(d) && !lkpi_io_read(lp) &&
++	    lp->lp_master_state == LKPI_MASTER_UNCLAIMED &&
++	    !lkpi_command_read_locked(d, &command) && command == PCI_COMMAND_MEMORY)
++		state = LKPI_RETIRING;
++	else if (same && !ret && lkpi_npe_same_owner(s, lp) &&
++	    lp->lp_master_state == LKPI_MASTER_CLAIMED && !lkpi_pci_io_closed(d) &&
++	    pci_get_drvdata(d))
++		state = LKPI_DATA;
++	mutex_exit(&lp->lp_cmd_lock);
++	if (state == LKPI_RETIRING) {
++		(void) atomic_swap_uint(&s->state, LKPI_RETIRING);
++		*cleanup = lkpi_npe_terminal(s, words, count, true);
++		state = *cleanup ? LKPI_HELD : LKPI_SPENT;
++	}
++	if (state == LKPI_HELD) {
++		if (!ret)
++			ret = EIO;
++		lkpi_pci_memory_fault(d);
++	}
++	lkpi_pci_finish_callback(lp);
++end:
++	(void) atomic_swap_uint(&s->state, state);
++	return (ret);
++}
++
+ /* Sole owner, after excluding all calls into the stage. Never cancel
+  * after a transfer with an ambiguous result or an accepted grant. */
+ int
+diff --git a/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c b/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+index 3952b207ca42632425de7dcb988f3d56e3ed91cd..9fd4f7eba0e0f65f2ab6f327509c5c99ce5bd9eb 100644
+--- a/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
++++ b/usr/src/uts/intel/io/i915n/illumos/i915_illumos.c
+@@ -323,7 +323,21 @@ _init(void)
+ 		lkpi_module_quiesce(&i915n_modlinkage);
+ 		return (EINVAL);
+ 	}
++#if defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* Pair the installed driver text with the exact PCI callback before
++	 * any holder can acquire its dev_ops by major. No change to attach. */
++	ret = lkpi_npe_bind(&i915n_dev_ops, i915n_pci_driver);
++	if (ret != 0) {
++		i915n_pci_driver = NULL;
++		lkpi_module_exit();
++		lkpi_module_quiesce(&i915n_modlinkage);
++		return (ret);
++	}
++#endif
+ 	if ((ret = mod_install(&i915n_modlinkage)) != 0) {
++#if defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++		lkpi_npe_unbind(&i915n_dev_ops, i915n_pci_driver);
++#endif
+ 		i915n_pci_driver = NULL;
+ 		lkpi_module_exit();
+ 		lkpi_module_quiesce(&i915n_modlinkage);
+@@ -338,6 +352,9 @@ _fini(void)
+ 
+ 	if ((ret = mod_remove(&i915n_modlinkage)) != 0)
+ 		return (ret);
++#if defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	lkpi_npe_unbind(&i915n_dev_ops, i915n_pci_driver);
++#endif
+ 	i915n_pci_driver = NULL;
+ #ifdef I915N_DISPLAY
+ 	i915n_con_kms_fini();

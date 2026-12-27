@@ -1,0 +1,46 @@
+A0 373379cac563a9029784b72f845365b5ada62d43
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver
+A1 373379cac563a9029784b72f845365b5ada62d43
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver
+PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
+vgatext 5 imports and 5 missing-import controls
+i_ddi_npe_bar_v1 rootnex
+i_ddi_npe_buffer_v1 rootnex
+i_ddi_npe_data_v1 rootnex
+i_ddi_npe_isolate_v1 rootnex
+i_ddi_npe_offer_v1 rootnex
+i_ddi_npe_retire_v2 rootnex
+immu_isolate_batch rootnex
+immu_qinv_exclude rootnex
+immu_retire_batch rootnex
+immu_retire_confirm rootnex
+i_ddi_npe_detach_held genunix
+i_ddi_npe_dma_free_checked genunix
+i_ddi_npe_map_as_v1 genunix
+i_ddi_npe_retire_pin_locked genunix
+i_ddi_npe_unload_v1 genunix
+npe_display_isolate npe
+npe_display_transfer npe
+vgatext_npe_transfer vgatext
+iommulib_npe_pin iommulib
+iommulib_npe_unpin iommulib
+A0 PCI + DMA partial link, 5 imports, 12 entries and 5 missing-import controls
+A1 PCI + DMA partial link, 5 imports, 12 entries and 5 missing-import controls
+Linux object groups only. Full Gate and target ELF require the native runner.
+    Finished `dev` profile [optimized] target(s) in 1m 14s
+596d756e09fe4d51215c2e29fcefe68bc501ec70a8bdd8422796900e76146826  <WORK>/io-probe/linked/A0/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+ad87c6a7e68258d5dbd4417ea400329aac88b21dc0c6a31562d6b11ae7c03724  <WORK>/io-probe/linked/A0-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+    Finished `dev` profile [optimized] target(s) in 1m 05s
+d597bb87bd5add5246707daa9b4f6dd5f73304c494b3990a22adffc04e651347  <WORK>/io-probe/linked/A1/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+    Finished `dev` profile [optimized] target(s) in 53.18s
+d20141de8dec9aba180b8d6eb9e997788f534963af5b912f2db300522ec825c1  <WORK>/io-probe/linked/A1-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a

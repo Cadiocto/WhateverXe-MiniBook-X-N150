@@ -10,7 +10,7 @@ ROOT={'i_ddi_npe_'+s for s in ('buffer_v1','bar_v1','retire_v2','data_v1')}
 LKPI=ROOT|{'i_ddi_npe_dma_free_checked'}
 DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 CONSOLE={'lkpi_npe_'+s for s in ('prepare','accept','cancel','drain_command')}
-ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_visit','gem_collect')}
+ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_visit','gem_collect','probe','bind','unbind')}
 OWNERS={
     'rootnex': ROOT|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1','immu_retire_batch',
                     'immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},
@@ -111,6 +111,12 @@ def check(lkpi,pci,providers,report,label,manifest):
     for path,names in ((pci,ROOT),(lkpi,LKPI)):
         t=symbols(path)
         private_refs(t,names)
+        for sym in ('mod_hold_dev_by_major','mod_rele_dev_by_major'):
+            require(imported(t,sym) and old.strong_func(tables['genunix'].get(sym,set()))
+                    if PAIRED else sym not in t, 'module reference '+sym)
+        if path==lkpi:
+            sym='drm_illumos_npe_register'
+            require(imported(t,sym) if PAIRED else sym not in t, 'private DRM import')
         actual={k for k in t if k.startswith('lkpi_npe_') and any(r[3]=='GLOBAL' for r in t[k])}
         require(actual==(ENTRY if PAIRED else set()),'entry points '+repr(actual))
         for name in old.PCI_METHODS|actual:
@@ -132,7 +138,11 @@ def modules(directory):
         private_refs(table,DRM if name=='drm_core' else set())
         if name=='drm_core':
             require(old.strong_func(table.get(revoke,set())), 'missing DRM revoke export')
+            require(old.strong_func(table.get('drm_illumos_npe_register',set())), 'missing private DRM export')
         if name in ('headless','display'):
+            for sym in ('lkpi_npe_bind','lkpi_npe_unbind'):
+                require(imported(table,sym) if PAIRED and name=='headless' else sym not in table,
+                        name+' probe binding '+sym)
             require(imported(table,revoke), name+' missing DRM revoke import')
             for sym in ('i915n_check3_reserve','i915n_check3_cancel'):
                 require(old.strong_func(table.get(sym,set())) if PAIRED else sym not in table,

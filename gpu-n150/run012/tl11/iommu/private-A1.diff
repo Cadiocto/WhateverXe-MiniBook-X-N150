@@ -1,0 +1,184 @@
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index 4806a5ae1b48c63a6f0275ec1d0b7e879f2ea0fb..de44dfb918605b8ebfc61649a303e97fceb70178 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -1669,8 +1669,9 @@ pub struct GemCore<O: GemObject> {
+     // task touches is declared below.
+     tq: TaskQueue,
+     dev: DevInfo,
+-    /// The device's own node, which object memory is bound against for DMA.
+-    node: OwnNode,
++    /// Only a normal attach owns a node for DMA. A private, externally
++    /// backed instance never manufactures an OwnNode for its display.
++    node: Option<OwnNode>,
+     dma: Option<DmaAttr>,
+     /// The node the DMA drill binds against instead (`GemDma::against`).
+     #[cfg(feature = "panic-drill")]
+@@ -1764,12 +1765,15 @@ impl<O: GemObject> GemCore<O> {
+     /// memory is bound (against `node`), or is `None` for devices that do no
+     /// DMA; `max_memory` limits the memory of all objects together.
+     pub(crate) fn new(
+-        node: OwnNode,
++        dev: DevInfo,
++        node: Option<OwnNode>,
+         dma: Option<GemDma>,
+         max_memory: usize,
+         ctx: &Sleepable,
+     ) -> Result<KArc<GemCore<O>>, Errno> {
+-        let dev = node.dev();
++        if node.is_none() && dma.is_some() {
++            return Err(Errno::EINVAL);
++        }
+         let drv = dev.driver_name().to_str().map_err(|_| Errno::EINVAL)?;
+         let inst = dev.instance().0;
+         let tq = TaskQueue::new(dev, c"gemfree", NonZeroU32::MIN, ctx).map_err(|_| Errno::ENOMEM)?;
+@@ -1836,17 +1840,17 @@ impl<O: GemObject> GemCore<O> {
+         let lease = KArc::new(BackingLease::new(this, bytes), ctx)?;
+         r.bytes = bytes;
+         r.lease = Some(lease.clone());
+-        let mem = SysMem::alloc(this.dma_target(), size, this.dma.as_ref(), Some(lease), ctx)?;
++        let mem = SysMem::alloc(this.dma_target()?, size, this.dma.as_ref(), Some(lease), ctx)?;
+         r.verified = mem.sg_len();
+         Ok((r, mem))
+     }
+ 
+-    fn dma_target(&self) -> DmaTarget<'_> {
++    fn dma_target(&self) -> Result<DmaTarget<'_>, Errno> {
+         #[cfg(feature = "panic-drill")]
+         if let Some(dev) = self.foreign {
+-            return DmaTarget::Foreign(dev);
++            return Ok(DmaTarget::Foreign(dev));
+         }
+-        DmaTarget::Own(&self.node)
++        self.node.as_ref().map(DmaTarget::Own).ok_or(Errno::ENODEV)
+     }
+ 
+     /// Returns a snapshot of the statistics.
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/device.rs b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+index cb1687388135999acc9c3d58cd4ad189bb5251f0..a7353dcb3a4766e310362e25ec459933a3630453 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/device.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+@@ -91,7 +91,7 @@ pub struct Device<D: Driver> {
+     /// Fences, sync objects, dma-bufs and sync files (R2).
+     sync: KArc<SyncCore<D::Object>>,
+     // Dropping these removes the minor nodes.
+-    _card: MinorNode,
++    _card: Option<MinorNode>,
+     _render: Option<MinorNode>,
+     // The device number goes back last, after the nodes that carry it.
+     _number: Number,
+@@ -115,18 +115,19 @@ struct Number {
+     inst: Instance,
+     /// The owner token, the device's `dev_info_t`.
+     owner: usize,
++    bound: bool,
+ }
+ 
+ impl Number {
+     /// Takes the lowest free device number of the system for `dev`.
+-    fn claim(dev: &DevInfo) -> Result<Number, DdiError> {
++    fn claim(dev: &DevInfo, bound: bool) -> Result<Number, DdiError> {
+         let owner = dev.as_raw() as usize;
+         let Some(index) = NUMBERS.alloc(owner).filter(|i| *i < MAX_DEVICES) else {
+             dev.warn(format_args!("all {MAX_DEVICES} DRM device numbers are in use"));
+             return Err(DdiError);
+         };
+-        let n = Number { index, inst: dev.instance(), owner };
+-        if !minor::bind(index, n.inst) {
++        let n = Number { index, inst: dev.instance(), owner, bound };
++        if bound && !minor::bind(index, n.inst) {
+             // Unreachable while the table hands each number to one device;
+             // refuse rather than share a number.
+             dev.warn(format_args!("device number {index} is already recorded"));
+@@ -139,7 +140,9 @@ impl Number {
+ 
+ impl Drop for Number {
+     fn drop(&mut self) {
+-        minor::unbind(self.index, self.inst);
++        if self.bound {
++            minor::unbind(self.index, self.inst);
++        }
+         NUMBERS.free(self.index, self.owner);
+     }
+ }
+@@ -156,11 +159,32 @@ impl<D: Driver> Device<D> {
+     /// (`DDI_NT_DISPLAY_DRM`), for which devfsadm creates the `/dev/dri`
+     /// links (see `packaging/devlink.tab`).
+     pub fn attach(node: OwnNode, driver: D, ctx: &Sleepable) -> Result<Device<D>, DdiError> {
+-        let dev = node.dev();
++        Self::attach_inner(node.dev(), Some(node), driver, ctx)
++    }
++
++    /// A permanently held display supplies a DevInfo, never a capability
++    /// for creating minors or binding DMA on another driver's node.
++    /// Only externally backed, private GEM objects may be created here.
++    #[cfg(feature = "npe-revoke")]
++    pub fn attach_private(dev: DevInfo, driver: D, ctx: &Sleepable) -> Result<Device<D>, DdiError> {
++        if driver.gem_dma(&dev).is_some() || driver.kms().is_some() || driver.lkms().is_some()
++            || !driver.info().features.contains(Features::GEM)
++        {
++            return Err(DdiError);
++        }
++        Self::attach_inner(dev, None, driver, ctx)
++    }
++
++    /// A private device has no card, render minor, file table or devmap registry entry.
++    pub fn is_private(&self) -> bool {
++        !self._number.bound
++    }
++
++    fn attach_inner(dev: DevInfo, node: Option<OwnNode>, driver: D, ctx: &Sleepable) -> Result<Device<D>, DdiError> {
+         let info = *driver.info();
+         // Taken first and dropped last: every early return below gives it
+         // back after the nodes are gone.
+-        let number = Number::claim(&dev)?;
++        let number = Number::claim(&dev, node.is_some())?;
+         let index = number.index;
+         let mut bus_id = BusId::new();
+         if driver.bus_id(&dev, &mut bus_id).is_err() {
+@@ -181,9 +205,14 @@ impl<D: Driver> Device<D> {
+         // takes `&OwnNode` for them) before the GEM state takes the node.
+         // Opens wait until attach has returned, and dropping them on a
+         // later failure removes them again.
+-        let (card, render) = Self::nodes(&node, index, info.features)?;
++        let (card, render) = if let Some(n) = &node {
++            let (c, r) = Self::nodes(n, index, info.features)?;
++            (Some(c), r)
++        } else {
++            (None, None)
++        };
+         let gem = if info.features.contains(Features::GEM) {
+-            match GemCore::new(node, driver.gem_dma(&dev), info.max_memory, ctx) {
++            match GemCore::new(dev, node, driver.gem_dma(&dev), info.max_memory, ctx) {
+                 Ok(g) => Some(g),
+                 Err(e) => {
+                     dev.warn(format_args!("cannot set up GEM: {e:?}"));
+@@ -244,7 +273,7 @@ impl<D: Driver> Device<D> {
+         // free one of the system, and the next attach of this driver would
+         // usually be handed the same number and find the entry taken.
+         if let Some(g) = &gem
+-            && !registry::insert(index, &**g)
++            && number.bound && !registry::insert(index, &**g)
+         {
+             dev.warn(format_args!("device {index} is registered twice"));
+             if let Some(k) = &kms {
+@@ -252,7 +281,9 @@ impl<D: Driver> Device<D> {
+             }
+             return Err(DdiError);
+         }
+-        dev.report();
++        if number.bound {
++            dev.report();
++        }
+         Ok(Device {
+             driver,
+             dev,
+@@ -378,7 +409,7 @@ impl<D: Driver> Device<D> {
+         if let Some(k) = &self.kms {
+             k.teardown(ctx);
+         }
+-        if self.gem.is_some() {
++        if self.gem.is_some() && !self.is_private() {
+             registry::remove(self.index);
+         }
+     }

@@ -188,6 +188,16 @@ int main(void)
         for(int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
     }
     outprint("PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI\\n");
+    for (int i=0;i<12;i++) {
+        extern int run_probe(uint32_t *, int);
+        alloc_fault=handles=frees=memory=0;
+        CHECK(!start(i==11 ? 68 : (i&1 ? 83 : 0)));
+        int e=run_probe(words,i);
+        CHECK(!depth && !locks && !refs && !rw);
+        if (i>=8) CHECK(e && !returned && !disposals && memory && !frees);
+        else CHECK(!e && returned==1 && posts==4 && !memory && frees==1);
+    }
+    outprint("PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver\\n");
     return 0;
 }
 '''
