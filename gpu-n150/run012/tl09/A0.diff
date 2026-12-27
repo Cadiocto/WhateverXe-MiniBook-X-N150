@@ -27,10 +27,102 @@ index 37dfbf8abdacd0a778691c3fd55445315a1a6727..a1feacfed102516064cb0267590b8898
  	return false;
  }
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
-index cbf2bf12742afed24f54a16218a65f9ce3b16e1c..940825d5e56a2e5ec1f39972535a427ebb4f122f 100644
+index cbf2bf12742afed24f54a16218a65f9ce3b16e1c..0d0d0080bdc141865102989f7eee46fba58daa9f 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
-@@ -248,12 +248,15 @@ static void retire_work_handler(struct work_struct *work)
+@@ -57,14 +57,47 @@ static bool flush_submission(struct intel_gt *gt, long timeout)
+ 	return active;
+ }
+ 
++#ifdef __illumos__
++/* Return an unprocessed tagged chain to the retained engine. Producers
++ * cannot claim one of its non-NULL links. Preserve a concurrently queued
++ * head without taking a second reference or scheduling more work. */
++static void i915n_park_retire(struct intel_engine_cs *engine,
++			      struct intel_timeline *tl)
++{
++	struct intel_timeline *tail = tl, *first;
++
++	while ((first = ptr_mask_bits(tail->retire, 1)))
++		tail = first;
++	first = READ_ONCE(engine->retire);
++	do
++		tail->retire = ptr_pack_bits(first, 1, 1);
++	while (!try_cmpxchg(&engine->retire, &first, tl));
++}
++#endif
++
+ static void engine_retire(struct work_struct *work)
+ {
+ 	struct intel_engine_cs *engine =
+ 		container_of(work, typeof(*engine), retire_work);
+-	struct intel_timeline *tl = xchg(&engine->retire, NULL);
++	struct intel_timeline *tl;
+ 
+-	do {
+-		struct intel_timeline *next = xchg(&tl->retire, NULL);
++#ifdef __illumos__
++	/* The tagged queue owns one timeline reference per entry. A late
++	 * worker must not detach the list or drop those references. */
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
++	tl = xchg(&engine->retire, NULL);
++	while (tl) {
++		struct intel_timeline *next;
++
++#ifdef __illumos__
++		if (i915n_memory_closed(engine->i915)) {
++			i915n_park_retire(engine, tl);
++			break;
++		}
++#endif
++		next = xchg(&tl->retire, NULL);
+ 
+ 		/*
+ 		 * Our goal here is to retire _idle_ timelines as soon as
+@@ -78,11 +111,23 @@ static void engine_retire(struct work_struct *work)
+ 			retire_requests(tl);
+ 			mutex_unlock(&tl->mutex);
+ 		}
++#ifdef __illumos__
++		/* If requeued in the meantime, the new producer owns its
++		 * own reference. Otherwise restore our original link. */
++		if (i915n_memory_closed(engine->i915) &&
++		    !cmpxchg(&tl->retire, NULL, next)) {
++			i915n_park_retire(engine, tl);
++			break;
++		}
++#endif
+ 		intel_timeline_put(tl);
+ 
+ 		GEM_BUG_ON(!next);
+ 		tl = ptr_mask_bits(next, 1);
+-	} while (tl);
++	}
++#ifdef __illumos__
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ static bool add_retire(struct intel_engine_cs *engine,
+@@ -115,8 +160,15 @@ void intel_engine_add_retire(struct intel_engine_cs *engine,
+ 	/* We don't deal well with the engine disappearing beneath us */
+ 	GEM_BUG_ON(intel_engine_is_virtual(engine));
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(engine->i915))
++		return;
++#endif
+ 	if (add_retire(engine, tl))
+ 		queue_work(engine->i915->unordered_wq, &engine->retire_work);
++#ifdef __illumos__
++	i915n_submission_exit(engine->i915);
++#endif
+ }
+ 
+ void intel_engine_init_retire(struct intel_engine_cs *engine)
+@@ -248,12 +300,15 @@ static void retire_work_handler(struct work_struct *work)
  		container_of(work, typeof(*gt), requests.retire_work.work);
  
  #ifdef __illumos__
@@ -47,7 +139,7 @@ index cbf2bf12742afed24f54a16218a65f9ce3b16e1c..940825d5e56a2e5ec1f39972535a427e
  }
  
  void intel_gt_init_requests(struct intel_gt *gt)
-@@ -269,11 +272,14 @@ void intel_gt_park_requests(struct intel_gt *gt)
+@@ -269,11 +324,14 @@ void intel_gt_park_requests(struct intel_gt *gt)
  void intel_gt_unpark_requests(struct intel_gt *gt)
  {
  #ifdef __illumos__
@@ -63,6 +155,55 @@ index cbf2bf12742afed24f54a16218a65f9ce3b16e1c..940825d5e56a2e5ec1f39972535a427e
  }
  
  void intel_gt_fini_requests(struct intel_gt *gt)
+@@ -288,14 +346,27 @@ void intel_gt_watchdog_work(struct work_struct *work)
+ {
+ 	struct intel_gt *gt =
+ 		container_of(work, typeof(*gt), watchdog.work);
+-	struct i915_request *rq, *rn;
+-	struct llist_node *first;
++	struct llist_node *first, *node, *next;
+ 
+-	first = llist_del_all(&gt->watchdog.list);
+-	if (!first)
++#ifdef __illumos__
++	if (!i915n_submission_enter(gt->i915))
+ 		return;
++#endif
++	first = llist_del_all(&gt->watchdog.list);
++	/* Convert only real nodes. The port's entry iterator also computes
++	 * container_of(NULL) at the end of a nonempty list. */
++	llist_for_each_safe(node, next, first) {
++		struct i915_request *rq =
++			llist_entry(node, struct i915_request, watchdog.link);
+ 
+-	llist_for_each_entry_safe(rq, rn, first, watchdog.link) {
++#ifdef __illumos__
++		/* A racing expiry may have parked the timer's reference
++		 * between admission and the atomic list exchange. */
++		if (i915n_memory_closed(gt->i915)) {
++			llist_add(node, &gt->watchdog.list);
++			continue;
++		}
++#endif
+ 		if (!i915_request_completed(rq)) {
+ 			struct dma_fence *f = &rq->fence;
+ 			const char __rcu *timeline;
+@@ -311,6 +382,15 @@ void intel_gt_watchdog_work(struct work_struct *work)
+ 			rcu_read_unlock();
+ 			i915_request_cancel(rq, -EINTR);
+ 		}
++#ifdef __illumos__
++		if (i915n_memory_closed(gt->i915)) {
++			llist_add(node, &gt->watchdog.list);
++			continue;
++		}
++#endif
+ 		i915_request_put(rq);
+ 	}
++#ifdef __illumos__
++	i915n_submission_exit(gt->i915);
++#endif
+ }
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c
 index be7eeb95ff12bb1e872b5d81fc63d7159d51b280..eafacdade054079333541084b394f5507ee65def 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_ring.c
@@ -226,7 +367,7 @@ index f7ab26594efa069f4f9355ee1a9c5c6b4fc490a5..fdeeb6f3f7efd23ecf280b9a95e12db3
  	if (unlikely(send_again))
  		goto resend;
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf0496463ff9 100644
+index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..b7c6b203bc75953199acb5e9ca222b49865edd63 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 @@ -664,9 +664,16 @@ void i915n_memory_fault(struct drm_i915_private *i915)
@@ -298,7 +439,7 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf04
  	dev_priv->i915n.gem_registered = true;
  #endif
  	i915_pmu_register(dev_priv);
-@@ -887,95 +919,110 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
+@@ -887,95 +919,119 @@ static void i915_driver_unregister(struct drm_i915_private *dev_priv)
  }
  
  #else
@@ -414,9 +555,6 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf04
 -		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref)) {
 -			ret = -EBUSY;
 -			goto mask_irq;
--		}
--		if (life->gt[i] == I915N_GT_READY)
--			intel_uc_suspend(&gt->uc);
 +		if (intel_gt_is_wedged(gt))
 +			seen |= I915N_STOP_GT;
 +		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref))
@@ -424,7 +562,18 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf04
 +		if (atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
 +		    atomic_read(&gt->uc.guc.ct.requests.dispatching))
 +			seen |= I915N_STOP_GUC;
-+		if (i915n_work_in_flight(&gt->requests.retire_work.work) ||
++		/* Work bits alone miss a parked list after a late callback. */
++		for (e = 0; e < I915_NUM_ENGINES; e++) {
++			struct intel_engine_cs *engine = READ_ONCE(gt->engine[e]);
++
++			if (engine && (READ_ONCE(engine->retire) ||
++			    i915n_work_in_flight(&engine->retire_work)))
++				seen |= I915N_STOP_WORK;
+ 		}
+-		if (life->gt[i] == I915N_GT_READY)
+-			intel_uc_suspend(&gt->uc);
++		if (!llist_empty(&gt->watchdog.list) ||
++		    i915n_work_in_flight(&gt->requests.retire_work.work) ||
 +		    i915n_work_in_flight(&gt->watchdog.work) ||
 +		    i915n_work_in_flight(&gt->uc.guc.ct.requests.worker) ||
 +		    i915n_work_in_flight(&gt->uc.guc.dead_guc_worker))
@@ -483,7 +632,7 @@ index a1e968be3a948ebb18b5d0e6bd4db5e9db9205fd..7467eb49a833ab80c196181bfe7daf04
  		stop = lkpi_pci_stop_begin(pdev);
  	if (stop) {
  		/* No proven drain. Cut off new work in software, keep both
-@@ -1000,9 +1047,7 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
+@@ -1000,9 +1056,7 @@ static int i915n_retain(struct drm_i915_private *i915, int primary, int stop)
  		i915_gem_driver_unregister(i915);
  		life->gem_registered = false;
  	}
@@ -512,10 +661,36 @@ index dcb1b3a3cfc40d62a1ba33ea58cc000220c311aa..fa705f97dd5da4173ff40dd878f34064
  #endif
  
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
-index 330d7e7a5033a0e2c586609f3da6abc25691a47c..e04a54b89d6fe2f68922726a13499c0902e8d6bd 100644
+index 330d7e7a5033a0e2c586609f3da6abc25691a47c..5195ec8524d4ce3471e48875559a82a48a163d43 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
-@@ -357,8 +357,20 @@ void i915_request_free_capture_list(struct i915_capture_list *capture)
+@@ -281,12 +281,25 @@ static enum hrtimer_restart __rq_watchdog_expired(struct hrtimer *hrtimer)
+ 		container_of(hrtimer, struct i915_request, watchdog.timer);
+ 	struct intel_gt *gt = rq->engine->gt;
+ 
++#ifdef __illumos__
++	/* The timer owns a reference from __rq_arm_watchdog. Keep it on
++	 * the retained GT even when the completion bit is already set. */
++	if (!i915n_submission_enter(gt->i915)) {
++		if (!i915n_memory_closed(gt->i915))
++			i915n_memory_fault(gt->i915);
++		llist_add(&rq->watchdog.link, &gt->watchdog.list);
++		return HRTIMER_NORESTART;
++	}
++#endif
+ 	if (!i915_request_completed(rq)) {
+ 		if (llist_add(&rq->watchdog.link, &gt->watchdog.list))
+ 			queue_work(gt->i915->unordered_wq, &gt->watchdog.work);
+ 	} else {
+ 		i915_request_put(rq);
+ 	}
++#ifdef __illumos__
++	i915n_submission_exit(gt->i915);
++#endif
+ 
+ 	return HRTIMER_NORESTART;
+ }
+@@ -357,8 +370,20 @@ void i915_request_free_capture_list(struct i915_capture_list *capture)
  
  bool i915_request_retire(struct i915_request *rq)
  {
@@ -526,18 +701,18 @@ index 330d7e7a5033a0e2c586609f3da6abc25691a47c..e04a54b89d6fe2f68922726a13499c09
 +	struct drm_i915_private *i915 = rq->i915;
 +
 +	if (!i915n_submission_enter(i915))
-+		return false;
+ 		return false;
 +#endif
 +	if (!__i915_request_is_complete(rq)) {
 +#ifdef __illumos__
 +		i915n_submission_exit(i915);
 +#endif
- 		return false;
++		return false;
 +	}
  
  	RQ_TRACE(rq, "\n");
  
-@@ -413,7 +425,10 @@ bool i915_request_retire(struct i915_request *rq)
+@@ -413,7 +438,10 @@ bool i915_request_retire(struct i915_request *rq)
  
  	i915_sched_node_fini(&rq->sched);
  	i915_request_put(rq);
@@ -813,6 +988,37 @@ index 11a9b18fd73c735a75cab2b96f8c32698bf70d3d..4d357cbc2932a53fadbab935079edb2c
 +    let Some(gem) = core.device().and_then(|d| d.gem().cloned()) else { return neg(Errno::ENODEV) };
 +    if gem.revoke_mappings() { 0 } else { neg(Errno::EBUSY) }
 +}
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+index 3cc04701355a9261650cb12b7a25bbdf7a31b602..778d43a15dfc8341bef156c0527fe8e9927cf27b 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+@@ -1141,8 +1141,15 @@ dma_sync_single_for_device(struct device *dev, dma_addr_t addr, size_t size,
+ static int
+ lkpi_dma_coherent_free(struct lkpi_dma_coherent *dc)
+ {
++	/*
++	 * Keep the access handle and backing until the nexus has accepted
++	 * the DMA handle release. A veto can arrive even after the nexus
++	 * consumes that handle. In sunddi, ddi_dma_mem_free uses the
++	 * separate access handle and its dip, still covered by this lease.
++	 */
+ 	if (!lkpi_dma_release_ok(dc->dc_lease.dl_dev) ||
+ 	    !lkpi_dma_unbind(&dc->dc_run) ||
++	    !lkpi_dma_handle_finish(dc->dc_lease.dl_dev, &dc->dc_run) ||
+ 	    !lkpi_dma_release_ok(dc->dc_lease.dl_dev)) {
+ 		lkpi_dma_retain(&dc->dc_lease);
+ 		return (-EIO);
+@@ -1155,10 +1162,6 @@ lkpi_dma_coherent_free(struct lkpi_dma_coherent *dc)
+ 			return (-EIO);
+ 		}
+ 	}
+-	if (!lkpi_dma_handle_finish(dc->dc_lease.dl_dev, &dc->dc_run)) {
+-		lkpi_dma_retain(&dc->dc_lease);
+-		return (-EIO);
+-	}
+ 	lkpi_dma_run_free(&dc->dc_run);
+ 	lkpi_dma_end(&dc->dc_lease);
+ 	kmem_free(dc, sizeof (*dc));
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 index a553deffd13d0fd9640b2499e6f7640f42b13d12..311485151dd6972f2979f744c26df27c71330f63 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c

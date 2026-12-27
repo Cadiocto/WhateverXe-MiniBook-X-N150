@@ -40,11 +40,48 @@ static long fake_wait(long n)
 #define i915_request_wait(r,f,n) fake_wait(n)
 #define queue_delayed_work(...) (++delayed)
 #define intel_gt_retire_requests(...) (++retires)
+/* The host has no IRQ or worker thread. Exercise the callbacks directly
+ * with the actual lockless lists and count the scheduler and ref effects. */
+static int queued, cancelled, gets_tl, puts_tl, walked;
+static bool close_in_worker;
+static void observe_callback(int *count)
+{
+    ++*count;
+    if (close_in_worker) {
+        close_in_worker = false;
+        CHECK(retain(true, -EIO) == -EIO);
+    }
+}
+#undef queue_work
+#undef mutex_trylock
+#undef rcu_read_lock
+#undef rcu_read_unlock
+#undef pr_notice
+#undef dma_fence_driver_name
+#undef dma_fence_timeline_name
+#define i915_request_completed(r) mock_done
+#define queue_work(...) (++queued)
+#define intel_timeline_get(t) (++gets_tl)
+#define intel_timeline_put(t) (++puts_tl)
+#define retire_requests(t) observe_callback(&walked)
+#define mutex_trylock(...) true
+#define rcu_read_lock() ((void)0)
+#define rcu_read_unlock() ((void)0)
+#define dma_fence_driver_name(...) "test"
+#define dma_fence_timeline_name(...) "test"
+#define pr_notice(...) ((void)driver,(void)timeline)
+#define i915_request_cancel(...) observe_callback(&cancelled)
 #include "retire.inc"
 
 static void prepare_ring(void)
 {
     setup();
+    close_in_worker = false;
+    queued = cancelled = gets_tl = puts_tl = walked = 0;
+    engine.i915 = &live;
+    engine.gt = &instance;
+    engine.retire = NULL;
+    tl.retire = NULL;
     puts_seen = removed = waits_seen = delayed = retires = 0;
     final_signal = stop_while_waiting = false;
     mock_done = true;
@@ -97,5 +134,88 @@ static void check_requests(void)
     host_printf("STOP plus late signal: no ring reuse PASS\n");
 #else
     CHECK(!wait && removed && puts_seen && waits_seen == 1);
+#endif
+}
+
+static void check_deferred(void)
+{
+    prepare_ring();
+    mock_done = false;
+    CHECK(__rq_watchdog_expired(&pending.watchdog.timer) == HRTIMER_NORESTART);
+    intel_engine_add_retire(&engine, &tl);
+    intel_engine_add_retire(&engine, &tl); /* already owns one reference */
+    CHECK(queued == 2 && gets_tl == 1 && engine.retire == &tl && !tickets);
+    /* The old host entry iterator triggers UBSan even on a single node.
+     * Exercise that callback on the fixed tree, including the empty wake. */
+#ifdef AFTER
+    intel_gt_watchdog_work(&instance.watchdog.work);
+#endif
+    engine_retire(&engine.retire_work);
+#ifdef AFTER
+    CHECK(puts_seen == 1 && cancelled == 1 && llist_empty(&instance.watchdog.list));
+#endif
+    CHECK(walked == 1 && puts_tl == 1 && !tl.retire && !engine.retire && !tickets);
+#ifdef AFTER
+    engine_retire(&engine.retire_work);
+    intel_gt_watchdog_work(&instance.watchdog.work);
+    CHECK(puts_tl == 1 && puts_seen == 1 && !tickets);
+#endif
+
+    prepare_ring();
+    mock_done = false;
+    __rq_watchdog_expired(&pending.watchdog.timer);
+    intel_engine_add_retire(&engine, &tl);
+    CHECK(retain(true, -EIO) == -EIO);
+#ifdef AFTER
+    intel_gt_watchdog_work(&instance.watchdog.work);
+#endif
+    engine_retire(&engine.retire_work);
+    host_printf("STOP with queued workers: cancel=%d request_put=%d timeline_put=%d\n",
+                cancelled, puts_seen, puts_tl);
+#ifdef AFTER
+    CHECK(!cancelled && !puts_seen && !walked && !puts_tl && !tickets);
+    CHECK(instance.watchdog.list.first == &pending.watchdog.link);
+    CHECK(engine.retire == &tl && tl.retire && gets_tl == 1);
+    CHECK(live.i915n.stop_observed & I915N_STOP_WORK);
+#else
+    CHECK(walked == 1 && puts_tl == 1);
+#endif
+
+    for (int done = 0; done <= 1; done++) {
+        prepare_ring();
+        mock_done = done;
+        CHECK(retain(true, -EIO) == -EIO);
+        __rq_watchdog_expired(&pending.watchdog.timer);
+        intel_engine_add_retire(&engine, &tl);
+        host_printf("late expiry done=%d: queued=%d request_put=%d timeline_get=%d\n",
+                    done, queued, puts_seen, gets_tl);
+#ifdef AFTER
+        CHECK(!queued && !puts_seen && !gets_tl && !tickets);
+        CHECK(instance.watchdog.list.first == &pending.watchdog.link);
+        CHECK(!tl.retire && !engine.retire);
+#else
+        CHECK(queued == 2-done && puts_seen == done && gets_tl == 1);
+#endif
+    }
+#ifdef AFTER
+    static struct intel_timeline older;
+    prepare_ring();
+    intel_engine_add_retire(&engine, &older);
+    intel_engine_add_retire(&engine, &tl);
+    close_in_worker = true;
+    engine_retire(&engine.retire_work);
+    CHECK(walked == 1 && gets_tl == 2 && !puts_tl && !tickets);
+    CHECK(engine.retire == &tl && ptr_mask_bits(tl.retire, 1) == &older);
+    CHECK(older.retire && !ptr_mask_bits(older.retire, 1));
+    CHECK(live.i915n.stop_observed & I915N_STOP_SUBMIT);
+
+    prepare_ring();
+    mock_done = false;
+    __rq_watchdog_expired(&pending.watchdog.timer);
+    close_in_worker = true;
+    intel_gt_watchdog_work(&instance.watchdog.work);
+    CHECK(cancelled == 1 && !puts_seen && !tickets);
+    CHECK(instance.watchdog.list.first == &pending.watchdog.link);
+    host_printf("STOP during callbacks: retained tagged timeline chain and watchdog reference PASS\n");
 #endif
 }

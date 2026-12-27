@@ -1,5 +1,80 @@
+diff --git a/usr/src/uts/common/os/sunddi.c b/usr/src/uts/common/os/sunddi.c
+index 4b7343d1471ae19f3ee7613b063db695640efd0a..4ef429373ed6e34cdaefe1c15f0df9b5eb615c1f 100644
+--- a/usr/src/uts/common/os/sunddi.c
++++ b/usr/src/uts/common/os/sunddi.c
+@@ -10184,3 +10184,70 @@ out:
+ 	mod_hash_destroy_ptrhash(bsa.dv_hash);
+ 	return (bsa.s_total > bsa.dv_total ? bsa.s_total : bsa.dv_total);
+ }
++
++#if defined(IMMU_PCI_CONTEXT_AUDIT) && defined(IMMU_NPE_RETIRE)
++/*
++ * Paired GEM only. Call while segdev holds the AS lock (access, dup,
++ * split). The private piece is unlinked by unmap before releasing the
++ * last handle. Do not query a newly published mmap outside that lock.
++ */
++void *
++i_ddi_npe_map_as_v1(void *cookie)
++{
++	devmap_handle_t *dhp = cookie;
++
++	if (dhp == NULL || dhp->dh_seg == NULL)
++		return (NULL);
++	return (dhp->dh_seg->s_as);
++}
++
++/*
++ * The caller pins a linked devmap private piece by holding the device
++ * index. Unmap takes the AS writer before removing it from that index.
++ * Never block for the AS here. The cookie may change geometry until
++ * we obtain the writer. Hold it through the synchronous HAT unload.
++ * Success invalidates CPU translations only, never frees the handle.
++ */
++int
++i_ddi_npe_unload_v1(void *space, void *cookie, void *piece,
++    offset_t off, size_t len)
++{
++	struct as *as = space;
++	struct seg *seg;
++	struct segdev_data *sdp;
++	devmap_handle_t *dhp = cookie, *walk;
++	uintptr_t va, base;
++	size_t left;
++	int rc = EBUSY;
++
++	if (as == NULL || dhp == NULL || piece == NULL || len == 0 ||
++	    off < 0 || ((off | len) & PAGEOFFSET) != 0)
++		return (EINVAL);
++	if (servicing_interrupt() || !AS_LOCK_TRYENTER(as, RW_WRITER))
++		return (EBUSY);
++	seg = dhp->dh_seg;
++	if (seg == NULL || seg->s_as != as || seg->s_ops != &segdev_ops ||
++	    seg->s_data == NULL || as->a_hat == NULL || dhp->dh_pvtp != piece ||
++	    dhp->dh_cookie == NULL || dhp->dh_uoff != off || dhp->dh_len != len)
++		goto out;
++	sdp = seg->s_data;
++	va = (uintptr_t)dhp->dh_uvaddr;
++	base = (uintptr_t)seg->s_base;
++	if (sdp->softlockcnt != 0 || (va & PAGEOFFSET) != 0 ||
++	    va < base || len > seg->s_size || va - base > seg->s_size - len ||
++	    va > UINTPTR_MAX - len)
++		goto out;
++	left = seg->s_size >> PAGESHIFT;
++	for (walk = sdp->devmap_data; walk != NULL && left != 0;
++	    walk = walk->dh_next, left--) {
++		if (walk == dhp) {
++			rc = devmap_unload((devmap_cookie_t)dhp, off, len) == 0 ?
++			    0 : EIO;
++			break;
++		}
++	}
++out:
++	AS_LOCK_EXIT(as);
++	return (rc);
++}
++#endif
 diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
-index e59d304eb4654a1e60f0727b44aeab3c268f0c1e..cafca9386d7130dbaab000d91db53e28859931fe 100644
+index e59d304eb4654a1e60f0727b44aeab3c268f0c1e..507ac9090f0b686e48dce5ec5008791ba2c913e6 100644
 --- a/usr/src/uts/common/sys/ddi_impldefs.h
 +++ b/usr/src/uts/common/sys/ddi_impldefs.h
 @@ -158,6 +158,11 @@ enum { NPE_CFG_IDLE, NPE_CFG_ACTIVE, NPE_CFG_FAULT };
@@ -14,16 +89,18 @@ index e59d304eb4654a1e60f0727b44aeab3c268f0c1e..cafca9386d7130dbaab000d91db53e28
  	const void	*nr_grant;
  	struct dev_ops	*nr_child_ops, *nr_parent_ops;
  	major_t		nr_child_major, nr_parent_major;
-@@ -170,6 +175,8 @@ typedef struct npe_retire {
+@@ -170,6 +175,10 @@ typedef struct npe_retire {
  	uint64_t	nr_idle_gen, nr_qi_gen, nr_drain_gen;
  } npe_retire_t;
  extern boolean_t i_ddi_npe_retire_pin_locked(dev_info_t *, dev_info_t *);
++extern void *i_ddi_npe_map_as_v1(void *);
++extern int i_ddi_npe_unload_v1(void *, void *, void *, offset_t, size_t);
 +extern int i_ddi_npe_bar_v1(dev_info_t *, void *, size_t, const void **,
 +    uint64_t *, boolean_t);
  extern int i_ddi_npe_retire_v2(dev_info_t *, const void *, uint64_t,
      uint_t, uint64_t *);
  #endif
-@@ -390,7 +397,7 @@ i_ddi_npe_revoke(dev_info_t *dip)
+@@ -390,7 +399,7 @@ i_ddi_npe_revoke(dev_info_t *dip)
  #ifdef IMMU_PCI_CONTEXT_AUDIT
  #ifdef IMMU_NPE_RETIRE
  	/* No detach/unconfigure while late DMA could still reference a lease. */

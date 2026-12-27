@@ -12,8 +12,10 @@ h=$tool/rest/work/r/work/r/work/restored/run/TL01/tools/gate
 mkdir "$out"
 python3 -IB "$v/gem/test.py" "$root"
 bash "$v/active/check.sh" "$root"
+bash "$v/coherent/check.sh" "$root/work" "$h"
 bash "$v/../tl07/gate/check.sh" "$tool" "$root/work" "$out/gate"
 python3 -IB "$v/platform/sid.py" "$out/gate" after
+bash "$v/gem/unload.sh" "$out/gate/retire"
 bash "$v/platform/offer.sh" "$root" "$out/gate"
 for a in A0 A1;do
     nm -g "$out/gate/$a-combined.o" >"$out/$a.nm"

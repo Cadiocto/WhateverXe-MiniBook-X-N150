@@ -217,6 +217,7 @@ int main(void)
 {
     int a, b, c;
     check_requests();
+    check_deferred();
 #ifdef AFTER
     check_cutoff();
 #endif
