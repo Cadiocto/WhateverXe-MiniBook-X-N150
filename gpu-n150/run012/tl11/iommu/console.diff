@@ -471,7 +471,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..1ffa5fd2a04ea9ae6f19d1468bb545b2
 +#endif
  }
 diff --git a/usr/src/uts/intel/vgatext/Makefile b/usr/src/uts/intel/vgatext/Makefile
-index a5da63654f4df5982b5b9679b98efffd2dfc7cf2..45296cb6b0f2a4b474b1e17da333ac60eee66df5 100644
+index a5da63654f4df5982b5b9679b98efffd2dfc7cf2..e99071f47787d79ef1ba68a6131bab8b4637b037 100644
 --- a/usr/src/uts/intel/vgatext/Makefile
 +++ b/usr/src/uts/intel/vgatext/Makefile
 @@ -52,6 +52,13 @@ LDFLAGS +=	-Nmisc/gfx_private
@@ -480,7 +480,7 @@ index a5da63654f4df5982b5b9679b98efffd2dfc7cf2..45296cb6b0f2a4b474b1e17da333ac60
  
 +# Separate paired build only. A stock console has no driver dependencies
 +# on the test owner or its private NPE interfaces.
-+VGATEXT_FLAGS_yes = -DNPE_VGATEXT_OWNER
++VGATEXT_FLAGS_yes = -DNPE_VGATEXT_OWNER -I$(UTSBASE)/i86pc
 +VGATEXT_DEPS_yes = -Ndrv/npe -Nmisc/linuxkpi
 +CPPFLAGS +=	$(VGATEXT_FLAGS_$(NPE_VGATEXT_OWNER))
 +LDFLAGS +=	$(VGATEXT_DEPS_$(NPE_VGATEXT_OWNER))

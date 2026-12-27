@@ -41,6 +41,12 @@ def stage_console(source,dst,overlay):
         before=git(tmp,'write-tree')
         patch=v/'iommu/console.diff'
         git(tmp,'apply','--index','--whitespace=error-all',patch)
+        # gfxp_fb.h imports sys/framebuffer.h from the i86pc include root.
+        # Keep the extra path in the private console only.
+        makefile=(tmp/'usr/src/uts/intel/vgatext/Makefile').read_text().splitlines()
+        require(makefile.count('VGATEXT_FLAGS_yes = -DNPE_VGATEXT_OWNER -I$(UTSBASE)/i86pc')==1
+                and (source/'usr/src/uts/i86pc/sys/framebuffer.h').is_file(),
+                'private vgatext framebuffer headers')
         require(set(git(tmp,'diff','--cached','--name-only',before).splitlines())==set(CONSOLE),
                 'console paths')
         git(tmp,'apply','--cached','-R',patch)

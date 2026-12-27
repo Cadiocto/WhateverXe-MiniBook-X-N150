@@ -1,0 +1,10 @@
+baseline 1 In file included from ../../intel/io/vgatext/vgatext.c:57:
+../../i86pc/io/gfx_private/gfxp_fb.h:27:10: fatal error: sys/framebuffer.h: No such file or directory
+   27 | #include <sys/framebuffer.h>
+      |          ^~~~~~~~~~~~~~~~~~~
+compilation terminated.
+
+replay ['-DIMMU_PCI_CONTEXT_AUDIT', '-DIMMU_NPE_RETIRE', '-I../../i86pc/io/gfx_private', '-I../../intel', '-nostdinc', '-I../../common', '-DNPE_VGATEXT_OWNER', '-I../../i86pc', '-c', '-o', '<WORK>/native-package/fix3/vgatext.o', '../../intel/io/vgatext/vgatext.c', '-mcmodel=kernel']
+PASS
+5564769872c5b9cc86e33691a3c3c0e1f1eab9ed65de36e27af41460aa0247cc  vgnext/paired/profile.json
+0ddfad0217780cbc54e1509e336442e8fca974a6508ca8b76fef6a072f1acc7f  vgnext/paired/inputs.sha256
