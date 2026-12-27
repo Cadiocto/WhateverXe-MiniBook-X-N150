@@ -87,7 +87,6 @@ struct i915_execbuffer {
 #define is_batch_buffer(eb,i) ((i) < (eb)->num_batches)
 #define i915_vma_is_bound(v,f) ((v)->bound)
 #define i915_request_timeline(rq) ((rq)->timeline)
-#define i915_request_signaled(rq) ((rq)->fence.status != 0)
 #define i915_reset_count(e) ((e)->resets)
 #define i915_reset_engine_count(e,x) ((e)->engine_resets)
 #define dma_fence_get_status(f) ((f)->status)
@@ -277,16 +276,19 @@ int main(void)
 	assert(!check3_job(c, so.id, &j));
 	assert(!rq.fence.refs && !other.refs && so.refs == 1);
 	assert(j.timeline == 14 && j.seqno == 15 && j.fence == 97);
-	assert(check3_retired(c, &j, &e) == -EAGAIN && !kicks);
-	rq.fence.status = 1;
+	/* Neither the GL fine fence nor software signaling certifies
+	 * retirement. The worker must be kicked in both cases. */
+	assert(!rq.fence.status && !kicks && !observations);
 	assert(check3_retired(c, &j, &e) == -EAGAIN && kicks == 1);
+	rq.fence.status = 1;
+	assert(check3_retired(c, &j, &e) == -EAGAIN && kicks == 2);
 	assert(!observations && !rq.i915n_hw_retired);
 	d.closed = true;
-	assert(check3_retired(c, &j, &e) == -EIO && kicks == 1);
+	assert(check3_retired(c, &j, &e) == -EIO && kicks == 2);
 	d.closed = false;
 	rq.fence.error = -EIO;
 	assert(check3_job(c, so.id, &j) == -EIO);
-	assert(check3_retired(c, &j, &e) == -EIO && kicks == 1);
+	assert(check3_retired(c, &j, &e) == -EIO && kicks == 2);
 	rq.fence.error = 0;
 	rq.i915n_hw_retired = 1;
 	d.gpu_error.engine_resets++;

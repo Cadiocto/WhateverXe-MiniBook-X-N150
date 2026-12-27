@@ -1,0 +1,8 @@
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+0000000000001820 T npe_display_isolate
+PASS c893 vgatext RAM transfer: 30 refusals, 2 retained, 2250 PTE mutations
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+PASS RAM vgatext -> NPE -> VT-d -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+PASS RAM vgatext -> NPE -> VT-d -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes

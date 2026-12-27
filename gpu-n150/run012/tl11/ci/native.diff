@@ -129,7 +129,7 @@
  # Record generated Gate headers that do not exist in the pinned source tree.
  python3 - "$gate" "$E/gate-generated.sha256" <<'GATEGENERATED'
  import hashlib, pathlib, subprocess, sys
-@@ -124,6 +130,24 @@
+@@ -124,6 +130,26 @@
  out.write_text('\n'.join(rows)+'\n')
  print('Gate generated header inventory',len(rows))
  GATEGENERATED
@@ -146,6 +146,8 @@
 +    text=sp.check_output(['elfdump','-d',str(proto/path)],text=True)
 +    (e/(name+'-dynamic.txt')).write_text(text)
 +    needs=[p[3] for p in (l.split() for l in text.splitlines()) if len(p)>=4 and p[1]=='NEEDED']
++    if name=='vgatext' and needs.count('misc/gfx_private')!=1:
++        raise ValueError(name+' '+repr(needs))
 +    if required and needs.count(required)!=int(name=='rootnex' or paired):
 +        raise ValueError(name+' '+repr(needs))
 +    if name=='vgatext' and needs.count('misc/linuxkpi')!=int(paired):
@@ -205,7 +207,7 @@
  ELFS = {
      "drm_core": "drm_core/obj64/drm_core",
      "linuxkpi": "linuxkpi/obj64/linuxkpi",
-@@ -258,11 +261,15 @@
+@@ -258,11 +261,16 @@
      attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
      attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
      proto = work / "input/gate/proto/root_i386"
@@ -213,6 +215,7 @@
 +    attempt("tl11_pci_linkage", lambda: linkage.check(
          intel / ELFS["linuxkpi"], intel / "linuxkpi/obj64/obj/lkpi_pci.o",
          {"unix": proto / "platform/i86pc/kernel/amd64/unix",
++         "gfx_private": proto / "platform/i86pc/kernel/misc/amd64/gfx_private",
 +         "vgatext": proto / "kernel/drv/amd64/vgatext",
 +         "iommulib": proto / "kernel/misc/amd64/iommulib",
 +         "rootnex": proto / "platform/i86pc/kernel/drv/amd64/rootnex",
@@ -265,7 +268,7 @@
              O / label / "objects/linuxkpi/obj64/obj/lkpi_pci.o",
 -            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
 -            evidence / f"{label}-pci-linkage.tsv", label, O / label / f"{label}.sha256")
-+            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe", "iommulib", "vgatext")},
++            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "gfx_private", "rootnex", "npe", "iommulib", "vgatext")},
 +            evidence / f"{label}-pci-linkage.json", label, O / label / f"{label}.sha256")
          require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
                  f"{label}: Rust drm_module.a is missing")

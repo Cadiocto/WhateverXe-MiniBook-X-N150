@@ -266,8 +266,14 @@ int main(void)
 	uint_t i;
 	for (fault = 1; fault <= RETAIN_OK; fault++) {
 		int error;
+		struct lkpi_npe_stage *stage = (void *)&panel;
 		setup();
-		error = vgatext_npe_transfer(DIP, &panel, 3);
+		CHECK(vgatext_npe_transfer(DIP, &panel, 3, 0) != 0);
+		CHECK(vgatext_npe_transfer(DIP, &panel, 3, &stage) != 0 &&
+		    stage == (void *)&panel);
+		stage = 0;
+		error = vgatext_npe_transfer(DIP, &panel, 3, &stage);
+		CHECK(stage == (fault == RETAIN_OK ? sc.npe_stage : 0));
 		CHECK((error == 0) == (fault == RETAIN_OK));
 		CHECK(!props && !depth && !lock && now <= 50000000);
 		if (fault < RETAIN_FAILED) {
@@ -278,7 +284,7 @@ int main(void)
 			continue;
 		}
 		CHECK(refs == 1 && cfg == 1 && maps == 2 && !vgt_enter(&sc) &&
-		    observe_calls == 1 && vgatext_npe_transfer(DIP, &panel, 3) != 0);
+		    observe_calls == 1 && vgatext_npe_transfer(DIP, &panel, 3, &stage) != 0);
 		/* New RAM fixture; no production unpin exists after publication. */
 		refs = cfg = maps = 0;
 	}

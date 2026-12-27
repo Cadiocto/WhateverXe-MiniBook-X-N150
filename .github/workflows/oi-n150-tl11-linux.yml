@@ -28,6 +28,8 @@ jobs:
           git rev-parse HEAD HEAD^ >results/input
           test "$(git rev-parse HEAD^)" = "$(cat "$V/linux/request.txt")"
           test "$(git diff --name-only HEAD^ HEAD)" = "$V/linux/request.txt"
+          sudo install -d /usr/gnu/bin
+          if [[ ! -x /usr/gnu/bin/ln ]]; then sudo ln -s "$(command -v ln)" /usr/gnu/bin/ln; fi
           "$CC" --version | tee results/gcc
           python3 -IBu "$V/linux/prepare.py" 2>&1 | tee results/stage.log
           cp inputs/pair/{profile.json,inputs.sha256,A0.sha256,A1.sha256} results/

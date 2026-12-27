@@ -1,8 +1,8 @@
 diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
-index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdbab230519 100644
+index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fddcceab57 100644
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -49,6 +49,19 @@
+@@ -49,6 +49,20 @@
  #include <sys/ddi_impldefs.h>
  #include <sys/sunldi.h>
  #include <sys/gfx_private.h>
@@ -17,12 +17,13 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
 +extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
 +extern int lkpi_npe_accept(dev_info_t *, void *);
 +extern int lkpi_npe_cancel(struct lkpi_npe_stage **);
-+int vgatext_npe_transfer(dev_info_t *, npe_panel_t *, uint_t);
++int vgatext_npe_transfer(dev_info_t *, npe_panel_t *, uint_t,
++    struct lkpi_npe_stage **);
 +#endif
  
  #define	MYNAME	"vgatext"
  
-@@ -121,6 +134,14 @@ static struct dev_ops vgatext_ops = {
+@@ -121,6 +135,14 @@ static struct dev_ops vgatext_ops = {
  
  struct vgatext_softc {
  	gfxp_fb_softc_ptr_t gfxp_state;
@@ -37,7 +38,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  	dev_info_t		*devi;
  };
  
-@@ -184,6 +205,318 @@ _info(struct modinfo *modinfop)
+@@ -184,6 +206,328 @@ _info(struct modinfo *modinfop)
  
  #define	STREQ(a, b)	(strcmp((a), (b)) == 0)
  
@@ -128,7 +129,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
 +	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
 +	    "assigned-addresses", (int **)&a, &na) != DDI_PROP_SUCCESS)
 +		goto out;
-+	if (nr < 3 * one || nr > 11 * one || nr % one || nr != na + one ||
++	if (nr < 3 * one || nr > 11 * one || nr % one || na != nr - one ||
 +	    r[0].pci_phys_hi != bdf || r[0].pci_phys_mid || r[0].pci_phys_low ||
 +	    r[0].pci_size_hi || r[0].pci_size_low)
 +		goto out;
@@ -283,7 +284,8 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
 + * The supplied record is exclusively owned by this transaction.
 + */
 +int
-+vgatext_npe_transfer(dev_info_t *dip, npe_panel_t *p, uint_t pipe)
++vgatext_npe_transfer(dev_info_t *dip, npe_panel_t *p, uint_t pipe,
++    struct lkpi_npe_stage **retained)
 +{
 +	ddi_device_acc_attr_t attr = { DDI_DEVICE_ATTR_V1, DDI_STRUCTURE_LE_ACC,
 +	    DDI_STRICTORDER_ACC, DDI_FLAGERR_ACC };
@@ -292,7 +294,8 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
 +	off_t bytes;
 +	int err = EBUSY;
 +
-+	if (!dip || !p || !p->observe || p->observe == vgt_observe ||
++	if (!retained || *retained || !dip || !p || !p->observe ||
++	    p->observe == vgt_observe ||
 +	    p->driver || pipe > 3 || servicing_interrupt() ||
 +	    !(parent = ddi_get_parent(dip)) || !(root = ddi_get_parent(parent)) ||
 +	    DEVI_BUSY_OWNED(root) || DEVI_BUSY_OWNED(parent) ||
@@ -334,8 +337,16 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
 +	err = npe_display_isolate(parent, dip, p, lkpi_npe_accept, s->npe_stage);
 +	/* Always retain the provider, publication state and display on
 +	 * uncertainty. The console remains usable in its existing mode. */
-+	if (DEVI(dip)->devi_npe_audit.na_isolation)
-+		return (err);
++	if (DEVI(dip)->devi_npe_audit.na_isolation) {
++		/* Return the real retained stage only after Gate's final
++		 * scanout and identity checks. Before publication the caller
++		 * has no reference to a LinuxKPI wrapper. */
++		if (!err && !i_ddi_npe_quarantined(dip)) {
++			*retained = s->npe_stage;
++			return (0);
++		}
++		return (err ? err : EIO);
++	}
 +	ddi_regs_map_free(&s->npe_gtt);
 +unmap:
 +	ddi_regs_map_free(&s->npe_mmio);
@@ -356,7 +367,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  static int
  vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  {
-@@ -236,8 +569,21 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
+@@ -236,8 +580,21 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  	(void) snprintf(name, sizeof (name), "text-%d", unit);
  	error = ddi_create_minor_node(devi, name, S_IFCHR,
  	    INST2NODE1(unit), DDI_NT_DISPLAY, 0);
@@ -379,7 +390,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  
  	(void) vgatext_detach(devi, DDI_DETACH);
  	return (error);
-@@ -252,6 +598,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -252,6 +609,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  
  	switch (cmd) {
  	case DDI_DETACH:
@@ -391,7 +402,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  		(void) gfxp_fb_detach(devi, cmd, softc->gfxp_state);
  
  		if (softc->gfxp_state != NULL)
-@@ -261,6 +612,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -261,6 +623,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  		return (DDI_SUCCESS);
  
  	case DDI_SUSPEND:
@@ -402,7 +413,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  		/*
  		 * This is a generic VGA file, and therefore, cannot
  		 * understand how to deal with suspend and resume on
-@@ -360,8 +715,17 @@ vgatext_ioctl(
+@@ -360,8 +726,17 @@ vgatext_ioctl(
  
  	switch (DEV2MINOR(dev)) {
  	case GFX_MINOR:
@@ -420,7 +431,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..e3c0458d6080c96e784fbe934d98afdb
  		break;
  
  	case AGPMASTER_MINOR:
-@@ -395,6 +759,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
+@@ -395,6 +770,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
  		return (-1);
  	}
  

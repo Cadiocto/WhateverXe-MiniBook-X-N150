@@ -38,7 +38,9 @@ ninja -C build -j"${JOBS:-2}" "${objects[@]}"
 nm -g --defined-only "build/${objects[0]}" | grep ' T n150_iris_check3_v1$'
 if [[ $mode == full ]]; then
     target=src/gallium/targets/dri/libgallium-26.2.7.so
-    ninja -C build -j"${JOBS:-2}" "$target"
-    sha256sum "build/$target"
+    egl=src/egl/libEGL.so.1.0.0
+    gles=src/mesa/glapi/es2api/libGLESv2.so.2.0.0
+    ninja -C build -j"${JOBS:-2}" "$target" "$egl" "$gles"
+    sha256sum "build/$target" "build/$egl" "build/$gles"
     bash "$here/transport.sh" "$src" "$out/linked" "$out/build/$target"
 fi

@@ -58,13 +58,40 @@ def console(table):
     require(all(imported(table,s) for s in found),'vgatext import binding')
 
 
+def console_bindings(tables,lkpi):
+    """Check all strong references against modules the console can actually load."""
+    t=tables['vgatext']
+    console(t)
+    providers={name:tables[name] for name in ('unix','genunix','gfx_private')}
+    if PAIRED:
+        providers.update(npe=tables['npe'],linuxkpi=lkpi)
+    bindings={}
+    for name,rows in t.items():
+        if not any(r[3]=='GLOBAL' and r[5]=='UND' for r in rows):
+            continue
+        owners=[k for k,tbl in providers.items() if any(
+            r[3] in ('GLOBAL','WEAK') and r[4] in ('DEFAULT','PROTECTED') and r[5]!='UND'
+            for r in tbl.get(name,()))]
+        require(owners,'unresolved vgatext import '+name)
+        if name.startswith('gfxp_fb_'):
+            require(owners==['gfx_private'],'console framebuffer owner '+name)
+        if name.startswith('lkpi_npe_') or name=='npe_display_isolate':
+            owner='npe' if name=='npe_display_isolate' else 'linuxkpi'
+            require(owners==[owner] and old.strong_func(providers[owner][name]),
+                    'console owner '+name)
+        bindings[name]=owners
+    require(all(s in bindings for s in ('gfxp_fb_ioctl','gfxp_fb_attach','gfxp_fb_detach')),
+            'missing real console entry points')
+    return bindings
+
+
 def check(lkpi,pci,providers,report,label,manifest):
     require(label in ('A0','A1') and manifest.is_file(), 'source manifest')
     tables={k:symbols(p) for k,p in providers.items()}
-    require(set(tables)=={'unix'}|set(OWNERS),'provider set')
+    require(set(tables)=={'unix','gfx_private'}|set(OWNERS),'provider set')
     result={'profile':PROFILE,'manifest':hashlib.sha256(manifest.read_bytes()).hexdigest(),
             'providers':{},'consumers':{}}
-    console(tables['vgatext'])
+    result['console']=console_bindings(tables,symbols(lkpi))
     for owner,names in OWNERS.items():
         for name in sorted(names):
             candidates=[k for k,t in tables.items() if any(r[5]!='UND' for r in t.get(name,()))]
