@@ -64,7 +64,7 @@ def test(d,console):
                 except ValueError:
                     continue
                 raise RuntimeError('missing import accepted '+missing)
-            print(label,'PCI + DMA partial link, 5 imports, 12 entries and 5 missing-import controls')
+            print(label,'PCI + DMA partial link, 5 imports, 14 entries and 5 missing-import controls')
         print('Linux object groups only. Full Gate and target ELF require the native runner.')
 
 

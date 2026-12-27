@@ -147,6 +147,27 @@ void immu_regs_put64(immu_t *u, uint_t r, uint64_t value)
     unsigned slot = (254 + 3*posts) & 255;
     unsigned w = (posts + 1) % 4;
     unsigned domain = posts ? 7 : 1;
+    if (posts == 4) {
+        /* Revocation already completed. This separate domain DR+DW must
+         * happen with the context absent, after the fabric observation. */
+        CHECK(u == &unit && r == 0x88 && rw == 1 && locks == 5);
+        CHECK(value == ((slot+2)&255)*16 && status[0] == 2 && status[4] == 1);
+        CHECK(ce.lo == 0x4000 && ce.hi == 0x712 - (unit.immu_dvma_nlevels == 3));
+        CHECK(ring[slot].lo == 0x700e2 && !ring[slot].hi);
+        CHECK(ring[(slot+1)&255].lo == 0x200000065ULL &&
+            ring[(slot+1)&255].hi == 0x2010);
+        ++posts;
+        reg[r/4] = reg[0x80/4] = value;
+        if (scenario != 90) status[4] = 2;
+        if (scenario == 91) status[4] = 3;
+        if (scenario == 92) status[0] = 1;
+        if (scenario == 93) ce.lo |= 1;
+        if (scenario == 94) ring[slot].lo &= ~0x40ULL;
+        if (scenario == 95) ring[slot].lo &= ~0x80ULL;
+        if (scenario == 96) ring[(slot+1)&255].hi -= 4;
+        if (scenario == 97) reg[0x80/4] -= 16;
+        return;
+    }
     CHECK(u == &unit && r == 0x88 && posts < 4 && rw == 1 && locks == 5);
     CHECK(value == ((slot+3)&255)*16 && status[w] == 1);
     CHECK(ce.lo == (!posts ? 0x5000 : (posts == 3 ? 0x4000 : 0x4001)));
@@ -358,18 +379,34 @@ int main(void)
             continue;
         }
         for (int j=1;j<=5;j++) CHECK(!advance(j,rec->nr_gen));
-        CHECK(!send_data(B_TRUE) && send_data(B_TRUE) && posts==4 &&
+        CHECK(!send_data(B_TRUE) && send_data(B_TRUE) && posts==5 &&
             disposals==31 && returned==1 && !maps && !links[0] && !top[0]);
     }
     outprint("39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected\n");
+    for (int i=90; i<=99; ++i) {
+        CHECK(!start(0) && !send_data(B_FALSE));
+        for (int j=1; j<=3; ++j) CHECK(!advance(j,rec->nr_gen));
+        scenario = i;
+        if (i==98) status[4] = 2;
+        if (i==99) {
+            CHECK(!advance(4,rec->nr_gen) && posts==5);
+            status[4] = 1;
+            CHECK(advance(5,rec->nr_gen));
+        } else {
+            CHECK(advance(4,rec->nr_gen) && posts==(i==98 ? 4 : 5));
+        }
+        CHECK(audit->na_quarantine && !disposals && !returned && !depth &&
+            !rw && !locks && !refs && held && listed && maps);
+    }
+    outprint("DRAIN: 10 late faults, separate DR/DW WAIT and stale completion rejected, backing retained\n");
     CHECK(!start(0) && published(rec->nr_grant,rec->nr_gen));
     CHECK(held && listed==hashed && listed==id.imd_domain && !dev.devi_iommulib_handle);
     CHECK(!advance(0,rec->nr_gen) && !send_data(B_FALSE));
     CHECK(posts==3 && !retired && used==7);
     for (int j=1;j<=5;j++) CHECK(!advance(j,rec->nr_gen));
     CHECK(!send_data(B_TRUE) && send_data(B_TRUE));
-    CHECK(frames==5 && posts==4 && retired==4 && !locks && !depth && !rw && !refs && !maps &&
+    CHECK(frames==5 && posts==5 && retired==4 && !locks && !depth && !rw && !refs && !maps &&
         disposals==63 && returned==1 && iu.ilu_ref==1 && held && !(ce.lo & 1));
-    outprint("RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses\n");
+    outprint("RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses\n");
     return 0;
 }

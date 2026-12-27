@@ -18,7 +18,8 @@ bash "$v/retire/check.sh" "$root" "$base" "$check/work"
 bash "$ten/gt/check.sh" "$root" "$check/work"
 # Preserve the previous suites. Select the new exact PCI source pin.
 test "$(grep -c 'v/platform/fma.sh' "$old")" = 1
-bash -c "$(sed 's@v/platform/fma.sh@v/../tl11/owner/fma.sh@' "$old")" "$old" \
+test "$(grep -cF 'v/../tl08/stop/check.sh' "$old")" = 1
+bash -c "$(sed 's@v/platform/fma.sh@v/../tl11/owner/fma.sh@;s@v/../tl08/stop/check.sh@v/../tl11/owner/stop.sh@' "$old")" "$old" \
     "$check" "$out/tests" "$inp/headers.tar.xz" "${5:-}"
 bash "$ten/platform/check.sh" "$check" "$out/tests/gate"
 bash "$v/post-owner.sh" "$v/../../.." "$out" "$out/post"

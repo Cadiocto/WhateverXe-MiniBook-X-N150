@@ -2,7 +2,7 @@
  * RAM-only module loader and driver callback. The callback uses the
  * production admission service but does not execute i915 or Rust.
  */
-static int fault, holds, releases, called;
+static int fault, holds, releases, called, removed;
 static uint64_t token;
 static struct dev_ops *installed_ops = (void*)&token;
 static struct pci_device_id ids[] = {
@@ -38,12 +38,90 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
     lkpi_npe_unbind(installed_ops,d->driver);
     pci_unregister_driver(d->driver);
     CHECK_ACTIVE(lkpi_i915_table==d->driver && lkpi_i915_unique(d->driver));
+    if(fault>=12) {
+        CHECK_ACTIVE(lkpi_pci_busmaster_claim(d) && !lp.lp_claim_done && command==2);
+        drm=(struct drm_device){.dev=&d->dev};
+        CHECK_ACTIVE(lkpi_pci_publish_private(&drm));
+        drm.registered=true;
+        drm.primary=(void*)&token;
+        CHECK_ACTIVE(lkpi_pci_publish_private(&drm));
+        drm.primary=NULL;
+        CHECK_ACTIVE(!lkpi_pci_publish_private(&drm));
+        CHECK_ACTIVE(lkpi_pci_publish_private(&drm));
+        CHECK_ACTIVE(lkpi_pci_busmaster_claim(d) && !lp.lp_claim_done);
+        pci_set_drvdata(d,&drm);
+        CHECK_ACTIVE(!lkpi_pci_busmaster_claim(d) && command==6);
+        return 0;
+    }
     if(fault==8) command=6;
     if(fault==9) stage.console=NULL;
     if(fault==10) return 0;
     return -ENODEV;
 }
-static void driver_remove(struct pci_dev *d){ abort(); }
+static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
+{
+    CHECK_ACTIVE(lkpi_npe_submit(&stage,stage.pending.dip,visit,arg)==EBUSY);
+    CHECK_ACTIVE(lkpi_npe_shutdown(&stage,stage.pending.dip,(void*)&token,3072)==EBUSY);
+    CHECK_ACTIVE(holds==1 && !removed && !releases);
+    return visit(arg,r,bus,count);
+}
+static void driver_remove(struct pci_dev *d)
+{
+    int err;
+    CHECK_ACTIVE(fault>=12 && holds==1 && !removed++ && command==6);
+    CHECK_ACTIVE(lp.lp_cmd_thread==curthread && lp.lp_busy_thread==curthread);
+    CHECK_ACTIVE(!lp.lp_probe_active && pci_get_drvdata(d)==&drm);
+    CHECK_ACTIVE(lkpi_npe_shutdown(&stage,stage.pending.dip,(void*)&token,3072)==EBUSY);
+    if(fault==19) return;
+    err=lkpi_pci_stop_begin(d);
+    if(fault==20) { CHECK_ACTIVE(err); return; }
+    CHECK_ACTIVE(!err && command==6);
+    err=lkpi_pci_busmaster_release(d,true);
+    if(fault==21) { CHECK_ACTIVE(err); return; }
+    CHECK_ACTIVE(!err && command==2);
+    if(fault==22) return;
+    pci_set_drvdata(d,NULL);
+    if(fault==23) d->lkpi_irq=(void*)&token;
+    if(fault==24) stage.console=NULL;
+    if(fault==29) d->msix_enabled=true;
+    if(fault==30) d->msi_enabled=true;
+    if(fault==31) lp.lp_map_users++;
+}
+static int run_service(dev_info_t *dip, uint32_t *words)
+{
+    struct pci_dev *d=&lp.lp_pdev;
+    int err;
+    CHECK_ACTIVE(stage.state==LKPI_ACTIVE && command==6 && holds==1);
+    CHECK_ACTIVE(lkpi_npe_probe(&stage,dip,words,3072,&err) && stage.state==LKPI_ACTIVE);
+    CHECK_ACTIVE(lkpi_npe_data_discard(&stage,words,3072) && stage.state==LKPI_ACTIVE);
+    CHECK_ACTIVE(lkpi_npe_submit(&stage,(void*)&token,visit,&drm) && !visits);
+    CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3071) && !removed);
+    if(fault!=13) {
+        err=lkpi_npe_submit(&stage,dip,consume,&drm);
+        CHECK_ACTIVE((err!=0)==(fault==16 || fault==17));
+        CHECK_ACTIVE(visits==(fault!=16) && command==6 && !lp.lp_cmd_thread);
+        CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm) && !removed);
+    }
+    if(fault==25) command=2;
+    if(fault==26) pci_set_drvdata(d,&token);
+    if(fault==27) stage.console=NULL;
+    err=lkpi_npe_shutdown(&stage,dip,words,3072);
+    if(fault==14 || fault==15) {
+        CHECK_ACTIVE(err==EBUSY && !puts_called && removed==1 && command==2);
+        fails=0;
+        err=lkpi_npe_shutdown(&stage,dip,words,3072);
+    }
+    CHECK_ACTIVE(holds==1 && !releases && !lp.lp_busy_thread && !lp.lp_cmd_thread);
+    CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3072));
+    CHECK_ACTIVE(removed==!(fault>=25 && fault<=27));
+    if(fault>=19) {
+        CHECK_ACTIVE(err && !done && lkpi_pci_io_closed(d));
+        return -1;
+    }
+    CHECK_ACTIVE(!err && stage.state==LKPI_SPENT && command==2);
+    CHECK_ACTIVE(done==(fault!=13 && fault!=16));
+    return 0;
+}
 static struct pci_driver table = {
     .name="i915",.probe=driver_probe,.remove=driver_remove,.id_table=ids };
 int run_probe(uint32_t *words, int which)
@@ -54,7 +132,12 @@ int run_probe(uint32_t *words, int which)
     void *original=ddi_get_driver_private(stage.pending.dip);
 
     fault=which;
-    holds=releases=called=0;
+    holds=releases=called=removed=0;
+    initialized=puts_called=done=finished=locked=visits=0;
+    fails=which==14 ? 2 : which==15 ? 3 : which==16 ? 1 :
+        which==17 ? 7 : which==21 ? 8 : which==28 ? 4 : 0;
+    lkpi_dma_ready=true;
+    INIT_LIST_HEAD(&lkpi_dma_leases);
     /* Reset the loader only between independent RAM boots. */
     lkpi_i915_ops=NULL;
     lkpi_i915_table=NULL;
@@ -89,6 +172,10 @@ int run_probe(uint32_t *words, int which)
     }
     CHECK_ACTIVE(called==1 && holds==1 && !releases &&
         lkpi_i915_reserved==&stage && lp.lp_stage==&stage);
+    if (fault>=12) {
+        CHECK_ACTIVE(!ret && cleanup==EBUSY);
+        return run_service(stage.pending.dip,words);
+    }
     CHECK_ACTIVE(ret==(fault==10 ? EIO : ENODEV));
     if(fault>=8) {
         CHECK_ACTIVE(cleanup && stage.state==LKPI_HELD);

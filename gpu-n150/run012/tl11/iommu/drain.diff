@@ -1,0 +1,156 @@
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 8930479..ec9469a 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -2034,7 +2034,9 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+ 			    it->immu_retired_gen == r->nr_gen &&
+ 			    it->immu_retired_did == r->nr_did &&
+ 			    it->immu_retired_asr == r->nr_asr &&
+-			    immu_retire_confirm(it, B_TRUE)) {
++			    immu_retire_confirm(it, B_TRUE,
++			    DEVI(rdip)->devi_npe_audit.na_isolation ?
++			    entry : NULL, B_FALSE)) {
+ 				result = IMMU_RETIRE_STILL_BLOCKED;
+ 			}
+ 		}
+@@ -2417,7 +2419,9 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+ 		    dom->dom_pgtable_root->hwpg_paddr == r->nr_asr &&
+ 		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
+ 		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
+-		    (!terminal || immu_retire_confirm(it, B_FALSE));
++		    (!terminal || immu_retire_confirm(it, B_FALSE, NULL,
++		    DEVI(dip)->devi_npe_audit.na_isolation &&
++		    r->nr_drain_gen != 0));
+ 		if (ok && (r->nr_screen || r->nr_buffer || r->nr_buffer_gen) &&
+ 		    reserve != 2 && reserve != -2)
+ 			ok = immu_payload_tree(dip, dom->dom_pgtable_root, r,
+diff --git a/usr/src/uts/i86pc/io/immu_qinv.c b/usr/src/uts/i86pc/io/immu_qinv.c
+index 9a566ea..8cd68c9 100644
+--- a/usr/src/uts/i86pc/io/immu_qinv.c
++++ b/usr/src/uts/i86pc/io/immu_qinv.c
+@@ -873,13 +873,92 @@ immu_retire_live(immu_t *u, uint_t cursor)
+ 	    immu_regs_get32(u, IMMU_REG_FAULT_STS) == 0);
+ }
+ 
++/*
++ * Intel VT-d 4.1 section 6.5.4. This is a separate, domain-scoped
++ * read AND write drain after the requester context has been revoked.
++ * It covers untranslated system-memory requests only. Keep the platform
++ * witness (including the no-peer/ATS contract) and IDLE mandatory.
++ * We own the unit, context writer, register and both queue locks here.
++ * No global flush, queue reset or re-use of a completion address.
++ */
++static boolean_t
++immu_private_drain(immu_t *u, qinv_t *q, const hw_rce_t *entry)
++{
++	qinv_dsc_t d[2];
++	qinv_mem_t *t = &q->qinv_table;
++	volatile uint32_t *s = (volatile uint32_t *)q->qinv_sync.qinv_mem_vaddr;
++	uint_t did = u->immu_retired_did;
++	uint_t i, tail = t->qinv_mem_tail, first = tail;
++	uint64_t lo = entry->lo, hi = entry->hi;
++	hrtime_t start;
++
++	ASSERT(RW_WRITE_HELD(&u->immu_ctx_rwlock));
++	if (!u->immu_offer || u->immu_retiring_gen != u->immu_retired_gen ||
++	    did <= IMMU_UNITY_DID || did > 0xffff || did != u->immu_offer_did ||
++	    !u->immu_retired_asr || u->immu_retired_asr != u->immu_offer_asr ||
++	    CONT_GET_P(entry) || CONT_GET_DID(entry) != did ||
++	    CONT_GET_ASR(entry) != u->immu_retired_asr ||
++	    CONT_GET_TTYPE(entry) != TTYPE_XLATE_ONLY ||
++	    !IMMU_ECAP_GET_C(u->immu_regs_excap) ||
++	    IMMU_CAP_GET_RWBF(u->immu_regs_cap) ||
++	    !IMMU_CAP_GET_DRD(u->immu_regs_cap) ||
++	    !IMMU_CAP_GET_DWD(u->immu_regs_cap) ||
++	    q->qinv_sync.qinv_mem_size < 5 || t->qinv_mem_head != tail ||
++	    s[0] != IMMU_INV_DATA_DONE || s[1] != IMMU_INV_DATA_DONE ||
++	    s[2] != IMMU_INV_DATA_DONE || s[3] != IMMU_INV_DATA_DONE ||
++	    s[4] != 0)
++		return (B_FALSE);
++
++	d[0].lo = IOTLB_INV_DSC_LOW(did, 1, 1, TLB_INV_G_DOMAIN);
++	d[0].hi = 0;
++	d[1].lo = INV_WAIT_DSC_LOW(IMMU_INV_DATA_DONE, 1, 1, 0);
++	d[1].hi = INV_WAIT_DSC_HIGH(u->immu_retired_wait +
++	    4 * QINV_SYNC_DATA_SIZE);
++	s[4] = IMMU_INV_DATA_PENDING;
++	for (i = 0; i < 2; i++) {
++		bcopy(&d[i], t->qinv_mem_vaddr + tail * QINV_ENTRY_SIZE,
++		    QINV_ENTRY_SIZE);
++		tail = (tail + 1) & (t->qinv_mem_size - 1);
++	}
++	t->qinv_mem_tail = tail;
++	membar_producer();
++	start = gethrtime();
++	immu_regs_put64(u, IMMU_REG_INVAL_QT,
++	    (uint64_t)tail << QINV_IQA_TAIL_SHIFT);
++	for (i = 0; i < 65536; i++) {
++		uint32_t v = s[4];
++
++		if ((uint64_t)gethrtime() - (uint64_t)start >= 1000000ULL)
++			break;
++		if (v == IMMU_INV_DATA_PENDING)
++			continue;
++		if (v != IMMU_INV_DATA_DONE)
++			break;
++		membar_consumer();
++		if (!immu_retire_live(u, tail) ||
++		    t->qinv_mem_tail != tail || t->qinv_mem_head != first ||
++		    entry->lo != lo || entry->hi != hi ||
++		    s[0] != IMMU_INV_DATA_DONE || s[4] != IMMU_INV_DATA_DONE ||
++		    bcmp(&d[0], t->qinv_mem_vaddr +
++		    first * QINV_ENTRY_SIZE, QINV_ENTRY_SIZE) ||
++		    bcmp(&d[1], t->qinv_mem_vaddr +
++		    ((first + 1) & (t->qinv_mem_size - 1)) * QINV_ENTRY_SIZE,
++		    QINV_ENTRY_SIZE))
++			break;
++		t->qinv_mem_head = tail;
++		return (B_TRUE);
++	}
++	return (B_FALSE);
++}
++
+ /* Re-read the terminal word and the live unit at DRAIN. Do not
+  * require the queue cursor to stay at our own descriptor: an unrelated
+  * client may have used the unit since then. DRAIN requires an idle ring.
+  * At final consumption only recheck the pinned word in RAM. This veto
+  * cannot replace the earlier full hardware check or prove DMA idle. */
+ boolean_t
+-immu_retire_confirm(immu_t *u, boolean_t live)
++immu_retire_confirm(immu_t *u, boolean_t live, const hw_rce_t *entry,
++    boolean_t drained)
+ {
+ 	qinv_t *q;
+ 	boolean_t ok = B_FALSE;
+@@ -904,6 +983,17 @@ immu_retire_confirm(immu_t *u, boolean_t live)
+ 			membar_consumer();
+ 			ok = !live || immu_retire_live(u,
+ 			    q->qinv_table.qinv_mem_tail);
++			if (ok && entry)
++				ok = live && !drained &&
++				    immu_private_drain(u, q, entry);
++			if (ok && drained) {
++				volatile uint32_t *s = (volatile uint32_t *)
++				    q->qinv_sync.qinv_mem_vaddr;
++
++				ok = !live && q->qinv_sync.qinv_mem_size >= 5 &&
++				    s[4] == IMMU_INV_DATA_DONE;
++				membar_consumer();
++			}
+ 		}
+ 		mutex_exit(&q->qinv_table.qinv_mem_lock);
+ 	}
+diff --git a/usr/src/uts/i86pc/sys/immu.h b/usr/src/uts/i86pc/sys/immu.h
+index 7491267..263faa4 100644
+--- a/usr/src/uts/i86pc/sys/immu.h
++++ b/usr/src/uts/i86pc/sys/immu.h
+@@ -908,7 +908,8 @@ uint_t immu_audit_qinv(immu_t *);
+ /* Private results must be disjoint from all public audit results. */
+ enum { IMMU_RETIRE_MATCHED = 0x200, IMMU_RETIRE_QI_DONE,
+     IMMU_RETIRE_STILL_BLOCKED };
+-boolean_t immu_retire_confirm(immu_t *, boolean_t);
++boolean_t immu_retire_confirm(immu_t *, boolean_t, const hw_rce_t *,
++    boolean_t);
+ boolean_t immu_retire_batch(immu_t *, hw_rce_t *, uint_t, uint64_t);
+ boolean_t immu_isolate_batch(immu_t *, hw_rce_t *, uint_t, uint_t);
+ boolean_t immu_qinv_exclude(immu_t *, uint64_t);

@@ -1,0 +1,43 @@
+2026-12-27T15:02:58.6491168Z CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+2026-12-27T15:02:58.7396917Z Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+2026-12-27T15:02:58.9013775Z GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+2026-12-27T15:02:59.1889105Z Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+2026-12-27T15:02:59.4564948Z CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+2026-12-27T15:02:59.5443535Z Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+2026-12-27T15:02:59.6958781Z GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+2026-12-27T15:02:59.9771096Z Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+2026-12-27T15:03:42.7775295Z paired A0 546 ELF and depfile pairs
+2026-12-27T15:03:47.3961454Z linuxkpi 41 ee985c0f3f95c4f7e17c152ccebc2be83d5911557d7b72d5272606779dc08256
+2026-12-27T15:03:47.4323937Z linuxkpi_selftest 7 ad6e9e684e26fb20b8ab109e8d8f20e2f2794b6b3b09064c08b68fcf0ae65348
+2026-12-27T15:03:47.4663701Z drm_helpers 3 444dad430fb76ec269294f1952b8692de112ebd7eb1ccfab7113bb8e2a51c81f
+2026-12-27T15:03:47.4999710Z drm_helpers_test 4 01e6fdaef173a7a3c460f8d1882a9593082130bf3e182ca9fa0c1a4f3b254b9c
+2026-12-27T15:03:47.5395257Z drm_kms 41 e608911bca8b11385b861c7d531edc60a63867c8600735b24905f1bdf2d0f012
+2026-12-27T15:03:47.5926643Z headless 158 e2562d92d2f05c76b1b395769c3c5b245525b26ca00ef78a69aba67bab3d9fb3
+2026-12-27T15:03:47.6707489Z display 292 88a7ce66cfbac042dea25e9be4d53098f6038840fbdc0785d9fba7ca3fe76cd3
+2026-12-27T15:04:30.9210262Z paired A1 560 ELF and depfile pairs
+2026-12-27T15:04:30.9643842Z linuxkpi 41 c5d78e64500c1731976135054ef8db02de0f9efcb842538b170aa5a434cba8e1
+2026-12-27T15:04:30.9992210Z linuxkpi_selftest 7 5714264fe0c336f3a30f32ee6b63cffdeffe47d493246a61298a184a1daabc8a
+2026-12-27T15:04:31.0308583Z drm_helpers 3 2c2224fedabd99e4e0fd0663ac25c0d096c8f3231398751e4b2b6bf0013ec249
+2026-12-27T15:04:31.0621578Z drm_helpers_test 4 01e6fdaef173a7a3c460f8d1882a9593082130bf3e182ca9fa0c1a4f3b254b9c
+2026-12-27T15:04:31.1000368Z drm_kms 41 3ffe205fbadf566003ac8219ebcd36b7fa8c67d82d24e7b228d8128f54faf6e3
+2026-12-27T15:04:31.1531124Z headless 165 bc35b9b6be490a52a497b26902643c1aa8fa07622ef6a3cbded70ae05359533a
+2026-12-27T15:04:31.2349416Z display 299 19fa5fa4d0ad218decefad9ddd2b69f28676cc2f0a857de70a152c6ce6fdf0af
+2026-12-27T15:05:13.4431560Z stock A0 546 ELF and depfile pairs
+2026-12-27T15:05:13.4858475Z linuxkpi 41 9e603ad0ebf088cfef89c2bc6deffc512eab94f44bcddc4de886df422eb66408
+2026-12-27T15:05:13.5206180Z linuxkpi_selftest 7 ad6e9e684e26fb20b8ab109e8d8f20e2f2794b6b3b09064c08b68fcf0ae65348
+2026-12-27T15:05:13.5519418Z drm_helpers 3 444dad430fb76ec269294f1952b8692de112ebd7eb1ccfab7113bb8e2a51c81f
+2026-12-27T15:05:13.5834379Z drm_helpers_test 4 01e6fdaef173a7a3c460f8d1882a9593082130bf3e182ca9fa0c1a4f3b254b9c
+2026-12-27T15:05:13.6214301Z drm_kms 41 e608911bca8b11385b861c7d531edc60a63867c8600735b24905f1bdf2d0f012
+2026-12-27T15:05:13.6757265Z headless 158 5c38bfa3b9858ef29eddeb6b8e53cb531efc142261bbb37133e5799cc4121b36
+2026-12-27T15:05:13.7578293Z display 292 fdef3ce2c7a504318d7aabddb035e1d45871549ede1fc3ebf1c5a2ebb34aed07
+2026-12-27T15:05:56.4267547Z stock A1 560 ELF and depfile pairs
+2026-12-27T15:05:56.4691945Z linuxkpi 41 95f4e7056f2ec3099288b1ccc7499e7be0b73e2472ab0226e50d42403f7bde1b
+2026-12-27T15:05:56.5030631Z linuxkpi_selftest 7 5714264fe0c336f3a30f32ee6b63cffdeffe47d493246a61298a184a1daabc8a
+2026-12-27T15:05:56.5341658Z drm_helpers 3 2c2224fedabd99e4e0fd0663ac25c0d096c8f3231398751e4b2b6bf0013ec249
+2026-12-27T15:05:56.5644693Z drm_helpers_test 4 01e6fdaef173a7a3c460f8d1882a9593082130bf3e182ca9fa0c1a4f3b254b9c
+2026-12-27T15:05:56.6021610Z drm_kms 41 3ffe205fbadf566003ac8219ebcd36b7fa8c67d82d24e7b228d8128f54faf6e3
+2026-12-27T15:05:56.6552288Z headless 165 c44351d87c5b4bd722b07c4f01ddd0045ee9c06d1fb667ee895520ab0b62ff2f
+2026-12-27T15:05:56.7360643Z display 299 0f2c75083b2586eb383100a666b36db2f8823bf4572940fee7ae2a5e134da33d
+2026-12-27T15:05:57.5341402Z SHA256 digest of uploaded artifact zip is fde8f98478b195138c6109fe5d461548c91b7d47ee29a9b021b332ddd4ab74f0
+2026-12-27T15:05:57.8540079Z Artifact TL11-Linux-52126960601-1.zip successfully finalized. Artifact ID 17983143185
+2026-12-27T15:05:57.8541031Z Artifact TL11-Linux-52126960601-1 has been successfully uploaded! Final size is 1233703 bytes. Artifact ID is 17983143185

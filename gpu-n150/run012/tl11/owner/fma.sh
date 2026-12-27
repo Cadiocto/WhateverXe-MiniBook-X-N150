@@ -10,6 +10,7 @@ gate=$(realpath "$2")/usr/src
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cd "$out"
+cat "$old/cfg.c" "$v/absent.c" > cfg.c
 for a in A0 A1; do
     src="$root/$a/usr/src"
     l="$src/uts/common/io/linuxkpi"
@@ -18,10 +19,10 @@ for a in A0 A1; do
     [[ " ${base[*]} " == *" -fsanitize=address,undefined "* ]]
     file="$l/src/lkpi_pci.c"
     echo "$a candidate PCI $(git hash-object "$file")"
-    [[ $(git hash-object "$file") == 373379cac563a9029784b72f845365b5ada62d43 ]]
+    [[ $(git hash-object "$file") == f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc ]]
     gcc "${base[@]}" -Wno-parentheses -Wno-unused-variable -Wno-unused-value -DI915 \
         -I"$src/contrib/linux/include" -I"$src/contrib/linux/include/uapi" -I"$i" -I"$u/illumos" \
         -include "$u/config.h" -c "$old/submission.c" -o i915.o
-    gcc "${base[@]}" -DLKPI_NPE_RETIRE -no-pie -Wl,--gc-sections "$old/cfg.c" i915.o -o exercise
+    gcc "${base[@]}" -DLKPI_NPE_RETIRE -no-pie -Wl,--gc-sections cfg.c i915.o -o exercise
     timeout 15 ./exercise fixed
 done

@@ -10,7 +10,7 @@ ROOT={'i_ddi_npe_'+s for s in ('buffer_v1','bar_v1','retire_v2','data_v1')}
 LKPI=ROOT|{'i_ddi_npe_dma_free_checked'}
 DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 CONSOLE={'lkpi_npe_'+s for s in ('prepare','accept','cancel','drain_command')}
-ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_visit','gem_collect','probe','bind','unbind')}
+ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_visit','gem_collect','probe','bind','unbind','submit','shutdown')}
 OWNERS={
     'rootnex': ROOT|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1','immu_retire_batch',
                     'immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},

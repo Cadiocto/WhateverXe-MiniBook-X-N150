@@ -34,6 +34,8 @@ def stage(src, out):
                 require(git(d,'write-tree')==interim[name],name+' intermediate')
                 extra = here/('iommu/gate.diff' if name=='gate' else 'kernel/exec.diff')
                 git(d,'apply','--index','--whitespace=error-all',extra)
+                if name=='gate':
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/drain.diff')
                 files=[]
                 if name!='gate':
                     target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
@@ -49,13 +51,17 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/data.diff')
                     probe=[here/'iommu/probe.diff',here/'iommu'/('private-'+name+'.diff')]
                     git(d,'apply','--index','--whitespace=error-all',*probe)
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/service.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'iommu/service.diff')
                     git(d,'apply','--cached','-R',*probe)
                     git(d,'apply','--cached','-R',here/'iommu/data.diff')
                     git(d,'apply','--cached','-R',here/'kernel/payload.diff')
                     git(d,'apply','--cached','-R',here/'first/followup/exec.diff')
                     git(d,'rm','-q','-f','--cached','--',*files)
+                if name=='gate':
+                    git(d,'apply','--cached','-R',here/'iommu/drain.diff')
                 git(d,'apply','--cached','-R',extra)
                 require(git(d,'write-tree')==interim[name],name+' intermediate reverse')
                 git(d,'apply','--cached','-R',patch)

@@ -1,0 +1,105 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 7540264e0be68f5cafea671a19e5a8149bc7b8e0 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 73bb6fde12e79ca993c45af86668c5e8c2de66a8 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+paired i86pc/io/immu.c
+paired i86pc/io/immu_dmar.c
+paired i86pc/io/immu_dvma.c
+paired i86pc/io/immu_regs.c
+paired i86pc/io/immu_qinv.c
+paired i86pc/io/immu_intrmap.c
+paired i86pc/io/rootnex.c
+paired intel/io/iommulib.c
+paired common/os/driver.c
+paired common/os/devcfg.c
+paired common/os/sunddi.c
+paired i86pc/io/pciex/npe.c
+paired intel/io/pci/pci_boot.c
+paired common/io/pciex/pcie.c
+A0 LinuxKPI v2 + Gate host execution
+preflight 10 refusals before context mutation PASS
+terminal WAIT wrap + timeout, stale head, fault, root, context, bad word PASS
+Gate v2: UNITY and changed endpoint refused, 4 pins, no partial pin on contention or overflow, DMAR, full 65536 contexts, suspend veto before first flush, QI, DRAIN recheck and single release PASS (RAM only)
+A1 LinuxKPI v2 + Gate host execution
+preflight 10 refusals before context mutation PASS
+terminal WAIT wrap + timeout, stale head, fault, root, context, bad word PASS
+Gate v2: UNITY and changed endpoint refused, 4 pins, no partial pin on contention or overflow, DMAR, full 65536 contexts, suspend veto before first flush, QI, DRAIN recheck and single release PASS (RAM only)
+A0 373379cac563a9029784b72f845365b5ada62d43
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+DRAIN: 10 late faults, separate DR/DW WAIT and stale completion rejected, backing retained
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+A1 373379cac563a9029784b72f845365b5ada62d43
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+DRAIN: 10 late faults, separate DR/DW WAIT and stale completion rejected, backing retained
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+0000000000001820 T npe_display_isolate
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+A0 373379cac563a9029784b72f845365b5ada62d43
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver
+A1 373379cac563a9029784b72f845365b5ada62d43
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver
+A0 f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM
+A1 f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM
+A0 stock
+No private nexus: refusal before config, hold or Gate passed
+A0 private
+RAM only: PCI + DMA + Gate + submission, 17 scenarios passed
+A1 stock
+No private nexus: refusal before config, hold or Gate passed
+A1 private
+RAM only: PCI + DMA + Gate + submission, 17 scenarios passed
+PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
+vgatext 5 imports and 5 missing-import controls
+i_ddi_npe_bar_v1 rootnex
+i_ddi_npe_buffer_v1 rootnex
+i_ddi_npe_data_v1 rootnex
+i_ddi_npe_isolate_v1 rootnex
+i_ddi_npe_offer_v1 rootnex
+i_ddi_npe_retire_v2 rootnex
+immu_isolate_batch rootnex
+immu_qinv_exclude rootnex
+immu_retire_batch rootnex
+immu_retire_confirm rootnex
+i_ddi_npe_detach_held genunix
+i_ddi_npe_dma_free_checked genunix
+i_ddi_npe_map_as_v1 genunix
+i_ddi_npe_retire_pin_locked genunix
+i_ddi_npe_unload_v1 genunix
+npe_display_isolate npe
+npe_display_transfer npe
+vgatext_npe_transfer vgatext
+iommulib_npe_pin iommulib
+iommulib_npe_unpin iommulib
+A0 PCI + DMA partial link, 5 imports, 14 entries and 5 missing-import controls
+A1 PCI + DMA partial link, 5 imports, 14 entries and 5 missing-import controls
+Linux object groups only. Full Gate and target ELF require the native runner.

@@ -116,7 +116,7 @@ int main(void)
             CHECK((!lkpi_npe_dormant(retained,words,3072)) == (!i || three));
             CHECK(lkpi_npe_dormant(retained,words,3072));
             if (i && !three) CHECK(audit->na_quarantine && !disposals && !returned);
-            else CHECK(disposals==(three ? 31 : 63) && returned==1 && frames==5 && posts==4 &&
+            else CHECK(disposals==(three ? 31 : 63) && returned==1 && frames==5 && posts==5 &&
                 retired==4 && !maps && !(ce.lo & 1));
             for (int k=0;k<3072;k++) CHECK(words[k] == ((k+1)*131U ^ (n+1)*127U));
         }
@@ -168,7 +168,7 @@ int main(void)
             CHECK(error && !frees && !returned && memory && maps && !disposals);
             if(i==5) CHECK(cold.stranded && audit->na_quarantine);
         } else {
-            CHECK((!i || three) && !error && !maps && !memory && posts==4 &&
+            CHECK((!i || three) && !error && !maps && !memory && posts==5 &&
                 retired==4 && returned==1 && frees==1 && disposals==(three ? 3 : 7));
             for (int k=0;k<3072;k++) CHECK(words[k]==((k+17)*131U ^ (i+3)*127U));
         }
@@ -184,20 +184,20 @@ int main(void)
         if ((i>=4 && i<=6) || i>=8)
             CHECK(e && !returned && !disposals && memory && !frees);
         else
-            CHECK(!e && returned==1 && posts==4 && !memory && frees==1);
+            CHECK(!e && returned==1 && posts==5 && !memory && frees==1);
         for(int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
     }
     outprint("PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI\\n");
-    for (int i=0;i<12;i++) {
+    for (int i=0;i<32;i++) {
         extern int run_probe(uint32_t *, int);
         alloc_fault=handles=frees=memory=0;
-        CHECK(!start(i==11 ? 68 : (i&1 ? 83 : 0)));
+        CHECK(!start(i==11 || i==20 ? 68 : (i&1 ? 83 : 0)));
         int e=run_probe(words,i);
         CHECK(!depth && !locks && !refs && !rw);
-        if (i>=8) CHECK(e && !returned && !disposals && memory && !frees);
-        else CHECK(!e && returned==1 && posts==4 && !memory && frees==1);
+        if ((i>=8 && i<12) || i>=19) CHECK(e && !returned && !disposals && memory && !frees);
+        else CHECK(!e && returned==1 && posts==5 && !memory && frees==1);
     }
-    outprint("PASS RAM held driver probe: 12 module, matching, console and cleanup cases with mock driver\\n");
+    outprint("PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM\\n");
     return 0;
 }
 '''

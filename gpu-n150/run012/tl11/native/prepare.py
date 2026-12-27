@@ -14,7 +14,7 @@ rootnex=lkpi[:3]+[lkpi[4],'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
 genunix=drm+[lkpi[3],'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held']
 private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel',
     'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect',
-    'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe']
+    'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe','lkpi_npe_submit','lkpi_npe_shutdown']
 loader=['mod_hold_dev_by_major','mod_rele_dev_by_major']
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
