@@ -114,7 +114,9 @@ def qmp(proc,name=None,**args):
         proc.stdin.flush()
     while True:
         check(select.select([proc.stdout],[],[],12)[0], 'monitor timed out')
-        row=json.loads(proc.stdout.readline())
+        raw=proc.stdout.readline()
+        check(raw, 'QEMU exited before the expected monitor reply')
+        row=json.loads(raw)
         if 'event' in row:
             continue
         if not name:
@@ -137,6 +139,12 @@ def run_vm(root, tag, mode, uefi):
     print('Starting',tag,data['firmware'],flush=True)
     seen=set()
     start=time.monotonic()
+    # A hosted runner may recreate the KVM device between preflight and a
+    # later boot. Repeat the repo's per-user check only on this CI machine.
+    if not os.access('/dev/kvm',os.R_OK|os.W_OK):
+        check(Path('/dev/kvm').is_char_device(), 'KVM device unavailable')
+        sp.run(['sudo','setfacl','-m',f'u:{os.getuid()}:rw','/dev/kvm'],check=True)
+    check(os.access('/dev/kvm',os.R_OK|os.W_OK),'runner KVM unavailable')
     with sp.Popen(vm_args(d,uefi),stdin=sp.PIPE,stdout=sp.PIPE,bufsize=0) as p:
         try:
             qmp(p)

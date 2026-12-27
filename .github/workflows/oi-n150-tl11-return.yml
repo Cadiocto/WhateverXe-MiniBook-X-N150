@@ -36,9 +36,10 @@ jobs:
           set -euo pipefail
           sudo apt-get -q update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 seabios ovmf zstd acl tesseract-ocr tesseract-ocr-eng
-          python3 -IB gpu-n150/ci/kvm_preflight.py preflight
       - name: Verify the same pinned OpenIndiana image as native 3
         run: python3 -IBu "$LAB/return_vm.py" stage
+      - name: Check KVM immediately before the series of boots
+        run: python3 -IB gpu-n150/ci/kvm_preflight.py preflight
       - name: Rehearse interrupted boot and independent cold returns without a NIC or GPU
         run: python3 -IBu "$LAB/return_vm.py" test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
