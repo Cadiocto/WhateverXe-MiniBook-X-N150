@@ -1,0 +1,65 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> d7cf39512ae77bff9cc78b4d5e495f86aa86f920 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 77c9ce6ca8e0a8658b65b4b61ebda88c32aadea6 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+PASS Rust DRM: real UAPI/SizePlan/CoreArg/UserArg + both ioctls, 16/24/32-byte ABI, u64 point, stale file, faults
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU scheduler scenarios verified: 34
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU scheduler scenarios verified: 34
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+Exactly 100 ms refused. Remaining wait budget verified.
+Control only, EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits)
+PASS Rust DRM: real UAPI/SizePlan/CoreArg/UserArg + both ioctls, 16/24/32-byte ABI, u64 point, stale file, faults
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+TL11 desktop Linux CPU-only regressions PASS
+TL11 Linux-only tests complete. HOLD.
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+0000000000001820 T npe_display_isolate
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+A0 f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM
+A1 f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 20 driver lifecycle cases with mock driver and DRM
+PASS Rust DRM ordinary control registers card0 and renderD128
+PASS Rust DRM stock private registration denied
+PASS Rust DRM ordinary control registers card0 and renderD128
+PASS Rust DRM task queue refusal prevents public fallback
+PASS Rust DRM private registration and GEM 12288, no public DMA, mmap, minors, kstats or sync registry, one last put and finish
+PASS Rust DRM ordinary control registers card0 and renderD128
+PASS Rust DRM stock private registration denied
+PASS Rust DRM ordinary control registers card0 and renderD128
+PASS Rust DRM task queue refusal prevents public fallback
+PASS Rust DRM private registration and GEM 12288, no public DMA, mmap, minors, kstats or sync registry, one last put and finish
