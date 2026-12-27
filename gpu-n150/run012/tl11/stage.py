@@ -58,8 +58,10 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/poststop.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/private.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/rust-private.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/current.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'iommu/current.diff')
                     git(d,'apply','--cached','-R',here/'iommu/rust-private.diff')
                     git(d,'apply','--cached','-R',here/'kernel/private.diff')
                     git(d,'apply','--cached','-R',here/'kernel/poststop.diff')

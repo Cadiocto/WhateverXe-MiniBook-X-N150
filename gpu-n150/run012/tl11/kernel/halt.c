@@ -39,6 +39,7 @@ typedef int intel_wakeref_t;
 #define intel_uc_uses_huc(u) ((u)->huc)
 #define intel_gt_is_wedged(g) ((g)->wedged)
 #define i915_reset_count(e) (*(e))
+#define i915_reset_engine_count(e, engine) ((engine)->resets)
 #define i915_sched_engine_is_empty(p) (!*(p))
 #define ENGINE_READ_FW(e,r) read_register(e,r)
 struct drm_i915_private;
@@ -52,7 +53,7 @@ struct intel_guc_ct_buffer {
 };
 struct intel_uc_fw { bool running; };
 struct intel_engine_cs {
-	unsigned id, mmio_base;
+	unsigned id, mmio_base, resets;
 	struct intel_gt *gt;
 	struct drm_i915_private *i915;
 	int *uncore, *sched_engine, retire;
@@ -110,11 +111,11 @@ static int i915n_owner_status(struct drm_i915_private *d, int rc)
 static int intel_runtime_pm_get_if_in_use(int *p)
 { assert(!rpm && p == &gpu.runtime_pm); return rpm = scenario != 10; }
 static void intel_runtime_pm_put(int *p,int w)
-{ assert(p == &gpu.runtime_pm && rpm && w && !forced); rpm = 0; }
+{ assert(p == &gpu.runtime_pm && rpm && w && !forced); rpm = 0; if (scenario == 64) ++gpu.gpu_error; }
 static void intel_uncore_forcewake_get(int *u, unsigned m)
 { assert(u == &core && m == FORCEWAKE_ALL && rpm && !forced); forced = 1; }
 static void intel_uncore_forcewake_put(int *u, unsigned m)
-{ assert(u == &core && m == FORCEWAKE_ALL && rpm && forced); forced = 0; }
+{ assert(u == &core && m == FORCEWAKE_ALL && rpm && forced); forced = 0; if (scenario == 63) owned = 0; }
 static int i915n_irq_stop(struct drm_i915_private *d)
 {
 	assert(d == &gpu && rpm && !forced);
@@ -154,6 +155,7 @@ static int intel_engine_stop_cs(struct intel_engine_cs *e)
 	if (scenario == 23 && writes == 2) owned = 0;
 	if (scenario == 24 && writes == 3) ++gpu.gpu_error;
 	if (scenario == 25 && writes == 1) gt.info.engine_mask ^= 4;
+	if (scenario == 62 && writes == 3) ++rings[1].resets;
 	if (scenario == 26 && writes == 2) gt.reset.flags = 1;
 	if (scenario == 27 && writes == 2) return 1;
 	return 0;
@@ -191,7 +193,7 @@ static void intel_uc_fw_change_status(struct intel_uc_fw *fw, int status)
 #define intel_guc_ct_rpm_check actual_ct_check
 #include "ct.h"
 #undef intel_guc_ct_rpm_check
-static int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit)
+static __attribute__((noinline)) int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit)
 {
 	assert(forced && rpm && commit && !commits && ct == &gt.uc.guc.ct);
 	commits++;
@@ -229,6 +231,12 @@ static void intel_guc_ct_sanitize(struct intel_guc_ct *ct)
 	sanitized++;
 	if (scenario != 45) ct->enabled = false;
 }
+static bool check3_parked(struct intel_gt *g) { assert(g == &gt); return scenario != 65; }
+static int check3_park(struct intel_gt *g) { return check3_parked(g) ? 0 : -EBUSY; }
+static void intel_uncore_forcewake_flush(int *u, unsigned m)
+{ assert(u == &core && m == FORCEWAKE_ALL && rpm && !forced && owned); }
+static bool check3_forcewake_idle(int *u)
+{ assert(u == &core && !rpm && !forced); return scenario != 66; }
 #include "quiesce.h"
 static void setup(int n)
 {
@@ -304,19 +312,19 @@ int main(void)
 	rings[1].reg[0] = 0;
 	assert(check3_halt(&trial) == -EIO && fault && writes == 3);
 	assert(!rpm && !forced);
-	for (int n = 1; n <= 61; ++n) {
+	for (int n = 1; n <= 66; ++n) {
 		if (n == 51) continue;
 		setup(n);
 		int rc = check3_halt(&trial);
 		assert(rc < 0 && !trial.halted && !rpm && !forced);
-		if (n < 12 || (n >= 13 && n <= 15) || n > 27)
+		if (n < 12 || (n >= 13 && n <= 15) || (n > 27 && n < 62) || n == 65)
 			assert(!writes);
 		if (n == 20) assert(rc == -ETIMEDOUT && writes == 2);
 		if (n == 23) assert(writes == 2 && reads == 3);
 		if (n == 1 || n == 10) assert(rc == -EBUSY);
 		if (n == 52 || (n >= 55 && n <= 57))
 			assert(disabled && !resets && !fw_changes && !sanitized);
-		if (n == 53 || n == 54 || n >= 58)
+		if (n == 53 || n == 54 || (n >= 58 && n <= 61))
 			assert(resets && fw_changes && sanitized && !trial.aux_stopped);
 		if (n == 54) assert(gt.uc.guc.fw.running);
 	}
@@ -330,6 +338,6 @@ int main(void)
 	assert(commits == 1 && resets == 1 && fw_changes == 1 && !lock_depth);
 	assert(!rpm && !forced);
 	puts("Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.");
-	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 60 refusals, wake references balanced. RAM only.");
+	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 65 refusals, wake references balanced. RAM only.");
 	return 0;
 }

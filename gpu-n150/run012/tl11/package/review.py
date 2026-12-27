@@ -33,6 +33,28 @@ PROVIDERS = {
     'vgatext': 'kernel/drv/amd64/vgatext',
     'iommulib': 'kernel/misc/amd64/iommulib',
 }
+# Direct module dependencies from the c893 SDK, i915 flags and the paired
+# vgatext/npe overlay. Match the complete names, including the directory.
+# A matching string in an acceptance report alone cannot authorize an edge.
+NEEDED = {
+    'unix': ('dtracestubs', 'genunix'), 'genunix': (), 'specfs': ('fs/fifofs',),
+    'gfx_private': ('misc/pci_autoconfig',), 'vgatext': ('misc/gfx_private',),
+    'npe': ('misc/pcie',), 'rootnex': ('misc/iommulib', 'misc/acpica'), 'iommulib': (),
+    'drm_core': ('fs/specfs',), 'linuxkpi': ('misc/drm_core',),
+    'drm_helpers': ('misc/linuxkpi',),
+    'drm_kms': ('misc/drm_core', 'misc/linuxkpi', 'misc/drm_helpers'),
+    'headless': ('misc/drm_core', 'misc/linuxkpi', 'misc/drm_helpers'),
+    'display': ('misc/drm_core', 'misc/linuxkpi', 'misc/drm_helpers',
+                'misc/drm_kms', 'misc/gfx_private'),
+}
+PAIRED_ADDS = {'vgatext': ('drv/npe', 'misc/linuxkpi'),
+               'linuxkpi': ('drv/rootnex',), 'npe': ('drv/rootnex',)}
+# These are normal OS dependencies outside the eight SDK providers.
+EXTERNAL = ('dtracestubs', 'fs/fifofs', 'misc/acpica', 'misc/pci_autoconfig', 'misc/pcie')
+NEXUS = {'i_ddi_npe_'+suffix for suffix in ('buffer_v1', 'bar_v1', 'retire_v2', 'data_v1')}
+CONSOLE = {'lkpi_npe_'+suffix for suffix in ('prepare', 'accept', 'cancel', 'drain_command')}
+PRIVATE = ('lkpi_npe_', 'i_ddi_npe_', 'npe_display_', 'vgatext_npe_', 'iommulib_npe_',
+           'i915n_check3_', 'immu_retire_', 'immu_isolate_', 'immu_qinv_exclude')
 BOOT = ('evidence/recovery.log','recovery/README-RU.md','recovery/check.py','recovery/restart.inc')
 HOLD = """# TL11. Только для независимой технической проверки
 
@@ -57,6 +79,11 @@ ROTFB, сети, USB или тачпада испытание останавли
 Внешняя SHA-256 архива необходима для проверки происхождения. Внутренние
 SHA256SUMS.txt и TARGET.json связывают представленные данные. Хеши четырёх
 оригинальных архивов GitHub сверяются при сборке пакета.
+
+В static.json перечислены прямые зависимости и импорты без поставщика среди
+сохранённых ELF. Базовые dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig
+и misc/pcie в эти архивы не входят. Совместимость с загруженным ядром требует
+отдельной проверки.
 """
 
 
@@ -155,10 +182,12 @@ def source(repo, commit, review):
         require(re.fullmatch('[0-9a-f]{40}',pin), 'exact Git SHA required')
         require(git(repo,'rev-parse',pin+'^{commit}').decode().strip()==pin,'Git commit')
     git(repo,'merge-base','--is-ancestor',commit,review)
+    parents = git(repo,'show','--format=%P','--no-patch',commit).decode().split()
+    require(len(parents)==1, 'single trigger parent')
     tree,parent = git(repo,'rev-parse',commit+'^{tree}',commit+'^').decode().split()
     request = TL+'/ci/request.txt'
     require(git(repo,'diff','--name-only',parent,commit).decode().splitlines()==[request]
-            and git(repo,'show',commit+':'+request).decode().strip()==parent, 'trigger parent')
+            and git(repo,'show',commit+':'+request).decode()==parent+'\n', 'trigger parent')
     trees = {n:new for n,old,new in (s.split() for s in
              git(repo,'show',commit+':'+TL+'/trees.txt').decode().splitlines())}
     require(set(trees)=={'A0','A1','gate','ddi'},'tree inventory')
@@ -177,9 +206,10 @@ def boot_check(files):
         require(marker in log, 'missing boot evidence '+marker)
 
 
-def lookup(index, root, src, run, attempt):
+def lookup(index, root, src, run, attempt, profiles=PROFILES):
     found, ids = {},set()
-    for p in PROFILES:
+    for p in profiles:
+        require(p in PROFILES,'unknown profile')
         for role in ('evidence','native'):
             name = f'TL11-{p}-{role}-{run}-{attempt}'
             rows = [r for r in index['artifacts'] if r['name']==name]
@@ -212,7 +242,7 @@ def target_check(profile, target):
         require(set(target['modules'][label])==set(MODULES), 'module set '+label)
 
 
-def elf(data, name):
+def inspect_elf(data, name):
     """Parse amd64 section tables directly. ET_REL has no PT_DYNAMIC for readelf -d."""
     require(len(data)>=64 and data[:7]==b'\x7fELF\x02\x01\x01' and data[7] in (0,6),
             'ELF64 LSB '+name)
@@ -232,14 +262,24 @@ def elf(data, name):
         require(0<pos<end,'ELF string offset')
         return table[pos:end].decode('ascii')
     strings = section(names)
-    index = {string(strings,row[0]):i for i,row in enumerate(headers) if row[0]}
+    index = {}
+    for i, row in enumerate(headers):
+        if row[0]:
+            key = string(strings, row[0])
+            require(key not in index or key not in ('.dynamic', '.symtab', '.text', '.SUNW_ctf'),
+                    'duplicate ELF section '+key)
+            index[key] = i
     require({'.text','.symtab','.dynamic'}<=index.keys() and
             headers[index['.text']][2]&4 and section(index['.text']),'kernel sections '+name)
     if name=='drm_core':
         require('.SUNW_ctf' in index and section(index['.SUNW_ctf']),'drm_core CTF')
     i = index['.dynamic']
     require(headers[i][1]==6 and headers[i][9]==16, 'dynamic section header')
-    table = section(headers[i][6])
+    def linked_strings(i):
+        link = headers[i][6]
+        require(0 < link < count and headers[link][1] == 3, 'ELF string table '+name)
+        return section(link)
+    table = linked_strings(i)
     values = section(i)
     require(values and len(values)%16==0,'dynamic table size')
     deps = []
@@ -254,7 +294,159 @@ def elf(data, name):
     else:
         raise ValueError('unterminated dynamic table')
     require(kernel or name=='unix','missing DT_SUNW_KMOD '+name)
-    return sorted(deps)
+    i = index['.symtab']
+    require(headers[i][1] == 2 and headers[i][9] == 24, 'ELF symbol header '+name)
+    symbols = section(i)
+    table = linked_strings(i)
+    require(symbols and len(symbols)%24 == 0, 'ELF symbol table '+name)
+    imports, exports, weak, functions = set(), set(), set(), set()
+    for pos, info, other, shndx, _, _ in struct.iter_unpack('<IBBHQQ', symbols):
+        binding, kind = info >> 4, info & 15
+        if binding not in (1, 2):
+            continue
+        sym = string(table, pos)
+        if not shndx:
+            (imports if binding == 1 else weak).add(sym)
+        elif other & 3 in (0, 3):
+            require(sym not in exports, 'duplicate global symbol '+name+' '+sym)
+            exports.add(sym)
+            if binding == 1 and kind == 2 and 0 < shndx < count and headers[shndx][2] & 4:
+                functions.add(sym)
+    require(not imports & exports, 'conflicting ELF symbols '+name)
+    return {'deps': deps, 'imports': imports, 'exports': exports, 'weak': weak,
+            'functions': functions, 'ctf': '.SUNW_ctf' in index}
+
+
+def elf(data, name):
+    return sorted(inspect_elf(data, name)['deps'])
+
+
+def dependency_check(profile, name, table):
+    expected = NEEDED[name] + (PAIRED_ADDS.get(name, ()) if profile == 'paired' else ())
+    require(sorted(table['deps']) == sorted(expected), 'DT_NEEDED '+profile+' '+name)
+
+
+def module_check(name, data, table, accepted):
+    required = {'amd64','kmod','needed','entry','instructions','strong_imports','relocations'}
+    if name == 'drm_core':
+        required.add('ctf')
+    require(required <= accepted['checks'].keys() and accepted['result'] == 'PASS' and
+            all(v is True for v in accepted['checks'].values()) and not accepted['unresolved'] and
+            accepted['size'] == len(data) and accepted['sha256'] == sha(data) and
+            accepted['ctf_section'] is table['ctf'] and accepted['deps'] == table['deps'] and
+            all(accepted[k] == len(table[k]) for k in ('imports','exports','weak')) and
+            {'_init','_info','_fini'} <= table['functions'], 'module acceptance '+name)
+
+
+def resolve(profile, tables, linkage, owners, resolution=None):
+    """Match each module only with the kernel and its own direct DT_NEEDED links.
+    Providers in the base OS can depend on components outside the SDK.
+    Record these gaps, but never exempt a private symbol or the console.
+    """
+    require(tables.keys() == NEEDED.keys(), 'dependency inventory')
+    paired = profile == 'paired'
+    edges, gaps, rows = {}, {}, {}
+    for name,t in tables.items():
+        dependency_check(profile, name, t)
+        edges[name] = t['deps']
+        allowed = ['unix','genunix'] + [s.rsplit('/',1)[-1] for s in t['deps'] if s not in EXTERNAL]
+        candidates = [m for m in dict.fromkeys(allowed) if m != name]
+        found = {s: [m for m in candidates if s in tables[m]['exports']] for s in sorted(t['imports'])}
+        missing = [s for s,where in found.items() if not where]
+        for s in t['imports'] | t['exports'] | t['weak']:
+            if not s.startswith(PRIVATE):
+                continue
+            require(paired and s not in t['weak'], 'unexpected private symbol '+name+' '+s)
+            if s in t['imports']:
+                require(len(found[s]) == 1 and s in tables[found[s][0]]['functions'],
+                        'private provider '+name+' '+s)
+        if name in MODULES:
+            require(not missing, 'unresolved '+name+' '+repr(missing))
+            listing = ''.join(s+'\t'+','.join(found[s])+'\n' for s in sorted(found)).encode()
+            if resolution:
+                require(resolution(name) == listing, 'resolution.tsv '+name)
+            rows[name] = {'count':len(found), 'sha256':sha(listing)}
+        elif name == 'vgatext':
+            require(not missing and found == linkage['console'], 'console resolution')
+            for s in ('gfxp_fb_attach', 'gfxp_fb_detach', 'gfxp_fb_ioctl'):
+                require(found.get(s) == ['gfx_private'], 'console entry '+s)
+            for s in found:
+                if s.startswith('gfxp_fb_'):
+                    require(found[s] == ['gfx_private'], 'framebuffer provider '+s)
+            private = {s for s in found if s.startswith(PRIVATE)}
+            require(private == (CONSOLE | {'npe_display_isolate'} if paired else set()),
+                    'console private imports')
+        elif missing:
+            gaps[name] = missing
+    for s,owner in owners.items():
+        require([m for m,t in tables.items() if s in t['exports']] == [owner] and
+                s in tables[owner]['functions'], 'non-unique SDK provider '+s)
+    actual = {s for m in PROVIDERS for s in tables[m]['exports'] if s.startswith(PRIVATE)}
+    require(actual == owners.keys() and bool(actual) == paired, 'SDK private definitions')
+    expected = {'lkpi_pci.o': sorted(NEXUS) if paired else [],
+                'linuxkpi': sorted(NEXUS | {'i_ddi_npe_dma_free_checked'}) if paired else []}
+    require(linkage['consumers'] == expected and
+            sorted(s for s in tables['linuxkpi']['imports'] if s.startswith('i_ddi_npe_')) ==
+            expected['linuxkpi'], 'private consumers')
+    return {'needed':edges, 'external_modules':list(EXTERNAL),
+            'sdk_imports_without_packaged_provider':gaps, 'strong_resolution':rows}
+
+
+def native_links(label, groups, report, ev, output, tables):
+    """Match the two original archives with ld's inputs and the actual ELF."""
+    root = label+'/link-maps/'
+    records = [obj(line) for line in output(root+'invocations.jsonl').splitlines() if line.strip()]
+    require(len(records)==len(MODULES) and groups['link_maps']=={'invocations':6,'maps':6},
+            'link invocation count '+label)
+    rust = groups['rust_trace']
+    require(rust == report['rust_source_archive_link_traces'][label] ==
+            obj(ev(label+'-rust-trace.json')) == obj(output(label+'/rust/rust-trace.json')) and
+            rust['source_set'] == label and rust['result'] == 'PASS', 'Rust trace '+label)
+    archive = output(label+'/rust/drm_module.a')
+    entry = groups['drm_module.a']
+    require(entry['status']=='PRESENT' and archive.startswith(b'!<arch>\n') and
+            entry['size']==rust['archive']['size']==len(archive) and
+            entry['sha256']==rust['archive']['sha256']==sha(archive), 'Rust archive '+label)
+    del archive
+    maps = {}
+    for name in MODULES:
+        variant = name in ('headless','display')
+        tag = name+'64/i915n' if variant else name
+        rel = 'usr/src/uts/intel/'+('i915n/'+tag if variant else name+'/obj64/'+name)
+        subset = [row for row in records if row['output'].endswith('/'+label+'/'+rel)]
+        require(len(subset)==1 and groups[name]['path']==rel, 'link output '+label+' '+name)
+        record = subset[0]
+        accepted = report['link_maps'][label][tag]
+        args = record['argv']
+        require(record['returncode']==0 and args==accepted['argv'] and
+                args[:2]==['/usr/bin/ld','-m'] and args.count('-o')==1 and
+                ('-o',record['output']) in zip(args,args[1:]), 'ld invocation '+label+' '+name)
+        providers = [b for a,b in zip(args,args[1:]) if a=='-N']
+        require(providers==tables[name]['deps'] and
+                len(providers)==sum(a.startswith('-N') for a in args), 'ld dependencies '+name)
+        basename = PurePosixPath(record['map']).name
+        link_map = output(root+'maps/'+basename)
+        require(accepted['map']=='link-maps/maps/'+basename and
+                link_map==ev('link-maps/'+label+'/'+basename) and
+                record['map_size']==len(link_map)>0 and
+                record['map_sha256']==accepted['sha256']==sha(link_map), 'link map '+name)
+        maps[name] = record['map_sha256']
+        if name == 'drm_core':
+            argv = output(label+'/objects/drm_core/obj64/drm_core.argv')
+            require(sha(argv)==rust['rust_link_argv']['sha256'] and
+                    argv.decode().splitlines()[1:]==args[2:] and
+                    rust['link_map']['sha256']==maps[name] and
+                    rust['final_drm_core']['sha256']==groups[name]['sha256'] and
+                    [s for s in args if s.endswith('/drm_module.a')]==[rust['archive']['path']] and
+                    b'drm_module.a' in link_map, 'Rust input linkage '+label)
+    return {'drm_module.a':entry['sha256'], 'link_maps':maps}
+
+
+def provider_check(tsv, target):
+    rows = [r.split('\t') for r in tsv.decode().splitlines()]
+    require(len(rows) == len(PROVIDERS) and all(
+        [name, origin, target['providers'][name]['sha256']] in rows
+        for name,origin in PROVIDERS.items()), 'provider provenance')
 
 
 def identities(src, profile, run, attempt, evidence):
@@ -308,7 +500,8 @@ def extract(src, profile, run, attempt, evidence, native):
             all((plan['module_trees'][n]!=plan['inputs'][n])==paired for n in LABELS),
             'mixed stock and paired source trees')
     owners = {sym:module for module,syms in plan['symbols'].items() if module in PROVIDERS for sym in syms}
-    require(bool(owners)==paired,'unexpected provider plan')
+    require(bool(owners)==paired and len(owners)==sum(len(syms) for m,syms in plan['symbols'].items()
+            if m in PROVIDERS),'unexpected or duplicate provider plan')
     collection = obj(output('collection.json'))
     require(collection['schema']=='OI-N150-GPU-RUN012-A01-COLLECT-1' and
             collection['collection_errors']==[] and collection['native_hardware']=='NOT TESTED',
@@ -323,47 +516,62 @@ def extract(src, profile, run, attempt, evidence, native):
              'module_trees':plan['module_trees'], 'source_trees':plan['inputs'], 'providers':owners,
              'hardware':report['hardware'], 'driver_load':report['driver_load'],
              'runtime_abi':report['runtime_abi'], 'sets':report['sets']}
-    files = {'TARGET.json':output('TARGET.json'), 'static.json':encode(proof),
+    files = {'TARGET.json':output('TARGET.json'),
              'providers.tsv':output('shared/sdk/providers.tsv')}
-    sdk_rows = [r.split('\t') for r in files['providers.tsv'].decode().splitlines()]
-    require(len(sdk_rows)==len(PROVIDERS), 'provider row count')
-    for name,origin in PROVIDERS.items():
-        data = output('shared/sdk/providers/'+name)
-        elf(data,name)
-        require([name,origin,sha(data)] in sdk_rows and
-                target['providers'][name]['sha256']==sha(data), 'provider digest '+name)
+    provider_check(files['providers.tsv'],target)
+    native_files = inventory(native)
+    prefix = 'shared/sdk/providers/'
+    require({k for k in native_files if k.startswith(prefix)} == {prefix+n for n in PROVIDERS},
+            'unexpected SDK provider')
+    providers = {}
+    for name in PROVIDERS:
+        data = output(prefix+name)
+        providers[name] = inspect_elf(data,name)
+        require(target['providers'][name]['sha256']==sha(data), 'provider digest '+name)
         files['providers/'+name+'.elf']=data
+    proof['dependencies'], proof['link_inputs'] = {}, {}
     for label in LABELS:
+        prefix = label+'/modules/'
+        require({k for k in native_files if k.startswith(prefix)} == {prefix+n for n in MODULES},
+                'unexpected module '+label)
         groups = collection['sets'][label]
-        require(groups['rust_trace']['result']=='PASS' and
-                groups['drm_module.a']['status']=='PRESENT','Rust archive '+label)
-        bindings = ev('a01-static-review/'+label+'-pci-linkage.json')
+        base = 'a01-static-review/'+label+'-'
+        bindings = ev(base+'pci-linkage.json')
         files[label+'/bindings.json'] = bindings
         linkage = obj(bindings)
         require(linkage['profile']==profile and linkage['manifest']==sha(ev(label+'.sha256')) and
-                linkage['providers']==owners and
-                linkage['console']['gfxp_fb_attach']==['gfx_private'], 'linkage proof '+label)
+                linkage['providers']==owners and (label!='A0' or
+                linkage==obj(ev('A0-guest-pci-linkage.json'))), 'linkage proof '+label)
+        tables = dict(providers)
         for name in MODULES:
-            data = output(label+'/modules/'+name)
-            deps = elf(data,name)
+            data = output(prefix+name)
+            tables[name] = inspect_elf(data,name)
             accepted = report['sets'][label][name]
-            require({'amd64','kmod','needed','entry','instructions','strong_imports','relocations'}
-                    <=set(accepted['checks']) and deps==sorted(accepted['deps']) and accepted['result']=='PASS' and accepted['checks'] and
-                    all(value is True for value in accepted['checks'].values()) and
-                    not accepted['unresolved'] and accepted['size']==len(data) and
-                    accepted['sha256']==groups[name]['sha256']==target['modules'][label][name]==sha(data),
-                    'module acceptance '+label+'/'+name)
+            module_check(name,data,tables[name],accepted)
+            require(accepted==obj(ev(base+name+'.json')) and
+                    accepted['ctf_section'] is groups[name]['ctf_section'] and
+                    accepted['size']==groups[name]['size'] and
+                    accepted['sha256']==groups[name]['sha256']==target['modules'][label][name],
+                    'collection mismatch '+label+'/'+name)
             files[label+'/'+name+'.elf']=data
+        proof['dependencies'][label] = resolve(profile,tables,linkage,owners,
+                                               lambda name:ev(base+name+'-resolution.tsv'))
+        proof['link_inputs'][label] = native_links(label,groups,report,ev,output,tables)
+    files['static.json'] = encode(proof)
     return {'profiles/'+profile+'/'+name:value for name,value in files.items()}
+
+
+def profile_files(src,run,attempt,records,archives,profile):
+    def path(role):
+        return archives/(str(records[profile+'/'+role]['id'])+'.zip')
+    with zipfile.ZipFile(path('evidence')) as evidence, zipfile.ZipFile(path('native')) as native:
+        return extract(src,profile,run,attempt,evidence,native)
 
 
 def package_files(src,run,attempt,records,docs,archives):
     files = {**docs,'HOLD-RU.md':HOLD.encode()}
     for profile in PROFILES:
-        def path(role):
-            return archives/(str(records[profile+'/'+role]['id'])+'.zip')
-        with zipfile.ZipFile(path('evidence')) as evidence, zipfile.ZipFile(path('native')) as native:
-            files.update(extract(src,profile,run,attempt,evidence,native))
+        files.update(profile_files(src,run,attempt,records,archives,profile))
     meta = {'schema':'TL11-NATIVE-REVIEW-1','state':'HOLD','platform':'i86pc','isa':'amd64',
             'device':'0000:00:02.0 8086:46d4 1e50:8039 rev 00','repo':REPO,'branch':BRANCH,
             'run':run,'attempt':attempt,'source':src,'artifacts':records,
@@ -397,25 +605,36 @@ def audit(files):
         target = obj(files[prefix+'TARGET.json'])
         target_check(profile,target)
         proof = obj(files[prefix+'static.json'])
+        provider_check(files[prefix+'providers.tsv'],target)
+        providers = {}
+        for name,record in target['providers'].items():
+            path = prefix+'providers/'+name+'.elf'
+            expected.add(path)
+            providers[name] = inspect_elf(files[path],name)
+            require(sha(files[path])==record['sha256'],'provider mismatch '+path)
         require(proof['native_counts']==COUNTS and proof['source_trees']==meta['source']['source_trees'] and
-                proof['target_sdk']['gate']==GATE and proof['driver_load']==proof['hardware']=='NOT TESTED',
+                proof['target_sdk']=={'gate':GATE,'profile':'non-DEBUG','ddi_map_sha256':DDI} and
+                proof['driver_load']==proof['hardware']=='NOT TESTED' and proof['runtime_abi']=='UNVERIFIED',
                 'inconsistent source or device status')
         for label in LABELS:
             expected.add(prefix+label+'/bindings.json')
             linkage = obj(files[prefix+label+'/bindings.json'])
             require(linkage['providers']==proof['providers'] and linkage['profile']==profile and
                     linkage['manifest']==proof['input_hashes'][label+'.sha256'],'bindings '+label)
+            tables = dict(providers)
             for name in MODULES:
                 path = prefix+label+'/'+name+'.elf'
                 expected.add(path)
-                require(elf(files[path],name)==sorted(proof['sets'][label][name]['deps']),'module deps '+name)
-                require(sha(files[path])==target['modules'][label][name]==proof['sets'][label][name]['sha256'],
-                        'module mismatch '+path)
-        for name,record in target['providers'].items():
-            path = prefix+'providers/'+name+'.elf'
-            expected.add(path)
-            elf(files[path],name)
-            require(sha(files[path])==record['sha256'],'provider mismatch '+path)
+                tables[name] = inspect_elf(files[path],name)
+                module_check(name,files[path],tables[name],proof['sets'][label][name])
+                require(sha(files[path])==target['modules'][label][name],'module mismatch '+path)
+            require(proof['dependencies'][label]==resolve(profile,tables,linkage,proof['providers']),
+                    'dependency report '+label)
+            original = proof['link_inputs'][label]
+            require(set(original['link_maps'])==set(MODULES) and
+                    all(re.fullmatch('[a-f0-9]{64}', value)
+                        for value in (original['drm_module.a'], *original['link_maps'].values())),
+                    'link receipt '+label)
     require(set(files)==expected,'unexpected package content')
     manifest = checksums(files['SHA256SUMS.txt'])
     require(manifest.keys()==expected-{'SHA256SUMS.txt'},'package checksum inventory')
@@ -456,13 +675,18 @@ def write(files,out):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     modes=parser.add_subparsers(dest='mode',required=True)
-    b=modes.add_parser('build')
-    for name in ('repo','index','archives','out'):
-        b.add_argument('--'+name,required=True,type=Path)
-    for name in ('head','review-head'):
-        b.add_argument('--'+name,required=True)
-    b.add_argument('--run',type=int,required=True)
-    b.add_argument('--attempt',type=int,default=1)
+    for command in ('build','check-profile'):
+        b=modes.add_parser(command)
+        for name in ('repo','index','archives'):
+            b.add_argument('--'+name,required=True,type=Path)
+        for name in ('head','review-head'):
+            b.add_argument('--'+name,required=True)
+        b.add_argument('--run',type=int,required=True)
+        b.add_argument('--attempt',type=int,default=1)
+        if command=='build':
+            b.add_argument('--out',required=True,type=Path)
+        else:
+            b.add_argument('--profile',required=True,choices=PROFILES)
     v=modes.add_parser('verify')
     v.add_argument('archive',type=Path)
     v.add_argument('sha256')
@@ -473,7 +697,28 @@ def main():
         return
     require(args.run>0 and args.attempt>0,'run/attempt')
     src,docs=source(args.repo,args.head,args.review_head)
-    records=lookup(obj(args.index.read_bytes()),args.archives,src,args.run,args.attempt)
+    index=obj(args.index.read_bytes())
+    if args.mode=='check-profile':
+        p=args.profile
+        records=lookup(index,args.archives,src,args.run,args.attempt,(p,))
+        files=profile_files(src,args.run,args.attempt,records,args.archives,p)
+        proof=obj(files['profiles/'+p+'/static.json'])
+        print('HOLD. Single-profile static check only. No package or driver execution.')
+        print(p,src['commit'],src['parent'],'run',args.run,'attempt',args.attempt)
+        for role,record in sorted(records.items()):
+            print(role,record['id'],record['digest'])
+        for label in LABELS:
+            result = proof['dependencies'][label]
+            link = obj(files['profiles/'+p+'/'+label+'/bindings.json'])
+            count = sum(row['count'] for row in result['strong_resolution'].values())
+            print(label,'verified',len(result['needed']),'ELF roles,',count,
+                  'module imports,',len(link['console']),'console imports,',len(link['providers']),
+                  'private SDK definitions. drm_module.a',proof['link_inputs'][label]['drm_module.a'])
+            print('SDK imports outside direct packaged owners',label,
+                  {name:len(missing) for name,missing in result['sdk_imports_without_packaged_provider'].items()})
+        print('External OS components',', '.join(EXTERNAL))
+        return
+    records=lookup(index,args.archives,src,args.run,args.attempt)
     files=package_files(src,args.run,args.attempt,records,docs,args.archives)
     print(write(files,args.out),args.out.name)
     print('HOLD. Static review only. No driver execution, installation or activation.')

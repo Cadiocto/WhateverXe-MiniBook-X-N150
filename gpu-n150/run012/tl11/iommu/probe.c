@@ -71,6 +71,19 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
     if(fault==10) return 0;
     return -ENODEV;
 }
+static void current_gem(int expected)
+{
+    struct drm_gem_object *obj=(void*)&token;
+    struct dma_resv *resv=(void*)&token;
+    uint64_t addr=1, gen=2;
+    size_t size=3;
+    int err=lkpi_npe_gem_current(&drm,&obj,&resv,&addr,&size,&gen);
+    if(expected)
+        CHECK_ACTIVE(!err && obj==&stage.gem && resv==&stage.gem._resv &&
+            addr==0x200000 && size==12288 && gen && gen==stage.gen);
+    else
+        CHECK_ACTIVE(err && !obj && !resv && !addr && !size && !gen);
+}
 static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
 {
     CHECK_ACTIVE(lkpi_npe_submit(&stage,stage.pending.dip,visit,arg)==EBUSY);
@@ -79,6 +92,18 @@ static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
     CHECK_ACTIVE(lkpi_npe_quiesce(&drm,stage.gen,&idle,&drain)==-EPERM &&
         !idle && !drain && !lkpi_pci_io_closed(&lp.lp_pdev));
     CHECK_ACTIVE(holds==1 && !removed && !releases);
+    current_gem(1);
+    stage.bus+=4096; current_gem(0); stage.bus-=4096;
+    stage.gen++; current_gem(0); stage.gen--;
+    lp.lp_busy_thread=NULL; current_gem(0); lp.lp_busy_thread=curthread;
+    lp.lp_cmd_thread=NULL; current_gem(0); lp.lp_cmd_thread=curthread;
+    stage.removing=true; current_gem(0); stage.removing=false;
+    stage.submit_gate=3; current_gem(0); stage.submit_gate=1;
+    stage.gem.resv=NULL; current_gem(0); stage.gem.resv=r;
+    stage.gem.size-=4096; current_gem(0); stage.gem.size+=4096;
+    stage.gem.handle_count++; current_gem(0); stage.gem.handle_count--;
+    drm.registered=false; current_gem(0); drm.registered=true;
+    current_gem(1);
     return visit(arg,r,bus,count);
 }
 static void driver_remove(struct pci_dev *d)
@@ -154,7 +179,9 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     CHECK_ACTIVE(lkpi_npe_submit(&stage,(void*)&token,visit,&drm) && !visits);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3071) && !removed);
     if(fault!=13 && fault!=46 && fault!=47) {
+        current_gem(0);
         err=lkpi_npe_submit(&stage,dip,consume,&drm);
+        current_gem(0);
         if(fault>=50) {
             CHECK_ACTIVE(err && !visits && lkpi_pci_io_closed(d) && !done && !puts_called);
             return -1;

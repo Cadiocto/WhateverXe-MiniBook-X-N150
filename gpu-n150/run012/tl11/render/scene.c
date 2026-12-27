@@ -242,9 +242,20 @@ int n150_scene_draw(struct n150_scene *s, unsigned frame)
 	glDrawBuffers(1, &attachment);
 	glReadBuffer(attachment);
 	glViewport(0, 0, SCENE_W, SCENE_H);
+	/* Keep the producer deterministic even after a prior pass suppressed
+	 * rasterization, coverage or color accumulation without a GL error. */
 	glDisable(GL_SCISSOR_TEST);
 	glDisable(GL_DITHER);
+	glDisable(GL_RASTERIZER_DISCARD);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_SAMPLE_MASK);
+	glDisable(GL_SAMPLE_COVERAGE);
+	glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+	glDisable(GL_POLYGON_OFFSET_FILL);
+	glDisable(GL_STENCIL_TEST);
 	glDisable(GL_BLEND);
+	glBlendEquation(GL_FUNC_ADD);
+	glDepthRangef(0, 1);
 	glEnable(GL_DEPTH_TEST);
 	glDepthMask(GL_TRUE);
 	glDepthFunc(GL_LESS);

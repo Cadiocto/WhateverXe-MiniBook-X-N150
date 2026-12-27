@@ -11,12 +11,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import review as r
 
 
-def elf(kernel=True, executable=False):
+def elf(kernel=True, executable=False, deps=(), definitions=(), imports=()):
     """Minimal ELF-shaped bytes with non-executable test content."""
     names=b'\0.text\0.symtab\0.dynamic\0.strtab\0.SUNW_ctf\0'
-    strings=b'\0test/dependency\0'
-    dynamic=struct.pack('<6Q',1,1,0x60000027,int(kernel),0,0)
-    sections=[('.text',1,6,b'fixture',0,0),('.symtab',2,0,b'fixture',4,24),
+    strings=bytearray(b'\0')
+    def string(name):
+        pos=len(strings)
+        strings.extend(name.encode()+b'\0')
+        return pos
+    dynamic=b''.join(struct.pack('<QQ',1,string(s)) for s in deps)
+    dynamic+=struct.pack('<4Q',0x60000027,int(kernel),0,0)
+    symbols=bytes(24)
+    for sym in sorted(definitions):
+        symbols+=struct.pack('<IBBHQQ',string(sym),18,0,1,1,1)
+    for sym in sorted(imports):
+        symbols+=struct.pack('<IBBHQQ',string(sym),16,0,0,0,0)
+    sections=[('.text',1,6,b'fixture',0,0),('.symtab',2,0,symbols,4,24),
               ('.dynamic',6,0,dynamic,4,16),('.strtab',3,0,strings,0,0),
               ('.SUNW_ctf',1,0,b'fixture',0,0),('.strtab',3,0,names,0,0)]
     data=bytearray(b'\x7fELF\2\1\1\6'+b'\0'*8)
@@ -42,8 +52,30 @@ HOST ONLY.
 DOCS={'BOOT/'+n:LOG for n in r.BOOT}
 
 
-def inputs(profile):
+def inputs(profile, override=None, lost=None, extra=None):
     paired=profile=='paired'
+    edges={n:list(deps + (r.PAIRED_ADDS.get(n,()) if paired else ())) for n,deps in r.NEEDED.items()}
+    edges.update(override or {})
+    private={'rootnex':set(r.NEXUS),'npe':{'npe_display_isolate'},
+             'genunix':{'i_ddi_npe_dma_free_checked'}} if paired else {}
+    owners={s:n for n,v in private.items() for s in v}
+    exports={n:set(private.get(n,())) for n in edges}
+    imports={n:{} for n in edges}
+    exports['gfx_private']={'gfxp_fb_attach','gfxp_fb_ioctl','gfxp_fb_detach'}
+    imports['vgatext']={s:['gfx_private'] for s in exports['gfx_private']}
+    for n in r.MODULES:
+        exports[n].update(('_init','_info','_fini'))
+    exports['drm_core'].add('test_symbol')
+    imports['linuxkpi']['test_symbol']=['drm_core']
+    if paired:
+        exports['linuxkpi'].update(r.CONSOLE)
+        imports['vgatext'].update({s:['linuxkpi'] for s in r.CONSOLE})
+        imports['vgatext']['npe_display_isolate']=['npe']
+        imports['linuxkpi'].update({s:[n] for s,n in owners.items() if s.startswith('i_ddi_npe_')})
+    if lost:
+        exports[lost[0]].remove(lost[1])
+    if extra:
+        exports[extra[0]].add(extra[1])
     run='\n'.join([SRC['commit'],'12','1',profile,SRC['tree'],SRC['parent']])+'\n'
     trial={'result':'PASS','failures':[]}
     sdk={'gate':r.GATE,'profile':'non-DEBUG','ddi_map_sha256':r.DDI}
@@ -60,7 +92,7 @@ def inputs(profile):
     plan={'profile':profile,'gate_files_checked':True,'pin':r.GATE,
           'inputs':SRC['source_trees'],'module_trees':dict(SRC['source_trees']),
           'gate_cppflags':'-DTEST' if paired else '',
-          'symbols':{'npe':['dummy'] if paired else []},
+          'symbols':{k:sorted(v) for k,v in private.items()},
           'units':{'A0':[158,292],'A1':[165,299]}}
     if paired:
         for label in r.LABELS:plan['module_trees'][label]='6'*40
@@ -80,25 +112,71 @@ def inputs(profile):
         manifest['provenance'][n]=r.sha(val)
     rows=[]
     for n,path in r.PROVIDERS.items():
-        data=elf(executable=n=='unix')
+        data=elf(executable=n=='unix',deps=edges[n],definitions=exports[n],imports=imports[n])
         o['shared/sdk/providers/'+n]=data
         target['providers'][n]={'path':path,'sha256':r.sha(data)}
         rows.append(f'{n}\t{path}\t{r.sha(data)}\n')
     o['shared/sdk/providers.tsv']=''.join(rows).encode()
+    report['link_maps']={}
+    report['rust_source_archive_link_traces']={}
     for label in r.LABELS:
-        collection['sets'][label]={'rust_trace':{'result':'PASS'},'drm_module.a':{'status':'PRESENT'}}
+        archive=b'!<arch>\nfixture'
+        rust={'result':'PASS','source_set':label,'archive':{'path':'/test/'+label+'/drm_module.a',
+              'sha256':r.sha(archive),'size':len(archive)}}
+        o[label+'/rust/drm_module.a']=archive
+        groups=collection['sets'][label]={'rust_trace':rust, 'link_maps':{'invocations':6,'maps':6},
+            'drm_module.a':{'status':'PRESENT','size':len(archive),'sha256':r.sha(archive)}}
         report['sets'][label]={}
+        report['link_maps'][label]={}
         target['modules'][label]={}
-        e['a01-static-review/'+label+'-pci-linkage.json']=r.encode({
-            'manifest':r.sha(e[label+'.sha256']),'profile':profile,
-            'providers':{'dummy':'npe'} if paired else {},'console':{'gfxp_fb_attach':['gfx_private']}})
+        base='a01-static-review/'+label+'-'
+        bindings={'manifest':r.sha(e[label+'.sha256']),'profile':profile,
+                  'providers':owners,'console':imports['vgatext'],
+                  'consumers':{'lkpi_pci.o':sorted(r.NEXUS) if paired else [],
+                      'linuxkpi':sorted(s for s in imports['linuxkpi'] if s.startswith('i_ddi_npe_'))}}
+        e[base+'pci-linkage.json']=r.encode(bindings)
+        if label=='A0':
+            e['A0-guest-pci-linkage.json']=r.encode(bindings)
+        invocations=[]
         for n in r.MODULES:
-            data=elf()
+            data=elf(deps=edges[n],definitions=exports[n],imports=imports[n])
             o[label+'/modules/'+n]=data
             target['modules'][label][n]=r.sha(data)
-            collection['sets'][label][n]={'sha256':r.sha(data)}
-            report['sets'][label][n]={'result':'PASS','checks':{k:True for k in ('amd64','kmod','needed','entry','instructions','strong_imports','relocations')},
-                 'unresolved':[],'size':len(data),'sha256':r.sha(data),'deps':['test/dependency']}
+            variant=n in ('headless','display')
+            tag=n+'64/i915n' if variant else n
+            rel='usr/src/uts/intel/'+('i915n/'+tag if variant else n+'/obj64/'+n)
+            output='/test/'+label+'/'+rel
+            groups[n]={'sha256':r.sha(data),'path':rel,'size':len(data),'ctf_section':True}
+            item=report['sets'][label][n]={'result':'PASS',
+                'checks':{k:True for k in ('amd64','kmod','needed','entry','instructions',
+                                            'strong_imports','relocations','ctf')},
+                'unresolved':[],'size':len(data),'sha256':r.sha(data),'deps':edges[n],
+                'ctf_section':True,'imports':len(imports[n]),'exports':len(exports[n]),'weak':0}
+            e[base+n+'.json']=r.encode(item)
+            e[base+n+'-resolution.tsv']=''.join(
+                sym+'\t'+','.join(imports[n][sym])+'\n' for sym in sorted(imports[n])).encode()
+            argv=['/usr/bin/ld','-m']
+            for dep in edges[n]:
+                argv+=['-N',dep]
+            if n=='drm_core':
+                argv.append(rust['archive']['path'])
+            argv+=['-o',output]
+            filename=n+'-link.txt'
+            raw=(n+' links '+('drm_module.a' if n=='drm_core' else 'fixture')).encode()
+            link='link-maps/maps/'+filename
+            o[label+'/'+link]=e['link-maps/'+label+'/'+filename]=raw
+            invocations.append({'argv':argv,'output':output,'returncode':0,
+                'map':'/tmp/'+filename,'map_size':len(raw),'map_sha256':r.sha(raw)})
+            report['link_maps'][label][tag]={'argv':argv,'map':link,'sha256':r.sha(raw)}
+            if n=='drm_core':
+                argv_file=('\n'.join(['capture.py']+argv[2:])+'\n').encode()
+                o[label+'/objects/drm_core/obj64/drm_core.argv']=argv_file
+                rust.update({'final_drm_core':{'sha256':r.sha(data)},
+                             'link_map':{'sha256':r.sha(raw)},'rust_link_argv':{'sha256':r.sha(argv_file)}})
+        report['rust_source_archive_link_traces'][label]=rust
+        e[label+'-rust-trace.json']=o[label+'/rust/rust-trace.json']=r.encode(rust)
+        o[label+'/link-maps/invocations.jsonl']=b''.join(
+            r.json.dumps(row).encode()+b'\n' for row in invocations)
     o['collection.json']=r.encode(collection)
     o['TARGET.json']=r.encode(target)
     e['a01-static-review/acceptance.json']=r.encode(report)
@@ -120,9 +198,9 @@ def archive(values):
     return f.getvalue()
 
 
-def extract(e,o):
+def extract(e,o,profile="paired"):
     with zipfile.ZipFile(io.BytesIO(archive(e))) as ev, zipfile.ZipFile(io.BytesIO(archive(o))) as out:
-        return r.extract(SRC,'paired',12,1,ev,out)
+        return r.extract(SRC,profile,12,1,ev,out)
 
 
 class Offline(unittest.TestCase):
@@ -180,6 +258,55 @@ class Offline(unittest.TestCase):
                 inventory(e,o)
                 if kind=='digest':o['A0/modules/display']+=b'changed'
                 with self.assertRaises((ValueError,KeyError)):extract(e,o)
+
+    def test_dependency_regression(self):
+        # Even a complete self-consistent report with matching hashes, argv,
+        # dynamic table and manifest must not introduce or remove these links.
+        for profile in r.PROFILES:
+            for name in sorted(r.NEEDED):
+                with self.subTest(profile=profile,role=name):
+                    e,o=inputs(profile,override={name:['test/dependency']})
+                    inventory(e,o)
+                    with self.assertRaisesRegex(ValueError, 'DT_NEEDED'):
+                        extract(e,o,profile)
+            for name in r.PAIRED_ADDS:
+                with self.subTest(profile=profile,flip=name):
+                    wrong=list(r.NEEDED[name]+(r.PAIRED_ADDS[name] if profile=='stock' else ()))
+                    e,o=inputs(profile,override={name:wrong})
+                    inventory(e,o)
+                    with self.assertRaisesRegex(ValueError, 'DT_NEEDED'):
+                        extract(e,o,profile)
+        e,o=inputs('paired',override={'npe':['misc/pcie','drv/rootnex','drv/rootnex']})
+        inventory(e,o)
+        with self.assertRaisesRegex(ValueError, 'DT_NEEDED'):
+            extract(e,o)
+
+    def test_direct_resolution(self):
+        # A definition in another module cannot satisfy a missing direct import.
+        for removed, extra in [(('drm_core','test_symbol'),('drm_kms','test_symbol')),
+                                (('gfx_private','gfxp_fb_attach'),('genunix','gfxp_fb_attach')),
+                                (('npe','npe_display_isolate'),None),
+                                (None,('genunix','npe_display_isolate'))]:
+            with self.subTest(removed=removed,extra=extra):
+                e,o=inputs('paired',lost=removed,extra=extra)
+                inventory(e,o)
+                with self.assertRaises(ValueError):
+                    extract(e,o)
+
+    def test_link_evidence(self):
+        for side,key in [('e','A0-guest-pci-linkage.json'),
+                         ('e','a01-static-review/A1-linuxkpi-resolution.tsv'),
+                         ('e','link-maps/A0/headless-link.txt'),
+                         ('o','A0/link-maps/invocations.jsonl'),
+                         ('o','A1/objects/drm_core/obj64/drm_core.argv'),
+                         ('o','A1/rust/drm_module.a'),('e','A0-rust-trace.json'),
+                         ('o','shared/sdk/providers/extra'),('o','A1/modules/unplanned')]:
+            with self.subTest(path=key):
+                e,o=inputs('paired')
+                (e if side=='e' else o)[key]=b'{}'
+                inventory(e,o)
+                with self.assertRaises((ValueError, KeyError)):
+                    extract(e,o)
 
     def test_malformed(self):
         for data in (b'',elf(False),elf(executable=True),elf()[:100],elf().replace(b'.text',b'.test')):

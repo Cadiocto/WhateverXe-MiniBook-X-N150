@@ -27,6 +27,8 @@ struct n150_canvas {
 	GLuint tex[2], fb[2]; /* desktop with row zero at top and copy scratch */
 	struct n150_frame *frame[2];
 	EGLImageKHR image[2];
+	GLuint output_fb[2], output_rb[2];
+	struct gbm_bo *bo[2];
 	struct n150_dirty dirty[2];
 	GLsync fence;
 	unsigned slot;
@@ -55,6 +57,9 @@ int n150_scroll(struct n150_canvas *, struct n150_box, int dx, int dy,
 /* 0 queued, 1 unchanged, -1 rejected or held. Use n150_canvas_poll while
  * BUSY, including after n150_discard. HOLD requires independent recovery. */
 int n150_canvas_submit(struct n150_canvas *, unsigned slot, bool target_top);
+/* Get the visible damage of a partially clipped window. Reject empty,
+ * entirely off-screen or unsupported rectangles (dimensions over 16384). */
+int n150_window_damage(struct n150_box, struct n150_box *);
 /* Composite a shared, completed SCENE_DRAWN source over the current
  * desktop, then submit. Use only n150_canvas_poll to retire both fences.
  * Restore the old window rectangle before a move or resize. */

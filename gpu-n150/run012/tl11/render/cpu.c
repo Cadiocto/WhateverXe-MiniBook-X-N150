@@ -105,6 +105,19 @@ int main(void)
 		unsigned serial = step < 0 ? 99 : (unsigned)step * 5;
 		bool top = step % 2 == 0;
 		current(d, a);
+		/* Reuse the producer after a pass with different raster state.
+		 * These are legal settings, so a signaled fence alone is insufficient. */
+		glEnable(GL_RASTERIZER_DISCARD);
+		glEnable(GL_CULL_FACE);
+		glCullFace(GL_FRONT_AND_BACK);
+		glEnable(GL_SAMPLE_MASK);
+		glSampleMaski(0, 0);
+		glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+		glEnable(GL_SAMPLE_COVERAGE);
+		glSampleCoverage(0.0f, GL_FALSE);
+		glBlendEquation(GL_FUNC_REVERSE_SUBTRACT);
+		glDepthRangef(1, 0);
+		CHECK(glGetError() == GL_NO_ERROR);
 		int64_t start = now();
 		CHECK(!n150_scene_draw(&scene, serial));
 		CHECK(scene.ready && scene.phase == SCENE_DRAWN);

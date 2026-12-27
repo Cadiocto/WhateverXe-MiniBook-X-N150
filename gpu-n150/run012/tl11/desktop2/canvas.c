@@ -16,11 +16,41 @@ static bool free_target(const struct n150_frame *f)
 	    f->context == eglGetCurrentContext();
 }
 
+/* A complete FBO does not identify its storage. A replaced attachment
+ * can silently overwrite the other slot while X still owns its pixmap. */
+static bool attached(const struct n150_frame *f)
+{
+	if (!glIsFramebuffer(f->write_fb) || !glIsRenderbuffer(f->rb))
+		return false;
+	GLint prev = 0, type = 0, object = 0;
+	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prev);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->write_fb);
+	glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+	    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
+	if (type == GL_RENDERBUFFER)
+		glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+		    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &object);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, (GLuint)prev);
+	return glGetError() == GL_NO_ERROR && type == GL_RENDERBUFFER && (GLuint)object == f->rb;
+}
+
+static bool same_output(const struct n150_canvas *c, unsigned slot)
+{
+	const struct n150_frame *f = c->frame[slot];
+	return f && f->target == c->image[slot] && f->write_fb == c->output_fb[slot] &&
+	    f->rb == c->output_rb[slot] && f->bo == c->bo[slot];
+}
+
+static bool available(const struct n150_canvas *c, unsigned slot)
+{
+	return slot < 2 && same_output(c, slot) &&
+	    free_target(c->frame[slot]) && attached(c->frame[slot]);
+}
+
 static bool drained(const struct n150_canvas *c)
 {
 	return current(c) && (c->phase == CANVAS_IDLE || c->phase == CANVAS_PAUSED) &&
-	    !c->fence && !c->scene && free_target(c->frame[0]) && free_target(c->frame[1]) &&
-	    c->frame[0]->target == c->image[0] && c->frame[1]->target == c->image[1];
+	    !c->fence && !c->scene && available(c, 0) && available(c, 1);
 }
 
 static void invalidate(struct n150_dirty *d)
@@ -76,14 +106,19 @@ int n150_canvas_init(struct n150_canvas *c, struct n150_frame *a, struct n150_fr
 {
 	if (!c || c->phase != CANVAS_EMPTY || c->context || !eglGetCurrentContext() ||
 	    !free_target(a) || !free_target(b) || a->target == b->target ||
-	    a->write_fb == b->write_fb || a->rb == b->rb || glGetError() != GL_NO_ERROR)
+	    a->write_fb == b->write_fb || a->rb == b->rb || (a->bo && a->bo == b->bo) ||
+	    glGetError() != GL_NO_ERROR || !attached(a) || !attached(b))
 		return -1;
 	c->context = eglGetCurrentContext();
 	c->display = eglGetCurrentDisplay();
 	c->frame[0] = a;
 	c->frame[1] = b;
-	c->image[0] = a->target;
-	c->image[1] = b->target;
+	for (int i = 0; i < 2; ++i) {
+		c->image[i] = c->frame[i]->target;
+		c->output_fb[i] = c->frame[i]->write_fb;
+		c->output_rb[i] = c->frame[i]->rb;
+		c->bo[i] = c->frame[i]->bo;
+	}
 	if (n150_rotate_init(&c->pass))
 		goto fail;
 	glGenTextures(2, c->tex);
@@ -257,8 +292,7 @@ int n150_scroll(struct n150_canvas *c, struct n150_box r, int dx, int dy,
 int n150_canvas_submit(struct n150_canvas *c, unsigned slot, bool top)
 {
 	if (!current(c) || c->phase != CANVAS_IDLE || !c->valid ||
-	    slot > 1 || !free_target(c->frame[slot]) ||
-	    c->frame[slot]->target != c->image[slot])
+	    !available(c, slot))
 		return -1;
 	struct n150_dirty *d = &c->dirty[slot];
 	if (top != d->top)
@@ -278,16 +312,34 @@ int n150_canvas_submit(struct n150_canvas *c, unsigned slot, bool top)
 	return 0;
 }
 
+int n150_window_damage(struct n150_box r, struct n150_box *visible)
+{
+	/* Test bounds before addition or negation, including INT_MIN. */
+	if (!visible || r.w <= 0 || r.h <= 0 || r.w > 16384 || r.h > 16384 ||
+	    r.x <= -r.w || r.y <= -r.h || r.x >= N150_W || r.y >= N150_H)
+		return -1;
+	int x = r.x < 0 ? 0 : r.x, y = r.y < 0 ? 0 : r.y;
+	int right = r.x + r.w, bottom = r.y + r.h;
+	*visible = (struct n150_box){x, y,
+	    (right > N150_W ? N150_W : right) - x, (bottom > N150_H ? N150_H : bottom) - y};
+	return 0;
+}
+
 struct window {
 	struct n150_scene *scene;
 	struct n150_frame *frame;
+	struct n150_box destination;
 };
 
 /* A texture and sync can be shared, the source FBO cannot. Attach after
  * the server-side wait in the consumer and let n150_poll retire src_fb. */
-static int draw_window(void *arg, struct n150_box b)
+static int draw_window(void *arg, struct n150_box visible)
 {
 	const struct window *w = arg;
+	/* Scissor is clipped by n150_paint. Keep the original blit mapping
+	 * so the visible fragment never stretches to fill the clipped box. */
+	(void)visible;
+	struct n150_box b = w->destination;
 	struct n150_frame *f = w->frame;
 	glWaitSync(w->scene->ready, 0, GL_TIMEOUT_IGNORED);
 	if (glGetError() != GL_NO_ERROR)
@@ -311,9 +363,9 @@ static int draw_window(void *arg, struct n150_box b)
 int n150_canvas_window(struct n150_canvas *c, struct n150_scene *s,
     struct n150_box r, unsigned slot, bool top)
 {
+	struct n150_box visible;
 	if (!current(c) || c->phase != CANVAS_IDLE || !c->valid || c->scene ||
-	    !n150_valid_damage(&r, 1) || slot > 1 || !free_target(c->frame[slot]) ||
-	    c->frame[slot]->target != c->image[slot] ||
+	    n150_window_damage(r, &visible) || !available(c, slot) ||
 	    c->frame[slot]->src_fb || c->frame[slot]->src_rb ||
 	    !s || s->phase != SCENE_DRAWN || s->display != c->display ||
 	    !s->producer || s->producer == c->context || s->loan || s->completion ||
@@ -323,9 +375,9 @@ int n150_canvas_window(struct n150_canvas *c, struct n150_scene *s,
 	    glGetError() != GL_NO_ERROR)
 		return -1;
 	struct n150_frame *f = c->frame[slot];
-	struct window w = {s, f};
+	struct window w = {s, f, r};
 	s->phase = SCENE_HOLD;
-	if (n150_paint(c, r, draw_window, &w) || n150_canvas_submit(c, slot, top)) {
+	if (n150_paint(c, visible, draw_window, &w) || n150_canvas_submit(c, slot, top)) {
 		/* Even a rejected draw can follow an enqueued producer wait. */
 		c->phase = CANVAS_HOLD;
 		f->phase = N150_HOLD;
@@ -342,8 +394,8 @@ int n150_canvas_poll(struct n150_canvas *c)
 {
 	if (!current(c) || c->phase != CANVAS_BUSY)
 		return -1;
-	struct n150_frame *f = c->frame[c->slot];
-	if (!c->fence || f->fence != c->fence || f->target != c->image[c->slot] ||
+	struct n150_frame *f = c->slot < 2 ? c->frame[c->slot] : NULL;
+	if (!f || !c->fence || f->fence != c->fence || !same_output(c, c->slot) ||
 	    (c->scene && (c->scene->loan != f || c->scene->completion != c->fence))) {
 		if (c->scene)
 			c->scene->phase = SCENE_HOLD;

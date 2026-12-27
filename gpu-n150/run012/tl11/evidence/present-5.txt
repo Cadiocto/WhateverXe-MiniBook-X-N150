@@ -1,0 +1,25 @@
+120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified
+H.264 CPU with audio, simulated VA, cut=0 sync_error=0 syncs=36 preroll=0 dropped=3 dispatched=33
+H.264 CPU with audio, simulated VA, cut=36000760001 sync_error=0 syncs=24 preroll=8 dropped=0 dispatched=16
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=0 syncs=36 preroll=2 dropped=0 dispatched=34
+H.264 CPU with audio, simulated VA, cut=36001400000 sync_error=0 syncs=12 preroll=11 dropped=0 dispatched=1
+H.264 CPU with audio, simulated VA, cut=36001400001 sync_error=0 syncs=12 preroll=12 dropped=0 dispatched=0
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=1 syncs=1 preroll=0 dropped=0 dispatched=0
+6cf9adaddf54280c68e3f8aff25cf3973b53d7fb
+da1f2793934b6a50296e7644d3957a20f8a79825
+db3a42a7222728bdaad0643fb98acf8e99349abff290df8f9ba69b00d03e8aed  HAVE_PRESENT.o
+72d51d2f97a0535d8b0279b70a631a0846ca0300f445e57f1e9f5749380518aa  WITHOUT_PRESENT.o
+                 U XPresentPixmap
+                 U XPresentSelectInput
+                 U XPresentFreeInput
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Present 1.2, 1920x1200 XRender, 120 Complete, 120 Idle, flips=0 skips=0 MSC gaps=0
+submit-to-event us p50=16972 p95=17057 p99=17088 client_cpu_us=6614 wall_us=1997058
+2,304,000 final pixels correct. X protocol path only.
+25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=34382 p95=40617 p99=40652
+X server input-to-output UST delta us p50=17213 p95=17262 p99=17265
+CPU-decoded H.264, XRender scroll, moving viewport, resize, 2211840 pixels, client_cpu_us=25471 wall_us=1433201 (includes readback)
+25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=32706 p95=39648 p99=39665
+X server input-to-output UST delta us p50=16272 p95=17285 p99=17294

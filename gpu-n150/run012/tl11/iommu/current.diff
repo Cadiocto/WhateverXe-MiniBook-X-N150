@@ -1,0 +1,66 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 9f7fa4946f9eefaa94ca1e1a1f44c3366161dc02..e8021d71c48fd5a91d8cdf68a8c9a86622647b01 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -265,4 +265,8 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+ struct dev_ops;
+ struct drm_device;
++struct drm_gem_object;
++struct dma_resv;
++extern int lkpi_npe_gem_current(struct drm_device *, struct drm_gem_object **,
++    struct dma_resv **, uint64_t *, size_t *, uint64_t *);
+ extern int lkpi_npe_probe_epoch(struct drm_device *, bool, uint64_t *);
+ extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 01d76c413f640c67b9b28af5ed8cb82b563c3124..c1b9037930adc0f816cdb68b6df6762ffbd4785c 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -3043,4 +3043,48 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
+ }
+ 
++/*
++ * Borrow a read-only identity for the synchronous visitor. The stage
++ * keeps the only reference and cannot enter collection during TAKING.
++ * Never turn the private GEM into a file handle or an i915 object.
++ * bus names the DMA range in this domain, not a graphics virtual address.
++ */
++int
++lkpi_npe_gem_current(struct drm_device *drm, struct drm_gem_object **obj,
++    struct dma_resv **resv, uint64_t *bus, size_t *bytes, uint64_t *gen)
++{
++	struct lkpi_npe_stage *s;
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++
++	if (!obj || !resv || !bus || !bytes || !gen)
++		return (EINVAL);
++	*obj = NULL;
++	*resv = NULL;
++	*bus = *bytes = *gen = 0;
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    servicing_interrupt())
++		return (EINVAL);
++	d = to_pci_dev(drm->dev);
++	lp = lkpi_pdev(d);
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !(s = lp->lp_stage) || s->lp != lp || s->drm != drm ||
++	    __atomic_load_n(&s->state, __ATOMIC_ACQUIRE) != LKPI_TAKING ||
++	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) != 1 ||
++	    !s->visited || s->removing || lp->lp_removed || lp->lp_probe_active ||
++	    lp->lp_maps_closed || !drm->registered || pci_get_drvdata(d) != drm ||
++	    lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lp->lp_expected_command != (PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER) ||
++	    !lkpi_npe_bound(s, lp) || !lkpi_data_ready(s, drm) ||
++	    lkpi_pci_io_closed(d) ||
++	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) != 1)
++		return (EIO);
++	*obj = &s->gem;
++	*resv = s->gem.resv;
++	*bus = s->bus;
++	*bytes = s->gem.size;
++	*gen = s->gen;
++	return (0);
++}
++
+ /* Confirm the role before GT init and again before publication. No
+  * ordinary device may inherit a private generation, or vice versa. */

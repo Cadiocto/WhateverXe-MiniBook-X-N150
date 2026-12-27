@@ -10,7 +10,7 @@ ROOT={'i_ddi_npe_'+s for s in ('buffer_v1','bar_v1','retire_v2','data_v1')}
 LKPI=ROOT|{'i_ddi_npe_dma_free_checked'}
 DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 CONSOLE={'lkpi_npe_'+s for s in ('prepare','accept','cancel','drain_command')}
-ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_visit','gem_collect','probe','bind','unbind','submit','shutdown','quiesce','probe_epoch','unbinding','cutoff','remove_result')}
+ENTRY=CONSOLE|{'lkpi_npe_'+s for s in ('dormant','data_alloc','data_discard','gem_current','gem_visit','gem_collect','probe','bind','unbind','submit','shutdown','quiesce','probe_epoch','unbinding','cutoff','remove_result')}
 OWNERS={
     'rootnex': ROOT|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1','immu_retire_batch',
                     'immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},
@@ -157,7 +157,7 @@ def drm_abi(name, table):
         if PAIRED:
             exports = {'i915n_check3_reserve', 'i915n_check3_cancel'}
             if name == 'headless':
-                imports |= {'lkpi_npe_bind', 'lkpi_npe_unbind', 'lkpi_npe_quiesce', 'lkpi_npe_probe_epoch','lkpi_npe_unbinding','lkpi_npe_cutoff', 'lkpi_npe_remove_result'}
+                imports |= {'lkpi_npe_gem_current', 'lkpi_npe_bind', 'lkpi_npe_unbind', 'lkpi_npe_quiesce', 'lkpi_npe_probe_epoch','lkpi_npe_unbinding','lkpi_npe_cutoff', 'lkpi_npe_remove_result'}
     else:
         require(name in ('drm_helpers', 'drm_kms'), 'unknown module '+name)
     prefixes = ('lkpi_npe_', 'i_ddi_npe_', 'drm_illumos_npe_', 'i915n_check3_',

@@ -278,6 +278,21 @@ static void exercise(struct n150_canvas *c, struct content *s)
 	CHECK(!n150_valid_damage(&full, N150_DIRTY_MAX + 1));
 	CHECK(!n150_valid_damage(&full, 0) && !n150_valid_damage(NULL, 1));
 	CHECK(!n150_paint(c, full, paint, s));
+	/* GL still reports a complete framebuffer after swapping the two
+	 * renderbuffers. The old check only compared the EGLImage field. */
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, a->write_fb);
+	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, b->rb);
+	CHECK(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	CHECK(n150_canvas_submit(c, 0, true) < 0 && !a->fence && a->phase == N150_FREE);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, a->write_fb);
+	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, a->rb);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	struct n150_frame saved = *a;
+	a->write_fb = b->write_fb;
+	a->rb = b->rb;
+	CHECK(n150_canvas_submit(c, 0, true) < 0 && !a->fence && a->phase == N150_FREE);
+	*a = saved;
 	CHECK(!n150_canvas_submit(c, 0, true) && n150_discard(a) == 1);
 	CHECK(drain(c) == N150_DROPPED && !c->fence && a->phase == N150_FREE);
 	show(c, s, 0, true, true);
@@ -352,7 +367,15 @@ static void windows(struct n150_canvas *c, struct content *s, EGLContext produce
 	EGLDisplay d = c->display;
 	current(d, producer);
 	CHECK(!n150_scene_init(&scene));
-	for (unsigned j = 0; j < 9; ++j) {
+	struct n150_box old;
+	CHECK(n150_window_damage((struct n150_box){0,0,1,1}, NULL) < 0);
+	CHECK(n150_window_damage((struct n150_box){INT_MIN,0,1,1}, &old) < 0);
+	CHECK(n150_window_damage((struct n150_box){0,0,INT_MAX,INT_MAX}, &old) < 0);
+	CHECK(n150_window_damage((struct n150_box){INT_MAX,0,2,2}, &old) < 0);
+	CHECK(n150_window_damage((struct n150_box){-50,10,50,24}, &old) < 0);
+	CHECK(!n150_window_damage((struct n150_box){-49,1199,50,24}, &old));
+	CHECK(old.x == 0 && old.y == 1199 && old.w == 1 && old.h == 1);
+	for (unsigned j = 0; j < 13; ++j) {
 		unsigned slot = j & 1;
 		/* Flip one retained output's row order without full canvas damage. */
 		bool top = (slot == 0) != (j == 5);
@@ -364,13 +387,21 @@ static void windows(struct n150_canvas *c, struct content *s, EGLContext produce
 		CHECK(n150_canvas_window(c, &scene, (struct n150_box){0}, slot, top) < 0);
 		CHECK(n150_canvas_window(c, &scene, full, 2, top) < 0);
 		CHECK(scene.phase == SCENE_DRAWN && scene.ready);
-		if (s->scene.w)
-			CHECK(!n150_paint(c, s->scene, paint, s));
+		CHECK(n150_canvas_window(c, &scene, (struct n150_box){-5,0,5,4}, slot, top) < 0);
+		CHECK(scene.phase == SCENE_DRAWN && scene.ready);
+		if (s->scene.w) {
+			CHECK(!n150_window_damage(s->scene, &old));
+			CHECK(!n150_paint(c, old, paint, s));
+		}
 		scroll(c, s, j % 3 ? 5 : -1, -7);
 		/* Odd integer reduction ratios keep sample centers unambiguous. */
 		int factor = (j % 3) ? 5 : 15;
 		s->scene = (struct n150_box){80 + 115*(int)j, 923,
 		    SCENE_W / factor, SCENE_H / factor};
+		if (j >= 9) {
+			s->scene.x = j & 1 ? -37 : N150_W - 91;
+			s->scene.y = j & 2 ? -25 : N150_H - 41;
+		}
 		CHECK(!n150_canvas_window(c, &scene, s->scene, slot, top));
 		CHECK(scene.phase == SCENE_LOAN && c->scene == &scene &&
 		    f->src_fb && f->fence && f->fence == scene.completion);
@@ -470,7 +501,7 @@ int main(void)
 	CHECK(producer);
 	windows(&c, &s, producer);
 	CHECK(eglDestroyContext(d, producer));
-	printf("mixed 2D+3D=8 cancelled=1 total_frames=%u total_pixels=%llu\n",
+	printf("mixed 2D+3D=12 clipped=4 cancelled=1 total_frames=%u total_pixels=%llu\n",
 	    frames, (unsigned long long)checked);
 	CHECK(!n150_canvas_fini(&c));
 	glDeleteProgram(s.program);
