@@ -1,0 +1,39 @@
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+GT function bytes SHA256 89d3991c919b616cce913e8b2d1388aab0e84f52742d63d569aa303a10b1724d
+GT function bytes SHA256 6fcbf29988be1aebc836b3b8f533e0ba22b3f81b802fa8ebb1036e5745d4e70b
+GT function bytes SHA256 89d3991c919b616cce913e8b2d1388aab0e84f52742d63d569aa303a10b1724d
+GT function bytes SHA256 6fcbf29988be1aebc836b3b8f533e0ba22b3f81b802fa8ebb1036e5745d4e70b
+GT function bytes SHA256 a1ff954687f3710e56358c71417667c8bbe3b2901c22ed0ab4221c274178b9cc
+GT function bytes SHA256 6fcbf29988be1aebc836b3b8f533e0ba22b3f81b802fa8ebb1036e5745d4e70b
+GT function bytes SHA256 a1ff954687f3710e56358c71417667c8bbe3b2901c22ed0ab4221c274178b9cc
+GT function bytes SHA256 6fcbf29988be1aebc836b3b8f533e0ba22b3f81b802fa8ebb1036e5745d4e70b
+PASS iHD QUERY both replies, capacity, VCS instances, capabilities and error propagation
+PASS iHD PRIME publish, alias, failed softpin, GET_TILING, size, busy, balanced wrappers
+PASS Iris: multi-batch export/merge, fd 0, deferred/signalled, FD imports, OOM, handle cleanup
+PASS Iris: private and external busy errors preserve dependencies, OOM, overflow, implicit sync cleanup
+PASS iHD: both exec paths, IN, SUBMIT, OUT combinations, failure preserves borrowed fd, null/invalid input
+Four late table/alias changes refused, no premature stamps.
+Four late table/alias changes refused, no premature stamps.
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+before llvmpipe submit to GLsync (us), samples 12 p50 10762 p95 15705 max 15705 total wrong pixels 27648000
+after llvmpipe submit to GLsync (us), samples 32 p50 15248 p95 25075 max 46027 total wrong pixels 0
+PASS Iris: multi-batch export/merge, fd 0, deferred/signalled, FD imports, OOM, handle cleanup
+PASS Iris: private and external busy errors preserve dependencies, OOM, overflow, implicit sync cleanup
+PASS iHD: both exec paths, IN, SUBMIT, OUT combinations, failure preserves borrowed fd, null/invalid input
+PASS iHD QUERY both replies, capacity, VCS instances, capabilities and error propagation
+PASS iHD PRIME publish, alias, failed softpin, GET_TILING, size, busy, balanced wrappers
+GL_FRONT map/unmap, array loader upstream case=0 gets=11 puts=0 overwritten=10/10
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+TL11 desktop Linux CPU-only regressions PASS
+TL11 Linux-only tests complete. HOLD.
