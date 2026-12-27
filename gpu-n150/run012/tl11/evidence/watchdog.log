@@ -1,0 +1,21 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 19a6e878a777b64bb0266381743d586950d66e9d verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> dd4a29996cf0bc98f658cc4a4e32875a459a9d04 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 591b9ea79bf5f96f083cffbc28728047b444609c verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+paired A0 8 ELF and depfile pairs
+headless 4 74e0a358e0e8693954172c0a1a0f237394d35094429cdd1725a0b490eee1ad77
+display 4 d04cc904f75fe28072a4c392059a27c3077d3d60d94dc08623c49ac611419626
+paired A1 8 ELF and depfile pairs
+headless 4 d9fda8f3f653b75f3565700cd30af1540d3d90ea940692963a227bdee10d6268
+display 4 a0c9ec4d16bc1f885e32416363d0cb55a696fc1c6ef6ea2e0e30b310c849599a

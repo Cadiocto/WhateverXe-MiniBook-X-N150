@@ -1,0 +1,22 @@
+test_alias_or_pending_or_switch (__main__.TestRecords.test_alias_or_pending_or_switch) ... ok
+test_consistent_is_not_admission (__main__.TestRecords.test_consistent_is_not_admission) ... ok
+test_existing_plan_not_relaxed (__main__.TestRecords.test_existing_plan_not_relaxed) ... ok
+test_independent_state (__main__.TestRecords.test_independent_state) ... ok
+test_missing_late_or_reused (__main__.TestRecords.test_missing_late_or_reused) ... ok
+test_scope_and_mounts (__main__.TestRecords.test_scope_and_mounts) ... ok
+Ran 6 tests in 0.213s
+OK
+28 verified c893 blobs
+PERSISTENT success: only one trial
+PERSISTENT cancel: stored key removed
+PERSISTENT cancel error: pending choice remains
+PERSISTENT lost acknowledged writes: repeat after power loss
+PERSISTENT remove error: trial selected twice
+PERSISTENT read error: unexpected delayed trial
+PERSISTENT partial writes: all 4 stale labels select trial on fresh read
+PERSISTENT power cut: only final durable image excludes stale reads
+RAM only: invalid selection refused, cancel, restart, no label writes
+RAM only: pre-selection failure, restart with pool available
+RAM only: cold reset discards selection before and after assumed handoff
+HOST ONLY. No firmware, controller flush, loader config, reset or BE qualified.
+c893 RAM: 65536 schedules, 9920 repeat, 10880 delayed, 4096 clean volatile returns

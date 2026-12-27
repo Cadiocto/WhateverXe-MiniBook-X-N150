@@ -262,7 +262,44 @@ static int check3_close_file(struct drm_i915_private *i915, struct drm_file *fil
 	return err;
 }
 
+/*
+ * The independent owner may time out while the DRM thread holds c->lock
+ * or before BEGIN returns. Close admission before trying that lock. An
+ * absent session is not a successful STOP: there is then no generation
+ * against which a hardware receipt could be checked.
+ */
 int i915n_check3_cancel(struct drm_i915_private *i915)
 {
-	return check3_close_file(i915, NULL);
+	struct i915n_lifetime *life = &i915->i915n;
+	struct i915n_check3 *c = &life->check3;
+	int err;
+
+	if (!READ_ONCE(c->owner))
+		return -ENODEV;
+
+	atomic_fetch_or(I915N_SUBMIT_STOP, &life->submission_gate);
+	WRITE_ONCE(life->closed, true);
+	WRITE_ONCE(i915->do_release, false);
+	err = check3_close_file(i915, NULL);
+	if (err)
+		return err;
+
+	/* Verify under the session mutex, even when close or an earlier
+	 * watchdog won the race. Never count lack of work as a drain. */
+	if (!mutex_trylock(&c->lock))
+		return -EBUSY;
+	if (c->stopping || c->session.live ||
+	    atomic_read_acquire(&life->submission_gate) != I915N_SUBMIT_STOP) {
+		err = -EBUSY;
+	} else if (!c->cpu_revoked || c->ctx || c->obj || c->rq || c->timeline ||
+		   !c->session.last.grant.generation ||
+		   c->session.last.stop.flags != N150_C3_STOP_OK ||
+		   c->session.last.stop.reserved ||
+		   c->session.last.stop.idle_generation != c->session.last.grant.generation ||
+		   c->session.last.stop.drain_generation != c->session.last.grant.generation ||
+		   i915n_release_blocked(i915)) {
+		err = -EIO;
+	}
+	mutex_unlock(&c->lock);
+	return err;
 }
