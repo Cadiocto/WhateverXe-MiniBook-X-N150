@@ -92,10 +92,38 @@ index 77ea8f15231e876c758ca6a1d26d0fa9c3a2c788..ed3d187de223c89c3e67d3a4015606dc
  			return (DDI_FAILURE);
  		}
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d0899dffabef 100644
+index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938ddc44fae 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
-@@ -1815,7 +1815,10 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+@@ -1680,11 +1680,25 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
+ 	mutex_enter(&DEVI(dip)->devi_lock);
+ 	ok = immu_npe_live_locked(dip);
+ 	if (acquire) {
+-		ok = ok && !a->na_reader;
+-		if (ok)
++		/* ndi_hold_devi increments unconditionally. Couple this
++		 * bounded temporary hold to reader admission, including
++		 * saturation and the last put, under the same devi_lock. */
++		ok = ok && !a->na_reader && DEVI(dip)->devi_ref >= 0 &&
++		    DEVI(dip)->devi_ref < 0x7fffffff;
++		if (ok) {
++			DEVI(dip)->devi_ref++;
++			membar_enter();
+ 			a->na_reader = B_TRUE;
++		}
+ 	} else {
+ 		ASSERT(a->na_reader);
++		if (DEVI(dip)->devi_ref <= 0) {
++			(void) atomic_swap_uint(&a->na_quarantine, 1);
++			mutex_exit(&DEVI(dip)->devi_lock);
++			return (B_FALSE);
++		}
++		DEVI(dip)->devi_ref--;
++		membar_enter();
+ 		a->na_reader = B_FALSE;
+ 	}
+ 	mutex_exit(&DEVI(dip)->devi_lock);
+@@ -1815,7 +1829,10 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
  		hw_rce_t *entry;
  
  		result = NPE_DMA_CONTEXT;
@@ -107,18 +135,67 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  		    r->nr_did != dom->dom_did ||
  		    r->nr_asr != dom->dom_pgtable_root->hwpg_paddr ||
  		    !rw_tryenter(&it->immu_ctx_rwlock, RW_WRITER))
-@@ -2011,8 +2014,8 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+@@ -1875,10 +1892,8 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+ 	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(parent) ||
+ 	    !ndi_dev_is_persistent_node(rdip))
+ 		return (result);
+-	ndi_hold_devi(parent);
+ 	if (!immu_audit_reader(parent, B_TRUE))
+-		goto end_parent;
+-	ndi_hold_devi(rdip);
++		return (result);
+ 	if (!immu_audit_reader(rdip, B_TRUE))
+ 		goto end_child;
+ 	mutex_enter(&DEVI(rdip)->devi_lock);
+@@ -1911,11 +1926,8 @@ done:
+ 	if (!immu_audit_reader(rdip, B_FALSE))
+ 		result = NPE_DMA_STALE;
+ end_child:
+-	ndi_rele_devi(rdip);
+ 	if (!immu_audit_reader(parent, B_FALSE))
+ 		result = NPE_DMA_STALE;
+-end_parent:
+-	ndi_rele_devi(parent);
+ 	return (result);
+ }
+ 
+@@ -2010,9 +2022,33 @@ immu_retire_pinned(dev_info_t *dip, dev_info_t *pdip)
+  * domain pointer until membership in the pinned lists has been checked.
   * Recheck all legacy slots even on a repeated claim and on consumption.
   * Neither the target entry nor a previous DRAIN rules out another alias. */
++/*
++ * A unique DID does not imply a clean translation tree. A fresh XLATE
++ * domain from domain_create starts with the entire root zeroed. Do not
++ * adopt cached mappings, even read-only ones. The old panel must have
++ * an independent path, never a dependency on these translations.
++ * Caller holds context lock. Do not descend into unknown page tables.
++ */
  static boolean_t
 -immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
 -    boolean_t terminal)
++immu_offer_empty(pgtable_t *root)
++{
++	volatile const hw_pdte_t *page;
++	uint_t i;
++
++	if (!root || !root->hwpg_vaddr || !root->swpg_next_array ||
++	    !rw_tryenter(&root->swpg_rwlock, RW_WRITER))
++		return (B_FALSE);
++	page = (volatile const hw_pdte_t *)root->hwpg_vaddr;
++	for (i = 0; i < IMMU_PAGESIZE / sizeof (*page); i++)
++		if (page[i] || root->swpg_next_array[i])
++			break;
++	rw_exit(&root->swpg_rwlock);
++	return (i == IMMU_PAGESIZE / sizeof (*page));
++}
++
++static boolean_t
 +immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
 +    boolean_t terminal, int reserve)
  {
  	const domain_t *dom = r->nr_domain;
  	immu_t *it;
-@@ -2047,13 +2050,31 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+@@ -2047,13 +2083,33 @@ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
  	    it->immu_retired_gen == (terminal ? r->nr_gen : 0) &&
  	    (!terminal || (it->immu_retired_did == r->nr_did &&
  	    it->immu_retired_asr == r->nr_asr && it->immu_retired_wait)) &&
@@ -131,6 +208,8 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
  		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
++		if (ok && r->nr_screen && !terminal)
++			ok = immu_offer_empty(dom->dom_pgtable_root);
 +		if (ok && reserve == 1) {
 +			ok = it->immu_offer == NULL;
 +			if (ok) {
@@ -151,7 +230,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  		rw_exit(&it->immu_ctx_rwlock);
  	}
  	mutex_exit(&it->immu_lock);
-@@ -2062,6 +2083,178 @@ out:
+@@ -2062,6 +2118,182 @@ out:
  	return (ok);
  }
  
@@ -235,6 +314,10 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
 +	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(pdip) ||
 +	    !immu_console_valid(s))
 +		return (EINVAL);
++	/* This first scan includes the BDF hash under both tree holds.
++	 * The locked scan below then binds the actual domain and ASR. */
++	if (immu_audit_inventory(dip) != NPE_DMA_CPU_ONLY)
++		return (ENOTSUP);
 +	bcopy(s, &frozen, sizeof (frozen));
 +	a = &DEVI(dip)->devi_npe_audit;
 +	r = &a->na_retire;
@@ -330,7 +413,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  /*
   * Private, paired NPE/LinuxKPI ABI. Acquire a COPY for validation without
   * pinning anything. A second call commits only the same frozen bytes and
-@@ -2089,6 +2282,8 @@ i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
+@@ -2089,6 +2321,8 @@ i_ddi_npe_bar_v1(dev_info_t *dip, void *image, size_t bytes,
  		return (EBUSY);
  	r = &DEVI(dip)->devi_npe_audit.na_retire;
  	if (!r->nr_offer || r->nr_grant || r->nr_stage ||
@@ -339,7 +422,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  	    !r->nr_bar_image || r->nr_bar_bytes != bytes ||
  	    r->nr_child_ops || r->nr_parent_ops || r->nr_idle_gen ||
  	    r->nr_qi_gen || r->nr_drain_gen ||
-@@ -2166,7 +2361,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2166,7 +2400,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -348,7 +431,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  		immu_retire_exit(dip, pdip);
  		return (ENOTSUP);
  	}
-@@ -2182,6 +2377,51 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2182,6 +2416,51 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  		immu_retire_exit(dip, pdip);
  		return (ok ? 0 : EBUSY);
  	}
@@ -400,7 +483,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..550f26b96b49412a9193a8467ac3d089
  	if (!immu_retire_pinned(dip, pdip) || r->nr_stage != op - 1 ||
  	    r->nr_idle_gen != (op >= IDLE ? gen : 0) ||
  	    r->nr_qi_gen != (op >= DRAIN ? gen : 0) ||
-@@ -2254,6 +2494,12 @@ again:
+@@ -2254,6 +2533,12 @@ again:
  #if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
      defined(IMMU_NPE_RETIRE)
  	/* Also recheck after abandoning a reader for a writer. */

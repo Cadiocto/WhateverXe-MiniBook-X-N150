@@ -313,18 +313,21 @@ index 26580ae19de66be5b57cf5a507dd02b23115d4bf..3f4d658634341458aa4d0b8c0371328c
  
  int intel_guc_engine_failure_process_msg(struct intel_guc *guc,
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index 0c8f9f1d85cde7ae90af1c44ad8a89199d136b5e..4c0374e3a8274ccc4aace4f4b1854b757306f937 100644
+index 0c8f9f1d85cde7ae90af1c44ad8a89199d136b5e..259e83b780bf9c67a2ce40a33fb778c4c3a8dd55 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-@@ -1006,7 +1006,12 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
+@@ -1006,7 +1006,15 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
  			seen |= I915N_STOP_GT;
  		if (intel_gt_pm_is_awake(gt) || atomic_read(&gt->user_wakeref))
  			seen |= I915N_STOP_PM;
 -		if (atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
-+		/* Even a parked list with no queued worker is live. Before
-+		 * CT early init do not walk an uninitialized list. An enabled
-+		 * or opening channel alone prevents any idle conclusion. */
-+		if (READ_ONCE(gt->uc.guc.ct.enabled) ||
++		/* A parked message owns its context even after its work
++		 * bit clears. Sample the head only, never dereference a
++		 * racing list element. An empty channel cannot prove IDLE. */
++		struct list_head *incoming = &gt->uc.guc.ct.requests.incoming;
++		struct list_head *first = READ_ONCE(incoming->next);
++
++		if ((first && first != incoming) ||
 +		    READ_ONCE(gt->uc.guc.ct.opening) ||
 +		    atomic_read(&gt->uc.guc.outstanding_submission_g2h) ||
  		    atomic_read(&gt->uc.guc.ct.requests.dispatching))

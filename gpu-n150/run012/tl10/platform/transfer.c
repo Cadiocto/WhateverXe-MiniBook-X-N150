@@ -4,7 +4,8 @@ extern int lkpi_npe_accept(dev_info_t *,void *);
 extern void *fixture(dev_info_t *,int);
 extern int published(const void *,uint64_t);
 extern int advance(unsigned,uint64_t);
-static uint64_t ptes[2250];
+static uint64_t ptes[2250], second_level[512];
+static pgtable_t *links[512];
 static npe_display_t scan;
 static int scenario,seen,reads;
 static npe_retire_t *rec=&dev.devi_npe_audit.na_retire;
@@ -48,6 +49,10 @@ static int consume(dev_info_t *dip, void *arg)
 }
 static int attempt(int i){
     scenario=i;seen=reads=0;
+    second_level[511]=i==50?0x6003:0;
+    links[511]=i==51?&unity:0;
+    asr.hwpg_vaddr=(void*)second_level;
+    asr.swpg_next_array=links;
     __builtin_memset(raw,0,sizeof(raw));init();route();
     dev.devi_npe_audit.na_dma_blocked=1;
     dev.devi_node_state=parent.devi_node_state=DS_READY;
@@ -82,6 +87,8 @@ static int attempt(int i){
     case 26: scan.aperture_offset=~4095ULL;break;
     case 27: scan.command_after=scan.command=6;break;
     case 28: scan.pitch--;break;
+    case 52: asr.hwpg_vaddr=0;break;
+    case 53: asr.swpg_next_array=0;break;
     case 29: dev.devi_npe_audit.na_revoked=1;break;
     }
     return npe_display_transfer((void*)&parent,(void*)&dev,&scan,consume,fixture((void*)&dev,i));
@@ -89,9 +96,18 @@ static int attempt(int i){
 int main(void)
 {
     uint64_t last=0;
-    for (int i=0;i<50;i++){
+    for (int i=0;i<54;i++){
         int err=attempt(i);
         CHECK(!locks && !depth && !rw && !posts && !refs);
+        if(i>=50){
+#ifdef BEFORE_ROOT
+            CHECK(!err && rec->nr_grant);
+            outprint("Before root check: admitted non-pristine domain case %d (RAM)\n", i);
+#else
+            CHECK(err && !rec->nr_offer && !unit.immu_offer && !seen);
+#endif
+            continue;
+        }
         if(i>0 && i<30 && i!=17 && i!=18){
             CHECK(err && !rec->nr_offer && !rec->nr_grant && !rec->nr_gen);
             CHECK(!unit.immu_offer || (i==25 && unit.immu_offer==&po));
@@ -117,6 +133,9 @@ int main(void)
         }
         CHECK(dev.devi_npe_audit.na_quarantine && !depth && !refs && !locks && !rw);
     }
-    outprint("NPE -> LKPI -> IMMU: 50 RAM schedules. 27 refusals/cancels, 2 retained post-commit, 20 independent event failures, one terminal path. No hardware evidence.\n");
+#ifndef BEFORE_ROOT
+    outprint("Four extra root refusals PASS.\n");
+#endif
+    outprint("NPE -> LKPI -> IMMU: 50 base RAM schedules. 27 refusals/cancels, 2 retained post-commit, 20 independent event failures, one terminal path. No hardware evidence.\n");
     return 0;
 }

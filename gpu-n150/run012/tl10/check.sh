@@ -20,5 +20,6 @@ test "$(grep -c 'v/platform/fma.sh' "$old")" = 1
 bash -c "$(sed 's@v/platform/fma.sh@v/../tl10/platform/fma.sh@' "$old")" "$old" \
     "$check" "$out/tests" "$inp/headers.tar.xz" "${4:-}"
 bash "$v/platform/check.sh" "$check" "$out/tests/gate"
+bash "$v/gem/check.sh" "$check/work" "$out/tests/gate/retire" "$inp/c893" "$root/inputs/tools/rest/work/r/work/r/work/restored/run/TL01/tools/gate" "$out/gem"
 bash "$v/first/check.sh" "$out/check3"
 echo "TL10 Linux. No access to GPU or firmware. HOLD."
