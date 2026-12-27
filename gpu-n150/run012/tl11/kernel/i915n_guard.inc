@@ -10,7 +10,16 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	struct i915_gpu_error *error = &eb->i915->gpu_error;
 	unsigned int i, targets = 0;
 
+	/* valid() can poll the console and run completion callbacks. Do
+	 * not call it after sampling the request, pages or VMA state. */
+	if (!c->owner || c->owner != c->bound_owner || !c->file ||
+	    c->file != c->bound_file || !c->owner->valid(c->file, &c->session.last.grant))
+		return false;
 	if (!rq || !rq->context || !rq->engine || !c->ctx || !eb->args ||
+	    !eb->i915->gt[0] || rq->engine->gt != eb->i915->gt[0] ||
+	    rq->i915 != eb->i915 || rq->engine->id != RCS0 ||
+	    rq->engine->class != RENDER_CLASS || rq->engine->instance ||
+	    i915_gem_context_is_closed(c->ctx) ||
 	    !eb->exec || !eb->vma || c->emitted || c->i915 != eb->i915 ||
 	    c->ctx != eb->gem_context || c->file != eb->file ||
 	    c->session.last.op != N150_C3_BIND || eb->requests[0] != rq ||
@@ -54,8 +63,7 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 			return false;
 		targets++;
 	}
-	return targets == 1 && c->owner->valid(c->file, &c->session.last.grant) &&
-	       !i915n_memory_closed(eb->i915);
+	return targets == 1 && !i915n_memory_closed(eb->i915);
 }
 
 static int i915n_check3_preemit(struct i915_execbuffer *eb, struct i915_request *rq,
@@ -64,7 +72,8 @@ static int i915n_check3_preemit(struct i915_execbuffer *eb, struct i915_request 
 	struct i915n_check3 *c = &eb->i915->i915n.check3;
 	int err = -EIO;
 
-	if (!c->owner)
+	/* Only an ordinary device can omit the private owner. */
+	if (!c->owner && !c->private_epoch)
 		return 0;
 	if (!mutex_trylock(&c->lock))
 		return -EBUSY;

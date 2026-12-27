@@ -1,0 +1,38 @@
+TL11. Linux, held GPU. Separate copy of Coding Agent changes with TL assertions. Base 9eaae1a0.
+Baseline ac4c30b9: first/followup/unit.c:418 failed on A0 and A1. Patched run below.
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 0291eeb3babfb6f7a3912466dc1ed846d296d1a4
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 edff82b90d6ac02908497401272fecfb27ecb944
+gate 15556d2c473c5f14c04c66e71a2742301573b7be 7b2d6fe241bde941308ef2b6fa922129e6807490
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 a11e5592f13e2ec7975a7a5e804fefe023836494
+47d2db730fa2dfa252b1095ea558242f6a000ae54b555df0512b5ca21c3c399c  gpu-n150/run012/tl11/first/followup/exec.diff
+312dd24ee813284877a8a7fe2a6d0427f444c7aedfb2c9417d7489b5e38b6bf8  gpu-n150/run012/tl11/first/followup/unit.c
+b3516db956be11845d01c900f7ceb1a3fb134d7953dc2c10079f03026a4f7244  gpu-n150/run012/tl11/kernel/i915n_check3.inc
+c3e5a1564c66d55062f59bb531b7af7a64dc6e273c2a95b7fdedf31023729d77  gpu-n150/run012/tl11/kernel/i915n_exec.inc
+bbe6471f9fec17491b3eef5b2096a144ef7c2d1d91a9e819af5ee6463bf56b7d  gpu-n150/run012/tl11/kernel/i915n_guard.inc
+12e3a9347c7e6e4a0d39725125c03cb8e0adcfdc27c50b8098575932fe8dc534  gpu-n150/run012/tl11/trees.txt
+A0
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+A1
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed

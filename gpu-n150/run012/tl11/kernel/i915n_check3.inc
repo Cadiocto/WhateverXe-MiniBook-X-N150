@@ -28,7 +28,7 @@ int i915n_check3_reserve(struct drm_i915_private *i915,
 
 static bool check3_current(struct i915n_check3 *c)
 {
-	return c->file && c->ctx && c->i915->i915n.phase == I915N_LIVE &&
+	return c->owner && c->file && c->ctx && c->i915->i915n.phase == I915N_LIVE &&
 	       !i915n_memory_closed(c->i915) &&
 	       !i915_gem_context_is_closed(c->ctx) &&
 	       c->owner->valid(c->file, &c->session.last.grant);
@@ -128,7 +128,9 @@ static bool check3_readback_valid(struct i915n_check3 *c, bool complete)
 		return false;
 	if (!complete)
 		return !rq && !c->emitted;
-	return rq && c->emitted && rq->engine && rq->engine->gt &&
+	return rq && c->emitted && rq->i915 == c->i915 &&
+	       rq->engine && rq->engine->gt && rq->engine->gt == c->i915->gt[0] &&
+	       rq->engine == rq->engine->gt->engine[RCS0] &&
 	       c->fence_ctx == rq->fence.context && c->fence_seq == rq->fence.seqno &&
 	       !READ_ONCE(rq->fence.error) && !READ_ONCE(rq->engine->gt->reset.flags) &&
 	       c->reset == i915_reset_count(error) &&
@@ -161,10 +163,9 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
 	err = c->owner->observe(rq, c->obj, e);
 	if (err)
 		return err;
-	if (c->reset != i915_reset_count(error) ||
-	    c->engine_reset != i915_reset_engine_count(error, rq->engine) ||
-	    READ_ONCE(rq->engine->gt->reset.flags) ||
-	    !check3_current(c) || READ_ONCE(rq->fence.error))
+	/* The observer may have waited for completion. Re-sample after
+	 * the last owner callback, before publishing any job identity. */
+	if (!check3_current(c) || c->rq != rq || !check3_readback_valid(c, true))
 		return -EIO;
 	j->timeline = rq->fence.context;
 	j->seqno = rq->fence.seqno;

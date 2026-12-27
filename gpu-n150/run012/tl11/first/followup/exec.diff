@@ -169,7 +169,7 @@ index e087372eac0f6918429f0b42fd27d8db7eb57235..92c46d8fd50e52617947f1d734769522
 +	int err = -EPERM;
 +
 +	if (!c->owner)
-+		return 0;
++		return c->private_epoch ? -EPERM : 0;
 +	if (!mutex_trylock(&c->lock))
 +		return -EBUSY;
 +	if (c->stopping || c->file != eb->file || !c->session.live ||

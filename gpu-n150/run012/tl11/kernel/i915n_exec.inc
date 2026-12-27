@@ -19,7 +19,7 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	int err = -EPERM;
 
 	if (!c->owner)
-		return 0;
+		return c->private_epoch ? -EPERM : 0;
 	if (!mutex_trylock(&c->lock))
 		return -EBUSY;
 	if (c->stopping || !c->session.live || c->session.failed || c->file != eb->file ||
@@ -97,10 +97,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 			       c->count, &proof);
 	c->fence_id = proof.fence;
 	c->store = proof.store;
-	if (!err && !i915n_check3_match(eb, rq))
-		err = -EIO;
-	if (err || !c->fence_id || i915n_memory_closed(eb->i915) ||
-	    !c->owner->valid(c->file, &c->session.last.grant)) {
+	if (err || !c->fence_id || !i915n_check3_match(eb, rq) ||
+	    !i915_request_timeline(rq)) {
 		err = err < 0 ? err : -EIO;
 		goto out;
 	}
