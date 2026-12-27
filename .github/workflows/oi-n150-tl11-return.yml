@@ -1,0 +1,52 @@
+name: OI N150 TL11 isolated return rehearsal
+run-name: TL11 disk return · ${{ github.sha }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl11/recovery/lab/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-n150-return-lab
+  cancel-in-progress: false
+
+jobs:
+  return-lab:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150' && github.ref == 'refs/heads/agent/oi-intel-n150-gpu'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LAB: gpu-n150/run012/tl11/recovery/lab
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate isolated request and run the offline tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$(cat "$LAB/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$LAB/request.txt"
+          mkdir evidence
+          git rev-parse HEAD HEAD^ HEAD^{tree} >evidence/input.txt
+          python3 -IB "$LAB/test_return.py"
+      - name: Prepare disposable Linux KVM runner
+        run: |
+          set -euo pipefail
+          sudo apt-get -q update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 seabios ovmf zstd acl tesseract-ocr tesseract-ocr-eng
+          python3 -IB gpu-n150/ci/kvm_preflight.py preflight
+      - name: Verify the same pinned OpenIndiana image as native 3
+        run: python3 -IBu "$LAB/return_vm.py" stage
+      - name: Rehearse interrupted boot and independent cold returns without a NIC or GPU
+        run: python3 -IBu "$LAB/return_vm.py" test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL11-return-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/input.txt
+            evidence/return.json
+          if-no-files-found: warn
+          retention-days: 30

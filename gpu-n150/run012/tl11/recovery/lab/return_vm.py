@@ -1,0 +1,225 @@
+"""Independent disposable-disk trial. No boot changes on the runner or a real PC."""
+import concurrent.futures as cf
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import struct
+import subprocess as sp
+import sys
+import time
+import uuid
+
+CI = Path(__file__).resolve().parents[4] / "ci"
+IMAGE = "openindiana-202610-build.qcow2"
+HASH = "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82"
+ESP = uuid.UUID('c12a7328-f81f-11d2-ba4b-00a0c93ec93b').bytes_le
+REPORT = Path("evidence/return.json")
+STATE = dict(physical_gpu=False, candidate_installed=False, network=False, runs=[])
+
+
+def check(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+
+def sha(p):
+    with p.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def record(**fields):
+    STATE.update(fields)
+    REPORT.write_text(json.dumps(STATE, indent=2, sort_keys=True)+'\n')
+
+
+def has_esp(header):
+    if header[512:520] != b'EFI PART':
+        return False
+    start, count, size = struct.unpack_from('<QII', header, 512+72)
+    check(start >= 2 and 0 < count <= 4096 and 128 <= size <= 1024
+          and start*512+count*size <= len(header), 'GPT directory outside preview')
+    return any(header[k:k+16] == ESP for k in range(start*512, start*512+count*size, size))
+
+
+def stage(root):
+    root.mkdir()
+    sys.path.insert(0, str(CI))
+    from prepare import get, P
+    check(P['release'] == '2.1.6', 'unexpected release')
+    parts = [IMAGE+'.zst'+s for s in ('','.1','.2')]
+    pins = dict(P['image'])
+    host = 'https://github.com/anyvm-org/openindiana-builder/releases/download/v2.1.6/'
+    with cf.ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda p: get(host+p,root/p,pins[p]), parts))
+    with sp.Popen(['zstd','-dq','-o',root/IMAGE,'-'], stdin=sp.PIPE) as z:
+        for name in parts:
+            with (root/name).open('rb') as f:
+                shutil.copyfileobj(f,z.stdin,1<<20)
+        z.stdin.close()
+        check(z.wait()==0, 'unpack')
+    check(sha(root/IMAGE)==HASH, 'stock source SHA differs from OI 3')
+    (root/IMAGE).chmod(0o444)
+    for name in parts:
+        (root/name).unlink()
+    record(image=HASH, status='staged')
+
+
+def markers(text):
+    text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).lower()
+    m = set()
+    if re.search(r'openindiana|illumos|sunos release|joyent|omnios',text):
+        m.add('os')
+    if re.search(r'welcome to openindiana|boot multi.?user|loading .*kernel|illumos .*loader|autoboot|boot in .*second|/platform/i86pc/kernel|loading .*unix|loading .*boot_archive|booting .{0,6}zfs:', text):
+        m.add('loader')
+    if re.search(r'sunos release 5[.]11|illumos version|hostname:|svc.startd:|configuring devices|copyright.*oxide computer',text):
+        m.add('kernel')
+    if re.search(r'\blogin\s*:',text):
+        m.add('login')
+    if re.search(r'panic\[|kernel panic|cannot mount root|failed to mount root|automatic system recovery',text):
+        m.add('panic')
+    return m
+
+
+def goal(mode, seen):
+    if 'panic' in seen:
+        return False
+    if mode=='at-loader':
+        return 'loader' in seen and not seen.intersection(('kernel','login'))
+    if mode=='after-kernel':
+        return 'kernel' in seen and 'login' not in seen
+    return mode=='cold' and {'login','os'} <= seen
+
+
+def vm_args(d, uefi):
+    argv=['qemu-system-x86_64','-S','-no-user-config','-no-reboot',
+          '-machine','pc,accel=kvm,hpet=off,smm=off,vmport=off',
+          '-cpu','host,kvm=on,pmu=off','-smp','2','-m','4096',
+          '-nic','none','-display','none','-vga','std','-monitor','none',
+          '-serial','file:'+str(d/'guest.txt'),'-qmp','stdio',
+          '-drive',f'file={d}/copy.qcow2,format=qcow2,if=none,id=disk0',
+          '-device','ich9-ahci,id=ahci0','-device','ide-hd,bus=ahci0.0,drive=disk0']
+    if uefi:
+        argv+=['-drive','if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd',
+               '-drive','if=pflash,format=raw,unit=1,file='+str(d/'vars.fd')]
+    return argv
+
+
+def qmp(proc,name=None,**args):
+    if name:
+        proc.stdin.write((json.dumps({'execute':name,'arguments':args})+'\n').encode())
+        proc.stdin.flush()
+    while True:
+        check(select.select([proc.stdout],[],[],12)[0], 'monitor timed out')
+        row=json.loads(proc.stdout.readline())
+        if 'event' in row:
+            continue
+        if not name:
+            check('QMP' in row, 'QMP banner')
+            return
+        check('return' in row, 'monitor '+name+' failed')
+        return row['return']
+
+
+def run_vm(root, tag, mode, uefi):
+    d=root/tag
+    d.mkdir()
+    if uefi:
+        shutil.copyfile('/usr/share/OVMF/OVMF_VARS_4M.fd',d/'vars.fd')
+    sp.run(['qemu-img','create','-q','-f','qcow2','-F','qcow2',
+            '-b',root/IMAGE,d/'copy.qcow2'],check=True)
+    data={'id':tag,'mode':mode,'firmware':'OVMF' if uefi else 'SeaBIOS','ok':False}
+    STATE['runs'].append(data)
+    record()
+    print('Starting',tag,data['firmware'],flush=True)
+    seen=set()
+    start=time.monotonic()
+    with sp.Popen(vm_args(d,uefi),stdin=sp.PIPE,stdout=sp.PIPE,bufsize=0) as p:
+        try:
+            qmp(p)
+            qmp(p,'qmp_capabilities')
+            check(qmp(p,'query-kvm')['enabled'], 'KVM required')
+            disks=[disk['inserted']['file'] for disk in qmp(p,'query-block')
+                   if disk.get('inserted',{}).get('drv')=='qcow2']
+            check(disks==[str(d/'copy.qcow2')], 'only the dedicated VM overlay may be attached')
+            data['single_overlay']=True
+            qmp(p,'cont')
+            if mode=='early':
+                time.sleep(.04)
+                data['ok']=p.poll() is None
+            else:
+                last=-5
+                while time.monotonic()-start < (125 if mode=='cold' else 65):
+                    if p.poll() is not None:
+                        break
+                    s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
+                    seen.update(markers(s))
+                    elapsed=time.monotonic()-start
+                    if not goal(mode,seen) and elapsed-last > (1.2 if elapsed<18 else 5):
+                        last=elapsed
+                        ppm=str(d/'visible.ppm')
+                        qmp(p,'screendump',filename=ppm)
+                        result=sp.run(['tesseract',ppm,'stdout','--psm','6'],capture_output=True,timeout=10)
+                        if result.returncode==0:
+                            seen.update(markers(result.stdout.decode(errors='replace')))
+                    if 'panic' in seen:
+                        break
+                    if goal(mode,seen):
+                        data['ok']=True
+                        break
+                    if mode!='cold' and 'login' in seen:
+                        break
+                    time.sleep(.24)
+        finally:
+            # Only the disposable child VM process is stopped. No guest commands.
+            if p.poll() is None:
+                p.kill()
+            p.wait(timeout=15)
+            data.update(seconds=round(time.monotonic()-start,2),observations=sorted(seen))
+            record()
+            print(json.dumps(data),flush=True)
+    return data['ok']
+
+
+def test(root):
+    disk=root/IMAGE
+    check(disk.is_file() and not disk.is_symlink() and sha(disk)==HASH, 'base image')
+    info=json.loads(sp.check_output(['qemu-img','info','--output=json',disk]))
+    check(info['format']=='qcow2' and 'backing-filename' not in info, 'independent base')
+    sp.run(['qemu-img','dd','-f','qcow2','-O','raw','bs=512','count=2048',
+            'if='+str(disk),'of='+str(root/'header')],check=True)
+    efi=has_esp((root/'header').read_bytes())
+    record(image=HASH, status='running', efi_partition=efi)
+    try:
+        boot=run_vm(root,'stock-control','cold',efi)
+        if not boot and efi:
+            # A legacy boot is reported explicitly and cannot qualify EFI.
+            efi=False
+            boot=run_vm(root,'stock-legacy-control','cold',False)
+        check(boot, 'no verified OpenIndiana login in control')
+        results=[]
+        for i,phase in enumerate(('early','at-loader','after-kernel')):
+            results.append(run_vm(root,'trial-'+str(i),phase,efi))
+            results.append(run_vm(root,'return-'+str(i),'cold',efi))
+        results.append(run_vm(root,'repeat-cold','cold',efi))
+        check(all(results), 'one or more requested milestones not seen')
+    finally:
+        same=sha(disk)==HASH
+        record(base_unchanged=same)
+        check(same,'stock base changed')
+    record(status='independent-disk rehearsal only',uefi_path=efi)
+
+
+if __name__=='__main__':
+    check(sys.platform=='linux' and os.environ.get('GITHUB_ACTIONS')=='true'
+          and os.environ.get('GITHUB_REPOSITORY')=='Cadiocto/WhateverXe-MiniBook-X-N150'
+          and os.environ.get('GITHUB_REF')=='refs/heads/agent/oi-intel-n150-gpu','isolated CI only')
+    root=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'tl11-disk-test'
+    try:
+        {'stage':stage,'test':test}[sys.argv[1]](root)
+    except Exception:
+        record(status='incomplete')
+        raise
