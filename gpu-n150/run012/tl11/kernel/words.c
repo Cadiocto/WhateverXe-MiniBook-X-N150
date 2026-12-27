@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 typedef uint32_t u32;
+typedef unsigned long pgoff_t;
 struct device { int seen; };
 struct drm_device { struct device *dev; };
 struct drm_i915_private { struct drm_device drm; };
@@ -56,17 +57,31 @@ static bool dma_resv_test_signaled(void *p, int usage)
 	assert(p == &st && usage == 2 && locked);
 	return fail != 2;
 }
-static void dma_sync_sg_for_cpu(void *p, u32 *m, int n, int d)
+static unsigned backing_checks;
+static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 {
-	assert(p == &dev && m == mem && n == 3 && !d && locked && !closed);
-	++for_cpu;
-	closed = fail == 3;
+	assert(c==&client && !bind && locked && inflight);
+	++backing_checks;
+	return !closed && (fail<7 || fail>9 || backing_checks!=(unsigned)(fail-6));
 }
-static void dma_sync_sg_for_device(void *p, u32 *m, int n, int d)
+#define sg_page(p) (p)
+static u32 *i915_gem_object_get_page(struct drm_i915_gem_object *o, unsigned i)
 {
-	assert(p == &dev && m == mem && n == 3 && !d && locked && !closed);
-	++for_device;
-	closed = fail == 4;
+	assert(o==&bo && i<3 && locked && inflight);
+	return fail==(int)i+10 ? NULL : &mem[i];
+}
+static void mb(void)
+{
+	assert(locked && inflight);
+	if (!for_cpu) {
+		assert(!reads && backing_checks==2);
+		++for_cpu;
+		closed=fail==3;
+	} else {
+		assert(!for_device && !closed);
+		++for_device;
+		closed=fail==4;
+	}
 }
 static int i915_gem_object_read_from_page(void *p, unsigned off, void *b, size_t n)
 {
@@ -90,7 +105,7 @@ static int run(bool done)
 {
 	struct n150_c3_job j = {0};
 	int err;
-	reads = closed = for_cpu = for_device = 0;
+	reads = closed = for_cpu = for_device = backing_checks = 0;
 	err = done ? check3_retired_checked(&client, &j, NULL) :
 		     check3_bind_checked(&client, 1, NULL);
 	assert(!inflight && !locked);
@@ -132,8 +147,15 @@ int main(void)
 	assert(run(true) == -EIO && reads == 1 && for_device == 1);
 	fail = 6;
 	assert(run(true) == -EIO && reads == 96 && for_device == 1);
+	for (fail=7; fail<=12; ++fail) {
+		assert(run(true)==-EIO);
+		if (fail==9) assert(reads==96 && for_device==1);
+		else assert(!reads && !for_cpu && !for_device);
+	}
 	fail = 0;
+	st.nents = 2;
+	assert(run(true)==-EIO && !for_cpu);
 	st.nents = 4;
 	assert(run(true) == -EIO && !for_cpu);
-	puts("GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed");
+	puts("GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed");
 }

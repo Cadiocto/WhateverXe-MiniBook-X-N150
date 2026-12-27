@@ -8,6 +8,44 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_only_running_guest(self):
+        self.assertTrue(vm.running({'running':True,'status':'running'}))
+        for status in ('paused','shutdown','guest-panicked','io-error','prelaunch'):
+            self.assertFalse(vm.running({'running':False,'status':status}))
+        self.assertFalse(vm.running({'running':True,'status':'io-error'}))
+        self.assertFalse(vm.running({'running':False,'status':'running'}))
+        self.assertFalse(vm.running({}))
+
+    def test_login_diagnostics(self):
+        normal='Welcome to OpenIndiana\nSunOS Release 5.11\n'
+        for line in ('Last login: Wed Dec 27','Failed login:', 'Previous login:',
+                     'login: rejected', 'login: user', 'ext: login:'):
+            with self.subTest(line=line):
+                self.assertFalse(vm.goal('cold',vm.markers(normal+line)))
+        for line in ('\x1b[0moi-live login: \r\n', 'login:', 'openindiana login :'):
+            self.assertTrue(vm.goal('cold',vm.markers(normal+line)))
+        for text in ('Welcome to OpenIndiana\nlogin:',
+                     'OpenIndiana\nhostname: oi\nlogin:',
+                     'OpenIndiana login:\nSunOS Release 5.11',
+                     'OmniOS\nSunOS Release 5.11\nserver login:',
+                     'Joyent\nSunOS Release 5.11\nlogin:',
+                     normal+'login:\npanic: unable to boot',
+                     normal+'login:\npanic (cpu 0)'):
+            with self.subTest(text=text):
+                self.assertFalse(vm.goal('cold',vm.markers(text)))
+        self.assertFalse(vm.goal('after-kernel',vm.markers('SunOS Release 5.11')))
+        self.assertFalse(vm.goal('at-loader',vm.markers('illumos loader')))
+
+    def test_archived_observations(self):
+        # Check only the recorded milestones. The old run saved neither the
+        # raw OCR text nor the new query-status samples.
+        path=Path(__file__).resolve().parents[1]/'preflight/evidence/return.json'
+        runs=vm.json.loads(path.read_text())['runs']
+        self.assertEqual(len(runs),8)
+        for row in runs:
+            if row['mode']!='early':
+                self.assertTrue(vm.goal(row['mode'],set(row['observations'])),row['id'])
+
     def test_timeout_does_not_confirm_kernel(self):
         from unittest.mock import patch
         data={}

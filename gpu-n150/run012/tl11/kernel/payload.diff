@@ -2,7 +2,7 @@ diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc b/usr/s
 index 1c183529c1f986d01f028dac65bb4adb14efe50f..ae944709c21aac5b2d962fc68cf3b19a009983b0 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-@@ -184,9 +184,106 @@ out:
+@@ -184,9 +184,114 @@ out:
  	return err;
  }
  
@@ -46,11 +46,19 @@ index 1c183529c1f986d01f028dac65bb4adb14efe50f..ae944709c21aac5b2d962fc68cf3b19a
 +	if (IS_ERR_OR_NULL(st) || !st->sgl || !st->nents ||
 +	    st->nents > 3 || i915n_memory_closed(i915))
 +		goto unlock;
-+	/* Use exactly the count passed by i915_gem_gtt_prepare_pages.
-+	 * Paired LinuxKPI makes lookup, lease and DDI errors sticky. */
-+	dma_sync_sg_for_cpu(i915->drm.dev, st->sgl, st->nents, DMA_BIDIRECTIONAL);
-+	if (i915n_memory_closed(i915))
++	/* Gate allocates consistent DDI pages. There is deliberately no
++	 * ordinary DMA handle to pass to dma_sync_sg. Revalidate the live
++	 * NPE lease and the actual kmap source of all three page reads.
++	 * Order CPU access after the fence. The i915 kmap helper also
++	 * flushes the affected cache lines for noncoherent reads. */
++	if (st->nents != 3 || !i915n_check3_backing(c, false))
 +		goto unlock;
++	for (i = 0; i < 3; i++)
++		if (i915_gem_object_get_page(obj, (pgoff_t)i) != sg_page(&st->sgl[i]))
++			goto unlock;
++	if (i915n_memory_closed(i915) || !i915n_check3_backing(c, false))
++		goto unlock;
++	mb();
 +	for (i = 0; i < 3072; i += ARRAY_SIZE(block)) {
 +		if (i915n_memory_closed(i915)) {
 +			err = -EIO;
@@ -71,9 +79,9 @@ index 1c183529c1f986d01f028dac65bb4adb14efe50f..ae944709c21aac5b2d962fc68cf3b19a
 +		}
 +	}
 +	if (!i915n_memory_closed(i915))
-+		dma_sync_sg_for_device(i915->drm.dev, st->sgl, st->nents,
-+				       DMA_BIDIRECTIONAL);
-+	if (!err && (bad || i915n_memory_closed(i915)))
++		mb();
++	if (!err && (bad || i915n_memory_closed(i915) || st != obj->mm.pages ||
++	    !i915n_check3_backing(c, false)))
 +		err = -EIO;
 +unlock:
 +	i915_gem_object_unlock(obj);

@@ -534,6 +534,8 @@ def module_abi(profile, tables, src):
     """
     paired = profile=='paired'
     entries = set(src['lkpi_exports']) if paired else set()
+    require(('lkpi_npe_probe_check3' in entries)==('lkpi_npe_probe_owner' in entries),
+            'incomplete CHECK-3 controller ABI')
     gem = {'drm_illumos_gem_private_ready','drm_illumos_gem_private_finish'}
     init = {'drm_illumos_gem_private_init'}
     register = {'drm_illumos_npe_register'} if src['data_v1'] else set()
@@ -559,7 +561,7 @@ def module_abi(profile, tables, src):
         if src['view_v1']:
             imports['linuxkpi'].add(VIEW)
         imports['headless'] |= entries & {'lkpi_npe_'+op for op in (
-            'bind','unbind','gem_current','quiesce','probe_epoch','unbinding','cutoff','remove_result')}
+            'bind','unbind','gem_current','quiesce','probe_epoch','probe_owner','unbinding','cutoff','remove_result')}
     prefixes = PRIVATE+('drm_illumos_gem_private_','drm_illumos_npe_','lkpi_drm_private_')
     for name in MODULES:
         t = tables[name]
@@ -570,6 +572,33 @@ def module_abi(profile, tables, src):
                         'GEM visitor import '+name)
             require(actual==expected, 'module ABI '+name+' '+kind+' '+repr(sorted(actual^expected)))
         require(exports[name]<=t['functions'],'private functions '+name)
+
+
+def provider_identity(name, found, tables):
+    for sym, candidates in found.items():
+        if sym.startswith(('drm_illumos_gem_private_', 'drm_illumos_npe_')) or sym=='drm_illumos_gem_revoke_mappings':
+            owner='drm_core'
+        elif sym.startswith('lkpi_drm_private_'):
+            owner='linuxkpi'
+        elif sym in ('mod_hold_dev_by_major','mod_rele_dev_by_major'):
+            owner='genunix'
+        else:
+            continue
+        require(candidates==[owner] and sym in tables[owner]['functions'] and
+                [k for k,t in tables.items() if sym in t['exports']]==[owner],
+                'direct provider '+name+' '+sym)
+
+
+def common_layouts(paired, stock):
+    """Check independently built genunix layouts before accepting both profiles."""
+    for tag in DDI_TYPES:
+        if tag=='dev_info':
+            size, fields=stock[tag]
+            require(size==720 and paired[tag][0]>size and
+                    paired[tag][1]==fields+[['devi_npe_audit',8*size]],
+                    'CTF dev_info prefix')
+        else:
+            require(paired[tag]==stock[tag], 'CTF profile mismatch '+tag)
 
 
 def resolve(profile, tables, linkage, owners, src, resolution=None):
@@ -597,6 +626,7 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
                         'private provider '+name+' '+s)
         if name in MODULES:
             require(not missing, 'unresolved '+name+' '+repr(missing))
+            provider_identity(name,found,tables)
             listing = ''.join(s+'\t'+','.join(found[s])+'\n' for s in sorted(found)).encode()
             if resolution:
                 require(resolution(name) == listing, 'resolution.tsv '+name)
@@ -931,6 +961,7 @@ def audit(files):
         require(record['name']==name and re.fullmatch('sha256:[0-9a-f]{64}',record['digest']),
                 'archive metadata '+name)
     expected = {'TARGET.json','HOLD-RU.md','SHA256SUMS.txt'} | {'BOOT/'+n for n in BOOT}
+    layouts = {}
     for profile in PROFILES:
         prefix = 'profiles/'+profile+'/'
         expected.update(prefix+n for n in ('TARGET.json','static.json','providers.tsv'))
@@ -944,6 +975,7 @@ def audit(files):
             expected.add(path)
             providers[name] = inspect_elf(files[path],name)
             require(sha(files[path])==record['sha256'],'provider mismatch '+path)
+        layouts[profile]=providers['genunix']['layout']
         require(proof['native_counts']==COUNTS and proof['source_trees']==meta['source']['source_trees'] and
                 proof['target_sdk']=={'gate':GATE,'profile':'non-DEBUG','ddi_map_sha256':DDI} and
                 proof['driver_load']==proof['hardware']=='NOT TESTED' and proof['runtime_abi']=='UNVERIFIED',
@@ -972,6 +1004,7 @@ def audit(files):
                     'link receipt '+label)
         require(proof['dependencies']['A0']['ctf_layouts']==proof['dependencies']['A1']['ctf_layouts'],
                 'CTF A0/A1 mismatch')
+    common_layouts(layouts['paired'],layouts['stock'])
     require(set(files)==expected,'unexpected package content')
     manifest = checksums(files['SHA256SUMS.txt'])
     require(manifest.keys()==expected-{'SHA256SUMS.txt'},'package checksum inventory')

@@ -71,15 +71,19 @@ def stage(root):
 def markers(text):
     text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).lower()
     m = set()
-    if re.search(r'openindiana|illumos|sunos release|joyent|omnios',text):
+    if re.search(r'\bopenindiana\b',text):
         m.add('os')
     if re.search(r'welcome to openindiana|boot multi.?user|loading .*kernel|illumos .*loader|autoboot|boot in .*second|/platform/i86pc/kernel|loading .*unix|loading .*boot_archive|booting .{0,6}zfs:', text):
         m.add('loader')
-    if re.search(r'sunos release 5[.]11|illumos version|hostname:|svc.startd:|configuring devices|copyright.*oxide computer',text):
+    if re.search(r'sunos release 5[.]11\b|illumos version|svc.startd:|configuring devices|copyright.*oxide computer',text):
         m.add('kernel')
-    if re.search(r'\blogin\s*:',text):
+    # A history entry or diagnostic may contain "login:" too. Require the
+    # actual standalone console prompt, with an optional hostname.
+    prompt = r'(?!(?:last|failed|previous|invalid|remote|automatic)\s)(?:[\w.-]+[ \t]+)?login[ \t]*:'
+    lines=text.rstrip().splitlines()
+    if lines and re.fullmatch(prompt,lines[-1].strip()):
         m.add('login')
-    if re.search(r'panic\[|kernel panic|cannot mount root|failed to mount root|automatic system recovery',text):
+    if re.search(r'\bpanic\s*[:\[(]|kernel panic|cannot mount root|failed to mount root|automatic system recovery',text):
         m.add('panic')
     return m
 
@@ -103,10 +107,15 @@ def goal(mode, seen):
     if 'panic' in seen:
         return False
     if mode=='at-loader':
-        return 'loader' in seen and not seen.intersection(('kernel','login'))
+        return {'loader','os'} <= seen and not seen.intersection(('kernel','login'))
     if mode=='after-kernel':
-        return 'kernel' in seen and 'login' not in seen
-    return mode=='cold' and {'login','os'} <= seen
+        return {'kernel','os'} <= seen and 'login' not in seen
+    return mode=='cold' and {'kernel','login','os'} <= seen
+
+
+def running(status):
+    # QEMU can stay alive after a guest shutdown or an I/O error.
+    return status.get('running') is True and status.get('status')=='running'
 
 
 def vm_args(d, uefi):
@@ -172,12 +181,17 @@ def run_vm(root, tag, mode, uefi):
             qmp(p,'cont')
             if mode=='early':
                 time.sleep(.04)
-                data['ok']=p.poll() is None
+                data['running']=p.poll() is None and running(qmp(p,'query-status'))
+                data['ok']=data['running']
             else:
                 last=-5
                 while time.monotonic()-start < (125 if mode=='cold' else 65):
                     if p.poll() is not None:
                         break
+                    # A stale prompt cannot be combined with a later kernel
+                    # banner. Require the prompt in the current sample.
+                    if mode=='cold':
+                        seen.discard('login')
                     s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
                     seen.update(markers(s))
                     elapsed=time.monotonic()-start
@@ -189,7 +203,8 @@ def run_vm(root, tag, mode, uefi):
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):
-                        data['ok']=True
+                        data['running']=running(qmp(p,'query-status'))
+                        data['ok']=data['running']
                         break
                     if mode!='cold' and 'login' in seen:
                         break

@@ -72,6 +72,7 @@ def elf(kernel=True, executable=False, deps=(), definitions=(), imports=(),
     return bytes(data+headers+values)
 
 
+CONTROLLER={'lkpi_npe_probe_check3','lkpi_npe_probe_owner'}
 ENTRY=r.CONSOLE|{'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_gem_current'}
 SRC={'view_v1':True,'data_v1':True,'lkpi_exports':sorted(ENTRY),'commit':'1'*40,'tree':'2'*40,'parent':'3'*40,'review_commit':'4'*40,
      'source_trees':{n:'5'*40 for n in ('A0','A1','gate','ddi')}}
@@ -86,7 +87,7 @@ DOCS={'BOOT/'+n:LOG for n in r.BOOT}
 
 
 def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer='headless', view=True, move=None,
-           shifted=(None,None,None),missing_import=None):
+           shifted=(None,None,None),missing_import=None,controller=None):
     paired=profile=='paired'
     edges={n:list(deps + (r.PAIRED_ADDS.get(n,()) if paired else ())) for n,deps in r.NEEDED.items()}
     edges.update(override or {})
@@ -132,6 +133,9 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
         imports['drm_core'].update({s:['genunix'] for s in ('i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1')})
         imports['linuxkpi'].update({s:['drm_core'] for s in gem|{register}})
         imports['linuxkpi'].update({s:['genunix'] for s in holds})
+        if controller:
+            exports['linuxkpi'].update(CONTROLLER)
+            imports[controller]['lkpi_npe_probe_owner']=['linuxkpi']
         if visitor:
             exports['linuxkpi'].add('lkpi_npe_gem_current')
             if consumer:
@@ -166,7 +170,7 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
           'units':{'A0':[158,292],'A1':[165,299]}}
     if paired:
         for label in r.LABELS:plan['module_trees'][label]='6'*40
-    plan['symbols']['linuxkpi']=sorted(exports['linuxkpi'] & ENTRY)
+    plan['symbols']['linuxkpi']=sorted(exports['linuxkpi'] & (ENTRY|CONTROLLER))
     plan['overlay']={'usr/src/uts/common/sys/ddi_impldefs.h':['test','a'*64]}
     plan['units_checked']=plan['units']
     manifest={'schema':'OI-N150-GPU-RUN012-TL11-INPUTS-1','head':SRC['commit'],
@@ -547,6 +551,40 @@ class Offline(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'module ABI'):
             extract(e,o,'stock')
         extract(e,o,'stock',src={**SRC,'view_v1':False,'data_v1':False})
+
+    def test_controller(self):
+        src={**SRC,'lkpi_exports':sorted(ENTRY|CONTROLLER)}
+        for mode in ('headless','display',None):
+            e,o=inputs('paired',controller=mode)
+            inventory(e,o)
+            if mode=='headless':
+                extract(e,o,src=src)
+            else:
+                with self.assertRaisesRegex(ValueError,'module ABI'):
+                    extract(e,o,src=src)
+            if mode:
+                with self.assertRaisesRegex(ValueError,'module ABI'):
+                    extract(e,o,src=SRC)
+        e,o=inputs('paired',controller='headless')
+        inventory(e,o)
+        for key in CONTROLLER:
+            with self.assertRaisesRegex(ValueError,'incomplete CHECK-3'):
+                extract(e,o,src={**SRC,'lkpi_exports':sorted(ENTRY|{key})})
+
+    def test_unique_facade_provider(self):
+        for sym in ('drm_illumos_gem_private_ready','lkpi_drm_private_done','mod_hold_dev_by_major'):
+            e,o=inputs('paired',extra=('unix',sym))
+            inventory(e,o)
+            with self.assertRaisesRegex(ValueError,'direct provider'):
+                extract(e,o)
+
+    def test_common_prefix(self):
+        stock=r.ctf_layout(ctf(False),b'', 'genunix')
+        paired=r.ctf_layout(ctf(True),b'', 'genunix')
+        r.common_layouts(paired,stock)
+        for tag in r.DDI_TYPES:
+            with self.assertRaisesRegex(ValueError,'CTF'):
+                r.common_layouts(r.ctf_layout(ctf(True,shifted=tag),b'','genunix'),stock)
 
     def test_old_stock_only(self):
         old=sorted((r.NEXUS-{'i_ddi_npe_data_v1'})|{r.FREE})

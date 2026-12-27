@@ -1,0 +1,83 @@
+TL11 Linux host. Both views staged forward and reverse. RAM events only.
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 f4b922d12f395f214347cd4c171dcd35bc740f09
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 e2afbbceb055015f83b345e181d91d00299620da
+gate 15556d2c473c5f14c04c66e71a2742301573b7be 7b2d6fe241bde941308ef2b6fa922129e6807490
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 a11e5592f13e2ec7975a7a5e804fefe023836494
+gcc-14 Linux, paired and stock, A0/A1. git hash-object of each driver and PCI object.
+A0 paired linuxkpi ab0e96df3d9bfe221429b2648994794df0a498ab
+A0 paired headless 96a891dc9184724037251204a417fa1503731aed
+00000000000004d1  0000005400000004 R_X86_64_PLT32         0000000000000000 lkpi_npe_probe_owner - 4
+00000000000058ae  0000005400000004 R_X86_64_PLT32         0000000000000000 lkpi_npe_probe_owner - 4
+0000000000006c69  000000ed00000004 R_X86_64_PLT32         0000000000005410 i915n_check3_reserve - 4
+A0 paired display fcca742cee7230f28e6584da8e235d603b8eabc0
+A0 stock linuxkpi bc487366127bc6b31cae007bc04d7b07f65f66f5
+A0 stock headless a0dca7cf8c92e38259e1310738693a00f72182d9
+A0 stock display c3db30c739279e4494b2b6e277cce3e35fca5996
+A1 paired linuxkpi b39af5ed7d77c788db1195cda752d61e62bb90c4
+A1 paired headless 75b7aee5536ac7e8ec02ad246e6396c1fd7e4ba1
+00000000000004d1  0000005400000004 R_X86_64_PLT32         0000000000000000 lkpi_npe_probe_owner - 4
+00000000000058ae  0000005400000004 R_X86_64_PLT32         0000000000000000 lkpi_npe_probe_owner - 4
+0000000000006c69  000000ed00000004 R_X86_64_PLT32         0000000000005410 i915n_check3_reserve - 4
+A1 paired display 15a648432a9f24986038a7866aa31b524f72c30a
+A1 stock linuxkpi 9d96919e4b41c0faa5b1ac0af18a322fcc8b6112
+A1 stock headless 95f5ba24d2c0a92f0dd02ded05215c70bc5443d6
+A1 stock display 51e7f21e0cbbb71731e9db8783a2ddee052264c1
+Both i915_driver_probe entries start at 0x5560, size 6808. Reserve call relocation 0x6c69 is in range.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+A0 a69812f41fb14dcf0226457e55b67149e70d4d0f
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 67 driver lifecycle cases with mock driver and DRM
+A1 a69812f41fb14dcf0226457e55b67149e70d4d0f
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 67 driver lifecycle cases with mock driver and DRM
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.019s
+
+OK
+C893 host replay with ASAN_OPTIONS=detect_leaks=0. LeakSanitizer cannot run under ptrace here.
+c893 RAM: 65536 schedules, 9920 repeat, 10880 delayed, 4096 clean volatile returns
+c893 RAM: 21 interrupted probes, 19 stale keys, 42 isolated selections, 0 fallback writes
+c893 RAM: 4 delayed choices after two normal selections, 2 unknown states rejected
+c893 RAM: invalid first payload hides later bootonce until next read, no fallback on import failure
+A0
+paired A0 5 ELF and depfile pairs
+linuxkpi 1 81443a5f0e8e068f837225d38ba10fae7c7289bc079e594b0b9d4086eb176c2e
+headless 2 b3aa1b9a4d460f134b5769be2596afc77217cb71e67d625aac86c6114f226558
+display 2 87d82bfc9683d1bb7a5444376e0136404681c1df149d214940673fc2467870dd
+A1
+paired A1 5 ELF and depfile pairs
+linuxkpi 1 73a36ba1bf15acbc0c155fe9517afd7c382e33f54fa4f3a3e832727fceca65b0
+headless 2 0123b2041868452696a4d81974c0eee654a62219e406bf7c6d06c81503f99e8f
+display 2 9d7191656f35b9518ea974c3fc120596c3113a76d404c31ef6130a9936390d34
+A0
+stock A0 5 ELF and depfile pairs
+linuxkpi 1 f36415dc53eef6a58b9caf73d37e50b008e94633923aa0398b8a682f8a849165
+headless 2 5233e86814ebc8593ac8f065744cb670951d85b3adfc462b0af1262f2acd362d
+display 2 09805356d16eee6710ca13481ccf9c791172c7c0a43cdb745136acebcdd60fe4
+A1
+stock A1 5 ELF and depfile pairs
+linuxkpi 1 9f3cdbbb51ea9c60ae606774193de4361640278c2b31ee223b32b17681148aff
+headless 2 f5bb069d0c51798e0c52f921dd2abd376d82aace29375dca57023204ab206f1b
+display 2 1616a38d23557216d5ee021c80cc53637d73a5aaa82c80d659184689c8d5a6dd
+Screen copy, 11 substitutions during audio sampling and recursive calls rejected
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+vp9 Profile 0 CPU 12/12 frame SHA-256 + PTS verified
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+12 refusal cases passed. No hardware tested.

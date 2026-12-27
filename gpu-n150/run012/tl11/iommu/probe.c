@@ -26,6 +26,8 @@ void mod_rele_dev_by_major(major_t major)
     holds--;
     releases++;
 }
+static const struct i915n_check3_owner *const control =
+    (const struct i915n_check3_owner *)&token;
 static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
 {
     CHECK_ACTIVE(ent==ids && d==&lp.lp_pdev && !called++ && holds==1);
@@ -54,7 +56,24 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
         pci_set_drvdata(d,&drm);
         CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,false,&epoch) && epoch==stage.gen);
         CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,true,&epoch)<0 && !epoch);
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen+1));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen));
+        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,false,stage.gen)==(fault==12 ? NULL : control));
         CHECK_ACTIVE(!lkpi_pci_busmaster_claim(d) && command==6);
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen+1));
+        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,true,stage.gen)==(fault==12 ? NULL : control));
+        if (fault>=73) {
+            switch(fault) {
+            case 73: stage.check3=NULL; break;
+            case 74: stage.check3_epoch++; break;
+            case 75: stage.check3_console=&token; break;
+            case 76: stage.check3_claimed=false; break;
+            case 77: stage.check3_seen=false; break;
+            case 78: stage.submit_gate=2; break;
+            }
+            return 0;
+        }
         CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,false,&epoch)<0 && !epoch);
         CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,true,&epoch) && epoch==stage.gen);
         drm.render=(void*)&token;
@@ -293,7 +312,23 @@ int run_probe(uint32_t *words, int which)
     ids[0].device=fault==6 ? 0x1234 : 0x46d4;
     if(fault==7) stage.console=&token;
     CHECK_ACTIVE(!lkpi_npe_data_alloc(&stage,words,3072));
-    ret=lkpi_npe_probe(&stage,stage.pending.dip,words,3072,&cleanup);
+    if (fault<=12) {
+        ret=lkpi_npe_probe(&stage,stage.pending.dip,words,3072,&cleanup);
+    } else {
+        CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,NULL,control,words,3072,&cleanup)==EINVAL);
+        CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,original,NULL,words,3072,&cleanup)==EINVAL);
+        CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,&token,control,words,3072,&cleanup)==EPERM);
+        CHECK_ACTIVE(!holds && !called && stage.state==LKPI_DATA && cleanup==EBUSY);
+        ret=lkpi_npe_probe_check3(&stage,stage.pending.dip,original,control,words,3072,&cleanup);
+        CHECK_ACTIVE(!stage.check3 && !stage.check3_console);
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen));
+        CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,original,control,words,3072,&cleanup));
+        if (fault>=73) {
+            CHECK_ACTIVE(ret==EIO && stage.state==LKPI_HELD && holds==1 &&
+                !releases && lkpi_pci_io_closed(d) && !lp.lp_busy_thread && !lp.lp_cmd_thread);
+            return -1;
+        }
+    }
     CHECK_ACTIVE(ddi_get_driver_private(stage.pending.dip)==original);
     CHECK_ACTIVE(!lp.lp_busy_thread && !lp.lp_cmd_thread && !lp.lp_probe_active);
     CHECK_ACTIVE(!lkpi_pci_dev_of(stage.pending.dip) && list_empty(&lkpi_pci_devs));

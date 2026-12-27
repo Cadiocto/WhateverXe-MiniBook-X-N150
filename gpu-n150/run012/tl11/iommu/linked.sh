@@ -38,7 +38,7 @@ for a in A0 A1; do
         for sym in drm_illumos_npe_register drm_illumos_gem_private_{init,ready,finish}; do
             check "$base.nm" "$sym" T 1
         done
-        for sym in lkpi_npe_{gem_current,bind,unbind,probe,submit,shutdown,quiesce,probe_epoch,unbinding,cutoff,remove_result} lkpi_pci_{private_drm,publish_private}; do
+        for sym in lkpi_npe_{gem_current,bind,unbind,probe,probe_check3,probe_owner,submit,shutdown,quiesce,probe_epoch,unbinding,cutoff,remove_result} lkpi_pci_{private_drm,publish_private}; do
             check "$base.nm" "$sym" T "$need"
         done
         for sym in i_ddi_npe_{map_as_v1,unload_v1} mod_{hold,rele}_dev_by_major; do
@@ -52,7 +52,7 @@ for a in A0 A1; do
             for sym in lkpi_npe_bind lkpi_npe_unbind; do
                 check "$base.$mode" "$sym" U "$expected"
             done
-            for sym in lkpi_npe_{gem_current,cutoff,quiesce,probe_epoch,unbinding,remove_result}; do
+            for sym in lkpi_npe_{gem_current,cutoff,quiesce,probe_epoch,probe_owner,unbinding,remove_result}; do
                 check "$base.$mode.driver" "$sym" U "$expected"
             done
         done

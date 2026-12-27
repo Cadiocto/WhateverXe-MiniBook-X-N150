@@ -63,8 +63,12 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/view-lkpi.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/preemit.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/teardown.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'kernel/controller.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/collect.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'iommu/collect.diff')
+                    git(d,'apply','--cached','-R',here/'kernel/controller.diff')
                     git(d,'apply','--cached','-R',here/'kernel/teardown.diff')
                     git(d,'apply','--cached','-R',here/'kernel/preemit.diff')
                     git(d,'apply','--cached','-R',here/'iommu/view-lkpi.diff')
