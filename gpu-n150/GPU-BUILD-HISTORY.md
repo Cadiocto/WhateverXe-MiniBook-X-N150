@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL11 · 2026-12-27T21:56:05+05:00 · Проверены Linux №13 и освобождение VMA
+
+Код d7fe481c9915df725f0541532244f642ca3d30d2. [Linux №13](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140358217) attempt 1, job 161227640341 SUCCESS, запрос ef12d9f0d52aaf68403a12bfa5a60c2cc35324ee. [Артефакт 17988820972](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140358217/artifacts/17988820972) SHA-256 c857853fb0fdf14e738e41e991ffa6a8b030cb0680c0c814cb1d1d519d094909 совпал. Сверены входные SHA, 2212 записей об объектах, 28 пар карт и таблиц символов в [четырёх вариантах](run012/tl11/evidence/linux-13.txt). В артефакте манифесты и отчёты, сами ELF проверял runner.
+
+[Локальные протоколы](run012/tl11/evidence/local-d7fe481.txt) содержат A0/A1, 44 сценария жизненного цикла, 6144 искажённых слова на ревизию и 116 заново собранных объектов. Включён `bash run012/tl11/kernel/teardown.sh "$out/A0"`, затем A1. На ревизию пройдены 24 отказа PTE и 25 отказов VMA на стенде. Следом проверяется дополнительный контроль последнего отсоединения.
+
+[OI №3](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514) paired 161207420167 выполняется, stock 161207419852 в очереди. [OI №4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140510089) запрос 45b72c637896e3fe6e888f6f724f1182fb4c7fd0, исходный ef12d9f0d52aaf68403a12bfa5a60c2cc35324ee, очередь за №3. Не дублировать. Нужна проверка каждого профиля через package/review.py. HOLD до реального общего GEM, подтверждения остановки и отдельного решения владельца.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T21:49:15+05:00 · Проверка фактического адреса записи перед BB_START и демонтаж GT
 
 Ветка agent/oi-intel-n150-gpu, база 1e34292eb34f39c07aa6aa94cca61a421fc4aeef. Включены [привязка GEM](run012/tl11/kernel/i915n_binding.inc), [проверка VMA](run012/tl11/kernel/i915n_guard.inc), kernel/preemit.diff и kernel/teardown.diff. Обе ревизии восстановлены с обратным применением. A0 48cd2eaeeeae05c91b279b88fd0fe4b04330f207, A1 8d70394984b8b5afb07801e0433330e45866266e. Включение teardown устранило отсутствие объявления i915n_ggtt_restore. Во время параллельной правки GT предыдущая версия не приняла новую проверку класса движка и разошлась с деревом A0. Идёт повтор с новыми хешами.

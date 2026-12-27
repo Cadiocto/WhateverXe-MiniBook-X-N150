@@ -1,0 +1,112 @@
+A0 fcfcaea992950afd78339f551170f79c16338dad
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 44 driver lifecycle cases with mock driver and DRM
+A1 fcfcaea992950afd78339f551170f79c16338dad
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 44 driver lifecycle cases with mock driver and DRM
+A0
+first/followup/check
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+kernel/consumed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+kernel/words
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+kernel/private
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+kernel/halt
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+kernel/poststop
+Private remove: MSI, INTx, block MSI, 69 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+kernel/cancel
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Private remove: MSI, INTx, block MSI, 69 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+A1
+first/followup/check
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+kernel/consumed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+kernel/words
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+kernel/private
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+kernel/halt
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+kernel/poststop
+Private remove: MSI, INTx, block MSI, 69 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+kernel/cancel
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Private remove: MSI, INTx, block MSI, 69 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.221s
+
+OK
+A0
+PTE rollback: 24 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+A1
+PTE rollback: 24 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+paired A0 29 ELF and depfile pairs
+linuxkpi 3 d9f4443ee4206483ce08a76bb1d420de54341a38ec6210190a64325194692fe1
+headless 13 d5958b0d813736da6383437596eebaa20a20520e4704ae42cb1af06e41d9a706
+display 13 303c00cfa72740a1803b4c6c17eef0f55fcf1747bb4517e050af1b2267b2be1a
+paired A1 29 ELF and depfile pairs
+linuxkpi 3 2e3c21baf287d8f11912e4f0d4b974c46b77fcfd53439d7645922b40dce1b2f7
+headless 13 3a052331fc980bccd2fcf2221ea7d4404d57247e02f82de625138c954ff83602
+display 13 db349c364253ac9815704a3288f3805ebeb282829071118f8163fbfbca40e6f0
+stock A0 29 ELF and depfile pairs
+linuxkpi 3 d5c543fe77b44bacde760b03c1902fb0d1ece72bfd7e2d248c6fbb8f64ae8188
+headless 13 e75996cd4fcb4155c3ad41ef2fb448c5327deb9c03ce09a2a9f2acf4a31cb4e2
+display 13 1b54aa836a6232150f3e4da44707a5857f7b19e4a42dc454a86c6e1e0ce0cee9
+stock A1 29 ELF and depfile pairs
+linuxkpi 3 439d3c339dd54b26cb5b4db63f32339b8937021bfc3b4ce3240b35875eb623cc
+headless 13 72057d2a26785953edf384069024ad59d0b7ec8023663429e9f8c870c94c9944
+display 13 28a21d17aa65e211f652bd0bc1c48d8e055eec48411f939487b08fb336f2bd35
