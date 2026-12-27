@@ -1,0 +1,55 @@
+TL11 Linux partial links, private DRM symbols, OpenIndiana artifact comparison
+Source A0 8232a79d70a2006e0c19e6eda77c15622a1330ad, A1 ae578458667407a5d6f6300ed598f538a67164ac
+Paired Gate 7e4ca3d5cac929b93661fbbb394a06741b722ea0
+C subset per label/profile: linuxkpi 3, headless 9, display 9
+56 previously compiled C objects verified by SHA256, 28 additional objects built.
+Same C sources verified for both Rust revisions. drm_helpers and drm_kms
+are relinks of the earlier Linux baseline. No complete rebuild in this test.
+Tested through linux/drm_abi.py PROFILE --objects DIR --rust ARCHIVE.
+Each label tested with stock and paired. No GPU or module execution.
+
+Rust libdrm_module.a SHA256
+82cb887a7a9a85d375f5506ad2fbddda48d96b6f2113a618acd0d6a90cc6ea8f  A0-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+05d2a5be2c6ee6779b62cc906fe54437510142b30f7e59ea55e3b625bdb99c39  A0/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+57faef88b047d91d9d35f422e5047adb7fce30f8da95c61ac225f92149d3ad8f  A1-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+87727122b8387a69e3916f28e7559de945fdd01adb0f05411358b32c448db38a  A1/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+A0 paired
+paired linuxkpi 18 exports, 11 imports, 118 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 7 imports, 38 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+A0 stock
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+A1 paired
+paired linuxkpi 18 exports, 11 imports, 118 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 7 imports, 38 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+A1 stock
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+Total 604 negative symbol-table controls, 16 wrong profiles and 12 altered ELF files rejected.
+PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
+PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
+
+OpenIndiana stock #1 52116929092 commit 216aa468ff48071682b843b93c755c9e0ddf7547
+Archive 17981349166 SHA256 f81286399e4bef4d7dd712a2518d1a39116b1fe240bec0305cc8041d8d01995e
+All 12 module hashes verified against collection.json.
+Native #1 stock A0 5 module contracts match, old drm_core lacks drm_illumos_npe_register
+Native #1 stock A1 5 module contracts match, old drm_core lacks drm_illumos_npe_register
+This expected rejection of the old stock build does not qualify the current native modules.

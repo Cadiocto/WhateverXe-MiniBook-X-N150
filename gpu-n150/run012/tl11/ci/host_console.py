@@ -1,4 +1,4 @@
-"""Recheck the TL11 console against a captured OpenIndiana unix and genunix.
+"""Recheck the console against OpenIndiana unix, genunix and gfx_private.
 
 Run on Linux with: CLEAN_C893 PAIRED_INPUTS TESTS NATIVE_PROVIDER_DIR
 Use the paired output of native/prepare.py and the tests/ from integrate.sh.
@@ -41,6 +41,19 @@ def verify(clean,pair,tests,providers,tmp):
             hashlib.sha256((pair/'gate'/source).read_bytes()).hexdigest()==staged):
         raise ValueError('vgatext source receipt')
     u=clean/'usr/src/uts'
+    makefile=Path('usr/src/uts/intel/vgatext/Makefile')
+    original,staged=data['overlay'][str(makefile)]
+    raw=(pair/'gate'/makefile).read_bytes()
+    if not (sp.check_output(['git','-C',clean,'hash-object',makefile],text=True).strip()==
+            original=='a5da63654f4df5982b5b9679b98efffd2dfc7cf2' and
+            hashlib.sha256(raw).hexdigest()==staged):
+        raise ValueError('vgatext Makefile receipt')
+    assignments=[line for line in raw.decode().splitlines() if line.startswith('VGATEXT_FLAGS_yes = ')]
+    if len(assignments)!=1:
+        raise ValueError('private vgatext flags')
+    private=assignments[0].split()[2:]
+    if any(v not in ('-DNPE_VGATEXT_OWNER','-I$(UTSBASE)/i86pc') for v in private):
+        raise ValueError('unknown private vgatext flags')
     t=tests/'gate/retire'
     flags=['gcc','-Werror','-Winline','-O2','-fno-pie','-m64','-mcmodel=kernel',
            '-finline','-fno-inline-functions','-fno-inline-small-functions',
@@ -57,28 +70,39 @@ def verify(clean,pair,tests,providers,tmp):
     headers=['-I'+str(u/p) for p in ('intel','common','i86pc','../common','../include',
                                       'i86pc/io/gfx_private')]
     sp.run(flags+headers+['-c',u/'i86pc/io/gfx_private/gfxp_fb.c','-o',tmp/'gfx.o'],check=True)
+    flags.remove('-D_MACHDEP')
     for name in ('paired','stock'):
         paired=name=='paired'
         l=profile(tmp,name)
-        extra=[]
+        # Match the UTS vgatext rule. gfx_private's own compiler command
+        # includes i86pc unconditionally and masked a missing header in #2.
+        inc=['-I'+str(u/'i86pc/io/gfx_private'),'-I'+str(u/'intel')]
+        extra=['-fstack-protector-strong']
         if paired:
-            extra=data['gate_cppflags'].split()+['-DNPE_VGATEXT_OWNER']
-            extra+=['-I'+str(pair/'gate/usr/src/uts'/p) for p in ('common','i86pc')]
+            inc.append('-I'+str(pair/'gate/usr/src/uts/common'))
+            extra.extend(data['gate_cppflags'].split())
+            extra.extend(v.replace('$(UTSBASE)',str(u)) for v in private)
+        inc.append('-I'+str(u/'common'))
         obj=tmp/name/'console.o'
-        sp.run(flags+extra+headers+['-c',(pair/'gate' if paired else clean)/source,'-o',obj],check=True)
-        tables={n:l.symbols(providers/n) for n in ('unix','genunix')}
-        tables.update(vgatext=l.symbols(obj),gfx_private=l.symbols(tmp/'gfx.o'),
-                      npe=l.symbols(t/'npe.o'))
+        deps=tmp/name/'console.d'
+        sp.run(flags+inc+extra+['-MD','-MF',deps,'-c',(pair/'gate' if paired else clean)/source,
+                               '-o',obj],check=True)
+        header=str(u/'i86pc/sys/framebuffer.h')
+        l.require((header in deps.read_text().split())==paired,name+' framebuffer include')
+        tables={n:l.symbols(providers/n) for n in ('unix','genunix','gfx_private')}
+        tables.update(vgatext=l.symbols(obj),npe=l.symbols(t/'npe.o'))
+        hostgfx=l.symbols(tmp/'gfx.o')
         rows=tables['vgatext'].get('vgatext_npe_transfer')
         l.require(l.old.strong_func(rows or set()) if paired else rows is None,
                   name+' transfer definition')
         for label in ('A0','A1'):
             pci=l.symbols(tests/'gate'/label/'linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o')
             bindings=l.console_bindings(tables,pci)
+            l.require(bindings==l.console_bindings(dict(tables,gfx_private=hostgfx),pci),
+                      name+' native and host framebuffer provider disagreement')
             print(label,name,'console imports resolved',len(bindings))
             if paired:
-                missing=['gfxp_fb_attach','fb_info','npe_display_isolate','lkpi_npe_prepare',
-                         'lkpi_npe_cancel','lkpi_npe_accept','ndi_devi_tryenter']
+                missing=sorted(bindings)
                 for sym in missing:
                     copies={k:{n:v for n,v in table.items() if k=='vgatext' or n!=sym}
                             for k,table in tables.items()}

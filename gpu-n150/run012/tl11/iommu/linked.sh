@@ -3,6 +3,7 @@
 # directories with A0 and A1 subdirectories, then a new output directory.
 set -euo pipefail
 export LC_ALL=C
+v=$(dirname "$(realpath "$0")")/..
 [[ $# == 4 && $(uname -sm) == 'Linux x86_64' ]]
 rust=$(realpath "$1")
 stock=$(realpath "$2")
@@ -29,6 +30,7 @@ for a in A0 A1; do
         src="$root/linuxkpi/uts/common/io/linuxkpi/src"
         lib="$rust/$a$suffix/x86_64-unknown-linux-gnu/debug/libdrm_module.a"
         base="$dest/$a-$variant"
+        python3 -IB "$v/linux/drm_abi.py" "$variant" --rust "$lib"
         nm -g "$src/lkpi_drm.o" > "$base.drm"
         check "$base.drm" drm_illumos_npe_register U "$need"
         ld -r -Map="$base.map" -o "$base.o" "$src/lkpi_pci.o" "$src/lkpi_drm.o" "$lib"

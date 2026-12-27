@@ -70,7 +70,9 @@ def build(tree, gate, profile, dest, chosen=()):
         p = sp.run(['bash', here / 'compile.sh', tree, gate, mode, path, obj, module, profile],
                    text=True, capture_output=True, timeout=180)
         if p.returncode:
-            print(mode, path, (p.stdout + p.stderr)[-3000:], flush=True)
+            report = p.stdout + p.stderr
+            errors = [line for line in report.splitlines() if 'error:' in line]
+            print(mode, path, *errors[:12], report[-3000:], sep='\n', flush=True)
             raise RuntimeError('failed ' + str(path))
         data = obj.read_bytes()
         deps = Path(str(obj)+'.d').read_text().split(':', 1)[1].replace('\\\n', ' ').split()
@@ -87,7 +89,7 @@ def build(tree, gate, profile, dest, chosen=()):
         sp.run(['ld', '-r', '-Map=' + str(evidence / (mode + '.map')), '-o', out, *paths], check=True)
         nm = sp.check_output(['nm', '-g', out], text=True)
         (evidence / (mode + '.nm')).write_text(nm)
-        if mode in ('headless', 'display', 'linuxkpi'):
+        if chosen and mode in ('headless', 'display', 'linuxkpi'):
             expected = ('lkpi_npe_dormant', 'lkpi_npe_accept', 'lkpi_npe_prepare', 'lkpi_npe_cancel',
                         'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect',
                         'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe','lkpi_npe_submit','lkpi_npe_shutdown') \
@@ -97,6 +99,8 @@ def build(tree, gate, profile, dest, chosen=()):
                 if count != int(profile == 'paired'):
                     raise ValueError(mode + ' invalid count: ' + name)
         print(mode, len(paths), hashlib.sha256(out.read_bytes()).hexdigest(), flush=True)
+    if not chosen:
+        sp.run([sys.executable, '-IB', here / 'drm_abi.py', profile, '--objects', dest], check=True)
 
 
 if __name__ == '__main__':

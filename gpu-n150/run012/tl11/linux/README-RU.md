@@ -10,3 +10,14 @@
 v=gpu-n150/run012/tl11
 python3 -IB "$v/linux/matrix.py" inputs/pair/A1 inputs/gate paired out-A1
 ```
+
+## Одинаковые проверки символов DRM
+
+Полный запуск `matrix.py` теперь применяет правила `ci/linkage.py` к C-группам. Тот же код проверяет шесть модулей каждого варианта при разборе нативных артефактов. В `iommu/linked.sh` отдельно проверяется весь архив Rust до частичной линковки с LinuxKPI. Тест использует GNU binutils для x86-64. Повтор на готовых результатах `linux/matrix.py` и `tl09/rust.sh` для одного варианта выполняется так
+
+```bash
+python3 -IB "$v/linux/drm_abi.py" paired --objects "$paired/A1" \
+    --rust "$rust/A1-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a"
+```
+
+Для stock укажите `stock --objects "$stock/A1"` и архив без суффикса `-private`. Для A0 замените обе метки A1. Каждая группа проверяется самостоятельно. У Rust обоих профилей есть функция `drm_illumos_npe_register`. Только paired разрешает импорт из LinuxKPI. Только headless paired импортирует `lkpi_npe_bind` и `lkpi_npe_unbind`. Обе сборки i915n paired определяют `i915n_check3_reserve` и `i915n_check3_cancel`. Тест учитывает видимость и тип ELF, меняет профиль, удаляет обязательные символы, подставляет лишнего поставщика и проверяет слабые и скрытые определения на временных копиях. Проверка не исполняет модули.

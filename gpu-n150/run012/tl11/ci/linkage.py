@@ -131,22 +131,52 @@ def check(lkpi,pci,providers,report,label,manifest):
     return result
 
 
+def drm_abi(name, table):
+    """Apply one private symbol contract to native modules and Linux groups."""
+    exports, imports = set(), set()
+    gem = {'drm_illumos_gem_private_ready', 'drm_illumos_gem_private_finish'}
+    init = 'drm_illumos_gem_private_init'
+    register = 'drm_illumos_npe_register'
+    revoke = 'drm_illumos_gem_revoke_mappings'
+    wrappers = {'lkpi_drm_private_init', 'lkpi_drm_private_done'}
+    publish = {'lkpi_pci_private_drm', 'lkpi_pci_publish_private'}
+    holds = {'mod_hold_dev_by_major', 'mod_rele_dev_by_major'}
+    if name == 'linuxkpi':
+        exports = wrappers
+        imports = {init}
+        if PAIRED:
+            exports = exports | ENTRY | publish
+            imports |= LKPI | holds | gem | {register}
+    elif name == 'drm_core':
+        # The stock Rust entry is a refusal stub. Only paired C may call it.
+        exports = gem | {init, register, revoke}
+        if PAIRED:
+            imports = DRM
+    elif name in ('headless', 'display'):
+        imports = wrappers | gem | {revoke}
+        if PAIRED:
+            exports = {'i915n_check3_reserve', 'i915n_check3_cancel'}
+            if name == 'headless':
+                imports |= {'lkpi_npe_bind', 'lkpi_npe_unbind'}
+    else:
+        require(name in ('drm_helpers', 'drm_kms'), 'unknown module '+name)
+    prefixes = ('lkpi_npe_', 'i_ddi_npe_', 'drm_illumos_npe_', 'i915n_check3_',
+                'drm_illumos_gem_private_', 'lkpi_drm_private_')
+    single = publish | holds | {revoke}
+    actual = {s for s in table if s.startswith(prefixes) or s in single}
+    context = PROFILE+' '+name
+    require(actual == exports | imports, context+' symbol mismatch '+
+            repr(sorted(actual ^ (exports | imports))))
+    for sym in sorted(exports):
+        require(old.strong_func(table[sym]), context+' invalid definition '+sym)
+    for sym in sorted(imports):
+        require(imported(table, sym), context+' invalid import '+sym)
+    return exports, imports
+
+
 def modules(directory):
-    revoke='drm_illumos_gem_revoke_mappings'
-    for name in ('drm_core','drm_helpers','drm_kms','headless','display'):
-        table=symbols(directory/name)
-        private_refs(table,DRM if name=='drm_core' else set())
-        if name=='drm_core':
-            require(old.strong_func(table.get(revoke,set())), 'missing DRM revoke export')
-            require(old.strong_func(table.get('drm_illumos_npe_register',set())), 'missing private DRM export')
-        if name in ('headless','display'):
-            for sym in ('lkpi_npe_bind','lkpi_npe_unbind'):
-                require(imported(table,sym) if PAIRED and name=='headless' else sym not in table,
-                        name+' probe binding '+sym)
-            require(imported(table,revoke), name+' missing DRM revoke import')
-            for sym in ('i915n_check3_reserve','i915n_check3_cancel'):
-                require(old.strong_func(table.get(sym,set())) if PAIRED else sym not in table,
-                        name+' profile mismatch '+sym)
+    for name in ('linuxkpi', 'drm_core', 'drm_helpers', 'drm_kms', 'headless', 'display'):
+        drm_abi(name, symbols(directory/name))
 
 
 def verify_flags(path):
