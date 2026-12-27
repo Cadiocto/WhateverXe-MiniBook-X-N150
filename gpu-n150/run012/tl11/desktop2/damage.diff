@@ -14,10 +14,10 @@ index 0dda8a31312421b3c0231354539a9ed165ec21ae..287e4cc5fa0a445663ee393afa8a7c57
  int n150_discard(struct n150_frame *);
  /* -1 on failure. Only N150_COMPLETE authorizes a Present request. */
 diff --git a/composition/frame.c b/composition/frame.c
-index 9400bbfd07e41d3fbf98bc861511de5b500cac2c..bfb3aaa96027fd6f28a889343e152392e98bf5cb 100644
+index d777df90d6d2266b7cd6f9f5fc4a8a0ffb2e783c..0be0d212e17d9df05fda61f3f22387c4ef25c070 100644
 --- a/composition/frame.c
 +++ b/composition/frame.c
-@@ -121,6 +121,20 @@ int n150_draw(struct n150_frame *f, struct n150_rotate *pass,
+@@ -129,6 +129,20 @@ int n150_draw(struct n150_frame *f, struct n150_rotate *pass,
  	return draw_texture(f, pass, source, source_top, target_top);
  }
  

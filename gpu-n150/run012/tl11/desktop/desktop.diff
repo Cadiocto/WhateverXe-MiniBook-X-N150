@@ -57,7 +57,7 @@ index bbca317..40a0f1a 100644
          goto reject_import;
      bo_gem->bo.size = bytes;
 diff --git tl09/gpu-n150/run012/tl06/composition/frame.c tl11/gpu-n150/run012/tl06/composition/frame.c
-index d3b010d..9400bbf 100644
+index d3b010d..d777df9 100644
 --- tl09/gpu-n150/run012/tl06/composition/frame.c
 +++ tl11/gpu-n150/run012/tl06/composition/frame.c
 @@ -82,4 +82,14 @@ static int finish_later(struct n150_frame *f, enum n150_phase next)
@@ -75,19 +75,32 @@ index d3b010d..9400bbf 100644
 +
  static int draw_texture(struct n150_frame *f, struct n150_rotate *pass,
      unsigned source, bool source_top, bool target_top)
-@@ -88,5 +98,5 @@ static int draw_texture(struct n150_frame *f, struct n150_rotate *pass,
+@@ -88,5 +98,13 @@ static int draw_texture(struct n150_frame *f, struct n150_rotate *pass,
  		return -1;
++	/* Re-establish both ends of the full-frame blit. A complete FBO
++	 * can still name a different texture after a previous rendering pass. */
  	glBindFramebuffer(GL_READ_FRAMEBUFFER, f->read_fb);
 -	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->write_fb);
+-	if (glGetError() != GL_NO_ERROR)
++	glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++	    GL_TEXTURE_2D, f->staging, 0);
 +	select_color(f->write_fb);
- 	if (glGetError() != GL_NO_ERROR)
++	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++	    GL_RENDERBUFFER, f->rb);
++	if (glGetError() != GL_NO_ERROR ||
++	    glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE ||
++	    glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
  		return -1;
-@@ -164,5 +174,5 @@ int n150_draw_image(struct n150_frame *f, struct n150_rotate *pass,
+@@ -164,5 +182,8 @@ int n150_draw_image(struct n150_frame *f, struct n150_rotate *pass,
  	 * clip the import even when the subsequent draw covers the full BO. */
  	glDisable(GL_SCISSOR_TEST);
 -	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->desktop_fb);
+-	if (glGetError() != GL_NO_ERROR)
 +	select_color(f->desktop_fb);
- 	if (glGetError() != GL_NO_ERROR)
++	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++	    GL_TEXTURE_2D, f->desktop, 0);
++	if (glGetError() != GL_NO_ERROR ||
++	    glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
  		return -1;
 diff --git tl09/gpu-n150/run012/tl06/display/rotate/hostgl.h tl11/gpu-n150/run012/tl06/display/rotate/hostgl.h
 index 73de5d6..f9c9616 100644

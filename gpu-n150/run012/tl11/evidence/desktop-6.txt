@@ -1,0 +1,150 @@
+TL11 graphics review. Linux x86_64. No physical device or GPU.
+Git archive 3b7e3bdf1b3d49d269cfcb4ae4a8da8e13b2ecd8 with selected TL11 graphics directories.
+Marco 6, artifact 17991100774, SHA-256 9f67c82b0a19bf6ae5e3976304dfcfa4dc5a5d2a832fee2e914abd3beb0660b2
+Xvfb. The observed rate is the X server clock, not the physical panel.
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Flip, three skips, retained old scanout, late/early Idle and recovery PASS
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Flip, three skips, retained old scanout, late/early Idle and recovery PASS
+Present 1.2, 1920x1200 XRender, 120 Complete, 120 Idle, flips=0 skips=0
+X server 60.004 Hz from MSC/UST, MSC gaps=0, interval us p50=16393 p95=17431 p99=17493
+submit-to-event us p50=16404 p95=17414 p99=17624 client_cpu_us=6624 wall_us=2000900
+2,304,000 final pixels correct. X protocol path only.
+25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=34576 p95=41738 p99=41749
+X server input-to-output UST delta us p50=17178 p95=17324 p99=17336
+CPU-decoded H.264, XRender scroll, moving viewport, resize, 2211840 pixels, client_cpu_us=39988 wall_us=1434069 (includes readback)
+25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=32466 p95=38651 p99=38711
+X server input-to-output UST delta us p50=16279 p95=18249 p99=18250
+
+Baseline regression against the published renderer.
+Use a clean checkout at 3b7e3bdf1b3d49d269cfcb4ae4a8da8e13b2ecd8 with only render/cpu.c from the new revision.
+The decoy replaces the consumer color attachment of the logical desktop.
+All FBOs remain complete. The test reads the exported destination independently.
+Reproduction returned 2. Last line of the pixel oracle:
+frame=0 top=1 fence_us=1111006 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=2297680
+
+Patched desktop.diff applied and reversed in check mode. Output verified against tl11.sha256.
+Only the TL11 candidate was changed, the TL09 input remains unmodified.
+Use the graphics folders under gpu-n150/run012/tl11. Arguments are described in their README-RU files.
+DESKTOP contains TL11 desktop output and four short FFmpeg reference clips.
+MESA points to Mesa sources, XCB to the include tree and HEADERS to the Linux media headers.
+bash render/check.sh "$DESKTOP/tl11" "$MESA" "$XCB" "$FRESH/render"
+bash desktop2/check.sh "$DESKTOP/tl11" "$MESA" "$XCB" "$FRESH/desktop2" "$PWD/render"
+bash media/check.sh "$DESKTOP" "$FRESH/media" "$HEADERS" "$MESA" "$XCB"
+Additional desktop/frames.py after under the software-only environment of desktop/check.sh.
+Simulated failures and timing clocks are test controls. Hardware GL, VA and scanout remain unverified.
+
+04b8194158536021fa1ff2787530b5a364e7bfc1588327f84fec8ba82e9b7c87  desktop/desktop.diff
+2fa386ea0c50e565c0d50815aca9904135e92c95d2e590930159b65d98548c56  desktop/tl11.sha256
+efba2053ca053ada0604bc74688b245a54c68e9abfd44ee29658b6b4070b1f54  desktop2/damage.diff
+22b3a0738cda055a08dc9f2cd0ad1640c7828445c15e2d4556f6ab7a2b48ace3  desktop2/before.sha256
+c41a42517324d13fd3776ddd50771e49d9ae53945d39cade9a3745e8a7927a35  desktop2/after.sha256
+598c0a51cc65914f0598050755cef7f3f18050b25f978533acce3b53c4329caa  render/desktop.sha256
+d8f364e3f242d33bf01574a697ff6b0540ba5eb54dff4c87f65bb7097b7a3f87  render/cpu.c
+
+frame
+slot=3 top=11 bad=0 pixels=2304000 fence_us=255441
+Shared EGL contexts, producer wait, GLsync cancellation, redraw and teardown PASS
+Present IdleNotify correlation only PASS
+
+after llvmpipe submit to GLsync (us), samples 32 p50 388167 p95 789626 max 1490582 total wrong pixels 0
+
+desktop2
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+781caf0520c98174306fdaf38d74f282e26d8a577c46e4dc8790d2d8212c07bc  frame.o
+566b000b894574d8ce0a66599dea01071ab524dd82950c1aea60f56bd18bbedb  rotate.o
+71073af93c592c107723a1f8369ca17e21edd434fd6cfe1e4a94be34e39d35b5  canvas.o
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected desktop/scratch redirection and mid-scroll replacement
+frames=32 pixels=73728000 scroll_kept=10970598 scroll_painted=4847919
+rotate_to_fence_us p50=137461 p95=376497 p99=638612 test_cpu_us=6901985 test_wall_us=14817790
+mixed 2D+3D=12 clipped=4 cancelled=1 total_frames=44 total_pixels=101376000
+GLES fill and overlapping copy verified, 5 outputs, 49 total frames, 112896000 total pixels
+Two retained outputs, window moves, clipped cursor and scroll PASS (CPU only)
+rejected=fill mismatch frame=44 copy/fill logical=0,0
+rejected=scroll mismatch frame=5 logical=251,901 stored=298,251 rgba=138,154,198,255 expected=135,155,167,255
+rejected=edge mismatch frame=2 logical=1783,981 stored=218,136 rgba=198,107,93,255 expected=118,11,50,255
+rejected=age mismatch frame=4 logical=1517,1104 stored=95,1517 rgba=32,59,103,255 expected=221,237,109,255
+rejected=rotation mismatch frame=0 logical=0,1199 stored=0,0 rgba=140,64,160,255 expected=13,175,49,255
+rejected=fence HOLD verified
+rejected=wait HOLD verified
+rejected=layer mismatch frame=32 logical=578,1162 stored=37,1341 rgba=224,194,24,255 expected=12,25,35,255
+rejected=producer_wait HOLD verified
+rejected=layer_wait HOLD verified
+
+render
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+05b7934dbddf28ced0ce0bbbaf190572f94bf7ff00c5e98b70975c511edd751c  oracle.o
+7e535806ffb79a55c9fa24b886c349205d17101d35036cd7181b82eec2f02ba3  frame.o
+5505764f0b77dd78083722f6a18c46fbfeacb5c6de62bc0bdf223b5243ffa581  rotate.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected resolve redirection and detached depth before drawing
+frame=0 top=1 fence_us=820771 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=5 top=0 fence_us=1459441 near=3372 far=1605 hidden=1345 mixed=450 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=10 top=1 fence_us=829903 near=3460 far=1100 hidden=1797 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=15 top=0 fence_us=1169622 near=3445 far=1477 hidden=1582 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=20 top=1 fence_us=655101 near=3166 far=1812 hidden=1293 mixed=398 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=25 top=0 fence_us=994816 near=3090 far=1470 hidden=1526 mixed=422 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=30 top=1 fence_us=916733 near=3477 far=1205 hidden=1680 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=35 top=0 fence_us=1503148 near=3244 far=1469 hidden=1460 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=40 top=1 fence_us=1239851 near=3057 far=1503 hidden=1629 mixed=425 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=45 top=0 fence_us=1095929 near=3445 far=1648 hidden=1483 mixed=389 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=50 top=1 fence_us=1318930 near=3311 far=1786 hidden=1176 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=55 top=0 fence_us=1565483 near=3158 far=1341 hidden=1621 mixed=439 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+rejected=depth frame=0 top=1 fence_us=1366457 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=1880 bad_msaa=0 bad_panel=0
+rejected=blend frame=0 top=1 fence_us=696769 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=446 bad_msaa=0 bad_panel=0
+rejected=mesh frame=0 top=1 fence_us=1266154 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=4899 bad_msaa=0 bad_panel=0
+rejected=coverage frame=0 top=1 fence_us=1722740 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=6240 bad_panel=0
+rejected=turn frame=0 top=1 fence_us=1536740 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=763338
+rejected=stale frame=0 top=1 fence_us=580270 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=15682 bad_msaa=6240 bad_panel=0
+rejected=draw_sync HOLD verified
+rejected=submit_sync HOLD verified
+rejected=wait HOLD verified
+CPU reference only. Hardware execution unverified.
+
+media
+PRIME format, bounds, stale handles, absent context and aspect fit verified
+A/V late-at-Present, backward clock, next PTS minus 1 us and EOF verified
+Simulated VFR, audio progress/stall, copy, resize, rejection, HOLD, Complete/Idle and skip verified
+Active crop, BT.709 full range, chroma siting and HDR refusals verified
+Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, reentry, invalid receiver and reuse after failure rejected
+Simulated VPP crop, matrix, order, export lifetime, one success and 15 failures verified
+120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified
+H.264 CPU with audio, simulated VA, cut=0 sync_error=0 syncs=36 preroll=0 dropped=3 dispatched=33
+H.264 CPU with audio, simulated VA, cut=36000760001 sync_error=0 syncs=24 preroll=8 dropped=0 dispatched=16
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=0 syncs=36 preroll=2 dropped=0 dispatched=34
+H.264 CPU with audio, simulated VA, cut=36001400000 sync_error=0 syncs=12 preroll=11 dropped=0 dispatched=1
+H.264 CPU with audio, simulated VA, cut=36001400001 sync_error=0 syncs=12 preroll=12 dropped=0 dispatched=0
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=1 syncs=1 preroll=0 dropped=0 dispatched=0
+h264 CPU seek, preroll and EOF verified, base PTS 0
+h264 CPU seek, preroll and EOF verified, base PTS 36000000000
+H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc CPU seek, preroll and EOF verified, base PTS 0
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+vp9 CPU seek, preroll and EOF verified, base PTS 0
+vp9 Profile 0 CPU 12/12 frame SHA-256 + PTS verified
+av1 CPU seek, preroll and EOF verified, base PTS 0
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+12 refusal cases passed. No hardware tested.
+CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified
+h264 12 CPU BT.601 conversions validated, three corruption controls
+hevc 12 CPU BT.601 conversions validated, three corruption controls
+vp9 12 CPU BT.601 conversions validated, three corruption controls
+av1 12 CPU BT.601 conversions validated, three corruption controls

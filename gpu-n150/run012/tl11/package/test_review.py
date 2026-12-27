@@ -40,7 +40,7 @@ def elf(kernel=True, executable=False, deps=(), definitions=(), imports=()):
     return bytes(data+headers+values)
 
 
-SRC={'commit':'1'*40,'tree':'2'*40,'parent':'3'*40,'review_commit':'4'*40,
+SRC={'view_v1':True,'commit':'1'*40,'tree':'2'*40,'parent':'3'*40,'review_commit':'4'*40,
      'source_trees':{n:'5'*40 for n in ('A0','A1','gate','ddi')}}
 LOG=b'''28 verified c893 blobs
 PERSISTENT cancel error: pending choice remains
@@ -52,12 +52,19 @@ HOST ONLY.
 DOCS={'BOOT/'+n:LOG for n in r.BOOT}
 
 
-def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer='headless'):
+def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer='headless', view=True, move=None):
     paired=profile=='paired'
     edges={n:list(deps + (r.PAIRED_ADDS.get(n,()) if paired else ())) for n,deps in r.NEEDED.items()}
     edges.update(override or {})
     private={'rootnex':set(r.NEXUS),'npe':{'npe_display_isolate'},
              'genunix':{'i_ddi_npe_dma_free_checked'}} if paired else {}
+    nexus=r.NEXUS | ({r.VIEW} if view else set())
+    if paired and view:
+        private['rootnex'].add(r.VIEW)
+    if move:
+        symbol,old,new=move
+        private[old].remove(symbol)
+        private[new].add(symbol)
     owners={s:n for n,v in private.items() for s in v}
     exports={n:set(private.get(n,())) for n in edges}
     imports={n:{} for n in edges}
@@ -138,7 +145,7 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
     report['link_maps']={}
     report['rust_source_archive_link_traces']={}
     for label in r.LABELS:
-        private_map=r.NEXUS|{'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
+        private_map=nexus|{'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
                             'mod_rele_dev_by_major'} if paired else set()
         for key, names in [('linuxkpi.mapfile',plan['symbols']['linuxkpi']),('private.mapfile',private_map)]:
             raw=('global:\n'+''.join(s+'  { FLAGS = EXTERN };\n' for s in sorted(names))+'};\n').encode()
@@ -156,7 +163,7 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
         base='a01-static-review/'+label+'-'
         bindings={'manifest':r.sha(e[label+'.sha256']),'profile':profile,
                   'providers':owners,'console':imports['vgatext'],
-                  'consumers':{'lkpi_pci.o':sorted(r.NEXUS) if paired else [],
+                  'consumers':{'lkpi_pci.o':sorted(nexus) if paired else [],
                       'linuxkpi':sorted(s for s in imports['linuxkpi'] if s.startswith('i_ddi_npe_'))}}
         e[base+'pci-linkage.json']=r.encode(bindings)
         if label=='A0':
@@ -169,7 +176,7 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
             variant=n in ('headless','display')
             tag=n+'64/i915n' if variant else n
             rel='usr/src/uts/intel/'+('i915n/'+tag if variant else n+'/obj64/'+n)
-            output='/test/'+label+'/'+rel
+            output='/test/pair/'+label+'/'+rel
             groups[n]={'sha256':r.sha(data),'path':rel,'size':len(data),'ctf_section':True}
             item=report['sets'][label][n]={'result':'PASS',
                 'checks':{k:True for k in ('amd64','kmod','needed','entry','instructions',
@@ -179,14 +186,15 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
             e[base+n+'.json']=r.encode(item)
             e[base+n+'-resolution.tsv']=''.join(
                 sym+'\t'+','.join(imports[n][sym])+'\n' for sym in sorted(imports[n])).encode()
-            argv=['/usr/bin/ld','-m']
+            argv=['/usr/bin/ld','-m','-ztype=kmod']
             for dep in edges[n]:
                 argv+=['-N',dep]
             if n=='drm_core':
-                argv.append(rust['archive']['path'])
+                argv+=['-z','allextract',rust['archive']['path'],'-z','defaultextract']
             else:
-                scope='private.mapfile' if n=='linuxkpi' else 'linuxkpi.mapfile'
-                argv+=['-z','defs','-M','/test/'+label+'/usr/src/uts/intel/linuxkpi/obj64/'+scope]
+                argv+=['-z','defs','-M','/test/gate/usr/src/uts/common/mapfiles/ddi.mapfile']
+            for relmap in r.MAPS[n]:
+                argv+=['-M','/test/pair/'+label+'/usr/src/uts/'+relmap]
             argv+=['-o',output]
             filename=n+'-link.txt'
             raw=(n+' links '+('drm_module.a' if n=='drm_core' else 'fixture')).encode()
@@ -225,9 +233,9 @@ def archive(values):
     return f.getvalue()
 
 
-def extract(e,o,profile="paired"):
+def extract(e,o,profile="paired",src=SRC):
     with zipfile.ZipFile(io.BytesIO(archive(e))) as ev, zipfile.ZipFile(io.BytesIO(archive(o))) as out:
-        return r.extract(SRC,profile,12,1,ev,out)
+        return r.extract(src,profile,12,1,ev,out)
 
 
 class Offline(unittest.TestCase):
@@ -403,6 +411,50 @@ class Offline(unittest.TestCase):
                                                      'missing':b''}[edit])
                 inventory(e,o)
                 with self.assertRaises(ValueError):
+                    extract(e,o)
+
+    def test_view_and_nexus_provider(self):
+        # A consistent older ABI is acceptable only for a matching trigger.
+        for view in (False,True):
+            e,o=inputs('paired',view=view)
+            inventory(e,o)
+            extract(e,o,src={**SRC,'view_v1':view})
+            with self.assertRaisesRegex(ValueError,'source nexus provider plan'):
+                extract(e,o,src={**SRC,'view_v1':not view})
+        for sym in sorted(r.NEXUS | {r.VIEW, r.FREE}):
+            old,new=('genunix','rootnex') if sym==r.FREE else ('rootnex','genunix')
+            with self.subTest(wrong_owner=sym):
+                e,o=inputs('paired',move=(sym,old,new))
+                inventory(e,o)
+                with self.assertRaisesRegex(ValueError,'source nexus provider plan'):
+                    extract(e,o)
+        for label in r.LABELS:
+            for dest in ('generated','objects','both'):
+                e,o=inputs('paired')
+                for which in ('generated','objects'):
+                    if dest in (which,'both'):
+                        key=f'{label}/{which}/linuxkpi/obj64/private.mapfile'
+                        o[key]=o[key].replace(b'i_ddi_npe_view_v1',b'i_ddi_npe_view_v2')
+                inventory(e,o)
+                with self.assertRaisesRegex(ValueError,'mapfile (copies|entries)'):
+                    extract(e,o)
+        for lost,extra in [(('rootnex',r.VIEW),None),(None,('genunix',r.VIEW))]:
+            e,o=inputs('paired',lost=lost,extra=extra)
+            inventory(e,o)
+            with self.assertRaisesRegex(ValueError,'private provider'):
+                extract(e,o)
+
+    def test_hidden_link_arguments(self):
+        for edit in (b'"-z", "nodefs"', b'"-M", "/unplanned.mapfile"',
+                     b'"-znodefs"', b'"-M/extra.mapfile"'):
+            with self.subTest(flag=edit):
+                e,o=inputs('paired')
+                for data,key in [(o,'A0/link-maps/invocations.jsonl'),
+                                (o,'A1/link-maps/invocations.jsonl'),
+                                (e,'a01-static-review/acceptance.json')]:
+                    data[key]=data[key].replace(b'"defs"',b'"defs", '+edit)
+                inventory(e,o)
+                with self.assertRaisesRegex(ValueError,'ld mapfiles or flags'):
                     extract(e,o)
 
     def test_malformed(self):

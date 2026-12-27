@@ -123,7 +123,7 @@ int main(void)
         CHECK(!depth && !refs && !rw && !locks);
     }
     outprint("PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes\\n");
-    for (int i=0;i<18;i++) {
+    for (int i=0;i<21;i++) {
         alloc_fault=i;
         handles=frees=memory=0;
         int three=i==12;
@@ -158,6 +158,8 @@ int main(void)
         }
         for (int k=0;k<3072;k++) CHECK(backing[k]==words[k]);
         __builtin_memset(words,0,sizeof words);
+        /* Only the mapping changes, after initialization. */
+        if(i>=18) alloc_fault=100+i-18;
         if(i==16) payload.va[5]=payload.va[4];
         if(i==17) ((uint64_t*)payload.va[2])[3]=payload.edge[5];
         CHECK(lkpi_npe_data_discard(retained,words,3073));
@@ -166,14 +168,19 @@ int main(void)
         CHECK(lkpi_npe_data_discard(retained,words,3072));
         if(i==5 || i>=14) {
             CHECK(error && !frees && !returned && memory && maps && !disposals);
-            if(i==5) CHECK(cold.stranded && audit->na_quarantine);
+            if(i==5 || i>=18) CHECK(cold.stranded && audit->na_quarantine);
+            if(i>=18) {
+                CHECK(payload.uncertain);
+                for (int k=0;k<3072;k++)
+                    CHECK(!words[k] && backing[k]==((k+17)*131U ^ (i+3)*127U));
+            }
         } else {
             CHECK((!i || three) && !error && !maps && !memory && posts==5 &&
                 retired==4 && returned==1 && frees==1 && disposals==(three ? 3 : 7));
             for (int k=0;k<3072;k++) CHECK(words[k]==((k+17)*131U ^ (i+3)*127U));
         }
     }
-    outprint("PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success\\n");
+    outprint("PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success\\n");
     for (int i=0;i<11;i++) {
         extern int run_active(uint32_t *, int);
         alloc_fault=handles=frees=memory=0;

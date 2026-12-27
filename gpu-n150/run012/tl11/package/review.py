@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Offline review only. Never executes artifacts, installs modules or changes boot state."""
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -53,6 +54,20 @@ PAIRED_ADDS = {'vgatext': ('drv/npe', 'misc/linuxkpi'),
 # These are normal OS dependencies outside the eight SDK providers.
 EXTERNAL = ('dtracestubs', 'fs/fifofs', 'misc/acpica', 'misc/pci_autoconfig', 'misc/pcie')
 NEXUS = {'i_ddi_npe_'+suffix for suffix in ('buffer_v1', 'bar_v1', 'retire_v2', 'data_v1')}
+VIEW = 'i_ddi_npe_view_v1'
+FREE = 'i_ddi_npe_dma_free_checked'
+MAPS = {
+    'drm_core': ('common/io/drm/drm_core/drm_core.mapfile',),
+    'linuxkpi': ('common/drm/drm_facade.mapfile','intel/linuxkpi/obj64/private.mapfile'),
+    'drm_helpers': ('intel/linuxkpi/obj64/linuxkpi.mapfile','common/io/drm_helpers/drm_helpers/private.mapfile',
+                    'common/io/drm_helpers/drm_helpers/drm_helpers_scope.mapfile'),
+    'drm_kms': ('common/drm/drm_facade.mapfile','intel/linuxkpi/obj64/linuxkpi.mapfile',
+                'common/io/drm_helpers/drm_helpers/drm_helpers.mapfile','common/io/drm_kms/private.mapfile',
+                'intel/drm_kms/obj64/scope.mapfile'),
+    'headless': ('common/drm/drm_facade.mapfile','intel/linuxkpi/obj64/linuxkpi.mapfile',
+                 'common/io/drm_helpers/drm_helpers/drm_helpers.mapfile','intel/io/i915n/private.mapfile'),
+}
+MAPS['display'] = ('common/io/drm_kms/drm_kms.mapfile',) + MAPS['headless']
 CONSOLE = {'lkpi_npe_'+suffix for suffix in ('prepare', 'accept', 'cancel', 'drain_command')}
 PRIVATE = ('lkpi_npe_', 'i_ddi_npe_', 'npe_display_', 'vgatext_npe_', 'iommulib_npe_',
            'i915n_check3_', 'immu_retire_', 'immu_isolate_', 'immu_qinv_exclude')
@@ -192,10 +207,16 @@ def source(repo, commit, review):
     trees = {n:new for n,old,new in (s.split() for s in
              git(repo,'show',commit+':'+TL+'/trees.txt').decode().splitlines())}
     require(set(trees)=={'A0','A1','gate','ddi'},'tree inventory')
+    # Read the trigger's literal ABI list without importing or executing its scripts.
+    body = ast.parse(git(repo,'show',commit+':'+TL+'/native/prepare.py')).body
+    rows = [ast.literal_eval(node.value) for node in body if isinstance(node,ast.Assign)
+            and any(isinstance(t,ast.Name) and t.id=='lkpi' for t in node.targets)]
+    require(len(rows)==1 and set(rows[0]) in (NEXUS|{FREE},NEXUS|{FREE,VIEW}) and
+            len(rows[0])==len(set(rows[0])), 'unknown source nexus ABI')
     docs = {'BOOT/'+name:git(repo,'show',review+':'+TL+'/'+name) for name in BOOT}
     boot_check(docs)
     return {'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
-            'source_trees':trees},docs
+            'source_trees':trees, 'view_v1':VIEW in rows[0]},docs
 
 
 def boot_check(files):
@@ -339,7 +360,7 @@ def module_check(name, data, table, accepted):
             {'_init','_info','_fini'} <= table['functions'], 'module acceptance '+name)
 
 
-def resolve(profile, tables, linkage, owners, resolution=None):
+def resolve(profile, tables, linkage, owners, view_v1, resolution=None):
     """Match each module only with the kernel and its own direct DT_NEEDED links.
     Providers in the base OS can depend on components outside the SDK.
     Record these gaps, but never exempt a private symbol or the console.
@@ -384,7 +405,12 @@ def resolve(profile, tables, linkage, owners, resolution=None):
                 s in tables[owner]['functions'], 'non-unique SDK provider '+s)
     actual = {s for m in PROVIDERS for s in tables[m]['exports'] if s.startswith(PRIVATE)}
     require(actual == owners.keys() and bool(actual) == paired, 'SDK private definitions')
-    nexus = NEXUS | ({'i_ddi_npe_view_v1'} if owners.get('i_ddi_npe_view_v1')=='rootnex' else set())
+    nexus = NEXUS | ({VIEW} if view_v1 else set())
+    require(type(view_v1) is bool and
+            (VIEW in owners)==(paired and view_v1) and
+            (not paired or (all(owners.get(s)=='rootnex' for s in nexus) and
+                            owners.get(FREE)=='genunix' and
+                            owners.get('npe_display_isolate')=='npe')), 'source nexus provider plan')
     expected = {'lkpi_pci.o': sorted(nexus) if paired else [],
                 'linuxkpi': sorted(nexus | {'i_ddi_npe_dma_free_checked'}) if paired else []}
     require(linkage['consumers'] == expected and
@@ -492,12 +518,21 @@ def native_links(label, groups, report, ev, output, tables, symbols):
         providers = [b for a,b in zip(args,args[1:]) if a=='-N']
         require(providers==tables[name]['deps'] and
                 len(providers)==sum(a.startswith('-N') for a in args), 'ld dependencies '+name)
-        if name != 'drm_core':
-            file = 'private.mapfile' if name=='linuxkpi' else 'linuxkpi.mapfile'
-            path = PurePosixPath(record['output']).parents[2]/'linuxkpi/obj64'/file
-            pairs = list(zip(args,args[1:]))
-            require(pairs.count(('-M',str(path)))==1 and pairs.count(('-z','defs'))==1,
-                    'ld LinuxKPI mapfile '+label+' '+name)
+        # Require the complete mapfile list, including the Gate map and module
+        # scopes. A matching -M/-z pair cannot excuse a second, conflicting flag.
+        uts = PurePosixPath(record['output']).parents[3]
+        require(uts.is_absolute() and '..' not in uts.parts and uts.parents[3].name=='pair',
+                'native source root '+name)
+        wanted = [str(uts/rel) for rel in MAPS[name]]
+        if name!='drm_core':
+            wanted.append(str(uts.parents[4]/'gate/usr/src/uts/common/mapfiles/ddi.mapfile'))
+        maps_used = [b for a,b in zip(args,args[1:]) if a=='-M']
+        zflags = [b for a,b in zip(args,args[1:]) if a=='-z']
+        require(sorted(maps_used)==sorted(wanted) and
+                sum(a.startswith('-M') for a in args)==len(wanted) and
+                zflags==(['allextract','defaultextract'] if name=='drm_core' else ['defs']) and
+                [a for a in args if a.startswith('-z') and a!='-z']==['-ztype=kmod'],
+                'ld mapfiles or flags '+label+' '+name)
         basename = PurePosixPath(record['map']).name
         link_map = output(root+'maps/'+basename)
         require(accepted['map']=='link-maps/maps/'+basename and
@@ -632,7 +667,7 @@ def extract(src, profile, run, attempt, evidence, native):
                     accepted['sha256']==groups[name]['sha256']==target['modules'][label][name],
                     'collection mismatch '+label+'/'+name)
             files[label+'/'+name+'.elf']=data
-        proof['dependencies'][label] = resolve(profile,tables,linkage,owners,
+        proof['dependencies'][label] = resolve(profile,tables,linkage,owners,src['view_v1'],
                                                lambda name:ev(base+name+'-resolution.tsv'))
         proof['link_inputs'][label] = native_links(label,groups,report,ev,output,tables,
                                                   plan['symbols'])
@@ -707,7 +742,7 @@ def audit(files):
                 tables[name] = inspect_elf(files[path],name)
                 module_check(name,files[path],tables[name],proof['sets'][label][name])
                 require(sha(files[path])==target['modules'][label][name],'module mismatch '+path)
-            require(proof['dependencies'][label]==resolve(profile,tables,linkage,proof['providers']),
+            require(proof['dependencies'][label]==resolve(profile,tables,linkage,proof['providers'],meta['source']['view_v1']),
                     'dependency report '+label)
             original = proof['link_inputs'][label]
             require(set(original['link_maps'])==set(MODULES) and

@@ -122,6 +122,16 @@ int main(void)
 	CHECK(dest && !n150_gl_init(&frame, dest));
 	CHECK(n150_scene_submit(&scene, &frame, &pass, true) < 0);
 
+	/* Swap complete, equally sized FBO attachments between frames.
+	 * A consumer must not blit into a decoy or read an old texture. */
+	GLuint decoy[3];
+	glGenTextures(3, decoy);
+	for (int i = 0; i < 3; i++) {
+		glBindTexture(GL_TEXTURE_2D, decoy[i]);
+		glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8,
+		    i ? SCENE_H : SCENE_W, i ? SCENE_W : SCENE_H);
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
 	/* Drop a real queued frame first. Keep both fences until the consumer
 	 * acknowledges cancellation. Exercise the same objects on reuse. */
 	for (int step = -1; step < 12; step++) {
@@ -149,6 +159,15 @@ int main(void)
 		current(d, b);
 		CHECK(n150_scene_submit(&scene, &frame, NULL, top) < 0);
 		CHECK(scene.phase == SCENE_DRAWN && frame.phase == N150_FREE);
+		if (step >= 0 && step < 3) {
+			GLuint fb[] = {frame.desktop_fb, frame.read_fb, frame.write_fb};
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fb[step]);
+			glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+			    GL_TEXTURE_2D, decoy[step], 0);
+			CHECK(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+			CHECK(glGetError() == GL_NO_ERROR);
+		}
 		CHECK(!n150_scene_submit(&scene, &frame, &pass, top));
 		CHECK(n150_scene_submit(&scene, &frame, &pass, top) < 0);
 		CHECK(frame.phase == N150_RENDERING && scene.phase == SCENE_LOAN);
@@ -167,7 +186,14 @@ int main(void)
 		CHECK(frame.phase == N150_READY && scene.phase == SCENE_IDLE);
 		CHECK(!scene.loan && !scene.ready && !scene.completion && !frame.fence);
 		CHECK(n150_scene_poll(&scene) < 0);
-		read_pixels(frame.write_fb, SCENE_H, SCENE_W, &panel);
+		/* Read the actual destination texture independently. Reading
+		 * through write_fb would also follow an erroneous redirection. */
+		GLuint verify_fb;
+		glGenFramebuffers(1, &verify_fb);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, verify_fb);
+		glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
+		read_pixels(verify_fb, SCENE_H, SCENE_W, &panel);
+		glDeleteFramebuffers(1, &verify_fb);
 		CHECK(!n150_discard(&frame));
 		current(d, a);
 		read_pixels(scene.resolve, SCENE_W, SCENE_H, &desktop);
@@ -185,6 +211,7 @@ int main(void)
 	CHECK(!n150_gl_fini(&frame));
 	n150_rotate_fini(&pass);
 	CHECK(destroy(d, dest));
+	glDeleteTextures(3, decoy);
 	glDeleteTextures(1, &target);
 	CHECK(glGetError() == GL_NO_ERROR);
 	current(d, a);

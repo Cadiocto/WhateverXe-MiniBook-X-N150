@@ -1,0 +1,44 @@
+c893 RAM: 65536 schedules, 9920 repeat, 10880 delayed, 4096 clean volatile returns
+c893 RAM: 21 interrupted probes, 19 stale keys, 42 isolated selections, 0 fallback writes
+c893 RAM: 4 delayed choices after two normal selections, 2 unknown states rejected
+c893 RAM: invalid first payload hides later bootonce until next read, no fallback on import failure
+paired A0 29 ELF and depfile pairs
+linuxkpi 3 9ad8ff92e31a6f871d391709e418aee106b0ab5d7a9c57de65fb74d2d7e241d4
+headless 13 a5f0ac5023969140e4584fd02608af51900935085bcdee05638fa5fa2d2327c0
+display 13 d60ca734433ab463d2eb0c432ac7b2d2d9f8a5df9db1de3499217f9ebfe57b76
+paired A1 29 ELF and depfile pairs
+linuxkpi 3 6779edd6bdc5ea0decaf5989825b22becd23a8878d70acae44098dbafa8f9ab4
+headless 13 6762e27257cae49b1104830a9787ba82daba0122ec0c3d0940ea509710ec3191
+display 13 718cc76748d4b695287b3ae38f67a9b043adf957639bc6938ca00cbcb161a8aa
+stock A0 29 ELF and depfile pairs
+linuxkpi 3 82d7065a420098651c87f89a6c646bb47d4ff2ee436609e3ccaf5d9cdedd413a
+headless 13 fa27751f8b87b2b3c7239f3d3526defe0424f1fe4c1a579fc1779c80a8ff8144
+display 13 e7236af868082492db9584e3510eb833f978ee379a4c4c8c67880ae9c7d77122
+stock A1 29 ELF and depfile pairs
+linuxkpi 3 8028d62d0ad3be998f767622e9b08a1115dd2e5464167e94b6fd78440cbc08ba
+headless 13 a1162d0d8a73df47e656b51f411977509a072c2dcdbcc57b9281854c87a81d82
+display 13 beda5dd252f4f853465894961fa55f378e7c6ec1f6704f6e0dc35e9bf316a99a
+A0 42e8b279f6ea4e5e49705b8c46312f7e8323f45d
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 44 driver lifecycle cases with mock driver and DRM
+A1 42e8b279f6ea4e5e49705b8c46312f7e8323f45d
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 44 driver lifecycle cases with mock driver and DRM
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 38 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 38 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Ran 10 tests in 5.396s
+OK

@@ -182,8 +182,11 @@ static void intel_engine_add_retire(struct intel_engine_cs *e, struct intel_time
 	assert(e && t && t->refs == 1);
 	kicks++;
 }
+static struct test_page *change_on_validate, *change_on_observe;
 static bool valid(struct drm_file *file, const struct n150_c3_grant *g)
 {
+	if (change_on_validate)
+		change_on_validate->pa += 4096;
 	return file->valid && g->generation == 7;
 }
 static int verify(struct i915_request *rq, struct i915_vma *batch, u32 off,
@@ -203,6 +206,10 @@ static int observe(struct i915_request *rq, struct drm_i915_gem_object *o,
     struct n150_c3_engine *e)
 {
 	assert(rq && o && e);
+	if (change_on_observe) {
+		change_on_observe->pa += 4096;
+		return 0; /* exercise only the postcondition */
+	}
 	observations++;
 	/* No hardware evidence can be supplied by this fixture. */
 	return -ENODATA;
@@ -407,11 +414,15 @@ int main(int argc, char **argv)
 	REFUSE_EMIT(d.gpu_error.engine_resets, 1);
 	REFUSE_EMIT(d.closed, true);
 	REFUSE_EMIT(c->bound_owner, NULL);
+	change_on_validate = &pages[1];
+	REFUSE_EMIT(pages[1].pa, 0x911000);
+	change_on_validate = NULL;
+	REFUSE_EMIT(c->owner, NULL);
 #undef REFUSE_EMIT
 	assert(!i915n_check3_preemit(&eb,&rq,vma,64));
 	assert(i915n_check3_preemit(&eb,&rq,vma,64) == -EIO && c->session.failed);
 	c->session.failed=0; c->session.primary=0;
-	puts("CHECK-3 visitor, DMA and VMA identity: 38 late changes and duplicate emission refused");
+	puts("CHECK-3 visitor, DMA and VMA identity: 40 late changes and duplicate emission refused");
 	rq.timeline = NULL; /* outside construction it must never be touched */
 	struct n150_c3_job j = {0};
 	struct n150_c3_engine e = {0};
@@ -444,7 +455,12 @@ int main(int argc, char **argv)
 	assert(!check3_readback_valid(c, true));
 	assert(check3_retired(c, &j, &e) == -EIO && !observations);
 	d.gpu_error.engine_resets--;
+	change_on_observe = &pages[1];
+	assert(check3_retired(c, &j, &e) == -EIO && !observations);
+	pages[1].pa = 0x911000;
+	change_on_observe = NULL;
 	assert(check3_retired(c, &j, &e) == -ENODATA && observations == 1);
+	puts("CHECK-3 mapping changed during observation rejected");
 	assert(check3_collect(c) == -EIO && timeline.refs == 1);
 	c->session.live = 0;
 	c->session.last.stop.flags = N150_C3_STOP_OK;

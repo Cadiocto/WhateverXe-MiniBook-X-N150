@@ -56,5 +56,6 @@ pfn_t hat_getpfnum(struct hat *h,caddr_t va)
         const pfn_t bad[] = {0, (pfn_t)-1, 1ULL<<34, 0x600, 0x300, 0x80100};
         return bad[alloc_fault-6];
     }
+    if (alloc_fault == 100+(int)index) return 0x1000+index;
     return 0x600 + (index * 0x311);
 }
