@@ -49,8 +49,21 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
         CHECK_ACTIVE(!lkpi_pci_publish_private(&drm));
         CHECK_ACTIVE(lkpi_pci_publish_private(&drm));
         CHECK_ACTIVE(lkpi_pci_busmaster_claim(d) && !lp.lp_claim_done);
+        uint64_t epoch=1;
+        CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,false,&epoch)<0 && !epoch);
         pci_set_drvdata(d,&drm);
+        CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,false,&epoch) && epoch==stage.gen);
+        CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,true,&epoch)<0 && !epoch);
         CHECK_ACTIVE(!lkpi_pci_busmaster_claim(d) && command==6);
+        CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,false,&epoch)<0 && !epoch);
+        CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,true,&epoch) && epoch==stage.gen);
+        drm.render=(void*)&token;
+        CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,true,&epoch)<0 && !epoch);
+        drm.render=NULL;
+        lp.lp_bar_generation++;
+        CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,true,&epoch)<0 && !epoch);
+        lp.lp_bar_generation--;
+        CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,true,&epoch) && epoch==stage.gen);
         return 0;
     }
     if(fault==8) command=6;

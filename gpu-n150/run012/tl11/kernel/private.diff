@@ -1,0 +1,157 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 0649b43731fa29cc8ee079b3aad8dad1aa341779..829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -827,6 +827,36 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
+  * Perform any steps necessary to make the driver available via kernel
+  * internal or userspace interfaces.
+  */
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++/* A private NPE client is already registered by the Rust facade. There
++ * are no public minors or sysfs kdev. No promotion or runtime suspend
++ * during the single-owner session. */
++static int i915n_private_register(struct drm_i915_private *i915)
++{
++	struct i915n_check3 *c = &i915->i915n.check3;
++	u64 epoch;
++	int ret = lkpi_npe_probe_epoch(&i915->drm, true, &epoch);
++
++	if (ret || epoch != c->private_epoch)
++		return ret < 0 ? ret : -EIO;
++	if (!epoch)
++		return c->owner ? -EIO : 0;
++	if (!c->owner || c->i915 != i915 || i915->params.enable_guc ||
++	    !i915->drm.registered || i915->drm.primary || i915->drm.render ||
++	    i915->i915n.phase != I915N_ACTIVE || !i915->i915n.irq_ready ||
++	    i915->i915n.gem_registered || i915->i915n.pm_enabled ||
++	    i915n_memory_closed(i915) || i915n_owner_status(i915, 0))
++		return -EIO;
++#ifdef DRM_ILLUMOS_HAS_GEM_REVOKE_MAPPINGS
++	i915->i915n.revoke_mappings = drm_illumos_gem_revoke_mappings;
++	i915->i915n.gem_registered = true;
++	return 1;
++#else
++	return -EOPNOTSUPP;
++#endif
++}
++#endif
++
+ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ {
+ 	struct intel_display *display = dev_priv->display;
+@@ -834,6 +864,11 @@ static int i915_driver_register(struct drm_i915_private *dev_priv)
+ 	unsigned int i;
+ 	int ret;
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	ret = i915n_private_register(dev_priv);
++	if (ret)
++		return ret == 1 ? 0 : ret;
++#endif
+ 	i915_gem_driver_register(dev_priv);
+ #ifdef __illumos__
+ 	/* Install before the first possible user mapping. Also retained on
+@@ -1266,6 +1301,29 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 	return i915;
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++/* Preflight only. Never change module defaults, skip the platform guard,
++ * or accept an existing firmware owner. The normal WOPCM checks remain. */
++static int i915n_private_prepare(struct drm_i915_private *i915)
++{
++	struct i915n_check3 *c = &i915->i915n.check3;
++	u64 epoch;
++	int ret = lkpi_npe_probe_epoch(&i915->drm, false, &epoch);
++
++	if (ret || c->private_epoch)
++		return ret < 0 ? ret : -EIO;
++	if (!epoch)
++		return 0;
++	if (!i915->drm.registered || i915->drm.primary || i915->drm.render ||
++	    GRAPHICS_VER(i915) != 12 || !IS_ALDERLAKE_P(i915) ||
++	    (i915->params.enable_guc != -1 && i915->params.enable_guc != 0))
++		return -EOPNOTSUPP;
++	i915->params.enable_guc = 0;
++	c->private_epoch = epoch;
++	return 0;
++}
++#endif
++
+ /**
+  * i915_driver_probe - setup chip and create an initial config
+  * @pdev: PCI device
+@@ -1318,6 +1376,11 @@ static int i915_driver_probe_reserved(struct pci_dev *pdev, const struct pci_dev
+ 
+ 	display = i915->display;
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	ret = i915n_private_prepare(i915);
++	if (ret)
++		goto out_pci_disable;
++#endif
+ 	ret = i915_driver_early_probe(i915);
+ 	if (ret)
+ 		goto out_pci_disable;
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index c614ed10aa318613883519f4246fb9b306050b5c..9f7fa4946f9eefaa94ca1e1a1f44c3366161dc02 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -264,6 +264,7 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+ #if defined(LKPI_NPE_RETIRE) || defined(IMMU_NPE_RETIRE)
+ struct dev_ops;
+ struct drm_device;
++extern int lkpi_npe_probe_epoch(struct drm_device *, bool, uint64_t *);
+ extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
+ extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
+ extern void lkpi_npe_remove_result(struct drm_device *, int);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 50323999c478013ade385c2de947bbad6a26a909..01d76c413f640c67b9b28af5ed8cb82b563c3124 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -3042,6 +3042,45 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
+ 	    !s->drm->primary && !s->drm->render && lkpi_npe_same_owner(s, lp));
+ }
+ 
++/* Confirm the role before GT init and again before publication. No
++ * ordinary device may inherit a private generation, or vice versa. */
++int
++lkpi_npe_probe_epoch(struct drm_device *drm, bool claimed, uint64_t *epoch)
++{
++	struct lkpi_pdev *lp;
++	struct lkpi_npe_stage *s;
++	struct pci_dev *d;
++
++	if (!epoch)
++		return (-EINVAL);
++	*epoch = 0;
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    servicing_interrupt())
++		return (-EINVAL);
++	d = to_pci_dev(drm->dev);
++	lp = lkpi_pdev(d);
++	s = lp->lp_stage;
++	if (!s)
++		return (drm->registered && !drm->primary && !drm->render ?
++		    -EIO : 0);
++	if (s->lp != lp || s->drm != drm || !lkpi_npe_claimant(lp) ||
++	    !lp->lp_driver_held || lp->lp_removed || lp->lp_maps_closed ||
++	    !lkpi_drm_is_owner(drm) || s->bus != 0x200000 ||
++	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE))
++		return (-EIO);
++	if (claimed) {
++		if (!lkpi_npe_bound(s, lp) || lkpi_pci_io_closed(d) ||
++		    !lkpi_pci_busmaster_owned(d) || lp->lp_expected_command !=
++		    (PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER))
++			return (-EIO);
++	} else if (lkpi_pci_private_drm(drm->dev) != 1 ||
++	    lp->lp_master_state != LKPI_MASTER_UNCLAIMED) {
++		return (-EIO);
++	}
++	*epoch = s->gen;
++	return (0);
++}
++
+ /* No hardware STOP outside the reserved remove callback. Recheck
+  * after the driver's engine halt, before crossing the SEAL boundary. */
+ static bool

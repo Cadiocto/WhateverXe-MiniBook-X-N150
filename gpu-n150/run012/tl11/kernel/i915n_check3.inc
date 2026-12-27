@@ -11,7 +11,7 @@ int i915n_check3_reserve(struct drm_i915_private *i915,
 	struct pci_dev *d = to_pci_dev(i915->drm.dev);
 	struct i915n_check3 *c = &i915->i915n.check3;
 
-	if (!o || !o->begin || !o->valid || !o->arm || !o->verify ||
+	if (!c->private_epoch || !o || !o->begin || !o->valid || !o->arm || !o->verify ||
 	    !o->observe || d->vendor != 0x8086 ||
 	    d->device != 0x46d4 || d->subsystem_vendor != 0x1e50 ||
 	    d->subsystem_device != 0x8039 || d->revision || !d->bus ||
@@ -53,6 +53,10 @@ static int check3_begin(void *arg, const u32 *id, u32 ctx_id,
 		return err;
 	}
 	c->ctx = ctx;
+	/* Make dispatch close a stale grant without accepting the binding.
+	 * Preserve the original value for the independent STOP identity check. */
+	if (g->generation != c->private_epoch)
+		g->flags = 0;
 	return 0;
 }
 
