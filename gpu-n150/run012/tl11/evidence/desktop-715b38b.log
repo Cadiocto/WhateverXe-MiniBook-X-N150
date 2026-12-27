@@ -1,0 +1,17 @@
+desktop A0 2bc5f027a13e9c9776834be0a4115780ebb70cc3
+desktop A1 df7e7337540b163c3094d931da8e540be91e0760
+desktop ddi a11e5592f13e2ec7975a7a5e804fefe023836494
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+after llvmpipe submit to GLsync (us), samples 32 p50 57218 p95 87899 max 111959 total wrong pixels 0
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Ran 13 tests in 0.228s
+Ran 22 tests in 6.247s
+GL_FRONT map/unmap, array loader upstream case=0 gets=11 puts=0 overwritten=10/10
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+TL11 desktop Linux CPU-only regressions PASS

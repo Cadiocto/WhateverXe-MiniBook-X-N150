@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL11 · 2026-12-27T18:39:50+05:00 · Запрос TL11 №1 и контроль рабочего стола
+
+Подготовка 13bd62a1acd63d44d6aa1831e95e16164de8d03a, запрос 216aa468ff48071682b843b93c755c9e0ddf7547, дерево 3aae63386a3a5fc45932fc65fc792c4bc485f452. [Actions №1](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52116929092) attempt 1 принят в очередь. Первая открытая проверка CI — gh run view 52116929092 --repo Cadiocto/WhateverXe-MiniBook-X-N150. Не дублировать. Изменения ядра после запроса в эту сборку не входят.
+
+Linux, исходники 715b38bb. Отдельная команда bash "$v/desktop/check.sh" "$view" "$run/desktop-actual" прошла на проверенных деревьях TL11. Результат в gpu-n150/run012/tl11/evidence/desktop-715b38b.log. llvmpipe 32 кадра без ошибочных пикселей, 13 и 22 теста, четыре потока CPU по 12 кадров NV12. Это эталон, аппаратный результат пока отсутствует. Общий прогон и сборка stock идут параллельно. Далее сверить stop.log, завершить paired и ABI. Консоль, XLATE, остановка, CHECK-3 и Chuwi остаются открыты.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T18:38:45+05:00 · Подготовка первой нативной сборки TL11
 
 Код 715b38bb57d08a5d1dc170ecdfd2d223a1397fab, исправления тестов c13606018d00735957e14911de22d53f06f1b27c. По Makefile.files c893 поставщик immu_dvma и immu_qinv — drv/rootnex. Уточнены зависимости и профиль проверки. Добавлена отдельная сборка .github/workflows/oi-intel-n150-tl11.yml, только по изменению tl11/ci/request.txt в рабочей ветке. Локально проверено восстановление paired от TL05 до TL11 и наложение 18 файлов на полный c893. В Linux продолжаются integrate.sh full, desktop с проверкой view и bash "$v/../tl09/build.sh" "$view" "$run/stock" "$inputs/cargo.tar.gz" с CARGO_BUILD_JOBS=1.
