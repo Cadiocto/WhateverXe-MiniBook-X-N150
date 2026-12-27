@@ -13,6 +13,7 @@ mkdir "$out"
 python3 -IB "$v/gem/test.py" "$root"
 bash "$v/active/check.sh" "$root"
 bash "$v/coherent/check.sh" "$root/work" "$h"
+bash "$v/platform/fma.sh" "$root/work" "$h"
 bash "$v/../tl07/gate/check.sh" "$tool" "$root/work" "$out/gate"
 python3 -IB "$v/platform/sid.py" "$out/gate" after
 python3 -IB "$v/platform/sid.py" "$out/gate" after dmar
