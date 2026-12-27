@@ -140,7 +140,7 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
 /*
  * Reserved headless CHECK-3 only. A successful return is a local veto
  * removed, never an IMMU receipt. Do not reset the device or touch the
- * display. A running GuC, a powered-down GT or a lost owner cannot be
+ * display. A busy GuC, a powered-down GT or a lost owner cannot be
  * treated as an idle command streamer.
  */
 #ifndef I915N_DISPLAY
@@ -160,16 +160,119 @@ static bool check3_ring_stopped(struct intel_engine_cs *engine)
 	       (head & HEAD_ADDR) == (tail & TAIL_ADDR);
 }
 
-static bool check3_uc_held(struct intel_gt *gt)
+static bool check3_mia_reset(struct intel_gt *gt)
 {
 	u32 status = intel_uncore_read_fw(gt->uncore, GUC_STATUS);
 
 	return status != ~0U && (status & GS_MIA_IN_RESET) &&
-	       !(status & GS_MIA_MASK) &&
+	       !(status & GS_MIA_MASK);
+}
+
+static bool check3_uc_held(struct intel_gt *gt)
+{
+	return check3_mia_reset(gt) &&
 	       !READ_ONCE(gt->uc.guc.ct.enabled) &&
 	       !READ_ONCE(gt->uc.guc.ct.opening) &&
 	       !atomic_read(&gt->uc.guc.ct.requests.dispatching) &&
 	       !atomic_read(&gt->uc.guc.outstanding_submission_g2h);
+}
+
+static bool check3_workers_idle(struct intel_gt *gt)
+{
+	struct intel_guc *guc = &gt->uc.guc;
+	unsigned int i, p;
+
+	if (i915n_list_occupied(&guc->ct.requests.incoming) ||
+	    i915n_list_occupied(&guc->ct.requests.pending) ||
+	    i915n_list_occupied(&guc->submission_state.destroyed_contexts) ||
+	    READ_ONCE(guc->submission_state.reset_fail_mask) ||
+	    READ_ONCE(guc->tlb_pending) || READ_ONCE(guc->stalled_request) ||
+	    READ_ONCE(guc->ct.opening) ||
+	    atomic_read(&guc->outstanding_submission_g2h) ||
+	    atomic_read(&guc->ct.requests.dispatching) ||
+	    i915n_tasklet_in_flight(&guc->ct.receive_tasklet) ||
+	    i915n_work_in_flight(&guc->ct.requests.worker) ||
+	    i915n_work_in_flight(&guc->timestamp.work.work) ||
+	    i915n_work_in_flight(&guc->submission_state.destroyed_worker) ||
+	    i915n_work_in_flight(&guc->submission_state.reset_fail_worker) ||
+	    i915n_work_in_flight(&guc->dead_guc_worker) ||
+	    !llist_empty(&gt->watchdog.list) ||
+	    i915n_work_in_flight(&gt->watchdog.work) ||
+	    i915n_work_in_flight(&gt->requests.retire_work.work))
+		return false;
+	for (i = 0; i < I915_NUM_ENGINES; i++) {
+		struct intel_engine_cs *engine = gt->engine[i];
+		struct intel_breadcrumbs *b;
+		struct i915_sched_engine *sched;
+
+		if (!engine)
+			continue;
+		sched = READ_ONCE(engine->sched_engine);
+		b = READ_ONCE(engine->breadcrumbs);
+		if (!sched || i915n_tasklet_in_flight(&sched->tasklet) ||
+		    READ_ONCE(engine->retire) ||
+		    i915n_work_in_flight(&engine->retire_work) ||
+		    (b && (READ_ONCE(b->irq_armed) ||
+		    atomic_read(&b->signaler_active) ||
+		    !llist_empty(&b->signaled_requests) ||
+		    i915n_list_occupied(&b->signalers) ||
+		    i915n_work_in_flight(&b->irq_work.work))))
+			return false;
+		for (p = 0; p < 2 * EXECLIST_MAX_PORTS; p++)
+			if (READ_ONCE(engine->execlists.i915n_post[p]) ||
+			    READ_ONCE(engine->execlists.i915n_reset_post[p]))
+				return false;
+	}
+	return true;
+}
+
+/* Close an auxiliary GuC transport only when it has no outstanding
+ * users. Scheduling, HuC and power-control clients have their own
+ * shutdown protocols. Never reset a sharing firmware domain here.
+ */
+static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
+{
+	struct intel_guc *guc = &gt->uc.guc;
+	int err;
+
+	if (!intel_uc_uses_guc(&gt->uc) || c->aux_stopped)
+		return check3_uc_held(gt) ? 0 : -EIO;
+	if (intel_uc_uses_huc(&gt->uc) || intel_uc_uses_guc_submission(&gt->uc) ||
+	    intel_uc_uses_guc_rc(&gt->uc) || !intel_guc_is_fw_running(guc) ||
+	    !guc->interrupts.disable || !READ_ONCE(guc->ct.enabled) ||
+	    READ_ONCE(guc->ct.opening) || READ_ONCE(guc->tlb_pending) ||
+	    READ_ONCE(guc->stalled_request) || READ_ONCE(gt->reset.flags) ||
+	    i915n_owner_status(gt->i915, 0) || !check3_workers_idle(gt))
+		return -EIO;
+
+	/* Both CT queues and their shadow indices must be consistent.
+	 * The odd epoch closes new CT traffic under the queue locks. */
+	err = intel_guc_ct_rpm_check(&guc->ct, true);
+	if (err)
+		return err < 0 ? err : -EIO;
+	if (i915n_owner_status(gt->i915, 0) ||
+	    !(READ_ONCE(guc->ct.rpm_epoch) & 1) ||
+	    !check3_workers_idle(gt))
+		return -EIO;
+	intel_guc_disable_interrupts(guc);
+	if (READ_ONCE(guc->interrupts.enabled) ||
+	    i915n_owner_status(gt->i915, 0) || READ_ONCE(gt->reset.flags) ||
+	    !check3_workers_idle(gt))
+		return -EIO;
+	err = intel_reset_guc(gt);
+	if (err)
+		return err < 0 ? err : -EIO;
+	if (i915n_owner_status(gt->i915, 0) || !check3_workers_idle(gt))
+		return -EIO;
+	/* Record the hardware result only after reading back MIA. Do not
+	 * discard any request, mapping, CT storage or firmware object. */
+	if (!check3_mia_reset(gt))
+		return -EIO;
+	intel_guc_ct_sanitize(&guc->ct);
+	if (!check3_uc_held(gt))
+		return -EIO;
+	c->aux_stopped = true;
+	return 0;
 }
 #endif
 
@@ -196,7 +299,8 @@ static int check3_halt(struct i915n_check3 *c)
 	    !life->irq_ready || life->irq_error || life->gt[0] != I915N_GT_READY ||
 	    !gt || gt->i915 != i915 || gt->info.id || !gt->uncore ||
 	    GRAPHICS_VER(i915) != 12 || !IS_ALDERLAKE_P(i915) ||
-	    intel_uc_uses_guc(&gt->uc) || intel_uc_uses_huc(&gt->uc) ||
+	    intel_uc_uses_guc_submission(&gt->uc) || intel_uc_uses_huc(&gt->uc) ||
+	    intel_uc_uses_guc_rc(&gt->uc) ||
 	    intel_gt_is_wedged(gt) || READ_ONCE(gt->reset.flags) ||
 	    lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) ||
 	    i915n_owner_status(i915, 0))
@@ -223,7 +327,7 @@ static int check3_halt(struct i915n_check3 *c)
 
 		err = -EIO;
 		if (i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags) ||
-		    !check3_uc_held(gt))
+		    !check3_workers_idle(gt) || (pass && !check3_uc_held(gt)))
 			goto out;
 		for (i = 0; i < I915_NUM_ENGINES; i++) {
 			engine = gt->engine[i];
@@ -254,9 +358,15 @@ static int check3_halt(struct i915n_check3 *c)
 		if (mask != seen || READ_ONCE(gt->info.engine_mask) != mask ||
 		    seq != i915_reset_count(&i915->gpu_error))
 			goto out;
+		if (!pass) {
+			err = check3_aux_stop(c, gt);
+			if (err)
+				goto out;
+		}
 	}
 	if (!i915n_owner_status(i915, 0) && !READ_ONCE(gt->reset.flags) &&
-	    !atomic_read_acquire(&i915->irq_gate) && check3_uc_held(gt)) {
+	    !atomic_read_acquire(&i915->irq_gate) && check3_uc_held(gt) &&
+	    check3_workers_idle(gt)) {
 		c->halted = true;
 		err = 0;
 	}

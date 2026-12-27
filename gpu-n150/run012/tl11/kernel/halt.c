@@ -56,9 +56,11 @@ struct intel_gt {
 	int *uncore;
 	bool wedged;
 	struct {
-		bool active, huc;
-		struct {
-			struct { bool enabled, opening;
+		bool active, huc, submission, rc;
+		struct intel_guc {
+			int tlb_pending, stalled_request;
+			struct { bool enabled; void (*disable)(struct intel_guc *); } interrupts;
+			struct intel_guc_ct { bool enabled, opening; unsigned rpm_epoch;
 				struct { int dispatching; } requests;
 			} ct;
 			int outstanding_submission_g2h;
@@ -81,7 +83,7 @@ struct drm_i915_private {
 };
 struct i915n_check3 {
 	struct drm_i915_private *i915;
-	bool stopping, cpu_revoked, halted;
+	bool stopping, cpu_revoked, halted, aux_stopped;
 	struct { bool live; struct { struct { unsigned generation; } grant; } last; } session;
 };
 static struct drm_i915_private gpu;
@@ -117,6 +119,7 @@ static u32 intel_uncore_read_fw(int *u, int r)
 	if (scenario == 14) return 0;
 	if (scenario == 15) return 1 | (1 << 16);
 	if (scenario == 16 && writes == 3) return 0;
+	if (scenario == 46) return 0;
 	return GS_MIA_IN_RESET;
 }
 static u32 read_register(struct intel_engine_cs *e, unsigned r)
@@ -143,10 +146,46 @@ static int intel_engine_stop_cs(struct intel_engine_cs *e)
 	if (scenario == 27 && writes == 2) return 1;
 	return 0;
 }
+#define intel_uc_uses_guc_submission(u) ((u)->submission)
+#define intel_uc_uses_guc_rc(u) ((u)->rc)
+static int resets, commits, disabled, sanitized;
+static bool check3_workers_idle(struct intel_gt *g)
+{ return g == &gt && scenario != 37 && !(scenario == 38 && commits); }
+static bool intel_guc_is_fw_running(struct intel_guc *g)
+{ return g == &gt.uc.guc && scenario != 39; }
+static int intel_guc_ct_rpm_check(struct intel_guc_ct *ct, bool commit)
+{
+	assert(forced && rpm && commit && !commits && ct == &gt.uc.guc.ct);
+	commits++;
+	if (scenario == 40) return -EBUSY;
+	if (scenario != 41) ++ct->rpm_epoch;
+	return 0;
+}
+static void intel_guc_disable_interrupts(struct intel_guc *g)
+{
+	assert(forced && !disabled && commits == 1 && g == &gt.uc.guc);
+	disabled++;
+	if (scenario != 42) g->interrupts.enabled = false;
+}
+static int intel_reset_guc(struct intel_gt *g)
+{
+	assert(g == &gt && disabled == 1 && !resets && !writes);
+	resets++;
+	if (scenario == 43) return -ETIMEDOUT;
+	if (scenario == 44) owned = 0;
+	return 0;
+}
+static void intel_guc_ct_sanitize(struct intel_guc_ct *ct)
+{
+	assert(ct == &gt.uc.guc.ct && resets == 1 && !sanitized);
+	sanitized++;
+	if (scenario != 45) ct->enabled = false;
+}
 #include "quiesce.h"
 static void setup(int n)
 {
 	scenario = n;
+	resets = commits = disabled = sanitized = 0;
 	writes = reads = fault = pending = rpm = forced = 0;
 	owned = 1;
 	memset(&gpu, 0, sizeof(gpu));
@@ -171,7 +210,15 @@ static void setup(int n)
 	trial = (struct i915n_check3){ .i915=&gpu, .stopping=true, .cpu_revoked=true };
 	trial.session.live = true;
 	trial.session.last.grant.generation = 1;
+	if (n >= 37) {
+		gt.uc.active = gt.uc.guc.ct.enabled = gt.uc.guc.interrupts.enabled = true;
+		gt.uc.guc.interrupts.disable = intel_guc_disable_interrupts;
+	}
 	switch (n) {
+	case 47: gt.uc.submission = true; break;
+	case 48: gt.uc.rc = true; break;
+	case 49: gt.uc.guc.tlb_pending = 1; break;
+	case 50: gt.uc.guc.stalled_request = 1; break;
 	case 1: owned = 0; break;
 	case 2: trial.cpu_revoked = false; break;
 	case 3: gpu.i915n.submission_gate++; break;
@@ -200,7 +247,7 @@ int main(void)
 	rings[1].reg[0] = 0;
 	assert(check3_halt(&trial) == -EIO && fault && writes == 3);
 	assert(!rpm && !forced);
-	for (int n = 1; n <= 36; ++n) {
+	for (int n = 1; n <= 50; ++n) {
 		setup(n);
 		int rc = check3_halt(&trial);
 		assert(rc < 0 && !trial.halted && !rpm && !forced);
@@ -210,6 +257,11 @@ int main(void)
 		if (n == 23) assert(writes == 2 && reads == 3);
 		if (n == 1 || n == 10) assert(rc == -EBUSY);
 	}
-	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.");
+	setup(51);
+	assert(!check3_halt(&trial) && trial.halted && trial.aux_stopped);
+	assert(!check3_halt(&trial) && writes == 3 && reads == 36 && !fault);
+	assert(commits == 1 && disabled == 1 && resets == 1 && sanitized == 1);
+	puts("Auxiliary GuC: CT epoch, disable, domain reset and dual MIA read verified once on retry. RAM only.");
+	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 50 refusals, wake references balanced. RAM only.");
 	return 0;
 }

@@ -45,6 +45,9 @@ code += bodies('uc/intel_guc_ct.c',
     'static inline struct intel_guc *ct_to_guc(', 'struct ct_request {',
     'static u32 ct_get_next_fence(', 'static int ct_write(',
     'int intel_guc_ct_send_nb_epoch(', 'static int ct_send(')
+if 'static bool check3_workers_idle(' in (gt.parent/'i915n_check3.inc').read_text():
+    code += bodies('../i915n_check3.inc','static bool check3_workers_idle(')
+    code += '#define HAVE_CHECK3_WORKERS 1\n'
 print('scheduler bodies SHA256', hashlib.sha256(code.encode()).hexdigest())
 Path('scheduler.inc').write_text(code)
 PY

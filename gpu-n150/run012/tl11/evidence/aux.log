@@ -1,0 +1,42 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> e65a9c73ff83cee44cdb86a18842208dbc968879 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> ae860a520ff3137688657cf4fc0ab2924c9ee1ff verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> e65a9c73ff83cee44cdb86a18842208dbc968879 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> ae860a520ff3137688657cf4fc0ab2924c9ee1ff verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Auxiliary GuC: CT epoch, disable, domain reset and dual MIA read verified once on retry. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 50 refusals, wake references balanced. RAM only.
+scheduler bodies SHA256 fd4cc02725e9cf806bb7891b2f8744a490c61a7a6dfac6d832ded0071574636f
+late CSB reads=0 resets=0 dequeue=0 puts=0 kicks=0
+late GuC reset=0 PM probes=0 stats=0
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CT nb=0 phase=15 rc=-19 tail=2 ring=1 unguarded=0
+CT nb=1 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CPU scheduler scenarios verified: 34
+Auxiliary GuC: CT epoch, disable, domain reset and dual MIA read verified once on retry. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 50 refusals, wake references balanced. RAM only.
+scheduler bodies SHA256 fd4cc02725e9cf806bb7891b2f8744a490c61a7a6dfac6d832ded0071574636f
+late CSB reads=0 resets=0 dequeue=0 puts=0 kicks=0
+late GuC reset=0 PM probes=0 stats=0
+CT nb=0 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=0 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CT nb=0 phase=15 rc=-19 tail=2 ring=1 unguarded=0
+CT nb=1 phase=12 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=13 rc=-19 tail=0 ring=0 unguarded=0
+CT nb=1 phase=14 rc=-19 tail=2 ring=0 unguarded=0
+CPU scheduler scenarios verified: 34
+paired A0 10 ELF and depfile pairs
+headless 5 f57e1e230a858855b515d82db91542906156ec31f3fda3cc8c4b3ece4f4a0f27
+display 5 03cefb5dd5509d7a6621b010ef05bfec0c4f4a84b65bd3f184dc84397882ded6
+paired A1 10 ELF and depfile pairs
+headless 5 7ef7b1de90b7885c5212b4f634e47dd58578ff249141fa38954f4177ffe464ac
+display 5 79e438bf6f627b1c272982ad942ec0b7e79136fd692b00cde50791cc9c208070

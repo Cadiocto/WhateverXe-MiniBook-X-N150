@@ -398,6 +398,9 @@ static void check_pending(void)
 		case 4: sched.tasklet.state = BIT(TASKLET_STATE_SCHED); break;
 		case 5: el->i915n_reset_post[3] = &rq[3]; break;
 		}
+#ifdef HAVE_CHECK3_WORKERS
+		CHECK(!check3_workers_idle(&instance));
+#endif
 		CHECK(retain(true, -EIO) == -EIO);
 		CHECK(live.i915n.stop_observed & I915N_STOP_WORK);
 		CHECK(!!(live.i915n.stop_observed & I915N_STOP_GUC) == (p < 4));
