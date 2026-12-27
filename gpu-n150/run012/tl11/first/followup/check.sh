@@ -5,6 +5,9 @@ set -euo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "${1:?pass staged A0 or A1}" && pwd)
+[[ $# == 1 || $# == 2 ]]
+record=()
+if [[ $# == 2 ]]; then record=("$(realpath -e "$2")"); fi
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 cd "$t"
@@ -56,4 +59,4 @@ PY
 "${CC:-cc}" -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer \
     -fsanitize=undefined -fno-sanitize-recover=all -I. -I"$i" \
     -I"$src/usr/src/contrib/linux/include/uapi/drm" "$here/unit.c" -o unit
-timeout 15s ./unit
+timeout 15s ./unit "${record[@]}"

@@ -2,6 +2,7 @@
 /* VPP dma-buf -> Iris EGLImage -> TL11 rotation -> checked X Present.
  * Never open a device, acquire DRM master, attach a driver or change modes. */
 #include "present.h"
+#include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,6 +11,24 @@
 
 #ifdef N150_HOST_ADAPTER
 #define GL_RENDERER 0x1f01
+#define XCB_PRESENT_OPTION_COPY 2
+#define XCB_PRESENT_EVENT_MASK_COMPLETE_NOTIFY 2
+#define XCB_PRESENT_COMPLETE_NOTIFY 1
+#define XCB_PRESENT_COMPLETE_KIND_PIXMAP 0
+#define XCB_PRESENT_COMPLETE_MODE_COPY 0
+#define XCB_PRESENT_COMPLETE_MODE_SKIP 2
+#define XCB_PRESENT_COMPLETE_MODE_SUBOPTIMAL_COPY 3
+typedef struct {
+    uint8_t response_type,extension;
+    uint16_t sequence;
+    uint32_t length;
+    uint16_t event_type;
+    uint8_t kind,mode;
+    uint32_t event,window,serial;
+    uint64_t ust;
+    uint32_t full_sequence;
+    uint64_t msc;
+} __attribute__((packed)) xcb_present_complete_notify_event_t;
 struct gbm_device;
 extern struct gbm_device *gbm_bo_get_device(struct gbm_bo *);
 extern int gbm_device_get_fd(struct gbm_device *);
@@ -24,6 +43,8 @@ extern void *xcb_register_for_special_xge(xcb_connection_t *,struct xcb_extensio
 extern void *xcb_poll_for_special_event(xcb_connection_t *,void *);
 extern void xcb_unregister_for_special_event(xcb_connection_t *,void *);
 #endif
+
+_Static_assert(sizeof(xcb_present_complete_notify_event_t)==44,"XCB Present Complete");
 
 static int64_t
 now_us(void)
@@ -51,7 +72,7 @@ pause_until(int64_t start)
     if (start<0 || now<start || now-start>2000000)
         return -1;
     struct timespec t={0,500000};
-    return nanosleep(&t,NULL);
+    return nanosleep(&t,NULL) && errno!=EINTR ? -1 : 0;
 }
 
 static int
@@ -72,6 +93,22 @@ current(struct n150_frame *f)
     return f && f->connection && !xcb_connection_has_error(f->connection) &&
         f->context && f->context==eglGetCurrentContext() &&
         f->display && f->display==eglGetCurrentDisplay();
+}
+
+static int
+select_events(struct n150_frame *f, int complete)
+{
+    uint32_t mask=XCB_PRESENT_EVENT_MASK_IDLE_NOTIFY;
+    if (complete)
+        mask|=XCB_PRESENT_EVENT_MASK_COMPLETE_NOTIFY;
+    xcb_void_cookie_t cookie=xcb_present_select_input_checked(f->connection,
+        f->selector,f->window,mask);
+    if (!cookie.sequence || xcb_connection_has_error(f->connection))
+        return -1;
+    xcb_generic_error_t *error=xcb_request_check(f->connection,cookie);
+    int rc=error || xcb_connection_has_error(f->connection) ? -1 : 0;
+    free(error);
+    return rc;
 }
 
 int
@@ -107,7 +144,14 @@ n150_video_begin(struct n150_screen *s, struct n150_frame *f, struct n150_rotate
         return -1;
     s->events=xcb_register_for_special_xge(f->connection,&xcb_present_id,
                                          f->selector,&s->event_stamp);
-    return s->events ? 0 : -1;
+    if (!s->events)
+        return -1;
+    if (select_events(f,1)) {
+        xcb_unregister_for_special_event(f->connection,s->events);
+        s->events=NULL;
+        return -1;
+    }
+    return 0;
 }
 
 static int
@@ -121,6 +165,39 @@ release_input(struct n150_screen *s)
         s->input=NULL;
     }
     return 0;
+}
+
+/* Idle can precede Complete for a copy. Only Idle permits reuse. Complete
+ * reports the outcome and the server clock, not a physical panel scan. */
+static int
+observe(struct n150_screen *s, const void *event)
+{
+    struct n150_frame *f=s->frame;
+    if (n150_idle(f,f->connection,s->opcode,event)) {
+        s->idle++;
+        return 1;
+    }
+    const xcb_present_complete_notify_event_t *e=event;
+    if (!e || e->response_type!=35 || e->extension!=s->opcode ||
+        e->event_type!=XCB_PRESENT_COMPLETE_NOTIFY || e->length!=2 ||
+        e->event!=f->selector || e->window!=f->window || e->serial!=f->serial ||
+        e->kind!=XCB_PRESENT_COMPLETE_KIND_PIXMAP || s->completed>=s->submitted)
+        return 0;
+    if (e->mode==XCB_PRESENT_COMPLETE_MODE_SKIP) {
+        s->skipped++;
+    } else {
+        if (e->mode!=XCB_PRESENT_COMPLETE_MODE_COPY &&
+            e->mode!=XCB_PRESENT_COMPLETE_MODE_SUBOPTIMAL_COPY)
+            return 0;
+        if (s->completed==s->skipped) {
+            s->first_ust=e->ust;
+            s->first_msc=e->msc;
+        }
+        s->last_ust=e->ust;
+        s->last_msc=e->msc;
+    }
+    s->completed++;
+    return 1;
 }
 
 /* Cancel only local, unpresented work. The server alone can retire a pixmap. */
@@ -141,19 +218,18 @@ drain(struct n150_screen *s)
         if (result!=N150_PENDING || pause_until(start))
             return -1;
     }
-    while (f->phase==N150_PRESENT) {
+    while (f->phase==N150_PRESENT || s->completed<s->submitted) {
         void *event=xcb_poll_for_special_event(f->connection,s->events);
         if (event) {
-            int ok=n150_idle(f,f->connection,s->opcode,event);
+            int ok=observe(s,event);
             free(event);
             if (!ok)
                 return -1;
-            s->idle++;
         } else if (xcb_connection_has_error(f->connection) || pause_until(start)) {
             return -1;
         }
     }
-    if (f->phase!=N150_FREE || s->idle!=s->submitted)
+    if (f->phase!=N150_FREE || s->idle!=s->submitted || s->completed!=s->submitted)
         return -1;
     return release_input(s);
 }
@@ -164,7 +240,7 @@ n150_video_finish(struct n150_screen *s)
     if (!s || drain(s))
         return -1;
     int64_t now=now_us(),cpu=cpu_us();
-    if (now<s->wall_us || cpu<s->cpu_us)
+    if (now<s->wall_us || cpu<s->cpu_us || select_events(s->frame,0))
         return -1;
     xcb_unregister_for_special_event(s->frame->connection,s->events);
     s->events=NULL;
@@ -176,23 +252,32 @@ n150_video_finish(struct n150_screen *s)
 static int
 pace(struct n150_screen *s, int64_t pts)
 {
-    int64_t start=now_us();
-    if (start<0)
+    int64_t progress=now_us();
+    if (progress<0)
         return -1;
     if (!s->submitted) {
-        s->start_us=start;
+        s->start_us=progress;
         s->first_pts=pts;
     }
     for (;;) {
         int64_t clock, goal=pts;
+        int64_t now=now_us();
+        if (now<progress)
+            return -1;
         if (s->audio_clock) {
-            if (s->audio_clock(s->audio,&clock) || clock<0)
+            if (s->audio_clock(s->audio,&clock) || clock<s->last_audio_us)
+                return -1;
+            if (clock>s->last_audio_us)
+                progress=now;
+            s->last_audio_us=clock;
+            /* A sparse VFR stream may have a long gap. Only an external
+             * clock that stopped advancing is subject to the watchdog. */
+            if (clock<goal && now-progress>=2000000)
                 return -1;
         } else {
-            clock=now_us();
-            if (clock<s->start_us)
+            if (now<s->start_us)
                 return -1;
-            clock-=s->start_us;
+            clock=now-s->start_us;
             goal-=s->first_pts;
         }
         if (clock>=goal) {
@@ -200,9 +285,47 @@ pace(struct n150_screen *s, int64_t pts)
                 s->max_late_us=clock-goal;
             return 0;
         }
-        if (pause_until(start))
+        int64_t wait=goal-clock;
+        if (s->audio_clock && wait>10000)
+            wait=10000;
+        if (wait>500000)
+            wait=500000;
+        struct timespec t={0,wait*1000};
+        if (nanosleep(&t,NULL) && errno!=EINTR)
             return -1;
     }
+}
+
+/* n150_present permits flipping. With one BO that may hold the pixmap
+ * until a replacement is presented, preventing both reuse and final Idle.
+ * Keep the same geometry and ownership checks, request a vblank copy. */
+static int
+present_copy(struct n150_frame *f)
+{
+    xcb_connection_t *c=f->connection;
+    if (f->phase!=N150_READY || !c || !f->selector || !f->window || !f->pixmap ||
+        f->serial==UINT32_MAX || f->fence)
+        return -1;
+    xcb_generic_error_t *error=NULL;
+    xcb_get_geometry_reply_t *g=xcb_get_geometry_reply(c,xcb_get_geometry(c,f->window),&error);
+    int ok=!error && g && g->width==1200 && g->height==1920 && g->depth==24 &&
+        !xcb_connection_has_error(c);
+    free(error);
+    free(g);
+    if (!ok)
+        return -1;
+    f->phase=N150_HOLD;
+    xcb_void_cookie_t cookie=xcb_present_pixmap_checked(c,f->window,f->pixmap,
+        ++f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
+    if (!cookie.sequence || xcb_connection_has_error(c))
+        return -1;
+    error=xcb_request_check(c,cookie);
+    int rejected=error!=NULL;
+    free(error);
+    if (xcb_connection_has_error(c))
+        return -1;
+    f->phase=rejected ? N150_READY : N150_PRESENT;
+    return rejected ? -1 : 0;
 }
 
 int
@@ -247,7 +370,7 @@ n150_video_screen(void *opaque, const VADRMPRIMESurfaceDescriptor *p, int64_t pt
         if (result!=N150_PENDING || pause_until(start))
             return -1;
     }
-    if (release_input(s) || pace(s,pts) || n150_present(f))
+    if (release_input(s) || pace(s,pts) || present_copy(f))
         return -1;
     s->last_pts=pts;
     s->submitted++;

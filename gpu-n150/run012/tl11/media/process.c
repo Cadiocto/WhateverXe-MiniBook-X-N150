@@ -30,7 +30,7 @@ n150_output_valid(const VADRMPRIMESurfaceDescriptor *p)
     fprintf(stderr,"%s: %s\n",#call,vaErrorStr(_s)); goto done; } } while(0)
 
 static int
-check_image(VADisplay va, VASurfaceID out, const struct n150_nv12 *reference)
+check_image(VADisplay va, VASurfaceID out, const struct n150_source *source)
 {
     VAImage img={.image_id=VA_INVALID_ID};
     int n=vaMaxNumImageFormats(va), actual=0, rc=-1, mapped=0;
@@ -58,7 +58,8 @@ check_image(VADisplay va, VASurfaceID out, const struct n150_nv12 *reference)
     VA(vaMapBuffer(va,img.buf,&base));
     mapped=1;
     if (base)
-        rc=n150_check_colors(reference,(uint8_t *)base+img.offsets[0],img.pitches[0]);
+        rc=n150_check_matrix(source->reference,(uint8_t *)base+img.offsets[0],img.pitches[0],
+                             source->standard,source->range);
 done:
     if (mapped && vaUnmapBuffer(va,img.buf)!=VA_STATUS_SUCCESS)
         rc=-1;
@@ -103,15 +104,23 @@ n150_video_process(VADisplay va, const struct n150_source *source, int64_t pts,
     VARectangle dst;
     if (!va || !source || source->surface==VA_INVALID_SURFACE || !consumer ||
         n150_output_rect(source->width,source->height,&dst) ||
-        (source->reference && (source->width!=320 || source->height!=192)))
+        (source->standard!=VAProcColorStandardBT601 &&
+         source->standard!=VAProcColorStandardBT709) ||
+        (source->range!=VA_SOURCE_RANGE_REDUCED && source->range!=VA_SOURCE_RANGE_FULL) ||
+        ((source->top|source->left)&1) || source->left+source->width>8192 ||
+        source->top+source->height>8192 ||
+        (source->reference && (source->width!=320 || source->height!=192 ||
+                               source->left || source->top)))
         return -1;
-    VARectangle src={0,0,source->width,source->height};
+    VARectangle src={source->left,source->top,source->width,source->height};
     VAProcPipelineParameterBuffer pipe={
         .surface=source->surface, .surface_region=&src,
         .surface_color_standard=source->standard,
         .input_color_properties.color_range=source->range,
+        .input_color_properties.chroma_sample_location=source->chroma_siting,
         .output_region=&dst, .output_background_color=0xff000000,
-        .output_color_standard=VAProcColorStandardSRGB
+        .output_color_standard=VAProcColorStandardSRGB,
+        .output_color_properties.color_range=VA_SOURCE_RANGE_FULL
     };
     int rc=-1, exported=0;
     VA(vaCreateConfig(va,VAProfileNone,VAEntrypointVideoProc,NULL,0,&config));
@@ -124,7 +133,7 @@ n150_video_process(VADisplay va, const struct n150_source *source, int64_t pts,
     VA(submit);
     VA(end);
     VA(vaSyncSurface2(va,out,2000000000ULL));
-    if (source->reference && check_image(va,out,source->reference))
+    if (source->reference && check_image(va,out,source))
         goto done;
     VA(vaExportSurfaceHandle(va,out,VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_2,
         VA_EXPORT_SURFACE_READ_ONLY|VA_EXPORT_SURFACE_COMPOSED_LAYERS,&desc));

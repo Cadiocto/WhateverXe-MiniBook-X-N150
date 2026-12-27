@@ -29,3 +29,6 @@ src=("$m/decode.c" "$m/process.c" "$m/colors.c" "$m/present.c"
 "$cc" "${flags[@]}" -DN150_MEDIA_TEST "${src[@]}" -Wl,-z,now,-z,defs "${libs[@]}" -o "$out/probe"
 "$cc" "${flags[@]}" "$m/test.c" -L"$out" -Wl,-z,now,-z,defs -ln150video "${libs[@]}" -o "$out/check"
 LD_LIBRARY_PATH="$out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$out/check"
+"$cc" "${flags[@]}" "$m/timing.c" -L"$out" -Wl,-z,now,-z,defs -ln150video "${libs[@]}" -o "$out/timing"
+LD_LIBRARY_PATH="$out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$out/timing"
+"$out/probe" --test-metadata

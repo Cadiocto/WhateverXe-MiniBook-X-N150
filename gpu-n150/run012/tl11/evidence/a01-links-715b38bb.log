@@ -1,0 +1,56 @@
+8858f98dce82e8119e9806493f90ab1a81c836b398f34b49945071a2ee26fc4c  <WORK>/run/stock/rust/A0/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+8cc9bcda97fc64a56c702cf6c74b613a44207ee7963f32405674af006cbeb79b  <WORK>/run/stock/rust/A0-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+672c071f907f6943e40254f5eeec71d212d194634934034e8baf15b1b51f11f0  <WORK>/run/stock/rust/A1/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+0f76a4f2e9b75e434238078337b52f8c3840f62d8a7614f92eb7e27b410b0aaf  <WORK>/run/stock/rust/A1-private/x86_64-unknown-linux-gnu/debug/libdrm_module.a
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 158, 'display': 292} 546 errors 0
+A0 headless paired C and Rust symbol PASS
+A0 display paired C and Rust symbol PASS
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 165, 'display': 299} 560 errors 0
+A1 headless paired C and Rust symbol PASS
+A1 display paired C and Rust symbol PASS
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 158, 'display': 292} 546 errors 0
+0000000000014490 T lkpi_npe_prepare
+0000000000014570 T lkpi_npe_accept
+0000000000014860 T lkpi_npe_cancel
+                 U i_ddi_npe_bar_v1
+                 U i_ddi_npe_retire_v2
+                 U i_ddi_npe_dma_free_checked
+                 U drm_illumos_gem_revoke_mappings
+                 U drm_illumos_gem_revoke_mappings
+{'linuxkpi': 41, 'linuxkpi_selftest': 7, 'drm_helpers': 3, 'drm_helpers_test': 4, 'drm_kms': 41, 'headless': 165, 'display': 299} 560 errors 0
+0000000000014490 T lkpi_npe_prepare
+0000000000014570 T lkpi_npe_accept
+0000000000014860 T lkpi_npe_cancel
+                 U i_ddi_npe_bar_v1
+                 U i_ddi_npe_retire_v2
+                 U i_ddi_npe_dma_free_checked
+                 U drm_illumos_gem_revoke_mappings
+                 U drm_illumos_gem_revoke_mappings
+A0 headless private i915 driver TU + DRM Rust + Gate + PCI/DMA ld -r PASS
+d6d08a0912a8663880ae38ad8cd3fdda9843d6ee15c5ab17bd4a93570c3dbd84  <WORK>/run/stock/A0/headless.private.o
+A0 display private i915 driver TU + DRM Rust + Gate + PCI/DMA ld -r PASS
+9ac11f784d3f1197c4317da735b9f955ae16bfd56aaec61b58c5980a2909ff41  <WORK>/run/stock/A0/display.private.o
+A1 headless private i915 driver TU + DRM Rust + Gate + PCI/DMA ld -r PASS
+7a721ec83e00a59cc648f7042385b34f78f2134fc9ba92e6f8295624c0505766  <WORK>/run/stock/A1/headless.private.o
+A1 display private i915 driver TU + DRM Rust + Gate + PCI/DMA ld -r PASS
+8f5521288f116410b067b21d96b6de4c76656e2e5de3310bf965d227a754d2c5  <WORK>/run/stock/A1/display.private.o
+0000000000005d02 T i_ddi_npe_bar_v1
+0000000000007a21 T i_ddi_npe_offer_v1
+000000000000706b T i_ddi_npe_retire_v2
+000000000001d6b6 T i_ddi_npe_dma_free_checked
+0000000000009fc0 T i_ddi_npe_retire_pin_locked
+0000000000020f54 T i_ddi_npe_map_as_v1
+0000000000020f6b T i_ddi_npe_unload_v1
+00000000000016ae T npe_display_transfer
+00000000000171be T immu_retire_batch
+00000000000170b8 T immu_retire_confirm
+A0 headless paired headers + private Rust + Gate/PCI consumer resolution PASS
+d6d08a0912a8663880ae38ad8cd3fdda9843d6ee15c5ab17bd4a93570c3dbd84  <WORK>/run/paired/A0/headless.consumer.o
+A0 display paired headers + private Rust + Gate/PCI consumer resolution PASS
+9ac11f784d3f1197c4317da735b9f955ae16bfd56aaec61b58c5980a2909ff41  <WORK>/run/paired/A0/display.consumer.o
+A1 headless paired headers + private Rust + Gate/PCI consumer resolution PASS
+7a721ec83e00a59cc648f7042385b34f78f2134fc9ba92e6f8295624c0505766  <WORK>/run/paired/A1/headless.consumer.o
+A1 display paired headers + private Rust + Gate/PCI consumer resolution PASS
+8f5521288f116410b067b21d96b6de4c76656e2e5de3310bf965d227a754d2c5  <WORK>/run/paired/A1/display.consumer.o
+A0: TL11 dormant and buffer symbols consistent on Linux
+A1: TL11 dormant and buffer symbols consistent on Linux

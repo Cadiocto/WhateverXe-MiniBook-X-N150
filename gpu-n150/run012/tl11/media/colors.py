@@ -12,6 +12,21 @@ class NV12(c.Structure):
     _fields_ = [('y', c.c_void_p), ('uv', c.c_void_p), ('ys', c.c_uint), ('uvs', c.c_uint)]
 
 
+def matrices(lib, command, vf, src):
+    for matrix, standard in [('bt601', 1), ('bt709', 2)]:
+        for label, code in [('tv', 1), ('pc', 2)]:
+            filters = vf.replace('bt601',matrix).replace('in_range=tv','in_range='+label)
+            b = sp.check_output(command+['-vf',filters,'-frames:v','1','-f','rawvideo',
+                                         '-pix_fmt','bgra','pipe:1'], timeout=30)
+            if len(b)!=1920*1200*4:
+                raise ValueError('incomplete color fixture')
+            for m,r in [(standard,code),(3-standard,code),(standard,3-code)]:
+                rc = lib.n150_check_matrix(c.byref(src),b,7680,m,r)
+                if (rc==0) != (m==standard and r==code):
+                    raise ValueError(f'{matrix} {label} mismatch for VA standard {m}, range {r}')
+    print('CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified')
+
+
 def check(lib, clips, codec):
     file = clips/(codec+'.mkv')
     hashes = json.loads(file.with_suffix('.json').read_text())['nv12_sha256']
@@ -20,6 +35,9 @@ def check(lib, clips, codec):
     raw = sp.check_output(command+['-f','rawvideo','-pix_fmt','nv12','pipe:1'], timeout=30)
     vf = ('scale=1920:1152:flags=neighbor:in_color_matrix=bt601:in_range=tv:out_range=pc,'
           'format=bgra,pad=1920:1200:0:24:black')
+    if codec=='h264':
+        block = c.create_string_buffer(raw[:320*192*3//2])
+        matrices(lib,command,vf,NV12(c.addressof(block),c.addressof(block)+320*192,320,320))
     with sp.Popen(command+['-vf',vf,'-f','rawvideo','-pix_fmt','bgra','pipe:1'],stdout=sp.PIPE) as p:
         try:
             for index in range(12):
@@ -50,5 +68,7 @@ if __name__ == '__main__':
     lib = c.CDLL(str(Path(sys.argv[1]).resolve()))
     lib.n150_check_colors.argtypes = [c.POINTER(NV12),c.c_char_p,c.c_uint32]
     lib.n150_check_colors.restype = c.c_int
+    lib.n150_check_matrix.argtypes = lib.n150_check_colors.argtypes+[c.c_int,c.c_uint8]
+    lib.n150_check_matrix.restype = c.c_int
     for codec in ('h264','hevc','vp9','av1'):
         check(lib, Path(sys.argv[2]), codec)

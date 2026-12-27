@@ -5,6 +5,7 @@
 #include <X11/extensions/Xrender.h>
 #include <X11/Xutil.h>
 #include <assert.h>
+#include <errno.h>
 #include <stdio.h>
 #include <time.h>
 #include <stdlib.h>
@@ -55,6 +56,108 @@ static int compare(const void *a,const void *b)
     uint64_t x=*(const uint64_t *)a, y=*(const uint64_t *)b;
     return (x>y)-(x<y);
 }
+/* Exercise the copy path and compositor queue in two visible windows on
+ * the same X screen. Serial numbers deliberately coincide across windows.
+ * Both stages request Copy so that each frame can be read back in isolation. */
+struct stage {
+    struct n150_present_pair q;
+    Window window;
+    XID eid;
+    Pixmap pixmap[2];
+    Picture picture[2];
+};
+
+static uint64_t copy_frame(Display *d,int op,struct stage *s,unsigned b,unsigned index)
+{
+    uint32_t seq=n150_reserve(&s->q,b,s->pixmap[b]);
+    assert(seq==index+1);
+    XPresentPixmap(d,s->window,s->pixmap[b],seq,None,None,0,0,None,None,None,
+                   PresentOptionCopy,0,0,0,NULL,0);
+    XFlush(d);
+    uint64_t ust=0;
+    while(!n150_available(&s->q,b)) {
+        XEvent ev;
+        XNextEvent(d,&ev);
+        if(ev.type!=GenericEvent || ev.xcookie.extension!=op ||
+           !XGetEventData(d,&ev.xcookie)) continue;
+        if(ev.xcookie.evtype==PresentCompleteNotify) {
+            XPresentCompleteNotifyEvent *c=ev.xcookie.data;
+            assert(n150_complete(&s->q,s->eid,s->window,c));
+            assert(c->mode==PresentCompleteModeCopy);
+            ust=c->ust;
+        } else if(ev.xcookie.evtype==PresentIdleNotify) {
+            assert(n150_idle_pixmap(&s->q,s->eid,s->window,ev.xcookie.data));
+        }
+        XFreeEventData(d,&ev.xcookie);
+    }
+    return ust;
+}
+
+static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt)
+{
+    enum { W=320,H=192,N=36 };
+    struct stage s[2]={0};
+    for(unsigned k=0;k<2;k++) {
+        s[k].window=XCreateSimpleWindow(d,RootWindow(d,screen),k*W,0,W,H,0,0,0);
+        XMapWindow(d,s[k].window);
+        s[k].eid=XPresentSelectInput(d,s[k].window,PresentIdleNotifyMask|PresentCompleteNotifyMask);
+        assert(s[k].eid);
+        for(unsigned b=0;b<=k;b++) {
+            s[k].pixmap[b]=XCreatePixmap(d,s[k].window,W,H,24);
+            s[k].picture[b]=XRenderCreatePicture(d,s[k].pixmap[b],fmt,0,NULL);
+        }
+    }
+    XSync(d,False);
+    Picture source=XRenderCreatePicture(d,s[0].window,fmt,0,NULL);
+    uint64_t delay[N],ust_delta[N],valid=0;
+    uint64_t start=usec(CLOCK_MONOTONIC);
+    for(unsigned j=0;j<N;j++) {
+        unsigned b=j&1;
+        assert(n150_available(&s[0].q,0) && n150_available(&s[1].q,b));
+        XRenderColor color={(j+1)*257,0,65535,65535};
+        XRenderFillRectangle(d,PictOpSrc,s[0].picture[0],&color,0,0,W,H);
+        uint64_t goal=start+40000ULL*j;
+        struct timespec deadline={goal/1000000,goal%1000000*1000};
+        int rc;
+        do {
+            rc=clock_nanosleep(CLOCK_MONOTONIC,TIMER_ABSTIME,&deadline,NULL);
+        } while(rc==EINTR);
+        assert(!rc);
+        uint64_t input=copy_frame(d,op,&s[0],0,j);
+        XRenderComposite(d,PictOpSrc,source,None,s[1].picture[b],0,0,0,0,0,0,W,H);
+        uint64_t output=copy_frame(d,op,&s[1],b,j);
+        delay[j]=usec(CLOCK_MONOTONIC)-goal;
+        if(input && output>=input) ust_delta[valid++]=output-input;
+        XImage *image=XGetImage(d,s[1].window,0,0,W,H,~0UL,ZPixmap);
+        assert(image);
+        for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+            assert((XGetPixel(image,x,y)&0xffffff)==(((j+1)<<16)|255));
+        XDestroyImage(image);
+    }
+    qsort(delay,N,sizeof(delay[0]),compare);
+    printf("25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. "
+           "PTS-to-output-event us p50=%llu p95=%llu p99=%llu\n",
+           (unsigned long long)delay[17],(unsigned long long)delay[34],
+           (unsigned long long)delay[35]);
+    if(valid==N) {
+        qsort(ust_delta,N,sizeof(ust_delta[0]),compare);
+        printf("X server input-to-output UST delta us p50=%llu p95=%llu p99=%llu\n",
+               (unsigned long long)ust_delta[17],(unsigned long long)ust_delta[34],
+               (unsigned long long)ust_delta[35]);
+    } else {
+        puts("X server UST unavailable or nonmonotonic");
+    }
+    XRenderFreePicture(d,source);
+    for(unsigned k=0;k<2;k++) {
+        XPresentFreeInput(d,s[k].window,s[k].eid);
+        for(unsigned b=0;b<=k;b++) {
+            XRenderFreePicture(d,s[k].picture[b]);
+            XFreePixmap(d,s[k].pixmap[b]);
+        }
+        XDestroyWindow(d,s[k].window);
+    }
+}
+
 int main(int argc, char **argv)
 {
     enum { W=1920,H=1200,N=120 };
@@ -136,6 +239,7 @@ int main(int argc, char **argv)
     XPresentFreeInput(d,w,eid);
     for(unsigned b=0;b<2;b++) { XRenderFreePicture(d,pict[b]); XFreePixmap(d,p[b]); }
     XDestroyWindow(d,w);
+    movie(d,op,screen,fmt);
     XCloseDisplay(d);
     return 0;
 }

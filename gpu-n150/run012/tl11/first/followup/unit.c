@@ -162,8 +162,9 @@ static int observe(struct i915_request *rq, struct drm_i915_gem_object *o,
 #define __illumos__ 1
 #define IMMU_NPE_RETIRE 1
 #include "extracted.h"
+#include "record.h"
 
-int main(void)
+int main(int argc, char **argv)
 {
 	struct drm_i915_private d = { .i915n.phase = I915N_LIVE };
 	struct i915n_check3 *c = &d.i915n.check3;
@@ -213,6 +214,9 @@ int main(void)
 	};
 	assert(!i915n_check3_claim(&eb)); /* unreserved driver is unchanged */
 	c->owner = &ops;
+	assert(argc == 1 || argc == 2);
+	if (argc == 2)
+		replay_iris(argv[1], eb);
 	assert(!add_fence_array(&eb));
 	assert(so.refs == 1 && eb.i915n_signal_handle == so.id);
 	signal.handle++; /* must not be re-read after copyin */

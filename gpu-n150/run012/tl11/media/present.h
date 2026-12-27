@@ -15,8 +15,10 @@ struct n150_screen {
     uint8_t opcode;
     uint32_t event_stamp;
     int64_t first_pts,start_us,last_pts,max_late_us;
-    uint64_t submitted,idle;
-    int64_t wall_us,cpu_us; /* from begin through the last observed idle */
+    uint64_t submitted,idle,completed,skipped;
+    uint64_t first_ust,last_ust,first_msc,last_msc;
+    int64_t last_audio_us;
+    int64_t wall_us,cpu_us; /* from begin through the last Complete and Idle */
     int (*audio_clock)(void *,int64_t *media_us);
     void *audio;
 };

@@ -30,9 +30,13 @@ struct n150_source {
     VAProcColorStandardType standard;
     uint8_t range;
     const struct n150_nv12 *reference;
+    uint16_t left,top;
+    uint8_t chroma_siting;
 };
 int n150_video_process(VADisplay, const struct n150_source *, int64_t,
     n150_video_output *, void *);
 int n150_output_rect(uint32_t, uint32_t, VARectangle *);
 int n150_check_colors(const struct n150_nv12 *, const uint8_t *, uint32_t);
+int n150_check_matrix(const struct n150_nv12 *, const uint8_t *, uint32_t,
+    VAProcColorStandardType, uint8_t);
 #endif

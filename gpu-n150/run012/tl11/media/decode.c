@@ -132,13 +132,60 @@ digest(const AVFrame *f, int64_t pts, int hardware)
     return putchar('\n')==EOF ? -1 : 0;
 }
 
+/* Hardware frames keep top/left crop metadata after FFmpeg applies the
+ * right and bottom edges. Preserve the active area and the chroma origin. */
+static int
+frame_source(const AVFrame *f, struct n150_source *src)
+{
+    static const uint8_t siting[]={
+        [AVCHROMA_LOC_UNSPECIFIED]=VA_CHROMA_SITING_UNKNOWN,
+        [AVCHROMA_LOC_LEFT]=VA_CHROMA_SITING_HORIZONTAL_LEFT|VA_CHROMA_SITING_VERTICAL_CENTER,
+        [AVCHROMA_LOC_CENTER]=VA_CHROMA_SITING_HORIZONTAL_CENTER|VA_CHROMA_SITING_VERTICAL_CENTER,
+        [AVCHROMA_LOC_TOPLEFT]=VA_CHROMA_SITING_HORIZONTAL_LEFT|VA_CHROMA_SITING_VERTICAL_TOP,
+        [AVCHROMA_LOC_TOP]=VA_CHROMA_SITING_HORIZONTAL_CENTER|VA_CHROMA_SITING_VERTICAL_TOP,
+        [AVCHROMA_LOC_BOTTOMLEFT]=VA_CHROMA_SITING_HORIZONTAL_LEFT|VA_CHROMA_SITING_VERTICAL_BOTTOM,
+        [AVCHROMA_LOC_BOTTOM]=VA_CHROMA_SITING_HORIZONTAL_CENTER|VA_CHROMA_SITING_VERTICAL_BOTTOM
+    };
+    if (f->width<=0 || f->height<=0 || f->width>8192 || f->height>8192 ||
+        f->crop_left>=(size_t)f->width || f->crop_top>=(size_t)f->height ||
+        f->crop_right || f->crop_bottom ||
+        ((f->width|f->height|f->crop_top|f->crop_left)&1) ||
+        (unsigned)f->chroma_location>=sizeof(siting)/sizeof(siting[0]) ||
+        (unsigned)f->color_range>=AVCOL_RANGE_NB ||
+        f->color_trc==AVCOL_TRC_SMPTE2084 || f->color_trc==AVCOL_TRC_ARIB_STD_B67 ||
+        f->color_primaries==AVCOL_PRI_BT2020)
+        return -1;
+    *src=(struct n150_source){
+        .left=f->crop_left,.top=f->crop_top,
+        .width=f->width-f->crop_left,.height=f->height-f->crop_top,
+        .chroma_siting=siting[f->chroma_location],
+        .range=f->color_range==AVCOL_RANGE_JPEG?VA_SOURCE_RANGE_FULL:VA_SOURCE_RANGE_REDUCED
+    };
+    switch (f->colorspace) {
+    case AVCOL_SPC_SMPTE170M: case AVCOL_SPC_BT470BG:
+        src->standard=VAProcColorStandardBT601;
+        break;
+    case AVCOL_SPC_BT709:
+        src->standard=VAProcColorStandardBT709;
+        break;
+    case AVCOL_SPC_UNSPECIFIED:
+        src->standard=src->height>576?VAProcColorStandardBT709:VAProcColorStandardBT601;
+        break;
+    default:
+        return -1;
+    }
+    return 0;
+}
+
 static int
 picture(struct decoder *s, AVFrame *f)
 {
-    if (f->width<=0 || f->width>8192 || f->height<=0 || f->height>8192 ||
-        (f->width|f->height)&1 || (f->flags&AV_FRAME_FLAG_INTERLACED) ||
+    struct n150_source src;
+    if (frame_source(f,&src) || (f->flags&AV_FRAME_FLAG_INTERLACED) ||
         (f->sample_aspect_ratio.num && f->sample_aspect_ratio.num!=f->sample_aspect_ratio.den) ||
-        (!s->playback && (f->width!=320 || f->height!=192 || s->count>=12)) ||
+        (!s->playback && (src.left || src.top || src.width!=320 || src.height!=192 ||
+            src.standard!=VAProcColorStandardBT601 || src.range!=VA_SOURCE_RANGE_REDUCED ||
+            s->count>=12)) ||
         f->best_effort_timestamp==AV_NOPTS_VALUE ||
         f->decode_error_flags || (f->flags&AV_FRAME_FLAG_CORRUPT) ||
         s->ctx->profile!=s->type->profile)
@@ -161,27 +208,9 @@ picture(struct decoder *s, AVFrame *f)
     VASurfaceID id=(VASurfaceID)(uintptr_t)f->data[3];
     if (id==VA_INVALID_SURFACE || vaSyncSurface2(s->va,id,2000000000ULL)!=VA_STATUS_SUCCESS)
         return -1;
-    struct n150_source src={
-        .surface=id,.width=f->width,.height=f->height,
-        .range=f->color_range==AVCOL_RANGE_JPEG?VA_SOURCE_RANGE_FULL:VA_SOURCE_RANGE_REDUCED
-    };
-    switch (f->colorspace) {
-    case AVCOL_SPC_SMPTE170M: case AVCOL_SPC_BT470BG:
-        src.standard=VAProcColorStandardBT601;
-        break;
-    case AVCOL_SPC_BT709:
-        src.standard=VAProcColorStandardBT709;
-        break;
-    case AVCOL_SPC_UNSPECIFIED:
-        src.standard=f->height>576?VAProcColorStandardBT709:VAProcColorStandardBT601;
-        break;
-    default:
-        return -1;
-    }
+    src.surface=id;
     if (s->playback)
         return n150_video_process(s->va,&src,pts,s->consume,s->opaque);
-    if (src.standard!=VAProcColorStandardBT601 || src.range!=VA_SOURCE_RANGE_REDUCED)
-        return -1;
     AVFrame *copy=av_frame_alloc();
     if (!copy)
         return -1;
@@ -302,8 +331,38 @@ int
 main(int argc, char **argv)
 {
     struct decoder s={0};
+    if (argc==2 && !strcmp(argv[1],"--test-metadata")) {
+        AVFrame f={.width=1928,.height=1088,.crop_left=8,.crop_top=8,
+            .chroma_location=AVCHROMA_LOC_LEFT,.colorspace=AVCOL_SPC_UNSPECIFIED,
+            .color_range=AVCOL_RANGE_JPEG};
+        struct n150_source src;
+        if (frame_source(&f,&src) || src.left!=8 || src.top!=8 ||
+            src.width!=1920 || src.height!=1080 || src.standard!=VAProcColorStandardBT709 ||
+            src.range!=VA_SOURCE_RANGE_FULL ||
+            src.chroma_siting!=(VA_CHROMA_SITING_HORIZONTAL_LEFT|VA_CHROMA_SITING_VERTICAL_CENTER))
+            return 1;
+        f.crop_top=7;
+        if (!frame_source(&f,&src))
+            return 1;
+        f.crop_top=1088;
+        if (!frame_source(&f,&src))
+            return 1;
+        f.crop_top=8;
+        f.color_trc=AVCOL_TRC_SMPTE2084;
+        if (!frame_source(&f,&src))
+            return 1;
+        f.color_trc=AVCOL_TRC_ARIB_STD_B67;
+        if (!frame_source(&f,&src))
+            return 1;
+        puts("Active crop, BT.709 full range, chroma siting and HDR refusals verified");
+        return 0;
+    }
     if (argc!=4)
         return 2;
+    if (!strcmp(argv[1],"--cpu-playback")) {
+        s.playback=1;
+        return decode(&s,-1,argv[3],argv[2],0)!=0;
+    }
     if (!strcmp(argv[1],"--cpu-reference"))
         return decode(&s,-1,argv[3],argv[2],0)!=0;
     if (!strcmp(argv[1],"--ihd-fd3"))

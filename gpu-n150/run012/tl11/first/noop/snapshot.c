@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: MIT
+ * CPU-only observation of the call to Mesa's no-op i915 shim. Never
+ * interprets, executes or writes through GPU virtual addresses. */
+#include <errno.h>
+#include <string.h>
+#define C3_SHIM_LIMIT 512
+static unsigned n150_exec_count;
+static struct drm_i915_gem_execbuffer2 n150_args;
+static struct drm_i915_gem_exec_object2 n150_bos[C3_SHIM_LIMIT];
+static struct drm_i915_gem_exec_fence n150_fence;
+static int
+n150_shim_exec(int fd, unsigned long req, void *arg)
+{
+   const struct drm_i915_gem_execbuffer2 *a = arg;
+   fprintf(stderr, "CPU shim EXECBUFFER2 #%u flags=%#llx context=%llu objects=%u bytes=%u fences=%u\n",
+           ++n150_exec_count, (unsigned long long)a->flags,
+           (unsigned long long)a->rsvd1, a->buffer_count, a->batch_len, a->num_cliprects);
+   if (n150_exec_count != 1 || req != DRM_IOCTL_I915_GEM_EXECBUFFER2 ||
+       !a->buffer_count || a->buffer_count > C3_SHIM_LIMIT || a->num_cliprects != 1 ||
+       !a->buffers_ptr || !a->cliprects_ptr)
+      return -EINVAL;
+   n150_args = *a;
+   n150_args.buffers_ptr = n150_args.cliprects_ptr = 0;
+   memcpy(n150_bos, (void *)(uintptr_t)a->buffers_ptr, sizeof(*n150_bos) * a->buffer_count);
+   memcpy(&n150_fence, (void *)(uintptr_t)a->cliprects_ptr, sizeof(n150_fence));
+   if (getenv("N150_SHIM_FAIL")) {
+      errno = EINTR;
+      return -1;
+   }
+   return 0;
+}
+__attribute__((visibility("default"))) unsigned
+n150_shim_snapshot(unsigned ctx, unsigned handle, unsigned signal, FILE *save);
+unsigned
+n150_shim_snapshot(unsigned ctx, unsigned handle, unsigned signal, FILE *save)
+{
+   if (!save)
+      return n150_exec_count;
+   if (n150_exec_count != 1 || ctx != n150_args.rsvd1 ||
+       !handle || !signal || signal != n150_fence.handle)
+      abort();
+   if (fwrite(&handle, sizeof(handle), 1, save) != 1 ||
+       fwrite(&n150_args, sizeof(n150_args), 1, save) != 1 ||
+       fwrite(&n150_fence, sizeof(n150_fence), 1, save) != 1 ||
+       fwrite(n150_bos, sizeof(*n150_bos), n150_args.buffer_count, save) != n150_args.buffer_count)
+      abort();
+   return n150_exec_count;
+}

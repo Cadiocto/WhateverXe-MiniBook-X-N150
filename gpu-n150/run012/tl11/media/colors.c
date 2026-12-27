@@ -15,16 +15,34 @@ channel(int value)
 int
 n150_check_colors(const struct n150_nv12 *src, const uint8_t *base, uint32_t stride)
 {
+    return n150_check_matrix(src,base,stride,VAProcColorStandardBT601,VA_SOURCE_RANGE_REDUCED);
+}
+
+int
+n150_check_matrix(const struct n150_nv12 *src, const uint8_t *base, uint32_t stride,
+                  VAProcColorStandardType standard, uint8_t range)
+{
     unsigned count=0, saturated=0;
     if (!src || !src->y || !src->uv || !base || stride<1920*4 ||
-        src->y_stride<320 || src->uv_stride<320)
+        src->y_stride<320 || src->uv_stride<320 ||
+        (standard!=VAProcColorStandardBT601 && standard!=VAProcColorStandardBT709) ||
+        (range!=VA_SOURCE_RANGE_REDUCED && range!=VA_SOURCE_RANGE_FULL))
         return -1;
-    for (unsigned y=0;y<1200;y+=1199)
-        for (unsigned x=0;x<1920;x+=16) {
+    /* Coefficients scaled by 256, in B(U), G(U), G(V), R(V) order. */
+    static const int coeff[2][2][4]={
+        {{516,100,208,409},{454,88,183,359}},
+        {{541,55,136,459},{475,48,120,403}}
+    };
+    int full=range==VA_SOURCE_RANGE_FULL;
+    const int *c=coeff[standard==VAProcColorStandardBT709][full];
+    for (unsigned row=0;row<48;row++) {
+        unsigned y=row<24 ? row : 1152+row;
+        for (unsigned x=0;x<1920;x++) {
             const uint8_t *b=base+(size_t)y*stride+x*4;
             if (b[0]>2 || b[1]>2 || b[2]>2 || b[3]!=255)
                 return -1;
         }
+    }
     for (unsigned y=4;y<188;y+=4)
         for (unsigned x=4;x<316;x+=4) {
             const uint8_t *lum=src->y+(size_t)y*src->y_stride+x;
@@ -40,9 +58,10 @@ n150_check_colors(const struct n150_nv12 *src, const uint8_t *base, uint32_t str
             if (!flat)
                 continue;
             const uint8_t *b=base+(size_t)(24+6*y+3)*stride+(6*x+3)*4;
-            int l=298*((int)*lum-16), u=(int)uv[0]-128, v=(int)uv[1]-128;
-            if (abs(b[0]-channel(l+516*u))>5 || abs(b[1]-channel(l-100*u-208*v))>5 ||
-                abs(b[2]-channel(l+409*v))>5 || b[3]!=255)
+            int l=full ? 256*(int)*lum : 298*((int)*lum-16);
+            int u=(int)uv[0]-128, v=(int)uv[1]-128;
+            if (abs(b[0]-channel(l+c[0]*u))>5 || abs(b[1]-channel(l-c[1]*u-c[2]*v))>5 ||
+                abs(b[2]-channel(l+c[3]*v))>5 || b[3]!=255)
                 return -1;
             count++;
             saturated+=abs(u-v)>60;

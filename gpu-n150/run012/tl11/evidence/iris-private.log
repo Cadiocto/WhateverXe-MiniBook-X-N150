@@ -1,0 +1,57 @@
+[29/29] Linking target src/egl/libEGL.so.1.0.0
+f871c6ae1a893fc2e65ac8f36d1c7769ab1632bf4fc36881ab0062d29a4e961c  build/src/gallium/targets/dri/libgallium-26.2.7.so
+b2d804cbcc687002a60cf7deac530768ed6691f4573c900af322b041efe3070a  build/src/egl/libEGL.so.1.0.0
+82fbf6899e3cae5e413334f53eeef31e5fcc6ec83b968ca7f76d6730b87af1c6  build/src/mesa/glapi/es2api/libGLESv2.so.2.0.0
+a53da97f7d8f6310999dac78e3c3b2b41ff6b338146e0ede88174b1c28255ec1  build/src/gbm/libgbm.so.1.0.0
+ 0x0000000000000001 (NEEDED)             Shared library: [libgallium-26.2.7.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgallium-26.2.7.so]
+0000000000c1f8cb T n150_iris_check3_v1@@libgallium-26.2.7.so
+No current private Iris context, BEGIN refused before ioctl.
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport refusal PASS
+CPU CHECK-3 transport revision PASS
+CPU CHECK-3 transport close PASS
+CPU CHECK-3 transport copyout PASS
+CPU CHECK-3 transport slab PASS
+CPU CHECK-3 transport context PASS
+CPU CHECK-3 transport othergem PASS
+CPU CHECK-3 transport nofence PASS
+CPU CHECK-3 transport swap PASS
+CPU CHECK-3 transport early PASS
+CPU CHECK-3 transport stale PASS
+CPU CHECK-3 transport rcs1 PASS
+CPU CHECK-3 transport reset PASS
+CPU CHECK-3 transport repeat PASS
+CPU CHECK-3 transport drain PASS
+CPU CHECK-3 transport busy PASS
+671e20d66f9ffc64a201eebf223794e2d8c1e1925753371092e2a051e141a24c  <WORK>/check3/linked2/qualification.so
+	libgallium-26.2.7.so => <WORK>/check3/build/src/gallium/targets/dri/libgallium-26.2.7.so
+	libEGL.so.1 => <WORK>/check3/build/src/egl/libEGL.so.1
+	libGLESv2.so.2 => <WORK>/check3/build/src/mesa/glapi/es2api/libGLESv2.so.2
+	libgbm.so.1 => <WORK>/check3/build/src/egl/../gbm/libgbm.so.1
+Initializing DRM shim on /dev/dri/renderD128
+Unknown drm_i915_query_item id=5
+Unknown DRM_IOCTL_I915_GET_PARAM 59
+Unknown drm_i915_query_item id=7
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim matched context=1 target=14 signal=3. JOB denied.
+CPU shim op=3 err=-61
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=61 cleanup=61 sent=1 jobs=1 ends=1
+Initializing DRM shim on /dev/dri/renderD128
+Unknown drm_i915_query_item id=5
+Unknown DRM_IOCTL_I915_GET_PARAM 59
+Unknown drm_i915_query_item id=7
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=1 cleanup=61 sent=1 jobs=0 ends=1
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
