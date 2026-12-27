@@ -92,7 +92,7 @@ index 77ea8f15231e876c758ca6a1d26d0fa9c3a2c788..ed3d187de223c89c3e67d3a4015606dc
  			return (DDI_FAILURE);
  		}
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938ddc44fae 100644
+index 089419e048596d249ccc8edd98a372a62090d3aa..57a4d25571f923c9c2b74949cb7a30288fc27124 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
 @@ -1680,11 +1680,25 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
@@ -431,7 +431,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938
  		immu_retire_exit(dip, pdip);
  		return (ENOTSUP);
  	}
-@@ -2182,6 +2416,51 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2182,6 +2416,63 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  		immu_retire_exit(dip, pdip);
  		return (ok ? 0 : EBUSY);
  	}
@@ -443,7 +443,9 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938
 +	 */
 +	if (r->nr_screen && (op == IDLE || op == DRAIN)) {
 +		npe_source_t source = op == IDLE ? r->nr_idle : r->nr_drain;
-+		npe_sample_t event = { 0 };
++		npe_sample_t watermark = { 0 }, event = { 0 };
++		uint_t did = r->nr_did;
++		uint_t kind = op == IDLE ? NPE_ENGINE : NPE_FABRIC;
 +		uint_t bits = op == IDLE ?
 +		    NPE_GT | NPE_UC | NPE_IRQ_WORK | NPE_CLIENTS :
 +		    NPE_WRITES | NPE_READS | NPE_ORDERED;
@@ -457,7 +459,16 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938
 +			goto fault;
 +		r->nr_stage = IN_PROGRESS;
 +		immu_retire_exit(dip, pdip);
-+		error = source.read(source.cookie, &event);
++		/* Set the freshness floor after entering THIS phase. */
++		error = source.read(source.cookie, &watermark);
++		if (!error && watermark.origin == source.cookie &&
++		    watermark.gen == gen && watermark.dip == dip &&
++		    watermark.owner == grant && watermark.sid == 0x10 &&
++		    watermark.did == did && watermark.kind == kind &&
++		    watermark.serial >= source.baseline)
++			error = source.read(source.cookie, &event);
++		else
++			error = EIO;
 +		if (!immu_retire_enter(dip, pdip)) {
 +			(void) atomic_swap_uint(&a->na_quarantine, 1);
 +			return (EBUSY);
@@ -467,7 +478,8 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938
 +		    !immu_retire_pinned(dip, pdip) ||
 +		    event.gen != gen || event.dip != dip || event.owner != grant ||
 +		    event.origin != source.cookie || event.screen != r->nr_screen ||
-+		    event.serial <= source.baseline || event.did != r->nr_did ||
++		    watermark.screen != r->nr_screen || did != r->nr_did ||
++		    event.serial <= watermark.serial || event.did != did ||
 +		    event.sid != 0x10 || event.completed != bits ||
 +		    event.kind != (op == IDLE ? NPE_ENGINE : NPE_FABRIC))
 +			goto fault;
@@ -483,7 +495,7 @@ index 089419e048596d249ccc8edd98a372a62090d3aa..6137a138d53ff638018c28f046288938
  	if (!immu_retire_pinned(dip, pdip) || r->nr_stage != op - 1 ||
  	    r->nr_idle_gen != (op >= IDLE ? gen : 0) ||
  	    r->nr_qi_gen != (op >= DRAIN ? gen : 0) ||
-@@ -2254,6 +2533,12 @@ again:
+@@ -2254,6 +2545,12 @@ again:
  #if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
      defined(IMMU_NPE_RETIRE)
  	/* Also recheck after abandoning a reader for a writer. */

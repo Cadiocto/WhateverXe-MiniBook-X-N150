@@ -7,16 +7,23 @@ extern int advance(unsigned,uint64_t);
 static uint64_t ptes[2250], second_level[512];
 static pgtable_t *links[512];
 static npe_display_t scan;
-static int scenario,seen,reads;
+static int scenario,seen,reads,counts[3];
 static npe_retire_t *rec=&dev.devi_npe_audit.na_retire;
 static int sample(const void *p,npe_sample_t *s,unsigned kind)
 {
     CHECK(!locks && !rw && !depth && rec->nr_stage==6);
-    CHECK((kind==1 && !reads && !posts) || (kind==2 && reads==1 && posts==1));
+    CHECK((kind==1 && !posts) || (kind==2 && posts==1 && counts[1]));
     ++reads;
+    ++counts[kind];
     *s=(npe_sample_t){.dip=(void*)&dev,.owner=rec->nr_grant,.origin=p,
         .gen=rec->nr_gen,.serial=9,.screen=11,.did=7,.sid=16,.kind=kind,
         .completed=kind==1?15:112};
+    if (counts[kind]==1 && scenario!=53+(int)kind) {
+#ifndef BEFORE_WATERMARK
+        s->serial=8;
+        return 0;
+#endif
+    }
     if (scenario>=30 && (unsigned)((scenario-30)/10+1)==kind) {
         switch(scenario%10){
         case 0: return 5;
@@ -48,7 +55,7 @@ static int consume(dev_info_t *dip, void *arg)
     return err;
 }
 static int attempt(int i){
-    scenario=i;seen=reads=0;
+    scenario=i;seen=reads=counts[1]=counts[2]=0;
     second_level[511]=i==50?0x6003:0;
     links[511]=i==51?&unity:0;
     asr.hwpg_vaddr=(void*)second_level;
@@ -96,10 +103,10 @@ static int attempt(int i){
 int main(void)
 {
     uint64_t last=0;
-    for (int i=0;i<54;i++){
+    for (int i=0;i<56;i++){
         int err=attempt(i);
         CHECK(!locks && !depth && !rw && !posts && !refs);
-        if(i>=50){
+        if(i>=50 && i<54){
 #ifdef BEFORE_ROOT
             CHECK(!err && rec->nr_grant);
             outprint("Before root check: admitted non-pristine domain case %d (RAM)\n", i);
@@ -123,7 +130,15 @@ int main(void)
             continue;
         }
         CHECK(!err && !advance(0,last) && !advance(1,last));
-        if(i>=30 && i<40){
+#ifdef BEFORE_WATERMARK
+        if(i>=54) {
+            CHECK(!advance(2,last) && !advance(3,last) && !advance(4,last));
+            CHECK(!advance(5,last));
+            outprint("Before: a cached response despite the same lease generation was accepted, case %d\n", i);
+            continue;
+        }
+#endif
+        if((i>=30 && i<40) || i==54){
             CHECK(advance(2,last) && !rec->nr_idle_gen && !posts);
         } else {
             CHECK(!advance(2,last) && rec->nr_idle_gen==last && !advance(3,last));
@@ -135,6 +150,9 @@ int main(void)
     }
 #ifndef BEFORE_ROOT
     outprint("Four extra root refusals PASS.\n");
+#endif
+#ifndef BEFORE_WATERMARK
+    outprint("IDLE and DRAIN stale same-generation refusals PASS.\n");
 #endif
     outprint("NPE -> LKPI -> IMMU: 50 base RAM schedules. 27 refusals/cancels, 2 retained post-commit, 20 independent event failures, one terminal path. No hardware evidence.\n");
     return 0;
