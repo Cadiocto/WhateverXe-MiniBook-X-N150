@@ -1,0 +1,36 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> d7cf39512ae77bff9cc78b4d5e495f86aa86f920 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 77c9ce6ca8e0a8658b65b4b61ebda88c32aadea6 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> d7cf39512ae77bff9cc78b4d5e495f86aa86f920 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 77c9ce6ca8e0a8658b65b4b61ebda88c32aadea6 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7e4ca3d5cac929b93661fbbb394a06741b722ea0 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+paired A0 6 ELF and depfile pairs
+headless 3 bc9941f8a8a2a82fd22acc076c657d1ab519ec959d09b169fb7c60638bf90fdb
+display 3 d6fef41b61d36d246caa21de199aade65061c86cda4ed52bf60eafb907485af1
+paired A1 6 ELF and depfile pairs
+headless 3 b478889c991272ff35e8713c612aa98411de6f9adf80318dd12d85b0c3475b34
+display 3 c0edb3fbfe922426e001fb8bebc7b8d2420f0306ccf78e6130927ba401b6d904
+Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed

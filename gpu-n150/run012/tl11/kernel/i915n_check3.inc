@@ -137,6 +137,140 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
 	return 0;
 }
 
+/*
+ * Reserved headless CHECK-3 only. A successful return is a local veto
+ * removed, never an IMMU receipt. Do not reset the device or touch the
+ * display. A running GuC, a powered-down GT or a lost owner cannot be
+ * treated as an idle command streamer.
+ */
+#ifndef I915N_DISPLAY
+#include "gt/intel_engine.h"
+#include "gt/intel_engine_regs.h"
+#include "gt/uc/intel_guc_reg.h"
+
+static bool check3_ring_stopped(struct intel_engine_cs *engine)
+{
+	u32 mode, head, tail;
+
+	mode = ENGINE_READ_FW(engine, RING_MI_MODE);
+	head = ENGINE_READ_FW(engine, RING_HEAD);
+	tail = ENGINE_READ_FW(engine, RING_TAIL);
+	return mode != ~0U && head != ~0U && tail != ~0U &&
+	       (mode & (MODE_IDLE | STOP_RING)) == (MODE_IDLE | STOP_RING) &&
+	       (head & HEAD_ADDR) == (tail & TAIL_ADDR);
+}
+
+static bool check3_uc_held(struct intel_gt *gt)
+{
+	u32 status = intel_uncore_read_fw(gt->uncore, GUC_STATUS);
+
+	return status != ~0U && (status & GS_MIA_IN_RESET) &&
+	       !(status & GS_MIA_MASK) &&
+	       !READ_ONCE(gt->uc.guc.ct.enabled) &&
+	       !READ_ONCE(gt->uc.guc.ct.opening) &&
+	       !atomic_read(&gt->uc.guc.ct.requests.dispatching) &&
+	       !atomic_read(&gt->uc.guc.outstanding_submission_g2h);
+}
+#endif
+
+static int check3_halt(struct i915n_check3 *c)
+{
+#ifdef I915N_DISPLAY
+	return -EOPNOTSUPP;
+#else
+	struct drm_i915_private *i915 = c->i915;
+	struct i915n_lifetime *life = &i915->i915n;
+	struct intel_gt *gt = i915->gt[0];
+	struct intel_engine_cs *engine;
+	intel_wakeref_t wake;
+	unsigned int i, pass;
+	u32 mask, seq;
+	int err;
+
+	if (!lkpi_pci_busmaster_owned(to_pci_dev(i915->drm.dev)))
+		return -EBUSY; /* owner retries from the reserved thread */
+	if (!c->stopping || !c->cpu_revoked || !c->session.live ||
+	    !c->session.last.grant.generation ||
+	    atomic_read_acquire(&life->submission_gate) != I915N_SUBMIT_STOP ||
+	    !life->closed || life->phase != I915N_LIVE || !life->mmio_ready ||
+	    !life->irq_ready || life->irq_error || life->gt[0] != I915N_GT_READY ||
+	    !gt || gt->i915 != i915 || gt->info.id || !gt->uncore ||
+	    GRAPHICS_VER(i915) != 12 || !IS_ALDERLAKE_P(i915) ||
+	    intel_uc_uses_guc(&gt->uc) || intel_uc_uses_huc(&gt->uc) ||
+	    intel_gt_is_wedged(gt) || READ_ONCE(gt->reset.flags) ||
+	    lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) ||
+	    i915n_owner_status(i915, 0))
+		return -EIO;
+	for (i = 1; i < I915_MAX_GT; i++)
+		if (i915->gt[i] || life->gt[i] != I915N_GT_NONE)
+			return -EOPNOTSUPP;
+	mask = gt->info.engine_mask;
+	if (!(mask & BIT(RCS0)))
+		return -EIO;
+	seq = i915_reset_count(&i915->gpu_error);
+	wake = intel_runtime_pm_get_if_in_use(&i915->runtime_pm);
+	if (!wake)
+		return -EBUSY;
+	err = i915n_irq_stop(i915);
+	if (err)
+		goto put;
+	intel_uncore_forcewake_get(gt->uncore, FORCEWAKE_ALL);
+	/* First validate the entire engine set. Then stop each streamer.
+	 * Read back every ring again after the last stop. A delayed owner
+	 * retry can only recheck, never reissue, a completed stop. */
+	for (pass = 0; pass < 3; pass++) {
+		u32 seen = 0;
+
+		err = -EIO;
+		if (i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags) ||
+		    !check3_uc_held(gt))
+			goto out;
+		for (i = 0; i < I915_NUM_ENGINES; i++) {
+			engine = gt->engine[i];
+			if (!engine)
+				continue;
+			if (engine->id != i || !(mask & BIT(i)) ||
+			    engine->gt != gt || engine->i915 != i915 ||
+			    engine->uncore != gt->uncore || !engine->mmio_base ||
+			    !engine->sched_engine ||
+			    !i915_sched_engine_is_empty(engine->sched_engine) ||
+			    READ_ONCE(engine->retire) || life->requests[0][i] ||
+			    i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags))
+				goto out;
+			seen |= BIT(i);
+			if (!pass)
+				continue;
+			if (pass == 1 && !c->halted) {
+				int stop = intel_engine_stop_cs(engine);
+
+				if (stop) {
+					err = stop < 0 ? stop : -EIO;
+					goto out;
+				}
+			}
+			if (i915n_owner_status(i915, 0) || !check3_ring_stopped(engine))
+				goto out;
+		}
+		if (mask != seen || READ_ONCE(gt->info.engine_mask) != mask ||
+		    seq != i915_reset_count(&i915->gpu_error))
+			goto out;
+	}
+	if (!i915n_owner_status(i915, 0) && !READ_ONCE(gt->reset.flags) &&
+	    !atomic_read_acquire(&i915->irq_gate) && check3_uc_held(gt)) {
+		c->halted = true;
+		err = 0;
+	}
+out:
+	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
+put:
+	intel_runtime_pm_put(&i915->runtime_pm, wake);
+	if (err)
+		i915n_memory_fault(i915);
+	return err;
+#endif
+}
+
+
 static int check3_stop(void *arg, struct n150_c3_stop *stop)
 {
 	struct i915n_check3 *c = arg;
@@ -163,6 +297,9 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 		c->cpu_revoked = true;
 	}
 	/* Only the serialized PCI owner can revoke and release master. */
+	err = check3_halt(c);
+	if (err)
+		goto out;
 	err = c->owner->stop(i915, stop);
 	if (!err && (!lkpi_pci_io_closed(d) || !lkpi_pci_unbind_ok(d) ||
 		     lkpi_pci_busmaster_quarantined(d) || lkpi_pci_busmaster_owned(d) ||

@@ -40,6 +40,7 @@ struct i915n_check3_owner {
 };
 struct i915n_check3 {
 	struct mutex lock;
+	bool halted;
 	struct n150_check3_session session;
 	const struct i915n_check3_owner *owner;
 	struct drm_i915_private *i915;

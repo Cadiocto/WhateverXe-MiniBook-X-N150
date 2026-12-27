@@ -32,6 +32,7 @@ for a in A0 A1; do
     bash "$v/kernel/scheduler.sh" "$root" "$check/work/$a"
     bash "$v/kernel/consumed.sh" "$check/work/$a"
     bash "$v/kernel/cancel.sh" "$check/work/$a"
+    bash "$v/kernel/halt.sh" "$check/work/$a"
     bash "$v/kernel/words.sh" "$check/work/$a"
 done
 bash "$v/first/check.sh" "$out/check3" "$check/work"

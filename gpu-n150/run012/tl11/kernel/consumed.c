@@ -132,6 +132,12 @@ static int stop(struct drm_i915_private *d, struct n150_c3_stop *s)
 }
 static const struct owner authority = { valid, arm, stop };
 static const struct n150_check3_ops check3_ops;
+/* The engine controller has its own register-level fixture. */
+static int check3_halt(struct i915n_check3 *c)
+{
+	assert(c->stopping && c->cpu_revoked);
+	return 0;
+}
 #include "consumed.h"
 static int begin(void *a, const u32 *b, u32 ctx, struct n150_c3_grant *g)
 { (void)a; (void)b; (void)ctx; (void)g; assert(0); }

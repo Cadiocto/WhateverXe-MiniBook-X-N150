@@ -1,0 +1,215 @@
+/* SPDX-License-Identifier: MIT
+ * Exercise the production stop sequence. Register values and external
+ * kernel services are controlled observations, never hardware evidence. */
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+typedef uint32_t u32;
+typedef int intel_wakeref_t;
+#define I915_MAX_GT 2
+#define I915_NUM_ENGINES 4
+#define I915N_SUBMIT_STOP (1U << 30)
+#define BIT(i) (1U << (i))
+#define RCS0 0
+#define I915N_GT_NONE 0
+#define I915N_GT_READY 3
+#define I915N_LIVE 4
+#define RING_MI_MODE 0
+#define RING_HEAD 1
+#define RING_TAIL 2
+#define MODE_IDLE 0x200
+#define STOP_RING 0x100
+#define HEAD_ADDR 0x1ffffc
+#define TAIL_ADDR 0x1ffff8
+#define FORCEWAKE_ALL 255
+#define GUC_STATUS 0xc000
+#define GS_MIA_IN_RESET 1
+#define GS_MIA_MASK (7u << 16)
+#define READ_ONCE(v) (v)
+#define atomic_read(p) (*(p))
+#define atomic_read_acquire(p) (*(p))
+#define to_pci_dev(p) (p)
+#define GRAPHICS_VER(i) ((i)->gen)
+#define IS_ALDERLAKE_P(i) ((i)->adl)
+#define intel_uc_uses_guc(u) ((u)->active)
+#define intel_uc_uses_huc(u) ((u)->huc)
+#define intel_gt_is_wedged(g) ((g)->wedged)
+#define i915_reset_count(e) (*(e))
+#define i915_sched_engine_is_empty(p) (!*(p))
+#define ENGINE_READ_FW(e,r) read_register(e,r)
+struct drm_i915_private;
+struct intel_gt;
+struct intel_engine_cs {
+	unsigned id, mmio_base;
+	struct intel_gt *gt;
+	struct drm_i915_private *i915;
+	int *uncore, *sched_engine, retire;
+	u32 reg[3];
+};
+struct intel_gt {
+	struct drm_i915_private *i915;
+	struct { unsigned id; u32 engine_mask; } info;
+	struct { unsigned flags; } reset;
+	int *uncore;
+	bool wedged;
+	struct {
+		bool active, huc;
+		struct {
+			struct { bool enabled, opening;
+				struct { int dispatching; } requests;
+			} ct;
+			int outstanding_submission_g2h;
+		} guc;
+	} uc;
+	struct intel_engine_cs *engine[I915_NUM_ENGINES];
+};
+struct i915n_lifetime {
+	u32 submission_gate, phase, gt[I915_MAX_GT];
+	bool closed, mmio_ready, irq_ready;
+	int irq_error, requests[I915_MAX_GT][I915_NUM_ENGINES];
+};
+struct drm_i915_private {
+	struct { void *dev; } drm;
+	struct i915n_lifetime i915n;
+	struct intel_gt *gt[I915_MAX_GT];
+	unsigned gen, gpu_error;
+	int runtime_pm, irq_gate;
+	bool adl;
+};
+struct i915n_check3 {
+	struct drm_i915_private *i915;
+	bool stopping, cpu_revoked, halted;
+	struct { bool live; struct { struct { unsigned generation; } grant; } last; } session;
+};
+static struct drm_i915_private gpu;
+static struct intel_gt gt;
+static struct intel_engine_cs rings[3];
+static struct i915n_check3 trial;
+static int scenario, owned, pending, core, fault, rpm, forced, writes, reads;
+static bool lkpi_pci_busmaster_owned(void *d) { assert(d == &gpu); return owned; }
+static bool lkpi_pci_io_closed(void *d) { assert(d == &gpu); return fault; }
+static int i915n_owner_status(struct drm_i915_private *d, int rc)
+{ assert(d == &gpu); return fault || !owned ? -EIO : rc; }
+static int intel_runtime_pm_get_if_in_use(int *p)
+{ assert(!rpm && p == &gpu.runtime_pm); return rpm = scenario != 10; }
+static void intel_runtime_pm_put(int *p,int w)
+{ assert(p == &gpu.runtime_pm && rpm && w && !forced); rpm = 0; }
+static void intel_uncore_forcewake_get(int *u, unsigned m)
+{ assert(u == &core && m == FORCEWAKE_ALL && rpm && !forced); forced = 1; }
+static void intel_uncore_forcewake_put(int *u, unsigned m)
+{ assert(u == &core && m == FORCEWAKE_ALL && rpm && forced); forced = 0; }
+static int i915n_irq_stop(struct drm_i915_private *d)
+{
+	assert(d == &gpu && rpm && !forced);
+	if (scenario == 11) return -EIO;
+	d->irq_gate = scenario == 12;
+	return 0;
+}
+static void i915n_memory_fault(struct drm_i915_private *d)
+{ assert(d == &gpu && !forced && !rpm); fault = 1; }
+static u32 intel_uncore_read_fw(int *u, int r)
+{
+	assert(u == &core && r == GUC_STATUS && rpm && forced);
+	if (scenario == 13) return ~0U;
+	if (scenario == 14) return 0;
+	if (scenario == 15) return 1 | (1 << 16);
+	if (scenario == 16 && writes == 3) return 0;
+	return GS_MIA_IN_RESET;
+}
+static u32 read_register(struct intel_engine_cs *e, unsigned r)
+{
+	assert(forced && rpm && r < 3 && e->id < 3);
+	++reads;
+	if (scenario == 17 && reads == 10) return ~0U;
+	if (scenario == 18 && reads == 11) return 0x18;
+	if (scenario == 19 && reads == 18) return 0x40;
+	return e->reg[r];
+}
+static int intel_engine_stop_cs(struct intel_engine_cs *e)
+{
+	assert(rpm && forced && e->id == (unsigned)writes && writes < 3);
+	++writes;
+	e->reg[0] = MODE_IDLE | STOP_RING;
+	if (scenario == 20 && writes == 2) return -ETIMEDOUT;
+	if (scenario == 21 && writes == 1) e->reg[0] &= ~STOP_RING;
+	if (scenario == 22 && writes == 2) e->reg[0] &= ~MODE_IDLE;
+	if (scenario == 23 && writes == 2) owned = 0;
+	if (scenario == 24 && writes == 3) ++gpu.gpu_error;
+	if (scenario == 25 && writes == 1) gt.info.engine_mask ^= 4;
+	if (scenario == 26 && writes == 2) gt.reset.flags = 1;
+	if (scenario == 27 && writes == 2) return 1;
+	return 0;
+}
+#include "quiesce.h"
+static void setup(int n)
+{
+	scenario = n;
+	writes = reads = fault = pending = rpm = forced = 0;
+	owned = 1;
+	memset(&gpu, 0, sizeof(gpu));
+	memset(&gt, 0, sizeof(gt));
+	gpu.drm.dev = &gpu;
+	gpu.gt[0] = &gt;
+	gpu.gen = 12;
+	gpu.adl = true;
+	gpu.i915n = (struct i915n_lifetime){
+	    .submission_gate = I915N_SUBMIT_STOP, .phase = I915N_LIVE,
+	    .gt = { I915N_GT_READY }, .closed = true,
+	    .mmio_ready = true, .irq_ready = true };
+	gt.i915 = &gpu;
+	gt.info.engine_mask = 7;
+	gt.uncore = &core;
+	for (unsigned i = 0; i < 3; ++i) {
+		gt.engine[i] = &rings[i];
+		rings[i] = (struct intel_engine_cs){
+		    .id=i, .mmio_base=0x2000*(i+1), .gt=&gt, .i915=&gpu,
+		    .uncore=&core, .sched_engine=&pending, .reg={0,8,8} };
+	}
+	trial = (struct i915n_check3){ .i915=&gpu, .stopping=true, .cpu_revoked=true };
+	trial.session.live = true;
+	trial.session.last.grant.generation = 1;
+	switch (n) {
+	case 1: owned = 0; break;
+	case 2: trial.cpu_revoked = false; break;
+	case 3: gpu.i915n.submission_gate++; break;
+	case 4: gt.uc.active = true; break;
+	case 5: gt.uc.huc = true; break;
+	case 6: gt.wedged = true; break;
+	case 7: gpu.gt[1] = &gt; break;
+	case 8: gt.info.engine_mask = 6; break;
+	case 9: gt.engine[2] = NULL; break;
+	case 28: gt.uc.guc.ct.enabled = true; break;
+	case 29: gt.uc.guc.ct.requests.dispatching = 1; break;
+	case 30: pending = 1; break;
+	case 31: rings[2].id = 1; break;
+	case 32: gpu.i915n.requests[0][2] = 1; break;
+	case 33: gt.uc.guc.outstanding_submission_g2h = 1; break;
+	case 34: trial.session.last.grant.generation = 0; break;
+	case 35: gpu.i915n.irq_ready = false; break;
+	case 36: gt.uc.guc.ct.opening = true; break;
+	}
+}
+int main(void)
+{
+	setup(0);
+	assert(!check3_halt(&trial) && trial.halted && writes == 3 && reads == 18);
+	assert(!check3_halt(&trial) && writes == 3 && reads == 36);
+	rings[1].reg[0] = 0;
+	assert(check3_halt(&trial) == -EIO && fault && writes == 3);
+	assert(!rpm && !forced);
+	for (int n = 1; n <= 36; ++n) {
+		setup(n);
+		int rc = check3_halt(&trial);
+		assert(rc < 0 && !trial.halted && !rpm && !forced);
+		if (n < 12 || (n >= 13 && n <= 15) || n > 27)
+			assert(!writes);
+		if (n == 20) assert(rc == -ETIMEDOUT && writes == 2);
+		if (n == 23) assert(writes == 2 && reads == 3);
+		if (n == 1 || n == 10) assert(rc == -EBUSY);
+	}
+	puts("Headless GT: 3 streamers, two observations, retry without new STOP, 36 refusals, wake references balanced. RAM only.");
+	return 0;
+}

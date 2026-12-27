@@ -53,10 +53,12 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',*probe)
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/service.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/scheduler.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'kernel/halt.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/rust-private.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
                     git(d,'apply','--cached','-R',here/'iommu/rust-private.diff')
+                    git(d,'apply','--cached','-R',here/'kernel/halt.diff')
                     git(d,'apply','--cached','-R',here/'kernel/scheduler.diff')
                     git(d,'apply','--cached','-R',here/'iommu/service.diff')
                     git(d,'apply','--cached','-R',*probe)

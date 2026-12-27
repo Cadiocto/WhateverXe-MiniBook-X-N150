@@ -1,0 +1,37 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
+index a9d9dec..66514b0 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_engine_cs.c
+@@ -1674,6 +1674,11 @@ int intel_engine_stop_cs(struct intel_engine_cs *engine)
+ 	 * function.
+ 	 */
+ 	if (__intel_engine_stop_cs(engine, 1000, stop_timeout(engine))) {
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++		/* Do not turn a timeout into success on equal head and tail. */
++		if (engine->i915->i915n.check3.owner)
++			return -ETIMEDOUT;
++#endif
+ 		ENGINE_TRACE(engine,
+ 			     "timed out on STOP_RING -> IDLE; HEAD:%04x, TAIL:%04x\n",
+ 			     ENGINE_READ_FW(engine, RING_HEAD) & HEAD_ADDR,
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 00ddda5..31e664e 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1523,6 +1523,16 @@ int i915_driver_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ void i915_driver_remove(struct drm_i915_private *i915)
+ {
+ #ifdef __illumos__
++#if defined(IMMU_NPE_RETIRE)
++	if (i915->i915n.check3.owner) {
++		/* Only the PCI owner can finish a reserved STOP. */
++		int stop = i915n_check3_cancel(i915);
++
++		if (stop && !i915->i915n.stop_error)
++			i915->i915n.stop_error = stop;
++		return;
++	}
++#endif
+ 	(void)i915n_retain(i915, 0, 0);
+ #else
+ 	struct intel_display *display = i915->display;
