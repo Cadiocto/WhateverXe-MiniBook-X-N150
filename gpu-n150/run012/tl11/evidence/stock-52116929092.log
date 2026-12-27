@@ -1,0 +1,44 @@
+Git proof {'commit': '216aa468ff48071682b843b93c755c9e0ddf7547', 'tree': '3aae63386a3a5fc45932fc65fc792c4bc485f452', 'parent': '13bd62a1acd63d44d6aa1831e95e16164de8d03a', 'review_commit': 'bb7ec391ef1d3a6736348e05ae96eb714765a953', 'source_trees': {'A0': '2bc5f027a13e9c9776834be0a4115780ebb70cc3', 'A1': 'df7e7337540b163c3094d931da8e540be91e0760', 'gate': '5702d6d4f4f31486292452aecb326e0ccef66e7e', 'ddi': 'a11e5592f13e2ec7975a7a5e804fefe023836494'}}
+archives verified 4
+inventories 344 2413
+b'Job success\nGuest success\nHardware NOT TESTED\n' b'guest-a01-complete\t0\t2026-12-27T14:40:23Z\n' b'216aa468ff48071682b843b93c755c9e0ddf7547\n52116929092\n1\nstock\n3aae63386a3a5fc45932fc65fc792c4bc485f452\n13bd62a1acd63d44d6aa1831e95e16164de8d03a\n'
+rootnex	platform/i86pc/kernel/drv/amd64/rootnex	c6c34cdaeeec2b040669ba95a88136762a19c00db70e75594217a74e824b3dcc
+npe	platform/i86pc/kernel/drv/amd64/npe	bd7d35fddcb349ded26eecaf58ee5f8636113f1f7d2a01d07cf277ff5c500a57
+unix	platform/i86pc/kernel/amd64/unix	a8f9696749ea57af6b29f44eeabb64af10e5a5dfdb8f4f7a7c64b3b1bf32d2a2
+genunix	kernel/amd64/genunix	def4e2c5db05ded0dcad3e967a51f24fa79e29e58a6922648934171716c47612
+specfs	kernel/fs/amd64/specfs	f93c55b7b106ec6fd81d930b9ab9ca53d2df4fd44e77e9f87c0ea6af8ea48221
+gfx_private	platform/i86pc/kernel/misc/amd64/gfx_private	645f6aa3d135aa7bb2dd12d4c07e6cd9a62bcaefee52441d4e06032313dfc333
+
+native {'A0-display': 292, 'A0-headless': 158, 'A1-display': 299, 'A1-headless': 165} {'A0': {'depfiles': 536, 'objects': 536, 'pairs': {'depfile_count': 536, 'errors': [], 'invalid_or_duplicate_depfiles': [], 'invalid_or_duplicate_objects': [], 'missing_depfiles': [], 'object_count': 536, 'orphan_depfiles': [], 'orphan_objects': [], 'pair_count': 536, 'result': 'PASS'}}, 'A1': {'depfiles': 550, 'objects': 550, 'pairs': {'depfile_count': 550, 'errors': [], 'invalid_or_duplicate_depfiles': [], 'invalid_or_duplicate_objects': [], 'missing_depfiles': [], 'object_count': 550, 'orphan_depfiles': [], 'orphan_objects': [], 'pair_count': 550, 'result': 'PASS'}}}
+native provider genunix []
+native provider unix ['dtracestubs', 'genunix']
+native provider rootnex ['misc/acpica', 'misc/iommulib']
+native provider npe ['misc/pcie']
+native provider specfs ['fs/fifofs']
+native provider gfx_private ['misc/pci_autoconfig']
+native module A0 drm_core 17934960 c2f946ab139b ['fs/specfs']
+native module A0 linuxkpi 353224 0d07fc794bc4 ['misc/drm_core']
+native module A0 drm_helpers 16224 b789bc88ca88 ['misc/linuxkpi']
+native module A0 drm_kms 745656 8d09152a38d7 ['misc/drm_core', 'misc/drm_helpers', 'misc/linuxkpi']
+native module A0 headless 1459536 79c81e669d99 ['misc/drm_core', 'misc/drm_helpers', 'misc/linuxkpi']
+native module A0 display 4424008 64fccb2d8840 ['misc/drm_core', 'misc/drm_helpers', 'misc/drm_kms', 'misc/gfx_private', 'misc/linuxkpi']
+native module A1 drm_core 18040920 47547c810b6d ['fs/specfs']
+native module A1 linuxkpi 353224 fb7d07847c35 ['misc/drm_core']
+native module A1 drm_helpers 16224 3869f268595a ['misc/linuxkpi']
+native module A1 drm_kms 745656 07c5a7c36012 ['misc/drm_core', 'misc/drm_helpers', 'misc/linuxkpi']
+native module A1 headless 1479976 00875bfa96ad ['misc/drm_core', 'misc/drm_helpers', 'misc/linuxkpi']
+native module A1 display 4444448 8ebd07f83c7d ['misc/drm_core', 'misc/drm_helpers', 'misc/drm_kms', 'misc/gfx_private', 'misc/linuxkpi']
+verified manifest
+PASS refused pre-TARGET stock
+a8e6ae855f25d22e49996b2406e02753cd14d820f454825d4199a0f2a979fce5  native-review/package-negative/17979203355.zip
+7a868a7ffb54aa469bad6812b24ebf8bd2d775bf18f75b83cf84e463e6a410a2  native-review/package-negative/17979906373.zip
+f81286399e4bef4d7dd712a2518d1a39116b1fe240bec0305cc8041d8d01995e  native-review/package-negative/17981349166.zip
+add1546a61d59eebb17eab052deb7909cc921ca4f2613185f235328b8fceaac6  native-review/package-negative/17981923415.zip
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.440s
+
+OK

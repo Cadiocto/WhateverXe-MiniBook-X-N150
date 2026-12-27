@@ -166,8 +166,13 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 	err = c->owner->stop(i915, stop);
 	if (!err && (!lkpi_pci_io_closed(d) || !lkpi_pci_unbind_ok(d) ||
 		     lkpi_pci_busmaster_quarantined(d) || lkpi_pci_busmaster_owned(d) ||
-		     i915n_release_blocked(i915)))
-		err = -EIO;
+		     i915n_release_blocked(i915))) {
+		/* The owner already consumed STOP. Invalidate its receipt,
+		 * not the completed transition. n150_check3_close seals the
+		 * session and reports -EIO without ever replaying stop().
+		 * No valid receipt is installed for check3_collect(). */
+		*stop = (struct n150_c3_stop){0};
+	}
 out:
 	mutex_lock(&c->lock);
 	c->stopping = false;

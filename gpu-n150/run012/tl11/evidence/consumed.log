@@ -1,0 +1,30 @@
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=2 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=3 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=4 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=5 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=2 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=3 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=4 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=5 retry=0 stops=2 pins=0 refs=0 contexts=0
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
