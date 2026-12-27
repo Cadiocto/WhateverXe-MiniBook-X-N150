@@ -1,0 +1,9 @@
+2026-12-27T14:27:33.8196509Z                  U XPresentPixmap
+2026-12-27T14:27:33.8224553Z                  U XPresentSelectInput
+2026-12-27T14:27:33.8246279Z                  U XPresentFreeInput
+2026-12-27T14:27:40.5718313Z Present 1.2, 1920x1200 XRender, 120 Complete, 120 Idle, flips=0 skips=0 MSC gaps=0
+2026-12-27T14:27:40.5719358Z submit-to-event us p50=16524 p95=17500 p99=20566 client_cpu_us=4743 wall_us=2006764
+2026-12-27T14:27:40.5720159Z 2,304,000 final pixels correct. X protocol path only.
+2026-12-27T14:27:40.5721361Z 25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. PTS-to-output-event us p50=32499 p95=39681 p99=39684
+2026-12-27T14:27:40.5722244Z X server input-to-output UST delta us p50=17214 p95=17348 p99=17547
+2026-12-27T14:27:41.3481067Z SHA256 digest of uploaded artifact zip is 5bc3cf3f2c9b97d33933148d3ef1291d8429f0adf54dd6d927c490716f5e2dd8

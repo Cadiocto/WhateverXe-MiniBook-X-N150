@@ -39,11 +39,13 @@ int video(npe_panel_t *p, struct lkpi_npe_stage *stage, struct lkpi_npe_stage **
     fb_info = (fb_info_t){ .pitch = 4800, .depth = 32, .bpp = 4,
         .screen = { .x = 1200, .y = 1920 }, .fb_type = FB_TYPE_RGB,
         .fb_size = 2250 * 4096, .fb = buffers, .shadow_fb = buffers + 1,
+        .rgb = { .red = { 16, 8 }, .green = { 8, 8 }, .blue = { 0, 8 } },
         .paddr = p->display.cpu[1] + p->display.aperture_offset };
     mmio[0x180/4] = 0x84000000U;
     mmio[0x188/4] = 75;
     mmio[0x190/4] = (1919U << 16) | 1199U;
     mmio[0x19c/4] = p->display.aperture_offset;
+    mmio[0x1ac/4] = p->display.aperture_offset;
     mmio[0x40/4] = 1;
     for (unsigned i = 0; i < p->display.pages; i++)
         ggtt[p->display.aperture_offset/4096 + i] = p->display.ggtt[i];
@@ -93,10 +95,11 @@ g = g[:g.index('    switch(test) {')] + '''
 }
 int main(void)
 {
-    const int tests[] = {5, 14, 41, 42, 43, 44, 48, 52, 68, 0};
+    const int tests[] = {5, 14, 41, 42, 43, 44, 48, 52, 68, 83, 0};
     for (unsigned n=0;n<sizeof tests/sizeof *tests;n++) {
         int i = tests[n];
         int e = start(i);
+        int three = i == 83;
         if (i==5 || i==14) {
             CHECK(e && !retained && !display_ref && !audit->na_isolation && !posts);
         } else if (i==41 || i==42 || i==48 || i==52) {
@@ -105,16 +108,16 @@ int main(void)
             CHECK(!e && retained && display_ref && cold.activated && posts==2);
             for (int k=0;k<3072;k++) words[k] = (k+1)*131U ^ (n+1)*127U;
             CHECK(lkpi_npe_dormant(retained,words,3071));
-            CHECK((!lkpi_npe_dormant(retained,words,3072)) == (!i));
+            CHECK((!lkpi_npe_dormant(retained,words,3072)) == (!i || three));
             CHECK(lkpi_npe_dormant(retained,words,3072));
-            if (i) CHECK(audit->na_quarantine && !disposals && !returned);
-            else CHECK(disposals==63 && returned==1 && frames==5 && posts==4 &&
+            if (i && !three) CHECK(audit->na_quarantine && !disposals && !returned);
+            else CHECK(disposals==(three ? 31 : 63) && returned==1 && frames==5 && posts==4 &&
                 retired==4 && !maps && !(ce.lo & 1));
             for (int k=0;k<3072;k++) CHECK(words[k] == ((k+1)*131U ^ (n+1)*127U));
         }
         CHECK(!depth && !refs && !rw && !locks);
     }
-    outprint("PASS RAM vgatext -> NPE -> VT-d -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes\\n");
+    outprint("PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes\\n");
     return 0;
 }
 '''

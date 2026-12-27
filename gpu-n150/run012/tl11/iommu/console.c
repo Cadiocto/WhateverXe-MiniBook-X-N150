@@ -27,7 +27,8 @@ enum {
 	BAD_VID, BAD_SUB, BAD_REV, BAD_HEADER, BAD_BAR0, BAD_BAR2, BAD_BAR4,
 	BAD_MAP1, BAD_MAP2, BAD_HANDLE, BAD_FMA, BAD_PLANE, BAD_FRAME,
 	BAD_SERIAL, BAD_AUX, BAD_LATE_PITCH, BAD_FAST_FRAME, BAD_STALE,
-	BAD_LATE_MMIO, BAD_IDENTITY, BAD_GTT, BAD_MAPPED, BAD_ACTIVE, BAD_RETURN,
+	BAD_LATE_MMIO, BAD_IDENTITY, BAD_GTT, BAD_MAPPED, BAD_ACTIVE,
+	BAD_RGB, BAD_ORDER, BAD_KEY, BAD_LIVE, BAD_LATE_LIVE, BAD_RETURN,
 	RETAIN_FAILED, RETAIN_OK
 };
 int servicing_interrupt(void) { return (0); }
@@ -186,6 +187,8 @@ void delay(clock_t ticks)
 		mmio[0x188/4] = 0;
 	if (fault == BAD_LATE_PITCH)
 		fb_info.pitch++;
+	if (fault == BAD_LATE_LIVE)
+		mmio[0x1ac/4] ^= 4096;
 }
 int lkpi_npe_accept(dev_info_t *dip, void *arg) { abort(); return (-1); }
 static int observer(dev_info_t *dip, const npe_panel_t *p, uint64_t *s)
@@ -227,6 +230,7 @@ static void setup(void)
 	fb_info = (fb_info_t){ .pitch = 4800, .depth = 32, .bpp = 4,
 	    .screen = { .x = 1200, .y = 1920 }, .fb_type = FB_TYPE_RGB,
 	    .fb_size = 2250 * 4096, .fb = buffers, .shadow_fb = buffers + 1,
+	    .rgb = { .red = { 16, 8 }, .green = { 8, 8 }, .blue = { 0, 8 } },
 	    .paddr = 0x80001000 };
 	regs[0].pci_phys_hi = 0x1000;
 	regs[1].pci_phys_hi = 0x03001010;
@@ -245,6 +249,13 @@ static void setup(void)
 	mmio[0x188/4] = 75;
 	mmio[0x190/4] = (1919U << 16) | 1199U;
 	mmio[0x19c/4] = 4096;
+	mmio[0x1ac/4] = fault == BAD_LIVE ? 0 : 4096;
+	if (fault == BAD_RGB)
+		fb_info.rgb.red.pos = 0;
+	if (fault == BAD_ORDER)
+		mmio[0x180/4] |= 1U << 20;
+	if (fault == BAD_KEY)
+		mmio[0x180/4] |= 1U << 21;
 	mmio[0x40/4] = fault == BAD_FRAME ? 0xffffffffU : 7;
 	if (fault == BAD_PLANE)
 		mmio[0x180/4] |= 1024;
@@ -298,6 +309,6 @@ int main(void)
 	CHECK(!vgt_ptes(&sc, 0x10000000, shadow, 1));
 	CHECK(!vgt_ptes(&sc, 1, shadow, 1));
 	CHECK(vgt_ptes(&sc, 4096, shadow, 2250));
-	puts("PASS c893 vgatext RAM transfer: 30 refusals, 2 retained, 2250 PTE mutations");
+	puts("PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations");
 	return (0);
 }

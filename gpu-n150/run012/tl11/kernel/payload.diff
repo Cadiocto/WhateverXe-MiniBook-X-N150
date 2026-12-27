@@ -1,8 +1,8 @@
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-index 1c183529c1f986d01f028dac65bb4adb14efe50f..5aa7c79c42456bda82b3b9aca909cf716a7eaf48 100644
+index 1c183529c1f986d01f028dac65bb4adb14efe50f..ae944709c21aac5b2d962fc68cf3b19a009983b0 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-@@ -184,9 +184,112 @@ out:
+@@ -184,9 +184,106 @@ out:
  	return err;
  }
  
@@ -16,10 +16,9 @@ index 1c183529c1f986d01f028dac65bb4adb14efe50f..5aa7c79c42456bda82b3b9aca909cf71
 +{
 +	struct drm_i915_gem_object *obj = c->obj;
 +	struct drm_i915_private *i915 = c->i915;
-+	struct dma_fence **pending = NULL;
 +	struct sg_table *st;
 +	u32 block[32], bad = 0;
-+	unsigned int i, j, count = 0;
++	unsigned int i, j;
 +	int err = -EIO;
 +
 +	if (!obj || !check3_current(c) || !i915n_submission_enter(i915))
@@ -33,16 +32,11 @@ index 1c183529c1f986d01f028dac65bb4adb14efe50f..5aa7c79c42456bda82b3b9aca909cf71
 +	    obj->base.dev != &i915->drm || i915n_memory_closed(i915))
 +		goto unlock;
 +
-+	/* No blocking iterator fallback on allocation failure, no waiting
-+	 * under the session mutex. A second active reader is also a veto. */
-+	err = dma_resv_get_fences(obj->base.resv, DMA_RESV_USAGE_READ,
-+				  &count, &pending);
-+	if (err)
-+		goto unlock;
-+	for (i = 0; i < count; ++i)
-+		dma_fence_put(pending[i]);
-+	kfree(pending);
-+	if (count) {
++	/* The reservation lock pins the Rust reservation object. Avoid
++	 * allocating a fence array with both object and session locked.
++	 * Reject any unsignaled writer or reader without waiting. */
++	if (!obj->base.resv || !dma_resv_test_signaled(obj->base.resv,
++						       DMA_RESV_USAGE_READ)) {
 +		err = -EBUSY;
 +		goto unlock;
 +	}

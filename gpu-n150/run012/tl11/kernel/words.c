@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 typedef uint32_t u32;
-struct dma_fence { int refs; };
 struct device { int seen; };
 struct drm_device { struct device *dev; };
 struct drm_i915_private { struct drm_device drm; };
@@ -29,7 +28,6 @@ struct n150_c3_engine { int val; };
 #define DMA_BIDIRECTIONAL 0
 #define IS_ERR_OR_NULL(p) (!(p))
 #define ARRAY_SIZE(x) (sizeof(x)/sizeof(*(x)))
-#define kfree free
 
 static struct device dev;
 static struct drm_i915_private gpu = { { &dev } };
@@ -38,7 +36,6 @@ static struct sg_table st = { mem, 3 };
 static struct drm_i915_gem_object bo = { { &st, 12288, &gpu.drm }, { &st } };
 static struct i915n_check3 client = { &bo, &gpu, { { { 1, 2, 3, 0xfeed } } } };
 static int stop, busy, fail, inflight, locked, closed, reads, for_cpu, for_device;
-static struct dma_fence fence;
 static int check3_current(void *p) { return p == &client && !closed; }
 static int check3_bind(void *p, u32 h, struct n150_c3_binding *b)
 { (void)p; (void)b; return h ? 0 : -ENOENT; }
@@ -54,20 +51,11 @@ static int i915_gem_object_trylock(void *p, void *ww)
 static void i915_gem_object_unlock(void *p) { assert(p == &bo && locked); locked--; }
 static int i915_gem_object_has_struct_page(void *p) { return p == &bo; }
 static int i915_gem_object_has_pinned_pages(void *p) { return p == &bo && locked; }
-static int dma_resv_get_fences(void *p, int usage, unsigned int *n, struct dma_fence ***f)
+static bool dma_resv_test_signaled(void *p, int usage)
 {
 	assert(p == &st && usage == 2 && locked);
-	if (fail == 1) return -ENOMEM;
-	if (fail == 2) {
-		*f = malloc(sizeof(**f));
-		assert(*f);
-		*n = 1;
-		**f = &fence;
-		fence.refs++;
-	}
-	return 0;
+	return fail != 2;
 }
-static void dma_fence_put(struct dma_fence *f) { assert(f == &fence); f->refs--; }
 static void dma_sync_sg_for_cpu(void *p, u32 *m, int n, int d)
 {
 	assert(p == &dev && m == mem && n == 3 && !d && locked && !closed);
@@ -100,7 +88,7 @@ static int run(bool done)
 	reads = closed = for_cpu = for_device = 0;
 	err = done ? check3_retired_checked(&client, &j, NULL) :
 		     check3_bind_checked(&client, 1, NULL);
-	assert(!inflight && !locked && !fence.refs);
+	assert(!inflight && !locked);
 	return err;
 }
 
@@ -126,8 +114,9 @@ int main(void)
 	busy = 1;
 	assert(run(true) == -EBUSY && !for_cpu);
 	busy = 0;
-	fail = 1;
-	assert(run(true) == -ENOMEM && !for_cpu);
+	bo.base.resv = NULL;
+	assert(run(true) == -EBUSY && !for_cpu);
+	bo.base.resv = &st;
 	fail = 2;
 	assert(run(true) == -EBUSY && !for_cpu);
 	fail = 3;
@@ -139,5 +128,5 @@ int main(void)
 	fail = 0;
 	st.nents = 4;
 	assert(run(true) == -EIO && !for_cpu);
-	puts("GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, OOM, DMA and read errors passed");
+	puts("GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed");
 }

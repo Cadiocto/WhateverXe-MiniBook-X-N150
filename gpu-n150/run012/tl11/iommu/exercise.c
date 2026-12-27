@@ -150,7 +150,7 @@ void immu_regs_put64(immu_t *u, uint_t r, uint64_t value)
     CHECK(u == &unit && r == 0x88 && posts < 4 && rw == 1 && locks == 5);
     CHECK(value == ((slot+3)&255)*16 && status[w] == 1);
     CHECK(ce.lo == (!posts ? 0x5000 : (posts == 3 ? 0x4000 : 0x4001)));
-    CHECK(ce.hi == (posts ? 0x712 : 0x10a));
+    CHECK(ce.hi == (posts ? 0x712 : 0x10a) - (unit.immu_dvma_nlevels == 3));
     CHECK(ring[slot].lo == (0x1000000031ULL | (domain<<16)) && !ring[slot].hi);
     CHECK(ring[(slot+1)&255].lo == (0xe2 | (domain<<16)) && !ring[(slot+1)&255].hi);
     CHECK(ring[(slot+2)&255].lo == 0x200000065ULL && ring[(slot+2)&255].hi == 0x2000+4*w);
@@ -222,7 +222,7 @@ static int start(int test)
     route();
     dev.devi_iommulib_handle = 0;
     dev.devi_node_state = parent.devi_node_state = DS_READY;
-    history((void *)&dev, test);
+    history((void *)&dev, test >= 83 ? 0 : test);
     iommulib_list = &iu;
     iu = (iommulib_unit_t){.ilu_unitid=1,.ilu_data=&unit,.ilu_dip=unit.immu_dip};
     unit.immu_iommulib_handle = &iu;
@@ -249,6 +249,12 @@ static int start(int test)
         .engine={&co,engine,8},.fabric={&unit,fabric,8}}};
     for(int k=0;k<2250;k++)ptes[k]=panel.display.fb+k*4096+1;
     for(int k=0;k<8;k++)metadata[k]=0x81000001+k*4096;
+    if (test >= 83) {
+        reg[2] = unit.immu_regs_cap = (3ULL<<54) | (38ULL<<16) | (2<<8);
+        unit.immu_dvma_nlevels = 3;
+        unit.immu_dvma_agaw = 39;
+        for (int j=0;j<256;j++) for(int k=0;k<256;k++) entries[j][k].hi = 0x109;
+    }
     switch(test) {
     case 16: id.imd_use_premap=1;break;
     case 17: dev.devi_iommulib_handle=(void*)&iu;break;
@@ -280,6 +286,8 @@ static int start(int test)
     case 57: asr.hwpg_paddr=0x40000000;break;
     case 58: asr.hwpg_paddr=0x10000000004000ULL;break;
     case 59: asr.hwpg_paddr=0x50000000;break;
+    case 84: unit.immu_dvma_agaw=48;break;
+    case 85: reg[2]=unit.immu_regs_cap|=4<<8;break;
     }
     return npe_display_isolate((void*)&parent,(void*)&dev,&panel,consume,fixture((void*)&dev,0));
 }
@@ -335,6 +343,25 @@ int main(void)
     CHECK(advance(4,rec->nr_gen) && advance(5,rec->nr_gen) && send_data(B_TRUE));
     CHECK(frames==5 && posts==4 && audit->na_quarantine && !disposals && !returned);
     outprint("DRAIN loss of independent scanout retains all pages after revoke\n");
+    CHECK(start(84) && !held && !posts && !listed);
+    CHECK(start(85) && !held && !posts && !listed);
+    for (int test=83;test<=88;test++) {
+        if (test==84 || test==85) continue;
+        CHECK(!start(test) && !send_data(B_FALSE) && used==6 && posts==3);
+        CHECK(cold.levels==3 && !payload.page[0] && links[0]==&pool[0] &&
+            next_pages[0][1]==&pool[1] && mem[1][0]==0x302003);
+        if (test==86) payload.levels=4;
+        if (test==87) payload.link[0]=links;
+        if (test==88) unit.immu_dvma_nlevels=4;
+        if (test!=83) {
+            CHECK(advance(1,rec->nr_gen) && !disposals && !returned);
+            continue;
+        }
+        for (int j=1;j<=5;j++) CHECK(!advance(j,rec->nr_gen));
+        CHECK(!send_data(B_TRUE) && send_data(B_TRUE) && posts==4 &&
+            disposals==31 && returned==1 && !maps && !links[0] && !top[0]);
+    }
+    outprint("39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected\n");
     CHECK(!start(0) && published(rec->nr_grant,rec->nr_gen));
     CHECK(held && listed==hashed && listed==id.imd_domain && !dev.devi_iommulib_handle);
     CHECK(!advance(0,rec->nr_gen) && !send_data(B_FALSE));

@@ -1,0 +1,55 @@
+paired i86pc/io/immu_dvma.c
+A0 LinuxKPI v2 + Gate host execution
+preflight 10 refusals before context mutation PASS
+terminal WAIT wrap + timeout, stale head, fault, root, context, bad word PASS
+Gate v2: UNITY and changed endpoint refused, 4 pins, no partial pin on contention or overflow, DMAR, full 65536 contexts, suspend veto before first flush, QI, DRAIN recheck and single release PASS (RAM only)
+A1 LinuxKPI v2 + Gate host execution
+preflight 10 refusals before context mutation PASS
+terminal WAIT wrap + timeout, stale head, fault, root, context, bad word PASS
+Gate v2: UNITY and changed endpoint refused, 4 pins, no partial pin on contention or overflow, DMAR, full 65536 contexts, suspend veto before first flush, QI, DRAIN recheck and single release PASS (RAM only)
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+0000000000001820 T npe_display_isolate
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+gcc (Debian 14.2.0-19) 14.2.0
+PASS Linux -Winline -Werror immu_dvma.i
+PASS Linux -Winline -Werror immu_qinv.i
+PASS Linux -Winline -Werror pcie.i
+PASS Linux -Winline -Werror private.i
+old.i:18911:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18911:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18911:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18911:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+PASS previous -Werror=inline reproduced by reverting the keyword
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once

@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
-index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8aecb98baea 100644
+index b18a3707176034e42837f041bd0702fdf3ac3a65..f48929b14d1d7e0e53281303060d50c74d88c6fe 100644
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
 @@ -49,6 +49,20 @@
@@ -38,7 +38,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  	dev_info_t		*devi;
  };
  
-@@ -184,6 +206,328 @@ _info(struct modinfo *modinfop)
+@@ -184,6 +206,333 @@ _info(struct modinfo *modinfop)
  
  #define	STREQ(a, b)	(strcmp((a), (b)) == 0)
  
@@ -94,6 +94,9 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
 +	    fb_info.fb != fb_info.shadow_fb &&
 +	    fb_info.screen.x == 1200 && fb_info.screen.y == 1920 &&
 +	    fb_info.bpp == 4 && fb_info.depth == 32 && fb_info.pitch == 4800 &&
++	    fb_info.rgb.red.pos == 16 && fb_info.rgb.red.size == 8 &&
++	    fb_info.rgb.green.pos == 8 && fb_info.rgb.green.size == 8 &&
++	    fb_info.rgb.blue.pos == 0 && fb_info.rgb.blue.size == 8 &&
 +	    fb_info.fb_size == 2250 * 4096 &&
 +	    fb_info.paddr && fb_info.paddr >= d->cpu[1] &&
 +	    fb_info.paddr - d->cpu[1] == d->aperture_offset;
@@ -194,7 +197,8 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
 +
 +/* Gen12 primary plane, uncompressed linear XRGB8888. Offsets relative
 + * to each PIPE page. Same registers as intel_display_regs.h and
-+ * skl_universal_plane_regs.h in the pinned i915. Never write MMIO. */
++ * skl_universal_plane_regs.h in the pinned i915. Verify both the armed
++ * and live surface across frame progression. Never write MMIO. */
 +static boolean_t
 +vgt_read(struct vgatext_softc *s, uint_t offset, uint32_t *value)
 +{
@@ -207,15 +211,16 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
 +static boolean_t
 +vgt_plane(struct vgatext_softc *s)
 +{
-+	uint32_t ctl, stride, size, surf, offset, pos;
++	uint32_t ctl, stride, size, surf, live, offset, pos;
 +
 +	return (vgt_read(s, 0x180, &ctl) &&
-+	    (ctl & 0x8f809f13U) == 0x84000000U &&
++	    (ctl & 0x8ff89f13U) == 0x84000000U &&
 +	    vgt_read(s, 0x188, &stride) && stride == 4800 / 64 &&
 +	    vgt_read(s, 0x18c, &pos) && !pos &&
 +	    vgt_read(s, 0x190, &size) && size == ((1919U << 16) | 1199U) &&
 +	    vgt_read(s, 0x19c, &surf) &&
 +	    surf == s->npe_panel->display.aperture_offset &&
++	    vgt_read(s, 0x1ac, &live) && live == surf &&
 +	    vgt_read(s, 0x1a4, &offset) && !offset);
 +}
 +
@@ -367,7 +372,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  static int
  vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  {
-@@ -236,8 +580,24 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
+@@ -236,8 +585,24 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  	(void) snprintf(name, sizeof (name), "text-%d", unit);
  	error = ddi_create_minor_node(devi, name, S_IFCHR,
  	    INST2NODE1(unit), DDI_NT_DISPLAY, 0);
@@ -393,7 +398,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  
  	(void) vgatext_detach(devi, DDI_DETACH);
  	return (error);
-@@ -252,6 +612,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -252,6 +617,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  
  	switch (cmd) {
  	case DDI_DETACH:
@@ -405,7 +410,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  		(void) gfxp_fb_detach(devi, cmd, softc->gfxp_state);
  
  		if (softc->gfxp_state != NULL)
-@@ -261,6 +626,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -261,6 +631,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  		return (DDI_SUCCESS);
  
  	case DDI_SUSPEND:
@@ -416,7 +421,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  		/*
  		 * This is a generic VGA file, and therefore, cannot
  		 * understand how to deal with suspend and resume on
-@@ -360,8 +729,17 @@ vgatext_ioctl(
+@@ -360,8 +734,17 @@ vgatext_ioctl(
  
  	switch (DEV2MINOR(dev)) {
  	case GFX_MINOR:
@@ -434,7 +439,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8ae
  		break;
  
  	case AGPMASTER_MINOR:
-@@ -395,6 +773,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
+@@ -395,6 +778,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
  		return (-1);
  	}
  
