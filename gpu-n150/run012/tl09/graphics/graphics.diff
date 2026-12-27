@@ -1,0 +1,237 @@
+diff --git a/gpu-n150/run008/fences06.py b/gpu-n150/run008/fences06.py
+index b21a7e4838618b4c24fd78b0b9d6a51f99061964..0b98b1650a4632d28dd73654f48560ca54e9050e 100644
+--- a/gpu-n150/run008/fences06.py
++++ b/gpu-n150/run008/fences06.py
+@@ -17,6 +17,11 @@ def iris(root, log, edit):
+     # A dummy signaled object is only valid if NO dependency required export.
+     # Each successful import transfers an owned handle; fd remains borrowed.
+     edits = [
++        ('   assert(syncobj->handle);',
++         '''   if (!syncobj->handle) {
++      free(syncobj);
++      return NULL;
++   }'''),
+         ('''   intel_ioctl(fd, DRM_IOCTL_SYNCOBJ_CREATE, &args);
+ 
+    return args.handle;''',
+@@ -124,6 +129,10 @@ def private_bo(root, log, edit):
+     # A transport, handle or memory error says nothing about GPU idleness.
+     # Preserve the dependency list and allow a later successful query.
+     edits = [
++        # A PRIME peer can submit between two polls. Revalidate on close
++        # and reap. The internal BO fast path is inside iris_bo_wait_syncobj.
++        ('   if (bo->idle || !iris_bo_busy(bo)) {', '   if (!iris_bo_busy(bo)) {'),
++        ('      if (!bo->idle && iris_bo_busy(bo))', '      if (iris_bo_busy(bo))'),
+         ('   return iris_bo_wait_syncobj(bo, 0) == -ETIME;',
+          '   return iris_bo_wait_syncobj(bo, 0) != 0;'),
+         ('   const int handles_len = bo->deps_size * IRIS_BATCH_COUNT * 2 + is_external;',
+diff --git a/gpu-n150/run008/va06.py b/gpu-n150/run008/va06.py
+index 93584c10ed65c2ab7676915374412fa0d65af68f..bbca3178d7a97fb7af936fdb1b525115b3554d21 100644
+--- a/gpu-n150/run008/va06.py
++++ b/gpu-n150/run008/va06.py
+@@ -75,10 +75,21 @@ static int mos_bufmgr_query_engines(struct mos_bufmgr *bufmgr,
+ 
+     // Filter into the private reply, then commit a complete result only.
+     unsigned int count = 0;
++    // Instance is a u16. Distinguish sparse numbering from duplicates,
++    // even when a duplicate advertises a different capability mask.
++    uint32_t seen[2048] = {};
+     for (unsigned int i = 0; i < engines->num_engines; ++i) {
+         const struct drm_i915_engine_info *engine = &engines->engines[i];
+-        if (engine->engine.engine_class != engine_class ||
+-            (caps & engine->capabilities) != caps)
++        if (engine->engine.engine_class != engine_class)
++            continue;
++        const unsigned int id = engine->engine.engine_instance;
++        const uint32_t bit = 1U << (id % 32);
++        if (seen[id / 32] & bit) {
++            free(engines);
++            return -EIO;
++        }
++        seen[id / 32] |= bit;
++        if ((caps & engine->capabilities) != caps)
+             continue;
+         if (count == capacity) {
+             free(engines);
+@@ -186,7 +197,7 @@ def prime_import(old):
+          '''    const off_t actual = lseek(prime_fd, 0, SEEK_END);
+     const uint64_t bytes = actual > 0 ? (uint64_t)actual : (uint64_t)alloc_prime->size;
+     // reloc_tree_size is a signed int. Refuse an unrepresentable aperture.
+-    if (!bytes || bytes > INT32_MAX)
++    if (!actual || !bytes || bytes > INT32_MAX)
+         goto reject_import;
+     bo_gem->bo.size = bytes;
+ 
+@@ -245,7 +256,32 @@ def apply(root, log, edit, *, after_cap9=False):
+     engines = section(text, 'static int mos_bufmgr_query_engines_count(', 'static size_t mos_bufmgr_get_engine_class_size')
+     system = section(text, 'static int\nmos_bufmgr_query_sys_engines(', 'void mos_gem_select_fixed_engine(')
+     prime = section(text, 'static struct mos_linux_bo *\nmos_gem_bo_create_from_prime(', 'static int\nmos_gem_bo_export_to_prime(')
+-    edits = [(engines, ENGINES), (system, SYSTEM_ENGINES), (prime, prime_import(prime))]
++    export = section(text, 'static int\nmos_gem_bo_export_to_prime(', 'static int\nmos_gem_bo_flink(')
++    transactional = export[:export.index('    struct mos_bufmgr_gem *bufmgr_gem')] + '''    if (!bo || !bo->bufmgr || !prime_fd)
++        return -EINVAL;
++    struct mos_bufmgr_gem *mgr = (struct mos_bufmgr_gem *)bo->bufmgr;
++    struct mos_bo_gem *wrapper = (struct mos_bo_gem *)bo;
++    int fd = -1;
++    // Serialize with the import lookup. The name and non-reusable bit must
++    // be committed together, and only after the kernel created an fd.
++    pthread_mutex_lock(&mgr->lock);
++    const int rc = drmPrimeHandleToFD(mgr->fd, wrapper->gem_handle, DRM_CLOEXEC, &fd);
++    if (rc || fd < 0) {
++        const int error = rc && errno ? -errno : -EIO;
++        pthread_mutex_unlock(&mgr->lock);
++        return error;
++    }
++    if (DRMLISTEMPTY(&wrapper->name_list))
++        DRMLISTADDTAIL(&wrapper->name_list, &mgr->named);
++    wrapper->reusable = false;
++    *prime_fd = fd;
++    pthread_mutex_unlock(&mgr->lock);
++    return 0;
++}
++
++'''
++    edits = [(engines, ENGINES), (system, SYSTEM_ENGINES), (prime, prime_import(prime)),
++             (export, transactional)]
+     if not after_cap9:
+         # Unified already checked all nine flags and the ADL-N PAT gate.
+         for flag in ('has_bsd', 'has_blt', 'has_relaxed_fencing', 'has_wait_timeout', 'has_llc'):
+diff --git a/gpu-n150/run012/tl06/composition/frame.c b/gpu-n150/run012/tl06/composition/frame.c
+index 3e7b77f9f6dc3733562fc498e1c042e7023a62a3..d3b010d1fdb72bde250d3034f4f0fd3f8ae37cc9 100644
+--- a/gpu-n150/run012/tl06/composition/frame.c
++++ b/gpu-n150/run012/tl06/composition/frame.c
+@@ -160,6 +160,9 @@ int n150_draw_image(struct n150_frame *f, struct n150_rotate *pass,
+ 		(void)finish_later(f, N150_DISCARDING);
+ 		return -1;
+ 	}
++	/* The blit precedes rotation. A scissor left by a damage pass can
++	 * clip the import even when the subsequent draw covers the full BO. */
++	glDisable(GL_SCISSOR_TEST);
+ 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->desktop_fb);
+ 	if (glGetError() != GL_NO_ERROR)
+ 		return -1;
+diff --git a/gpu-n150/run012/tl06/composition/wire.h b/gpu-n150/run012/tl06/composition/wire.h
+index a04b2c9bc3d9fe513cbf4eac277d50b5546f500c..18b4121307e7d3ae5559d4b128531bac6880ef45 100644
+--- a/gpu-n150/run012/tl06/composition/wire.h
++++ b/gpu-n150/run012/tl06/composition/wire.h
+@@ -29,8 +29,8 @@ static void test_peer(int fd)
+ 	    [26]=255, [27]=255, [32]=32, [33]=32, [34]=8, [35]=255
+ 	};
+ 	assert(write(fd,setup,40) == 40);
+-	int submitted = 0;
+-	for (unsigned seq=1; seq<12; ++seq) {
++	int submitted = 0, geometry = 0;
++	for (unsigned seq=1; seq<18; ++seq) {
+ 		get_bytes(fd,packet,4);
+ 		size_t n = 4U * (packet[2] + 256U * packet[3]);
+ 		assert(n >= 4 && n <= sizeof(packet));
+@@ -40,6 +40,13 @@ static void test_peer(int fd)
+ 			assert(n == 16 && !memcmp(packet+8,"Present",7));
+ 			reply[8] = 1;
+ 			reply[9] = 128;
++		} else if (packet[0] == 14) {
++			assert(n == 8 && packet[4] == 21);
++			reply[1] = 24;
++			reply[16] = (++geometry == 1) ? 0 : 0xb0;
++			reply[17] = 4;
++			reply[18] = 0x80;
++			reply[19] = 7;
+ 		} else if (packet[0] == 128) {
+ 			assert(packet[1] == 1 && n == 72);
+ 			uint32_t ids[3];
+@@ -91,6 +98,7 @@ static void wire_test(void)
+ 	struct n150_frame frame = {
+ 	    .phase=N150_READY, .selector=11, .window=21, .pixmap=22, .connection=c
+ 	};
++	assert(n150_present(&frame) < 0 && frame.phase == N150_READY && !frame.serial);
+ 	assert(n150_present(&frame) < 0 && frame.phase == N150_READY && frame.serial == 1);
+ 	assert(!n150_discard(&frame) && frame.phase == N150_FREE);
+ 	frame.phase = N150_READY; /* Another locally completed frame */
+diff --git a/gpu-n150/run012/tl06/composition/x11.c b/gpu-n150/run012/tl06/composition/x11.c
+index 356e1f48be3234d43e03d2366b365242f3b2771d..e9b45fd5984536d616298363079483d639a7ea6e 100644
+--- a/gpu-n150/run012/tl06/composition/x11.c
++++ b/gpu-n150/run012/tl06/composition/x11.c
+@@ -170,6 +170,11 @@ int n150_present(struct n150_frame *f)
+ 	if (!f || f->phase != N150_READY || !f->connection || !f->selector ||
+ 	    !f->window || !f->pixmap || f->serial == UINT32_MAX || f->fence)
+ 		return -1;
++	/* The window can have changed since bind. Refuse before consuming
++	 * the serial or sending PresentPixmap. This is a snapshot, not an X
++	 * server grab. Still require IdleNotify for every accepted request. */
++	if (!physical_window(f->connection, f->window))
++		return -1;
+ 	f->phase = N150_HOLD;
+ 	/* CPU already observed the GL fence. Use no XSync wait fence.
+ 	 * The server can retain this pixmap beyond CompleteNotify. */
+diff --git a/gpu-n150/run012/tl06/display/rotate/hostgl.h b/gpu-n150/run012/tl06/display/rotate/hostgl.h
+index be06643ffabc3d702854900d7da93a87ef509de4..73de5d676f17afa065ee6de4d6518d86ab5eef92 100644
+--- a/gpu-n150/run012/tl06/display/rotate/hostgl.h
++++ b/gpu-n150/run012/tl06/display/rotate/hostgl.h
+@@ -15,6 +15,14 @@
+ #define GL_COLOR_ATTACHMENT0 0x8CE0
+ #define GL_FRAMEBUFFER_COMPLETE 0x8CD5
+ #define GL_DITHER 0x0BD0
++#define GL_SCISSOR_TEST 0x0C11
++#define GL_RASTERIZER_DISCARD 0x8C89
++#define GL_CULL_FACE 0x0B44
++#define GL_BLEND 0x0BE2
++#define GL_SAMPLE_COVERAGE 0x80A0
++#define GL_SAMPLE_ALPHA_TO_COVERAGE 0x809E
++#define GL_SAMPLE_MASK 0x8E51
++extern void glColorMask(unsigned char,unsigned char,unsigned char,unsigned char);
+ #define GL_TRIANGLES 4
+ extern unsigned glCreateShader(unsigned),glCreateProgram(void),glGetError(void);
+ extern void glShaderSource(unsigned,int,const char *const *,const int *);
+diff --git a/gpu-n150/run012/tl06/display/rotate/rotate.c b/gpu-n150/run012/tl06/display/rotate/rotate.c
+index 86919effac626fe8d81754e52db4c6fcc4cc9d8b..2439ceb2b35158ecde57b5908407ba526462cbf5 100644
+--- a/gpu-n150/run012/tl06/display/rotate/rotate.c
++++ b/gpu-n150/run012/tl06/display/rotate/rotate.c
+@@ -134,6 +134,16 @@ int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
+ 	    GL_TEXTURE_2D, output, 0);
+ 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+ 		goto done;
++	/* This dedicated context always produces a complete frame. A stale
++	 * damage rect or alpha-only mask must not silently preserve old pixels. */
++	glDisable(GL_SCISSOR_TEST);
++	glDisable(GL_RASTERIZER_DISCARD);
++	glDisable(GL_CULL_FACE);
++	glDisable(GL_BLEND);
++	glDisable(GL_SAMPLE_COVERAGE);
++	glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
++	glDisable(GL_SAMPLE_MASK);
++	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+ 	glDisable(GL_DITHER);
+ 	glUseProgram(ctx->program);
+ 	glUniform2i(ctx->orientation, desktop_top, output_top);
+diff --git a/gpu-n150/run012/tl06/display/rotate/rotate.h b/gpu-n150/run012/tl06/display/rotate/rotate.h
+index db5b16ed4a3cfafbe075a55d9311804d191572f8..0ccea8e44728c84dfb7e94a39fe5986ad6f5fa21 100644
+--- a/gpu-n150/run012/tl06/display/rotate/rotate.h
++++ b/gpu-n150/run012/tl06/display/rotate/rotate.h
+@@ -8,7 +8,8 @@
+  * of texture unit zero. Initialize ctx to zero once. Caller owns and synchronizes
+  * two distinct, non-aliasing immutable RGBA8 2D textures. No sRGB conversion.
+  * Caller must discard output on error and wait for rendering before reuse.
+- * The pass changes viewport, sampler, framebuffer, program and dither state.
++ * The pass changes viewport, sampler, framebuffer, program, dither,
++ * scissor, rasterizer discard, culling, blend, coverage and color masks.
+  * Row zero can represent either the top or bottom, independently on each side.
+  * Output is an offscreen texture. No DRM master, FB mapping or modeset here.
+  */
+diff --git a/gpu-n150/run012/tl06/ihd/check.py b/gpu-n150/run012/tl06/ihd/check.py
+index e1a442cd94ee329d1294e6921fa156b5bd448fb8..db7eac537d94685ee8826a0ed3b9daf02edbaa94 100644
+--- a/gpu-n150/run012/tl06/ihd/check.py
++++ b/gpu-n150/run012/tl06/ihd/check.py
+@@ -115,11 +115,11 @@ with tempfile.TemporaryDirectory() as t:
+         print(suite.__name__, stage, sha, flush=True)
+         if not unified:
+             assert 'capabilities' not in record
+-            assert sha == '50e499c04d1c1eb5c24133914d50b626cff9010c960f2b7b1b0fc01e8cab0b8f'
++            assert sha == 'c75c35d121c45eda150d15e30a0a906a57b8128bb2f6fcff0f389b786a761f07'
+             plain = path.read_text()
+         else:
+             assert record['capabilities'] == caps
+-            assert sha == 'c5a9b220ab1c75867f513284810800cf8dae1ccc84375308b9b7c5aa9b80a576'
++            assert sha == 'b2b9d7974f5ced03d031afe784a0af0c3148681feaf6cd905d7bd0d536aa966a'
+             assert path.read_text() == cap9.adapt(plain)
+             assert cap9.exercise(cap9.section(path.read_text())) == caps['after']
+             print('PASS 36 capability probes, PAT gate, identical composition', flush=True)

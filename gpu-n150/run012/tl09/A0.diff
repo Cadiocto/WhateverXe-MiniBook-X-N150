@@ -549,3 +549,267 @@ index 330d7e7a5033a0e2c586609f3da6abc25691a47c..e04a54b89d6fe2f68922726a13499c09
  	return true;
  }
  
+diff --git a/usr/src/uts/common/drm/drm_facade.mapfile b/usr/src/uts/common/drm/drm_facade.mapfile
+index 9fbb54ffe4a7861fdde6d9f937cb6bc3f9cfa201..f64736a1f96935adcc8b8e5105a5181b15b91cfb 100644
+--- a/usr/src/uts/common/drm/drm_facade.mapfile
++++ b/usr/src/uts/common/drm/drm_facade.mapfile
+@@ -100,6 +100,7 @@ SYMBOL_SCOPE {
+ 		drm_illumos_gem_foreach_mapping	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_object_put_deferred	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_finish	{ FLAGS = EXTERN };
++		drm_illumos_gem_revoke_mappings	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_init	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_private_ready	{ FLAGS = EXTERN };
+ 		drm_illumos_gem_sg_cookie	{ FLAGS = EXTERN };
+diff --git a/usr/src/uts/common/drm/drm_gem.h b/usr/src/uts/common/drm/drm_gem.h
+index 5499e57a50eddc19f2d47848d05db85218198d8d..5a601b09a16b43b51d05fd89bc3cf8e1fded1206 100644
+--- a/usr/src/uts/common/drm/drm_gem.h
++++ b/usr/src/uts/common/drm/drm_gem.h
+@@ -207,6 +207,8 @@ extern int drm_illumos_gem_private_init(struct drm_device *dev,
+     struct drm_gem_object *obj, size_t size);
+ extern int drm_illumos_gem_private_ready(struct drm_gem_object *obj);
+ extern int drm_illumos_gem_private_finish(struct drm_gem_object *obj);
++#define DRM_ILLUMOS_HAS_GEM_REVOKE_MAPPINGS 1
++extern int drm_illumos_gem_revoke_mappings(struct drm_device *dev);
+ 
+ extern void drm_gem_object_get(struct drm_gem_object *obj);
+ 
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index 483a94029ef900e835fa71e39dd497751f27ce95..92e77efb9a0f7b0999c37af1e3fda0827a923376 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -1323,6 +1323,37 @@ unsafe impl<O: GemObject> Send for ObjPtr<O> {}
+ 
+ // --- the device's GEM state -------------------------------------------------------
+ 
++// Admission and STOP share one modification order. Never spin in STOP:
++// the faulting thread can be waiting for a lock held by the caller.
++struct MapGate(AtomicU32);
++struct MapPermit<'a>(&'a MapGate);
++impl MapGate {
++    const CLOSED: u32 = 1 << 31;
++
++    fn enter(&self) -> Option<MapPermit<'_>> {
++        self.0.fetch_update(Ordering::AcqRel, Ordering::Acquire, |v| {
++            (v < Self::CLOSED - 1).then(|| v + 1)
++        }).ok().map(|_| MapPermit(self))
++    }
++
++    fn closed(&self) -> bool {
++        self.0.load(Ordering::Acquire) & Self::CLOSED != 0
++    }
++
++    fn seal(&self, pending: &AtomicU64, pieces: &AtomicU64) -> bool {
++        // Acquire the last permit release before sampling both populations.
++        // A split replaces one existing piece by one or two, never via zero.
++        let prior = self.0.fetch_or(Self::CLOSED, Ordering::AcqRel);
++        prior & !Self::CLOSED == 0 && pending.load(Ordering::Acquire) == 0
++            && pieces.load(Ordering::Acquire) == 0
++    }
++}
++impl Drop for MapPermit<'_> {
++    fn drop(&mut self) {
++        self.0.0.fetch_sub(1, Ordering::AcqRel);
++    }
++}
++
+ /// The GEM state of one device. See the module documentation.
+ pub struct GemCore<O: GemObject> {
+     // Declared first so that it is dropped first: destroying the queue
+@@ -1340,6 +1371,7 @@ pub struct GemCore<O: GemObject> {
+     names: KMutex<IdMap<GemRef<O>, KIdSpace>>,
+     offsets: Mutex<OffsetMap<ObjPtr<O>, VmemArena>>,
+     files: Mutex<KVec<Option<KArc<FileGem<O>>>>>,
++    map_gate: MapGate,
+     pending: Mutex<KVec<Pending<O>>>,
+     deferred: DeferList<GemInner<O>>,
+     drain_scheduled: AtomicBool,
+@@ -1375,6 +1407,13 @@ struct CorePtr<O: GemObject>(*const GemCore<O>);
+ unsafe impl<O: GemObject> Send for CorePtr<O> {}
+ 
+ impl<O: GemObject> GemCore<O> {
++    /// Permanently refuse new user translations. True means no registered
++    /// pieces, parked maps or in-flight creators remain on this device.
++    /// No promise about GPU fences, object destruction or DMA retirement.
++    pub fn revoke_mappings(&self) -> bool {
++        self.map_gate.seal(&self.stats.pending, &self.stats.mappings)
++    }
++
+     /// Creates the GEM state of a device: the deferred-release task
+     /// queue, the name space, the offset arena and the `gem` kstat. `node`
+     /// is the device's own node from attach. `dma` says how every object's
+@@ -1411,6 +1450,7 @@ impl<O: GemObject> GemCore<O> {
+                 names: KMutex::new(IdMap::new(names)),
+                 offsets: Mutex::new(OffsetMap::new(arena)),
+                 files: Mutex::new(KVec::new()),
++                map_gate: MapGate(AtomicU32::new(0)),
+                 pending: Mutex::new(KVec::new()),
+                 deferred: DeferList::new(),
+                 drain_scheduled: AtomicBool::new(false),
+@@ -1538,7 +1578,7 @@ impl<O: GemObject> GemCore<O> {
+                 i.and_then(|i| l.swap_remove(i))
+             };
+             let Some(p) = p else { break };
+-            self.stats.pending.fetch_sub(1, Ordering::Relaxed);
++            self.stats.pending.fetch_sub(1, Ordering::AcqRel);
+             p.obj.put(ctx);
+             self.publish();
+         }
+@@ -1596,7 +1636,7 @@ impl<O: GemObject> GemCore<O> {
+                 i.and_then(|i| l.swap_remove(i))
+             };
+             let Some(p) = p else { break };
+-            self.stats.pending.fetch_sub(1, Ordering::Relaxed);
++            self.stats.pending.fetch_sub(1, Ordering::AcqRel);
+             p.obj.put(ctx);
+         }
+         if let Some(fg) = fg {
+@@ -1961,6 +2001,10 @@ impl<O: GemObject> GemCore<O> {
+         maplen: usize,
+         ctx: &Sleepable,
+     ) -> Result<(), Errno> {
++        let Some(_permit) = self.map_gate.enter() else {
++            obj.put(ctx);
++            return Err(Errno::EIO);
++        };
+         // A movable object changes its memory with the mapping list locked.
+         let cookie = {
+             let _maps = obj.inner().maps.lock();
+@@ -2020,6 +2064,7 @@ impl<O: GemObject> GemCore<O> {
+     /// Refusing only in `devmap_map(9E)` would leave the segment in the
+     /// process until it exits (see `ddi::CharDevice::segmap_check`).
+     pub(crate) fn map_check(&self, clone: CloneId, off: u64, len: usize, shared: bool) -> Result<(), Errno> {
++        let _permit = self.map_gate.enter().ok_or(Errno::EIO)?;
+         if !shared {
+             return Err(Errno::EINVAL);
+         }
+@@ -2046,7 +2091,7 @@ impl<O: GemObject> GemCore<O> {
+                 i.and_then(|i| l.swap_remove(i))
+             };
+             let Some(p) = p else { break };
+-            self.stats.pending.fetch_sub(1, Ordering::Relaxed);
++            self.stats.pending.fetch_sub(1, Ordering::AcqRel);
+             p.obj.put(ctx);
+         }
+         self.publish();
+@@ -2072,7 +2117,7 @@ impl<O: GemObject> GemCore<O> {
+         match stale {
+             Some(p) => p.obj.put(ctx),
+             None => {
+-                self.stats.pending.fetch_add(1, Ordering::Relaxed);
++                self.stats.pending.fetch_add(1, Ordering::AcqRel);
+             }
+         }
+         self.publish();
+@@ -2085,7 +2130,7 @@ impl<O: GemObject> GemCore<O> {
+             let i = l.iter().position(|p| p.dhp == dhp)?;
+             l.swap_remove(i)?
+         };
+-        self.stats.pending.fetch_sub(1, Ordering::Relaxed);
++        self.stats.pending.fetch_sub(1, Ordering::AcqRel);
+         self.publish();
+         Some((p.owner, p.obj))
+     }
+@@ -2106,7 +2151,14 @@ impl<O: GemObject> GemCore<O> {
+         len: usize,
+         ctx: &Sleepable,
+     ) -> Result<NonNull<MapPriv<O>>, Errno> {
++        let permit = self.map_gate.enter();
+         let (owner, obj) = self.unpark(dhp as usize).ok_or(Errno::ENXIO)?;
++        // An already parked reference belongs to this callback even on
++        // refusal. Never publish a piece after a failed admission.
++        let Some(_permit) = permit else {
++            obj.put(ctx);
++            return Err(Errno::EIO);
++        };
+         let refuse = if owner != via {
+             Some(Errno::ENXIO)
+         } else if flags & MAP_TYPE != MAP_SHARED {
+@@ -2211,9 +2263,9 @@ fn count_piece<O: GemObject>(m: &MapPriv<O>, n: i64) {
+     if let Some(obj) = m.obj.as_ref() {
+         let core = &obj.inner().core;
+         if n > 0 {
+-            core.stats.mappings.fetch_add(n as u64, Ordering::Relaxed);
++            core.stats.mappings.fetch_add(n as u64, Ordering::AcqRel);
+         } else {
+-            core.stats.mappings.fetch_sub(n.unsigned_abs(), Ordering::Relaxed);
++            core.stats.mappings.fetch_sub(n.unsigned_abs(), Ordering::AcqRel);
+         }
+         core.publish();
+     }
+@@ -2376,6 +2428,7 @@ unsafe extern "C" fn dup_cb<O: GemObject>(
+     if m.dhp != dhp {
+         return sys::errno::ENXIO;
+     }
++    let Some(_permit) = obj.inner().core.map_gate.enter() else { return sys::errno::EIO };
+     match record(obj.clone(), new_dhp, m.uoff, m.base, m.len, &ctx) {
+         Ok(q) => {
+             // SAFETY: the framework passes a writable pointer.
+@@ -2407,6 +2460,16 @@ unsafe extern "C" fn unmap_cb<O: GemObject>(
+     let off = off as u64;
+     let end = off.saturating_add(len as u64);
+     if let Some(obj) = m.obj.as_ref() {
++        // segdev_unmap holds the AS writer, excludes softlocks, and
++        // still exposes the OLD geometry. Invalidate retained translations
++        // before Gate adjusts the handles. Do not retain a raw cookie for
++        // later use. Both survivors keep their references even on error.
++        if obj.inner().core.map_gate.closed() && (!new_dhp1.is_null() || !new_dhp2.is_null())
++            && m.dhp == _dhp && !_dhp.is_null()
++            && let Err(e) = m.mapping(obj).unload(&ctx)
++        {
++            obj.inner().core.dev.warn(format_args!("split devmap unload failed: {e}"));
++        }
+         let left_len = off.saturating_sub(uoff) as usize;
+         let left = record_split(obj, new_dhp1, new_pvtp1, uoff, base, left_len, &ctx);
+         let right_len = uoff.saturating_add(mlen).saturating_sub(end) as usize;
+@@ -2459,6 +2522,7 @@ unsafe extern "C" fn access_cb<O: GemObject>(
+     }
+ 
+     let core = &obj.inner().core;
++    let Some(_permit) = core.map_gate.enter() else { return sys::errno::EIO };
+     core.stats.faults.fetch_add(1, Ordering::Relaxed);
+     if !m.settled.load(Ordering::Acquire) {
+         // The first fault of a piece split off by munmap(2): the framework
+diff --git a/usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs b/usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs
+index 2e4e14a37b52bfaf514efdcc6cc1ce1cb1a1093b..262dfb83db3ea460ee1975a0c8c25cc29a6061b5 100644
+--- a/usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs
++++ b/usr/src/uts/common/io/drm/drm-facade-sys/src/bindings.rs
+@@ -1105,6 +1105,7 @@ unsafe extern "C" {
+ unsafe extern "C" {
+     pub fn drm_illumos_gem_private_ready(obj: *mut drm_gem_object) -> core::ffi::c_int;
+     pub fn drm_illumos_gem_private_finish(obj: *mut drm_gem_object) -> core::ffi::c_int;
++    pub fn drm_illumos_gem_revoke_mappings(dev: *mut drm_device) -> core::ffi::c_int;
+ }
+ unsafe extern "C" {
+     pub fn drm_gem_object_get(obj: *mut drm_gem_object);
+diff --git a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile b/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
+index 747c257424abcafa8a3c7a6a55fb224c99ac5987..e28a0cbef1453a71b0c9be7ed8e8e48d21095d05 100644
+--- a/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
++++ b/usr/src/uts/common/io/drm/drm_core/drm_core.mapfile
+@@ -106,6 +106,7 @@ SYMBOL_SCOPE {
+ 		drm_illumos_gem_foreach_mapping;
+ 		drm_illumos_gem_object_put_deferred;
+ 		drm_illumos_gem_private_finish;
++		drm_illumos_gem_revoke_mappings;
+ 		drm_illumos_gem_private_init;
+ 		drm_illumos_gem_private_ready;
+ 		drm_illumos_gem_sg_cookie;
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+index 11a9b18fd73c735a75cab2b96f8c32698bf70d3d..4d357cbc2932a53fadbab935079edb2c168b64d9 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+@@ -369,3 +369,14 @@ pub(crate) fn new_backing(r: &GemRef<FObj>) -> Result<SysMem, (Errno, ())> {
+     gem.charge_reserved(res, segs);
+     Ok(mem)
+ }
++
++/// Terminal admission close. The caller must retain the live DRM device.
++/// A busy result must keep the entire backing and device pinned.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn drm_illumos_gem_revoke_mappings(dev: *mut f::drm_device) -> i32 {
++    if dev.is_null() { return neg(Errno::EINVAL); }
++    // SAFETY: i915 keeps its device reference until retirement completes.
++    let Some(core) = (unsafe { DevCore::of(dev) }) else { return neg(Errno::EINVAL) };
++    let Some(gem) = core.device().and_then(|d| d.gem().cloned()) else { return neg(Errno::ENODEV) };
++    if gem.revoke_mappings() { 0 } else { neg(Errno::EBUSY) }
++}
