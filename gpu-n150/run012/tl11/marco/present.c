@@ -11,6 +11,41 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* A scanout flip can hold its pixmap until replaced. A skipped
+ * replacement releases only its own pixmap. Waiting for the old flip
+ * can then block forever in the absence of another PresentPixmap. */
+static void skip_after_flip(int early)
+{
+    struct n150_present_pair q={0};
+    XPresentIdleNotifyEvent i={.eid=4,.window=8,.serial_number=2,.pixmap=11};
+    XPresentCompleteNotifyEvent c={.eid=4,.window=8,.serial_number=1,
+        .kind=PresentCompleteKindPixmap,.mode=PresentCompleteModeFlip};
+    assert(n150_reserve(&q,0,10)==1 && n150_complete(&q,4,8,&c));
+    assert(n150_reserve(&q,1,11)==2);
+    unsigned next=0;
+    for (unsigned seq=2;seq<=4;seq++) {
+        c.mode=PresentCompleteModeSkip;
+        c.serial_number=i.serial_number=seq;
+        if (early)
+            assert(n150_idle_pixmap(&q,4,8,&i) && !n150_available(&q,1));
+        assert(n150_complete(&q,4,8,&c));
+        next=n150_retry_slot(&q,next);
+        if (!early)
+            assert(!n150_available(&q,1) && n150_idle_pixmap(&q,4,8,&i));
+        assert(n150_available(&q,next) && q.busy[0]==1);
+        assert(n150_reserve(&q,next,11)==seq+1);
+        next^=1;
+    }
+    c.mode=PresentCompleteModeFlip;
+    c.serial_number=5;
+    assert(n150_complete(&q,4,8,&c) && !n150_available(&q,0));
+    i.serial_number=1;
+    i.pixmap=10;
+    assert(n150_idle_pixmap(&q,4,8,&i) && n150_available(&q,0));
+    assert(n150_retry_slot(&q,0)==0);
+    assert(!n150_available(&q,1) && n150_reserve(&q,0,10)==6);
+}
+
 static void reorder(void)
 {
     struct n150_present_pair q = {0};
@@ -213,6 +248,9 @@ int main(int argc, char **argv)
 {
     enum { W=1920,H=1200,N=120 };
     reorder();
+    skip_after_flip(0);
+    skip_after_flip(1);
+    puts("Flip, three skips, retained old scanout, late/early Idle and recovery PASS");
     if(argc==1) return 0;
     assert((argc==2 || argc==3) && !strcmp(argv[1],"--private-x"));
     Display *d=XOpenDisplay(NULL);
@@ -236,6 +274,9 @@ int main(int argc, char **argv)
     }
     unsigned drawn=0,done=0,idle=0,skips=0,flips=0;
     uint64_t start[N],delay[N],lost=0,prev=0;
+    uint64_t first_ust=0,last_ust=0,first_msc=0,interval[N-1];
+    unsigned samples=0;
+    int clock_ok=1;
     uint64_t t0=usec(CLOCK_MONOTONIC),cpu=usec(CLOCK_PROCESS_CPUTIME_ID);
     while(done!=N || idle!=N) {
         unsigned b=drawn&1;
@@ -260,7 +301,16 @@ int main(int argc, char **argv)
             XPresentCompleteNotifyEvent *c=ev.xcookie.data;
             assert(n150_complete(&q,eid,w,c) && c->serial_number==done+1);
             delay[done]=usec(CLOCK_MONOTONIC)-start[done];
-            if(prev && c->msc>prev+1) lost+=c->msc-prev-1;
+            if(!c->ust || (done && (c->msc<=prev || c->ust<=last_ust)))
+                clock_ok=0;
+            if(!done) {
+                first_ust=c->ust;
+                first_msc=c->msc;
+            } else if(clock_ok) {
+                interval[samples++]=c->ust-last_ust;
+                lost+=c->msc-prev-1;
+            }
+            last_ust=c->ust;
             prev=c->msc;
             skips+=c->mode==PresentCompleteModeSkip;
             flips+=c->mode==PresentCompleteModeFlip;
@@ -274,8 +324,18 @@ int main(int argc, char **argv)
     cpu=usec(CLOCK_PROCESS_CPUTIME_ID)-cpu;
     uint64_t wall=usec(CLOCK_MONOTONIC)-t0;
     qsort(delay,N,sizeof(delay[0]),compare);
-    printf("Present %d.%d, 1920x1200 XRender, %u Complete, %u Idle, flips=%u skips=%u MSC gaps=%llu\n",
-           major,minor,done,idle,flips,skips,(unsigned long long)lost);
+    printf("Present %d.%d, 1920x1200 XRender, %u Complete, %u Idle, flips=%u skips=%u\n",
+           major,minor,done,idle,flips,skips);
+    if(clock_ok && samples==N-1 && !skips) {
+        qsort(interval,samples,sizeof(interval[0]),compare);
+        printf("X server %.3f Hz from MSC/UST, MSC gaps=%llu, "
+               "interval us p50=%llu p95=%llu p99=%llu\n",
+               1000000.0*(prev-first_msc)/(last_ust-first_ust),(unsigned long long)lost,
+               (unsigned long long)interval[59],(unsigned long long)interval[113],
+               (unsigned long long)interval[117]);
+    } else {
+        puts("X server cadence unavailable (missing or nonmonotonic UST/MSC, or skips)");
+    }
     printf("submit-to-event us p50=%llu p95=%llu p99=%llu client_cpu_us=%llu wall_us=%llu\n",
            (unsigned long long)delay[59],(unsigned long long)delay[113],
            (unsigned long long)delay[118],(unsigned long long)cpu,(unsigned long long)wall);

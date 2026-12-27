@@ -82,6 +82,29 @@ int main(void)
 	CHECK(n150_scene_draw(&scene, 0) < 0 && n150_scene_fini(&scene) < 0);
 	CHECK(!n150_scene_init(&scene));
 	CHECK(n150_scene_init(&scene) < 0);
+	/* A different complete resolve target would leave the exported
+	 * image stale, even if a fresh GL fence signalled successfully. */
+	GLuint other;
+	glGenTextures(1, &other);
+	glBindTexture(GL_TEXTURE_2D, other);
+	glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, SCENE_W, SCENE_H);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scene.resolve);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, other, 0);
+	CHECK(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+	CHECK(n150_scene_draw(&scene, 0) < 0 && !scene.ready && scene.phase == SCENE_IDLE);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+	    scene.texture, 0);
+	glDeleteTextures(1, &other);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scene.multisample);
+	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);
+	CHECK(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+	CHECK(n150_scene_draw(&scene, 0) < 0 && !scene.ready && scene.phase == SCENE_IDLE);
+	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, scene.depth);
+	GLint active;
+	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &active);
+	CHECK((GLuint)active == scene.multisample && glGetError() == GL_NO_ERROR);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	puts("Rejected resolve redirection and detached depth before drawing");
 	current(d, b);
 	CHECK(n150_scene_draw(&scene, 0) < 0 && n150_scene_fini(&scene) < 0);
 	CHECK(!n150_rotate_init(&pass));

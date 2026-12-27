@@ -1,5 +1,5 @@
 diff --git a/src/compositor/compositor-xrender.c b/src/compositor/compositor-xrender.c
-index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076262684d7 100644
+index dae88fc3d5a7be390b4eabf90800524abfe60d54..39a720d0d8fec35f83600e6586fe3a011d98bc33 100644
 --- a/src/compositor/compositor-xrender.c
 +++ b/src/compositor/compositor-xrender.c
 @@ -60,7 +60,7 @@
@@ -116,7 +116,7 @@ index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076
            for (b = 0; b < NUM_BUFFER; b++)
              {
                if (info->root_buffers[b]) {
-@@ -2820,7 +2837,11 @@ xrender_present_complete(MetaScreen *screen,
+@@ -2820,7 +2837,17 @@ xrender_present_complete(MetaScreen *screen,
  {
    MetaCompScreen *info = meta_screen_get_compositor_data (screen);
  
@@ -125,11 +125,17 @@ index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076
 +      !n150_complete (&info->present, info->present_eid, info->output, ce))
 +    return;
 +  if (ce->mode == PresentCompleteModeSkip)
-+    damage_screen (screen);
++    {
++      /* A skipped replacement cannot be relied on to retire the previous
++       * flip. Repaint in full so prev_damage also covers the other slot
++       * when alternation resumes. Still wait for the selected slot's Idle. */
++      info->root_current = n150_retry_slot (&info->present, info->root_current);
++      damage_screen (screen);
++    }
    repair_screen(screen);
  }
  #endif /* HAVE_PRESENT */
-@@ -2831,13 +2852,28 @@ process_generic(MetaCompositorXRender   *compositor,
+@@ -2831,13 +2858,28 @@ process_generic(MetaCompositorXRender   *compositor,
  {
    XGenericEventCookie *ge = (XGenericEventCookie *) event;
    Display *xdisplay = meta_display_get_xdisplay (compositor->display);
@@ -159,7 +165,7 @@ index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076
      case PresentCompleteNotify:
        {
          if (ge->extension == compositor->present_major)
-@@ -2851,7 +2887,8 @@ process_generic(MetaCompositorXRender   *compositor,
+@@ -2851,7 +2893,8 @@ process_generic(MetaCompositorXRender   *compositor,
        break;
  #endif /* HAVE_PRESENT */
      }
@@ -169,7 +175,7 @@ index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076
  }
  
  static int
-@@ -3020,9 +3057,8 @@ xrender_manage_screen (MetaCompositor *compositor,
+@@ -3020,9 +3063,8 @@ xrender_manage_screen (MetaCompositor *compositor,
    if (xrc->has_present)
      {
        info->present_eid = XPresentSelectInput(xdisplay, info->output,
@@ -181,7 +187,7 @@ index dae88fc3d5a7be390b4eabf90800524abfe60d54..93263feec1bc21da972efa8cd241b076
      }
    else
      {
-@@ -3057,6 +3093,21 @@ xrender_unmanage_screen (MetaCompositor *compositor,
+@@ -3057,6 +3099,21 @@ xrender_unmanage_screen (MetaCompositor *compositor,
    if (info == NULL)
      return;
  

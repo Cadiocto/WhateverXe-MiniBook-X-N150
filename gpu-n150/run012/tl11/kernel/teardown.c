@@ -41,7 +41,7 @@ struct i915_vma_resource {
 };
 struct i915n_lifetime {
 	bool vm_initialized, closed, ptes_restored;
-	unsigned pte_count;
+	unsigned pte_count, hwsp_mask;
 	u64 *pte_shadow, teardown_epoch;
 	struct { u64 private_epoch; bool stopping, cpu_revoked; } check3;
 };
@@ -80,7 +80,10 @@ struct i915_ggtt {
 };
 struct work { int work; };
 struct wake { int count; struct work work; };
+struct i915_vma { int obj; };
 struct intel_engine_cs {
+	unsigned mmio_base;
+	struct { struct i915_vma *vma; } status_page;
 	struct intel_gt *gt;
 	struct drm_i915_private *i915;
 	struct intel_uncore *uncore;
@@ -109,7 +112,9 @@ enum fault {
 	GOOD, PCI_LOST, CPU_ACTIVE, NO_EPOCH, ALIAS, LOCKED, IN_FLIGHT, USERFAULT,
 	CHANGED, FAILED_CLEAR, LOST_BETWEEN_CHECKS, EMPTY, DOMAIN, MISSING, EXTRA,
 	WRONG_ID, WRONG_MASK, NO_DONE, NO_REQUEST, RESET, LATE_RESET, TIMEOUT,
-	LOST_ENGINE, LOST_OWNER, UNPLUGGED, LAST
+	LOST_ENGINE, LOST_OWNER, UNPLUGGED,
+	HWSP_MISSING, HWSP_LATE_RESET, HWSP_OWNER_LOST, HWSP_RING_LIVE,
+	HWSP_BAD_MODE, HWSP_MASK_CHANGED, HWSP_NO_FW, LAST
 };
 static struct drm_i915_private gpu;
 static struct intel_gt root;
@@ -118,6 +123,8 @@ static struct intel_engine_cs engines[3];
 static struct intel_uncore_forcewake_domain domains[3];
 static typeof(*gg.vm.scratch[0]) scratch;
 static u64 memory[9], shadow[9], bar;
+static struct i915_vma status[3];
+static int masks, posted, ordinary, reclaimed;
 static int scenario, owned, failed, writes, reads, requests, waits, held, shutdowns, unmaps;
 static bool mutex_trylock(int *m) { if (*m) return false; *m = 1; return true; }
 static void mutex_unlock(int *m) { assert(*m); *m = 0; }
@@ -190,11 +197,46 @@ static int lkpi_ggtt_iounmap(int *drm, u64 **slot)
 	*slot = NULL;
 	return 0;
 }
+#define RING_HWSTAM 0x98
+#define RING_MI_MODE 0x9c
+#define MODE_IDLE BIT(9)
+#define STOP_RING BIT(8)
+#define HWS_NEEDS_PHYSICAL(i) false
+#define fetch_and_zero(p) __extension__ ({ __typeof__(*(p)) tmp = *(p); *(p) = NULL; tmp; })
+#define i915_vma_unpin(v) do { assert((v)==&status[0]); reclaimed++; } while (0)
+#define i915_gem_object_unpin_map(o) assert((o)==1)
+#define i915_gem_object_put(o) assert((o)==1)
+static void intel_engine_set_hwsp_writemask(struct intel_engine_cs *e, u32 mask)
+{
+	assert(e == &engines[0] && mask == ~0u && !gpu.i915n.closed);
+	ordinary++;
+}
+#define ENGINE_WRITE_FW(e,r,v) do { \
+	assert((r)==RING_HWSTAM && (v)==~0u && (e)==&engines[masks] && \
+	       gpu.i915n.closed && !gpu.i915n.ptes_restored && !writes && \
+	       memory[2] == 0x10001 && held == 0 && !failed && owned && \
+	       !root.reset.flags && gpu.uncore.fw_domains_active==7); \
+	if (++masks == 2 && scenario == HWSP_OWNER_LOST) owned=0; \
+} while (0)
+#define ENGINE_READ_FW(e,r) read_mode((e),(r))
+static __attribute__((unused)) u32 read_mode(struct intel_engine_cs *e, int reg)
+{
+	assert(reg == RING_MI_MODE && e == &engines[posted % 3] && owned && !failed);
+	if (++posted == 2) {
+		if (scenario == HWSP_LATE_RESET) root.reset.flags = 1;
+		if (scenario == HWSP_RING_LIVE) return MODE_IDLE;
+		if (scenario == HWSP_BAD_MODE) return ~0u;
+		if (scenario == HWSP_MASK_CHANGED) root.info.engine_mask ^= 4;
+		if (scenario == HWSP_NO_FW) gpu.uncore.fw_domains_active = 0;
+	}
+	return MODE_IDLE | STOP_RING;
+}
 #include "teardown.h"
 static void setup(int f)
 {
 	scenario = GOOD;
 	owned = 1;
+	masks = posted = ordinary = reclaimed = 0;
 	failed = writes = reads = requests = waits = held = shutdowns = unmaps = 0;
 	memset(memory, 0, sizeof(memory));
 	memset(shadow, 0, sizeof(shadow));
@@ -212,11 +254,12 @@ static void setup(int f)
 		.info={ .engine_mask=7 }, .submission_method=INTEL_SUBMISSION_ELSP,
 		.rc6={.enabled=1}, .rps={.enabled=1,.timer=1} };
 	for (unsigned i=0; i<3; ++i) {
+		status[i].obj=1;
 		gpu.uncore.fw_domain[i] = &domains[i];
 		domains[i] = (struct intel_uncore_forcewake_domain){
 			.id=i, .mask=BIT(i), .uncore=&gpu.uncore };
 		root.engine[i] = &engines[i];
-		engines[i] = (struct intel_engine_cs){ .id=i, .mask=BIT(i),
+		engines[i] = (struct intel_engine_cs){ .status_page.vma=&status[i], .mmio_base=0x2000*(i+1), .id=i, .mask=BIT(i),
 			.gt=&root, .i915=&gpu, .uncore=&gpu.uncore,
 			.execlists={ .timer=1, .preempt=1 },
 			.tlb_inv={ .request=1, .done=1, .mcr=i==1, .reg={i+1} } };
@@ -250,14 +293,36 @@ static void setup(int f)
 	case NO_DONE: engines[1].tlb_inv.done = 0; break;
 	case NO_REQUEST: engines[1].tlb_inv.request = 0; break;
 	case RESET: root.reset.flags = 2; break;
+	case HWSP_MISSING: engines[1].status_page.vma = NULL; break;
 	case UNPLUGGED: gg.gsm = NULL; break;
 	}
 }
 int main(void)
 {
 	setup(GOOD);
+	gpu.i915n.teardown_epoch=77;
+	gpu.i915n.ptes_restored=true;
+	gpu.i915n.hwsp_mask=7;
+	cleanup_status_page(&engines[0]);
+	assert(!ordinary && !masks && reclaimed==1 && !engines[0].status_page.vma);
+	setup(GOOD);
+	gpu.i915n.teardown_epoch=77;
+	gpu.i915n.ptes_restored=true;
+	gpu.i915n.hwsp_mask=3;
+	cleanup_status_page(&engines[0]);
+	assert(!ordinary && !masks && !reclaimed && engines[0].status_page.vma && failed);
+	setup(GOOD);
+	gpu.i915n.closed=false;
+	gpu.i915n.check3.private_epoch=0;
+	cleanup_status_page(&engines[0]);
+	assert(ordinary==1 && reclaimed==1 && !engines[0].status_page.vma);
+	setup(GOOD);
 	assert(!i915n_ggtt_restore(&gpu) && requests == 4 && waits == 3 && writes == 4);
 	assert(!i915n_ggtt_restore(&gpu) && requests == 4 && waits == 3 && writes == 4);
+	assert(masks==3 && posted==6 && gpu.i915n.hwsp_mask==7);
+	gpu.i915n.hwsp_mask=3;
+	assert(i915n_ggtt_restore(&gpu)==-EIO && masks==3 && writes==4);
+	gpu.i915n.hwsp_mask=7;
 	memory[4] = 0x3001;
 	assert(i915n_ggtt_restore(&gpu) == -EIO && writes == 4);
 	for (int f=1; f<LAST; ++f) {
@@ -266,7 +331,9 @@ int main(void)
 		assert(!held && !gpu.uncore.lock && gg.vm.mutex == (f == LOCKED));
 		assert(memory[0] == 0x4001 && memory[8] == 0x5001 && !unmaps);
 		if ((f <= EMPTY && f != FAILED_CLEAR) || f == RESET || f == UNPLUGGED) assert(!writes);
-		if (f < LATE_RESET || f == UNPLUGGED) assert(!requests);
+		if (f < LATE_RESET || f >= UNPLUGGED) assert(!requests);
+		if (f >= HWSP_MISSING) assert(!writes && !gpu.i915n.hwsp_mask && masks <= 2);
+		if (f == HWSP_MISSING || f == DOMAIN || f == EMPTY || f == CHANGED) assert(!masks);
 	}
 	setup(GOOD);
 	gpu.i915n.closed = false;
@@ -303,5 +370,6 @@ int main(void)
 	gpu.i915n.teardown_epoch = 77;
 	assert(!i915n_uncore_dispose(&gpu) && unmaps == 1 && !gpu.uncore.regs);
 	assert(i915n_uncore_dispose(&gpu) && unmaps == 1);
+	puts("Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.");
 	printf("PTE rollback: %d refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.\n", LAST-1);
 }

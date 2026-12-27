@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
             shutil.copyfile(tree/folder.relative_to(base)/name, folder/name)
     sp.run(['bash', here/'poststop.sh', base], check=True)
     for f,old,new,name in [
+        (k/'lkpi_drm.c','if (lkpi_npe_cutoff(dev, 0) == 0)','if (lkpi_npe_cutoff(dev, 0) != 0)', 'ignored private users'),
         (d/'i915_driver.c', 'if (!free_irq(irq, i915))', 'if (!free_irq(irq, i915) && false)', 'ignore handler error'),
         (d/'i915_driver.c','d->msi_enabled != msi || pci_irq_vector(d, 0) != irq ||\n\t    !i915n_unbinding(i915, generation)', 'd->msi_enabled != msi || pci_irq_vector(d, 0) != irq', 'missed late generation check'),
         (d/'i915_driver.c','pci_irq_vector(d, 0) != irq || pci_irq_vector(d, 1) != -EINVAL ||', 'pci_irq_vector(d, 0) != irq ||', 'extra vector allowed'),

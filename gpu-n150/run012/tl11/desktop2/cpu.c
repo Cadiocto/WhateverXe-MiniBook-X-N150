@@ -113,6 +113,15 @@ static int paint(void *arg, struct n150_box b)
 	return 0;
 }
 
+static int redirect(void *arg, struct n150_box b)
+{
+	struct n150_canvas *c = arg;
+	CHECK(b.w == pane.w && b.h == 1);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+	    GL_TEXTURE_2D, c->tex[1], 0);
+	return 0;
+}
+
 static int fail(void *arg, struct n150_box b)
 {
 	return paint(arg, b) - 1;
@@ -278,6 +287,36 @@ static void exercise(struct n150_canvas *c, struct content *s)
 	CHECK(!n150_valid_damage(&full, N150_DIRTY_MAX + 1));
 	CHECK(!n150_valid_damage(&full, 0) && !n150_valid_damage(NULL, 1));
 	CHECK(!n150_paint(c, full, paint, s));
+	/* Both the desktop and scratch are full-sized RGBA8 textures. A
+	 * previous pass can redirect either FBO without causing a GL error. */
+	for (unsigned i = 0; i < 2; i++) {
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, c->fb[i]);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+		    GL_TEXTURE_2D, c->tex[1-i], 0);
+		CHECK(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+		if (!i) {
+			CHECK(n150_canvas_fill(c, pane, 0xffffff) < 0);
+			CHECK(n150_canvas_submit(c, 0, true) < 0 && !a->fence);
+		}
+		CHECK(n150_canvas_copy(c, pane, 0, 0) < 0);
+		CHECK(n150_scroll(c, pane, 1, 0, paint, s) < 0);
+		CHECK(c->valid && c->phase == CANVAS_IDLE && glGetError() == GL_NO_ERROR);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, c->fb[i]);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+		    GL_TEXTURE_2D, c->tex[i], 0);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	}
+	/* The first strip changes the attachment inside the callback. */
+	CHECK(n150_scroll(c, pane, 1, 1, redirect, c) < 0);
+	CHECK(!c->valid && c->phase == CANVAS_IDLE && glGetError() == GL_NO_ERROR);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, c->fb[0]);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+	    GL_TEXTURE_2D, c->tex[0], 0);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	CHECK(n150_canvas_submit(c, 0, true) < 0 && !a->fence);
+	CHECK(!n150_paint(c, full, paint, s));
+	puts("Rejected desktop/scratch redirection and mid-scroll replacement");
 	/* GL still reports a complete framebuffer after swapping the two
 	 * renderbuffers. The old check only compared the EGLImage field. */
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, a->write_fb);

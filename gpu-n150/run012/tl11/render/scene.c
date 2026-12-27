@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "scene.h"
+#include "n150-fbo.h"
 #include <math.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -234,7 +235,9 @@ static void cube(GLuint p, float pitch, float yaw,
 int n150_scene_draw(struct n150_scene *s, unsigned frame)
 {
 	if (!producer(s) || s->phase != SCENE_IDLE || s->ready || s->loan ||
-	    glGetError() != GL_NO_ERROR)
+	    glGetError() != GL_NO_ERROR || !s->depth ||
+	    !n150_fbo_matches(s->multisample, GL_RENDERBUFFER, s->color, s->depth) ||
+	    !n150_fbo_matches(s->resolve, GL_TEXTURE, s->texture, 0))
 		return -1;
 	s->phase = SCENE_HOLD;
 	const GLenum attachment = GL_COLOR_ATTACHMENT0;

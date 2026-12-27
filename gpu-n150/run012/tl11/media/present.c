@@ -300,8 +300,9 @@ pace(struct n150_screen *s, int64_t pts)
  * until a replacement is presented, preventing both reuse and final Idle.
  * Keep the same geometry and ownership checks, request a vblank copy. */
 static int
-present_copy(struct n150_frame *f)
+present_copy(struct n150_screen *s, int64_t pts)
 {
+    struct n150_frame *f=s->frame;
     xcb_connection_t *c=f->connection;
     if (f->phase!=N150_READY || !c || !f->selector || !f->window || !f->pixmap ||
         f->serial==UINT32_MAX || f->fence)
@@ -314,6 +315,20 @@ present_copy(struct n150_frame *f)
     free(g);
     if (!ok)
         return -1;
+    /* VPP, the GL fence and XGetGeometry can outlast the current
+     * picture. Cancel only a completed local frame, never a pixmap
+     * already owned by X. Keep the final frame even if it is late. */
+    if (s->next_pts) {
+        int64_t clock;
+        if (s->next_pts<=pts || n150_audio_sample(s,&clock) || f->phase!=N150_READY)
+            return -1;
+        if (clock>=s->next_pts) {
+            if (n150_discard(f))
+                return -1;
+            s->dropped_ready++;
+            return 0;
+        }
+    }
     f->phase=N150_HOLD;
     xcb_void_cookie_t cookie=xcb_present_pixmap_checked(c,f->window,f->pixmap,
         ++f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
@@ -325,7 +340,11 @@ present_copy(struct n150_frame *f)
     if (xcb_connection_has_error(c))
         return -1;
     f->phase=rejected ? N150_READY : N150_PRESENT;
-    return rejected ? -1 : 0;
+    if (rejected)
+        return -1;
+    s->last_pts=pts;
+    s->submitted++;
+    return 0;
 }
 
 int
@@ -370,9 +389,7 @@ n150_video_screen(void *opaque, const VADRMPRIMESurfaceDescriptor *p, int64_t pt
         if (result!=N150_PENDING || pause_until(start))
             return -1;
     }
-    if (release_input(s) || pace(s,pts) || present_copy(f))
+    if (release_input(s) || pace(s,pts))
         return -1;
-    s->last_pts=pts;
-    s->submitted++;
-    return 0;
+    return present_copy(s,pts);
 }

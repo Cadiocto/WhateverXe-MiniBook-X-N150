@@ -8,6 +8,7 @@
 #include "check3_session.h"
 #define __illumos__ 1
 #define IMMU_NPE_RETIRE 1
+#define LKPI_NPE_RETIRE 1
 typedef uint64_t u64;
 typedef unsigned int uint_t;
 typedef int kmutex_t, kcondvar_t, kthread_t, ddi_taskq_t;
@@ -72,7 +73,7 @@ enum failure {
 	IO_BUSY, IDLE_CHANGED, DRAIN_CHANGED, STALE_UNBIND, DENY_HANDLER,
 	DISABLE, REMOVE, FAULT_DISABLE, FAULT_REMOVE, LOST_AFTER_HANDLER,
 	CHANGED_MSI, DENY_VECTOR, HELD_VECTOR, FREE, FAULT_FREE, LOST_AFTER_FREE,
-	LOST_UNPLUG, LATE_WORK, WAKE, TIMER, PTE_STALE, ACTIVE_UC, RESET,
+	LOST_UNPLUG, USERS_BUSY, LATE_WORK, WAKE, TIMER, PTE_STALE, ACTIVE_UC, RESET,
 	REAP, CONTEXT, TIMELINE, GT_FAIL, AFTER_GT, RETAINED, EXTRA_BO, GSM_FAIL, LOST_GSM,
 	SCRATCH, EXTRA_RESV, STILL_HELD, LATE, REGIONS, LOST_MMIO, UNCORE, LOST_UNCORE, LAST
 };
@@ -262,11 +263,12 @@ static void kmem_free(void *p, size_t size)
 	assert(freed && !errors && p && size && !vec.lv_users);
 	reclaimed++;
 }
+static int lkpi_npe_cutoff(struct drm_device *, u64);
 static int lkpi_drm_unplug_srcu;
 static void synchronize_srcu(int *p)
 { assert(p == &lkpi_drm_unplug_srcu && gpu.drm.unplugged && reclaimed == 4); srcu++; }
 static int drm_dev_illumos_unplug(struct drm_device *d)
-{ assert(d == &gpu.drm && !tickets && srcu == 1 && !gpu.irq_transition); unplugged++; return 0; }
+{ assert(d == &gpu.drm && !tickets && srcu == 1 && !gpu.irq_transition); unplugged++; return fault == USERS_BUSY ? -EBUSY : 0; }
 #include "owner.h"
 #include "release.h"
 /* Exercise the actual finalizer and epoch checks. No DDI or hardware
@@ -412,6 +414,10 @@ int main(void)
 			assert(unplugged && srcu && !lkpi_irq_nstuck);
 		} else {
 			assert(status == (f == CPU_BUSY ? -EBUSY : -EIO));
+			if (f == USERS_BUSY) {
+				assert(!disposed && srcu && unplugged && errors && gpu.i915n.pte_shadow);
+				assert(!gpu.i915n.teardown_epoch && !i915n_terminal(&gpu));
+			}
 			if (f >= LATE_WORK) {
 				assert(unplugged && disposed < 11 && gpu.i915n.pte_shadow);
 				assert(errors && !i915n_terminal(&gpu));

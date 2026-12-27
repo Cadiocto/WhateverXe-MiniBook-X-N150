@@ -223,8 +223,15 @@ output_queued(struct decoder *s, int64_t next_pts)
     /* Never drop the final frame. Its duration may be unknown. */
     if (next_pts!=AV_NOPTS_VALUE && clock>=next_pts)
         screen->dropped++;
-    else if (dispatch(s,&s->source,s->queued_pts))
-        return -1;
+    else {
+        /* Only the built-in synchronous screen consumes this deadline.
+         * Clear it even on failure. A fresh seek cannot inherit it. */
+        screen->next_pts=next_pts==AV_NOPTS_VALUE ? 0 : next_pts;
+        int rc=dispatch(s,&s->source,s->queued_pts);
+        screen->next_pts=0;
+        if (rc)
+            return -1;
+    }
     av_frame_unref(s->queued);
     return 0;
 }
@@ -410,6 +417,7 @@ n150_video_play_from(int fd, const char *path, const char *codec, int64_t first_
     if (first_pts_us && consume==n150_video_screen) {
         struct n150_screen *screen=arg;
         if (!screen || !screen->events || screen->submitted || screen->dropped ||
+            screen->next_pts || screen->dropped_ready ||
             screen->input || !screen->frame || screen->frame->phase!=N150_FREE)
             return -1;
     }

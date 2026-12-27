@@ -24,6 +24,10 @@ struct n150_screen {
     /* Decoded but superseded by a frame already due on the audio clock.
      * These frames never reached VPP or X. Separate from server skips. */
     uint64_t dropped;
+    /* During a synchronous screen dispatch only. The next frame is
+     * known to be decoded and synchronized. Zero means no successor. */
+    int64_t next_pts;
+    uint64_t dropped_ready; /* after VPP and GL, before X takes ownership */
 };
 
 /* A single clock history for the decoder and the final pre-Present wait. */

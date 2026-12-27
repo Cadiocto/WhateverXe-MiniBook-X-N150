@@ -61,6 +61,15 @@ n150_idle_pixmap(struct n150_present_pair *q, XID eid, Window window,
     return 0;
 }
 
+/* Use only after accepting a Skip and requesting full damage. The old
+ * flip may still be scanned out until it gets a real replacement. Retry
+ * on the skipped slot if necessary. Its own Idle is still mandatory. */
+static inline unsigned
+n150_retry_slot(const struct n150_present_pair *q, unsigned next)
+{
+    return next < 2 && q->busy[next] ? (next ^ 1U) : next;
+}
+
 /* Called after retiring the old XIDs. Never recycle their serials. */
 static inline void
 n150_resize(struct n150_present_pair *q)

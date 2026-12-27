@@ -94,6 +94,13 @@ int n150_vpp_frame(struct n150_vpp *v,VADisplay d,const struct n150_source *src,
     assert(d && consumer==n150_video_screen && opaque && i<syncs && sent<N);
     assert(stamp==pts[i] && av_buffer_get_ref_count(refs[i])==2);
     assert(src->width==320 && src->height==192 && src->left==(fixture ? 0 : 2*(i%2)));
+    struct n150_screen *screen=opaque;
+    /* A seek can start between keyframes, so i counts only the decoded
+     * suffix. During non-final dispatch, syncs includes the successor. */
+    if (screen->audio_clock && i+1<syncs)
+        assert(screen->next_pts==pts[i+1] && screen->next_pts>stamp);
+    else
+        assert(!screen->next_pts);
     order[sent++]=i;
     return output_error;
 }
@@ -171,6 +178,7 @@ static void check(enum scenario test)
         rc=output_queued(&s,AV_NOPTS_VALUE);
     }
     assert((rc!=0)==(test>=BACKWARDS));
+    assert(!screen.next_pts);
     if (test==CATCHUP) {
         printf("120 ms audio lead: %u decode syncs, %u VPP calls, first index %u, last %u\n",
                syncs,sent,order[0],order[sent-1]);

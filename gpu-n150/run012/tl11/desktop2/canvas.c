@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "canvas.h"
+#include "n150-fbo.h"
 
 static const struct n150_box screen = {0, 0, N150_W, N150_H};
 
@@ -16,22 +17,20 @@ static bool free_target(const struct n150_frame *f)
 	    f->context == eglGetCurrentContext();
 }
 
-/* A complete FBO does not identify its storage. A replaced attachment
- * can silently overwrite the other slot while X still owns its pixmap. */
+static bool desktop(const struct n150_canvas *c)
+{
+	return n150_fbo_matches(c->fb[0], GL_TEXTURE, c->tex[0], 0);
+}
+
+static bool copy_targets(const struct n150_canvas *c)
+{
+	return c->tex[0] != c->tex[1] && desktop(c) &&
+	    n150_fbo_matches(c->fb[1], GL_TEXTURE, c->tex[1], 0);
+}
+
 static bool attached(const struct n150_frame *f)
 {
-	if (!glIsFramebuffer(f->write_fb) || !glIsRenderbuffer(f->rb))
-		return false;
-	GLint prev = 0, type = 0, object = 0;
-	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prev);
-	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->write_fb);
-	glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-	    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
-	if (type == GL_RENDERBUFFER)
-		glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-		    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &object);
-	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, (GLuint)prev);
-	return glGetError() == GL_NO_ERROR && type == GL_RENDERBUFFER && (GLuint)object == f->rb;
+	return n150_fbo_matches(f->write_fb, GL_RENDERBUFFER, f->rb, 0);
 }
 
 static bool same_output(const struct n150_canvas *c, unsigned slot)
@@ -219,11 +218,22 @@ static int paint(struct n150_canvas *c, struct n150_box b, n150_painter fn, void
 		c->phase = CANVAS_HOLD;
 		return -1;
 	}
-	return fn(arg, b);
+	int rc = fn(arg, b);
+	/* A painter can replace the desktop while repainting the first
+	 * exposed strip. Do not send the second strip to that target. */
+	if (!current(c) || glGetError() != GL_NO_ERROR) {
+		c->phase = CANVAS_HOLD;
+		return -1;
+	}
+	return desktop(c) ? rc : -1;
 }
 
 static int finish(struct n150_canvas *c, struct n150_box r, int rc)
 {
+	if (!current(c)) {
+		c->phase = CANVAS_HOLD;
+		return -1;
+	}
 	glDisable(GL_SCISSOR_TEST);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	if (glGetError() != GL_NO_ERROR || c->phase != CANVAS_PAINTING) {
@@ -242,7 +252,7 @@ static int finish(struct n150_canvas *c, struct n150_box r, int rc)
 int n150_paint(struct n150_canvas *c, struct n150_box r, n150_painter fn, void *arg)
 {
 	if (!current(c) || c->phase != CANVAS_IDLE || !fn ||
-	    !n150_valid_damage(&r, 1) || (!c->valid && !contains(r, screen)))
+	    !n150_valid_damage(&r, 1) || (!c->valid && !contains(r, screen)) || !desktop(c))
 		return -1;
 	c->phase = CANVAS_PAINTING;
 	return finish(c, r, paint(c, r, fn, arg));
@@ -294,6 +304,8 @@ int n150_canvas_copy(struct n150_canvas *c, struct n150_box src, int x, int y)
 		return -1;
 	if (src.x == x && src.y == y)
 		return 0;
+	if (!copy_targets(c))
+		return -1;
 	c->phase = CANVAS_PAINTING;
 	if (move_box(c, src, x, y))
 		return -1;
@@ -311,6 +323,8 @@ int n150_scroll(struct n150_canvas *c, struct n150_box r, int dx, int dy,
 	/* Reject full displacement before negation, including INT_MIN. */
 	if (dx <= -r.w || dx >= r.w || dy <= -r.h || dy >= r.h)
 		return n150_paint(c, r, fn, arg);
+	if (!copy_targets(c))
+		return -1;
 	int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
 	int w = r.w - ax, h = r.h - ay;
 	int x = dx > 0 ? r.x + dx : r.x, y = dy > 0 ? r.y + dy : r.y;
@@ -331,7 +345,7 @@ int n150_scroll(struct n150_canvas *c, struct n150_box r, int dx, int dy,
 int n150_canvas_submit(struct n150_canvas *c, unsigned slot, bool top)
 {
 	if (!current(c) || c->phase != CANVAS_IDLE || !c->valid ||
-	    !available(c, slot))
+	    !available(c, slot) || !desktop(c))
 		return -1;
 	struct n150_dirty *d = &c->dirty[slot];
 	if (top != d->top)
@@ -404,7 +418,7 @@ int n150_canvas_window(struct n150_canvas *c, struct n150_scene *s,
 {
 	struct n150_box visible;
 	if (!current(c) || c->phase != CANVAS_IDLE || !c->valid || c->scene ||
-	    n150_window_damage(r, &visible) || !available(c, slot) ||
+	    n150_window_damage(r, &visible) || !available(c, slot) || !desktop(c) ||
 	    c->frame[slot]->src_fb || c->frame[slot]->src_rb ||
 	    !s || s->phase != SCENE_DRAWN || s->display != c->display ||
 	    !s->producer || s->producer == c->context || s->loan || s->completion ||

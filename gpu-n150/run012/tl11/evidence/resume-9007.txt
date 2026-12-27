@@ -1,0 +1,148 @@
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+paired A0 10 ELF and depfile pairs
+linuxkpi 2 a84a473a24332e0a9f269235534cdc948a39ee11396a9b8305cf8e2f2c8169d6
+headless 4 0fecc620af887c484ed128d6f0e3edd603ad6cf57520323ac191a2c93c9fbef8
+display 4 b4090a8c2a1a90e105b82d463cfb13c24304c448d583d4bcac668f359decb688
+stock A0 10 ELF and depfile pairs
+linuxkpi 2 a671f677fd73fe68f86905c402f0b65e5c8531a2c9f854acb723a622e86c1a18
+headless 4 5a9507d956420cfcba981ff08e3337b2052f840dc0572dc1b8d66d5d90b3e481
+display 4 9c312f9024e1581e07d9c37e75fdb84bf66b838414fd1b5388aca8f34d06501a
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+paired A1 10 ELF and depfile pairs
+linuxkpi 2 1682954adad958056d77751fb221cfc046177a282370f0bed79ea1ff7037d85b
+headless 4 641416fc60e96db6598d4d74a2339c5f31058c80f79b94d4ac51b1f3e9ab3f87
+display 4 d4fb8b768b7573fb5fb8f314f2a394d5f5eb9cfd23e2adb2c55ccd0c246fcbff
+stock A1 10 ELF and depfile pairs
+linuxkpi 2 5be7133507b13b5657b1de93725c99c947a172f92ce965c525559d5b294ebfe5
+headless 4 cc77313bc884ecf8b340d35798c42bbd299dee1956abe11ece4da14577cfdaa6
+display 4 478093c5e963895442cf9aec3099faac5cf6e032a3dc562cb7a3cacfb27678e3
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignored private users
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: other alias live
+rejected: RCU owner left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignored private users
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: other alias live
+rejected: RCU owner left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Flip, three skips, retained old scanout, late/early Idle and recovery PASS
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+cd3949c419c807d69fbe0c5ae05c7bc070513cfba8b1be0c22cb61024e6abcdb  frame.o
+566b000b894574d8ce0a66599dea01071ab524dd82950c1aea60f56bd18bbedb  rotate.o
+71073af93c592c107723a1f8369ca17e21edd434fd6cfe1e4a94be34e39d35b5  canvas.o
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected desktop/scratch redirection and mid-scroll replacement
+frames=32 pixels=73728000 scroll_kept=10970598 scroll_painted=4847919
+rotate_to_fence_us p50=31537 p95=123978 p99=162084 test_cpu_us=7080629 test_wall_us=6423192
+mixed 2D+3D=12 clipped=4 cancelled=1 total_frames=44 total_pixels=101376000
+GLES fill and overlapping copy verified, 5 outputs, 49 total frames, 112896000 total pixels
+Two retained outputs, window moves, clipped cursor and scroll PASS (CPU only)
+rejected=fill mismatch frame=44 copy/fill logical=0,0
+rejected=scroll mismatch frame=5 logical=251,901 stored=298,251 rgba=138,154,198,255 expected=135,155,167,255
+rejected=edge mismatch frame=2 logical=1783,981 stored=218,136 rgba=198,107,93,255 expected=118,11,50,255
+rejected=age mismatch frame=4 logical=1517,1104 stored=95,1517 rgba=32,59,103,255 expected=221,237,109,255
+rejected=rotation mismatch frame=0 logical=0,1199 stored=0,0 rgba=140,64,160,255 expected=13,175,49,255
+rejected=fence HOLD verified
+rejected=wait HOLD verified
+rejected=layer mismatch frame=32 logical=578,1162 stored=37,1341 rgba=224,194,24,255 expected=12,25,35,255
+rejected=producer_wait HOLD verified
+rejected=layer_wait HOLD verified
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+CPU reference only. No Iris, Present, Xorg, input device or physical scanout tested.
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+05b7934dbddf28ced0ce0bbbaf190572f94bf7ff00c5e98b70975c511edd751c  oracle.o
+ed73d796a05ab8f5ac3f02f76057d8d40ebeffa6efe3ddcf9f8501268261085b  frame.o
+5505764f0b77dd78083722f6a18c46fbfeacb5c6de62bc0bdf223b5243ffa581  rotate.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected resolve redirection and detached depth before drawing
+frame=0 top=1 fence_us=279798 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=5 top=0 fence_us=313767 near=3372 far=1605 hidden=1345 mixed=450 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=10 top=1 fence_us=499283 near=3460 far=1100 hidden=1797 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=15 top=0 fence_us=306132 near=3445 far=1477 hidden=1582 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=20 top=1 fence_us=448779 near=3166 far=1812 hidden=1293 mixed=398 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=25 top=0 fence_us=298275 near=3090 far=1470 hidden=1526 mixed=422 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=30 top=1 fence_us=240987 near=3477 far=1205 hidden=1680 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=35 top=0 fence_us=234823 near=3244 far=1469 hidden=1460 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=40 top=1 fence_us=286002 near=3057 far=1503 hidden=1629 mixed=425 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=45 top=0 fence_us=328584 near=3445 far=1648 hidden=1483 mixed=389 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=50 top=1 fence_us=585740 near=3311 far=1786 hidden=1176 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=55 top=0 fence_us=343968 near=3158 far=1341 hidden=1621 mixed=439 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+rejected=depth frame=0 top=1 fence_us=354030 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=1880 bad_msaa=0 bad_panel=0
+rejected=blend frame=0 top=1 fence_us=379167 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=446 bad_msaa=0 bad_panel=0
+rejected=mesh frame=0 top=1 fence_us=200554 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=4899 bad_msaa=0 bad_panel=0
+rejected=coverage frame=0 top=1 fence_us=298416 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=6240 bad_panel=0
+rejected=turn frame=0 top=1 fence_us=811822 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=763338
+rejected=stale frame=0 top=1 fence_us=470896 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=15682 bad_msaa=6240 bad_panel=0
+rejected=draw_sync HOLD verified
+rejected=submit_sync HOLD verified
+rejected=wait HOLD verified
+CPU reference only. Hardware execution unverified.
+PRIME format, bounds, stale handles, absent context and aspect fit verified
+A/V late-at-Present, backward clock, next PTS minus 1 us and EOF verified
+Simulated VFR, audio progress/stall, copy, resize, rejection, HOLD, Complete/Idle and skip verified
+Active crop, BT.709 full range, chroma siting and HDR refusals verified
+Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, reentry, invalid receiver and reuse after failure rejected
+Simulated VPP crop, matrix, order, export lifetime, one success and 15 failures verified
+120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified
+H.264 CPU with audio, simulated VA, cut=0 sync_error=0 syncs=36 preroll=0 dropped=3 dispatched=33
+H.264 CPU with audio, simulated VA, cut=36000760001 sync_error=0 syncs=24 preroll=8 dropped=0 dispatched=16
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=0 syncs=36 preroll=2 dropped=0 dispatched=34
+H.264 CPU with audio, simulated VA, cut=36001400000 sync_error=0 syncs=12 preroll=11 dropped=0 dispatched=1
+H.264 CPU with audio, simulated VA, cut=36001400001 sync_error=0 syncs=12 preroll=12 dropped=0 dispatched=0
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=1 syncs=1 preroll=0 dropped=0 dispatched=0
+h264 CPU seek, preroll and EOF verified, base PTS 0
+h264 CPU seek, preroll and EOF verified, base PTS 36000000000
+H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc CPU seek, preroll and EOF verified, base PTS 0
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+vp9 CPU seek, preroll and EOF verified, base PTS 0
+vp9 Profile 0 CPU 12/12 frame SHA-256 + PTS verified
+av1 CPU seek, preroll and EOF verified, base PTS 0
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+12 refusal cases passed. No hardware tested.
+CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified
+h264 12 CPU BT.601 conversions validated, three corruption controls
+hevc 12 CPU BT.601 conversions validated, three corruption controls
+vp9 12 CPU BT.601 conversions validated, three corruption controls
+av1 12 CPU BT.601 conversions validated, three corruption controls
