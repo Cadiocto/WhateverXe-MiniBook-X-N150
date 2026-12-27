@@ -6,7 +6,7 @@ import tl01_linkage as old
 
 PROFILE=Path(__file__).with_name('profile.txt').read_text().strip()
 PAIRED=PROFILE=='paired'
-ROOT={'i_ddi_npe_'+s for s in ('buffer_v1','bar_v1','retire_v2','data_v1')}
+ROOT={'i_ddi_npe_'+s for s in ('buffer_v1','bar_v1','retire_v2','data_v1','view_v1')}
 LKPI=ROOT|{'i_ddi_npe_dma_free_checked'}
 DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 CONSOLE={'lkpi_npe_'+s for s in ('prepare','accept','cancel','drain_command')}

@@ -36,6 +36,7 @@ def stage(src, out):
                 git(d,'apply','--index','--whitespace=error-all',extra)
                 if name=='gate':
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/drain.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/view-gate.diff')
                 files=[]
                 if name!='gate':
                     target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
@@ -59,12 +60,14 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/private.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/rust-private.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/current.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/view-lkpi.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/preemit.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/teardown.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
                     git(d,'apply','--cached','-R',here/'kernel/teardown.diff')
                     git(d,'apply','--cached','-R',here/'kernel/preemit.diff')
+                    git(d,'apply','--cached','-R',here/'iommu/view-lkpi.diff')
                     git(d,'apply','--cached','-R',here/'iommu/current.diff')
                     git(d,'apply','--cached','-R',here/'iommu/rust-private.diff')
                     git(d,'apply','--cached','-R',here/'kernel/private.diff')
@@ -79,6 +82,7 @@ def stage(src, out):
                     git(d,'apply','--cached','-R',here/'first/followup/exec.diff')
                     git(d,'rm','-q','-f','--cached','--',*files)
                 if name=='gate':
+                    git(d,'apply','--cached','-R',here/'iommu/view-gate.diff')
                     git(d,'apply','--cached','-R',here/'iommu/drain.diff')
                 git(d,'apply','--cached','-R',extra)
                 require(git(d,'write-tree')==interim[name],name+' intermediate reverse')

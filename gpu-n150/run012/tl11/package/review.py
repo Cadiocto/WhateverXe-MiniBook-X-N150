@@ -384,8 +384,9 @@ def resolve(profile, tables, linkage, owners, resolution=None):
                 s in tables[owner]['functions'], 'non-unique SDK provider '+s)
     actual = {s for m in PROVIDERS for s in tables[m]['exports'] if s.startswith(PRIVATE)}
     require(actual == owners.keys() and bool(actual) == paired, 'SDK private definitions')
-    expected = {'lkpi_pci.o': sorted(NEXUS) if paired else [],
-                'linuxkpi': sorted(NEXUS | {'i_ddi_npe_dma_free_checked'}) if paired else []}
+    nexus = NEXUS | ({'i_ddi_npe_view_v1'} if owners.get('i_ddi_npe_view_v1')=='rootnex' else set())
+    expected = {'lkpi_pci.o': sorted(nexus) if paired else [],
+                'linuxkpi': sorted(nexus | {'i_ddi_npe_dma_free_checked'}) if paired else []}
     require(linkage['consumers'] == expected and
             sorted(s for s in tables['linuxkpi']['imports'] if s.startswith('i_ddi_npe_')) ==
             expected['linuxkpi'], 'private consumers')
@@ -435,7 +436,8 @@ def lkpi_inputs(label, output, tables, symbols):
         require(('lkpi_npe_gem_current' in imports)==
                 (mode=='headless' and 'lkpi_npe_gem_current' in entries),
                 'GEM visitor import '+label+' '+mode)
-    private = NEXUS | {'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
+    nexus = NEXUS | ({'i_ddi_npe_view_v1'} if 'i_ddi_npe_view_v1' in symbols.get('rootnex',()) else set())
+    private = nexus | {'i_ddi_npe_dma_free_checked','mod_hold_dev_by_major',
                        'mod_rele_dev_by_major'} if entries else set()
     result = {}
     for name,expected in (('linuxkpi.mapfile',entries),('private.mapfile',private)):

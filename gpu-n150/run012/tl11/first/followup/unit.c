@@ -20,8 +20,20 @@ struct drm_file { bool valid; };
 struct i915_gem_context { bool closed; int refs; void *vm; };
 struct dma_resv { int held; };
 struct drm_gem_object { void *dev; u64 size; struct dma_resv *resv; };
-struct scatterlist { u64 addr, bytes; };
-struct sg_table { struct scatterlist *sgl; unsigned int nents; };
+struct test_page { uintptr_t va; u64 pa; };
+struct scatterlist {
+	u64 addr, bytes;
+	unsigned length, offset;
+	struct test_page *page;
+	bool last, chain;
+	void *lkpi_buf;
+};
+#define sg_is_last(s) ((s)->last)
+#define sg_is_chain(s) ((s)->chain)
+#define sg_page(s) ((s)->page)
+#define page_address(p) ((p)->va)
+#define page_to_phys(p) ((p)->pa)
+struct sg_table { struct scatterlist *sgl; unsigned int nents, orig_nents; void *lkpi_dma; };
 struct i915_vma_resource {
 	void *vm;
 	u64 start, vma_size;
@@ -35,8 +47,11 @@ struct i915_vma_resource {
 static struct drm_gem_object source;
 static u64 visitor_epoch = 7;
 static int lkpi_npe_gem_current(void *p, struct drm_gem_object **obj, struct dma_resv **r,
-    u64 *dma, size_t *bytes, u64 *epoch)
+    u64 *dma, size_t *bytes, u64 *epoch, uintptr_t kva, const u64 *pa)
 {
+	if (kva != 0x1000000 || pa[0] != 0x600000 || pa[1] != 0x911000 ||
+	    pa[2] != 0xc22000)
+		return 1;
 	*obj = &source;
 	*r = source.resv;
 	*dma = 0x200000;
@@ -252,8 +267,14 @@ int main(int argc, char **argv)
 	ctx.vm = &ctx;
 	c->private_epoch = 7;
 	struct dma_resv resv = {0};
-	struct scatterlist sg[] = { {0x200000,4096}, {0x201000,8192} };
-	struct sg_table st = { sg, 2 };
+	struct test_page pages[3];
+	struct scatterlist sg[3];
+	for (int k = 0; k < 3; k++) {
+		pages[k] = (struct test_page){0x1000000 + k*4096, 0x600000 + k*0x311000};
+		sg[k] = (struct scatterlist){ .addr=0x200000 + k*4096, .bytes=4096,
+			.length=4096, .page=&pages[k], .last=k == 2 };
+	}
+	struct sg_table st = { sg, 3, 3, NULL };
 	struct i915_vma_resource resource = {
 		.vm=&ctx, .start=65536, .vma_size=12288, .bi.pages=&st
 	};
@@ -357,6 +378,21 @@ int main(int argc, char **argv)
 	REFUSE_EMIT(sg[1].addr, 0x200000);
 	REFUSE_EMIT(sg[0].bytes, 8192);
 	REFUSE_EMIT(st.nents, 1);
+	REFUSE_EMIT(st.orig_nents, 2);
+	REFUSE_EMIT(st.lkpi_dma, &d);
+	REFUSE_EMIT(sg[1].page, NULL);
+	REFUSE_EMIT(sg[1].offset, 1);
+	REFUSE_EMIT(sg[1].length, 8192);
+	REFUSE_EMIT(sg[1].lkpi_buf, &file);
+	REFUSE_EMIT(sg[2].last, false);
+	REFUSE_EMIT(sg[1].last, true);
+	REFUSE_EMIT(sg[0].chain, true);
+	REFUSE_EMIT(pages[1].pa, pages[0].pa);
+	REFUSE_EMIT(pages[2].pa, 1ULL << 46);
+	for (int k = 0; k < 3; k++) {
+		REFUSE_EMIT(pages[k].pa, pages[k].pa + 4096);
+		REFUSE_EMIT(pages[k].va, pages[k].va + 4096);
+	}
 	REFUSE_EMIT(vma[1].obj, &twin);
 	REFUSE_EMIT(resource.start, 69632);
 	REFUSE_EMIT(resource.bi.pages, NULL);
@@ -375,7 +411,7 @@ int main(int argc, char **argv)
 	assert(!i915n_check3_preemit(&eb,&rq,vma,64));
 	assert(i915n_check3_preemit(&eb,&rq,vma,64) == -EIO && c->session.failed);
 	c->session.failed=0; c->session.primary=0;
-	puts("CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused");
+	puts("CHECK-3 visitor, DMA and VMA identity: 38 late changes and duplicate emission refused");
 	rq.timeline = NULL; /* outside construction it must never be touched */
 	struct n150_c3_job j = {0};
 	struct n150_c3_engine e = {0};

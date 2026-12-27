@@ -71,13 +71,18 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
     if(fault==10) return 0;
     return -ENODEV;
 }
+extern uintptr_t test_backing(void);
+static int mismatch;
 static void current_gem(int expected)
 {
     struct drm_gem_object *obj=(void*)&token;
     struct dma_resv *resv=(void*)&token;
     uint64_t addr=1, gen=2;
     size_t size=3;
-    int err=lkpi_npe_gem_current(&drm,&obj,&resv,&addr,&size,&gen);
+    uint64_t pa[3]={0x600000,0x911000,0xc22000};
+    if (mismatch && mismatch <= 3) pa[mismatch-1]+=4096;
+    int err=lkpi_npe_gem_current(&drm,&obj,&resv,&addr,&size,&gen,
+        test_backing()+(mismatch==4 ? 4096 : 0),mismatch==5 ? NULL : pa);
     if(expected)
         CHECK_ACTIVE(!err && obj==&stage.gem && resv==&stage.gem._resv &&
             addr==0x200000 && size==12288 && gen && gen==stage.gen);
@@ -93,6 +98,8 @@ static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
         !idle && !drain && !lkpi_pci_io_closed(&lp.lp_pdev));
     CHECK_ACTIVE(holds==1 && !removed && !releases);
     current_gem(1);
+    for (mismatch=1; mismatch<=5; ++mismatch) current_gem(0);
+    mismatch=0;
     stage.bus+=4096; current_gem(0); stage.bus-=4096;
     stage.gen++; current_gem(0); stage.gen--;
     lp.lp_busy_thread=NULL; current_gem(0); lp.lp_busy_thread=curthread;

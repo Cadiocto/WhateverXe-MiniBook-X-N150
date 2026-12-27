@@ -1,0 +1,84 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index 79a853a490c254a53a0144e94dda088368d3d104..d0b60efc14379abcf3a6a0f1d5e3e8091cd609f9 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -265,6 +265,8 @@
+ 	struct immu_payload *nr_buffer;
+ 	uint64_t	nr_buffer_gen;
+ } npe_retire_t;
++extern int i_ddi_npe_view_v1(dev_info_t *, const void *, uint64_t,
++    const void *, uint64_t, uintptr_t, const uint64_t *);
+ extern int i_ddi_npe_data_v1(dev_info_t *, const void *, uint64_t,
+     uint32_t *, size_t, boolean_t, const void *, uint64_t *);
+ extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index ec9469a809c470cf27ddab9761e07a9310d95397..d29f6b5f27d692d88fe1d82fdbda9b53ef9ba78e 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -4160,6 +4160,20 @@
+ 		/* Preserve the generation as a tombstone. No second collect. */
+ 		immu_retire_exit(dip, pdip);
+ 		membar_consumer();
++		/* After detach and outside all locks, verify every wired
++		 * translation before reading, zeroing or releasing any page. */
++		if (lease) {
++			for (i = 3; i < 6; i++) {
++				pfn_t pfn = hat_getpfnum(kas.a_hat, b->va[i]);
++
++				if (!pfn || pfn == PFN_INVALID ||
++				    pfn >= (1ULL << 34) ||
++				    pfn_to_pa(pfn) != b->pa[i]) {
++					b->uncertain = B_TRUE;
++					return (immu_payload_release(dip, b, EIO));
++				}
++			}
++		}
+ 		for (i = 0; i < 3; i++)
+ 			bcopy(b->va[3 + i], words + 1024 * i, IMMU_PAGESIZE);
+ 		err = immu_payload_release(dip, b, 0);
+@@ -4292,6 +4306,45 @@
+ 	immu_retire_exit(dip, pdip);
+ 	if (b)
+ 		return (immu_payload_release(dip, b, err));
++	return (err);
++}
++
++/*
++ * Compare the three pages, in order, against the live, exclusive XLATE
++ * lease. No kernel address or page handle is returned. The caller pins
++ * the complete i915 view and samples its physical addresses before entry.
++ * Never call HAT or wait on a GEM lock while holding devinfo or VT-d locks.
++ */
++int
++i_ddi_npe_view_v1(dev_info_t *dip, const void *grant, uint64_t gen,
++    const void *lease, uint64_t bus, uintptr_t kva, const uint64_t *pa)
++{
++	dev_info_t *pdip;
++	npe_retire_t *r;
++	immu_payload_t *b;
++	uint_t i;
++	int err = EIO;
++
++	if (!dip || !grant || !gen || !lease || bus != 0x200000 ||
++	    !pa || !kva || (kva & 4095) || servicing_interrupt() ||
++	    (pdip = ddi_get_parent(dip)) == NULL || pdip == dip)
++		return (EINVAL);
++	if (!immu_retire_enter(dip, pdip))
++		return (EBUSY);
++	r = &DEVI(dip)->devi_npe_audit.na_retire;
++	if (!immu_activated(&DEVI(dip)->devi_npe_audit) || r->nr_thread ||
++	    r->nr_stage || r->nr_idle_gen || r->nr_qi_gen || r->nr_drain_gen ||
++	    !immu_retire_owner(dip, pdip, grant, gen) ||
++	    !immu_retire_pinned(dip, pdip) || !(b = r->nr_buffer) ||
++	    b->lease != lease || b->base != bus || (uintptr_t)b->storage != kva ||
++	    !immu_retire_current(dip, r, B_FALSE))
++		goto done;
++	for (i = 0; i < 3; i++)
++		if (!pa[i] || pa[i] != b->pa[i + 3])
++			goto done;
++	err = 0;
++done:
++	immu_retire_exit(dip, pdip);
+ 	return (err);
+ }
+ 

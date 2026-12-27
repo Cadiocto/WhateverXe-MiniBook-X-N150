@@ -13,36 +13,51 @@ static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 	struct drm_i915_gem_object *obj = c->obj;
 	struct scatterlist *sg;
 	struct sg_table *st;
-	uint64_t dma, epoch;
-	size_t bytes, done = 0;
+	uint64_t dma, epoch, pa[3];
+	uintptr_t kva = 0;
+	size_t bytes;
 	unsigned int i;
 
 	if (!obj || !c->ctx || !c->private_epoch || !c->session.live ||
 	    c->session.failed || c->stopping || !c->file ||
 	    c->session.last.grant.generation != c->private_epoch ||
-	    i915n_memory_closed(c->i915) ||
-	    lkpi_npe_gem_current(&c->i915->drm, &gem, &resv, &dma, &bytes, &epoch) ||
-	    !gem || !resv || epoch != c->private_epoch || dma != 0x200000 ||
-	    bytes != 12288 || gem->dev != &c->i915->drm || gem->size != bytes ||
-	    gem->resv != resv || obj->base.resv != resv ||
-	    obj->base.dev != gem->dev || obj->base.size != bytes ||
-	    !i915_gem_object_has_pinned_pages(obj))
+	    i915n_memory_closed(c->i915) || !i915_gem_object_has_pinned_pages(obj))
 		return false;
-	st = obj->mm.pages;
-	if (IS_ERR_OR_NULL(st) || !st->sgl || !st->nents || st->nents > 3)
-		return false;
-	for_each_sg(st->sgl, sg, st->nents, i) {
-		size_t len;
 
-		if (!sg)
+	/* The private DDI allocation exposes exactly three wired pages.
+	 * Do not infer the physical layout from adjacent bus addresses.
+	 * A merged SG entry cannot identify the second page independently. */
+	st = obj->mm.pages;
+	if (IS_ERR_OR_NULL(st) || !st->sgl || st->nents != 3 ||
+	    st->orig_nents != 3 || st->lkpi_dma)
+		return false;
+	for_each_sg(st->sgl, sg, 3, i) {
+		uintptr_t addr;
+
+		if (!sg || sg_is_chain(sg) || !!sg_is_last(sg) != (i == 2) ||
+		    sg->lkpi_buf || !sg_page(sg) || sg->offset ||
+		    sg->length != 4096 || sg_dma_len(sg) != 4096 ||
+		    sg_dma_address(sg) != 0x200000ULL + 4096 * i)
 			return false;
-		len = sg_dma_len(sg);
-		if (sg_dma_address(sg) != dma + done || !len || (len & 4095) ||
-		    len > bytes - done)
+		addr = (uintptr_t)page_address(sg_page(sg));
+		if (!i)
+			kva = addr;
+		if (!kva || (kva & 4095) || kva > ~(uintptr_t)0 - 12287 ||
+		    addr != kva + 4096 * i)
 			return false;
-		done += len;
+		pa[i] = page_to_phys(sg_page(sg));
+		if (!pa[i] || (pa[i] & 4095) || pa[i] >= (1ULL << 46) ||
+		    (i && pa[0] == pa[i]) || (i == 2 && pa[1] == pa[2]))
+			return false;
 	}
-	if (done != bytes || i != st->nents)
+	if (i != 3 ||
+	    lkpi_npe_gem_current(&c->i915->drm, &gem, &resv, &dma, &bytes,
+	    &epoch, kva, pa) || !gem || !resv || epoch != c->private_epoch ||
+	    dma != 0x200000 || bytes != 12288 || gem->dev != &c->i915->drm ||
+	    gem->size != bytes || gem->resv != resv || obj->base.resv != resv ||
+	    obj->base.dev != gem->dev || obj->base.size != bytes ||
+	    obj->mm.pages != st || !i915_gem_object_has_pinned_pages(obj) ||
+	    i915n_memory_closed(c->i915))
 		return false;
 	if (bind) {
 		if (c->source || c->pages || c->reservation)

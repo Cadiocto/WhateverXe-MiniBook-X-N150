@@ -1,0 +1,46 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index e8021d71c48fd5a91d8cdf68a8c9a86622647b01..b91542ef92620229546f478c664fa71ae0dc0cd5 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -267,7 +267,8 @@
+ struct drm_gem_object;
+ struct dma_resv;
+ extern int lkpi_npe_gem_current(struct drm_device *, struct drm_gem_object **,
+-    struct dma_resv **, uint64_t *, size_t *, uint64_t *);
++    struct dma_resv **, uint64_t *, size_t *, uint64_t *, uintptr_t,
++    const uint64_t *);
+ extern int lkpi_npe_probe_epoch(struct drm_device *, bool, uint64_t *);
+ extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
+ extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index fcfcaea992950afd78339f551170f79c16338dad..42e8b279f6ea4e5e49705b8c46312f7e8323f45d 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -322,6 +322,8 @@
+ #ifdef LKPI_NPE_RETIRE
+ /* Deliberately unresolved on unmodified kernels. No weak fallback,
+  * function-pointer provider, or receipt furnished by the caller. */
++extern int i_ddi_npe_view_v1(dev_info_t *, const void *, uint64_t,
++    const void *, uint64_t, uintptr_t, const uint64_t *);
+ extern int i_ddi_npe_data_v1(dev_info_t *, const void *, uint64_t,
+     uint32_t *, size_t, boolean_t, const void *, uint64_t *);
+ extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
+@@ -3050,7 +3052,8 @@
+  */
+ int
+ lkpi_npe_gem_current(struct drm_device *drm, struct drm_gem_object **obj,
+-    struct dma_resv **resv, uint64_t *bus, size_t *bytes, uint64_t *gen)
++    struct dma_resv **resv, uint64_t *bus, size_t *bytes, uint64_t *gen,
++    uintptr_t kva, const uint64_t *pa)
+ {
+ 	struct lkpi_npe_stage *s;
+ 	struct lkpi_pdev *lp;
+@@ -3075,6 +3078,8 @@
+ 	    lp->lp_master_state != LKPI_MASTER_CLAIMED ||
+ 	    lp->lp_expected_command != (PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER) ||
+ 	    !lkpi_npe_bound(s, lp) || !lkpi_data_ready(s, drm) ||
++	    i_ddi_npe_view_v1(s->pending.dip, s->owner, s->gen, s, s->bus,
++	    kva, pa) || !drm->registered || !lkpi_npe_bound(s, lp) ||
+ 	    lkpi_pci_io_closed(d) ||
+ 	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE) != 1)
+ 		return (EIO);

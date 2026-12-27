@@ -201,4 +201,4 @@ int main(void)
     return 0;
 }
 '''
-(out/'test.c').write_text(g)
+(out/'test.c').write_text(g+'\nuintptr_t test_backing(void) { return (uintptr_t)backing; }\n')

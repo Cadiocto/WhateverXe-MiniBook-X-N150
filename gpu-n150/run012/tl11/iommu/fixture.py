@@ -42,7 +42,7 @@ for key in ['iommulib_npe_pin','iommulib_npe_unpin']:
 for key in ['pgtable_alloc','pgtable_zero','pgtable_free','PTE_set_one','PDE_set_one',
             'dvma_alloc','dvma_free','immu_payload_destroy','immu_payload_data',
             'immu_payload_release','immu_payload_exchange','i_ddi_npe_buffer_v1',
-            'i_ddi_npe_data_v1']:
+            'i_ddi_npe_data_v1','i_ddi_npe_view_v1']:
     ram += fn(d, key)
 a = d.index('static boolean_t\nimmu_cold_endpoint(')
 b = d.index('\n}', d.index('\ni_ddi_npe_isolate_v1(', a))+2

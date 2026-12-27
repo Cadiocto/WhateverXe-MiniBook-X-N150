@@ -38,6 +38,8 @@ else
     sed -n "/^i_ddi_npe_buffer_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
     echo int >> "$out/test.c"
     sed -n "/^i_ddi_npe_data_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
+    echo int >> "$out/test.c"
+    sed -n "/^i_ddi_npe_view_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
     cat "$here/after.c" >> "$out/test.c"
 fi
 if [[ ${4:-} == before ]]; then
