@@ -1,0 +1,41 @@
+OpenIndiana #2, 52122133553, job 161176744066, b4876b8d1536c88f8b9be91641c031ce67f3b259, paired failure
+evidence 17983742345 d0f70ca53ec4ada3bbd9f67370fc1006014b4e56ae88ebcc74128df2e5b16487
+native 17983193482 c462ad42e1ff866138224a1d3f69bbfac89fa267626fe692620aeec97d0794c1
+GitHub SHA256 and complete inner inventory PASS 56 evidence, 59 native files
+gate-bootstrap PASS, gate-setup PASS, gate-uts FAIL
+gate-uts.stderr:7108,7113,7117 GCC 10, smatch, GCC 14. gfxp_fb.h could not include sys/framebuffer.h.
+Kernel built partially. Five native ELF providers available. Absent vgatext, iommulib and specfs.
+The following binding checks used available native modules only.
+providers ['gfx_private', 'genunix', 'rootnex', 'unix', 'npe']
+rootnex i_ddi_npe_bar_v1 ['rootnex'] {('000000000000d550', '790', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex i_ddi_npe_buffer_v1 ['rootnex'] {('000000000000f8a0', '2228', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex i_ddi_npe_isolate_v1 ['rootnex'] {('0000000000010c90', '1742', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex i_ddi_npe_offer_v1 ['rootnex'] {('000000000000cee0', '1644', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex i_ddi_npe_retire_v2 ['rootnex'] {('000000000000d9a0', '2568', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex immu_isolate_batch ['rootnex'] {('00000000000157a0', '52', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex immu_qinv_exclude ['rootnex'] {('0000000000014e30', '246', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex immu_retire_batch ['rootnex'] {('0000000000015770', '34', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex immu_retire_confirm ['rootnex'] {('0000000000015040', '324', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+genunix i_ddi_npe_detach_held ['genunix'] {('000000000005d720', '26', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+genunix i_ddi_npe_dma_free_checked ['genunix'] {('0000000000153540', '535', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+genunix i_ddi_npe_map_as_v1 ['genunix'] {('0000000000157940', '36', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+genunix i_ddi_npe_retire_pin_locked ['genunix'] {('0000000000044c70', '733', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+genunix i_ddi_npe_unload_v1 ['genunix'] {('0000000000157970', '474', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+npe npe_display_isolate ['npe'] {('00000000000002a0', '351', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+npe npe_display_transfer ['npe'] {('0000000000000140', '351', 'FUNC', 'GLOBAL', 'DEFAULT', '1')} True
+rootnex i_ddi_npe_retire_pin_locked {('0000000000000000', '0', 'NOTYPE', 'GLOBAL', 'DEFAULT', 'UND')} True
+rootnex iommulib_npe_unpin {('0000000000000000', '0', 'NOTYPE', 'GLOBAL', 'DEFAULT', 'UND')} True
+rootnex iommulib_npe_pin {('0000000000000000', '0', 'NOTYPE', 'GLOBAL', 'DEFAULT', 'UND')} True
+npe i_ddi_npe_offer_v1 {('0000000000000000', '0', 'NOTYPE', 'GLOBAL', 'DEFAULT', 'UND')} True
+npe i_ddi_npe_isolate_v1 {('0000000000000000', '0', 'NOTYPE', 'GLOBAL', 'DEFAULT', 'UND')} True
+PASS 16 paired actual definitions and 5 references
+Private vgatext added -I$(UTSBASE)/i86pc in the Makefile. SHA256 after overlay 0d5355feac271a112716e45044fc00fbbeaf734779f30816449edfdfcc88f32b.
+Local replay of the GCC 10 command at gate-uts.stderr:7106 on a Linux host compiler with host-only adaptations for illumos attributes, includes, compiler options and target macros.
+Baseline failure reproduced, corrected vgatext.o PASS. Kernel target still requires a fresh native run.
+Console object and LinuxKPI PCI/DMA/DRM partial group from Linux host at 0d8db89, native #2 unix, genunix, npe and gfx_private.
+Each strong provider was removed individually. Each missing definition was rejected.
+A0 69 {'genunix': 45, 'unix': 11, 'gfx_private': 8, 'linuxkpi': 4, 'npe': 1}
+A0 missing symbol controls 69
+A1 69 {'genunix': 45, 'unix': 11, 'gfx_private': 8, 'linuxkpi': 4, 'npe': 1}
+A1 missing symbol controls 69
+console.sh c893 RAM ASan + UBSan PASS 35 refusals, 2 retained, 2250 PTE mutations. No device or installation.

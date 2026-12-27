@@ -1,0 +1,293 @@
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/anon_fd.rs b/usr/src/uts/common/io/drm/drm-core/src/anon_fd.rs
+index 14a3a26c111b54592e222bad84f991c2042fba09..5e75a81aca412436a25b21d52d4e475490451c72 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/anon_fd.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/anon_fd.rs
+@@ -240,7 +240,7 @@ mod imp {
+ 
+     /// The anonymous files of one device.
+     pub(crate) struct AnonFiles<O: GemObject> {
+-        index: u32,
++        index: Option<u32>,
+         table: KMutex<super::AnonTable<AnonObj<O>, KIdSpace>>,
+     }
+ 
+@@ -248,8 +248,12 @@ mod imp {
+         /// The table of device number `index`, the device of `dev`. The
+         /// identifier space is named after the driver instance, like the
+         /// device's other arenas and its kstats.
+-        pub(crate) fn new(dev: &DevInfo, index: u32, ctx: &Sleepable) -> Result<AnonFiles<O>, Errno> {
+-            let drv = dev.driver_name().to_str().map_err(|_| Errno::EINVAL)?;
++        pub(crate) fn new(dev: &DevInfo, index: Option<u32>, ctx: &Sleepable) -> Result<AnonFiles<O>, Errno> {
++            let drv = if index.is_some() {
++                dev.driver_name().to_str().map_err(|_| Errno::EINVAL)?
++            } else {
++                "drm_private"
++            };
+             let name = NameBuf::new(format_args!("{drv}{}.anon", dev.instance().0))?;
+             let ids = KIdSpace::with_range(name.as_cstr(), 1, super::ID_MASK as i32 + 1, ctx)?;
+             Ok(AnonFiles { index, table: KMutex::new(super::AnonTable::new(ids)) })
+@@ -271,6 +275,10 @@ mod imp {
+             stats: &SyncStats,
+             ctx: &Sleepable,
+         ) -> Result<(), Errno> {
++            let Some(index) = self.index else {
++                obj.put(ctx);
++                return Err(Errno::ENODEV);
++            };
+             // A dma-buf reuses its object's open minor (booked, so a racing
+             // last close keeps it); anything else gets a new one.
+             let (id, _fresh, spare) = match self.reserve(obj, true, stats, ctx) {
+@@ -283,7 +291,7 @@ mod imp {
+             if let Some(s) = spare {
+                 s.put(ctx);
+             }
+-            let m = super::minor(self.index, id).ok_or(Errno::ENXIO);
++            let m = super::minor(index, id).ok_or(Errno::ENXIO);
+             let r = m.and_then(|m| NewFd::open(dev, Minor(m), flags, arg, ctx));
+             let leftover = self.table.lock().settle(id, r.is_ok());
+             if let Some(lo) = leftover {
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/device.rs b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+index 6a9b934236acefbf352cfb4e04725a303b1de928..c8cb927db8394302aa1c61c630992315cf5dfb88 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/device.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/device.rs
+@@ -226,7 +226,7 @@ impl<D: Driver> Device<D> {
+             dev.warn(format_args!("timeline sync objects need SYNCOBJ"));
+             return Err(DdiError);
+         }
+-        let sync = match SyncCore::new(dev, index, driver.fence_priority(), ctx) {
++        let sync = match SyncCore::new(dev, number.bound.then_some(index), driver.fence_priority(), ctx) {
+             Ok(s) => s,
+             Err(e) => {
+                 dev.warn(format_args!("cannot set up fences: {e:?}"));
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/fence.rs b/usr/src/uts/common/io/drm/drm-core/src/fence.rs
+index cbe6fa0e600776942c2bffb5ed553a7e15a16760..b697e77d05f6e447aa15f56f2f63e385e785d616 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/fence.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/fence.rs
+@@ -262,6 +262,15 @@ impl FenceDomain {
+         Self::with_queue(tq, pri, kstat.ok(), ctx)
+     }
+ 
++    /// The kernel-only client cannot advertise queues or statistics
++    /// under the retained console driver's node.
++    #[cfg(not(test))]
++    pub(crate) fn for_private(ctx: &Sleepable) -> Result<KArc<FenceDomain>, Errno> {
++        let tq = ddi::TaskQueue::without_node(c"drm_private_fence", core::num::NonZeroU32::MIN, ctx)
++            .map_err(|_| Errno::ENOMEM)?;
++        Self::with_queue(tq, None, None, ctx)
++    }
++
+     /// Creates the fence domain of the core module itself, for fences that
+     /// belong to no device (the facade's `dma_fence_init` on a driver's C
+     /// structure): its task queue `drm_fencefree` has no device node, and
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/fence_dev.rs b/usr/src/uts/common/io/drm/drm-core/src/fence_dev.rs
+index f01474ead7b1731299cfba12359b51a8ea2dd006..650c979836cc16fc8a8f42e611731782767b2036 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/fence_dev.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/fence_dev.rs
+@@ -63,7 +63,7 @@ pub(crate) struct FileSync {
+ pub struct SyncCore<O: GemObject> {
+     pub(crate) domain: KArc<FenceDomain>,
+     pub(crate) dev: DevInfo,
+-    index: u32,
++    index: Option<u32>,
+     files: KMutex<KVec<Option<KArc<FileSync>>>>,
+     pub(crate) anon: AnonFiles<O>,
+     /// A head that is never woken, registered by anonymous files that are
+@@ -78,15 +78,21 @@ impl<O: GemObject> SyncCore<O> {
+     /// ([`crate::Driver::fence_priority`]).
+     pub(crate) fn new(
+         dev: DevInfo,
+-        index: u32,
++        index: Option<u32>,
+         pri: Option<IntrPriority>,
+         ctx: &Sleepable,
+     ) -> Result<KArc<SyncCore<O>>, Errno> {
+-        let domain = FenceDomain::new(dev, pri, ctx)?;
++        let domain = if index.is_some() {
++            FenceDomain::new(dev, pri, ctx)?
++        } else if pri.is_none() {
++            FenceDomain::for_private(ctx)?
++        } else {
++            return Err(Errno::EINVAL);
++        };
+         let anon = AnonFiles::new(&dev, index, ctx)?;
+         let idle = PollBox::new(ctx);
+         let core = KArc::new(SyncCore { domain, dev, index, files: KMutex::new(KVec::new()), anon, idle }, ctx)?;
+-        if !registry::insert(index, &*core) {
++        if let Some(index) = index && !registry::insert(index, &*core) {
+             return Err(Errno::EEXIST);
+         }
+         Ok(core)
+@@ -108,6 +114,7 @@ impl<O: GemObject> SyncCore<O> {
+         local_only: bool,
+         ctx: &Sleepable,
+     ) -> Result<AnonObj<O>, Errno> {
++        let local = self.index.ok_or(Errno::ENODEV)?;
+         let f = FileRef::get(fd, arg)?;
+         // The file's device number carries the major of the driver that
+         // attached its device and, in the minor, the device's number.
+@@ -119,7 +126,7 @@ impl<O: GemObject> SyncCore<O> {
+         let (maj, min) = unsafe { (ddi::sys::getmajor(rdev), ddi::sys::getminor(rdev)) };
+         let found = match crate::anon_fd::decode(min) {
+             // SAFETY: plain arithmetic on the device's live node.
+-            Some((index, id)) if index == self.index => {
++            Some((index, id)) if index == local => {
+                 (unsafe { ddi::sys::ddi_driver_major(self.dev.as_raw()) } == maj).then_some((None, id))
+             }
+             // SAFETY: the registry compares the major before it hands the
+@@ -459,7 +466,9 @@ impl<O: GemObject> Drop for SyncCore<O> {
+     /// Leaves the registry, whatever happened (a failed attach drops the
+     /// state without a detach).
+     fn drop(&mut self) {
+-        registry::remove(self.index, self);
++        if let Some(index) = self.index {
++            registry::remove(index, self);
++        }
+     }
+ }
+ 
+diff --git a/usr/src/uts/common/io/drm/drm-core/src/gem.rs b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+index 7446245f8d49dd0599072c7b5d15020eda66dbfc..4ad6de4e2357bb571dd5d51e7ea090e994433d9f 100644
+--- a/usr/src/uts/common/io/drm/drm-core/src/gem.rs
++++ b/usr/src/uts/common/io/drm/drm-core/src/gem.rs
+@@ -1535,18 +1535,28 @@ impl<O: GemObject> GemCore<O> {
+         if node.is_none() && dma.is_some() {
+             return Err(Errno::EINVAL);
+         }
+-        let drv = dev.driver_name().to_str().map_err(|_| Errno::EINVAL)?;
+         let inst = dev.instance().0;
+-        let tq = TaskQueue::new(dev, c"gemfree", NonZeroU32::MIN, ctx).map_err(|_| Errno::ENOMEM)?;
++        let (drv, queue) = if node.is_some() {
++            let name = dev.driver_name().to_str().map_err(|_| Errno::EINVAL)?;
++            (name, TaskQueue::new(dev, c"gemfree", NonZeroU32::MIN, ctx))
++        } else {
++            ("drm_private", TaskQueue::without_node(c"drm_private_gem", NonZeroU32::MIN, ctx))
++        };
++        let tq = queue.map_err(|_| Errno::ENOMEM)?;
+         let names = KIdSpace::new(NameBuf::new(format_args!("{drv}{inst}.names"))?.as_cstr(), ctx)?;
+         let arena = VmemArena::new(NameBuf::new(format_args!("{drv}{inst}.mmap"))?.as_cstr(), ctx)?;
+-        let kstat = TypedKstat::<GemKstat>::new(
+-            ddi::KstatId { module: dev.driver_name(), instance: dev.instance(), name: c"gem", class: c"misc" },
+-            ctx,
+-        );
+-        if kstat.is_err() {
+-            dev.warn(format_args!("cannot create the gem kstat; statistics are unavailable"));
+-        }
++        let kstat = if node.is_some() {
++            let stat = TypedKstat::<GemKstat>::new(
++                ddi::KstatId { module: dev.driver_name(), instance: dev.instance(), name: c"gem", class: c"misc" },
++                ctx,
++            );
++            if stat.is_err() {
++                dev.warn(format_args!("cannot create the gem kstat; statistics are unavailable"));
++            }
++            stat.ok()
++        } else {
++            None
++        };
+         KArc::new(
+             GemCore {
+                 tq,
+@@ -1566,7 +1576,7 @@ impl<O: GemObject> GemCore<O> {
+                 deferred: DeferList::new(),
+                 drain_scheduled: AtomicBool::new(false),
+                 stats: Stats::default(),
+-                kstat: kstat.ok(),
++                kstat,
+             },
+             ctx,
+         )
+@@ -2027,6 +2037,9 @@ impl<O: GemObject> GemCore<O> {
+ 
+     /// Returns the object's fake mmap offset, assigning one on first use.
+     pub fn mmap_offset(&self, obj: &GemRef<O>, ctx: &Sleepable) -> Result<u64, Errno> {
++        if self.node.is_none() {
++            return Err(Errno::ENODEV);
++        }
+         let off = obj.common().offset();
+         if off != 0 {
+             return Ok(off);
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/devcore.rs b/usr/src/uts/common/io/drm/drm_core/src/devcore.rs
+index bace4375bbd0bc3bfa5f197c40eea1e5785ae7d7..9bd8f3224fe86439c7e55297bbcdbe8fd69c8a8f 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/devcore.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/devcore.rs
+@@ -39,6 +39,8 @@ use crate::ckms::CKms;
+ /// The settings a driver makes between allocation and registration.
+ pub(crate) struct Setup {
+     pub(crate) registered: bool,
++    /// Sticky across an unregister or failed private registration.
++    pub(crate) private_only: bool,
+     /// `drm_dev_illumos_unplug` took the device out of the table: its last
+     /// put runs the driver's release first, then unregisters (see put).
+     pub(crate) unplugged: bool,
+@@ -156,7 +158,8 @@ impl DevCore {
+     ///
+     /// # Safety
+     /// `table` points to a driver table that stays valid while the device
+-    /// exists; `dip` is the driver's own node.
++    /// exists. The caller keeps `dip` live for the entire allocation.
++    /// Public registration additionally requires the driver's own node.
+     pub(crate) unsafe fn alloc(
+         dip: *mut sys::dev_info,
+         table: *const f::drm_driver,
+@@ -188,7 +191,7 @@ impl DevCore {
+         if end > size || !offset.is_multiple_of(align_of::<f::drm_device>()) || table.name.is_null() {
+             return Err(Errno::EINVAL);
+         }
+-        // SAFETY: the node is live during the driver's attach.
++        // SAFETY: the caller keeps the node live through the last put.
+         let dev = unsafe { DevInfo::from_raw(dip) };
+         let info = DriverInfo {
+             name: cstr(table.name, c"drm"),
+@@ -270,6 +273,7 @@ impl DevCore {
+             descs,
+             setup: KMutex::new(Setup {
+                 registered: false,
++                private_only: false,
+                 unplugged: false,
+                 dma: None,
+                 fence_pri: None,
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
+index 2876493438f457706312b9cdb36b05b1b038cc6c..322e054691071b32ef47212133a3c7a5a71f253f 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/device.rs
+@@ -31,7 +31,8 @@ pub unsafe extern "C" fn __drm_dev_alloc(
+ ) -> *mut c_void {
+     // SAFETY: documented for attach(9E), thread context.
+     let ctx = unsafe { super::sleepable() };
+-    // SAFETY: the caller passes its own node and a static table.
++    // SAFETY: the caller keeps this node and table live through the last
++    // put, including the private case with a permanently held console.
+     match unsafe { DevCore::alloc(parent as *mut sys::dev_info, driver, size, offset, &ctx) } {
+         Ok(p) => p.as_ptr().cast(),
+         Err(e) => err_ptr(e),
+@@ -139,7 +140,7 @@ pub unsafe extern "C" fn drm_dev_register(dev: *mut f::drm_device, flags: u64) -
+         Ok(c) => c,
+         Err(e) => return neg(e),
+     };
+-    if flags != 0 {
++    if flags != 0 || core.setup.lock().private_only {
+         return neg(Errno::EINVAL);
+     }
+     // The features are the device's (Linux's drm_core_check_feature()
+@@ -185,6 +186,7 @@ pub unsafe extern "C" fn drm_illumos_npe_register(dev: *mut f::drm_device, dip:
+         {
+             return neg(Errno::EINVAL);
+         }
++        core.setup.lock().private_only = true;
+         // SAFETY: exclusive probe callback on a held device in thread context.
+         let ctx = unsafe { super::sleepable() };
+         // SAFETY: the C caller owns this fresh allocation. Limit the
+diff --git a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+index 70445b848566eabf07ca5e9d75448f276922195c..ac756fd71608a15a82c2f10ba6f7416c9020674f 100644
+--- a/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
++++ b/usr/src/uts/common/io/drm/drm_core/src/ffi/gem.rs
+@@ -26,6 +26,9 @@ unsafe fn init(dev: *mut f::drm_device, obj: *mut f::drm_gem_object, size: usize
+     let ctx = unsafe { super::sleepable() };
+     // SAFETY: the caller's device.
+     let Some(core) = (unsafe { DevCore::of(dev) }) else { return neg(Errno::EINVAL) };
++    if !worker && core.setup.lock().private_only {
++        return neg(Errno::ENODEV);
++    }
+     let Some(obj_nn) = NonNull::new(obj) else { return neg(Errno::EINVAL) };
+     // SAFETY: the caller's object.
+     let funcs = unsafe { (*obj).funcs };
