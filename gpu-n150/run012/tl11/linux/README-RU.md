@@ -21,3 +21,21 @@ python3 -IB "$v/linux/drm_abi.py" paired --objects "$paired/A1" \
 ```
 
 Для stock укажите `stock --objects "$stock/A1"` и архив без суффикса `-private`. Для A0 замените обе метки A1. Каждая группа проверяется самостоятельно. У Rust обоих профилей есть функция `drm_illumos_npe_register`. Только paired разрешает импорт из LinuxKPI. Только headless paired импортирует `lkpi_npe_bind` и `lkpi_npe_unbind`. Обе сборки i915n paired определяют `i915n_check3_reserve` и `i915n_check3_cancel`. Тест учитывает видимость и тип ELF, меняет профиль, удаляет обязательные символы, подставляет лишнего поставщика и проверяет слабые и скрытые определения на временных копиях. Проверка не исполняет модули.
+
+В `iommu/linked.sh` для узкой проверки нужны `lkpi_pci.o`, `lkpi_drm.o`, а для каждого из headless и display также `i915_illumos.o` и `i915_driver.o`. У headless paired первый объект i915n должен импортировать bind и unbind, второй — cutoff, quiesce, probe_epoch, unbinding и remove_result. В stock и display эти импорты запрещены.
+
+В нативных результатах `ci/linkage.py` сопоставляет обе копии `linuxkpi.mapfile` и `private.mapfile`. У первой проверяется перечень экспортов NPE для потребителей LinuxKPI. У второй проверяются объявления импортов Gate и загрузчика модулей. Для трёх вызовов Solaris ld сверяются переданные карты, метка A0 или A1 и `-z defs`. Повтор на распакованных нативных результатах с каталогами A0 и A1 выполняется без загрузки модулей
+
+```bash
+python3 -IB - "$v/ci" "$profile" "$outputs" <<'PY'
+from pathlib import Path
+import sys, tempfile
+sys.path.insert(0,sys.argv[1])
+from host_console import profile
+with tempfile.TemporaryDirectory() as tmp:
+    l = profile(Path(tmp), sys.argv[2])
+    for label in ('A0', 'A1'):
+        l.lkpi_maps(Path(sys.argv[3])/label)
+        print(label, l.PROFILE, 'mapfiles PASS')
+PY
+```

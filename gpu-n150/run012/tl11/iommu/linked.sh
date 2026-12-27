@@ -46,10 +46,14 @@ for a in A0 A1; do
         done
         for mode in headless display; do
             nm -g "$root/$mode/uts/intel/io/i915n/illumos/i915_illumos.o" > "$base.$mode"
+            nm -g "$root/$mode/contrib/linux/drivers/gpu/drm/i915/i915_driver.o" > "$base.$mode.driver"
             expected=0
             if [[ $mode == headless ]]; then expected=$need; fi
             for sym in lkpi_npe_bind lkpi_npe_unbind; do
                 check "$base.$mode" "$sym" U "$expected"
+            done
+            for sym in lkpi_npe_{cutoff,quiesce,probe_epoch,unbinding,remove_result}; do
+                check "$base.$mode.driver" "$sym" U "$expected"
             done
         done
         echo "PASS Linux $a $variant PCI + DRM + Rust partial link and i915n bindings"

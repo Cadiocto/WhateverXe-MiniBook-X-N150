@@ -1,0 +1,63 @@
+TL11 focused ABI check. Linux x86_64. No installation or hardware run.
+Baseline 38df5b629796d3e1ec77e323455056b913e0c3c4
+A0 ea2ecea8628376874573228dd712504071ae275c A1 dee01de4761e20e5057667f0e4232dbb8fa56665
+18 paired lkpi_npe_* exports, 6 paired headless imports, none in stock or display.
+Four PCI/DRM/Rust partial links passed. C groups rejected 568 row and 16 ELF controls.
+Map fixture refused 236 mutations.
+
+With probe_epoch
+A0 5f07aaca1c0061c7407b81994c395ded51b40955 A1 9fff174b3a595c9575fc8ea264001df07a8f60f3
+Gate 7e4ca3d5cac929b93661fbbb394a06741b722ea0
+Each revision has 20 pinned paired objects, 10 additional paired and 30 stock.
+The LinuxKPI group includes lkpi_pci, lkpi_drm and lkpi_dma.
+The i915n groups include i915_driver, i915_pci, i915_illumos,
+i915_gem_execbuffer, i915_gem_object and i915_gem_shmem.
+Existing drm_helpers and drm_kms groups reused. Rust sources compared with
+the four previously qualified archives. Not a complete C or native rebuild.
+19 paired lkpi_npe_* exports, 7 paired headless imports, none in stock or display.
+A0 paired
+paired linuxkpi 23 exports, 11 imports, 138 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 12 imports, 58 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+A0 stock
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+A1 paired
+paired linuxkpi 23 exports, 11 imports, 138 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 12 imports, 58 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+A1 stock
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+PASS Linux A0 stock PCI + DRM + Rust partial link and i915n bindings
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+PASS Linux A0 paired PCI + DRM + Rust partial link and i915n bindings
+stock drm_core 5 exports, 0 imports, 21 row and 3 ELF negative controls passed
+PASS Linux A1 stock PCI + DRM + Rust partial link and i915n bindings
+paired drm_core 5 exports, 2 imports, 29 row and 3 ELF negative controls passed
+PASS Linux A1 paired PCI + DRM + Rust partial link and i915n bindings
+
+OpenIndiana stock #1 archive 17981349166, run 52116929092.
+Preserved pairs of generated/objects mapfiles and captured ld argv checked directly.
+The separate fixture uses actual Linux symbol rows rendered as Solaris nm columns
+for linuxkpi/gates.sh, and the invocation shape from stock #1 for both profiles.
+It does not represent a paired Solaris link. Mutations include missing, duplicate,
+wrong-scope, wrong-kind and unexpected declarations, inconsistent copies, foreign
+map paths and missing -z defs.
+A0 preserved OI stock #1 mapfiles and captured ld argv PASS
+A0 stock Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 34 negative map controls
+A0 paired Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 88 negative map controls
+A1 preserved OI stock #1 mapfiles and captured ld argv PASS
+A1 stock Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 34 negative map controls
+A1 paired Linux symbol rows + linuxkpi generator + stock argv shape, 6 module contracts PASS, 88 negative map controls

@@ -174,7 +174,43 @@ def drm_abi(name, table):
     return exports, imports
 
 
+def lkpi_maps(root):
+    """Match the two generated maps with the profile and actual Solaris ld arguments."""
+    lkpi = Path('linuxkpi/obj64')
+    symbols = ENTRY if PAIRED else set()
+    private = LKPI | {'mod_hold_dev_by_major', 'mod_rele_dev_by_major'} if PAIRED else set()
+    for name, expected in (('linuxkpi.mapfile', symbols), ('private.mapfile', private)):
+        p = root/'generated'/lkpi/name
+        copy = root/'objects'/lkpi/name
+        require(all(f.is_file() and not f.is_symlink() for f in (p, copy)) and
+                p.read_bytes() == copy.read_bytes(), 'inconsistent '+name)
+        actual = []
+        public = False
+        for line in p.read_text().splitlines():
+            if line.strip() in ('global:', 'local:', '};'):
+                public = line.strip() == 'global:'
+                continue
+            fields = line.split()
+            if fields and fields[0].startswith(('lkpi_npe_', 'i_ddi_npe_',
+                                                'mod_hold_dev_by_major', 'mod_rele_dev_by_major')):
+                require(public and fields[1:] == ['{', 'FLAGS', '=', 'EXTERN', '};'], 'scope '+line)
+                actual.append(fields[0])
+        require(sorted(actual) == sorted(expected), PROFILE+' '+name+' symbols '+repr(actual))
+    rows = [json.loads(line) for line in (root/'link-maps/invocations.jsonl').read_text().splitlines()
+            if line.strip()]
+    for output in ('linuxkpi/obj64/linuxkpi', 'i915n/headless64/i915n', 'i915n/display64/i915n'):
+        hits = [r for r in rows if r['output'].endswith('/'+root.name+'/usr/src/uts/intel/'+output)]
+        require(len(hits) == 1, 'link output '+output)
+        args = hits[0]['argv']
+        pairs = list(zip(args, args[1:]))
+        m = 'private.mapfile' if output.startswith('linuxkpi/') else 'linuxkpi.mapfile'
+        path = Path(hits[0]['output']).parents[2]/lkpi/m
+        require(pairs.count(('-M', str(path))) == 1 and pairs.count(('-z', 'defs')) == 1,
+                'wrong map or missing -z defs for '+output)
+
+
 def modules(directory):
+    lkpi_maps(directory.parent)
     for name in ('linuxkpi', 'drm_core', 'drm_helpers', 'drm_kms', 'headless', 'display'):
         drm_abi(name, symbols(directory/name))
 
