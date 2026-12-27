@@ -47,11 +47,152 @@ index aaf6b154678510886a74e9d456f96c3fc8578383..74ebb6103d5d711087195d2f9f606ab7
  
  	/*
  	 * Now that we have begun execution of the batchbuffer, we ignore
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs.c
+index c10ac0ab3bfa808e1b48a1a201c0208341494251..cd9b0a2e0edbfd4fca7a93cedad4e4d745e94165 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs.c
+@@ -175,6 +175,16 @@ static void signal_irq_work(struct irq_work *work)
+ 	const ktime_t timestamp = ktime_get();
+ 	struct llist_node *signal, *sn;
+ 	struct intel_context *ce;
++#ifdef __illumos__
++	struct drm_i915_private *i915 = b->i915n_device;
++
++	/* irq_work runs on a separate LKPI worker after the hard IRQ.
++	 * Keep both owned queues intact if STOP won before this callback.
++	 * Once detached, finish every claimed notification under this
++	 * ticket, including callbacks that can themselves initiate STOP. */
++	if (!i915 || !i915n_submission_enter(i915))
++		return;
++#endif
+ 
+ 	signal = NULL;
+ 	if (unlikely(!llist_empty(&b->signaled_requests)))
+@@ -205,8 +215,12 @@ static void signal_irq_work(struct irq_work *work)
+ 	 * interrupt draw less ire from other users of the system and tools
+ 	 * like powertop.
+ 	 */
+-	if (!signal && READ_ONCE(b->irq_armed) && list_empty(&b->signalers))
+-		intel_breadcrumbs_disarm_irq(b);
++	if (!signal && READ_ONCE(b->irq_armed) && list_empty(&b->signalers)) {
++#ifdef __illumos__
++		if (!i915n_memory_closed(i915))
++#endif
++			intel_breadcrumbs_disarm_irq(b);
++	}
+ 
+ 	rcu_read_lock();
+ 	atomic_inc(&b->signaler_active);
+@@ -216,6 +230,10 @@ static void signal_irq_work(struct irq_work *work)
+ 		list_for_each_entry_rcu(rq, &ce->signals, signal_link) {
+ 			bool release;
+ 
++#ifdef __illumos__
++			if (i915n_memory_closed(i915))
++				break;
++#endif
+ 			if (!__i915_request_is_complete(rq))
+ 				break;
+ 
+@@ -265,6 +283,10 @@ static void signal_irq_work(struct irq_work *work)
+ 		i915_request_put(rq);
+ 	}
+ 
++#ifdef __illumos__
++	if (i915n_memory_closed(i915))
++		goto out;
++#endif
+ 	/* Lazy irq enabling after HW submission */
+ 	if (!READ_ONCE(b->irq_armed) && !list_empty(&b->signalers))
+ 		intel_breadcrumbs_arm_irq(b);
+@@ -272,6 +294,10 @@ static void signal_irq_work(struct irq_work *work)
+ 	/* And confirm that we still want irqs enabled before we yield */
+ 	if (READ_ONCE(b->irq_armed) && !atomic_read(&b->active))
+ 		intel_breadcrumbs_disarm_irq(b);
++#ifdef __illumos__
++out:
++	i915n_submission_exit(i915);
++#endif
+ }
+ 
+ struct intel_breadcrumbs *
+@@ -293,6 +319,9 @@ intel_breadcrumbs_create(struct intel_engine_cs *irq_engine)
+ 	init_irq_work(&b->irq_work, signal_irq_work);
+ 
+ 	b->irq_engine = irq_engine;
++#ifdef __illumos__
++	b->i915n_device = irq_engine ? irq_engine->i915 : NULL;
++#endif
+ 	b->irq_enable = irq_enable;
+ 	b->irq_disable = irq_disable;
+ 
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs_types.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs_types.h
+index bdf09fd67b6e70d93ed6de90890d9bf49e9783d5..0b961392040b1677c97332e949220fc8f58eb2d7 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs_types.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_breadcrumbs_types.h
+@@ -49,6 +49,10 @@ struct intel_breadcrumbs {
+ 	/* Not all breadcrumbs are attached to physical HW */
+ 	intel_engine_mask_t	engine_mask;
+ 	struct intel_engine_cs *irq_engine;
++#ifdef __illumos__
++	/* The execlists virtual engine has no physical IRQ of its own. */
++	struct drm_i915_private *i915n_device;
++#endif
+ 	bool	(*irq_enable)(struct intel_breadcrumbs *b);
+ 	void	(*irq_disable)(struct intel_breadcrumbs *b);
+ };
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
+index 8c0d82decafa66d1cbd5aec53726de23f5b9a926..20a80d6b4a75949f56ce3b13c9413704b8c55a07 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
+@@ -3994,6 +3994,9 @@ execlists_create_virtual(struct intel_engine_cs **siblings, unsigned int count,
+ 	ve->base.breadcrumbs = intel_breadcrumbs_create(NULL);
+ 	if (!ve->base.breadcrumbs)
+ 		goto err_put;
++#ifdef __illumos__
++	ve->base.breadcrumbs->i915n_device = i915;
++#endif
+ 
+ 	for (n = 0; n < count; n++) {
+ 		struct intel_engine_cs *sibling = siblings[n];
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index 259e83b780bf9c67a2ce40a33fb778c4c3a8dd55..ecbb8e439e6f11a90311864fd98345af2ae45201 100644
+index 259e83b780bf9c67a2ce40a33fb778c4c3a8dd55..e97cdde1311d9a7e4f193b2d4fe48fb9d6e30bb2 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-@@ -1202,6 +1202,9 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
+@@ -80,6 +80,9 @@
+ #include "gem/i915_gem_mman.h"
+ #include "gem/i915_gem_object_frontbuffer.h"
+ #include "gem/i915_gem_pm.h"
++#ifdef __illumos__
++#include "gt/intel_breadcrumbs.h"
++#endif
+ #include "gt/intel_gt.h"
+ #include "gt/intel_gt_pm.h"
+ #include "gt/intel_gt_requests.h"
+@@ -1021,9 +1024,20 @@ static int i915n_stop_active(struct drm_i915_private *i915, int primary, int sto
+ 		for (e = 0; e < I915_NUM_ENGINES; e++) {
+ 			struct intel_engine_cs *engine = READ_ONCE(gt->engine[e]);
+ 
+-			if (engine && (READ_ONCE(engine->retire) ||
+-			    i915n_work_in_flight(&engine->retire_work)))
++			struct intel_breadcrumbs *b;
++
++			if (!engine)
++				continue;
++			if (READ_ONCE(engine->retire) ||
++			    i915n_work_in_flight(&engine->retire_work))
+ 				seen |= I915N_STOP_WORK;
++			b = READ_ONCE(engine->breadcrumbs);
++			if (b && (READ_ONCE(b->irq_armed) ||
++			    atomic_read(&b->signaler_active) ||
++			    !llist_empty(&b->signaled_requests) ||
++			    READ_ONCE(b->signalers.next) != &b->signalers ||
++			    i915n_work_in_flight(&b->irq_work.work)))
++				seen |= I915N_STOP_IRQ | I915N_STOP_WORK;
+ 		}
+ 		if (!llist_empty(&gt->watchdog.list) ||
+ 		    i915n_work_in_flight(&gt->requests.retire_work.work) ||
+@@ -1202,6 +1216,9 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
  	if (IS_ERR(i915))
  		return i915;
  
@@ -61,7 +202,7 @@ index 259e83b780bf9c67a2ce40a33fb778c4c3a8dd55..ecbb8e439e6f11a90311864fd98345af
  	pci_set_drvdata(pdev, &i915->drm);
  
  	/* Device parameters start as a copy of module parameters. */
-@@ -1564,10 +1567,16 @@ static int i915_driver_open(struct drm_device *dev, struct drm_file *file)
+@@ -1564,10 +1581,16 @@ static int i915_driver_open(struct drm_device *dev, struct drm_file *file)
  	return 0;
  }
  
@@ -78,7 +219,7 @@ index 259e83b780bf9c67a2ce40a33fb778c4c3a8dd55..ecbb8e439e6f11a90311864fd98345af
  	i915_gem_context_close(file);
  	i915_drm_client_put(file_priv->client);
  
-@@ -2464,6 +2473,9 @@ i915_gem_reject_pin_ioctl(struct drm_device *dev, void *data,
+@@ -2464,6 +2487,9 @@ i915_gem_reject_pin_ioctl(struct drm_device *dev, void *data,
  }
  
  static const struct drm_ioctl_desc i915_ioctls[] = {

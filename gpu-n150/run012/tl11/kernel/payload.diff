@@ -1,0 +1,160 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
+index 1c183529c1f986d01f028dac65bb4adb14efe50f..5aa7c79c42456bda82b3b9aca909cf716a7eaf48 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
+@@ -184,9 +184,112 @@ out:
+ 	return err;
+ }
+ 
++/*
++ * Check the actual pinned shmem pages, independently of the userspace
++ * readback. The CPU never writes the expected answer into the object.
++ * The pinned pages, GL name and idle object alone do not prove execution.
++ * The owner must still exclude all other writers and observe the engine.
++ */
++static int check3_payload(struct i915n_check3 *c, bool complete)
++{
++	struct drm_i915_gem_object *obj = c->obj;
++	struct drm_i915_private *i915 = c->i915;
++	struct dma_fence **pending = NULL;
++	struct sg_table *st;
++	u32 block[32], bad = 0;
++	unsigned int i, j, count = 0;
++	int err = -EIO;
++
++	if (!obj || !check3_current(c) || !i915n_submission_enter(i915))
++		return -EIO;
++	if (!i915_gem_object_trylock(obj, NULL)) {
++		err = -EBUSY;
++		goto leave;
++	}
++	if (obj->base.size != 12288 || !i915_gem_object_has_struct_page(obj) ||
++	    !i915_gem_object_has_pinned_pages(obj) ||
++	    obj->base.dev != &i915->drm || i915n_memory_closed(i915))
++		goto unlock;
++
++	/* No blocking iterator fallback on allocation failure, no waiting
++	 * under the session mutex. A second active reader is also a veto. */
++	err = dma_resv_get_fences(obj->base.resv, DMA_RESV_USAGE_READ,
++				  &count, &pending);
++	if (err)
++		goto unlock;
++	for (i = 0; i < count; ++i)
++		dma_fence_put(pending[i]);
++	kfree(pending);
++	if (count) {
++		err = -EBUSY;
++		goto unlock;
++	}
++
++	err = -EIO;
++	st = obj->mm.pages;
++	if (IS_ERR_OR_NULL(st) || !st->sgl || !st->nents ||
++	    st->nents > 3 || i915n_memory_closed(i915))
++		goto unlock;
++	/* Use exactly the count passed by i915_gem_gtt_prepare_pages.
++	 * Paired LinuxKPI makes lookup, lease and DDI errors sticky. */
++	dma_sync_sg_for_cpu(i915->drm.dev, st->sgl, st->nents, DMA_BIDIRECTIONAL);
++	if (i915n_memory_closed(i915))
++		goto unlock;
++	for (i = 0; i < 3072; i += ARRAY_SIZE(block)) {
++		if (i915n_memory_closed(i915)) {
++			err = -EIO;
++			goto unlock;
++		}
++		err = i915_gem_object_read_from_page(obj, i * sizeof(u32),
++						     block, sizeof(block));
++		if (err)
++			break;
++		for (j = 0; j < ARRAY_SIZE(block); ++j) {
++			u32 at = i + j;
++			u32 want = c->session.last.id[at & 3] ^ 0xc93f7801u ^
++				   (at * 0x3c6ef35fu);
++
++			if (complete && at == 1535)
++				want ^= 0x9e3779b9u;
++			bad |= block[j] ^ want;
++		}
++	}
++	if (!i915n_memory_closed(i915))
++		dma_sync_sg_for_device(i915->drm.dev, st->sgl, st->nents,
++				       DMA_BIDIRECTIONAL);
++	if (!err && (bad || i915n_memory_closed(i915)))
++		err = -EIO;
++unlock:
++	i915_gem_object_unlock(obj);
++leave:
++	if (!err && !check3_current(c))
++		err = -EIO;
++	i915n_submission_exit(i915);
++	return err;
++}
++
++static int check3_bind_checked(void *arg, u32 handle, struct n150_c3_binding *b)
++{
++	int err = check3_bind(arg, handle, b);
++
++	return err ?: check3_payload(arg, false);
++}
++
++static int check3_retired_checked(void *arg, struct n150_c3_job *j,
++				  struct n150_c3_engine *e)
++{
++	int err = check3_retired(arg, j, e);
++
++	if (err)
++		return err;
++	err = check3_payload(arg, true);
++	/* Never replay a completed observe callback on a readback error. */
++	return err == -EAGAIN ? -EIO : err;
++}
++
+ static const struct n150_check3_ops check3_ops = {
+-	.begin = check3_begin, .bind = check3_bind, .job = check3_job,
+-	.retired = check3_retired, .stop = check3_stop,
++	.begin = check3_begin, .bind = check3_bind_checked, .job = check3_job,
++	.retired = check3_retired_checked, .stop = check3_stop,
+ };
+ 
+ /* No release on a malformed or partial receipt. Retry is possible on EBUSY. */
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+index 778d43a15dfc8341bef156c0527fe8e9927cf27b..4ab165998ca28d3a317500a47f0e250d2c6b20a6 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_dma.c
+@@ -940,12 +940,35 @@ lkpi_dma_sync_sg(struct device *dev, struct scatterlist *sg, int nents,
+ 	struct lkpi_dma_sg *ds;
+ 	uint_t i;
+ 
+-	if (!lkpi_dma_ready || !dev || !sg || !lkpi_dma_enter(dev, false))
++	if (!lkpi_dma_ready || !dev || !sg || !lkpi_dma_enter(dev, false)) {
++#ifdef LKPI_NPE_RETIRE
++		if (dev && dev_is_pci(dev))
++			lkpi_pci_memory_fault(to_pci_dev(dev));
++#endif
+ 		return;
++	}
+ 	mutex_enter(&lkpi_dma_lock);
+ 	ds = lkpi_dma_sg_find(sg, dev, nents, dir, false);
++	/* Linux DMA sync has no return value. A paired client must not
++	 * read through a missing or only partially valid translation. */
++#ifdef LKPI_NPE_RETIRE
++	if (dev_is_pci(dev) && (ds == NULL || ds->ds_nhandles == 0 ||
++	    ds->ds_nhandles > ds->ds_cap)) {
++		lkpi_pci_memory_fault(to_pci_dev(dev));
++	} else
++#endif
+ 	if (ds != NULL) {
+ 		for (i = 0; i < ds->ds_nhandles; i++) {
++#ifdef LKPI_NPE_RETIRE
++			struct lkpi_dma_run *run = &ds->ds_runs[i];
++
++			if (dev_is_pci(dev) && (!run->dr_bound ||
++			    run->dr_uncertain || run->dr_handle == NULL ||
++			    lkpi_pci_io_closed(to_pci_dev(dev)))) {
++				lkpi_pci_memory_fault(to_pci_dev(dev));
++				break;
++			}
++#endif
+ 			if (ddi_dma_sync(ds->ds_runs[i].dr_handle, 0, 0,
+ 			    lkpi_dma_syncflag(for_cpu)) != DDI_SUCCESS &&
+ 			    dev_is_pci(dev)) {

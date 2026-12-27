@@ -11,4 +11,6 @@ mkdir "$out"
 python3 -IB "$v/fixture.py" "$root/tests/gate/retire" "$out/test.c"
 p="$v/../../tl10/platform"
 python3 -IB "$p/locks.py" "$out/test.c"
-bash "$p/link.sh" "$root/view" "$out" "$p/recipient.c"
+test "$(grep -cF '"$out/test.c" "$out/bar.o"' "$p/link.sh")" = 1
+bash -c "$(sed 's|"$out/test.c" "$out/bar.o"|"$out/test.c" "$out/pcie.c" "$out/bar.o"|' "$p/link.sh")" \
+    "$p/link.sh" "$root/view" "$out" "$p/recipient.c"

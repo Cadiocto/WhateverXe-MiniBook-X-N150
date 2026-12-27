@@ -47,3 +47,19 @@ b = d.index('\n}', d.index('\ni_ddi_npe_isolate_v1(', a))+2
 ram += d[a:b]+'\n'+fn(npe,'npe_display_isolate')
 ram += (v/'exercise.c').read_text()
 output.write_text(ram)
+
+# Compile c893's PCI history and command decision in a separate translation
+# unit so its actual PCIe bus types do not collide with IMMU internals.
+pci = (src/'pci_boot.i').read_text()
+pcie = (src/'pcie.i').read_text()
+for tag, files in [('struct dev_info {', (pci,pcie,d)),
+                   ('typedef struct pcie_bus {',(pci,pcie)),
+                   ('typedef struct npe_audit {',(pci,pcie,d))]:
+    assert len({z[z.index(tag):z.index('\n}',z.index(tag))+2] for z in files}) == 1, tag
+assert 'pcie_npe_command(cdip, bus_p, reg16, tmp16);' in fn(pcie, 'pcie_initchild')
+assert 'pci_npe_sample(dip,' in fn(pci, 'add_bar_reg_props')
+probe = pcie[:pcie.index('} pcie_bus_t;')+len('} pcie_bus_t;')] + '\n'
+probe += pcie[pcie.index('ushort_t pcie_command_default ='):pcie.index('ushort_t pcie_bdg_command_default_fw =')]
+probe += fn(pci, 'pci_npe_sample') + fn(pcie, 'pcie_npe_observe') + fn(pcie, 'pcie_npe_command')
+probe += (v/'pcie.c').read_text()
+output.with_name('pcie.c').write_text(probe)

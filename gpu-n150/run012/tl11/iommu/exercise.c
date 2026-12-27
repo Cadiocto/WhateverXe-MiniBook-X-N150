@@ -1,5 +1,6 @@
 /* Host backend only. No direct writes to the lease, domain registry,
  * active endpoints, QI command descriptors or driver receipts. */
+extern void history(dev_info_t *, int);
 extern int lkpi_npe_accept(dev_info_t *,void *);
 extern void *fixture(dev_info_t *,int);
 extern int published(const void *,uint64_t);
@@ -221,7 +222,7 @@ static int start(int test)
     route();
     dev.devi_iommulib_handle = 0;
     dev.devi_node_state = parent.devi_node_state = DS_READY;
-    audit->na_dma_blocked = 1;
+    history((void *)&dev, test);
     iommulib_list = &iu;
     iu = (iommulib_unit_t){.ilu_unitid=1,.ilu_data=&unit,.ilu_dip=unit.immu_dip};
     unit.immu_iommulib_handle = &iu;
@@ -288,14 +289,14 @@ static int send_data(boolean_t finish)
 }
 int main(void)
 {
-    for (int i=1;i<=59;i++) {
-        if (i>=40 && i<54) continue;
+    for (int i=1;i<=82;i++) {
+        if ((i>=40 && i<54) || (i>=60 && i<69)) continue;
         CHECK(start(i));
         CHECK(!locks && !depth && !rw && !refs && !posts && !listed && !hashed &&
             !used && !held && !did && !arena && !initialized && !iu.ilu_ref &&
             !audit->na_isolation && !rec->nr_grant);
     }
-    outprint("UNITY: 45 allocation, owner, panel, alias and topology refusals before publication\n");
+    outprint("UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication\n");
     for (int i=40;i<=53;i++) {
         int error = start(i);
         if (i==43 || i==44 || i==47) {

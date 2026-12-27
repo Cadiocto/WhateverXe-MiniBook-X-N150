@@ -39,6 +39,8 @@ jobs:
           set -euo pipefail
           for label in A0 A1; do
             bash "$V/first/followup/check.sh" "inputs/pair/$label" | tee "results/$label-contract.log"
+            bash "$V/kernel/irq-work.sh" "inputs/pair/$label" | tee "results/$label-irq.log"
+            bash "$V/kernel/words.sh" "inputs/pair/$label" | tee "results/$label-words.log"
           done
       - name: Build every paired and stock module from clean sources
         if: ${{ !cancelled() && steps.pins.outcome == 'success' }}

@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
-index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fddcceab57 100644
+index b18a3707176034e42837f041bd0702fdf3ac3a65..47b3abdd68805ee54f901d6437b4c8aecb98baea 100644
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
 @@ -49,6 +49,20 @@
@@ -367,7 +367,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
  static int
  vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  {
-@@ -236,8 +580,21 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
+@@ -236,8 +580,24 @@ vgatext_attach(dev_info_t *devi, ddi_attach_cmd_t cmd)
  	(void) snprintf(name, sizeof (name), "text-%d", unit);
  	error = ddi_create_minor_node(devi, name, S_IFCHR,
  	    INST2NODE1(unit), DDI_NT_DISPLAY, 0);
@@ -377,6 +377,9 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
 +		npe_audit_t *a = &DEVI(devi)->devi_npe_audit;
 +		if (a->na_sampled && a->na_observed && a->na_dma_blocked &&
 +		    !a->na_revoked && !i_ddi_npe_quarantined(devi) &&
++		    a->na_history.nch_boot == PCI_COMM_MAE &&
++		    a->na_history.nch_before == PCI_COMM_MAE &&
++		    a->na_history.nch_intended == PCI_COMM_MAE &&
 +		    a->na_history.nch_id == 0x46d48086 &&
 +		    a->na_history.nch_bdf == 0x10 && !a->na_history.nch_revision &&
 +		    ddi_prop_get_int(DDI_DEV_T_ANY, devi, DDI_PROP_DONTPASS,
@@ -390,7 +393,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
  
  	(void) vgatext_detach(devi, DDI_DETACH);
  	return (error);
-@@ -252,6 +609,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -252,6 +612,11 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  
  	switch (cmd) {
  	case DDI_DETACH:
@@ -402,7 +405,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
  		(void) gfxp_fb_detach(devi, cmd, softc->gfxp_state);
  
  		if (softc->gfxp_state != NULL)
-@@ -261,6 +623,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
+@@ -261,6 +626,10 @@ vgatext_detach(dev_info_t *devi, ddi_detach_cmd_t cmd)
  		return (DDI_SUCCESS);
  
  	case DDI_SUSPEND:
@@ -413,7 +416,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
  		/*
  		 * This is a generic VGA file, and therefore, cannot
  		 * understand how to deal with suspend and resume on
-@@ -360,8 +726,17 @@ vgatext_ioctl(
+@@ -360,8 +729,17 @@ vgatext_ioctl(
  
  	switch (DEV2MINOR(dev)) {
  	case GFX_MINOR:
@@ -431,7 +434,7 @@ index b18a3707176034e42837f041bd0702fdf3ac3a65..6d4d0f9ba730fbc03ef39af0d00692fd
  		break;
  
  	case AGPMASTER_MINOR:
-@@ -395,6 +770,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
+@@ -395,6 +773,17 @@ vgatext_devmap(dev_t dev, devmap_cookie_t dhp, offset_t off, size_t len,
  		return (-1);
  	}
  

@@ -1,3 +1,68 @@
+diff --git a/usr/src/uts/common/io/pciex/pcie.c b/usr/src/uts/common/io/pciex/pcie.c
+index 9d758de45ff74636e2302cbca2b695e25b8ea01b..7c00c4d4c22debf18e705ad6ebcc8f1a5d40c40b 100644
+--- a/usr/src/uts/common/io/pciex/pcie.c
++++ b/usr/src/uts/common/io/pciex/pcie.c
+@@ -1087,6 +1087,47 @@ pcie_npe_observe(dev_info_t *dip, pcie_bus_t *bp, uint16_t before,
+ 	}
+ 	mutex_exit(&DEVI(dip)->devi_lock);
+ }
++
++static void
++pcie_npe_command(dev_info_t *dip, pcie_bus_t *bp, uint16_t before,
++    uint16_t intended)
++{
++#if defined(IMMU_PCI_CONTEXT_AUDIT) && defined(IMMU_NPE_RETIRE)
++	/*
++	 * The c893 default includes PCI_COMM_ME and PCI_COMM_IO. Leave an
++	 * already memory-only vgatext console alone. Never clear a running
++	 * master's command or claim that firmware did not previously use it.
++	 * The held owner must still check boot history, live config, DMA
++	 * exclusion, all hardware witnesses and the actual display.
++	 */
++	npe_audit_t *a = &DEVI(dip)->devi_npe_audit;
++	const char *driver;
++	dev_info_t *parent;
++	boolean_t keep;
++
++	if (before == PCI_COMM_MAE && bp->bus_dip == dip &&
++	    bp->bus_bdf == 0x10 && bp->bus_dev_ven_id == 0x46d48086 &&
++	    !bp->bus_rev_id && bp->bus_hdr_type == PCI_HEADER_ZERO &&
++	    (parent = ddi_get_parent(dip)) != NULL &&
++	    ddi_driver_major(dip) != DDI_MAJOR_T_NONE &&
++	    (driver = ddi_driver_name(dip)) != NULL &&
++	    strcmp(driver, "vgatext") == 0 &&
++	    ddi_prop_get_int(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "subsystem-vendor-id", -1) == 0x1e50 &&
++	    ddi_prop_get_int(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
++	    "subsystem-id", -1) == 0x8039) {
++		mutex_enter(&DEVI(dip)->devi_lock);
++		keep = a->na_parent == parent && a->na_dma_blocked;
++		mutex_exit(&DEVI(dip)->devi_lock);
++		if (keep) {
++			pcie_npe_observe(dip, bp, before, before);
++			return;
++		}
++	}
++#endif
++	pcie_npe_observe(dip, bp, before, intended);
++	PCIE_PUT(16, bp, PCI_CONF_COMM, intended);
++}
+ #endif
+ 
+ /*
+@@ -1131,9 +1172,10 @@ pcie_initchild(dev_info_t *cdip)
+ 		tmp16 &= ~PCI_COMM_SERR_ENABLE;
+ 
+ #ifdef	NPE_PCI_LIFETIME_AUDIT
+-	pcie_npe_observe(cdip, bus_p, reg16, tmp16);
+-#endif
++	pcie_npe_command(cdip, bus_p, reg16, tmp16);
++#else
+ 	PCIE_PUT(16, bus_p, PCI_CONF_COMM, tmp16);
++#endif
+ 	PCIE_DBG_CFG(cdip, bus_p, "COMMAND", 16, PCI_CONF_COMM, reg16);
+ 
+ 	/*
 diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
 index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23beabb62e58d 100644
 --- a/usr/src/uts/common/sys/ddi_impldefs.h
@@ -66,7 +131,7 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  		return (B_TRUE);
  #if defined(__amd64) && !defined(__xpv)
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66f8d07433 100644
+index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..4f046cb363fa6be1dd5415b31484897ba55103d6 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
 @@ -1629,7 +1629,7 @@ out:
@@ -78,7 +143,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  immu_audit_context_locked(immu_t *immu, const domain_t *dom,
      const dev_info_t *rdip, int bus, int devfunc, boolean_t present)
  {
-@@ -1705,14 +1705,156 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
+@@ -1705,14 +1705,168 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
  	return (ok);
  }
  
@@ -154,6 +219,17 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
 +	return (B_TRUE);
 +}
 +
++/* Never accept a firmware master, a later command change or a generic
++ * c893 initialization that tried to enable the bus master. */
++static boolean_t
++immu_command_preserved(const npe_audit_t *a)
++{
++	return (a->na_sampled && a->na_observed &&
++	    a->na_history.nch_boot == PCI_COMM_MAE &&
++	    a->na_history.nch_before == PCI_COMM_MAE &&
++	    a->na_history.nch_intended == PCI_COMM_MAE);
++}
++
 +/* Both devinfo locks serialize final activation with CLAIM, buffer
 + * publication and STOP. In particular nr_thread can already be NULL
 + * while the final observer is still running. */
@@ -222,7 +298,8 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
 +#ifdef IMMU_NPE_RETIRE
 +	const immu_isolation_t *x = DEVI(dip)->devi_npe_audit.na_isolation;
 +	if (x) {
-+		if (!x->ready || !handle || x->handle != handle ||
++		if (!immu_command_preserved(&DEVI(dip)->devi_npe_audit) ||
++		    !x->ready || !handle || x->handle != handle ||
 +		    DEVI(dip)->devi_iommulib_handle != NULL ||
 +		    x->dip != dip || x->parent != ddi_get_parent(dip) ||
 +		    x->frozen.driver != DEVI(dip)->devi_ops ||
@@ -237,7 +314,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	    immu_devi_get(dip) == id && id->imd_dip == dip &&
  	    id->imd_display && !id->imd_lpc && !id->imd_use_premap &&
  	    id->imd_pcib_type == IMMU_PCIB_ENDPOINT &&
-@@ -1778,8 +1920,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
+@@ -1778,8 +1932,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
  
  #ifdef IMMU_NPE_RETIRE
  static boolean_t immu_offer_empty(pgtable_t *);
@@ -248,7 +325,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  #endif
  
  static uint_t
-@@ -1845,7 +1987,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+@@ -1845,7 +1999,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
  			goto unit_out;
  		if (r->nr_gen != 0 &&
  		    ((!r->nr_screen && !r->nr_buffer && !r->nr_buffer_gen) ||
@@ -257,7 +334,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  		    r, NULL, B_FALSE)) &&
  		    immu_audit_context_locked(it, dom, rdip, 0, 0x10,
  		    op != 4) && r->nr_root == it->immu_ctx_root->hwpg_paddr) {
-@@ -1910,7 +2052,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+@@ -1910,7 +2064,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
  	    a->na_history.nch_id == 0x46d48086 &&
  	    a->na_history.nch_revision == 0 && a->na_history.nch_bdf == 0x10)
  		result = NPE_DMA_ROUTE;
@@ -266,7 +343,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	id = immu_devi_get(rdip);
  	unit = id != NULL ? id->imd_immu : NULL;
  	mutex_exit(&DEVI(rdip)->devi_lock);
-@@ -2081,15 +2223,21 @@ typedef struct immu_payload {
+@@ -2081,15 +2235,21 @@ typedef struct immu_payload {
   * All pages other than the ASR are private and unreachable to map/unmap.
   * Caller holds context lock and has revalidated the complete requester set. */
  static boolean_t
@@ -289,7 +366,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	if (!b)
  		return (!detach && !r->nr_buffer_gen && immu_offer_empty(root));
  	if (!r->nr_screen || !r->nr_gen || r->nr_grant != &r->nr_token ||
-@@ -2111,12 +2259,21 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
+@@ -2111,12 +2271,21 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
  	top = (volatile hw_pdte_t *)root->hwpg_vaddr;
  	for (i = 0; i < 6; i++) {
  		pgtable_t *p = b->page[i];
@@ -314,7 +391,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  			goto out;
  		for (j = 0; j < i; j++)
  			if (b->pa[i] == b->pa[j] || b->va[i] == b->va[j] ||
-@@ -2206,10 +2363,14 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+@@ -2206,10 +2375,14 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
  		if (ok && (r->nr_screen || r->nr_buffer || r->nr_buffer_gen) &&
  		    reserve != 2 && reserve != -2)
@@ -331,7 +408,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  			if (ok) {
  				it->immu_offer = r;
  				it->immu_offer_did = r->nr_did;
-@@ -2223,10 +2384,22 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+@@ -2223,10 +2396,22 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
  				ok = r->nr_screen && (reserve == 2 ?
  				    (!sealed && !terminal && fresh) :
  				    (sealed && terminal && !fresh)) &&
@@ -356,7 +433,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  				it->immu_offer = NULL;
  				it->immu_offer_did = 0;
  				it->immu_offer_asr = 0;
-@@ -2338,7 +2511,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2338,7 +2523,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -367,7 +444,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	    r->nr_buffer || r->nr_buffer_gen ||
  	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
  	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
-@@ -2359,7 +2534,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2359,7 +2546,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	mutex_exit(&immu_lock);
  	r->nr_gen = gen;
  	r->nr_endpoint = id;
@@ -376,7 +453,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	r->nr_unit = u;
  	r->nr_domain = d;
  	r->nr_asr = d->dom_pgtable_root->hwpg_paddr;
-@@ -2533,7 +2708,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2533,7 +2720,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -386,7 +463,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	    !r->nr_screen) || !immu_retire_owner(dip, pdip, grant, gen)) {
  		immu_retire_exit(dip, pdip);
  		return (ENOTSUP);
-@@ -2557,6 +2733,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2557,6 +2745,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	 * synchronously, not return cached status from an earlier poll.
  	 */
  	if (r->nr_screen && (op == IDLE || op == DRAIN)) {
@@ -394,7 +471,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  		npe_source_t source = op == IDLE ? r->nr_idle : r->nr_drain;
  		npe_sample_t watermark = { 0 }, event = { 0 };
  		uint_t did = r->nr_did;
-@@ -2584,11 +2761,17 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2584,11 +2773,17 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  			error = source.read(source.cookie, &event);
  		else
  			error = EIO;
@@ -413,7 +490,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  		    !immu_retire_owner(dip, pdip, grant, gen) ||
  		    !immu_retire_pinned(dip, pdip) ||
  		    event.gen != gen || event.dip != dip || event.owner != grant ||
-@@ -3822,7 +4005,8 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -3822,7 +4017,8 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
  	r = &DEVI(dip)->devi_npe_audit.na_retire;
@@ -423,7 +500,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  	    r->nr_token.generation != gen || r->nr_token.command != 2 ||
  	    !immu_retire_owner(dip, pdip, grant, gen) ||
  	    !immu_retire_pinned(dip, pdip))
-@@ -3920,6 +4104,27 @@ finish:
+@@ -3920,6 +4116,27 @@ finish:
  				r->nr_buffer = b;
  				r->nr_buffer_gen = gen;
  				b = NULL;
@@ -451,7 +528,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
  			}
  		}
  		r->nr_thread = NULL;
-@@ -3930,6 +4135,360 @@ done:
+@@ -3930,6 +4147,360 @@ done:
  		immu_payload_destroy(b);
  	return (err);
  }
@@ -476,7 +553,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66
 +	    id->imd_immu == x->unit && !id->imd_ddip && !id->imd_domain &&
 +	    !DEVI(dip)->devi_iommulib_handle &&
 +	    a->na_parent == parent && ddi_get_parent(dip) == parent &&
-+	    a->na_sampled && a->na_observed && a->na_dma_blocked &&
++	    immu_command_preserved(a) && a->na_dma_blocked &&
 +	    a->na_history.nch_id == 0x46d48086 &&
 +	    !a->na_history.nch_revision && a->na_history.nch_bdf == 0x10 &&
 +	    !r->nr_offer && !r->nr_grant && !r->nr_gen && !r->nr_thread &&

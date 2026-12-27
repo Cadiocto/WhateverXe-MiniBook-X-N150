@@ -1,0 +1,20 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 9898c6a9e8e4e43d0d78cdedcac87ee838998d5b verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> a0c9e94c81f40e1a9556a782b8f708ed22db88d2 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 8fbae6f5607ccf9b534ddbd4c6fc5f3700c15d91 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 656b25d08ae5067b3df8959bc4d499e846140bde verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> e2990a42a0202d44286262ed4860cb7d0c4946b6 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 8fbae6f5607ccf9b534ddbd4c6fc5f3700c15d91 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, OOM, DMA and read errors passed
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, OOM, DMA and read errors passed

@@ -19,7 +19,7 @@ flags=(-Werror -Winline -O2 -finline -fno-inline-functions
     -fno-asynchronous-unwind-tables -mno-red-zone -mno-mmx -mno-sse
     -fno-pie -ffreestanding -fno-builtin -std=gnu99 -mcmodel=kernel)
 gcc --version | head -1
-for source in "$gate/immu_dvma.i" "$gate/immu_qinv.i" "$console/private.i"; do
+for source in "$gate/immu_dvma.i" "$gate/immu_qinv.i" "$gate/pcie.i" "$console/private.i"; do
     gcc "${flags[@]}" -c "$source" -o "$(basename "$source").o"
     echo "PASS Linux -Winline -Werror $(basename "$source")"
 done
