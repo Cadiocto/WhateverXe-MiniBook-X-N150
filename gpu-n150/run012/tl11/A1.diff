@@ -1,0 +1,156 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+index 0d0d0080bdc141865102989f7eee46fba58daa9f..99aedcbf840a6dc73e81a576f7f08a183281601f 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt_requests.c
+@@ -164,8 +164,13 @@ void intel_engine_add_retire(struct intel_engine_cs *engine,
+ 	if (!i915n_submission_enter(engine->i915))
+ 		return;
+ #endif
+-	if (add_retire(engine, tl))
+-		queue_work(engine->i915->unordered_wq, &engine->retire_work);
++	if (add_retire(engine, tl)) {
++#ifdef __illumos__
++		/* The tagged queue already owns the timeline reference. */
++		if (!i915n_memory_closed(engine->i915))
++#endif
++			queue_work(engine->i915->unordered_wq, &engine->retire_work);
++	}
+ #ifdef __illumos__
+ 	i915n_submission_exit(engine->i915);
+ #endif
+@@ -305,7 +310,11 @@ static void retire_work_handler(struct work_struct *work)
+ #endif
+ 	queue_delayed_work(gt->i915->unordered_wq, &gt->requests.retire_work,
+ 			   round_jiffies_up_relative(HZ));
+-	intel_gt_retire_requests(gt);
++#ifdef __illumos__
++	/* A rearmed delayed callback will reject a closed gate on entry. */
++	if (!i915n_memory_closed(gt->i915))
++#endif
++		intel_gt_retire_requests(gt);
+ #ifdef __illumos__
+ 	i915n_submission_exit(gt->i915);
+ #endif
+@@ -380,6 +389,13 @@ void intel_gt_watchdog_work(struct work_struct *work)
+ 				  rcu_dereference(timeline),
+ 				  f->seqno);
+ 			rcu_read_unlock();
++#ifdef __illumos__
++			/* Completion sampling and diagnostics can race STOP. */
++			if (i915n_memory_closed(gt->i915)) {
++				llist_add(node, &gt->watchdog.list);
++				continue;
++			}
++#endif
+ 			i915_request_cancel(rq, -EINTR);
+ 		}
+ #ifdef __illumos__
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+index 5195ec8524d4ce3471e48875559a82a48a163d43..3ccd15f49957500bb67c3ed72a2631b9f8a8c3a7 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+@@ -280,6 +280,7 @@ static enum hrtimer_restart __rq_watchdog_expired(struct hrtimer *hrtimer)
+ 	struct i915_request *rq =
+ 		container_of(hrtimer, struct i915_request, watchdog.timer);
+ 	struct intel_gt *gt = rq->engine->gt;
++	bool complete;
+ 
+ #ifdef __illumos__
+ 	/* The timer owns a reference from __rq_arm_watchdog. Keep it on
+@@ -291,7 +292,17 @@ static enum hrtimer_restart __rq_watchdog_expired(struct hrtimer *hrtimer)
+ 		return HRTIMER_NORESTART;
+ 	}
+ #endif
+-	if (!i915_request_completed(rq)) {
++	complete = i915_request_completed(rq);
++#ifdef __illumos__
++	/* STOP or PCI loss can race the HWSP sample. A late completion
++	 * grants neither a release nor a new worker. Park the timer ref. */
++	if (i915n_memory_closed(gt->i915)) {
++		llist_add(&rq->watchdog.link, &gt->watchdog.list);
++		i915n_submission_exit(gt->i915);
++		return HRTIMER_NORESTART;
++	}
++#endif
++	if (!complete) {
+ 		if (llist_add(&rq->watchdog.link, &gt->watchdog.list))
+ 			queue_work(gt->i915->unordered_wq, &gt->watchdog.work);
+ 	} else {
+@@ -378,12 +389,13 @@ bool i915_request_retire(struct i915_request *rq)
+ 	if (!i915n_submission_enter(i915))
+ 		return false;
+ #endif
+-	if (!__i915_request_is_complete(rq)) {
+ #ifdef __illumos__
+-		i915n_submission_exit(i915);
+-#endif
++	if (!__i915_request_is_complete(rq) || i915n_memory_closed(i915))
++		goto retained;
++#else
++	if (!__i915_request_is_complete(rq))
+ 		return false;
+-	}
++#endif
+ 
+ 	RQ_TRACE(rq, "\n");
+ 
+@@ -392,6 +404,10 @@ bool i915_request_retire(struct i915_request *rq)
+ 	i915_request_mark_complete(rq);
+ 
+ 	__rq_cancel_watchdog(rq);
++#ifdef __illumos__
++	if (i915n_memory_closed(i915))
++		goto retained;
++#endif
+ 
+ 	/*
+ 	 * We know the GPU must have read the request to have
+@@ -407,7 +423,9 @@ bool i915_request_retire(struct i915_request *rq)
+ 	if (IS_ENABLED(CONFIG_DRM_I915_DEBUG_GEM))
+ 		/* Poison before we release our space in the ring */
+ 		__i915_request_fill(rq, POISON_FREE);
++#ifndef __illumos__
+ 	rq->ring->head = rq->postfix;
++#endif
+ 
+ 	if (!i915_request_signaled(rq)) {
+ 		spin_lock_irq(&rq->lock);
+@@ -415,6 +433,12 @@ bool i915_request_retire(struct i915_request *rq)
+ 		spin_unlock_irq(&rq->lock);
+ 	}
+ 
++#ifdef __illumos__
++	/* A fence callback can close submission synchronously. Do not
++	 * detach or publish the ring space on a terminal timeline. */
++	if (i915n_memory_closed(i915))
++		goto retained;
++#endif
+ 	if (test_and_set_bit(I915_FENCE_FLAG_BOOST, &rq->fence.flags))
+ 		intel_rps_dec_waiters(&rq->engine->gt->rps);
+ 
+@@ -429,6 +453,11 @@ bool i915_request_retire(struct i915_request *rq)
+ 	 * inadvertently attach the breadcrumb to a completed request.
+ 	 */
+ 	rq->engine->remove_active_request(rq);
++#ifdef __illumos__
++	if (i915n_memory_closed(i915))
++		goto retained;
++	rq->ring->head = rq->postfix;
++#endif
+ 	GEM_BUG_ON(!llist_empty(&rq->execute_cb));
+ 
+ 	__list_del_entry(&rq->link); /* poison neither prev/next (RCU walks) */
+@@ -443,6 +472,13 @@ bool i915_request_retire(struct i915_request *rq)
+ 	i915n_submission_exit(i915);
+ #endif
+ 	return true;
++#ifdef __illumos__
++retained:
++	/* The closed gate is terminal. Leave the timeline's reference and
++	 * context pin reachable, even if a callback already signalled. */
++	i915n_submission_exit(i915);
++	return false;
++#endif
+ }
+ 
+ void i915_request_retire_upto(struct i915_request *rq)
