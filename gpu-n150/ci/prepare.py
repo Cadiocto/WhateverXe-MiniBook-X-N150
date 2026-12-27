@@ -60,7 +60,8 @@ def force_tcg_args(source):
     return source.replace(marker, injected)
 
 
-def configure_launcher(path, force_tcg=False):
+def configure_launcher(path, force_tcg=False, *, tl11_kvm=False):
+    require(not (force_tcg and tl11_kvm), 'incompatible TL11 accelerator settings')
     verify(path/'index.js', '24b08cfb022c500d810c7a778061cac9ab5831961a406deb264ee3276a5bdf63')
     def substitute(file, before, after):
         s = file.read_text()
@@ -72,6 +73,13 @@ def configure_launcher(path, force_tcg=False):
     kvm_setup = ('core.info("RUN012 uses TCG; /dev/kvm is not required.");'
                  if force_tcg else
                  'fs.accessSync("/dev/kvm", fs.constants.R_OK | fs.constants.W_OK);')
+    if tl11_kvm:
+        # The action installs its dependencies before it checks /dev/kvm.
+        # Recheck the runner account here as well as on both QEMU launches.
+        kvm_setup = (
+            'await exec.exec("/usr/bin/python3", ["-IB", '
+            'path.resolve(__dirname, "..", "gpu-n150", "ci", "kvm_preflight.py"), '
+            '"check-device"]);\n      ' + kvm_setup)
     substitute(path/'index.js', 'await exec.exec("sudo", ["chmod", "666", "/dev/kvm"]);',
                kvm_setup)
     if force_tcg:
@@ -91,6 +99,8 @@ def configure_launcher(path, force_tcg=False):
             'hardware_gpu':'NOT PASSTHROUGH',
             'device_hardware':'NOT TESTED'
         },sort_keys=True,indent=2)+'\n')
+    if tl11_kvm:
+        verify(path/'index.js', '51932372c11c69e659881b8b7bb27e8b3ce61a8e96baf6573a23b642be54b91e')
     sp.run(['node', '--check', str(path/'index.js')], check=True)
 
 
@@ -106,7 +116,7 @@ def machine(stage):
         require('elif arg == "--tcg":' in anyvm_source and
                 'elif arg == "--boot-timeout-sec":' in anyvm_source,
                 'pinned AnyVM lacks TCG or boot-timeout support')
-    configure_launcher(action, force_tcg=force_tcg)
+    configure_launcher(action, force_tcg=force_tcg, tl11_kvm=(stage == "A1-TL11"))
     version = 'v'+P['release']
     base = 'https://github.com/anyvm-org/openindiana-builder/releases/download/'+version+'/'
     folder = Path(os.environ['RUNNER_TEMP'])/'oi-image/openindiana'/version
