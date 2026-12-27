@@ -18,6 +18,11 @@ bash "$v/platform/offer.sh" "$root" "$out/gate"
 for a in A0 A1;do
     nm -g "$out/gate/$a-combined.o" >"$out/$a.nm"
     grep ' T i_ddi_npe_bar_v1$' "$out/$a.nm"
+    ld -r -o "$out/$a-driver.o" "$out/gate/$a-combined.o" "$out/gate/retire/driver.o"
+    nm -g "$out/$a-driver.o" >"$out/$a-driver.nm"
+    for f in i_ddi_npe_bar_v1 i_ddi_npe_detach_held i_ddi_npe_retire_pin_locked i_ddi_npe_dma_free_checked i_ddi_npe_retire_v2 immu_retire_batch immu_retire_confirm;do
+        [[ $(grep -c " T $f$" "$out/$a-driver.nm") == 1 ]]
+    done
     nm -u "$(find "$out/gate/$a" -name lkpi_pci.o)" | grep ' U i_ddi_npe_bar_v1$'
 done
 bash "$v/../tl08/stop/check.sh" "$root/work" "$h" "$out/gate" | tee "$out/stop.log"
