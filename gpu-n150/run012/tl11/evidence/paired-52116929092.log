@@ -1,0 +1,10 @@
+gate-uts.stderr:2731  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2739  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2748  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2759  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2768  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2777  ../../i86pc/io/immu_dvma.c:1633:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+gate-uts.stderr:2784  dmake: Fatal error: Command failed for target `obj64/immu_dvma.o'
+gate-uts.stderr:2786  dmake: Fatal error: Command failed for target `install.obj64'
+gate-uts.stderr:2788  dmake: Fatal error: Command failed for target `rootnex'
+gate-uts.stderr:2790  dmake: Fatal error: Command failed for target `i86pc'

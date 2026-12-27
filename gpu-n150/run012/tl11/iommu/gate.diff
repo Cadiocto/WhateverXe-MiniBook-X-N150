@@ -66,10 +66,19 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  		return (B_TRUE);
  #if defined(__amd64) && !defined(__xpv)
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823797cb091 100644
+index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..83c5cc32e9934bfce28452a9b8762a66f8d07433 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
-@@ -1705,14 +1705,95 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
+@@ -1629,7 +1629,7 @@ out:
+ }
+ 
+ /* Full inventory remains mandatory for SEAL, REVOKE and DRAIN. */
+-static inline boolean_t
++static boolean_t
+ immu_audit_context_locked(immu_t *immu, const domain_t *dom,
+     const dev_info_t *rdip, int bus, int devfunc, boolean_t present)
+ {
+@@ -1705,14 +1705,156 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
  	return (ok);
  }
  
@@ -83,7 +92,8 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	iommulib_handle_t handle;
 +	domain_t domain;
 +	uint64_t frame;
-+	boolean_t ready;
++	boolean_t ready;	/* BAR preview only */
++	boolean_t activated;	/* published after the last live frame */
 +} immu_isolation_t;
 +
 +static boolean_t immu_console_valid(const npe_display_t *);
@@ -131,6 +141,66 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	return (B_TRUE);
 +}
 +
++static boolean_t
++immu_cold_frame(immu_isolation_t *x)
++{
++	uint64_t frame = 0;
++
++	if (!immu_panel_ok(x) ||
++	    x->frozen.observe(x->dip, x->live, &frame) != 0 ||
++	    frame <= x->frame || !immu_panel_ok(x))
++		return (B_FALSE);
++	x->frame = frame;
++	return (B_TRUE);
++}
++
++/* Both devinfo locks serialize final activation with CLAIM, buffer
++ * publication and STOP. In particular nr_thread can already be NULL
++ * while the final observer is still running. */
++static boolean_t
++immu_activated(const npe_audit_t *a)
++{
++	const immu_isolation_t *x = a->na_isolation;
++	return (!x || (x->ready && x->activated));
++}
++
++/* Called with immu_lock and context lock held. The page cache supplies
++ * fresh pages, but a stale or colliding hardware address must still veto
++ * publication, replay and copy-out. Check only pinned c893 structures. */
++static boolean_t
++immu_private_page(const immu_isolation_t *x, uint64_t pa)
++{
++	const npe_display_t *s = &x->frozen.display;
++	immu_t *u = x->unit;
++	const pgtable_t *root = u->immu_ctx_root;
++	const hw_rce_t *slot;
++	domain_t *d;
++	uint_t n = 0, i;
++
++	if (!pa || PDTE_PADDR(pa) != pa || !root || !root->swpg_next_array ||
++	    !u->immu_unity_domain || !u->immu_unity_domain->dom_pgtable_root ||
++	    pa == u->immu_unity_domain->dom_pgtable_root->hwpg_paddr ||
++	    pa == root->hwpg_paddr || !immu_qinv_exclude(u, pa) ||
++	    (pa >= s->stolen && pa - s->stolen < s->stolen_bytes))
++		return (B_FALSE);
++	for (i = 0; i < 2; i++)
++		if (pa >= s->cpu[i] && pa - s->cpu[i] < s->size[i])
++			return (B_FALSE);
++	for (d = list_head(&u->immu_domain_list); d;
++	    d = list_next(&u->immu_domain_list, d)) {
++		if (++n > 65535 || !d->dom_pgtable_root ||
++		    (d != &x->domain && pa == d->dom_pgtable_root->hwpg_paddr))
++			return (B_FALSE);
++	}
++	slot = (const hw_rce_t *)root->swpg_next_array;
++	for (i = 0; i < IMMU_ROOT_NUM; i++) {
++		const pgtable_t *p = *(pgtable_t *const *)(slot + i);
++		if (!p || p->hwpg_paddr == pa)
++			return (B_FALSE);
++	}
++	return (B_TRUE);
++}
++
 +static iommulib_handle_t
 +immu_npe_handle(dev_info_t *dip)
 +{
@@ -167,7 +237,27 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  	    immu_devi_get(dip) == id && id->imd_dip == dip &&
  	    id->imd_display && !id->imd_lpc && !id->imd_use_premap &&
  	    id->imd_pcib_type == IMMU_PCIB_ENDPOINT &&
-@@ -1910,7 +1991,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+@@ -1778,8 +1920,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
+ 
+ #ifdef IMMU_NPE_RETIRE
+ static boolean_t immu_offer_empty(pgtable_t *);
+-static boolean_t immu_payload_tree(pgtable_t *, const npe_retire_t *,
+-    struct immu_payload *, boolean_t);
++static boolean_t immu_payload_tree(dev_info_t *, pgtable_t *,
++    const npe_retire_t *, struct immu_payload *, boolean_t);
+ #endif
+ 
+ static uint_t
+@@ -1845,7 +1987,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+ 			goto unit_out;
+ 		if (r->nr_gen != 0 &&
+ 		    ((!r->nr_screen && !r->nr_buffer && !r->nr_buffer_gen) ||
+-		    immu_payload_tree(dom->dom_pgtable_root,
++		    immu_payload_tree(rdip, dom->dom_pgtable_root,
+ 		    r, NULL, B_FALSE)) &&
+ 		    immu_audit_context_locked(it, dom, rdip, 0, 0x10,
+ 		    op != 4) && r->nr_root == it->immu_ctx_root->hwpg_paddr) {
+@@ -1910,7 +2052,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
  	    a->na_history.nch_id == 0x46d48086 &&
  	    a->na_history.nch_revision == 0 && a->na_history.nch_bdf == 0x10)
  		result = NPE_DMA_ROUTE;
@@ -176,8 +266,60 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  	id = immu_devi_get(rdip);
  	unit = id != NULL ? id->imd_immu : NULL;
  	mutex_exit(&DEVI(rdip)->devi_lock);
-@@ -2209,7 +2290,11 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
- 			ok = immu_payload_tree(dom->dom_pgtable_root, r,
+@@ -2081,15 +2223,21 @@ typedef struct immu_payload {
+  * All pages other than the ASR are private and unreachable to map/unmap.
+  * Caller holds context lock and has revalidated the complete requester set. */
+ static boolean_t
+-immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
++immu_payload_tree(dev_info_t *dip, pgtable_t *root, const npe_retire_t *r,
+     immu_payload_t *fresh, boolean_t detach)
+ {
+ 	immu_payload_t *b = fresh ? fresh : r->nr_buffer;
+ 	const immu_t *u = r->nr_unit;
++	const immu_isolation_t *x = DEVI(dip)->devi_npe_audit.na_isolation;
+ 	volatile hw_pdte_t *top;
+ 	uint_t i, j;
+ 	boolean_t ok = B_FALSE;
+ 
++	if (x && (r != &DEVI(dip)->devi_npe_audit.na_retire ||
++	    r->nr_token.dip != dip || x->unit != u ||
++	    &x->domain != r->nr_domain || !root ||
++	    !immu_private_page(x, root->hwpg_paddr)))
++		return (B_FALSE);
+ 	if (!b)
+ 		return (!detach && !r->nr_buffer_gen && immu_offer_empty(root));
+ 	if (!r->nr_screen || !r->nr_gen || r->nr_grant != &r->nr_token ||
+@@ -2111,12 +2259,21 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
+ 	top = (volatile hw_pdte_t *)root->hwpg_vaddr;
+ 	for (i = 0; i < 6; i++) {
+ 		pgtable_t *p = b->page[i];
+-		if (!p || !b->va[i] || !b->link[i] || !b->pa[i] ||
++		hw_pdte_t expected = b->pa[i] | PDTE_MASK_R | PDTE_MASK_W;
++#ifdef DEBUG
++		expected |= PDTE_MASK_P;
++#else
++		if (i < 3)
++			expected |= PDTE_MASK_P;
++#endif
++		if (!p || p == root || b->pa[i] == root->hwpg_paddr ||
++		    b->va[i] == root->hwpg_vaddr || b->link[i] == root->swpg_next_array ||
++		    (x && !immu_private_page(x, b->pa[i])) ||
++		    !b->va[i] || !b->link[i] || !b->pa[i] ||
+ 		    p->hwpg_paddr != b->pa[i] || p->hwpg_vaddr != b->va[i] ||
+ 		    p->swpg_next_array != b->link[i] ||
+ 		    PDTE_PADDR(b->edge[i]) != b->pa[i] ||
+-		    (b->edge[i] & (PDTE_MASK_R | PDTE_MASK_W)) !=
+-		    (PDTE_MASK_R | PDTE_MASK_W))
++		    b->edge[i] != expected)
+ 			goto out;
+ 		for (j = 0; j < i; j++)
+ 			if (b->pa[i] == b->pa[j] || b->va[i] == b->va[j] ||
+@@ -2206,10 +2363,14 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+ 		    (!terminal || immu_retire_confirm(it, B_FALSE));
+ 		if (ok && (r->nr_screen || r->nr_buffer || r->nr_buffer_gen) &&
+ 		    reserve != 2 && reserve != -2)
+-			ok = immu_payload_tree(dom->dom_pgtable_root, r,
++			ok = immu_payload_tree(dip, dom->dom_pgtable_root, r,
  			    NULL, B_FALSE);
  		if (ok && reserve == 1) {
 -			ok = it->immu_offer == NULL;
@@ -189,8 +331,12 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  			if (ok) {
  				it->immu_offer = r;
  				it->immu_offer_did = r->nr_did;
-@@ -2226,7 +2311,19 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
- 				    immu_payload_tree(dom->dom_pgtable_root,
+@@ -2223,10 +2384,22 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+ 				ok = r->nr_screen && (reserve == 2 ?
+ 				    (!sealed && !terminal && fresh) :
+ 				    (sealed && terminal && !fresh)) &&
+-				    immu_payload_tree(dom->dom_pgtable_root,
++				    immu_payload_tree(dip, dom->dom_pgtable_root,
  				    r, fresh, reserve == -2);
  			}
 -			if (ok && reserve == -1) {
@@ -202,7 +348,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +				    !sealed && !terminal && r->nr_buffer &&
 +				    immu_isolate_batch(it, entry + 0x10,
 +				    r->nr_did, 3) &&
-+				    immu_payload_tree(dom->dom_pgtable_root,
++				    immu_payload_tree(dip, dom->dom_pgtable_root,
 +				    r, NULL, B_FALSE);
 +			}
 +			if (ok && reserve == -1 &&
@@ -210,7 +356,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  				it->immu_offer = NULL;
  				it->immu_offer_did = 0;
  				it->immu_offer_asr = 0;
-@@ -2338,7 +2435,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2338,7 +2511,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -221,7 +367,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  	    r->nr_buffer || r->nr_buffer_gen ||
  	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
  	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
-@@ -2359,7 +2458,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2359,7 +2534,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	mutex_exit(&immu_lock);
  	r->nr_gen = gen;
  	r->nr_endpoint = id;
@@ -230,7 +376,54 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  	r->nr_unit = u;
  	r->nr_domain = d;
  	r->nr_asr = d->dom_pgtable_root->hwpg_paddr;
-@@ -3920,6 +4019,27 @@ finish:
+@@ -2533,7 +2708,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	r = &a->na_retire;
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+-	if (r->nr_thread || ((r->nr_buffer || r->nr_buffer_gen) &&
++	if (!immu_activated(a) || r->nr_thread ||
++	    ((r->nr_buffer || r->nr_buffer_gen) &&
+ 	    !r->nr_screen) || !immu_retire_owner(dip, pdip, grant, gen)) {
+ 		immu_retire_exit(dip, pdip);
+ 		return (ENOTSUP);
+@@ -2557,6 +2733,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	 * synchronously, not return cached status from an earlier poll.
+ 	 */
+ 	if (r->nr_screen && (op == IDLE || op == DRAIN)) {
++		immu_isolation_t *x = a->na_isolation;
+ 		npe_source_t source = op == IDLE ? r->nr_idle : r->nr_drain;
+ 		npe_sample_t watermark = { 0 }, event = { 0 };
+ 		uint_t did = r->nr_did;
+@@ -2584,11 +2761,17 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 			error = source.read(source.cookie, &event);
+ 		else
+ 			error = EIO;
++		/* The revoked SID can no longer feed the screen. Require a
++		 * new independent scanout proof while the backing is retained.
++		 * No device-tree or IOMMU lock surrounds the observation. */
++		if (!error && op == DRAIN && x && !immu_cold_frame(x))
++			error = EIO;
+ 		if (!immu_retire_enter(dip, pdip)) {
+ 			(void) atomic_swap_uint(&a->na_quarantine, 1);
+ 			return (EBUSY);
+ 		}
+-		if (error || r->nr_stage != IN_PROGRESS ||
++		if (error || a->na_isolation != x || !immu_activated(a) ||
++		    r->nr_stage != IN_PROGRESS ||
+ 		    !immu_retire_owner(dip, pdip, grant, gen) ||
+ 		    !immu_retire_pinned(dip, pdip) ||
+ 		    event.gen != gen || event.dip != dip || event.owner != grant ||
+@@ -3822,7 +4005,8 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+ 	r = &DEVI(dip)->devi_npe_audit.na_retire;
+-	if (r->nr_thread || !r->nr_screen || r->nr_grant != &r->nr_token ||
++	if (!immu_activated(&DEVI(dip)->devi_npe_audit) ||
++	    r->nr_thread || !r->nr_screen || r->nr_grant != &r->nr_token ||
+ 	    r->nr_token.generation != gen || r->nr_token.command != 2 ||
+ 	    !immu_retire_owner(dip, pdip, grant, gen) ||
+ 	    !immu_retire_pinned(dip, pdip))
+@@ -3920,6 +4104,27 @@ finish:
  				r->nr_buffer = b;
  				r->nr_buffer_gen = gen;
  				b = NULL;
@@ -258,7 +451,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  			}
  		}
  		r->nr_thread = NULL;
-@@ -3930,6 +4050,357 @@ done:
+@@ -3930,6 +4135,360 @@ done:
  		immu_payload_destroy(b);
  	return (err);
  }
@@ -366,7 +559,8 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	    old == root->hwpg_paddr || old == asr->hwpg_paddr ||
 +	    asr->hwpg_paddr == root->hwpg_paddr ||
 +	    ((old | asr->hwpg_paddr | root->hwpg_paddr) & IMMU_PAGEOFFSET) ||
-+	    !immu_offer_empty(asr) || !immu_audit_single_sid(root, d, 0, 0x10))
++	    !immu_offer_empty(asr) || !immu_audit_single_sid(root, d, 0, 0x10) ||
++	    !immu_private_page(x, asr->hwpg_paddr))
 +		return (NULL);
 +	table = *(pgtable_t **)root->swpg_next_array;
 +	entry = (hw_rce_t *)table->hwpg_vaddr + 0x10;
@@ -379,19 +573,6 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	CONT_SET_P(&expected);
 +	return (entry->lo == expected.lo && entry->hi == expected.hi ?
 +	    entry : NULL);
-+}
-+
-+static boolean_t
-+immu_cold_frame(immu_isolation_t *x)
-+{
-+	uint64_t frame = 0;
-+
-+	if (!immu_panel_ok(x) ||
-+	    x->frozen.observe(x->dip, x->live, &frame) != 0 ||
-+	    frame <= x->frame || !immu_panel_ok(x))
-+		return (B_FALSE);
-+	x->frame = frame;
-+	return (B_TRUE);
 +}
 +
 +/* A boot observation belongs to the pinned console, not to the
@@ -578,8 +759,13 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	mutex_enter(&immu_domain_lock);
 +	list_insert_head(&immu_xlate_domain_list, d);
 +	mutex_exit(&immu_domain_lock);
++	error = EIO;
 +	bdf_domain_insert(x->id, d);
-+	if (bdf_domain_lookup(x->id) != d || !immu_cold_switch(x) ||
++	if (bdf_domain_lookup(x->id) != d || !immu_retire_enter(dip, pdip))
++		goto retain;
++	ok = a->na_isolation == x && immu_cold_endpoint(x);
++	immu_retire_exit(dip, pdip);
++	if (!ok || !immu_cold_switch(x) ||
 +	    !immu_cold_frame(x) || !immu_retire_enter(dip, pdip))
 +		goto retain;
 +	ok = immu_cold_endpoint(x) && a->na_isolation == x;
@@ -594,11 +780,21 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
 +	if (!ok)
 +		goto retain;
 +	error = i_ddi_npe_offer_v1(pdip, dip, &panel->display, take, arg);
-+	if (!error && immu_cold_frame(x))
++	if (error || !immu_cold_frame(x) || !immu_retire_enter(dip, pdip))
++		goto retain;
++	ok = a->na_isolation == x && !a->na_retire.nr_thread &&
++	    !a->na_retire.nr_stage && !a->na_retire.nr_buffer &&
++	    immu_retire_owner(dip, pdip, &a->na_retire.nr_token,
++	    a->na_retire.nr_gen) && immu_retire_pinned(dip, pdip) &&
++	    immu_retire_current(dip, &a->na_retire, B_FALSE);
++	if (ok)
++		x->activated = B_TRUE;
++	immu_retire_exit(dip, pdip);
++	if (ok)
 +		return (0);
 +retain:
 +	(void) atomic_swap_uint(&a->na_quarantine, 1);
-+	return (error && error != EBUSY ? error : EIO);
++	return (error ? error : EIO);
 +rollback:
 +	if (d->dom_pgtable_root)
 +		pgtable_free(u, d->dom_pgtable_root);
@@ -617,10 +813,46 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823
  
  static int
 diff --git a/usr/src/uts/i86pc/io/immu_qinv.c b/usr/src/uts/i86pc/io/immu_qinv.c
-index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a70462623848c 100644
+index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..9a566ea8344307cd621b7324d41ca3969aa05224 100644
 --- a/usr/src/uts/i86pc/io/immu_qinv.c
 +++ b/usr/src/uts/i86pc/io/immu_qinv.c
-@@ -885,8 +885,9 @@ regs:
+@@ -818,6 +818,35 @@ immu_audit_qinv(immu_t *immu)
+ 	return (status);
+ }
+ #ifdef IMMU_NPE_RETIRE
++/* A data page, second-level descriptor or ASR must never alias
++ * invalidation descriptors or the permanent completion words. */
++boolean_t
++immu_qinv_exclude(immu_t *u, uint64_t pa)
++{
++	qinv_t *q;
++	qinv_mem_t *t, *w;
++	boolean_t ok = B_FALSE;
++
++	ASSERT(MUTEX_HELD(&u->immu_lock));
++	ASSERT(RW_LOCK_HELD(&u->immu_ctx_rwlock));
++	if (!pa || (pa & IMMU_PAGEOFFSET) || !mutex_tryenter(&u->immu_qinv_lock))
++		return (B_FALSE);
++	q = u->immu_qinv;
++	if (q && mutex_tryenter(&q->qinv_table.qinv_mem_lock)) {
++		t = &q->qinv_table;
++		w = &q->qinv_sync;
++		ok = immu_audit_ring(q, u->immu_qinv_reg_value) ==
++		    NPE_DMA_CPU_ONLY &&
++		    (pa < t->qinv_mem_paddr || pa - t->qinv_mem_paddr >=
++		    t->qinv_mem_size * QINV_ENTRY_SIZE) &&
++		    (pa < w->qinv_mem_paddr || pa - w->qinv_mem_paddr >=
++		    w->qinv_mem_size * QINV_SYNC_DATA_SIZE);
++		mutex_exit(&t->qinv_mem_lock);
++	}
++	mutex_exit(&u->immu_qinv_lock);
++	return (ok);
++}
++
+ /*
+  * Retirement is terminal. Use a permanent word from the unit's otherwise
+  * unused sync allocation. A late WAIT after timeout can never hit a stack,
+@@ -885,8 +914,9 @@ regs:
  }
  
  /* No status from this function is sufficient to free backing pages. */
@@ -632,7 +864,7 @@ index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a7046
  {
  	qinv_dsc_t d[3];
  	qinv_mem_t *t;
-@@ -899,10 +900,24 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+@@ -899,10 +929,24 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
  
  	ASSERT(MUTEX_HELD(&u->immu_lock));
  	ASSERT(RW_WRITE_HELD(&u->immu_ctx_rwlock));
@@ -661,7 +893,7 @@ index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a7046
  	    !IMMU_ECAP_GET_C(u->immu_regs_excap) ||
  	    IMMU_CAP_GET_RWBF(u->immu_regs_cap) ||
  	    !IMMU_CAP_GET_DRD(u->immu_regs_cap) ||
-@@ -921,8 +936,8 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+@@ -921,8 +965,8 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
  	    !immu_retire_live(u, t->qinv_mem_tail) ||
  	    ((uintptr_t)q->qinv_sync.qinv_mem_vaddr & IMMU_PAGEOFFSET))
  		goto table;
@@ -672,7 +904,7 @@ index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a7046
  		goto table;
  
  	d[0].lo = CC_INV_DSC_LOW(0, 0x10, did, CTT_INV_G_DEVICE);
-@@ -930,19 +945,25 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+@@ -930,19 +974,25 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
  	d[1].lo = IOTLB_INV_DSC_LOW(did, 1, 1, TLB_INV_G_DOMAIN);
  	d[1].hi = 0;
  	d[2].lo = INV_WAIT_DSC_LOW(IMMU_INV_DATA_DONE, 1, 1, 0);
@@ -708,7 +940,7 @@ index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a7046
  	membar_producer();
  	tail = t->qinv_mem_tail;
  	for (i = 0; i < 3; i++) {
-@@ -965,7 +986,7 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+@@ -965,7 +1015,7 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
  		if (v != IMMU_INV_DATA_DONE)
  			break;
  		membar_consumer();
@@ -717,7 +949,7 @@ index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a7046
  		    entry->hi == high && CONT_GET_DID(entry) == did &&
  		    u->immu_retired_gen == gen) {
  			t->qinv_mem_head = tail;
-@@ -981,5 +1002,19 @@ regs:
+@@ -981,5 +1031,19 @@ regs:
  	mutex_exit(&u->immu_regs_lock);
  	return (ok);
  }
@@ -772,14 +1004,15 @@ index eaacdae3a0461f4b2978712a20e951441f03ff77..141038321abf0fca4a1e21beb051c95a
  
  /*
 diff --git a/usr/src/uts/i86pc/sys/immu.h b/usr/src/uts/i86pc/sys/immu.h
-index 8a22f49395586c9093a5ed2a247b372821366ffb..b6a5f7d1518aecb403d310b11d28882522f44981 100644
+index 8a22f49395586c9093a5ed2a247b372821366ffb..74912677d5d3e9127a5a9b6448b622b98f68f884 100644
 --- a/usr/src/uts/i86pc/sys/immu.h
 +++ b/usr/src/uts/i86pc/sys/immu.h
-@@ -910,6 +910,7 @@ enum { IMMU_RETIRE_MATCHED = 0x200, IMMU_RETIRE_QI_DONE,
+@@ -910,6 +910,8 @@ enum { IMMU_RETIRE_MATCHED = 0x200, IMMU_RETIRE_QI_DONE,
      IMMU_RETIRE_STILL_BLOCKED };
  boolean_t immu_retire_confirm(immu_t *, boolean_t);
  boolean_t immu_retire_batch(immu_t *, hw_rce_t *, uint_t, uint64_t);
 +boolean_t immu_isolate_batch(immu_t *, hw_rce_t *, uint_t, uint_t);
++boolean_t immu_qinv_exclude(immu_t *, uint64_t);
  #endif
  #endif
  

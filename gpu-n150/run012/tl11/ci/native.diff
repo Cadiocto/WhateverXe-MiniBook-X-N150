@@ -11,7 +11,21 @@
  work=/var/tmp/oi-gpu-a01
  phase=bootstrap
  mkdir -p "$E" "$O"
-@@ -119,14 +121,16 @@
+@@ -49,8 +51,11 @@
+     printf '\n' >> "$E/$name.command"
+     "$@" > "$E/$name.stdout" 2> "$E/$name.stderr" || rc=$?
+     printf '%s\t%s\n' "$name" "$rc" >> "$E/steps-a01.tsv"
+-    cat "$E/$name.stdout"
+-    cat "$E/$name.stderr" >&2
++    # The unabridged logs remain in the evidence ZIP. Avoid transferring
++    # every compiler invocation twice across the VM console.
++    if (( rc )); then
++        python3 -IB "$C/diagnose.py" "$E/$name" >&2 || :
++    fi
+     return "$rc"
+ }
+
+@@ -119,14 +124,16 @@
  /usr/gnu/bin/tar --no-same-owner -xf "$work/gpu-inputs.tar" -C "$work"
  rm -f "$work/gpu-inputs.tar"
  # Verify every source byte in both pair exports before running any build tool.
@@ -36,7 +50,7 @@
  python3 -I -B "$C/tl04_ddi.py" "$work/input/pair" > "$E/ddi-initial.txt"
  ln -s "$work/input/vendor" "$work/vendor"
 
-@@ -192,7 +196,7 @@
+@@ -192,7 +199,7 @@
  sed "s|directory = \"../vendor\"|directory = \"$work/input/vendor\"|" \
      "$work/input/cargo-config" > "$CARGO_HOME/config.toml"
  grep -F "$work/input/vendor" "$CARGO_HOME/config.toml"
@@ -45,7 +59,7 @@
 
  phase_start shared-target-sdk
  . "$C/gate_sdk_a01.sh" "$work" "$E"
-@@ -244,13 +248,14 @@
+@@ -244,13 +251,14 @@
      export CARGO_TARGET_DIR=$work/out/$label/cargo-target
      export PKGREPO=$work/out/$label/packages/repo.redist
      export REPO=$src LINUX=$src/usr/src/contrib/linux
@@ -62,7 +76,7 @@
      mkdir -p "$work/bin" "$E/link-maps/$label"
      export RUN012_REAL_LD=/usr/bin/ld
      export RUN012_LINK_MAP_DIR=$E/link-maps/$label
-@@ -276,6 +281,9 @@
+@@ -276,6 +284,9 @@
          display=0
          [[ $variant == display ]] && display=1
          step "$label-i915n-$variant-setup" /usr/bin/dmake setup VARIANT="$variant" DISPLAY="$display"
@@ -72,7 +86,7 @@
          # Run the final target directly for the same reason as the shared modules:
          # dependency emission must reach the actual compiler recipe after setup.
          step "$label-i915n-$variant-all" /usr/bin/dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF' VARIANT="$variant" DISPLAY="$display"
-@@ -367,4 +375,7 @@
+@@ -367,4 +378,7 @@
  cmp "$E/a0-sdk-files.sha256" "$E/a1-sdk-files.sha256"
  pkg list -Hv > "$E/packages-after-a01.txt"
  cmp "$E/packages-before-a01.txt" "$E/packages-after-a01.txt"
@@ -82,7 +96,21 @@
  phase_start guest-a01-complete
 --- a/ci/gate_sdk_a01.sh
 +++ b/ci/gate_sdk_a01.sh
-@@ -51,6 +51,8 @@
+@@ -41,8 +41,11 @@
+         /usr/bin/ksh93 "$gate/usr/src/tools/scripts/bldenv" +d -t "$work/gate.env" "$command" \
+         > "$E/$label.stdout" 2> "$E/$label.stderr" || rc=$?
+     printf '%s\t%s\n' "$label" "$rc" >> "$E/steps.tsv"
+-    cat "$E/$label.stdout"
+-    cat "$E/$label.stderr" >&2
++    # The unabridged logs remain in the evidence ZIP. Avoid transferring
++    # every compiler invocation twice across the VM console.
++    if (( rc )); then
++        python3 -IB "$C/diagnose.py" "$E/$label" >&2 || :
++    fi
+     return "$rc"
+ }
+
+@@ -51,6 +54,8 @@
  test "$(git -C "$gate" rev-parse HEAD^{tree})" = "$expected_tree"
  test "$(sha256sum "$gate/usr/src/uts/common/mapfiles/ddi.mapfile" | awk '{print $1}')" = "$expected_map"
  git -C "$gate" diff --exit-code HEAD -- > "$E/gate-before.diff"
@@ -91,7 +119,7 @@
 
  test -x /usr/gcc/10/bin/gcc
  test "$(/usr/gcc/14/bin/gcc -dumpfullversion)" = 14.3.0
-@@ -105,7 +107,8 @@
+@@ -105,7 +110,8 @@
      grep -Fq 'Build type   is  non-DEBUG' "$E/$label.stdout"
  done
  echo non-DEBUG > "$E/gate-mode.txt"
@@ -101,7 +129,7 @@
  # Record generated Gate headers that do not exist in the pinned source tree.
  python3 - "$gate" "$E/gate-generated.sha256" <<'GATEGENERATED'
  import hashlib, pathlib, subprocess, sys
-@@ -124,6 +127,24 @@
+@@ -124,6 +130,24 @@
  out.write_text('\n'.join(rows)+'\n')
  print('Gate generated header inventory',len(rows))
  GATEGENERATED

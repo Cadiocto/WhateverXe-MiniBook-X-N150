@@ -8,9 +8,14 @@ pin=59275bd6d149c0c186346fea7ef83d6de61281c4
 mkdir "$out"
 git -C "$src" archive "$pin" | tar -xf - -C "$out"
 cd "$out"
-git apply --no-index --check --whitespace=error-all "$v/idle.diff"
-git apply --no-index --whitespace=error-all "$v/idle.diff"
-git apply --no-index -R --check "$v/idle.diff"
+git init -q
+git add -f src/compositor/compositor-xrender.c
+git apply --index --check --whitespace=error-all "$v/idle.diff"
+git apply --index --whitespace=error-all "$v/idle.diff"
+git apply --index -R --check "$v/idle.diff"
+test "$(git diff --name-only)" = ""
+grep -Fq '#include "n150-present.h"' src/compositor/compositor-xrender.c
+grep -Fq 'XPresentFreeInput (' src/compositor/compositor-xrender.c
 cp "$v/n150-present.h" src/compositor/
 cat > config.h <<'EOF'
 #define HAVE_COMPOSITE_EXTENSIONS 1

@@ -1,0 +1,309 @@
+/* SPDX-License-Identifier: MIT
+ * Linux host only. No device, ioctls, queue, GPU or dispatch receipt.
+ * Exercise i915 logic extracted by check.sh, including copying the
+ * actual UAPI fence array. All foreign operations are fixture counters. */
+#include <assert.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define __user
+#include "i915_drm.h"
+typedef uint32_t u32;
+typedef uint64_t u64;
+#include "i915n_check3.h"
+
+enum { RCS0, RENDER_CLASS, I915_VMA_LOCAL_BIND, I915N_LIVE };
+struct drm_file { bool valid; };
+struct i915_gem_context { bool closed; int refs; };
+struct drm_i915_gem_object { int refs, pins; };
+struct intel_timeline { int refs; };
+struct i915_gpu_error { u32 resets, engine_resets; };
+struct intel_gt {
+	struct intel_engine_cs *engine[1];
+	struct { u32 flags; } reset;
+};
+struct intel_engine_cs { struct intel_gt *gt; u32 id, class, instance; };
+struct dma_fence { u64 context, seqno; int error, refs, status; };
+struct drm_syncobj { u32 id; int refs; struct dma_fence *f; };
+struct intel_context { void *vm; };
+struct i915_request {
+	struct dma_fence fence;
+	struct intel_engine_cs *engine;
+	struct intel_context *context;
+	struct intel_timeline *timeline;
+	struct drm_i915_private *i915;
+	int refs, i915n_hw_retired;
+};
+struct drm_i915_private {
+	struct { struct i915n_check3 check3; int phase; } i915n;
+	struct intel_gt *gt[1];
+	struct i915_gpu_error gpu_error;
+	struct { bool dev; } drm;
+	bool closed, blocked;
+};
+struct eb_fence {
+	struct drm_syncobj *syncobj;
+	struct dma_fence *dma_fence;
+	u64 value;
+	void *chain_fence;
+};
+struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound; };
+struct eb_vma { struct i915_vma *vma; struct drm_i915_gem_exec_object2 *exec; u32 flags; };
+struct i915_execbuffer {
+	struct drm_i915_private *i915;
+	struct drm_file *file;
+	struct drm_i915_gem_execbuffer2 *args;
+	struct drm_i915_gem_exec_object2 *exec;
+	struct eb_vma *vma, *batches[1];
+	struct eb_fence *fences;
+	unsigned long num_fences;
+	u32 i915n_signal_handle;
+	struct i915_gem_context *gem_context;
+	struct i915_request *requests[1];
+	unsigned int num_batches;
+	void *composite_fence, *trampoline;
+	u32 batch_start_offset;
+	u64 batch_len[1];
+};
+
+#define READ_ONCE(v) (v)
+#define atomic_read_acquire(v) (*(v))
+#define DRM_FIXTURE_HANDLE 19
+#define drm_dbg(...) ((void)0)
+#define u64_to_user_ptr(v) ((void *)(uintptr_t)(v))
+#define access_ok(p,n) ((p) != NULL && (n) > 0)
+#define krealloc(p,n,flags) realloc((p),(n))
+#define min_t(t,x,y) ((t)(x) < (t)(y) ? (t)(x) : (t)(y))
+#define ARCH_KMALLOC_MINALIGN 8
+#define BUILD_BUG_ON(x) _Static_assert(!(x), #x)
+#define ptr_pack_bits(p,f,n) ((struct drm_syncobj *)((uintptr_t)(p)|(f)))
+#define __copy_from_user(d,s,n) (memcpy((d),(s),(n)),0)
+#define i915n_memory_closed(d) ((d)->closed)
+#define i915n_release_blocked(d) ((d)->blocked)
+#define i915_gem_context_is_closed(ctx) ((ctx)->closed)
+#define is_batch_buffer(eb,i) ((i) < (eb)->num_batches)
+#define i915_vma_is_bound(v,f) ((v)->bound)
+#define i915_request_timeline(rq) ((rq)->timeline)
+#define i915_request_signaled(rq) ((rq)->fence.status != 0)
+#define i915_reset_count(e) ((e)->resets)
+#define i915_reset_engine_count(e,x) ((e)->engine_resets)
+#define dma_fence_get_status(f) ((f)->status)
+#define to_pci_dev(x) (x)
+#define lkpi_pci_io_closed(x) (x)
+#define i915_gem_object_unpin_pages(o) (--(o)->pins)
+#define i915_gem_object_put(o) (--(o)->refs)
+#define i915_gem_context_put(o) (--(o)->refs)
+#define intel_timeline_put(t) (--(t)->refs)
+#define i915_request_put(q) (--(q)->refs)
+static bool mutex_trylock(struct mutex *m)
+{
+	if (m->held)
+		return false;
+	m->held = 1;
+	return true;
+}
+static void mutex_unlock(struct mutex *m) { assert(m->held); m->held = 0; }
+static struct intel_timeline *intel_timeline_get(struct intel_timeline *t)
+{
+	t->refs++;
+	return t;
+}
+static struct i915_request *i915_request_get(struct i915_request *q)
+{
+	q->refs++;
+	return q;
+}
+static struct drm_syncobj so;
+static struct drm_syncobj *drm_syncobj_find(struct drm_file *file, u32 id)
+{
+	assert(file);
+	if (id != so.id)
+		return NULL;
+	so.refs++;
+	return &so;
+}
+static struct dma_fence *drm_syncobj_fence_get(struct drm_syncobj *s)
+{
+	if (s->f)
+		s->f->refs++;
+	return s->f;
+}
+static void dma_fence_put(struct dma_fence *f) { if (f) f->refs--; }
+static void drm_syncobj_put(struct drm_syncobj *s) { s->refs--; }
+
+static unsigned int kicks, observations, verifications;
+static void intel_engine_add_retire(struct intel_engine_cs *e, struct intel_timeline *t)
+{
+	assert(e && t && t->refs == 1);
+	kicks++;
+}
+static bool valid(struct drm_file *file, const struct n150_c3_grant *g)
+{
+	return file->valid && g->generation == 7;
+}
+static int verify(struct i915_request *rq, struct i915_vma *batch, u32 off,
+    u64 len, struct i915_vma *target, u64 *id)
+{
+	assert(rq && !off && len == 64 && target != batch);
+	verifications++;
+	*id = 97;
+	return 0;
+}
+static int observe(struct i915_request *rq, struct drm_i915_gem_object *o,
+    struct n150_c3_engine *e)
+{
+	assert(rq && o && e);
+	observations++;
+	/* No hardware evidence can be supplied by this fixture. */
+	return -ENODATA;
+}
+#define __illumos__ 1
+#define IMMU_NPE_RETIRE 1
+#include "extracted.h"
+
+int main(void)
+{
+	struct drm_i915_private d = { .i915n.phase = I915N_LIVE };
+	struct i915n_check3 *c = &d.i915n.check3;
+	struct drm_file file = { .valid = true };
+	struct i915_gem_context ctx = { .refs = 1 };
+	struct drm_i915_gem_object obj = { .pins = 1, .refs = 1 };
+	struct i915n_check3_owner ops = { .valid = valid, .verify = verify, .observe = observe };
+	struct intel_gt gt = {0};
+	struct intel_engine_cs engine = { .gt = &gt, .class = RENDER_CLASS };
+	struct intel_timeline timeline = {0};
+	struct intel_context ce = { .vm = &ctx };
+	struct i915_request rq = {
+		.i915 = &d, .engine = &engine, .timeline = &timeline, .context = &ce,
+		.fence = { .context = 14, .seqno = 15 }
+	};
+	gt.engine[RCS0] = &engine;
+	d.gt[0] = &gt;
+	c->i915 = &d;
+	c->ctx = &ctx;
+	c->obj = &obj;
+	c->file = &file;
+	c->session.live = 1;
+	c->session.last.op = N150_C3_BIND;
+	c->session.last.grant.generation = 7;
+	c->session.last.ctx_id = 88;
+	c->session.last.handle = 41;
+	so.id = DRM_FIXTURE_HANDLE;
+	struct drm_i915_gem_exec_fence signal = { .handle = so.id, .flags = I915_EXEC_FENCE_SIGNAL };
+	const u64 pinned = EXEC_OBJECT_PINNED | EXEC_OBJECT_SUPPORTS_48B_ADDRESS | EXEC_OBJECT_ASYNC;
+	struct drm_i915_gem_exec_object2 bo[2] = {
+		{ .handle = 40, .flags = pinned | EXEC_OBJECT_CAPTURE },
+		{ .handle = 41, .flags = pinned | EXEC_OBJECT_WRITE }
+	};
+	struct drm_i915_gem_execbuffer2 a = {
+		.flags = I915_EXEC_NO_RELOC | I915_EXEC_BATCH_FIRST | I915_EXEC_RENDER |
+		    I915_EXEC_HANDLE_LUT | I915_EXEC_FENCE_ARRAY,
+		.buffer_count = 2, .batch_len = 64, .rsvd1 = 88,
+		.num_cliprects = 1, .cliprects_ptr = (uintptr_t)&signal
+	};
+	struct i915_vma vma[2] = {{ .vm = &ctx, .size = 65536, .bound = true },
+	    { .vm = &ctx, .size = 12288, .bound = true, .obj = &obj }};
+	struct eb_vma ev[2] = {{ &vma[0], &bo[0], bo[0].flags }, { &vma[1], &bo[1], bo[1].flags }};
+	struct i915_execbuffer eb = {
+		.i915 = &d, .file = &file, .args = &a, .exec = bo, .gem_context = &ctx,
+		.vma = ev, .batches = { ev }, .requests = { &rq }, .num_batches = 1,
+		.batch_len = { 64 }
+	};
+	assert(!i915n_check3_claim(&eb)); /* unreserved driver is unchanged */
+	c->owner = &ops;
+	assert(!add_fence_array(&eb));
+	assert(so.refs == 1 && eb.i915n_signal_handle == so.id);
+	signal.handle++; /* must not be re-read after copyin */
+	unsigned int rejected = 0;
+#define REFUSE(field, value) do { \
+	__typeof__(field) save = (field); \
+	(field) = (value); \
+	assert(i915n_check3_claim(&eb) == -EPERM); \
+	assert(!c->signal_handle && !c->lock.held && !c->rq); \
+	(field) = save; rejected++; \
+} while (0)
+	REFUSE(c->stopping, true);
+	REFUSE(file.valid, false);
+	REFUSE(c->session.failed, 1);
+	REFUSE(c->session.live, 0);
+	REFUSE(c->session.last.op, N150_C3_JOB);
+	REFUSE(eb.file, NULL);
+	REFUSE(eb.gem_context, NULL);
+	REFUSE(eb.i915n_signal_handle, 0);
+	REFUSE(eb.num_fences, 2);
+	REFUSE(eb.fences->dma_fence, &rq.fence);
+	REFUSE(eb.fences->chain_fence, c);
+	REFUSE(eb.fences->value, 1);
+	REFUSE(d.closed, true);
+	REFUSE(a.flags, a.flags | I915_EXEC_SECURE);
+	REFUSE(a.flags, a.flags & ~I915_EXEC_NO_RELOC);
+	REFUSE(a.flags, a.flags ^ I915_EXEC_RENDER);
+	REFUSE(a.rsvd1, 87);
+	REFUSE(a.batch_start_offset, 8);
+	REFUSE(a.batch_len, 0);
+	REFUSE(bo[0].flags, pinned | EXEC_OBJECT_WRITE);
+	REFUSE(bo[1].flags, pinned);
+	REFUSE(bo[1].flags, EXEC_OBJECT_WRITE);
+	REFUSE(bo[1].handle, 42);
+	REFUSE(bo[1].relocation_count, 1);
+	REFUSE(bo[1].relocs_ptr, 1);
+	c->lock.held = 1;
+	assert(i915n_check3_claim(&eb) == -EBUSY);
+	c->lock.held = 0;
+	assert(!i915n_check3_claim(&eb));
+	assert(c->signal_handle == so.id);
+	assert(i915n_check3_claim(&eb) == -EPERM);
+	eb.i915n_signal_handle++;
+	assert(i915n_check3_capture(&eb) == -EPERM);
+	assert(c->session.failed && !c->timeline && !verifications);
+	c->session.failed = 0; /* reset only the fixture for a fresh case */
+	c->session.primary = 0;
+	eb.i915n_signal_handle--;
+	assert(!i915n_check3_capture(&eb));
+	assert(verifications == 1 && timeline.refs == 1 && rq.refs == 1);
+	assert(c->timeline == &timeline && c->rq == &rq);
+	rq.timeline = NULL; /* outside construction it must never be touched */
+	struct n150_c3_job j = {0};
+	struct n150_c3_engine e = {0};
+	so.f = &rq.fence;
+	assert(check3_job(c, so.id + 1, &j) == -EIO);
+	struct dma_fence other = rq.fence;
+	so.f = &other;
+	assert(check3_job(c, so.id, &j) == -EINVAL);
+	so.f = &rq.fence;
+	assert(!check3_job(c, so.id, &j));
+	assert(!rq.fence.refs && !other.refs && so.refs == 1);
+	assert(j.timeline == 14 && j.seqno == 15 && j.fence == 97);
+	assert(check3_retired(c, &j, &e) == -EAGAIN && !kicks);
+	rq.fence.status = 1;
+	assert(check3_retired(c, &j, &e) == -EAGAIN && kicks == 1);
+	assert(!observations && !rq.i915n_hw_retired);
+	d.closed = true;
+	assert(check3_retired(c, &j, &e) == -EIO && kicks == 1);
+	d.closed = false;
+	rq.fence.error = -EIO;
+	assert(check3_job(c, so.id, &j) == -EIO);
+	assert(check3_retired(c, &j, &e) == -EIO && kicks == 1);
+	rq.fence.error = 0;
+	rq.i915n_hw_retired = 1;
+	d.gpu_error.engine_resets++;
+	assert(check3_retired(c, &j, &e) == -EIO && !observations);
+	d.gpu_error.engine_resets--;
+	assert(check3_retired(c, &j, &e) == -ENODATA && observations == 1);
+	assert(check3_collect(c) == -EIO && timeline.refs == 1);
+	c->session.live = 0;
+	c->session.last.stop.flags = N150_C3_STOP_OK;
+	assert(check3_collect(c) == -EIO && timeline.refs == 1);
+	d.drm.dev = true;
+	c->cpu_revoked = true;
+	assert(!check3_collect(c) && !check3_collect(c));
+	assert(!timeline.refs && !rq.refs && !ctx.refs && !obj.pins && !obj.refs);
+	drm_syncobj_put(&so);
+	free(eb.fences);
+	assert(!so.refs);
+	printf("CHECK-3 host: %u admission refusals, one-shot, syncobj, retire retry, STOP refs passed\n",
+	    rejected);
+}

@@ -25,6 +25,9 @@ bash "$v/post-owner.sh" "$v/../../.." "$out" "$out/post"
 bash "$v/owner/check.sh" "$v/../../.." "$out" "$out/payload"
 bash "$v/iommu/check.sh" "$out" "$out/isolation"
 bash "$ten/gem/check.sh" "$check/work" "$out/tests/gate/retire" "$inp/c893" "$root/inputs/tools/rest/work/r/work/r/work/restored/run/TL01/tools/gate" "$out/gem"
+for a in A0 A1; do
+    bash "$v/first/followup/check.sh" "$check/work/$a"
+done
 bash "$v/first/check.sh" "$out/check3" "$check/work"
 bash "$v/first/gate.sh" "$out/check3" "$out/tests/gate"
 python3 -IB "$v/ci/host_providers.py" "$out/tests"

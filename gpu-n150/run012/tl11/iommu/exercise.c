@@ -31,6 +31,7 @@ static void bdf_domain_insert(immu_devi_t *p, domain_t *d)
 {
     CHECK(!locks && !rw && p == &id && d == listed && !hashed);
     if (scenario != 40) hashed = d;
+    if (scenario == 51) audit->na_revoked = 1;
 }
 void rw_init(krwlock_t *l, char *n, krw_type_t flags, void *arg)
 {
@@ -79,6 +80,11 @@ void *kmem_cache_alloc(kmem_cache_t *c,int flags)
     CHECK(n >= 0 && n < 6);
     pool[n]=(pgtable_t){.hwpg_paddr=0x300000+n*4096,.hwpg_vaddr=(void*)mem[n],
         .swpg_next_array=next_pages[n]};
+    if (n == 3 && scenario >= 60 && scenario < 68) {
+        const uint64_t badpa[] = {0x4000, 0x3000, 0x5000, 0x1000,
+            0x2000, 0x1ff000, 0x80100000, 0x40000000};
+        pool[n].hwpg_paddr = badpa[scenario - 60];
+    }
     __builtin_memset(mem[n],0x41,4096);
     return &pool[n];
 }
@@ -156,7 +162,8 @@ void immu_regs_put64(immu_t *u, uint_t r, uint64_t value)
 }
 static int frame(dev_info_t *d, const npe_panel_t *p, uint64_t *value)
 {
-    CHECK(!locks && !rw && depth == 2 && d == (void*)&dev && p == &panel);
+    CHECK(!locks && !rw && d == (void*)&dev && p == &panel);
+    CHECK(cold.activated ? (!depth && posts == 4 && rec->nr_stage == 6) : depth == 2);
     *value = ++frames;
     if (scenario == 5 && frames == 2) --*value;
     if (scenario == 6 && frames == 1) ptes[2249] ^= 4096;
@@ -165,7 +172,17 @@ static int frame(dev_info_t *d, const npe_panel_t *p, uint64_t *value)
     if (scenario == 9 && frames == 2) entries[255][255] = (hw_rce_t){0x6001,0x712};
     if (scenario == 10 && frames == 2) top[511] = 1;
     if (scenario == 11 && frames == 2) links[511] = &unity;
-    return (scenario == 12 || (scenario == 48 && frames == 3));
+    if (frames == 4) {
+        uint64_t receipt;
+        CHECK(rec->nr_grant && !rec->nr_thread && !cold.activated);
+        CHECK(i_ddi_npe_retire_v2(d,rec->nr_grant,rec->nr_gen,0,&receipt) && !receipt);
+        CHECK(i_ddi_npe_buffer_v1(d,rec->nr_grant,rec->nr_gen,words,3072,B_FALSE));
+        CHECK(!maps && !range && !rec->nr_buffer && !rec->nr_stage);
+        if (scenario == 52) entries[255][255] = ce;
+        if (scenario == 53) audit->na_revoked = 1;
+    }
+    return (scenario == 12 || (scenario == 48 && frames == 3) ||
+        (scenario == 68 && frames == 5));
 }
 static int event(const void *p,npe_sample_t *s,unsigned kind)
 {
@@ -256,6 +273,12 @@ static int start(int test)
     case 37: id.imd_dvma_flags=0;break;
     case 38: panel.observe=0;break;
     case 39: id.imd_devfunc=17;break;
+    case 54: asr.hwpg_paddr=0x1000;break;
+    case 55: asr.hwpg_paddr=0x2000;break;
+    case 56: asr.hwpg_paddr=0x80100000;break;
+    case 57: asr.hwpg_paddr=0x40000000;break;
+    case 58: asr.hwpg_paddr=0x10000000004000ULL;break;
+    case 59: asr.hwpg_paddr=0x50000000;break;
     }
     return npe_display_isolate((void*)&parent,(void*)&dev,&panel,consume,fixture((void*)&dev,0));
 }
@@ -265,14 +288,15 @@ static int send_data(boolean_t finish)
 }
 int main(void)
 {
-    for (int i=1;i<=39;i++) {
+    for (int i=1;i<=59;i++) {
+        if (i>=40 && i<54) continue;
         CHECK(start(i));
         CHECK(!locks && !depth && !rw && !refs && !posts && !listed && !hashed &&
             !used && !held && !did && !arena && !initialized && !iu.ilu_ref &&
             !audit->na_isolation && !rec->nr_grant);
     }
-    outprint("UNITY: 39 allocation, owner, panel, alias and topology refusals before publication\n");
-    for (int i=40;i<=50;i++) {
+    outprint("UNITY: 45 allocation, owner, panel, alias and topology refusals before publication\n");
+    for (int i=40;i<=53;i++) {
         int error = start(i);
         if (i==43 || i==44 || i==47) {
             CHECK(!error);
@@ -281,28 +305,42 @@ int main(void)
                 CHECK(advance(3,rec->nr_gen));
             } else CHECK(send_data(B_FALSE));
         } else CHECK(error);
+        if (i == 51) CHECK(!posts);
         CHECK(audit->na_quarantine && !locks && !depth && !rw && !refs && listed &&
             used && held && did && arena && initialized && iu.ilu_ref==1 &&
             audit->na_isolation && !disposals && !returned);
     }
-    outprint("XLATE: 11 post-publication faults including all four WAIT timeouts retained backing\n");
-    for (int i=0;i<4;i++) {
+    outprint("XLATE: 14 post-publication faults including all four WAIT timeouts retained backing\n");
+    for (int i=60;i<68;i++) {
+        CHECK(!start(i) && cold.activated && send_data(B_FALSE));
+        CHECK(!rec->nr_buffer && !rec->nr_stage && !maps && !top[0] &&
+            !links[0] && posts == 2 && disposals == 63 && returned == 1);
+    }
+    outprint("Eight payload PA collisions refused before publication\n");
+    for (int i=0;i<6;i++) {
         CHECK(!start(0) && !send_data(B_FALSE));
         if (i==0) metadata[7] ^= 4096;
         if (i==1) ptes[2249] ^= 1;
         if (i==2) panel.display.next_screen++;
         if (i==3) dev.devi_iommulib_handle=(void*)&iu;
+        if (i==4) top[0] = payload.edge[0] |= 128;
+        if (i==5) mem[2][0] = payload.edge[3] |= (1ULL << 63);
         CHECK(advance(0,rec->nr_gen) && advance(1,rec->nr_gen) && posts==3);
         CHECK(!disposals && !returned && !locks && !depth && !rw);
     }
-    outprint("Four late panel/handle changes refused before STOP\n");
+    outprint("Six late panel/handle/descriptor changes refused before STOP\n");
+    CHECK(!start(68) && !send_data(B_FALSE));
+    for (int j=1;j<=3;j++) CHECK(!advance(j,rec->nr_gen));
+    CHECK(advance(4,rec->nr_gen) && advance(5,rec->nr_gen) && send_data(B_TRUE));
+    CHECK(frames==5 && posts==4 && audit->na_quarantine && !disposals && !returned);
+    outprint("DRAIN loss of independent scanout retains all pages after revoke\n");
     CHECK(!start(0) && published(rec->nr_grant,rec->nr_gen));
     CHECK(held && listed==hashed && listed==id.imd_domain && !dev.devi_iommulib_handle);
     CHECK(!advance(0,rec->nr_gen) && !send_data(B_FALSE));
     CHECK(posts==3 && !retired && used==7);
     for (int j=1;j<=5;j++) CHECK(!advance(j,rec->nr_gen));
     CHECK(!send_data(B_TRUE) && send_data(B_TRUE));
-    CHECK(posts==4 && retired==4 && !locks && !depth && !rw && !refs && !maps &&
+    CHECK(frames==5 && posts==4 && retired==4 && !locks && !depth && !rw && !refs && !maps &&
         disposals==63 && returned==1 && iu.ilu_ref==1 && held && !(ce.lo & 1));
     outprint("RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses\n");
     return 0;

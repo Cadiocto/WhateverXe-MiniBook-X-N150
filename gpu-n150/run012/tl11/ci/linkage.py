@@ -12,7 +12,7 @@ DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 ENTRY={'lkpi_npe_'+s for s in ('prepare','accept','cancel','dormant')}
 OWNERS={
     'rootnex': ROOT|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1','immu_retire_batch',
-                    'immu_retire_confirm','immu_isolate_batch'},
+                    'immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},
     'genunix': DRM|{'i_ddi_npe_dma_free_checked','i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held'},
     'npe': {'npe_display_transfer','npe_display_isolate'},
     'vgatext': {'vgatext_npe_transfer'},

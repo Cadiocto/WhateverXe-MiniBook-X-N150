@@ -44,9 +44,11 @@ def stage(src, out):
                         shutil.copyfile(here/f,d/rel)
                         files.append(str(rel))
                     git(d,'add','-f','--',*files)
+                    git(d,'apply','--index','--whitespace=error-all',here/'first/followup/exec.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
-                    git(d,'rm','-q','--cached','--',*files)
+                    git(d,'apply','--cached','-R',here/'first/followup/exec.diff')
+                    git(d,'rm','-q','-f','--cached','--',*files)
                 git(d,'apply','--cached','-R',extra)
                 require(git(d,'write-tree')==interim[name],name+' intermediate reverse')
                 git(d,'apply','--cached','-R',patch)
