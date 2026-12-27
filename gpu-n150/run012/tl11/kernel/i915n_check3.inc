@@ -452,6 +452,11 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 	atomic_fetch_or(I915N_SUBMIT_STOP, &life->submission_gate);
 	WRITE_ONCE(life->closed, true);
 	i915->do_release = false;
+#ifndef I915N_DISPLAY
+	/* Close the separate private visitor even when CPU revoke waits,
+	 * the session mutex is contended, or no generation was granted. */
+	(void)lkpi_npe_cutoff(&i915->drm, 0);
+#endif
 	mutex_unlock(&c->lock);
 	if (atomic_read_acquire(&life->submission_gate) != I915N_SUBMIT_STOP)
 		goto out;
@@ -464,9 +469,12 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 	}
 	/* Only the serialized PCI owner can revoke and release master. */
 #ifndef I915N_DISPLAY
-	err = -EBUSY;
-	if (!lkpi_npe_removing(&i915->drm, c->session.last.grant.generation))
+	err = lkpi_npe_cutoff(&i915->drm, c->session.last.grant.generation);
+	if (err || !c->session.last.grant.generation) {
+		if (!err)
+			err = -EIO;
 		goto out;
+	}
 #endif
 	err = check3_halt(c);
 	if (err)
@@ -602,6 +610,11 @@ int i915n_check3_cancel(struct drm_i915_private *i915)
 	atomic_fetch_or(I915N_SUBMIT_STOP, &life->submission_gate);
 	WRITE_ONCE(life->closed, true);
 	WRITE_ONCE(i915->do_release, false);
+#ifndef I915N_DISPLAY
+	/* Close the separate private visitor even when CPU revoke waits,
+	 * the session mutex is contended, or no generation was granted. */
+	(void)lkpi_npe_cutoff(&i915->drm, 0);
+#endif
 	err = check3_close_file(i915, NULL);
 	if (err)
 		return err;

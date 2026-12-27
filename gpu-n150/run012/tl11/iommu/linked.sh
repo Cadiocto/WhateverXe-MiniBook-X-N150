@@ -38,7 +38,7 @@ for a in A0 A1; do
         for sym in drm_illumos_npe_register drm_illumos_gem_private_{init,ready,finish}; do
             check "$base.nm" "$sym" T 1
         done
-        for sym in lkpi_npe_{bind,unbind,probe,submit,shutdown,quiesce,removing,remove_result} lkpi_pci_{private_drm,publish_private}; do
+        for sym in lkpi_npe_{bind,unbind,probe,submit,shutdown,quiesce,cutoff,remove_result} lkpi_pci_{private_drm,publish_private}; do
             check "$base.nm" "$sym" T "$need"
         done
         for sym in i_ddi_npe_{map_as_v1,unload_v1} mod_{hold,rele}_dev_by_major; do

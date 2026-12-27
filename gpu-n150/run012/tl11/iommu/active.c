@@ -33,6 +33,7 @@ int lkpi_drm_private_init(struct drm_device *d,struct drm_gem_object *o,size_t s
     CHECK_ACTIVE(d==&drm && o==&stage.gem && size==12288 && !initialized &&
         o->funcs && !o->funcs->illumos_umem(o));
     if(fails==1) return -ENOMEM;
+    if(fails==11) CHECK_ACTIVE(!lkpi_npe_cutoff(d,0));
     initialized++;
     o->resv=&o->_resv;
     o->dev=d;

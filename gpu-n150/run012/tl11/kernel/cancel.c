@@ -24,10 +24,18 @@ struct i915n_lifetime {
 	struct i915n_check3 check3;
 };
 struct drm_i915_private {
+	int drm;
 	struct i915n_lifetime i915n;
 	bool do_release;
 };
 static struct drm_i915_private dev;
+static int cutoffs;
+static int lkpi_npe_cutoff(int *drm, uint64_t gen)
+{
+	assert(drm == &dev.drm && !gen);
+	++cutoffs;
+	return 0;
+}
 static int stops, fail, blocked, collections;
 static bool mutex_trylock(int *lock)
 {
@@ -79,7 +87,7 @@ int main(void)
 	c = setup();
 	c->lock = 1;
 	assert(i915n_check3_cancel(&dev) == -EBUSY && !stops);
-	assert(dev.i915n.closed && !dev.do_release && dev.i915n.submission_gate == I915N_SUBMIT_STOP);
+	assert(cutoffs == 1 && dev.i915n.closed && !dev.do_release && dev.i915n.submission_gate == I915N_SUBMIT_STOP);
 	c->lock = 0;
 	assert(!i915n_check3_cancel(&dev) && stops == 1);
 	assert(!i915n_check3_cancel(&dev) && stops == 1);

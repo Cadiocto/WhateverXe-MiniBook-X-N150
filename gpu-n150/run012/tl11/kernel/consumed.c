@@ -120,10 +120,10 @@ static int arm(struct drm_i915_gem_object *o, struct n150_c3_binding *b)
 	return -ERANGE; /* partial arm still owns the object */
 }
 static bool removing;
-static bool lkpi_npe_removing(struct drm_device *drm, uint64_t gen)
+static int lkpi_npe_cutoff(struct drm_device *drm, uint64_t gen)
 {
-	assert(drm == &dev.drm && gen == 70);
-	return removing;
+	assert(drm == &dev.drm && (!gen || gen == 70));
+	return !gen || removing ? 0 : -EBUSY;
 }
 static int lkpi_npe_quiesce(struct drm_device *drm, uint64_t gen, uint64_t *idle,
 			     uint64_t *drain)

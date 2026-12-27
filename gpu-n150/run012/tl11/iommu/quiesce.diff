@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
-index 9906c59549c23fab8c3f1bcd94b1bd1588294823..eb305e55d0097185dda2a8368eafdabb0bbd3120 100644
+index 9906c59549c23fab8c3f1bcd94b1bd1588294823..3f727a5291614e224a1ff43841f533becde2b848 100644
 --- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
 +++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
 @@ -263,6 +263,11 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
@@ -7,7 +7,7 @@ index 9906c59549c23fab8c3f1bcd94b1bd1588294823..eb305e55d0097185dda2a8368eafdabb
  #if defined(LKPI_NPE_RETIRE) || defined(IMMU_NPE_RETIRE)
  struct dev_ops;
 +struct drm_device;
-+extern bool lkpi_npe_removing(struct drm_device *, uint64_t);
++extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
 +extern void lkpi_npe_remove_result(struct drm_device *, int);
 +extern int lkpi_npe_quiesce(struct drm_device *, uint64_t, uint64_t *,
 +    uint64_t *);
@@ -15,7 +15,7 @@ index 9906c59549c23fab8c3f1bcd94b1bd1588294823..eb305e55d0097185dda2a8368eafdabb
  extern void lkpi_npe_unbind(struct dev_ops *, struct pci_driver *);
  #endif
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4cfafee13 100644
+index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..cb9c8cab423e0fc0411d46e743cf8002e1f7205c 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 +++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 @@ -163,6 +163,7 @@ struct lkpi_pdev {
@@ -41,23 +41,46 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4
  	}
  	if (!mutex_tryenter(&lp->lp_cmd_lock))
  		return (-EBUSY);
-@@ -2520,7 +2529,8 @@ struct lkpi_npe_stage {
+@@ -2520,7 +2529,9 @@ struct lkpi_npe_stage {
  	major_t major;
  	void *console;
  	struct drm_device *drm;
 -	bool visited;
++	uint32_t submit_gate;
 +	bool visited, removing, reported;
 +	int remove_error;
  	unsigned int last;
  };
  enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
-@@ -3013,6 +3023,101 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
+@@ -2815,7 +2826,8 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
+ 	if (!s || !drm || !visit || servicing_interrupt() || !(lp = s->lp) ||
+ 	    drm->dev != &lp->lp_pdev.dev ||
+ 	    (lp->lp_stage && (lp->lp_busy_thread != curthread || s->drm != drm ||
+-	    !s->visited || lp->lp_removed)))
++	    !s->visited || s->removing || lp->lp_removed ||
++	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE))))
+ 		return (EINVAL);
+ 	state = lp->lp_stage ? LKPI_ACTIVE : LKPI_DATA;
+ 	if (atomic_cas_uint(&s->state, state, LKPI_TAKING) != state)
+@@ -2842,6 +2854,11 @@ lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
+ 		err = EIO;
+ 		goto leave;
+ 	}
++	if (lp->lp_stage && (s->removing ||
++	    atomic_cas_uint(&s->submit_gate, 0, 1) != 0)) {
++		err = EBUSY;
++		goto leave;
++	}
+ 	err = visit(arg, s->gem.resv, s->bus, s->gem.size);
+ 	if (err < 0)
+ 		err = EIO;
+@@ -3013,6 +3030,130 @@ lkpi_npe_bound(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
  	    !s->drm->primary && !s->drm->render && lkpi_npe_same_owner(s, lp));
  }
  
 +/* No hardware STOP outside the reserved remove callback. Recheck
 + * after the driver's engine halt, before crossing the SEAL boundary. */
-+bool
++static bool
 +lkpi_npe_removing(struct drm_device *drm, uint64_t generation)
 +{
 +	struct lkpi_npe_stage *s;
@@ -79,6 +102,35 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4
 +	    lkpi_pci_io_closed(d))
 +		return (false);
 +	return (true);
++}
++
++/*
++ * The reservation pins both endpoints while a watchdog can reach the
++ * driver. The low bit admits at most one visitor. The second bit cuts off
++ * new visitors without closing PCI before the owner's SEAL. An admitted
++ * visitor remains protected by lp_busy_thread and its PCI IO ticket.
++ */
++int
++lkpi_npe_cutoff(struct drm_device *drm, uint64_t generation)
++{
++	struct lkpi_pdev *lp;
++	struct lkpi_npe_stage *s;
++
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release)
++		return (-EINVAL);
++	lp = lkpi_pdev(to_pci_dev(drm->dev));
++	s = lp->lp_stage;
++	if (!s || s->lp != lp || s->drm != drm)
++		return (-EIO);
++	(void) __atomic_fetch_or(&s->submit_gate, 2U, __ATOMIC_ACQ_REL);
++	if (!generation)
++		return (0);
++	if (s->gen != generation)
++		return (-EIO);
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !s->removing)
++		return (-EBUSY);
++	return (lkpi_npe_removing(drm, generation) ? 0 : -EIO);
 +}
 +
 +/* void pci_driver::remove cannot return an error. Accept the negative
@@ -153,19 +205,21 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4
  /* The driver's remove must have closed its own sources, detached the
   * instance and obtained the nexus receipt. Never infer STOP from return
   * of the void callback. There must be no BAR, MSI or IRQ consumer left. */
-@@ -3054,7 +3159,7 @@ lkpi_npe_take_active(struct lkpi_npe_stage *s, dev_info_t *dip, bool stop)
+@@ -3054,7 +3195,8 @@ lkpi_npe_take_active(struct lkpi_npe_stage *s, dev_info_t *dip, bool stop)
  	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
  	if ((state != LKPI_ACTIVE && state != LKPI_GEM) || s != lkpi_i915_reserved ||
  	    lp->lp_busy_thread || lkpi_pci_draining ||
 -	    (!stop && (lp->lp_removed || s->visited))) {
-+	    (!stop && (lp->lp_removed || s->visited || s->reported))) {
++	    (!stop && (lp->lp_removed || s->visited || s->reported ||
++	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE)))) {
  		mutex_exit(&lkpi_pci_lock);
  		return (EBUSY);
  	}
-@@ -3124,10 +3229,24 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+@@ -3124,10 +3266,25 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
  	lp = s->lp;
  	d = &lp->lp_pdev;
  	if (!lp->lp_removed) {
++		(void) __atomic_fetch_or(&s->submit_gate, 2U, __ATOMIC_ACQ_REL);
 +		s->reported = false;
 +		s->remove_error = 0;
 +		s->removing = true;
@@ -188,7 +242,7 @@ index f0c96bf41ec140d465b1ee90c44e5a0c2db4e6fc..d0c1d6f42eddd0f1233d582d42ac59c4
  		err = lkpi_npe_gem_collect(s, s->drm, words, count);
  	else
  		err = EIO;
-@@ -3136,7 +3255,8 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
+@@ -3136,7 +3293,8 @@ lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *dip,
  	    lkpi_npe_stopped(s, lp))) {
  		lkpi_pci_memory_fault(d);
  		(void) atomic_swap_uint(&s->state, LKPI_HELD);
