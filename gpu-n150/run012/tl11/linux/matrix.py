@@ -88,7 +88,8 @@ def build(tree, gate, profile, dest, chosen=()):
         nm = sp.check_output(['nm', '-g', out], text=True)
         (evidence / (mode + '.nm')).write_text(nm)
         if mode in ('headless', 'display', 'linuxkpi'):
-            expected = ('lkpi_npe_dormant', 'lkpi_npe_accept', 'lkpi_npe_prepare', 'lkpi_npe_cancel') \
+            expected = ('lkpi_npe_dormant', 'lkpi_npe_accept', 'lkpi_npe_prepare', 'lkpi_npe_cancel',
+                        'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect') \
                 if mode == 'linuxkpi' else ('i915n_check3_reserve', 'i915n_check3_cancel')
             for name in expected:
                 count = sum(line.endswith(' T ' + name) for line in nm.splitlines())

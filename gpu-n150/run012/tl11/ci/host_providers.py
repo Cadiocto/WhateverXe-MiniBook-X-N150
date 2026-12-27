@@ -28,13 +28,13 @@ def test(d,console):
         if console is not None:
             tables['vgatext']=l.symbols(console)
             l.console(tables['vgatext'])
-            for name in l.ENTRY-{'lkpi_npe_dormant'}|{'npe_display_isolate'}:
+            for name in l.CONSOLE|{'npe_display_isolate'}:
                 try:
                     l.console({k:v for k,v in tables['vgatext'].items() if k!=name})
                 except ValueError:
                     continue
                 raise RuntimeError('missing console import accepted '+name)
-            print('vgatext 4 imports and 4 missing-import controls')
+            print('vgatext 5 imports and 5 missing-import controls')
         for owner,names in l.OWNERS.items():
             if owner=='vgatext' and console is None:
                 print('Console object not supplied for partial link. Native profile always verifies it.')
@@ -64,7 +64,7 @@ def test(d,console):
                 except ValueError:
                     continue
                 raise RuntimeError('missing import accepted '+missing)
-            print(label,'PCI + DMA partial link, 4 imports, 4 entries and 4 missing-import controls')
+            print(label,'PCI + DMA partial link, 5 imports, 9 entries and 5 missing-import controls')
         print('Linux object groups only. Full Gate and target ELF require the native runner.')
 
 

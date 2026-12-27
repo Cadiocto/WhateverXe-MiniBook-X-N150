@@ -191,6 +191,8 @@ void delay(clock_t ticks)
 		mmio[0x1ac/4] ^= 4096;
 }
 int lkpi_npe_accept(dev_info_t *dip, void *arg) { abort(); return (-1); }
+int lkpi_npe_drain_command(struct lkpi_npe_stage *s, dev_info_t *dip,
+    const void *grant, uint64_t gen, uint16_t *value) { abort(); return (-1); }
 static int observer(dev_info_t *dip, const npe_panel_t *p, uint64_t *s)
 {
 	CHECK(dip == DIP && p == &panel && !lock && !vgt_enter(&sc));

@@ -10,9 +10,16 @@ console=$(realpath "$3")
 out=$(realpath -m "$4")
 mkdir "$out"
 python3 -IB "$v/chain.py" "$gate" "$console" "$out"
-cp "$gate/pcie.c" "$out/pcie.c"
+# One spy for boot config and one for the subsequent LinuxKPI writes.
+sed 's/pci_config_put16/boot_config_put16/g' "$gate/pcie.c" > "$out/pcie.c"
+echo 'kthread_t *host_current(void) { return threadp(); }' >> "$out/test.c"
 p="$v/../../tl10/platform"
+# All three units use the same RAM thread in place of kernel %gs.
+printf '%s\n' '#undef curthread' 'extern kthread_t *host_current(void);' \
+    '#define curthread host_current()' > "$out/peer.c"
+sed '/^int advance(/,$d' "$p/recipient.c" >> "$out/peer.c"
+cat "$v/active.c" >> "$out/peer.c"
 # Reuse the pinned two-variant LinuxKPI compile and sanitizer settings.
 test "$(grep -cF '"$out/test.c" "$out/bar.o"' "$p/link.sh")" = 1
 bash -c "$(sed 's|"$out/test.c" "$out/bar.o"|"$out/test.c" "$out/video.c" "$out/pcie.c" "$out/bar.o"|' "$p/link.sh")" \
-    "$p/link.sh" "$root/view" "$out" "$p/recipient.c"
+    "$p/link.sh" "$root/view" "$out" "$out/peer.c"

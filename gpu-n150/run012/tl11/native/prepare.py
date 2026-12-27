@@ -7,12 +7,13 @@ from stage import stage, require, measure_export, git, check_ddi
 gate='c893fd03ad8b8be59f62b9f3a1573835ff5b1b67'
 defines='-DNPE_PCI_LIFETIME_AUDIT -DIMMU_PCI_CONTEXT_AUDIT -DIMMU_NPE_RETIRE'
 pci='-DLKPI_NPE_RETIRE -DLKPI_NPE_CHECKED_FREE'
-lkpi=['i_ddi_npe_buffer_v1','i_ddi_npe_bar_v1','i_ddi_npe_retire_v2','i_ddi_npe_dma_free_checked']
+lkpi=['i_ddi_npe_buffer_v1','i_ddi_npe_bar_v1','i_ddi_npe_retire_v2','i_ddi_npe_dma_free_checked','i_ddi_npe_data_v1']
 drm=['i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1']
-rootnex=lkpi[:3]+['i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
+rootnex=lkpi[:3]+[lkpi[4],'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
     'immu_retire_batch','immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude']
 genunix=drm+[lkpi[3],'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held']
-private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel']
+private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel',
+    'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_visit','lkpi_npe_gem_collect']
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 

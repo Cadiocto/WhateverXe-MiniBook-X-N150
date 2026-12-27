@@ -60,6 +60,9 @@ int video(npe_panel_t *p, struct lkpi_npe_stage *stage, struct lkpi_npe_stage **
     return e;
 }
 '''
+c = replace(c, '    fault = now = lock = maps = cfg = 0;', '    command=2; fault = now = lock = maps = cfg = 0;')
+c = replace(c, 'uint16_t pci_config_get16(ddi_acc_handle_t h, off_t off)', 'int command;\nddi_acc_handle_t config(void) { return CFG; }\nuint16_t pci_config_get16(ddi_acc_handle_t h, off_t off)')
+c = replace(c, 'fault == BAD_COMMAND ? 6 : 2', 'fault == BAD_COMMAND ? 6 : command')
 (out/'video.c').write_text(c)
 
 # Only the pre-existing RAM fixtures below this point are changed.
@@ -83,6 +86,8 @@ g = g[:g.index('static int consume(dev_info_t *d, void *arg)')] + '''
 struct lkpi_npe_stage;
 static struct lkpi_npe_stage *retained;
 extern int video(npe_panel_t *,struct lkpi_npe_stage *,struct lkpi_npe_stage **);
+extern int lkpi_npe_data_alloc(struct lkpi_npe_stage *,uint32_t *,size_t);
+extern int lkpi_npe_data_discard(struct lkpi_npe_stage *,uint32_t *,size_t);
 extern int lkpi_npe_dormant(struct lkpi_npe_stage *,uint32_t *,size_t);
 ''' + g[g.index('static int start(int test)'):]
 g = g[:g.index('    switch(test) {')] + '''
@@ -118,6 +123,71 @@ int main(void)
         CHECK(!depth && !refs && !rw && !locks);
     }
     outprint("PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes\\n");
+    for (int i=0;i<18;i++) {
+        alloc_fault=i;
+        handles=frees=memory=0;
+        int three=i==12;
+        int route=three ? 83 : i==13 ? 43 : i==14 ? 44 : i==15 ? 68 : 0;
+        CHECK(!start(route) && retained && display_ref && posts==2);
+        for (int k=0;k<3072;k++) words[k] = (k+17)*131U ^ (i+3)*127U;
+        CHECK(lkpi_npe_data_alloc(retained,words,3071));
+        int error=lkpi_npe_data_alloc(retained,words,3072);
+        CHECK(!handles && !depth && !refs && !rw && !locks);
+        CHECK(lkpi_npe_data_alloc(retained,words,3072));
+        CHECK(lkpi_npe_dormant(retained,words,3072));
+        if (error) {
+            if (i==4) {
+                CHECK(cold.stranded && audit->na_quarantine && memory && !frees &&
+                    !returned && maps && posts==2);
+            } else if (i==13) {
+                CHECK(!cold.stranded && audit->na_quarantine && memory && !frees &&
+                    !returned && maps && posts==3);
+            } else {
+                CHECK(i>=1 && i<=11 && i!=5 && !memory && !maps && returned &&
+                    frees==(i>2) && posts==2 && !rec->nr_buffer);
+            }
+            continue;
+        }
+        CHECK(posts==3 && memory==1 && !frees && !disposals && !returned &&
+            rec->nr_buffer==&payload && payload.lease==retained && payload.mem &&
+            payload.storage==(void*)backing && !payload.dma && !payload.uncertain);
+        for(int k=0;k<3;k++) {
+            CHECK(!payload.page[k+3] && !payload.link[k+3]);
+            CHECK(payload.pa[k+3]==(0x600 + (k*0x311))*4096);
+            CHECK(((uint64_t*)payload.va[2])[k]==(payload.pa[k+3]|3));
+        }
+        for (int k=0;k<3072;k++) CHECK(backing[k]==words[k]);
+        __builtin_memset(words,0,sizeof words);
+        if(i==16) payload.va[5]=payload.va[4];
+        if(i==17) ((uint64_t*)payload.va[2])[3]=payload.edge[5];
+        CHECK(lkpi_npe_data_discard(retained,words,3073));
+        error=lkpi_npe_data_discard(retained,words,3072);
+        CHECK(!depth && !refs && !rw && !locks);
+        CHECK(lkpi_npe_data_discard(retained,words,3072));
+        if(i==5 || i>=14) {
+            CHECK(error && !frees && !returned && memory && maps && !disposals);
+            if(i==5) CHECK(cold.stranded && audit->na_quarantine);
+        } else {
+            CHECK((!i || three) && !error && !maps && !memory && posts==4 &&
+                retired==4 && returned==1 && frees==1 && disposals==(three ? 3 : 7));
+            for (int k=0;k<3072;k++) CHECK(words[k]==((k+17)*131U ^ (i+3)*127U));
+        }
+    }
+    outprint("PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success\\n");
+    for (int i=0;i<11;i++) {
+        extern int run_active(uint32_t *, int);
+        alloc_fault=handles=frees=memory=0;
+        CHECK(!start(i==10 ? 68 : (i&1 ? 83 : 0)));
+        for(int k=0;k<3072;k++) words[k]=(i+23)*987U^k*17U;
+        int e=run_active(words,i);
+        CHECK(!depth && !locks && !refs && !rw);
+        if ((i>=4 && i<=6) || i>=8)
+            CHECK(e && !returned && !disposals && memory && !frees);
+        else
+            CHECK(!e && returned==1 && posts==4 && !memory && frees==1);
+        for(int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
+    }
+    outprint("PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI\\n");
     return 0;
 }
 '''

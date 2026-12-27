@@ -64,7 +64,7 @@ index 9d758de45ff74636e2302cbca2b695e25b8ea01b..7c00c4d4c22debf18e705ad6ebcc8f1a
  
  	/*
 diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
-index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23beabb62e58d 100644
+index 1a2c73005668e48f0798d19c452e627495fee900..79a853a490c254a53a0144e94dda088368d3d104 100644
 --- a/usr/src/uts/common/sys/ddi_impldefs.h
 +++ b/usr/src/uts/common/sys/ddi_impldefs.h
 @@ -205,6 +205,33 @@ typedef struct npe_display {
@@ -101,7 +101,16 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  extern int i_ddi_npe_offer_v1(dev_info_t *, dev_info_t *,
      const npe_display_t *, npe_recipient_t, void *);
  extern int npe_display_transfer(dev_info_t *, dev_info_t *,
-@@ -265,6 +292,7 @@ typedef struct npe_audit {
+@@ -238,6 +265,8 @@ typedef struct npe_retire {
+ 	struct immu_payload *nr_buffer;
+ 	uint64_t	nr_buffer_gen;
+ } npe_retire_t;
++extern int i_ddi_npe_data_v1(dev_info_t *, const void *, uint64_t,
++    uint32_t *, size_t, boolean_t, const void *, uint64_t *);
+ extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
+     uint32_t *, size_t, boolean_t);
+ extern boolean_t i_ddi_npe_retire_pin_locked(dev_info_t *, dev_info_t *);
+@@ -265,6 +294,7 @@ typedef struct npe_audit {
  	struct dev_ops		*na_retained_ops;
  #ifdef IMMU_NPE_RETIRE
  	npe_retire_t		na_retire;
@@ -109,7 +118,7 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  #endif
  #endif
  } npe_audit_t;
-@@ -465,7 +493,8 @@ i_ddi_npe_revoke(dev_info_t *dip)
+@@ -465,7 +495,8 @@ i_ddi_npe_revoke(dev_info_t *dip)
  #ifdef IMMU_PCI_CONTEXT_AUDIT
  #ifdef IMMU_NPE_RETIRE
  	/* No detach/unconfigure while late DMA could still reference a lease. */
@@ -119,7 +128,7 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  		(void) atomic_swap_uint(&a->na_quarantine, 1);
  		busy = B_TRUE;
  	}
-@@ -555,6 +584,10 @@ i_ddi_npe_dma_retain(dev_info_t *rdip)
+@@ -555,6 +586,10 @@ i_ddi_npe_dma_retain(dev_info_t *rdip)
  static inline boolean_t
  i_ddi_npe_detach_veto(dev_info_t *dip)
  {
@@ -131,7 +140,7 @@ index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23bea
  		return (B_TRUE);
  #if defined(__amd64) && !defined(__xpv)
 diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
-index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a3434670388f 100644
+index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..89304790f6bbd455520111b054c3af2fb69265fa 100644
 --- a/usr/src/uts/i86pc/io/immu_dvma.c
 +++ b/usr/src/uts/i86pc/io/immu_dvma.c
 @@ -1629,7 +1629,7 @@ out:
@@ -143,7 +152,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  immu_audit_context_locked(immu_t *immu, const domain_t *dom,
      const dev_info_t *rdip, int bus, int devfunc, boolean_t present)
  {
-@@ -1705,14 +1705,184 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
+@@ -1705,14 +1705,185 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
  	return (ok);
  }
  
@@ -158,6 +167,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
 +	domain_t domain;
 +	uint64_t frame;
 +	int levels;
++	struct immu_payload *stranded;	/* uncertain DDI disposal */
 +	boolean_t ready;	/* BAR preview only */
 +	boolean_t activated;	/* published after the last live frame */
 +} immu_isolation_t;
@@ -330,7 +340,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	    immu_devi_get(dip) == id && id->imd_dip == dip &&
  	    id->imd_display && !id->imd_lpc && !id->imd_use_premap &&
  	    id->imd_pcib_type == IMMU_PCIB_ENDPOINT &&
-@@ -1778,8 +1948,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
+@@ -1778,8 +1949,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
  
  #ifdef IMMU_NPE_RETIRE
  static boolean_t immu_offer_empty(pgtable_t *);
@@ -341,7 +351,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  #endif
  
  static uint_t
-@@ -1845,7 +2015,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+@@ -1845,7 +2016,7 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
  			goto unit_out;
  		if (r->nr_gen != 0 &&
  		    ((!r->nr_screen && !r->nr_buffer && !r->nr_buffer_gen) ||
@@ -350,7 +360,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  		    r, NULL, B_FALSE)) &&
  		    immu_audit_context_locked(it, dom, rdip, 0, 0x10,
  		    op != 4) && r->nr_root == it->immu_ctx_root->hwpg_paddr) {
-@@ -1910,7 +2080,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+@@ -1910,7 +2081,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
  	    a->na_history.nch_id == 0x46d48086 &&
  	    a->na_history.nch_revision == 0 && a->na_history.nch_bdf == 0x10)
  		result = NPE_DMA_ROUTE;
@@ -359,7 +369,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	id = immu_devi_get(rdip);
  	unit = id != NULL ? id->imd_immu : NULL;
  	mutex_exit(&DEVI(rdip)->devi_lock);
-@@ -2059,7 +2229,7 @@ immu_offer_empty(pgtable_t *root)
+@@ -2059,7 +2230,7 @@ immu_offer_empty(pgtable_t *root)
   * One private, non-recyclable arena allocation. No pinned user memory,
   * imported addresses or shared tables. The allocator is Gate's own cache
   * of DMA-consistent pages. Descriptor pages are never data pages.
@@ -368,15 +378,24 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
   */
  typedef struct immu_payload {
  	const npe_retire_t *owner;
-@@ -2073,6 +2243,7 @@ typedef struct immu_payload {
+@@ -2073,7 +2244,16 @@ typedef struct immu_payload {
  	pgtable_t **link[6];
  	uint64_t gen, base, screen;
  	uint_t did;
 +	int levels;
  	hw_pdte_t edge[6];
++	/* One wired DDI allocation for data only. The ASR and intermediate
++	 * tables stay private to IMMU. Never open DMA on the watched child. */
++	const void *lease;
++	ddi_dma_handle_t dma;
++	ddi_acc_handle_t mem;
++	caddr_t storage;
++	size_t bytes;
++	boolean_t uncertain;
  } immu_payload_t;
  
-@@ -2081,15 +2252,22 @@ typedef struct immu_payload {
+ /* The domain and unit are pinned by the terminal reservation. Check every
+@@ -2081,15 +2261,22 @@ typedef struct immu_payload {
   * All pages other than the ASR are private and unreachable to map/unmap.
   * Caller holds context lock and has revalidated the complete requester set. */
  static boolean_t
@@ -401,7 +420,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	if (!b)
  		return (!detach && !r->nr_buffer_gen && immu_offer_empty(root));
  	if (!r->nr_screen || !r->nr_gen || r->nr_grant != &r->nr_token ||
-@@ -2102,29 +2280,45 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
+@@ -2102,29 +2289,56 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
  	    b->screen != r->nr_screen ||
  	    b->did != r->nr_did || b->unit != u || b->root != root ||
  	    b->arena != b->domain->dom_dvma_arena || !b->arena ||
@@ -409,6 +428,10 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
 +	    b->levels != (x ? x->levels : 4) ||
 +	    b->levels != u->immu_dvma_nlevels || u->immu_ptemask != 0 ||
  	    !IMMU_ECAP_GET_C(u->immu_regs_excap) ||
++	    b->dma || b->uncertain ||
++	    (b->lease ? (!x || x->stranded || !b->storage || !b->mem ||
++	    ((uintptr_t)b->storage & 4095) || b->bytes != 3 * IMMU_PAGESIZE ||
++	    b->base != 0x200000) : (b->storage || b->mem || b->bytes)) ||
  	    !b->base || b->base > 0xffe00000ULL || (b->base & 0x1fffff) ||
  	    !root->hwpg_vaddr || !root->swpg_next_array ||
  	    !rw_tryenter(&root->swpg_rwlock, RW_WRITER))
@@ -431,12 +454,20 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
 +		if (i < 3)
 +			expected |= PDTE_MASK_P;
 +#endif
-+		if (!p || p == root || b->pa[i] == root->hwpg_paddr ||
++		if (b->lease && i >= 3) {
++			if (p || b->link[i] || b->va[i] !=
++			    b->storage + (i - 3) * IMMU_PAGESIZE)
++				goto out;
++		} else if (!p || p == root || !b->link[i] ||
+ 		    p->hwpg_paddr != b->pa[i] || p->hwpg_vaddr != b->va[i] ||
+-		    p->swpg_next_array != b->link[i] ||
++		    p->swpg_next_array != b->link[i]) {
++			goto out;
++		}
++		if (b->pa[i] == root->hwpg_paddr ||
 +		    b->va[i] == root->hwpg_vaddr || b->link[i] == root->swpg_next_array ||
 +		    (x && !immu_private_page(x, b->pa[i])) ||
-+		    !b->va[i] || !b->link[i] || !b->pa[i] ||
- 		    p->hwpg_paddr != b->pa[i] || p->hwpg_vaddr != b->va[i] ||
- 		    p->swpg_next_array != b->link[i] ||
++		    !b->va[i] || !b->pa[i] ||
  		    PDTE_PADDR(b->edge[i]) != b->pa[i] ||
 -		    (b->edge[i] & (PDTE_MASK_R | PDTE_MASK_W)) !=
 -		    (PDTE_MASK_R | PDTE_MASK_W))
@@ -444,7 +475,8 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  			goto out;
  		for (j = 0; j < i; j++)
  			if (b->pa[i] == b->pa[j] || b->va[i] == b->va[j] ||
- 			    b->link[i] == b->link[j])
+-			    b->link[i] == b->link[j])
++			    (b->link[i] && b->link[i] == b->link[j]))
  				goto out;
  	}
 -	for (i = 0; i < 4; i++) {
@@ -454,7 +486,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  		volatile const hw_pdte_t *hw =
  		    (volatile const hw_pdte_t *)p->hwpg_vaddr;
  		uint_t idx = (b->base >> (39 - 9 * i)) & 511;
-@@ -2134,7 +2328,7 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
+@@ -2134,7 +2348,7 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
  
  			if (i == 3 && j < 3)
  				word = b->edge[3 + j];
@@ -463,7 +495,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  				word = b->edge[i];
  				child = b->page[i];
  			}
-@@ -2142,12 +2336,12 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
+@@ -2142,12 +2356,12 @@ immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
  				goto out;
  		}
  	}
@@ -480,7 +512,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	} else if (detach) {
  		top[0] = 0;
  		membar_producer();
-@@ -2206,10 +2400,14 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+@@ -2206,10 +2420,14 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
  		    (!terminal || immu_retire_confirm(it, B_FALSE));
  		if (ok && (r->nr_screen || r->nr_buffer || r->nr_buffer_gen) &&
  		    reserve != 2 && reserve != -2)
@@ -497,7 +529,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  			if (ok) {
  				it->immu_offer = r;
  				it->immu_offer_did = r->nr_did;
-@@ -2223,10 +2421,22 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+@@ -2223,10 +2441,22 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
  				ok = r->nr_screen && (reserve == 2 ?
  				    (!sealed && !terminal && fresh) :
  				    (sealed && terminal && !fresh)) &&
@@ -522,7 +554,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  				it->immu_offer = NULL;
  				it->immu_offer_did = 0;
  				it->immu_offer_asr = 0;
-@@ -2338,7 +2548,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2338,7 +2568,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -533,7 +565,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	    r->nr_buffer || r->nr_buffer_gen ||
  	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
  	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
-@@ -2359,7 +2571,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+@@ -2359,7 +2591,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
  	mutex_exit(&immu_lock);
  	r->nr_gen = gen;
  	r->nr_endpoint = id;
@@ -542,7 +574,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	r->nr_unit = u;
  	r->nr_domain = d;
  	r->nr_asr = d->dom_pgtable_root->hwpg_paddr;
-@@ -2533,7 +2745,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2533,7 +2765,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	r = &a->na_retire;
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
@@ -552,7 +584,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	    !r->nr_screen) || !immu_retire_owner(dip, pdip, grant, gen)) {
  		immu_retire_exit(dip, pdip);
  		return (ENOTSUP);
-@@ -2557,6 +2770,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2557,6 +2790,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  	 * synchronously, not return cached status from an earlier poll.
  	 */
  	if (r->nr_screen && (op == IDLE || op == DRAIN)) {
@@ -560,7 +592,7 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  		npe_source_t source = op == IDLE ? r->nr_idle : r->nr_drain;
  		npe_sample_t watermark = { 0 }, event = { 0 };
  		uint_t did = r->nr_did;
-@@ -2584,11 +2798,17 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -2584,11 +2818,17 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
  			error = source.read(source.cookie, &event);
  		else
  			error = EIO;
@@ -579,7 +611,97 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  		    !immu_retire_owner(dip, pdip, grant, gen) ||
  		    !immu_retire_pinned(dip, pdip) ||
  		    event.gen != gen || event.dip != dip || event.owner != grant ||
-@@ -3810,9 +4030,10 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -3797,38 +4037,115 @@ immu_payload_destroy(immu_payload_t *b)
+ }
+ 
+ /*
+- * Kernel-only transfer of exactly one payload, no address export. The
+- * caller owns a resident kernel buffer. No PTE, devmap or userspace entry
+- * is created for the data. This prepares a mapping, NOT permission to run
+- * a GPU: an execution backend would additionally have to serialize any
+- * required map-side invalidation, engine mappings and submission.
++ * Use the same allocation nexus as pgtable_ctor(). The temporary handle
++ * is never bound. ddi_dma_mem_alloc returns wired, DDI-consistent kernel
++ * memory and its own access handle. The only device-visible mapping is
++ * the checked private XLATE tree installed below. No IOVA is derived
++ * from a virtual address or from a DDI cookie of some other requester.
+  */
+-int
+-i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+-    uint32_t *words, size_t count, boolean_t collect)
++static int
++immu_payload_data(immu_payload_t *b)
++{
++	ddi_dma_attr_t attr = { DMA_ATTR_V0, 0, 0x3fffffffffffULL,
++	    0xffffffffU, IMMU_PAGESIZE, 1, 1, 0xffffffffU,
++	    0xffffffffffffffffULL, 4, 4, 0 };
++	ddi_device_acc_attr_t access = { DDI_DEVICE_ATTR_V0,
++	    DDI_NEVERSWAP_ACC, DDI_STRICTORDER_ACC };
++	uint_t i;
++	int err;
++
++	if (!root_devinfo || ddi_dma_alloc_handle(root_devinfo, &attr,
++	    DDI_DMA_DONTWAIT, NULL, &b->dma) != DDI_SUCCESS || !b->dma)
++		return (ENOMEM);
++	err = ddi_dma_mem_alloc(b->dma, 3 * IMMU_PAGESIZE, &access,
++	    DDI_DMA_CONSISTENT, DDI_DMA_DONTWAIT, NULL, &b->storage,
++	    &b->bytes, &b->mem);
++	/* c893 retains an independent ah_dip, ah_addr and ah_len in the
++	 * memory handle. Retire the unused allocation handle before map. */
++	if (i_ddi_npe_dma_free_checked(root_devinfo, &b->dma) != DDI_SUCCESS ||
++	    b->dma || (err != DDI_SUCCESS && (b->storage || b->mem)) ||
++	    (err == DDI_SUCCESS && (!b->mem || !b->storage))) {
++		b->uncertain = B_TRUE;
++		return (EIO);
++	}
++	if (err != DDI_SUCCESS)
++		return (ENOMEM);
++	if (b->bytes != 3 * IMMU_PAGESIZE || ((uintptr_t)b->storage & 4095))
++		return (EIO);
++	for (i = 3; i < 6; i++) {
++		pfn_t pfn;
++
++		b->va[i] = b->storage + (i - 3) * IMMU_PAGESIZE;
++		pfn = hat_getpfnum(kas.a_hat, b->va[i]);
++		if (!pfn || pfn == PFN_INVALID || pfn >= (1ULL << 34))
++			return (EIO);
++		b->pa[i] = pfn_to_pa(pfn);
++	}
++	return (0);
++}
++
++/* No retry after an ambiguous handle dispatch. Pin the entire stranded
++ * allocation to the permanent owner, including its IOVA reservation. */
++static int
++immu_payload_release(dev_info_t *dip, immu_payload_t *b, int err)
++{
++	npe_audit_t *a = &DEVI(dip)->devi_npe_audit;
++	immu_isolation_t *x = a->na_isolation;
++
++	if (b->lease) {
++		if (!b->uncertain && !b->dma && b->mem) {
++			if (b->storage && b->bytes == 3 * IMMU_PAGESIZE)
++				bzero(b->storage, b->bytes);
++			ddi_dma_mem_free(&b->mem);
++		}
++		if (b->dma || b->mem || b->uncertain) {
++			(void) atomic_swap_uint(&a->na_quarantine, 1);
++			if (x)
++				x->stranded = b;
++			return (EIO);
++		}
++	}
++	immu_payload_destroy(b);
++	return (err);
++}
++
++/* The allocation and collect calls must agree on BOTH lease identity
++ * and address. The legacy dormant ABI can never collect DDI memory. */
++static int
++immu_payload_exchange(dev_info_t *dip, const void *grant, uint64_t gen,
++    uint32_t *words, size_t count, boolean_t collect, const void *lease,
++    uint64_t *bus)
+ {
  	dev_info_t *pdip;
  	npe_retire_t *r;
  	immu_payload_t *b = NULL;
@@ -590,8 +712,12 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
 +	uint_t first, i;
  	int err = EBUSY;
  
- 	if (!dip || !grant || !gen || !words || count != 3072 ||
-@@ -3822,7 +4043,8 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+-	if (!dip || !grant || !gen || !words || count != 3072 ||
++	if ((lease && (!bus || *bus != (collect ? 0x200000 : 0))) ||
++	    !dip || !grant || !gen || !words || count != 3072 ||
+ 	    servicing_interrupt() || (pdip = ddi_get_parent(dip)) == NULL ||
+ 	    dip == pdip || (collect != B_TRUE && collect != B_FALSE))
+ 		return (EINVAL);
  	if (!immu_retire_enter(dip, pdip))
  		return (EBUSY);
  	r = &DEVI(dip)->devi_npe_audit.na_retire;
@@ -601,15 +727,39 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	    r->nr_token.generation != gen || r->nr_token.command != 2 ||
  	    !immu_retire_owner(dip, pdip, grant, gen) ||
  	    !immu_retire_pinned(dip, pdip))
-@@ -3850,6 +4072,7 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
  		goto done;
- 	/* Reservation holds both devices and the domain across allocation.
- 	 * The marker rejects concurrent STOP, including reentrant allocators. */
 +	x = DEVI(dip)->devi_npe_audit.na_isolation;
- 	r->nr_thread = curthread;
- 	immu_retire_exit(dip, pdip);
- 	err = ENOMEM;
-@@ -3865,8 +4088,10 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
++	if (lease && (!x || x->stranded))
++		goto done;
+ 	if (collect) {
+ 		if (r->nr_stage != 5 || !r->nr_buffer ||
++		    r->nr_buffer->lease != lease ||
++		    (lease && r->nr_buffer->base != *bus) ||
+ 		    r->nr_idle_gen != gen || r->nr_qi_gen != gen ||
+ 		    r->nr_drain_gen != gen || !r->nr_idle_serial ||
+ 		    !r->nr_drain_serial ||
+@@ -3841,8 +4158,10 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+ 		membar_consumer();
+ 		for (i = 0; i < 3; i++)
+ 			bcopy(b->va[3 + i], words + 1024 * i, IMMU_PAGESIZE);
+-		immu_payload_destroy(b);
+-		return (0);
++		err = immu_payload_release(dip, b, 0);
++		if (!err && lease)
++			*bus = 0;
++		return (err);
+ 	}
+ 	if (r->nr_stage || r->nr_idle_gen || r->nr_qi_gen ||
+ 	    r->nr_drain_gen || r->nr_buffer || r->nr_buffer_gen ||
+@@ -3856,6 +4175,7 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	b = kmem_zalloc(sizeof (*b), KM_NOSLEEP);
+ 	if (!b)
+ 		goto finish;
++	b->lease = lease;
+ 	b->owner = r;
+ 	b->grant = grant;
+ 	b->gen = gen;
+@@ -3865,8 +4185,10 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
  	b->screen = r->nr_screen;
  	b->root = b->domain->dom_pgtable_root;
  	b->arena = b->domain->dom_dvma_arena;
@@ -621,17 +771,33 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  	    !IMMU_ECAP_GET_C(b->unit->immu_regs_excap)) {
  		err = ENOTSUP;
  		goto finish;
-@@ -3877,7 +4102,8 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+@@ -3877,8 +4199,23 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
  	b->base = dvma_alloc(b->domain, &attr, 3, VM_NOSLEEP);
  	if (!b->base)
  		goto finish;
 -	for (i = 0; i < 6; i++) {
+-		pgtable_t *p = pgtable_alloc(b->unit, IMMU_FLAGS_NOSLEEP);
++	if (lease) {
++		err = immu_payload_data(b);
++		if (err)
++			goto finish;
++		err = ENOMEM;
++	}
 +	first = 4 - b->levels;
 +	for (i = first; i < 6; i++) {
- 		pgtable_t *p = pgtable_alloc(b->unit, IMMU_FLAGS_NOSLEEP);
++		pgtable_t *p;
++
++		if (lease && i >= 3) {
++			bcopy(words + 1024 * (i - 3), b->va[i], IMMU_PAGESIZE);
++			PTE_set_one(b->unit, &b->edge[i], b->pa[i], dip, flags);
++			((hw_pdte_t *)b->va[2])[i - 3] = b->edge[i];
++			continue;
++		}
++		p = pgtable_alloc(b->unit, IMMU_FLAGS_NOSLEEP);
  		if (!p)
  			goto finish;
-@@ -3888,7 +4114,7 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
+ 		b->page[i] = p;
+@@ -3888,7 +4225,7 @@ i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
  		b->link[i] = p->swpg_next_array;
  		if (i < 3) {
  			PDE_set_one(b->unit, &b->edge[i], p, dip, flags);
@@ -640,7 +806,16 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  				uint_t slot = (b->base >> (39 - 9 * i)) & 511;
  				b->link[i - 1][slot] = p;
  				((hw_pdte_t *)b->va[i - 1])[slot] = b->edge[i];
-@@ -3920,6 +4146,27 @@ finish:
+@@ -3904,7 +4241,7 @@ finish:
+ 	if (!immu_retire_enter(dip, pdip)) {
+ 		(void) atomic_swap_uint(&DEVI(dip)->devi_npe_audit.na_quarantine, 1);
+ 		if (b)
+-			immu_payload_destroy(b);
++			return (immu_payload_release(dip, b, EIO));
+ 		return (EIO);
+ 	}
+ 	if (r->nr_thread != curthread || r->nr_stage ||
+@@ -3920,16 +4257,415 @@ finish:
  				r->nr_buffer = b;
  				r->nr_buffer_gen = gen;
  				b = NULL;
@@ -668,10 +843,39 @@ index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..c44dfb136fbf5fcaa3ed876cdb14a343
  			}
  		}
  		r->nr_thread = NULL;
-@@ -3930,6 +4177,359 @@ done:
- 		immu_payload_destroy(b);
+ 	}
+ done:
++	if (!err && lease)
++		*bus = r->nr_buffer->base;
+ 	immu_retire_exit(dip, pdip);
+ 	if (b)
+-		immu_payload_destroy(b);
++		return (immu_payload_release(dip, b, err));
  	return (err);
  }
++
++/* Original dormant transfer. No address export. */
++int
++i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
++    uint32_t *words, size_t count, boolean_t collect)
++{
++	return (immu_payload_exchange(dip, grant, gen, words, count, collect,
++	    NULL, NULL));
++}
++
++/* Private resident data only. Neither this address nor a successful
++ * allocation authorizes a PCI command write or engine execution. */
++int
++i_ddi_npe_data_v1(dev_info_t *dip, const void *grant, uint64_t gen,
++    uint32_t *words, size_t count, boolean_t collect, const void *lease,
++    uint64_t *bus)
++{
++	if (!lease)
++		return (EINVAL);
++	return (immu_payload_exchange(dip, grant, gen, words, count, collect,
++	    lease, bus));
++}
++
 +/*
 + * Cold takeover only. check_gfx has selected UNITY but there must be
 + * neither an opened DMA path nor a context programmed for the child.

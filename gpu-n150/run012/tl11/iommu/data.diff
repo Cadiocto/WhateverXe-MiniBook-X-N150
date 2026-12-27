@@ -1,0 +1,420 @@
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index cebe36236eec8599058620b8e8f4faaa90583d58..c169408b48601ae1083533379e034592f3c0fcb7 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -264,6 +264,16 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+ #ifdef LKPI_NPE_RETIRE
+ struct lkpi_npe_stage;
+ extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
++struct drm_device;
++struct dma_resv;
++extern int lkpi_npe_drain_command(struct lkpi_npe_stage *, dev_info_t *,
++    const void *, uint64_t, uint16_t *);
++extern int lkpi_npe_gem_visit(struct lkpi_npe_stage *, struct drm_device *,
++    int (*)(void *, struct dma_resv *, uint64_t, size_t), void *);
++extern int lkpi_npe_gem_collect(struct lkpi_npe_stage *, struct drm_device *,
++    uint32_t *, size_t);
++extern int lkpi_npe_data_alloc(struct lkpi_npe_stage *, uint32_t *, size_t);
++extern int lkpi_npe_data_discard(struct lkpi_npe_stage *, uint32_t *, size_t);
+ extern int lkpi_npe_dormant(struct lkpi_npe_stage *, uint32_t *, size_t);
+ extern int lkpi_npe_accept(dev_info_t *, void *);
+ extern int lkpi_npe_cancel(struct lkpi_npe_stage **);
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index fb9fe2b8e1acb568399a2d18901abbd132acc1ba..466e193d584c1a17df5524832de46ca5606a205c 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -61,6 +61,10 @@
+ #include <sys/modctl.h>
+ #include "lkpi_internal.h"
+ #include <sys/ddifm.h>
++#ifdef LKPI_NPE_RETIRE
++#include <drm/drm_device.h>
++#include <drm/drm_gem.h>
++#endif
+ 
+ /*
+  * Holds on a node (sys/sunndi.h, not included: the prologue's renames).
+@@ -311,6 +315,8 @@ lkpi_io_final(struct lkpi_pdev *lp)
+ #ifdef LKPI_NPE_RETIRE
+ /* Deliberately unresolved on unmodified kernels. No weak fallback,
+  * function-pointer provider, or receipt furnished by the caller. */
++extern int i_ddi_npe_data_v1(dev_info_t *, const void *, uint64_t,
++    uint32_t *, size_t, boolean_t, const void *, uint64_t *);
+ extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
+     uint32_t *, size_t, boolean_t);
+ extern int i_ddi_npe_bar_v1(dev_info_t *, void *, size_t, const void **,
+@@ -2430,9 +2436,13 @@ struct lkpi_npe_stage {
+ 	struct lkpi_pci_pending pending;
+ 	struct lkpi_pdev *lp;
+ 	unsigned int state;
++	const struct lkpi_pci_grant *owner;
++	uint64_t gen, bus;
++	struct drm_gem_object gem;
++	unsigned int last;
+ };
+ enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
+-    LKPI_RETIRING, LKPI_SPENT, LKPI_HELD };
++    LKPI_RETIRING, LKPI_SPENT, LKPI_HELD, LKPI_DATA, LKPI_GEM };
+ 
+ int
+ lkpi_npe_prepare(dev_info_t *dip, struct lkpi_npe_stage **out)
+@@ -2475,6 +2485,105 @@ lkpi_npe_accept(dev_info_t *dip, void *arg)
+ 	return (err);
+ }
+ 
++/* Shared terminal operation for two distinct pre-CLAIM transports. */
++static int
++lkpi_npe_terminal(struct lkpi_npe_stage *s, uint32_t *words, size_t count,
++    bool data)
++{
++	struct lkpi_pdev *lp = s->lp;
++	const struct lkpi_pci_grant *g = lp->lp_grant;
++	uint64_t gen = g->generation, receipt = 0;
++	uint_t step;
++	int err;
++
++	for (step = LKPI_STOP_SEAL; step <= LKPI_STOP_DRAIN; step++) {
++		if (lp->lp_cfg_fault || lkpi_io_read(lp) || lp->lp_closed) {
++			err = EIO;
++			goto end;
++		}
++		err = -lkpi_pci_owner_step(g, step, gen, &receipt);
++		if (err)
++			goto end;
++	}
++	receipt = 0;
++	err = i_ddi_npe_retire_v2(g->dip, g, gen, 5, &receipt);
++	if (!err) {
++		if (receipt != gen || lp->lp_cfg_fault || lkpi_io_read(lp) ||
++		    lp->lp_closed || lp->lp_grant != g)
++			err = EIO;
++		else if (data)
++			err = i_ddi_npe_data_v1(g->dip, g, gen, words,
++			    count, B_TRUE, s, &s->bus);
++		else
++			err = i_ddi_npe_buffer_v1(g->dip, g, gen, words,
++			    count, B_TRUE);
++	}
++end:
++	return (err);
++}
++
++/*
++ * The memory lease belongs to the stage, never to a user-supplied
++ * descriptor. Allocation occurs before admitting a bus master. Even the
++ * temporary DDI handle is owned and disposed of inside the nexus.
++ */
++static bool
++lkpi_npe_preflight(struct lkpi_npe_stage *s)
++{
++	struct lkpi_pdev *lp = s->lp;
++	const struct lkpi_pci_grant *g;
++
++	return (lp && (g = lp->lp_grant) != NULL && s->pending.dip &&
++	    g->dip == s->pending.dip && g->command == PCI_COMMAND_MEMORY &&
++	    g->generation && lp->lp_bar_generation == g->generation &&
++	    lp->lp_translation == &lp->lp_frozen && !lp->lp_probe_started &&
++	    !lp->lp_probe_active && !lp->lp_claim_done && !lp->lp_closed &&
++	    !lp->lp_mutated && !lp->lp_map_users && !lkpi_io_read(lp) &&
++	    !lp->lp_master_preexisting && lp->lp_fm_initialized &&
++	    lp->lp_cfg_fma && !lkpi_pci_revoke_capability(lp));
++}
++
++int
++lkpi_npe_data_alloc(struct lkpi_npe_stage *s, uint32_t *words, size_t count)
++{
++	const struct lkpi_pci_grant *g;
++	int err = EIO;
++
++	if (!s || !words || count != 3072 ||
++	    atomic_cas_uint(&s->state, LKPI_RETAINED, LKPI_TAKING) !=
++	    LKPI_RETAINED)
++		return (EINVAL);
++	if (s->bus || s->owner || s->gen || !lkpi_npe_preflight(s))
++		goto end;
++	g = s->owner = s->lp->lp_grant;
++	s->gen = g->generation;
++	err = i_ddi_npe_data_v1(g->dip, g, s->gen, words, count, B_FALSE,
++	    s, &s->bus);
++	if (!err && (s->bus != 0x200000 || g != s->lp->lp_grant ||
++	    s->gen != g->generation || !lkpi_npe_preflight(s)))
++		err = EIO;
++end:
++	(void) atomic_swap_uint(&s->state, err ? LKPI_HELD : LKPI_DATA);
++	return (err);
++}
++
++/* Retire an allocation that never reached CLAIM. An ACTIVE owner must
++ * use the ordinary STOP path and obtain a fresh unbind ticket instead. */
++int
++lkpi_npe_data_discard(struct lkpi_npe_stage *s, uint32_t *words, size_t count)
++{
++	int err = EIO;
++
++	if (!s || !words || count != 3072 ||
++	    atomic_cas_uint(&s->state, LKPI_DATA, LKPI_RETIRING) != LKPI_DATA)
++		return (EINVAL);
++	if (s->bus == 0x200000 && lkpi_npe_preflight(s) &&
++	    s->owner == s->lp->lp_grant && s->gen == s->owner->generation)
++		err = lkpi_npe_terminal(s, words, count, true);
++	(void) atomic_swap_uint(&s->state, err ? LKPI_HELD : LKPI_SPENT);
++	return (err);
++}
++
+ /*
+  * Terminal round trip for a dormant, already handed-off wrapper only.
+  * No driver registration, PCI writes, BAR access, or command submission.
+@@ -2487,8 +2596,7 @@ lkpi_npe_dormant(struct lkpi_npe_stage *s, uint32_t *words, size_t count)
+ {
+ 	struct lkpi_pdev *lp;
+ 	const struct lkpi_pci_grant *g;
+-	uint64_t gen, receipt = 0;
+-	uint_t step;
++	uint64_t gen;
+ 	int err = EIO;
+ 
+ 	if (!s || !words || count != 3072 ||
+@@ -2507,27 +2615,225 @@ lkpi_npe_dormant(struct lkpi_npe_stage *s, uint32_t *words, size_t count)
+ 	err = i_ddi_npe_buffer_v1(g->dip, g, gen, words, count, B_FALSE);
+ 	if (err)
+ 		goto end;
+-	for (step = LKPI_STOP_SEAL; step <= LKPI_STOP_DRAIN; step++) {
+-		if (lp->lp_cfg_fault || lkpi_io_read(lp) || lp->lp_closed) {
+-			err = EIO;
+-			goto end;
+-		}
+-		err = -lkpi_pci_owner_step(g, step, gen, &receipt);
+-		if (err)
+-			goto end;
++	err = lkpi_npe_terminal(s, words, count, false);
++end:
++	(void) atomic_swap_uint(&s->state, err ? LKPI_HELD : LKPI_SPENT);
++	return (err);
++}
++
++/*
++ * Only the registered DRM owner may use the private mapping. Observe
++ * the established PCI state; this API cannot authorize probe, set MASTER,
++ * register a child or manufacture a revoke receipt.
++ */
++static bool
++lkpi_npe_same_owner(struct lkpi_npe_stage *s, struct lkpi_pdev *lp)
++{
++	const struct lkpi_pci_grant *g = s->owner;
++
++	return (g && s->lp == lp && s->pending.dip == g->dip &&
++	    g->dip == lp->lp_pdev.dev.lkpi_dip && g->command == PCI_COMMAND_MEMORY &&
++	    g == lp->lp_grant && g == lp->lp_owner && s->gen &&
++	    s->gen == g->generation && s->gen == lp->lp_bar_generation &&
++	    s->gen == lp->lp_generation && lp->lp_translation == &lp->lp_frozen &&
++	    s->bus == 0x200000 && lp->lp_driver_held && lp->lp_claim_done &&
++	    lp->lp_probe_started && !lp->lp_closed && !lp->lp_master_preexisting &&
++	    lp->lp_mutated && lp->lp_fm_initialized && lp->lp_cfg_fma &&
++	    !lp->lp_cfg_fault);
++}
++
++/* vgatext reads the real COMMAND itself, twice. Return the only legal
++ * value during this owner's post-QI DRAIN, or an error. Read under the
++ * serialized STOP callback, outside the Gate and DMA locks. */
++int
++lkpi_npe_drain_command(struct lkpi_npe_stage *s, dev_info_t *dip,
++    const void *grant, uint64_t gen, uint16_t *value)
++{
++	struct lkpi_pdev *lp;
++	unsigned int state;
++	uint16_t master = PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER;
++
++	if (!s || !dip || !value || !grant || !gen || !(lp = s->lp) ||
++	    s->pending.dip != dip || lp->lp_grant != grant ||
++	    lp->lp_grant->generation != gen || lp->lp_grant->dip != dip ||
++	    lp->lp_bar_generation != gen || lp->lp_cfg_fault || lp->lp_closed)
++		return (EIO);
++	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
++	if (state == LKPI_RETIRING && !lp->lp_mutated && !lp->lp_probe_started &&
++	    !lp->lp_probe_active && !lp->lp_claim_done && !lp->lp_owner &&
++	    !lkpi_io_read(lp) && lp->lp_grant->command == PCI_COMMAND_MEMORY) {
++		*value = PCI_COMMAND_MEMORY;
++		return (0);
+ 	}
+-	receipt = 0;
+-	err = i_ddi_npe_retire_v2(g->dip, g, gen, 5, &receipt);
++	if ((state != LKPI_DATA && state != LKPI_GEM) ||
++	    !lkpi_npe_same_owner(s, lp) || !lp->lp_maps_closed ||
++	    lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    lp->lp_expected_command != master ||
++	    lkpi_io_read(lp) != (LKPI_IO_READY | LKPI_IO_STOP))
++		return (EIO);
++	*value = master;
++	return (0);
++}
++
++/* A private BO never has a display offset, a devmap or a user handle.
++ * The stage lives as long as the isolated display, including on failure.
++ * A last put transfers the core's worker token, never the pages. */
++static ddi_umem_cookie_t
++lkpi_data_no_mapping(struct drm_gem_object *obj)
++{
++	(void) obj;
++	return (NULL);
++}
++
++static void
++lkpi_data_last(struct drm_gem_object *obj)
++{
++	struct lkpi_npe_stage *s = container_of(obj, struct lkpi_npe_stage, gem);
++
++	(void) atomic_swap_uint(&s->last, 1);
++}
++
++static const struct drm_gem_object_funcs lkpi_data_funcs = {
++	.free = lkpi_data_last,
++	.illumos_umem = lkpi_data_no_mapping
++};
++
++static bool
++lkpi_data_ready(struct lkpi_npe_stage *s, struct drm_device *drm)
++{
++	struct drm_gem_object *o = &s->gem;
++
++	return (!s->last && o->dev == drm && o->funcs == &lkpi_data_funcs &&
++	    o->size == 12288 && !o->handle_count && !o->dma_buf && !o->name &&
++	    !o->filp && !o->import_attach && !o->vma_node.vm_node.size &&
++	    o->resv == &o->_resv && kref_read(&o->refcount) == 1);
++}
++
++/* One synchronous visit by a trusted driver, under an I/O ticket.
++ * Only the reservation and private IOVA are borrowed. No GEM pointer
++ * escapes to a public ioctl, RCU, an offset manager or a handle table.
++ * The visitor must keep engine references fenced through owner STOP. */
++int
++lkpi_npe_gem_visit(struct lkpi_npe_stage *s, struct drm_device *drm,
++    int (*visit)(void *, struct dma_resv *, uint64_t, size_t), void *arg)
++{
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++	uint64_t receipt = 0;
++	unsigned int state = LKPI_DATA;
++	int err = EIO;
++
++	if (!s || !drm || !visit || servicing_interrupt() || !(lp = s->lp) ||
++	    drm->dev != &lp->lp_pdev.dev ||
++	    atomic_cas_uint(&s->state, LKPI_DATA, LKPI_TAKING) != LKPI_DATA)
++		return (EINVAL);
++	d = &lp->lp_pdev;
++	if (lkpi_pci_io_enter(d))
++		goto end;
++	if (!lkpi_npe_same_owner(s, lp) || !lkpi_drm_is_owner(drm) ||
++	    lp->lp_master_state != LKPI_MASTER_CLAIMED ||
++	    lp->lp_expected_command != (PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER) ||
++	    lp->lp_maps_closed || lp->lp_busy_thread != curthread ||
++	    lp->lp_cmd_thread != curthread || s->last || s->gem.funcs ||
++	    i_ddi_npe_retire_v2(s->pending.dip, s->owner, s->gen, 0,
++	    &receipt) || receipt || lkpi_pci_io_closed(d))
++		goto leave;
++	s->gem.funcs = &lkpi_data_funcs;
++	err = lkpi_drm_private_init(drm, &s->gem, 12288);
++	if (err) {
++		err = err < 0 ? -err : EIO;
++		goto leave;
++	}
++	state = LKPI_GEM;
++	if (!lkpi_data_ready(s, drm) || lkpi_pci_io_closed(d)) {
++		err = EIO;
++		goto leave;
++	}
++	err = visit(arg, s->gem.resv, s->bus, s->gem.size);
++	if (err < 0)
++		err = EIO;
++	if (!lkpi_data_ready(s, drm) || lkpi_pci_io_closed(d) ||
++	    !lkpi_npe_same_owner(s, lp))
++		err = EIO;
++leave:
++	/* DRAIN may only read this state once the ticket has left. */
++	(void) atomic_swap_uint(&s->state, state);
++	lkpi_pci_io_exit(d);
++	return (err);
++end:
++	(void) atomic_swap_uint(&s->state, state);
++	return (err);
++}
++
++/*
++ * The active driver calls this after its full STOP and checked MASTER
++ * release, with all direct users, engine aliases and mappings excluded.
++ * A busy reservation is retryable before the first put. A lost callback,
++ * a partial token or an ambiguous release is never retried.
++ */
++int
++lkpi_npe_gem_collect(struct lkpi_npe_stage *s, struct drm_device *drm,
++    uint32_t *words, size_t count)
++{
++	struct lkpi_pdev *lp;
++	struct pci_dev *d;
++	unsigned int before, after;
++	bool idle;
++	int err = EBUSY;
++
++	if (!s || !drm || !words || count != 3072 || servicing_interrupt() ||
++	    !(lp = s->lp) || drm->dev != &lp->lp_pdev.dev)
++		return (EINVAL);
++	before = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
++	if ((before != LKPI_GEM && before != LKPI_DATA) ||
++	    atomic_cas_uint(&s->state, before, LKPI_RETIRING) != before)
++		return (EBUSY);
++	after = before;
++	d = &lp->lp_pdev;
++	if (lkpi_pci_unbind_enter(d))
++		goto end;
++	if (!lkpi_npe_same_owner(s, lp) || !lkpi_drm_is_owner(drm) ||
++	    !lp->lp_maps_closed || lp->lp_master_state != LKPI_MASTER_UNCLAIMED ||
++	    lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    lp->lp_expected_command != PCI_COMMAND_MEMORY ||
++	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND | 1) ||
++	    lkpi_pci_unbind_generation(d) != s->gen)
++		goto leave;
++	if (before == LKPI_GEM) {
++		if (!lkpi_data_ready(s, drm) || !dma_resv_trylock(s->gem.resv))
++			goto leave;
++		idle = dma_resv_test_signaled(s->gem.resv, DMA_RESV_USAGE_BOOKKEEP);
++		dma_resv_unlock(s->gem.resv);
++		if (!idle)
++			goto leave;
++	}
++	after = LKPI_HELD;
++	err = EIO;
++	if (before == LKPI_GEM) {
++		drm_gem_object_put(&s->gem);
++		if (!__atomic_load_n(&s->last, __ATOMIC_ACQUIRE) ||
++		    drm_illumos_gem_private_ready(&s->gem) ||
++		    drm_illumos_gem_private_finish(&s->gem))
++			goto leave;
++	}
++	if (!lkpi_npe_same_owner(s, lp) ||
++	    lkpi_pci_unbind_generation(d) != s->gen ||
++	    lkpi_io_read(lp) != (LKPI_IO_STOP | LKPI_IO_UNBIND | 1))
++		goto leave;
++	err = i_ddi_npe_data_v1(s->pending.dip, s->owner, s->gen, words,
++	    count, B_TRUE, s, &s->bus);
+ 	if (!err) {
+-		if (receipt != gen || lp->lp_cfg_fault || lkpi_io_read(lp) ||
+-		    lp->lp_closed || lp->lp_grant != g)
+-			err = EIO;
+-		else
+-			err = i_ddi_npe_buffer_v1(g->dip, g, gen, words,
+-			    count, B_TRUE);
+-	}
++		if (before == LKPI_GEM)
++			lkpi_drm_private_done(drm);
++		after = LKPI_SPENT;
++	}
++leave:
++	if (after == LKPI_HELD)
++		lkpi_pci_memory_fault(d);
++	lkpi_pci_io_exit(d);
+ end:
+-	(void) atomic_swap_uint(&s->state, err ? LKPI_HELD : LKPI_SPENT);
++	(void) atomic_swap_uint(&s->state, after);
+ 	return (err);
+ }
+ 

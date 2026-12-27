@@ -40,12 +40,14 @@ struct dev_ops *ddi_get_driver(dev_info_t *d){return ((struct dev_info*)d)->devi
 for key in ['iommulib_npe_pin','iommulib_npe_unpin']:
     ram += fn(lib, key)
 for key in ['pgtable_alloc','pgtable_zero','pgtable_free','PTE_set_one','PDE_set_one',
-            'dvma_alloc','dvma_free','immu_payload_destroy','i_ddi_npe_buffer_v1']:
+            'dvma_alloc','dvma_free','immu_payload_destroy','immu_payload_data',
+            'immu_payload_release','immu_payload_exchange','i_ddi_npe_buffer_v1',
+            'i_ddi_npe_data_v1']:
     ram += fn(d, key)
 a = d.index('static boolean_t\nimmu_cold_endpoint(')
 b = d.index('\n}', d.index('\ni_ddi_npe_isolate_v1(', a))+2
 ram += d[a:b]+'\n'+fn(npe,'npe_display_isolate')
-ram += (v/'exercise.c').read_text()
+ram += (v/'ddi.c').read_text() + (v/'exercise.c').read_text()
 output.write_text(ram)
 
 # Compile c893's PCI history and command decision in a separate translation

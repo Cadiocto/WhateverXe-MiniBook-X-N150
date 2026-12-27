@@ -46,8 +46,10 @@ def stage(src, out):
                     git(d,'add','-f','--',*files)
                     git(d,'apply','--index','--whitespace=error-all',here/'first/followup/exec.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/payload.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'iommu/data.diff')
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    git(d,'apply','--cached','-R',here/'iommu/data.diff')
                     git(d,'apply','--cached','-R',here/'kernel/payload.diff')
                     git(d,'apply','--cached','-R',here/'first/followup/exec.diff')
                     git(d,'rm','-q','-f','--cached','--',*files)

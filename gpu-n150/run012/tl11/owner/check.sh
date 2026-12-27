@@ -29,8 +29,15 @@ else
     test -s "$out/destroy"
     echo "static void" >> "$out/test.c"
     cat "$out/destroy" >> "$out/test.c"
+    for helper in immu_payload_data immu_payload_release immu_payload_exchange; do
+        echo "static int" >> "$out/test.c"
+        sed -n "/^$helper(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
+    done
+    cat "$here/../iommu/ddi.c" >> "$out/test.c"
     echo "int" >> "$out/test.c"
     sed -n "/^i_ddi_npe_buffer_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
+    echo int >> "$out/test.c"
+    sed -n "/^i_ddi_npe_data_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
     cat "$here/after.c" >> "$out/test.c"
 fi
 if [[ ${4:-} == before ]]; then

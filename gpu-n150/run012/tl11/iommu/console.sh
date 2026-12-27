@@ -32,7 +32,7 @@ f+=(-DNPE_PCI_LIFETIME_AUDIT -DIMMU_PCI_CONTEXT_AUDIT -DIMMU_NPE_RETIRE
 gcc "${f[@]}" -c "$p" -o private.o
 gcc "${f[@]}" -E -P "$p" -o private.i
 nm -g private.o | grep -E 'lkpi_|npe_' > ownership
-diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_prepare npe_display_isolate vgatext_npe_transfer) \
+diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_drain_command lkpi_npe_prepare npe_display_isolate vgatext_npe_transfer) \
     <(awk '{print $NF}' ownership | sort)
 nm -g "$t/npe.o" | grep ' T npe_display_isolate$'
 # Skip c893's module loader and unrelated ioctl dispatch. Retain the actual

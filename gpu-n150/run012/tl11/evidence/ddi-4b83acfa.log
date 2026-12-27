@@ -1,0 +1,83 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> d5af757da63e121e4fbd5f87a8a75161ab003233 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 61e387992a377de261f47d92b6950febad0c962e verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 4b83acfa3d219ae8c4d6ba980c0e29a9a485ca5c verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+A0 466e193d584c1a17df5524832de46ca5606a205c
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+A1 466e193d584c1a17df5524832de46ca5606a205c
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+vgatext 5 imports and 5 missing-import controls
+i_ddi_npe_bar_v1 rootnex
+i_ddi_npe_buffer_v1 rootnex
+i_ddi_npe_data_v1 rootnex
+i_ddi_npe_isolate_v1 rootnex
+i_ddi_npe_offer_v1 rootnex
+i_ddi_npe_retire_v2 rootnex
+immu_isolate_batch rootnex
+immu_qinv_exclude rootnex
+immu_retire_batch rootnex
+immu_retire_confirm rootnex
+i_ddi_npe_detach_held genunix
+i_ddi_npe_dma_free_checked genunix
+i_ddi_npe_map_as_v1 genunix
+i_ddi_npe_retire_pin_locked genunix
+i_ddi_npe_unload_v1 genunix
+npe_display_isolate npe
+npe_display_transfer npe
+vgatext_npe_transfer vgatext
+iommulib_npe_pin iommulib
+iommulib_npe_unpin iommulib
+A0 PCI + DMA partial link, 5 imports, 9 entries and 5 missing-import controls
+A1 PCI + DMA partial link, 5 imports, 9 entries and 5 missing-import controls
+Linux object groups only. Full Gate and target ELF require the native runner.
+A0 466e193d584c1a17df5524832de46ca5606a205c
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A1 466e193d584c1a17df5524832de46ca5606a205c
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A0 466e193d584c1a17df5524832de46ca5606a205c
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+A1 466e193d584c1a17df5524832de46ca5606a205c
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 16 failures, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+gcc (Debian 14.2.0-19) 14.2.0
+PASS Linux -Winline -Werror immu_dvma.i
+PASS Linux -Winline -Werror immu_qinv.i
+PASS Linux -Winline -Werror pcie.i
+PASS Linux -Winline -Werror private.i
+old.i:18913:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18913:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18913:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+old.i:18913:1: error: inlining failed in call to 'immu_audit_context_locked': call is unlikely and code size would grow [-Werror=inline]
+PASS previous -Werror=inline reproduced by reverting the keyword
+paired A0 3 ELF and depfile pairs
+linuxkpi 3 caffc07194d8f90896ee9cab4a3835a407c27b80b44be0a2f735d44bfe7f5064
+paired A1 3 ELF and depfile pairs
+linuxkpi 3 2ef046c7006fab73c4f43ab7154b63eeede69090e34457c87465ab8de28d2d18
+stock A0 3 ELF and depfile pairs
+linuxkpi 3 18bc4f6218dd5f5129af340c62fe4a729570644f5803b7a434ac62a7e2258386
+stock A1 3 ELF and depfile pairs
+linuxkpi 3 52b68ba53886ebeff04332089efd86ff5b1af60d094b36a67174c909de688c20
